@@ -1,7 +1,6 @@
 /**
- * HTTP 200 Responses bodies whose status is "failed" are provider errors.
- * finishOk classifies them here, before the success tail translates the body
- * and drops status/error. The same tail covers the initial send and fallbacks.
+ * Classify buffered upstream failures before the success tail translates the
+ * body and drops error details. Covers the initial send and fallbacks.
  */
 import type {
   ChatCoreErrorResult,
@@ -9,7 +8,10 @@ import type {
   ProviderLegReceipt,
   ProviderLegUsage,
 } from "@/lib/skills/toolLoopTypes.ts";
+import { parseRetryFromErrorText } from "../../services/accountFallback.ts";
+import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
+import { isJsonRecord } from "./nonStreamingResponseParse.ts";
 
 interface BufferedResponsesFailureParams {
   responseBody: Record<string, unknown>;
@@ -54,6 +56,69 @@ type PhaseInput = {
   provider?: string;
 };
 
+const QUOTA_ERROR_CODES = new Set(["insufficient_quota", "quota_exhausted", "usage_limit_reached"]);
+const QUOTA_EXHAUSTION =
+  /\b(?:quota (?:has been |is )?(?:exhausted|exceeded)|quota limit exceeded|quota resets? at|usage limit (?:reached|exceeded))\b/i;
+
+function normalizeQuotaResetField(record: Record<string, unknown>) {
+  return {
+    ...record,
+    reset_at:
+      record.reset_at ??
+      record.resetAt ??
+      record.resetsAtMs ??
+      record.resetTime ??
+      record.reset_time,
+  };
+}
+
+export function readBufferedQuotaError(body: Record<string, unknown>) {
+  const error = body.error;
+  if (typeof error !== "string" && !isJsonRecord(error)) return null;
+  const failure = normalizeStreamFailurePayload({ error });
+  if (!failure) return null;
+  const hasQuotaCode =
+    QUOTA_ERROR_CODES.has(failure.code?.toLowerCase()) ||
+    QUOTA_ERROR_CODES.has(failure.type?.toLowerCase());
+  // A request, authorization or permission error can quote quota text.
+  const canUseQuotaMessage = failure.status === 429 || failure.status === 502;
+  if (!hasQuotaCode && !(canUseQuotaMessage && QUOTA_EXHAUSTION.test(failure.message))) return null;
+
+  return {
+    ...failure,
+    status: 429,
+    code: failure.code === "upstream_error" ? "quota_exhausted" : failure.code,
+  };
+}
+
+function readQuotaRetryAfterMs(body: Record<string, unknown>, provider: string, message: string) {
+  const error = body.error;
+  const errorBody = {
+    ...normalizeQuotaResetField(body),
+    error: isJsonRecord(error) ? normalizeQuotaResetField(error) : error,
+  };
+  return (
+    parseRetryFromErrorText(JSON.stringify(errorBody), provider) ??
+    parseRetryFromErrorText(message, provider)
+  );
+}
+
+/** Failed Responses body or HTTP 200 quota error: status, message and reset hint, or null. */
+function resolveBufferedFailure(responseBody: Record<string, unknown>, provider: string) {
+  const failedResponses = responseBody.object === "response" && responseBody.status === "failed";
+  const quota = readBufferedQuotaError(responseBody);
+  if (!failedResponses && !quota) return null;
+
+  const failure = failedResponses
+    ? normalizeStreamFailurePayload({ response: responseBody })
+    : quota;
+  const message = failure?.message ?? "Upstream failure";
+  const status = failure?.status ?? 502;
+  const retryAfterMs =
+    status === 429 && quota ? readQuotaRetryAfterMs(responseBody, provider, message) : null;
+  return { failure, quota, message, status, retryAfterMs };
+}
+
 export function bufferedResponsesFailure<TInput extends PhaseInput>(
   input: TInput,
   params: BufferedResponsesFailureParams,
@@ -63,33 +128,40 @@ export function bufferedResponsesFailure<TInput extends PhaseInput>(
     buildReceipt: (input: TInput, params: ReceiptParams) => ProviderLegReceipt;
   }
 ): Extract<NonStreamingProviderLegResult, { kind: "error" }> | null {
-  // A buffered Responses stream can fail inside HTTP 200. Classify it before
-  // translation drops status/error, and before the caller records success.
-  if (params.responseBody.object === "response" && params.responseBody.status === "failed") {
-    const failure = normalizeStreamFailurePayload({ response: params.responseBody });
-    const usage = helpers.extractUsage(params.responseBody, params.provider);
-    const message = failure?.message ?? "Upstream failure";
-    const status = failure?.status ?? 502;
-    const result = helpers.legError(status, message, undefined, null, failure?.code, failure?.type);
-    result.rawMessage = message;
-    result.upstreamHeaders = params.upstreamResponse?.headers ?? params.headers;
-    result.upstreamErrorBody = params.responseBody;
-    return {
-      kind: "error",
-      result,
-      usage,
-      receipt: helpers.buildReceipt(input, {
-        httpStatus: status,
-        errorType: failure?.code ?? null,
-        usage,
-        termination: "provider_error",
-        latencyMs: Date.now() - params.startMs,
-        startedAt: params.startedAt,
-        endedAt: new Date().toISOString(),
-        connectionId: params.connectionId,
-        model: params.model,
-      }),
-    };
+  const { responseBody, provider } = params;
+  const resolved = resolveBufferedFailure(responseBody, provider);
+  if (!resolved) return null;
+
+  const { failure, quota, message, status, retryAfterMs } = resolved;
+  const usage = helpers.extractUsage(responseBody, provider);
+  const result = helpers.legError(
+    status,
+    message,
+    undefined,
+    retryAfterMs,
+    failure?.code,
+    failure?.type
+  );
+  result.rawMessage = message;
+  result.upstreamHeaders = params.upstreamResponse?.headers ?? params.headers;
+  result.upstreamErrorBody = responseBody;
+  if (quota && params.upstreamResponse) {
+    inheritCodexResponseFence(params.upstreamResponse, result.response);
   }
-  return null;
+  return {
+    kind: "error",
+    result,
+    usage,
+    receipt: helpers.buildReceipt(input, {
+      httpStatus: status,
+      errorType: failure?.code ?? null,
+      usage,
+      termination: "provider_error",
+      latencyMs: Date.now() - params.startMs,
+      startedAt: params.startedAt,
+      endedAt: new Date().toISOString(),
+      connectionId: params.connectionId,
+      model: params.model,
+    }),
+  };
 }

@@ -8,32 +8,29 @@
 
 ## সূচিপত্র
 
-- [দ্রুত চালু করা](#quick-run)
-- [এনভায়রনমেন্ট ফাইলসহ](#with-environment-file)
-- [Docker Compose](#docker-compose)
-- [উপলভ্য প্রোফাইলসমূহ](#available-profiles)
-- [OmniRoute Docker-এ চলার সময় হোস্ট CLI টুল কনফিগার করা](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis সাইডকার](#redis-sidecar)
-- [প্রোডাকশন Compose](#production-compose)
-- [Dockerfile স্টেজসমূহ](#dockerfile-stages)
-- [গুরুত্বপূর্ণ এনভায়রনমেন্ট ভেরিয়েবলসমূহ](#critical-environment-variables)
-- [Caddy-সহ Docker Compose (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
-- [ইমেজ ট্যাগসমূহ](#image-tags)
-- [Docker-এ ড্যাশবোর্ড আপডেট](#dashboard-updates-in-docker)
-- [উপলভ্যতা: ডিফল্ট SQLite একক-রেপ্লিকা](#availability-default-sqlite-is-single-replica)
-- [Docker-এর ভেতরে Gemini-এর আঞ্চলিক ত্রুটি](#gemini-regional-errors-inside-docker)
-- [গুরুত্বপূর্ণ নোটসমূহ](#important-notes)
+- [দ্রুত রান](#quick-run)
+- [এনভায়রনমেন্ট ফাইল সহ](#with-environment-file)
+- [Docker রচনা](#docker-compose)
+- [উপলব্ধ প্রোফাইল](#available-profiles)
+- [কন্টেইনার শক্ত করা](#container-hardening)
+- [OmniRoute যখন Docker এ চলে তখন হোস্ট CLI টুল কনফিগার করা](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Sidecar](#redis-sidecar)
+- [উত্পাদন রচনা](#production-compose)
+- [ডকারফাইল পর্যায়গুলি](#dockerfile-stages)
+- [ক্রিটিকাল এনভায়রনমেন্ট ভেরিয়েবল](#critical-environment-variables)
+- [Docker ক্যাডির সাথে রচনা করুন (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare দ্রুত টানেল](#cloudflare-quick-tunnel)
+- [ছবি ট্যাগ](#image-tags)
+- [Docker তে ড্যাশবোর্ড আপডেট](#dashboard-updates-in-docker)
+- [উপলব্ধতা: ডিফল্ট SQLite হল একক-প্রতিলিপি](#availability-default-sqlite-is-single-replica)
+- [Gemini Docker ভিতরে আঞ্চলিক ত্রুটি](#gemini-regional-errors-inside-docker)
+- [গুরুত্বপূর্ণ নোট](#important-notes)
 
 ---
 
-## দ্রুত চালু করা
+## দ্রুত রান
 
-> **একটি কমান্ডেই স্ব-হোস্ট করতে চান?** দেখুন
-> [স্ব-হোস্ট নির্দেশিকা](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (প্রকাশিত ইমেজ +
-> Redis, কেবল লুপব্যাক, কোনো প্রোফাইল বেছে নেওয়ার প্রয়োজন নেই)। নিচের দ্রুত চালুর পদ্ধতিটি
-> সেই ব্যবহারকারীদের জন্য একক-কনটেইনার পদ্ধতি, যাঁরা ইতোমধ্যে অন্য কোথাও Redis চালান।
+> **এক কমান্ডে স্ব-হোস্ট?** [স্ব-হোস্ট গাইড](../getting-started/SELF_HOST_GUIDE.md) দেখুন — `docker compose -f docker-compose.selfhost.yml up -d` (প্রকাশিত চিত্র + Redis, শুধুমাত্র লুপব্যাক, কোন প্রোফাইল পছন্দ নেই)। নিচের Quick Run হল একক-কন্টেইনার পাথ যারা ইতিমধ্যেই অন্য কোথাও Redis চালাচ্ছেন।
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## এনভায়রনমেন্ট ফাইলসহ
+## এনভায়রনমেন্ট ফাইল সহ
 
 ```bash
-# প্রথমে .env কপি ও সম্পাদনা করুন
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ docker compose --profile cli --profile cliproxyapi up -d
 | `web`           | `omniroute-web`  | যেসব ওয়েব-সেশন প্রোভাইডারের ব্রাউজার প্রয়োজন: `gemini-web`, `claude-web`, `claude-turnstile` (`runner-web` বিল্ড করে, Chromium অন্তর্ভুক্ত)          | `docker compose --profile web up -d`         |
 
 > একাধিক প্রোফাইল একত্রে ব্যবহার করা যায়: `docker compose --profile cli --profile cliproxyapi up -d`।
+
+## কন্টেইনার শক্ত করা
+
+`docker-compose.yml` এ `base`, `web`, `cli`, এবং `host` অ্যাপ পরিষেবাগুলি `cap_drop: [ALL]` এবং `no-new-privileges:true` নিরাপত্তা বিকল্প ব্যবহার করে। চিত্রটি নন-রুট ব্যবহারকারী `node` হিসাবে চলে এবং উচ্চ পোর্টে শোনে, তাই এটির কোন Linux ক্ষমতার প্রয়োজন নেই। নিরাপত্তা বিকল্পটি সেটুইড বাইনারিগুলির মাধ্যমে প্রসেসগুলিকে বিশেষ সুবিধা পেতে বাধা দেয়।
+
+শুধুমাত্র `cli` প্রোফাইল অটো-আপডেটারের জন্য Docker সকেট মাউন্ট করে। [এস্কেপ হ্যাচ দেখুন: নিরাপত্তার প্রভাবের জন্য কন্টেইনারের নিজস্ব CLIs কনফিগার করুন](#escape-hatch-configure-the-containers-own-clis-use-sparingly) ।
+
+রুট ফাইল সিস্টেম ডিফল্টরূপে লেখার যোগ্য থাকে। `cli` প্রোফাইল কন্টেইনারের হোম ডিরেক্টরিতে CLI কনফিগারেশন এবং ক্যাশে লেখে, `web` প্রোফাইল Chromium সেশন স্টেট সঞ্চয় করে এবং Next.js রানটাইম `/app/data` বাইরে ক্যাশে লিখতে পারে।
+
+`base` প্রোফাইলের সাথে একটি শুধুমাত্র-পঠনযোগ্য রুট ফাইল সিস্টেম চেষ্টা করতে, এটিকে `docker-compose.yml` পাশে `docker-compose.override.yml` হিসাবে সংরক্ষণ করুন। রচনা স্বয়ংক্রিয়ভাবে ওভাররাইড পড়ে।
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+বিদ্যমান `/app/data` মাউন্ট লেখার যোগ্য থাকে। প্রোডাকশনে এই ওভাররাইড ব্যবহার করার আগে আপনার কাজের চাপ পরীক্ষা করুন, কারণ এটি অন্য পাথে লিখতে হতে পারে।
 
 ## OmniRoute Docker-এ চলার সময় হোস্ট CLI টুল কনফিগার করা
 
@@ -238,18 +259,18 @@ docker compose -f docker-compose.prod.yml down
 
 প্রোড স্ট্যাকটি ডেভ compose-এর সঙ্গে সমান্তরালে চলে (কনটেইনারের নাম, পোর্ট ও ভলিউম আলাদা), তাই প্রোডাকশন চালু থাকা অবস্থাতেও আপনি স্থানীয়ভাবে কাজ চালিয়ে যেতে পারেন।
 
-## Dockerfile ধাপসমূহ
+## ডকারফাইল পর্যায়গুলি
 
-রিপোজিটরিটির সঙ্গে একটি বহু-ধাপের Dockerfile (`Dockerfile`) দেওয়া হয়। চারটি ধাপ উন্মুক্ত রয়েছে; আপনার ব্যবহারের ক্ষেত্র অনুযায়ী সঠিক `target` বেছে নিন।
+রিপোজিটরিটি একটি মাল্টি-স্টেজ ডকারফাইল (`Dockerfile`) পাঠায়। চারটি পর্যায় উন্মোচিত হয়; আপনার ব্যবহারের ক্ষেত্রে সঠিক `target` বেছে নিন।
 
-| ধাপ           | বেস ইমেজ              | উদ্দেশ্য                                                                                                                                                                                                                                                                                        |
-| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | নির্ভরতাগুলো ইনস্টল করে (`npm ci --legacy-peer-deps`) এবং `npm run build` চালায় (ডিফল্টভাবে Turbopack — নিচের বিল্ড-সময়ের রিসোর্স দেখুন)                                                                                                                                                      |
-| `runner-base` | `node:26-trixie-slim` | Next.js-এর স্বতন্ত্র আউটপুটসহ প্রোডাকশন রানটাইম। **কোনো প্রোভাইডার CLI অন্তর্ভুক্ত নেই।**                                                                                                                                                                                                       |
-| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` এবং গ্লোবাল CLI যোগ করে: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`। **এজেন্টিক ওয়ার্কফ্লোর জন্য এটি বেছে নিন।**                                                                                                                   |
-| `runner-web`  | `runner-base`         | ওয়েব-সেশন প্রোভাইডারগুলোর জন্য Playwright + একটি Chromium ব্রাউজার (`--with-deps`) যোগ করে: `gemini-web`, `claude-web`, `claude-turnstile`। **ওই প্রোভাইডারগুলো ব্যবহার করলে এটি বেছে নিন** — এটি ছাড়া সাধারণ ইমেজটি অনুরোধের সময় ব্যর্থ হয় (Release Channels-এর অধীনে `-web` নোটটি দেখুন)। |
+| মঞ্চ          | বেস ইমেজ              | উদ্দেশ্য                                                                                                                                                                                                                                                                                                |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | deps (`npm ci --legacy-peer-deps`) ইনস্টল করে এবং `npm run build` চালায় (Turbopack ডিফল্ট — নিচে বিল্ড-টাইম রিসোর্স দেখুন)                                                                                                                                                                             |
+| `runner-base` | `node:26-trixie-slim` | Next.js স্বতন্ত্র আউটপুট সহ উত্পাদন রানটাইম।** কোন প্রদানকারী CLIs বান্ডিল.**                                                                                                                                                                                                                           |
+| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` এবং গ্লোবাল CLIs যোগ করে: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`।** এজেন্টিক কর্মপ্রবাহের জন্য এটি বেছে নিন।**                                                                                                                          |
+| `runner-web`  | `runner-base`         | ওয়েব-সেশন প্রদানকারীদের জন্য Playwright + একটি Chromium ব্রাউজার (`--with-deps`) যোগ করে: `gemini-web`, `claude-web`, `claude-turnstile` ৷** আপনি যখন সেই প্রদানকারীগুলি ব্যবহার করেন তখন এটি বেছে নিন** — প্লেইন ছবিটি অনুরোধের সময় এটি ছাড়া ব্যর্থ হয় (রিলিজ চ্যানেলের অধীনে `-web` নোটটি দেখুন)। |
 
-নির্দিষ্ট কোনো টার্গেট ম্যানুয়ালি বিল্ড করুন:
+ম্যানুয়ালি একটি নির্দিষ্ট লক্ষ্য তৈরি করুন:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -257,44 +278,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### বিল্ড-সময়ের রিসোর্স
+### বিল্ড-টাইম সম্পদ
 
-তিনটি বিল্ড আর্গুমেন্ট `builder` ধাপের ব্যয় নিয়ন্ত্রণ করে। এগুলো কেবল বিল্ড-সময়ের জন্য —
-`OMNIROUTE_MEMORY_MB` (নিচে) একটি পৃথক রানটাইম নিয়ামক।
+তিনটি বিল্ড আর্গস নিয়ন্ত্রণ করে যে `builder` পর্যায়ে কত খরচ হয়। তারা বিল্ড-টাইম শুধুমাত্র — `OMNIROUTE_MEMORY_MB` (নীচে) একটি পৃথক, রানটাইম নব।
 
-| বিল্ড আর্গুমেন্ট            | ডিফল্ট | প্রভাব                                                                                                  |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` webpack দিয়ে বিল্ড করে: সর্বোচ্চ মেমোরি ব্যবহার কম, কিন্তু ধীর। `1` Turbopack ব্যবহার সক্রিয় করে। |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | চালু হওয়া `next build`-এর জন্য V8 হিপ সীমা (`--max-old-space-size`)।                                   |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`    | `CIRCLE_NODE_TOTAL`-এ মান সরবরাহ করে; পেজ-ডেটা সংগ্রহের জন্য Next `workers = N - 1` নির্ধারণ করে।       |
+| আর্গ তৈরি করুন              | ডিফল্ট | প্রভাব                                                                                |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` ওয়েবপ্যাক দিয়ে তৈরি করে: নিম্ন পিক মেমরি, ধীর। `1` Turbopack নির্বাচন করে।      |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | জন্মানো `next build` জন্য V8 হিপ সিলিং (`--max-old-space-size`)।                      |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`    | ফিড `CIRCLE_NODE_TOTAL`; পরবর্তী পৃষ্ঠা-ডেটা সংগ্রহের জন্য `workers = N - 1` প্রাপ্ত। |
 
-বড় বিল্ডারে `OMNIROUTE_BUILD_WORKERS`-এর মানই বাড়াতে হবে এবং সীমিত
-রিসোর্সের বিল্ড **`✓ Compiled successfully`-এর পরে** বন্ধ হয়ে গেলে প্রথমে এটিকেই
-সন্দেহ করতে হবে। প্রতিটি পেজ-ডেটা ওয়ার্কার একটি স্বতন্ত্র প্রসেস এবং মূল `next build`
-নিজেও একটি স্বতন্ত্র প্রসেস; একটি চলমান VPS পুনরুৎপাদনে (ইস্যু #7518)
-`NODE_OPTIONS` হিপ ফ্ল্যাগ নির্বিশেষে প্রতিটি প্রসেসের সর্বোচ্চ RSS
-~4.5 GB পরিমাপ করা হয়েছিল (Turbopack, V8 হিপের বাইরে নেটিভ/Rust মেমোরিতে
-কম্পাইল করে)। ডিফল্ট `2` (→ 1টি ওয়ার্কার, মোট 2টি প্রসেস) প্রকাশনা
-পাইপলাইনে ব্যবহৃত 16 GB / 4 vCPU GitHub-হোস্টেড রানারের জন্য নির্ধারিত।
-`8`-এ (→ 7টি ওয়ার্কার) ওই রানারের মেমোরি শেষ হয়ে যায় এবং buildkit
-`ResourceExhausted: ... cannot allocate memory` সহ ধাপটি ব্যর্থ করে;
-প্রতি-প্রসেস RSS অনুমান না করে সরাসরি পরিমাপ করার পর `3`-ও (→ 2টি ওয়ার্কার)
-উপযুক্ত ছিল না। `tests/unit/docker-build-memory-budget.test.ts`
-পরিমাপ করা মানের ভিত্তিতে হিসাবটি করে এবং কোনো নিয়ামক রানারের সামর্থ্য
-ছাড়িয়ে গেলে ব্যর্থ হয়।
+`OMNIROUTE_BUILD_WORKERS` হল একটি বড় নির্মাতার উপর উত্থাপন করা এবং যখন একটি সীমাবদ্ধ বিল্ড মারা গেলে সন্দেহ করা হয়** পরে** `✓ Compiled successfully` প্রতিটি পৃষ্ঠা-ডেটা কর্মী তার নিজস্ব প্রক্রিয়া, এবং একইভাবে প্যারেন্ট `next build` নিজেই; একটি লাইভ VPS প্রজনন (ইস্যু #7518) প্রতিটি প্রক্রিয়ার পিক RSS পরিমাপ করেছে ~ 4.5 GB এ `NODE_OPTIONS` হিপ পতাকা থেকে স্বাধীন (Turbopack V8 স্তূপের বাইরে native/Rust মেমরিতে কম্পাইল করে)। `2` এর ডিফল্ট (→ 1 কর্মী, 2 প্রক্রিয়া মোট) 16 GB / 4 vCPU GitHub- হোস্টেড রানারদের জন্য সাইজ করা হয়েছে যা প্রকাশনা পাইপলাইন ব্যবহার করে। `8` এ (→ 7কর্মী) সেই রানার মেমরি ফুরিয়ে গিয়েছিল এবং বিল্ডকিট `ResourceExhausted: ... cannot allocate memory` এর সাথে ধাপে ব্যর্থ হয়েছিল; `3` (→ 2 কর্মী) এখনও ফিট হয়নি একবার প্রতি-প্রক্রিয়া RSS অনুমানের পরিবর্তে সরাসরি পরিমাপ করা হয়। `tests/unit/docker-build-memory-budget.test.ts` পরিমাপ করা চিত্রের বিপরীতে পাটিগণিত করে এবং ব্যর্থ হয় যদি কোন একটি নব রানারকে ছাড়িয়ে যায়।
 
-Turbopack এমন নেটিভ Rust মেমোরিতে কম্পাইল করে যা V8 হিপের **বাইরে** থাকে, তাই
-`OMNIROUTE_BUILD_MEMORY_MB` এটিকে সীমাবদ্ধ করে না। মেমোরি-সীমাবদ্ধ কোনো হোস্টে
-বিল্ডটি কোনো ত্রুটি বার্তা ছাড়াই OOM killer দ্বারা SIGKILL হয় — এটি কেবল
-`Creating an optimized production build`-এর মাঝপথে থেমে যায়, যা
-মেমোরি ফুরিয়ে যাওয়ার বদলে স্থবির হয়ে যাওয়া বলে মনে হয়। এ কারণেই
-`npm run dev` / `npm run build`-এ Turbopack কোডের ডিফল্ট হওয়া সত্ত্বেও
-`Dockerfile`-এ webpack (`OMNIROUTE_USE_TURBOPACK=0`) ডিফল্ট: কোনো বিল্ড
-আর্গুমেন্ট ছাড়া একটি সাধারণ `docker build .` (যা Railway এবং অন্যান্য
-ওয়ান-ক্লিক হোস্ট চালায়) যেন মেমোরি-সীমাবদ্ধ বিল্ডারে নিঃশব্দে বন্ধ না হয়ে যায়।
-প্রকাশিত ইমেজগুলো ইতিমধ্যেই `docker-publish.yml`-এ স্পষ্টভাবে
-`OMNIROUTE_USE_TURBOPACK=0` পাস করে। পর্যাপ্ত RAM-সহ কোনো বিল্ডারে দ্রুততর
-বিল্ডের জন্য Turbopack সক্রিয় করুন:
+Turbopack নেটিভ রাস্ট মেমরিতে কম্পাইল করে যা বেঁচে থাকে** বাইরে** V8 হিপ, তাই `OMNIROUTE_BUILD_MEMORY_MB` এটিকে আবদ্ধ করে না। একটি মেমরি সিলিং সহ একটি হোস্টে বিল্ডটি OOM কিলার দ্বারা SIGKILLed হয় কোন ত্রুটি টেক্সট ছাড়াই — এটি কেবল মিড-`Creating an optimized production build` স্টপ করে, যা মেমরির বাইরের পরিবর্তে একটি হ্যাং এর মতো পড়ে। সে কারণেই `npm run dev` / `npm run build` বিপরীতে `Dockerfile` ওয়েবপ্যাকে (`OMNIROUTE_USE_TURBOPACK=0`) ডিফল্ট হয়, যেখানে Turbopack হল কোড ডিফল্ট: একটি বেয়ার `docker build .` যার কোনো বিল্ড আর্গ নেই (যা রেলওয়ে এবং অন্যান্য এক-ক্লিক হোস্ট চালায়) মেমরি-ক্যাপড বিল্ডারে চুপচাপ মারা যাবে না। প্রকাশিত ছবিগুলি ইতিমধ্যেই `docker-publish.yml` এ স্পষ্টভাবে `OMNIROUTE_USE_TURBOPACK=0` পাস করেছে৷ প্রচুর পরিমাণে RAM আছে এমন একজন নির্মাতার উপর, দ্রুত বিল্ডের জন্য Turbopack বেছে নিন:
 
 ```bash
 docker build --target runner-base \
@@ -302,48 +298,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` সক্রিয় রয়েছে, তাই `next build` একটি মূল **এবং** একটি ওয়ার্কার
-প্রসেস চালায় এবং প্রতিটি আলাদাভাবে `OMNIROUTE_BUILD_MEMORY_MB` মেনে চলে। কনটেইনারের
-সীমা ওই মানের এক গুণ নয়, বরং আনুমানিক দুই গুণের বেশি নির্ধারণ করুন।
+`webpackBuildWorker` সক্রিয় করা হয়েছে, তাই `next build` একজন অভিভাবক চালায়** এবং** একটি কর্মী প্রক্রিয়া এবং প্রতিটি সম্মান `OMNIROUTE_BUILD_MEMORY_MB` আলাদাভাবে। কন্টেইনার সিলিংকে একবার নয়, সেই মানের প্রায় দ্বিগুণ উপরে রাখুন।
 
-এই ট্রিতে পরিমাপ করা হয়েছে (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+এই গাছে পরিমাপ করা হয় (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| বান্ডলার  | কনটেইনার সীমা  | ফলাফল                                     |
-| --------- | -------------- | ----------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB | উভয় ক্ষেত্রেই নিঃশব্দে OOM-killed        |
-| webpack   | 8 GiB          | বিল্ড ওয়ার্কার SIGKILLed                 |
-| webpack   | 12 GiB         | সফল হয়েছে, সর্বোচ্চ ব্যবহার ছিল 11.1 GiB |
+| বান্ডলার   | কন্টেইনার সিলিং | ফলাফল                     |
+| ---------- | --------------- | ------------------------- |
+| Turbopack  | 8 GiB / 16 GiB  | ওওএম-নিঃশব্দে উভয়েই নিহত |
+| ওয়েবপ্যাক | 8 GiB           | শ্রমিক SIGKILLed নির্মাণ  |
+| ওয়েবপ্যাক | 12 GiB          | সফল, 11.1 GiB এ শীর্ষে    |
 
 ### রানটাইম ডিফল্ট
 
-`runner-base` দ্বারা এক্সপোর্ট করা ডিফল্টগুলো: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`।
+`runner-base` দ্বারা রপ্তানিকৃত ডিফল্ট: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`।
 
-Docker-এ মেমোরির আচরণ:
+Docker তে স্মৃতির আচরণ:
 
-- ইমেজটি `OMNIROUTE_MEMORY_MB=1024` সেট করে এবং এটি থেকে `NODE_OPTIONS=--max-old-space-size=1024` নির্ধারণ করে।
-- প্রকৃত সার্ভার প্রসেসটি standalone launcher দ্বারা চালু হয়, যা `OMNIROUTE_MEMORY_MB` পড়ে এবং `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` যোগ করে।
-- Node পুনরাবৃত্ত `--max-old-space-size` মানগুলোর মধ্যে শেষটির মান ব্যবহার করে, তাই `OMNIROUTE_MEMORY_MB` সেট করলে কার্যকর Docker heap সীমা নিয়ন্ত্রিত হয়।
-- ইমেজটি সবসময় এটি সেট করায়, Docker-এর অধীনে launcher-এর নিজস্ব RAM-ভিত্তিক fallback কখনো প্রয়োগ হয় না। workload অনুযায়ী এটি স্পষ্টভাবে বাড়ান (নিচের টেবিল দেখুন)। coding-agent `/v1/responses`-এর জন্য `2048` এখনও খুব কম।
+- ছবিটি `OMNIROUTE_MEMORY_MB=1024` সেট করে এবং এটি থেকে `NODE_OPTIONS=--max-old-space-size=1024` প্রাপ্ত হয়।
+- প্রকৃত সার্ভার প্রক্রিয়াটি স্বতন্ত্র লঞ্চার দ্বারা শুরু হয়, যা `OMNIROUTE_MEMORY_MB` পড়ে এবং `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` যুক্ত করে।
+- নোড শেষ বার বার করা `--max-old-space-size` মান ব্যবহার করে, তাই `OMNIROUTE_MEMORY_MB` সেট করা কার্যকর Docker হিপ সীমা নিয়ন্ত্রণ করে।
+- যেহেতু চিত্রটি সর্বদা এটি সেট করে, লঞ্চারের নিজস্ব RAM-ক্যালিব্রেটেড ফলব্যাক কখনই Docker এর অধীনে প্রযোজ্য হয় না। কাজের চাপের জন্য এটি স্পষ্টভাবে বাড়ান (নীচের টেবিল)। কোডিং-এজেন্ট `/v1/responses` এর জন্য `2048` এখনও খুব ছোট।
 
-### coding agent-এর জন্য runtime RAM
+### কোডিং এজেন্টদের জন্য রানটাইম RAM
 
-1 GiB Docker default হলো dashboard/light-chat-এর ন্যূনতম সীমা, production-এর উপযুক্ত আকার নয়। দীর্ঘ `POST /v1/responses` body (শত শত message, কয়েক ডজন tool) compression-এর সময় একাধিক in-memory graph ধরে রাখে। একই সময়ে চলা ~3 MiB / ~750k-token-এর দুটি request **12 GiB** old-space-এ V8 বন্ধ করে দিয়েছে (`FATAL ERROR: Reached heap limit`) এবং 16 GiB cgroup OOM-ও ঘটিয়েছে। [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849) দেখুন।
+1 GiB Docker ডিফল্ট একটি dashboard/light-chat ফ্লোর, উৎপাদন আকার নয়। কম্প্রেশনের সময় লং `POST /v1/responses` বডি (শতশত বার্তা, দশ হাজার টুল) একাধিক ইন-মেমরি গ্রাফ ধরে রাখে। দুটি ওভারল্যাপিং ~ 3 MiB / ~ 750k-টোকেন অনুরোধ একটি এ V8 বাতিল করেছে** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) এবং একটি 16 GiB cgroup OOM হিট করে। [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) দেখুন।
 
-cgroup `--memory`-এর আকার **heap-এর চেয়ে বেশি রাখুন** — native buffer, SQLite এবং compression-এর মধ্যবর্তী data V8-এর বাইরে থাকে।
+আকার** স্তূপের উপরে cgroup `--memory`** — নেটিভ বাফার, SQLite এবং কম্প্রেশন ইন্টারমিডিয়েট V8 এর বাইরে বসে।
 
-| Workload                              | `OMNIROUTE_MEMORY_MB`     | Container / cgroup          | Notes                                                                                                                        |
-| ------------------------------------- | ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard, একটি হালকা chat            | `1024` (ইমেজের default)   | ≥2 GiB                      |                                                                                                                              |
-| একটি coding agent (Claude/Codex/Grok) | `8192`                    | ≥10 GiB                     | সাধারণ single-session `/v1/responses`                                                                                        |
-| একই সময়ে দুটি দীর্ঘ `/v1/responses`  | `10240`–`12288`           | ≥12–16 GiB                  | ~12 GiB heap-এ V8 বন্ধ হয়ে যাওয়া পরিমাপ করা হয়েছে                                                                         |
-| একই সময়ে তিন বা ততোধিক দীর্ঘ context | একটি process-এ চালাবেন না | ক্রমানুসারে চালান / আরও RAM | default heavyweight admission-এ 1টি in-flight অনুমোদিত; RAM না বাড়িয়ে এটি বাড়ালে আবারও বন্ধ হয়ে যাওয়ার সমস্যা দেখা দেবে |
+| কাজের চাপ                           | `OMNIROUTE_MEMORY_MB`    | ধারক / cgroup       | নোট                                                                                |
+| ----------------------------------- | ------------------------ | ------------------- | ---------------------------------------------------------------------------------- |
+| ড্যাশবোর্ড, এক হালকা চ্যাট          | `1024` (চিত্র ডিফল্ট)    | ≥2 GiB              |                                                                                    |
+| এক কোডিং এজেন্ট (Claude/Codex/Grok) | `8192`                   | ≥10 GiB             | সাধারণ একক-সেশন `/v1/responses`                                                    |
+| দুই সমবর্তী দীর্ঘ `/v1/responses`   | `10240`–`12288`          | ≥12–16 GiB          | ~ 12 GiB হিপে V8 পরিমাপ করা হয়েছে                                                 |
+| তিন + সমবর্তী দীর্ঘ প্রসঙ্গ         | এক প্রক্রিয়ায় করবেন না | serialize / আরো RAM | ডিফল্ট হেভিওয়েট ভর্তি 1 ইন-ফ্লাইট; RAM ছাড়া এটি উত্থাপন গর্ভপাত পুনরায় প্রবর্তন |
 
-bare metal-এ `omniroute serve`, `OMNIROUTE_MEMORY_MB` **সেট না থাকলে**, RAM-এর ~35% অনুযায়ী সমন্বয় করে (`[512, 4096]` সীমার মধ্যে)। Docker সবসময় `1024` সেট করে, তাই official image-এ এই সমন্বয় কখনো চলে না।
+বেয়ার মেটালের উপর `omniroute serve` যখন `OMNIROUTE_MEMORY_MB` হয় তখন RAM ~ ক্ল্যাম্পড `[512, 4096]`) ক্যালিব্রেট করে** আনসেট** . Docker সর্বদা `1024` সেট করে, যাতে ক্রমাঙ্কন কখনই অফিসিয়াল ছবিতে চলে না।
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## গুরুত্বপূর্ণ এনভায়রনমেন্ট ভেরিয়েবলসমূহ
@@ -367,13 +361,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 | `PROD_DASHBOARD_PORT`         | `docker-compose.prod.yml`-এর জন্য হোস্ট-সাইড ড্যাশবোর্ড পোর্ট                                                                                                                                                                                                        | `20130`                      |
 | `CLIPROXYAPI_PORT`            | `cliproxyapi` সাইডকারের জন্য হোস্ট-সাইড পোর্ট                                                                                                                                                                                                                        | `8317`                       |
 
-## সাবপাথে রিভার্স প্রক্সি (Traefik / nginx)
+## একটি সাবপথে বিপরীত প্রক্সি (ট্র্যাফিক / এনজিনএক্স)
 
-Next.js `basePath` স্ট্যান্ডঅ্যালোন বান্ডলের মধ্যে কম্পাইল করা থাকে। OmniRoute অ্যাপের রুটে একটি সেন্টিনেল ফাইলে বিল্ডের সময় নির্ধারিত মানটি সংরক্ষণ করে (`npm run build`-এর সময় লেখা হয়; `scripts/docker/ensure-docker-base-path.mjs` এটি পড়ে) এবং কনটেইনার চালু হওয়ার সময় সেটিকে `OMNIROUTE_BASE_PATH`-এর সঙ্গে তুলনা করে। মান দুটি ভিন্ন হলে এবং ইমেজটি ডোমেইন রুটের জন্য বিল্ড করা হয়ে থাকলে, `node dev/run-standalone.mjs` চালু হওয়ার আগে এন্ট্রিপয়েন্ট স্ট্যান্ডঅ্যালোন ম্যানিফেস্টগুলো, এম্বেড করা `basePath`/`assetPrefix` লিটারেলগুলো (Next 16 শুধুমাত্র `assetPrefix` থেকে SSR অ্যাসেট URL রেন্ডার করে—প্যাচারটি সাবপাথটিকেও এতে প্রতিফলিত করে), বিল্ডের মধ্যে স্থায়ীভাবে যুক্ত `/_next/static` অ্যাসেট URL-গুলো (ক্লায়েন্ট-রেফারেন্স ম্যানিফেস্ট, মিডিয়া ইমপোর্ট, প্রিরেন্ডার করা ত্রুটি পৃষ্ঠা) এবং ক্লায়েন্ট `process.env` শিম পুনর্লিখন করে।
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Compose বিল্ড (প্রস্তাবিত)
+### রচনা রচনা (প্রস্তাবিত)
 
-`.env`-এ উভয় ভেরিয়েবল সেট করুন, তারপর ইমেজ ও রানটাইমের মধ্যে সামঞ্জস্য নিশ্চিত করতে পুনরায় বিল্ড করুন:
+উভয় ভেরিয়েবল `.env` এ সেট করুন, তারপর পুনর্নির্মাণ করুন যাতে চিত্র এবং রানটাইম সম্মত হয়:
 
 ```bash
 # .env
@@ -385,53 +379,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` একটি Docker build-arg এবং রানটাইম এনভায়রনমেন্ট ভেরিয়েবল—উভয় হিসেবেই `OMNIROUTE_BASE_PATH` ফরোয়ার্ড করে।
+`docker-compose.yml` `OMNIROUTE_BASE_PATH` Docker বিল্ড-আর্গ এবং রানটাইম এনভায়রনমেন্ট ভেরিয়েবল হিসাবে এগিয়ে দেয়।
 
-### আগে থেকে বিল্ড করা রুট ইমেজ + রানটাইম সাবপাথ
+### প্রি-বিল্ট রুট ইমেজ + রানটাইম সাবপাথ
 
-প্রকাশিত `diegosouzapw/omniroute:*` ইমেজগুলো ডোমেইন রুটের জন্য বিল্ড করা। তবুও আপনি রানটাইমে `OMNIROUTE_BASE_PATH` সেট করতে পারেন; কনটেইনারটি চালু হওয়ার সময় একবার বান্ডলটি প্যাচ করে। এর সঙ্গে মিল থাকা পাবলিক অরিজিন সেট করুন:
+প্রকাশিত `cheaperinference/omniroute:*` ছবি ডোমেইন রুটের জন্য তৈরি করা হয়েছে। আপনি এখনও রানটাইমে `OMNIROUTE_BASE_PATH` সেট করতে পারেন; স্টার্টআপে একবার ধারকটি বান্ডিলটিকে প্যাচ করে। এটিকে সামঞ্জস্যপূর্ণ পাবলিক মূলের সাথে যুক্ত করুন:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-রিভার্স প্রক্সিকে **সম্পূর্ণ** বাহ্যিক পাথ ফরোয়ার্ড করার জন্য কনফিগার করুন (প্রিফিক্স বাদ দেবেন না)। Traefik-এর `StripPrefix` ছাড়াই `PathPrefix(`/omniroute`)`-কে কনটেইনারে রাউট করা উচিত, যাতে Next.js `/omniroute/...` গ্রহণ করে এবং `/omniroute/_next/...` থেকে অ্যাসেট পরিবেশন করে।
+ফরওয়ার্ড করতে বিপরীত প্রক্সি কনফিগার করুন** পূর্ণ** বাহ্যিক পথ (উপসর্গটি ফালাবেন না)। ট্রাফিকের উচিত `PathPrefix(`/omniroute `)` `StripPrefix` ছাড়াই কন্টেইনারে রুট করা, তাই Next.js `/omniroute/...` গ্রহণ করে এবং `/omniroute/_next/...` থেকে সম্পদ পরিবেশন করে।
 
-Docker হেলথচেক সক্রিয় `OMNIROUTE_BASE_PATH` প্রিফিক্সসহ হালকা `/healthz` লাইফসাইকেল এন্ডপয়েন্টটি পরীক্ষা করে। মানুষ/ড্যাশবোর্ডভিত্তিক ডায়াগনস্টিকের জন্য `/api/monitoring/health` এখনও উপলভ্য; কনটেইনারের HEALTHCHECK-কে আবার এটিতে নির্দেশ করতে (উদাহরণস্বরূপ, গভীর স্বাস্থ্য যাচাইকরণ প্রয়োগের জন্য), `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` সেট করুন। এই পাথটি একটি **গভীর** পরীক্ষা (DB + মনিটরিং সারাংশ)—আপনি পুনরায় সক্রিয় করলে Docker-এর বিরল `HEALTHCHECK`-এর জন্য উপযুক্ত, তবে Kubernetes `livenessProbe`-এর বিরতির জন্য **উপযুক্ত নয়**।
+Docker হেলথচেক সক্রিয় `OMNIROUTE_BASE_PATH` এর সাথে উপসর্গযুক্ত হালকা ওজনের `/healthz` লাইফসাইকেল এন্ডপয়েন্টকে পরীক্ষা করে। human/dashboard ডায়াগনস্টিকসের জন্য `/api/monitoring/health` উপলব্ধ রয়েছে; ধারক HEALTHCHECK দিকে ফিরে নির্দেশ করতে (উদাহরণস্বরূপ গভীর স্বাস্থ্য প্রয়োগের জন্য), `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` সেট করুন। সেই পথটি হল ক** গভীর** চেক করুন (DB + মনিটরিং সারাংশ) — Docker এর বিরল `HEALTHCHECK` এর জন্য উপযুক্ত যদি আপনি আবার বেছে নেন, কিন্তু** না** Kubernetes `livenessProbe` অন্তরের জন্য।
 
-অর্কেস্ট্রেটরগুলোর জন্য (Kubernetes, Nomad ইত্যাদি):
+অর্কেস্ট্রেটরদের জন্য (কুবারনেটস, যাযাবর, ইত্যাদি):
 
-| প্রোব              | অগ্রাধিকার দিন                                                     | এড়িয়ে চলুন                                              |
-| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| লাইভনেস            | HTTP `GET /livez`, অথবা প্রধান পোর্টে TCP (`PORT`, ডিফল্ট `20128`) | লাইভনেস হিসেবে `/api/monitoring/health`                   |
-| রেডিনেস            | HTTP `GET /healthz`                                                | ইভেন্ট লুপ ব্যস্ত থাকাকে বন্ধ বলে ধরে নেওয়া কঠোর টাইমআউট |
-| গভীর / ব্ল্যাকবক্স | `/api/monitoring/health`                                           | —                                                         |
+| অনুসন্ধান        | পছন্দ করুন                                                      | এড়িয়ে চলুন                                               |
+| ---------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| সজীবতা           | প্রধান পোর্টেHTTP `GET /livez`, বা TCP (`PORT`, ডিফল্ট `20128`) | জীবন্ততা হিসাবে`/api/monitoring/health`                    |
+| প্রস্তুতি        | HTTP `GET /healthz`                                             | টাইট টাইমআউট যা ইভেন্ট-লুপ ব্যস্তকে মৃত হিসাবে বিবেচনা করে |
+| গভীর/ব্ল্যাকবক্স | `/api/monitoring/health`                                        | —                                                          |
 
-`/healthz` প্রসেসের লাইফসাইকেল (`ok` / `starting` / `stopping`) রিপোর্ট করে। `/livez` শুধুমাত্র প্রসেস জীবিত আছে কি না তা নির্দেশ করে (হ্যান্ডলার চলতে পারলেই 200; এটি রেডিনেসের জন্য অপেক্ষা করে না)। উভয়ই রিকোয়েস্ট হ্যান্ডলিংয়ের একই Node ইভেন্ট লুপে চলে, তাই CPU-নির্ভর ক্যাটালগ বা কম্প্রেশন কাজ এগুলোকে বিলম্বিত করতে পারে—ব্যস্ত ≠ বন্ধ। HTTP প্রোবের টাইমআউট হলে TCP লাইভনেসকে অগ্রাধিকার দিন। সম্পূর্ণ প্রোব নির্দেশিকা:
-[মনিটরিং নির্দেশিকা—Kubernetes প্রোবের সুপারিশ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)।
+`/healthz` রিপোর্ট প্রক্রিয়া জীবনচক্র (`ok` / `starting` / `stopping`)। `/livez` শুধুমাত্র প্রক্রিয়া-জীবিত (200 যখনই হ্যান্ডলার চালাতে পারে; এটি প্রস্তুতির জন্য অপেক্ষা করে না)। উভয়ই এখনও অনুরোধ হ্যান্ডলিং হিসাবে একই নোড ইভেন্ট লুপে চলে, তাই সিপিইউ-বাউন্ড ক্যাটালগ বা কম্প্রেশন কাজ তাদের — ব্যস্ত ≠ ডেড বিলম্বিত করতে পারে। HTTP টাইম আউট হলে TCP সজীবতা পছন্দ করুন। সম্পূর্ণ তদন্ত নির্দেশিকা: [মনিটরিং গাইড — Kubernetes প্রোবের সুপারিশ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ।
 
-## Caddy সহ Docker Compose (HTTPS Auto-TLS)
+## Docker ক্যাডির সাথে রচনা করুন (HTTPS অটো-টিএলএস)
 
-Caddy-এর স্বয়ংক্রিয় SSL প্রভিশনিং ব্যবহার করে OmniRoute-কে নিরাপদে উন্মুক্ত করা যায়। নিশ্চিত করুন যে আপনার ডোমেইনের DNS A রেকর্ডটি আপনার সার্ভারের IP-কে নির্দেশ করছে।
+Caddy এর স্বয়ংক্রিয় SSL বিধান ব্যবহার করেOmniRoute নিরাপদে প্রকাশ করা যেতে পারে। আপনার ডোমেনের DNS নিশ্চিত করুন A রেকর্ড আপনার সার্ভারের IP এ নির্দেশ করে।
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # OAuth কলব্যাক, ড্যাশবোর্ড লিংক এবং তৈরি করা পাবলিক URL-এর জন্য ব্রাউজারমুখী অরিজিন।
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # নির্ধারিত জব / স্বয়ংক্রিয় ফেচের জন্য অভ্যন্তরীণ সার্ভার-টু-সার্ভার URL।
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -448,11 +441,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy আপস্ট্রিম কনটেইনারের জন্য স্ট্যান্ডার্ড ফরওয়ার্ডিং হেডার সেট করে। OAuth কলব্যাক এবং তৈরি করা পাবলিক লিংকের ক্যানোনিক্যাল পাবলিক অরিজিন হিসেবে OmniRoute
-`NEXT_PUBLIC_BASE_URL` ব্যবহার করে; প্রমাণীকৃত ড্যাশবোর্ড রাইট অপারেশনগুলো সেশন-সংযুক্ত CSRF
-সুরক্ষার পাশাপাশি একই-অরিজিন অনুরোধ ব্যবহার করে। শুধুমাত্র এমন উন্নত ডিপ্লয়মেন্টের ক্ষেত্রে `OMNIROUTE_TRUST_PROXY` সক্রিয় করুন, যেখানে আপনি স্পষ্ট
-কনফিগারেশনের পরিবর্তে বিশ্বস্ত ফরওয়ার্ডেড হেডার থেকে OmniRoute-কে ইচ্ছাকৃতভাবে পাবলিক অরিজিন
-নির্ধারণ করতে দিতে চান।
+ক্যাডি আপস্ট্রিম কন্টেইনারের জন্য স্ট্যান্ডার্ড ফরওয়ার্ডিং হেডার সেট করে। OmniRoute OAuth কলব্যাক এবং জেনারেটেড পাবলিক লিঙ্কের জন্য `NEXT_PUBLIC_BASE_URL` ক্যানোনিকাল পাবলিক অরিজিন হিসাবে ব্যবহার করে; প্রমাণীকৃত ড্যাশবোর্ড একই-অরিজিন অনুরোধ এবং সেশন-বাউন্ড CSRF সুরক্ষা ব্যবহার করে। শুধুমাত্র উন্নত স্থাপনার জন্য `OMNIROUTE_TRUST_PROXY` সক্ষম করুন যেখানে আপনি ইচ্ছাকৃতভাবে OmniRoute স্পষ্ট কনফিগারেশনের পরিবর্তে বিশ্বস্ত ফরোয়ার্ড হেডার থেকে সর্বজনীন উত্স অর্জন করতে চান৷
 
 ## Cloudflare Quick Tunnel
 
@@ -469,49 +458,51 @@ Docker ডিপ্লয়মেন্টের জন্য ড্যাশ�
 - Docker ইমেজগুলো সিস্টেম CA রুট অন্তর্ভুক্ত করে এবং সেগুলো পরিচালিত `cloudflared`-এ পাঠায়, যা কনটেইনারের ভেতরে টানেল বুটস্ট্র্যাপ হওয়ার সময় TLS বিশ্বাসযোগ্যতা-সংক্রান্ত ব্যর্থতা এড়ায়।
 - OmniRoute যেন নতুন একটি বাইনারি ডাউনলোড করার পরিবর্তে বিদ্যমান বাইনারি ব্যবহার করে, তা চাইলে `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` সেট করুন।
 
-## ইমেজ ট্যাগ
+## ছবি ট্যাগ
 
-| ইমেজ                     | ট্যাগ    | আকার   | বিবরণ                                                   |
-| ------------------------ | -------- | ------ | ------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | সর্বোচ্চ **প্রকাশিত** স্থিতিশীল SemVer (git `main` নয়) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | GitOps-এর জন্য এই শ্রেণির ট্যাগ পিন করুন                |
+| ছবি                          | ট্যাগ    | আকার    | বর্ণনা                                                    |
+| ---------------------------- | -------- | ------- | --------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | সর্বোচ্চ** প্রকাশিত** স্থিতিশীল SemVer ( git `main` নয় ) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | GitOps এর জন্য এই শ্রেণীর ট্যাগ পিন করুন                  |
 
-মাল্টি-প্ল্যাটফর্ম ম্যানিফেস্ট: `linux/amd64` + `linux/arm64` নেটিভ (Apple Silicon, AWS Graviton, Raspberry Pi)। Docker স্বয়ংক্রিয়ভাবে উপযুক্ত আর্কিটেকচার নির্বাচন করে; ARM হোস্টে AMD64 এমুলেশন বাধ্যতামূলক করতে হলে `--platform linux/amd64` পাস করুন।
+একই ছবি তিনটি রিপোজিটরিতে প্রকাশিত হয়েছে, একই প্রতি-আর্কিটেকচার ডাইজেস্ট সহ: `cheaperinference/omniroute` (Docker হাব, সস্তা ইনফারেন্স সংস্থা, 3.8.53 থেকে), `ghcr.io/cheaper-inference/omniroute` এবং লিগ্যাসি `diegosouzapw/omniroute`, যা এর পুল ইতিহাস ধরে রাখে এবং এখনও প্রতিটি প্রকাশ পায়। বিদ্যমান `diegosouzapw/omniroute` স্থাপনা আপডেট হতে থাকে; ছবির নাম পরিবর্তন করা ঐচ্ছিক। নীচের `:next` / `:next-web` প্রাক-রিলিজ চ্যানেলটি শুধুমাত্র `diegosouzapw/omniroute` এবং GHCR তে প্রকাশিত হয়েছে।
 
-### রিলিজ চ্যানেল
+মাল্টি-প্ল্যাটফর্ম ম্যানিফেস্ট: `linux/amd64` + `linux/arm64` নেটিভ (Apple Silicon, AWS Graviton, Raspberry Pi)। Docker স্বয়ংক্রিয়ভাবে ম্যাচিং আর্কিটেকচার নির্বাচন করে; আপনার যদি ARM হোস্টে AMD64 এমুলেশন জোর করতে হয় তাহলে `--platform linux/amd64` পাস করুন।
 
-স্থিতিশীল রিলিজ, সক্রিয় রিলিজ-ব্রাঞ্চ পরীক্ষা এবং ডেভেলপমেন্ট বিল্ডের জন্য OmniRoute আলাদা Docker চ্যানেল প্রকাশ করে।
+### চ্যানেল মুক্তি
 
-| চ্যানেল                         | উৎস                                    | পরিবর্তনযোগ্যতা                     | প্রস্তাবিত ব্যবহার                                                                                                     |
-| ------------------------------- | -------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | স্বাক্ষরিত/সংস্করণযুক্ত রিলিজ          | অপরিবর্তনীয়                        | এমন প্রোডাকশন ডিপ্লয়মেন্ট, যা একটি নির্দিষ্ট রিলিজ পিন করে                                                            |
-| `:latest` / `:latest-web`       | সর্বোচ্চ **প্রকাশিত** স্থিতিশীল SemVer | পরিবর্তনযোগ্য স্থিতিশীল পয়েন্টার   | একটি SemVer প্রকাশনা জবের **পরে** স্থিতিশীল রিলিজ অনুসরণ করে — `main` বা অপ্রকাশিত `release/v*` কমিট অনুসরণ করে **না** |
-| `:next` / `:next-web`           | বর্তমান ডিফল্ট `release/v*` ব্রাঞ্চ    | পরিবর্তনযোগ্য প্রাক-রিলিজ পয়েন্টার | সক্রিয় রিলিজ ব্রাঞ্চে যুক্ত হওয়া কিন্তু এখনো স্থিতিশীল রিলিজে অন্তর্ভুক্ত না হওয়া সংশোধনগুলো পরীক্ষা করা            |
-| `:main` / `:main-web`           | `main` ব্রাঞ্চ                         | পরিবর্তনযোগ্য ডেভেলপমেন্ট পয়েন্টার | শুধুমাত্র ডেভেলপমেন্ট এবং ইন্টিগ্রেশন পরীক্ষা                                                                          |
+OmniRoute স্থিতিশীল রিলিজ, সক্রিয় রিলিজ-শাখা পরীক্ষা, এবং উন্নয়ন নির্মাণের জন্য পৃথক Docker চ্যানেল প্রকাশ করে।
 
-#### ওয়েব-সেশন প্রোভাইডার: `-web` ইমেজ
+| চ্যানেল                         | উৎস                                    | পরিবর্তনশীলতা                       | প্রস্তাবিত ব্যবহার                                                                                                           |
+| ------------------------------- | -------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned মুক্তি                | অপরিবর্তনীয়                        | প্রোডাকশন ডিপ্লয়মেন্ট যা একটি সঠিক রিলিজ পিন করে                                                                            |
+| `:latest` / `:latest-web`       | সর্বোচ্চ** প্রকাশিত** স্থিতিশীল SemVer | পরিবর্তনযোগ্য স্থিতিশীল পয়েন্টার   | স্থিতিশীল রিলিজ অনুসরণ করে** পরে** একটি SemVer প্রকাশনার কাজ — করে** না** `main` বা অপ্রকাশিত `release/v*` কমিট ট্র্যাক করুন |
+| `:next` / `:next-web`           | বর্তমান ডিফল্ট `release/v*` শাখা       | পরিবর্তনযোগ্য প্রাক-রিলিজ পয়েন্টার | টেস্টিং ফিক্স যা সক্রিয় রিলিজ শাখায় অবতরণ করেছে কিন্তু এখনও স্থিতিশীল রিলিজে নেই                                           |
+| `:main` / `:main-web`           | `main` শাখা                            | পরিবর্তনযোগ্য উন্নয়ন পয়েন্টার     | শুধুমাত্র উন্নয়ন এবং ইন্টিগ্রেশন পরীক্ষা                                                                                    |
 
-উপরের প্রতিটি চ্যানেল একটি `-web` ট্যাগ হিসেবেও উপলভ্য (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), যা `runner-web` স্টেজ থেকে তৈরি—একই ইমেজের সঙ্গে Playwright এবং একটি Chromium ব্রাউজার। সাধারণ ইমেজটি Chromium **ছাড়া** সরবরাহ করা হয়; `gemini-web`, `claude-web` এবং `claude-turnstile`-এর এটি প্রয়োজন।
+#### ওয়েব-সেশন প্রদানকারী: `-web` ইমেজ
 
-ব্যর্থতাটি স্টার্টআপের সময় নয়, বরং পরে ঘটে: ওই প্রোভাইডারগুলো তাদের মডেল তালিকাভুক্ত করে এবং ড্যাশবোর্ডে সংযুক্ত হিসেবে দেখায়, আর শুধুমাত্র প্রথম অনুরোধটিই নিচের ত্রুটিসহ ব্যর্থ হয়
+উপরের প্রতিটি চ্যানেল একটি `-web` ট্যাগ (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`) হিসাবে দ্বিগুণ হয় , `runner-web` পর্যায় — একই চিত্র প্লাস Playwright এবং একটি Chromium ব্রাউজার থেকে নির্মিত৷ প্লেইন ইমেজ জাহাজ** ছাড়া** ক্রোমিয়াম; `gemini-web`, `claude-web` এবং `claude-turnstile` এর প্রয়োজন।
+
+ব্যর্থতা পিছিয়ে গেছে, শুরুর সময় নয়: এই প্রদানকারীরা তাদের মডেলগুলি তালিকাভুক্ত করে এবং ড্যাশবোর্ডে সংযুক্ত হিসাবে দেখায় এবং শুধুমাত্র প্রথম অনুরোধটি ব্যর্থ হয়
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-আপনি ওই প্রোভাইডারগুলো ব্যবহার করলে, বর্তমানে যে চ্যানেলে আছেন সেটির `-web` ট্যাগ পুল করুন—অন্য কিছু পরিবর্তন হবে না। npm/CLI ইনস্টলে (Docker ইমেজ ছাড়া), সমতুল্য অনুপস্থিত অংশটি হলো ব্রাউজার বাইনারি: হোস্টে `npx playwright install chromium` চালান।
+আপনি যদি এই সরবরাহকারীগুলি ব্যবহার করেন, আপনি যে চ্যানেলটি ইতিমধ্যে — এ আছেন তার `-web` ট্যাগটি টানুন আর কিছুই পরিবর্তন হবে না। একটি npm/CLI ইনস্টলে (কোনও Docker চিত্র নেই), সমতুল্য অনুপস্থিত অংশটি হল ব্রাউজার বাইনারি: হোস্টে `npx playwright install chromium` চালান।
 
-#### প্রাক-রিলিজ চ্যানেল ব্যবহার করা
+#### প্রি-রিলিজ চ্যানেল ব্যবহার করে
 
-`next` চ্যানেলটি বর্তমান ডিফল্ট `release/v*` ব্রাঞ্চে প্রতিটি push-এর সময় পুনরায় বিল্ড করা হয় এবং AMD64 ও ARM64—উভয়ের জন্য প্রকাশিত হয়। পুরোনো maintenance ব্রাঞ্চগুলো এটিকে overwrite করতে পারে না। পরবর্তী stable tag তৈরি হওয়ার আগে সক্রিয় release ব্রাঞ্চে merge হওয়া fix-গুলোর জন্য এই চ্যানেলটি pull করা যায় এমন একটি image সরবরাহ করে।
+`next` চ্যানেলটি বর্তমান ডিফল্ট `release/v*` শাখায় প্রতি ধাক্কায় পুনর্নির্মাণ করা হয় এবং AMD64 এবং ARM64উভয়ের জন্যই প্রকাশিত হয়। পুরানো রক্ষণাবেক্ষণ শাখা এটি ওভাররাইট করতে পারে না। পরবর্তী স্থিতিশীল ট্যাগ কাটার আগে সক্রিয় রিলিজ শাখায় একত্রিত হওয়া সংশোধনগুলির জন্য চ্যানেলটি একটি টানযোগ্য চিত্র প্রদান করে।
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Docker Compose-এর ক্ষেত্রে, নির্বাচিত profile-এ ব্যবহৃত image tag override করুন, তারপর service-টি pull করে পুনরায় তৈরি করুন:
+Docker রচনার জন্য, নির্বাচিত প্রোফাইল দ্বারা ব্যবহৃত ইমেজ ট্যাগটি ওভাররাইড করুন, তারপর পরিষেবাটি টানুন এবং পুনরায় তৈরি করুন:
 
 ```yaml
 services:
@@ -524,32 +515,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### নিরাপত্তা ও rollback
+#### নিরাপত্তা এবং রোলব্যাক
 
-`next` একটি পরিবর্তনশীল pre-release চ্যানেল। সক্রিয় release ব্রাঞ্চে যেকোনো push-এর ফলে এটি পরিবর্তিত হতে পারে এবং এটি **production-এ ব্যবহারের জন্য সমর্থিত নয়**। কোনো নির্দিষ্ট build মূল্যায়নের সময় image digest pin করুন:
+`next` হল একটি ভাসমান প্রি-রিলিজ চ্যানেল। এটি সক্রিয় রিলিজ শাখায় কোনো ধাক্কায় পরিবর্তন হতে পারে এবং হয়** উত্পাদন ব্যবহারের জন্য সমর্থিত নয়** . একটি নির্দিষ্ট বিল্ড মূল্যায়ন করার সময় ইমেজ ডাইজেস্ট পিন করুন:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-পরীক্ষার আগে OmniRoute data volume অথবা bind-mounted data directory-এর backup নিন। rollback করতে, আগে ব্যবহৃত stable version বা digest পুনরুদ্ধার করুন এবং container-টি পুনরায় তৈরি করুন:
+পরীক্ষা করার আগে, OmniRoute ডেটা ভলিউম বা বাইন্ড-মাউন্ট করা ডেটা ডিরেক্টরি ব্যাক আপ করুন। রোল ব্যাক করতে, পূর্বে ব্যবহৃত স্থিতিশীল সংস্করণটি পুনরুদ্ধার করুন বা ডাইজেস্ট করুন এবং ধারকটি পুনরায় তৈরি করুন:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-কোনো release-branch build কখনোই `latest` সরাতে পারে না; কেবল একটি উপযুক্ত stable semantic version stable pointer-টিকে promote করতে পারে। `next` image-গুলো release image inspection এবং CRITICAL vulnerability প্রতিরোধকারী gate বজায় রাখে।
+একটি রিলিজ-শাখা বিল্ড কখনই `latest` সরাতে পারে না; শুধুমাত্র একটি যোগ্য স্থিতিশীল শব্দার্থক সংস্করণ স্থিতিশীল পয়েন্টার প্রচার করতে পারে। `next` ইমেজ রিলিজ ইমেজ পরিদর্শন এবং ব্লকিং CRITICAL-ভালনারেবিলিটি গেট ধরে রাখে।
 
-**`latest` git-এর সাম্প্রতিকতার নিশ্চয়তা নয়।** `main` অথবা সক্রিয় `release/v*` ব্রাঞ্চে merge হওয়া fix-গুলো একটি stable SemVer image প্রকাশিত না হওয়া এবং publish job দ্বারা `:latest` promote না করা পর্যন্ত `:latest`-এ অন্তর্ভুক্ত হয় না (সেই SemVer-এর মতো একই digest)। GitHub-এ fix ইতিমধ্যে দেখা গেলেও `latest` অপরিবর্তিত মনে হলে, release ব্রাঞ্চ পরীক্ষা করতে `:next` pull করুন অথবা SemVer tag-এর জন্য অপেক্ষা করুন।
+**`latest` গিটের জন্য একটি মুদ্রার গ্যারান্টি নয়।** `main` বা সক্রিয় `release/v*` শাখায় মার্জ করা সংশোধনগুলি হল৷** না** `:latest` এ যতক্ষণ না একটি স্থিতিশীল SemVer ইমেজ প্রকাশিত হয় এবং প্রকাশের কাজটি `:latest` প্রচার করে (সেই SemVer মতো একই ডাইজেস্ট)। যদি `latest` হিমায়িত দেখায় যখন GitHub ইতিমধ্যে ফিক্স দেখায়, রিলিজ শাখা পরীক্ষা করতে `:next` টানুন বা SemVer ট্যাগের জন্য অপেক্ষা করুন।
 
-| আপনার প্রয়োজন                                                              | ব্যবহার করুন                          |
-| --------------------------------------------------------------------------- | ------------------------------------- |
-| এমন GitOps / production যা কোনোভাবেই পরিবর্তিত হওয়া উচিত নয়               | `:X.Y.Z` (অথবা image digest) pin করুন |
-| প্রকাশিত stable version অনুসরণ করা এবং প্রতিটি release-এ recreate গ্রহণ করা | `:latest`                             |
-| অপ্রকাশিত `release/v*` commit পরীক্ষা করা                                   | `:next` (production-এর জন্য নয়)      |
-| `main` পরীক্ষা করা                                                          | `:main` (production-এর জন্য নয়)      |
+| আপনি চান                                                                   | ব্যবহার করুন                     |
+| -------------------------------------------------------------------------- | -------------------------------- |
+| GitOps / উত্পাদন যে প্রবাহিত করা উচিত নয়                                  | পিন `:X.Y.Z` (বা চিত্র ডাইজেস্ট) |
+| প্রকাশিত আস্তাবল অনুসরণ করুন এবং প্রতিটি রিলিজে একটি রিক্রিয়েট গ্রহণ করুন | `:latest`                        |
+| অপ্রকাশিত `release/v*` কমিট পরীক্ষা করুন                                   | `:next` (উৎপাদন নয়)             |
+| পরীক্ষা `main`                                                             | `:main` (উৎপাদন নয়)             |
 
 ## Docker-এ ড্যাশবোর্ড আপডেট
 
@@ -627,11 +618,11 @@ sudo systemctl enable --now omniroute-update.path
 
 স্টক Docker / Kubernetes OmniRoute হল** এক নোড প্রক্রিয়া + এক SQLite লেখক** . উচ্চ প্রাপ্যতা হয়** সমর্থিত নয়** যে টপোলজি উপর.
 
-| সীমাবদ্ধতা                                                     | পরিণতি                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| একক লেখক                                                       | করবেন** না** একই SQLite ফাইলের বিরুদ্ধে একাধিক প্রতিলিপি চালান। এটি DB কে দূষিত করে।                                                                                                                                                                                                                                   |
-| পুনরায় তৈরি করুন / পুনরায় চালু করুন / HEALTHCHECK হত্যা করুন | **সম্পূর্ণ বিভ্রাট** ইন-ফ্লাইট SSE, ড্যাশবোর্ড সেশন, এবং ইন-মেমরি অবস্থা। প্রতিটি সংযুক্ত ক্লায়েন্ট ড্রপ. খালি-এন্ডপয়েন্ট উইন্ডোর সময় নতুন অনুরোধগুলি একটি বিপরীত-প্রক্সি পায়**`502 Bad Gateway: Unknown error`** , OmniRoute JSON নয় — ক্লায়েন্টরা এটিকে প্রদানকারীর ব্যর্থতা (#11015) থেকে আলাদা করতে পারে না। |
-| `/healthz` হিসাবে একই ঘটনা লুপ                                 | একটি ব্যস্ত ক্যাটালগ বা কম্প্রেশন টিক প্রোব বিলম্বিত করতে পারে; একটি সংক্ষিপ্ত টাইমআউট তারপর পুনরায় আরম্ভ করে** শুধুমাত্র** প্রতিরূপ                                                                                                                                                                                  |
+| সীমাবদ্ধতা                                                     | পরিণতি                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| একক লেখক                                                       | করবেন** না** একই SQLite ফাইলের বিরুদ্ধে একাধিক প্রতিলিপি চালান। এটি DB কে দূষিত করে।                                                                                                                                                                                                                                     |
+| পুনরায় তৈরি করুন / পুনরায় চালু করুন / HEALTHCHECK হত্যা করুন | **সম্পূর্ণ বিভ্রাট** ইন-ফ্লাইট SSE, ড্যাশবোর্ড সেশন, এবং ইন-মেমরি অবস্থা। প্রতিটি সংযুক্ত ক্লায়েন্ট ড্রপ. খালি-এন্ডপয়েন্ট উইন্ডোর সময় নতুন অনুরোধগুলি একটি বিপরীত-প্রক্সি পায়**`502 Bad Gateway: Unknown error`** , OmniRoute নয় JSON — ক্লায়েন্টরা এটি একটি প্রদানকারী ব্যর্থতা (#11015) থেকে আলাদা করতে পারে না। |
+| `/healthz` হিসাবে একই ইভেন্ট লুপ                               | একটি ব্যস্ত ক্যাটালগ বা কম্প্রেশন টিক প্রোব বিলম্বিত করতে পারে; একটি সংক্ষিপ্ত টাইমআউট তারপর পুনরায় আরম্ভ করে** শুধুমাত্র** প্রতিরূপ                                                                                                                                                                                    |
 
 **প্রোব ম্যাট্রিক্স** (এছাড়াও [Kubernetes প্রোবের সুপারিশ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) দেখুন):
 
@@ -643,7 +634,7 @@ sudo systemctl enable --now omniroute-update.path
 
 **আপগ্রেড:** প্রতিটি অধিবেশন ড্রপ আশা. আপনি যদি পারেন ক্লায়েন্ট নিষ্কাশন; ডিফল্ট SQLite তে কোনো রোলিং আপডেট নেই। কম্পোজ `restart: unless-stopped` প্লাস Docker `HEALTHCHECK` শুধুমাত্র প্রক্রিয়াটি প্রতিস্থাপন করবে যখন কন্টেইনারটি অস্বাস্থ্যকর — একই ব্লাস্ট ব্যাসার্ধ।
 
-রেডিমেড ম্যানিফেস্ট এবং একটি হেলম চার্ট `deploy/kubernetes/` এবং `deploy/helm/omniroute/` এ লাইভ — [Kubernetes ডিপ্লয়মেন্ট গাইড](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) দেখুন।
+রেডিমেড ম্যানিফেস্ট এবং একটি হেলম চার্ট `deploy/kubernetes/` এবং `deploy/helm/omniroute/` — এ লাইভ [কুবারনেটস ডিপ্লয়মেন্ট গাইড](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) দেখুন।
 
 একটি জন্য Kubernetes স্নিপেট** একক প্রতিরূপ** (পুনরায় তৈরি করা প্রয়োজন; একটি SQLite ফাইলের বিপরীতে `replicas` বাড়াবেন না):
 
@@ -672,23 +663,23 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep kube কে SIGTERM এর আগে সার্ভিস এন্ডপয়েন্ট ড্রপ করতে দেয়** নতুন** ট্রাফিক মৃত্যু প্রক্রিয়া আঘাত স্টপ. ইন-ফ্লাইট `/v1/responses` SSE হেভিওয়েট অ্যাডমিশন লিজ (#11015) এর মাধ্যমে `SHUTDOWN_TIMEOUT_MS` (ডিফল্ট 30s) পর্যন্ত নিষ্কাশন করা হয়। যে নতুন অনুরোধগুলি এখনও প্রক্রিয়ায় পৌঁছায় তারা `503` + `Retry-After: 5` পায়। রিক্রিয়েট খালি-এন্ডপয়েন্ট গ্যাপ যতক্ষণ না প্রতিস্থাপন প্রস্তুত না হয় তা একটি কঠিন বিভ্রাট থেকে যায় — এটি SQLite টপোলজি, একটি প্রোব মিসকনফিগিং নয়।
+`preStop` sleep kube কে SIGTERM এর আগে সার্ভিস এন্ডপয়েন্ট ড্রপ করতে দেয়** নতুন** ট্রাফিক মৃত্যু প্রক্রিয়া আঘাত স্টপ. ইন-ফ্লাইট `/v1/responses` SSE হেভিওয়েট অ্যাডমিশন লিজ (#11015) এর মাধ্যমে `SHUTDOWN_TIMEOUT_MS` (ডিফল্ট 30s) পর্যন্ত নিষ্কাশন করা হয়। নতুন অনুরোধ যা এখনও প্রক্রিয়ায় পৌঁছায় `503` + `Retry-After: 5`। রিক্রিয়েট খালি-এন্ডপয়েন্ট গ্যাপ যতক্ষণ না প্রতিস্থাপন প্রস্তুত হয় একটি হার্ড আউটেজ — থেকে যায় যা SQLite টপোলজি, একটি প্রোব মিসকনফিগিং নয়।
 
-বাহ্যিক Postgres / বহু-লেখক HA হয়** না** একটি নথিভুক্ত স্টক পথ। আপনার যদি HA প্রয়োজন হয়, একটি একক প্রতিলিপি রাখুন বা একটি টপোলজি চালান যা প্রকল্পটি পরীক্ষা করেছে এবং আলাদাভাবে নথিভুক্ত করেছে। Postgres/MySQL কাজটি [#8075-](https://github.com/diegosouzapw/OmniRoute/issues/8075) এ থাকে। যে জাহাজ পর্যন্ত, সংখ্যাবৃদ্ধি একমাত্র সমর্থিত উপায়** বড়** `/v1/responses` ক্ষমতা হল N স্বাধীন প্রক্রিয়া (পরবর্তী বিভাগ), এক ভলিউমে `replicas > 1` নয়।
+বাহ্যিক Postgres / বহু-লেখক HA হয়** না** একটি নথিভুক্ত স্টক পথ। আপনার যদি HA প্রয়োজন হয়, একটি একক প্রতিলিপি রাখুন বা একটি টপোলজি চালান যা প্রকল্পটি পরীক্ষা করেছে এবং আলাদাভাবে নথিভুক্ত করেছে। Postgres/MySQL কাজ [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) তে থাকে। যে জাহাজ পর্যন্ত, সংখ্যাবৃদ্ধি একমাত্র সমর্থিত উপায়** বড়** `/v1/responses` ক্ষমতা হল N স্বাধীন প্রক্রিয়া (পরবর্তী বিভাগ), এক ভলিউমের উপর `replicas > 1` নয়।
 
 ## স্কেল-আউট: এন স্বাধীন প্রক্রিয়া
 
 ### Codex টোকেন রোটেশন মালিকানা
 
-একটি Codex অ্যাকাউন্টের অনুলিপি স্বাধীনভাবে তার একক-ব্যবহারের রিফ্রেশ টোকেন ব্যবহার করা উচিত নয়। যেসব ক্ষেত্রে শুধুমাত্র সিঙ্ক্রোনাইজড শংসাপত্র ব্যবহার করে, সেক্ষেত্রে `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (অরফে `cx`) সেট করুন। এটি একক ঘূর্ণন মালিকের উপর সেট না করে ছেড়ে দিন। প্রতিটি প্রক্রিয়ার এখনও নিজস্ব `DATA_DIR` প্রয়োজন; এই বিকল্পটি SQLite শেয়ার করে না বা টোকেন সিঙ্ক্রোনাইজেশন বা বিতরণ করা লক সরবরাহ করে না।
+একটি Codex অ্যাকাউন্টের অনুলিপি স্বাধীনভাবে তার একক-ব্যবহারের রিফ্রেশ টোকেন ব্যবহার করা উচিত নয়। যে ক্ষেত্রে শুধুমাত্র সিঙ্ক্রোনাইজড শংসাপত্র ব্যবহার করে, সেক্ষেত্রে `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (ওরফে `cx`) সেট করুন। এটি একক ঘূর্ণন মালিকের উপর সেট না করে ছেড়ে দিন। প্রতিটি প্রক্রিয়ার এখনও নিজস্ব `DATA_DIR` প্রয়োজন; এই বিকল্পটি SQLite শেয়ার করে না বা টোকেন সিঙ্ক্রোনাইজেশন বা বিতরণ করা লক সরবরাহ করে না।
 
 একটি রিফ্রেশের প্রয়োজন হলে প্যাসিভ ইনস্ট্যান্স সংযোগটি পুনরায় পাঠ করে এবং শুধুমাত্র একটি ভিন্ন, অপ্রয়োজনীয় অ্যাক্সেস টোকেন গ্রহণ করে। অন্যথায় সংযোগের মেয়াদ শেষ বা নিষ্ক্রিয় না করে বা রিফ্রেশ-ব্রেকার ব্যর্থতা গণনা না করে রিফ্রেশ অক্ষম করা হয়। বাস্তব আপস্ট্রিম প্রমাণীকরণ ব্যর্থতা এখনও স্বাভাবিক ব্যর্থতা অ্যাকাউন্টিং, সূচকীয় কুলডাউন এবং সাধারণ ক্লায়েন্ট ত্রুটি ব্যবহার করে; অ্যাকাউন্ট নিষ্ক্রিয়করণ স্থায়ী থাকে। অ্যাক্সেস টোকেনগুলির মেয়াদ শেষ হওয়ার আগে মালিকের ঘোরানো টোকেনগুলি সিঙ্ক্রোনাইজ করুন (ডিফল্ট প্রোঅ্যাকটিভ রিফ্রেশ লিড পাঁচ মিনিট), বা Codex প্রমাণীকরণ ফাইলটি পুনরায় আমদানি করুন৷ প্যাসিভ ইম্পোর্ট সরবরাহকৃত টোকেনগুলিকে টোকেন এন্ডপয়েন্টে যাচাই না করেই সংরক্ষণ করে। ম্যানুয়াল dashboard/API রিফ্রেশ `409 refresh_disabled` প্রদান করে; নতুন OAuth লগইন অপরিবর্তিত। [পরিবেশের রেফারেন্স](../reference/ENVIRONMENT.md#passive-codex-token-refresh) দেখুন।
 
-এক নোড প্রক্রিয়া হয়** একটি V8 গাদা** . দুটি ওভারল্যাপ করা ~ 3 MiB / ~ 750k-টোকেন কোডিং-এজেন্ট `POST /v1/responses` (RTK + Caveman) সেই হিপটিকে ~ 12 Gi (`FATAL ERROR: Reached heap limit`) এ বাতিল করে এবং একটি 16 Gi cgroup OOM করতে পারে। [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849) দেখুন। সেই পরিমাপ ক** মেমরি-বাজেট** সতর্কতা, দুটি সমসাময়িক দীর্ঘ `/v1/responses` এর একটি পণ্য হার্ড-ম্যাক্স নয়। হেভিওয়েট চ্যাট ভর্তি একটি স্বয়ংক্রিয়ভাবে প্রাপ্ত ইনজেস্ট বাইট বাজেট (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) দ্বারা গেট করা হয় যে একই V8/cgroup সিলিং — থেকে এটিকে ঊর্ধ্বমুখী করে (অথবা লিগ্যাসি `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` অনুরোধ-গণনা ক্যাপ সেট করা) একটি ইতিমধ্যে-আকারের প্রক্রিয়ায় গর্ভপাতের পুনরায় প্রবর্তন করে৷ ছোট চ্যাট, `/healthz`, `/v1/models` এবং MCP হল** না** সেই টুপিতে
+এক নোড প্রক্রিয়া হয়** একটি V8 গাদা** . দুটি ওভারল্যাপ করা ~ 3 MiB / ~ 750k-টোকেন কোডিং-এজেন্ট `POST /v1/responses` (RTK + Caveman) সেই হিপটিকে ~ 12 Gi (`FATAL ERROR: Reached heap limit`) এ বাতিল করে এবং একটি 16 Gi cgroup OOM করতে পারে। [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) দেখুন। সেই পরিমাপ ক** মেমরি-বাজেট** সতর্কতা, দুটি সমসাময়িক দীর্ঘ `/v1/responses` এর একটি পণ্য হার্ড-ম্যাক্স নয়। হেভিওয়েট চ্যাট ভর্তি একটি স্বয়ংক্রিয়ভাবে প্রাপ্ত ইনজেস্ট বাইট বাজেট (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) দ্বারা গেট করা হয় যে একই V8/cgroup সিলিং — থেকে এটিকে ঊর্ধ্বমুখী করে (বা লিগ্যাসি `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` রিকোয়েস্ট-কাউন্ট ক্যাপ সেট করা) একটি ইতিমধ্যে-আকারের প্রক্রিয়ায় গর্ভপাতের পুনঃপ্রবর্তন করে৷ ছোট চ্যাট, `/healthz`, `/v1/models`, এবং MCP হয়** না** সেই টুপিতে
 
 ### এক-প্রক্রিয়া: দুইটির বেশি দীর্ঘ `/v1/responses`
 
-ক** সুস্থ** প্রক্রিয়া ( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` নীচে গাদা, ডিফল্ট `0.75`)** হতে পারে** যখন প্রক্রিয়া-ওয়াইড ইনফ্লাইট-বাইট বাজেট (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) এখনও জায়গা থাকে তখন দুইটির বেশি সমবর্তী দীর্ঘ `POST /v1/responses` চালান। `OMNIROUTE_CHAT_LARGE_BODY_BYTES` বা তার উপরে সংস্থাগুলি (ডিফল্ট 256 KiB) কাঠামো-ভারী অনুরোধের মতো একই হেভিওয়েট লিজ নেয় এবং একই [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` এস্কেপ (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) ব্যবহার করে। যুগান্তকারী দীর্ঘ SSE ক্লায়েন্টের দশটি (অপারেটরদের প্রায়ই 40-50 লাগে) হল একটি** মেমরি-বাজেট** প্রশ্ন — আকারের স্তূপ + primary/headroom স্লট + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — একটি কঠিন "সর্বোচ্চ 2" পণ্য সীমা নয়। একটি চাপযুক্ত স্তূপ এখনও পুনরায় চেষ্টাযোগ্য `503` দিয়ে সেড করে তাই #7849 ফিরে আসে না।
+ক** সুস্থ** প্রক্রিয়া ( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` নীচে গাদা, ডিফল্ট `0.75`)** হতে পারে** যখন প্রক্রিয়া-ওয়াইড ইনফ্লাইট-বাইট বাজেট (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) এখনও জায়গা থাকে তখন দুইটির বেশি সমবর্তী দীর্ঘ `POST /v1/responses` চালান। `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (ডিফল্ট 256 KiB) এ বা তার উপরে সংস্থাগুলি কাঠামো-ভারী অনুরোধ হিসাবে একই হেভিওয়েট ইজারা নেয় এবং একই [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` এস্কেপ (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) ব্যবহার করে। যুগান্তকারী দীর্ঘ SSE ক্লায়েন্টের দশটি (অপারেটরদের প্রায়ই 40-50 প্রয়োজন) হল একটি** মেমরি-বাজেট** প্রশ্ন — আকারের স্তূপ + primary/headroom স্লট + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — একটি কঠিন "সর্বোচ্চ 2" পণ্য সীমা নয়। একটি চাপযুক্ত স্তূপ এখনও পুনঃপ্রয়াসযোগ্য `503` দিয়ে সেড করে তাই #7849 ফিরে আসে না।
 
 প্রতি** গুন স্তূপ** (স্বাধীন V8 পুরানো স্থান)** আজ** :
 
@@ -700,9 +691,9 @@ spec:
 | প্রতিটি দৃষ্টান্তে নকল প্রদানকারীর গোপনীয়তা (বা পার্টিশন করা ড্যাশবোর্ড গ্রহণ করুন)                                    | উদাহরণ জুড়ে একটি ড্যাশবোর্ড / একটি কল-লগ আশা করুন৷     |
 | কোন লোড ব্যালেন্সার সঙ্গে সামনে; API কী বা সেশন দ্বারা স্টিকি যথেষ্ট                                                    | একটি বিক্রেতা-নির্দিষ্ট আকার-সচেতন মিডলওয়্যার প্রয়োজন |
 
-সেশন-টু-অ্যাকাউন্ট অ্যাফিনিটি Redis মাধ্যমেও শেয়ার করা যেতে পারে: প্রতিটি প্রক্রিয়ায় একই `REDIS_KEY_PREFIX` এবং একটি ইতিবাচক `sessionAffinityTtlMs` সেটিং সহ `OMNIROUTE_SESSION_AFFINITY_STORE=redis` এবং `REDIS_URL` সেট করুন। পিনগুলি প্রতিটি প্রক্রিয়ার যোগ্য স্থানীয় সংযোগে হ্যাশ করা ব্যবহার-অ্যাকাউন্ট আইডেন্টিটি সমাধান করে, তাই OAuth অ্যাকাউন্টের সাথে মিলিত পরিচয় মেটাডেটা IDs সাথে মিলিত সংযোগের প্রয়োজন নেই। পরিচিত অ্যাকাউন্ট আইডেন্টিটিগুলি পিন রেজোলিউশন এবং সুরক্ষিত উচ্ছেদে পরস্পরবিরোধী স্থানীয় IDs উপর অগ্রাধিকার পায়; পরিচয় ছাড়া রেকর্ড (বা পরিচয় ছাড়াই উচ্ছেদ কলার) উত্তরাধিকার ID গার্ড ধরে রাখে। একটি স্থিতিশীল ব্যবহার পরিচয় ছাড়া অ্যাকাউন্টের জন্য এখনও মিলিত IDs প্রয়োজন। Redis ত্রুটি বা 100 ms এর বেশি কল স্থানীয় SQLite এ ফিরে আসে। প্রতিটি Redis অ্যাফিনিটি স্টোর অসামান্য ক্রিয়াকলাপগুলিকে 8-এ ক্যাপ করে, পূর্ণ হয়ে গেলে অবিলম্বে Redis বাইপাস করে, এবং শুধুমাত্র যখন অন্তর্নিহিত কাজ স্থির হয় তখনই স্লট প্রকাশ করে, কলারের সময়সীমাতে নয়। একটি Redis বিভ্রাটের সময় কোন ভাগ করা সত্য নেই: প্রতিটি দৃষ্টান্ত তার নিজস্ব স্থানীয় সম্বন্ধে ফিরে আসে, সেশন প্রতি দৃষ্টান্তে একবার পুনরায় পিন হতে পারে এবং দৃষ্টান্তগুলি ভিন্ন হতে পারে। স্টিকিনেস Redis এর মাধ্যমে পুনরায় একত্রিত হয় যখন এটি পুনরুদ্ধার হয়। টাইমআউট অপেক্ষার সীমাবদ্ধ, একটি প্রেরিত EVAL নয়, যা ফলব্যাকের পরে অবতরণ করতে পারে। রাউটিং রাইটিং রাউটিং সিদ্ধান্ত দ্বারা পর্যবেক্ষণ করা সঠিক মান তুলনা করে, একটি নতুন মিউটেশন-টাইম রিড নয়; একটি পর্যবেক্ষিত মিস বা একটি SQLite ফলব্যাক পর্যবেক্ষণ একটি অনুপস্থিত Redis কী হিসাবে তুলনা করে। অপ্রচলিত পিনগুলি একটি CAS এ প্রতিস্থাপিত হয়, তাই একটি দেরী কমান্ড একটি নতুন, ভিন্ন পিন প্রতিস্থাপন বা মুছে ফেলতে পারে না। Redis রিড পরমাণুভাবে মান এবং অবশিষ্ট সার্ভার TTL ফেরত দেয়; পজিটিভ PTTL (বা মেয়াদ শেষ না হওয়া) জীবন্ততা নির্ধারণ করে, লেখকের JSON টাইমস্ট্যাম্প বা পাঠকের ঘড়ি নয়। স্থানীয় স্ন্যাপশট ম্যাপ যা একটি স্থানীয় সময়সীমার জন্য TTL অবশিষ্ট থাকে; বিদ্যমান JSON কীগুলি পঠনযোগ্য থাকে এবং তাদের কাঁচা বাইটগুলি CAS এর জন্য ধরে রাখা হয়। Redis সত্যের একমাত্র উৎস যখন এটি উত্তর দেয়। নিশ্চিত করা শেয়ার করা আপসার্ট, স্পর্শ এবং মুছে ফেলা স্থানীয় এন্ট্রি সরিয়ে দেয়, এটি কখনও ইনস্টল বা রিফ্রেশ করবেন না। Redis পথে SQLite শুধুমাত্র Redis ত্রুটি, টাইমআউট বা ভর্তির স্যাচুরেশন থেকে এই দৃষ্টান্তের নিজস্ব ফলব্যাক সিদ্ধান্ত ধারণ করে, TTL-আবদ্ধ আগের মতো। একটি অনুপস্থিত স্থানীয় পিনের পরবর্তী আউটেজের জন্য একটি নতুন বাছাই (একটি প্রম্পট-ক্যাশে মিস) খরচ হয়, ভুল বা উচ্ছেদ করা অ্যাকাউন্ট নয়। প্রত্যাখ্যাত আপসার্ট শেয়ার করা বিজয়ী এবং তার অবশিষ্ট TTL পরমাণুভাবে ফেরত দেয়: সাধারণ নির্বাচন ম্যাপ করা স্থানীয় সময়সীমা পুনঃচেক করে এবং একটি স্থির-লাইভ যোগ্য বিজয়ী ব্যবহার করে, ব্যবহার স্পর্শ করে এবং অন্য শেয়ার করা লেখা ছাড়াই সেই অ্যাকাউন্টের জন্য লগিং করে। যদি এটি অনুপলব্ধ হয়, নির্বাচন স্থানীয় প্রার্থীকে রাখে, ভাগ করা পিন অপরিবর্তিত রাখে এবং একটি ডিবাগ বার্তা নির্গত করে। প্রত্যাখ্যাত CAS SQLite লেখে না; Redis ত্রুটি, টাইমআউট বা ভর্তি স্যাচুরেশন এর পরিবর্তে বিদ্যমান স্থানীয় অপারেশন প্রয়োগ করে। যদি একটি প্রেরিত মিউটেশনের উত্তর টাইমআউটের পরে আসে (স্বীকৃত, প্রত্যাখ্যান বা ত্রুটি), একটি সিঙ্ক্রোনাস সঠিক ক্রমিক-মান তুলনা-এবং-মুছে ফেলা শুধুমাত্র বাইট-অনুরূপ টাইমআউট ফলব্যাক সারিটি সরিয়ে দেয়। সেই তুলনা এবং মুছে ফেলার মধ্যে কোন অপেক্ষা নেই; একটি নতুন বিভ্রাট লেখা সংরক্ষিত হয়. গার্ডেড উচ্ছেদ ব্যর্থ অ্যাকাউন্টের নিজস্ব স্থানীয় পিনকে সরিয়ে দেয় এমনকি Redis ডাউন করেও, এবং নিশ্চিত শেয়ার্ড উচ্ছেদ করার পরে এটি আবার পরিষ্কার করে। মুলতুবি থাকা পূর্ববর্তী ভাগ করা উত্তরগুলি একটি উচ্ছেদ করা স্থানীয় পিন পুনরুদ্ধার করতে পারে না কারণ ভাগ করা সাফল্য কখনই SQLite লেখে না। একটি পরবর্তী আউটেজ ফলব্যাক একটি অ্যাকাউন্ট পুনরায় পিন করতে পারে; পরবর্তীতে গৃহীত শেয়ার করা লেখা শুধুমাত্র Redis এ বিদ্যমান। Redis misses স্থানীয় ফলব্যাক রাজ্যের সাথে পরামর্শ করবেন না। ড্রাইভার বন্ধ থাকলে, নতুন নির্বাচিত পিনগুলি লিগ্যাসি চার-ক্ষেত্র SQLite JSON আকৃতি ধরে রাখে; শুধুমাত্র Redis রাউটিং হ্যাশ করা অ্যাকাউন্টের পরিচয় যোগ করে। প্রিফেচড পিনগুলি তাদের মেয়াদ শেষ হওয়ার সীমানায় পুনরায় পরীক্ষা করা হয়। Redis নন-লিজ নির্বাচন স্টোরটিকে পুনরায় রিড করে, কিন্তু সিঙ্ক্রোনাস ইজারা পরিকল্পনা এখনও প্রিফেচ এবং পরিকল্পনার মধ্যে উচ্ছেদ করা একটি পিন ব্যবহার করতে পারে (একটি গৃহীত সেরা-প্রচেষ্টা উইন্ডো)। একটি ইজারা প্রতিশ্রুতি একটি টেকসই দাবির পরে অ্যাকাউন্টগুলি স্যুইচ করতে পারে না: প্রত্যাখ্যান আপসার্টে এটি দাবিকৃত প্রার্থীকে শুধুমাত্র সেই অনুরোধের জন্য রাখে এবং ভাগ করা বিজয়ীকে অস্পৃশ্য রাখে, তাই দৃষ্টান্ত জুড়ে চুক্তি সেই পথে আবদ্ধ। বাকি টেবিল এখনও প্রযোজ্য: এটি কম্বো সেশন স্টিকিনেস, নেটিভ Codex টার্ন পিন, অ্যাকাউন্ট সেমাফোর, লকআউট, খরচের সীমা, কনফিগারেশন বা কল লগ শেয়ার করে না।
+সেশন-টু-অ্যাকাউন্ট অ্যাফিনিটি Redis মাধ্যমেও শেয়ার করা যেতে পারে: প্রতিটি প্রক্রিয়ায় একই `REDIS_KEY_PREFIX` এবং একটি ইতিবাচক `sessionAffinityTtlMs` সেটিং সহ `OMNIROUTE_SESSION_AFFINITY_STORE=redis` এবং `REDIS_URL` সেট করুন। পিনগুলি প্রতিটি প্রক্রিয়ার যোগ্য স্থানীয় সংযোগে হ্যাশ করা ব্যবহার-অ্যাকাউন্ট আইডেন্টিটি সমাধান করে, তাই OAuth অ্যাকাউন্টের সাথে মিলিত পরিচয় মেটাডেটা IDs সাথে মিলিত সংযোগের প্রয়োজন নেই। পরিচিত অ্যাকাউন্ট আইডেন্টিটিগুলি পিন রেজোলিউশন এবং সুরক্ষিত উচ্ছেদে পরস্পরবিরোধী স্থানীয় IDs উপর অগ্রাধিকার পায়; পরিচয় ছাড়া রেকর্ড (বা পরিচয় ছাড়াই উচ্ছেদ কলার) উত্তরাধিকার ID গার্ড ধরে রাখে। একটি স্থিতিশীল ব্যবহার পরিচয় ছাড়া অ্যাকাউন্টের জন্য এখনও মিলিত IDs প্রয়োজন। Redis ত্রুটি বা 100 ms এর বেশি কল স্থানীয় SQLite এ ফিরে আসে। প্রতিটি Redis অ্যাফিনিটি স্টোর অসামান্য ক্রিয়াকলাপগুলিকে 8-এ ক্যাপ করে, পূর্ণ হয়ে গেলে অবিলম্বে Redis বাইপাস করে, এবং শুধুমাত্র যখন অন্তর্নিহিত কাজ স্থির হয় তখনই স্লট প্রকাশ করে, কলারের সময়সীমাতে নয়। একটি Redis বিভ্রাটের সময় কোন ভাগ করা সত্য নেই: প্রতিটি দৃষ্টান্ত তার নিজস্ব স্থানীয় সম্বন্ধে ফিরে আসে, সেশন প্রতি দৃষ্টান্তে একবার পুনরায় পিন হতে পারে এবং দৃষ্টান্তগুলি ভিন্ন হতে পারে। স্টিকিনেস Redis এর মাধ্যমে পুনরায় একত্রিত হয় যখন এটি পুনরুদ্ধার হয়। টাইমআউট অপেক্ষার সীমাবদ্ধ, একটি প্রেরিত EVAL নয়, যা ফলব্যাকের পরে অবতরণ করতে পারে। রাউটিং রাইটিং রাউটিং সিদ্ধান্ত দ্বারা পর্যবেক্ষণ করা সঠিক মান তুলনা করে, একটি নতুন মিউটেশন-টাইম রিড নয়; একটি পর্যবেক্ষিত মিস বা একটি SQLite ফলব্যাক পর্যবেক্ষণ একটি অনুপস্থিত Redis কী হিসাবে তুলনা করে। অপ্রচলিত পিনগুলি একটি CAS এ প্রতিস্থাপিত হয়, তাই একটি দেরী কমান্ড একটি নতুন, ভিন্ন পিন প্রতিস্থাপন বা মুছে ফেলতে পারে না। Redis রিড পরমাণুভাবে মান এবং অবশিষ্ট সার্ভার TTL ফেরত দেয়; পজিটিভ PTTL (বা মেয়াদ শেষ না হওয়া) জীবন্ততা নির্ধারণ করে, লেখকের JSON টাইমস্ট্যাম্প বা পাঠকের ঘড়ি নয়। স্থানীয় স্ন্যাপশট ম্যাপ যা একটি স্থানীয় সময়সীমার জন্য TTL অবশিষ্ট থাকে; বিদ্যমান JSON কীগুলি পঠনযোগ্য থাকে এবং তাদের কাঁচা বাইটগুলি CAS এর জন্য ধরে রাখা হয়। Redis সত্যের একমাত্র উৎস যখন এটি উত্তর দেয়। নিশ্চিত করা শেয়ার করা আপসার্ট, স্পর্শ এবং মুছে ফেলা স্থানীয় এন্ট্রি সরিয়ে দেয়, এটি কখনও ইনস্টল বা রিফ্রেশ করবেন না। Redis পথে SQLite শুধুমাত্র Redis ত্রুটি, টাইমআউট বা ভর্তির স্যাচুরেশন থেকে এই দৃষ্টান্তের নিজস্ব ফলব্যাক সিদ্ধান্ত ধারণ করে, TTL-আবদ্ধ আগের মতো। একটি অনুপস্থিত স্থানীয় পিনের পরবর্তী আউটেজের জন্য একটি নতুন বাছাই (একটি প্রম্পট-ক্যাশে মিস) খরচ হয়, ভুল বা উচ্ছেদ করা অ্যাকাউন্ট নয়। প্রত্যাখ্যাত আপসার্ট শেয়ার করা বিজয়ী এবং তার অবশিষ্ট TTL পরমাণুভাবে ফেরত দেয়: সাধারণ নির্বাচন ম্যাপ করা স্থানীয় সময়সীমা পুনঃচেক করে এবং একটি স্থির-লাইভ যোগ্য বিজয়ী ব্যবহার করে, ব্যবহার স্পর্শ করে এবং অন্য শেয়ার করা লেখা ছাড়াই সেই অ্যাকাউন্টের জন্য লগিং করে। এটি অনুপলব্ধ হলে, নির্বাচন স্থানীয় প্রার্থীকে রাখে, ভাগ করা পিন অপরিবর্তিত রাখে এবং একটি ডিবাগ বার্তা নির্গত করে। প্রত্যাখ্যাত CAS SQLite লেখে না; Redis ত্রুটি, টাইমআউট বা ভর্তি স্যাচুরেশন পরিবর্তে বিদ্যমান স্থানীয় অপারেশন প্রয়োগ করুন। যদি একটি প্রেরিত মিউটেশনের উত্তর টাইমআউটের পরে আসে (স্বীকৃত, প্রত্যাখ্যান বা ত্রুটি), একটি সিঙ্ক্রোনাস সঠিক ক্রমিক-মান তুলনা-এবং-মুছে ফেলা শুধুমাত্র বাইট-অনুরূপ টাইমআউট ফলব্যাক সারিটি সরিয়ে দেয়। সেই তুলনা এবং মুছে ফেলার মধ্যে কোন অপেক্ষা নেই; একটি নতুন বিভ্রাট লেখা সংরক্ষিত হয়. গার্ডেড উচ্ছেদ ব্যর্থ অ্যাকাউন্টের নিজস্ব স্থানীয় পিনকে সরিয়ে দেয় এমনকি Redis ডাউন করেও, এবং নিশ্চিত শেয়ার্ড উচ্ছেদ করার পরে এটি আবার পরিষ্কার করে। মুলতুবি থাকা পূর্ববর্তী ভাগ করা উত্তরগুলি একটি উচ্ছেদ করা স্থানীয় পিন পুনরুদ্ধার করতে পারে না কারণ ভাগ করা সাফল্য কখনই SQLite লেখে না। একটি পরবর্তী আউটেজ ফলব্যাক একটি অ্যাকাউন্ট পুনরায় পিন করতে পারে; একটি পরে গৃহীত শেয়ার করা লেখা শুধুমাত্র Redis এ বিদ্যমান। Redis misses স্থানীয় ফলব্যাক রাজ্যের সাথে পরামর্শ করবেন না। ড্রাইভার বন্ধ থাকলে, নতুন নির্বাচিত পিনগুলি লিগ্যাসি ফোর-ফিল্ড SQLite JSON আকৃতি ধরে রাখে; শুধুমাত্র Redis রাউটিং হ্যাশ করা অ্যাকাউন্টের পরিচয় যোগ করে। প্রিফেচড পিনগুলি তাদের মেয়াদ শেষ হওয়ার সীমানায় পুনরায় পরীক্ষা করা হয়। Redis নন-লিজ নির্বাচন স্টোরটিকে পুনরায় রিড করে, কিন্তু সিঙ্ক্রোনাস লিজ পরিকল্পনা এখনও প্রিফেচ এবং পরিকল্পনার মধ্যে উচ্ছেদ করা একটি পিন ব্যবহার করতে পারে (একটি সর্বোত্তম-প্রচেষ্টার গৃহীত উইন্ডো)। একটি ইজারা প্রতিশ্রুতি একটি টেকসই দাবির পরে অ্যাকাউন্টগুলি স্যুইচ করতে পারে না: প্রত্যাখ্যান আপসার্টে এটি দাবিকৃত প্রার্থীকে শুধুমাত্র সেই অনুরোধের জন্য রাখে এবং ভাগ করা বিজয়ীকে অস্পৃশ্য রাখে, তাই দৃষ্টান্ত জুড়ে চুক্তি সেই পথে আবদ্ধ। বাকি টেবিল এখনও প্রযোজ্য: এটি কম্বো সেশন স্টিকিনেস, নেটিভ Codex টার্ন পিন, অ্যাকাউন্ট সেমাফোর, লকআউট, খরচের সীমা, কনফিগারেশন বা কল লগ শেয়ার করে না।
 
-হার্ডওয়্যার: প্রতি-দৃষ্টান্ত সমবর্তী দীর্ঘ `/v1/responses` হল a** মেমরি-বাজেট** প্রশ্ন (heap + inflight-byte / #10110)। `N` স্বাধীন `DATA_DIR` s এখনও গুনগত স্তূপ: হোস্ট RAM অবশ্যই `N × cgroup` কভার করবে, "N = 8 এর সাথে একটি 16 Gi পড নয়।" একটি SQLite ফাইলে কখনও `replicas > 1` না।
+হার্ডওয়্যার: প্রতি-দৃষ্টান্ত সমবর্তী দীর্ঘ `/v1/responses` হল a** মেমরি-বাজেট** প্রশ্ন (হিপ + ইনফ্লাইট-বাইট / #10110)। `N` স্বাধীন `DATA_DIR` s এখনও গুনগত স্তূপ: হোস্ট RAM অবশ্যই `N × cgroup` কভার করবে, "N = 8 সহ একটি 16 Gi পড নয়।" একটি SQLite ফাইলে কখনও `replicas > 1` না।
 
 স্কেচ রচনা করুন (দুটি গাদা, দুটি ভলিউম — `deploy.replicas: 2` নয়):
 
@@ -731,58 +722,32 @@ volumes:
   omniroute-b-data:
 ```
 
-ইন-প্রসেস ঘনত্ব ( HTTP আইসোলেট বন্ধ কম্প্রেশন) হল [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023) । ভাগ করা টেকসই অবস্থার একটি লজিক্যাল ক্লাস্টার হল [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) ।
+ইন-প্রসেস ঘনত্ব ( HTTP আইসোলেট বন্ধ কম্প্রেশন) [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023) । ভাগ করা টেকসই অবস্থার একটি লজিক্যাল ক্লাস্টার হল [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) ।
 
-## Docker-এর ভিতরে Gemini-এর আঞ্চলিক ত্রুটি
+## Gemini Docker ভিতরে আঞ্চলিক ত্রুটি
 
-Google AI Studio / Gemini API HTTP 400-এর সঙ্গে FAILED_PRECONDITION এবং
-`User location is not supported for the API use.` ফেরত দিতে পারে। হোস্টে একটি অনুরোধ সফল
-হওয়া প্রমাণ করে না যে কনটেইনার একই বহির্গামী রুট ব্যবহার করছে। DNS ক্রম,
-IPv4/IPv6 সংযোগ, VPN রাউটিং এবং কনফিগার করা প্রক্সি ভিন্ন হতে পারে।
-[Google-এর সমর্থিত অঞ্চলসমূহ](https://ai.google.dev/gemini-api/docs/available-regions)
-এবং প্রকৃত সংযোগ রুট—উভয়ই পরীক্ষা করুন; শুধু এই ত্রুটি দেখে API key-টি ত্রুটিপূর্ণ বলে শনাক্ত করা যায় না।
+Google AI Studio / Gemini API FAILED_PRECONDITION এবং `User location is not supported for the API use.` সহ HTTP 400 ফেরত দিতে পারে হোস্টের একটি সফল অনুরোধ প্রমাণ করে না যে কন্টেইনার একই বহির্গামী রুট ব্যবহার করে। DNS অর্ডারিং, IPv4/IPv6 সংযোগ, VPN রাউটিং এবং কনফিগার করা প্রক্সি আলাদা হতে পারে। [Google এর সমর্থিত অঞ্চলের](https://ai.google.dev/gemini-api/docs/available-regions) পাশাপাশি প্রকৃত সংযোগ রুট পরীক্ষা করুন; এই ত্রুটি একা একটি খারাপ API কী সনাক্ত করে না।
 
-### সংযোগ-নির্দিষ্ট প্রক্সিকে অগ্রাধিকার দিন
+### একটি সংযোগ-নির্দিষ্ট প্রক্সি পছন্দ করুন
 
-প্রভাবিত Gemini সংযোগটির জন্য OmniRoute-এর
-[প্রতি-সংযোগ প্রক্সি কনফিগারেশন](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-ব্যবহার করুন, তারপর একই মডেল দিয়ে **Test Connection** এবং একটি ছোট অনুরোধ পুনরায় চালান।
-এতে রাউটিং পরিবর্তনটি ওই সংযোগের মধ্যেই সীমাবদ্ধ থাকে। নিশ্চিত করুন যে কনটেইনার থেকে
-প্রক্সিতে পৌঁছানো যায় এবং সংযোগটি সত্যিই সেটি নির্বাচন করছে। রুট পরিবর্তন করলেই
-আপস্ট্রিমের আঞ্চলিক যোগ্যতা নিশ্চিত হয় না।
+প্রভাবিত Gemini সংযোগের জন্য OmniRoute এর [প্রতি-সংযোগ প্রক্সি কনফিগারেশন](../ops/PROXY_GUIDE.md#4-level-proxy-system) ব্যবহার করুন, তারপর পুনরাবৃত্তি করুন** পরীক্ষা সংযোগ** এবং একই মডেলের সাথে একটি ছোট অনুরোধ। এটি সেই সংযোগে রাউটিং পরিবর্তনের সুযোগ রাখে। যাচাই করুন যে কন্টেইনার থেকে প্রক্সিটি পৌঁছানো যায় এবং সংযোগটি সত্যিই এটি নির্বাচন করে৷ রুট পরিবর্তন করা আপস্ট্রিম আঞ্চলিক যোগ্যতার নিশ্চয়তা দেয় না।
 
-### হোস্ট ও কনটেইনারের নেটওয়ার্কিং তুলনা করুন
+### হোস্ট এবং কন্টেইনার নেটওয়ার্কিং তুলনা করুন
 
-প্রমাণীকৃত ফলাফল তুলনা করার সময় key, model এবং request অভিন্ন রাখুন; কোনো issue-তে কখনোই
-শংসাপত্র, proxy password বা সম্পূর্ণ authorization header পেস্ট করবেন না।
-প্রথমে হোস্ট ও কনটেইনারের ভিতরে একই command ব্যবহার করে OS resolver কোন কোন address family
-সরবরাহ করে তা পরীক্ষা করুন:
+প্রমাণীকৃত ফলাফলের তুলনা করার সময় কী, মডেল এবং অনুরোধ অভিন্ন রাখুন; কোনো সমস্যায় শংসাপত্র, প্রক্সি পাসওয়ার্ড বা সম্পূর্ণ অনুমোদন শিরোনাম পেস্ট করবেন না। প্রথমে হোস্টে এবং কন্টেইনারের ভিতরে একই কমান্ড ব্যবহার করে OS সমাধানকারী কোন পরিবারগুলির ঠিকানা অফার করে তা পরীক্ষা করুন:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-`omniroute`-এর জায়গায় আপনি যে service চালান সেটির নাম দিন (যেমন, `omniroute-web`)। এই
-command-গুলো শংসাপত্র বা IP address ছাড়াই address family মুদ্রণ করে। ফেরত পাওয়া `6`
-শুধু একটি IPv6 DNS ফলাফল নির্দেশ করে: এটি ব্যবহারযোগ্য IPv6 route বা API access-এর প্রমাণ
-**নয়**। যেখানে `curl` ইনস্টল করা আছে, উভয় environment-এ
-`curl -4 -I https://generativelanguage.googleapis.com` এবং
-`curl -6 -I https://generativelanguage.googleapis.com` তুলনা করুন।
-কোনো HTTP response ওই পরীক্ষার জন্য connectivity প্রমাণ করে, এমনকি সেটি প্রমাণীকরণবিহীন
-ত্রুটি হলেও; শুধু প্রমাণীকৃত model request-ই Gemini ব্যবহারের যোগ্যতা পরীক্ষা করে।
+আপনি যে পরিষেবাটি চালান তার সাথে `omniroute` প্রতিস্থাপন করুন (উদাহরণস্বরূপ, `omniroute-web`)। এই কমান্ডগুলি শংসাপত্র বা IP ঠিকানা ছাড়াই ঠিকানা পরিবার প্রিন্ট করে। একটি ফিরে আসা `6` শুধুমাত্র একটি IPv6 DNS ফলাফল দেখায়: এটি করে** না** একটি ব্যবহারযোগ্য IPv6 রুট বা API অ্যাক্সেস প্রমাণ করুন। যেখানে `curl` ইনস্টল করা আছে, উভয় পরিবেশে `curl -6 -I https://generativelanguage.googleapis.com` সাথে `curl -4 -I https://generativelanguage.googleapis.com` তুলনা করুন। একটি HTTP প্রতিক্রিয়া সেই প্রোবের সংযোগ প্রমাণ করে, যদিও এটি একটি অপ্রমাণিত ত্রুটি; শুধুমাত্র প্রমাণীকৃত মডেল অনুরোধ Gemini যোগ্যতা পরীক্ষা করে।
 
-### হোস্ট-স্তরের বিকল্প: কার্যকর IPv6 এবং resolver policy
+### হোস্ট-স্তরের বিকল্প: কাজ করা IPv6 এবং সমাধানকারী নীতি
 
-[#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762)-এর প্রতিবেদক
-container IPv6 সক্রিয় করে এবং glibc address selection পরিবর্তন করে তাঁদের environment-এ
-access পুনরুদ্ধার করেছিলেন। এটিকে environment-নির্দিষ্ট বিকল্প হিসেবে বিবেচনা করুন।
-resolver preference সমন্বয় করার আগে কার্যকর host IPv6, container egress/routing এবং
-firewall rule নিশ্চিত করুন। শুধু একটি private ULA address থাকাই public IPv6 connectivity
-প্রতিষ্ঠা করে না।
+[#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) এর রিপোর্টার কনটেইনার IPv6 সক্ষম করে এবং glibc ঠিকানা নির্বাচন পরিবর্তন করে তাদের পরিবেশে অ্যাক্সেস পুনরুদ্ধার করেছে। এটিকে পরিবেশ-নির্দিষ্ট বিকল্প হিসাবে বিবেচনা করুন। সমাধানকারী পছন্দগুলি সামঞ্জস্য করার আগে ওয়ার্কিং হোস্ট IPv6, ধারক egress/routing এবং ফায়ারওয়াল নিয়মগুলি নিশ্চিত করুন৷ একটি ব্যক্তিগত ULA ঠিকানা নিজেই সর্বজনীন IPv6 সংযোগ স্থাপন করে না।
 
-Compose-এর default network-এ ইতিমধ্যে যুক্ত service-গুলোর জন্য এই fragment-টি ওই network-এ
-IPv6 সক্রিয় করে; আপনার service, port, volume এবং configuration-এর বাকি অংশ অপরিবর্তিত রাখুন:
+কম্পোজের ডিফল্ট নেটওয়ার্কে ইতিমধ্যে সংযুক্ত পরিষেবাগুলির জন্য, এই অংশটি সেই নেটওয়ার্কে IPv6 সক্ষম করে; আপনার বাকি পরিষেবা, পোর্ট, ভলিউম এবং কনফিগারেশন বজায় রাখুন:
 
 ```yaml
 networks:
@@ -790,33 +755,13 @@ networks:
     enable_ipv6: true
 ```
 
-named network-এর ক্ষেত্রে service-টি প্রকৃতপক্ষে যে network-এ যুক্ত হয়, সেটিতে এটি সক্রিয়
-করুন। Docker একটি ULA subnet বরাদ্দ করতে পারে; আপনার network-এর প্রয়োজন হলেই কেবল একটি
-স্পষ্টভাবে নির্ধারিত, overlap না করা subnet নির্বাচন করুন। দেখুন
-[Docker IPv6 networking](https://docs.docker.com/engine/daemon/ipv6/)
-এবং [Compose network options](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6)।
+একটি নামযুক্ত নেটওয়ার্কের জন্য, পরিষেবাটি আসলে যোগদানকারী নেটওয়ার্কে এটি সক্ষম করুন৷ Docker একটি ULA সাবনেট বরাদ্দ করতে পারে; আপনার নেটওয়ার্কের প্রয়োজন হলেই একটি স্পষ্ট, অ-ওভারল্যাপিং সাবনেট নির্বাচন করুন। [Docker IPv6 নেটওয়ার্কিং](https://docs.docker.com/engine/daemon/ipv6/) এবং [কম্পোজ নেটওয়ার্ক বিকল্পগুলি](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6) দেখুন।
 
-একটি **glibc-ভিত্তিক image**-এ `/etc/gai.conf` address selection পরিবর্তন করতে পারে।
-বর্তমান repository Dockerfile Debian ব্যবহার করে; custom musl-ভিত্তিক image-গুলোতে এই
-ব্যবস্থা নেই। প্রতিবেদন করা সমন্বয়টি ULA label-কে `label fc00::/7 6` থেকে
-`label fc00::/7 1`-এ পরিবর্তন করে। image-এর সম্পূর্ণ policy table দিয়ে শুরু করুন এবং এর
-অন্যান্য entry অপরিবর্তিত রাখুন: একটি `label` বা `precedence` entry যোগ করলে সেই default
-table প্রতিস্থাপিত হয়, তাই শুধু পরিবর্তিত line-টি থাকা একটি file যথেষ্ট নয়।
-[glibc configuration reference](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-এই semantics নথিভুক্ত করে। পর্যালোচনা করা file-টি `/etc/gai.conf`-এ read-only হিসেবে
-bind-mount করুন এবং এটি প্রয়োগ করতে service-টি পুনরায় তৈরি করুন।
+উপর ক** glibc-ভিত্তিক চিত্র** , `/etc/gai.conf` ঠিকানা নির্বাচন পরিবর্তন করতে পারে। বর্তমান সংগ্রহস্থল ডকারফাইল ডেবিয়ান ব্যবহার করে; কাস্টম মসল-ভিত্তিক চিত্রগুলি এই প্রক্রিয়াটি ভাগ করে না। রিপোর্ট করা সমন্বয় ULA লেবেলকে `label fc00::/7 6` থেকে `label fc00::/7 1` এ পরিবর্তন করে। চিত্রের সম্পূর্ণ নীতি সারণী থেকে শুরু করুন এবং এর অন্যান্য এন্ট্রি সংরক্ষণ করুন: একটি `label` বা `precedence` এন্ট্রি যোগ করা সেই ডিফল্ট টেবিলটি প্রতিস্থাপন করে, তাই শুধুমাত্র পরিবর্তিত লাইন ধারণকারী একটি ফাইল অপর্যাপ্ত। [glibc কনফিগারেশন রেফারেন্স](https://github.com/bminor/glibc/blob/master/posix/gai.conf) সেই শব্দার্থবিদ্যা নথিভুক্ত করে। রিভিউ করা ফাইলটি `/etc/gai.conf` এ শুধুমাত্র রিড-মাউন্ট করুন এবং এটি প্রয়োগ করতে পরিষেবাটি পুনরায় তৈরি করুন।
 
-এটি **ওই কনটেইনারের সব বহির্গামী ট্র্যাফিকের** জন্য OS address selection পরিবর্তন করে।
-এটি প্রতিটি application-কে IPv6 নির্বাচন করতে বাধ্য করে না: Node-এর DNS order এবং
-connection selection-ও গুরুত্বপূর্ণ। বিশেষ করে, `--dns-result-order=ipv4first` IPv4-কে
-অগ্রাধিকার দেয় এবং IPv4-only ব্যর্থতার প্রতিকার নয়। দেখুন
-[Node DNS ordering](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder)।
+এটির জন্য OS ঠিকানা নির্বাচন পরিবর্তন করে** যে পাত্রে সমস্ত বহির্গামী ট্রাফিক** . এটি প্রতিটি অ্যাপ্লিকেশনকে IPv6 বেছে নিতে বাধ্য করে না : নোডের DNS অর্ডার এবং সংযোগ নির্বাচনও গুরুত্বপূর্ণ। বিশেষ করে, `--dns-result-order=ipv4first` IPv4 পছন্দ করে এবং এটি একটি IPv4-only ব্যর্থতার প্রতিকার নয়। [নোড DNS অর্ডার](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder) দেখুন।
 
-হোস্ট-স্তরের যেকোনো পরিবর্তনের পর Gemini এবং আপনার অন্যান্য provider পুনরায় পরীক্ষা করুন।
-পূর্বাবস্থায় ফেরাতে custom `gai.conf` mount সরিয়ে দিন, আগের network configuration
-পুনরুদ্ধার করুন এবং maintenance window-এর সময় প্রভাবিত service/network পুনরায় তৈরি করুন।
-একটি network পুনরায় তৈরি করলে তাতে যুক্ত অন্যান্য container-এ বিঘ্ন ঘটতে পারে; persistent
-data volume মুছবেন না।
+হোস্ট-লেভেল পরিবর্তনের পরে Gemini এবং আপনার অন্যান্য প্রদানকারীদের পুনরায় পরীক্ষা করুন। রোল ব্যাক করতে, কাস্টম `gai.conf` মাউন্ট সরান, পূর্ববর্তী নেটওয়ার্ক কনফিগারেশন পুনরুদ্ধার করুন এবং একটি রক্ষণাবেক্ষণ উইন্ডো চলাকালীন প্রভাবিত service/network পুনরায় তৈরি করুন। একটি নেটওয়ার্ক পুনরায় তৈরি করা এটির সাথে সংযুক্ত অন্যান্য পাত্রে বাধা দিতে পারে; অবিরাম ডেটা ভলিউম মুছে ফেলবেন না।
 
 ## গুরুত্বপূর্ণ নোটসমূহ
 

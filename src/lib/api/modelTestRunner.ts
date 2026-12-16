@@ -44,7 +44,13 @@ const CHATGPT_WEB_TEST_TIMEOUT_MS = 90_000;
 const XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID = "xiaomi-mimo-token-plan";
 const XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS = 60_000;
 const SLOW_WEB_TEST_MODELS = new Set(["dola-pro"]);
-const STREAMING_CHAT_TEST_MAX_TOKENS = 64;
+// 64 was too small for a thinking model: the probe asks for no thinking, but a model that
+// cannot express "minimal" falls back to its own default level, and hidden thinking then
+// consumes the whole budget. The stream ends with `finish_reason: length`, no visible text,
+// and a healthy model is reported as "HTTP 200 but no text content". Measured against
+// Antigravity Gemini 4 (hydrogen/neon/carbon): 64 gave 1/5, 0/5 and 5/5 on the same prompt,
+// 256 gave 18/18 across the three.
+const STREAMING_CHAT_TEST_MAX_TOKENS = 256;
 // Responses calls the same budget `max_output_tokens`; `max_tokens` is silently
 // ignored on that endpoint, which would let a reasoning model spend the whole
 // default budget before emitting any visible text.
@@ -143,6 +149,11 @@ export function resolveModelTestTimeoutMs(
 
   if (normalizedProviderId === XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID) {
     return Math.max(requestedTimeoutMs, XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS);
+  }
+
+  // Muse Ember free endpoints can exceed the 60s probe timeout under load.
+  if (modelLeafId.includes("muse-ember")) {
+    return Math.max(requestedTimeoutMs, 180_000);
   }
 
   return requestedTimeoutMs;
@@ -437,6 +448,19 @@ export interface RunSingleModelTestOptions {
   streamChat?: boolean;
   /** A manual connection message; only supported for chat models. */
   prompt?: string;
+  /**
+   * Cap the answer length of a chat / Responses probe (chat `max_tokens`, Responses
+   * `max_output_tokens`). Used by background probes that only need the upstream to
+   * accept the request, e.g. the daily quota revalidation (one token).
+   */
+  maxOutputTokens?: number;
+  /** A 2xx with no text still proves the upstream accepted the request (tiny caps). */
+  acceptEmptyOutput?: boolean;
+  /**
+   * Keep every failure of this probe off the connection's state (cooldowns, terminal
+   * status, lockouts) even when the operator opted into `probeCanDisable`.
+   */
+  isolateFailures?: boolean;
 }
 
 export interface SingleModelTestResult {
@@ -566,6 +590,11 @@ export async function runSingleModelTest(
     timeoutMs = DEFAULT_MODEL_TEST_TIMEOUT_MS,
     streamChat = true,
   } = options;
+  const probeOptions = { isolateFailures: options.isolateFailures === true };
+  const maxOutputTokens =
+    typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0
+      ? Math.floor(options.maxOutputTokens)
+      : undefined;
 
   if (connectionId && (await isConnectionUnavailableToAuxiliaryActivity(connectionId))) {
     const fullModelId = modelId.includes("/") ? modelId : `${providerId}/${modelId}`;
@@ -658,7 +687,7 @@ export async function runSingleModelTest(
             model: fullModelStr,
             // Responses takes `input`, not `messages`.
             input: buildComboTestPrompt(),
-            max_output_tokens: RESPONSES_TEST_MAX_OUTPUT_TOKENS,
+            max_output_tokens: maxOutputTokens ?? RESPONSES_TEST_MAX_OUTPUT_TOKENS,
             // Non-streaming on purpose: the SSE reader below understands Chat
             // Completions deltas and the `output_text`/`output[]` shapes, but not
             // Responses stream events (`response.output_text.delta`), so a
@@ -667,7 +696,9 @@ export async function runSingleModelTest(
           }
         : buildComboTestRequestBody(fullModelStr, isEmbedding, {
             stream: !isEmbedding && streamChat,
-            maxTokens: !isEmbedding && streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined,
+            maxTokens: isEmbedding
+              ? undefined
+              : (maxOutputTokens ?? (streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined)),
           });
 
   if (options.prompt !== undefined && "messages" in testBody) {
@@ -719,11 +750,11 @@ export async function runSingleModelTest(
         // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
         // queued Bottleneck job executes from its own async resource and
         // would otherwise run outside the probe context below.
-        (signal) => runAsProbe(() => runInner(signal)),
+        (signal) => runAsProbe(() => runInner(signal), probeOptions),
         controller.signal
       );
     } else {
-      res = await runAsProbe(() => runInner(controller.signal));
+      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
     }
   } catch (error: unknown) {
     clearTimeout(timeoutHandle);
@@ -809,12 +840,14 @@ export async function runSingleModelTest(
       // error frame inside a 200 stream (Sentinel blocks, "account
       // deactivated") would run outside runAsProbe and could still reach
       // markAccountUnavailable (#9817).
-      const parsedResponse = await runAsProbe(() =>
-        extractModelTestResponseText(
-          res,
-          !isEmbedding && !isRerank && !isResponses && streamChat,
-          isAudioSpeech
-        )
+      const parsedResponse = await runAsProbe(
+        () =>
+          extractModelTestResponseText(
+            res,
+            !isEmbedding && !isRerank && !isResponses && streamChat,
+            isAudioSpeech
+          ),
+        probeOptions
       );
       responseText = parsedResponse.text;
       streamError = parsedResponse.error;
@@ -845,7 +878,11 @@ export async function runSingleModelTest(
         ...(quotaFlags.isQuota ? { isQuota: true } : {}),
       };
     }
-    const outputState = classifyModelTestOutput(timedOut, responseText, isEmbedding || isRerank);
+    const outputState = classifyModelTestOutput(
+      timedOut,
+      responseText,
+      isEmbedding || isRerank || options.acceptEmptyOutput === true
+    );
     // A streaming response can yield partial text just as the test timeout
     // aborts the underlying request. Partial output does not make an aborted
     // request healthy: the call log correctly records that race as 499, so

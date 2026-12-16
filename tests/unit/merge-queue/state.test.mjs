@@ -297,7 +297,7 @@ function withdrawalEntry(i, extra = {}) {
     sha: String(i % 10).repeat(39) + "c",
     batchId: `b${i}`,
     candidateSha: sha("d"),
-    why: "batch abandoned",
+    why: "left the landing stage",
     since: "2026-11-13T12:00:00.000Z",
     attempts: 1,
     ...extra,
@@ -363,6 +363,146 @@ test("load: a malformed landWithdrawals is refused, and never saved", async () =
     );
     assert.deepEqual(gh.writes, [], what);
   }
+});
+
+test("load: landWithdrawalsOverflow is absent in older documents, and accepted up to LAND_WITHDRAWALS_LIMIT entries, one per SHA across both lists", async () => {
+  const sha = (n) => n.toString(16).padStart(40, "0");
+  const main = Array.from({ length: 20 }, (_, i) => withdrawalEntry(i, { sha: sha(i) }));
+  const overflow = Array.from({ length: 20 }, (_, i) => withdrawalEntry(i, { sha: sha(100 + i) }));
+  for (const state of [
+    withWithdrawals(main),
+    { ...withWithdrawals(main), landWithdrawalsOverflow: overflow },
+    { ...initialState(BASE), landWithdrawalsOverflow: [overflow[0]] },
+  ]) {
+    const { gh, store } = setup();
+    gh.contents.set(KEY, { content: JSON.stringify(state), sha: "s1" });
+    const loaded = (await store.load(BASE)).state;
+    assert.deepEqual(loaded.landWithdrawalsOverflow, state.landWithdrawalsOverflow);
+    assert.deepEqual(loaded.landWithdrawals, state.landWithdrawals);
+  }
+});
+
+test("load: a malformed landWithdrawalsOverflow is refused, and never saved", async () => {
+  const sha = (n) => n.toString(16).padStart(40, "0");
+  const cases = [
+    ["not an array", { sha: sha(1) }, /\(landWithdrawalsOverflow\)/],
+    [
+      "more than 20",
+      Array.from({ length: 21 }, (_, i) => withdrawalEntry(i, { sha: sha(i) })),
+      /\(landWithdrawalsOverflow\)/,
+    ],
+    ["a short sha", [withdrawalEntry(1, { sha: "abc" })], /landWithdrawalsOverflow\[0\]\.sha/],
+    [
+      "zero attempts",
+      [withdrawalEntry(1, { attempts: 0 })],
+      /landWithdrawalsOverflow\[0\]\.attempts/,
+    ],
+  ];
+  for (const [what, landWithdrawalsOverflow, pattern] of cases) {
+    const { gh, store } = setup();
+    const state = { ...initialState(BASE), landWithdrawalsOverflow };
+    gh.contents.set(KEY, { content: JSON.stringify(state), sha: "s1" });
+    await assert.rejects(store.load(BASE), pattern, what);
+    await assert.rejects(store.save(BASE, state, null, "bad"), StateError, what);
+    assert.deepEqual(gh.writes, [], what);
+  }
+  // one per SHA across both lists
+  const { gh, store } = setup();
+  const both = {
+    ...withWithdrawals([withdrawalEntry(1)]),
+    landWithdrawalsOverflow: [withdrawalEntry(2, { sha: withdrawalEntry(1).sha })],
+  };
+  gh.contents.set(KEY, { content: JSON.stringify(both), sha: "s1" });
+  await assert.rejects(store.load(BASE), /landWithdrawalsOverflow\[0\]\.sha/);
+});
+
+const PREFLIGHT_ENTRY = Object.freeze({
+  head: "a".repeat(40),
+  since: "2026-11-13T12:00:00.000Z",
+  status: "queued",
+  attempt: 1,
+});
+const PREFLIGHT_STATS = Object.freeze({
+  since: "2026-11-13T12:00:00.000Z",
+  started: 2,
+  green: 1,
+  red: 0,
+  infra: 0,
+  expired: 0,
+  abandoned: 1,
+  falseRed: 0,
+  caught: 0,
+  missed: 0,
+});
+
+test("load: a state without preflight and preflightStats loads (a document of the older code)", async () => {
+  const { gh, store } = setup();
+  gh.contents.set(KEY, { content: JSON.stringify(initialState(BASE)), sha: "s1" });
+  const { state } = await store.load(BASE);
+  assert.equal("preflight" in state, false);
+  assert.equal("preflightStats" in state, false);
+});
+
+test("preflight and preflightStats survive a save and a load", async () => {
+  const { store } = setup();
+  const { state, version } = await store.load(BASE);
+  const next = { ...state, preflight: { 21345: PREFLIGHT_ENTRY }, preflightStats: PREFLIGHT_STATS };
+  const saved = await store.save(BASE, next, version, "preflight");
+  assert.equal(saved.ok, true);
+  const reloaded = (await store.load(BASE)).state;
+  assert.deepEqual(reloaded.preflight, { 21345: PREFLIGHT_ENTRY });
+  assert.deepEqual(reloaded.preflightStats, PREFLIGHT_STATS);
+});
+
+test("load: a malformed preflight or preflightStats is refused with the field named, and never saved", async () => {
+  const cases = [
+    ["a list", { preflight: [PREFLIGHT_ENTRY] }, /\(preflight\)/],
+    ["a key that is no PR number", { preflight: { x: PREFLIGHT_ENTRY } }, /\(preflight\)/],
+    ["an entry that is not an object", { preflight: { 7: "queued" } }, /\(preflight\[7\]\)/],
+    [
+      "a short head",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, head: "abc" } } },
+      /preflight\[7\]\.head/,
+    ],
+    [
+      "no status",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, status: undefined } } },
+      /preflight\[7\]\.status/,
+    ],
+    [
+      "a ref outside the queue prefix",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, candidateRef: "release/v9.9.9" } } },
+      /preflight\[7\]\.candidateRef/,
+    ],
+    ["stats that are a list", { preflightStats: [] }, /\(preflightStats\)/],
+    [
+      "a negative counter",
+      { preflightStats: { ...PREFLIGHT_STATS, falseRed: -1 } },
+      /preflightStats\.falseRed/,
+    ],
+    [
+      "a counter left out",
+      { preflightStats: { ...PREFLIGHT_STATS, started: undefined } },
+      /preflightStats\.started/,
+    ],
+  ];
+  for (const [what, fields, pattern] of cases) {
+    const { gh, store } = setup();
+    const document = { ...initialState(BASE), ...fields };
+    gh.contents.set(KEY, { content: JSON.stringify(document), sha: "s1" });
+    await assert.rejects(store.load(BASE), pattern, what);
+    await assert.rejects(store.save(BASE, document, null, "bad"), StateError, what);
+    assert.deepEqual(gh.writes, [], what);
+  }
+});
+
+test("the current validator ignores a top-level field it does not know (the rule older code relies on to load landWithdrawalsOverflow)", async () => {
+  // The validators of 05b9bd4 and of release/v3.8.54 check known fields only (verified for this
+  // field when it was added); this pins that rule for the current one.
+  const { gh, store } = setup();
+  const state = { ...initialState(BASE), aFieldOfLaterCode: [{ anything: true }] };
+  gh.contents.set(KEY, { content: JSON.stringify(state), sha: "s1" });
+  assert.deepEqual((await store.load(BASE)).state.aFieldOfLaterCode, [{ anything: true }]);
 });
 
 test("save refuses an invalid state or a base mismatch without writing", async () => {

@@ -46,39 +46,35 @@ kwamfutar tafi-da-gidanka                 OmniRoute na nesa (VPS)
 
 ## Haɗawa
 
-### Da kalmar sirrin gudanarwa (bootstrap)
+### Tare da kalmar sirrin gudanarwa (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kalmar sirrin gudanarwa ta http://192.168.0.15:20128: ********
-# ✔ An haɗa zuwa http://192.168.0.15:20128 — mahallin '192.168.0.15' (iyaka: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tsarin kalmar sirri yana ƙirƙirar alamar **admin** ta tsohuwa (tunda kana riƙe da kalmar sirrin, kana da cikakken iko tun farko). Rage ikon ta hanyar `--scope`:
+Da kalmar wucewa ta mints an** admin** alama ta tsohuwa (kuna riƙe kalmar sirri, don haka kuna da cikakken iko). Downscope tare da `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Zaɓuɓɓuka: `--port <p>` (idan mai masaukin ba shi da port), `--name <ctx>` (sunan mahallin),
-`--scope read|write|admin`. Ana amfani da cikakkiyar URL yadda take:
-`omniroute connect https://omni.example.com`.
+Zaɓuɓɓuka: `--port <p>` (lokacin da mai watsa shiri ba shi da kowa), `--name <ctx>` (sunan yanayi), `--scope read|write|admin`. Ana girmama cikakken URL kamar yadda: `omniroute connect https://omni.example.com`.
 
-Lokacin da aka kunna tantancewa mai matakai biyu ta dashboard na uwar garke (Settings →
-Security), ba a karɓar kalmar sirri ita kaɗai: CLI zai tambaye ka lambar daga
-manhajar tantancewa (ko lambar dawowa). Aika ta tun farko da `--totp <code>` don
-amfani ba tare da hulɗa ba.
+Lokacin da uwar garken ke da dashboard tantance abubuwa biyu (Settings → Security), kalmar sirri kadai ba a ƙi: CLI ɗin sai ya nemi lambar daga app ɗin mai tabbatarwa (ko lambar dawowa). Sanya shi gaba tare da `--totp <code>` don amfani mara amfani.
 
-### Da token da aka riga aka ƙirƙira
+Gudun kalmar sirri ta bi tsarin shiga dashboard. Lokacin da OIDC ita ce hanya ɗaya tilo ta shiga, ko shigar da maɓalli-kawai ke kunne, ana ƙi `omniroute connect` tare da `403` kamar yadda kalmar shiga ta dashboard ta kasance; a yanayin maɓalli-kawai har yanzu yana aiki daga mai masaukin kansa. Yi amfani da alamar da aka riga aka ƙirƙira maimakon (sashe na gaba).
 
-Ƙirƙiri token mai takamaiman iyaka a dashboard (ko da `omniroute tokens create`) sannan
-ka manna shi — ba a buƙatar kalmar sirri:
+### Tare da alamar da aka riga aka ƙirƙira
+
+Ƙirƙirar alama mai iyaka a cikin dashboard (ko tare da `omniroute tokens create`) kuma liƙa shi — babu kalmar sirri da ake buƙata:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI yana tantance shi ta hanyar `GET /api/cli/whoami` sannan ya adana shi a matsayin mahallin mai aiki.
+CLI yana inganta shi ta hanyar `GET /api/cli/whoami` kuma yana adana shi azaman mahallin aiki.
 
 ---
 
@@ -192,51 +188,36 @@ port na biyu na musamman ga provider da za a tura ta tunnel.
 
 ---
 
-## Haɗa Codex / Grok a kan shigarwa ta nesa (masu samarwa masu tsayayyen-loopback)
+## Haɗa Codex / Grok akan shigarwa mai nisa (masu samar da madaidaicin madaidaicin)
 
-Codex, xAI (`xai-oauth`) da Grok CLI (`grok-cli`) suna rajistar **tsayayyen** loopback
-`redirect_uri` tare da manhajar OAuth ta uwar garken su. OmniRoute ba zai iya canza shi ba — mai
-samarwar koyaushe yana mayar da burauzar zuwa wannan adireshin da aka riga aka ƙayyade:
+Codex, xAI (`xai-oauth`) da Grok CLI (`grok-cli`) rijista a** gyarawa** loopback `redirect_uri` tare da app ɗin su na OAuth. OmniRoute ba zai iya canza shi ba — mai bada sabis koyaushe yana aika mai binciken zuwa adireshin da aka yi maƙalar:
 
-| Mai samarwa | Tsayayyen callback da mai samarwar ke karkatarwa zuwa gare shi |
-| ----------- | -------------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                          |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                              |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                              |
+| Mai bayarwa | Kafaffen dawo da kira mai bada yana turawa zuwa |
+| ----------- | ----------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`           |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`               |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`               |
 
-`localhost` a nan yana nufin **na'urar da burauzar ke aiki a kanta**, yayin da uwar garken callback na PKCE na OmniRoute
-ke sauraro a loopback na **uwar garken**. Buɗe dashboard a adireshin LAN
-kamar `http://192.168.0.15:20128` yana sa su biyun kada su taɓa haɗuwa: ana aika lambar ba da izini
-zuwa `localhost:1455` na kwamfutar tafi-da-gidanka naka, inda babu abin da ke sauraro,
-kuma mai samarwar ya kasa shigar da kai ba tare da nuna kuskure ba.
+`localhost` akwai nufin** na'ura mai aiki da browser** , yayin da OmniRoute's PKCE sabar dawo da kiran waya ke saurare akan** uwar garken** loopback. Bude dashboard a adireshin LAN kamar `http://192.168.0.15:20128` kuma su biyun basu taba haduwa ba: ana isar da lambar izini zuwa `localhost:1455` na kwamfutar tafi-da-gidanka, inda babu abin da ke saurara, kuma mai badawa ya kasa shiga ba tare da fuskantar kuskure ba.
 
-Dashboard yana gano wannan kafin buɗe popup kuma ya nuna umarnin tunnel
-maimakon barin shigarwar ta gaza a ɓoye (#8046).
+Dashboard ɗin yana gano wannan kafin buɗe popup ɗin kuma yana nuna umarnin rami maimakon barin shiga ya kasa yin shiru (#8046).
 
-### Gyara — tura **dukan** ports ɗin biyu
+### Gyara — gaba** duka biyu** tashoshin jiragen ruwa
 
 ```bash
-# A kan na'urar da BURAUZAR ke aiki a kanta:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# sannan je zuwa http://localhost:20128 ka haɗa Codex daga can
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Ana buƙatar forwards guda biyu, kuma tura ɗaya kawai har yanzu zai gaza:
+Ana buƙatar gaba biyu, kuma turawa ɗaya kawai har yanzu ya gaza:
 
-- **`20128`** (port na dashboard) yana sa origin ya zama localhost na gaskiya, wanda shi ne abin da
-  ke sa OmniRoute ya fara uwar garken callback na PKCE kwata-kwata — origin na LAN ba zai taɓa
-  isa wannan branch ɗin ba.
-- **`1455`** (tsayayyen port na callback na mai samarwar) shi ne inda ake mayar da burauzar
-  zuwa gare shi; dole ne ya bi tunnel zuwa loopback na uwar garken.
+- **`20128`** (tashar jiragen ruwa na dashboard) ya sa asalin ya zama gaskiya-localhost, wanda shine abin da ya sa OmniRoute ya fara sabar dawo da kiran PKCE a duk — asalin LAN bai taɓa zuwa wannan reshe ba.
+- **`1455`** (madaidaicin tashar dawo da kira na mai bayarwa) shine inda aka mayar da mai binciken zuwa; dole ne ya shiga rami zuwa madauki na uwar garken.
 
-Sauya `1455` da `56121`/`56122` lokacin haɗa xAI ko Grok CLI, sannan `20128` da
-ainihin port na dashboard ɗinka. Bar tunnel a buɗe har sai haɗin ya nuna cewa yana
-aiki.
+Musanya `1455` don `56121`/`56122` lokacin haɗa xAI ko Grok CLI, da `20128` don ainihin tashar dashboard ɗin ku. Ci gaba da buɗe rami har sai haɗin ya nuna yana aiki.
 
-> **Ba ka da damar SSH?** Codex da Grok CLI kuma suna karɓar token da aka liƙa — shafin **Liƙa API
-> Key** / **Shigo da auth.json** a akwatin tattaunawar haɗawa. Wannan hanyar ba ta da loopback
-> callback, saboda haka tana aiki daga kowane origin. Codex kuma yana karɓar access
-> token kai tsaye ko kuma bayanan zaman `~/.codex/auth.json`.
+> **Babu shiga SSH ?** Codex da Grok CLI suma suna karɓar alamar da aka liƙa — da** Manna maɓallin API** /** Shigo auth.json** tab akan maganganun haɗi. Wannan hanyar ba ta da madaidaicin sake kiran waya, don haka yana aiki daga kowane asali. Har ila yau Codex yana karɓar alamar shiga dandali ko kullin zaman `~/.codex/auth.json`. Alamar samun dama ta sirri `at-...` Codex mara kyau tana shiga cikin** Alamar shiga** tab. Ana duba asusun kafin a adana alamar. Alamar tana da iyakataccen rayuwa kuma yakamata a jujjuya shi, koda lokacin da mai bayarwa yayi ba da karewa. Share haɗin gida baya soke alamar sama. Soke shi a https://chatgpt.com/admin/access-tokens. Wannan yana dacewa da takaddun shaidar hukuma don amintaccen turawa na sirri, ba tallafi ba. Shafin da aka keɓe na alamar samun damar a halin yanzu yana bayyana wuraren aiki na Kasuwanci da Kasuwanci; Tabbatattun takaddun Codex na gabaɗaya har yanzu suna bayyana Kasuwanci.
 
 ---
 

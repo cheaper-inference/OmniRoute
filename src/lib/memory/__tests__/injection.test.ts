@@ -100,7 +100,9 @@ describe("injectMemory — system message injection", () => {
     const result = injectMemory(request, memories, "openai");
 
     expect(result.messages[0].role).toBe("system");
-    expect(result.messages[0].content).toBe("Memory context:\nKey: test-key\nValue: User prefers concise answers");
+    expect(result.messages[0].content).toBe(
+      "Memory context:\nKey: test-key\nValue: User prefers concise answers"
+    );
     expect(result.messages[1]).toEqual({ role: "user", content: "Hello" });
   });
 
@@ -149,7 +151,9 @@ describe("injectMemory — message prefix fallback", () => {
     const result = injectMemory(request, memories, "o1");
 
     expect(result.messages[0].role).toBe("user");
-    expect(result.messages[0].content).toBe("Memory context:\nKey: test-key\nValue: User context detail");
+    expect(result.messages[0].content).toBe(
+      "Memory context:\nKey: test-key\nValue: User context detail"
+    );
     expect(result.messages[1]).toEqual({ role: "user", content: "Hello" });
   });
 
