@@ -3,23 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b394",
+    "batchId": "b395",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
-    "candidateSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-    "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-    "treeSha": "e38a9b77f387a3ed9a0c38b1ea7a2015410c28e5",
+    "candidateRef": "omni-queue/release-v3.8.56/b395-3f102770dc71",
+    "candidateSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+    "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+    "treeSha": "3909e98ef814782e902f794c64440400b5d2c3cc",
     "prs": [
       {
-        "n": 23045,
-        "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
-        "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+        "n": 23075,
+        "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
+        "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T15:09:49Z"
+        "labeledAt": "2026-12-16T15:15:24Z"
+      },
+      {
+        "n": 22554,
+        "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
+        "title": "fix(routing): apply new-session admission to combo-expanded accounts",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-16T15:18:29Z"
+      },
+      {
+        "n": 22458,
+        "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
+        "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
+        "author": "mynotwo",
+        "labeledAt": "2026-12-16T15:19:38Z"
+      },
+      {
+        "n": 23028,
+        "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
+        "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T15:20:59Z"
+      },
+      {
+        "n": 22456,
+        "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
+        "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
+        "author": "ElNeMeR70",
+        "labeledAt": "2026-12-16T15:22:14Z"
+      },
+      {
+        "n": 22191,
+        "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
+        "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-16T15:23:58Z"
+      },
+      {
+        "n": 20758,
+        "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
+        "title": "docs(src): translate non-English source comments to English",
+        "author": "chirag127",
+        "labeledAt": "2026-12-16T15:25:05Z"
+      },
+      {
+        "n": 23076,
+        "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
+        "title": "fix(cache): make semantic embedding dimension settable and effective",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:26:10Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T15:11:59.014Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T15:29:38.890Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
@@ -198,11 +247,24 @@
         "title": "fix(api): show an API key only its own routing events",
         "author": "lanjak",
         "labeledAt": "2026-12-16T14:54:25Z"
+      },
+      {
+        "n": 23045,
+        "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
+        "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:09:49Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "ref": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
+      "status": "green",
+      "startedAt": "2026-12-16T15:11:59.014Z",
+      "signatures": []
+    },
     {
       "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
       "ref": "omni-queue/release-v3.8.56/b393-e5d313484a38",
@@ -265,95 +327,21 @@
       "status": "green",
       "startedAt": "2026-12-16T13:01:31.140Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0e332e401525c0a60a1d90cc609d0cc68e9fdb19",
-      "ref": "omni-queue/release-v3.8.56/b384-0e332e401525",
-      "status": "green",
-      "startedAt": "2026-12-16T12:42:33.236Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 395,
-    "ciRuns": 272,
-    "landedPrs": 608,
-    "landedBatches": 246,
+    "batchSeq": 396,
+    "ciRuns": 273,
+    "landedPrs": 609,
+    "landedBatches": 247,
     "redBatches": 26,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T03:14:10.794Z",
-      "type": "land-blessed",
-      "batchId": "b344",
-      "prs": [
-        22969,
-        22996,
-        20336,
-        21845,
-        22382,
-        22487,
-        22488,
-        20521,
-        22992
-      ],
-      "sha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708135723"
-    },
-    {
-      "at": "2026-12-16T03:14:14.543Z",
-      "type": "landed",
-      "batchId": "b344",
-      "prs": [
-        22969,
-        22996,
-        20336,
-        21845,
-        22382,
-        22487,
-        22488,
-        20521,
-        22992
-      ],
-      "sha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708135723"
-    },
-    {
-      "at": "2026-12-16T03:15:28.750Z",
-      "type": "batch-started",
-      "batchId": "b346",
-      "prs": [
-        20409,
-        22497,
-        22770,
-        21851,
-        22354,
-        22428,
-        20420,
-        20784
-      ],
-      "sha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
-      "detail": "8 PR(s) on f358f3ff8bc4; window 10; stacked on b345, compared with c8b50250c762",
-      "labeledAt": {
-        "20409": "2026-12-16T02:53:24Z",
-        "20420": "2026-12-16T02:56:26Z",
-        "20784": "2026-12-16T02:57:25Z",
-        "21851": "2026-12-16T02:53:41Z",
-        "22354": "2026-12-16T02:53:47Z",
-        "22428": "2026-12-16T02:53:53Z",
-        "22497": "2026-12-16T02:53:29Z",
-        "22770": "2026-12-16T02:53:35Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708135723"
-    },
     {
       "at": "2026-12-16T03:15:54.079Z",
       "type": "checks-green",
@@ -3625,9 +3613,54 @@
       ],
       "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
+    },
+    {
+      "at": "2026-12-16T15:36:07.368Z",
+      "type": "land-blessed",
+      "batchId": "b394",
+      "prs": [
+        23045
+      ],
+      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
+    },
+    {
+      "at": "2026-12-16T15:36:11.237Z",
+      "type": "landed",
+      "batchId": "b394",
+      "prs": [
+        23045
+      ],
+      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
+    },
+    {
+      "at": "2026-12-16T15:37:11.477Z",
+      "type": "batch-started",
+      "batchId": "b396",
+      "prs": [
+        23052,
+        23051,
+        23054,
+        23056,
+        23057
+      ],
+      "sha": "fce59b3672396744faf4ef6d13513919ab157186",
+      "detail": "5 PR(s) on 3f102770dc71; window 10; stacked on b395, compared with 53b37cf257bf",
+      "labeledAt": {
+        "23051": "2026-12-16T15:33:22Z",
+        "23052": "2026-12-16T15:32:28Z",
+        "23054": "2026-12-16T15:34:06Z",
+        "23056": "2026-12-16T15:34:59Z",
+        "23057": "2026-12-16T15:35:53Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
     }
   ],
-  "updatedAt": "2026-12-16T15:36:04.781Z",
+  "updatedAt": "2026-12-16T15:37:13.251Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3638,71 +3671,50 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T15:29:00.658Z",
+  "lastFullReadAt": "2026-12-16T15:36:19.153Z",
   "stack": [
     {
-      "batchId": "b395",
-      "candidateRef": "omni-queue/release-v3.8.56/b395-3f102770dc71",
-      "candidateSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-      "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "batchId": "b396",
+      "candidateRef": "omni-queue/release-v3.8.56/b396-fce59b367239",
+      "candidateSha": "fce59b3672396744faf4ef6d13513919ab157186",
+      "baseSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
       "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "treeSha": "3909e98ef814782e902f794c64440400b5d2c3cc",
+      "treeSha": "3d71c1d5a7e05cca505fdac5c2ec13644335ac83",
       "prs": [
         {
-          "n": 23075,
-          "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
-          "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T15:15:24Z"
+          "n": 23052,
+          "head": "0dbf30acdec5d77ced8a3aecfab1ff91f6184069",
+          "title": "fix(providers): enable live model discovery for xKiro",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:32:28Z"
         },
         {
-          "n": 22554,
-          "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
-          "title": "fix(routing): apply new-session admission to combo-expanded accounts",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-16T15:18:29Z"
+          "n": 23051,
+          "head": "f65c0f82c5a99694e6f31367353b6f8bba4aacfd",
+          "title": "fix(antigravity): downgrade MINIMAL thinking level to low on gemini-4",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:33:22Z"
         },
         {
-          "n": 22458,
-          "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
-          "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
-          "author": "mynotwo",
-          "labeledAt": "2026-12-16T15:19:38Z"
+          "n": 23054,
+          "head": "bcde2ac24b1b6fce79b29572782c9979d1324ede",
+          "title": "fix(sse): keep output_index aligned with response.output after dropping commentary",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-16T15:34:06Z"
         },
         {
-          "n": 23028,
-          "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
-          "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T15:20:59Z"
+          "n": 23056,
+          "head": "1b209309a03698c3df9550d1b20babaab58ac735",
+          "title": "fix(translator): honor reasoning.summary for Claude targets from every Responses client",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-16T15:34:59Z"
         },
         {
-          "n": 22456,
-          "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
-          "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
-          "author": "ElNeMeR70",
-          "labeledAt": "2026-12-16T15:22:14Z"
-        },
-        {
-          "n": 22191,
-          "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
-          "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
-          "author": "aldoeliacim",
-          "labeledAt": "2026-12-16T15:23:58Z"
-        },
-        {
-          "n": 20758,
-          "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
-          "title": "docs(src): translate non-English source comments to English",
-          "author": "chirag127",
-          "labeledAt": "2026-12-16T15:25:05Z"
-        },
-        {
-          "n": 23076,
-          "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
-          "title": "fix(cache): make semantic embedding dimension settable and effective",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T15:26:10Z"
+          "n": 23057,
+          "head": "bbcf5fbb9fafccf7ecfcbede94c85ac20d5f3d6a",
+          "title": "fix(stream-recovery): parse Gemini terminal finishReason from complete SSE events",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:35:53Z"
         }
       ],
       "chainPrs": [
@@ -3887,14 +3899,66 @@
           "title": "fix(search): keep hosted web search inside the caller key's connection scope",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T15:09:49Z"
+        },
+        {
+          "n": 23075,
+          "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
+          "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:15:24Z"
+        },
+        {
+          "n": 22554,
+          "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
+          "title": "fix(routing): apply new-session admission to combo-expanded accounts",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-16T15:18:29Z"
+        },
+        {
+          "n": 22458,
+          "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
+          "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
+          "author": "mynotwo",
+          "labeledAt": "2026-12-16T15:19:38Z"
+        },
+        {
+          "n": 23028,
+          "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
+          "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T15:20:59Z"
+        },
+        {
+          "n": 22456,
+          "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
+          "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
+          "author": "ElNeMeR70",
+          "labeledAt": "2026-12-16T15:22:14Z"
+        },
+        {
+          "n": 22191,
+          "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
+          "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-16T15:23:58Z"
+        },
+        {
+          "n": 20758,
+          "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
+          "title": "docs(src): translate non-English source comments to English",
+          "author": "chirag127",
+          "labeledAt": "2026-12-16T15:25:05Z"
+        },
+        {
+          "n": 23076,
+          "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
+          "title": "fix(cache): make semantic embedding dimension settable and effective",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:26:10Z"
         }
       ],
-      "startedAt": "2026-12-16T15:29:38.890Z",
+      "startedAt": "2026-12-16T15:37:05.877Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T15:36:04.781Z"
-  }
+  ]
 }
