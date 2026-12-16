@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { parseStoredPayload } from "./parseStoredPayload";
-import { verifyArtifactChecksum } from "./callLogArtifacts";
+import { resolveInsideBase, verifyArtifactChecksum } from "./callLogArtifacts";
 
 /** Read-only surface shared by the dashboard and isolated export process. */
 export interface CallLogReadDb {
@@ -112,7 +112,12 @@ async function readArtifactPayload(
   if (!relPath || !baseDir) return unchanged;
   const absPath = resolveInsideBase(baseDir, relPath);
   try {
-    const content = await io.readFile(path.join(baseDir, relPath));
+    // A stored path that leaves the log directory is a missing artifact, never a read.
+    if (!absPath)
+      throw Object.assign(new Error("artifact path is outside the log directory"), {
+        code: "ENOENT",
+      });
+    const content = await io.readFile(absPath);
     // A file that changed since it was written is unreadable, even when it still parses.
     if (!verifyArtifactChecksum(content, entry.artifactSha256)) {
       throw Object.assign(new Error("artifact checksum mismatch"), { code: "ECHECKSUM" });
