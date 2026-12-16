@@ -3,58 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b372",
+    "batchId": "b373",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b372-fed3d140a9ed",
-    "candidateSha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
-    "baseSha": "a727975cf933612cbc2f3e252f3b623c37a83109",
-    "treeSha": "575484481cb643ed6ca68859fbe8419c0d23519f",
+    "candidateRef": "omni-queue/release-v3.8.56/b373-51dbf60dc9d9",
+    "candidateSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
+    "baseSha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+    "treeSha": "b5d5de7157bd5ba072d722802db2f5b3e40b431d",
     "prs": [
       {
-        "n": 20791,
-        "head": "a7e1011bf4afc078c737b0b809f29dbca20f1acd",
-        "title": "fix(usage): preserve non-streaming Claude token evidence",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-16T09:03:51Z"
+        "n": 21551,
+        "head": "41a97cdab920be55b8064a9485491f6f5a37b05f",
+        "title": "fix(sse): avoid false Codex model cooldown after a request refusal",
+        "author": "DavyMassoneto",
+        "labeledAt": "2026-12-16T09:15:26Z"
       },
       {
-        "n": 20995,
-        "head": "9b5b59bab5d3a9e616ee18a52b5b5b5fdfbfe9e8",
-        "title": "fix(cost): Fix github copilot cost sync and fix 1 model name in github copilot",
-        "author": "huzky-v",
-        "labeledAt": "2026-12-16T09:05:47Z"
-      },
-      {
-        "n": 21029,
-        "head": "ea9c2b4c35a573dd7093d693e13e6d28f7f31d99",
-        "title": "fix(sse): request streaming usage on xAI chat-completions instead of estimating",
-        "author": "insoln",
-        "labeledAt": "2026-12-16T09:07:32Z"
-      },
-      {
-        "n": 21030,
-        "head": "c643457fd0ddd38fdc332c8d32d03fbd083711a3",
-        "title": "fix(ui): stop Dark Reader from blanking the dashboard",
-        "author": "hartmark",
-        "labeledAt": "2026-12-16T09:09:16Z"
-      },
-      {
-        "n": 21497,
-        "head": "2663aefa3ca0a427ff191bdd7220a7d673b016e5",
-        "title": "fix(cli): forward global --api-key to setup-claude (#20356)",
-        "author": "Iammilansoni",
-        "labeledAt": "2026-12-16T09:10:38Z"
-      },
-      {
-        "n": 21512,
-        "head": "a4d390304418646be9f0c25bfa3be54796b8f614",
-        "title": "fix(executors): glm readiness gate skips SSE verdict for non-SSE (JSON) responses",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-16T09:12:08Z"
+        "n": 21663,
+        "head": "29291625122f9f10fa74696cfaed20dedfa219c9",
+        "title": "fix(logging): keep small responses when call logs omit oversized requests",
+        "author": "IbrahimKhan12",
+        "labeledAt": "2026-12-16T09:16:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T09:15:58.979Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T09:21:55.748Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
@@ -198,11 +170,59 @@
         "title": "fix(sse): evict an expired entry before the oldest when the refusal store is full",
         "author": "maxmad64bis",
         "labeledAt": "2026-12-16T08:56:22Z"
+      },
+      {
+        "n": 20791,
+        "head": "a7e1011bf4afc078c737b0b809f29dbca20f1acd",
+        "title": "fix(usage): preserve non-streaming Claude token evidence",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-16T09:03:51Z"
+      },
+      {
+        "n": 20995,
+        "head": "9b5b59bab5d3a9e616ee18a52b5b5b5fdfbfe9e8",
+        "title": "fix(cost): Fix github copilot cost sync and fix 1 model name in github copilot",
+        "author": "huzky-v",
+        "labeledAt": "2026-12-16T09:05:47Z"
+      },
+      {
+        "n": 21029,
+        "head": "ea9c2b4c35a573dd7093d693e13e6d28f7f31d99",
+        "title": "fix(sse): request streaming usage on xAI chat-completions instead of estimating",
+        "author": "insoln",
+        "labeledAt": "2026-12-16T09:07:32Z"
+      },
+      {
+        "n": 21030,
+        "head": "c643457fd0ddd38fdc332c8d32d03fbd083711a3",
+        "title": "fix(ui): stop Dark Reader from blanking the dashboard",
+        "author": "hartmark",
+        "labeledAt": "2026-12-16T09:09:16Z"
+      },
+      {
+        "n": 21497,
+        "head": "2663aefa3ca0a427ff191bdd7220a7d673b016e5",
+        "title": "fix(cli): forward global --api-key to setup-claude (#20356)",
+        "author": "Iammilansoni",
+        "labeledAt": "2026-12-16T09:10:38Z"
+      },
+      {
+        "n": 21512,
+        "head": "a4d390304418646be9f0c25bfa3be54796b8f614",
+        "title": "fix(executors): glm readiness gate skips SSE verdict for non-SSE (JSON) responses",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-16T09:12:08Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "ref": "omni-queue/release-v3.8.56/b372-fed3d140a9ed",
+      "status": "green",
+      "startedAt": "2026-12-16T09:15:58.979Z",
+      "signatures": []
+    },
     {
       "baseSha": "a727975cf933612cbc2f3e252f3b623c37a83109",
       "ref": "omni-queue/release-v3.8.56/b371-a727975cf933",
@@ -265,59 +285,21 @@
       "status": "green",
       "startedAt": "2026-12-16T06:49:18.830Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-      "ref": "omni-queue/release-v3.8.56/b358-a448ee7c8d7a",
-      "status": "green",
-      "startedAt": "2026-12-16T06:25:48.847Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 373,
-    "ciRuns": 250,
-    "landedPrs": 518,
-    "landedBatches": 224,
+    "batchSeq": 374,
+    "ciRuns": 251,
+    "landedPrs": 524,
+    "landedBatches": 225,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T08:11:26.374Z",
-      "type": "checks-green",
-      "batchId": "b322",
-      "prs": [
-        22154
-      ],
-      "sha": "0396e9306034dfc5c711078fe882932c785cbab5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49241696599"
-    },
-    {
-      "at": "2026-12-14T08:11:42.287Z",
-      "type": "land-blessed",
-      "batchId": "b322",
-      "prs": [
-        22154
-      ],
-      "sha": "0396e9306034dfc5c711078fe882932c785cbab5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49241696599"
-    },
-    {
-      "at": "2026-12-14T08:11:46.361Z",
-      "type": "landed",
-      "batchId": "b322",
-      "prs": [
-        22154
-      ],
-      "sha": "0396e9306034dfc5c711078fe882932c785cbab5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49241696599"
-    },
     {
       "at": "2026-12-14T08:12:15.802Z",
       "type": "batch-started",
@@ -3508,9 +3490,66 @@
       ],
       "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
+    },
+    {
+      "at": "2026-12-16T09:39:02.607Z",
+      "type": "land-blessed",
+      "batchId": "b372",
+      "prs": [
+        20791,
+        20995,
+        21029,
+        21030,
+        21497,
+        21512
+      ],
+      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
+    },
+    {
+      "at": "2026-12-16T09:39:06.704Z",
+      "type": "landed",
+      "batchId": "b372",
+      "prs": [
+        20791,
+        20995,
+        21029,
+        21030,
+        21497,
+        21512
+      ],
+      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
+    },
+    {
+      "at": "2026-12-16T09:40:05.346Z",
+      "type": "batch-started",
+      "batchId": "b374",
+      "prs": [
+        20412,
+        20460,
+        20597,
+        20797,
+        20983,
+        21438
+      ],
+      "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "detail": "6 PR(s) on 51dbf60dc9d9; window 9; stacked on b373, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "20412": "2026-12-16T09:25:29Z",
+        "20460": "2026-12-16T09:26:34Z",
+        "20597": "2026-12-16T09:27:48Z",
+        "20797": "2026-12-16T09:28:52Z",
+        "20983": "2026-12-16T09:30:06Z",
+        "21438": "2026-12-16T09:31:27Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
     }
   ],
-  "updatedAt": "2026-12-16T09:39:00.209Z",
+  "updatedAt": "2026-12-16T09:40:06.810Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3521,29 +3560,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T09:21:20.711Z",
+  "lastFullReadAt": "2026-12-16T09:39:28.894Z",
   "stack": [
     {
-      "batchId": "b373",
-      "candidateRef": "omni-queue/release-v3.8.56/b373-51dbf60dc9d9",
-      "candidateSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-      "baseSha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "batchId": "b374",
+      "candidateRef": "omni-queue/release-v3.8.56/b374-95d808b15543",
+      "candidateSha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "baseSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "b5d5de7157bd5ba072d722802db2f5b3e40b431d",
+      "treeSha": "8646a0023c997e5d3565c77bfbda434a6bd7f630",
       "prs": [
         {
-          "n": 21551,
-          "head": "41a97cdab920be55b8064a9485491f6f5a37b05f",
-          "title": "fix(sse): avoid false Codex model cooldown after a request refusal",
-          "author": "DavyMassoneto",
-          "labeledAt": "2026-12-16T09:15:26Z"
+          "n": 20412,
+          "head": "f2d1e9c8bebd8c58ae8d224b841967f2f1335168",
+          "title": "fix(sse): stop stored specificity from outranking specific wildcard aliases",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-16T09:25:29Z"
         },
         {
-          "n": 21663,
-          "head": "29291625122f9f10fa74696cfaed20dedfa219c9",
-          "title": "fix(logging): keep small responses when call logs omit oversized requests",
-          "author": "IbrahimKhan12",
-          "labeledAt": "2026-12-16T09:16:47Z"
+          "n": 20460,
+          "head": "ce511c55be439b77eaffc9e936d70cb86761b247",
+          "title": "test(combo): guard auto pool expansion on native Responses requests",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-16T09:26:34Z"
+        },
+        {
+          "n": 20597,
+          "head": "dc8ffe0e4296e64db034b256758470651128447c",
+          "title": "fix(embeddings): default input_type for NVIDIA NIM asymmetric embedders",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-16T09:27:48Z"
+        },
+        {
+          "n": 20797,
+          "head": "c4bca0e8dacd4a2de838a93843058f08bd154332",
+          "title": "test(zai-web): shut the pool down so the headed-launch probe exits",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T09:28:52Z"
+        },
+        {
+          "n": 20983,
+          "head": "99f967421a027723a243b1f4d15fac7df76fd1b3",
+          "title": "fix(compression): offload adaptive Ultra stages without cloning callbacks",
+          "author": "jktan0504",
+          "labeledAt": "2026-12-16T09:30:06Z"
+        },
+        {
+          "n": 21438,
+          "head": "021cb4fdf550ddf35200756905193dbfd0c58aca",
+          "title": "fix(combo): keep Auto score order among fitting targets when an undersized target is in the pool",
+          "author": "SajjadPSavoji",
+          "labeledAt": "2026-12-16T09:31:27Z"
         }
       ],
       "chainPrs": [
@@ -3728,14 +3795,24 @@
           "title": "fix(executors): glm readiness gate skips SSE verdict for non-SSE (JSON) responses",
           "author": "jjxyxsjr",
           "labeledAt": "2026-12-16T09:12:08Z"
+        },
+        {
+          "n": 21551,
+          "head": "41a97cdab920be55b8064a9485491f6f5a37b05f",
+          "title": "fix(sse): avoid false Codex model cooldown after a request refusal",
+          "author": "DavyMassoneto",
+          "labeledAt": "2026-12-16T09:15:26Z"
+        },
+        {
+          "n": 21663,
+          "head": "29291625122f9f10fa74696cfaed20dedfa219c9",
+          "title": "fix(logging): keep small responses when call logs omit oversized requests",
+          "author": "IbrahimKhan12",
+          "labeledAt": "2026-12-16T09:16:47Z"
         }
       ],
-      "startedAt": "2026-12-16T09:21:55.748Z",
+      "startedAt": "2026-12-16T09:40:00.187Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T09:39:00.209Z"
-  }
+  ]
 }
