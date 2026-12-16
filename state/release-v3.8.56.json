@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-16T17:27:14Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-16T17:28:48.187Z",
     "attempts": 0,
     "bisect": null,
@@ -94,7 +94,8 @@
         "author": "TuanNancy",
         "labeledAt": "2026-12-16T17:09:18Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -181,36 +182,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T05:08:09.834Z",
-      "type": "checks-red",
-      "batchId": "b353",
-      "prs": [
-        21836
-      ],
-      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
-      "detail": "Gate / CI, Gate / Quality, Unit Tests (8/16), Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49723799092"
-    },
     {
       "at": "2026-12-16T05:08:09.834Z",
       "type": "flaky-rerun",
@@ -3394,9 +3365,20 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
+    },
+    {
+      "at": "2026-12-16T17:52:10.708Z",
+      "type": "checks-green",
+      "batchId": "b402",
+      "prs": [
+        23077,
+        23008
+      ],
+      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
     }
   ],
-  "updatedAt": "2026-12-16T17:36:03.039Z",
+  "updatedAt": "2026-12-16T17:52:34.024Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3514,5 +3496,9 @@
       "startedAt": "2026-12-16T17:35:56.689Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T17:52:34.023Z"
+  }
 }
