@@ -4158,12 +4158,6 @@ function ComboFormModal({
                     )}
                   </>
                 )}
-
-                {builderError && (
-                  <Notice variant="warning" className="mt-2">
-                    {builderError}
-                  </Notice>
-                )}
               </Card.Section>
 
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -5358,6 +5352,12 @@ function ComboFormModal({
                 </Button>
               )}
             </div>
+          )}
+
+          {builderError && (
+            <Notice variant="warning" data-testid="combo-builder-error">
+              {builderError}
+            </Notice>
           )}
 
           {(isExpertMode || builderStage !== "review") && !canAdvanceFromCurrentStage && (
