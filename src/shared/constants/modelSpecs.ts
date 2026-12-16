@@ -4,6 +4,7 @@
  * when clients request more than the model supports.
  */
 
+import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 import { isForcedToolChoice } from "@omniroute/open-sse/utils/toolChoice.ts";
 
 export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh";
