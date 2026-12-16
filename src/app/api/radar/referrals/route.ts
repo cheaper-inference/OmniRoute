@@ -29,12 +29,11 @@
 
 import { NextResponse } from "next/server";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { getRadarReferrals } from "@/lib/radar";
 import { getRadarReferralsCache, getRadarSettings } from "@/lib/db/radar";
 import { syncRadarReferrals, shouldSyncReferralsOnRead } from "@/lib/radar/referralsSync";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { radarRouteGate } from "../routeGate";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -44,20 +43,8 @@ export async function OPTIONS() {
 }
 
 export async function GET(request: Request) {
-  // Flag gate — surface doesn't exist when disabled. MUST run before auth.
-  if (!isFeatureFlagEnabled("RADAR_ENABLED")) {
-    return NextResponse.json(buildErrorBody(404, "Not found"), {
-      status: 404,
-      headers: CORS_HEADERS,
-    });
-  }
-
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json(buildErrorBody(401, "Unauthorized"), {
-      status: 401,
-      headers: CORS_HEADERS,
-    });
-  }
+  const denied = await radarRouteGate(request);
+  if (denied) return denied;
 
   try {
     // Refresh stale referrals only after consent. The sync also checks consent.

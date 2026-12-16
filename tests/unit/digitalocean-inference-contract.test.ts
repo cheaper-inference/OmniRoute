@@ -582,3 +582,401 @@ test("image errors classify a paused DigitalOcean key as retryable on a differen
       Date.now()
   );
 });
+
+// KEA-6323 Phase B: anthropic-claude-* models use the native Anthropic Messages endpoint so that
+// cache_control reaches DigitalOcean. Every other model keeps its Chat or Responses wire.
+const claudeModel = "anthropic-claude-opus-4.6";
+const messagesUrl = `${baseUrl}/messages`;
+const ephemeral = { type: "ephemeral" };
+const fiveMinutes = { type: "ephemeral", ttl: "5m" };
+const claudeUsage = {
+  input_tokens: 50,
+  output_tokens: 7,
+  cache_creation_input_tokens: 20,
+  cache_read_input_tokens: 60,
+};
+
+function claudePayload(model = claudeModel) {
+  return {
+    id: "msg_do",
+    type: "message",
+    role: "assistant",
+    model,
+    content: [{ type: "text", text: "OK" }],
+    stop_reason: "end_turn",
+    stop_sequence: null,
+    usage: claudeUsage,
+  };
+}
+
+function requestRaw(model: string, body: Record<string, unknown>, endpoint: string) {
+  const request = { model: `${provider}/${model}`, ...body };
+  return handleChatCore({
+    body: request,
+    modelInfo: { provider, model, extendedContext: false },
+    credentials,
+    log,
+    skipUpstreamRetry: true,
+    clientRawRequest: {
+      endpoint,
+      headers: new Headers({ accept: "application/json" }),
+      body: structuredClone(request),
+    },
+  } as Parameters<typeof handleChatCore>[0]);
+}
+
+type Block = { type: string; text?: string; cache_control?: unknown };
+type SentMessages = {
+  model: string;
+  max_tokens: number;
+  stream?: boolean;
+  system: Block[];
+  tools: Array<{ name: string; input_schema: unknown; cache_control?: unknown }>;
+  messages: Array<{ role: string; content: Block[] }>;
+};
+
+function assertNativeMessagesCall(call: FetchCall) {
+  assert.equal(call.method, "POST");
+  assert.equal(call.url, messagesUrl);
+  assert.equal(call.headers.get("authorization"), "Bearer test-do-key");
+  assert.equal(call.headers.get("x-api-key"), null);
+  assert.equal(call.headers.get("anthropic-version"), "2023-06-01");
+  assert.equal(call.headers.get("anthropic-beta"), null);
+  assert.equal(call.body?.model, claudeModel);
+  assert.equal(call.body?.messages instanceof Array, true);
+  assert.equal(call.body?.choices, undefined);
+  assert.equal(call.body?.stream_options, undefined);
+  assert.equal(call.body?.input, undefined);
+}
+
+function cacheType(marker: unknown) {
+  return (marker as { type?: string } | undefined)?.type;
+}
+
+// System and tool breakpoints may carry OmniRoute's default TTL; the client's own marker on the
+// last user block must arrive exactly as sent.
+function assertCacheBreakpoints(sent: SentMessages) {
+  assert.ok(sent.messages.every(({ role }) => role !== "system"));
+  assert.equal(cacheType(sent.system.at(-1)?.cache_control), "ephemeral");
+  assert.equal(cacheType(sent.tools.at(-1)?.cache_control), "ephemeral");
+  const lastUser = sent.messages.findLast(({ role }) => role === "user");
+  assert.deepEqual(lastUser?.content.at(-1)?.cache_control, fiveMinutes);
+}
+
+test("OpenAI clients reach anthropic-claude-* on /v1/messages with cache_control intact", async (t) => {
+  const calls = observeFetch(t, () => Response.json(claudePayload()));
+  const result = await requestChat(claudeModel, {
+    max_tokens: 64,
+    messages: [
+      {
+        role: "system",
+        content: [{ type: "text", text: "You are terse.", cache_control: ephemeral }],
+      },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Background context" },
+          { type: "text", text: "Check the weather.", cache_control: fiveMinutes },
+        ],
+      },
+    ],
+    tools: [{ ...tool, cache_control: ephemeral }],
+  });
+  assert.equal(result.response?.status, 200);
+  const payload = await result.response!.json();
+  assert.equal(payload.object, "chat.completion");
+  assert.equal(payload.choices[0].message.content, "OK");
+  assert.equal(calls.length, 1);
+  assertNativeMessagesCall(calls[0]);
+  const sent = calls[0].body as unknown as SentMessages;
+  assert.equal(sent.max_tokens, 64);
+  assert.equal(sent.system[0].text, "You are terse.");
+  assertCacheBreakpoints(sent);
+});
+
+test("Claude clients reach anthropic-claude-* on /v1/messages with cache_control intact", async (t) => {
+  const calls = observeFetch(t, () => Response.json(claudePayload()));
+  const billing = "x-anthropic-billing-header: cc_version=2.1.0; cc_entrypoint=cli; cch=abc12;";
+  const result = await requestRaw(
+    claudeModel,
+    {
+      max_tokens: 64,
+      stream: false,
+      system: [
+        { type: "text", text: billing },
+        { type: "text", text: "You are Claude Code", cache_control: ephemeral },
+      ],
+      tools: [
+        {
+          name: "weather",
+          description: "Look up the weather",
+          input_schema: { type: "object", properties: {} },
+          cache_control: ephemeral,
+        },
+      ],
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Background context" },
+            { type: "text", text: "Check the weather.", cache_control: fiveMinutes },
+          ],
+        },
+      ],
+    },
+    "/v1/messages"
+  );
+  assert.equal(result.response?.status, 200);
+  const payload = await result.response!.json();
+  assert.equal(payload.type, "message");
+  assert.deepEqual(payload.content, [{ type: "text", text: "OK" }]);
+  assert.equal(calls.length, 1);
+  assertNativeMessagesCall(calls[0]);
+  const sent = calls[0].body as unknown as SentMessages;
+  assert.equal(sent.system[0].text, "You are Claude Code");
+  assert.doesNotMatch(JSON.stringify(sent), /x-anthropic-billing-header/);
+  assertCacheBreakpoints(sent);
+});
+
+test("streaming Anthropic events come back as OpenAI chunks with cache token usage", async (t) => {
+  const events = [
+    {
+      type: "message_start",
+      message: { ...claudePayload(), content: [], stop_reason: null, usage: claudeUsage },
+    },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "OK" } },
+    { type: "content_block_stop", index: 0 },
+    {
+      type: "message_delta",
+      delta: { stop_reason: "end_turn", stop_sequence: null },
+      usage: { output_tokens: 7 },
+    },
+    { type: "message_stop" },
+  ];
+  const sse = events
+    .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+    .join("");
+  const calls = observeFetch(
+    t,
+    () => new Response(sse, { headers: { "Content-Type": "text/event-stream" } })
+  );
+  const result = await requestChat(claudeModel, {
+    stream: true,
+    max_tokens: 64,
+    messages: [
+      {
+        role: "user",
+        content: [{ type: "text", text: "Check the weather.", cache_control: fiveMinutes }],
+      },
+    ],
+  });
+  assert.equal(result.response?.status, 200);
+  const wire = await result.response!.text();
+  assert.equal(calls.length, 1);
+  assertNativeMessagesCall(calls[0]);
+  assert.equal(calls[0].body?.stream, true);
+  assert.equal(calls[0].headers.get("accept"), "text/event-stream");
+  assert.match(wire, /"object":"chat.completion.chunk"/);
+  assert.match(wire, /"content":"OK"/);
+  assert.match(wire, /"finish_reason":"stop"/);
+  assert.match(wire, /data: \[DONE\]/);
+  const chunks = wire
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+  const tokens = chunks.findLast((chunk) => chunk.usage)?.usage;
+  assert.ok(tokens, wire);
+  assert.equal(tokens.completion_tokens, 7);
+  // Anthropic counts cache reads inside the prompt; cache writes are reported separately.
+  assert.equal(tokens.prompt_tokens, 110);
+  assert.equal(tokens.prompt_tokens_details?.cached_tokens, 60);
+  assert.equal(tokens.cache_creation_input_tokens, 20);
+});
+
+test("only unprefixed anthropic-claude-* IDs use Messages; other models keep their wire", async (t) => {
+  const calls = observeFetch(t, (call) =>
+    call.url.endsWith("/messages")
+      ? Response.json(claudePayload(String(call.body?.model)))
+      : Response.json(chatPayload(String(call.body?.model)))
+  );
+  const claudeIds = [
+    "anthropic-claude-opus-4.6",
+    "anthropic-claude-haiku-4.5",
+    "anthropic-claude-5.5-haiku",
+  ];
+  const otherIds = [
+    chatModel,
+    "kimi-k3",
+    "claude-opus-4.6",
+    "my-anthropic-claude-x",
+    "live-chat-id",
+  ];
+  for (const model of [...claudeIds, ...otherIds]) {
+    const result = await requestChat(model);
+    await result.response?.text();
+  }
+  assert.deepEqual(
+    calls.map(({ url }) => url),
+    [...claudeIds.map(() => messagesUrl), ...otherIds.map(() => `${baseUrl}/chat/completions`)]
+  );
+  const { getModelTargetFormat } = await import("../../open-sse/config/providerModels.ts");
+  for (const model of claudeIds) {
+    assert.equal(getModelTargetFormat("digitalocean", model), "claude");
+    assert.equal(getModelTargetFormat("digitalocean", `digitalocean/${model}`), "claude");
+  }
+  assert.equal(getModelTargetFormat("digitalocean", "claude-opus-4.6"), "openai");
+  assert.equal(getModelTargetFormat("digitalocean", "openai-gpt-5.5"), "openai-responses");
+  assert.equal(getModelTargetFormat("openai", "anthropic-claude-opus-4.6"), null);
+});
+
+test("Responses clients asking for anthropic-claude-* are served through Messages", async (t) => {
+  const calls = observeFetch(t, () => Response.json(claudePayload()));
+  const result = await requestChat(
+    claudeModel,
+    { messages: undefined, input: prompt, max_output_tokens: 64 },
+    "/v1/responses"
+  );
+  assert.equal(result.response?.status, 200);
+  await result.response?.text();
+  assert.equal(calls.length, 1);
+  assertNativeMessagesCall(calls[0]);
+});
+
+test("Messages errors keep their status and a sanitized message", async (t) => {
+  // Joined at runtime: written as one literal, this key-shaped fixture trips the staged secret
+  // scan on every branch that merges this file in.
+  const secret = ["sk", "do", "live", "0123456789abcdef0123456789abcdef"].join("-");
+  const calls = observeFetch(t, () =>
+    Response.json(
+      {
+        error: {
+          message: `Invalid key ${secret} at Error: boom\n    at /srv/app.js:1:1`,
+          type: "authentication_error",
+        },
+        type: "error",
+      },
+      { status: 401 }
+    )
+  );
+  for (const stream of [false, true]) {
+    const result = await requestChat(claudeModel, { stream, max_tokens: 8 });
+    assert.equal(result.response?.status, 401);
+    const text = await result.response!.text();
+    const payload = JSON.parse(text);
+    assert.match(payload.error.message, /Invalid key/);
+    assert.ok(!text.includes(secret));
+    assert.doesNotMatch(text, /\/srv\/app\.js/);
+  }
+  assert.deepEqual(
+    calls.map(({ url }) => url),
+    [messagesUrl, messagesUrl]
+  );
+});
+
+test("a 429 on Messages still cools the connection from the DigitalOcean reset", async (t) => {
+  const reset = Math.floor(Date.now() / 1000) + 90;
+  observeFetch(t, () =>
+    Response.json(
+      { error: { message: "Too many requests", type: "rate_limit_error" }, type: "error" },
+      { status: 429, headers: { "ratelimit-reset": String(reset) } }
+    )
+  );
+  const result = await requestChat(claudeModel, { max_tokens: 8 });
+  assert.equal(result.response?.status, 429);
+  const retry = Number(result.response?.headers.get("retry-after"));
+  assert.ok(retry > 0, `retry-after: ${retry}`);
+  assert.ok(Math.abs(Date.now() + retry * 1000 - reset * 1000) < 2_000);
+  await result.response?.text();
+});
+
+test("OpenAI clients that send no markers still get breakpoints on system and tools", async (t) => {
+  const calls = observeFetch(t, () => Response.json(claudePayload()));
+  const result = await requestChat(claudeModel, {
+    max_tokens: 64,
+    messages: [
+      { role: "system", content: "You are terse." },
+      { role: "user", content: "Check the weather." },
+    ],
+    tools: [tool],
+  });
+  assert.equal(result.response?.status, 200);
+  await result.response?.text();
+  assert.equal(calls.length, 1);
+  assertNativeMessagesCall(calls[0]);
+  const sent = calls[0].body as unknown as SentMessages;
+  assert.equal(cacheType(sent.system.at(-1)?.cache_control), "ephemeral");
+  assert.equal(cacheType(sent.tools.at(-1)?.cache_control), "ephemeral");
+});
+
+test("tool calls from Messages come back under the client's own tool name", async (t) => {
+  const calls = observeFetch(t, (call) => {
+    const sentTool = (call.body?.tools as Array<{ name: string }>)[0].name;
+    return Response.json({
+      ...claudePayload(),
+      content: [{ type: "tool_use", id: "toolu_do", name: sentTool, input: { city: "Rio" } }],
+      stop_reason: "tool_use",
+    });
+  });
+  const result = await requestChat(claudeModel, { max_tokens: 64, tools: [tool] });
+  assert.equal(result.response?.status, 200);
+  const payload = await result.response!.json();
+  assert.equal(calls.length, 1);
+  const [toolCall] = payload.choices[0].message.tool_calls;
+  assert.equal(toolCall.id, "toolu_do");
+  assert.equal(toolCall.function.name, "weather");
+  assert.deepEqual(JSON.parse(toolCall.function.arguments), { city: "Rio" });
+  assert.equal(payload.choices[0].finish_reason, "tool_calls");
+});
+
+test("DigitalOceanExecutor picks URL, headers and body per wire without leaking across them", async () => {
+  const { DigitalOceanExecutor } = await import("../../open-sse/executors/digitalocean.ts");
+  const executor = new DigitalOceanExecutor();
+  assert.equal(executor.buildUrl(claudeModel, true), messagesUrl);
+  assert.equal(executor.buildUrl(chatModel, true), `${baseUrl}/chat/completions`);
+  assert.equal(executor.buildUrl("openai-gpt-5.5", true), `${baseUrl}/responses`);
+  const custom = {
+    ...credentials,
+    providerSpecificData: { baseUrl: "https://gw.example/v1/chat/completions" },
+  };
+  assert.equal(executor.buildUrl(claudeModel, true, 0, custom), "https://gw.example/v1/messages");
+
+  const clientHeaders = { "anthropic-beta": "claude-code-20250219", "x-api-key": "client-key" };
+  const claudeHeaders = executor.buildHeaders(
+    credentials,
+    false,
+    clientHeaders,
+    claudeModel,
+    undefined,
+    {
+      model: claudeModel,
+    }
+  );
+  assert.equal(claudeHeaders["Authorization"], "Bearer test-do-key");
+  assert.equal(claudeHeaders["anthropic-version"], "2023-06-01");
+  assert.equal(claudeHeaders["Accept"], "application/json");
+  assert.deepEqual(
+    Object.keys(claudeHeaders).filter((name) => /^(anthropic-beta|x-api-key)$/i.test(name)),
+    []
+  );
+  const chatHeaders = executor.buildHeaders(credentials, true, null, chatModel, undefined, {
+    model: chatModel,
+  });
+  assert.equal(chatHeaders["anthropic-version"], undefined);
+  assert.equal(chatHeaders["Accept"], "text/event-stream");
+
+  const messagesBody = { model: claudeModel, max_tokens: 8, messages: [] };
+  assert.deepEqual(
+    executor.transformRequest(claudeModel, messagesBody, true, credentials),
+    messagesBody
+  );
+  const chatBody = executor.transformRequest(
+    chatModel,
+    { model: chatModel, messages: prompt },
+    true,
+    credentials
+  );
+  assert.deepEqual((chatBody as { stream_options?: unknown }).stream_options, {
+    include_usage: true,
+  });
+});

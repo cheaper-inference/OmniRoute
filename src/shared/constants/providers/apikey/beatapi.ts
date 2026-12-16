@@ -13,8 +13,10 @@ export const APIKEY_PROVIDERS_BEATAPI = {
     textIcon: "BA",
     passthroughModels: true,
     website: "https://beatapi.io",
+    hasFree: false,
+    freeNote: "BeatAPI lists three free chat models as a limited-time promotion.",
     authHint: "Create an API key at https://beatapi.io/dashboard/apikeys, then paste it here.",
     apiHint:
-      "OpenAI-compatible base URL: https://api.beatapi.io/v1. Available models depend on your account; check the live model list before selecting one.",
+      "Use https://api.beatapi.io/v1 with your API key and check current prices. Free chat models are a limited-time promotion.",
   },
 };

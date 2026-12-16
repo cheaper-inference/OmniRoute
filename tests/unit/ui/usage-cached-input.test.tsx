@@ -103,7 +103,7 @@ describe("provider cached input reporting", () => {
       expect(screen.getByText("Some usage has unknown provenance")).toBeTruthy();
       expect(screen.getByText("Catalogue cost estimate, not provider billing")).toBeTruthy();
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining("/api/usage/analytics?"),
+        expect.stringMatching(/^\/api\/usage\/analytics\?.*\btimeZone=/),
         expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
       expect(fetch).toHaveBeenCalledTimes(1);

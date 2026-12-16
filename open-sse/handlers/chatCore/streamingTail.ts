@@ -79,7 +79,7 @@ import { extractFacts } from "@/lib/memory/extraction";
 import { calculateCost, calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { appendRequestLog, trackPendingRequest } from "@/lib/usageDb";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
-import { isEmptyStreamSiblingRecoveryEnabled } from "../../services/streamRecovery.ts";
+import { shouldArmEmptyStreamContentProbe } from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -236,12 +236,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       log,
       signal: streamController.signal,
-      // #16438 opt-in: briefly probe Claude/Codex streams for usable output after the first
+      // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
-      contentProbeMs:
-        (provider === "claude" || provider === "codex") && isEmptyStreamSiblingRecoveryEnabled()
-          ? 1000
-          : undefined,
+      // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
+      contentProbeMs: shouldArmEmptyStreamContentProbe(provider) ? 1000 : undefined,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -475,6 +473,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     errorCode: streamErrorCode,
     firstOutputMs,
     itlMs: streamItlMs,
+    generationMs,
+    maxOutputGapMs,
     interrupted: _streamInterrupted,
     cacheEvidence: streamCacheEvidence,
     partialUsage: streamPartialUsage,
@@ -655,9 +655,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       claudeCacheUsageMeta: cacheUsageLogMeta,
       geminiPromptCache: cacheUsageLogMeta?.geminiPromptCache,
       cacheSource: "upstream",
-      // #13130: persist TTFT so call_logs.ttft_ms lets the dashboard compute
-      // generation-time TPS instead of wall-clock TPS.
       ttft,
+      generationMs,
+      maxOutputGapMs,
       reasoningMeta: streamReasoningMeta ?? null,
     });
 

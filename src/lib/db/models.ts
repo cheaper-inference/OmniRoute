@@ -4,6 +4,7 @@
  * models/; this file re-exports their public APIs for backward compatibility.
  */
 
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import {
   isCheaperInferenceBatchVariant,
@@ -16,6 +17,7 @@ import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
 import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
+import { createCatalogRowMemo } from "./models/catalogRowMemo";
 import {
   normalizeSyncedAvailableModels,
   type SyncedAvailableModel,
@@ -37,6 +39,7 @@ import {
   removeModelCompatOverride,
   mergeModelCompatOverride,
   isOverrideHiddenForModality,
+  reconcileHiddenModalities,
   type CompatByProtocolMap,
   type ModelCompatProtocolKey,
   type ModelCompatOverride,
@@ -115,16 +118,17 @@ function parseCustomModels(providerId: string, value: string) {
   );
 }
 
+function readCustomModelValue(db: ReturnType<typeof getDbInstance>, providerId: string) {
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+    .get(providerId);
+  return getKeyValue(row).value;
+}
+
 export async function getCustomModels(providerId?: string) {
-  const db = getDbInstance();
-  if (providerId) {
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
-      .get(providerId);
-    const value = getKeyValue(row).value;
-    return value ? parseCustomModels(providerId, value) : [];
-  }
-  return getAllCustomModels();
+  if (!providerId) return getAllCustomModels();
+  const value = readCustomModelValue(getDbInstance(), providerId);
+  return value ? parseCustomModels(providerId, value) : [];
 }
 
 export async function getAllCustomModels() {
@@ -547,20 +551,48 @@ export type SyncedAvailableModelsByConnection = Record<string, SyncedAvailableMo
 export async function getSyncedAvailableModelsByConnection(
   providerId: string
 ): Promise<SyncedAvailableModelsByConnection> {
+  return readSyncedModelsByConnection(getDbInstance(), providerId);
+}
+
+const memoSyncedAutoRow = createCatalogRowMemo<SyncedAvailableModel[]>();
+const memoCustomAutoRow = createCatalogRowMemo<unknown>();
+
+/** Catalog input for the virtual auto-combo factory. Consumers must not mutate the rows. */
+export function readAutoComboModelCatalog(providerId: string) {
   const db = getDbInstance();
+  const storedByConnection = readSyncedModelsByConnection(db, providerId, true);
+  const customValue = readCustomModelValue(db, providerId);
+  const rawCustomModels = customValue
+    ? memoCustomAutoRow(db, providerId, customValue, () =>
+        parseCustomModels(providerId, customValue)
+      )
+    : [];
+  return { storedByConnection, rawCustomModels };
+}
+
+function readSyncedModelsByConnection(
+  db: ReturnType<typeof getDbInstance>,
+  providerId: string,
+  reuseDecodedRows = false
+): SyncedAvailableModelsByConnection {
   const prefix = `${providerId}:`;
+  // The default BINARY collation orders ':' immediately before ';'. A bound key
+  // range uses both columns of the primary key without LIKE's wildcard planning.
   const rows = db
     .prepare(
-      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key LIKE ?"
+      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key >= ? AND key < ? ORDER BY key"
     )
-    .all(`${prefix}%`);
+    .all(prefix, `${providerId};`);
   const result: SyncedAvailableModelsByConnection = {};
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null || !key.startsWith(prefix)) continue;
     try {
       const connectionId = key.slice(prefix.length);
-      result[connectionId] = normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      const decode = () => normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      result[connectionId] = reuseDecodedRows
+        ? memoSyncedAutoRow(db, key, value, decode)
+        : decode();
     } catch {
       Object.defineProperty(result, SYNCED_AVAILABLE_MODELS_MALFORMED, {
         value: true,
@@ -642,7 +674,11 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
   return rows
     .map((row) => row.provider)
     .filter((provider): provider is string => typeof provider === "string" && provider.length > 0)
-    .filter((provider) => !isRetiredGitHubCopilotModelId(provider, modelId));
+    .filter(
+      (provider) =>
+        !isRetiredGitHubCopilotModelId(provider, modelId) &&
+        !isAntigravityClientOnlyModelId(provider, modelId)
+    );
 }
 
 /**
@@ -1225,6 +1261,9 @@ export function setModelIsHidden(
   if (hidden) {
     const prev = idx >= 0 ? list[idx] : { id: modelId };
     const next: ModelCompatOverride = { ...prev, id: modelId, isHidden: true };
+    // #22042: a stale `hiddenModalities[modality] = false` would keep the model
+    // visible to every reader, so a global hide drops the contradicting scopes.
+    reconcileHiddenModalities(next, true);
     if (idx >= 0) list[idx] = next;
     else list.push(next);
     writeCompatList(providerId, list);
@@ -1232,13 +1271,17 @@ export function setModelIsHidden(
   }
 
   if (idx < 0) return;
-  if (Object.keys(list[idx]).length <= 1) {
+  const entry = list[idx];
+  delete entry.isHidden;
+  // #22042 mirror: a scoped `true` left behind would keep a "show everywhere"
+  // no-op, so drop the scopes that contradict the global visible state.
+  reconcileHiddenModalities(entry, false);
+  if (Object.keys(entry).length <= 1) {
     // Only `id` left; drop the entry entirely.
     const filtered = list.filter((_, i) => i !== idx);
     writeCompatList(providerId, filtered);
     return;
   }
-  delete list[idx].isHidden;
   writeCompatList(providerId, list);
 }
 

@@ -45,6 +45,8 @@ const ready = {
   "needs.changes.outputs.testsOnly": "false",
   // A diff off the browser E2E surface (2026-11-29); the E2E cases below set it.
   "needs.changes.outputs.e2eSurface": "false",
+  // Empty on a pull request: only a push of an omni-queue ref resolves it.
+  "needs.changes.outputs.preflight": "",
   "needs.lint.result": "success",
   "needs.test-unit.result": "success",
 };
@@ -54,7 +56,10 @@ const METADATA_EDIT =
   "github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)";
 const ADMISSION_REQUESTED =
   "github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success'";
-const ADMISSION_IF = `\${{ always() && !(${METADATA_EDIT}) && (${ADMISSION_REQUESTED}) }}`;
+// 'true' only on a push of an omni-queue preflight ref, where Gate / CI does not run
+// (tests/unit/merge-queue/workflows.test.mjs).
+const NOT_PREFLIGHT = "needs.changes.outputs.preflight != 'true'";
+const ADMISSION_IF = `\${{ always() && ${NOT_PREFLIGHT} && !(${METADATA_EDIT}) && (${ADMISSION_REQUESTED}) }}`;
 
 const queue = {
   ...ready,
@@ -203,6 +208,8 @@ const omniQueuePush = {
   "needs.changes.outputs.docs": "true",
   "needs.changes.outputs.i18n": "true",
   "needs.changes.outputs.testsOnly": "false",
+  // A batch candidate: candidate-base.mjs prints PREFLIGHT=false.
+  "needs.changes.outputs.preflight": "false",
   "needs.lint.result": "success",
   "needs.test-unit.result": "success",
 };
