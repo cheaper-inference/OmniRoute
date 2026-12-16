@@ -20,6 +20,7 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  getOpencodeGoPlanLimitMatch,
   getOpencodeModelUnavailableMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
@@ -2536,6 +2537,9 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
+  // Before the generic quota texts: they know neither the stated reset nor the account scope.
+  const goPlanLimit = getOpencodeGoPlanLimitMatch(provider, status, headers, errorStr);
+  if (goPlanLimit) return ruleScopedResult(goPlanLimit);
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;

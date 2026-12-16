@@ -220,6 +220,17 @@ function buildOpencodeRules(): ProviderErrorRule[] {
       },
     },
     {
+      // "OpenCode Go usage limit reached (monthly, resets in 9d 7h). ..." (also "5-hour,
+      // resets in 3h 34m"): the paid plan's own window, so it belongs to the account.
+      id: "opencode-go-plan-limit",
+      match: ({ status, body }) => {
+        if (status !== 429) return null;
+        const cooldownMs = parseGoPlanLimitResetMs(JSON.stringify(body ?? ""));
+        if (cooldownMs === null) return null;
+        return { reason: "quota_exhausted", scope: "connection", cooldownMs };
+      },
+    },
+    {
       id: "opencode-quota-exhausted-headers",
       match: ({ status, headers }) => {
         if (status !== 429) return null;
@@ -888,6 +899,39 @@ export function getOpencodeModelUnavailableMatch(
   }
   const match = getProviderErrorRuleMatch(provider, status, headers, errorText);
   return match?.scope === "model" && match.reason === "model_capacity" ? match : null;
+}
+
+const GO_PLAN_LIMIT_RE =
+  /opencode go usage limit reached \([^(),]{1,20}, resets in (?:(\d{1,2})d)? ?(?:(\d{1,2})h)? ?(?:(\d{1,2})m)? ?(?:(\d{1,2})s)?\)/i;
+
+/** The reset countdown of an OpenCode Go plan-limit message in ms, or null for other text. */
+function parseGoPlanLimitResetMs(text: string): number | null {
+  const match = GO_PLAN_LIMIT_RE.exec(text);
+  if (!match) return null;
+  const [days, hours, minutes, seconds] = match.slice(1).map((part) => Number(part ?? 0));
+  return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000 || null;
+}
+
+/**
+ * OpenCode Go plan-limit 429: the rule's connection-scope match with the stated reset, or
+ * null for any other provider, status or text. Takes the raw error text so it stays
+ * independent of the full-text flag (same approach as getOpencodeModelUnavailableMatch).
+ */
+export function getOpencodeGoPlanLimitMatch(
+  provider: string | null | undefined,
+  status: number,
+  headers: Headers | Record<string, string> | null | undefined,
+  errorText: string
+): ProviderErrorRuleMatch | null {
+  if (
+    status !== 429 ||
+    !provider ||
+    !OPENCODE_RULE_FAMILY.includes(provider.toLowerCase()) ||
+    parseGoPlanLimitResetMs(errorText) === null
+  ) {
+    return null;
+  }
+  return getProviderErrorRuleMatch(provider, status, headers, errorText);
 }
 
 /**

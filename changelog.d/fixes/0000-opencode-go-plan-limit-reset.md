@@ -1,0 +1,1 @@
+- **fix(resilience):** An OpenCode Go plan-limit 429 ("usage limit reached (monthly, resets in 9d 7h)") now cools only that account until the stated reset. It was reported as a shared egress-IP quota, held for at most 24 hours, and also cooled the other OpenCode Go accounts on the same IP ([#0000](https://github.com/cheaper-inference/OmniRoute/pull/0000))
