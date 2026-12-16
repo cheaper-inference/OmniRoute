@@ -10,7 +10,7 @@ import {
   enforceCacheControlBlockLimit,
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
-import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { filterToOpenAIFormat, normalizeToolSchemaTypes } from "./helpers/openaiHelper.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -108,6 +108,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
+  normalizeToolSchemaTypes({ tools: normalized.tools });
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.

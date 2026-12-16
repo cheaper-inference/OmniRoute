@@ -73,6 +73,83 @@ function hasToolCalls(msg: { tool_calls?: unknown }): boolean {
   return Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
 }
 
+/**
+ * Lowercase JSON Schema `type` values (including array-form entries) in tool
+ * parameter schemas before they reach strict OpenAI-compatible validators.
+ */
+export function normalizeToolSchemaTypes(body) {
+   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+   if (!Array.isArray(body.tools)) return body;
+
+   const walkSchema = (node, depth) => {
+     if (!node || typeof node !== "object" || Array.isArray(node)) return;
+     if (depth > 32) return;
+
+     if (typeof node.type === "string") {
+       node.type = node.type.toLowerCase();
+     } else if (Array.isArray(node.type)) {
+       node.type = node.type.map((entry) =>
+         typeof entry === "string" ? entry.toLowerCase() : entry
+       );
+     }
+
+     const walkChild = (child) => walkSchema(child, depth + 1);
+     const walkMap = (value) => {
+       if (!value || typeof value !== "object" || Array.isArray(value)) return;
+       for (const key of Object.keys(value)) walkChild(value[key]);
+     };
+     const walkList = (value) => {
+       if (!Array.isArray(value)) return;
+       for (const entry of value) walkChild(entry);
+     };
+
+     walkMap(node.properties);
+     walkMap(node.patternProperties);
+     if (
+       node.additionalProperties &&
+       typeof node.additionalProperties === "object" &&
+       !Array.isArray(node.additionalProperties)
+     ) {
+       walkChild(node.additionalProperties);
+     }
+     if (Array.isArray(node.items)) {
+       walkList(node.items);
+     } else if (node.items && typeof node.items === "object") {
+       walkChild(node.items);
+     }
+     walkList(node.prefixItems);
+     walkChild(node.contains);
+     walkList(node.anyOf);
+     walkList(node.oneOf);
+     walkList(node.allOf);
+     walkChild(node.not);
+     walkChild(node.if);
+     walkChild(node.then);
+     walkChild(node.else);
+     walkMap(node.$defs);
+     walkMap(node.definitions);
+     walkMap(node.dependentSchemas);
+     walkChild(node.unevaluatedItems);
+     walkChild(node.unevaluatedProperties);
+   };
+
+   for (const tool of body.tools) {
+     if (!tool || typeof tool !== "object" || Array.isArray(tool)) continue;
+     if (tool.function && typeof tool.function === "object" && !Array.isArray(tool.function)) {
+       walkSchema(tool.function.parameters, 0);
+     }
+     walkSchema(tool.parameters, 0);
+     if (Array.isArray(tool.functionDeclarations)) {
+       for (const declaration of tool.functionDeclarations) {
+         if (declaration && typeof declaration === "object" && !Array.isArray(declaration)) {
+           walkSchema(declaration.parameters, 0);
+         }
+       }
+     }
+   }
+   return body;
+}
+
 /** Normalize cross-provider history while preserving supported OpenAI media parts. */
 export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {}) {
   // #2069 — when the routed provider honors OpenAI-format cache_control
@@ -388,5 +465,6 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     }
   }
 
+  normalizeToolSchemaTypes(body);
   return body;
 }
