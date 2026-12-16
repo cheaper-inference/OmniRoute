@@ -1335,6 +1335,14 @@ export function createSSEStream(options: StreamOptions = {}) {
     holdClaudeStop,
   });
   const claudeTerminal = guardClaude ? multilineSseDataLineNormalizer : null;
+  // Text the obfuscation-joiner cleanup still holds goes out before any Claude framing
+  // error, so an incomplete terminal never swallows content already received.
+  const forwardPendingClaudeText = (controller: TransformStreamDefaultController<Uint8Array>) => {
+    for (const pendingText of claudeTextCleanup.flush()) {
+      reqLogger?.appendConvertedChunk?.(pendingText);
+      forward(controller, encoder.encode(pendingText));
+    }
+  };
 
   const clearIdleTimer = () => {
     // Every end-of-stream path (flush, cancel, idle timeout, failure abort) calls this, so the
@@ -3033,6 +3041,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
         }
         if (claudeTerminal?.invalid()) {
+          forwardPendingClaudeText(controller);
           abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
         }
       },
@@ -3065,6 +3074,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             );
             buffer = "";
             if (claudeTerminal?.invalid()) {
+              forwardPendingClaudeText(controller);
               // An invalid frame that only became visible in the final,
               // unterminated tail is a premature EOF; a complete frame with
               // invalid framing is a payload error.
@@ -3332,10 +3342,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
 
-            for (const pendingText of claudeTextCleanup.flush()) {
-              reqLogger?.appendConvertedChunk?.(pendingText);
-              forward(controller, encoder.encode(pendingText));
-            }
+            forwardPendingClaudeText(controller);
             if (shouldAbortClaudeStream()) {
               emitClaudeEmptyStreamErrorAndAbort(controller);
               return;
