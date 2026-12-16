@@ -215,6 +215,11 @@ export interface RegistryEntry {
   /** Requires an explicit provider or combo target instead of automatic routing. */
   manualRoutingOnly?: boolean;
   /**
+   * Provider whose quota window thresholds this one inherits while
+   * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
+   */
+  quotaThresholdParent?: string;
+  /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
    *

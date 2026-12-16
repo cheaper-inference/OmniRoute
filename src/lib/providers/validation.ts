@@ -4,6 +4,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -74,6 +75,7 @@ import {
 } from "./validation/cloudProviders";
 import {
   validateDeepgramProvider,
+  validateAzureSpeechProvider,
   validateAssemblyAIProvider,
   validateRevAiProvider,
   validateSonioxProvider,
@@ -152,6 +154,13 @@ import {
   validateXiaomiMimoTokenPlanProvider,
   buildGitlawbValidators,
 } from "./validation/specialtyInline";
+import {
+  buildValidationLogRecord,
+  recordValidationResponse,
+  refineValidationResult,
+  runWithValidationTrace,
+} from "./validation/upstreamRejection";
+import { createLogger } from "@/shared/utils/logger";
 // validateCommandCodeProvider + validateClaudeCodeCompatibleProvider have external importers
 // (provider-nodes/validate route + tests) — re-export to preserve the historical public surface.
 export { validateCommandCodeProvider, validateClaudeCodeCompatibleProvider };
@@ -184,6 +193,8 @@ export async function validateFreebuffProvider({ apiKey }: { apiKey: string }) {
       body: JSON.stringify({}),
       signal: AbortSignal.timeout(15000),
     });
+    // Direct fetch (not the shared transport): record it explicitly.
+    await recordValidationResponse("https://www.codebuff.com/api/v1/freebuff/session", res);
 
     if (res.ok || res.status === 409) {
       return { valid: true, error: null };
@@ -216,7 +227,47 @@ async function validateMartllmProvider({ apiKey }: { apiKey: string }) {
   return { valid: false, error: `Validation failed: ${response.status}` };
 }
 
-export async function validateProviderApiKey({
+const validationLog = createLogger("provider-validation");
+
+/**
+ * Validate a provider credential.
+ *
+ * The provider-specific dispatcher runs inside an upstream-response trace (fed by the shared
+ * validation transport) so that a provider-side access refusal — 403 / 451 / geo-block / egress
+ * HTML page — is reported as such instead of the canned "Invalid API key", for every validator
+ * that goes through the transport. One sanitized log line per validation records provider,
+ * endpoint (no query), status and a truncated body — never the key. See ./validation/upstreamRejection.
+ */
+export async function validateProviderApiKey(args: any) {
+  const provider = args?.provider;
+  const apiKey = args?.apiKey;
+  const { value, responses } = await runWithValidationTrace(apiKey, () =>
+    dispatchProviderValidation(args)
+  );
+  const { result, outcome, decisive } = refineValidationResult(
+    value,
+    responses,
+    typeof apiKey === "string" && apiKey ? apiKey : null
+  );
+
+  const rejection =
+    decisive && (decisive.status < 200 || decisive.status >= 400) ? decisive : undefined;
+  const record = buildValidationLogRecord({
+    provider,
+    apiKey,
+    outcome,
+    rejection,
+    probes: responses.length,
+  });
+  if (result && (result as { valid?: boolean }).valid) {
+    validationLog.info(record, "provider key validation passed");
+  } else {
+    validationLog.warn(record, "provider key validation failed");
+  }
+  return result;
+}
+
+async function dispatchProviderValidation({
   provider,
   apiKey,
   providerSpecificData = {},
@@ -286,6 +337,7 @@ export async function validateProviderApiKey({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
@@ -451,6 +503,15 @@ export async function validateProviderApiKey({
         modelId: embeddingProvider?.models?.[0]?.id || "voyage-4-lite",
       });
     },
+    assetfeed: ({ apiKey, providerSpecificData }: any) => {
+      const embeddingProvider = getEmbeddingProvider("assetfeed");
+      return validateEmbeddingApiProvider({
+        apiKey,
+        providerSpecificData,
+        url: embeddingProvider?.baseUrl,
+        modelId: embeddingProvider?.models?.[0]?.id || "assetfeed/assetfeed-embed-v1.3",
+      });
+    },
     "jina-ai": ({ apiKey, providerSpecificData }: any) =>
       validateJinaFoundationProvider({ apiKey, providerSpecificData }),
     gitlab: ({ apiKey, providerSpecificData }: any) =>
@@ -588,7 +649,16 @@ export async function validateProviderApiKey({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const stockMessagesUrl = `${entry.baseUrl || ""}${entry.urlSuffix || ""}`;
+      const requestBaseUrl =
+        provider === "anthropic"
+          ? resolveAnthropicMessagesUrl(
+              typeof providerSpecificData?.baseUrl === "string"
+                ? providerSpecificData.baseUrl
+                : null,
+              stockMessagesUrl
+            )
+          : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };

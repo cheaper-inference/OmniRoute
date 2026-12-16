@@ -641,10 +641,10 @@ permissions continue to apply independently. The default catalog prefix mode rem
 
 ### No-thinking model variants
 
-For thinking-capable Claude models, `/v1/models` also advertises a **no-thinking** variant whose id is prefixed with `claude-3-omniroute-no-thinking/`:
+For thinking-capable Claude models, `/v1/models` also advertises a **no-thinking** variant whose id is prefixed with `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
 Selecting this id (e.g. in a Claude Code config that always attaches a `thinking` block) resolves back to the real `<provider>/<model>` with reasoning suppressed — `thinking:{type:"disabled"}` on the `/v1/messages` path, or the `reasoning`/`reasoning_effort` fields dropped on the `/v1/chat/completions` path. The variant is only listed for Claude-family models that support thinking **and** honor `disabled` (so e.g. adaptive-only models that reject `disabled` are excluded). Operators can force the variant on or off per model via `ModelSpec.noThinkingAlias`.
@@ -1057,6 +1057,8 @@ when any other field is set. For lite, `additionalQueries`, `systemPrompt` and e
 `contents` key except `text` and `highlights` are dropped before the call. The deprecated
 `subpages`, `subpageTarget`, `highlights.numSentences` and `highlights.highlightsPerUrl` are no
 longer forwarded.
+
+Keenable reads one optional field, `objective`, from `provider_options.keenable` or `provider_options["keenable-search"]`. It is trimmed, and dropped when empty or longer than 1,000 characters; when the field is absent the request body is unchanged. See the [Keenable Search API docs](https://docs.keenable.ai/api-reference/search) for how to write it.
 
 Cost accounting is the flat registry `costPerQuery`, except for Exa, which follows Exa's
 own pricing: $0.007 per call for `auto` (and the legacy `fast`) or $0.004 for `lite` (and the
@@ -1935,9 +1937,15 @@ For clients that use Ollama's API format:
 # Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Model listing (Ollama format)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format)
 GET /api/tags
 ```
+
+Set the Ollama base URL to `https://your-host.example/v1` and send
+`Authorization: Bearer YOUR_API_KEY` to list models from the same catalog as `/v1/models`.
 
 Requests are automatically translated between Ollama and internal formats.
 
@@ -1970,7 +1978,7 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 Notes:
 
-- The tokenized aliases reuse the same handlers as `/v1/*` and `/api/tags`; response shapes stay identical.
+- The tokenized Ollama tags alias and `/v1/api/tags` use the same model catalog.
 - Prefer `Authorization: Bearer ...` whenever the client supports custom headers.
 - URL-based tokens may appear in reverse-proxy logs, browser history, and telemetry outside OmniRoute. Treat them as a compatibility option, not the default authentication mode.
 

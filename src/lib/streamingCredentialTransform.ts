@@ -33,6 +33,8 @@ export interface CredentialGate {
 
 const DEFAULT_WINDOW_SIZE = 512;
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+// Bound per-stream detail metadata independently, even for empty summaries.
+const MAX_BUFFERED_DETAIL_LANES = 128;
 const DEFAULT_MAX_BUFFERED_BYTES = 65536;
 const MAX_PARTIAL_PROBE = 256;
 
@@ -266,12 +268,22 @@ export type ChoiceBufferStore = {
 
 function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore {
   const buffers = new Map<string, TextBuffers>();
+  let detailLanes = 0;
   const get = (index: string | number): TextBuffers => {
     const key = String(index);
     const existing = buffers.get(key);
     if (existing) return existing;
-    if (buffers.size >= maxBufferedChoices)
+    const owner = /^(\d{1,16}_\d{1,16}):detail:/.exec(key)?.[1];
+    if (owner) {
+      // Charge the enclosing choice once, even when its first delta is a detail.
+      // All lanes still share the same pending-text budget and flush path.
+      get(owner);
+      if (detailLanes >= MAX_BUFFERED_DETAIL_LANES)
+        throw new Error("[PII] Credential stream detail limit exceeded");
+      detailLanes++;
+    } else if (buffers.size - detailLanes >= maxBufferedChoices) {
       throw new Error("[PII] Credential stream choice limit exceeded");
+    }
     const buf: TextBuffers = {
       content: "",
       reasoning: "",

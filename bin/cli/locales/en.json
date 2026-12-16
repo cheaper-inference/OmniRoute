@@ -1394,5 +1394,14 @@
     "verifyOk": "all installed packs verified",
     "verifyFailed": "{count} pack(s) failed verification",
     "noneInstalled": "no optional packs installed"
+  },
+  "uninstall": {
+    "description": "Uninstall OmniRoute: stop the PM2 process and remove the global npm package",
+    "full": "Also erase the data directory, after copying the client configuration backups out of it",
+    "yes": "Erase the data directory with --full without asking",
+    "needsYes": "--full erases {dataDir}. Run the command again with --yes to confirm.",
+    "confirmFull": "Erase the data directory {dataDir}? The client configuration backups are copied out first.",
+    "cancelled": "Uninstall cancelled. Nothing was changed.",
+    "failed": "Could not run the uninstaller: {reason}"
   }
 }

@@ -21,7 +21,11 @@ import { getSyncedCapability } from "@/lib/modelsDevSync";
 import { ciTransportSupportsInput } from "@omniroute/open-sse/utils/ciTransportInput.ts";
 import { knownReasoningEffortTiers, MODELS_DEV_PROVIDER_MAP } from "@/lib/modelsDevSync/transform";
 import { isModelsDevEffortTiersEnabled } from "@/shared/utils/featureFlags";
-import { getModelContextOverride } from "@/lib/db/modelContextOverrides";
+import {
+  getModelContextOverride,
+  getModelContextOverrideRecord,
+  type ModelContextOverrideSource,
+} from "@/lib/db/modelContextOverrides";
 import {
   getModelCapabilityOverride,
   getReasoningEffortsOverride,
@@ -788,6 +792,23 @@ export function getResolvedModelContextOverride(
   snapshot?: ModelCapabilityResolutionSnapshot | null
 ): number | null {
   return getContextOverride(resolveCapabilityInput(input), snapshot);
+}
+
+/**
+ * Where the override `getResolvedModelContextOverride` resolves for `input` came from:
+ * `manual` (operator-declared) or `auto:discovery` (written by the context-window
+ * reconciler), or null when none is set. Same lookup order: canonical id, then the exact
+ * raw alias.
+ */
+export function getResolvedModelContextOverrideSource(
+  input: CapabilityInput
+): ModelContextOverrideSource | null {
+  const resolved = resolveCapabilityInput(input);
+  const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
+  if (canonical) return canonical.source;
+  return resolved.rawModel && resolved.rawModel !== resolved.model
+    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    : null;
 }
 
 function getInputTokenCapabilityOverride(resolved: {

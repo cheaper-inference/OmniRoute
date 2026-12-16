@@ -306,6 +306,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               connectionId: nextConnectionId,
               provider,
               model,
+              signal: clientRawRequest?.signal,
             }),
         },
         wire: {
@@ -624,6 +625,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -920,6 +922,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,
@@ -1294,6 +1297,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       compressionResponseMeta,
       comboStrategy,
       fallbackAttempts,
+      sourceFormat,
+      providerHeaders,
+      apiKeyInfo,
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
