@@ -133,13 +133,13 @@ function assertChatSenders(source: string) {
       ...common,
     ],
     [
-      "servedConnectionId",
+      "credentials.connectionId",
       "result.status || HTTP_STATUS.BAD_GATEWAY",
       "classificationError",
       ...common,
     ],
     [
-      "servedConnectionId",
+      "credentials.connectionId",
       "result.status",
       "result.error || ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE",
       ...common,

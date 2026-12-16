@@ -2675,7 +2675,7 @@ async function handleSingleModelChat(
             result.response,
             credentials.connectionId
           );
-          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+          excludedConnectionIds.add(credentials.connectionId);
           log.info(
             "AUTH",
             "Preferred account response-start timed out; trying one eligible sibling"
@@ -2827,7 +2827,7 @@ async function handleSingleModelChat(
             const evicted = evictSessionAccountAffinityForConnection(
               runtimeOptions.sessionAffinityKey,
               provider,
-              servedConnectionId
+              credentials.connectionId
             );
             if (evicted instanceof Promise) await evicted;
           } catch {
@@ -2847,7 +2847,7 @@ async function handleSingleModelChat(
           log.warn("STREAM", `${provider}/${model} early-EOF retry exhausted — trying one sibling`);
           noteAccountFallback("stream_early_eof", credentials.connectionId);
           earlyEofOriginal = withRoutingTelemetry(result.response, credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+          excludedConnectionIds.add(credentials.connectionId);
           continue;
         }
         return withSelectedConnectionHeader(
@@ -2860,7 +2860,7 @@ async function handleSingleModelChat(
       if (isAntigravityStreamReadinessFailure) {
         const classificationError = resolveStreamReadinessClassificationError(result);
         const { shouldFallback, cooldownMs } = await markAccountUnavailable(
-          servedConnectionId,
+          credentials.connectionId,
           result.status || HTTP_STATUS.BAD_GATEWAY,
           classificationError,
           provider,
@@ -2884,7 +2884,7 @@ async function handleSingleModelChat(
                 runtimeOptions.sessionAffinityKey,
                 provider
               );
-              if (affinity?.connectionId === servedConnectionId) {
+              if (affinity?.connectionId === credentials.connectionId) {
                 deleteSessionAccountAffinity(runtimeOptions.sessionAffinityKey, provider);
               }
             } catch {
@@ -2892,7 +2892,7 @@ async function handleSingleModelChat(
             }
           }
           noteAccountFallback("stream_readiness", credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+          excludedConnectionIds.add(credentials.connectionId);
           lastError = classificationError;
           lastStatus = result.status;
           requestRetryLastError = classificationError;
@@ -2911,7 +2911,7 @@ async function handleSingleModelChat(
 
       if (isAntigravityPreResponseTimeout) {
         const { shouldFallback, cooldownMs } = await markAccountUnavailable(
-          servedConnectionId,
+          credentials.connectionId,
           result.status,
           result.error || ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
           provider,
@@ -2935,7 +2935,7 @@ async function handleSingleModelChat(
                 runtimeOptions.sessionAffinityKey,
                 provider
               );
-              if (affinity?.connectionId === servedConnectionId) {
+              if (affinity?.connectionId === credentials.connectionId) {
                 deleteSessionAccountAffinity(runtimeOptions.sessionAffinityKey, provider);
               }
             } catch {
@@ -2943,7 +2943,7 @@ async function handleSingleModelChat(
             }
           }
           noteAccountFallback("pre_response_timeout", credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+          excludedConnectionIds.add(credentials.connectionId);
           lastError = result.error;
           lastStatus = result.status;
           requestRetryLastError = result.error;
@@ -2967,7 +2967,7 @@ async function handleSingleModelChat(
           `Account ${accountId}... at local concurrency cap, trying fallback account`
         );
         noteAccountFallback("capacity", credentials.connectionId);
-        excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+        excludedConnectionIds.add(credentials.connectionId);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
