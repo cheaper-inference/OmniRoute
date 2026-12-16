@@ -11,30 +11,49 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function hasCompetingReasoningControl(
-  body: Record<string, unknown>,
-  reasoning: Record<string, unknown>
-): boolean {
-  const outputConfig = isPlainObject(body.output_config) ? body.output_config : null;
-  const templateKwargs = isPlainObject(body.chat_template_kwargs)
-    ? body.chat_template_kwargs
-    : null;
-  const generationConfig = isPlainObject(body.generationConfig) ? body.generationConfig : null;
+/** Top-level body fields that already name a reasoning amount. */
+function hasBodyReasoningField(body: Record<string, unknown>): boolean {
   return (
     body.reasoningEffort !== undefined ||
     body.thinking !== undefined ||
     body.thinkingLevel !== undefined ||
     body.thinking_level !== undefined ||
     body.thinking_budget !== undefined ||
-    body.thinkingBudget !== undefined ||
-    outputConfig?.effort !== undefined ||
+    body.thinkingBudget !== undefined
+  );
+}
+
+/** Token budgets set inside the `reasoning` object. */
+function hasReasoningBudget(reasoning: Record<string, unknown>): boolean {
+  return (
     reasoning.budget_tokens !== undefined ||
     reasoning.budgetTokens !== undefined ||
-    reasoning.max_tokens !== undefined ||
+    reasoning.max_tokens !== undefined
+  );
+}
+
+/** Nested provider configs: output_config.effort, template thinking toggles, Gemini thinking config. */
+function hasNestedReasoningConfig(body: Record<string, unknown>): boolean {
+  const outputConfig = isPlainObject(body.output_config) ? body.output_config : null;
+  const templateKwargs = isPlainObject(body.chat_template_kwargs)
+    ? body.chat_template_kwargs
+    : null;
+  const generationConfig = isPlainObject(body.generationConfig) ? body.generationConfig : null;
+  return (
+    outputConfig?.effort !== undefined ||
     typeof templateKwargs?.thinking === "boolean" ||
     typeof templateKwargs?.enable_thinking === "boolean" ||
     generationConfig?.thinkingConfig !== undefined ||
     generationConfig?.thinking_config !== undefined
+  );
+}
+
+export function hasCompetingReasoningControl(
+  body: Record<string, unknown>,
+  reasoning: Record<string, unknown>
+): boolean {
+  return (
+    hasBodyReasoningField(body) || hasReasoningBudget(reasoning) || hasNestedReasoningConfig(body)
   );
 }
 
