@@ -1,0 +1,1 @@
+- **fix(cache):** scope the legacy semantic-cache signature by provider, so a temperature-0 answer cached for one provider is no longer served to another provider with the same model id ([#22667](https://github.com/cheaper-inference/OmniRoute/pull/22667))

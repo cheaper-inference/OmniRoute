@@ -1394,5 +1394,14 @@
     "verifyOk": "toate pachetele instalate au fost verificate",
     "verifyFailed": "{count} pachet(e) nu au trecut verificarea",
     "noneInstalled": "nu este instalat niciun pachet opțional"
+  },
+  "uninstall": {
+    "description": "Dezinstalați OmniRoute: opriți procesul PM2 și eliminați pachetul global npm",
+    "full": "De asemenea, ștergeți directorul de date, după ce ați copiat din acesta copiile de siguranță ale configurației clientului",
+    "yes": "Ștergeți directorul de date cu --full fără a cere",
+    "needsYes": "--full șterge {dataDir}. Rulați comanda din nou cu --yes pentru a confirma.",
+    "confirmFull": "Ștergeți directorul de date {dataDir}? Copiile de rezervă ale configurației clientului sunt copiate mai întâi.",
+    "cancelled": "Dezinstalarea a fost anulată. Nu s-a schimbat nimic.",
+    "failed": "Nu s-a putut rula programul de dezinstalare: {reason}"
   }
 }
