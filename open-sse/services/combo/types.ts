@@ -149,6 +149,10 @@ export type HandleComboChatOptions = {
   /** #10681: optional opaque parent invocation id for the decision trace. */
   invocationId?: string;
   body: Record<string, unknown>;
+  /** Role-scoped fan-out exclusions. Flattened references still provide eligible alternatives. */
+  excludedOrchestrationFanoutCombos?: ReadonlySet<string>;
+  /** Ingress-owned native history for the v2 round and stall guards. */
+  orchestrationToolHistory?: () => Record<string, unknown>;
   combo: ComboLike;
   handleSingleModel: HandleSingleModel;
   isModelAvailable?: IsModelAvailable;

@@ -1,4 +1,6 @@
 import { validateBuyerCostMicro } from "@omniroute/open-sse/utils/buyerCostMicro.ts";
+import { currentOrchestrationInvocationId } from "@omniroute/open-sse/services/orchestrationRequest.ts";
+import { recordOrchestrationCallLog } from "@omniroute/open-sse/services/combo/orchestrationLogLink.ts";
 import * as usageEvidence from "./storedUsageEvidence";
 import {
   parseUpstreamHttp,
@@ -533,7 +535,11 @@ function mapSummaryRow(row: CallLogSummaryRow) {
   };
 }
 
-async function saveCallLogOperation(entry: any, metadataOnly = false): Promise<void> {
+async function saveCallLogOperation(
+  entry: any,
+  metadataOnly: boolean,
+  orchestrationInvocationId?: string
+): Promise<void> {
   try {
     let prepared: PreparedCallLogRow;
     try {
@@ -563,11 +569,11 @@ async function saveCallLogOperation(entry: any, metadataOnly = false): Promise<v
       }
     }
     if (!inserted) return;
-    markRequestPersistedById(
-      entry.pendingRequestId,
-      entry.pendingRequestGeneration,
-      String(prepared.logEntry.id)
-    );
+    const callLogId = String(prepared.logEntry.id);
+    if (orchestrationInvocationId && !prepared.noLogEnabled) {
+      recordOrchestrationCallLog(callLogId, orchestrationInvocationId);
+    }
+    markRequestPersistedById(entry.pendingRequestId, entry.pendingRequestGeneration, callLogId);
     try {
       await publishCallLogDetail(prepared);
     } catch (error) {
@@ -584,6 +590,7 @@ async function saveCallLogOperation(entry: any, metadataOnly = false): Promise<v
 
 type PreparedCallLogRow = {
   metadataOnly: boolean;
+  noLogEnabled: boolean;
   db: ReturnType<typeof getDbInstance>;
   logEntry: Record<string, unknown>;
   insertParams: Record<string, unknown>;
@@ -894,6 +901,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   };
   return {
     metadataOnly,
+    noLogEnabled,
     db,
     logEntry,
     insertParams,
@@ -1033,7 +1041,12 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
   observeMediaCallLog(entry, metadataOnly);
-  const operation = saveCallLogOperation(entry, metadataOnly);
+  const invocationId = metadataOnly
+    ? undefined
+    : typeof entry.orchestrationInvocationId === "string"
+      ? entry.orchestrationInvocationId
+      : currentOrchestrationInvocationId();
+  const operation = saveCallLogOperation(entry, metadataOnly, invocationId);
   pendingCallLogSaves.add(operation);
   void operation.then(
     () => pendingCallLogSaves.delete(operation),

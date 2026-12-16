@@ -8,14 +8,29 @@
  * credential-looking config keys. The same sanitizer runs on import, so a
  * hand-edited file can never smuggle credentials or foreign connection ids in.
  */
+import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
+import { COMBO_ENDPOINTS } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { validateComboDAG } from "@omniroute/open-sse/services/combo/comboStructure.ts";
 import { clampComboDepth } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import {
+  comboWithCapabilityRouteSteps,
+  explicitChatRoute,
+  normalizeComboCapabilityRoutes,
+  synchronizeOrchestrationChatPlan,
+} from "@/lib/combos/capabilityRoutes";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
 import { normalizeComboModels } from "@/lib/combos/steps";
+import {
+  getOrchestrationPlanIssue,
+  getOrchestrationStepId,
+  hasExplicitOrchestration,
+  OrchestrationConfigError,
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
+import { remapOrchestrationPlan } from "@/lib/combos/orchestrationTransfer";
 import { createComboSchema } from "@/shared/validation/schemas";
 import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 
@@ -108,17 +123,96 @@ function toPortableConfig(config: unknown): unknown {
   return out;
 }
 
-/** Strip a stored (or imported) combo down to its shareable, secret-free definition. */
-export function toPortableCombo(combo: unknown): JsonRecord {
+type PortableOperation = "export" | "import";
+
+function sanitizePortableRoutes(routes: unknown): JsonRecord {
+  if (!isRecord(routes)) return {};
+  const out: JsonRecord = {};
+  for (const endpoint of COMBO_ENDPOINTS) {
+    const route = routes[endpoint];
+    if (!isRecord(route) || !Array.isArray(route.models)) continue;
+    out[endpoint] = {
+      models: route.models.map((step) => stripCredentialKeys(toPortableComboStep(step))),
+      strategy: route.strategy,
+      ...(route.config !== undefined ? { config: toPortableConfig(route.config) } : {}),
+    };
+  }
+  return out;
+}
+
+function checkPortableChatMirror(combo: JsonRecord, chat: JsonRecord): void {
+  if (!hasExplicitOrchestration(combo.config)) return;
+  const issue = getOrchestrationPlanIssue(combo);
+  if (issue) throw new OrchestrationConfigError(issue.message, issue.path);
+
+  const topIds = Array.isArray(combo.models) ? combo.models.map(getOrchestrationStepId) : [];
+  const chatIds = Array.isArray(chat.models) ? chat.models.map(getOrchestrationStepId) : [];
+  if (topIds.length !== chatIds.length || topIds.some((id, index) => id !== chatIds[index])) {
+    throw new OrchestrationConfigError("The portable Chat plan contains inconsistent step IDs");
+  }
+}
+
+function sanitizePortableOrchestration(
+  combo: JsonRecord,
+  out: JsonRecord,
+  chat: JsonRecord | undefined,
+  operation: PortableOperation
+): JsonRecord {
+  const plan =
+    operation === "import" && chat ? chat : hasExplicitOrchestration(combo.config) ? combo : chat;
+  if (!plan || !isRecord(plan.config) || !hasExplicitOrchestration(plan.config)) {
+    throw new OrchestrationConfigError("The portable Chat route must include orchestration roles");
+  }
+  const issue = getOrchestrationPlanIssue(plan);
+  if (issue) throw new OrchestrationConfigError(issue.message, issue.path);
+  if (operation === "import" && chat) checkPortableChatMirror(combo, chat);
+
+  const portable = remapOrchestrationPlan(plan.models, plan.config, (index, originalId) => {
+    if (operation === "export") return `step-${index + 1}`;
+    if (!/^step-[1-9][0-9]{0,5}$/.test(originalId)) {
+      throw new OrchestrationConfigError("A portable orchestration step has an invalid file ID");
+    }
+    return uuidv4();
+  });
+  const chatPlan = {
+    models: portable.models.map((step) => {
+      const sanitized = toPortableComboStep(step);
+      if (!isRecord(sanitized)) {
+        throw new OrchestrationConfigError("A portable orchestration step is invalid");
+      }
+      return { ...(stripCredentialKeys(sanitized) as JsonRecord), id: step.id };
+    }),
+    strategy: plan.strategy,
+    config: toPortableConfig(portable.config),
+  };
+  const routes = sanitizePortableRoutes(combo.routes);
+  if (chat) routes.chat = chatPlan;
+  return { ...out, ...chatPlan, ...(Object.keys(routes).length > 0 ? { routes } : {}) };
+}
+
+/** Keep only shareable fields. Role-bound plans also receive a new step identity space. */
+function sanitizePortableCombo(combo: unknown, operation: PortableOperation): JsonRecord {
   if (!isRecord(combo)) return {};
   const out: JsonRecord = {};
   for (const key of PORTABLE_COMBO_KEYS) {
     if (combo[key] === undefined || combo[key] === null) continue;
     out[key] = combo[key];
   }
+  const chat = explicitChatRoute(combo.routes);
+  if (operation === "import" && chat) {
+    const issue = getOrchestrationPlanIssue(chat);
+    if (issue) throw new OrchestrationConfigError(issue.message, issue.path);
+  }
+  if (hasExplicitOrchestration(combo.config) || hasExplicitOrchestration(chat?.config)) {
+    return sanitizePortableOrchestration(combo, out, chat, operation);
+  }
   if (Array.isArray(out.models)) out.models = out.models.map(toPortableComboStep);
   if (out.config !== undefined) out.config = toPortableConfig(out.config);
   return out;
+}
+
+export function toPortableCombo(combo: unknown): JsonRecord {
+  return sanitizePortableCombo(combo, "export");
 }
 
 export function buildCombosExport(combos: JsonRecord[], now = new Date()) {
@@ -179,9 +273,15 @@ function collectWarnings(
   knownProviders: Set<string>
 ): string[] {
   const models = Array.isArray(combo.models) ? combo.models : [];
-  return models
+  const warnings = models
     .map((step) => stepWarning(combo.name, step, allNames, knownProviders))
     .filter((warning): warning is string => warning !== null);
+  if (hasExplicitOrchestration(combo.config)) {
+    warnings.push(
+      `combo "${combo.name}": portable import uses local accounts. Review account pins and allowlists before use.`
+    );
+  }
+  return warnings;
 }
 
 type ComboImportFailure = Extract<ComboImportPreparation, { ok: false }>;
@@ -191,7 +291,18 @@ function parseImportEntries(rawEntries: unknown[]): JsonRecord[] | ComboImportFa
   const parsed: JsonRecord[] = [];
   const seen = new Set<string>();
   for (const [index, raw] of rawEntries.entries()) {
-    const result = createComboSchema.safeParse(toPortableCombo(raw));
+    let sanitized: JsonRecord;
+    try {
+      sanitized = sanitizePortableCombo(raw, "import");
+    } catch (error) {
+      if (!(error instanceof OrchestrationConfigError)) throw error;
+      return {
+        ok: false,
+        code: "COMBO_002",
+        message: `Invalid ${entryLabel(raw, index)}: ${error.message}`,
+      };
+    }
+    const result = createComboSchema.safeParse(sanitized);
     if (!result.success) {
       const issue = result.error.issues[0];
       const field = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
@@ -220,10 +331,18 @@ function buildCombosToCreate(
   const toCreate: JsonRecord[] = [];
   for (const candidate of candidates) {
     const name = String(candidate.name);
-    const combo: JsonRecord = {
+    const combo = synchronizeOrchestrationChatPlan<JsonRecord>({
       ...candidate,
       models: normalizeComboModels(candidate.models, { comboName: name, allCombos: allNames }),
-    };
+      ...(candidate.routes
+        ? {
+            routes: normalizeComboCapabilityRoutes(candidate.routes, {
+              comboName: name,
+              allCombos: allNames,
+            }),
+          }
+        : {}),
+    });
     if (isRecord(combo.config)) combo.config = stripDeadComboConfigKeys(combo.config);
     const composite = validateCompositeTiersConfig(combo);
     if (composite.success === false) {
@@ -244,7 +363,7 @@ function findImportDagFailure(
   retained: JsonRecord[],
   toCreate: JsonRecord[]
 ): ComboImportFailure | null {
-  const finalSet = [...retained, ...toCreate] as Array<{ name: string; models: unknown[] }>;
+  const finalSet = [...retained, ...toCreate].map(comboWithCapabilityRouteSteps);
   for (const combo of toCreate) {
     const config = isRecord(combo.config) ? combo.config : {};
     try {

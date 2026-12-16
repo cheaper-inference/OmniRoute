@@ -29,6 +29,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
+const combosDb = await import("../../src/lib/db/combos.ts");
 const modelDiscovery = await import("../../src/lib/providerModels/modelDiscovery.ts");
 const { getComboBuilderOptions } = await import("../../src/lib/combos/builderOptions.ts");
 
@@ -61,12 +62,35 @@ test("#8072 buildModelOptions: synced <model>-<tier> effort variants appear in t
     },
   ]);
 
+  await combosDb.createCombo({
+    name: "effort/leaf",
+    strategy: "priority",
+    models: [`huggingface/${BASE_MODEL_ID}`],
+  });
+  await combosDb.createCombo({
+    name: "effort-parent",
+    strategy: "priority",
+    models: [{ kind: "combo-ref", comboName: "effort/leaf" }],
+  });
+  await combosDb.createCombo({
+    name: "effort-orchestrator",
+    strategy: "pipeline",
+    config: { agenticOrchestration: { enabled: true } },
+    models: [`huggingface/${BASE_MODEL_ID}`, `huggingface/${BASE_MODEL_ID}-high`],
+  });
+
   const payload = await getComboBuilderOptions();
+  const nested = payload.comboRefs.find(({ name }) => name === "effort-parent");
+  assert.deepEqual(nested?.supportedThinkingEfforts, ["low", "medium", "high"]);
+  const orchestrated = payload.comboRefs.find(({ name }) => name === "effort-orchestrator");
+  assert.equal(orchestrated?.isOrchestrator, true);
+  assert.equal(orchestrated?.supportedThinkingEfforts, undefined);
   const provider = payload.providers.find((p) => p.providerId === "huggingface");
   assert.ok(provider, "huggingface provider must appear in the combo builder output");
 
   const base = provider!.models.find((m) => m.id === BASE_MODEL_ID);
   assert.ok(base, "base synced model must appear in the provider's models list");
+  assert.deepEqual(base.supportedThinkingEfforts, ["low", "medium", "high"]);
 
   for (const tier of ["low", "medium", "high"]) {
     const variantId = `${BASE_MODEL_ID}-${tier}`;
@@ -96,6 +120,7 @@ test("#8072 buildModelOptions: synced <model>-<tier> effort variants appear in t
       base!.supportsThinking,
       `${variantId} must inherit supportsThinking from the base model`
     );
+    assert.deepEqual(variant.supportedThinkingEfforts, base.supportedThinkingEfforts);
   }
 });
 

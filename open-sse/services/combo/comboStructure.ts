@@ -18,6 +18,7 @@ import { getHiddenModelsByProvider } from "../../../src/lib/db/models";
 import {
   getComboModelString,
   implicitPinAllowlist,
+  normalizeComboModels,
   normalizeComboStep,
 } from "../../../src/lib/combos/steps.ts";
 import { getProviderByAlias, getProviderById } from "../../../src/shared/constants/providers.ts";
@@ -60,7 +61,7 @@ import type {
   ResolvedComboUnit,
 } from "./types.ts";
 
-export { getComboModelString, normalizeComboStep };
+export { getComboModelString, normalizeComboModels, normalizeComboStep };
 export type { CompatFilterOptions } from "./outputLimitPolicy.ts";
 export type { ComboStep } from "../../../src/lib/combos/steps.ts";
 

@@ -55,7 +55,7 @@ test("agentic detector recognizes trailing tool results across supported request
   );
 });
 
-test("agentic detector counts completed rounds for bounded sequential loops", () => {
+test("unrelated result entries do not count as completed rounds", () => {
   assert.equal(
     countToolResultTurns({
       messages: [
@@ -65,7 +65,7 @@ test("agentic detector counts completed rounds for bounded sequential loops", ()
       input: [{ type: "function_call_output", call_id: "three" }],
       contents: [{ role: "user", parts: [{ functionResponse: { name: "four" } }] }],
     }),
-    4
+    0
   );
 });
 
@@ -77,7 +77,7 @@ test("round counting ignores completed tool loops before the current user reques
         { role: "tool", content: "old result" },
         { role: "user", content: "new request" },
         { role: "assistant", content: [{ type: "tool_use", id: "new" }] },
-        { role: "tool", content: "new result" },
+        { role: "tool", tool_call_id: "new", content: "new result" },
       ],
     }),
     1
@@ -218,7 +218,10 @@ test("tool-round limit overrides a planner TOOLS decision and forces planner fin
 
   await handleAgenticPipelineChat({
     body: {
-      messages: [{ role: "user", content: [{ type: "tool_result", tool_use_id: "t1" }] }],
+      messages: [
+        { role: "assistant", content: [{ type: "tool_use", id: "t1" }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "t1" }] },
+      ],
       tools: [{ name: "shell" }],
       stream: true,
     },

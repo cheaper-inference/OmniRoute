@@ -74,7 +74,8 @@ export type EffectiveServiceTier = "standard" | CodexServiceTier;
 export function resolveEffectiveServiceTier(
   provider: string | null | undefined,
   providerSpecificData: unknown,
-  requestBody?: unknown
+  requestBody?: unknown,
+  dispatchModel?: string
 ): EffectiveServiceTier {
   if (provider !== "codex") return "standard";
   const requestRecord =
@@ -89,7 +90,7 @@ export function resolveEffectiveServiceTier(
   return (
     scopeCodexServiceTierDefault(
       getCodexRequestDefaults(providerSpecificData).serviceTier,
-      requestRecord.model
+      dispatchModel ?? requestRecord.model
     ) ?? "standard"
   );
 }

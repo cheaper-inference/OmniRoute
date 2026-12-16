@@ -1,4 +1,5 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
+import { retainOrchestrationAttemptResponse } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * chatCore stream-readiness fallback (bounded second attempt through the same routing path).
@@ -156,6 +157,7 @@ async function finishRetryLeg(
       (leg.retryResult?.transformedBody ?? args.translatedBody) as Record<string, unknown>
     );
     args.reqLogger.logTargetRequest(args.providerUrl, args.providerHeaders, nextBody);
+    retainOrchestrationAttemptResponse(retryResponse, ready.response);
     return {
       ...ready,
       providerResponse: inheritModelAvailabilityEvidence(retryResponse, ready.response),

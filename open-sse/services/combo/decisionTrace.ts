@@ -24,6 +24,7 @@
 import { randomUUID } from "node:crypto";
 
 import { logger } from "../../utils/logger.ts";
+import type { OrchestrationAttempt } from "../orchestrationRequest.ts";
 
 const log = logger("COMBO");
 
@@ -116,6 +117,7 @@ export interface ComboTrace {
   comboName: string | null;
   decisions: ComboTraceEntry[];
   autoEvaluation: AutoEvaluationTrace | null;
+  orchestrationAttempts?: OrchestrationAttempt[];
   terminal: { status: number | null; errorClass: string | null } | null;
   /** Set when events were dropped because the trace reached MAX_EVENTS_PER_TRACE. */
   truncated?: true;
@@ -248,6 +250,21 @@ export function startComboTrace(
       terminal: null,
     });
   }
+}
+
+/** Attach observations to the existing management-only trace, without creating billing rows. */
+export function recordOrchestrationAttempt(
+  invocationId: string,
+  attempt: OrchestrationAttempt
+): void {
+  const trace = traces.get(invocationId);
+  if (!trace) return;
+  const attempts = (trace.orchestrationAttempts ??= []);
+  if (attempts.length >= MAX_EVENTS_PER_TRACE) {
+    trace.truncated = true;
+    return;
+  }
+  attempts.push(attempt);
 }
 
 export function recordComboDecision(
