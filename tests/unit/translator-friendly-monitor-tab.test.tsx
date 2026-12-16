@@ -309,6 +309,28 @@ describe("MonitorTab", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("shows the date for events from an earlier day, and only the time for today (KEA-9583)", async () => {
+    const today = new Date();
+    const earlier = new Date(today.getTime() - 3 * 24 * 60 * 60 * 1000);
+    mockFetchWithEvents([
+      { id: "today", timestamp: today.toISOString(), status: "success" },
+      { id: "earlier", timestamp: earlier.toISOString(), status: "success" },
+    ]);
+
+    const { default: MonitorTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
+    const container = makeContainer();
+    await mountAndFlushInitialFetch(<MonitorTab />, container);
+
+    const [todayRow, earlierRow] = Array.from(
+      container.querySelectorAll("[data-testid='monitor-event-row']")
+    );
+    const timeCell = (row: Element) => row.querySelector("td")?.textContent ?? "";
+    expect(timeCell(todayRow)).toBe(today.toLocaleTimeString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleDateString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleTimeString());
+  });
+
   it("shows finite latencies, including zero, and a dash for missing or invalid values", async () => {
     mockFetchWithEvents([
       { id: "zero", status: "error", latency: 0 },

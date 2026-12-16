@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -57,11 +58,12 @@ function isUrlImageBlock(block) {
 /**
  * Gemini cannot take a remote image as inlineData, which is base64-only, but its Part schema
  * accepts `fileData: { fileUri }` and fetches the asset itself — the same mapping
- * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807), including its
- * `image/*` MIME placeholder, since a Claude URL source carries no media type.
+ * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807). A Claude URL
+ * source carries no media type, and Gemini rejects the `image/*` wildcard with
+ * `400 Unsupported mime type` (#22148), so the concrete type is inferred from the URL path.
  */
 function urlImagePart(url) {
-  return { fileData: { fileUri: url, mimeType: "image/*" } };
+  return { fileData: { fileUri: url, mimeType: inferMediaMimeTypeFromUrl(url) } };
 }
 
 /**
@@ -256,9 +258,14 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
   }
-  if (body.stop_sequences !== undefined || body.stop !== undefined) {
-    const rawStop = body.stop_sequences ?? body.stop;
-    result.generationConfig.stopSequences = Array.isArray(rawStop) ? rawStop : [rawStop];
+  // A null stop (how many clients serialize "no stop") is dropped rather than sent as
+  // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
+  const rawStop = body.stop_sequences ?? body.stop;
+  const stopSequences = (Array.isArray(rawStop) ? rawStop : [rawStop]).filter(
+    (value) => typeof value === "string" && value !== ""
+  );
+  if (stopSequences.length > 0) {
+    result.generationConfig.stopSequences = stopSequences;
   }
 
   // ── System instruction ─────────────────────────────────────────

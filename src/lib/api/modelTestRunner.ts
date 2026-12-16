@@ -44,7 +44,13 @@ const CHATGPT_WEB_TEST_TIMEOUT_MS = 90_000;
 const XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID = "xiaomi-mimo-token-plan";
 const XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS = 60_000;
 const SLOW_WEB_TEST_MODELS = new Set(["dola-pro"]);
-const STREAMING_CHAT_TEST_MAX_TOKENS = 64;
+// 64 was too small for a thinking model: the probe asks for no thinking, but a model that
+// cannot express "minimal" falls back to its own default level, and hidden thinking then
+// consumes the whole budget. The stream ends with `finish_reason: length`, no visible text,
+// and a healthy model is reported as "HTTP 200 but no text content". Measured against
+// Antigravity Gemini 4 (hydrogen/neon/carbon): 64 gave 1/5, 0/5 and 5/5 on the same prompt,
+// 256 gave 18/18 across the three.
+const STREAMING_CHAT_TEST_MAX_TOKENS = 256;
 // Responses calls the same budget `max_output_tokens`; `max_tokens` is silently
 // ignored on that endpoint, which would let a reasoning model spend the whole
 // default budget before emitting any visible text.
