@@ -411,6 +411,23 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
     vi.restoreAllMocks();
   });
 
+  it("uses fresh reads and retires the entire load when the picker closes", async () => {
+    const reads: RequestInit[] = [];
+    installFetchMock((url, init) => {
+      if (init) reads.push(init);
+      return defaultProxyConfigResponses(url) || { body: {} };
+    });
+    const { root } = await renderProxyConfigModal();
+    expect(reads.length).toBeGreaterThanOrEqual(3);
+    expect(
+      reads.every((read) => read.cache === "no-store" && read.signal && !read.signal.aborted)
+    ).toBe(true);
+    await act(async () => {
+      root.render(null);
+    });
+    expect(reads.every((read) => read.signal?.aborted)).toBe(true);
+  });
+
   it("includes proxyId when testing a saved SOCKS5 registry proxy so the server can load its stored credentials", async () => {
     installFetchMock((url, init) => {
       const method = String(init?.method || "GET").toUpperCase();

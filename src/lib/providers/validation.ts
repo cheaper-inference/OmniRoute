@@ -131,6 +131,12 @@ import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
+  validateDatalabProvider,
+  validateLlamaParseProvider,
+  validateOcrWithoutKeyProbe,
+  validateUnstructuredProvider,
+} from "./validation/mediaCoverageProviders";
+import {
   validateV0VercelProvider,
   validateAuggieProvider,
   validateCursorApiProvider,
@@ -275,6 +281,11 @@ export async function validateProviderApiKey({
 
   // ── Specialty provider validation ──
   const SPECIALTY_VALIDATORS = {
+    "ocr-space": validateOcrWithoutKeyProbe,
+    llamaparse: validateLlamaParseProvider,
+    datalab: validateDatalabProvider,
+    unstructured: validateUnstructuredProvider,
+    nutrient: validateOcrWithoutKeyProbe,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),

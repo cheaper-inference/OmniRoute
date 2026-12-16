@@ -17,8 +17,10 @@ import { assertHostConfigTarget, CONTAINER_WRITE_EXIT_CODE } from "../utils/conf
  * - reconnect copies the same settings back from the newest backup taken while connected.
  *
  * Only those settings change; everything else in the files stays as it is. Before writing,
- * each file is backed up unless an identical backup already exists, so repeated
- * disconnect/reconnect cycles do not push older backups out of the rotation.
+ * the current files are backed up unless they match the newest backup of the same kind
+ * (connected or not), so repeated disconnect/reconnect cycles do not push older backups out of
+ * the rotation. The main file is written last, so a failure part way leaves the client in its
+ * previous state and running the command again completes it.
  */
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -149,6 +151,8 @@ async function codexProfile() {
   return {
     id: "codex",
     label: "Codex",
+    // Desktop mode reads its key from OMNIROUTE_API_KEY; auth.json keeps the user's own key.
+    gatewayKeyInAuth: (config) => !isDesktop(config),
     files: [
       { name: "config", path: config, format: "toml" },
       { name: "auth", path: auth, format: "json", optional: true, mode: 0o600 },
@@ -219,16 +223,73 @@ async function loadFileBackups(backups, toolId, file) {
   return loaded;
 }
 
-async function backupUnlessKept(backups, toolId, file, current, existing) {
-  if (current.raw === null) return null;
-  const same = existing.find((entry) => entry.raw === current.raw);
-  if (same) return { kept: true, id: same.id };
-  // Backup names and the newest-first order both come from a millisecond timestamp. Two
-  // backups of one file in the same millisecond would share a name, so wait for the next one.
-  const newest = existing.length > 0 ? Date.parse(existing[0].createdAt) : 0;
-  while (Date.now() <= newest) await new Promise((resolve) => setTimeout(resolve, 1));
-  const created = await backups.createBackup(toolId, file.path);
-  return created ? { kept: false, id: path.basename(created) } : null;
+/**
+ * The kind of a saved file: for the main file, whether it is connected to OmniRoute; for
+ * auth.json, whether it holds an API key. Repeated runs compare against the newest backup
+ * of the same kind only, so a state that was active more recently is never shadowed by an
+ * identical older backup.
+ */
+function kindOf(profile, docs, file, doc) {
+  if (file === profile.files[0]) return profile.isConnected({ ...docs, [file.name]: doc });
+  return profile.authSnapshotMatches ? profile.authSnapshotMatches(doc) : true;
+}
+
+/**
+ * Backs up the current files before they change. When any file differs from its newest
+ * backup of the same kind, every file that exists is backed up together, so the files of one
+ * state always have backups taken side by side (see pairedWithConnected). When none differs,
+ * nothing is added and repeated cycles do not push older backups out of the rotation.
+ */
+async function backupState(backups, toolId, profile, docs, current, existing) {
+  const files = profile.files.filter((file) => current[file.name].raw !== null);
+  const stale = files.some((file) => {
+    const kind = kindOf(profile, docs, file, current[file.name].doc);
+    const newest = existing[file.name].find(
+      (entry) => kindOf(profile, docs, file, entry.doc) === kind
+    );
+    return newest?.raw !== current[file.name].raw;
+  });
+  if (!stale) return;
+  // Backups sort by a millisecond timestamp that is also part of their name. The files of one
+  // state share one timestamp, at least one millisecond past every backup already there, so
+  // the state saved now sorts first even after the system clock was set back, and two backups
+  // of a file never share a name. Nothing waits for the clock.
+  const newest = Math.max(
+    0,
+    ...files.map((file) => Date.parse(existing[file.name][0]?.createdAt ?? "") || 0)
+  );
+  const at = new Date(Math.max(Date.now(), newest + 1));
+  for (const file of files) await backups.createBackup(toolId, file.path, { at });
+}
+
+/**
+ * True when `accepts` holds for the main-file backup saved together with `entry`, that is,
+ * with the same timestamp (backupState gives one to every file of a state). Without that
+ * backup, for example after rotation removed it, nothing proves which state `entry` came
+ * from, and it is not used.
+ */
+function pairedWith(entry, primaryEntries, accepts) {
+  const at = Date.parse(entry.createdAt);
+  const pair = primaryEntries.find((candidate) => Date.parse(candidate.createdAt) === at);
+  return pair !== undefined && accepts(pair.doc);
+}
+
+/** Writes the other files first and the main file last; see the callers. */
+function writePlan(profile, current, plan) {
+  const primary = profile.files[0];
+  const ordered = [...plan].sort((a, b) => Number(a.file === primary) - Number(b.file === primary));
+  const changed = [];
+  for (const { file, nextDoc } of ordered) {
+    if (writeDoc(file, current[file.name], nextDoc)) changed.push(file.path);
+  }
+  return changed;
+}
+
+async function loadAllBackups(backups, toolId, profile) {
+  const existing = {};
+  for (const file of profile.files)
+    existing[file.name] = await loadFileBackups(backups, toolId, file);
+  return existing;
 }
 
 function writeDoc(file, current, nextDoc) {
@@ -339,28 +400,33 @@ async function disconnect({ toolId, profile, backups, current, docs }, opts) {
   }
 
   const paths = profile.disconnectPaths(docs);
-  const changed = [];
+  const existing = await loadAllBackups(backups, toolId, profile);
+  const plan = [];
   let baselineFound = false;
   for (const file of profile.files) {
     const filePaths = paths[file.name] ?? [];
     if (filePaths.length === 0) continue;
-    const existing = await loadFileBackups(backups, toolId, file);
     // The newest backup from before OmniRoute was connected, if the rotation still has one.
     // auth.json values are never restored from it: only removed (as the dashboard Reset does).
     const baseline =
       file.name === "auth"
         ? null
-        : (existing.find((entry) => !profile.isConnected({ ...docs, [file.name]: entry.doc })) ??
-          null);
+        : (existing[file.name].find(
+            (entry) => !profile.isConnected({ ...docs, [file.name]: entry.doc })
+          ) ?? null);
     if (baseline) baselineFound = true;
     const nextDoc = structuredClone(current[file.name].doc);
     copyPaths(nextDoc, baseline?.doc ?? null, filePaths);
     const before = FORMATS[file.format].stringify(current[file.name].doc);
     if (FORMATS[file.format].stringify(nextDoc) === before && current[file.name].raw !== null)
       continue;
-    await backupUnlessKept(backups, toolId, file, current[file.name], existing);
-    if (writeDoc(file, current[file.name], nextDoc)) changed.push(file.path);
+    plan.push({ file, nextDoc });
   }
+  await backupState(backups, toolId, profile, docs, current, existing);
+  // The main file decides whether the client counts as connected, so it is written last: if
+  // writing auth.json fails, the client still counts as connected and running the command
+  // again finishes the job.
+  const changed = writePlan(profile, current, plan);
 
   say.success(t("config.disconnect.done", { tool: profile.label, files: changed.join(", ") }));
   if (!baselineFound) say.info(t("config.disconnect.noBaseline"));
@@ -380,27 +446,34 @@ async function reconnect({ toolId, profile, backups, current, docs }, opts) {
   }
 
   const primary = profile.files[0];
-  const primaryBackups = await loadFileBackups(backups, toolId, primary);
-  const snapshot = primaryBackups.find((entry) =>
-    profile.isConnected({ ...docs, [primary.name]: entry.doc })
-  );
+  const existing = await loadAllBackups(backups, toolId, profile);
+  const primaryBackups = existing[primary.name];
+  const isConnectedDoc = (doc) => profile.isConnected({ ...docs, [primary.name]: doc });
+  const snapshot = primaryBackups.find((entry) => isConnectedDoc(entry.doc));
+  // A connection whose gateway key lives in auth.json (Codex desktop mode keeps it elsewhere).
+  const keyInAuth = (doc) => isConnectedDoc(doc) && (profile.gatewayKeyInAuth?.(doc) ?? true);
   if (!snapshot) {
     fail(opts, t("config.reconnect.noSnapshot", { tool: profile.label, toolId }));
     return 1;
   }
 
   const paths = profile.reconnectPaths({ ...docs, [primary.name]: snapshot.doc });
-  const changed = [];
+  const plan = [];
   let missingKey = false;
   for (const file of profile.files) {
     const filePaths = paths[file.name] ?? [];
     if (filePaths.length === 0) continue;
-    const existing =
-      file === primary ? primaryBackups : await loadFileBackups(backups, toolId, file);
+    // auth.json: only a key backed up together with a config connected through auth.json is
+    // OmniRoute's. The dashboard Apply backs up auth.json before connecting, and Codex desktop
+    // mode leaves auth.json alone: both copies can hold the user's own key.
     const source =
       file === primary
         ? snapshot
-        : existing.find((entry) => profile.authSnapshotMatches?.(entry.doc));
+        : existing[file.name].find(
+            (entry) =>
+              profile.authSnapshotMatches?.(entry.doc) &&
+              pairedWith(entry, primaryBackups, keyInAuth)
+          );
     if (!source) {
       missingKey = true;
       continue;
@@ -414,9 +487,12 @@ async function reconnect({ toolId, profile, backups, current, docs }, opts) {
     ) {
       continue;
     }
-    await backupUnlessKept(backups, toolId, file, current[file.name], existing);
-    if (writeDoc(file, current[file.name], nextDoc)) changed.push(file.path);
+    plan.push({ file, nextDoc });
   }
+  await backupState(backups, toolId, profile, docs, current, existing);
+  // Written last for the same reason as in disconnect: a failed auth.json write leaves the
+  // client disconnected, so running the command again completes it.
+  const changed = writePlan(profile, current, plan);
 
   say.success(
     t("config.reconnect.done", {

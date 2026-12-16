@@ -73,13 +73,29 @@ export function releaseRecoveredAccountGate(connection: {
 }
 
 /** Atomic, account-scoped release. Credentials and terminal account states are untouched. */
-export async function clearCodexAccountCooldown(id: string, scope: Scope = "codex") {
-  const data = mutate(id, (next) => clearScope(next, scope));
+export async function clearCodexAccountCooldown(
+  id: string,
+  scope: Scope = "codex",
+  expected?: { testStatus: unknown; until: string | null; source: unknown }
+) {
+  const data = mutate(id, (next, connection) => {
+    if (
+      expected &&
+      ((connection.testStatus ?? null) !== (expected.testStatus ?? null) ||
+        (toRecord(next.codexScopeRateLimitedUntil)[scope] ?? null) !== expected.until ||
+        toRecord(next.codexScopeRateLimitSource)[scope] !== expected.source)
+    )
+      return false;
+    clearScope(next, scope);
+  });
   releaseGateWhenNoScopeCooldown(id, data);
   return data;
 }
 
-function mutate(id: string, apply: (data: RecordValue) => void): RecordValue | null {
+function mutate(
+  id: string,
+  apply: (data: RecordValue, connection: RecordValue) => false | void
+): RecordValue | null {
   const db = getDbInstance();
   const result = db.transaction(() => {
     if (!mayWriteCodexConnection(id)) return null;
@@ -89,7 +105,7 @@ function mutate(id: string, apply: (data: RecordValue) => void): RecordValue | n
     if (connection.provider !== "codex") return null;
     const data = { ...toRecord(connection.providerSpecificData) };
     const previous = JSON.stringify(data);
-    apply(data);
+    if (apply(data, connection) === false) return null;
     if (JSON.stringify(data) === previous) return data;
     backupDbFile("pre-write");
     db.prepare(

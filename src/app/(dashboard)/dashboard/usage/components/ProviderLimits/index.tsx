@@ -14,6 +14,10 @@ import {
   buildProviderOptions,
   compareQuotaConnections,
   quotaStatusLevel,
+  acceptQuotaObservation,
+  beginAppServerResetObservation,
+  pruneAppServerCacheFloors,
+  type AppServerCacheFloors,
 } from "./utils";
 import { ToggleChip } from "@omniroute/ui-kit/toggle-chip";
 import Button from "@/shared/components/Button";
@@ -144,6 +148,15 @@ const QUOTA_TONE_CLASSES = {
 } as const;
 
 const getQuotaToneClasses = (pct: number) => QUOTA_TONE_CLASSES[quotaStatusLevel(pct)];
+
+function preserveQuotaEntries<T>(
+  next: Record<string, T>,
+  previous: Record<string, T>,
+  retained: string[]
+): Record<string, T> {
+  const preserved = retained.filter((id) => Object.hasOwn(previous, id));
+  return { ...next, ...Object.fromEntries(preserved.map((id) => [id, previous[id]])) };
+}
 
 async function requestQuota(connectionId: string) {
   const response = await fetch(`/api/usage/${connectionId}`);
@@ -322,6 +335,7 @@ export default function ProviderLimits({
   const { canRequestLive, scheduleLiveRetry } = useAutomaticQuotaRequests(layoutMode);
 
   const lastFetchTimeRef = useRef<Record<string, number>>({});
+  const appServerCacheFloorsRef = useRef<AppServerCacheFloors>(new Map());
   const staleProbeRef = useRef<Record<string, number>>({});
   const lastRefreshAllAtRef = useRef<number>(Date.now());
   const autoRefreshIntervalMs = autoRefreshInterval > 0 ? autoRefreshInterval * 1000 : 0;
@@ -360,6 +374,10 @@ export default function ProviderLimits({
         signal,
       });
       if (signal?.aborted) return null;
+      pruneAppServerCacheFloors(
+        appServerCacheFloorsRef.current,
+        new Set(list.map((conn) => conn.id))
+      );
       setAuthRequired(false);
       setConnections(list);
       return list;
@@ -374,12 +392,18 @@ export default function ProviderLimits({
     refreshAvailability
   );
   const saveQuotaWindowThresholds = useSaveQuotaWindowThresholds(confirmAvailabilityChange);
+  const beginAppServerReset = useCallback(
+    (connectionId: string) =>
+      beginAppServerResetObservation(appServerCacheFloorsRef.current, connectionId),
+    []
+  );
   const resetCreditRedemption = useCodexResetCreditRedemption(
     tr,
     setErrors,
     setQuotaData,
     setLastRefreshedAt,
-    confirmAvailabilityChange
+    confirmAvailabilityChange,
+    beginAppServerReset
   );
 
   // Only the active field is confirmed by this write; all other runtime evidence is retained.
@@ -420,9 +444,16 @@ export default function ProviderLimits({
     (connectionList: any[], caches: Record<string, any>) => {
       const nextQuotaData: Record<string, any> = {};
       const nextLastRefreshedAt: Record<string, string> = {};
+      const retained: string[] = [];
 
       for (const conn of connectionList) {
         const cached = caches?.[conn.id];
+        if (
+          !acceptQuotaObservation(appServerCacheFloorsRef.current, conn.id, conn.provider, cached)
+        ) {
+          retained.push(conn.id);
+          continue;
+        }
         if (!cached) continue;
 
         nextQuotaData[conn.id] = {
@@ -437,8 +468,10 @@ export default function ProviderLimits({
         }
       }
 
-      setQuotaData(nextQuotaData);
-      setLastRefreshedAt(nextLastRefreshedAt);
+      setQuotaData((previous) => preserveQuotaEntries(nextQuotaData, previous, retained));
+      setLastRefreshedAt((previous) =>
+        preserveQuotaEntries(nextLastRefreshedAt, previous, retained)
+      );
     },
     []
   );
@@ -489,6 +522,8 @@ export default function ProviderLimits({
           return;
         }
         const data = result.data;
+        if (!acceptQuotaObservation(appServerCacheFloorsRef.current, connectionId, provider, data))
+          return;
         const parsedQuotas = parseQuotaData(provider, data);
 
         const hasStaleAfterReset = parsedQuotas.some((q: any) => q?.staleAfterReset === true);
@@ -978,7 +1013,7 @@ export default function ProviderLimits({
                   count={tierCounts[tier.key] || 0}
                   onClick={() => setTierFilter(tier.key)}
                 >
-                  {tier.label || t(tier.labelKey!)}
+                  {t(tier.labelKey)}
                 </FilterChip>
               );
             })}
@@ -1047,7 +1082,7 @@ export default function ProviderLimits({
             <strong>
               {(() => {
                 const tier = TIER_FILTERS.find((tier) => tier.key === tierFilter);
-                return tier?.label || t(tier?.labelKey || "tierUnknown");
+                return t(tier?.labelKey ?? "tierUnknown");
               })()}
             </strong>
             .
