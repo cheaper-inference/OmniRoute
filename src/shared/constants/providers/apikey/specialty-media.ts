@@ -160,6 +160,21 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     freeNote:
       "Eligible embedding and rerank models include up to 200M free tokens per account (50M on some specialized models), once (https://docs.voyageai.com/docs/pricing, checked 2026-12-07).",
   },
+  assetfeed: {
+    id: "assetfeed",
+    serviceKinds: [],
+    alias: "assetfeed",
+    name: "AssetFeed",
+    icon: "sort",
+    color: "#111827",
+    textIcon: "AF",
+    website: "https://assetfeed.com/models",
+    authHint:
+      "Bearer API key from assetfeed.com/api-keys for the AssetFeed embeddings and rerank APIs.",
+    notice: {
+      apiKeyUrl: "https://assetfeed.com/api-keys",
+    },
+  },
   "jina-ai": {
     id: "jina-ai",
     serviceKinds: [],

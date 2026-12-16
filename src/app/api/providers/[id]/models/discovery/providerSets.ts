@@ -1,4 +1,13 @@
 export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
+  // ashna (2026-09-21): OpenAI-compatible gateway whose real catalog (~88
+  // volatile ids) lives on the upstream /models list. Live fetch keeps it fresh;
+  // the seed stays as fallback.
+  "ashna",
+  // gapgpt / hooshyar (2026-09-21): Iranian regional gateways — same class:
+  // live upstream /models catalogs (gapgpt ~129 ids, hooshyar 10 ids), live
+  // fetch keeps them fresh, the small seed stays as offline fallback.
+  "gapgpt",
+  "hooshyar",
   "modal",
   "reka",
   "empower",

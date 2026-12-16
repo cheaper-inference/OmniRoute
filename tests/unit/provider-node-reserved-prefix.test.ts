@@ -262,8 +262,13 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
   // Rosebud registers id and alias "rosebud" (+1: 575 → 576).
-  assert.equal(RESERVED_PREFIX_COUNT, 576);
+  // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
+  // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
+  // and BharatCode (#22528), each id == alias: +4 (579 → 583).
+  assert.equal(RESERVED_PREFIX_COUNT, 583);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -330,6 +335,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cheapaimodel"), true);
 });
 
 test("notrack-web registry id and alias stay reserved", () => {
