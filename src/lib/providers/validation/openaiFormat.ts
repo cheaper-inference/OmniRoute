@@ -3,7 +3,10 @@
 // byte-identical to the original inline defs.
 import { randomUUID } from "node:crypto";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { buildCommandCodeCliHeaders } from "@omniroute/open-sse/executors/commandCode.ts";
+import {
+  buildCommandCodeCliHeaders,
+  normalizeCommandCodeApiKey,
+} from "@omniroute/open-sse/executors/commandCode.ts";
 import {
   COMMAND_CODE_ZDR_HEADER,
   applyCommandCodeZdrHeader,
@@ -204,9 +207,7 @@ export async function validateOpenAILikeProvider({
 }
 
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
-  const cleanKey = String(apiKey || "")
-    .trim()
-    .replace(/^Bearer\s+/i, "");
+  const cleanKey = normalizeCommandCodeApiKey(apiKey);
   const entry = getRegistryEntry("command-code");
   const baseUrl = normalizeBaseUrl(entry?.baseUrl || "https://api.commandcode.ai");
   const chatPath = entry?.chatPath || "/provider/v1/chat/completions";
