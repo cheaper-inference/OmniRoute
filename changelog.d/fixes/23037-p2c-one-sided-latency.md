@@ -1,0 +1,1 @@
+- **fix(resilience):** The p2c latency term now penalises a slow account (average TTFB above 20 s) against an account with no samples yet, so a slow account no longer keeps every pick ([#23037](https://github.com/cheaper-inference/OmniRoute/pull/23037), closes #20445) — thanks @domenicomassafra for the report
