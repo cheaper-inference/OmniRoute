@@ -3,72 +3,79 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b392",
+    "batchId": "b393",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b392-4938712289b6",
-    "candidateSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
-    "baseSha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
-    "treeSha": "f55b1b3274724ee92f84daf721f2fffa9e514ec3",
+    "candidateRef": "omni-queue/release-v3.8.56/b393-e5d313484a38",
+    "candidateSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+    "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
+    "treeSha": "d1ce2328bf5bd14d418f08e25b42fab435c114a7",
     "prs": [
       {
-        "n": 23066,
-        "head": "0f14f2f5d6e7c9cf78ec79b6f5a4ea0727161a4b",
-        "title": "fix(codex): send the workspace residency the access token declares (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:28:31Z"
+        "n": 22788,
+        "head": "dcdc0817982c81ab5aac8bc95a9a368e40599dc6",
+        "title": "fix(chatgpt-web-codex): complete Windows tool turns",
+        "author": "anonimanonymus007229",
+        "labeledAt": "2026-12-16T14:46:14Z"
       },
       {
-        "n": 23067,
-        "head": "3415823efc8194c17fdd3c2b426245d2e3db87de",
-        "title": "fix(images): replace inline images the target rejects with a text note (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:29:14Z"
+        "n": 22934,
+        "head": "adb5e5b1119b8c69379253f2b2793f3732e0130b",
+        "title": "fix(sse): keep function_call_output.output schema-valid for tool content",
+        "author": "MSedgeMC",
+        "labeledAt": "2026-12-16T14:47:02Z"
       },
       {
-        "n": 23068,
-        "head": "ea10b6b086c2782fc4e0d95c2b2e0687441b1912",
-        "title": "fix(gemini): rewrite a literal $ref token in tool-result text (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:30:09Z"
+        "n": 22940,
+        "head": "a144fc70f8ff4c094071190fbe35cb837d81a47f",
+        "title": "fix(models): keep a custom modelName when the provider alias differs from the id",
+        "author": "MSedgeMC",
+        "labeledAt": "2026-12-16T14:47:53Z"
       },
       {
-        "n": 23069,
-        "head": "1adf93d116668d2c2e7a4b708d52e8725773cad6",
-        "title": "fix(xai): drop reasoning blobs another provider encrypted from Responses replays (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:31:06Z"
+        "n": 21996,
+        "head": "d5f72efb58a2297184a50f87fdabd1285a89a0d5",
+        "title": "fix(electron): pin local server URL to 127.0.0.1 to prevent Windows IPv6 localhost probe timeouts",
+        "author": "santi-osp",
+        "labeledAt": "2026-12-16T14:48:26Z"
       },
       {
-        "n": 23070,
-        "head": "034c784c7fd073dac4333335ea2f442c2d47a22b",
-        "title": "fix(executors): strip replayed reasoning_content for Cerebras (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:31:47Z"
+        "n": 22535,
+        "head": "e7fd27cb81fc4cee343916c008610a31cdb815d8",
+        "title": "fix(cli): validate each --p2c-latency-weight argument",
+        "author": "EntropyRoot",
+        "labeledAt": "2026-12-16T14:49:20Z"
       },
       {
-        "n": 23072,
-        "head": "8eb72df67b718500e9c07fedca2125d778f7ba34",
-        "title": "fix(executors): ask OpenCode MiniMax M3 for split reasoning (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:32:40Z"
+        "n": 20688,
+        "head": "9013b560b884eab9e33de9eac9ad2eab08c09466",
+        "title": "fix(sse): drop a forced tool_choice for DeepSeek V4 when thinking is on (#20639)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T14:51:02Z"
       },
       {
-        "n": 23047,
-        "head": "5630c539d930ccc2237e7d70b32d4e61570bb1e5",
-        "title": "fix(api): bill search analytics from the recorded per-call cost",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T14:33:24Z"
+        "n": 21179,
+        "head": "b519db6b21d5c2491a02d15b2cf16b1ab7250099",
+        "title": "fix(api): import the authenticated Singapore Token Plan catalog",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-16T14:52:23Z"
       },
       {
-        "n": 21292,
-        "head": "d37a0791c969ec993b76fca68f8847c6e5151971",
-        "title": "fix(providers): stop probing and warming up with retired Claude 3.5 models",
-        "author": "EslamOsama00",
-        "labeledAt": "2026-12-16T14:34:14Z"
+        "n": 22072,
+        "head": "68ed47079fee162217d85b78c39103ffe5e6e605",
+        "title": "fix(vision-bridge): resolve bare-model vision capability and bound/short-circuit describe calls",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T14:53:31Z"
+      },
+      {
+        "n": 23009,
+        "head": "940aa053e364f920aa5c25bd99c8152a730381c7",
+        "title": "fix(api): show an API key only its own routing events",
+        "author": "lanjak",
+        "labeledAt": "2026-12-16T14:54:25Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T14:41:42.733Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T15:04:25.189Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
@@ -128,11 +135,73 @@
         "title": "fix(providers): share CLI version overrides across bundles so they survive a restart",
         "author": "gabrielalberton",
         "labeledAt": "2026-12-16T14:20:38Z"
+      },
+      {
+        "n": 23066,
+        "head": "0f14f2f5d6e7c9cf78ec79b6f5a4ea0727161a4b",
+        "title": "fix(codex): send the workspace residency the access token declares (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:28:31Z"
+      },
+      {
+        "n": 23067,
+        "head": "3415823efc8194c17fdd3c2b426245d2e3db87de",
+        "title": "fix(images): replace inline images the target rejects with a text note (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:29:14Z"
+      },
+      {
+        "n": 23068,
+        "head": "ea10b6b086c2782fc4e0d95c2b2e0687441b1912",
+        "title": "fix(gemini): rewrite a literal $ref token in tool-result text (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:30:09Z"
+      },
+      {
+        "n": 23069,
+        "head": "1adf93d116668d2c2e7a4b708d52e8725773cad6",
+        "title": "fix(xai): drop reasoning blobs another provider encrypted from Responses replays (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:31:06Z"
+      },
+      {
+        "n": 23070,
+        "head": "034c784c7fd073dac4333335ea2f442c2d47a22b",
+        "title": "fix(executors): strip replayed reasoning_content for Cerebras (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:31:47Z"
+      },
+      {
+        "n": 23072,
+        "head": "8eb72df67b718500e9c07fedca2125d778f7ba34",
+        "title": "fix(executors): ask OpenCode MiniMax M3 for split reasoning (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:32:40Z"
+      },
+      {
+        "n": 23047,
+        "head": "5630c539d930ccc2237e7d70b32d4e61570bb1e5",
+        "title": "fix(api): bill search analytics from the recorded per-call cost",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T14:33:24Z"
+      },
+      {
+        "n": 21292,
+        "head": "d37a0791c969ec993b76fca68f8847c6e5151971",
+        "title": "fix(providers): stop probing and warming up with retired Claude 3.5 models",
+        "author": "EslamOsama00",
+        "labeledAt": "2026-12-16T14:34:14Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
+      "ref": "omni-queue/release-v3.8.56/b392-4938712289b6",
+      "status": "green",
+      "startedAt": "2026-12-16T14:41:42.733Z",
+      "signatures": []
+    },
     {
       "baseSha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
       "ref": "omni-queue/release-v3.8.56/b391-72bcf022c513",
@@ -195,66 +264,21 @@
       "status": "green",
       "startedAt": "2026-12-16T12:35:07.496Z",
       "signatures": []
-    },
-    {
-      "baseSha": "01785efae658112c07a04670ff636fc263976578",
-      "ref": "omni-queue/release-v3.8.56/b382-01785efae658",
-      "status": "green",
-      "startedAt": "2026-12-16T12:18:04.671Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 393,
-    "ciRuns": 270,
-    "landedPrs": 591,
-    "landedBatches": 244,
+    "batchSeq": 394,
+    "ciRuns": 271,
+    "landedPrs": 599,
+    "landedBatches": 245,
     "redBatches": 26,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T02:34:31.436Z",
-      "type": "land-blessed",
-      "batchId": "b342",
-      "prs": [
-        22984
-      ],
-      "sha": "125bebaa217087526573fbf4e340496fbb854d61",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49702605997"
-    },
-    {
-      "at": "2026-12-16T02:34:33.644Z",
-      "type": "landed",
-      "batchId": "b342",
-      "prs": [
-        22984
-      ],
-      "sha": "125bebaa217087526573fbf4e340496fbb854d61",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49702605997"
-    },
-    {
-      "at": "2026-12-16T02:48:46.219Z",
-      "type": "checks-green",
-      "batchId": "b343",
-      "prs": [
-        20525,
-        20482,
-        22913,
-        22957,
-        22958,
-        22911,
-        22959,
-        22439
-      ],
-      "sha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
-    },
     {
       "at": "2026-12-16T02:49:22.877Z",
       "type": "land-blessed",
@@ -3554,9 +3578,60 @@
       ],
       "sha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49828886604"
+    },
+    {
+      "at": "2026-12-16T15:10:52.689Z",
+      "type": "land-blessed",
+      "batchId": "b392",
+      "prs": [
+        23066,
+        23067,
+        23068,
+        23069,
+        23070,
+        23072,
+        23047,
+        21292
+      ],
+      "sha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49828886604"
+    },
+    {
+      "at": "2026-12-16T15:10:56.886Z",
+      "type": "landed",
+      "batchId": "b392",
+      "prs": [
+        23066,
+        23067,
+        23068,
+        23069,
+        23070,
+        23072,
+        23047,
+        21292
+      ],
+      "sha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49828886604"
+    },
+    {
+      "at": "2026-12-16T15:12:02.691Z",
+      "type": "batch-started",
+      "batchId": "b394",
+      "prs": [
+        23045
+      ],
+      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "detail": "1 PR(s) on e5d313484a38; window 9; stacked on b393, compared with 53b37cf257bf",
+      "labeledAt": {
+        "23045": "2026-12-16T15:09:49Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49828886604"
     }
   ],
-  "updatedAt": "2026-12-16T15:10:49.465Z",
+  "updatedAt": "2026-12-16T15:12:04.392Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3567,78 +3642,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T15:03:30.775Z",
+  "lastFullReadAt": "2026-12-16T15:11:25.230Z",
   "stack": [
     {
-      "batchId": "b393",
-      "candidateRef": "omni-queue/release-v3.8.56/b393-e5d313484a38",
-      "candidateSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-      "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
+      "batchId": "b394",
+      "candidateRef": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
+      "candidateSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+      "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
       "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "treeSha": "d1ce2328bf5bd14d418f08e25b42fab435c114a7",
+      "treeSha": "e38a9b77f387a3ed9a0c38b1ea7a2015410c28e5",
       "prs": [
         {
-          "n": 22788,
-          "head": "dcdc0817982c81ab5aac8bc95a9a368e40599dc6",
-          "title": "fix(chatgpt-web-codex): complete Windows tool turns",
-          "author": "anonimanonymus007229",
-          "labeledAt": "2026-12-16T14:46:14Z"
-        },
-        {
-          "n": 22934,
-          "head": "adb5e5b1119b8c69379253f2b2793f3732e0130b",
-          "title": "fix(sse): keep function_call_output.output schema-valid for tool content",
-          "author": "MSedgeMC",
-          "labeledAt": "2026-12-16T14:47:02Z"
-        },
-        {
-          "n": 22940,
-          "head": "a144fc70f8ff4c094071190fbe35cb837d81a47f",
-          "title": "fix(models): keep a custom modelName when the provider alias differs from the id",
-          "author": "MSedgeMC",
-          "labeledAt": "2026-12-16T14:47:53Z"
-        },
-        {
-          "n": 21996,
-          "head": "d5f72efb58a2297184a50f87fdabd1285a89a0d5",
-          "title": "fix(electron): pin local server URL to 127.0.0.1 to prevent Windows IPv6 localhost probe timeouts",
-          "author": "santi-osp",
-          "labeledAt": "2026-12-16T14:48:26Z"
-        },
-        {
-          "n": 22535,
-          "head": "e7fd27cb81fc4cee343916c008610a31cdb815d8",
-          "title": "fix(cli): validate each --p2c-latency-weight argument",
-          "author": "EntropyRoot",
-          "labeledAt": "2026-12-16T14:49:20Z"
-        },
-        {
-          "n": 20688,
-          "head": "9013b560b884eab9e33de9eac9ad2eab08c09466",
-          "title": "fix(sse): drop a forced tool_choice for DeepSeek V4 when thinking is on (#20639)",
-          "author": "AndresDiagoM",
-          "labeledAt": "2026-12-16T14:51:02Z"
-        },
-        {
-          "n": 21179,
-          "head": "b519db6b21d5c2491a02d15b2cf16b1ab7250099",
-          "title": "fix(api): import the authenticated Singapore Token Plan catalog",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-16T14:52:23Z"
-        },
-        {
-          "n": 22072,
-          "head": "68ed47079fee162217d85b78c39103ffe5e6e605",
-          "title": "fix(vision-bridge): resolve bare-model vision capability and bound/short-circuit describe calls",
-          "author": "VIOLETee0",
-          "labeledAt": "2026-12-16T14:53:31Z"
-        },
-        {
-          "n": 23009,
-          "head": "940aa053e364f920aa5c25bd99c8152a730381c7",
-          "title": "fix(api): show an API key only its own routing events",
-          "author": "lanjak",
-          "labeledAt": "2026-12-16T14:54:25Z"
+          "n": 23045,
+          "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
+          "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:09:49Z"
         }
       ],
       "chainPrs": [
@@ -3753,14 +3772,73 @@
           "title": "fix(providers): stop probing and warming up with retired Claude 3.5 models",
           "author": "EslamOsama00",
           "labeledAt": "2026-12-16T14:34:14Z"
+        },
+        {
+          "n": 22788,
+          "head": "dcdc0817982c81ab5aac8bc95a9a368e40599dc6",
+          "title": "fix(chatgpt-web-codex): complete Windows tool turns",
+          "author": "anonimanonymus007229",
+          "labeledAt": "2026-12-16T14:46:14Z"
+        },
+        {
+          "n": 22934,
+          "head": "adb5e5b1119b8c69379253f2b2793f3732e0130b",
+          "title": "fix(sse): keep function_call_output.output schema-valid for tool content",
+          "author": "MSedgeMC",
+          "labeledAt": "2026-12-16T14:47:02Z"
+        },
+        {
+          "n": 22940,
+          "head": "a144fc70f8ff4c094071190fbe35cb837d81a47f",
+          "title": "fix(models): keep a custom modelName when the provider alias differs from the id",
+          "author": "MSedgeMC",
+          "labeledAt": "2026-12-16T14:47:53Z"
+        },
+        {
+          "n": 21996,
+          "head": "d5f72efb58a2297184a50f87fdabd1285a89a0d5",
+          "title": "fix(electron): pin local server URL to 127.0.0.1 to prevent Windows IPv6 localhost probe timeouts",
+          "author": "santi-osp",
+          "labeledAt": "2026-12-16T14:48:26Z"
+        },
+        {
+          "n": 22535,
+          "head": "e7fd27cb81fc4cee343916c008610a31cdb815d8",
+          "title": "fix(cli): validate each --p2c-latency-weight argument",
+          "author": "EntropyRoot",
+          "labeledAt": "2026-12-16T14:49:20Z"
+        },
+        {
+          "n": 20688,
+          "head": "9013b560b884eab9e33de9eac9ad2eab08c09466",
+          "title": "fix(sse): drop a forced tool_choice for DeepSeek V4 when thinking is on (#20639)",
+          "author": "AndresDiagoM",
+          "labeledAt": "2026-12-16T14:51:02Z"
+        },
+        {
+          "n": 21179,
+          "head": "b519db6b21d5c2491a02d15b2cf16b1ab7250099",
+          "title": "fix(api): import the authenticated Singapore Token Plan catalog",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-16T14:52:23Z"
+        },
+        {
+          "n": 22072,
+          "head": "68ed47079fee162217d85b78c39103ffe5e6e605",
+          "title": "fix(vision-bridge): resolve bare-model vision capability and bound/short-circuit describe calls",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-16T14:53:31Z"
+        },
+        {
+          "n": 23009,
+          "head": "940aa053e364f920aa5c25bd99c8152a730381c7",
+          "title": "fix(api): show an API key only its own routing events",
+          "author": "lanjak",
+          "labeledAt": "2026-12-16T14:54:25Z"
         }
       ],
-      "startedAt": "2026-12-16T15:04:25.189Z",
+      "startedAt": "2026-12-16T15:11:59.014Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T15:10:49.464Z"
-  }
+  ]
 }
