@@ -42,6 +42,11 @@ export interface CredentialSelectionOptions {
   requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;
   allowRateLimitedConnections?: boolean;
+  /**
+   * Keep connections whose requested model is locked. Set only for a combo's
+   * same-model retry on its last target; terminal, cooldown and quota filters stay.
+   */
+  allowModelLockedConnections?: boolean;
   bypassQuotaPolicy?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;
