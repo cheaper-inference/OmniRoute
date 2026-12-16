@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { mkdir, readFile, readdir, rename, writeFile, stat, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -53,7 +54,7 @@ const refreshState = globalThis as typeof globalThis & {
 const refreshes = (refreshState[REFRESHES] ??= new Map<string, Promise<RosebudJob>>());
 const ordered = (input: JsonObject) =>
   Object.fromEntries(Object.entries(input).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const hash = (text: string) => opaqueTokenFingerprint(text);
 const jobIdFor = (profile: string, key: string) => hash(JSON.stringify([profile, key]));
 const pendingClaim = (job: RosebudJob) =>
   join(
