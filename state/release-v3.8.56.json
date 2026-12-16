@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b418",
+    "batchId": "b419",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b418-fcbb9954faa7",
-    "candidateSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-    "baseSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-    "treeSha": "cdb5b7bcc4e9c527c3cd186f7b4948b6ebc949fa",
+    "candidateRef": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
+    "candidateSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+    "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+    "treeSha": "2ea041ddeeb784a0118137b0c93ab6abb81f37c4",
     "prs": [
+      {
+        "n": 21835,
+        "head": "44d822f6861c393c57f06db3ece93229442feea6",
+        "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T23:19:54Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T23:21:02.411Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
+    "chainPrs": [
       {
         "n": 23129,
         "head": "2a3d0b2cf05665012a5c77a5baa35e8e30004735",
@@ -17,27 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T22:55:11Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T23:04:30.467Z",
-    "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b418-fcbb9954faa7",
-      "requestedAt": "2026-12-16T23:28:03.633Z",
-      "afterMs": 1797463663000,
-      "runIds": [
-        49927616287
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Integration Tests (1/2)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "ref": "omni-queue/release-v3.8.56/b418-fcbb9954faa7",
+      "status": "green",
+      "startedAt": "2026-12-16T23:04:30.467Z",
+      "signatures": []
+    },
     {
       "baseSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
       "ref": "omni-queue/release-v3.8.56/b417-1a46cc73db81",
@@ -100,77 +103,21 @@
       "status": "green",
       "startedAt": "2026-12-16T19:36:43.347Z",
       "signatures": []
-    },
-    {
-      "baseSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
-      "ref": "omni-queue/release-v3.8.56/b408-69113ec43dcc",
-      "status": "green",
-      "startedAt": "2026-12-16T19:21:30.993Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 419,
-    "ciRuns": 296,
-    "landedPrs": 691,
-    "landedBatches": 270,
+    "batchSeq": 420,
+    "ciRuns": 297,
+    "landedPrs": 692,
+    "landedBatches": 271,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T09:21:59.342Z",
-      "type": "batch-started",
-      "batchId": "b373",
-      "prs": [
-        21551,
-        21663
-      ],
-      "sha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-      "detail": "2 PR(s) on fed3d140a9ed; window 9; stacked on b372, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "21551": "2026-12-16T09:15:26Z",
-        "21663": "2026-12-16T09:16:47Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49762689413"
-    },
-    {
-      "at": "2026-12-16T09:38:29.129Z",
-      "type": "checks-green",
-      "batchId": "b372",
-      "prs": [
-        20791,
-        20995,
-        21029,
-        21030,
-        21497,
-        21512
-      ],
-      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
-    },
-    {
-      "at": "2026-12-16T09:39:02.607Z",
-      "type": "land-blessed",
-      "batchId": "b372",
-      "prs": [
-        20791,
-        20995,
-        21029,
-        21030,
-        21497,
-        21512
-      ],
-      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
-    },
     {
       "at": "2026-12-16T09:39:06.704Z",
       "type": "landed",
@@ -3195,9 +3142,48 @@
         "Integration Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
+    },
+    {
+      "at": "2026-12-16T23:36:24.661Z",
+      "type": "land-blessed",
+      "batchId": "b418",
+      "prs": [
+        23129
+      ],
+      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
+    },
+    {
+      "at": "2026-12-16T23:36:28.072Z",
+      "type": "landed",
+      "batchId": "b418",
+      "prs": [
+        23129
+      ],
+      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
+    },
+    {
+      "at": "2026-12-16T23:37:08.535Z",
+      "type": "batch-started",
+      "batchId": "b420",
+      "prs": [
+        23131,
+        23132
+      ],
+      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "detail": "2 PR(s) on fef48ae2d695; window 10; stacked on b419, compared with 1a46cc73db81",
+      "labeledAt": {
+        "23131": "2026-12-16T23:20:26Z",
+        "23132": "2026-12-16T23:20:35Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
     }
   ],
-  "updatedAt": "2026-12-16T23:36:22.611Z",
+  "updatedAt": "2026-12-16T23:37:09.872Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3208,22 +3194,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T23:20:32.437Z",
+  "lastFullReadAt": "2026-12-16T23:36:35.050Z",
   "stack": [
     {
-      "batchId": "b419",
-      "candidateRef": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
-      "candidateSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-      "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "batchId": "b420",
+      "candidateRef": "omni-queue/release-v3.8.56/b420-e790ea189cd3",
+      "candidateSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
       "compareSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-      "treeSha": "2ea041ddeeb784a0118137b0c93ab6abb81f37c4",
+      "treeSha": "3f4245e1c9c574c8c348b7e933e59c923bd4486c",
       "prs": [
         {
-          "n": 21835,
-          "head": "44d822f6861c393c57f06db3ece93229442feea6",
-          "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T23:19:54Z"
+          "n": 23131,
+          "head": "6e406a25661e78525e36398ea1e71aacd45caf68",
+          "title": "fix(sse): keep images from Ollama chat messages on /api/chat",
+          "author": "nurlanmnn",
+          "labeledAt": "2026-12-16T23:20:26Z"
+        },
+        {
+          "n": 23132,
+          "head": "47fa59e9f9dde0a22cadd2afb9d68caa9aacdb87",
+          "title": "test(sse): compare the whole field-downgrade warning line",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T23:20:35Z"
         }
       ],
       "chainPrs": [
@@ -3233,14 +3226,17 @@
           "title": "ci(lint): pull the pinned hadolint image from ghcr.io",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T22:55:11Z"
+        },
+        {
+          "n": 21835,
+          "head": "44d822f6861c393c57f06db3ece93229442feea6",
+          "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T23:19:54Z"
         }
       ],
-      "startedAt": "2026-12-16T23:21:02.411Z",
+      "startedAt": "2026-12-16T23:37:04.530Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T23:36:22.611Z"
-  }
+  ]
 }
