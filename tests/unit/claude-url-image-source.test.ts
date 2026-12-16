@@ -10,12 +10,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { claudeToOpenAIRequest } =
-  await import("../../open-sse/translator/request/claude-to-openai.ts");
-const { claudeToGeminiRequest } =
-  await import("../../open-sse/translator/request/claude-to-gemini.ts");
-const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } =
-  await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
+const { claudeToOpenAIRequest } = await import(
+  "../../open-sse/translator/request/claude-to-openai.ts"
+);
+const { claudeToGeminiRequest } = await import(
+  "../../open-sse/translator/request/claude-to-gemini.ts"
+);
+const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } = await import(
+  "../../open-sse/services/geminiThoughtSignatureStore.ts"
+);
 
 type Part = Record<string, unknown>;
 type Message = { role: string; content?: unknown; tool_call_id?: string };
