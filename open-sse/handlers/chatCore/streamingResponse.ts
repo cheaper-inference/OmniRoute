@@ -3,7 +3,11 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../../utils/providerHttpAttempts.ts";
 import { projectFailureUsageErrorCode } from "./failureUsage.ts";
-import { isHedgeCancelledReasonError } from "../../services/combo/comboAbortReasons.ts";
+import {
+  isComboPerModelTimeoutAbort,
+  isHedgeCancelledReasonError,
+  isHedgeCancelledSignal,
+} from "../../services/combo/comboAbortReasons.ts";
 import { isPassiveCodex, recordRejectedToken } from "../../services/tokenRefresh/passiveCodex.ts";
 
 export { extractSystemRoleMessages, relocateDirectiveOnlyMessages } from "./claudeSystemRole.ts";
@@ -18,6 +22,12 @@ import {
 } from "./passthroughHelpers.ts";
 import { recoverAnthropicThinkingSignature } from "../chatCore/thinkingSignatureRecovery.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
+import {
+  isClientAbortError,
+  isDeadlineAbortReason,
+  raceClientAbort,
+} from "../../utils/clientAbort.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
 import { deleteSessionAccountAffinityBestEffort } from "@/lib/db/sessionAccountAffinity";
 import { buildStreamingResponseHeaders, stripStaleForwardingHeaders } from "./responseHeaders.ts";
@@ -67,6 +77,7 @@ import {
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
 import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
@@ -111,7 +122,15 @@ import {
 } from "../../services/modelFamilyFallback.ts";
 
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
-import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
+import {
+  createRequestFamilyFallback,
+  modelAfterFamilyFallback,
+} from "../../services/modelFamilyFallbackPolicy.ts";
+import {
+  emitFamilyFallbackFailureEvent,
+  resolveFamilyFallbackBillingModel,
+} from "./familyFallbackBilling.ts";
+import type { PersistAttemptLogsArgs } from "./attemptLogging.ts";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
@@ -144,7 +163,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deps bag mirrors the barrel closure
 type Loose = any;
 
-export type StreamingDeps = Record<string, Loose>;
+export type StreamingDeps = Record<string, Loose> & { cachePrincipalId?: string | null };
 
 export async function runStreamingResponse(deps: StreamingDeps) {
   const result = await runStreamingResponseInner(deps);
@@ -157,7 +176,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
 async function runStreamingResponseInner(deps: StreamingDeps) {
   const {
     apiKeyInfo,
-    persistAttemptLogs,
+    persistAttemptLogs: persistAttemptLogsFor,
     buildUpstreamHeadersForExecute,
     resolveEffectiveServiceTier,
     clientResponseFormat,
@@ -191,19 +210,23 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     pendingConnId,
     pendingRequestId,
     pendingScope,
-    persistFailureUsage,
+    persistFailureUsage: persistFailureUsageFor,
     provider,
     providerRequestCapture,
     reqLogger,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     sessionAffinityKey,
     skillRequestId,
     sourceFormat,
+    startTime,
+    traceId,
     stream,
     streamController,
     syncExecuteTranslatedBody,
     targetFormat,
     triedModels,
+    cachePrincipalId,
     trustedEffortContext,
     toolDisclosure,
     upstreamStream,
@@ -235,6 +258,32 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
   providerResponse = deps.providerResponse;
   providerUrl = deps.providerUrl;
   translatedBody = deps.translatedBody;
+  const failureBillingModel = () =>
+    resolveFamilyFallbackBillingModel(
+      model,
+      modelAfterFamilyFallback(
+        model,
+        currentModel,
+        effectiveModel,
+        providerRequestCapture.latest()?.body ?? finalBody
+      )
+    );
+  const persistAttemptLogs = (args: PersistAttemptLogsArgs) =>
+    persistAttemptLogsFor({ ...args, servedModel: failureBillingModel() });
+  const persistFailureUsage = (status: number, errorCode: string) => {
+    const billingModel = failureBillingModel();
+    persistFailureUsageFor(status, errorCode, undefined, billingModel);
+    emitFamilyFallbackFailureEvent(model, {
+      requestId: traceId || pendingRequestId || "unknown",
+      provider,
+      model: billingModel,
+      strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      latencyMs: Date.now() - startTime,
+      status,
+      connectionId: getCurrentConnectionId(),
+      apiKeyId: apiKeyInfo?.id,
+    });
+  };
   // #3229: diagnostic of the response `providerResponse` holds; replacing it must replace this.
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let upstreamDiagnostic: Record<string, unknown> | undefined;
@@ -256,6 +305,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       },
       target: {
         provider,
+        retryAfterHeaderMaxMs,
         requestedModel: effectiveModel,
         sourceFormat,
         targetFormat,
@@ -274,6 +324,14 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         getProviderCredentials,
         getProviderCredentialsWithQuotaPreflight,
         allowedConnections: deps.allowedConnections ?? null,
+        admitRotation: (nextConnectionId) =>
+          admitQuotaShareRotation({
+            apiKeyInfo,
+            connectionId: nextConnectionId,
+            provider,
+            model,
+            signal: streamController.signal,
+          }),
       },
       wire: {
         body: translatedBody as Record<string, unknown>,
@@ -399,11 +457,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     try {
       const { storeRateLimitHeaders } = await import("@/lib/quota/saturationSignals");
       if (isCodexResponseCurrent(providerResponse, providerResponse.ok))
-        storeRateLimitHeaders(
-          responseConnectionId,
-          provider,
-          providerResponse.headers as Record<string, string>
-        );
+        storeRateLimitHeaders(responseConnectionId, provider, providerResponse.headers);
     } catch {
       // fail-open: saturation signal is best-effort
     }
@@ -438,7 +492,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     if (isSemaphoreCapacityError(error)) {
       const semaphoreCode = errorMetadata.code as string;
       appendRequestLog({
-        model,
+        model: failureBillingModel(),
         provider,
         connectionId,
         status: `FAILED ${semaphoreCode}`,
@@ -564,7 +618,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
             ? "authentication_error"
             : undefined;
     appendRequestLog({
-      model,
+      model: failureBillingModel(),
       provider,
       connectionId,
       status: `FAILED ${failureStatus}`,
@@ -736,26 +790,102 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         }
       : null;
 
-    const newCredentials = (await tokens.refreshWithRetry(
-      () =>
-        tokens.runWithCasGuard(
-          casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-          () =>
-            tokens.runWithOnPersist(persistFn, () => executor.refreshCredentials(credentials, log))
-        ),
-      3,
-      log,
-      provider, // Explicitly pass the provider to avoid universally tripping the "unknown" circuit breaker
-      {
-        ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-        scope: resilienceSettings.tokenRefreshBreaker.scope,
-        failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-        cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
+    const refreshSignal = clientRawRequest?.signal?.aborted
+      ? clientRawRequest.signal
+      : streamController.signal;
+    const abortStreamingRefresh = () => {
+      const carry = {
+        upstreamHttpSelection,
+        translatedBody,
+        currentModel,
+        effectiveServiceTier,
+        finalBody,
+        pipelineRecovered,
+        providerHeaders,
+        providerResponse,
+        providerUrl,
+      };
+      if (isHedgeCancelledSignal(refreshSignal)) {
+        streamController.handleError(createSafeAbortError());
+        return {
+          response: createErrorResult(599, "Superseded by hedge sibling", null, "hedge_cancelled"),
+          carry,
+        };
       }
-    )) as null | {
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      );
+      if (
+        isDeadlineAbortReason(refreshSignal.reason) ||
+        isComboPerModelTimeoutAbort(refreshSignal)
+      ) {
+        const deadlineErr =
+          refreshSignal.reason instanceof Error
+            ? refreshSignal.reason
+            : new Error("Request timed out");
+        streamController.handleError(deadlineErr);
+        return {
+          response: createErrorResult(
+            HTTP_STATUS.GATEWAY_TIMEOUT,
+            "Request timed out",
+            null,
+            "upstream_timeout",
+            "upstream_timeout"
+          ),
+          carry,
+        };
+      }
+      streamController.handleError(createSafeAbortError());
+      return {
+        response: createErrorResult(499, "Request aborted"),
+        carry,
+      };
+    };
+    if (refreshSignal.aborted) return abortStreamingRefresh();
+
+    let newCredentials: null | {
       accessToken?: string;
       copilotToken?: string;
     };
+    try {
+      newCredentials = (await raceClientAbort(
+        tokens.refreshWithRetry(
+          () =>
+            tokens.runWithCasGuard(
+              casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
+              () =>
+                tokens.runWithOnPersist(persistFn, () =>
+                  executor.refreshCredentials(credentials, log)
+                )
+            ),
+          3,
+          log,
+          provider, // Explicitly pass the provider to avoid universally tripping the "unknown" circuit breaker
+          {
+            ...(casConnectionId ? { connectionId: casConnectionId } : {}),
+            scope: resilienceSettings.tokenRefreshBreaker.scope,
+            failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
+            cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
+            signal: refreshSignal,
+          }
+        ),
+        refreshSignal
+      )) as null | {
+        accessToken?: string;
+        copilotToken?: string;
+      };
+    } catch (refreshErr) {
+      if (refreshSignal.aborted || isClientAbortError(refreshErr)) {
+        return abortStreamingRefresh();
+      }
+      throw refreshErr;
+    }
+    if (refreshSignal.aborted) return abortStreamingRefresh();
 
     if (newCredentials?.accessToken || newCredentials?.copilotToken) {
       log?.info?.("TOKEN", `${provider?.toUpperCase()} | refreshed`);
@@ -779,6 +909,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           translatedBody,
           modelToCall: retryModelId,
           ...trustedEffortContext,
+          cachePrincipalId,
           provider,
           targetFormat,
           credentials: getExecutionCredentials(),
@@ -813,24 +944,20 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           )
         );
 
+        providerResponse = retryResult.response;
         upstreamDiagnostic = retryResult.upstreamDiagnostic;
-        if (retryResult.response.ok) {
-          providerResponse = retryResult.response;
-          upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
-          providerUrl = retryResult.url;
-          providerHeaders = new Headers(retryResult.headers || {});
-          finalBody = providerRequestCapture.body(retryResult.transformedBody);
+        upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
+        providerUrl = retryResult.url;
+        providerHeaders = new Headers(retryResult.headers);
+        finalBody = providerRequestCapture.body(retryResult.transformedBody);
+        upstreamErrorParsed = false;
+        if (providerResponse.ok) {
           reqLogger.logTargetRequest(providerUrl, providerHeaders, finalBody);
           updatePendingScope(pendingScope, {
             providerRequest: finalBody,
             providerUrl,
             stage: "provider_response_started",
           });
-          upstreamErrorParsed = false; // Reset since new response is OK
-        } else {
-          providerResponse = retryResult.response;
-          upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
-          upstreamErrorParsed = false; // Let it be parsed downstream
         }
       } catch (retryErr) {
         const retryLeaseFenceCode = getManagedLeaseFenceErrorCode(
@@ -904,6 +1031,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     let statusCode = providerResponse.status;
     let message = "";
     let retryAfterMs: number | null = null;
+    // B12: `retryAfterMs` feeds the client-facing Retry-After; only this one is capped by the
+    // provider ceiling and drives internal waits (cooldown, lockout, key health).
+    let internalRetryAfterMs: number | null = null;
     let upstreamErrorCode: string | undefined;
     let upstreamErrorType: string | undefined;
 
@@ -911,11 +1041,13 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       statusCode = parsedStatusCode;
       message = parsedMessage;
       retryAfterMs = parsedRetryAfterMs;
+      internalRetryAfterMs = parsedRetryAfterMs;
     } else {
-      const details = await parseUpstreamError(providerResponse, provider);
+      const details = await parseUpstreamError(providerResponse, provider, retryAfterHeaderMaxMs);
       statusCode = details.statusCode;
       message = appendGoogleDailyQuotaViolation(details.message, details.responseBody);
       retryAfterMs = details.retryAfterMs;
+      internalRetryAfterMs = details.internalRetryAfterMs;
       upstreamErrorBody = details.responseBody;
       upstreamErrorCode = typeof details.errorCode === "string" ? details.errorCode : undefined;
       upstreamErrorType = typeof details.errorType === "string" ? details.errorType : undefined;
@@ -936,6 +1068,16 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     if (restatement.ruleId) {
       statusCode = restatement.status;
       retryAfterMs = restatement.retryAfterMs;
+      // B12: a restatement that merely preserves an upstream hint must not undo the ceiling.
+      // Restating from the internal hint keeps a positive (capped) one and only falls back to
+      // the rule's synthetic delay when no internal hint survived.
+      internalRetryAfterMs = applyStatusRestatement({
+        provider,
+        status: restatement.fromStatus,
+        message,
+        body: upstreamErrorBody,
+        retryAfterMs: internalRetryAfterMs,
+      }).retryAfterMs;
       log?.info?.(
         "STATUS_RESTATE",
         `${provider} ${restatement.fromStatus}→${statusCode} (${restatement.ruleId})`
@@ -965,7 +1107,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               syncExecuteTranslatedBody(translatedBody);
               return executeProviderRequest(currentModel, false);
             },
-            parseError: (response) => parseUpstreamError(response, provider),
+            parseError: (response) => parseUpstreamError(response, provider, retryAfterHeaderMaxMs),
           });
     } catch (error) {
       if (!pipelineRecovered) {
@@ -1003,6 +1145,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         statusCode = signatureRecovery.error.statusCode;
         message = signatureRecovery.error.message;
         retryAfterMs = signatureRecovery.error.retryAfterMs;
+        internalRetryAfterMs =
+          signatureRecovery.error.internalRetryAfterMs ?? signatureRecovery.error.retryAfterMs;
         upstreamErrorBody = signatureRecovery.error.responseBody;
         upstreamErrorCode =
           typeof signatureRecovery.error.errorCode === "string"
@@ -1065,13 +1209,13 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         message,
         headers: providerResponse.headers,
         upstreamErrorBody,
-        retryAfterMs,
+        retryAfterMs: internalRetryAfterMs,
         targetModel: currentModel,
       })
     );
 
     appendRequestLog({
-      model,
+      model: failureBillingModel(),
       provider,
       connectionId: errorConnectionId,
       status: `FAILED ${statusCode}`,
@@ -1100,6 +1244,42 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     const adoptFallbackDiagnostic = (diagnostic?: Record<string, unknown>) =>
       (upstreamDiagnostic = relogFallbackDiagnostic(reqLogger, provider, diagnostic));
     // Rate limiter updated in applyProviderFailureClassification
+
+    const finishHttpFailure = async (errorCode: string) => {
+      await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
+      persistAttemptLogs({
+        upstreamHttpSelection,
+        status: statusCode,
+        error: safeErrMsg,
+        providerRequest: providerRequestCapture.latest()?.body,
+        providerResponse: persistedProviderErrorBody,
+        clientResponse: buildErrorBody(statusCode, errMsg),
+        cacheSource: "upstream",
+      });
+      persistFailureUsage(statusCode, errorCode);
+      return {
+        response: createErrorResult(
+          statusCode,
+          errMsg,
+          retryAfterMs,
+          upstreamErrorCode,
+          upstreamErrorType,
+          upstreamErrorBody,
+          { passthrough: sourceFormat === FORMATS.CLAUDE }
+        ),
+        carry: {
+          upstreamHttpSelection,
+          translatedBody,
+          currentModel,
+          effectiveServiceTier,
+          finalBody,
+          pipelineRecovered,
+          providerHeaders,
+          providerResponse,
+          providerUrl,
+        },
+      };
+    };
 
     // ── T5: Intra-family model fallback ──────────────────────────────────────
     // Before returning a model-unavailable error upstream, try sibling models
@@ -1134,106 +1314,13 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
             // We fall through by NOT returning here
           } else {
             // Fallback also failed — return original error
-            persistAttemptLogs({
-              upstreamHttpSelection,
-              status: statusCode,
-              error: safeErrMsg,
-              providerRequest: providerRequestCapture.latest()?.body,
-              providerResponse: persistedProviderErrorBody,
-              clientResponse: buildErrorBody(statusCode, errMsg),
-              cacheSource: "upstream",
-            });
-            persistFailureUsage(statusCode, "model_unavailable");
-            return {
-              response: createErrorResult(
-                statusCode,
-                errMsg,
-                retryAfterMs,
-                upstreamErrorCode,
-                upstreamErrorType,
-                upstreamErrorBody,
-                { passthrough: sourceFormat === FORMATS.CLAUDE }
-              ),
-              carry: {
-                upstreamHttpSelection,
-                translatedBody,
-                currentModel,
-                effectiveServiceTier,
-                finalBody,
-                pipelineRecovered,
-                providerHeaders,
-                providerResponse,
-                providerUrl,
-              },
-            };
+            return finishHttpFailure("model_unavailable");
           }
         } catch {
-          persistAttemptLogs({
-            upstreamHttpSelection,
-            status: statusCode,
-            error: safeErrMsg,
-            providerRequest: providerRequestCapture.latest()?.body,
-            providerResponse: persistedProviderErrorBody,
-            clientResponse: buildErrorBody(statusCode, errMsg),
-            cacheSource: "upstream",
-          });
-          persistFailureUsage(statusCode, "model_unavailable");
-          return {
-            response: createErrorResult(
-              statusCode,
-              errMsg,
-              retryAfterMs,
-              upstreamErrorCode,
-              upstreamErrorType,
-              upstreamErrorBody,
-              { passthrough: sourceFormat === FORMATS.CLAUDE }
-            ),
-            carry: {
-              upstreamHttpSelection,
-              translatedBody,
-              currentModel,
-              effectiveServiceTier,
-              finalBody,
-              pipelineRecovered,
-              providerHeaders,
-              providerResponse,
-              providerUrl,
-            },
-          };
+          return finishHttpFailure("model_unavailable");
         }
       } else {
-        persistAttemptLogs({
-          upstreamHttpSelection,
-          status: statusCode,
-          error: safeErrMsg,
-          providerRequest: providerRequestCapture.latest()?.body,
-          providerResponse: persistedProviderErrorBody,
-          clientResponse: buildErrorBody(statusCode, errMsg),
-          cacheSource: "upstream",
-        });
-        persistFailureUsage(statusCode, "model_unavailable");
-        return {
-          response: createErrorResult(
-            statusCode,
-            errMsg,
-            retryAfterMs,
-            upstreamErrorCode,
-            upstreamErrorType,
-            upstreamErrorBody,
-            { passthrough: sourceFormat === FORMATS.CLAUDE }
-          ),
-          carry: {
-            upstreamHttpSelection,
-            translatedBody,
-            currentModel,
-            effectiveServiceTier,
-            finalBody,
-            pipelineRecovered,
-            providerHeaders,
-            providerResponse,
-            providerUrl,
-          },
-        };
+        return finishHttpFailure("model_unavailable");
       }
     } else if (isContextOverflowError(statusCode, message)) {
       const nextModel = await familyFallback.getForContextOverflow(currentModel, triedModels);
@@ -1262,147 +1349,18 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               `Serving ${nextModel} as fallback for ${model}`
             );
           } else {
-            persistAttemptLogs({
-              upstreamHttpSelection,
-              status: statusCode,
-              error: safeErrMsg,
-              providerRequest: providerRequestCapture.latest()?.body,
-              providerResponse: persistedProviderErrorBody,
-              clientResponse: buildErrorBody(statusCode, errMsg),
-              cacheSource: "upstream",
-            });
-            persistFailureUsage(statusCode, "context_overflow");
-            return {
-              response: createErrorResult(
-                statusCode,
-                errMsg,
-                retryAfterMs,
-                upstreamErrorCode,
-                upstreamErrorType,
-                upstreamErrorBody,
-                { passthrough: sourceFormat === FORMATS.CLAUDE }
-              ),
-              carry: {
-                upstreamHttpSelection,
-                translatedBody,
-                currentModel,
-                effectiveServiceTier,
-                finalBody,
-                pipelineRecovered,
-                providerHeaders,
-                providerResponse,
-                providerUrl,
-              },
-            };
+            return finishHttpFailure("context_overflow");
           }
         } catch {
-          persistAttemptLogs({
-            upstreamHttpSelection,
-            status: statusCode,
-            error: safeErrMsg,
-            providerRequest: providerRequestCapture.latest()?.body,
-            providerResponse: persistedProviderErrorBody,
-            clientResponse: buildErrorBody(statusCode, errMsg),
-            cacheSource: "upstream",
-          });
-          persistFailureUsage(statusCode, "context_overflow");
-          return {
-            response: createErrorResult(
-              statusCode,
-              errMsg,
-              retryAfterMs,
-              upstreamErrorCode,
-              upstreamErrorType,
-              upstreamErrorBody,
-              { passthrough: sourceFormat === FORMATS.CLAUDE }
-            ),
-            carry: {
-              upstreamHttpSelection,
-              translatedBody,
-              currentModel,
-              effectiveServiceTier,
-              finalBody,
-              pipelineRecovered,
-              providerHeaders,
-              providerResponse,
-              providerUrl,
-            },
-          };
+          return finishHttpFailure("context_overflow");
         }
       } else {
-        persistAttemptLogs({
-          upstreamHttpSelection,
-          status: statusCode,
-          error: safeErrMsg,
-          providerRequest: providerRequestCapture.latest()?.body,
-          providerResponse: persistedProviderErrorBody,
-          clientResponse: buildErrorBody(statusCode, errMsg),
-          cacheSource: "upstream",
-        });
-        persistFailureUsage(statusCode, "context_overflow");
-        return {
-          response: createErrorResult(
-            statusCode,
-            errMsg,
-            retryAfterMs,
-            upstreamErrorCode,
-            upstreamErrorType,
-            upstreamErrorBody,
-            { passthrough: sourceFormat === FORMATS.CLAUDE }
-          ),
-          carry: {
-            upstreamHttpSelection,
-            translatedBody,
-            currentModel,
-            effectiveServiceTier,
-            finalBody,
-            pipelineRecovered,
-            providerHeaders,
-            providerResponse,
-            providerUrl,
-          },
-        };
+        return finishHttpFailure("context_overflow");
       }
     } else {
-      persistAttemptLogs({
-        upstreamHttpSelection,
-        status: statusCode,
-        error: safeErrMsg,
-        providerRequest: providerRequestCapture.latest()?.body,
-        providerResponse: persistedProviderErrorBody,
-        clientResponse: buildErrorBody(statusCode, errMsg),
-        cacheSource: "upstream",
-      });
-      persistFailureUsage(statusCode, `upstream_${statusCode}`);
-
-      // Emergency budget fallback is orchestrated exclusively by the routing layer
-      // (src/sse/handlers/chat.ts), which resolves credentials FOR the emergency
-      // provider through account selection. The executor-level hop that used to
-      // live here re-sent the FAILING provider's credentials to the emergency
-      // provider's endpoint (e.g. the OpenAI API key to integrate.api.nvidia.com)
-      // — a cross-provider credential leak that also never succeeded upstream.
-      return {
-        response: createErrorResult(
-          statusCode,
-          errMsg,
-          retryAfterMs,
-          upstreamErrorCode,
-          upstreamErrorType,
-          upstreamErrorBody,
-          { passthrough: sourceFormat === FORMATS.CLAUDE }
-        ),
-        carry: {
-          upstreamHttpSelection,
-          translatedBody,
-          currentModel,
-          effectiveServiceTier,
-          finalBody,
-          pipelineRecovered,
-          providerHeaders,
-          providerResponse,
-          providerUrl,
-        },
-      };
+      // Emergency budget fallback is handled by the routing layer, which selects
+      // credentials for the target provider before dispatching to it.
+      return finishHttpFailure(`upstream_${statusCode}`);
     }
     // ── End T5 ───────────────────────────────────────────────────────────────
   }

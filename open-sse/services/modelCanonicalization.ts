@@ -54,6 +54,11 @@ const PROVIDER_MODEL_ALIASES: ProviderModelAliasMap = {
     "claude-haiku-4.5": "claude-haiku-4-5",
   },
   kiro: {
+    // Kiro's own id. Without this entry the global cross-proxy alias rewrites it to
+    // claude-opus-4-5-20251101, which no Kiro catalog lists ("not available in the
+    // active live catalog").
+    "claude-opus-4.5": "claude-opus-4.5",
+    "claude-opus-4-5": "claude-opus-4.5",
     "claude-opus-4-7": "claude-opus-4.7",
     "claude-opus-4-6": "claude-opus-4.6",
     "claude-sonnet-4-6": "claude-sonnet-4.6",

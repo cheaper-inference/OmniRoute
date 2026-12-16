@@ -48,12 +48,12 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 25 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 26 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
-// parallel-search, kimi-search, keenable-search, codex-search.
-const EXPECTED_SEARCH_COUNT = 25;
-const EXPECTED_FETCH_COUNT = 9;
+// parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search.
+const EXPECTED_SEARCH_COUNT = 26;
+const EXPECTED_FETCH_COUNT = 10;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -358,7 +358,7 @@ test("search-providers-catalog: search providers have correct fields", async () 
   assert.ok(firecrawlSearch, "firecrawl must be in search providers");
   assert.equal(firecrawlSearch.kind, "search");
   assert.equal(firecrawlSearch.costPerQuery, 0.002);
-  assert.equal(firecrawlSearch.freeMonthlyQuota, 1000);
+  assert.equal(firecrawlSearch.freeMonthlyQuota, 500); // https://www.firecrawl.dev/pricing
   assert.ok(firecrawlSearch.searchTypes.includes("web"), "firecrawl must support web");
   assert.ok(firecrawlSearch.searchTypes.includes("news"), "firecrawl must support news");
 
@@ -442,4 +442,21 @@ test("search-providers-catalog: codex-search is configured via a connected Codex
   const codex = body.providers.find((p: { id: string }) => p.id === "codex-search");
   assert.equal(codex?.status, "configured");
   assert.deepEqual(codex.searchTypes, ["web", "news"]);
+});
+
+test("search-providers-catalog: both Toolbox capabilities use the connected AI/ML API key", async () => {
+  await seedActiveConnection("aimlapi");
+  const res = await route.GET(await buildAuthRequest());
+  assert.equal(res.status, 200);
+  const body = await res.json();
+
+  const search = body.providers.find((p: { id: string }) => p.id === "aimlapi-search");
+  assert.equal(search?.status, "configured");
+  assert.equal(search.kind, "search");
+  assert.deepEqual(search.searchTypes, ["web"]);
+
+  const fetch = body.providers.find((p: { id: string }) => p.id === "aimlapi");
+  assert.equal(fetch?.status, "configured");
+  assert.equal(fetch.kind, "fetch");
+  assert.deepEqual(fetch.fetchFormats, ["markdown"]);
 });

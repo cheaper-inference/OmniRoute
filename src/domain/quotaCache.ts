@@ -29,7 +29,7 @@ import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { safePercentage } from "@/shared/utils/formatting";
-import { isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
+import { isFeatureFlagEnabled, isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
 import { getLatestQuotaSnapshotsForConnection } from "@/lib/db/quotaSnapshots";
 import { runQuotaSnapshotCleanup } from "./quotaSnapshotCleanup";
 import {
@@ -45,12 +45,16 @@ import {
   type CodexPersistedQuotaState,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { selectAntigravityQuotaWindowNames } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
-import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
+import { isClaudeExtraUsageBypassingQuota } from "./claudeExtraUsageCap";
 import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
+import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
+  activeClaudeResetMs,
   claudeQuotaMatchesModel,
+  isActiveClaudeExhaustion,
+  isBlockingClaudeQuota,
   isExplicitClaudeQuota429Text,
   isClaudeQuotaMetadata,
 } from "@omniroute/open-sse/services/usage/claudeQuota.ts";
@@ -489,40 +493,6 @@ function isStandardQuotaExhausted(entry: QuotaCacheEntry, now: number): boolean 
   return true;
 }
 
-function reportedClaudeQuotaRemaining(quota: QuotaInfo): boolean {
-  return quota.fractionReported !== false && quota.remainingPercentage > 0;
-}
-
-function isBlockingClaudeQuota(quota: QuotaInfo): boolean {
-  const metadata = quota.claudeQuota;
-  if (!metadata?.active) return false;
-  const severity = metadata.severity?.trim().toLowerCase() || null;
-  return severity === null || severity === "critical";
-}
-
-function isPreflightBlockingClaudeQuota(quota: QuotaInfo): boolean {
-  // An active critical window with reported remaining quota is a predictive
-  // warning. It must not skip the upstream request, but a later real 429
-  // still classifies from the same active/critical metadata.
-  return isBlockingClaudeQuota(quota) && !reportedClaudeQuotaRemaining(quota);
-}
-
-function activeClaudeResetMs(
-  quota: QuotaInfo,
-  now: number,
-  blocking: (quota: QuotaInfo) => boolean = isBlockingClaudeQuota
-): number | null {
-  if (!blocking(quota) || !quota.resetAt) return null;
-  const resetMs = parseDate(quota.resetAt);
-  return resetMs !== null && resetMs > now ? resetMs : null;
-}
-
-function isActiveClaudeExhaustion(quota: QuotaInfo, now: number): boolean {
-  // Active critical limits can be predictive warnings while quota remains.
-  // Explicit upstream 429s still use activeClaudeResetMs without this preflight guard.
-  return activeClaudeResetMs(quota, now, isPreflightBlockingClaudeQuota) !== null;
-}
-
 function isClaudeQuotaExhaustedForRequest(
   entry: QuotaCacheEntry,
   requestedModel: string | null,
@@ -759,7 +729,7 @@ function isQuotaFilterBypassed(
   if (provider === "codex") getQuotaCache(connectionId); // expire a replaced owner's override
   if (isQuotaHealthy(connectionId)) return true;
   if (isCodexQuotaFilteringDisabled(provider, providerSpecificData)) return true;
-  if (isClaudeExtraUsageAllowed(provider, providerSpecificData)) return true;
+  if (isClaudeExtraUsageBypassingQuota(connectionId, provider, providerSpecificData)) return true;
   // Subscription snapshots cannot decide paid-credit eligibility. The mandatory
   // Codex preflight checks the credit balance before dispatch; cooldowns remain separate.
   return isCodexPaidCreditsEnabled(provider, providerSpecificData, requestedModel);
@@ -1012,6 +982,31 @@ function codexSnapshotMatchesOwner(
   return metadata.codexOwnerEpoch ? metadata.codexOwnerEpoch === owner.epoch : !owner.replaced;
 }
 
+function parseSnapshotMetadata(rawData: unknown): {
+  fractionReported?: false;
+  displayName?: string;
+  windowSeconds?: number;
+} {
+  try {
+    const metadata = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+    const fractionReported = metadata?.fractionReported === false ? (false as const) : undefined;
+    const rawName = typeof metadata?.displayName === "string" ? metadata.displayName.trim() : "";
+    const rawWindow = metadata?.windowSeconds;
+    const windowSeconds =
+      typeof rawWindow === "number" && Number.isFinite(rawWindow) && rawWindow > 0
+        ? rawWindow
+        : undefined;
+    return {
+      ...(fractionReported === false ? { fractionReported } : {}),
+      ...(rawName ? { displayName: rawName } : {}),
+      ...(windowSeconds !== undefined ? { windowSeconds } : {}),
+    };
+  } catch {
+    // Legacy snapshots need not contain JSON metadata.
+    return {};
+  }
+}
+
 function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry | null {
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
@@ -1046,14 +1041,9 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
     const windowKey = camelSnapshot.windowKey ?? snapshot.window_key;
     if (!windowKey) continue;
     provider = provider || snapshot.provider || "";
-    let fractionReported: false | undefined;
-    const rawData = camelSnapshot.rawData ?? snapshot.raw_data;
-    try {
-      const metadata = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
-      if (metadata?.fractionReported === false) fractionReported = false;
-    } catch {
-      // Legacy snapshots need not contain JSON metadata.
-    }
+    const parsedMeta = parseSnapshotMetadata(camelSnapshot.rawData ?? snapshot.raw_data);
+    let fractionReported = parsedMeta.fractionReported;
+    const { displayName, windowSeconds } = parsedMeta;
     // Older builds persisted Vertex's local spend counter as 0% remaining.
     // It never represented a provider limit. Ignore its old exhaustion flag
     // without deleting history or weakening genuine Vertex quota windows.
@@ -1069,6 +1059,8 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
       ),
       resetAt: camelSnapshot.nextResetAt ?? snapshot.next_reset_at ?? null,
       fractionReported,
+      ...(displayName ? { displayName } : {}),
+      ...(windowSeconds != null ? { windowSeconds } : {}),
     };
     const snapshotWindowDurationMs =
       camelSnapshot.windowDurationMs ?? snapshot.window_duration_ms ?? null;
@@ -1305,6 +1297,25 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
 
 // ─── Background Refresh ─────────────────────────────────────────────────────
 
+/** Off by default: API-key connections stay out of the background quota refresh (#22007). */
+export const APIKEY_QUOTA_REFRESH_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
+
+export function isQuotaRefreshableConnection(
+  connection: Record<string, unknown> | null | undefined
+): boolean {
+  if (!connection || !connection.isActive) return false;
+  if (connection.authType === "oauth") return true;
+  if (!isFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)) return false;
+  if (
+    (connection.authType === "apikey" || connection.authType === "api_key") &&
+    typeof connection.provider === "string" &&
+    supportsProviderQuota(connection.provider, connection)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 async function refreshEntry(entry: QuotaCacheEntry) {
   const { cache, refreshingSet } = getState();
   if (refreshingSet.has(entry.connectionId)) return;
@@ -1312,7 +1323,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
 
   try {
     const connection = await getCachedProviderConnectionById(entry.connectionId);
-    if (!connection || connection.authType !== "oauth" || !connection.isActive) {
+    if (!connection || !isQuotaRefreshableConnection(connection)) {
       cache.delete(entry.connectionId);
       return;
     }
@@ -1379,6 +1390,12 @@ async function backgroundRefreshTick() {
   } finally {
     state.tickRunning = false;
   }
+}
+
+export async function __refreshEntryForTests(connectionId: string) {
+  const entry = getState().cache.get(connectionId);
+  if (!entry) return;
+  await refreshEntry(entry);
 }
 
 /**
