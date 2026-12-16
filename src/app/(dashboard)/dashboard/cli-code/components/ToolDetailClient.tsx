@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ComponentType } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
@@ -33,6 +33,23 @@ export interface ToolDetailClientProps {
 }
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
+
+/** Cards that take only the shared card props; Claude and the fallbacks stay in renderCard. */
+const CARD_BY_TOOL: Record<string, ComponentType<any>> = {
+  codex: CodexToolCard,
+  droid: DroidToolCard,
+  openclaw: OpenClawToolCard,
+  cline: ClineToolCard,
+  kilo: KiloToolCard,
+  pi: PiToolCard,
+  copilot: CopilotToolCard,
+  "hermes-agent": HermesAgentToolCard,
+  "grok-build": GrokBuildToolCard,
+  "mistral-vibe": MistralVibeToolCard,
+  antigravity: AntigravityToolCard,
+  omp: OmpToolCard,
+  custom: CustomCliCard,
+};
 
 export default function ToolDetailClient({ toolId, category }: ToolDetailClientProps) {
   const t = useTranslations("cliCommon");
@@ -255,47 +272,19 @@ export default function ToolDetailClient({ toolId, category }: ToolDetailClientP
   };
 
   const renderCard = () => {
-    switch (toolId) {
-      case "claude":
-        return (
-          <ClaudeToolCard
-            {...cardProps}
-            modelMappings={modelMappings}
-            onModelMappingChange={handleModelMappingChange}
-          />
-        );
-      case "codex":
-        return <CodexToolCard {...cardProps} />;
-      case "droid":
-        return <DroidToolCard {...cardProps} />;
-      case "openclaw":
-        return <OpenClawToolCard {...cardProps} />;
-      case "cline":
-        return <ClineToolCard {...cardProps} />;
-      case "kilo":
-        return <KiloToolCard {...cardProps} />;
-      case "pi":
-        return <PiToolCard {...cardProps} />;
-      case "copilot":
-        return <CopilotToolCard {...cardProps} />;
-      case "hermes-agent":
-        return <HermesAgentToolCard {...cardProps} />;
-      case "grok-build":
-        return <GrokBuildToolCard {...cardProps} />;
-      case "mistral-vibe":
-        return <MistralVibeToolCard {...cardProps} />;
-      case "antigravity":
-        return <AntigravityToolCard {...cardProps} />;
-      case "omp":
-        return <OmpToolCard {...cardProps} />;
-      case "custom":
-        return <CustomCliCard {...cardProps} />;
-      default:
-        if (tool.configType === "mitm") {
-          return <AntigravityToolCard {...cardProps} />;
-        }
-        return <DefaultToolCard toolId={toolId} {...cardProps} />;
+    if (toolId === "claude") {
+      return (
+        <ClaudeToolCard
+          {...cardProps}
+          modelMappings={modelMappings}
+          onModelMappingChange={handleModelMappingChange}
+        />
+      );
     }
+    const Card = CARD_BY_TOOL[toolId];
+    if (Card) return <Card {...cardProps} />;
+    if (tool.configType === "mitm") return <AntigravityToolCard {...cardProps} />;
+    return <DefaultToolCard toolId={toolId} {...cardProps} />;
   };
 
   return (
