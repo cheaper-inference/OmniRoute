@@ -114,6 +114,8 @@ export function modelAvailabilitySkipReason(
 
 export type ComboRelayOptions = {
   sessionId?: string | null;
+  /** The existing OAuth reservation key, used only to score account occupancy on this request. */
+  occupancySessionKey?: string | null;
   /** Caller's API key id; scopes session-keyed handoff and model-history rows. */
   apiKeyId?: string | null;
   config?: Record<string, unknown> | null;
