@@ -131,6 +131,7 @@ export const streamStallCooldownSettingsSchema = z
 export const p2cLatencySettingsSchema = z
   .object({
     weight: z.number().int().min(0).max(20).optional(),
+    oneSidedFloorMs: z.number().int().min(0).max(600_000).optional(),
   })
   .strict();
 
