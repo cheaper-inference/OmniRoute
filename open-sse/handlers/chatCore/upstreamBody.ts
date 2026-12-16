@@ -52,7 +52,7 @@ import {
   stripGpt5ReasoningWhenTools,
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
-import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { wireAdaptiveEffort, type AdaptiveEffortContext } from "./adaptiveEffortWiring.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
 import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
@@ -510,6 +510,23 @@ function maybeApplyCheaperInferenceVariantThinking(
   applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
 }
 
+function buildAdaptiveEffortContext(
+  opts: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): AdaptiveEffortContext {
+  return {
+    rawBody: opts.rawBody as AdaptiveEffortContext["rawBody"],
+    clientRawRequest: opts.clientRawRequest,
+    // Constraints can strip an explicit control. Suppress only header inference,
+    // not resolution of an explicit auto effort that survived normalization.
+    headerEffort: hadExplicitReasoning ? null : undefined,
+    targetFormat: opts.targetFormat,
+    provider: opts.provider,
+    model: opts.modelToCall,
+    codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
+  };
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const translatedBody = applySavedModelRequestDefaults(opts, applyAttemptModelModifiers(opts));
@@ -561,14 +578,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   }
   // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
-    bodyToSend = wireAdaptiveEffort(bodyToSend, {
-      rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
-      clientRawRequest: opts.clientRawRequest,
-      targetFormat,
-      provider,
-      model: modelToCall,
-      codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
-    });
+    bodyToSend = wireAdaptiveEffort(
+      bodyToSend,
+      buildAdaptiveEffortContext(opts, hadExplicitReasoning)
+    );
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
   if (isOpencodeGoProvider(provider)) bodyToSend = stripBooleanReasoning(bodyToSend);

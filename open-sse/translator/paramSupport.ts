@@ -99,6 +99,14 @@ const STRIP_RULES: StripRule[] = [
     match: (m: string) => /claude/i.test(m) && !/claude.*(opus|sonnet).*4\.6/i.test(m),
     drop: ["thinking", "reasoning_effort"],
   },
+  // Fireworks breaks when a request carries both `reasoning_effort` and `thinking` (Crush v0.105.0
+  // `coordinator.go` sends only one; another open-source client's `drop-thinking-when-reasoning-effort` rule). Keep
+  // the effort, drop `thinking`; `thinking` alone is untouched.
+  {
+    provider: "fireworks",
+    match: (_model, body) => body.reasoning_effort !== undefined && body.thinking !== undefined,
+    drop: ["thinking"],
+  },
   // NVIDIA NIM z-ai/glm-5.2: OpenAI-compatible wrapper rejects BOTH the `reasoning`
   // body field (#6102) and the Claude-style `thinking` field. A Claude-format
   // client (e.g. Claude Code) routed here leaves a `thinking:{type:"adaptive"}`

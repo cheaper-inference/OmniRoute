@@ -6641,6 +6641,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model is} other {# models are}} no longer listed by the provider",
     "noNewModelsToImport": "No new models to import — all models are already in the registry or custom models list",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Not in live catalog",
+    "liveCatalogMissingHint": "The provider's live model list no longer includes this model, so requests to it are rejected.",
     "discoveryDegradedStatus": "Model discovery failed {time}",
     "skippingExistingModels": "Skipping {count} existing models",
     "autoSync": "Auto-Sync",
@@ -15980,6 +15982,10 @@
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Account Lease",
         "description": "Reserve the selected Antigravity account for the streaming lifecycle of the request that picked it, so a concurrent retry or the credential handoff cannot re-pick an account already committed to an in-flight stream. The reservation is scoped to (connection, callable upstream model), so one account can still serve two different models at once. When every eligible account is already leased for that model, the request returns a structured 503 POOL_BUSY with a bounded Retry-After instead of piling onto a busy account. Off by default: account selection stays exactly as before, and no reservation is taken."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota Advisory",
+        "description": "Limit automatic Antigravity account exclusion to the requested model's quota. Family session and weekly totals become advisory, and upstream 429 responses still trigger cooldowns. Off by default. When disabled, an exhausted family window can exclude the account."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Auto-Prune Stale Combo Steps",

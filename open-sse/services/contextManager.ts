@@ -84,19 +84,41 @@ const CHARS_PER_TOKEN = 4;
 // ranges as the usage tracker's estimator (open-sse/utils/usageTracking.ts).
 const CJK_EXTRA_CHARS = CHARS_PER_TOKEN - 1;
 
+function isBmpCjkUnit(unit: number): boolean {
+  return (
+    (unit >= 0x3000 && unit <= 0x9fff) ||
+    (unit >= 0xac00 && unit <= 0xd7af) ||
+    (unit >= 0xf900 && unit <= 0xfaff)
+  );
+}
+
+/**
+ * Code point of the surrogate pair that starts at `index`, or -1 when the unit there is not a
+ * high surrogate followed by a low one. A lone surrogate then counts as itself, as it does when
+ * iterating by code point.
+ */
+function surrogatePairCodePointAt(value: string, index: number): number {
+  const high = value.charCodeAt(index);
+  if (high < 0xd800 || high > 0xdbff || index + 1 >= value.length) return -1;
+  const low = value.charCodeAt(index + 1);
+  if (low < 0xdc00 || low > 0xdfff) return -1;
+  return ((high - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+}
+
 function cjkExtraChars(value: string): number {
   let count = 0;
-  // Iterate by code point: a supplementary Han character is two UTF-16 units.
-  for (const char of value) {
-    const code = char.codePointAt(0) as number;
-    if (
-      (code >= 0x3000 && code <= 0x9fff) ||
-      (code >= 0xac00 && code <= 0xd7af) ||
-      (code >= 0xf900 && code <= 0xfaff) ||
-      (code >= 0x20000 && code <= 0x2fa1f)
-    ) {
-      count++;
+  // Walk UTF-16 units: everything below U+3000 is skipped at once, and a surrogate pair is
+  // decoded only where one starts, so a supplementary Han character (two units) counts once.
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit < 0x3000) continue;
+    const codePoint = surrogatePairCodePointAt(value, i);
+    if (codePoint === -1) {
+      if (isBmpCjkUnit(unit)) count++;
+      continue;
     }
+    i++;
+    if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) count++;
   }
   return count * CJK_EXTRA_CHARS;
 }

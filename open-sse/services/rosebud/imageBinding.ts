@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { mkdir, readFile, writeFile, link, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { RosebudError, rosebudRoot } from "./cli.ts";
@@ -48,8 +49,7 @@ export async function rosebudImageBinding(
   if (key === undefined || key === null) return undefined;
   if (typeof key !== "string" || key.length < 1 || key.length > 200)
     throw new RosebudError("invalid_idempotency_key", 400);
-  const digest = (value: unknown) =>
-    createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  const digest = (value: unknown) => opaqueTokenFingerprint(JSON.stringify(value));
   const fingerprint = digest(canonical(body));
   const folder = join(rosebudRoot(), "image-bindings");
   const file = join(folder, digest([scope, key]) + ".json");
@@ -65,12 +65,7 @@ export async function rosebudImageBinding(
 
 /** Keep user-provided keys from colliding across independently authenticated callers. */
 export function scopedRosebudKey(scope: string, key: string) {
-  return (
-    "caller-" +
-    createHash("sha256")
-      .update(JSON.stringify([scope, key]))
-      .digest("hex")
-  );
+  return "caller-" + opaqueTokenFingerprint(JSON.stringify([scope, key]));
 }
 
 export function matchesRosebudPin(pinned: string | undefined, selected: string | undefined) {
