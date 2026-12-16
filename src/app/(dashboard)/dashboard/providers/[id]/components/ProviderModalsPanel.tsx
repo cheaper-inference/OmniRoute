@@ -20,7 +20,7 @@ import ChatGptOAuthModal from "@/shared/components/ChatGptOAuthModal";
 import CodexCliGuideModal from "../../components/CodexCliGuideModal";
 import SiliconFlowEndpointModal from "./SiliconFlowEndpointModal";
 import KimiCodeAuthMethodModal from "./KimiCodeAuthMethodModal";
-import AddApiKeyModal from "./modals/AddApiKeyModal";
+import AddApiKeyModal, { type AddApiKeyModalProps } from "./modals/AddApiKeyModal";
 import EditConnectionModal from "./modals/EditConnectionModal";
 import EditCompatibleNodeModal from "./modals/EditCompatibleNodeModal";
 import ExternalLinkModal from "./ExternalLinkModal";
@@ -84,7 +84,8 @@ interface ProviderModalsPanelProps {
   siliconFlowInitialBaseUrl: string | undefined;
   commandCodeAuthState: import("../providerPageHelpers").CommandCodeAuthFlowState;
   handleStartCommandCodeAuth: () => void;
-  handleSaveApiKey: (data: any) => Promise<void>;
+  handleSaveApiKey: AddApiKeyModalProps["onSave"];
+  beginConnectionSave: AddApiKeyModalProps["onBulkSaveStart"];
   handleCloseAddApiKeyModal: () => void;
   // Batch delete confirm
   batchDeleteConfirmOpen: boolean;
@@ -101,7 +102,7 @@ interface ProviderModalsPanelProps {
   handleApplyCodexAuthLocal: (id: string) => Promise<void>;
   importCodexModalOpen: boolean;
   setImportCodexModalOpen: (open: boolean) => void;
-  fetchConnections: () => Promise<void>;
+  fetchConnections: (created?: readonly unknown[]) => Promise<void>;
   // External link
   externalLinkModalOpen: boolean;
   setExternalLinkModalOpen: (open: boolean) => void;
@@ -185,6 +186,7 @@ export default function ProviderModalsPanel({
   commandCodeAuthState,
   handleStartCommandCodeAuth,
   handleSaveApiKey,
+  beginConnectionSave,
   handleCloseAddApiKeyModal,
   isCommandCode,
   batchDeleteConfirmOpen,
@@ -327,6 +329,7 @@ export default function ProviderModalsPanel({
           modal never shows the previous credentials. */}
       {!isUpstreamProxyProvider && showAddApiKeyModal && (
         <AddApiKeyModal
+          key={providerId}
           isOpen={showAddApiKeyModal}
           provider={providerId}
           providerName={providerInfo.name}
@@ -340,6 +343,7 @@ export default function ProviderModalsPanel({
           commandCodeAuthState={commandCodeAuthState}
           onStartCommandCodeAuth={handleStartCommandCodeAuth}
           onSave={handleSaveApiKey}
+          onBulkSaveStart={beginConnectionSave}
           onClose={handleCloseAddApiKeyModal}
         />
       )}

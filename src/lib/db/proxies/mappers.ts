@@ -1,4 +1,5 @@
 import { decrypt, looksEncrypted } from "../encryption";
+import { decryptSecretColumn } from "../secretColumns";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import type {
   JsonRecord,
@@ -21,13 +22,14 @@ export function mapProxyRow(row: unknown): ProxyRegistryRecord {
     host: typeof r.host === "string" ? r.host : "",
     port: Number(r.port) || 0,
     username: typeof r.username === "string" ? r.username : "",
-    password: typeof r.password === "string" ? r.password : "",
+    password: decryptSecretColumn(r.password) ?? "",
     region: typeof r.region === "string" ? r.region : null,
     notes: typeof r.notes === "string" ? r.notes : null,
     status: typeof r.status === "string" ? r.status : "active",
     source: typeof r.source === "string" ? r.source : "manual",
     family: typeof r.family === "string" ? r.family : "auto",
     subscriptionId: typeof r.subscription_id === "string" ? r.subscription_id : null,
+    rotatingEgress: Number(r.rotating_egress) === 1,
     createdAt: typeof r.created_at === "string" ? r.created_at : "",
     updatedAt: typeof r.updated_at === "string" ? r.updated_at : "",
   };

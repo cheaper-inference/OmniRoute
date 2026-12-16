@@ -14,7 +14,7 @@
 // especializado sem entrada de registry). Isso torna provider:remove --dry-run
 // verificável: um provider removido do REGISTRY mas esquecido em providers.ts
 // aparece como órfão reverso e o gate falha.
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 import { AI_PROVIDERS, getProviderById } from "@/shared/constants/providers.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { assertNoStale } from "./lib/allowlist.mjs";
@@ -60,6 +60,11 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   triton: "Local provider (Triton) roteado via baseUrl de conexão.",
   "docker-model-runner": "Local provider roteado via baseUrl de conexão.",
   xinference: "Local provider (XInference) roteado via baseUrl de conexão.",
+  jan: "Local provider (Jan) roteado via baseUrl de conexão.",
+  koboldcpp: "Local provider (KoboldCpp) roteado via baseUrl de conexão.",
+  gpt4all: "Local provider (GPT4All) roteado via baseUrl de conexão.",
+  sglang: "Local provider (SGLang) roteado via baseUrl de conexão.",
+  tabbyapi: "Local provider (TabbyAPI) roteado via baseUrl de conexão.",
   oobabooga: "Local provider (Oobabooga) roteado via baseUrl de conexão.",
 };
 
@@ -129,4 +134,4 @@ function main(): void {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
+if (isMainModule(import.meta.url)) main();

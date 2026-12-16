@@ -123,6 +123,13 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
   };
 }
 
+// NVIDIA's rankings carry only index and logit: take the text from the caller's documents.
+function rankingDocumentText(options: RerankResponseOptions, ranking): string {
+  const doc = options.documents?.[ranking.index];
+  const text = typeof doc === "string" ? doc : doc?.text;
+  return text || ranking.text || "";
+}
+
 /**
  * Transform response from provider-specific formats back to Cohere format
  */
@@ -138,7 +145,7 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
       results: (data.rankings || []).map((r) => ({
         index: r.index,
         relevance_score: r.logit || r.score || 0,
-        ...(returnDocuments ? { document: { text: r.text || "" } } : {}),
+        ...(returnDocuments ? { document: { text: rankingDocumentText(options, r) } } : {}),
       })),
       meta: {
         api_version: { version: "2" },
@@ -225,8 +232,7 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
  * @param {string} [options.connectionId] - Connection ID for per-connection proxy resolution
  * @param {Object} [options.resolvedProvider] - Runtime provider config for dynamic endpoints
  * @param {string} [options.resolvedModel] - Model ID after removing a dynamic provider prefix
- * @param {function} [options.onPricedCall] - Receives `{ provider, model, costUsd }` after a
- *   successful priced call so the caller can charge the key's budget
+ * @param {function} [options.onPricedCall] - Records billing and usage after a successful call
  * @returns {Response}
  */
 /** @returns {Promise<unknown>} */
@@ -350,7 +356,7 @@ export async function handleRerank({
       searchUnits,
     });
     // The caller charges the priced call to the key's budget (injected: no open-sse → src edge).
-    onPricedCall?.({ provider: effectiveProviderId, model: modelId, costUsd });
+    await onPricedCall?.({ provider: effectiveProviderId, model: modelId, costUsd, searchUnits });
 
     saveCallLog({
       method: "POST",

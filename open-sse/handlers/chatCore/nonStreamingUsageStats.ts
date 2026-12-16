@@ -10,14 +10,16 @@
  * unchanged.
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
-import { recordKeyQuotaUsage } from "@/domain/keyQuota";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
+import { boundKeyQuotaReservation, recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { formatUsageLog } from "@/lib/usage/tokenAccounting";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { COLORS } from "../../utils/stream.ts";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";
 import { computeBillableTokens } from "./upstreamTimeouts.ts";
 import { type EffectiveServiceTier } from "./serviceTier.ts";
 import { type AgentContext } from "./agentContext.ts";
+import { type AgentSessionTurn } from "./agentSessionTurn.ts";
 
 export type RecordNonStreamingUsageStatsContext = {
   traceEnabled: boolean;
@@ -32,6 +34,7 @@ export type RecordNonStreamingUsageStatsContext = {
   endpoint?: string | null | undefined;
   cpaAuthIndex?: string | null | undefined;
   agentContext?: AgentContext | null;
+  sessionTurn?: AgentSessionTurn | null;
 };
 
 function logUsageTrace(
@@ -52,7 +55,9 @@ function persistUsageRow(usage: object, ctx: RecordNonStreamingUsageStatsContext
     status: "200",
     success: true,
     latencyMs: Date.now() - startTime,
-    timeToFirstTokenMs: Date.now() - startTime,
+    timeToFirstTokenMs: isRegisteredFeatureFlagEnabled("NONSTREAM_USAGE_NULL_TTFT_ENABLED")
+      ? null
+      : Date.now() - startTime,
     errorCode: null,
     timestamp: new Date().toISOString(),
     connectionId: connectionId || undefined,
@@ -63,32 +68,35 @@ function persistUsageRow(usage: object, ctx: RecordNonStreamingUsageStatsContext
     endpoint: ctx.endpoint || undefined,
     cpaAuthIndex: ctx.cpaAuthIndex || undefined,
     agentContext: ctx.agentContext ?? null,
+    sessionTurn: ctx.sessionTurn ?? null,
   }).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
   });
 }
 
-function recordBillableTokens(
-  usage: object,
-  apiKeyInfo: RecordNonStreamingUsageStatsContext["apiKeyInfo"],
-  provider: string | null | undefined,
-  model: string | null | undefined,
-  requestStartedAt: number
+export function recordNonStreamingKeyUsage(
+  usage: unknown,
+  {
+    apiKeyInfo,
+    provider,
+    model,
+    startTime,
+  }: Pick<RecordNonStreamingUsageStatsContext, "apiKeyInfo" | "provider" | "model" | "startTime">
 ): void {
   if (!apiKeyInfo?.id) return;
   try {
     const billable = computeBillableTokens(usage);
-    // Key-quota tpm/rpm counters advance for every successful call regardless
-    // of token count (rpm always +1), so the gate in apiKeyPolicy sees current
-    // usage. Mirrors recordTokenUsage's swallow-and-continue.
-    recordKeyQuotaUsage(apiKeyInfo.id, billable);
+    // Count the request even when the provider did not report tokens.
+    recordKeyQuotaUsage(apiKeyInfo.id, billable, {
+      reservation: boundKeyQuotaReservation(apiKeyInfo),
+    });
     if (billable > 0)
       recordTokenUsage(
         apiKeyInfo.id,
         provider || "unknown",
         model || "unknown",
         billable,
-        requestStartedAt
+        startTime
       );
   } catch {
     // never block the response on counter recording
@@ -99,9 +107,12 @@ export function recordNonStreamingUsageStats(
   usage: unknown,
   ctx: RecordNonStreamingUsageStatsContext
 ): void {
-  if (!usage || typeof usage !== "object") return;
+  if (!usage || typeof usage !== "object") {
+    recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
+    return;
+  }
 
   if (ctx.traceEnabled) logUsageTrace(usage, ctx.provider, ctx.connectionId);
   persistUsageRow(usage, ctx);
-  recordBillableTokens(usage, ctx.apiKeyInfo, ctx.provider, ctx.model, ctx.startTime);
+  recordNonStreamingKeyUsage(usage, ctx);
 }
