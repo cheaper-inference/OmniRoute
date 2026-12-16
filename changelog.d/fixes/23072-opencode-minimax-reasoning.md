@@ -1,0 +1,1 @@
+- **fix(executors):** request adaptive thinking and a separate `reasoning_content` field for OpenCode MiniMax M3 on Chat Completions when reasoning is requested, preserving client-supplied `thinking` and `reasoning_split`. ([#23072](https://github.com/cheaper-inference/OmniRoute/pull/23072))

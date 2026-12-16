@@ -166,7 +166,11 @@ export const MODELS_DEV_PROVIDER_MAP: Record<string, string[]> = {
   "minimax-cn": ["minimax-cn"],
   longcat: ["lc", "longcat"],
   pollinations: ["pol", "pollinations"],
-  cloudflare: ["cf"],
+  cloudflare: ["cloudflare-ai", "cf"],
+  "cloudflare-workers-ai": ["cloudflare-ai", "cf"],
+  // cloudflare-ai-gateway stays unmapped: its model ids are not Workers AI (@cf/...) ids, so
+  // mapping it to cloudflare-ai would attach prices and capabilities to models a Workers AI
+  // connection cannot serve (#21533).
   scaleway: ["scw"],
   ollama: ["ollamacloud", "ollama-cloud"],
   blackbox: ["bb", "blackbox"],

@@ -1058,6 +1058,8 @@ when any other field is set. For lite, `additionalQueries`, `systemPrompt` and e
 `subpages`, `subpageTarget`, `highlights.numSentences` and `highlights.highlightsPerUrl` are no
 longer forwarded.
 
+Keenable reads one optional field, `objective`, from `provider_options.keenable` or `provider_options["keenable-search"]`. It is trimmed, and dropped when empty or longer than 1,000 characters; when the field is absent the request body is unchanged. See the [Keenable Search API docs](https://docs.keenable.ai/api-reference/search) for how to write it.
+
 Cost accounting is the flat registry `costPerQuery`, except for Exa, which follows Exa's
 own pricing: $0.007 per call for `auto` (and the legacy `fast`) or $0.004 for `lite` (and the
 legacy `instant`), covering 10 results; $0.001 for each further result; and $0.001 per

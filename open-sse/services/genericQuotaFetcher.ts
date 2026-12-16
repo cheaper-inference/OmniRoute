@@ -373,6 +373,8 @@ const TIME_WINDOW_KEYS = new Set([
   "monthly",
   "session (5h)",
   "weekly (7d)",
+  "code_5h",
+  "code_7d",
   "AFPFiveHour",
   "AFPWeekly",
   "AFPDaily",

@@ -1352,6 +1352,7 @@ async function tryZaiMCPProvider(
 
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: config.costPerQuery };
 
     saveCallLog({
       method: config.method,
@@ -1361,6 +1362,7 @@ async function tryZaiMCPProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
       responseBody: { results_count: results.length, cached: false },
@@ -1375,7 +1377,7 @@ async function tryZaiMCPProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: config.costPerQuery },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
@@ -1719,6 +1721,7 @@ async function tryDuckDuckGoFreeProvider(
         makeResult(config.id, { title: r.title, url: r.url, snippet: r.snippet }, idx, now)
       );
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: 0 };
 
     saveCallLog({
       method: config.method,
@@ -1728,6 +1731,7 @@ async function tryDuckDuckGoFreeProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody,
       responseBody: { results_count: results.length, cached: false },
@@ -1742,7 +1746,7 @@ async function tryDuckDuckGoFreeProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: 0 },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
