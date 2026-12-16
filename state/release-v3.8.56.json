@@ -3,79 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b393",
+    "batchId": "b394",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b393-e5d313484a38",
-    "candidateSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-    "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
-    "treeSha": "d1ce2328bf5bd14d418f08e25b42fab435c114a7",
+    "candidateRef": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
+    "candidateSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
+    "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+    "treeSha": "e38a9b77f387a3ed9a0c38b1ea7a2015410c28e5",
     "prs": [
       {
-        "n": 22788,
-        "head": "dcdc0817982c81ab5aac8bc95a9a368e40599dc6",
-        "title": "fix(chatgpt-web-codex): complete Windows tool turns",
-        "author": "anonimanonymus007229",
-        "labeledAt": "2026-12-16T14:46:14Z"
-      },
-      {
-        "n": 22934,
-        "head": "adb5e5b1119b8c69379253f2b2793f3732e0130b",
-        "title": "fix(sse): keep function_call_output.output schema-valid for tool content",
-        "author": "MSedgeMC",
-        "labeledAt": "2026-12-16T14:47:02Z"
-      },
-      {
-        "n": 22940,
-        "head": "a144fc70f8ff4c094071190fbe35cb837d81a47f",
-        "title": "fix(models): keep a custom modelName when the provider alias differs from the id",
-        "author": "MSedgeMC",
-        "labeledAt": "2026-12-16T14:47:53Z"
-      },
-      {
-        "n": 21996,
-        "head": "d5f72efb58a2297184a50f87fdabd1285a89a0d5",
-        "title": "fix(electron): pin local server URL to 127.0.0.1 to prevent Windows IPv6 localhost probe timeouts",
-        "author": "santi-osp",
-        "labeledAt": "2026-12-16T14:48:26Z"
-      },
-      {
-        "n": 22535,
-        "head": "e7fd27cb81fc4cee343916c008610a31cdb815d8",
-        "title": "fix(cli): validate each --p2c-latency-weight argument",
-        "author": "EntropyRoot",
-        "labeledAt": "2026-12-16T14:49:20Z"
-      },
-      {
-        "n": 20688,
-        "head": "9013b560b884eab9e33de9eac9ad2eab08c09466",
-        "title": "fix(sse): drop a forced tool_choice for DeepSeek V4 when thinking is on (#20639)",
-        "author": "AndresDiagoM",
-        "labeledAt": "2026-12-16T14:51:02Z"
-      },
-      {
-        "n": 21179,
-        "head": "b519db6b21d5c2491a02d15b2cf16b1ab7250099",
-        "title": "fix(api): import the authenticated Singapore Token Plan catalog",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-16T14:52:23Z"
-      },
-      {
-        "n": 22072,
-        "head": "68ed47079fee162217d85b78c39103ffe5e6e605",
-        "title": "fix(vision-bridge): resolve bare-model vision capability and bound/short-circuit describe calls",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T14:53:31Z"
-      },
-      {
-        "n": 23009,
-        "head": "940aa053e364f920aa5c25bd99c8152a730381c7",
-        "title": "fix(api): show an API key only its own routing events",
-        "author": "lanjak",
-        "labeledAt": "2026-12-16T14:54:25Z"
+        "n": 23045,
+        "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
+        "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:09:49Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T15:04:25.189Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T15:11:59.014Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
@@ -191,11 +135,80 @@
         "title": "fix(providers): stop probing and warming up with retired Claude 3.5 models",
         "author": "EslamOsama00",
         "labeledAt": "2026-12-16T14:34:14Z"
+      },
+      {
+        "n": 22788,
+        "head": "dcdc0817982c81ab5aac8bc95a9a368e40599dc6",
+        "title": "fix(chatgpt-web-codex): complete Windows tool turns",
+        "author": "anonimanonymus007229",
+        "labeledAt": "2026-12-16T14:46:14Z"
+      },
+      {
+        "n": 22934,
+        "head": "adb5e5b1119b8c69379253f2b2793f3732e0130b",
+        "title": "fix(sse): keep function_call_output.output schema-valid for tool content",
+        "author": "MSedgeMC",
+        "labeledAt": "2026-12-16T14:47:02Z"
+      },
+      {
+        "n": 22940,
+        "head": "a144fc70f8ff4c094071190fbe35cb837d81a47f",
+        "title": "fix(models): keep a custom modelName when the provider alias differs from the id",
+        "author": "MSedgeMC",
+        "labeledAt": "2026-12-16T14:47:53Z"
+      },
+      {
+        "n": 21996,
+        "head": "d5f72efb58a2297184a50f87fdabd1285a89a0d5",
+        "title": "fix(electron): pin local server URL to 127.0.0.1 to prevent Windows IPv6 localhost probe timeouts",
+        "author": "santi-osp",
+        "labeledAt": "2026-12-16T14:48:26Z"
+      },
+      {
+        "n": 22535,
+        "head": "e7fd27cb81fc4cee343916c008610a31cdb815d8",
+        "title": "fix(cli): validate each --p2c-latency-weight argument",
+        "author": "EntropyRoot",
+        "labeledAt": "2026-12-16T14:49:20Z"
+      },
+      {
+        "n": 20688,
+        "head": "9013b560b884eab9e33de9eac9ad2eab08c09466",
+        "title": "fix(sse): drop a forced tool_choice for DeepSeek V4 when thinking is on (#20639)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T14:51:02Z"
+      },
+      {
+        "n": 21179,
+        "head": "b519db6b21d5c2491a02d15b2cf16b1ab7250099",
+        "title": "fix(api): import the authenticated Singapore Token Plan catalog",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-16T14:52:23Z"
+      },
+      {
+        "n": 22072,
+        "head": "68ed47079fee162217d85b78c39103ffe5e6e605",
+        "title": "fix(vision-bridge): resolve bare-model vision capability and bound/short-circuit describe calls",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T14:53:31Z"
+      },
+      {
+        "n": 23009,
+        "head": "940aa053e364f920aa5c25bd99c8152a730381c7",
+        "title": "fix(api): show an API key only its own routing events",
+        "author": "lanjak",
+        "labeledAt": "2026-12-16T14:54:25Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+      "ref": "omni-queue/release-v3.8.56/b393-e5d313484a38",
+      "status": "green",
+      "startedAt": "2026-12-16T15:04:25.189Z",
+      "signatures": []
+    },
     {
       "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
       "ref": "omni-queue/release-v3.8.56/b392-4938712289b6",
@@ -258,99 +271,21 @@
       "status": "green",
       "startedAt": "2026-12-16T12:42:33.236Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
-      "ref": "omni-queue/release-v3.8.56/b383-ec9fb4b14f4f",
-      "status": "green",
-      "startedAt": "2026-12-16T12:35:07.496Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 394,
-    "ciRuns": 271,
-    "landedPrs": 599,
-    "landedBatches": 245,
+    "batchSeq": 395,
+    "ciRuns": 272,
+    "landedPrs": 608,
+    "landedBatches": 246,
     "redBatches": 26,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T02:49:26.022Z",
-      "type": "landed",
-      "batchId": "b343",
-      "prs": [
-        20525,
-        20482,
-        22913,
-        22957,
-        22958,
-        22911,
-        22959,
-        22439
-      ],
-      "sha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
-    },
-    {
-      "at": "2026-12-16T02:50:24.508Z",
-      "type": "batch-started",
-      "batchId": "b344",
-      "prs": [
-        22969,
-        22996,
-        20336,
-        21845,
-        22382,
-        22487,
-        22488,
-        20521,
-        22992
-      ],
-      "sha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
-      "detail": "9 PR(s) on c8b50250c762; window 9",
-      "labeledAt": {
-        "20336": "2026-12-16T02:27:10Z",
-        "20521": "2026-12-16T02:28:34Z",
-        "21845": "2026-12-16T02:27:17Z",
-        "22382": "2026-12-16T02:27:25Z",
-        "22487": "2026-12-16T02:27:31Z",
-        "22488": "2026-12-16T02:27:38Z",
-        "22969": "2026-12-16T02:26:54Z",
-        "22992": "2026-12-16T02:42:21Z",
-        "22996": "2026-12-16T02:27:00Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
-    },
-    {
-      "at": "2026-12-16T02:50:30.598Z",
-      "type": "batch-started",
-      "batchId": "b345",
-      "prs": [
-        22998,
-        21048,
-        21417,
-        21486
-      ],
-      "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-      "detail": "4 PR(s) on c12188ca648e; window 9; stacked on b344, compared with c8b50250c762",
-      "labeledAt": {
-        "21048": "2026-12-16T02:45:33Z",
-        "21417": "2026-12-16T02:45:39Z",
-        "21486": "2026-12-16T02:45:47Z",
-        "22998": "2026-12-16T02:43:59Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
-    },
     {
       "at": "2026-12-16T03:13:35.047Z",
       "type": "checks-green",
@@ -3630,10 +3565,77 @@
       ],
       "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
+    },
+    {
+      "at": "2026-12-16T15:28:28.936Z",
+      "type": "land-blessed",
+      "batchId": "b393",
+      "prs": [
+        22788,
+        22934,
+        22940,
+        21996,
+        22535,
+        20688,
+        21179,
+        22072,
+        23009
+      ],
+      "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
+    },
+    {
+      "at": "2026-12-16T15:28:32.542Z",
+      "type": "landed",
+      "batchId": "b393",
+      "prs": [
+        22788,
+        22934,
+        22940,
+        21996,
+        22535,
+        20688,
+        21179,
+        22072,
+        23009
+      ],
+      "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
+    },
+    {
+      "at": "2026-12-16T15:29:44.407Z",
+      "type": "batch-started",
+      "batchId": "b395",
+      "prs": [
+        23075,
+        22554,
+        22458,
+        23028,
+        22456,
+        22191,
+        20758,
+        23076
+      ],
+      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "detail": "8 PR(s) on bf664f6e9952; window 10; stacked on b394, compared with 53b37cf257bf",
+      "labeledAt": {
+        "20758": "2026-12-16T15:25:05Z",
+        "22191": "2026-12-16T15:23:58Z",
+        "22456": "2026-12-16T15:22:14Z",
+        "22458": "2026-12-16T15:19:38Z",
+        "22554": "2026-12-16T15:18:29Z",
+        "23028": "2026-12-16T15:20:59Z",
+        "23075": "2026-12-16T15:15:24Z",
+        "23076": "2026-12-16T15:26:10Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
     }
   ],
-  "updatedAt": "2026-12-16T15:28:26.072Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-16T15:29:46.041Z",
+  "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3643,22 +3645,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T15:11:25.230Z",
+  "lastFullReadAt": "2026-12-16T15:29:00.658Z",
   "stack": [
     {
-      "batchId": "b394",
-      "candidateRef": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
-      "candidateSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-      "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+      "batchId": "b395",
+      "candidateRef": "omni-queue/release-v3.8.56/b395-3f102770dc71",
+      "candidateSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
       "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "treeSha": "e38a9b77f387a3ed9a0c38b1ea7a2015410c28e5",
+      "treeSha": "3909e98ef814782e902f794c64440400b5d2c3cc",
       "prs": [
         {
-          "n": 23045,
-          "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
-          "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+          "n": 23075,
+          "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
+          "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T15:09:49Z"
+          "labeledAt": "2026-12-16T15:15:24Z"
+        },
+        {
+          "n": 22554,
+          "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
+          "title": "fix(routing): apply new-session admission to combo-expanded accounts",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-16T15:18:29Z"
+        },
+        {
+          "n": 22458,
+          "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
+          "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
+          "author": "mynotwo",
+          "labeledAt": "2026-12-16T15:19:38Z"
+        },
+        {
+          "n": 23028,
+          "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
+          "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T15:20:59Z"
+        },
+        {
+          "n": 22456,
+          "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
+          "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
+          "author": "ElNeMeR70",
+          "labeledAt": "2026-12-16T15:22:14Z"
+        },
+        {
+          "n": 22191,
+          "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
+          "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-16T15:23:58Z"
+        },
+        {
+          "n": 20758,
+          "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
+          "title": "docs(src): translate non-English source comments to English",
+          "author": "chirag127",
+          "labeledAt": "2026-12-16T15:25:05Z"
+        },
+        {
+          "n": 23076,
+          "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
+          "title": "fix(cache): make semantic embedding dimension settable and effective",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:26:10Z"
         }
       ],
       "chainPrs": [
@@ -3836,14 +3887,17 @@
           "title": "fix(api): show an API key only its own routing events",
           "author": "lanjak",
           "labeledAt": "2026-12-16T14:54:25Z"
+        },
+        {
+          "n": 23045,
+          "head": "e063a34bc708922486226ecccefdeab4bee80cc2",
+          "title": "fix(search): keep hosted web search inside the caller key's connection scope",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:09:49Z"
         }
       ],
-      "startedAt": "2026-12-16T15:11:59.014Z",
+      "startedAt": "2026-12-16T15:29:38.890Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T15:28:26.072Z"
-  }
+  ]
 }
