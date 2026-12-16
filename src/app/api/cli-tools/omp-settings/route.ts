@@ -208,8 +208,9 @@ export async function GET(request: Request) {
         providers: {
           [PROVIDER_ID]: {
             baseUrl: ymlProvider?.baseUrl || creds.baseUrl,
-            // Never echo a stored credential: the file holds the env-var NAME.
-            apiKey: ymlProvider?.apiKey === OMP_API_KEY_ENV ? OMP_API_KEY_ENV : null,
+            // maskCliConfigSecrets masks it: the env-var NAME the file holds now, or a
+            // literal key from an older models.yml or agent.db row.
+            apiKey: ymlProvider?.apiKey || creds.apiKey,
             discovery: ymlProvider?.discovery?.type || null,
           },
         },
@@ -222,6 +223,34 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: { message: sanitizeErrorMessage(error) } }, { status: 500 });
   }
 }
+
+/** `<baseUrl>/v1`, with trailing slashes dropped first. */
+const normalizeOmpBaseUrl = (baseUrl: string): string => {
+  const trimmed = baseUrl.replace(/\/+$/, "");
+  return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`;
+};
+
+/**
+ * Merge the managed omniroute provider fields over the existing entry (keeping
+ * `models` and any other keys the user added) and write models.yml.
+ * Secret policy (same as `omniroute setup-omp`): the file references the key by
+ * env-var NAME — a submitted key value is accepted for backwards compatibility
+ * with the dashboard form but is NEVER persisted.
+ */
+const writeOmniRouteProvider = async (modelsYml: YamlMap, baseUrl: string) => {
+  const existingProvider = modelsYml.providers?.[PROVIDER_ID];
+  if (!modelsYml.providers) modelsYml.providers = {};
+  modelsYml.providers[PROVIDER_ID] = {
+    ...existingProvider,
+    baseUrl: normalizeOmpBaseUrl(baseUrl),
+    apiKey: OMP_API_KEY_ENV,
+    api: "openai-completions",
+    authHeader: true,
+    disableStrictTools: true,
+    discovery: { type: "openai-models-list", injectV1: false },
+  };
+  await writeYml(getOmpModelsYmlPath(), modelsYml);
+};
 
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -246,35 +275,14 @@ export async function POST(request: Request) {
     // unparsable models.yml/config.yml aborts the whole apply (409) untouched.
     const modelsYml = await readModelsYml();
     const configFile = roles ? await readConfigFile() : null;
-    const configYml = configFile?.doc ?? null;
 
     // 1. Write models.yml — provider config + auto-discovery. A role save
     // (`roles` present) leaves an existing omniroute provider untouched, so it
     // cannot reset the user's credentials or per-model metadata. A provider
     // apply merges the managed fields over the entry, keeping `models` and any
     // other keys the user added.
-    const existingProvider = modelsYml.providers?.[PROVIDER_ID];
-    if (!(roles && existingProvider)) {
-      const trimmedBaseUrl = baseUrl.replace(/\/+$/, "");
-      const normalizedBaseUrl = trimmedBaseUrl.endsWith("/v1")
-        ? trimmedBaseUrl
-        : `${trimmedBaseUrl}/v1`;
-      if (!modelsYml.providers) modelsYml.providers = {};
-
-      // Secret policy (same as `omniroute setup-omp`): the file references the
-      // key by env-var NAME — a submitted key value is accepted for backwards
-      // compatibility with the dashboard form but is NEVER persisted.
-      modelsYml.providers[PROVIDER_ID] = {
-        ...existingProvider,
-        baseUrl: normalizedBaseUrl,
-        apiKey: OMP_API_KEY_ENV,
-        api: "openai-completions",
-        authHeader: true,
-        disableStrictTools: true,
-        discovery: { type: "openai-models-list", injectV1: false },
-      };
-
-      await writeYml(getOmpModelsYmlPath(), modelsYml);
+    if (!(roles && modelsYml.providers?.[PROVIDER_ID])) {
+      await writeOmniRouteProvider(modelsYml, baseUrl);
     }
 
     // 2. Optional modelRoles assignments in config.yml (written only on change)
@@ -287,7 +295,7 @@ export async function POST(request: Request) {
       message:
         "Oh My Pi settings applied! Export OMNIROUTE_API_KEY, then run omp — all OmniRoute models appear under omniroute in /model.",
       configPath: getOmpModelsYmlPath(),
-      ...(configYml ? { modelRoles: getRouterRoles(configYml) } : {}),
+      ...(configFile ? { modelRoles: getRouterRoles(configFile.doc) } : {}),
     });
   } catch (error) {
     const refusal = configClobberRefusalResponse(error);
