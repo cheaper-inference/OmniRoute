@@ -13,6 +13,11 @@ vi.mock("next-intl", () => ({
   useLocale: () => "en",
 }));
 
+const copyToClipboard = vi.fn(async (_text: string) => true);
+vi.mock("@/shared/utils/clipboard", () => ({
+  copyToClipboard: (text: string) => copyToClipboard(text),
+}));
+
 const { default: ClaudeGatewayOnboardingBlock } =
   await import("@/app/(dashboard)/dashboard/cli-code/components/ClaudeGatewayOnboardingBlock");
 
@@ -62,6 +67,18 @@ function snippetText(container: HTMLElement): string {
   return container.querySelector("pre")?.textContent ?? "";
 }
 
+function copyButton(container: HTMLElement): HTMLButtonElement {
+  const button = container.querySelector("button");
+  expect(button, "the copy button must exist").not.toBeNull();
+  return button as HTMLButtonElement;
+}
+
+async function clickCopy(container: HTMLElement) {
+  await act(async () => {
+    copyButton(container).click();
+  });
+}
+
 describe("ClaudeGatewayOnboardingBlock — opt-in CLAUDE_CODE_AUTO_COMPACT_WINDOW", () => {
   it("adds CLAUDE_CODE_AUTO_COMPACT_WINDOW to the snippet when a window is entered", async () => {
     const container = await renderBlock();
@@ -96,5 +113,23 @@ describe("ClaudeGatewayOnboardingBlock — opt-in CLAUDE_CODE_AUTO_COMPACT_WINDO
 
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(snippetText(container)).toContain('"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "230000"');
+  });
+
+  it("shows Copied only while the copied snippet is still the preview", async () => {
+    const container = await renderBlock();
+    enterWindow(container, "230000");
+
+    await clickCopy(container);
+
+    expect(copyToClipboard).toHaveBeenLastCalledWith(snippetText(container));
+    expect(copyButton(container).textContent).toBe("ccOnboardingCopied");
+
+    // The preview changes: what was copied is no longer what is shown.
+    enterWindow(container, "240000");
+    expect(copyButton(container).textContent).toBe("ccOnboardingCopy");
+
+    // Back to the copied text: it matches the preview again.
+    enterWindow(container, "230000");
+    expect(copyButton(container).textContent).toBe("ccOnboardingCopied");
   });
 });

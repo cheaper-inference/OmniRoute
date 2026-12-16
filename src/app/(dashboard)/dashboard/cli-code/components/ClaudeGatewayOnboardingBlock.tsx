@@ -36,13 +36,21 @@ export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: str
     autoCompactWindow: windowValid ? compactWindow : undefined,
   });
 
+  // The copied id is the snippet itself, so "Copied" shows only while it is still the preview.
+  const showCopied = copied === snippet;
+
   return (
     <Card.Section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-text-main">{t("ccOnboardingTitle")}</span>
-        <Button variant="outline" size="sm" onClick={() => void copy(snippet)} className="gap-1">
-          <Icon name={copied ? "check" : "content_copy"} size={14} />
-          {copied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void copy(snippet, snippet)}
+          className="gap-1"
+        >
+          <Icon name={showCopied ? "check" : "content_copy"} size={14} />
+          {showCopied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
         </Button>
       </div>
 
