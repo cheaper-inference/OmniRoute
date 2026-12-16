@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
   if (parsed.success === false)
     return NextResponse.json({ error: parsed.error.message }, { status: 400 });
 
-  const result = rankCandidates(parsed.data.candidates);
+  const result = rankCandidates(parsed.data);
   return NextResponse.json({
     request: { candidateCount: parsed.data.candidates.length },
     ...result,

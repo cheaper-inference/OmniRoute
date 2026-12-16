@@ -1,4 +1,3 @@
-import { isSelectedProviderCredentials } from "@/sse/services/credentialSentinel";
 import { handleJinaFoundationProxy } from "@omniroute/open-sse/handlers/jinaFoundation.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
@@ -85,8 +84,6 @@ async function postHandler(request: Request) {
     return rateLimitedProviderResponse(JINA_FOUNDATION_PROVIDER_ID, credentials);
   }
 
-  if (!isSelectedProviderCredentials(credentials))
-    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "Provider credentials unavailable");
   const identity = toCallLogApiKeyContext(policy.apiKeyInfo, credentials);
   const response = await runWithCallLogApiKeyContext(identity, () =>
     handleJinaFoundationProxy({

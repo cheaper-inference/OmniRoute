@@ -1,4 +1,3 @@
-import { isSelectedProviderCredentials } from "@/sse/services/credentialSentinel";
 import { NextResponse } from "next/server";
 import { newestChromeProfile } from "@omniroute/open-sse/utils/browserProfiles.ts";
 import {
@@ -470,7 +469,7 @@ async function resolveCodexCredentials(
       model,
       { excludeConnectionIds: excludedConnectionIds }
     );
-    if (!isSelectedProviderCredentials(credentials) || !credentials.connectionId) break;
+    if (!credentials || "allRateLimited" in credentials || !credentials.connectionId) break;
 
     const leaseId = await acquireCodexWsLease(
       credentials.connectionId,
