@@ -8578,6 +8578,7 @@
     "vercelRelayTokenHint": "Token is used only during deploy — never stored.",
     "denoRelayTokenRequired": "Deno Deploy token is required",
     "denoRelayOrgDomainRequired": "Organization domain is required",
+    "denoRelaySuccess": "Deno relay deployed",
     "denoRelayDeployFailed": "Deno Deploy failed",
     "denoRelayTokenHint": "Organization token (prefix ddo_) from console.deno.com → Organization → Settings → Organization Tokens. Used once for deploy and never stored.",
     "denoRelayOrgDomainHint": "Your Deno Deploy organization's default domain (e.g. acme.deno.net). The relay will be reachable at https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
