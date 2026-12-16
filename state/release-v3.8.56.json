@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b355",
+    "batchId": "b356",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b355-2ddf6c70afc1",
-    "candidateSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
-    "baseSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-    "treeSha": "31185d81ef4e89ca41163c4eac34110cebc5a8d5",
+    "candidateRef": "omni-queue/release-v3.8.56/b356-363e63283b19",
+    "candidateSha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
+    "baseSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+    "treeSha": "d3615541e3c568ba7884919f239aff4bc5ce3639",
     "prs": [
+      {
+        "n": 22388,
+        "head": "e11e93c7aa4389fdc1e1e487ffa6665482a40457",
+        "title": "fix(auth): keep a model cooldown that ends during selection retryable",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T05:25:04Z"
+      },
+      {
+        "n": 22520,
+        "head": "0592fc3dfbb874c4338c65fcdfde69ee91a2b2c4",
+        "title": "fix(providers): publish opencode-plugin-v2 combo effort_tiers as variants",
+        "author": "jeethgame",
+        "labeledAt": "2026-12-16T05:25:12Z"
+      },
+      {
+        "n": 21140,
+        "head": "f2c2f7f13babb1e02980aeb23711522b9b586d86",
+        "title": "fix(sse): cancel abandoned recovery streams",
+        "author": "jonxsong",
+        "labeledAt": "2026-12-16T05:25:20Z"
+      },
+      {
+        "n": 22468,
+        "head": "0687da924d5a3c0b8eeccfb6e301188f53a0337c",
+        "title": "fix(providers): drop dead model IDs from six static registry lists",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T05:43:33Z"
+      },
+      {
+        "n": 20629,
+        "head": "eda0503b8b25d692686ae565f4dd680247613162",
+        "title": "fix(ci): diff the OpenCode plugins against the commit npm last published",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T05:44:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T05:54:12.050Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "39a76332402c9c6022f69647c4447ce6bdca571a",
+    "chainPrs": [
       {
         "n": 22875,
         "head": "3755bbf8eafdd5db4a194099b414431e94b89ee3",
@@ -73,14 +115,16 @@
         "author": "tiangao88",
         "labeledAt": "2026-12-16T05:24:55Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T05:54:02.169Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "ref": "omni-queue/release-v3.8.56/b355-2ddf6c70afc1",
+      "status": "green",
+      "startedAt": "2026-12-16T05:54:02.169Z",
+      "signatures": []
+    },
     {
       "baseSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
       "ref": "omni-queue/release-v3.8.56/b354-39a76332402c",
@@ -143,62 +187,21 @@
       "status": "green",
       "startedAt": "2026-12-16T02:08:40.268Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
-      "ref": "omni-queue/release-v3.8.56/b341-0265024ae945",
-      "status": "green",
-      "startedAt": "2026-12-16T01:57:05.604Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 356,
-    "ciRuns": 233,
-    "landedPrs": 464,
-    "landedBatches": 211,
+    "batchSeq": 357,
+    "ciRuns": 234,
+    "landedPrs": 473,
+    "landedBatches": 212,
     "redBatches": 23,
     "bisections": 5,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-13T22:18:53.659Z",
-      "type": "checks-green",
-      "batchId": "b305",
-      "prs": [
-        22801,
-        22800
-      ],
-      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
-    },
-    {
-      "at": "2026-12-13T22:19:07.497Z",
-      "type": "land-blessed",
-      "batchId": "b305",
-      "prs": [
-        22801,
-        22800
-      ],
-      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
-    },
-    {
-      "at": "2026-12-13T22:19:11.017Z",
-      "type": "landed",
-      "batchId": "b305",
-      "prs": [
-        22801,
-        22800
-      ],
-      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
-    },
     {
       "at": "2026-12-13T22:26:36.795Z",
       "type": "checks-green",
@@ -3177,10 +3180,75 @@
       ],
       "sha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733400516"
+    },
+    {
+      "at": "2026-12-16T06:17:20.729Z",
+      "type": "land-blessed",
+      "batchId": "b355",
+      "prs": [
+        22875,
+        21323,
+        22769,
+        22777,
+        21046,
+        20062,
+        22397,
+        22462,
+        22915
+      ],
+      "sha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733400516"
+    },
+    {
+      "at": "2026-12-16T06:17:24.237Z",
+      "type": "landed",
+      "batchId": "b355",
+      "prs": [
+        22875,
+        21323,
+        22769,
+        22777,
+        21046,
+        20062,
+        22397,
+        22462,
+        22915
+      ],
+      "sha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733400516"
+    },
+    {
+      "at": "2026-12-16T06:18:30.393Z",
+      "type": "batch-started",
+      "batchId": "b357",
+      "prs": [
+        21862,
+        22667,
+        21824,
+        21895,
+        22437,
+        22991,
+        22424
+      ],
+      "sha": "49ee2ad70aefadc9b2a94d1637f9935f656370f0",
+      "detail": "7 PR(s) on 363e63283b19; window 10; stacked on b356, compared with 39a76332402c",
+      "labeledAt": {
+        "21824": "2026-12-16T05:58:46Z",
+        "21862": "2026-12-16T05:58:32Z",
+        "21895": "2026-12-16T05:58:54Z",
+        "22424": "2026-12-16T05:59:15Z",
+        "22437": "2026-12-16T05:59:00Z",
+        "22667": "2026-12-16T05:58:39Z",
+        "22991": "2026-12-16T05:59:08Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733400516"
     }
   ],
-  "updatedAt": "2026-12-16T06:17:18.589Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-16T06:18:31.806Z",
+  "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3190,49 +3258,64 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
+  "lastFullReadAt": "2026-12-16T06:17:49.964Z",
   "stack": [
     {
-      "batchId": "b356",
-      "candidateRef": "omni-queue/release-v3.8.56/b356-363e63283b19",
-      "candidateSha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
-      "baseSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "batchId": "b357",
+      "candidateRef": "omni-queue/release-v3.8.56/b357-49ee2ad70aef",
+      "candidateSha": "49ee2ad70aefadc9b2a94d1637f9935f656370f0",
+      "baseSha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
       "compareSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "treeSha": "d3615541e3c568ba7884919f239aff4bc5ce3639",
+      "treeSha": "50072a96ea2de6de7a0b88b2fc35449f1b1ff8da",
       "prs": [
         {
-          "n": 22388,
-          "head": "e11e93c7aa4389fdc1e1e487ffa6665482a40457",
-          "title": "fix(auth): keep a model cooldown that ends during selection retryable",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T05:25:04Z"
+          "n": 21862,
+          "head": "8482b9c15ae41fb70131ba10c6c435469788f2b3",
+          "title": "fix(usage): preserve the full prompt total when translating streams to Claude",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-16T05:58:32Z"
         },
         {
-          "n": 22520,
-          "head": "0592fc3dfbb874c4338c65fcdfde69ee91a2b2c4",
-          "title": "fix(providers): publish opencode-plugin-v2 combo effort_tiers as variants",
-          "author": "jeethgame",
-          "labeledAt": "2026-12-16T05:25:12Z"
+          "n": 22667,
+          "head": "aeef00a4c1f29d3bbf91ec54e7f6381817c25197",
+          "title": "fix(cache): scope the legacy semantic-cache signature by provider",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T05:58:39Z"
         },
         {
-          "n": 21140,
-          "head": "f2c2f7f13babb1e02980aeb23711522b9b586d86",
-          "title": "fix(sse): cancel abandoned recovery streams",
-          "author": "jonxsong",
-          "labeledAt": "2026-12-16T05:25:20Z"
+          "n": 21824,
+          "head": "2e115a4300ba0e21ff847ea8e73a3d10a566afd9",
+          "title": "fix(resilience): restore a breaker's configured timing after a restart",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T05:58:46Z"
         },
         {
-          "n": 22468,
-          "head": "0687da924d5a3c0b8eeccfb6e301188f53a0337c",
-          "title": "fix(providers): drop dead model IDs from six static registry lists",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T05:43:33Z"
+          "n": 21895,
+          "head": "2771239ea0aa277d7cd3697ea0c8b653907affd5",
+          "title": "fix(resilience): lock only the missing model on a 404, not its quota family",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T05:58:54Z"
         },
         {
-          "n": 20629,
-          "head": "eda0503b8b25d692686ae565f4dd680247613162",
-          "title": "fix(ci): diff the OpenCode plugins against the commit npm last published",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T05:44:36Z"
+          "n": 22437,
+          "head": "c9cbbdc4089670804b0bca88fd4254a445186218",
+          "title": "fix(sse): cool the account that served when a stream fails after a rotation",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T05:59:00Z"
+        },
+        {
+          "n": 22991,
+          "head": "f6c103bd18fae0b891d1991df87098880d43289b",
+          "title": "fix(reasoning): send off to Command Code models that can turn thinking off",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T05:59:08Z"
+        },
+        {
+          "n": 22424,
+          "head": "f8a30c391b4ccbb62cdf572e98d5f22c1022864d",
+          "title": "fix(sse): preserve live context limits and capabilities in Copilot model discovery",
+          "author": "nareshh74",
+          "labeledAt": "2026-12-16T05:59:15Z"
         }
       ],
       "chainPrs": [
@@ -3298,14 +3381,45 @@
           "title": "fix(providers): register OpenRouter Sunburst and Nano Banana 3",
           "author": "tiangao88",
           "labeledAt": "2026-12-16T05:24:55Z"
+        },
+        {
+          "n": 22388,
+          "head": "e11e93c7aa4389fdc1e1e487ffa6665482a40457",
+          "title": "fix(auth): keep a model cooldown that ends during selection retryable",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T05:25:04Z"
+        },
+        {
+          "n": 22520,
+          "head": "0592fc3dfbb874c4338c65fcdfde69ee91a2b2c4",
+          "title": "fix(providers): publish opencode-plugin-v2 combo effort_tiers as variants",
+          "author": "jeethgame",
+          "labeledAt": "2026-12-16T05:25:12Z"
+        },
+        {
+          "n": 21140,
+          "head": "f2c2f7f13babb1e02980aeb23711522b9b586d86",
+          "title": "fix(sse): cancel abandoned recovery streams",
+          "author": "jonxsong",
+          "labeledAt": "2026-12-16T05:25:20Z"
+        },
+        {
+          "n": 22468,
+          "head": "0687da924d5a3c0b8eeccfb6e301188f53a0337c",
+          "title": "fix(providers): drop dead model IDs from six static registry lists",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T05:43:33Z"
+        },
+        {
+          "n": 20629,
+          "head": "eda0503b8b25d692686ae565f4dd680247613162",
+          "title": "fix(ci): diff the OpenCode plugins against the commit npm last published",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T05:44:36Z"
         }
       ],
-      "startedAt": "2026-12-16T05:54:12.050Z",
+      "startedAt": "2026-12-16T06:18:26.179Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T06:17:18.589Z"
-  }
+  ]
 }
