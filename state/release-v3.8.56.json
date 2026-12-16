@@ -134,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 400,
-    "ciRuns": 277,
+    "batchSeq": 401,
+    "ciRuns": 278,
     "landedPrs": 631,
     "landedBatches": 252,
     "redBatches": 27,
@@ -143,32 +143,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T04:24:15.592Z",
-      "type": "batch-started",
-      "batchId": "b352",
-      "prs": [
-        22020,
-        22005,
-        19627,
-        20337,
-        21836,
-        22516
-      ],
-      "sha": "0106a7a050845f88a8a5b5963cae322c210372d6",
-      "detail": "bisect of b349: 6 PR(s) on f65447042cd6; prefix 6 of 8 (parallel round)",
-      "labeledAt": {
-        "19627": "2026-12-16T03:43:26Z",
-        "20337": "2026-12-16T03:43:32Z",
-        "21836": "2026-12-16T03:43:37Z",
-        "22005": "2026-12-16T03:43:19Z",
-        "22020": "2026-12-16T03:43:14Z",
-        "22516": "2026-12-16T03:43:44Z"
-      },
-      "kind": "segment",
-      "root": "b349",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49717746114"
-    },
     {
       "at": "2026-12-16T04:24:15.592Z",
       "type": "bisect-split",
@@ -3364,9 +3338,29 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49853621236"
+    },
+    {
+      "at": "2026-12-16T17:10:35.098Z",
+      "type": "batch-started",
+      "batchId": "b401",
+      "prs": [
+        23014,
+        18054,
+        23019
+      ],
+      "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "detail": "3 PR(s) on d1179a7c4389; window 10; stacked on b400, compared with b4991eaa5676",
+      "labeledAt": {
+        "18054": "2026-12-16T17:06:15Z",
+        "23014": "2026-12-16T17:02:43Z",
+        "23019": "2026-12-16T17:09:18Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49855384889"
     }
   ],
-  "updatedAt": "2026-12-16T17:03:33.314Z",
+  "updatedAt": "2026-12-16T17:10:37.280Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3376,5 +3370,85 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-16T17:09:54.672Z",
+  "stack": [
+    {
+      "batchId": "b401",
+      "candidateRef": "omni-queue/release-v3.8.56/b401-960c5f6722e2",
+      "candidateSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "baseSha": "d1179a7c4389808dcaea3a795396cfb78679c729",
+      "compareSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
+      "treeSha": "f0c51111be3be9b1e3aaa0ac1316f431f9d52ccc",
+      "prs": [
+        {
+          "n": 23014,
+          "head": "a9efd7995bfa737c24f9698b6480a4d249cc6d08",
+          "title": "fix(providers): send the request path's client identity in the Codex connection probe",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-16T17:02:43Z"
+        },
+        {
+          "n": 18054,
+          "head": "bbe75ceeebc56aa376e60481ee09961ae08d5522",
+          "title": "fix(auth): persist dashboard session revocation across refresh and concurrent logout",
+          "author": "MiRHaDi",
+          "labeledAt": "2026-12-16T17:06:15Z"
+        },
+        {
+          "n": 23019,
+          "head": "ccde332447390a88e4984ca0b30496ff8a38cbd4",
+          "title": "fix(providers): honor configured Messages endpoint for Anthropic (#22329)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T17:09:18Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22512,
+          "head": "2d78b2640e22f964474e6511cd43668466015456",
+          "title": "fix(providers): honor combo displayName in OpenCode plugin",
+          "author": "sau7777",
+          "labeledAt": "2026-12-16T16:39:38Z"
+        },
+        {
+          "n": 21399,
+          "head": "3669729fb951d3fb70090b01f2d7c4ee3bdc6b09",
+          "title": "fix(guardrails): preserve native images on auto/vision follow-ups",
+          "author": "dasunsrule32",
+          "labeledAt": "2026-12-16T16:48:09Z"
+        },
+        {
+          "n": 23092,
+          "head": "3d123d59e5ca8b6531f184a4d176e9ba390fca3d",
+          "title": "test(combo): move the 18257 mid-wait write cases to a mocked clock",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T16:51:26Z"
+        },
+        {
+          "n": 23015,
+          "head": "ed4c76cd2fd16b1b66be1b2c6e883fbfc99914c0",
+          "title": "feat(payload-rules): address every array element with a `*` path segment",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-16T16:54:13Z"
+        },
+        {
+          "n": 22894,
+          "head": "219d683a05b844e226ba90db790a755173f765f1",
+          "title": "chore(docker): refresh base images and sidecar versions",
+          "author": "backryun",
+          "labeledAt": "2026-12-16T16:55:26Z"
+        },
+        {
+          "n": 21057,
+          "head": "f35c9769957573df887078b9af04ff1fc477b88f",
+          "title": "fix(sse): preserve cacheable prefixes during context compaction",
+          "author": "insoln",
+          "labeledAt": "2026-12-16T16:59:29Z"
+        }
+      ],
+      "startedAt": "2026-12-16T17:10:28.975Z",
+      "status": "testing"
+    }
+  ]
 }
