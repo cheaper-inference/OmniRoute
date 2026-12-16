@@ -11,19 +11,35 @@ const {
 } = require("../../electron/lib/serverReadiness");
 
 // Regression guard: Electron pins the embedded Next.js server to HOSTNAME: "127.0.0.1"
-// (IPv4-only). Probing or loading "http://localhost:<port>" on Windows resolves IPv6
-// "::1" first and stalls ~2s waiting for TCP fallback to 127.0.0.1, exceeding the old
-// 2000ms probe timeout and causing false "Server is unreachable" / watchdog restarts.
+// (IPv4-only). Probing "http://localhost:<port>" on Windows resolves IPv6 "::1" first
+// and stalls ~2s waiting for TCP fallback to 127.0.0.1, exceeding the old 2000ms probe
+// timeout and causing false "Server is unreachable" / watchdog restarts. The window
+// itself stays on localhost: the dashboard's auth_token cookie and localStorage belong
+// to that origin.
 describe("Electron IPv4 loopback readiness", () => {
-  it("pins getServerUrl in electron/main.js to 127.0.0.1 instead of localhost", () => {
-    const mainSource = readFileSync(
-      resolve(join(process.cwd(), "electron/main.js")),
-      "utf-8"
-    );
+  const mainSource = readFileSync(resolve(join(process.cwd(), "electron/main.js")), "utf-8");
+
+  it("getServerUrl stays on localhost (the window origin)", () => {
     const match = mainSource.match(/const getServerUrl\s*=\s*\(\)\s*=>[^\n;]+/);
     assert.ok(match, "getServerUrl definition not found in electron/main.js");
-    assert.match(match[0], /http:\/\/127\.0\.0\.1:\$\{serverPort\}/);
-    assert.doesNotMatch(match[0], /localhost/);
+    assert.match(match[0], /http:\/\/localhost:\$\{serverPort\}/);
+    assert.doesNotMatch(match[0], /127\.0\.0\.1/);
+  });
+
+  it("probes readiness and health on 127.0.0.1 instead of localhost", () => {
+    assert.match(
+      mainSource,
+      /const getProbeBaseUrl = \(\) => remoteServerUrl \|\| `http:\/\/127\.0\.0\.1:\$\{serverPort\}`;/
+    );
+    assert.match(
+      mainSource,
+      /const getServerReadinessUrl = \(\) => buildReadinessUrl\(getProbeBaseUrl\(\)\);/
+    );
+    assert.match(
+      mainSource,
+      /waitForServer\(buildReadinessUrl\(`http:\/\/127\.0\.0\.1:\$\{port\}`\), timeoutMs\)/
+    );
+    assert.doesNotMatch(mainSource, /buildReadinessUrl\(`http:\/\/localhost:/);
   });
 
   it("uses at least a 5000ms default readiness probe timeout", () => {
