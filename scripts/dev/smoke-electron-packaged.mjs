@@ -569,7 +569,7 @@ export function assessDashboardTargets(targets, { appOrigin, decoyHits }) {
   return { ok: true, title: loaded.title };
 }
 
-async function assertDashboardSkippedDecoy({ debugPort, decoy, appOrigin, timeoutMs }) {
+export async function assertDashboardSkippedDecoy({ debugPort, decoy, appOrigin, timeoutMs }) {
   const startedAt = Date.now();
   let verdict = { ok: false, reason: "DevTools endpoint never answered" };
   while (Date.now() - startedAt < timeoutMs) {

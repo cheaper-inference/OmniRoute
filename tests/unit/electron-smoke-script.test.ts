@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -16,6 +18,8 @@ import {
   DB_TOUCH_PATH,
   IPV6_DECOY_TITLE,
   startIpv6LoopbackDecoy,
+  findFreeLoopbackPort,
+  assertDashboardSkippedDecoy,
 } from "../../scripts/dev/smoke-electron-packaged.mjs";
 import { tarPack } from "../../scripts/build/optionalPackStaging.mjs";
 
@@ -241,4 +245,96 @@ test("electron smoke ipv6 decoy: the dashboard verdict", () => {
   const otherOrigin = { ...omniroutePage, url: "http://127.0.0.1:20128/login" };
   assert.equal(assessDashboardTargets([otherOrigin], { appOrigin, decoyHits: 0 }).ok, false);
   assert.equal(assessDashboardTargets(null, { appOrigin, decoyHits: 0 }).ok, false);
+});
+
+test("electron smoke ipv6 decoy: a port already taken on [::1] is an error, not a silent skip", async () => {
+  const first = await startIpv6LoopbackDecoy(0);
+  // Without IPv6 loopback there is nothing to collide with; the CI runners have ::1.
+  if (first === null) {
+    assert.equal(first, null);
+    return;
+  }
+  try {
+    await assert.rejects(startIpv6LoopbackDecoy(first.port), /EADDRINUSE/);
+  } finally {
+    await first.close();
+  }
+});
+
+test("electron smoke debug port: findFreeLoopbackPort returns a port that can be bound on 127.0.0.1", async () => {
+  const port = await findFreeLoopbackPort();
+  assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
+  const server = createNetServer();
+  await new Promise<void>((resolveListen, rejectListen) => {
+    server.once("error", rejectListen);
+    server.listen({ host: "127.0.0.1", port }, () => resolveListen());
+  });
+  await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+});
+
+test("electron smoke ipv6 decoy: a page whose url does not parse is not counted as the app", () => {
+  const verdict = assessDashboardTargets([{ type: "page", url: "not a url", title: "OmniRoute" }], {
+    appOrigin: "http://localhost:20128",
+    decoyHits: 0,
+  });
+  assert.equal(verdict.ok, false);
+});
+
+async function startDevToolsStub(targets: unknown[]) {
+  const server = createServer((request, response) => {
+    if (request.url === "/json/list") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify(targets));
+      return;
+    }
+    response.writeHead(404);
+    response.end();
+  });
+  await new Promise<void>((resolveListen) =>
+    server.listen({ host: "127.0.0.1", port: 0 }, () => resolveListen())
+  );
+  const { port } = server.address() as { port: number };
+  return {
+    port,
+    close: () => new Promise<void>((resolveClose) => server.close(() => resolveClose())),
+  };
+}
+
+test("electron smoke ipv6 decoy: the DevTools check passes on an OmniRoute page and fails once the decoy is hit", async () => {
+  const appOrigin = "http://localhost:20128";
+  const stub = await startDevToolsStub([
+    { type: "page", url: `${appOrigin}/login`, title: "OmniRoute — AI Gateway" },
+  ]);
+  try {
+    await assertDashboardSkippedDecoy({
+      debugPort: stub.port,
+      decoy: { hits: 0 },
+      appOrigin,
+      timeoutMs: 5_000,
+    });
+    await assert.rejects(
+      assertDashboardSkippedDecoy({
+        debugPort: stub.port,
+        decoy: { hits: 1 },
+        appOrigin,
+        timeoutMs: 5_000,
+      }),
+      /IPv6 loopback decoy check failed: the dashboard window reached the IPv6 loopback decoy \(1 request\(s\)\)/
+    );
+  } finally {
+    await stub.close();
+  }
+});
+
+test("electron smoke ipv6 decoy: the DevTools check fails when the endpoint never answers", async () => {
+  const closedPort = await findFreeLoopbackPort();
+  await assert.rejects(
+    assertDashboardSkippedDecoy({
+      debugPort: closedPort,
+      decoy: { hits: 0 },
+      appOrigin: "http://localhost:20128",
+      timeoutMs: 600,
+    }),
+    /IPv6 loopback decoy check failed/
+  );
 });
