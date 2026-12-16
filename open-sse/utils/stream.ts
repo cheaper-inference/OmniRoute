@@ -285,21 +285,6 @@ type TranslateState = ReturnType<typeof initState> & {
 
 type UsageTokenRecord = Record<string, number>;
 
-/** Preserve positive cache counters when an output-only delta reports 0 with no prompt input. */
-function mergeCacheTokenCounter(
-  target: Record<string, unknown>,
-  key: "cache_read_input_tokens" | "cache_creation_input_tokens",
-  incoming: unknown,
-  promptTokens: unknown
-): void {
-  if (typeof incoming !== "number") return;
-  const existing = target[key];
-  const hasPromptInput = typeof promptTokens === "number" && promptTokens > 0;
-  if (incoming > 0 || typeof existing !== "number" || existing === 0 || hasPromptInput) {
-    target[key] = incoming;
-  }
-}
-
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
@@ -2412,18 +2397,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                     if (eu.prompt_tokens > 0) u.prompt_tokens = eu.prompt_tokens;
                     if (eu.completion_tokens > 0) u.completion_tokens = eu.completion_tokens;
                     if (eu.total_tokens > 0) u.total_tokens = eu.total_tokens;
-                    mergeCacheTokenCounter(
-                      u as Record<string, unknown>,
-                      "cache_read_input_tokens",
-                      eu.cache_read_input_tokens,
-                      eu.prompt_tokens
-                    );
-                    mergeCacheTokenCounter(
-                      u as Record<string, unknown>,
-                      "cache_creation_input_tokens",
-                      eu.cache_creation_input_tokens,
-                      eu.prompt_tokens
-                    );
+                    if (eu.cache_read_input_tokens !== undefined)
+                      u.cache_read_input_tokens = eu.cache_read_input_tokens;
+                    if (eu.cache_creation_input_tokens !== undefined)
+                      u.cache_creation_input_tokens = eu.cache_creation_input_tokens;
                   }
                   if (
                     shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
@@ -2965,18 +2942,10 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (eu.total_tokens > 0) su.total_tokens = eu.total_tokens;
               if (eu.input_tokens > 0) su.input_tokens = eu.input_tokens;
               if (eu.output_tokens > 0) su.output_tokens = eu.output_tokens;
-              mergeCacheTokenCounter(
-                su as Record<string, unknown>,
-                "cache_read_input_tokens",
-                eu.cache_read_input_tokens,
-                eu.prompt_tokens
-              );
-              mergeCacheTokenCounter(
-                su as Record<string, unknown>,
-                "cache_creation_input_tokens",
-                eu.cache_creation_input_tokens,
-                eu.prompt_tokens
-              );
+              if (eu.cache_read_input_tokens !== undefined)
+                su.cache_read_input_tokens = eu.cache_read_input_tokens;
+              if (eu.cache_creation_input_tokens !== undefined)
+                su.cache_creation_input_tokens = eu.cache_creation_input_tokens;
               if (eu.cache_evidence === "invalid") {
                 delete su.cached_tokens;
               } else if (eu.cached_tokens !== undefined) {
@@ -3705,18 +3674,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                   if (eu.total_tokens > 0) su.total_tokens = eu.total_tokens;
                   if (eu.input_tokens > 0) su.input_tokens = eu.input_tokens;
                   if (eu.output_tokens > 0) su.output_tokens = eu.output_tokens;
-                  mergeCacheTokenCounter(
-                    su as Record<string, unknown>,
-                    "cache_read_input_tokens",
-                    eu.cache_read_input_tokens,
-                    eu.prompt_tokens
-                  );
-                  mergeCacheTokenCounter(
-                    su as Record<string, unknown>,
-                    "cache_creation_input_tokens",
-                    eu.cache_creation_input_tokens,
-                    eu.prompt_tokens
-                  );
+                  if (eu.cache_read_input_tokens !== undefined)
+                    su.cache_read_input_tokens = eu.cache_read_input_tokens;
+                  if (eu.cache_creation_input_tokens !== undefined)
+                    su.cache_creation_input_tokens = eu.cache_creation_input_tokens;
                   if (eu.cache_evidence === "invalid") {
                     delete su.cached_tokens;
                   } else if (eu.cached_tokens !== undefined) {
