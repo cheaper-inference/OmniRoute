@@ -1853,6 +1853,19 @@
         "url": "https://www.experientiallabs.ai/terms",
         "checkedAt": "2026-12-13"
       }
+    },
+    {
+      "providerId": "googleflow-web",
+      "addedOn": "2026-12-16",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://flow.google.com/",
+      "checkedAt": "2026-12-16",
+      "checkedExcerpt": "Google Flow - AI Creative Studio for Video, Images & Custom Tools",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://policies.google.com/terms",
+        "checkedAt": "2026-12-16"
+      }
     }
   ],
   "contributorPending": [
@@ -1868,6 +1881,17 @@
     "martllm"
   ],
   "factsByProvider": {
+    "googleflow-web": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://policies.google.com/terms",
+          "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
     "nutrient": {
       "evidence": [
         {

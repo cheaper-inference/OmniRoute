@@ -88,18 +88,21 @@ function finalImageRetryFailure(
   );
 }
 
+/** Google Flow Web (`googleflow-web`, alias `gflow`); not the Google Flow video provider (`googleflow`/`flow`). */
+const GOOGLE_FLOW_WEB_IDS = new Set(["googleflow-web", "gflow"]);
+
+/** Video jobs are paid and not idempotent; only Google Flow Web retries on another account. */
+export function videoProviderRotatesAccounts(provider: string): boolean {
+  return GOOGLE_FLOW_WEB_IDS.has(provider);
+}
+
 /**
  * Image generation is non-idempotent, so account rotation stays deliberately
  * narrower than chat failover. Antigravity's explicit exhausted-quota signal
- * is safe to retry on another account; an ordinary 429 is not evidence that a
- * different account helps and must not cause account rotation.
+ * and Google Flow Web's credit refusal (a 429 its handler sets only for that) are safe to
+ * retry on another account.
  */
-export function isAntigravityImageQuotaExhausted(
-  provider: string,
-  result: ImageGenerationResult
-): boolean {
-  if (provider !== "antigravity" || Number(result.status) !== 429) return false;
-
+export function isMediaQuotaExhausted(provider: string, result: ImageGenerationResult): boolean {
   let errorText = "";
   try {
     errorText =
@@ -108,7 +111,20 @@ export function isAntigravityImageQuotaExhausted(
     return false;
   }
 
-  return classify429(errorText) === "quota_exhausted";
+  if (Number(result.status) === 429) {
+    if (provider === "antigravity") {
+      return classify429(errorText) === "quota_exhausted";
+    }
+    if (GOOGLE_FLOW_WEB_IDS.has(provider)) return true;
+  }
+  return false;
+}
+
+export function isAntigravityImageQuotaExhausted(
+  provider: string,
+  result: ImageGenerationResult
+): boolean {
+  return isMediaQuotaExhausted(provider, result);
 }
 
 async function defaultSelectNextCredentials(
@@ -224,7 +240,7 @@ export async function executeImageWithCredentialFallback({
     const shouldTryAnotherAccount =
       Number(lastResult.status) === 401 ||
       lastResult.retryable === true ||
-      isAntigravityImageQuotaExhausted(provider, lastResult);
+      isMediaQuotaExhausted(provider, lastResult);
     if (lastResult.success || !shouldTryAnotherAccount || !connectionId) {
       return { credentials: lastCredentials, result: lastResult };
     }

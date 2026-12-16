@@ -35,6 +35,11 @@ import {
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
 import {
+  executeImageWithCredentialFallback,
+  videoProviderRotatesAccounts,
+} from "@/sse/services/imageCredentialRetry";
+import { persistRotatedSessionCookie } from "@/sse/services/tokenRefresh";
+import {
   isVideoPromptOptional,
   resolveLocalOverrideCredentials,
   resolveVideoModelTarget,
@@ -203,19 +208,39 @@ async function postHandler(request, context) {
     credentials = local.credentials;
   }
 
-  const result: MediaGenerationResultLike = await withApiKeyContext(() =>
-    runVideoRequestWithAccounting({
-      prepareFalInput: getFalCompatibilityPreparer(),
-      body,
+  const runVideo = (attemptCredentials: typeof credentials) =>
+    withApiKeyContext(() =>
+      runVideoRequestWithAccounting({
+        prepareFalInput: getFalCompatibilityPreparer(),
+        body,
+        credentials: attemptCredentials,
+        log,
+        // #16372 — auth-gated job results are stored under this caller's owner and served
+        // from the caller-facing origin (configured public URL / trusted proxy / Host).
+        mediaSink,
+        ...(isCustomModel && { resolvedProvider: provider }),
+        signal: request.signal,
+        // Session-cookie providers (googleflow-web) persist a rotated cookie.
+        onSessionCookieRotated: persistRotatedSessionCookie(attemptCredentials?.connectionId),
+      })
+    );
+
+  // A video job is paid and not idempotent: only Google Flow Web, which refuses before the
+  // job starts when its credits are short, retries on another account.
+  let result: MediaGenerationResultLike;
+  if (videoProviderRotatesAccounts(provider)) {
+    const execution = await executeImageWithCredentialFallback({
+      provider: resolveVideoCredentialProvider(provider),
+      requestedModel,
       credentials,
-      log,
-      // #16372 — auth-gated job results are stored under this caller's owner and served
-      // from the caller-facing origin (configured public URL / trusted proxy / Host).
-      mediaSink,
-      ...(isCustomModel && { resolvedProvider: provider }),
-      signal: request.signal,
-    })
-  );
+      allowedConnections,
+      execute: runVideo,
+    });
+    credentials = execution.credentials;
+    result = execution.result;
+  } else {
+    result = await runVideo(credentials);
+  }
 
   if (isMediaGenerationFailure(result)) {
     return failedMediaGenerationResponse(result, "Video generation provider error");
