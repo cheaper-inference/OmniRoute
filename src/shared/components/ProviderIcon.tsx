@@ -114,6 +114,7 @@ const KNOWN_SVGS = new Set([
   "deepgram",
   "deepinfra",
   "deepseek",
+  "desearch",
   "dgrid",
   "dify",
   "dit",
@@ -224,6 +225,7 @@ const KNOWN_SVGS = new Set([
 const LOCAL_SVG_ALIASES: Record<string, string> = {
   bigmodel: "zhipu",
   "cursor-api": "cursor",
+  "desearch-search": "desearch",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
   qwenwork: "qwen",
