@@ -3,37 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b401",
+    "batchId": "b402",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b401-960c5f6722e2",
-    "candidateSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
-    "baseSha": "d1179a7c4389808dcaea3a795396cfb78679c729",
-    "treeSha": "f0c51111be3be9b1e3aaa0ac1316f431f9d52ccc",
+    "candidateRef": "omni-queue/release-v3.8.56/b402-6d83ccf0d7f9",
+    "candidateSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+    "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+    "treeSha": "f17fde098a1650291aef02862c264771691fe03a",
     "prs": [
       {
-        "n": 23014,
-        "head": "a9efd7995bfa737c24f9698b6480a4d249cc6d08",
-        "title": "fix(providers): send the request path's client identity in the Codex connection probe",
-        "author": "gabrielalberton",
-        "labeledAt": "2026-12-16T17:02:43Z"
+        "n": 23077,
+        "head": "1c66a289a5e2a93390e56490d5d1928e2162dbfc",
+        "title": "fix(search): keep the request's API key for hosted search when memory is off",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T17:25:06Z"
       },
       {
-        "n": 18054,
-        "head": "bbe75ceeebc56aa376e60481ee09961ae08d5522",
-        "title": "fix(auth): persist dashboard session revocation across refresh and concurrent logout",
-        "author": "MiRHaDi",
-        "labeledAt": "2026-12-16T17:06:15Z"
-      },
-      {
-        "n": 23019,
-        "head": "ccde332447390a88e4984ca0b30496ff8a38cbd4",
-        "title": "fix(providers): honor configured Messages endpoint for Anthropic (#22329)",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T17:09:18Z"
+        "n": 23008,
+        "head": "778ea834e4aee97856aa7d3f58019debaca404e9",
+        "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T17:27:14Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T17:10:28.975Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T17:28:48.187Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b4991eaa567692ea79a63603db5c16bbebf8c083",
@@ -79,11 +72,38 @@
         "title": "fix(sse): preserve cacheable prefixes during context compaction",
         "author": "insoln",
         "labeledAt": "2026-12-16T16:59:29Z"
+      },
+      {
+        "n": 23014,
+        "head": "a9efd7995bfa737c24f9698b6480a4d249cc6d08",
+        "title": "fix(providers): send the request path's client identity in the Codex connection probe",
+        "author": "gabrielalberton",
+        "labeledAt": "2026-12-16T17:02:43Z"
+      },
+      {
+        "n": 18054,
+        "head": "bbe75ceeebc56aa376e60481ee09961ae08d5522",
+        "title": "fix(auth): persist dashboard session revocation across refresh and concurrent logout",
+        "author": "MiRHaDi",
+        "labeledAt": "2026-12-16T17:06:15Z"
+      },
+      {
+        "n": 23019,
+        "head": "ccde332447390a88e4984ca0b30496ff8a38cbd4",
+        "title": "fix(providers): honor configured Messages endpoint for Anthropic (#22329)",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T17:09:18Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "ref": "omni-queue/release-v3.8.56/b401-960c5f6722e2",
+      "status": "green",
+      "startedAt": "2026-12-16T17:10:28.975Z",
+      "signatures": []
+    },
     {
       "baseSha": "d1179a7c4389808dcaea3a795396cfb78679c729",
       "ref": "omni-queue/release-v3.8.56/b400-d1179a7c4389",
@@ -146,71 +166,21 @@
       "status": "green",
       "startedAt": "2026-12-16T14:41:42.733Z",
       "signatures": []
-    },
-    {
-      "baseSha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
-      "ref": "omni-queue/release-v3.8.56/b391-72bcf022c513",
-      "status": "green",
-      "startedAt": "2026-12-16T14:24:47.042Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 402,
-    "ciRuns": 279,
-    "landedPrs": 637,
-    "landedBatches": 253,
+    "batchSeq": 403,
+    "ciRuns": 280,
+    "landedPrs": 640,
+    "landedBatches": 254,
     "redBatches": 27,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T04:46:43.149Z",
-      "type": "land-blessed",
-      "batchId": "b351",
-      "prs": [
-        22020,
-        22005,
-        19627,
-        20337
-      ],
-      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
-    },
-    {
-      "at": "2026-12-16T04:46:47.763Z",
-      "type": "landed",
-      "batchId": "b351",
-      "prs": [
-        22020,
-        22005,
-        19627,
-        20337
-      ],
-      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
-    },
-    {
-      "at": "2026-12-16T04:47:22.000Z",
-      "type": "batch-started",
-      "batchId": "b353",
-      "prs": [
-        21836
-      ],
-      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
-      "detail": "bisect of b349: 1 PR(s) on 75d4e5711a23",
-      "labeledAt": {
-        "21836": "2026-12-16T03:43:37Z"
-      },
-      "kind": "segment",
-      "root": "b349",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
-    },
     {
       "at": "2026-12-16T05:08:09.834Z",
       "type": "checks-red",
@@ -3381,9 +3351,52 @@
       ],
       "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
+    },
+    {
+      "at": "2026-12-16T17:35:02.483Z",
+      "type": "land-blessed",
+      "batchId": "b401",
+      "prs": [
+        23014,
+        18054,
+        23019
+      ],
+      "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
+    },
+    {
+      "at": "2026-12-16T17:35:05.998Z",
+      "type": "landed",
+      "batchId": "b401",
+      "prs": [
+        23014,
+        18054,
+        23019
+      ],
+      "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
+    },
+    {
+      "at": "2026-12-16T17:36:01.484Z",
+      "type": "batch-started",
+      "batchId": "b403",
+      "prs": [
+        23022,
+        23006
+      ],
+      "sha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "detail": "2 PR(s) on 6d83ccf0d7f9; window 10; stacked on b402, compared with b4991eaa5676",
+      "labeledAt": {
+        "23006": "2026-12-16T17:31:48Z",
+        "23022": "2026-12-16T17:29:43Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
     }
   ],
-  "updatedAt": "2026-12-16T17:34:59.891Z",
+  "updatedAt": "2026-12-16T17:36:03.039Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3394,29 +3407,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T17:28:08.991Z",
+  "lastFullReadAt": "2026-12-16T17:35:18.920Z",
   "stack": [
     {
-      "batchId": "b402",
-      "candidateRef": "omni-queue/release-v3.8.56/b402-6d83ccf0d7f9",
-      "candidateSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-      "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
+      "batchId": "b403",
+      "candidateRef": "omni-queue/release-v3.8.56/b403-9336f05b8124",
+      "candidateSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
       "compareSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "treeSha": "f17fde098a1650291aef02862c264771691fe03a",
+      "treeSha": "e41c69069efdceb4eab5fb57c4da1001310d4574",
       "prs": [
         {
-          "n": 23077,
-          "head": "1c66a289a5e2a93390e56490d5d1928e2162dbfc",
-          "title": "fix(search): keep the request's API key for hosted search when memory is off",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T17:25:06Z"
+          "n": 23022,
+          "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
+          "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T17:29:43Z"
         },
         {
-          "n": 23008,
-          "head": "778ea834e4aee97856aa7d3f58019debaca404e9",
-          "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T17:27:14Z"
+          "n": 23006,
+          "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
+          "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T17:31:48Z"
         }
       ],
       "chainPrs": [
@@ -3482,14 +3495,24 @@
           "title": "fix(providers): honor configured Messages endpoint for Anthropic (#22329)",
           "author": "TuanNancy",
           "labeledAt": "2026-12-16T17:09:18Z"
+        },
+        {
+          "n": 23077,
+          "head": "1c66a289a5e2a93390e56490d5d1928e2162dbfc",
+          "title": "fix(search): keep the request's API key for hosted search when memory is off",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T17:25:06Z"
+        },
+        {
+          "n": 23008,
+          "head": "778ea834e4aee97856aa7d3f58019debaca404e9",
+          "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T17:27:14Z"
         }
       ],
-      "startedAt": "2026-12-16T17:28:48.187Z",
+      "startedAt": "2026-12-16T17:35:56.689Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T17:34:59.891Z"
-  }
+  ]
 }
