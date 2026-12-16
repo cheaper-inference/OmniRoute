@@ -4,6 +4,7 @@ import assert from "node:assert";
 import { resolvePublicCred } from "../../open-sse/utils/publicCreds.ts";
 import {
   ADOBE_FIREFLY_IMAGE_MODELS,
+  AdobeFireflyError,
   ADOBE_FIREFLY_VIDEO_MODELS,
   adobeFireflyApiKey,
   adobeFireflyBalanceApiKey,
@@ -164,8 +165,12 @@ test("resolveAdobeImageModel maps catalog and long model ids", () => {
 });
 
 test("resolveAdobeVideoModel maps sora/veo/kling families", () => {
+  assert.equal(resolveAdobeVideoModel().id, "sora-2");
+  assert.equal(resolveAdobeVideoModel("  ").id, "sora-2");
   assert.equal(resolveAdobeVideoModel("sora-2").id, "sora-2");
   assert.equal(resolveAdobeVideoModel("firefly-sora2-pro-8s-16x9").id, "sora-2-pro");
+  assert.equal(resolveAdobeVideoModel("firefly-veo31_fast").id, "veo-3.1-fast");
+  assert.equal(resolveAdobeVideoModel("adobe-firefly/veo-3.1-ref").id, "veo-3.1-ref");
   assert.equal(resolveAdobeVideoModel("veo-3.1-fast").id, "veo-3.1-fast");
   assert.equal(resolveAdobeVideoModel("kling-3").id, "kling-3");
   assert.ok(ADOBE_FIREFLY_VIDEO_MODELS["sora-2"].defaultDuration > 0);
@@ -1270,4 +1275,52 @@ test("Firefly live image resolution stays connection-scoped and rejects ambiguou
     { status: 404 }
   );
   assert.deepEqual(requests.sort(), ["Bearer camera-a", "Bearer camera-b", "Bearer camera-c"]);
+});
+
+test("advertised Firefly video IDs submit their exact pair or fail closed", () => {
+  const supported = [];
+  const rejected = [];
+  for (const model of getAdobeFireflyFallbackCatalog("video")) {
+    try {
+      const { spec } = resolveAdobeVideoModel(model.id);
+      const payload = buildAdobeVideoPayload({
+        prompt: "local offline proof",
+        aspectRatio: "16:9",
+        duration: spec.defaultDuration,
+        modelSpec: spec,
+        seed: 0,
+      });
+      assert.equal(payload.modelId, model.upstreamModelId, model.id);
+      assert.equal(payload.modelVersion, model.upstreamModelVersion, model.id);
+      supported.push(model.id);
+    } catch (error) {
+      assert.ok(error instanceof AdobeFireflyError, model.id);
+      assert.equal(error.status, 404, model.id);
+      rejected.push(model.id);
+    }
+  }
+  assert.ok(supported.includes("veo-3.1-fast-generate"));
+  assert.ok(supported.includes("kling-kling-v3-standard-i2v"));
+  assert.ok(rejected.includes("veo-3.1-lite-generate"));
+  assert.ok(rejected.includes("luma-3.14-ray"));
+});
+
+test("unsupported Firefly video exits before authentication, upload or job submission", async () => {
+  const calls: string[] = [];
+  const fetchImpl: typeof fetch = async (url) => {
+    calls.push(String(url));
+    throw new Error("no upstream request may run for an unsupported model");
+  };
+  const result = await handleAdobeFireflyVideoGeneration({
+    model: "firefly/gemini-omni-omni-flash",
+    provider: "adobe-firefly",
+    body: { prompt: "local offline proof", image_url: "data:image/png;base64,AA==" },
+    credentials: { apiKey: userImsJwt() },
+    fetchImpl,
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 404);
+  assert.equal(result.error, "Unsupported Adobe Firefly video model");
+  assert.deepEqual(calls, []);
 });
