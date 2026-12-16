@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b341",
+    "batchId": "b342",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b341-0265024ae945",
-    "candidateSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
-    "baseSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
-    "treeSha": "d59b05d8bb23de7f454da23541f5f22230117ccd",
+    "candidateRef": "omni-queue/release-v3.8.56/b342-125bebaa2170",
+    "candidateSha": "125bebaa217087526573fbf4e340496fbb854d61",
+    "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+    "treeSha": "d84c2d35ebc827eee174b4e719d018f037b84606",
     "prs": [
       {
-        "n": 22997,
-        "head": "edecf8d90e06c174bfe128ba068a95a0b6a1dd11",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "n": 22984,
+        "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
+        "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T01:54:00Z"
+        "labeledAt": "2026-12-16T02:04:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T01:57:05.604Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T02:08:40.268Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
@@ -240,11 +240,24 @@
         "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
         "author": "Sunny2172",
         "labeledAt": "2026-12-16T01:35:46Z"
+      },
+      {
+        "n": 22997,
+        "head": "edecf8d90e06c174bfe128ba068a95a0b6a1dd11",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T01:54:00Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "ref": "omni-queue/release-v3.8.56/b341-0265024ae945",
+      "status": "green",
+      "startedAt": "2026-12-16T01:57:05.604Z",
+      "signatures": []
+    },
     {
       "baseSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
       "ref": "omni-queue/release-v3.8.56/b340-2bb1f408e890",
@@ -307,65 +320,21 @@
       "status": "green",
       "startedAt": "2026-12-15T16:28:08.524Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fe113dfc4dd3eac4be2ec7ca14f3914a4746d853",
-      "ref": "omni-queue/release-v3.8.56/b331-fe113dfc4dd3",
-      "status": "green",
-      "startedAt": "2026-12-15T06:15:32.295Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 342,
-    "ciRuns": 219,
-    "landedPrs": 410,
-    "landedBatches": 201,
+    "batchSeq": 343,
+    "ciRuns": 220,
+    "landedPrs": 411,
+    "landedBatches": 202,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T03:05:22.237Z",
-      "type": "batch-started",
-      "batchId": "b293",
-      "prs": [
-        22703
-      ],
-      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
-      "detail": "1 PR(s) on 439a7a5dc2d1; window 9",
-      "labeledAt": {
-        "22703": "2026-12-12T03:01:36Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48922965365"
-    },
-    {
-      "at": "2026-12-12T03:28:26.408Z",
-      "type": "checks-green",
-      "batchId": "b293",
-      "prs": [
-        22703
-      ],
-      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
-    },
-    {
-      "at": "2026-12-12T03:28:40.434Z",
-      "type": "land-blessed",
-      "batchId": "b293",
-      "prs": [
-        22703
-      ],
-      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
-    },
     {
       "at": "2026-12-12T03:28:43.250Z",
       "type": "landed",
@@ -3007,9 +2976,60 @@
       ],
       "sha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49700974112"
+    },
+    {
+      "at": "2026-12-16T02:23:24.892Z",
+      "type": "land-blessed",
+      "batchId": "b341",
+      "prs": [
+        22997
+      ],
+      "sha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49700974112"
+    },
+    {
+      "at": "2026-12-16T02:23:27.118Z",
+      "type": "landed",
+      "batchId": "b341",
+      "prs": [
+        22997
+      ],
+      "sha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49700974112"
+    },
+    {
+      "at": "2026-12-16T02:24:12.756Z",
+      "type": "batch-started",
+      "batchId": "b343",
+      "prs": [
+        20525,
+        20482,
+        22913,
+        22957,
+        22958,
+        22911,
+        22959,
+        22439
+      ],
+      "sha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
+      "detail": "8 PR(s) on 125bebaa2170; window 9; stacked on b342, compared with 3a08d1ec08c8",
+      "labeledAt": {
+        "20482": "2026-12-16T02:12:06Z",
+        "20525": "2026-12-16T02:11:58Z",
+        "22439": "2026-12-16T02:15:24Z",
+        "22911": "2026-12-16T02:12:35Z",
+        "22913": "2026-12-16T02:12:15Z",
+        "22957": "2026-12-16T02:12:22Z",
+        "22958": "2026-12-16T02:12:29Z",
+        "22959": "2026-12-16T02:12:41Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49700974112"
     }
   ],
-  "updatedAt": "2026-12-16T02:23:22.592Z",
+  "updatedAt": "2026-12-16T02:24:14.327Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3020,22 +3040,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T02:08:10.974Z",
+  "lastFullReadAt": "2026-12-16T02:23:35.831Z",
   "stack": [
     {
-      "batchId": "b342",
-      "candidateRef": "omni-queue/release-v3.8.56/b342-125bebaa2170",
-      "candidateSha": "125bebaa217087526573fbf4e340496fbb854d61",
-      "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "batchId": "b343",
+      "candidateRef": "omni-queue/release-v3.8.56/b343-c8b50250c762",
+      "candidateSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
+      "baseSha": "125bebaa217087526573fbf4e340496fbb854d61",
       "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "treeSha": "d84c2d35ebc827eee174b4e719d018f037b84606",
+      "treeSha": "f392b18af18183bb26146efd6b870ef2f5582f83",
       "prs": [
         {
-          "n": 22984,
-          "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
-          "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:04:01Z"
+          "n": 20525,
+          "head": "3e05b2cfe0542da509ef4b24b3485ece8b2a3d75",
+          "title": "fix(codex): guard OAuth account identity during refresh and quota fetch",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T02:11:58Z"
+        },
+        {
+          "n": 20482,
+          "head": "74458626c4699c6ff7382b08143bcd9801f3ac7d",
+          "title": "fix(executors): keep the connect-time guard working on Bun (#20442)",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-16T02:12:06Z"
+        },
+        {
+          "n": 22913,
+          "head": "64b1a295756a341ae26d129dbc05802b1a7dc27c",
+          "title": "fix(cli-tools): mask API keys in CLI tool settings responses",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:12:15Z"
+        },
+        {
+          "n": 22957,
+          "head": "a77b57f4bb3b50cddf12cfeef0f64bf8898967c9",
+          "title": "fix(sse): scope session-affinity pins to the calling API key",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:12:22Z"
+        },
+        {
+          "n": 22958,
+          "head": "b02ef4b8c1caa7643da99ae1bff89538f2293d79",
+          "title": "fix(cursor): scope the Cursor CLI passthrough to the key's connections and documented paths",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:12:29Z"
+        },
+        {
+          "n": 22911,
+          "head": "73bfe49a7f7f3c4256617e1b4d877a44c96aad39",
+          "title": "fix(mitm): create the CA and per-host key files owner-only",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:12:35Z"
+        },
+        {
+          "n": 22959,
+          "head": "64c665130657d9b0a7b8121e08426ef19bef4928",
+          "title": "fix(mitm): keep the standalone proxy up on a bad Host or aborted body, and validate custom hosts",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:12:41Z"
+        },
+        {
+          "n": 22439,
+          "head": "c4f78288919747449cf0661e4b98441de753c1f7",
+          "title": "fix(sse): save refreshed tokens on the account that served after a rotation",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T02:15:24Z"
         }
       ],
       "chainPrs": [
@@ -3262,14 +3331,17 @@
           "title": "chore(docs): refresh derived numbers on release/v3.8.56",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T01:54:00Z"
+        },
+        {
+          "n": 22984,
+          "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
+          "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T02:04:01Z"
         }
       ],
-      "startedAt": "2026-12-16T02:08:40.268Z",
+      "startedAt": "2026-12-16T02:24:09.272Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T02:23:22.592Z"
-  }
+  ]
 }
