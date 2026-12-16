@@ -5,177 +5,150 @@
  * Operates copy-on-write: frozen caller-owned schemas are replaced with fresh
  * objects instead of mutating the input in place.
  */
-export function normalizeToolSchemaTypes<T extends Record<string, unknown>>(body: T): T {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  if (!Array.isArray(body.tools)) return body;
+type SchemaRecord = Record<string, unknown>;
+type SchemaResult = { value: unknown; changed: boolean };
 
+const LIST_KEYS = ["anyOf", "oneOf", "allOf", "prefixItems"] as const;
+const MAP_KEYS = ["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"] as const;
+const SINGLE_KEYS = [
+  "additionalProperties",
+  "contains",
+  "not",
+  "if",
+  "then",
+  "else",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+] as const;
+
+function isRecord(value: unknown): value is SchemaRecord {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function lowerType(value: unknown): SchemaResult {
+  if (typeof value === "string") {
+    const lowered = value.toLowerCase();
+    return { value: lowered, changed: lowered !== value };
+  }
+  if (!Array.isArray(value)) return { value, changed: false };
+  const lowered = value.map((entry) => (typeof entry === "string" ? entry.toLowerCase() : entry));
+  return { value: lowered, changed: lowered.some((entry, index) => entry !== value[index]) };
+}
+
+function normalizeList(value: unknown, depth: number): SchemaResult {
+  if (!Array.isArray(value)) return { value, changed: false };
   let changed = false;
-  const tools = body.tools.map((tool) => {
-    const nextTool = normalizeTool(tool);
-    if (nextTool !== tool) changed = true;
-    return nextTool;
+  const items = value.map((entry) => {
+    const result = normalizeSchema(entry, depth + 1);
+    if (result.changed) changed = true;
+    return result.value;
   });
-  if (!changed) return body;
-  return { ...body, tools };
+  return changed ? { value: items, changed: true } : { value, changed: false };
 }
 
-function normalizeTool(tool: unknown): unknown {
-  if (!tool || typeof tool !== "object" || Array.isArray(tool)) return tool;
-  const entry = tool as Record<string, unknown>;
+function normalizeMap(value: unknown, depth: number): SchemaResult {
+  if (!isRecord(value)) return { value, changed: false };
   let changed = false;
-  const next: Record<string, unknown> = { ...entry };
-
-  if (entry.function && typeof entry.function === "object" && !Array.isArray(entry.function)) {
-    const fn = entry.function as Record<string, unknown>;
-    const parameters = normalizeSchema(fn.parameters, 0);
-    if (parameters.changed) {
-      next.function = { ...fn, parameters: parameters.value };
-      changed = true;
-    }
+  const result: SchemaRecord = {};
+  for (const [key, entry] of Object.entries(value)) {
+    const normalized = normalizeSchema(entry, depth + 1);
+    result[key] = normalized.value;
+    if (normalized.changed) changed = true;
   }
-
-  const flat = normalizeSchema(entry.parameters, 0);
-  if (flat.changed) {
-    next.parameters = flat.value;
-    changed = true;
-  }
-
-  if (Array.isArray(entry.functionDeclarations)) {
-    let declarationsChanged = false;
-    const declarations = entry.functionDeclarations.map((declaration) => {
-      if (!declaration || typeof declaration !== "object" || Array.isArray(declaration)) {
-        return declaration;
-      }
-      const decl = declaration as Record<string, unknown>;
-      const parameters = normalizeSchema(decl.parameters, 0);
-      if (!parameters.changed) return declaration;
-      declarationsChanged = true;
-      return { ...decl, parameters: parameters.value };
-    });
-    if (declarationsChanged) {
-      next.functionDeclarations = declarations;
-      changed = true;
-    }
-  }
-
-  return changed ? next : tool;
+  return changed ? { value: result, changed: true } : { value, changed: false };
 }
 
-function normalizeSchema(node: unknown, depth: number): { value: unknown; changed: boolean } {
-  if (!node || typeof node !== "object" || Array.isArray(node)) {
-    return { value: node, changed: false };
-  }
-  const record = node as Record<string, unknown>;
-  if (depth > 32) return { value: node, changed: false };
+function normalizeItems(value: unknown, depth: number): SchemaResult {
+  if (Array.isArray(value)) return normalizeList(value, depth);
+  return normalizeSchema(value, depth + 1);
+}
 
+function applyKeyGroup(
+  record: SchemaRecord,
+  next: SchemaRecord,
+  keys: readonly string[],
+  normalize: (value: unknown, depth: number) => SchemaResult,
+  depth: number,
+  step: number
+): boolean {
   let changed = false;
-  let type = record.type;
-
-  if (typeof type === "string") {
-    const lowered = type.toLowerCase();
-    if (lowered !== type) {
-      type = lowered;
-      changed = true;
-    }
-  } else if (Array.isArray(type)) {
-    const lowered = type.map((entry) =>
-      typeof entry === "string" ? entry.toLowerCase() : entry
-    );
-    if (lowered.some((entry, index) => entry !== (type as unknown[])[index])) {
-      type = lowered;
-      changed = true;
-    }
-  }
-
-  const normalizeChild = (value: unknown) => normalizeSchema(value, depth + 1);
-  const normalizeMap = (value: unknown) => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-    const source = value as Record<string, unknown>;
-    let mapChanged = false;
-    const nextMap: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(source)) {
-      const result = normalizeChild(entry);
-      nextMap[key] = result.value;
-      if (result.changed) mapChanged = true;
-    }
-    return mapChanged ? nextMap : value;
-  };
-  const normalizeList = (value: unknown) => {
-    if (!Array.isArray(value)) return value;
-    let listChanged = false;
-    const nextList = value.map((entry) => {
-      const result = normalizeChild(entry);
-      if (result.changed) listChanged = true;
-      return result.value;
-    });
-    return listChanged ? nextList : value;
-  };
-
-  const next: Record<string, unknown> = changed ? { ...record, type } : { ...record };
-
-  const properties = normalizeMap(record.properties);
-  if (properties !== record.properties) {
-    next.properties = properties;
-    changed = true;
-  }
-  const patternProperties = normalizeMap(record.patternProperties);
-  if (patternProperties !== record.patternProperties) {
-    next.patternProperties = patternProperties;
-    changed = true;
-  }
-  if (record.additionalProperties && typeof record.additionalProperties === "object" && !Array.isArray(record.additionalProperties)) {
-    const result = normalizeChild(record.additionalProperties);
-    if (result.changed) {
-      next.additionalProperties = result.value;
-      changed = true;
-    }
-  }
-  const items = Array.isArray(record.items)
-    ? normalizeList(record.items)
-    : record.items && typeof record.items === "object"
-      ? normalizeChild(record.items)
-      : { value: record.items, changed: false };
-  if (items.changed) {
-    next.items = items.value;
-    changed = true;
-  }
-  const prefixItems = normalizeList(record.prefixItems);
-  if (prefixItems !== record.prefixItems) {
-    next.prefixItems = prefixItems;
-    changed = true;
-  }
-  const listKeys = ["anyOf", "oneOf", "allOf"] as const;
-  for (const key of listKeys) {
-    const value = normalizeList(record[key]);
-    if (value !== record[key]) {
-      next[key] = value;
-      changed = true;
-    }
-  }
-  const singleKeys = [
-    "contains",
-    "not",
-    "if",
-    "then",
-    "else",
-    "unevaluatedItems",
-    "unevaluatedProperties",
-  ] as const;
-  for (const key of singleKeys) {
-    const result = normalizeChild(record[key]);
+  for (const key of keys) {
+    if (!(key in record)) continue;
+    const result = normalize(record[key], depth + step);
     if (result.changed) {
       next[key] = result.value;
       changed = true;
     }
   }
-  const mapKeys = ["$defs", "definitions", "dependentSchemas"] as const;
-  for (const key of mapKeys) {
-    const value = normalizeMap(record[key]);
-    if (value !== record[key]) {
-      next[key] = value;
+  return changed;
+}
+
+function normalizeChildren(record: SchemaRecord, depth: number): { next: SchemaRecord; changed: boolean } {
+  const next: SchemaRecord = { ...record };
+  let changed = false;
+  if (applyKeyGroup(record, next, LIST_KEYS, normalizeList, depth, 0)) changed = true;
+  if (applyKeyGroup(record, next, MAP_KEYS, normalizeMap, depth, 0)) changed = true;
+  if (applyKeyGroup(record, next, SINGLE_KEYS, normalizeSchema, depth, 0)) changed = true;
+  if ("items" in record) {
+    const result = normalizeItems(record.items, depth);
+    if (result.changed) {
+      next.items = result.value;
       changed = true;
     }
   }
+  return { next, changed };
+}
 
-  return changed ? { value: next, changed: true } : { value: node, changed: false };
+function normalizeSchema(node: unknown, depth: number): SchemaResult {
+  if (!isRecord(node) || depth > 32) return { value: node, changed: false };
+  const type = lowerType(node.type);
+  const children = normalizeChildren(node, depth);
+  if (!type.changed && !children.changed) return { value: node, changed: false };
+  const next = children.changed ? children.next : { ...node };
+  if (type.changed) next.type = type.value;
+  return { value: next, changed: true };
+}
+
+function normalizeDeclaration(declaration: unknown): { value: unknown; changed: boolean } {
+  if (!isRecord(declaration)) return { value: declaration, changed: false };
+  const result = normalizeSchema(declaration.parameters, 0);
+  if (!result.changed) return { value: declaration, changed: false };
+  return { value: { ...declaration, parameters: result.value }, changed: true };
+}
+
+function normalizeTool(tool: unknown): unknown {
+  if (!isRecord(tool)) return tool;
+  const next: SchemaRecord = { ...tool };
+  let changed = false;
+  if (isRecord(tool.function)) {
+    const result = normalizeSchema(tool.function.parameters, 0);
+    if (result.changed) {
+      next.function = { ...tool.function, parameters: result.value };
+      changed = true;
+    }
+  }
+  const flat = normalizeSchema(tool.parameters, 0);
+  if (flat.changed) {
+    next.parameters = flat.value;
+    changed = true;
+  }
+  if (Array.isArray(tool.functionDeclarations)) {
+    next.functionDeclarations = tool.functionDeclarations.map((declaration) => {
+      const result = normalizeDeclaration(declaration);
+      if (result.changed) changed = true;
+      return result.value;
+    });
+  }
+  return changed ? next : tool;
+}
+
+export function normalizeToolSchemaTypes<T extends Record<string, unknown>>(body: T): T {
+  if (!isRecord(body) || !Array.isArray(body.tools)) return body;
+  let changed = false;
+  const tools = body.tools.map((tool) => {
+    const result = normalizeTool(tool);
+    if (result !== tool) changed = true;
+    return result;
+  });
+  return changed ? ({ ...body, tools } as T) : body;
 }
