@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  assessDashboardTargets,
   assertNativeDriverSelected,
   buildSmokeEnv,
   ensureSmokeEnvDirs,
@@ -13,6 +14,8 @@ import {
   stopApp,
   waitForDatabaseOpen,
   DB_TOUCH_PATH,
+  IPV6_DECOY_TITLE,
+  startIpv6LoopbackDecoy,
 } from "../../scripts/dev/smoke-electron-packaged.mjs";
 import { tarPack } from "../../scripts/build/optionalPackStaging.mjs";
 
@@ -191,4 +194,49 @@ test("electron smoke driver guard: native line, DB evidence and sql.js fallback"
     () => assertNativeDriverSelected("[STARTUP] nothing here\n"),
     /no database activity/
   );
+});
+
+test("electron smoke ipv6 decoy: answers on [::1] with its marker title and counts requests", async (t) => {
+  const decoy = await startIpv6LoopbackDecoy(0);
+  if (!decoy) {
+    t.skip("this host has no IPv6 loopback");
+    return;
+  }
+  try {
+    const response = await fetch(`http://[::1]:${decoy.port}/`);
+    assert.match(await response.text(), new RegExp(`<title>${IPV6_DECOY_TITLE}</title>`));
+    assert.equal(decoy.hits, 1);
+  } finally {
+    await decoy.close();
+  }
+});
+
+test("electron smoke ipv6 decoy: the dashboard verdict", () => {
+  const appOrigin = "http://localhost:20128";
+  const omniroutePage = {
+    type: "page",
+    url: "http://localhost:20128/login",
+    title: "OmniRoute — AI Gateway for Multi-Provider LLMs",
+  };
+
+  assert.deepEqual(assessDashboardTargets([omniroutePage], { appOrigin, decoyHits: 0 }), {
+    ok: true,
+    title: omniroutePage.title,
+  });
+
+  const reached = assessDashboardTargets([omniroutePage], { appOrigin, decoyHits: 2 });
+  assert.equal(reached.ok, false);
+  assert.match(reached.reason, /reached the IPv6 loopback decoy \(2 request/);
+
+  const decoyPage = { type: "page", url: "http://localhost:20128/", title: IPV6_DECOY_TITLE };
+  assert.equal(assessDashboardTargets([decoyPage], { appOrigin, decoyHits: 0 }).ok, false);
+
+  const errorPage = { type: "page", url: "chrome-error://chromewebdata/", title: "localhost" };
+  const notLoaded = assessDashboardTargets([errorPage], { appOrigin, decoyHits: 0 });
+  assert.equal(notLoaded.ok, false);
+  assert.match(notLoaded.reason, /no dashboard page on http:\/\/localhost:20128/);
+
+  const otherOrigin = { ...omniroutePage, url: "http://127.0.0.1:20128/login" };
+  assert.equal(assessDashboardTargets([otherOrigin], { appOrigin, decoyHits: 0 }).ok, false);
+  assert.equal(assessDashboardTargets(null, { appOrigin, decoyHits: 0 }).ok, false);
 });
