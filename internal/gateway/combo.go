@@ -244,6 +244,69 @@ func NewComboRouter(config *ComboConfig) *ComboRouter {
 	}
 }
 
+// OrderTargets orders a slice of targets according to the given strategy, updating
+// stateful counters (such as round-robin index) safely under the router mutex.
+func (r *ComboRouter) OrderTargets(strategy RoutingStrategy, targets []ComboTarget) []ComboTarget {
+	if len(targets) == 0 {
+		return nil
+	}
+	switch strategy {
+	case StrategyWeighted, StrategyQuotaShare:
+		return r.sortByWeight(targets)
+	case StrategyRoundRobin:
+		r.mu.Lock()
+		copied := make([]ComboTarget, len(targets))
+		copy(copied, targets)
+		idx := r.rrIndex % len(copied)
+		r.rrIndex = (idx + 1) % len(copied)
+		r.mu.Unlock()
+		rotated := make([]ComboTarget, 0, len(copied))
+		rotated = append(rotated, copied[idx:]...)
+		rotated = append(rotated, copied[:idx]...)
+		return rotated
+	case StrategyRandom, StrategyStrictRandom:
+		return r.shuffleTargets(targets)
+	case StrategyLeastUsed:
+		r.mu.Lock()
+		sorted := r.sortByUsage(targets)
+		r.mu.Unlock()
+		return sorted
+	case StrategyP2C:
+		return r.orderP2C(targets)
+	case StrategyFillFirst:
+		return r.sortByQuotaRemaining(targets)
+	case StrategyCostOptimized:
+		return r.sortByCost(targets)
+	case StrategyExpiryFirst, StrategyResetAware, StrategyResetWindow:
+		return r.sortByResetWindow(targets)
+	case StrategyHeadroom:
+		return r.sortByHeadroom(targets)
+	case StrategyQuotaWeighted:
+		return r.sortByQuotaWeight(targets)
+	case StrategyContextOptimized:
+		return r.sortByContextAffinity(targets)
+	case StrategyCacheOptimized:
+		return r.sortByCacheAffinity(targets)
+	case StrategyLKGP:
+		return r.sortByHealthAndPriority(targets)
+	case StrategyAuto:
+		return r.sortByScorePool(targets)
+	default:
+		return r.sortByPriority(targets)
+	}
+}
+
+// RecordSuccess records a successful target dispatch for least-used routing.
+func (r *ComboRouter) RecordSuccess(target ComboTarget) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.usageCounts == nil {
+		r.usageCounts = make(map[string]int64)
+	}
+	key := target.Provider + ":" + target.Model + ":" + target.ConnectionID
+	r.usageCounts[key]++
+}
+
 // Route selects the next target(s) based on the configured strategy.
 func (r *ComboRouter) Route(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc) ([]byte, error) {
 	switch r.config.Strategy {
@@ -313,16 +376,20 @@ func (r *ComboRouter) routeWeighted(ctx context.Context, body []byte, handleSing
 // routeRoundRobin cycles through targets.
 func (r *ComboRouter) routeRoundRobin(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc) ([]byte, error) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	if len(r.config.Targets) == 0 {
+		r.mu.Unlock()
 		return nil, errors.New("no targets available")
 	}
 	// Create ordered list starting from current index
 	targets := make([]ComboTarget, len(r.config.Targets))
 	copy(targets, r.config.Targets)
 	// Rotate
-	rotated := append(targets[r.rrIndex:], targets[:r.rrIndex]...)
-	r.rrIndex = (r.rrIndex + 1) % len(targets)
+	idx := r.rrIndex % len(targets)
+	rotated := make([]ComboTarget, 0, len(targets))
+	rotated = append(rotated, targets[idx:]...)
+	rotated = append(rotated, targets[:idx]...)
+	r.rrIndex = (idx + 1) % len(targets)
+	r.mu.Unlock()
 	return r.tryTargets(ctx, body, handleSingle, rotated)
 }
 
@@ -355,36 +422,40 @@ func (r *ComboRouter) routeP2C(ctx context.Context, body []byte, handleSingle Ha
 	if len(targets) == 1 {
 		return r.trySingleTarget(ctx, body, handleSingle, targets[0])
 	}
+	ordered := r.orderP2C(targets)
+	return r.tryTargets(ctx, body, handleSingle, ordered)
+}
 
-	// Pick two random distinct targets
+func (r *ComboRouter) orderP2C(targets []ComboTarget) []ComboTarget {
+	if len(targets) <= 1 {
+		out := make([]ComboTarget, len(targets))
+		copy(out, targets)
+		return out
+	}
+
+	r.mu.Lock()
 	idx1 := r.rand.Intn(len(targets))
 	idx2 := r.rand.Intn(len(targets) - 1)
+	r.mu.Unlock()
 	if idx2 >= idx1 {
 		idx2++
 	}
 
-	// Score both and pick the better one
 	score1 := r.scoreTarget(targets[idx1])
 	score2 := r.scoreTarget(targets[idx2])
 
-	var ordered []ComboTarget
+	ordered := make([]ComboTarget, 0, len(targets))
 	if score1 >= score2 {
-		ordered = []ComboTarget{targets[idx1], targets[idx2]}
-		// Add remaining targets
-		for i, t := range targets {
-			if i != idx1 && i != idx2 {
-				ordered = append(ordered, t)
-			}
-		}
+		ordered = append(ordered, targets[idx1], targets[idx2])
 	} else {
-		ordered = []ComboTarget{targets[idx2], targets[idx1]}
-		for i, t := range targets {
-			if i != idx1 && i != idx2 {
-				ordered = append(ordered, t)
-			}
+		ordered = append(ordered, targets[idx2], targets[idx1])
+	}
+	for i, t := range targets {
+		if i != idx1 && i != idx2 {
+			ordered = append(ordered, t)
 		}
 	}
-	return r.tryTargets(ctx, body, handleSingle, ordered)
+	return ordered
 }
 
 // routeFillFirst tries to fill quota on each target before moving to next.
@@ -450,8 +521,7 @@ func (r *ComboRouter) routeLKGP(ctx context.Context, body []byte, handleSingle H
 
 // routeAuto uses scoring to select the best target.
 func (r *ComboRouter) routeAuto(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc) ([]byte, error) {
-	// Use scoring-based selection
-	targets := r.sortByScore(r.config.Targets)
+	targets := r.sortByScorePool(r.config.Targets)
 	return r.tryTargets(ctx, body, handleSingle, targets)
 }
 
@@ -649,9 +719,11 @@ func (r *ComboRouter) sortByWeight(targets []ComboTarget) []ComboTarget {
 func (r *ComboRouter) shuffleTargets(targets []ComboTarget) []ComboTarget {
 	result := make([]ComboTarget, len(targets))
 	copy(result, targets)
+	r.mu.Lock()
 	r.rand.Shuffle(len(result), func(i, j int) {
 		result[i], result[j] = result[j], result[i]
 	})
+	r.mu.Unlock()
 	return result
 }
 
@@ -807,6 +879,64 @@ func (r *ComboRouter) healthScore(t ComboTarget) float64 {
 	default:
 		return 0.0
 	}
+}
+
+func (r *ComboRouter) sortByScorePool(targets []ComboTarget) []ComboTarget {
+	if len(targets) <= 1 {
+		out := make([]ComboTarget, len(targets))
+		copy(out, targets)
+		return out
+	}
+	pool := make([]ProviderCandidate, len(targets))
+	for i, t := range targets {
+		pool[i] = ProviderCandidate{
+			Provider:               t.Provider,
+			Model:                  t.Model,
+			QuotaRemaining:         t.QuotaRemaining,
+			QuotaTotal:             t.QuotaTotal,
+			CircuitBreakerState:    t.CircuitBreakerState,
+			CostPer1MTokens:        t.CostPer1MTokens,
+			P95LatencyMs:           float64(t.P95LatencyMs),
+			LatencyStdDev:          t.LatencyStdDev,
+			ErrorRate:              t.ErrorRate,
+			AccountTier:            t.AccountTier,
+			QuotaResetIntervalSecs: float64(t.QuotaResetIntervalSecs),
+			ContextAffinity:        t.ContextAffinity,
+			CacheAffinity:          t.CacheAffinity,
+			SessionAvailability:    t.SessionAvailability,
+			ResetWindowAffinity:    t.ResetWindowAffinity,
+			Quality:                t.Quality,
+			ConnectionPoolSize:     t.ConnectionPoolSize,
+			ConnectionID:           t.ConnectionID,
+		}
+	}
+	scored := ScorePool(pool, "chat", DefaultScoringWeights, DefaultTaskFitness(), nil)
+	used := make([]bool, len(targets))
+	healthy := make([]ComboTarget, 0, len(targets))
+	opened := make([]ComboTarget, 0)
+	for _, sp := range scored {
+		for i, t := range targets {
+			if !used[i] && t.Provider == sp.Provider && t.Model == sp.Model && t.ConnectionID == sp.ConnectionID {
+				used[i] = true
+				if t.CircuitBreakerState == "OPEN" {
+					opened = append(opened, t)
+				} else {
+					healthy = append(healthy, t)
+				}
+				break
+			}
+		}
+	}
+	for i, t := range targets {
+		if !used[i] {
+			if t.CircuitBreakerState == "OPEN" {
+				opened = append(opened, t)
+			} else {
+				healthy = append(healthy, t)
+			}
+		}
+	}
+	return append(healthy, opened...)
 }
 
 func (r *ComboRouter) sortByScore(targets []ComboTarget) []ComboTarget {

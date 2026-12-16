@@ -45,6 +45,8 @@ function isInternalModelSyncRequest(ctx: PolicyContext): boolean {
 
 const WS_BRIDGE_INTERNAL_PATH = "/api/internal/codex-responses-ws";
 const WS_BRIDGE_SECRET_HEADER = "x-omniroute-ws-bridge-secret";
+const V1_FALLBACK_INTERNAL_PREFIX = "/api/internal/v1-fallback/";
+const V1_FALLBACK_SECRET_HEADER = "x-omniroute-v1-fallback-secret";
 
 // The in-process codex Responses-over-WebSocket proxy authenticates its internal
 // authenticate/prepare calls with a per-process, unguessable secret minted by
@@ -57,6 +59,21 @@ function isValidWsBridgeRequest(ctx: PolicyContext): boolean {
   const expected = process.env.OMNIROUTE_WS_BRIDGE_SECRET || "";
   if (!expected) return false;
   const provided = ctx.request.headers?.get?.(WS_BRIDGE_SECRET_HEADER) ?? "";
+  if (!provided) return false;
+  const expectedHash = createHash("sha256").update(expected).digest();
+  const providedHash = createHash("sha256").update(provided).digest();
+  return timingSafeEqual(expectedHash, providedHash);
+}
+
+// Internal Go -> Next.js v1 fallback dispatcher: honor the per-process fallback secret
+// from loopback peers only (matching LOCAL_ONLY_API_PREFIXES) before the management auth
+// gates; the internal route handler re-validates the secret timing-safe as defense-in-depth.
+function isValidV1FallbackRequest(ctx: PolicyContext): boolean {
+  if (!ctx.classification.normalizedPath.startsWith(V1_FALLBACK_INTERNAL_PREFIX)) return false;
+  if (!isLoopbackRequest(ctx)) return false;
+  const expected = process.env.OMNIROUTE_V1_FALLBACK_SECRET || "";
+  if (!expected) return false;
+  const provided = ctx.request.headers?.get?.(V1_FALLBACK_SECRET_HEADER) ?? "";
   if (!provided) return false;
   const expectedHash = createHash("sha256").update(expected).digest();
   const providedHash = createHash("sha256").update(provided).digest();
@@ -79,6 +96,10 @@ export const managementPolicy: RoutePolicy = {
     // would corrupt the WS upgrade response). The internal route re-checks it.
     if (isValidWsBridgeRequest(ctx)) {
       return allow({ kind: "management_key", id: "ws-bridge", label: "codex-ws-bridge-secret" });
+    }
+
+    if (isValidV1FallbackRequest(ctx)) {
+      return allow({ kind: "management_key", id: "v1-fallback", label: "v1-fallback-secret" });
     }
 
     // Tier 1: local-only gate — block spawn-capable routes from non-loopback.

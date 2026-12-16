@@ -18,6 +18,9 @@ import (
 func BenchmarkCircuitBreakerCanExecute(b *testing.B) {
 	// Initialize circuit breaker with default config
 	db, _ := sql.Open("sqlite", ":memory:")
+	if db != nil {
+		defer db.Close()
+	}
 	cb := NewCircuitBreaker("test-model", CircuitBreakerOptions{
 		FailureThreshold:       5,
 		ResetTimeout:           10000,
@@ -42,6 +45,9 @@ func BenchmarkCircuitBreakerCanExecute(b *testing.B) {
 func BenchmarkCircuitBreakerExecuteClosed(b *testing.B) {
 	// Initialize circuit breaker in CLOSED state
 	db, _ := sql.Open("sqlite", ":memory:")
+	if db != nil {
+		defer db.Close()
+	}
 	cb := NewCircuitBreaker("test-model", CircuitBreakerOptions{
 		FailureThreshold:       5,
 		ResetTimeout:           10000,

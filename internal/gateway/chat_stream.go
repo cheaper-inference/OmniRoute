@@ -1,0 +1,559 @@
+package gateway
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	json "github.com/goccy/go-json"
+
+	"omniroute/internal/sse"
+	"omniroute/internal/store"
+	"omniroute/internal/translator"
+	"omniroute/internal/translator/response"
+)
+
+func (g *Gateway) dispatchStream(w http.ResponseWriter, r *http.Request, reqCtx *chatRequestContext) error {
+	if isFusionCombo(reqCtx) {
+		return g.dispatchFusionStream(w, r, reqCtx)
+	}
+
+	attempt, err := g.executeWithFailover(r, reqCtx)
+	if err != nil {
+		return err
+	}
+	return g.streamUpstreamAttempt(w, r, reqCtx, attempt)
+}
+
+func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, reqCtx *chatRequestContext, attempt *upstreamAttempt) error {
+	defer attempt.release()
+	defer attempt.resp.Body.Close()
+
+	// Cancel upstream read immediately if client disconnects
+	stopWatch := context.AfterFunc(r.Context(), func() {
+		_ = attempt.resp.Body.Close()
+	})
+	defer stopWatch()
+
+	reqID := newCorrelationID()
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Time{})
+
+	writeStreamMetaHeaders(w.Header(), attempt, reqCtx, reqID)
+	g.bifrost.ApplyFallbackHeaders(w.Header(), reqCtx.fallbackHeader, reqCtx.fallbackReason)
+	w.WriteHeader(attempt.resp.StatusCode)
+	_ = rc.Flush()
+
+	reader := bufio.NewReaderSize(attempt.resp.Body, 64*1024)
+	txState := make(map[string]any)
+	var eventType string
+	var eventData []byte
+	var ttftMs int64
+	var lastUsage map[string]any
+	needsTranslation := attempt.target.format != reqCtx.clientFormat
+	trailingFlushed := false
+
+	emitEvents := func(events []map[string]any) error {
+		for _, ev := range events {
+			if r.Context().Err() != nil {
+				return r.Context().Err()
+			}
+			sanitized := g.sanitizer.SanitizeStreamingChunk(ev)
+			encoded, mErr := json.Marshal(sanitized)
+			if mErr != nil {
+				continue
+			}
+			if ttftMs == 0 {
+				ttftMs = maxInt64(1, time.Since(reqCtx.startTime).Milliseconds())
+			}
+			if reqCtx.clientFormat == translator.FormatClaude {
+				if evName, _ := sanitized["type"].(string); evName != "" {
+					if _, wErr := fmt.Fprintf(w, "event: %s\n", evName); wErr != nil {
+						return wErr
+					}
+				}
+			}
+			if _, wErr := fmt.Fprintf(w, "data: %s\n\n", encoded); wErr != nil {
+				return wErr
+			}
+			_ = rc.Flush()
+		}
+		return nil
+	}
+
+	flushTrailing := func() error {
+		if !needsTranslation || trailingFlushed {
+			return nil
+		}
+		trailingFlushed = true
+		trailing, txErr := response.TranslateResponseEvents(attempt.target.format, reqCtx.clientFormat, nil, txState)
+		if txErr != nil || len(trailing) == 0 {
+			return nil
+		}
+		return emitEvents(trailing)
+	}
+
+	emitSSEPayload := func(payload []byte) error {
+		trimmed := bytes.TrimSpace(payload)
+		if len(trimmed) == 0 {
+			return nil
+		}
+		if bytes.Equal(trimmed, []byte("[DONE]")) {
+			if fErr := flushTrailing(); fErr != nil {
+				return fErr
+			}
+			if reqCtx.clientFormat != translator.FormatClaude {
+				if _, wErr := io.WriteString(w, "data: [DONE]\n\n"); wErr != nil {
+					return wErr
+				}
+				_ = rc.Flush()
+			}
+			return nil
+		}
+
+		var chunk map[string]any
+		if json.Unmarshal(trimmed, &chunk) != nil || chunk == nil {
+			return nil
+		}
+		if eventType != "" {
+			if _, has := chunk["type"]; !has {
+				chunk["type"] = eventType
+			}
+		}
+		if u := g.usageExtractor.ExtractUsageFromResponse(chunk, attempt.target.providerID); u != nil {
+			lastUsage = u
+		}
+
+		var outEvents []map[string]any
+		if needsTranslation {
+			translated, txErr := response.TranslateResponseEvents(attempt.target.format, reqCtx.clientFormat, chunk, txState)
+			if txErr != nil {
+				return nil
+			}
+			outEvents = translated
+		} else {
+			outEvents = []map[string]any{chunk}
+		}
+
+		return emitEvents(outEvents)
+	}
+
+	for {
+		if r.Context().Err() != nil {
+			return nil
+		}
+		line, readErr := reader.ReadBytes('\n')
+		if len(line) > 0 {
+			line = bytes.TrimSuffix(line, []byte{'\n'})
+			line = bytes.TrimSuffix(line, []byte{'\r'})
+			switch {
+			case len(bytes.TrimSpace(line)) == 0:
+				if len(eventData) > 0 {
+					if err := emitSSEPayload(eventData); err != nil {
+						return nil
+					}
+					eventData = eventData[:0]
+				}
+				eventType = ""
+			case bytes.HasPrefix(line, []byte(":")):
+			default:
+				field, val, found := bytes.Cut(line, []byte(":"))
+				if found && len(val) > 0 && val[0] == ' ' {
+					val = val[1:]
+				}
+				switch string(field) {
+				case "event":
+					eventType = string(val)
+				case "data":
+					if len(eventData) > 0 {
+						eventData = append(eventData, '\n')
+					}
+					eventData = append(eventData, val...)
+				}
+			}
+		}
+		if readErr != nil {
+			if len(eventData) > 0 {
+				_ = emitSSEPayload(eventData)
+			}
+			_ = flushTrailing()
+			break
+		}
+	}
+
+	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
+	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
+	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, lastUsage, ttftMs, "")
+	return nil
+}
+
+func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequestContext) (*nonStreamDispatchPayload, error) {
+	if isFusionCombo(reqCtx) {
+		return g.dispatchFusionNonStream(r, reqCtx)
+	}
+
+	attempt, err := g.executeWithFailover(r, reqCtx)
+	if err != nil {
+		return nil, err
+	}
+	defer attempt.release()
+	defer attempt.resp.Body.Close()
+
+	rawResp, err := io.ReadAll(io.LimitReader(attempt.resp.Body, defaultMaxResponseBytes))
+	if err != nil {
+		return nil, &httpDispatchError{statusCode: 502, message: "Failed to read upstream response"}
+	}
+
+	var parsedResp map[string]any
+	ct := strings.ToLower(attempt.resp.Header.Get("Content-Type"))
+	if strings.Contains(ct, "text/event-stream") || bytes.HasPrefix(bytes.TrimSpace(rawResp), []byte("data:")) {
+		parsedResp, err = sse.ParseSSEToOpenAIResponse(string(rawResp), attempt.target.model)
+		if err != nil || parsedResp == nil {
+			return nil, &httpDispatchError{statusCode: 502, message: "Failed to parse upstream SSE response"}
+		}
+	} else {
+		if err := json.Unmarshal(rawResp, &parsedResp); err != nil || parsedResp == nil {
+			return nil, &httpDispatchError{statusCode: 502, message: "Invalid JSON from upstream"}
+		}
+	}
+
+	usage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
+	outResp := parsedResp
+	if attempt.target.format != reqCtx.clientFormat {
+		outResp = translateNonStreamResponse(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model)
+	}
+	if reqCtx.clientFormat == translator.FormatOpenAI {
+		outResp = g.sanitizer.SanitizeOpenAIResponse(outResp, sse.SanitizeOptions{})
+	}
+
+	encoded, err := json.Marshal(outResp)
+	if err != nil {
+		return nil, &httpDispatchError{statusCode: 500, message: "Failed to encode response"}
+	}
+
+	reqID := newCorrelationID()
+	hdrs := make(http.Header)
+	copySanitizedBifrostHeaders(hdrs, attempt.resp.Header)
+	hdrs.Del("Content-Encoding")
+	hdrs.Del("Content-Length")
+	hdrs.Del("Transfer-Encoding")
+	hdrs.Set("Content-Type", "application/json")
+	hdrs.Set(HeaderCache, "MISS")
+	hdrs.Set(HeaderProvider, attempt.target.providerID)
+	hdrs.Set(HeaderModel, attempt.target.model)
+	hdrs.Set(HeaderRequestID, reqID)
+	hdrs.Set(HeaderLatencyMs, strconv.FormatInt(time.Since(reqCtx.startTime).Milliseconds(), 10))
+	if attempt.attempts > 1 {
+		hdrs.Set(HeaderFallbackAttempts, strconv.Itoa(attempt.attempts-1))
+	}
+	if usage != nil {
+		hdrs.Set(HeaderTokensIn, strconv.FormatInt(int64(intFromAny(usage["prompt_tokens"])), 10))
+		hdrs.Set(HeaderTokensOut, strconv.FormatInt(int64(intFromAny(usage["completion_tokens"])), 10))
+	}
+
+	if reqCtx.idempotencyKey != "" && g.idempotency != nil && attempt.resp.StatusCode == http.StatusOK {
+		g.idempotency.Save(reqCtx.idempotencyKey, encoded, attempt.resp.StatusCode, 5*time.Second)
+	}
+
+	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
+	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
+	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, usage, 0, "")
+
+	return &nonStreamDispatchPayload{
+		statusCode: attempt.resp.StatusCode,
+		headers:    hdrs,
+		body:       encoded,
+	}, nil
+}
+
+func (g *Gateway) recordUsageAsync(
+	r *http.Request,
+	reqCtx *chatRequestContext,
+	attempt *upstreamAttempt,
+	reqID string,
+	statusCode int,
+	usage map[string]any,
+	ttftMs int64,
+	errSummary string,
+) {
+	if g.usageWriter == nil || attempt == nil {
+		return
+	}
+	if strings.EqualFold(strings.TrimSpace(r.Header.Get(HeaderNoLog)), "true") {
+		return
+	}
+	if reqCtx.auth != nil && reqCtx.auth.APIKey != nil && reqCtx.auth.APIKey.NoLog {
+		return
+	}
+
+	var tokensIn, tokensOut, cacheRead, cacheCreate, reasoning int64
+	if usage != nil {
+		tokensIn = int64(intFromAny(usage["prompt_tokens"]))
+		tokensOut = int64(intFromAny(usage["completion_tokens"]))
+		cacheRead = int64(intFromAny(usage["cached_tokens"]))
+		if cacheRead == 0 {
+			cacheRead = int64(intFromAny(usage["cache_read_input_tokens"]))
+		}
+		cacheCreate = int64(intFromAny(usage["cache_creation_input_tokens"]))
+		reasoning = int64(intFromAny(usage["reasoning_tokens"]))
+	}
+
+	var apiKeyID, apiKeyName string
+	if reqCtx.auth != nil && reqCtx.auth.APIKey != nil {
+		apiKeyID = reqCtx.auth.APIKey.ID
+		apiKeyName = reqCtx.auth.APIKey.Name
+	}
+
+	var connID, account string
+	if attempt.conn != nil {
+		connID = attempt.conn.ID
+		account = attempt.conn.Name
+		if account == "" {
+			account = attempt.conn.Email
+		}
+	}
+
+	latencyMs := time.Since(reqCtx.startTime).Milliseconds()
+	nowTS := time.Now().UTC().Format(time.RFC3339Nano)
+	_ = g.usageWriter.EnqueueUsage(store.GatewayUsageRecord{
+		Provider:            attempt.target.providerID,
+		Model:               attempt.target.model,
+		ConnectionID:        connID,
+		APIKeyID:            apiKeyID,
+		APIKeyName:          apiKeyName,
+		TokensInput:         tokensIn,
+		TokensOutput:        tokensOut,
+		TokensCacheRead:     cacheRead,
+		TokensCacheCreation: cacheCreate,
+		TokensReasoning:     reasoning,
+		ServiceTier:         "standard",
+		Status:              strconv.Itoa(statusCode) + " OK",
+		Success:             statusCode >= 200 && statusCode < 300,
+		LatencyMs:           latencyMs,
+		TTFTMs:              ttftMs,
+		Timestamp:           nowTS,
+	})
+
+	reqType := "non-stream"
+	if reqCtx.stream {
+		reqType = "stream"
+	}
+	var comboName string
+	if reqCtx.combo != nil {
+		comboName = reqCtx.combo.Name
+	}
+	_ = g.usageWriter.EnqueueCallLog(store.GatewayCallLogRecord{
+		ID:                  reqID,
+		Timestamp:           nowTS,
+		Method:              r.Method,
+		Path:                r.URL.Path,
+		Status:              statusCode,
+		Model:               attempt.target.model,
+		RequestedModel:      reqCtx.modelStr,
+		Provider:            attempt.target.providerID,
+		Account:             account,
+		ConnectionID:        connID,
+		Duration:            latencyMs,
+		TokensIn:            tokensIn,
+		TokensOut:           tokensOut,
+		TokensCacheRead:     &cacheRead,
+		TokensCacheCreation: &cacheCreate,
+		TokensReasoning:     &reasoning,
+		CacheSource:         "upstream",
+		RequestType:         reqType,
+		SourceFormat:        reqCtx.clientFormat,
+		TargetFormat:        attempt.target.format,
+		APIKeyID:            apiKeyID,
+		APIKeyName:          apiKeyName,
+		ComboName:           comboName,
+		ErrorSummary:        errSummary,
+		CorrelationID:       reqCtx.correlationID,
+		TTFTMs:              &ttftMs,
+	})
+}
+
+func (g *Gateway) writeDispatchError(w http.ResponseWriter, reqCtx *chatRequestContext, err error) {
+	var dErr *httpDispatchError
+	if !errors.As(err, &dErr) {
+		writeJSONError(w, http.StatusBadGateway, "Upstream execution failed", nil)
+		return
+	}
+	if dErr.resp != nil {
+		defer dErr.resp.Body.Close()
+		for k, vals := range dErr.resp.Header {
+			for _, v := range vals {
+				w.Header().Add(k, v)
+			}
+		}
+		w.Header().Set(HeaderCorrelationID, reqCtx.correlationID)
+		g.bifrost.ApplyFallbackHeaders(w.Header(), reqCtx.fallbackHeader, reqCtx.fallbackReason)
+		w.WriteHeader(dErr.resp.StatusCode)
+		_, _ = io.Copy(w, dErr.resp.Body)
+		return
+	}
+	g.bifrost.ApplyFallbackHeaders(w.Header(), reqCtx.fallbackHeader, reqCtx.fallbackReason)
+	writeJSONError(w, dErr.statusCode, dErr.message, dErr.class)
+}
+
+func writeStreamMetaHeaders(dst http.Header, attempt *upstreamAttempt, reqCtx *chatRequestContext, reqID string) {
+	copySanitizedBifrostHeaders(dst, attempt.resp.Header)
+	dst.Set("Content-Type", HeaderContentTypeEventStream)
+	dst.Set("Cache-Control", HeaderCacheControlNoCache)
+	dst.Set("Connection", HeaderConnectionKeepAlive)
+	dst.Set("X-Accel-Buffering", HeaderXAccelBufferingNo)
+	dst.Set(HeaderCache, "MISS")
+	dst.Set(HeaderProvider, attempt.target.providerID)
+	dst.Set(HeaderModel, attempt.target.model)
+	dst.Set(HeaderRequestID, reqID)
+	dst.Set(HeaderCorrelationID, reqCtx.correlationID)
+	dst.Set(HeaderLatencyMs, strconv.FormatInt(time.Since(reqCtx.startTime).Milliseconds(), 10))
+	if attempt.attempts > 1 {
+		dst.Set(HeaderFallbackAttempts, strconv.Itoa(attempt.attempts-1))
+	}
+}
+
+func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackModel string) map[string]any {
+	intermediate := body
+	if fromFmt == translator.FormatClaude {
+		var textBuf strings.Builder
+		var thinkBuf strings.Builder
+		var toolCalls []any
+		if blocks, ok := body["content"].([]any); ok {
+			for _, raw := range blocks {
+				bm, _ := raw.(map[string]any)
+				if bm == nil {
+					continue
+				}
+				switch bm["type"] {
+				case "text":
+					if t, _ := bm["text"].(string); t != "" {
+						textBuf.WriteString(t)
+					}
+				case "thinking":
+					if t, _ := bm["thinking"].(string); t != "" {
+						thinkBuf.WriteString(t)
+					}
+				case "tool_use":
+					argsBytes, _ := json.Marshal(bm["input"])
+					toolCalls = append(toolCalls, map[string]any{
+						"id":   bm["id"],
+						"type": "function",
+						"function": map[string]any{
+							"name":      bm["name"],
+							"arguments": string(argsBytes),
+						},
+					})
+				}
+			}
+		}
+		msg := map[string]any{"role": "assistant", "content": textBuf.String()}
+		if thinkBuf.Len() > 0 {
+			msg["reasoning_content"] = thinkBuf.String()
+		}
+		if len(toolCalls) > 0 {
+			msg["tool_calls"] = toolCalls
+		}
+		finishReason := "stop"
+		if sr, _ := body["stop_reason"].(string); sr == "max_tokens" {
+			finishReason = "length"
+		} else if sr == "tool_use" || len(toolCalls) > 0 {
+			finishReason = "tool_calls"
+		}
+		model, _ := body["model"].(string)
+		if model == "" {
+			model = fallbackModel
+		}
+		intermediate = map[string]any{
+			"id":      "chatcmpl-" + fmt.Sprint(body["id"]),
+			"object":  "chat.completion",
+			"created": time.Now().Unix(),
+			"model":   model,
+			"choices": []any{map[string]any{"index": 0, "message": msg, "finish_reason": finishReason}},
+		}
+		if u, ok := body["usage"].(map[string]any); ok {
+			inTok := intFromAny(u["input_tokens"])
+			outTok := intFromAny(u["output_tokens"])
+			intermediate["usage"] = map[string]any{
+				"prompt_tokens": inTok, "completion_tokens": outTok, "total_tokens": inTok + outTok,
+			}
+		}
+	}
+
+	if toFmt == translator.FormatClaude {
+		choices, _ := intermediate["choices"].([]any)
+		var msg map[string]any
+		var finishReason string
+		if len(choices) > 0 {
+			c0, _ := choices[0].(map[string]any)
+			msg, _ = c0["message"].(map[string]any)
+			finishReason, _ = c0["finish_reason"].(string)
+		}
+		var content []any
+		if rc, _ := msg["reasoning_content"].(string); rc != "" {
+			content = append(content, map[string]any{"type": "thinking", "thinking": rc})
+		}
+		if txt, _ := msg["content"].(string); txt != "" {
+			content = append(content, map[string]any{"type": "text", "text": txt})
+		}
+		if tcs, ok := msg["tool_calls"].([]any); ok {
+			for _, rawTC := range tcs {
+				tc, _ := rawTC.(map[string]any)
+				fn, _ := tc["function"].(map[string]any)
+				var inputObj map[string]any
+				if argStr, _ := fn["arguments"].(string); argStr != "" {
+					_ = json.Unmarshal([]byte(argStr), &inputObj)
+				}
+				if inputObj == nil {
+					inputObj = map[string]any{}
+				}
+				content = append(content, map[string]any{
+					"type": "tool_use", "id": tc["id"], "name": fn["name"], "input": inputObj,
+				})
+			}
+		}
+		stopReason := "end_turn"
+		if finishReason == "length" {
+			stopReason = "max_tokens"
+		} else if finishReason == "tool_calls" {
+			stopReason = "tool_use"
+		}
+		var inTok, outTok int
+		if u, ok := intermediate["usage"].(map[string]any); ok {
+			inTok = intFromAny(u["prompt_tokens"])
+			outTok = intFromAny(u["completion_tokens"])
+		}
+		return map[string]any{
+			"id":            intermediate["id"],
+			"type":          "message",
+			"role":          "assistant",
+			"model":         intermediate["model"],
+			"content":       content,
+			"stop_reason":   stopReason,
+			"stop_sequence": nil,
+			"usage":         map[string]any{"input_tokens": inTok, "output_tokens": outTok},
+		}
+	}
+	return intermediate
+}
+
+func extractUpstreamErrorMsg(raw []byte, status int) string {
+	var parsed map[string]any
+	if json.Unmarshal(raw, &parsed) == nil && parsed != nil {
+		if e, ok := parsed["error"].(map[string]any); ok {
+			if msg, _ := e["message"].(string); msg != "" {
+				return sanitizeErrorMessage(msg)
+			}
+		}
+		if msg, _ := parsed["message"].(string); msg != "" {
+			return sanitizeErrorMessage(msg)
+		}
+	}
+	return getDefaultErrorMessage(status)
+}

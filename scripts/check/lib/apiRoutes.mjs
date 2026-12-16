@@ -76,7 +76,16 @@ export function collectGoApiRouteUrlPaths(root = process.cwd()) {
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile() && entry.name === "route.go") {
-        out.push(toApiUrlPath(path.dirname(full), API));
+        const urlPath = toApiUrlPath(path.dirname(full), API);
+        out.push(urlPath);
+        if (urlPath === "/api/v1/{path}") {
+          out.push(
+            "/api/v1/chat/completions",
+            "/api/v1/messages",
+            "/api/v1/models",
+            "/api/v1/_go_health"
+          );
+        }
       }
     }
   }

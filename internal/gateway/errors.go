@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -164,23 +165,35 @@ func projectPublicErrorIdentifier(classificationValue, defaultValue string) stri
 	return defaultValue
 }
 
+var (
+	bearerTokenRedactionRe = regexp.MustCompile(`(?i)\bbearer\s+[a-z0-9._~+/=-]+`)
+	skTokenRedactionRe     = regexp.MustCompile(`sk-[A-Za-z0-9_-]{8,}`)
+)
+
 // sanitizeErrorMessage sanitizes an error message (placeholder - full implementation in errorSanitization).
 func sanitizeErrorMessage(message string) string {
 	// Basic sanitization: remove stack traces, limit length
 	if len(message) > 4096 {
 		message = message[:4096]
 	}
-	// Remove common stack trace patterns (lines starting with "at " or file paths)
+	// Remove common stack trace patterns (lines starting with "at " / "goroutine " or file paths)
 	lines := strings.Split(message, "\n")
 	var cleanLines []string
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "at ") || strings.Contains(trimmed, ".js:") || strings.Contains(trimmed, ".ts:") {
+		if strings.HasPrefix(trimmed, "at ") ||
+			strings.HasPrefix(trimmed, "goroutine ") ||
+			strings.Contains(trimmed, ".js:") ||
+			strings.Contains(trimmed, ".ts:") ||
+			strings.Contains(trimmed, ".go:") {
 			continue
 		}
 		cleanLines = append(cleanLines, line)
 	}
-	return strings.Join(cleanLines, "\n")
+	cleaned := strings.Join(cleanLines, "\n")
+	cleaned = bearerTokenRedactionRe.ReplaceAllString(cleaned, "Bearer [REDACTED]")
+	cleaned = skTokenRedactionRe.ReplaceAllString(cleaned, "[REDACTED]")
+	return cleaned
 }
 
 // getDefaultErrorMessage returns a default message for a status code.

@@ -1,0 +1,614 @@
+package gateway
+
+import (
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	json "github.com/goccy/go-json"
+
+	"omniroute/internal/store"
+)
+
+const maxCatalogPageLimit = 10_000
+
+var validCatalogCapabilities = map[string]bool{
+	"attachment":        true,
+	"reasoning":         true,
+	"structured_output": true,
+	"temperature":       true,
+	"thinking":          true,
+	"tool_calling":      true,
+	"vision":            true,
+}
+
+var validCatalogKinds = map[string]bool{
+	"chat":       true,
+	"audio":      true,
+	"embedding":  true,
+	"image":      true,
+	"moderation": true,
+	"music":      true,
+	"rerank":     true,
+	"video":      true,
+}
+
+type modelCatalogFilters struct {
+	capabilities []string
+	minContext   *int
+	kind         string
+	query        string
+}
+
+func (g *Gateway) handleModels(w http.ResponseWriter, r *http.Request) {
+	correlationID := resolveCorrelationID(r)
+	w.Header().Set(HeaderCorrelationID, correlationID)
+
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	gw := g
+	if gw == nil {
+		var err error
+		gw, err = initDefaultGateway()
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "Failed to initialize gateway", nil)
+			return
+		}
+	}
+
+	ctx := r.Context()
+	var settings *store.GatewaySettings
+	if gw.store != nil {
+		settings, _ = gw.store.GetGatewaySettings(ctx)
+	}
+
+	authCtx, rej := gw.auth.Authenticate(r, settings)
+	if rej != nil {
+		writeAuthRejection(w, rej)
+		return
+	}
+	if authCtx != nil && authCtx.DelegateFallback {
+		gw.fallbackProxy.ProxyRequest(w, r, "models", nil, correlationID)
+		return
+	}
+
+	q := r.URL.Query()
+	if q.Get("catalog") == "codex" {
+		gw.fallbackProxy.ProxyRequest(w, r, "models", nil, correlationID)
+		return
+	}
+
+	filters, hasDiscovery, filterErr := parseModelsDiscoveryFilters(q)
+	if filterErr != "" {
+		writeJSONError(w, http.StatusBadRequest, filterErr, nil)
+		return
+	}
+
+	rows := gw.buildModelsCatalog(r, authCtx, settings, q)
+	if hasDiscovery {
+		rows = applyModelsDiscoveryFilters(rows, filters)
+	}
+
+	after := strings.TrimSpace(q.Get("after"))
+	limit := parseCatalogLimit(q.Get("limit"))
+	paged, hasMore, lastID := paginateModelRows(rows, after, limit)
+
+	respPayload := map[string]any{
+		"object": "list",
+		"data":   paged,
+	}
+	if after != "" || limit > 0 {
+		respPayload["has_more"] = hasMore
+		if lastID != "" {
+			respPayload["last_id"] = lastID
+		}
+	}
+
+	encoded, err := json.Marshal(respPayload)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to serialize models catalog", nil)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", strconv.Itoa(len(encoded)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(encoded)
+}
+
+func parseModelsDiscoveryFilters(q url.Values) (modelCatalogFilters, bool, string) {
+	var f modelCatalogFilters
+	hasDiscovery := q.Has("capability") || q.Has("min_context") || q.Has("kind") || q.Has("q")
+	if !hasDiscovery {
+		return f, false, ""
+	}
+
+	if q.Has("capability") {
+		for _, raw := range q["capability"] {
+			for _, part := range strings.Split(raw, ",") {
+				capName := strings.TrimSpace(part)
+				if capName == "" {
+					continue
+				}
+				if !validCatalogCapabilities[capName] {
+					return f, true, "Unknown capability: " + capName
+				}
+				f.capabilities = append(f.capabilities, capName)
+			}
+		}
+	}
+
+	if q.Has("min_context") {
+		raw := strings.TrimSpace(q.Get("min_context"))
+		val, err := strconv.Atoi(raw)
+		if err != nil || val < 0 {
+			return f, true, "min_context must be a non-negative integer"
+		}
+		f.minContext = &val
+	}
+
+	if q.Has("kind") {
+		kind := strings.TrimSpace(q.Get("kind"))
+		if !validCatalogKinds[kind] {
+			return f, true, "Unknown kind: " + kind
+		}
+		f.kind = kind
+	}
+
+	if q.Has("q") {
+		needle := strings.TrimSpace(q.Get("q"))
+		if needle == "" {
+			return f, true, "q must not be empty"
+		}
+		if len(needle) > 200 {
+			return f, true, "q must be at most 200 characters"
+		}
+		f.query = strings.ToLower(needle)
+	}
+
+	return f, true, ""
+}
+
+func parseCatalogLimit(raw string) int {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0
+	}
+	v, err := strconv.Atoi(trimmed)
+	if err != nil || v <= 0 {
+		return 0
+	}
+	if v > maxCatalogPageLimit {
+		return maxCatalogPageLimit
+	}
+	return v
+}
+
+func (g *Gateway) buildModelsCatalog(
+	r *http.Request,
+	authCtx *AuthContext,
+	settings *store.GatewaySettings,
+	q url.Values,
+) []map[string]any {
+	g.ensureCatalogParsed()
+	ctx := r.Context()
+	nowUnix := time.Now().Unix()
+
+	prefixMode := strings.TrimSpace(q.Get("prefix"))
+	if prefixMode != "alias" && prefixMode != "canonical" && prefixMode != "dual" {
+		prefixMode = "dual"
+	}
+	includeAlias := prefixMode != "canonical"
+	includeCanonical := prefixMode != "alias"
+
+	var (
+		connections []*store.GatewayProviderConnection
+		nodes       []*store.GatewayProviderNode
+		combos      []*store.GatewayCombo
+	)
+	if g.store != nil {
+		connections, _ = g.store.ListActiveProviderConnections(ctx, "")
+		nodes, _ = g.store.ListProviderNodes(ctx)
+		combos, _ = g.store.ListCombos(ctx)
+	}
+
+	nodeByID := make(map[string]*store.GatewayProviderNode, len(nodes))
+	for _, n := range nodes {
+		nodeByID[n.ID] = n
+	}
+
+	seen := make(map[string]struct{}, 256)
+	rows := make([]map[string]any, 0, 128)
+	addRow := func(row map[string]any) {
+		id, _ := row["id"].(string)
+		if id == "" {
+			return
+		}
+		if _, dup := seen[id]; dup {
+			return
+		}
+		if authCtx != nil && authCtx.APIKey != nil {
+			ak := authCtx.APIKey
+			if ownedBy, _ := row["owned_by"].(string); ownedBy == "combo" {
+				if !isComboAllowedForKey(ak.AllowedCombos, id, id) {
+					return
+				}
+			} else if ak.ModelAccessMode == "restricted" || len(ak.AllowedModels) > 0 {
+				if !isModelAllowedForKey(ak.AllowedModels, id) {
+					return
+				}
+			}
+		}
+		seen[id] = struct{}{}
+		rows = append(rows, row)
+	}
+
+	// 1. Combos
+	for _, combo := range combos {
+		if !combo.Enabled || combo.IsHidden {
+			continue
+		}
+		addRow(map[string]any{
+			"id":         combo.Name,
+			"object":     "model",
+			"created":    nowUnix,
+			"owned_by":   "combo",
+			"permission": []any{},
+			"root":       combo.Name,
+			"parent":     nil,
+		})
+	}
+
+	// 2. Active provider connections (plus custom nodes)
+	activeProviders := make(map[string]bool, len(connections))
+	for _, conn := range connections {
+		if !conn.IsActive {
+			continue
+		}
+		if authCtx != nil && authCtx.APIKey != nil && !IsConnectionAllowedForKey(authCtx.APIKey, conn.ID) {
+			continue
+		}
+		activeProviders[conn.Provider] = true
+	}
+
+	for providerKey := range activeProviders {
+		if node, isNode := nodeByID[providerKey]; isNode {
+			owner := node.Prefix
+			if owner == "" {
+				owner = node.ID
+			}
+			g.appendNodeModels(owner, node, settings, nowUnix, addRow)
+			continue
+		}
+		g.appendProviderModels(providerKey, settings, includeAlias, includeCanonical, nowUnix, addRow)
+	}
+
+	// 3. No-auth providers (unless blocked in settings)
+	blocked := blockedProviderSet(settings)
+	for id, meta := range g.noAuthProviders {
+		if blocked[id] || (meta.Alias != "" && blocked[meta.Alias]) {
+			continue
+		}
+		if activeProviders[id] {
+			continue
+		}
+		g.appendProviderModels(id, settings, includeAlias, includeCanonical, nowUnix, addRow)
+	}
+
+	// 4. Custom models not tied to an already-visited active provider key
+	if settings != nil {
+		for providerKey, customList := range settings.CustomModels {
+			owner := providerKey
+			if node, isNode := nodeByID[providerKey]; isNode && node.Prefix != "" {
+				owner = node.Prefix
+			}
+			for _, cm := range customList {
+				if cm.IsHidden || isModelHiddenInSettings(settings, providerKey, cm.ID) {
+					continue
+				}
+				id := cm.ID
+				if !strings.Contains(id, "/") && owner != "" {
+					id = owner + "/" + cm.ID
+				}
+				addRow(buildCustomCatalogRow(id, owner, cm, nowUnix))
+			}
+		}
+
+		// 5. Model aliases
+		for aliasName, target := range settings.ModelAliases {
+			if aliasName == "" || target == "" {
+				continue
+			}
+			addRow(map[string]any{
+				"id":         aliasName,
+				"object":     "model",
+				"created":    nowUnix,
+				"owned_by":   "alias",
+				"permission": []any{},
+				"root":       target,
+				"parent":     nil,
+			})
+		}
+	}
+
+	return rows
+}
+
+func (g *Gateway) appendNodeModels(
+	owner string,
+	node *store.GatewayProviderNode,
+	settings *store.GatewaySettings,
+	nowUnix int64,
+	addRow func(map[string]any),
+) {
+	if settings != nil {
+		for _, cm := range settings.CustomModels[node.ID] {
+			if cm.IsHidden || isModelHiddenInSettings(settings, node.ID, cm.ID) {
+				continue
+			}
+			addRow(buildCustomCatalogRow(owner+"/"+cm.ID, owner, cm, nowUnix))
+		}
+		for _, cm := range settings.CustomModels[owner] {
+			if cm.IsHidden || isModelHiddenInSettings(settings, owner, cm.ID) {
+				continue
+			}
+			addRow(buildCustomCatalogRow(owner+"/"+cm.ID, owner, cm, nowUnix))
+		}
+	}
+}
+
+func (g *Gateway) appendProviderModels(
+	providerKey string,
+	settings *store.GatewaySettings,
+	includeAlias, includeCanonical bool,
+	nowUnix int64,
+	addRow func(map[string]any),
+) {
+	canonical := g.resolveCanonicalProvider(providerKey)
+	alias := g.getProviderAlias(canonical)
+	if isProviderBlocked(settings, canonical, alias) {
+		return
+	}
+
+	models := g.providerModels[alias]
+	if len(models) == 0 {
+		models = g.providerModels[canonical]
+	}
+	if len(models) == 0 {
+		if entry, ok := g.getRegistryEntry(canonical); ok {
+			models = entry.Models
+		}
+	}
+
+	for _, m := range models {
+		if m.ID == "" {
+			continue
+		}
+		if isModelHiddenInSettings(settings, canonical, m.ID) || isModelHiddenInSettings(settings, alias, m.ID) {
+			continue
+		}
+		if includeAlias && alias != "" {
+			addRow(buildRegistryCatalogRow(alias+"/"+m.ID, canonical, m, nowUnix))
+		}
+		if includeCanonical && canonical != "" && (!includeAlias || canonical != alias) {
+			addRow(buildRegistryCatalogRow(canonical+"/"+m.ID, canonical, m, nowUnix))
+		}
+	}
+
+	if settings != nil {
+		for _, cm := range settings.CustomModels[canonical] {
+			if cm.IsHidden || isModelHiddenInSettings(settings, canonical, cm.ID) {
+				continue
+			}
+			prefix := alias
+			if !includeAlias || prefix == "" {
+				prefix = canonical
+			}
+			addRow(buildCustomCatalogRow(prefix+"/"+cm.ID, canonical, cm, nowUnix))
+		}
+	}
+}
+
+func buildRegistryCatalogRow(id, owner string, m registryModelEntry, nowUnix int64) map[string]any {
+	row := map[string]any{
+		"id":         id,
+		"object":     "model",
+		"created":    nowUnix,
+		"owned_by":   owner,
+		"permission": []any{},
+		"root":       m.ID,
+		"parent":     nil,
+	}
+	if m.Name != "" {
+		row["name"] = m.Name
+	}
+	if m.ContextLength > 0 {
+		row["context_length"] = m.ContextLength
+	}
+	if m.MaxOutputTokens > 0 {
+		row["max_output_tokens"] = m.MaxOutputTokens
+	}
+	caps := make(map[string]any)
+	if m.SupportsVision != nil {
+		caps["vision"] = *m.SupportsVision
+	}
+	if m.SupportsReasoning != nil {
+		caps["reasoning"] = *m.SupportsReasoning
+	}
+	if m.SupportsThinking != nil {
+		caps["thinking"] = *m.SupportsThinking
+	} else if len(m.SupportedThinkingEfforts) > 0 {
+		caps["thinking"] = true
+	}
+	if m.ToolCalling != nil {
+		caps["tool_calling"] = *m.ToolCalling
+	}
+	if len(caps) > 0 {
+		row["capabilities"] = caps
+	}
+	return row
+}
+
+func buildCustomCatalogRow(id, owner string, cm store.GatewayCustomModel, nowUnix int64) map[string]any {
+	row := map[string]any{
+		"id":         id,
+		"object":     "model",
+		"created":    nowUnix,
+		"owned_by":   owner,
+		"permission": []any{},
+		"root":       cm.ID,
+		"parent":     nil,
+	}
+	if cm.Name != "" {
+		row["name"] = cm.Name
+	}
+	if cm.InputTokenLimit != nil && *cm.InputTokenLimit > 0 {
+		row["context_length"] = *cm.InputTokenLimit
+	}
+	if cm.OutputTokenLimit != nil && *cm.OutputTokenLimit > 0 {
+		row["max_output_tokens"] = *cm.OutputTokenLimit
+	}
+	caps := make(map[string]any)
+	if cm.SupportsVision != nil {
+		caps["vision"] = *cm.SupportsVision
+	}
+	if cm.SupportsThinking != nil {
+		caps["thinking"] = *cm.SupportsThinking
+	}
+	if len(caps) > 0 {
+		row["capabilities"] = caps
+	}
+	return row
+}
+
+func blockedProviderSet(settings *store.GatewaySettings) map[string]bool {
+	out := make(map[string]bool)
+	if settings == nil || settings.RawSettings == nil {
+		return out
+	}
+	raw, ok := settings.RawSettings["blockedProviders"].([]any)
+	if !ok {
+		return out
+	}
+	for _, item := range raw {
+		if s, ok := item.(string); ok && s != "" {
+			out[strings.ToLower(strings.TrimSpace(s))] = true
+		}
+	}
+	return out
+}
+
+func isProviderBlocked(settings *store.GatewaySettings, canonical, alias string) bool {
+	blocked := blockedProviderSet(settings)
+	return blocked[strings.ToLower(canonical)] || (alias != "" && blocked[strings.ToLower(alias)])
+}
+
+func isModelHiddenInSettings(settings *store.GatewaySettings, provider, modelID string) bool {
+	if settings == nil || len(settings.HiddenModels) == 0 {
+		return false
+	}
+	if m := settings.HiddenModels[provider]; m != nil && m[modelID] {
+		return true
+	}
+	return false
+}
+
+func applyModelsDiscoveryFilters(rows []map[string]any, f modelCatalogFilters) []map[string]any {
+	out := make([]map[string]any, 0, len(rows))
+	for _, row := range rows {
+		if len(f.capabilities) > 0 {
+			caps, _ := row["capabilities"].(map[string]any)
+			if caps == nil {
+				continue
+			}
+			matchedAll := true
+			for _, capName := range f.capabilities {
+				if v, ok := caps[capName].(bool); !ok || !v {
+					matchedAll = false
+					break
+				}
+			}
+			if !matchedAll {
+				continue
+			}
+		}
+		if f.minContext != nil {
+			ctxLen := intFromAny(row["context_length"])
+			if ctxLen < *f.minContext {
+				continue
+			}
+		}
+		if f.kind != "" {
+			rowKind, _ := row["type"].(string)
+			if rowKind == "" {
+				rowKind = "chat"
+			}
+			if rowKind != f.kind {
+				continue
+			}
+		}
+		if f.query != "" {
+			id, _ := row["id"].(string)
+			name, _ := row["name"].(string)
+			if !strings.Contains(strings.ToLower(id), f.query) && !strings.Contains(strings.ToLower(name), f.query) {
+				continue
+			}
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+func paginateModelRows(rows []map[string]any, after string, limit int) (paged []map[string]any, hasMore bool, lastID string) {
+	if after == "" && limit <= 0 {
+		return rows, false, ""
+	}
+	start := 0
+	if after != "" {
+		for i, row := range rows {
+			if id, _ := row["id"].(string); id == after {
+				start = i + 1
+				break
+			}
+		}
+	}
+	end := len(rows)
+	if limit > 0 && start+limit < end {
+		end = start + limit
+		hasMore = true
+	}
+	if start > len(rows) {
+		start = len(rows)
+	}
+	if end < start {
+		end = start
+	}
+	paged = rows[start:end]
+	if len(paged) > 0 {
+		lastID, _ = paged[len(paged)-1]["id"].(string)
+	}
+	return paged, hasMore, lastID
+}
+
+func intFromAny(v any) int {
+	switch n := v.(type) {
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case float64:
+		return int(n)
+	default:
+		return 0
+	}
+}

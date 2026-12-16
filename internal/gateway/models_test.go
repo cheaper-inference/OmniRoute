@@ -1,0 +1,378 @@
+package gateway
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	json "github.com/goccy/go-json"
+	"go.uber.org/goleak"
+
+	"omniroute/internal/store"
+)
+
+type modelsListResponse struct {
+	Object  string           `json:"object"`
+	Data    []map[string]any `json:"data"`
+	HasMore *bool            `json:"has_more,omitempty"`
+	LastID  string           `json:"last_id,omitempty"`
+}
+
+func seedModelsTestDB(t *testing.T, db *store.DB) {
+	t.Helper()
+	const ts = "2026-01-01T00:00:00Z"
+
+	// Active connections: openai, api-airforce (alias: af), and custom node-custom.
+	// Inactive connection: anthropic (must not appear in catalog).
+	_, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_connections (id, provider, auth_type, name, priority, is_active, api_key, created_at, updated_at) VALUES
+		('conn-oai', 'openai', 'apikey', 'OpenAI', 1, 1, 'sk-oai', ?, ?),
+		('conn-af', 'api-airforce', 'apikey', 'Airforce', 1, 1, 'sk-af', ?, ?),
+		('conn-node', 'node-custom', 'apikey', 'CustomNode', 1, 1, 'sk-node', ?, ?),
+		('conn-anth-inactive', 'anthropic', 'apikey', 'AnthInactive', 1, 0, 'sk-anth', ?, ?)
+	`, ts, ts, ts, ts, ts, ts, ts, ts)
+	if err != nil {
+		t.Fatalf("seed provider_connections: %v", err)
+	}
+
+	_, err = db.ExecContext(t.Context(), `
+		INSERT INTO provider_nodes (id, type, name, prefix, api_type, base_url, created_at, updated_at)
+		VALUES ('node-custom', 'openai-compatible', 'Custom Node', 'my-node', 'chat', 'https://custom.invalid/v1', ?, ?)
+	`, ts, ts)
+	if err != nil {
+		t.Fatalf("seed provider_nodes: %v", err)
+	}
+
+	insertTestCombo(t, db, "cmb-smart", "SmartCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"models":   []any{"openai/gpt-4o"},
+	})
+	insertTestCombo(t, db, "cmb-disabled", "DisabledCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  false,
+		"models":   []any{"openai/gpt-4o"},
+	})
+	insertTestCombo(t, db, "cmb-hidden", "HiddenCombo", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"isHidden": true,
+		"models":   []any{"openai/gpt-4o"},
+	})
+
+	_, err = db.ExecContext(t.Context(), `
+		INSERT INTO key_value (namespace, key, value) VALUES
+		('customModels', 'node-custom', '[{"id":"node-model-1","name":"Node Model One","inputTokenLimit":256000,"supportsVision":true,"supportsThinking":true},{"id":"node-hidden","name":"Hidden Node Model","isHidden":true}]'),
+		('customModels', 'openai', '[{"id":"custom-vision-x","name":"Custom Vision X","inputTokenLimit":512000,"supportsVision":true}]'),
+		('modelAliases', 'fast-alias', '"openai/gpt-4o-mini"'),
+		('modelCompatOverrides', 'api-airforce', '[{"id":"kimi-k2.7-code","isHidden":true}]')
+	`)
+	if err != nil {
+		t.Fatalf("seed key_value: %v", err)
+	}
+}
+
+func decodeModelsList(t *testing.T, body []byte) modelsListResponse {
+	t.Helper()
+	var out modelsListResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("decode models list: %v (body: %s)", err, string(body))
+	}
+	return out
+}
+
+func indexModelsByID(rows []map[string]any) map[string]map[string]any {
+	out := make(map[string]map[string]any, len(rows))
+	for _, row := range rows {
+		if id, ok := row["id"].(string); ok && id != "" {
+			out[id] = row
+		}
+	}
+	return out
+}
+
+func TestModels_CatalogConnectionsNodesCombosSettings(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	seedModelsTestDB(t, db)
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/v1/models status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Content-Type = %q, want application/json", ct)
+	}
+
+	resp := decodeModelsList(t, rec.Body.Bytes())
+	if resp.Object != "list" {
+		t.Fatalf("object = %q, want list", resp.Object)
+	}
+	byID := indexModelsByID(resp.Data)
+
+	// Combos: SmartCombo present, DisabledCombo & HiddenCombo absent.
+	if row, ok := byID["SmartCombo"]; !ok || row["owned_by"] != "combo" {
+		t.Errorf("expected SmartCombo with owned_by=combo, got %+v", row)
+	}
+	if _, ok := byID["DisabledCombo"]; ok {
+		t.Errorf("DisabledCombo must not be listed")
+	}
+	if _, ok := byID["HiddenCombo"]; ok {
+		t.Errorf("HiddenCombo must not be listed")
+	}
+
+	// Custom provider_node + customModels + modelAliases
+	if row, ok := byID["my-node/node-model-1"]; !ok || row["owned_by"] != "my-node" {
+		t.Errorf("expected my-node/node-model-1, got %+v", row)
+	}
+	if _, ok := byID["my-node/node-hidden"]; ok {
+		t.Errorf("my-node/node-hidden must not be listed")
+	}
+	if _, ok := byID["openai/custom-vision-x"]; !ok {
+		t.Errorf("expected openai/custom-vision-x in catalog")
+	}
+	if row, ok := byID["fast-alias"]; !ok || row["owned_by"] != "alias" || row["root"] != "openai/gpt-4o-mini" {
+		t.Errorf("expected fast-alias -> openai/gpt-4o-mini, got %+v", row)
+	}
+
+	// Embedded catalog for active connection (openai) vs inactive (anthropic) vs hidden model
+	if _, ok := byID["openai/gpt-6.2-sol"]; !ok {
+		t.Errorf("expected embedded catalog model openai/gpt-6.2-sol")
+	}
+	if _, ok := byID["anthropic/claude-fable-5-2"]; ok {
+		t.Errorf("inactive anthropic connection must not expose anthropic/claude-fable-5-2")
+	}
+	if _, ok := byID["af/kimi-k2.7-code"]; ok {
+		t.Errorf("hidden model af/kimi-k2.7-code must be excluded")
+	}
+	if _, ok := byID["api-airforce/kimi-k2.7-code"]; ok {
+		t.Errorf("hidden model api-airforce/kimi-k2.7-code must be excluded")
+	}
+	// Dual prefix for non-hidden api-airforce model
+	if _, ok := byID["af/mistral-large-4"]; !ok {
+		t.Errorf("expected alias model af/mistral-large-4")
+	}
+	if _, ok := byID["api-airforce/mistral-large-4"]; !ok {
+		t.Errorf("expected canonical model api-airforce/mistral-large-4")
+	}
+}
+
+func TestModels_DiscoveryFiltersPrefixAndPagination(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	seedModelsTestDB(t, db)
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	get := func(path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	t.Run("prefix=alias vs canonical vs dual", func(t *testing.T) {
+		recAlias := get("/api/v1/models?prefix=alias&q=mistral-large-4")
+		if recAlias.Code != http.StatusOK {
+			t.Fatalf("prefix=alias status=%d", recAlias.Code)
+		}
+		byAlias := indexModelsByID(decodeModelsList(t, recAlias.Body.Bytes()).Data)
+		if _, ok := byAlias["af/mistral-large-4"]; !ok {
+			t.Errorf("prefix=alias missing af/mistral-large-4")
+		}
+		if _, ok := byAlias["api-airforce/mistral-large-4"]; ok {
+			t.Errorf("prefix=alias must not include canonical api-airforce/mistral-large-4")
+		}
+
+		recCanon := get("/api/v1/models?prefix=canonical&q=mistral-large-4")
+		if recCanon.Code != http.StatusOK {
+			t.Fatalf("prefix=canonical status=%d", recCanon.Code)
+		}
+		byCanon := indexModelsByID(decodeModelsList(t, recCanon.Body.Bytes()).Data)
+		if _, ok := byCanon["api-airforce/mistral-large-4"]; !ok {
+			t.Errorf("prefix=canonical missing api-airforce/mistral-large-4")
+		}
+		if _, ok := byCanon["af/mistral-large-4"]; ok {
+			t.Errorf("prefix=canonical must not include alias af/mistral-large-4")
+		}
+
+		recDual := get("/api/v1/models?prefix=dual&q=mistral-large-4")
+		byDual := indexModelsByID(decodeModelsList(t, recDual.Body.Bytes()).Data)
+		if len(byDual) != 2 {
+			t.Errorf("prefix=dual expected 2 rows (af + api-airforce), got %d", len(byDual))
+		}
+	})
+
+	t.Run("capability, min_context, kind, and q filters", func(t *testing.T) {
+		recCap := get("/api/v1/models?capability=vision,thinking&q=node-model-1")
+		if recCap.Code != http.StatusOK {
+			t.Fatalf("capability filter status=%d body=%s", recCap.Code, recCap.Body.String())
+		}
+		capRows := decodeModelsList(t, recCap.Body.Bytes()).Data
+		if len(capRows) != 1 || capRows[0]["id"] != "my-node/node-model-1" {
+			t.Fatalf("capability=vision,thinking unexpected rows: %+v", capRows)
+		}
+
+		recCtx := get("/api/v1/models?min_context=1000000&q=gpt-6.2-sol")
+		if recCtx.Code != http.StatusOK {
+			t.Fatalf("min_context status=%d", recCtx.Code)
+		}
+		ctxRows := decodeModelsList(t, recCtx.Body.Bytes()).Data
+		if len(ctxRows) == 0 || ctxRows[0]["id"] != "openai/gpt-6.2-sol" {
+			t.Fatalf("min_context=1000000 unexpected rows: %+v", ctxRows)
+		}
+
+		recCtxTooHigh := get("/api/v1/models?min_context=2000000&q=gpt-6.2-sol")
+		if len(decodeModelsList(t, recCtxTooHigh.Body.Bytes()).Data) != 0 {
+			t.Fatalf("min_context=2000000 expected 0 rows")
+		}
+
+		recKindChat := get("/api/v1/models?kind=chat&q=node-model-1")
+		if len(decodeModelsList(t, recKindChat.Body.Bytes()).Data) != 1 {
+			t.Fatalf("kind=chat expected 1 matching row")
+		}
+
+		recKindEmb := get("/api/v1/models?kind=embedding&q=node-model-1")
+		if len(decodeModelsList(t, recKindEmb.Body.Bytes()).Data) != 0 {
+			t.Fatalf("kind=embedding expected 0 rows for chat model")
+		}
+	})
+
+	t.Run("invalid discovery filters return 400", func(t *testing.T) {
+		for _, badPath := range []string{
+			"/api/v1/models?capability=telepathy",
+			"/api/v1/models?min_context=-5",
+			"/api/v1/models?kind=unknown_kind",
+			"/api/v1/models?q=",
+		} {
+			rec := get(badPath)
+			if rec.Code != http.StatusBadRequest {
+				t.Errorf("GET %s status = %d, want 400 (body: %s)", badPath, rec.Code, rec.Body.String())
+			}
+		}
+	})
+
+	t.Run("limit and after pagination", func(t *testing.T) {
+		rec1 := get("/api/v1/models?limit=3")
+		if rec1.Code != http.StatusOK {
+			t.Fatalf("page 1 status=%d", rec1.Code)
+		}
+		p1 := decodeModelsList(t, rec1.Body.Bytes())
+		if len(p1.Data) != 3 || p1.HasMore == nil || !*p1.HasMore || p1.LastID == "" {
+			t.Fatalf("page 1 unexpected: len=%d hasMore=%v lastID=%q", len(p1.Data), p1.HasMore, p1.LastID)
+		}
+
+		rec2 := get("/api/v1/models?limit=3&after=" + p1.LastID)
+		if rec2.Code != http.StatusOK {
+			t.Fatalf("page 2 status=%d", rec2.Code)
+		}
+		p2 := decodeModelsList(t, rec2.Body.Bytes())
+		if len(p2.Data) != 3 {
+			t.Fatalf("page 2 len=%d, want 3", len(p2.Data))
+		}
+		p1IDs := indexModelsByID(p1.Data)
+		for _, row := range p2.Data {
+			id, _ := row["id"].(string)
+			if _, overlap := p1IDs[id]; overlap {
+				t.Fatalf("page 2 overlapped with page 1 on model %q", id)
+			}
+		}
+	})
+}
+
+func TestModels_HeadOptionsAndCodexDelegation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	const fallbackSecret = "models-codex-secret"
+	t.Setenv("OMNIROUTE_V1_FALLBACK_SECRET", fallbackSecret)
+
+	var seenPath, seenQuery, seenGoFB, seenSecret string
+	fbServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenPath = r.URL.Path
+		seenQuery = r.URL.RawQuery
+		seenGoFB = r.Header.Get(headerGoFallback)
+		seenSecret = r.Header.Get(headerV1FallbackSecret)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"object":"list","data":[{"id":"codex/gpt-5.3-codex"}]}`)
+	}))
+	defer fbServer.Close()
+	fbProxy := NewFallbackProxyWithBaseURL(fbServer.URL)
+	defer fbProxy.client.CloseIdleConnections()
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	gw := NewGateway(GatewayDeps{
+		DB:              db,
+		Store:           store.NewGatewayStore(db),
+		FallbackProxy:   fbProxy,
+		OwnsRateLimiter: true,
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	// 1. HEAD /api/v1/models
+	reqHead := httptest.NewRequest(http.MethodHead, "/api/v1/models", nil)
+	recHead := httptest.NewRecorder()
+	router.ServeHTTP(recHead, reqHead)
+	if recHead.Code != http.StatusOK {
+		t.Fatalf("HEAD /api/v1/models status = %d, want 200", recHead.Code)
+	}
+	if recHead.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("HEAD Content-Type = %q, want application/json", recHead.Header().Get("Content-Type"))
+	}
+	if recHead.Body.Len() != 0 {
+		t.Errorf("HEAD body len = %d, want 0", recHead.Body.Len())
+	}
+	assertCORSHeaders(t, recHead.Header())
+
+	// 2. OPTIONS /api/v1/models
+	reqOpt := httptest.NewRequest(http.MethodOptions, "/api/v1/models", nil)
+	recOpt := httptest.NewRecorder()
+	router.ServeHTTP(recOpt, reqOpt)
+	if recOpt.Code != http.StatusNoContent {
+		t.Fatalf("OPTIONS /api/v1/models status = %d, want 204", recOpt.Code)
+	}
+	if recOpt.Body.Len() != 0 {
+		t.Errorf("OPTIONS body len = %d, want 0", recOpt.Body.Len())
+	}
+	assertCORSHeaders(t, recOpt.Header())
+
+	// 3. GET /api/v1/models?catalog=codex -> delegates to FallbackProxy
+	reqCodex := httptest.NewRequest(http.MethodGet, "/api/v1/models?catalog=codex", nil)
+	recCodex := httptest.NewRecorder()
+	router.ServeHTTP(recCodex, reqCodex)
+	if recCodex.Code != http.StatusOK || !strings.Contains(recCodex.Body.String(), "codex/gpt-5.3-codex") {
+		t.Fatalf("catalog=codex failed: code=%d body=%s", recCodex.Code, recCodex.Body.String())
+	}
+	if seenPath != "/api/internal/v1-fallback/models" || seenQuery != "catalog=codex" ||
+		seenGoFB != "1" || seenSecret != fallbackSecret {
+		t.Fatalf("unexpected codex fallback request: path=%q query=%q goFB=%q secret=%q",
+			seenPath, seenQuery, seenGoFB, seenSecret)
+	}
+}

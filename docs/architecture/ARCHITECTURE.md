@@ -220,10 +220,8 @@ Main directories:
 
 Important compatibility routes:
 
-- `src/app/api/v1/chat/completions/route.ts`
-- `src/app/api/v1/messages/route.ts`
+- `src/app/api/v1/[...path]/route.go` (Go data plane for `/api/v1/chat/completions`, `/api/v1/messages`, `/api/v1/models`, `/api/v1/_go_health`; TypeScript fallback handlers in `src/app/api/v1/chat/completions/handler.ts`, `src/app/api/v1/messages/handler.ts`, `src/app/api/v1/models/handler.ts`)
 - `src/app/api/v1/responses/route.ts`
-- `src/app/api/v1/models/route.ts` — includes custom models with `custom: true`
 - `src/app/api/v1/embeddings/route.ts` — embedding generation (6 providers)
 - `src/app/api/v1/images/generations/route.ts` — image generation (4+ providers incl. Antigravity/Nebius)
 - `src/app/api/v1/messages/count_tokens/route.ts`
@@ -435,7 +433,7 @@ It is not one mandatory policy entry point for every request.
 The live chat path calls `enforceApiKeyPolicy()` from
 `src/shared/utils/apiKeyPolicy.ts`; authorization of resolved models and combo members
 is implemented in `src/sse/handlers/chat/resolvedModelPolicy.ts`. The self-hosted
-entry in `src/app/api/v1/chat/completions/route.ts` also enforces API-key policy before
+entry in `src/app/api/v1/chat/completions/handler.ts` also enforces API-key policy before
 dispatch. Combo resolution runs through `open-sse/services/combo.ts`.
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` and `src/lib/container.ts`

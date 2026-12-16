@@ -297,82 +297,90 @@ func (c *CompositeRateLimiter) Close() error {
 	return nil
 }
 
+type semaphoreWaiter struct {
+	ch        chan struct{}
+	granted   bool
+	cancelled bool
+}
+
 // Semaphore implements a concurrency semaphore with FIFO queue.
 type Semaphore struct {
-	mu           sync.Mutex
-	maxConcurrency int
-	current      int
-	queue        chan chan struct{}
+	mu               sync.Mutex
+	maxConcurrency   int
+	current          int
+	queue            []*semaphoreWaiter
 	rateLimitedUntil time.Time
-	cooldownTimer *time.Timer
+	cooldownTimer    *time.Timer
 }
 
 // NewSemaphore creates a new semaphore with the given max concurrency.
 func NewSemaphore(maxConcurrency int) *Semaphore {
 	return &Semaphore{
 		maxConcurrency: maxConcurrency,
-		queue:          make(chan chan struct{}, 1000),
 	}
 }
 
 // Acquire acquires a semaphore slot, blocking until available or context cancelled.
 func (s *Semaphore) Acquire(ctx context.Context) (release func(), err error) {
 	s.mu.Lock()
-	
+
 	// Check if rate limited
 	if !s.rateLimitedUntil.IsZero() && time.Now().Before(s.rateLimitedUntil) {
 		s.mu.Unlock()
 		return nil, errors.New("semaphore: rate limited")
 	}
-	if !s.rateLimitedUntil.IsZero() && time.Now().After(s.rateLimitedUntil) {
+	if !s.rateLimitedUntil.IsZero() && !time.Now().Before(s.rateLimitedUntil) {
 		s.rateLimitedUntil = time.Time{}
 	}
 
-	// Fast path: slot available
-	if s.current < s.maxConcurrency {
-		s.current++
-		s.mu.Unlock()
+	makeRelease := func() func() {
+		var once sync.Once
 		return func() {
-			s.mu.Lock()
-			s.current--
-			s.drainQueue()
-			s.mu.Unlock()
-		}, nil
-	}
-
-	// Slow path: wait in queue
-	ch := make(chan struct{}, 1)
-	select {
-	case s.queue <- ch:
-		s.mu.Unlock()
-		select {
-		case <-ch:
-			return func() {
+			once.Do(func() {
 				s.mu.Lock()
 				s.current--
 				s.drainQueue()
 				s.mu.Unlock()
-			}, nil
-		case <-ctx.Done():
-			// Try to remove from queue
-			select {
-			case <-ch:
-				// Got it after all
-				return func() {
-					s.mu.Lock()
-					s.current--
-					s.drainQueue()
-					s.mu.Unlock()
-				}, nil
-			default:
-				// Remove from queue by draining
-				s.drainQueue()
-			}
+			})
+		}
+	}
+
+	// Fast path: slot available (only when no live waiter is ahead)
+	s.trimCancelledHeadLocked()
+	if len(s.queue) == 0 && s.current < s.maxConcurrency {
+		s.current++
+		s.mu.Unlock()
+		return makeRelease(), nil
+	}
+
+	// Slow path: wait in queue
+	if len(s.queue) >= 1000 {
+		s.compactCancelledLocked()
+		if len(s.queue) >= 1000 {
+			s.mu.Unlock()
+			return nil, errors.New("semaphore: queue full")
+		}
+	}
+
+	w := &semaphoreWaiter{ch: make(chan struct{})}
+	s.queue = append(s.queue, w)
+	s.mu.Unlock()
+
+	select {
+	case <-w.ch:
+		return makeRelease(), nil
+	case <-ctx.Done():
+		s.mu.Lock()
+		if w.granted {
+			s.current--
+			s.drainQueue()
+			s.mu.Unlock()
 			return nil, ctx.Err()
 		}
-	default:
+		w.cancelled = true
+		s.drainQueue()
 		s.mu.Unlock()
-		return nil, errors.New("semaphore: queue full")
+		return nil, ctx.Err()
 	}
 }
 
@@ -380,18 +388,18 @@ func (s *Semaphore) Acquire(ctx context.Context) (release func(), err error) {
 func (s *Semaphore) MarkRateLimited(duration time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	
+
 	newUntil := time.Now().Add(duration)
 	if s.rateLimitedUntil.IsZero() || newUntil.After(s.rateLimitedUntil) {
 		s.rateLimitedUntil = newUntil
 	}
-	
+
 	if s.cooldownTimer != nil {
 		s.cooldownTimer.Stop()
 	}
 	s.cooldownTimer = time.AfterFunc(duration, func() {
 		s.mu.Lock()
-		if !s.rateLimitedUntil.IsZero() && time.Now().After(s.rateLimitedUntil) {
+		if !s.rateLimitedUntil.IsZero() && !time.Now().Before(s.rateLimitedUntil) {
 			s.rateLimitedUntil = time.Time{}
 			s.drainQueue()
 		}
@@ -399,16 +407,52 @@ func (s *Semaphore) MarkRateLimited(duration time.Duration) {
 	})
 }
 
-// drainQueue drains the queue when slots become available.
-func (s *Semaphore) drainQueue() {
-	for s.current < s.maxConcurrency && !s.rateLimitedUntil.IsZero() == false {
-		select {
-		case ch := <-s.queue:
-			s.current++
-			close(ch)
-		default:
-			return
+func (s *Semaphore) trimCancelledHeadLocked() {
+	for len(s.queue) > 0 && s.queue[0].cancelled {
+		s.queue[0] = nil
+		s.queue = s.queue[1:]
+	}
+	if len(s.queue) == 0 {
+		s.queue = nil
+	}
+}
+
+func (s *Semaphore) compactCancelledLocked() {
+	n := 0
+	for _, w := range s.queue {
+		if !w.cancelled {
+			s.queue[n] = w
+			n++
 		}
+	}
+	for i := n; i < len(s.queue); i++ {
+		s.queue[i] = nil
+	}
+	s.queue = s.queue[:n]
+	if len(s.queue) == 0 {
+		s.queue = nil
+	}
+}
+
+// drainQueue drains the queue when slots become available. Must be called with s.mu held.
+func (s *Semaphore) drainQueue() {
+	s.trimCancelledHeadLocked()
+	if !s.rateLimitedUntil.IsZero() && !time.Now().Before(s.rateLimitedUntil) {
+		s.rateLimitedUntil = time.Time{}
+	}
+	for len(s.queue) > 0 && s.current < s.maxConcurrency && s.rateLimitedUntil.IsZero() {
+		w := s.queue[0]
+		s.queue[0] = nil
+		s.queue = s.queue[1:]
+		if w.cancelled {
+			continue
+		}
+		w.granted = true
+		s.current++
+		close(w.ch)
+	}
+	if len(s.queue) == 0 {
+		s.queue = nil
 	}
 }
 
@@ -416,7 +460,13 @@ func (s *Semaphore) drainQueue() {
 func (s *Semaphore) Stats() (running, queued, max int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.current, len(s.queue), s.maxConcurrency
+	activeQueued := 0
+	for _, w := range s.queue {
+		if !w.cancelled {
+			activeQueued++
+		}
+	}
+	return s.current, activeQueued, s.maxConcurrency
 }
 
 // SetMaxConcurrency updates the maximum concurrency.
@@ -424,6 +474,7 @@ func (s *Semaphore) SetMaxConcurrency(max int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.maxConcurrency = max
+	s.drainQueue()
 }
 
 // SemaphoreManager manages semaphores per model.

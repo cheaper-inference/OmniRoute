@@ -309,6 +309,80 @@ func TestSemaphore_ContextCancellation(t *testing.T) {
 	release()
 }
 
+func TestSemaphore_CancelledQueuedWaiterDoesNotLeakPermit(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	sem := NewSemaphore(1)
+	rel1, err := sem.Acquire(context.Background())
+	if err != nil {
+		t.Fatalf("initial Acquire error: %v", err)
+	}
+
+	const waiters = 5
+	waitCtx, cancelWaiters := context.WithCancel(context.Background())
+	errs := make(chan error, waiters)
+	var wg sync.WaitGroup
+	for i := 0; i < waiters; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rel, aErr := sem.Acquire(waitCtx)
+			if aErr == nil && rel != nil {
+				rel()
+			}
+			errs <- aErr
+		}()
+	}
+
+	// Wait until all 5 waiters are queued
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		_, queued, _ := sem.Stats()
+		if queued == waiters {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelWaiters()
+	wg.Wait()
+	close(errs)
+
+	for wErr := range errs {
+		if wErr != context.Canceled {
+			t.Fatalf("expected context.Canceled, got %v", wErr)
+		}
+	}
+
+	// Also test cancellation while rate-limited window is active
+	sem.MarkRateLimited(30 * time.Millisecond)
+	rel1()
+
+	// Wait for rate limit cooldown to expire
+	time.Sleep(50 * time.Millisecond)
+
+	sem.mu.Lock()
+	cur := sem.current
+	sem.mu.Unlock()
+	if cur != 0 {
+		t.Fatalf("expected sem.current == 0 after releasing active holder and cancelling queued waiters, got %d", cur)
+	}
+
+	// Subsequent Acquire must succeed immediately without blocking
+	immCtx, immCancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer immCancel()
+	rel2, err := sem.Acquire(immCtx)
+	if err != nil {
+		t.Fatalf("subsequent Acquire failed (permit leaked?): %v", err)
+	}
+	rel2()
+
+	running, queued, _ := sem.Stats()
+	if running != 0 || queued != 0 {
+		t.Fatalf("expected running=0, queued=0, got running=%d queued=%d", running, queued)
+	}
+}
+
 func TestSemaphore_MarkRateLimited(t *testing.T) {
 	defer goleak.VerifyNone(t)
 

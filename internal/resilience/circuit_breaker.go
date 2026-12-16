@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -43,9 +44,28 @@ type CircuitBreaker struct {
 	transitionHistory    []TransitionRecord
 	maxTransitionHistory int
 	lastPersisted        string
+	persistSeq           uint64
+	lastPersistedSeq     uint64
+	persistMu            sync.Mutex
 	db                   *sql.DB
 	persistEnabled       bool
 	mu                   sync.RWMutex
+}
+
+type cbPersistSnapshot struct {
+	seq             uint64
+	state           CircuitState
+	failureCount    int
+	lastFailureTime int64
+	optionsJSON     string
+	recordJSON      string
+}
+
+type cbStateChange struct {
+	fn       func(name string, oldState, newState CircuitState)
+	name     string
+	oldState CircuitState
+	newState CircuitState
 }
 
 // NewCircuitBreaker creates a new circuit breaker.
@@ -166,22 +186,25 @@ func (cb *CircuitBreaker) restoreFromDB() {
 	}
 }
 
-// persistToDB persists circuit breaker state to database.
-func (cb *CircuitBreaker) persistToDB() {
-	if !cb.persistEnabled {
-		return
+// preparePersistSnapshotLocked builds an immutable persistence snapshot if state changed (must hold cb.mu.Lock()).
+func (cb *CircuitBreaker) preparePersistSnapshotLocked() (cbPersistSnapshot, bool) {
+	if !cb.persistEnabled || cb.db == nil {
+		return cbPersistSnapshot{}, false
 	}
 
 	options := map[string]any{
-		"failureThreshold":     cb.failureThreshold,
-		"resetTimeout":         cb.resetTimeout,
-		"halfOpenRequests":     cb.halfOpenRequests,
-		"lastFailureKind":      cb.lastFailureKind,
-		"openCycleCount":       cb.openCycleCount,
-		"kindFailureCounts":    cb.kindFailureCounts,
+		"failureThreshold":  cb.failureThreshold,
+		"resetTimeout":      cb.resetTimeout,
+		"halfOpenRequests":  cb.halfOpenRequests,
+		"lastFailureKind":   cb.lastFailureKind,
+		"openCycleCount":    cb.openCycleCount,
+		"kindFailureCounts": cb.kindFailureCounts,
 	}
 
-	optionsJSON, _ := json.Marshal(options)
+	optionsJSON, err := json.Marshal(options)
+	if err != nil {
+		return cbPersistSnapshot{}, false
+	}
 
 	record := map[string]any{
 		"state":           cb.state,
@@ -190,30 +213,64 @@ func (cb *CircuitBreaker) persistToDB() {
 		"options":         options,
 	}
 
-	recordJSON, _ := json.Marshal(record)
-	if string(recordJSON) == cb.lastPersisted {
+	recordJSON, err := json.Marshal(record)
+	if err != nil {
+		return cbPersistSnapshot{}, false
+	}
+
+	recordStr := string(recordJSON)
+	if recordStr == cb.lastPersisted {
+		return cbPersistSnapshot{}, false
+	}
+
+	cb.persistSeq++
+	cb.lastPersisted = recordStr
+	return cbPersistSnapshot{
+		seq:             cb.persistSeq,
+		state:           cb.state,
+		failureCount:    cb.failureCount,
+		lastFailureTime: cb.lastFailureTime,
+		optionsJSON:     string(optionsJSON),
+		recordJSON:      recordStr,
+	}, true
+}
+
+// persistSnapshot writes a circuit breaker snapshot to SQLite strictly outside cb.mu.
+func (cb *CircuitBreaker) persistSnapshot(snap cbPersistSnapshot) {
+	if !cb.persistEnabled || cb.db == nil {
+		return
+	}
+
+	cb.persistMu.Lock()
+	defer cb.persistMu.Unlock()
+
+	if snap.seq <= cb.lastPersistedSeq {
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	query := `
-		INSERT INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?)
+	const query = `
+		INSERT INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options)
+		VALUES (?, ?, ?, ?, ?)
 		ON CONFLICT(name) DO UPDATE SET
 			state = excluded.state,
 			failure_count = excluded.failure_count,
 			last_failure_time = excluded.last_failure_time,
-			options = excluded.options,
-			updated_at = excluded.updated_at
+			options = excluded.options
 	`
-	_, err := cb.db.ExecContext(ctx, query, cb.name, cb.state, cb.failureCount, cb.lastFailureTime, string(optionsJSON), time.Now().UnixMilli())
+	_, err := cb.db.ExecContext(ctx, query, cb.name, string(snap.state), snap.failureCount, snap.lastFailureTime, snap.optionsJSON)
 	if err != nil {
-		// Log error but continue
+		cb.mu.Lock()
+		if cb.persistSeq == snap.seq {
+			cb.lastPersisted = ""
+		}
+		cb.mu.Unlock()
+		slog.Warn("circuit breaker: failed to persist state", "name", cb.name, "error", err)
 		return
 	}
-	cb.lastPersisted = string(recordJSON)
+	cb.lastPersistedSeq = snap.seq
 }
 
 // Execute runs a function with circuit breaker protection.
@@ -223,36 +280,62 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 	cb.mu.RLock()
 	state := cb.state
 	halfOpenAllowed := cb.halfOpenAllowed
+	isFailure := cb.isFailure
+	classifyError := cb.classifyError
+	var retryAfterMs int64
+	if state == StateOpen || (state == StateHalfOpen && halfOpenAllowed <= 0) {
+		retryAfterMs = cb.getRetryAfterMsLocked()
+	}
 	cb.mu.RUnlock()
 
 	if state == StateOpen {
 		return nil, &CircuitBreakerOpenError{
-			CircuitName: cb.name,
-				RetryAfterMs: cb.GetRetryAfterMs(),
-			Message: fmt.Sprintf(`Circuit breaker "%s" is OPEN. Try again later.`, cb.name),
+			CircuitName:  cb.name,
+			RetryAfterMs: retryAfterMs,
+			Message:      fmt.Sprintf(`Circuit breaker "%s" is OPEN. Try again later.`, cb.name),
 		}
 	}
 
 	if state == StateHalfOpen && halfOpenAllowed <= 0 {
 		return nil, &CircuitBreakerOpenError{
-			CircuitName: cb.name,
-				RetryAfterMs: cb.GetRetryAfterMs(),
-			Message: fmt.Sprintf(`Circuit breaker "%s" is HALF_OPEN, no more probe requests allowed.`, cb.name),
+			CircuitName:  cb.name,
+			RetryAfterMs: retryAfterMs,
+			Message:      fmt.Sprintf(`Circuit breaker "%s" is HALF_OPEN, no more probe requests allowed.`, cb.name),
 		}
 	}
 
 	var halfOpenProbeGeneration int
 	isProbe := false
 
-	cb.mu.Lock()
-	if cb.state == StateHalfOpen {
-		isProbe = true
-		halfOpenProbeGeneration = cb.halfOpenProbeGeneration
-		cb.halfOpenAllowed--
-		cb.halfOpenProbeStartedAt = time.Now().UnixMilli()
-		cb.halfOpenSuccesses = 0
+	if state == StateHalfOpen {
+		cb.mu.Lock()
+		if cb.state == StateOpen {
+			retryAfter := cb.getRetryAfterMsLocked()
+			cb.mu.Unlock()
+			return nil, &CircuitBreakerOpenError{
+				CircuitName:  cb.name,
+				RetryAfterMs: retryAfter,
+				Message:      fmt.Sprintf(`Circuit breaker "%s" is OPEN. Try again later.`, cb.name),
+			}
+		}
+		if cb.state == StateHalfOpen {
+			if cb.halfOpenAllowed <= 0 {
+				retryAfter := cb.getRetryAfterMsLocked()
+				cb.mu.Unlock()
+				return nil, &CircuitBreakerOpenError{
+					CircuitName:  cb.name,
+					RetryAfterMs: retryAfter,
+					Message:      fmt.Sprintf(`Circuit breaker "%s" is HALF_OPEN, no more probe requests allowed.`, cb.name),
+				}
+			}
+			isProbe = true
+			halfOpenProbeGeneration = cb.halfOpenProbeGeneration
+			cb.halfOpenAllowed--
+			cb.halfOpenProbeStartedAt = time.Now().UnixMilli()
+			cb.halfOpenSuccesses = 0
+		}
+		cb.mu.Unlock()
 	}
-	cb.mu.Unlock()
 
 	if isProbe && options != nil && options.OnProbeAcquired != nil {
 		options.OnProbeAcquired()
@@ -261,25 +344,23 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), o
 	result, err := fn()
 
 	if isProbe {
-		cb.mu.Lock()
+		cb.mu.RLock()
 		// Check if generation changed (another probe settled)
-		if halfOpenProbeGeneration != cb.halfOpenProbeGeneration {
-			cb.mu.Unlock()
+		genChanged := halfOpenProbeGeneration != cb.halfOpenProbeGeneration
+		cb.mu.RUnlock()
+		if genChanged {
 			return result, err
 		}
-		cb.mu.Unlock()
 	}
 
 	if err != nil {
-		if isProbe || !isProbe {
-			if cb.isFailure(err) {
-				kind := FailureKind("")
-				hasKind := false
-				if cb.classifyError != nil {
-					kind, hasKind = cb.classifyError(err)
-				}
-				cb.onFailure(kind, hasKind)
+		if isFailure != nil && isFailure(err) {
+			kind := FailureKind("")
+			hasKind := false
+			if classifyError != nil {
+				kind, hasKind = classifyError(err)
 			}
+			cb.onFailure(kind, hasKind)
 		}
 		return result, err
 	}
@@ -366,33 +447,46 @@ func (cb *CircuitBreaker) GetRetryAfterMs() int64 {
 // CloseDegraded closes a DEGRADED breaker.
 func (cb *CircuitBreaker) CloseDegraded(reason string) bool {
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
-
 	if cb.state != StateDegraded {
+		cb.mu.Unlock()
 		return false
 	}
 
-	cb.transitionLocked(StateClosed, reason)
+	change, hasChange := cb.transitionLocked(StateClosed, reason)
 	cb.failureCount = 0
 	cb.lastFailureKind = ""
 	cb.kindFailureCounts = make(map[FailureKind]int)
-	cb.persistToDB()
+	snap, shouldPersist := cb.preparePersistSnapshotLocked()
+	cb.mu.Unlock()
+
+	if hasChange {
+		change.fn(change.name, change.oldState, change.newState)
+	}
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 	return true
 }
 
 // Reset manually resets the circuit breaker.
 func (cb *CircuitBreaker) Reset() {
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
-
-	cb.transitionLocked(StateClosed, "manual-reset")
+	change, hasChange := cb.transitionLocked(StateClosed, "manual-reset")
 	cb.failureCount = 0
 	cb.successCount = 0
 	cb.lastFailureTime = 0
 	cb.lastFailureKind = ""
 	cb.openCycleCount = 0
 	cb.kindFailureCounts = make(map[FailureKind]int)
-	cb.persistToDB()
+	snap, shouldPersist := cb.preparePersistSnapshotLocked()
+	cb.mu.Unlock()
+
+	if hasChange {
+		change.fn(change.name, change.oldState, change.newState)
+	}
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 }
 
 // effectiveResetTimeoutLocked returns the effective reset timeout with backoff escalation.
@@ -481,9 +575,9 @@ func (cb *CircuitBreaker) shouldAttemptResetLocked() bool {
 }
 
 // decayStaleDegradationLocked decays DEGRADED state if no recent failures.
-func (cb *CircuitBreaker) decayStaleDegradationLocked() {
+func (cb *CircuitBreaker) decayStaleDegradationLocked() (cbStateChange, bool, bool) {
 	if cb.state != StateDegraded {
-		return
+		return cbStateChange{}, false, false
 	}
 	cooldown := cb.kindCooldownOverrideLocked()
 	if cooldown == -1 {
@@ -491,23 +585,46 @@ func (cb *CircuitBreaker) decayStaleDegradationLocked() {
 	}
 	quietWindowMs := cooldown * int64(max(1, cb.maxBackoffMultiplier))
 	if cb.lastFailureTime == 0 || time.Now().UnixMilli()-cb.lastFailureTime >= quietWindowMs {
-		cb.transitionLocked(StateClosed, "failure-decay")
+		change, hasChange := cb.transitionLocked(StateClosed, "failure-decay")
 		cb.failureCount = 0
 		cb.lastFailureKind = ""
 		cb.kindFailureCounts = make(map[FailureKind]int)
+		return change, hasChange, true
 	}
+	return cbStateChange{}, false, false
 }
 
 // refreshOpenState refreshes the OPEN state (lazy recovery).
 func (cb *CircuitBreaker) refreshOpenState() {
+	cb.mu.RLock()
+	isClosed := cb.state == StateClosed
+	cb.mu.RUnlock()
+	if isClosed {
+		return
+	}
+
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
+	if cb.state == StateClosed {
+		cb.mu.Unlock()
+		return
+	}
 
-	cb.decayStaleDegradationLocked()
+	var changes [2]cbStateChange
+	nChanges := 0
 
+	change, hasChange, decayed := cb.decayStaleDegradationLocked()
+	if hasChange {
+		changes[nChanges] = change
+		nChanges++
+	}
+
+	transitionedHalfOpen := false
 	if cb.state == StateOpen && cb.shouldAttemptResetLocked() {
-		cb.transitionLocked(StateHalfOpen, "timeout-elapsed")
-		cb.persistToDB()
+		if ch, ok := cb.transitionLocked(StateHalfOpen, "timeout-elapsed"); ok {
+			changes[nChanges] = ch
+			nChanges++
+		}
+		transitionedHalfOpen = true
 	} else if cb.state == StateHalfOpen && cb.halfOpenAllowed <= 0 && cb.halfOpenProbeStartedAt != 0 {
 		elapsed := time.Now().UnixMilli() - cb.halfOpenProbeStartedAt
 		if elapsed >= cb.resetTimeout {
@@ -517,16 +634,43 @@ func (cb *CircuitBreaker) refreshOpenState() {
 			cb.halfOpenProbeGeneration++
 		}
 	}
+
+	var snap cbPersistSnapshot
+	var shouldPersist bool
+	if transitionedHalfOpen || decayed {
+		snap, shouldPersist = cb.preparePersistSnapshotLocked()
+	}
+	cb.mu.Unlock()
+
+	for i := 0; i < nChanges; i++ {
+		changes[i].fn(changes[i].name, changes[i].oldState, changes[i].newState)
+	}
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 }
 
 // onSuccess handles a successful request.
 func (cb *CircuitBreaker) onSuccess() {
+	cb.mu.RLock()
+	isCleanClosed := cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) == 0
+	cb.mu.RUnlock()
+	if isCleanClosed {
+		return
+	}
+
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
+	if cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) == 0 {
+		cb.mu.Unlock()
+		return
+	}
+
+	var change cbStateChange
+	var hasChange bool
 
 	switch cb.state {
 	case StateOpen:
-		cb.transitionLocked(StateClosed, "success-recovery")
+		change, hasChange = cb.transitionLocked(StateClosed, "success-recovery")
 		cb.failureCount = 0
 		cb.successCount = 0
 		cb.lastFailureTime = 0
@@ -537,7 +681,7 @@ func (cb *CircuitBreaker) onSuccess() {
 		cb.successCount++
 		cb.halfOpenSuccesses++
 		if cb.halfOpenSuccesses >= cb.halfOpenRequests {
-			cb.transitionLocked(StateClosed, "probe-success")
+			change, hasChange = cb.transitionLocked(StateClosed, "probe-success")
 			cb.failureCount = 0
 			cb.lastFailureKind = ""
 			cb.openCycleCount = 0
@@ -547,19 +691,39 @@ func (cb *CircuitBreaker) onSuccess() {
 		if cb.failureCount > 0 {
 			cb.failureCount--
 		}
+		if cb.state == StateClosed && cb.failureCount == 0 && len(cb.kindFailureCounts) > 0 {
+			clear(cb.kindFailureCounts)
+		}
 		if cb.state == StateDegraded && cb.failureCount <= cb.degradationThreshold {
-			cb.transitionLocked(StateClosed, "recovery")
+			change, hasChange = cb.transitionLocked(StateClosed, "recovery")
+			if cb.failureCount == 0 && len(cb.kindFailureCounts) > 0 {
+				clear(cb.kindFailureCounts)
+			}
 		}
 	}
-	cb.persistToDB()
+
+	snap, shouldPersist := cb.preparePersistSnapshotLocked()
+	cb.mu.Unlock()
+
+	if hasChange {
+		change.fn(change.name, change.oldState, change.newState)
+	}
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 }
 
 // onFailure handles a failed request.
 func (cb *CircuitBreaker) onFailure(kind FailureKind, hasKind bool) {
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
 
-	cb.decayStaleDegradationLocked()
+	var changes [2]cbStateChange
+	nChanges := 0
+
+	if change, ok, _ := cb.decayStaleDegradationLocked(); ok {
+		changes[nChanges] = change
+		nChanges++
+	}
 
 	failureKind := FailureKind("")
 	if hasKind {
@@ -574,55 +738,83 @@ func (cb *CircuitBreaker) onFailure(kind FailureKind, hasKind bool) {
 		cb.kindFailureCounts[failureKind]++
 	}
 
+	openedByKind := false
 	// Check kind-specific thresholds
 	if hasKind {
 		if config, ok := cb.kindThresholds[failureKind]; ok {
 			kindCount := cb.kindFailureCounts[failureKind]
 
 			if config.ImmediateOpen && kindCount >= max(1, config.Threshold) {
-				cb.openCircuitLocked(failureKind)
-				return
-			}
-
-			if kindCount >= max(config.Threshold, cb.failureThreshold) {
-				cb.openCircuitLocked(failureKind)
-				return
+				if change, ok := cb.openCircuitLocked(failureKind); ok {
+					changes[nChanges] = change
+					nChanges++
+				}
+				openedByKind = true
+			} else if kindCount >= max(config.Threshold, cb.failureThreshold) {
+				if change, ok := cb.openCircuitLocked(failureKind); ok {
+					changes[nChanges] = change
+					nChanges++
+				}
+				openedByKind = true
 			}
 		}
 	}
 
-	// State transitions
-	switch cb.state {
-	case StateOpen:
-		// Already open, just persist
-	case StateHalfOpen:
-		cb.openCycleCount++
-		cb.transitionLocked(StateOpen, fmt.Sprintf("probe-failed (cycle %d)", cb.openCycleCount))
-	case StateDegraded:
-		if cb.failureCount >= cb.failureThreshold {
-			cb.openCircuitLocked(failureKind)
-		}
-	default: // CLOSED
-		if cb.failureCount >= cb.failureThreshold {
-			cb.openCircuitLocked(failureKind)
-		} else if cb.failureCount >= cb.degradationThreshold {
-			cb.transitionLocked(StateDegraded, fmt.Sprintf("elevated-failures (%d/%d)", cb.failureCount, cb.failureThreshold))
+	if !openedByKind {
+		// State transitions
+		switch cb.state {
+		case StateOpen:
+			// Already open, just persist
+		case StateHalfOpen:
+			cb.openCycleCount++
+			if change, ok := cb.transitionLocked(StateOpen, fmt.Sprintf("probe-failed (cycle %d)", cb.openCycleCount)); ok {
+				changes[nChanges] = change
+				nChanges++
+			}
+		case StateDegraded:
+			if cb.failureCount >= cb.failureThreshold {
+				if change, ok := cb.openCircuitLocked(failureKind); ok {
+					changes[nChanges] = change
+					nChanges++
+				}
+			}
+		default: // CLOSED
+			if cb.failureCount >= cb.failureThreshold {
+				if change, ok := cb.openCircuitLocked(failureKind); ok {
+					changes[nChanges] = change
+					nChanges++
+				}
+			} else if cb.failureCount >= cb.degradationThreshold {
+				if change, ok := cb.transitionLocked(StateDegraded, fmt.Sprintf("elevated-failures (%d/%d)", cb.failureCount, cb.failureThreshold)); ok {
+					changes[nChanges] = change
+					nChanges++
+				}
+			}
 		}
 	}
-	cb.persistToDB()
+
+	snap, shouldPersist := cb.preparePersistSnapshotLocked()
+	cb.mu.Unlock()
+
+	for i := 0; i < nChanges; i++ {
+		changes[i].fn(changes[i].name, changes[i].oldState, changes[i].newState)
+	}
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 }
 
 // openCircuitLocked opens the circuit.
-func (cb *CircuitBreaker) openCircuitLocked(kind FailureKind) {
+func (cb *CircuitBreaker) openCircuitLocked(kind FailureKind) (cbStateChange, bool) {
 	reason := ""
 	if kind != "" {
 		reason = fmt.Sprintf("kind:%s", kind)
 	}
-	cb.transitionLocked(StateOpen, reason)
+	return cb.transitionLocked(StateOpen, reason)
 }
 
 // transitionLocked performs a state transition (must hold write lock).
-func (cb *CircuitBreaker) transitionLocked(newState CircuitState, reason string) {
+func (cb *CircuitBreaker) transitionLocked(newState CircuitState, reason string) (cbStateChange, bool) {
 	oldState := cb.state
 	cb.state = newState
 
@@ -645,8 +837,14 @@ func (cb *CircuitBreaker) transitionLocked(newState CircuitState, reason string)
 	}
 
 	if cb.onStateChange != nil && oldState != newState {
-		cb.onStateChange(cb.name, oldState, newState)
+		return cbStateChange{
+			fn:       cb.onStateChange,
+			name:     cb.name,
+			oldState: oldState,
+			newState: newState,
+		}, true
 	}
+	return cbStateChange{}, false
 }
 
 // recordResolvedResult records the outcome of a resolved result.
@@ -747,7 +945,6 @@ func (r *CircuitBreakerRegistry) Get(name string) *CircuitBreaker {
 // updateOptions updates circuit breaker options.
 func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 	cb.mu.Lock()
-	defer cb.mu.Unlock()
 
 	if options.FailureThreshold != 0 {
 		cb.failureThreshold = options.FailureThreshold
@@ -768,6 +965,9 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 		cb.isFailure = options.IsFailure
 	}
 	if options.CooldownByKind != nil {
+		if cb.cooldownByKind == nil {
+			cb.cooldownByKind = make(map[FailureKind]int64, len(options.CooldownByKind))
+		}
 		for k, v := range options.CooldownByKind {
 			cb.cooldownByKind[k] = v
 		}
@@ -776,6 +976,9 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 		cb.classifyError = options.ClassifyError
 	}
 	if options.KindThresholds != nil {
+		if cb.kindThresholds == nil {
+			cb.kindThresholds = make(map[FailureKind]KindThresholdConfig, len(options.KindThresholds))
+		}
 		for k, v := range options.KindThresholds {
 			cb.kindThresholds[k] = v
 		}
@@ -789,7 +992,12 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 	if options.BackoffEscalationCount != 0 {
 		cb.backoffEscalationCount = options.BackoffEscalationCount
 	}
-	cb.persistToDB()
+	snap, shouldPersist := cb.preparePersistSnapshotLocked()
+	cb.mu.Unlock()
+
+	if shouldPersist {
+		cb.persistSnapshot(snap)
+	}
 }
 
 // evictColdBreakersLocked evicts idle CLOSED breakers to make room.

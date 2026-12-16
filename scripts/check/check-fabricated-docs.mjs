@@ -488,6 +488,26 @@ export function buildCodebaseIndex(root = ROOT) {
         } catch {
           /* ignore read errors */
         }
+      } else if (name === "route.go") {
+        const rel = path.relative(root, child).replace(/\\/g, "/");
+        if (rel === "src/app/api/v1/[...path]/route.go") {
+          const goV1Routes = [
+            { path: "/api/v1/chat/completions", methods: ["POST", "OPTIONS"] },
+            { path: "/api/v1/messages", methods: ["POST", "OPTIONS"] },
+            { path: "/api/v1/models", methods: ["GET", "HEAD", "OPTIONS"] },
+            { path: "/api/v1/_go_health", methods: ["GET", "HEAD", "OPTIONS"] },
+          ];
+          for (const route of goV1Routes) {
+            apiRoutes.add(route.path);
+            apiRoutes.add(route.path + "/");
+            const segments = route.path.replace(/^\/api\//, "").split("/");
+            for (let i = 1; i <= segments.length; i++) {
+              const prefix = "/api/" + segments.slice(0, i).join("/");
+              apiPrefixes.add(prefix);
+            }
+            apiMethods.set(route.path, new Set(route.methods));
+          }
+        }
       }
     }
   }
