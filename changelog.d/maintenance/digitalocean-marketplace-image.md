@@ -1,0 +1,1 @@
+- **ci(docker):** Add the DigitalOcean Marketplace 1-Click image kit under `deploy/digitalocean/` and a manual workflow that rebuilds the image, verifies it over HTTPS on a temporary Droplet and can submit the snapshot for review.

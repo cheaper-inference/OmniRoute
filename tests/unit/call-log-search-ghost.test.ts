@@ -22,7 +22,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const mod = await import("../../src/lib/db/callLogStats.ts");
-const { SEARCH_PROVIDERS, SEARCH_CREDENTIAL_FALLBACKS } =
+const { SEARCH_PROVIDERS, SEARCH_CREDENTIAL_FALLBACKS, summarizeSearchFreeQuotas } =
   await import("../../open-sse/config/searchRegistry.ts");
 const analyticsRoute = await import("../../src/app/api/v1/search/analytics/route.ts");
 
@@ -196,7 +196,8 @@ test("flag on: aggregate totals agree with the per-provider breakdown", () => {
   });
 });
 
-test("GET /api/v1/search/analytics: total equals the sum of byProvider counts in both modes", async () => {
+test("GET /api/v1/search/analytics: provider counts and free-tier summary agree with their sources in both modes", async () => {
+  const expectedFreeTier = summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS));
   for (const mode of [undefined, "true"] as const) {
     const previous = process.env[FLAG];
     if (mode === undefined) delete process.env[FLAG];
@@ -209,9 +210,11 @@ test("GET /api/v1/search/analytics: total equals the sum of byProvider counts in
       const body = (await response.json()) as {
         total: number;
         byProvider: Record<string, { count: number }>;
+        freeTier: typeof expectedFreeTier;
       };
       const byProviderTotal = Object.values(body.byProvider).reduce((sum, p) => sum + p.count, 0);
       assert.equal(body.total, byProviderTotal, `mode=${String(mode)}`);
+      assert.deepEqual(body.freeTier, expectedFreeTier);
       assert.equal(body.byProvider["duckduckgo-free"]?.count, 2);
       if (mode === "true") assert.equal(body.byProvider["tavily-search"], undefined);
       else assert.equal(body.byProvider["tavily-search"]?.count, 1);

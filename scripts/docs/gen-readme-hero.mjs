@@ -7,18 +7,23 @@
 // Everything the hero draws lives in HERO_COPY: it is both the drawn text and what the
 // outlining step shapes (scripts/docs/readme-outline.mjs). Numbers stay in
 // <text> nodes because scripts/check/check-docs-counts-sync.mjs reads them from the raw file.
-// The derived numbers (provider total, routing strategies, steady free tokens) come from the
-// facts snapshot through ./readmeFacts.mjs; 150+, 15–95% and $0 are copy, not facts.
+// The derived stats come from the facts snapshot through ./readmeFacts.mjs.
+// The starred total is drawn in the stats grid, with its definition below the stats card.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
-import { svgOpen, gridDefs, esc } from "./readme-diagram-theme.mjs";
+import { svgOpen, gridDefs, esc, roleWidth } from "./readme-diagram-theme.mjs";
 import { RF } from "./readmeFacts.mjs";
+
+const TOKEN_DESCRIPTION = `${RF.rowSumTotalLabel} free tokens a month adding up every catalog row, ended offers included; ${RF.headlineSteadyLabel} a month counting each shared quota once.`;
 
 export const HERO_COPY = {
   kicker: ["OMNIROUTE — THE FREE AI GATEWAY"],
   headline: ["Never stop coding."],
-  sub: [`Every AI tool → ${RF.providers} providers — 150+ free —`, "through one endpoint."],
+  sub: [
+    `Every AI tool → ${RF.providers} providers — ${RF.hasFreeLabel} with a free offer —`,
+    "through one endpoint.",
+  ],
   tools: [
     "Claude Code · Codex · Cursor · Cline · Copilot · Antigravity  →  FREE Claude / GPT / Gemini · auto-fallback",
   ],
@@ -27,10 +32,10 @@ export const HERO_COPY = {
   stats: [
     String(RF.providers),
     "AI PROVIDERS",
-    "150+",
-    "FREE TIERS",
-    `~${RF.freeSteadyBillions}B`,
-    "FREE TOKENS / MO",
+    RF.hasFreeLabel,
+    "WITH A FREE OFFER",
+    `${RF.rowSumTotalLabel}*`,
+    "FREE TOKENS / MONTH",
     "15–95%",
     "TOKEN SAVINGS",
     String(RF.routingStrategies),
@@ -38,21 +43,35 @@ export const HERO_COPY = {
     "$0",
     "TO START",
   ],
+  tokenNote: [
+    `* row sum, ended offers included · ${RF.headlineSteadyLabel} counting each shared quota once`,
+  ],
 };
 
 export async function renderReadmeHero() {
   const C = HERO_COPY;
-  // Right column: 2 × 3 stats on a kit card (surface, border, 12px radius, accent edge).
+  // Six stats in two columns, with the footnote aligned to the left footer baseline.
   const cardX = 760;
   const cardY = 96;
   const cardW = 380;
   const cardH = 356;
+  const footerY = 490;
+  const noteWidth = roleWidth("foot", C.tokenNote[0]);
+  if (noteWidth > cardW) {
+    throw new Error(
+      `readme-hero: the free-token footnote is ${Math.ceil(noteWidth)} px wide and exceeds the ${cardW} px available below the stats card`
+    );
+  }
   const stats = [];
   for (let i = 0; i < C.stats.length; i += 2) {
     const col = (i / 2) % 2;
     const row = Math.floor(i / 4);
     const x = cardX + 32 + col * 180;
     const y = cardY + 72 + row * 104;
+    const maxWidth = col === 0 ? 180 - 16 : cardX + cardW - x - 20;
+    if (roleWidth("num", C.stats[i]) > maxWidth || roleWidth("lbl", C.stats[i + 1]) > maxWidth) {
+      throw new Error(`readme-hero: stat "${C.stats[i + 1]}" exceeds its ${maxWidth} px column`);
+    }
     stats.push(
       `  <text x="${x}" y="${y}" class="num">${esc(C.stats[i])}</text>\n` +
         `  <text x="${x}" y="${y + 24}" class="lbl">${esc(C.stats[i + 1])}</text>`
@@ -62,8 +81,8 @@ export async function renderReadmeHero() {
   return outlineSvg(
     svgOpen({
       viewBox: "0 0 1200 548",
-      title: `OmniRoute — Never stop coding. Every AI tool to ${RF.providers} providers, 150+ free, through one endpoint.`,
-      desc: `Hero card in the Cheaper Inference UI Kit style: Switzer drawn as outlines, IBM Plex Mono for the install command. Claims: ${RF.providers} AI providers, 150+ free tiers, ~${RF.freeSteadyBillions}B free tokens per month, 15–95% token savings, ${RF.routingStrategies} routing strategies, $0 to start. Light and dark follow the viewer's color scheme.`,
+      title: `OmniRoute — Never stop coding. Every AI tool to ${RF.providers} providers, ${RF.hasFreeLabel} with a free offer, through one endpoint. ${TOKEN_DESCRIPTION}`,
+      desc: `Hero card in the Cheaper Inference UI Kit style: Inter drawn as outlines, IBM Plex Mono for the install command. Claims: ${RF.providers} AI providers, ${RF.hasFreeLabel} providers with a free offer, 15–95% token savings, ${RF.routingStrategies} routing strategies, $0 to start. ${TOKEN_DESCRIPTION} Light and dark follow the viewer's color scheme.`,
     }) +
       gridDefs("heroGrid") +
       `  <rect class="bg" x="0" y="0" width="1200" height="548"/>\n` +
@@ -78,11 +97,12 @@ export async function renderReadmeHero() {
       `  <text x="60" y="350" class="body">${esc(C.tools[0])}</text>\n` +
       `  <rect x="60" y="392" width="262" height="44" rx="8" class="accent"/>\n` +
       `  <text x="80" y="420" class="cmd">${esc(C.cmd[0])}</text>\n` +
-      `  <text x="60" y="490" class="foot">${esc(C.foot[0])}</text>\n` +
+      `  <text x="60" y="${footerY}" class="foot">${esc(C.foot[0])}</text>\n` +
       `  <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="12" class="surface" stroke-width="1"/>\n` +
       `  <rect x="${cardX}" y="${cardY}" width="6" height="${cardH}" rx="3" class="accent"/>\n` +
       stats.join("\n") +
-      "\n</svg>\n"
+      `\n  <text x="${cardX}" y="${footerY}" class="foot">${esc(C.tokenNote[0])}</text>\n` +
+      "</svg>\n"
   );
 }
 

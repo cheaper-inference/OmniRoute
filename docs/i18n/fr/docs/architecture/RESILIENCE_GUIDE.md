@@ -12,54 +12,53 @@ OmniRoute a trois mécanismes de résilience distincts mais liés. Chacun a une 
 
 > **Priorité Env-vs-dashboard pour les bascules de résilience.** Les bascules de résilience opt-in issues de l'environnement — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ne fournissent que le _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Un booléen persistait dans `resilienceSettings` (Dashboard →** Paramètres de résilience →** / `PATCH /api/resilience`, stocké dans `key_value`) l'emporte sur la valeur env : la normalisation (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) conserve le booléen stocké chaque fois qu'il en existe un. Définir une telle variable d'environnement sur `true` sur un déploiement où le tableau de bord a déjà enregistré `false` ne change donc rien — activez la bascule** Paramètres de résilience →** (ou effacez le champ stocké) à la place.
 
-## 1. Disjoncteur fournisseur
+## 1. Disjoncteur du fournisseur
 
-**Portée :** l'ensemble du fournisseur (par ex. `glm`, `openai`, `anthropic`).
+**Portée:** fournisseur complet (par exemple, `glm`, `openai`, `anthropic`).
 
-**Objectif :** arrêter d'envoyer du trafic vers un fournisseur qui échoue de manière répétée au niveau du service en amont.
+**But:** arrêtez d'envoyer du trafic à un fournisseur qui échoue à plusieurs reprises au niveau upstream/service.
 
-**Implémentation :**
+**Mise en œuvre:**
 
-- Classe principale : `src/shared/utils/circuitBreaker.ts`
-- Câblage : `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API d'état : `GET /api/monitoring/health`
-- API de réinitialisation : `POST /api/resilience/reset`
-- Wrappers : `open-sse/services/accountFallback.ts`
-- Table de base de données : `domain_circuit_breakers`
+- Classe de base : `src/shared/utils/circuitBreaker.ts`
+- Câblage : `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Statut API: `GET /api/monitoring/health`
+- Réinitialiser API: `POST /api/resilience/reset`
+- Emballages : `open-sse/services/accountFallback.ts`
+- table DB : `domain_circuit_breakers`
 
-**États :**
+**États :**
 
 - `CLOSED` — trafic normal autorisé
-- `DEGRADED` — trafic toujours autorisé, mais des échecs fournisseur accrus sont suivis ; revient à `CLOSED` après suffisamment de succès, après un test de connexion valide, ou après la plus longue durée de maintien `OPEN` pour le dernier type d'échec (sa valeur `cooldownByKind`, sinon `resetTimeout`, × `maxBackoffMultiplier`, au moins un délai de refroidissement) sans nouvel échec
-- `OPEN` — fournisseur temporairement bloqué ; le routage combo l'ignore
-- `HALF_OPEN` — délai de réinitialisation écoulé ; requête de sonde autorisée
+- Le trafic `DEGRADED` — est toujours autorisé, mais les échecs élevés des fournisseurs sont suivis ; revient à `CLOSED` sur suffisamment de succès, sur un test de connexion valide, ou après la plus longue attente de `OPEN` pour le dernier type d'échec (sa valeur `cooldownByKind`, sinon `resetTimeout`, × `maxBackoffMultiplier`, au moins un temps de recharge) sans nouvel échec
+- Le fournisseur `OPEN` — est temporairement bloqué ; le routage combo l'ignore
+- le délai d'expiration de la réinitialisation `HALF_OPEN` — est écoulé ; demande de sonde autorisée
 
-**Valeurs par défaut configurables (`open-sse/config/constants.ts`, exposées dans Tableau de bord → Paramètres → Résilience) :**
+**Valeurs par défaut configurables (`open-sse/config/constants.ts`, exposées dans le tableau de bord Paramètres → Résilience → ) :**
 
-| Classe  | Dégradé à | S'ouvre à | Délai de réinitialisation |
-| ------- | --------- | --------- | ------------------------- |
-| OAuth   | 5 échecs  | 8 échecs  | 60s                       |
-| Clé API | 7 échecs  | 12 échecs | 30s                       |
-| Local   | dérivé    | 2 échecs  | 15s                       |
+| Classe  | Dégradé à | Ouvre à   | Réinitialiser le délai d'attente |
+| ------- | --------- | --------- | -------------------------------- |
+| OAuth   | 5 échecs  | 8 échecs  | années 60                        |
+| Clé API | 7 échecs  | 12 échecs | années 30                        |
 
-`degradationThreshold` contrôle le moment où un fournisseur entre dans `DEGRADED` ; `failureThreshold` contrôle le moment où il s'ouvre et est ignoré. Les profils de fournisseur Local ne sont pas encore exposés sur la page des paramètres de résilience.
+`degradationThreshold` contrôle le moment où un fournisseur entre dans `DEGRADED`; `failureThreshold` contrôle quand il s'ouvre et est ignoré. `PROVIDER_PROFILES.local` (2 échecs / 15s) est défini dans `open-sse/config/constants.ts` mais** pas encore câblé** : `getProviderCategory()` renvoie uniquement `oauth` ou `apikey`, les fournisseurs locaux utilisent donc le profil OAuth ou API-key.
 
-**Codes de déclenchement :** uniquement les statuts au niveau fournisseur `[408, 500, 502, 503, 504]`. Ne PAS déclencher pour les erreurs au niveau compte (la plupart des 401/403/429 — celles-ci relèvent du cooldown ou du verrouillage).
+**Codes de voyage :** uniquement les statuts au niveau du fournisseur `[408, 500, 502, 503, 504]`. Effectuez un voyage NOT pour les erreurs au niveau du compte (la plupart 401/403/429 — appartiennent au temps de recharge ou au verrouillage).
 
-**Récupération paresseuse :** lorsque `OPEN` expire, `getStatus()`, `canExecute()`, `getRetryAfterMs()` rafraîchissent l'état vers `HALF_OPEN`. Les mêmes lectures (et l'échec suivant) font retomber un `DEGRADED` obsolète vers `CLOSED`. Aucun minuteur en arrière-plan n'est nécessaire.
+**Récupération paresseuse :** lorsque `OPEN` expire, `getStatus()`, `canExecute()`, `getRetryAfterMs()` actualise l'état en `HALF_OPEN`. Les mêmes lectures (et l'échec suivant) désintègrent un `DEGRADED` obsolète en `CLOSED`. Aucune minuterie d'arrière-plan n'est nécessaire.
 
 ---
 
-### Cooldown global fournisseur sur opt-in (fenêtre de garde)
+### Désactivation du délai de récupération global du fournisseur (porte-fenêtre)
 
-Une quatrième couche, **sur opt-in** (`PROVIDER_COOLDOWN_ENABLED`, par défaut **désactivée**), conserve une mémoire inter-requêtes des fournisseurs en échec dans `open-sse/services/providerCooldownTracker.ts`, consultée par la résolution des cibles de combo afin que des requêtes combo consécutives cessent de reparcourir un fournisseur qui vient d'échouer. Les entrées au niveau fournisseur respectent la fenêtre de garde de `PROVIDER_PROFILES` :
+Un quatrième,** s'inscrire** calque (`PROVIDER_COOLDOWN_ENABLED`, par défaut** désactivé** ) conserve une mémoire de requêtes croisées des fournisseurs défaillants dans `open-sse/services/providerCooldownTracker.ts`, consultée par la résolution de la cible combo afin que les requêtes combo consécutives arrêtent de parcourir à nouveau un fournisseur qui vient d'échouer. Les entrées au niveau du fournisseur honorent la porte de la fenêtre `PROVIDER_PROFILES` :
 
-| Profil  | se déclenche après (`providerFailureThreshold`) | à l'intérieur de (`providerFailureWindowMs`) | refroidit pendant (`providerCooldownMs`) |
-| ------- | ----------------------------------------------: | -------------------------------------------: | ---------------------------------------: |
-| OAuth   |                                            `10` |                                      `15min` |                                   `5min` |
-| Clé API |                                            `15` |                                      `30min` |                                  `10min` |
+| Profil  | voyages après (`providerFailureThreshold`) | à l'intérieur (`providerFailureWindowMs`) | cool pour (`providerCooldownMs`) |
+| ------- | -----------------------------------------: | ----------------------------------------: | -------------------------------: |
+| OAuth   |                                       `10` |                                   `15min` |                           `5min` |
+| clé API |                                       `15` |                                   `30min` |                          `10min` |
 
-En dessous du seuil, le fournisseur n'est **pas** considéré comme en refroidissement ; un succès efface la fenêtre. Les entrées au niveau connexion (`provider:connectionId`) conservent à la place le backoff exponentiel `minRetryCooldownMs → maxRetryCooldownMs`. Surcharges : `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Garde-fou de régression : `tests/unit/provider-cooldown-window-gate.test.ts`.
+En dessous du seuil, le fournisseur est** pas** considéré comme un refroidissement ; un succès efface la fenêtre. Les entrées au niveau de la connexion (`provider:connectionId`) conservent à la place l'intervalle exponentiel `minRetryCooldownMs → maxRetryCooldownMs`. Remplacements : `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Garde de régression : `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Temps de recharge de connexion
 
@@ -90,9 +89,17 @@ En dessous du seuil, le fournisseur n'est **pas** considéré comme en refroidis
 
 **Délai de nouvelle tentative par fournisseur.** La page de détails du fournisseur comporte un** Délai de nouvelle tentative** sélectionner (Auto, 15s jusqu'à 1h). Il enregistre `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, via `PATCH /api/resilience`). Lorsqu'une erreur de limite de débit ne comporte aucun indice de nouvelle tentative en amont, cette valeur remplace l'intervalle d'attente mis à l'échelle pour le fournisseur et réinitialise `backoffLevel` à 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Priorité pour une erreur à débit limité, la plus élevée en premier : indice de nouvelle tentative en amont, puis par connexion `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, puis le délai de nouvelle tentative par fournisseur, puis env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, puis l'intervalle d'attente mis à l'échelle. Auto supprime le champ. Cela n'affecte que la raison de la limite de débit, jamais les états terminaux.
 
-**Garde-troupeau anti-tonnerre :** empêche les échecs simultanés de prolonger excessivement le temps de recharge ou de double incrémenter `backoffLevel`.
+**Plafond `Retry-After` interne par prestataire.** Un `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` facultatif (entier, 1–2592000, `PATCH /api/resilience`, vide par défaut) délimite une attente interne NEW qui provient de l'en-tête `Retry-After` en amont : le temps de recharge connection/model dans `checkFallbackError()`, l'attente interne lue par les chemins d'erreur de streaming et de non-streaming (`internalRetryAfterMs`), la pause d'intégrité des clés et le temps de recharge de la rotation Codex. Il se résout dans le profil effectif comme `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Règles:
 
-**Les 429 à limite de concurrence ne gravissent pas l’échelle de recul.** Un `429` dont le corps signale une limite de concurrence ("trop de requêtes simultanées", "limite de concurrence", "limite de requêtes parallèles", GLM `并发数过高`) signifie que le compte est sain mais occupé. `checkFallbackError()` renvoie la raison `concurrency_limited`: basculez vers la connexion suivante maintenant, refroidissez celle-ci pour un `CONCURRENCY_LIMIT_COOLDOWN_MS` fixe (1s) ou l'indice de nouvelle tentative en amont, gardez `backoffLevel` inchangé et définissez `skipProviderBreaker`. Un organisme de quotas explicites gagne toujours, donc un organisme qui correspond également à un modèle de quota reste un verdict de quota. Détection : `looksLikeConcurrencyLimit()` dans `src/shared/utils/classify429.ts`; Verdict : `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (le `FailureKind` du disjoncteur) est inchangé et lit toujours `rate_limit` pour ces corps.
+- Seules les attentes créées après l'enregistrement du paramètre sont plafonnées ; les temps de recharge déjà stockés expirent à leur heure d'origine.
+- Avec le réglage du plafond, `Retry-After` se lit strictement : secondes entières positives ou date HTTP future. `60junk`, `-1`, `0`, `1.5` et les dates expirées sont ignorées, et un `X-RateLimit-Reset` valide s'applique alors toujours avec sa durée d'origine (il n'est jamais plafonné).
+- Les temps de recharge explicites des règles, les chemins de quota quotidiens (TPD), hebdomadaires et de session, les astuces body/`RetryInfo` et la reformulation de la passerelle synthétique conservent leurs propres délais.
+- Le `Retry-After` renvoyé aux clients n'est pas plafonné par ce paramètre, avec ou sans valeur, dans les erreurs de streaming et hors streaming : il reste tel qu'il a été envoyé en amont, sous réserve uniquement de `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Un fournisseur sans valeur conserve exactement le comportement précédent. Il n’y a pas d’indicateur de fonctionnalité.
+
+**Garde-troupeau anti-tonnerre :** empêche les échecs simultanés de prolonger trop longtemps le temps de recharge ou de doubler incrémenter `backoffLevel`.
+
+**Les 429 à limite de concurrence ne gravissent pas l’échelle de recul.** Un `429` dont le corps signale une limite de concurrence ("trop de demandes simultanées", "limite de concurrence", "limite de demandes parallèles", GLM `并发数过高`) signifie que le compte est sain mais occupé. `checkFallbackError()` renvoie la raison `concurrency_limited`: basculez vers la connexion suivante maintenant, refroidissez celle-ci pour un `CONCURRENCY_LIMIT_COOLDOWN_MS` fixe (1s) ou l'indice de nouvelle tentative en amont, gardez `backoffLevel` inchangé et définissez `skipProviderBreaker`. Un organisme de quotas explicites gagne toujours, donc un organisme qui correspond également à un modèle de quota reste un verdict de quota. Détection : `looksLikeConcurrencyLimit()` dans `src/shared/utils/classify429.ts`; Verdict : `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (le `FailureKind` du disjoncteur) est inchangé et lit toujours `rate_limit` pour ces corps.
 
 **Les blocages de contenu en streaming ne refroidissent pas le compte.** Lorsque le chien de garde du décrochage du contenu (`open-sse/utils/streamHandler.ts`) abandonne un flux qui n'a envoyé aucune sortie de modèle à temps, `markAccountUnavailable()` enregistre l'erreur sur la connexion mais ne définit aucun temps de recharge : le décrochage appartient à cette requête, le plus souvent un long tour de raisonnement sans encore de sortie. Les opérateurs peuvent se réinscrire avec `resilienceSettings.streamStallCooldown.enabled` (par défaut `false`).
 
@@ -104,7 +111,7 @@ Les trames binaires `reasoningContentEvent` de Kiro avec une signature non vide 
 
 **États terminaux (temps de recharge NOT ) :**
 
-- `banned` — défini par détection de mot-clé banni / bannissement de compte (voir [BAN_DETECTION](../security/BAN_DETECTION.md) ). Les refus par requête en amont (`request_rejected`, par exemple Anthropic OAuth 403 "Demande non autorisée") ne le règlent jamais : ils sont comptés par connexion et par modèle et sortent ce modèle de la rotation avec un temps de recharge croissant plafonné à `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), ou refroidissent la connexion lorsqu'aucun modèle n'est connu — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — défini par la détection de mot-clé banni / bannissement de compte (voir [BAN_DETECTION](../security/BAN_DETECTION.md) ). Les refus par requête en amont (`request_rejected`, par exemple Anthropic OAuth 403 "Demande non autorisée") ne le règlent jamais : ils sont comptés par connexion et par modèle et sortent ce modèle de la rotation avec un temps de recharge croissant plafonné à `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), ou refroidissent la connexion lorsqu'aucun modèle n'est connu — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (transitions vers le terminal après des tentatives limitées — `EXPIRED_RETRY_MAX = 3` avec interruption exponentielle — afin que les erreurs OAuth transitoires puissent s'auto-réparer avant que le compte ne soit définitivement désactivé)
 - `credits_exhausted`
 
@@ -189,6 +196,7 @@ Gardes de régression : `tests/unit/banked-reset-policy.test.ts`, `tests/unit/b
 
 - résolution TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Épingle selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Nouvelles épingles : `fill-first`, `priority` et `cost-optimized` épinglent une nouvelle session sur le premier compte éligible dans l'ordre de priorité (en sautant les comptes à leur plafond de concurrence), de sorte que les priorités inférieures restent uniquement en cas de basculement. Les autres stratégies de compte l'épinglent sur le compte le moins récemment utilisé (`startsNewSessionsOnLru()`).
 - Extraction d'en-tête (générique, n'importe quel fournisseur) : `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Table de broches persistantes : `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Paramètre : `sessionAffinityTtlMs` ( TTL global en ms, `0` désactivé) — `src/lib/db/settings.ts`. Renommé à partir du `codexSessionAffinityTtlMs` réservé au Codex uniquement par migration `124_generic_session_affinity_ttl.sql`, qui reprend tout Codex TTL précédemment configuré comme nouvelle valeur par défaut.
@@ -732,6 +740,21 @@ débit compartimentée par IP constitue le même signal qu'un quota épuisé. Li
 
 ---
 
+## Quand OmniRoute lui-même est inaccessible
+
+Le disjoncteur du fournisseur, le temps de refroidissement de la connexion et le verrouillage du modèle fonctionnent tous à l'intérieur de la passerelle. Si le client ne peut pas atteindre la passerelle, il obtient une erreur de connexion. OmniRoute ne peut pas intercepter cet échec. Le client décide s'il doit réessayer et quel message afficher.
+
+OmniRoute ne fournit actuellement aucune solution de secours côté client et ne définit aucune politique pour celui-ci. Configurez n'importe quel itinéraire alternatif dans le client ou devant la passerelle.
+
+- `GET /api/health` vérifie l'activité sans authentification.
+- `GET /api/health/ping` vérifie l'état de préparation, notamment si la base de données répond.
+- `GET /api/monitoring/health` donne aux appelants authentifiés un aperçu plus approfondi de leur état de santé.
+- `omniroute launch <tool>` sonde `/api/monitoring/health` avant de démarrer le client. Il peut démarrer automatiquement une passerelle locale. Avec `--no-start`, une passerelle inaccessible entraîne `GatewayUnreachable` et le code de sortie `69`.
+
+Pour déconnecter un client de OmniRoute, suivez [Revert client configuration](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Débogage
 
 - Le combo pondéré répond `503 all_targets_cooling_down` (`Retry-After` défini, `diagnostics.excluded` liste chaque cible avec `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → le pool est configuré et connecté, chaque cible est simplement exclue par un minuteur de résilience ; l'avertissement `[COMBO] Weighted selection: every target excluded before dispatch — …` indique les raisons et les secondes restantes. Un `404 no_executable_targets` provenant du même combo signifie qu'aucun minuteur de résilience n'est en cause (rien à exécuter, ou chaque compte a échoué à la sonde de disponibilité). Implémenté dans `open-sse/services/combo/pinRecovery.ts` à partir des exclusions collectées dans `targetResolution.ts`.
@@ -743,95 +766,74 @@ débit compartimentée par IP constitue le même signal qu'un quota épuisé. Li
 
 ---
 
-## État d'exécution — référence rapide pour l'agent
+## Indisponibilité confirmée du modèle
 
-> Déplacé mot pour mot depuis `AGENTS.md` → « Resilience Runtime State » (PR #12743) afin que le
-> guide de l'agent reste sous le budget de contexte de 40k. Il s'agit de la vue condensée,
-> destinée à l'agent, des sections ci-dessus ; les sections numérotées restent la référence complète.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` est désactivé par défaut et peut être activé sans redémarrage. Il s'applique aux connexions OpenAI persistantes à clé unique et aux connexions compatibles avec un point de terminaison de discussion ou de réponses en amont vérifiable. Un HTTP 404 explicite doit identifier le modèle exact envoyé en amont. Deux demandes indépendantes dans les 24 heures confirment l'absence pour cette connexion, révision, point final et modèle. La confirmation expire 30 jours après la deuxième observation. Une réponse réussie acceptée pour la même étendue l'efface, et les modifications des informations d'identification ou du point de terminaison donnent à la connexion mise à jour une nouvelle révision. Les sondes peuvent toujours vérifier le modèle et leurs échecs ne contribuent pas à la confirmation.
 
-OmniRoute dispose de trois mécanismes de défaillance temporaire liés mais distincts. Gardez leur
-portée séparée lors du débogage du comportement de routage. Voir le
-[diagramme de résilience à 3 couches](../diagrams/exported/resilience-3layers.svg)
-(source : [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-pour une vue d'ensemble.
+Le routage ignore les cibles confirmées et peut toujours sélectionner une autre connexion ou une autre cible combinée. Si aucune cible ne reste éligible en raison d'une absence confirmée, le chat direct renvoie `404 model_not_found`. L'expiration ne fournit jamais de `Retry-After` orienté client. La visibilité du catalogue et les temps de recharge ordinaires sont gérés séparément.
 
-### Disjoncteur de fournisseur
+## Référence rapide de l'agent — sur l'état d'exécution
 
-**Portée** : le fournisseur entier, par ex. `glm`, `openai`, `anthropic`.
+> Déplacement textuel de `AGENTS.md` → "Resilience Runtime State" (PR #12743) afin que le guide de l'agent reste en dessous du budget contextuel de 40 000. Il s’agit de la vue condensée des sections ci-dessus, orientée vers l’agent ; les sections numérotées restent la référence complète.
 
-**Objectif** : cesser d'envoyer du trafic vers un fournisseur qui échoue de manière répétée au
-niveau amont/service, afin qu'un fournisseur défaillant ne ralentisse pas chaque requête.
+OmniRoute a trois mécanismes de défaillance temporaire liés mais distincts. Gardez leur portée séparée lors du débogage du comportement de routage. Voir le [diagramme de résilience à 3 couches](../diagrams/exported/resilience-3layers.svg) (source : [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) pour une carte d'un coup d'œil.
 
-**Implémentation** :
+### Disjoncteur du fournisseur
 
-- Classe principale : `src/shared/utils/circuitBreaker.ts`
-- Câblage du portail/exécution du chat : `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API de statut d'exécution : `src/app/api/monitoring/health/route.ts`
-- Wrappers partagés : `open-sse/services/accountFallback.ts`
-- Table d'état persisté : `domain_circuit_breakers`
+**Portée** : fournisseur complet, par exemple `glm`, `openai`, `anthropic`.
 
-**États** (4 — `src/shared/utils/circuitBreaker.ts`) :
+**But** : arrêtez d'envoyer du trafic à un fournisseur qui échoue à plusieurs reprises au niveau upstream/service, afin qu'un fournisseur en mauvais état ne ralentisse pas chaque demande.
 
-- `CLOSED` : le trafic normal est autorisé.
-- `DEGRADED` : bande d'alerte précoce — les échecs ont franchi le seuil de dégradation mais pas
-  encore le seuil du disjoncteur ; le trafic circule toujours, les tableaux de bord affichent
-  l'avertissement. Un test de connexion valide ou une fenêtre calme sans nouvel échec le ramène à
-  `CLOSED` (la fenêtre est documentée dans `docs/architecture/RESILIENCE_GUIDE.md`).
-- `OPEN` : le fournisseur est temporairement bloqué ; les appelants reçoivent une réponse
-  provider-circuit-open ou le routage du combo passe à une autre cible.
-- `HALF_OPEN` : le délai de réinitialisation est écoulé ; autoriser une requête sonde. Le succès
-  ferme le disjoncteur, l'échec le rouvre.
+**Mise en œuvre** :
 
-**Valeurs par défaut** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, consommées via
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` dans `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` dans `src/sse/handlers/chatHelpers.ts`). Le disjoncteur
-à l'échelle du fournisseur s'appuie sur `circuitBreakerThreshold` / `circuitBreakerReset` :
+- Classe de base : `src/shared/utils/circuitBreaker.ts`
+- Câblage du chat gate/execution : `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Statut d'exécution API: `src/app/api/monitoring/health/route.ts`
+- Wrappers partagés : `open-sse/services/accountFallback.ts`
+- Table d'état persistante : `domain_circuit_breakers`
 
-| Profil  | se dégrade à | s'ouvre à (`circuitBreakerThreshold`) | réinitialisation (`circuitBreakerReset`) |
-| ------- | -----------: | ------------------------------------: | ---------------------------------------: |
-| OAuth   |          `5` |                                   `8` |                                    `60s` |
-| API key |          `7` |                                  `12` |                                    `30s` |
-| Local   |    (dérivée) |                                   `2` |                                    `15s` |
+**États** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-`PROVIDER_PROFILES` définit également `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) et `providerCooldownMs` (5/10/1 min) : ceux-ci alimentent
-le **portail de fenêtre du Provider Cooldown global optionnel** (`PROVIDER_COOLDOWN_ENABLED`,
-désactivé par défaut) — une entrée au niveau du fournisseur dans
-`open-sse/services/providerCooldownTracker.ts` n'est considérée en refroidissement qu'après
-`providerFailureThreshold` échecs dans `providerFailureWindowMs`, et refroidit ensuite pendant
-`providerCooldownMs`. Ce ne sont PAS les seuils du disjoncteur actif — ne les ajustez pas en
-espérant modifier le comportement du disjoncteur. Chaque valeur par défaut peut être surchargée via
-les variables d'environnement `OMNIROUTE_PROVIDER_BREAKER_*` et `OMNIROUTE_CIRCUIT_BREAKER_*` ; le
-tableau de référence exact pour l'exécution se trouve dans `docs/architecture/RESILIENCE_GUIDE.md`.
+- `CLOSED`: la circulation normale est autorisée.
+- `DEGRADED`: les défaillances de la bande d'alerte précoce — ont franchi le seuil de dégradation mais pas encore le seuil de disjoncteur ; le trafic circule toujours, les tableaux de bord affichent l'avertissement. Un test de connexion valide ou une fenêtre silencieuse sans nouvel échec le renvoie à `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` a la fenêtre).
+- `OPEN`: le fournisseur est temporairement bloqué ; les appelants reçoivent une réponse du fournisseur à circuit ouvert ou un routage combiné passe à une autre cible.
+- `HALF_OPEN`: le délai de réinitialisation est écoulé ; autoriser une demande de sonde. Le succès ferme le disjoncteur, l'échec l'ouvre à nouveau.
 
-Seuls les statuts d'échec au niveau du fournisseur doivent déclencher le disjoncteur de fournisseur :
+**Valeurs par défaut** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, consommé via `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` dans `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` dans `src/sse/handlers/chatHelpers.ts`). Le disjoncteur du fournisseur complet fonctionne sur `circuitBreakerThreshold` / `circuitBreakerReset`:
+
+| Profil  | se dégrade à | ouvre à (`circuitBreakerThreshold`) | réinitialiser (`circuitBreakerReset`) |
+| ------- | -----------: | ----------------------------------: | ------------------------------------: |
+| OAuth   |          `5` |                                 `8` |                                 `60s` |
+| clé API |          `7` |                                `12` |                                 `30s` |
+
+Un profil `local` (`2` failed / `15s`) existe également dans `PROVIDER_PROFILES`, mais il n'est pas connecté au disjoncteur : `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) n'accepte que `oauth` ou `apikey`, et `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) renvoie l'un de ces deux (les fournisseurs non enregistrés obtiennent `apikey`).
+
+`PROVIDER_PROFILES` définit également `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) et `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, où les valeurs locales sont inertes pour la même raison que ci-dessus : celles-ci alimentent le** porte de fenêtre du temps de recharge global du fournisseur opt-in** (`PROVIDER_COOLDOWN_ENABLED`, désactivé par défaut) — une entrée au niveau du fournisseur dans `open-sse/services/providerCooldownTracker.ts` ne compte comme refroidissement qu'après des échecs `providerFailureThreshold` dans `providerFailureWindowMs`, puis se refroidit pour `providerCooldownMs`. Ils sont NOT les seuils du disjoncteur sous tension — ne les ajustent pas en attendant le comportement du disjoncteur. Chaque valeur par défaut peut être remplacée via les variables d'environnement `OMNIROUTE_PROVIDER_BREAKER_*` et `OMNIROUTE_CIRCUIT_BREAKER_*` ; la table de référence précise à l'exécution réside dans `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Seuls les états de défaillance au niveau du fournisseur doivent déclencher le disjoncteur du fournisseur :
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Ne déclenchez pas le disjoncteur à l'échelle du fournisseur pour les erreurs normales de
-compte/clé/modèle comme la plupart des cas de `401`, `403`, ou `429`. Ceux-ci relèvent
-généralement du refroidissement de connexion ou du verrouillage de modèle. Un `403` générique
-d'un fournisseur de type clé API doit être récupérable sauf s'il est classé comme une erreur
-terminale de fournisseur/compte.
+Ne déclenchez pas le disjoncteur du fournisseur global pour les erreurs account/key/model normales comme la plupart des cas `401`, `403` ou `429`. Ceux-ci appartiennent généralement au temps de recharge de la connexion ou au verrouillage du modèle. Un fournisseur de clé API générique `403` doit être récupérable à moins qu'il ne soit classé comme une erreur provider/account de terminal.
 
-Le disjoncteur utilise une récupération paresseuse (lazy), et non un minuteur en arrière-plan. Lorsque `OPEN` expire, les lectures telles que `getStatus()`, `canExecute()` et `getRetryAfterMs()` actualisent l'état vers `HALF_OPEN`, de sorte que les tableaux de bord et les constructeurs de candidats combo ne continuent pas d'exclure indéfiniment un fournisseur expiré.
+Le disjoncteur utilise une récupération paresseuse, pas une minuterie en arrière-plan. Lorsque `OPEN` expire, des lectures telles que `getStatus()`, `canExecute()` et `getRetryAfterMs()` actualisent l'état en `HALF_OPEN`, de sorte que les tableaux de bord et les générateurs de candidats combo n'excluent pas pour toujours un fournisseur expiré.
 
-### Refroidissement de connexion
+### Temps de recharge de connexion
 
-**Portée** : une connexion/compte/clé de fournisseur.
+**Portée** : un fournisseur connection/account/key.
 
-**Objectif** : ignorer temporairement une clé/un compte défaillant tout en permettant aux autres connexions du même fournisseur de continuer à traiter les requêtes.
+**But** : ignore temporairement un mauvais key/account tout en permettant aux autres connexions du même fournisseur de continuer à répondre aux demandes.
 
-**Implémentation** :
+**Mise en œuvre** :
 
-- Chemin d'écriture/mise à jour : `src/sse/services/auth.ts::markAccountUnavailable()`
-- Sélection/filtrage des comptes : `src/sse/services/auth.ts::getProviderCredentials...`
-- Calcul du refroidissement : `open-sse/services/accountFallback.ts::checkFallbackError()`
-- Paramètres : `src/lib/resilience/settings.ts`
+- chemin Write/update : `src/sse/services/auth.ts::markAccountUnavailable()`
+- Compte selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Calcul du temps de recharge : `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Paramètres : `src/lib/resilience/settings.ts`
 
-Champs importants sur les connexions de fournisseur :
+Champs importants sur les connexions du fournisseur :
 
 ```ts
 rateLimitedUntil;
@@ -842,50 +844,50 @@ errorCode;
 backoffLevel;
 ```
 
-Lors de la sélection des comptes, une connexion est ignorée tant que :
+Lors de la sélection du compte, une connexion est ignorée lorsque :
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Les refroidissements sont également paresseux : lorsque `rateLimitedUntil` est dans le passé, la connexion redevient éligible. En cas d'utilisation réussie, `clearAccountError()` efface `testStatus`, `rateLimitedUntil`, les champs d'erreur et `backoffLevel`.
+Les temps de recharge sont également paresseux : lorsque `rateLimitedUntil` est passé, la connexion redevient éligible. En cas d'utilisation réussie, `clearAccountError()` efface `testStatus`, `rateLimitedUntil`, les champs d'erreur et `backoffLevel`.
 
-Comportement de refroidissement de connexion par défaut :
+Comportement par défaut du temps de recharge de la connexion :
 
-- Refroidissement de base OAuth : `5s`.
-- Refroidissement de base pour clé API : `3s`.
-- Un `429` sur clé API doit privilégier les indications de nouvelle tentative de l'amont (`Retry-After`, en-têtes de réinitialisation ou texte de réinitialisation analysable) lorsqu'elles sont disponibles.
-- Les échecs récupérables répétés utilisent un backoff exponentiel :
+- Temps de recharge de base OAuth : `5s`.
+- Temps de recharge de la base de la clé API : `3s`.
+- La clé API `429` devrait préférer les conseils de nouvelle tentative en amont (`Retry-After`, en-têtes de réinitialisation ou texte de réinitialisation analysable) lorsqu'ils sont disponibles.
+- Les échecs récupérables répétés utilisent un intervalle exponentiel :
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-La protection anti-thundering-herd empêche des échecs concurrents sur la même connexion de prolonger à plusieurs reprises le refroidissement ou d'incrémenter en double `backoffLevel`.
+La protection anti-tonnerre empêche les pannes simultanées sur la même connexion de prolonger à plusieurs reprises le temps de recharge ou de doubler incrémenter `backoffLevel`.
 
-Les états terminaux ne sont pas des refroidissements. `banned`, `expired` (qui ne devient terminal qu'après N tentatives bornées via `EXPIRED_RETRY_MAX`) et `credits_exhausted` sont destinés à rester indisponibles jusqu'à ce que les identifiants/paramètres changent ou qu'un opérateur les réinitialise. N'écrasez pas les états terminaux avec un état de refroidissement transitoire.
+Les états terminaux ne sont pas des temps de recharge. `banned`, `expired` (qui ne devient terminal qu'après N tentatives limitées via `EXPIRED_RETRY_MAX`) et `credits_exhausted` sont destinés à rester indisponibles jusqu'à ce que credentials/settings change ou qu'un opérateur les réinitialise. N'écrasez pas les états des terminaux par un état de refroidissement transitoire.
 
-### Verrouillage de modèle
+### Verrouillage du modèle
 
-**Portée** : fournisseur + connexion + modèle.
+**Portée** : fournisseur de connexion + modèle +.
 
-**Objectif** : éviter de désactiver une connexion entière lorsqu'un seul modèle est indisponible ou limité par quota pour cette connexion.
+**But** : évitez de désactiver une connexion entière lorsqu'un seul modèle est indisponible ou limité par un quota pour cette connexion.
 
-Exemples :
+Exemples :
 
-- Fournisseurs avec quota par modèle renvoyant `429`.
-- Fournisseurs locaux renvoyant `404` pour un modèle manquant.
-- Échecs d'autorisation de mode/modèle propres à un fournisseur, tels que certains modes Grok.
+- Fournisseurs de quotas par modèle renvoyant `429`.
+- Les fournisseurs locaux renvoient `404` pour un modèle manquant.
+- Échecs d’autorisation mode/model spécifiques au fournisseur, tels que les modes Grok sélectionnés.
 
-Le verrouillage de modèle réside dans `open-sse/services/accountFallback.ts` et permet à la même connexion de continuer à servir d'autres modèles.
+Le verrouillage du modèle réside dans `open-sse/services/accountFallback.ts` et permet à la même connexion de continuer à servir d'autres modèles.
 
-### Conseils de débogage
+### Guide de débogage
 
-- Si toutes les clés d'un fournisseur sont ignorées, inspectez à la fois l'état du disjoncteur du fournisseur et le `rateLimitedUntil`/`testStatus` de chaque connexion.
-- Si un fournisseur semble exclu de façon permanente après la fenêtre de réinitialisation, vérifiez si le code lit le `state` brut au lieu d'utiliser `getStatus()`/`canExecute()`.
-- Si une clé de fournisseur échoue mais que d'autres devraient fonctionner, préférez le refroidissement de connexion au disjoncteur de fournisseur.
-- Si un seul modèle échoue, préférez le verrouillage de modèle au refroidissement de connexion.
-- Si un état doit se rétablir de lui-même, il doit avoir un horodatage futur/délai de réinitialisation et un chemin de lecture qui actualise l'état expiré. Les statuts permanents nécessitent une modification manuelle des identifiants ou de la configuration.
+- Si toutes les clés d'un fournisseur sont ignorées, inspectez à la fois l'état du disjoncteur du fournisseur et `rateLimitedUntil`/`testStatus` de chaque connexion.
+- Si un fournisseur apparaît définitivement exclu après la fenêtre de réinitialisation, vérifiez si le code lit `state` brut au lieu d'utiliser `getStatus()`/`canExecute()`.
+- Si une clé de fournisseur échoue mais que d'autres devraient fonctionner, préférez le temps de recharge de la connexion au disjoncteur du fournisseur.
+- Si un seul modèle tombe en panne, préférez le verrouillage du modèle au temps de recharge de la connexion.
+- Si un état doit s'auto-récupérer, il doit avoir un futur délai d'expiration timestamp/reset et un chemin de lecture qui actualise l'état expiré. Les statuts permanents nécessitent des informations d’identification manuelles ou des modifications de configuration.
 
 ---
 

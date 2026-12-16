@@ -4,7 +4,7 @@
 
 ---
 
-> **Versio:** v3.8.44** Viimeksi päivitetty:** 28.10.2026** Yleisö:** Insinöörit, jotka lisäävät, ylläpitävät tai korjaavat sulautettuja palveluita (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Versio:** v3.8.44** Yleisö:** Insinöörit, jotka lisäävät, ylläpitävät tai korjaavat sulautettuja palveluita (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Sulautetut palvelut ovat paikallisesti asennettuja prosessin sivuvaunutyökaluja, jotka OmniRoute asentaa, valvoo ja paljastaa ensiluokkaisina reitityskohteina. Toisin kuin ulkoiset palveluntarjoajat (joihin päästään Internetin kautta API -näppäimien kautta), sulautetut palvelut toimivat samassa koneessa kuin OmniRoute ja kommunikoivat silmukan kautta.
 
@@ -44,8 +44,8 @@ Kaikki kahdeksan noudattavat samaa valvontamallia:
 
 - OmniRoute asentaa ne `DATA_DIR/services/{name}/` n alle (eristettynä OmniRoute:n omasta `package.json`)
 - OmniRoute synnyttää ja valvoo niitä lapsiprosesseina
-- OmniRoute ruiskuttaa lyhytaikaisen API -avaimen lapsen ympäristöön ja pyörittää sitä ilman seisokkeja (tarvittaessa)
-- Kaikki hallintareitit (`/api/services/*`) ovat**LOCAL_ONLY** — käytettävissä vain silmukan kautta (kova sääntö 17)
+- OmniRoute ruiskuttaa lyhytkestoisen API avaimen lapsen ympäristöön ja pyörittää sitä ilman seisokkeja (tarvittaessa)
+- Kaikki hallintareitit (`/api/services/*`) ovat**LOCAL_ONLY** — käytettävissä vain silmukan kautta (kova sääntö #17)
 
 ### Keskeiset päätökset (suunnittelusuunnitelmasta)
 
@@ -556,6 +556,8 @@ Tämä välityspalvelin:
 - Kirjoittaa uudelleen HTML -vastaukset injektoimaan `<base href>` ja normalisoimaan absoluuttiset polut (`/foo` → `/dashboard/.../embed/foo`)
 
 WebSocket päivitykset sulautettuun kojelautaan hoitaa kumppanipalvelin erillisessä portissa (katso `src/lib/services/embedWsProxy.ts`).
+
+Jokainen päivitys valtuutetaan ennen tunnelin avautumista samoilla säännöillä kuin HTTP -upotusreitillä: vertaissovelluksen on oltava takaisinkytkentä ilman käänteisen välityspalvelimen edelleenlähetysotsikkoa, selaimen `Origin` on oltava kojelaudan alkuperä (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` laajentaa takaisinsilmukan oletusarvoja) ja soittaja tarvitsee kojelautaistunnon tai API -näppäinvapaan.
 
 **Turvallisuus:** Upotetut välityspalvelimen reitit luokitellaan `LOCAL_ONLY_API_PREFIXES` kategoriaan, ja niihin pääsee vain silmukan kautta. Hyökkääjä, joka saa JWT Cloudflare/Ngrok tunnelin kautta, ei voi käyttää välityspalvelinta sulautettuihin palveluihin.
 

@@ -26,10 +26,13 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "rosebud",
   "github",
   "codex",
+  "codex-app-server",
   "claude",
   "anthropic",
   "cursor",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "kimi-coding-apikey",
   "glm",
@@ -41,6 +44,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax",
   "minimax-cn",
   "crof",
+  "mistral",
   "clinepass",
   "nanogpt",
   "nan",
@@ -90,6 +94,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)
@@ -124,4 +129,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "xkiro",
   // Zed Hosted Models USD credit (optional Orb billing portal link)
   "zed-hosted",
+  // Groq rate-limit headers (requests per day + tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ];

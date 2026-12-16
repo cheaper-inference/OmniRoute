@@ -2,17 +2,21 @@
  * GET /api/v1/search/analytics
  *
  * Returns search request statistics from call_logs (request_type = 'search').
- * Includes provider breakdown, cache hit rate, cost summary, and error count.
+ * Includes provider breakdown, cache hit rate, cost summary, error count, and free quotas.
  */
 
 import { NextResponse } from "next/server";
-import { SEARCH_PROVIDERS } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import {
+  SEARCH_PROVIDERS,
+  summarizeSearchFreeQuotas,
+} from "@omniroute/open-sse/config/searchRegistry.ts";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getSearchAggregateStats, getSearchProviderCounts } from "@/lib/db/callLogStats";
 
 export async function GET(req: Request) {
-  const policy = await enforceApiKeyPolicy(req, "analytics");
-  if (policy.rejection) return policy.rejection;
+  // Instance-wide totals (all keys): a dashboard session or a manage-scope key only.
+  const authError = await requireManagementAuth(req);
+  if (authError) return authError;
 
   try {
     // Single aggregated query for all scalar metrics — replaces 5 separate round-trips
@@ -52,6 +56,7 @@ export async function GET(req: Request) {
       cacheHitRate,
       avgDurationMs,
       last24h: [],
+      freeTier: summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS)),
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

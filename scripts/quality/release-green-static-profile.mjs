@@ -3,6 +3,30 @@ import { join } from "node:path";
 import { load as parseYaml } from "js-yaml";
 import { execFileSync } from "node:child_process";
 
+const LOOP_ARRAY_OPEN = /^(?:gates|new_code_gates)=\($/;
+
+/**
+ * The gate-name arrays (`gates=(` / `new_code_gates=(` … `)`, one name or more per line, `#`
+ * comments allowed) of a quality.yml gate-loop script, one array of names each. Line-based on
+ * purpose: no regex spans lines.
+ */
+export function loopGateArrays(script) {
+  const arrays = [];
+  let current = null;
+  for (const raw of String(script ?? "").split("\n")) {
+    const line = raw.split("#")[0].trim();
+    if (current === null) {
+      if (LOOP_ARRAY_OPEN.test(line)) current = [];
+    } else if (line === ")") {
+      arrays.push(current);
+      current = null;
+    } else if (line) {
+      current.push(...line.split(" ").filter(Boolean));
+    }
+  }
+  return arrays;
+}
+
 /** Validate a versioned argv inventory; workflow shell is inspected, never executed or expanded. */
 export function validateFullCiProfile(profile, scripts, ci, quality) {
   if (
@@ -64,14 +88,9 @@ export function validateFullCiProfile(profile, scripts, ci, quality) {
     let arrays = 0;
     for (const job of Object.values(qualityWorkflow.jobs || {})) {
       for (const step of job.steps || []) {
-        for (const match of String(step.run || "").matchAll(
-          /(?:^|\n)\s*(?:gates|ratchet_gates)=\(([\s\S]*?)\n\s*\)/g
-        )) {
+        for (const names of loopGateArrays(step.run)) {
           arrays++;
-          for (const name of match[1]
-            .replace(/#[^\n]*/g, "")
-            .trim()
-            .split(/\s+/)) {
+          for (const name of names) {
             if (!aliases.has(`check:${name}`) && !excluded.has(`check:${name}`)) {
               throw new Error(`Unmodeled quality gate: check:${name}`);
             }

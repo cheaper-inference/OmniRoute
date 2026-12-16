@@ -10,8 +10,11 @@
 // The pure helpers below are unit-tested with an injected shell runner; only the actual
 // `$SHELL -ilc` spawn is platform-dependent.
 
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import path from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 /** Merge an extra PATH string into a base PATH: de-duped, base entries kept first. */
 export function mergeShellPath(
@@ -44,44 +47,55 @@ export function parseShellPathOutput(output: string): string | null {
 export interface LoginShellPathOptions {
   platform?: NodeJS.Platform;
   shell?: string;
-  /** Injectable shell runner (returns the raw stdout); defaults to a safe execFileSync. */
-  runShell?: (shell: string) => string;
+  /** Injectable shell runner returning the raw stdout. */
+  runShell?: (shell: string) => string | Promise<string>;
+}
+
+async function runLoginShell(shell: string): Promise<string> {
+  const probe = execFileAsync(shell, ["-ilc", "command -p env"], {
+    encoding: "utf8",
+    timeout: 3000,
+  });
+  probe.child.stdin?.end();
+  const { stdout } = await probe;
+  return stdout;
 }
 
 /**
- * Query the user's login shell for its PATH. Returns null on non-darwin platforms (where
- * the launching terminal already exports the full PATH), on failure, or when no PATH can
- * be parsed.
+ * Query the user's login shell for its PATH on macOS or Linux. Returns null on other
+ * platforms, on failure, or when no PATH can be parsed.
  *
  * Hard Rule #13-safe: the shell binary comes from `$SHELL` (OS-provided, not untrusted
  * input) and is validated against a strict charset; the command is a literal argv array
  * (`["-ilc", "command -p env"]`) with NO string interpolation.
  */
-export function getLoginShellPath(opts: LoginShellPathOptions = {}): string | null {
+export async function getLoginShellPath(opts: LoginShellPathOptions = {}): Promise<string | null> {
   const platform = opts.platform ?? process.platform;
   if (platform !== "darwin" && platform !== "linux") return null;
-  const shell = opts.shell || process.env.SHELL || (platform === "darwin" ? "/bin/zsh" : "/bin/bash");
+  const shell =
+    opts.shell || process.env.SHELL || (platform === "darwin" ? "/bin/zsh" : "/bin/bash");
   if (!/^[\w./-]+$/.test(shell)) return null;
-  const run =
-    opts.runShell ||
-    ((sh: string): string =>
-      execFileSync(sh, ["-ilc", "command -p env"], {
-        encoding: "utf8",
-        timeout: 3000,
-        stdio: ["ignore", "pipe", "ignore"],
-      }));
   try {
-    return parseShellPathOutput(run(shell));
+    return parseShellPathOutput(await (opts.runShell ?? runLoginShell)(shell));
   } catch {
     return null;
   }
 }
 
-// The `$SHELL -ilc` spawn costs ~100-500ms, so compute it once per process.
-let cached: string | null | undefined;
+let cached: string | null = null;
+let probe: Promise<string | null> | undefined;
 
-/** Cached {@link getLoginShellPath} — computed once, reused for every detection/spawn. */
+/** Run the login-shell probe once per process, including when it returns null. */
+export function ensureLoginShellPath(): Promise<string | null> {
+  probe ??= getLoginShellPath().then((shellPath) => {
+    cached = shellPath;
+    return shellPath;
+  });
+  return probe;
+}
+
+/** Return the cached PATH immediately and start the background probe if needed. */
 export function getCachedLoginShellPath(): string | null {
-  if (cached === undefined) cached = getLoginShellPath();
+  void ensureLoginShellPath();
   return cached;
 }

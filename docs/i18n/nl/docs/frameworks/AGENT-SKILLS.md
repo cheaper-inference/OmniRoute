@@ -4,21 +4,20 @@
 
 ---
 
-> **Bron van waarheid:** `src/lib/agentSkills/` (catalogus, generator, parsers) + de map `skills/` (SKILL.md-bestanden)
-> **Laatst bijgewerkt:** 2026-08-02 — v3.8.50
+> **Bron van waarheid:** `src/lib/agentSkills/` (catalogus, generator, parsers) + `skills/` map (SKILL.md bestanden)
 
-Agent Skills zijn gestructureerde SKILL.md-bestanden die externe agents, MCP-clients en A2A-orchestrators leren hoe ze de REST API en CLI van OmniRoute kunnen gebruiken. In tegenstelling tot [Omni Skills](./SKILLS.md) (dit zijn LLM-tooldefinities die binnen OmniRoute worden uitgevoerd), vormen Agent Skills een _documentatiecatalogus_ — statische markdown die rechtstreeks aan de context van een agent kan worden toegevoegd.
+Agentvaardigheden zijn gestructureerde SKILL.md bestanden die externe agenten, MCP clients en A2A orkestrators leren hoe ze de REST API en CLI van OmniRoute moeten gebruiken. In tegenstelling tot [Omni Skills](./SKILLS.md) (dit zijn LLM tooldefinities die worden uitgevoerd binnen OmniRoute), zijn Agent Skills een _documentation catalog_ — statische prijsverlaging die rechtstreeks in de agentcontext kan worden ingevoerd.
 
 ---
 
 ## Overzicht
 
-De catalogus bevat **45 Agent Skills** (23 voor de REST API + 21 voor de CLI + 1 configuratieworkflow). Elke skill heeft:
+De catalogus bevat** 45 Agentvaardigheden** (23 REST API + 21 CLI + 1 configuratieworkflow). Elke vaardigheid heeft:
 
-- Een **canonieke ID** (`omni-auth`, `cli-serve`, enz.)
-- Een **SKILL.md**-bestand in `skills/{id}/SKILL.md` met YAML-frontmatter (`name`, `description`) + een uitgebreide markdown-inhoud
-- **REST-eindpunten** (API-skills) of **CLI-subcommando's** (CLI-skills), afgeleid van de OpenAPI-specificatie en het CLI-register
-- Een **onbewerkte GitHub-URL** om de actuele versie op te halen: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** canonieke ID** (`omni-auth`, `cli-serve`, enz.)
+- A**SKILL.md** bestand in `skills/{id}/SKILL.md` met YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST -eindpunten** (API vaardigheden) of**CLI subopdrachten** (CLI vaardigheden) afgeleid van het OpenAPI spec- en CLI -register
+- A**GitHub rauwe URL** voor live ophalen: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Zie [A2A-SERVER.md](./A2A-SERVER.md) voor protocoldetails.
 
 ---
 
-## Hoe externe agents skills gebruiken
+## Hoe externe agenten vaardigheden gebruiken
 
 ### 1. Ontdekking via REST
 
 ```bash
-# Haal de volledige catalogus op
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Haal SKILL.md op voor contextinjectie
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Ontdekking via MCP
 
 ```typescript
-// In een Claude Desktop-/Cursor-MCP-client:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → array van AgentSkill, elk met rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Ontdekking via A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table is een markdown-tabel met alle 45 skill-ID's + rawUrl-kolommen
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Rechtstreeks ophalen van onbewerkte GitHub-inhoud (geen server vereist)
+### 4. Direct GitHub raw ophalen (geen server vereist)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Het antwoord van de generator is een `GeneratorReport`:
 
 ---
 
-## Dekkings-API
+## Dekking API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

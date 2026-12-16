@@ -38,6 +38,7 @@ import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHea
 import { persistConnectionTestHealth } from "./connectionTestHealth";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
+import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolicy";
 import { shouldClearErrorStateOnValidProbe } from "@/lib/usage/providerLimits";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import * as apiKeyTestResult from "./apiKeyTestResult";
@@ -386,6 +387,8 @@ export async function testOAuthConnection(
     };
   }
 
+  const fetchProbe = config.fetchProbe ?? fetch;
+
   // Check if token exists
   if (!connection.accessToken) {
     // If the refresh token is also missing on a refreshable provider,
@@ -511,7 +514,7 @@ export async function testOAuthConnection(
     // upstream returns 400 (auth ok) instead of 405/415.
     if (config.body && !builtProbe) fetchInit.body = config.body;
     if (builtProbe?.body) fetchInit.body = builtProbe.body;
-    const res = await fetch(url, fetchInit);
+    const res = await fetchProbe(url, fetchInit);
 
     // Some providers (Antigravity family) reject a stale access token with 400
     // instead of 401/403. If the token has not been refreshed yet and the
@@ -560,7 +563,7 @@ export async function testOAuthConnection(
         else if (builtProbe?.body) retryInit.body = builtProbe.body;
         let retryRes: Response;
         try {
-          retryRes = await fetch(retryUrl, retryInit);
+          retryRes = await fetchProbe(retryUrl, retryInit);
         } catch {
           // Network failure on the retry: the refresh itself succeeded and
           // is persisted — report it as a (recoverable) upstream error with
@@ -737,7 +740,7 @@ export async function testOAuthConnection(
         };
         if (builtProbe?.body) retryInit.body = builtProbe.body;
         else if (config.body) retryInit.body = config.body;
-        const retryRes = await fetch(url, retryInit);
+        const retryRes = await fetchProbe(url, retryInit);
 
         const retryInconclusiveBody =
           Array.isArray(config.inconclusiveStatuses) &&
@@ -946,6 +949,7 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
       allowLocalSpawn,
       credentials: {
         accessToken: connection.accessToken,
+        projectId: connection.projectId,
         refreshToken: connection.refreshToken,
         expiresAt: connection.expiresAt,
       },
@@ -1160,14 +1164,12 @@ export async function testSingleConnection(
   });
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
-  // A passing probe means Google lifted the "verify your account" challenge: drop the stored
-  // link so the Verify button and the pending-verification filter clear without waiting for
-  // the next successful chat request.
-  if (result.valid) {
+  // Clear the verification link and routing pause once a conclusive probe passes.
+  if (result.valid && !isCredentialProbeInconclusive(result)) {
     await clearAntigravityVerificationUrl(
       provider,
       connectionId,
-      latest.providerSpecificData
+      connection.providerSpecificData
     ).catch(() => {
       console.warn("[ConnectionTest] Could not clear the antigravity verification link");
     });
