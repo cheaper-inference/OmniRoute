@@ -72,6 +72,8 @@ import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
+import { applyDashScopeRequestShape, dashScopeCacheHeaders } from "./default/dashscopeRequest.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -684,6 +686,7 @@ export class DefaultExecutor extends BaseExecutor {
     maybeAppendSkillsBeta(headers, this.provider, body, this.usesClaudeCodeProtocol(credentials));
 
     normalizeAnthropicHeaderVariants(headers);
+    Object.assign(headers, dashScopeCacheHeaders(this.provider));
 
     if (this.provider === "workbuddy") {
       withWorkbuddyHeaders(headers, body);
@@ -835,11 +838,14 @@ export class DefaultExecutor extends BaseExecutor {
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults, stream);
+
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults);
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
+    if (this.provider === "openai") withDefaults = normalizeOpenAIBodyToolSchemas(withDefaults);
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422

@@ -5,7 +5,10 @@ import {
   KIMI_CODING_OPENAI_URL,
   KIMI_CODING_RESPONSES_URL,
 } from "../config/providers/registry/kimi/coding/runtime.ts";
-import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
+import {
+  flattenOpenAIToolRootAnyOf,
+  normalizeKimiToolSchemas,
+} from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
@@ -230,7 +233,9 @@ function normalizeOpenAIRequest(
   delete next.max_tokens;
 
   applyOpenAIThinking(next, policy, modelId);
-  if (Array.isArray(next.tools)) next.tools = flattenOpenAIToolRootAnyOf(next.tools);
+  if (Array.isArray(next.tools)) {
+    next.tools = normalizeKimiToolSchemas(flattenOpenAIToolRootAnyOf(next.tools));
+  }
 
   if (stream) {
     next.stream_options = {
@@ -432,6 +437,7 @@ function normalizeAnthropicRequest(
   modelId: string
 ): JsonRecord {
   const next: JsonRecord = { ...body };
+  if (Array.isArray(next.tools)) next.tools = normalizeKimiToolSchemas(next.tools);
   const existingThinking = asRecord(next.thinking);
   const outputConfig = asRecord(next.output_config);
   const effort = resolveAnthropicEffort(next, existingThinking, outputConfig, policy, modelId);
