@@ -528,7 +528,10 @@ export class KimiExecutor extends DefaultExecutor {
 
     const policy = getThinkingPolicy(credentials);
     const protocol = resolveKimiProtocol(credentials, withNames);
-    if (protocol === "responses") return normalizeResponsesRequest(withNames, policy, model);
+    if (protocol === "responses") {
+      const responses = normalizeResponsesRequest(withNames, policy, model);
+      return stream ? { ...responses, stream: true } : responses;
+    }
     const normalized =
       protocol === "claude"
         ? normalizeAnthropicRequest(withNames, policy, model)

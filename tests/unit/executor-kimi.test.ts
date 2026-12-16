@@ -330,6 +330,19 @@ describe("KimiExecutor", () => {
     assert.equal(transformed.input, "hi");
     assert.equal(transformed.messages, undefined);
     assert.equal(transformed.max_completion_tokens, undefined);
+    assert.equal(transformed.stream, true);
+  });
+
+  it("keeps a non-streaming Responses request non-streaming", () => {
+    const executor = new KimiExecutor();
+    const transformed = executor.transformRequest(
+      "kimi-for-coding",
+      { input: "hi", stream: false },
+      false,
+      credentials(FORMATS.OPENAI_RESPONSES)
+    ) as TransformedBody;
+
+    assert.equal(transformed.stream, false);
   });
 
   it("keeps the chat URL when a connection has no Responses target format", () => {
