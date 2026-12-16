@@ -1495,6 +1495,18 @@ OpenAI-compatible connection dispatches a Chat Completions body; Responses reque
 providers keep their native request shape. Set `reasoningControl` to `openai` to force ordinary OpenAI
 `reasoning_effort` passthrough, or omit it/set it to `null` to use automatic detection.
 
+For a plain Anthropic-compatible relay, set `providerSpecificData.midConversationSystemMode`
+through the same connection update API. Use `demote` when the relay hoists or rejects later
+system messages: leading system text goes in the top-level prompt, and later non-empty system
+messages are forwarded in place with user-role priority. Use `keep` only when the relay accepts
+system roles inside messages, or `hoist` to move system text into the top-level prompt.
+The dashboard's keep toggle reflects the connection's effective mode. Changing the toggle
+clears the explicit mode and saves the legacy setting. API clients can clear the explicit mode
+by setting it to `null`. The legacy
+`keepMidConversationSystem: true` opts into `keep`. Otherwise the default is `hoist`.
+In `demote`, empty system turns supply `thinking` and `output_config` at the request level
+when those fields are unset. A request with a `developer` role always uses the full hoist.
+
 Claude Code auto-mode classifier requests default native thinking to disabled when they contain
 no explicit reasoning controls. Detection uses the classifier's system marker in Claude-format
 requests, not model names or completion limits. Explicit body controls, supported effort/thinking

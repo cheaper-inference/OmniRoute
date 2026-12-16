@@ -5,6 +5,7 @@ import Icon from "@/shared/components/Icon";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { resolveConfiguredClaudeMidConversationSystemMode } from "@omniroute/open-sse/config/claudeMidConversationSystemModes.ts";
 import ConnectionTestModelField from "@/shared/components/ConnectionTestModelField";
 import { useConnectionTestModelDraft } from "@/shared/components/useConnectionTestModelDraft";
 import {
@@ -150,6 +151,8 @@ export default function EditConnectionModal({
   const provider = connection?.provider || providerId;
   const connectionAuthType = connection?.authType;
   const connectionProviderSpecificData = connection?.providerSpecificData;
+  const keepMidConversationSystem =
+    resolveConfiguredClaudeMidConversationSystemMode(connectionProviderSpecificData) === "keep";
   // A retired offer must not trap an existing free-only preference or clear it silently.
   const showFreeModelsToggle =
     providerSupportsFreeOnlyImport(provider) ||
@@ -212,7 +215,7 @@ export default function EditConnectionModal({
     passthroughModels: connectionProviderSpecificData?.passthroughModels === true,
     disableCooling: connectionProviderSpecificData?.disableCooling === true,
     requireUserLastMessage: connectionProviderSpecificData?.requireUserLastMessage === true,
-    keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
+    keepMidConversationSystem,
     strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
     cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
@@ -470,8 +473,7 @@ export default function EditConnectionModal({
         passthroughModels: connection?.providerSpecificData?.passthroughModels === true,
         disableCooling: connection?.providerSpecificData?.disableCooling === true,
         requireUserLastMessage: connection?.providerSpecificData?.requireUserLastMessage === true,
-        keepMidConversationSystem:
-          connection?.providerSpecificData?.keepMidConversationSystem === true,
+        keepMidConversationSystem,
         strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
         cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
@@ -815,9 +817,14 @@ export default function EditConnectionModal({
             ? true
             : undefined;
         }
-        if (isPlainAnthropicCompatible) {
+        if (
+          isPlainAnthropicCompatible &&
+          formData.keepMidConversationSystem !== keepMidConversationSystem
+        ) {
+          // Explicit values survive the server's merge with the existing connection.
           updates.providerSpecificData.keepMidConversationSystem =
-            formData.keepMidConversationSystem ? true : undefined;
+            formData.keepMidConversationSystem;
+          updates.providerSpecificData.midConversationSystemMode = null;
         }
         if (supportsStrictChatHistory) {
           // Explicit boolean, not `undefined`: the PUT route merges

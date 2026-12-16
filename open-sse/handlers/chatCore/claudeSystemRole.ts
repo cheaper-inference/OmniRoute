@@ -184,7 +184,10 @@ export function extractSystemRoleMessages(payload: Record<string, unknown>): voi
  * and cache prefix; empty (directive-only) messages in the run are left in
  * place for relocateDirectiveOnlyMessages to handle.
  */
-export function hoistLeadingTextSystemMessages(payload: Record<string, unknown>): void {
+export function hoistLeadingTextSystemMessages(
+  payload: Record<string, unknown>,
+  { preserveBlockMetadata = false } = {}
+): void {
   if (!Array.isArray(payload.messages) || payload.messages.length === 0) return;
   const messages = payload.messages as Array<Record<string, unknown>>;
   const isSystemRole = (role: unknown): boolean =>
@@ -203,13 +206,17 @@ export function hoistLeadingTextSystemMessages(payload: Record<string, unknown>)
     }
     if (Array.isArray(m.content) && m.content.length > 0) {
       let hoisted = false;
+      const remainder: unknown[] = [];
       for (const block of m.content as Array<Record<string, unknown>>) {
         if (block?.type === "text" && typeof block.text === "string" && block.text.length > 0) {
-          blocks.push({ type: "text", text: block.text });
+          blocks.push(preserveBlockMetadata ? { ...block } : { type: "text", text: block.text });
           hoisted = true;
+        } else if (preserveBlockMetadata) {
+          remainder.push(block);
         }
       }
       if (!hoisted) kept.push(m);
+      else if (remainder.length > 0) kept.push({ ...m, content: remainder });
       continue;
     }
     kept.push(m);
@@ -227,42 +234,88 @@ export function hoistLeadingTextSystemMessages(payload: Record<string, unknown>)
   payload.messages = [...kept, ...messages.slice(i)];
 }
 
+function isSystemTurn(message: Record<string, unknown> | null): boolean {
+  return typeof message?.role === "string" && message.role.toLowerCase() === "system";
+}
+
+function hasSystemContent(content: unknown): boolean {
+  if (typeof content === "string") return content.trim().length > 0;
+  return (
+    Array.isArray(content) &&
+    content.some((block: unknown) => {
+      if (!block || typeof block !== "object" || Array.isArray(block)) return false;
+      const { type, text } = block as Record<string, unknown>;
+      if (type === "text") return typeof text === "string" && text.trim().length > 0;
+      return typeof type === "string" && type.length > 0;
+    })
+  );
+}
+
+const RELAY_DIRECTIVE_FIELDS = ["output_config", "thinking"] as const;
+
+function foldRelayDirectives(
+  payload: Record<string, unknown>,
+  message: Record<string, unknown>
+): void {
+  for (const field of RELAY_DIRECTIVE_FIELDS) {
+    const value = message[field];
+    if (payload[field] == null && value && typeof value === "object" && !Array.isArray(value)) {
+      payload[field] = { ...value };
+    }
+  }
+}
+
+function demoteMidConversationSystemMessages(
+  payload: Record<string, unknown>,
+  messages: Array<Record<string, unknown> | null>
+): void {
+  // Strict relays accept request-level directives but can reject an empty system turn.
+  payload.messages = messages.filter((message) => {
+    if (!message || !isSystemTurn(message) || hasSystemContent(message.content)) return true;
+    foldRelayDirectives(payload, message);
+    return false;
+  });
+  hoistLeadingTextSystemMessages(payload, { preserveBlockMetadata: true });
+  payload.messages = (payload.messages as typeof messages).map((message) =>
+    message && isSystemTurn(message) ? { ...message, role: "user" } : message
+  );
+}
+
 /** Routing context of a native Claude upstream call (the target format is always Claude). */
 export type SystemRoleRoute = {
   provider?: string | null;
   sourceFormat?: string | null;
-  /** The connection's providerSpecificData (carries the keepMidConversationSystem opt-in). */
+  /** Per-connection overrides for plain Anthropic-compatible relays. */
   providerSpecificData?: unknown;
 };
 
 /**
- * Picks how system/developer turns leave messages[] before a native Claude upstream call.
- * Upstreams that accept mid-conversation system turns (resolveClaudeMidConversationSystemPolicy:
- * per-connection keepMidConversationSystem opt-in) only get the leading run hoisted
- * (and directive-only messages moved off messages[0]), so later turns keep their position
- * and the cache prefix stays stable. Accepting `system` turns says nothing about OpenAI
- * `developer` turns, so a body carrying one keeps the full hoist.
+ * Apply the relay's system-role policy before a Claude-format dispatch.
+ * Keep and demote modes preserve the order of visible turns after the leading prompt is hoisted.
+ * OpenAI developer turns always use the full hoist.
  */
 export function liftSystemRoleMessages(
   payload: Record<string, unknown>,
   route?: SystemRoleRoute
 ): void {
-  const preserveMidConversationSystem = resolveClaudeMidConversationSystemPolicy({
+  const mode = resolveClaudeMidConversationSystemPolicy({
     provider: route?.provider,
     sourceFormat: route?.sourceFormat,
     targetFormat: FORMATS.CLAUDE,
     providerSpecificData: route?.providerSpecificData,
   });
   const messages = Array.isArray(payload.messages)
-    ? (payload.messages as Array<{ role?: unknown }>)
+    ? (payload.messages as Array<Record<string, unknown> | null>)
     : [];
   const hasDeveloperTurn = messages.some(
     (m) => typeof m?.role === "string" && m.role.toLowerCase() === "developer"
   );
-  if (preserveMidConversationSystem && !hasDeveloperTurn) {
+  if (mode === "hoist" || hasDeveloperTurn) {
+    extractSystemRoleMessages(payload);
+  } else if (mode === "demote") {
+    if (Array.isArray(payload.messages)) demoteMidConversationSystemMessages(payload, messages);
+  } else {
     hoistLeadingTextSystemMessages(payload);
     relocateDirectiveOnlyMessages(payload);
-    return;
   }
-  extractSystemRoleMessages(payload);
 }

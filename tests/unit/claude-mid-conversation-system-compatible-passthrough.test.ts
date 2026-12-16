@@ -131,7 +131,7 @@ function buildBody(turns, model = MODEL) {
   };
 }
 
-async function send(body, { headers = CLAUDE_CODE_HEADERS, model = MODEL } = {}) {
+async function send(body, { headers = CLAUDE_CODE_HEADERS, model = MODEL, mode } = {}) {
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({
@@ -152,10 +152,12 @@ async function send(body, { headers = CLAUDE_CODE_HEADERS, model = MODEL } = {})
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
   };
+  const connection = credentials();
+  if (mode !== undefined) connection.providerSpecificData.midConversationSystemMode = mode;
   const result = await handleChatCore({
-    body: structuredClone(body),
+    body,
     modelInfo: { provider: PROVIDER, model, extendedContext: false },
-    credentials: credentials(),
+    credentials: connection,
     log: noopLog(),
     clientRawRequest: {
       endpoint: "/v1/messages",
@@ -206,6 +208,142 @@ test("opt-in off (default): every system turn is hoisted even when the client se
 test("opt-in off (default): a beta-less client is hoisted too", async () => {
   setFlag(false);
   assertHoisted(await send(buildBody(2), { headers: NO_BETA_HEADERS }));
+});
+
+test("demote mode keeps the final system prompt and message prefix stable across turns", async () => {
+  const marker = { type: "ephemeral", ttl: "1h" };
+  const request = (turn) => {
+    const body = buildBody(turn);
+    body.messages.unshift(
+      { role: "system", content: "Leading prompt" },
+      {
+        role: "system",
+        content: [{ type: "text", text: "Another leading prompt", cache_control: marker }],
+      }
+    );
+    body.messages[3] = {
+      role: "system",
+      content: [{ type: "text", text: "Client environment", cache_control: marker }],
+    };
+    return body;
+  };
+
+  const first = request(1);
+  const second = request(2);
+  const snapshots = [structuredClone(first), structuredClone(second)];
+  const prev = await send(first, { mode: "demote", headers: NO_BETA_HEADERS });
+  const next = await send(second, { mode: "demote" });
+  assert.deepEqual([first, second], snapshots, "caller messages and cache markers are unchanged");
+  assert.deepEqual(next.body.system, prev.body.system);
+  assert.deepEqual(systemTexts(prev.body.system), [
+    ...systemTexts(first.system),
+    "Leading prompt",
+    "Another leading prompt",
+  ]);
+  assert.deepEqual(prev.body.system.at(-1).cache_control, marker);
+  assert.deepEqual(
+    roles(next.body.messages),
+    roles(second.messages.slice(2)).map((role) => (role === "system" ? "user" : role))
+  );
+  assert.deepEqual(prev.body.messages[1], { role: "user", content: first.messages[3].content });
+  assert.deepEqual(next.body.messages[1], prev.body.messages[1]);
+  assert.deepEqual(prev.body.messages.at(-1), { ...first.messages.at(-1), role: "user" });
+  assert.deepEqual(
+    stripCacheControl(next.body.messages.slice(0, prev.body.messages.length)),
+    stripCacheControl(prev.body.messages)
+  );
+  assert.ok(!betaTokens(next).includes(MID_SYSTEM_BETA));
+});
+
+test("demote mode folds blank directives into the request and disables the mid-system beta", async () => {
+  const body = buildBody(1);
+  const expectedRoles = roles(body.messages).map((role) => (role === "system" ? "user" : role));
+  delete body.output_config;
+  delete body.thinking;
+  const leadingThinking = { role: "system", content: " \t", thinking: { type: "adaptive" } };
+  const leadingConfig = { role: "system", content: [], output_config: { effort: "low" } };
+  const midConfig = { role: "system", content: " ", output_config: { effort: "medium" } };
+  body.messages.unshift(leadingThinking, leadingConfig);
+  body.messages.splice(4, 0, midConfig);
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(call.body.system, body.system);
+  assert.deepEqual(roles(call.body.messages), expectedRoles);
+  assert.deepEqual(call.body.output_config, leadingConfig.output_config);
+  assert.deepEqual(call.body.thinking, leadingThinking.thinking);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
+test("demote mode preserves request-level directives over directive-only turns", async () => {
+  const body = buildBody(1);
+  body.messages.push({
+    role: "system",
+    content: [],
+    output_config: { effort: "low" },
+    thinking: { type: "disabled" },
+  });
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(call.body.output_config, body.output_config);
+  assert.deepEqual(call.body.thinking, body.thinking);
+  assert.ok(call.body.messages.every((message) => message.role !== "system"));
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
+test("demote mode keeps leading media in valid user turns and hoists leading text", async () => {
+  const body = buildBody(1);
+  const image = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "AA==" },
+  };
+  body.messages.unshift(
+    { role: "system", content: [image] },
+    { role: "system", content: [{ type: "text", text: "Leading prompt" }, image] }
+  );
+  const snapshot = structuredClone(body);
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(call.body.messages.slice(0, 2), [
+    { role: "user", content: [image] },
+    { role: "user", content: [image] },
+  ]);
+  assert.deepEqual(systemTexts(call.body.system), [...systemTexts(body.system), "Leading prompt"]);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+  assert.deepEqual(body, snapshot);
+});
+
+test("demote mode discards blank system turns without directives", async () => {
+  const body = buildBody(1);
+  const expectedRoles = roles(body.messages).map((role) => (role === "system" ? "user" : role));
+  body.messages.splice(
+    2,
+    0,
+    { role: "system", content: " \t" },
+    { role: "system", content: [{ type: "text", text: " " }] }
+  );
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(roles(call.body.messages), expectedRoles);
+  assert.deepEqual(call.body.system, body.system);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
+test("an explicit hoist mode overrides the legacy keep flag", async () => {
+  setFlag(true);
+  assertHoisted(await send(buildBody(2), { mode: "hoist" }));
+});
+
+test("an explicit keep mode works without the legacy flag", async () => {
+  const body = buildBody(2);
+  assertInPlace(await send(body, { mode: "keep", headers: NO_BETA_HEADERS }), body);
+});
+
+test("demote mode leaves payloads carrying a developer role on the full-hoist path", async () => {
+  const body = buildBody(2);
+  body.messages.splice(2, 0, { role: "developer", content: "developer note" });
+  const call = await send(body, { mode: "demote" });
+  assertHoisted(call);
+  assert.ok(systemTexts(call.body.system).includes("developer note"));
 });
 
 // ── Opt-in on, client without the beta: still in place (the relay, not the client, decides) ──
@@ -405,22 +543,28 @@ test("policy: scope and strict per-connection opt-in", async () => {
       providerSpecificData: { keepMidConversationSystem: true },
       ...extra,
     });
-  assert.equal(resolve(), true, "plain anthropic-compatible claude passthrough, opted in");
-  assert.equal(resolve({ providerSpecificData: {} }), false, "opt-in absent");
-  assert.equal(resolve({ providerSpecificData: undefined }), false, "no providerSpecificData");
+  assert.equal(resolve(), "keep", "plain anthropic-compatible claude passthrough, opted in");
+  assert.equal(resolve({ providerSpecificData: {} }), "hoist", "opt-in absent");
+  assert.equal(resolve({ providerSpecificData: undefined }), "hoist", "no providerSpecificData");
   assert.equal(
     resolve({ providerSpecificData: { keepMidConversationSystem: "true" } }),
-    false,
+    "hoist",
     "only a real boolean opts in"
   );
-  assert.equal(resolve({ targetFormat: "openai" }), false);
-  assert.equal(resolve({ provider: "claude" }), false, "native path keeps its own policy");
+  const demote = { midConversationSystemMode: "demote", keepMidConversationSystem: true };
+  assert.equal(resolve({ providerSpecificData: demote }), "demote");
+  assert.equal(resolve({ targetFormat: "openai", providerSpecificData: demote }), "hoist");
   assert.equal(
-    resolve({ provider: "anthropic-compatible-cc-relay" }),
-    false,
+    resolve({ provider: "claude", providerSpecificData: demote }),
+    "hoist",
+    "native path keeps its own policy"
+  );
+  assert.equal(
+    resolve({ provider: "anthropic-compatible-cc-relay", providerSpecificData: demote }),
+    "hoist",
     "CC bridge builds its own body"
   );
-  assert.equal(resolve({ provider: "openai" }), false);
+  assert.equal(resolve({ provider: "openai", providerSpecificData: demote }), "hoist");
 });
 
 test("keepMidConversationSystem: validated and normalized as a strict boolean", async () => {
@@ -444,4 +588,37 @@ test("keepMidConversationSystem: validated and normalized as a strict boolean", 
       normalizeProviderSpecificData(PROVIDER, { keepMidConversationSystem: 1, baseUrl: "x" }),
     false
   );
+});
+
+test("midConversationSystemMode accepts only explicit modes and null clears the setting", async () => {
+  const { validateProviderSpecificData } =
+    await import("../../src/shared/validation/providerSpecificData.ts");
+  const { normalizeProviderSpecificData } =
+    await import("../../src/lib/providers/requestDefaults.ts");
+  const issues = [];
+  const ctx = { addIssue: (issue) => issues.push(issue) };
+  for (const mode of ["demote", "keep", "hoist"]) {
+    validateProviderSpecificData({ midConversationSystemMode: mode }, ctx);
+    assert.equal(
+      normalizeProviderSpecificData(PROVIDER, { midConversationSystemMode: mode })
+        .midConversationSystemMode,
+      mode
+    );
+  }
+  validateProviderSpecificData({ midConversationSystemMode: null }, ctx);
+  assert.deepEqual(issues, []);
+  validateProviderSpecificData({ midConversationSystemMode: "drop" }, ctx);
+  assert.deepEqual(
+    issues.map((issue) => issue.path),
+    [["midConversationSystemMode"]]
+  );
+  for (const mode of [null, true, "drop"]) {
+    assert.deepEqual(
+      normalizeProviderSpecificData(PROVIDER, {
+        keepMidConversationSystem: true,
+        midConversationSystemMode: mode,
+      }),
+      { keepMidConversationSystem: true }
+    );
+  }
 });

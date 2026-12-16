@@ -1,0 +1,1 @@
+- **fix(sse):** Anthropic-compatible relays can opt into forwarding later system text as user turns to preserve the prompt-cache prefix ([#21968](https://github.com/cheaper-inference/OmniRoute/issues/21968)) — thanks @KiaroSama
