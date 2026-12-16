@@ -24,6 +24,7 @@ const nativeSources = new Set(
     "open-sse/utils/errorSanitization.ts",
     "open-sse/utils/errorPathRedaction.ts",
     "open-sse/utils/credentialPatterns.ts",
+    "open-sse/utils/googleMyAccountRedaction.ts",
     "open-sse/utils/providerSafety.ts",
     "open-sse/utils/registeredFeatureFlag.ts",
   ].map((file) => fileURLToPath(new URL(`../../${file}`, import.meta.url)))

@@ -90,22 +90,10 @@ omezují náklady na odesílání pro jednotlivé tenanty. Kritérium 1 z #9654 
 nezpůsobí chybu 503 jiné relaci“) je systémem 1 vynucováno bezpodmínečně a systémem 2 po
 povolení této možnosti.
 
-## 4. Dlouhé `/v1/responses` v jednom procesu (rezerva při zdravém stavu)
+## 4. Jednoprocesová dlouhá `/v1/responses` (zdravý prostor)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) přidal
-`tryAcquireHealthyHeadroom`, aby byl přijat druhý strukturálně náročný požadavek,
-pokud je využití haldy pod hodnotou `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Cesta BYTE
-používaná funkcí `admitChatRequest` (těla ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-výchozí hodnota 256 KiB, včetně `POST /v1/responses`) používá **stejnou** rezervu.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) přidal `tryAcquireHealthyHeadroom` takže je přijat druhý strukturálně náročný požadavek, když je halda pod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Cesta BYTE používaná `admitChatRequest` (těla ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, výchozí 256 KiB, včetně `POST /v1/responses`) používá** stejný** uniknout.
 
-Toto je podporovaný postup pro **jeden proces**, který umožňuje více než dva souběžné dlouhé
-SSE požadavky `/v1/responses`: zvyšujte primární limit a rezervu při zdravém stavu pouze natolik,
-nakolik to dovolí halda a celoprocesový rozpočet bajtů požadavků za běhu
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desítky dlouhých SSE klientů
-(40–50) jsou otázkou tohoto paměťového rozpočtu, nikoli pevného produktového limitu „max. 2“.
-Proces pod tlakem na haldu nadále odmítá požadavky pomocí opakovatelné chyby `503`, aby se
-problém #7849 nevrátil.
+Toto je podporované** jednoprocesní** recept na více než dvě souběžné dlouhé SSE `/v1/responses`: zvýšit primární + zdravou výšku pouze do té míry, jak to dovolí halda a rozpočet na celý proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desítky dlouhých klientů SSE (40–50) jsou otázkou rozpočtu paměti, nikoli pevným limitem produktu „max 2“. Natlakovaná hromada se stále zbavuje opakovatelného `503`, takže #7849 se nevrací.
 
-Chcete-li **znásobit počet hald**, spusťte N nezávislých `DATA_DIR` (#11024). Nikdy
-nepoužívejte `replicas > 1` nad jedním souborem SQLite (#10350). Tento oddíl znovu neotevírá
-postup horizontálního škálování pomocí DATA_DIR.
+Na** množit hromady** , spusťte N nezávislých `DATA_DIR` s (#11024). Nikdy `replicas > 1` na jeden soubor SQLite (#10350). Tato sekce není znovuotevřením receptu DATA_DIR scale-out.

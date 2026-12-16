@@ -13,6 +13,8 @@ import {
   normalizeCliToolId,
   shouldUseShellForCommand,
 } from "../../shared/services/cliRuntime";
+import { ensureNpmGlobalPrefix } from "../../shared/services/cliRuntimeNpmPrefix";
+import { ensureLoginShellPath } from "../../shared/services/loginShellPath";
 import { resolveOpencodeConfigPath } from "../../shared/services/opencodeConfigPath";
 
 const execFileAsync = promisify(execFile);
@@ -127,10 +129,16 @@ async function detectBinaryWindows(
   }
 }
 
+async function getDetectorLookupEnv(): Promise<NodeJS.ProcessEnv> {
+  if (os.platform() === "win32") await ensureNpmGlobalPrefix();
+  else await ensureLoginShellPath();
+  return getLookupEnv();
+}
+
 async function detectBinary(name: string): Promise<{ installed: boolean; version?: string }> {
   const binaries = getCliToolCommandCandidates(name);
   if (binaries.length === 0) return { installed: false };
-  const env = getLookupEnv();
+  const env = await getDetectorLookupEnv();
 
   for (const binary of binaries) {
     if (process.platform === "win32") {

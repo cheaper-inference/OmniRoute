@@ -6,6 +6,7 @@
  * at runtime (see: https://github.com/vercel/next.js/issues/12557).
  */
 import { z } from "zod";
+import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
@@ -183,6 +184,8 @@ export const updateSettingsSchema = z.object({
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
   requireLogin: z.boolean().optional(),
+  /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
+  passkeyMode: z.enum(["off", "on", "only"]).optional(),
   oidcEnabled: z.boolean().optional(),
   oidcDisablePasswordLogin: z.boolean().optional(),
   oidcIssuer: z.string().max(500).optional(),
@@ -217,6 +220,26 @@ export const updateSettingsSchema = z.object({
   entraGraphFallbackEnabled: z.boolean().optional(),
   /** Encrypted at rest. Only needed for the Graph fallback. */
   entraGraphClientSecret: z.string().max(500).optional(),
+  // Generic OIDC inference auth for /v1/*: any standards-compliant issuer
+  // (Keycloak first). Distinct from the dashboard oidc* block (id_token
+  // admin login) and entraSso* (Microsoft-shaped tokens).
+  oidcInferenceEnabled: z.boolean().optional(),
+  oidcInferenceIssuer: z.string().max(500).optional(),
+  oidcInferenceAudience: z.string().max(300).optional(),
+  /** Authorized client IDs from the access token's azp claim. */
+  oidcInferenceAllowedAzp: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+  /** Token role name (realm or configured audience's client) → OmniRoute key_groups.id. */
+  oidcInferenceRoleMappings: z
+    .array(
+      z.object({
+        role: z.string().min(1).max(200),
+        keyGroupId: z.string().min(1).max(100),
+      })
+    )
+    .max(500)
+    .optional(),
+  /** Key group for users holding no mapped role. Empty/absent = deny. */
+  oidcInferenceDefaultKeyGroupId: z.string().max(100).nullable().optional(),
   enableSocks5Proxy: z.boolean().optional(),
   instanceName: z.string().max(100).optional(),
   customLogoUrl: z.string().max(2000).optional(),
@@ -237,6 +260,8 @@ export const updateSettingsSchema = z.object({
   hideAutoCombos: z.boolean().optional(),
   hideNoThinkVariants: z.boolean().optional(),
   exposeCombosOnly: z.boolean().optional(),
+  leanCatalog: z.boolean().optional(),
+  catalogProviderInName: z.boolean().optional(),
   // STRICT_ZERO_COST (opt-in, default "off"): stricter than hidePaidModels — a
   // candidate must be keyless (no credential exists, so no request against it
   // can ever be billed) OR pass a live, fresh, hard-stop-guaranteed quota
@@ -387,6 +412,11 @@ export const updateSettingsSchema = z.object({
   // provider_connections id -> enabled; default is an empty map (off for everyone)
   // until the operator flips a specific OAuth connection on from the settings UI.
   codexAutoPing: z
+    .object({
+      connections: z.record(z.string().max(100), z.boolean()).optional(),
+    })
+    .optional(),
+  antigravityAutoPing: z
     .object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
     })
@@ -586,6 +616,7 @@ export const updateSettingsSchema = z.object({
   // Gemini through Antigravity only; default off and no explicit cache resources.
   geminiPromptCacheMode: z.enum(["off", "implicit"]).optional(),
   antigravitySignatureCacheMode: z.enum(signatureCacheModeValues).optional(),
+  antigravityCreditsMode: z.enum(ANTIGRAVITY_CREDITS_MODES).optional(),
   // Adaptive Volume Routing
   adaptiveVolumeRouting: z.boolean().optional(),
   // Usage token buffer — safety margin added to reported prompt/input token counts.
