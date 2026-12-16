@@ -332,6 +332,11 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     checkExpiry: true,
     refreshable: true,
   },
+  "nous-oauth": {
+    // Nous Portal device-code tokens expire and refresh like kimi-coding's.
+    checkExpiry: true,
+    refreshable: true,
+  },
   "muse-code": {
     // Minted Muse inference keys have no advertised expiry. Validate presence;
     // remint from the stored dca token is the refresh path (CLIProxyAPI parity).
