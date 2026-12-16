@@ -10,6 +10,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "parallel-search",
   "keenable-search",
   "aimlapi",
+  "ollama-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
@@ -39,4 +40,6 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<
   // Search and Fetch share the organization's allowance. https://docs.keenable.ai/credits
   "keenable-search": { monthly: 100_000, unit: "requests", sharedWithSearch: true },
   aimlapi: { monthly: 0, unit: "requests" },
+  // No separate fetch allowance is published; usage counts against the Ollama Cloud plan.
+  "ollama-search": { monthly: 0, unit: "requests" },
 };
