@@ -428,6 +428,7 @@ import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
+import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -859,6 +860,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   llmtr: llmtrProvider,
   martllm: martllmProvider,
   scaledown: scaledownProvider,
+  iteracompute: iteracomputeProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,
