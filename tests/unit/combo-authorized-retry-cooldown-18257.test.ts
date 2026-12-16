@@ -423,13 +423,13 @@ test("fresh cooldown extensions are reread without spending another logical retr
   assert.ok(calls[1].at >= until);
 });
 
-// These cases need three orderings in time: the retry rereads the row while the cooldown is
-// still active, the prohibition lands during the wait, and the cooldown has ended by the reread
-// after the wait. On real timers a stalled runner breaks the first one: when the event loop
-// pauses from the cooldown write until past its end, the retry delay fires first, finds an
-// expired cooldown and no prohibition yet, and dispatches (CI, a 5857 ms run: 200 !== 502).
-// On the mocked clock time moves only when runOnMockedClock() ticks it, and the row reads and
-// writes on this path settle in microtasks, so each tick finishes before the next one.
+// The cases that run on runOnMockedClock() need the retry to reread the row while the cooldown
+// is still active, then a second write (a fresh prohibition or a cooldown extension) to land
+// while the retry waits. On real timers a stalled runner breaks the first part: when the event
+// loop pauses from the cooldown write until past the cooldown's end, the retry delay fires
+// before the second write's timer, finds an expired cooldown and dispatches (CI, a 5857 ms run:
+// 200 !== 502). On the mocked clock time moves only when runOnMockedClock() ticks it, and the
+// row reads and writes on this path settle in microtasks, so each tick finishes before the next.
 const MOCKED_CLOCK_LIMIT_MS = 10 * DEFAULT_WAIT_LIMIT_MS * TIME_SCALE;
 async function runOnMockedClock(t: TestContext, options: Parameters<typeof run>[0]) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
@@ -485,12 +485,22 @@ for (const waitSettings of [{ enabled: false }, { maxWaitMs: 50 }, { maxAttempts
   });
 }
 
+test("on the mocked clock a long extension within the default limits is waited out", async (t) => {
+  const { response, calls, until } = await runOnMockedClock(t, LONG_EXTENSION);
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    calls.map(({ model }) => model),
+    [primary, primary]
+  );
+  assert.ok(calls[1].at >= until, "the authorized retry must dispatch only after the extension");
+});
+
 for (const waitSettings of [
   { maxAttempts: 1 },
   { maxWaitMs: LONG_EXTENSION_MAX_WAIT_MS, budgetMs: TIGHT_BUDGET_MS },
 ]) {
-  test(`extensions respect the shared request limits: ${JSON.stringify(waitSettings)}`, async () => {
-    const { response, calls } = await run({ ...LONG_EXTENSION, waitSettings });
+  test(`extensions respect the shared request limits: ${JSON.stringify(waitSettings)}`, async (t) => {
+    const { response, calls } = await runOnMockedClock(t, { ...LONG_EXTENSION, waitSettings });
     assert.equal(response.status, 502);
     assert.equal(calls.length, 1);
   });
