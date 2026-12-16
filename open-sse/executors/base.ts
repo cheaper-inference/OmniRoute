@@ -22,6 +22,9 @@ import {
   normalizeAnthropicHeaderVariants,
   stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
+  maybeAppendInlineToolDefinitionBeta,
+  appendOfficialEndpointClientBetas,
+  isOfficialAnthropicMessagesUrl,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { applyContextEditingToBody } from "../config/contextEditing.ts";
@@ -1010,7 +1013,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1063,6 +1070,9 @@ export class BaseExecutor {
 
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
+        // The last body string handed to fetch. A recovery retry sends a new one, and the result
+        // reports what was sent last: chatCore logs and attributes the request from it.
+        let lastSentBody: string | null = null;
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
           signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
@@ -1088,6 +1098,7 @@ export class BaseExecutor {
           const optionsWithSignal = combinedSignal
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
+          if (typeof requestOptions.body === "string") lastSentBody = requestOptions.body;
 
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
@@ -1247,6 +1258,10 @@ export class BaseExecutor {
             // Generic OpenAI-compatible clients that route through native Claude OAuth
             // must opt in with x-omniroute-thinking; force-injecting adaptive thinking
             // leaks non-standard reasoning replay fields back into those clients.
+            const outputFormat =
+              this.provider === "claude"
+                ? (tb.output_config as Record<string, unknown> | undefined)?.format
+                : undefined;
             const isHaiku = typeof tb.model === "string" && tb.model.includes("haiku");
             // #5312 RC-B: honor the operator's proxy-level Thinking-Budget mode.
             // `auto` means "strip — let the provider decide", so suppress the default
@@ -1281,6 +1296,13 @@ export class BaseExecutor {
                 effort: b <= 1024 ? "low" : b <= 10240 ? "medium" : b >= 131072 ? "max" : "high",
               };
               tb.context_management = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
+            }
+            // Thinking defaults can replace output_config, so restore the independent format.
+            if (outputFormat !== undefined) {
+              tb.output_config = {
+                ...(tb.output_config as Record<string, unknown> | undefined),
+                format: outputFormat,
+              };
             }
           }
 
@@ -1620,6 +1642,16 @@ export class BaseExecutor {
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
         let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        // The actual wire body and endpoint determine the required beta, not
+        // the provider label. Do this after merging operator-configured headers.
+        // The client's official-only betas (#22116) follow the same endpoint test.
+        if (isOfficialAnthropicMessagesUrl(url)) {
+          maybeAppendInlineToolDefinitionBeta(finalHeaders, serializedBody);
+          appendOfficialEndpointClientBetas(
+            finalHeaders,
+            clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"]
+          );
+        }
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
@@ -1812,6 +1844,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,
@@ -1938,6 +1971,8 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
+          // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
+          void response.body?.cancel().catch(() => undefined);
           await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;
@@ -1954,6 +1989,30 @@ export class BaseExecutor {
           continue;
         }
 
+        // A recovery retry sent a newer body than the first one reported here.
+        if (lastSentBody !== null && lastSentBody !== bodyString) {
+          // The advisor recovery replaces transformedBody with a spread copy that lacks the map.
+          const dispatchedToolNameMap = (serializedBody as Record<string, unknown> | null)
+            ?._toolNameMap;
+          serializedBody = parseSerializedBody(lastSentBody);
+          // The reverse tool-name map is non-enumerable, so the re-parse drops it (#4307).
+          const liveToolNameMap =
+            (transformedBody as Record<string, unknown> | null)?._toolNameMap ??
+            dispatchedToolNameMap;
+          if (
+            liveToolNameMap instanceof Map &&
+            liveToolNameMap.size > 0 &&
+            serializedBody &&
+            typeof serializedBody === "object"
+          ) {
+            Object.defineProperty(serializedBody, "_toolNameMap", {
+              value: liveToolNameMap,
+              enumerable: false,
+              configurable: true,
+              writable: true,
+            });
+          }
+        }
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),

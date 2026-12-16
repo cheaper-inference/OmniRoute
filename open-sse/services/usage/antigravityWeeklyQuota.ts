@@ -141,7 +141,7 @@ function normalizeGroup(
   }
   if (text.includes("gemini")) return { id: "gemini", displayName: "Gemini Models" };
   if (text.includes("claude") || text.includes("gpt")) {
-    return { id: "claude_gpt", displayName: "Claude & GPT Models" };
+    return { id: "claude_gpt", displayName: "Claude Models" };
   }
 
   const fallback = String(displayName || id || "")
@@ -162,7 +162,7 @@ export function detectAntigravityArgonEligibility(
   summaryData: unknown,
   plan?: string | null
 ): boolean | undefined {
-  if (plan === "Ultra") return true;
+  if (plan === "Ultra" || plan === "GoogleAIPro") return true;
   if (!summaryData || typeof summaryData !== "object") return undefined;
   const groups = extractSummaryGroups(summaryData);
   if (groups.length === 0) return undefined;

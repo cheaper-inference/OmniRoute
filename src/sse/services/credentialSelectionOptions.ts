@@ -1,4 +1,5 @@
 import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import type {
   ModelAvailabilityConnection,
   ModelAvailabilityObserver,
@@ -31,6 +32,7 @@ export interface ModelAvailabilitySelectionHooks {
 }
 
 export interface CredentialSelectionOptions {
+  serviceKind?: ConnectionMediaKind;
   modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];

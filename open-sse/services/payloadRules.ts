@@ -108,6 +108,7 @@ function normalizeCondition(raw: unknown): PayloadRuleCondition | null {
   const path = typeof item.path === "string" ? item.path.trim() : "";
   const op = typeof item.op === "string" ? item.op : "";
   if (getPathSegments(path).length === 0 || !CONDITION_OPS.has(op)) return null;
+  if (hasUnsafePathSegment(path)) return null;
   const needsValue = op === "eq" || op === "neq" || op === "in";
   if (needsValue !== (item.value !== undefined)) return null;
   if (op === "in" && !Array.isArray(item.value)) return null;
@@ -164,7 +165,11 @@ function normalizeMutationRules(value: unknown): PayloadMutationRule[] {
   return toArray<JsonRecord>(value)
     .map((item): PayloadMutationRule | null => {
       const models = normalizeModelSpecs(item?.models);
-      const params = toRecord(item?.params);
+      const params = Object.fromEntries(
+        Object.entries(toRecord(item?.params)).filter(
+          ([pathValue]) => !hasUnsafePathSegment(pathValue)
+        )
+      );
       const when = normalizeWhen(item?.when);
       if (models.length === 0 || Object.keys(params).length === 0 || when === null) return null;
       return when ? { models, params, when } : { models, params };
@@ -178,7 +183,7 @@ function normalizeFilterRules(value: unknown): PayloadFilterRule[] {
       const models = normalizeModelSpecs(item?.models);
       const params = toArray<unknown>(item?.params)
         .map((pathValue) => (typeof pathValue === "string" ? pathValue.trim() : ""))
-        .filter(Boolean);
+        .filter((pathValue) => pathValue && !hasUnsafePathSegment(pathValue));
       const when = normalizeWhen(item?.when);
       if (models.length === 0 || params.length === 0 || when === null) return null;
       return when ? { models, params, when } : { models, params };
@@ -328,7 +333,17 @@ function isIndexSegment(segment: string) {
   return /^\d+$/.test(segment);
 }
 
+// A dot path is walked key by key through plain objects. These names do not address a payload
+// field: `__proto__` resolves to Object.prototype, so a write or delete through it changes every
+// object in the process.
+const UNSAFE_PATH_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
+
+function hasUnsafePathSegment(pathValue: string) {
+  return getPathSegments(pathValue).some((segment) => UNSAFE_PATH_SEGMENTS.has(segment));
+}
+
 function getValueAtPath(payload: unknown, pathValue: string) {
+  if (hasUnsafePathSegment(pathValue)) return undefined;
   const segments = getPathSegments(pathValue);
   let cursor: unknown = payload;
 
@@ -388,6 +403,7 @@ function dropDeprecatedThinkingBudget(payload: JsonRecord): void {
 }
 
 function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) {
+  if (hasUnsafePathSegment(pathValue)) return;
   const segments = getPathSegments(pathValue);
   if (segments.length === 0) return;
 
@@ -435,6 +451,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
 }
 
 function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
+  if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
   if (segments.length === 0) return false;
 

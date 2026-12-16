@@ -1,1 +1,0 @@
-- **fix(providers):** keyless compatible endpoints pass validation instead of sending empty auth headers. (thanks @mj10612)

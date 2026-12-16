@@ -116,15 +116,19 @@ test("Grok Build OAuth Provider - mapTokens from route-wrapped auth.json", () =>
   );
   assert.equal(result.refreshToken, "test-refresh-token-wrapped");
   assert.equal(result.email, "test@example.com");
-  assert.ok(result.providerSpecificData?.rawAuthJson, "rawAuthJson should be populated");
-  assert.deepEqual(
+  assert.equal(
     result.providerSpecificData?.rawAuthJson,
-    authJson,
-    "rawAuthJson should equal the original auth.json"
+    undefined,
+    "the pasted auth.json must not be kept in providerSpecificData"
+  );
+  assert.equal(
+    JSON.stringify(result.providerSpecificData).includes("test-refresh-token-wrapped"),
+    false,
+    "the refresh token must only come back as refreshToken"
   );
 });
 
-test("Grok Build OAuth Provider - mapTokens from direct auth.json has rawAuthJson", () => {
+test("Grok Build OAuth Provider - mapTokens from direct auth.json keeps only the tokens", () => {
   const authJson = {
     "https://auth.x.ai::clientId": {
       key: "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifQ.signature",
@@ -135,7 +139,7 @@ test("Grok Build OAuth Provider - mapTokens from direct auth.json has rawAuthJso
 
   assert.ok(result.accessToken.startsWith("eyJ"));
   assert.equal(result.refreshToken, "direct-refresh");
-  assert.deepEqual(result.providerSpecificData?.rawAuthJson, authJson);
+  assert.equal(result.providerSpecificData?.rawAuthJson, undefined);
 });
 
 test("Grok Build OAuth Provider - prefers the active issuer/client auth.json scope", () => {

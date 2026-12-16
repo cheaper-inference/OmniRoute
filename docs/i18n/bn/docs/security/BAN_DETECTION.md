@@ -22,9 +22,9 @@ OmniRoute আপস্ট্রিম ত্রুটি প্রতিক্�
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) এবং এটি ব্যবহারকারী
 403 শাখার জন্য `open-sse/services/errorClassifier.ts`।
 
-## বিল্ট-ইন কীওয়ার্ড
+## অন্তর্নির্মিত কীওয়ার্ড
 
-কাস্টম তালিকা যাই হোক না কেন, এই 7টি সাবস্ট্রিং সর্বদা প্রযোজ্য (কেস-ইনসেনসিটিভ):
+এই 7টি সাবস্ট্রিং সর্বদা প্রযোজ্য (কেস-সংবেদনশীল), কোনো কাস্টম তালিকা নির্বিশেষে:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> প্রোভাইডাররা তাদের নিষেধাজ্ঞার শব্দচয়ন পরিবর্তন করার সঙ্গে সঙ্গে এই তালিকাও বিবর্তিত হয়। প্রামাণ্য
-> কপিটি হলো `open-sse/services/accountFallback.ts`-এর `ACCOUNT_DEACTIVATED_SIGNALS`;
-> উপরের ব্লকটিকে একটি স্ন্যাপশট হিসেবে বিবেচনা করুন।
+> প্রদানকারীরা তাদের নিষেধাজ্ঞার শব্দ পরিবর্তন করার সাথে সাথে এই তালিকাটি বিকশিত হয়। প্রামাণিক অনুলিপি `open-sse/services/accountFallback.ts` তে `ACCOUNT_DEACTIVATED_SIGNALS` ; উপরের ব্লকটিকে একটি স্ন্যাপশট হিসাবে বিবেচনা করুন।
 
-### নিষেধাজ্ঞা নয়: অপারেটরের পদক্ষেপে সমাধানযোগ্য যাচাইকরণ প্রম্পট
+### নিষেধাজ্ঞা নয়: অপারেটর-অ্যাকশনযোগ্য যাচাইকরণের অনুরোধ
 
-`verify your account to continue` **আগে** উপরের তালিকায় ছিল। এটি নিষেধাজ্ঞার
-সংকেত নয় এবং এখন `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`-এ রয়েছে, যা সংযোগটিকে
-স্থায়ীভাবে বন্ধ করার পরিবর্তে পুনরুদ্ধারযোগ্য `PROJECT_ROUTE_ERROR` হিসেবে শ্রেণিবদ্ধ করে।
+`verify your account to continue`** হতে ব্যবহৃত** উপরের তালিকায়। এটি একটি নিষেধাজ্ঞার সংকেত নয় এবং এখন `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` তে বাস করে, যা সংযোগটি বন্ধ করার পরিবর্তে পুনরুদ্ধারযোগ্য `PROJECT_ROUTE_ERROR` হিসাবে শ্রেণীবদ্ধ করে।
 
-Google Cloud Code / Antigravity এটিকে `403 VALIDATION_REQUIRED` হিসেবে ফেরত দেয়। এটি
-**ক্ষণস্থায়ী এবং সুস্থ, সম্পূর্ণ কোটা-সমৃদ্ধ অ্যাকাউন্টেও ঘটে** — একটি লাইভ
-ডিপ্লয়মেন্টে পরিমাপ করা হয়েছে (2026-09-25, `proxy_logs`): একটি Antigravity সংযোগ 10 মিনিটের
-মধ্যে এমন 33টি 403 ফেরত দিয়েও `active` ছিল, অন্যদিকে সব 17টি উইন্ডোতে তার কোটার 100 %
-ধারণকারী একটি সমজাতীয় সংযোগ মাত্র **একটি** এমন প্রতিক্রিয়ার কারণে স্থায়ীভাবে নিষিদ্ধ হয়েছিল। একমাত্র
-পার্থক্য ছিল কোন প্রচেষ্টাটি ঘটনাক্রমে পরিবেশিত হয়েছিল।
+Google ক্লাউড কোড / Antigravity এটি `403 VALIDATION_REQUIRED` হিসাবে ফেরত দিন। এটা** ক্ষণস্থায়ী এবং সুস্থ, সম্পূর্ণ কোটাযুক্ত অ্যাকাউন্টে আগুন** একটি লাইভ স্থাপনার উপর — পরিমাপ করা হয়েছে (2026-09-25, `proxy_logs`): একটি Antigravity সংযোগ 10 মিনিটের মধ্যে এই 403টির মধ্যে 33টি ফেরত দিয়েছে এবং `active` থেকে গেছে, যখন একটি ভাইবোন সংযোগ 17টি উইন্ডোতে এর 100% কোটা ধারণ করে স্থায়ীভাবে নিষিদ্ধ করেছে** একক** এক শুধুমাত্র পার্থক্য ছিল যে প্রচেষ্টা পরিবেশিত করা হয়েছে.
 
-এই পার্থক্যটি গুরুত্বপূর্ণ, কারণ একটি টার্মিনাল ম্যাচ হলো `permanent: true` (1-বছরের কুলডাউন,
-কখনো স্বয়ংক্রিয়ভাবে পুনরুদ্ধার হয় না), অথচ অপারেটর ব্রাউজারে একটি যাচাইকরণ প্রম্পট নিষ্পত্তি করতে পারেন।
-বাক্যাংশটি নিষেধাজ্ঞার তালিকায় রাখলে `classifyProviderError`-এর পুনরুদ্ধারযোগ্য cloud-code 403 শাখাটিও
-এই শব্দচয়নের ক্ষেত্রে অগম্য হয়ে পড়েছিল, কারণ `accountDeactivated` প্রথমে
-মূল্যায়িত হয় — ফলে Gemini Code Assist-এর জন্য
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) এবং
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452)-এ যোগ করা project-route পুনরুদ্ধার কখনোই চলতে পারত না।
+পার্থক্যটি গুরুত্বপূর্ণ কারণ একটি টার্মিনাল ম্যাচ হল `permanent: true` (1-বছরের কুলডাউন, কখনই স্বয়ংক্রিয়-পুনরুদ্ধার হয় না), যেখানে অপারেটর একটি ব্রাউজারে একটি যাচাইকরণ প্রম্পট সাফ করে। নিষেধাজ্ঞার তালিকায় শব্দবন্ধটি রাখা `classifyProviderError` এ পুনরুদ্ধারযোগ্য ক্লাউড-কোড 403 শাখাটিকে এই শব্দের জন্য অপাগ্য করে তুলেছে, কারণ `accountDeactivated` প্রথম — মূল্যায়ন করা হয় তাই [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) এবং [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) এ Gemini কোড সহায়তার জন্য প্রকল্প-রুট পুনরুদ্ধার যোগ করা কখনই চলতে পারে না।
 
-সংলগ্ন তিনটি, **পৃথক** সিগন্যাল টেবিল নিষিদ্ধ-কীওয়ার্ড শনাক্তকরণের অংশ _নয়_:
+তিন পাশে,** পৃথক** সংকেত টেবিল নিষিদ্ধ-কীওয়ার্ড সনাক্তকরণের _not_ অংশ:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — বিলিং/কোটা নিঃশেষিত (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → টার্মিনাল `credits_exhausted`।
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **নন-টার্মিনাল**; টোকেন রিফ্রেশ করলে পুনরুদ্ধার সম্ভব।
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **নন-টার্মিনাল**; অপারেটরকে
-  আপস্ট্রিমে অ্যাকাউন্টটি পুনরায় যাচাই করতে হবে। এটি `open-sse/services/errorClassifier.ts`-এ
-  রয়েছে (অন্য দুটি `accountFallback.ts`-এ রয়েছে)। উপরের অংশটি দেখুন।
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota ক্ষয়প্রাপ্ত (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → টার্মিনাল `credits_exhausted`
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** অ-টার্মিনাল** ; একটি টোকেন রিফ্রেশ পুনরুদ্ধার করতে পারেন.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** অ-টার্মিনাল** ; অপারেটরকে অ্যাকাউন্ট আপস্ট্রিম পুনরায় যাচাই করতে হবে। `open-sse/services/errorClassifier.ts` তে বাস করে (অন্য দুজন `accountFallback.ts` তে থাকে)। উপরের বিভাগটি দেখুন।
 
-নোট: **`rate limit`** / `429`-এর মতো সাধারণ ক্ষণস্থায়ী বাক্যাংশগুলো
-রেট-লিমিট / সংযোগ-কুলডাউন পাথ দ্বারা পরিচালিত হয় এবং এগুলো নিষেধাজ্ঞার সংকেত **নয়**।
+দ্রষ্টব্য: সাধারণ ক্ষণস্থায়ী বাক্যাংশের মতো**`rate limit`** / `429` হার-সীমা / সংযোগ-কুলডাউন পথ দ্বারা পরিচালিত হয় এবং হয়** না** সংকেত নিষিদ্ধ করুন।
 
-## শনাক্তকরণ প্রবাহ
+## সনাক্তকরণ প্রবাহ
 
 ```
-আপস্ট্রিম ত্রুটি প্রতিক্রিয়া
-  → বডিকে স্ট্রিংয়ে রূপান্তর + ছোট হাতের অক্ষরে রূপান্তর
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [সাবস্ট্রিং মিল]
-  → মিল পাওয়া গেছে?
-      → সংযোগের testStatus = "banned"      (স্থায়ী — 1-বছরের কুলডাউন, কখনো স্বয়ংক্রিয়ভাবে পুনরুদ্ধার হয় না)
-      → যদি `autoDisableBannedAccounts` সেটিং চালু থাকে এবং `autoDisableBannedScope`
-        এই সংযোগটিকে অন্তর্ভুক্ত করে (`all`, অথবা OAuth/cookie/session-এর জন্য `subscription`)
-        → তাহলে isActive = false-ও করা হয়। স্কোপ
-        `subscription` হলে প্রিপেইড API কীগুলো সক্রিয় থাকে।
-      → অ্যাকাউন্ট নির্বাচনের সময় সংযোগটি এড়িয়ে যাওয়া হয় (সম্মিলিত QUOTA_BLOCKING অবস্থাসমূহ)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- মিল নির্ধারণ করা হয় প্রতিক্রিয়ার **বডি**-তে **বড়-ছোট হাতের অক্ষর-নির্বিশেষে সাবস্ট্রিং**
-  অনুসন্ধানের মাধ্যমে (`isAccountDeactivated`, `accountFallback.ts`)।
-- নিষেধাজ্ঞা-সংকেতযুক্ত বডি পাওয়া গেলে **যেকোনো HTTP
-  স্ট্যাটাসে** স্থায়ী `banned` চূড়ান্তকরণ ঘটে (`markAccountUnavailable` → `checkFallbackError`-এর মাধ্যমে)। অপেক্ষাকৃত
-  সীমিত **`deactivated`** লেবেলটি (সংযোগটিতে কোনো
-  অতিরিক্ত API কী না থাকলে `isActive=false`) ইনলাইন `chatCore.ts` প্রবাহ দ্বারা **HTTP 401 / 403**-এ
-  লেখা হয় (`classifyProviderError` → `ACCOUNT_DEACTIVATED`-এর মাধ্যমে শ্রেণিবদ্ধ)। মনে রাখবেন,
-  একই `ACCOUNT_DEACTIVATED` সংকেতের ক্ষেত্রে `markAccountUnavailable()` প্রবাহটি
-  একটি _ভিন্ন_ চূড়ান্ত স্ট্যাটাস — **`expired`** — লেখে
-  (`resolveTerminalConnectionStatus`-এর মাধ্যমে), ফলে কোন প্রবাহ প্রতিক্রিয়াটি পরিচালনা করেছে তার ওপর নির্ভর করে
-  একই নিষেধাজ্ঞা `deactivated` অথবা `expired` হিসেবে দেখা দিতে পারে। (পুরোনো
-  কোড মন্তব্যে বলা হয়েছে, "যখন কোনো 401 বডিতে এই স্ট্রিংগুলো থাকে" — এটি
-  বর্তমান আচরণকে পুরোপুরি তুলে ধরে না।)
-- যেসব স্থানে চূড়ান্ত স্ট্যাটাস ফিল্টার করা হয়, সবখানেই একটি `banned` সংযোগ নির্বাচন থেকে বাদ পড়ে
-  (`isTerminalConnectionStatus`, সম্মিলিত `QUOTA_BLOCKING_CONNECTION_STATUSES`)।
+- ম্যাচটি হল ক** কেস-সংবেদনশীল সাবস্ট্রিং** প্রতিক্রিয়া অনুসন্ধান করুন** শরীর** (`isAccountDeactivated`, `accountFallback.ts`)।
+- স্থায়ী `banned` টার্মিনালাইজেশন যেকোন HTTP স্থিতিতে নিষিদ্ধ-সংকেত সংস্থায় আগুন দেয়** 408, 429 এবং 5xx ছাড়া** (একটি ক্ষণস্থায়ী অবস্থা যা শুধুমাত্র একটি নিষেধাজ্ঞার বাক্যাংশ উদ্ধৃত করে তা নিষেধাজ্ঞা নয়), `markAccountUnavailable` → `checkFallbackError` এর মাধ্যমে। সংকীর্ণ**`deactivated`** লেবেল (`isActive=false` যখন সংযোগে কোন অতিরিক্ত API কী থাকে না) ইনলাইন `chatCore.ts` পাথ দ্বারা লেখা হয়**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` এর মাধ্যমে শ্রেণীবদ্ধ)। মনে রাখবেন `markAccountUnavailable()` পাথ একটি _different_ টার্মিনাল স্ট্যাটাস — লিখে**`expired`** — একই `ACCOUNT_DEACTIVATED` সংকেতের জন্য ( `resolveTerminalConnectionStatus` এর মাধ্যমে), তাই একই নিষেধাজ্ঞা `deactivated` বা `expired` মতো হতে পারে কোন পথ প্রতিক্রিয়া পরিচালনা করেছে তার উপর নির্ভর করে। (পুরনো কোডের মন্তব্যে বলা হয়েছে "যখন একটি 401 বডিতে এই স্ট্রিংগুলি থাকে" — যা বর্তমান আচরণকে ছোট করে।)
+- যেখানে টার্মিনাল স্ট্যাটাস ফিল্টার করা হয় সেখানে একটি `banned` সংযোগ নির্বাচন থেকে বাদ দেওয়া হয় (`isTerminalConnectionStatus`, কম্বো `QUOTA_BLOCKING_CONNECTION_STATUSES`)।
 
 ## পরিধি — কোন কোন প্রোভাইডার স্ক্যান করা হয়
 
