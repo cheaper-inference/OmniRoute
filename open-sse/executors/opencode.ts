@@ -232,6 +232,39 @@ export function sanitizeResponsesBody(body: Record<string, unknown>): void {
 }
 
 /**
+ * #22460: opencode-go's chat surface rejects a replayed assistant message that carries
+ * `reasoning_details` ("cannot preserve this message field across protocols"), including an
+ * empty array. `reasoning_content` is accepted and stays untouched.
+ *
+ * Copy-on-write: combo/account fallback replays the original body against another target, so
+ * never mutate the caller's messages array. Returns the input object when no assistant message
+ * carries the field.
+ */
+export function stripAssistantReasoningDetails<T>(body: T): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.messages)) return body;
+
+  let changed = false;
+  const messages = record.messages.map((message) => {
+    if (!message || typeof message !== "object" || Array.isArray(message)) return message;
+    const entry = message as Record<string, unknown>;
+    if (
+      entry.role !== "assistant" ||
+      !Object.prototype.hasOwnProperty.call(entry, "reasoning_details")
+    ) {
+      return message;
+    }
+    changed = true;
+    const rest = { ...entry };
+    delete rest.reasoning_details;
+    return rest;
+  });
+
+  return changed ? ({ ...record, messages } as T) : body;
+}
+
+/**
  * Models on opencode-go that support effort-tier aliases. Each entry maps the
  * canonical base id to the set of effort suffixes the upstream supports.
  *
@@ -1696,6 +1729,14 @@ export class OpencodeExecutor extends BaseExecutor {
       isOpencodeV2ClientFingerprintEnabled()
     );
     modifiedBody = prepared.body;
+    // #22460: opencode-go's chat surface rejects replayed assistant `reasoning_details`
+    // (empty array included) with "cannot preserve this message field across protocols".
+    // `reasoning_content` is accepted, so only the rejected field is removed. Scope is the Go
+    // chat surface reported in the issue; the responses path keeps its own sanitizer.
+    const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    if (this.provider === "opencode-go" && requestFormat === "openai") {
+      modifiedBody = stripAssistantReasoningDetails(modifiedBody);
+    }
     // OpenCode's upstream 400s a request when a single enum property carries
     // more than 250 values or 15000 combined characters (VSCode-shaped caller
     // tools hit this). Cap oversized enums on every surface before dispatch —
