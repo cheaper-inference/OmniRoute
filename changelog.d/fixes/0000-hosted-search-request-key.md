@@ -1,0 +1,1 @@
+- **fix(search):** the chat `web_search` builtin keeps the search scope and cost of the API key that sent the request when the request opts out of memory (`x-omniroute-no-memory`)

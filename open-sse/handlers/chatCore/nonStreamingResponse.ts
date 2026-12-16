@@ -624,6 +624,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -920,6 +921,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,
