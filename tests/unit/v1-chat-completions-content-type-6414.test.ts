@@ -14,7 +14,7 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-6414-content-type-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const bodyJson = JSON.stringify({
   model: "gpt-4o-mini",

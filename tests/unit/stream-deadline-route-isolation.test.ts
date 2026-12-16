@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROUTES = [
-  "src/app/api/v1/chat/completions/route.ts",
+  "src/app/api/v1/chat/completions/handler.ts",
   "src/app/api/v1/responses/route.ts",
-  "src/app/api/v1/messages/route.ts",
+  "src/app/api/v1/messages/handler.ts",
 ];
 
 test("slow-stream deadline stays inside the streaming branch", () => {

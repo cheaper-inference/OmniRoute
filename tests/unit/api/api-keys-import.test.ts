@@ -25,7 +25,7 @@ const core = await import("../../../src/lib/db/core.ts");
 const keys = await import("../../../src/lib/db/apiKeys.ts");
 const settings = await import("../../../src/lib/db/settings.ts");
 const tokens = await import("../../../src/lib/db/accessTokens.ts");
-const models = await import("../../../src/app/api/v1/models/route.ts");
+const models = await import("../../../src/app/api/v1/models/handler.ts");
 const route = await import("../../../src/app/api/keys/import/route.ts");
 const { opaqueTokenFingerprint } =
   await import("../../../open-sse/utils/opaqueTokenFingerprint.ts");

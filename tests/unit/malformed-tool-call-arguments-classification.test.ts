@@ -21,7 +21,7 @@ const { translateNonStreamingResponse } =
   await import("../../open-sse/handlers/responseTranslator.ts");
 const { extractToolSchemaMap } =
   await import("../../open-sse/translator/response/openai-responses/toolSchemas.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const { recentRoutingEvents } = await import("../../open-sse/services/routing/index.ts");
 
 const CODE = "malformed_tool_call_arguments";

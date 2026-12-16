@@ -16,7 +16,7 @@ const modelsDb = await import("../../src/lib/db/models.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const modelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 
 network.activate();
 

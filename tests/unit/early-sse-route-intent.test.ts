@@ -18,7 +18,7 @@ const ROUTES = [
     sourceFormat: "claude",
     bodyExpression: "body?.stream",
     keepalive: "withEarlyStreamKeepalive",
-    source: fs.readFileSync(path.join("src", "app", "api", "v1", "messages", "route.ts"), "utf8"),
+    source: fs.readFileSync(path.join("src", "app", "api", "v1", "messages", "handler.ts"), "utf8"),
   },
 ] as const;
 
@@ -48,7 +48,7 @@ for (const route of ROUTES) {
 
 test("the chat strict-budget branch dispatches with required API key authorization", () => {
   const source = fs.readFileSync(
-    path.join("src", "app", "api", "v1", "chat", "completions", "route.ts"),
+    path.join("src", "app", "api", "v1", "chat", "completions", "handler.ts"),
     "utf8"
   );
   assert.match(

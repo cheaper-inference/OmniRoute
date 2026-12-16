@@ -23,7 +23,7 @@ const { replaceSyncedAvailableModelsForConnection, setModelIsHidden } =
   await import("../../src/lib/db/models.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { invalidateModelCatalogCache } = await import("../../src/lib/db/readCache.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 const { applyCatalogPostFilters, syntheticVariantListingIds } =
   await import("../../src/app/api/v1/models/catalogResponse.ts");
 const { removeFeatureFlagOverride, setFeatureFlagOverride } =

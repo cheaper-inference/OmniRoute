@@ -57,9 +57,9 @@ const providersRoute = await import("../../src/app/api/providers/route.ts");
 const syncModelsRoute = await import("../../src/app/api/providers/[id]/sync-models/route.ts");
 const providerModelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
 const keysRoute = await import("../../src/app/api/keys/route.ts");
-const v1ModelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const v1ModelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 const v1ModelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const { getModelSyncInternalBaseUrl } =
   await import("../../src/shared/services/modelSyncScheduler.ts");
 

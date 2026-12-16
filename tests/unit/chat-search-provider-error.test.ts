@@ -17,7 +17,7 @@ globalThis.fetch = async () => {
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const admission = await import("../../src/shared/middleware/chatBodyAdmission.ts");
 const { registerLazyExecutor } = await import("../../open-sse/executors/index.ts");
 const { SearchProviderChatError } = await import("../../open-sse/utils/searchProviderChatError.ts");

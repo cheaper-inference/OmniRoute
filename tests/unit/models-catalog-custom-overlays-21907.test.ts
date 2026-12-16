@@ -17,7 +17,7 @@ const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { invalidateModelCatalogCache } = await import("../../src/lib/db/readCache.ts");
 const { __flushCatalogBackgroundRefreshForTest, __resetCatalogBuilderRunsForTest } =
   await import("../../src/app/api/v1/models/catalog.ts");
-const { GET } = await import("../../src/app/api/v1/models/route.ts");
+const { GET } = await import("../../src/app/api/v1/models/handler.ts");
 
 network.activate();
 

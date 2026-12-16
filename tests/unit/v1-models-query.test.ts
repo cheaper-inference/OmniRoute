@@ -23,7 +23,7 @@ const { queryCatalogResponse } = await import("../../src/app/api/v1/models/catal
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const queryRoute = await import("../../src/app/api/v1/models/query/route.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 
 test.after(() => {
   resetDbInstance();

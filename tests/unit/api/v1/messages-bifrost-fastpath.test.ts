@@ -67,7 +67,7 @@ test("POST /v1/messages: forwards to bifrost when active and eligible", async ()
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-1`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-1`
   );
 
   const req = new Request("http://localhost:20128/v1/messages", {
@@ -108,7 +108,7 @@ test("POST /v1/messages: falls back to native handleChat on bifrost failure", as
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-2`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-2`
   );
 
   const req = new Request("http://localhost:20128/v1/messages", {
@@ -141,7 +141,7 @@ test("POST /v1/messages: a deactivated API key is rejected before the sidecar is
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-policy-1`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-policy-1`
   );
   const res = await POST(messagesRequest({ "x-api-key": created.key }));
 
@@ -166,7 +166,7 @@ test("POST /v1/messages: a key whose allowedModels excludes the model never reac
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-policy-2`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-policy-2`
   );
   const res = await POST(messagesRequest({ "x-api-key": created.key }));
 
@@ -186,7 +186,7 @@ test("POST /v1/messages: an active, permitted API key is still served by the sid
     });
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-policy-3`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-policy-3`
   );
   const res = await POST(messagesRequest({ "x-api-key": created.key }));
 
@@ -205,7 +205,7 @@ test("POST /v1/messages: a sidecar without the Anthropic endpoint (404) falls ba
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-unsupported`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-unsupported`
   );
   const res = await POST(messagesRequest());
 
@@ -227,7 +227,7 @@ test("POST /v1/messages: the sidecar's echoed credential and cookie headers are 
     });
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-echo`
+    `../../../../src/app/api/v1/messages/handler.ts?testCase=${Date.now()}-echo`
   );
   const res = await POST(messagesRequest());
 

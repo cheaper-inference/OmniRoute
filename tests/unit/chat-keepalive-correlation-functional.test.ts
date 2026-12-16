@@ -2,7 +2,7 @@
 // Route-level keepalive correlation (#14792, follow-up #14850).
 //
 // /v1/chat/completions passes its request id to withEarlyStreamKeepalive as
-// `correlationId` (src/app/api/v1/chat/completions/route.ts). With it, every byte the
+// `correlationId` (src/app/api/v1/chat/completions/handler.ts). With it, every byte the
 // wrapper writes straight to the client is buffered under that id
 // (open-sse/utils/earlyKeepaliveByteBuffer.ts) so the handler can merge it into the
 // call-log row. Without it, nothing is buffered.
@@ -32,7 +32,7 @@ process.env.CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS = "true";
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { takeEarlyKeepaliveBytes } =
   await import("../../open-sse/utils/earlyKeepaliveByteBuffer.ts");
 

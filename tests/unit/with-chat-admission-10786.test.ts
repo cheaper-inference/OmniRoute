@@ -68,7 +68,7 @@ test("responses admits inline before json; messages wrap withChatAdmission befor
     "utf8"
   );
   const messages = readFileSync(
-    new URL("../../src/app/api/v1/messages/route.ts", import.meta.url),
+    new URL("../../src/app/api/v1/messages/handler.ts", import.meta.url),
     "utf8"
   );
   const catchAll = readFileSync(

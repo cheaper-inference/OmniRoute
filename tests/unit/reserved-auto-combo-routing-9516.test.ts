@@ -17,7 +17,7 @@ const { getModelsByProviderId } = await import("@omniroute/open-sse/config/provi
 const { NOAUTH_PROVIDERS } = await import("@/shared/constants/providers");
 const { updateSettings } = await import("@/lib/db/settings");
 const { createProviderConnection } = await import("@/lib/db/providers");
-const { POST } = await import("@/app/api/v1/chat/completions/route");
+const { POST } = await import("@/app/api/v1/chat/completions/handler");
 
 test.before(async () => {
   // Keep the candidate pool confined to one model on the mocked upstream.

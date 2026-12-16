@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prepareConnectionModelTest } from "@/lib/providerModels/prepareConnectionModelTest";
-import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/handler";
 import { POST as postAudioSpeech } from "@/app/api/v1/audio/speech/route";
 import { POST as postAudioTranscription } from "@/app/api/v1/audio/transcriptions/route";
 import { handleValidatedEmbeddingRequestBody } from "@/app/api/v1/embeddings/route";

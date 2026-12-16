@@ -778,8 +778,8 @@ async function runInProcessDiagnosticServer(params: {
   } catch {
     await core.ensureDbInitialized();
   }
-  const chatRoute = await import("../../../src/app/api/v1/chat/completions/route.ts");
-  const messagesRoute = await import("../../../src/app/api/v1/messages/route.ts");
+  const chatRoute = await import("../../../src/app/api/v1/chat/completions/handler.ts");
+  const messagesRoute = await import("../../../src/app/api/v1/messages/handler.ts");
 
   const port = await getFreePort();
   const server = http.createServer(async (req, res) => {

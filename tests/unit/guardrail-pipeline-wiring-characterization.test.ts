@@ -75,9 +75,9 @@ test("the chat handler is imported by exactly these modules (the chat-family rou
   assert.deepEqual(filesMatching(/from\s+["'](?:@\/|(?:\.\.\/)+)sse\/handlers\/chat["']/), [
     "src/app/api/v1/antigravity/route.ts",
     "src/app/api/v1/api/chat/route.ts",
-    "src/app/api/v1/chat/completions/route.ts",
+    "src/app/api/v1/chat/completions/handler.ts",
     "src/app/api/v1/completions/route.ts",
-    "src/app/api/v1/messages/route.ts",
+    "src/app/api/v1/messages/handler.ts",
     "src/app/api/v1/providers/[provider]/chat/completions/route.ts",
     "src/app/api/v1/relay/chat/completions/route.ts",
     "src/app/api/v1/responses/[...path]/route.ts",

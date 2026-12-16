@@ -19,7 +19,7 @@ const localDb = { updateSettings, assignProxyToScope, createProviderConnection, 
 const proxiesRoute = await import("../../src/app/api/v1/management/proxies/route.ts");
 const settingsProxyRoute = await import("../../src/app/api/settings/proxy/route.ts");
 const settingsMitmRoute = await import("../../src/app/api/settings/mitm/route.ts");
-const v1ModelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const v1ModelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 
 const MACHINE_ID = "1234567890abcdef";
 

@@ -105,7 +105,7 @@ test("fetch filters chat and search-only targets before selecting credentials", 
 
 test("direct search-only chat requests return actionable JSON rather than an empty 500", async () => {
   await connection("tavily-search");
-  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const chat = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const calls: string[] = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));

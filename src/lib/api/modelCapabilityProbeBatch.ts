@@ -1,5 +1,5 @@
 import Bottleneck from "bottleneck";
-import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/handler";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import {
   getModelCapabilityProbes,

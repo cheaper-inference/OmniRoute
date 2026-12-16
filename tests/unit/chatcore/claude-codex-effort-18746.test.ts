@@ -73,7 +73,7 @@ const { persistDiscoveredModels } =
   await import("../../../src/lib/providerModels/modelDiscovery.ts");
 const { getThinkingBudgetConfig, setThinkingBudgetConfig, ThinkingMode } =
   await import("../../../open-sse/services/thinkingBudget.ts");
-const { POST } = await import("../../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../../src/app/api/v1/messages/handler.ts");
 const originalThinkingConfig = getThinkingBudgetConfig();
 
 test.before(async () => {

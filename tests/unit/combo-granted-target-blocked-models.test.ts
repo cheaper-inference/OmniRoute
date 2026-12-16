@@ -36,9 +36,9 @@ const nodesDb = await import("../../src/lib/db/providers/nodes.ts");
 const aliasesDb = await import("../../src/lib/db/models/aliases.ts");
 const proxyLogger = await import("../../src/lib/proxyLogger.ts");
 const { handleChat } = await import("../../src/sse/handlers/chat.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const { comboTargetPassesKeyModelPolicy } =
   await import("../../src/sse/handlers/chat/comboTargetKeyPolicy.ts");
 const { createResolvedModelGate, rejectUnauthorizedResolvedModels } =

@@ -13,7 +13,7 @@ const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const modelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 const healthRoute = await import("../../src/app/api/health/ping/route.ts");
 
 async function resetStorage() {

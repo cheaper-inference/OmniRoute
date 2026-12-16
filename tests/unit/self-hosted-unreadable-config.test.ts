@@ -45,7 +45,7 @@ for (const key of ENV_KEYS) delete process.env[key];
 
 const coreDb = await import("../../src/lib/db/core.ts");
 const selfHosted = await import("../../open-sse/services/selfHostedEntry.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const originalFetch = globalThis.fetch;
 const fetchCalls: string[] = [];

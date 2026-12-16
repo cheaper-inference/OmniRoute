@@ -385,7 +385,7 @@ async function runWorker(): Promise<void> {
     const { createChatPipelineHarness } =
       await import("../../tests/integration/_chatPipelineHarness.ts");
     harness = await createChatPipelineHarness(`JON-562-${tokenEquivalent}`);
-    const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+    const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
     const { perConnectionAdmissionController } =
       await import("../../src/shared/middleware/chatBodyAdmission.ts");
     const { reloadResourcePressureRuntime } =

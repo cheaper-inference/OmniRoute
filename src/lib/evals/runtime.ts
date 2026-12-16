@@ -1,4 +1,4 @@
-import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/handler";
 import type { PersistedEvalRun, EvalTargetType } from "@/lib/db/evals";
 import { saveEvalRun } from "@/lib/db/evals";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";

@@ -23,7 +23,7 @@ const { invalidateModelCatalogCache } = await import("../../src/lib/db/readCache
 const { __flushCatalogBackgroundRefreshForTest, __resetCatalogBuilderRunsForTest } =
   await import("../../src/app/api/v1/models/catalog.ts");
 const { PUT } = await import("../../src/app/api/provider-models/route.ts");
-const { GET } = await import("../../src/app/api/v1/models/route.ts");
+const { GET } = await import("../../src/app/api/v1/models/handler.ts");
 
 network.activate();
 

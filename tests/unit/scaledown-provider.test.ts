@@ -11,7 +11,7 @@ const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { getModelLockoutInfo } = await import("../../open-sse/services/accountFallback.ts");
 const { getCircuitBreaker, STATE } = await import("../../src/shared/utils/circuitBreaker.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const endpoint = "https://api.scaledown.ai/v1/chat/completions";
 const apiKey = "test-scaledown-key";

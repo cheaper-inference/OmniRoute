@@ -11,7 +11,7 @@
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { getProviderConnections } from "@/models";
 import { getChaosConfig, type ChaosConfig } from "@/lib/chaos/chaosConfig";
-import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/handler";
 import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 // Wrapped in an object (rather than called as a bare imported function) so unit

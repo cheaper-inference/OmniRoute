@@ -15,7 +15,7 @@ await test.describe("#16072 executed empty-terminal contract", async () => {
   const core = await import("../../src/lib/db/core.ts");
   const providers = await import("../../src/lib/db/providers.ts");
   const { createCombo } = await import("../../src/lib/db/combos.ts");
-  const route = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const route = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
   const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
   const { getModelLockoutInfo, clearAllModelLockouts } =
@@ -427,7 +427,7 @@ await test.describe("#16072 executed empty-terminal contract", async () => {
     assert.equal(generations, 1);
   });
 
-  const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+  const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
   const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
   for (const entry of [
     {
