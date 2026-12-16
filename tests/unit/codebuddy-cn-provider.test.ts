@@ -692,14 +692,15 @@ test("#12702: codebuddy-cn presents the same CLI/CodeBuddy version across OAuth,
   });
   assert.equal(REGISTRY["codebuddy-cn"].headers?.["User-Agent"], profiles.CODEBUDDY_CN_USER_AGENT);
 
-  // Prime the npm cache with a newer publish: all five follow the getter together.
+  // Prime the npm cache with a publish newer than the pin (a cached version never goes below the
+  // pin, so use one far above it): all five follow the getter together.
   await profiles.refreshCodeBuddyCnUserAgent(
     (async () =>
-      new Response(JSON.stringify({ version: "2.172.1" }), { status: 200 })) as typeof fetch
+      new Response(JSON.stringify({ version: "2.999.0" }), { status: 200 })) as typeof fetch
   );
   try {
     const getter = profiles.getCodeBuddyCnUserAgent();
-    assert.equal(getter, "CLI/2.172.1 CodeBuddy/2.172.1");
+    assert.equal(getter, "CLI/2.999.0 CodeBuddy/2.999.0");
     const onNewer = await fiveUserAgents();
     assert.deepEqual(onNewer, {
       oauth: getter,
