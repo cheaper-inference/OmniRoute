@@ -3,44 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b345",
+    "batchId": "b346",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b345-f358f3ff8bc4",
-    "candidateSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-    "baseSha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
-    "treeSha": "32698f1dc73c4563dede28d269ea35463e7c9088",
+    "candidateRef": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
+    "candidateSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+    "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
+    "treeSha": "9155cfc0c5341d51e67a9720a94b8423137865b7",
     "prs": [
       {
-        "n": 22998,
-        "head": "0f75e32fd43ec9777cbf363f699a2df010f44c4d",
-        "title": "fix(deps): update transitive semver to fix the range ReDoS (GHSA-rfgr-cjwv-66j6)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T02:43:59Z"
+        "n": 20409,
+        "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
+        "title": "fix(combo): record per-target decisions in the round-robin leg",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T02:53:24Z"
       },
       {
-        "n": 21048,
-        "head": "84ba23acd727c11038e066f650297cd568e916c4",
-        "title": "refactor(db): import parseStoredPayload from its leaf module in core",
-        "author": "danieledem158-oss",
-        "labeledAt": "2026-12-16T02:45:33Z"
+        "n": 22497,
+        "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
+        "title": "fix(compliance): batch retention deletes and yield event loop",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T02:53:29Z"
       },
       {
-        "n": 21417,
-        "head": "6e31eb343273b8a2913424089d0c1469c42d937e",
-        "title": "fix(translator): deliver Codex agent messages as user turns",
-        "author": "TheLinuxGuy",
-        "labeledAt": "2026-12-16T02:45:39Z"
+        "n": 22770,
+        "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
+        "title": "fix(sse): preserve tool history IDs across repeated requests",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:35Z"
       },
       {
-        "n": 21486,
-        "head": "4bdd57c3d4668278fd834f922182f704fd165638",
-        "title": "fix(providers): let nous-research list and route its live model catalog",
-        "author": "THEROCKSSS",
-        "labeledAt": "2026-12-16T02:45:47Z"
+        "n": 21851,
+        "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
+        "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T02:53:41Z"
+      },
+      {
+        "n": 22354,
+        "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
+        "title": "fix(ui): restore scrolling in combo provider and model pickers",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:47Z"
+      },
+      {
+        "n": 22428,
+        "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
+        "title": "fix(logging): color the full completed stream line green",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:53Z"
+      },
+      {
+        "n": 20420,
+        "head": "4aba2ac2db192d85465f87163244a69823cf986e",
+        "title": "fix(dashboard): show proxy log attempt rank and outcome",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T02:56:26Z"
+      },
+      {
+        "n": 20784,
+        "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
+        "title": "fix(i18n): reject unknown options and untranslated translation output",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T02:57:25Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T02:50:26.778Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T03:15:22.867Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "c8b50250c76291d3a250eea023b2e65d54d46b29",
@@ -107,11 +135,45 @@
         "title": "fix(api): send X-OmniRoute-Version on error and model-list responses (KEA-10840)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T02:42:21Z"
+      },
+      {
+        "n": 22998,
+        "head": "0f75e32fd43ec9777cbf363f699a2df010f44c4d",
+        "title": "fix(deps): update transitive semver to fix the range ReDoS (GHSA-rfgr-cjwv-66j6)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T02:43:59Z"
+      },
+      {
+        "n": 21048,
+        "head": "84ba23acd727c11038e066f650297cd568e916c4",
+        "title": "refactor(db): import parseStoredPayload from its leaf module in core",
+        "author": "danieledem158-oss",
+        "labeledAt": "2026-12-16T02:45:33Z"
+      },
+      {
+        "n": 21417,
+        "head": "6e31eb343273b8a2913424089d0c1469c42d937e",
+        "title": "fix(translator): deliver Codex agent messages as user turns",
+        "author": "TheLinuxGuy",
+        "labeledAt": "2026-12-16T02:45:39Z"
+      },
+      {
+        "n": 21486,
+        "head": "4bdd57c3d4668278fd834f922182f704fd165638",
+        "title": "fix(providers): let nous-research list and route its live model catalog",
+        "author": "THEROCKSSS",
+        "labeledAt": "2026-12-16T02:45:47Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
+      "ref": "omni-queue/release-v3.8.56/b345-f358f3ff8bc4",
+      "status": "green",
+      "startedAt": "2026-12-16T02:50:26.778Z",
+      "signatures": []
+    },
     {
       "baseSha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
       "ref": "omni-queue/release-v3.8.56/b344-c12188ca648e",
@@ -174,13 +236,6 @@
       "status": "green",
       "startedAt": "2026-12-16T00:16:38.232Z",
       "signatures": []
-    },
-    {
-      "baseSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
-      "ref": "omni-queue/release-v3.8.56/b335-470d49b1c53d",
-      "status": "green",
-      "startedAt": "2026-12-15T23:58:36.443Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -189,40 +244,13 @@
   "counters": {
     "batchSeq": 346,
     "ciRuns": 223,
-    "landedPrs": 429,
-    "landedBatches": 205,
+    "landedPrs": 433,
+    "landedBatches": 206,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T07:28:49.929Z",
-      "type": "flaky-rerun",
-      "batchId": "b296",
-      "prs": [
-        22457
-      ],
-      "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-      "detail": "re-running the failed jobs of b296 once (Gate / CI, Unit Tests (12/16)) before dequeuing #22457",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48947082854"
-    },
-    {
-      "at": "2026-12-12T07:49:43.086Z",
-      "type": "checks-green",
-      "batchId": "b296",
-      "prs": [
-        22457
-      ],
-      "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-      "detail": "green after re-running Gate / CI, Unit Tests (12/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48948965165"
-    },
     {
       "at": "2026-12-12T07:49:59.714Z",
       "type": "land-blessed",
@@ -2937,9 +2965,36 @@
       ],
       "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
+    },
+    {
+      "at": "2026-12-16T03:16:19.509Z",
+      "type": "land-blessed",
+      "batchId": "b345",
+      "prs": [
+        22998,
+        21048,
+        21417,
+        21486
+      ],
+      "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
+    },
+    {
+      "at": "2026-12-16T03:16:22.993Z",
+      "type": "landed",
+      "batchId": "b345",
+      "prs": [
+        22998,
+        21048,
+        21417,
+        21486
+      ],
+      "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
     }
   ],
-  "updatedAt": "2026-12-16T03:16:17.530Z",
+  "updatedAt": "2026-12-16T03:16:44.211Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2950,172 +3005,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T03:14:41.674Z",
-  "stack": [
-    {
-      "batchId": "b346",
-      "candidateRef": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
-      "candidateSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
-      "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-      "compareSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "treeSha": "9155cfc0c5341d51e67a9720a94b8423137865b7",
-      "prs": [
-        {
-          "n": 20409,
-          "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
-          "title": "fix(combo): record per-target decisions in the round-robin leg",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T02:53:24Z"
-        },
-        {
-          "n": 22497,
-          "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
-          "title": "fix(compliance): batch retention deletes and yield event loop",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T02:53:29Z"
-        },
-        {
-          "n": 22770,
-          "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
-          "title": "fix(sse): preserve tool history IDs across repeated requests",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:35Z"
-        },
-        {
-          "n": 21851,
-          "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
-          "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T02:53:41Z"
-        },
-        {
-          "n": 22354,
-          "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
-          "title": "fix(ui): restore scrolling in combo provider and model pickers",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:47Z"
-        },
-        {
-          "n": 22428,
-          "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
-          "title": "fix(logging): color the full completed stream line green",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:53Z"
-        },
-        {
-          "n": 20420,
-          "head": "4aba2ac2db192d85465f87163244a69823cf986e",
-          "title": "fix(dashboard): show proxy log attempt rank and outcome",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-16T02:56:26Z"
-        },
-        {
-          "n": 20784,
-          "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
-          "title": "fix(i18n): reject unknown options and untranslated translation output",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-16T02:57:25Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22969,
-          "head": "c00fd6737b483f0b628636cdb5fe7a6c03ed94f5",
-          "title": "fix(zed): accept a decrypted Zed access token only when it has the expected shape",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:26:54Z"
-        },
-        {
-          "n": 22996,
-          "head": "633db56473cb619aba32cd1179c34f3dea3e7f2f",
-          "title": "feat(api): add GET /v1/api/tags so Ollama clients list models with an API key (KEA-10847)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:27:00Z"
-        },
-        {
-          "n": 20336,
-          "head": "4f7dc107f7857af0c5110457e5e3c0e97e4c6659",
-          "title": "fix(combo): finish the decision trace when the combo throws",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:27:10Z"
-        },
-        {
-          "n": 21845,
-          "head": "a8b88492d9db91c1bf4a4e6809ae9b103dc3eaae",
-          "title": "fix(sse): log the input breakdown when the context guard rejects",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:17Z"
-        },
-        {
-          "n": 22382,
-          "head": "4b924c4c927866d5f575de682f7d7a9e09ac0288",
-          "title": "test(sse): cover the usage-evidence long tail at stream end",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:25Z"
-        },
-        {
-          "n": 22487,
-          "head": "300b810e31a69f6c47dd5c897866dc1be52e81d3",
-          "title": "fix(api): make the models.dev sync scheduler process-wide (#22427)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:31Z"
-        },
-        {
-          "n": 22488,
-          "head": "8f0349e3e0ab7b2b56d09ecacbe9eff564d2cdfb",
-          "title": "fix(sse): drop assistant reasoning_details on the opencode-go chat surface (#22460)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:38Z"
-        },
-        {
-          "n": 20521,
-          "head": "de3975d11d38dd8a4be9389b88355ee3619b56f8",
-          "title": "fix(openapi): make the tier checker method-aware and align the loopback annotations",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T02:28:34Z"
-        },
-        {
-          "n": 22992,
-          "head": "0d4c389b1f4ce1fcfc9a601db99a8276293ee466",
-          "title": "fix(api): send X-OmniRoute-Version on error and model-list responses (KEA-10840)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:42:21Z"
-        },
-        {
-          "n": 22998,
-          "head": "0f75e32fd43ec9777cbf363f699a2df010f44c4d",
-          "title": "fix(deps): update transitive semver to fix the range ReDoS (GHSA-rfgr-cjwv-66j6)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:43:59Z"
-        },
-        {
-          "n": 21048,
-          "head": "84ba23acd727c11038e066f650297cd568e916c4",
-          "title": "refactor(db): import parseStoredPayload from its leaf module in core",
-          "author": "danieledem158-oss",
-          "labeledAt": "2026-12-16T02:45:33Z"
-        },
-        {
-          "n": 21417,
-          "head": "6e31eb343273b8a2913424089d0c1469c42d937e",
-          "title": "fix(translator): deliver Codex agent messages as user turns",
-          "author": "TheLinuxGuy",
-          "labeledAt": "2026-12-16T02:45:39Z"
-        },
-        {
-          "n": 21486,
-          "head": "4bdd57c3d4668278fd834f922182f704fd165638",
-          "title": "fix(providers): let nous-research list and route its live model catalog",
-          "author": "THEROCKSSS",
-          "labeledAt": "2026-12-16T02:45:47Z"
-        }
-      ],
-      "startedAt": "2026-12-16T03:15:22.867Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T03:16:17.530Z"
-  }
+  "lastFullReadAt": "2026-12-16T03:16:37.043Z"
 }
