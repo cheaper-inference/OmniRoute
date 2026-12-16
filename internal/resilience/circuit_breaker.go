@@ -1,0 +1,1051 @@
+// Package resilience provides concurrency control, circuit breaking, rate limiting,
+// request deduplication, and authentication utilities for the OmniRoute gateway.
+package resilience
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+// CircuitBreaker implements the circuit breaker pattern.
+type CircuitBreaker struct {
+	name                   string
+	failureThreshold       int
+	resetTimeout           int64
+	halfOpenRequests       int
+	onStateChange          func(name string, oldState, newState CircuitState)
+	isFailure              func(error) bool
+	state                  CircuitState
+	failureCount           int
+	successCount           int
+	halfOpenSuccesses      int
+	lastFailureTime        int64
+	halfOpenAllowed        int
+	halfOpenProbeStartedAt int64
+	halfOpenProbeGeneration int
+	cooldownByKind         map[FailureKind]int64
+	classifyError          func(error) (FailureKind, bool)
+	lastFailureKind        FailureKind
+	kindThresholds         map[FailureKind]KindThresholdConfig
+	degradationThreshold   int
+	maxBackoffMultiplier   int
+	backoffEscalationCount int
+
+	kindFailureCounts    map[FailureKind]int
+	openCycleCount       int
+	transitionHistory    []TransitionRecord
+	maxTransitionHistory int
+	lastPersisted        string
+	db                   *sql.DB
+	persistEnabled       bool
+	mu                   sync.RWMutex
+}
+
+// NewCircuitBreaker creates a new circuit breaker.
+func NewCircuitBreaker(name string, options CircuitBreakerOptions, db *sql.DB) *CircuitBreaker {
+	cb := &CircuitBreaker{
+		name:                   name,
+		failureThreshold:       options.FailureThreshold,
+		resetTimeout:           options.ResetTimeout,
+		halfOpenRequests:       options.HalfOpenRequests,
+		onStateChange:          options.OnStateChange,
+		isFailure:              options.IsFailure,
+		state:                  StateClosed,
+		failureCount:           0,
+		successCount:           0,
+		lastFailureTime:        0,
+		halfOpenAllowed:        0,
+		halfOpenProbeStartedAt: 0,
+		halfOpenProbeGeneration: 0,
+		cooldownByKind:         options.CooldownByKind,
+		classifyError:          options.ClassifyError,
+		lastFailureKind:        "",
+		kindThresholds:         options.KindThresholds,
+		degradationThreshold:   options.DegradationThreshold,
+		maxBackoffMultiplier:   options.MaxBackoffMultiplier,
+		backoffEscalationCount: options.BackoffEscalationCount,
+		kindFailureCounts:      make(map[FailureKind]int),
+		openCycleCount:         0,
+		transitionHistory:      make([]TransitionRecord, 0, 20),
+		maxTransitionHistory:   20,
+		db:                     db,
+		persistEnabled:         db != nil,
+	}
+
+	// Set defaults
+	if cb.failureThreshold == 0 {
+		cb.failureThreshold = 5
+	}
+	if cb.resetTimeout == 0 {
+		cb.resetTimeout = 30000
+	}
+	if cb.halfOpenRequests == 0 {
+		cb.halfOpenRequests = 1
+	}
+	if cb.isFailure == nil {
+		cb.isFailure = func(error) bool { return true }
+	}
+	if cb.degradationThreshold == 0 {
+		cb.degradationThreshold = (cb.failureThreshold * 60) / 100
+	}
+	if cb.maxBackoffMultiplier == 0 {
+		cb.maxBackoffMultiplier = 16
+	}
+	if cb.backoffEscalationCount == 0 {
+		cb.backoffEscalationCount = 3
+	}
+
+	cb.restoreFromDB()
+	return cb
+}
+
+// restoreFromDB restores circuit breaker state from database.
+func (cb *CircuitBreaker) restoreFromDB() {
+	if !cb.persistEnabled {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	query := `SELECT state, failure_count, last_failure_time, options FROM domain_circuit_breakers WHERE name = ?`
+	row := cb.db.QueryRowContext(ctx, query, cb.name)
+
+	var stateStr string
+	var failureCount int
+	var lastFailureTime int64
+	var optionsJSON string
+
+	err := row.Scan(&stateStr, &failureCount, &lastFailureTime, &optionsJSON)
+	if err != nil {
+			if err != sql.ErrNoRows {
+			// Log error but continue
+		}
+		return
+	}
+
+	// Parse state
+	switch CircuitState(stateStr) {
+	case StateClosed, StateDegraded, StateOpen, StateHalfOpen:
+		cb.state = CircuitState(stateStr)
+	}
+
+	cb.failureCount = failureCount
+	cb.lastFailureTime = lastFailureTime
+
+	// Parse options
+	var options map[string]any
+	if err := json.Unmarshal([]byte(optionsJSON), &options); err == nil {
+		if lfk, ok := options["lastFailureKind"].(string); ok {
+			switch FailureKind(lfk) {
+			case FailureKindRateLimit, FailureKindQuotaExhausted, FailureKindTransient:
+				cb.lastFailureKind = FailureKind(lfk)
+			}
+		}
+		if occ, ok := options["openCycleCount"].(float64); ok {
+			cb.openCycleCount = int(occ)
+		}
+		if kfc, ok := options["kindFailureCounts"].(map[string]any); ok {
+			for k, v := range kfc {
+				if f, ok := v.(float64); ok {
+					cb.kindFailureCounts[FailureKind(k)] = int(f)
+				}
+			}
+		}
+	}
+
+	if cb.state == StateHalfOpen {
+		cb.halfOpenAllowed = cb.halfOpenRequests
+	}
+}
+
+// persistToDB persists circuit breaker state to database.
+func (cb *CircuitBreaker) persistToDB() {
+	if !cb.persistEnabled {
+		return
+	}
+
+	options := map[string]any{
+		"failureThreshold":     cb.failureThreshold,
+		"resetTimeout":         cb.resetTimeout,
+		"halfOpenRequests":     cb.halfOpenRequests,
+		"lastFailureKind":      cb.lastFailureKind,
+		"openCycleCount":       cb.openCycleCount,
+		"kindFailureCounts":    cb.kindFailureCounts,
+	}
+
+	optionsJSON, _ := json.Marshal(options)
+
+	record := map[string]any{
+		"state":           cb.state,
+		"failureCount":    cb.failureCount,
+		"lastFailureTime": cb.lastFailureTime,
+		"options":         options,
+	}
+
+	recordJSON, _ := json.Marshal(record)
+	if string(recordJSON) == cb.lastPersisted {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	query := `
+		INSERT INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(name) DO UPDATE SET
+			state = excluded.state,
+			failure_count = excluded.failure_count,
+			last_failure_time = excluded.last_failure_time,
+			options = excluded.options,
+			updated_at = excluded.updated_at
+	`
+	_, err := cb.db.ExecContext(ctx, query, cb.name, cb.state, cb.failureCount, cb.lastFailureTime, string(optionsJSON), time.Now().UnixMilli())
+	if err != nil {
+		// Log error but continue
+		return
+	}
+	cb.lastPersisted = string(recordJSON)
+}
+
+// Execute runs a function with circuit breaker protection.
+func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() (any, error), options *CircuitBreakerExecuteOptions[any]) (any, error) {
+	cb.refreshOpenState()
+
+	cb.mu.RLock()
+	state := cb.state
+	halfOpenAllowed := cb.halfOpenAllowed
+	cb.mu.RUnlock()
+
+	if state == StateOpen {
+		return nil, &CircuitBreakerOpenError{
+			CircuitName: cb.name,
+				RetryAfterMs: cb.GetRetryAfterMs(),
+			Message: fmt.Sprintf(`Circuit breaker "%s" is OPEN. Try again later.`, cb.name),
+		}
+	}
+
+	if state == StateHalfOpen && halfOpenAllowed <= 0 {
+		return nil, &CircuitBreakerOpenError{
+			CircuitName: cb.name,
+				RetryAfterMs: cb.GetRetryAfterMs(),
+			Message: fmt.Sprintf(`Circuit breaker "%s" is HALF_OPEN, no more probe requests allowed.`, cb.name),
+		}
+	}
+
+	var halfOpenProbeGeneration int
+	isProbe := false
+
+	cb.mu.Lock()
+	if cb.state == StateHalfOpen {
+		isProbe = true
+		halfOpenProbeGeneration = cb.halfOpenProbeGeneration
+		cb.halfOpenAllowed--
+		cb.halfOpenProbeStartedAt = time.Now().UnixMilli()
+		cb.halfOpenSuccesses = 0
+	}
+	cb.mu.Unlock()
+
+	if isProbe && options != nil && options.OnProbeAcquired != nil {
+		options.OnProbeAcquired()
+	}
+
+	result, err := fn()
+
+	if isProbe {
+		cb.mu.Lock()
+		// Check if generation changed (another probe settled)
+		if halfOpenProbeGeneration != cb.halfOpenProbeGeneration {
+			cb.mu.Unlock()
+			return result, err
+		}
+		cb.mu.Unlock()
+	}
+
+	if err != nil {
+		if isProbe || !isProbe {
+			if cb.isFailure(err) {
+				kind := FailureKind("")
+				hasKind := false
+				if cb.classifyError != nil {
+					kind, hasKind = cb.classifyError(err)
+				}
+				cb.onFailure(kind, hasKind)
+			}
+		}
+		return result, err
+	}
+
+	// Record resolved result
+	if isProbe {
+		if options != nil && options.ClassifyProbeResult != nil {
+			outcome := options.ClassifyProbeResult(result)
+			cb.recordResolvedResult(outcome)
+		} else if options != nil && options.ClassifyResult != nil {
+			outcome := options.ClassifyResult(result)
+			cb.recordResolvedResult(outcome)
+		} else {
+			cb.onSuccess()
+		}
+	} else {
+		if options != nil && options.ClassifyResult != nil {
+			outcome := options.ClassifyResult(result)
+			cb.recordResolvedResult(outcome)
+		} else {
+			cb.onSuccess()
+		}
+	}
+
+	return result, err
+}
+
+// CanExecute checks if a request can execute (circuit is not open).
+func (cb *CircuitBreaker) CanExecute() bool {
+	cb.refreshOpenState()
+
+	cb.mu.RLock()
+	defer cb.mu.RUnlock()
+
+	switch cb.state {
+	case StateClosed, StateDegraded:
+		return true
+	case StateOpen:
+		return false
+	case StateHalfOpen:
+		return cb.halfOpenAllowed > 0
+	}
+	return false
+}
+
+// GetStatus returns the current status of the circuit breaker.
+func (cb *CircuitBreaker) GetStatus() CircuitBreakerStatus {
+	cb.refreshOpenState()
+
+	cb.mu.RLock()
+	defer cb.mu.RUnlock()
+
+	kindFailureCounts := make(map[FailureKind]int)
+	for k, v := range cb.kindFailureCounts {
+		kindFailureCounts[k] = v
+	}
+
+	transitionHistory := make([]TransitionRecord, len(cb.transitionHistory))
+	copy(transitionHistory, cb.transitionHistory)
+
+	return CircuitBreakerStatus{
+		Name:                  cb.name,
+		State:                 cb.state,
+		FailureCount:          cb.failureCount,
+		LastFailureTime:       cb.lastFailureTime,
+		RetryAfterMs:          cb.getRetryAfterMsLocked(),
+		LastFailureKind:       cb.lastFailureKind,
+		OpenCycleCount:        cb.openCycleCount,
+		KindFailureCounts:     kindFailureCounts,
+		DegradationThreshold:  cb.degradationThreshold,
+		EffectiveResetTimeout: cb.effectiveResetTimeoutLocked(),
+		TransitionHistory:     transitionHistory,
+	}
+}
+
+// GetRetryAfterMs returns the milliseconds until the circuit can be retried.
+func (cb *CircuitBreaker) GetRetryAfterMs() int64 {
+	cb.refreshOpenState()
+	cb.mu.RLock()
+	defer cb.mu.RUnlock()
+	return cb.getRetryAfterMsLocked()
+}
+
+// CloseDegraded closes a DEGRADED breaker.
+func (cb *CircuitBreaker) CloseDegraded(reason string) bool {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	if cb.state != StateDegraded {
+		return false
+	}
+
+	cb.transitionLocked(StateClosed, reason)
+	cb.failureCount = 0
+	cb.lastFailureKind = ""
+	cb.kindFailureCounts = make(map[FailureKind]int)
+	cb.persistToDB()
+	return true
+}
+
+// Reset manually resets the circuit breaker.
+func (cb *CircuitBreaker) Reset() {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	cb.transitionLocked(StateClosed, "manual-reset")
+	cb.failureCount = 0
+	cb.successCount = 0
+	cb.lastFailureTime = 0
+	cb.lastFailureKind = ""
+	cb.openCycleCount = 0
+	cb.kindFailureCounts = make(map[FailureKind]int)
+	cb.persistToDB()
+}
+
+// effectiveResetTimeoutLocked returns the effective reset timeout with backoff escalation.
+func (cb *CircuitBreaker) effectiveResetTimeoutLocked() int64 {
+	if cb.openCycleCount <= cb.backoffEscalationCount {
+		return cb.resetTimeout
+	}
+	escalationFactor := 1 << (cb.openCycleCount - cb.backoffEscalationCount) // 2^n
+	maxTimeout := cb.resetTimeout * int64(cb.maxBackoffMultiplier)
+	escalated := cb.resetTimeout * int64(escalationFactor)
+	if escalated > maxTimeout {
+		return maxTimeout
+	}
+	return escalated
+}
+
+// kindCooldownOverrideLocked returns the cooldown override for the last failure kind.
+func (cb *CircuitBreaker) kindCooldownOverrideLocked() int64 {
+	if cb.lastFailureKind == "" {
+		return -1
+	}
+	if override, ok := cb.cooldownByKind[cb.lastFailureKind]; ok {
+		if override >= 0 {
+			return override
+		}
+	}
+	return -1
+}
+
+// effectiveCooldownLocked returns the effective cooldown.
+func (cb *CircuitBreaker) effectiveCooldownLocked() int64 {
+	baseTimeout := cb.effectiveResetTimeoutLocked()
+	override := cb.kindCooldownOverrideLocked()
+	if override != -1 {
+		if cb.openCycleCount <= cb.backoffEscalationCount {
+			return override
+		}
+		escalationFactor := 1 << (cb.openCycleCount - cb.backoffEscalationCount)
+		maxOverride := override * int64(cb.maxBackoffMultiplier)
+		escalated := override * int64(escalationFactor)
+		if escalated > maxOverride {
+			return maxOverride
+		}
+		return escalated
+	}
+	return baseTimeout
+}
+
+// timeUntilResetLocked returns milliseconds until reset.
+func (cb *CircuitBreaker) timeUntilResetLocked() int64 {
+	if cb.state == StateHalfOpen && cb.halfOpenProbeStartedAt != 0 {
+		elapsed := time.Now().UnixMilli() - cb.halfOpenProbeStartedAt
+		remaining := cb.resetTimeout - elapsed
+		if remaining > 0 {
+			return remaining
+		}
+		return 0
+	}
+	if cb.lastFailureTime == 0 {
+		return 0
+	}
+	cooldown := cb.effectiveCooldownLocked()
+	elapsed := time.Now().UnixMilli() - cb.lastFailureTime
+	remaining := cooldown - elapsed
+	if remaining > 0 {
+		return remaining
+	}
+	return 0
+}
+
+// getRetryAfterMsLocked returns retry-after milliseconds (must hold read lock).
+func (cb *CircuitBreaker) getRetryAfterMsLocked() int64 {
+	if cb.state == StateClosed || cb.state == StateDegraded {
+		return 0
+	}
+	return cb.timeUntilResetLocked()
+}
+
+// shouldAttemptResetLocked checks if OPEN state should transition to HALF_OPEN.
+func (cb *CircuitBreaker) shouldAttemptResetLocked() bool {
+	if cb.lastFailureTime == 0 {
+		return true
+	}
+	cooldown := cb.effectiveCooldownLocked()
+	return time.Now().UnixMilli()-cb.lastFailureTime >= cooldown
+}
+
+// decayStaleDegradationLocked decays DEGRADED state if no recent failures.
+func (cb *CircuitBreaker) decayStaleDegradationLocked() {
+	if cb.state != StateDegraded {
+		return
+	}
+	cooldown := cb.kindCooldownOverrideLocked()
+	if cooldown == -1 {
+		cooldown = cb.resetTimeout
+	}
+	quietWindowMs := cooldown * int64(max(1, cb.maxBackoffMultiplier))
+	if cb.lastFailureTime == 0 || time.Now().UnixMilli()-cb.lastFailureTime >= quietWindowMs {
+		cb.transitionLocked(StateClosed, "failure-decay")
+		cb.failureCount = 0
+		cb.lastFailureKind = ""
+		cb.kindFailureCounts = make(map[FailureKind]int)
+	}
+}
+
+// refreshOpenState refreshes the OPEN state (lazy recovery).
+func (cb *CircuitBreaker) refreshOpenState() {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	cb.decayStaleDegradationLocked()
+
+	if cb.state == StateOpen && cb.shouldAttemptResetLocked() {
+		cb.transitionLocked(StateHalfOpen, "timeout-elapsed")
+		cb.persistToDB()
+	} else if cb.state == StateHalfOpen && cb.halfOpenAllowed <= 0 && cb.halfOpenProbeStartedAt != 0 {
+		elapsed := time.Now().UnixMilli() - cb.halfOpenProbeStartedAt
+		if elapsed >= cb.resetTimeout {
+			cb.halfOpenAllowed = cb.halfOpenRequests
+			cb.halfOpenSuccesses = 0
+			cb.halfOpenProbeStartedAt = 0
+			cb.halfOpenProbeGeneration++
+		}
+	}
+}
+
+// onSuccess handles a successful request.
+func (cb *CircuitBreaker) onSuccess() {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	switch cb.state {
+	case StateOpen:
+		cb.transitionLocked(StateClosed, "success-recovery")
+		cb.failureCount = 0
+		cb.successCount = 0
+		cb.lastFailureTime = 0
+		cb.lastFailureKind = ""
+		cb.openCycleCount = 0
+		cb.kindFailureCounts = make(map[FailureKind]int)
+	case StateHalfOpen:
+		cb.successCount++
+		cb.halfOpenSuccesses++
+		if cb.halfOpenSuccesses >= cb.halfOpenRequests {
+			cb.transitionLocked(StateClosed, "probe-success")
+			cb.failureCount = 0
+			cb.lastFailureKind = ""
+			cb.openCycleCount = 0
+			cb.kindFailureCounts = make(map[FailureKind]int)
+		}
+	default: // CLOSED or DEGRADED
+		if cb.failureCount > 0 {
+			cb.failureCount--
+		}
+		if cb.state == StateDegraded && cb.failureCount <= cb.degradationThreshold {
+			cb.transitionLocked(StateClosed, "recovery")
+		}
+	}
+	cb.persistToDB()
+}
+
+// onFailure handles a failed request.
+func (cb *CircuitBreaker) onFailure(kind FailureKind, hasKind bool) {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	cb.decayStaleDegradationLocked()
+
+	failureKind := FailureKind("")
+	if hasKind {
+		failureKind = kind
+	}
+
+	cb.failureCount++
+	cb.lastFailureTime = time.Now().UnixMilli()
+	cb.lastFailureKind = failureKind
+
+	if hasKind {
+		cb.kindFailureCounts[failureKind]++
+	}
+
+	// Check kind-specific thresholds
+	if hasKind {
+		if config, ok := cb.kindThresholds[failureKind]; ok {
+			kindCount := cb.kindFailureCounts[failureKind]
+
+			if config.ImmediateOpen && kindCount >= max(1, config.Threshold) {
+				cb.openCircuitLocked(failureKind)
+				return
+			}
+
+			if kindCount >= max(config.Threshold, cb.failureThreshold) {
+				cb.openCircuitLocked(failureKind)
+				return
+			}
+		}
+	}
+
+	// State transitions
+	switch cb.state {
+	case StateOpen:
+		// Already open, just persist
+	case StateHalfOpen:
+		cb.openCycleCount++
+		cb.transitionLocked(StateOpen, fmt.Sprintf("probe-failed (cycle %d)", cb.openCycleCount))
+	case StateDegraded:
+		if cb.failureCount >= cb.failureThreshold {
+			cb.openCircuitLocked(failureKind)
+		}
+	default: // CLOSED
+		if cb.failureCount >= cb.failureThreshold {
+			cb.openCircuitLocked(failureKind)
+		} else if cb.failureCount >= cb.degradationThreshold {
+			cb.transitionLocked(StateDegraded, fmt.Sprintf("elevated-failures (%d/%d)", cb.failureCount, cb.failureThreshold))
+		}
+	}
+	cb.persistToDB()
+}
+
+// openCircuitLocked opens the circuit.
+func (cb *CircuitBreaker) openCircuitLocked(kind FailureKind) {
+	reason := ""
+	if kind != "" {
+		reason = fmt.Sprintf("kind:%s", kind)
+	}
+	cb.transitionLocked(StateOpen, reason)
+}
+
+// transitionLocked performs a state transition (must hold write lock).
+func (cb *CircuitBreaker) transitionLocked(newState CircuitState, reason string) {
+	oldState := cb.state
+	cb.state = newState
+
+	if newState == StateHalfOpen {
+		cb.halfOpenAllowed = cb.halfOpenRequests
+	}
+	cb.halfOpenProbeGeneration++
+	cb.halfOpenProbeStartedAt = 0
+	cb.halfOpenSuccesses = 0
+
+	cb.transitionHistory = append(cb.transitionHistory, TransitionRecord{
+		From:         oldState,
+		To:           newState,
+		Timestamp:    time.Now().UnixMilli(),
+		FailureCount: cb.failureCount,
+		Reason:       reason,
+	})
+	if len(cb.transitionHistory) > cb.maxTransitionHistory {
+		cb.transitionHistory = cb.transitionHistory[1:]
+	}
+
+	if cb.onStateChange != nil && oldState != newState {
+		cb.onStateChange(cb.name, oldState, newState)
+	}
+}
+
+// recordResolvedResult records the outcome of a resolved result.
+func (cb *CircuitBreaker) recordResolvedResult(outcome CircuitBreakerResultOutcome) {
+	switch outcome {
+	case OutcomeFailure:
+		cb.onFailure("", false)
+	case OutcomeSuccess:
+		cb.onSuccess()
+	case OutcomeIgnore:
+		// Do nothing
+	}
+}
+
+// CircuitBreakerRegistry manages a registry of circuit breakers.
+type CircuitBreakerRegistry struct {
+	mu           sync.RWMutex
+	breakers     map[string]*CircuitBreaker
+	maxSize      int
+	evictionLowWater int
+	db           *sql.DB
+}
+
+// Default registry constants
+const (
+	MaxRegistrySize     = 500
+	EvictionLowWaterPct = 0.9
+	RegistryCleanupInterval = 5 * time.Minute
+	RegistryIdleTimeout = 30 * time.Minute
+)
+
+var (
+	defaultRegistry *CircuitBreakerRegistry
+	registryOnce    sync.Once
+)
+
+// DefaultRegistry returns the singleton circuit breaker registry.
+func DefaultRegistry() *CircuitBreakerRegistry {
+	registryOnce.Do(func() {
+		defaultRegistry = NewCircuitBreakerRegistry(nil)
+	})
+	return defaultRegistry
+}
+
+// NewCircuitBreakerRegistry creates a new circuit breaker registry.
+func NewCircuitBreakerRegistry(db *sql.DB) *CircuitBreakerRegistry {
+	r := &CircuitBreakerRegistry{
+		breakers:        make(map[string]*CircuitBreaker),
+		maxSize:         MaxRegistrySize,
+		evictionLowWater: int(float64(MaxRegistrySize) * EvictionLowWaterPct),
+		db:              db,
+	}
+	return r
+}
+
+// GetOrCreate gets an existing circuit breaker or creates a new one.
+func (r *CircuitBreakerRegistry) GetOrCreate(name string, options CircuitBreakerOptions) *CircuitBreaker {
+	r.mu.RLock()
+	if cb, ok := r.breakers[name]; ok {
+		r.mu.RUnlock()
+		// Update options if provided
+		if options.FailureThreshold != 0 || options.ResetTimeout != 0 || options.HalfOpenRequests != 0 ||
+			options.OnStateChange != nil || options.IsFailure != nil || options.CooldownByKind != nil ||
+			options.ClassifyError != nil || options.KindThresholds != nil || options.DegradationThreshold != 0 ||
+			options.MaxBackoffMultiplier != 0 || options.BackoffEscalationCount != 0 {
+			cb.updateOptions(options)
+		}
+		return cb
+	}
+	r.mu.RUnlock()
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	// Double-check after acquiring write lock
+	if cb, ok := r.breakers[name]; ok {
+		if options.FailureThreshold != 0 || options.ResetTimeout != 0 || options.HalfOpenRequests != 0 ||
+			options.OnStateChange != nil || options.IsFailure != nil || options.CooldownByKind != nil ||
+			options.ClassifyError != nil || options.KindThresholds != nil || options.DegradationThreshold != 0 ||
+			options.MaxBackoffMultiplier != 0 || options.BackoffEscalationCount != 0 {
+			cb.updateOptions(options)
+		}
+		return cb
+	}
+
+	r.evictColdBreakersLocked()
+	r.breakers[name] = NewCircuitBreaker(name, options, r.db)
+	return r.breakers[name]
+}
+
+// Get gets a circuit breaker by name (returns nil if not found).
+func (r *CircuitBreakerRegistry) Get(name string) *CircuitBreaker {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.breakers[name]
+}
+
+// updateOptions updates circuit breaker options.
+func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	if options.FailureThreshold != 0 {
+		cb.failureThreshold = options.FailureThreshold
+	}
+	if options.ResetTimeout != 0 {
+		cb.resetTimeout = options.ResetTimeout
+	}
+	if options.HalfOpenRequests != 0 {
+		cb.halfOpenRequests = options.HalfOpenRequests
+		if cb.state == StateHalfOpen {
+			cb.halfOpenAllowed = min(cb.halfOpenAllowed, cb.halfOpenRequests)
+		}
+	}
+	if options.OnStateChange != nil {
+		cb.onStateChange = options.OnStateChange
+	}
+	if options.IsFailure != nil {
+		cb.isFailure = options.IsFailure
+	}
+	if options.CooldownByKind != nil {
+		for k, v := range options.CooldownByKind {
+			cb.cooldownByKind[k] = v
+		}
+	}
+	if options.ClassifyError != nil {
+		cb.classifyError = options.ClassifyError
+	}
+	if options.KindThresholds != nil {
+		for k, v := range options.KindThresholds {
+			cb.kindThresholds[k] = v
+		}
+	}
+	if options.DegradationThreshold != 0 {
+		cb.degradationThreshold = options.DegradationThreshold
+	}
+	if options.MaxBackoffMultiplier != 0 {
+		cb.maxBackoffMultiplier = options.MaxBackoffMultiplier
+	}
+	if options.BackoffEscalationCount != 0 {
+		cb.backoffEscalationCount = options.BackoffEscalationCount
+	}
+	cb.persistToDB()
+}
+
+// evictColdBreakersLocked evicts idle CLOSED breakers to make room.
+func (r *CircuitBreakerRegistry) evictColdBreakersLocked() {
+	if len(r.breakers) < r.maxSize {
+		return
+	}
+
+	type candidate struct {
+		name           string
+		lastFailureTime int64
+	}
+
+	candidates := make([]candidate, 0)
+	for name, cb := range r.breakers {
+		status := cb.GetStatus()
+		if status.State == StateClosed && status.FailureCount == 0 {
+			candidates = append(candidates, candidate{name, status.LastFailureTime})
+		}
+	}
+
+	// Sort by lastFailureTime ascending (oldest first)
+	for i := 0; i < len(candidates)-1; i++ {
+		for j := i + 1; j < len(candidates); j++ {
+			if candidates[i].lastFailureTime > candidates[j].lastFailureTime {
+				candidates[i], candidates[j] = candidates[j], candidates[i]
+			}
+		}
+	}
+
+	target := len(r.breakers) - r.evictionLowWater + 1
+	for i := 0; i < len(candidates) && i < target; i++ {
+		delete(r.breakers, candidates[i].name)
+		if r.db != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, candidates[i].name)
+			cancel()
+		}
+	}
+}
+
+// GetAllStatuses returns status of all circuit breakers.
+func (r *CircuitBreakerRegistry) GetAllStatuses() []CircuitBreakerStatus {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	statuses := make([]CircuitBreakerStatus, 0, len(r.breakers))
+	for _, cb := range r.breakers {
+		statuses = append(statuses, cb.GetStatus())
+	}
+	return statuses
+}
+
+// ResetAll resets all circuit breakers.
+func (r *CircuitBreakerRegistry) ResetAll() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, cb := range r.breakers {
+		cb.Reset()
+	}
+	r.breakers = make(map[string]*CircuitBreaker)
+
+	if r.db != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers`)
+		cancel()
+	}
+}
+
+// startCleanup starts the background cleanup goroutine.
+// DEPRECATED: Use lazy cleanup instead. Kept for backward compatibility.
+func (r *CircuitBreakerRegistry) startCleanup() {
+	// No background ticker - cleanup is lazy (on read/write) per Trap 8
+	// This is a no-op to maintain API compatibility
+}
+
+// cleanupLocked removes idle CLOSED breakers.
+// Call this explicitly when you want to trigger cleanup (e.g., on GetOrCreate, GetAllStatuses).
+func (r *CircuitBreakerRegistry) cleanupLocked() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	now := time.Now().UnixMilli()
+	idleTimeout := RegistryIdleTimeout.Milliseconds()
+
+	for name, cb := range r.breakers {
+		status := cb.GetStatus()
+		if status.State == StateClosed && status.FailureCount == 0 {
+			if status.LastFailureTime == 0 || now-status.LastFailureTime > idleTimeout {
+				delete(r.breakers, name)
+				if r.db != nil {
+					ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+					r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, name)
+					cancel()
+				}
+			}
+		}
+	}
+}
+
+// Stop stops the cleanup goroutine.
+// DEPRECATED: No background goroutine to stop. Kept for backward compatibility.
+func (r *CircuitBreakerRegistry) Stop() {
+	// No-op - no background goroutine to stop
+}
+
+// Package-level convenience functions using default registry.
+
+// GetCircuitBreaker gets or creates a circuit breaker from the default registry.
+func GetCircuitBreaker(name string, options CircuitBreakerOptions) *CircuitBreaker {
+	return DefaultRegistry().GetOrCreate(name, options)
+}
+
+// GetAllCircuitBreakerStatuses returns all circuit breaker statuses from default registry.
+func GetAllCircuitBreakerStatuses() []CircuitBreakerStatus {
+	return DefaultRegistry().GetAllStatuses()
+}
+
+// ResetAllCircuitBreakers resets all circuit breakers in default registry.
+func ResetAllCircuitBreakers() {
+	DefaultRegistry().ResetAll()
+}
+
+// IsLocalStreamLifecycleError checks if an error is a local stream lifecycle error.
+func IsLocalStreamLifecycleError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errStr := err.Error()
+	if errStr == "" {
+		return false
+	}
+	// Check for AbortError
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	// Check error message patterns
+	patterns := []string{
+		"controller is already closed",
+		"request_signal_aborted",
+		"client disconnected",
+		"operation was aborted",
+	}
+	for _, pat := range patterns {
+		if containsIgnoreCase(errStr, pat) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsLocalExecutionError checks if an error is a local execution error.
+func IsLocalExecutionError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errStr := err.Error()
+	if errStr == "" {
+		return false
+	}
+	codes := map[string]bool{
+		"ENOENT": true,
+		"EACCES": true,
+		"EPIPE":  true,
+		"ERR_CHILD_PROCESS_STDIO_MAXBUFFER": true,
+	}
+	// Check for error code in message
+	for code := range codes {
+		if containsIgnoreCase(errStr, code) {
+			return true
+		}
+	}
+	patterns := []string{
+		"spawn.*ENOENT",
+		"spawn.*EACCES",
+		"spawn.*EPIPE",
+		"command not found",
+		"is not recognized as an internal or external command",
+		"child process exited with code",
+		"local host execution error",
+	}
+	for _, pat := range patterns {
+		if matchPattern(errStr, pat) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsModelCapacityOverloadError checks if an error is a model capacity overload.
+func IsModelCapacityOverloadError(err any) bool {
+	if err == nil {
+		return false
+	}
+	switch v := err.(type) {
+	case int:
+		return v == 529
+	case error:
+		errStr := v.Error()
+		if containsIgnoreCase(errStr, "overloaded") {
+			return true
+		}
+		// Check for status 529 in error
+		if containsIgnoreCase(errStr, "529") {
+			return true
+		}
+	}
+	return false
+}
+
+// Helper functions
+func containsIgnoreCase(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
+		(indexOfIgnoreCase(s, substr) >= 0))
+}
+
+func indexOfIgnoreCase(s, substr string) int {
+	sLower := toLower(s)
+	subLower := toLower(substr)
+	for i := 0; i <= len(sLower)-len(subLower); i++ {
+		if sLower[i:i+len(subLower)] == subLower {
+			return i
+		}
+	}
+	return -1
+}
+
+func toLower(s string) string {
+	result := make([]byte, len(s))
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= 'A' && c <= 'Z' {
+			result[i] = c + ('a' - 'A')
+		} else {
+			result[i] = c
+		}
+	}
+	return string(result)
+}
+
+func matchPattern(s, pattern string) bool {
+	// Simple pattern matching for now
+	return containsIgnoreCase(s, pattern)
+}
+
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}

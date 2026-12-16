@@ -1,0 +1,556 @@
+// Package resilience provides concurrency control, circuit breaking, rate limiting,
+// request deduplication, and authentication utilities for the OmniRoute gateway.
+package resilience
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+	"golang.org/x/time/rate"
+)
+
+// RateLimitRule defines a rate limit rule with a limit and window.
+type RateLimitRule struct {
+	Limit  int
+	Window time.Duration
+}
+
+// RateLimitResult represents the result of a rate limit check.
+type RateLimitResult struct {
+	Allowed    bool
+	FailedRule *RateLimitRule
+	ResetAt    time.Time
+}
+
+// RateLimiter defines the interface for rate limiting.
+type RateLimiter interface {
+	Check(ctx context.Context, key string, rules []RateLimitRule) (RateLimitResult, error)
+	Close() error
+}
+
+// InMemoryRateLimiter implements rate limiting using token buckets in memory.
+type InMemoryRateLimiter struct {
+	mu       sync.RWMutex
+	buckets  map[string]*rate.Limiter
+	rate     float64
+	burst    int
+}
+
+// NewInMemoryRateLimiter creates a new in-memory rate limiter.
+func NewInMemoryRateLimiter(rateLimit float64, burst int) *InMemoryRateLimiter {
+	rl := &InMemoryRateLimiter{
+		buckets: make(map[string]*rate.Limiter),
+		rate:    rateLimit,
+		burst:   burst,
+	}
+	return rl
+}
+
+	// lazyCleanup removes stale buckets if map grows too large.
+	// Called on write operations (Trap 8: lazy cleanup).
+	func (r *InMemoryRateLimiter) lazyCleanup() {
+		if len(r.buckets) > 10000 {
+			count := 0
+			for k := range r.buckets {
+					delete(r.buckets, k)
+					count++
+					if count >= len(r.buckets)/2 {
+						break
+			}
+		}
+	}
+}
+
+// Check checks if the request is allowed under the rate limit rules.
+func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []RateLimitRule) (RateLimitResult, error) {
+	if len(rules) == 0 {
+		return RateLimitResult{Allowed: true}, nil
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+		r.lazyCleanup()
+
+	now := time.Now()
+	for _, rule := range rules {
+		bucketKey := fmt.Sprintf("%s:%d:%d", key, rule.Window.Milliseconds(), now.UnixMilli()/rule.Window.Milliseconds())
+		limiter, ok := r.buckets[bucketKey]
+		if !ok {
+					limiter = rate.NewLimiter(rate.Limit(float64(rule.Limit)/rule.Window.Seconds()), rule.Limit)
+			r.buckets[bucketKey] = limiter
+		}
+		if !limiter.Allow() {
+			resetAt := now.Add(rule.Window - time.Duration(now.UnixMilli()%rule.Window.Milliseconds())*time.Millisecond)
+			return RateLimitResult{
+				Allowed:    false,
+				FailedRule: &rule,
+				ResetAt:    resetAt,
+			}, nil
+		}
+	}
+	return RateLimitResult{Allowed: true}, nil
+}
+
+	// Close is a no-op (no background goroutine to stop).
+	// Kept for backward compatibility.
+func (r *InMemoryRateLimiter) Close() error {
+	return nil
+}
+
+// RedisRateLimiter implements rate limiting using Redis with Lua script.
+type RedisRateLimiter struct {
+	client *redis.Client
+	script *redis.Script
+	prefix string
+}
+
+// NewRedisRateLimiter creates a new Redis-backed rate limiter.
+// Returns nil if Redis is not configured or unavailable.
+func NewRedisRateLimiter(ctx context.Context, addr, prefix string) (*RedisRateLimiter, error) {
+	if addr == "" {
+		return nil, errors.New("redis address not configured")
+	}
+
+	client := redis.NewClient(&redis.Options{
+		Addr:         addr,
+		MaxRetries:   3,
+			DialTimeout:  500 * time.Millisecond,
+		ReadTimeout:  500 * time.Millisecond,
+		WriteTimeout: 500 * time.Millisecond,
+	})
+
+	// Test connection
+	if err := client.Ping(ctx).Err(); err != nil {
+		client.Close()
+		return nil, fmt.Errorf("redis connection failed: %w", err)
+	}
+
+	script := redis.NewScript(rateLimitLuaScript)
+	return &RedisRateLimiter{
+		client: client,
+		script: script,
+		prefix: prefix,
+	}, nil
+}
+
+// Rate limit Lua script for fixed-window rate limiting
+const rateLimitLuaScript = `
+local key_prefix = KEYS[1]
+local current_time = tonumber(ARGV[1])
+
+local rules = {}
+for i = 2, #ARGV, 2 do
+  table.insert(rules, {
+    limit = tonumber(ARGV[i]),
+    window = tonumber(ARGV[i+1])
+  })
+end
+
+-- First pass: check if any limit is exceeded
+for i, rule in ipairs(rules) do
+  local current_window = math.floor(current_time / rule.window)
+  local window_key = key_prefix .. ":" .. rule.window .. ":" .. current_window
+
+  local count = tonumber(redis.call("GET", window_key) or "0")
+  if count >= rule.limit then
+    local reset_at = (current_window + 1) * rule.window * 1000
+    return { 0, rule.window, reset_at }
+  end
+end
+
+-- Second pass: increment all rules
+for i, rule in ipairs(rules) do
+  local current_window = math.floor(current_time / rule.window)
+  local window_key = key_prefix .. ":" .. rule.window .. ":" .. current_window
+
+  local count = redis.call("INCR", window_key)
+  if count == 1 then
+    redis.call("EXPIRE", window_key, rule.window * 2)
+  end
+end
+
+return { 1, 0 }
+`
+
+// Check checks if the request is allowed under the rate limit rules.
+func (r *RedisRateLimiter) Check(ctx context.Context, key string, rules []RateLimitRule) (RateLimitResult, error) {
+	if len(rules) == 0 {
+		return RateLimitResult{Allowed: true}, nil
+	}
+
+	nowSec := time.Now().Unix()
+	args := []interface{}{nowSec}
+	for _, rule := range rules {
+		args = append(args, rule.Limit, int64(rule.Window.Seconds()))
+	}
+
+	keyPrefix := r.prefix + "rl:api_key:" + key
+	result, err := r.script.Run(ctx, r.client, []string{keyPrefix}, args...).Slice()
+	if err != nil {
+		return RateLimitResult{}, err
+	}
+
+	if len(result) < 2 {
+		return RateLimitResult{}, errors.New("unexpected redis script result")
+	}
+
+	allowed, ok := result[0].(int64)
+	if !ok || allowed == 0 {
+		failedWindowSec, _ := result[1].(int64)
+		resetAtMs, _ := result[2].(int64)
+		var failedRule *RateLimitRule
+		for _, rule := range rules {
+			if int64(rule.Window.Seconds()) == failedWindowSec {
+				failedRule = &rule
+				break
+			}
+		}
+		return RateLimitResult{
+			Allowed:    false,
+			FailedRule: failedRule,
+			ResetAt:    time.UnixMilli(resetAtMs),
+		}, nil
+	}
+
+	return RateLimitResult{Allowed: true}, nil
+}
+
+// Close closes the Redis connection.
+func (r *RedisRateLimiter) Close() error {
+	return r.client.Close()
+}
+
+// CompositeRateLimiter combines in-memory and Redis rate limiters with fallback.
+type CompositeRateLimiter struct {
+	redis   *RedisRateLimiter
+	memory  *InMemoryRateLimiter
+	useRedis atomic.Bool
+}
+
+// NewCompositeRateLimiter creates a new composite rate limiter.
+// If Redis is configured (REDIS_URL env var), it will be used with in-memory fallback.
+func NewCompositeRateLimiter(ctx context.Context) (*CompositeRateLimiter, error) {
+	redisURL := os.Getenv("REDIS_URL")
+	redisPrefix := os.Getenv("REDIS_KEY_PREFIX")
+	if redisPrefix == "" {
+		redisPrefix = "omniroute:"
+	}
+
+	var redisLimiter *RedisRateLimiter
+	if redisURL != "" {
+		rl, err := NewRedisRateLimiter(ctx, redisURL, redisPrefix)
+		if err != nil {
+			// Log warning but continue with in-memory only
+			fmt.Fprintf(os.Stderr, "[RATE_LIMITER] Redis unavailable, using in-memory only: %v\n", err)
+		} else {
+			redisLimiter = rl
+		}
+	}
+
+	memoryLimiter := NewInMemoryRateLimiter(1000, 100) // Default rate/burst
+
+	composite := &CompositeRateLimiter{
+		redis:  redisLimiter,
+		memory: memoryLimiter,
+	}
+	if redisLimiter != nil {
+		composite.useRedis.Store(true)
+	}
+	return composite, nil
+}
+
+// Check checks if the request is allowed under the rate limit rules.
+func (c *CompositeRateLimiter) Check(ctx context.Context, key string, rules []RateLimitRule) (RateLimitResult, error) {
+	if c.useRedis.Load() && c.redis != nil {
+		result, err := c.redis.Check(ctx, key, rules)
+		if err == nil {
+			return result, nil
+		}
+		// Redis error - fall back to in-memory
+		fmt.Fprintf(os.Stderr, "[RATE_LIMITER] Redis check failed, falling back to in-memory: %v\n", err)
+		c.useRedis.Store(false)
+	}
+	return c.memory.Check(ctx, key, rules)
+}
+
+// Close closes both rate limiters.
+func (c *CompositeRateLimiter) Close() error {
+	var errs []error
+	if c.redis != nil {
+		if err := c.redis.Close(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if err := c.memory.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("close errors: %v", errs)
+	}
+	return nil
+}
+
+// Semaphore implements a concurrency semaphore with FIFO queue.
+type Semaphore struct {
+	mu           sync.Mutex
+	maxConcurrency int
+	current      int
+	queue        chan chan struct{}
+	rateLimitedUntil time.Time
+	cooldownTimer *time.Timer
+}
+
+// NewSemaphore creates a new semaphore with the given max concurrency.
+func NewSemaphore(maxConcurrency int) *Semaphore {
+	return &Semaphore{
+		maxConcurrency: maxConcurrency,
+		queue:          make(chan chan struct{}, 1000),
+	}
+}
+
+// Acquire acquires a semaphore slot, blocking until available or context cancelled.
+func (s *Semaphore) Acquire(ctx context.Context) (release func(), err error) {
+	s.mu.Lock()
+	
+	// Check if rate limited
+	if !s.rateLimitedUntil.IsZero() && time.Now().Before(s.rateLimitedUntil) {
+		s.mu.Unlock()
+		return nil, errors.New("semaphore: rate limited")
+	}
+	if !s.rateLimitedUntil.IsZero() && time.Now().After(s.rateLimitedUntil) {
+		s.rateLimitedUntil = time.Time{}
+	}
+
+	// Fast path: slot available
+	if s.current < s.maxConcurrency {
+		s.current++
+		s.mu.Unlock()
+		return func() {
+			s.mu.Lock()
+			s.current--
+			s.drainQueue()
+			s.mu.Unlock()
+		}, nil
+	}
+
+	// Slow path: wait in queue
+	ch := make(chan struct{}, 1)
+	select {
+	case s.queue <- ch:
+		s.mu.Unlock()
+		select {
+		case <-ch:
+			return func() {
+				s.mu.Lock()
+				s.current--
+				s.drainQueue()
+				s.mu.Unlock()
+			}, nil
+		case <-ctx.Done():
+			// Try to remove from queue
+			select {
+			case <-ch:
+				// Got it after all
+				return func() {
+					s.mu.Lock()
+					s.current--
+					s.drainQueue()
+					s.mu.Unlock()
+				}, nil
+			default:
+				// Remove from queue by draining
+				s.drainQueue()
+			}
+			return nil, ctx.Err()
+		}
+	default:
+		s.mu.Unlock()
+		return nil, errors.New("semaphore: queue full")
+	}
+}
+
+// MarkRateLimited marks the semaphore as rate limited for the given duration.
+func (s *Semaphore) MarkRateLimited(duration time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	
+	newUntil := time.Now().Add(duration)
+	if s.rateLimitedUntil.IsZero() || newUntil.After(s.rateLimitedUntil) {
+		s.rateLimitedUntil = newUntil
+	}
+	
+	if s.cooldownTimer != nil {
+		s.cooldownTimer.Stop()
+	}
+	s.cooldownTimer = time.AfterFunc(duration, func() {
+		s.mu.Lock()
+		if !s.rateLimitedUntil.IsZero() && time.Now().After(s.rateLimitedUntil) {
+			s.rateLimitedUntil = time.Time{}
+			s.drainQueue()
+		}
+		s.mu.Unlock()
+	})
+}
+
+// drainQueue drains the queue when slots become available.
+func (s *Semaphore) drainQueue() {
+	for s.current < s.maxConcurrency && !s.rateLimitedUntil.IsZero() == false {
+		select {
+		case ch := <-s.queue:
+			s.current++
+			close(ch)
+		default:
+			return
+		}
+	}
+}
+
+// Stats returns semaphore statistics.
+func (s *Semaphore) Stats() (running, queued, max int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.current, len(s.queue), s.maxConcurrency
+}
+
+// SetMaxConcurrency updates the maximum concurrency.
+func (s *Semaphore) SetMaxConcurrency(max int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.maxConcurrency = max
+}
+
+// SemaphoreManager manages semaphores per model.
+type SemaphoreManager struct {
+	mu         sync.RWMutex
+	semaphores map[string]*Semaphore
+	defaultMax int
+}
+
+// NewSemaphoreManager creates a new semaphore manager.
+func NewSemaphoreManager(defaultMax int) *SemaphoreManager {
+	return &SemaphoreManager{
+		semaphores: make(map[string]*Semaphore),
+		defaultMax: defaultMax,
+	}
+}
+
+// GetSemaphore gets or creates a semaphore for the given model.
+func (m *SemaphoreManager) GetSemaphore(model string, maxConcurrency int) *Semaphore {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	
+	if maxConcurrency <= 0 {
+		maxConcurrency = m.defaultMax
+	}
+	
+	if sem, ok := m.semaphores[model]; ok {
+		sem.SetMaxConcurrency(maxConcurrency)
+		return sem
+	}
+	
+	sem := NewSemaphore(maxConcurrency)
+	m.semaphores[model] = sem
+	return sem
+}
+
+// MarkRateLimited marks a model as rate limited.
+func (m *SemaphoreManager) MarkRateLimited(model string, duration time.Duration) {
+	m.mu.RLock()
+	sem, ok := m.semaphores[model]
+	m.mu.RUnlock()
+	
+	if ok {
+		sem.MarkRateLimited(duration)
+	}
+}
+
+// GetStats returns stats for all semaphores.
+func (m *SemaphoreManager) GetStats() map[string][3]int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	
+	stats := make(map[string][3]int)
+	for model, sem := range m.semaphores {
+		running, queued, max := sem.Stats()
+		stats[model] = [3]int{running, queued, max}
+	}
+	return stats
+}
+
+// ResetAll resets all semaphores (for testing).
+func (m *SemaphoreManager) ResetAll() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.semaphores = make(map[string]*Semaphore)
+}
+
+// DefaultSemaphoreManager is the global semaphore manager instance.
+var DefaultSemaphoreManager = NewSemaphoreManager(3)
+
+// ParseRateLimitRules parses rate limit rules from environment variables.
+// Format: "limit1:window1s,limit2:window2s" (e.g., "60:60s,1000:3600s")
+func ParseRateLimitRules(s string) ([]RateLimitRule, error) {
+	if s == "" {
+		return nil, nil
+	}
+	
+	var rules []RateLimitRule
+	parts := splitCSV(s)
+	for _, part := range parts {
+		kv := splitColon(part)
+		if len(kv) != 2 {
+			return nil, fmt.Errorf("invalid rate limit rule: %s", part)
+		}
+		limit, err := strconv.Atoi(kv[0])
+		if err != nil {
+			return nil, fmt.Errorf("invalid limit in rule %s: %w", part, err)
+		}
+		window, err := time.ParseDuration(kv[1])
+		if err != nil {
+			return nil, fmt.Errorf("invalid window in rule %s: %w", part, err)
+		}
+		rules = append(rules, RateLimitRule{Limit: limit, Window: window})
+	}
+	return rules, nil
+}
+
+func splitCSV(s string) []string {
+	var result []string
+	var current string
+	for _, c := range s {
+		if c == ',' {
+			result = append(result, current)
+			current = ""
+		} else {
+			current += string(c)
+		}
+	}
+	if current != "" {
+		result = append(result, current)
+	}
+	return result
+}
+
+func splitColon(s string) []string {
+	var result []string
+	var current string
+	for _, c := range s {
+		if c == ':' {
+			result = append(result, current)
+			current = ""
+		} else {
+			current += string(c)
+		}
+	}
+	if current != "" {
+		result = append(result, current)
+	}
+	return result
+}
