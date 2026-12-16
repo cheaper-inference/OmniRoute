@@ -208,7 +208,8 @@ export function createLockExactModel(
     reason: string,
     cooldownMs: number,
     metadata: Partial<ModelLockoutEntry> = {},
-    options: { authoritativeReset?: boolean } = {}
+    // Same options as lockModel. `status` is unused here: the exact key never depends on it.
+    options: { authoritativeReset?: boolean; status?: number } = {}
   ): void {
     if (!model) return;
     ensureCleanupTimer();

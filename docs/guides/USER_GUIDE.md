@@ -676,7 +676,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -1284,15 +1284,15 @@ Access via **Dashboard → Health**. Real-time system health overview with 6 car
 
 OmniRoute ships with a **score-driven auto-router** that picks the best model for each request across every connected provider — no combo to maintain. Just send the request with one of the `auto/*` prefixes and OmniRoute will assemble a virtual combo on the fly, scoring candidates on latency, cost, success rate, context fit, model fitness for the task, recent failures, quota, and circuit-breaker state.
 
-| Prefix         | Optimizes for                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `auto`         | Balanced default (latency × cost × success rate)                                            |
-| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                 |
-| `auto/cheap`   | Lowest $/token, accepts higher latency                                                      |
-| `auto/fast`    | Lowest latency, ignores cost                                                                |
-| `auto/offline` | Local-only providers (Ollama, vLLM, llama.cpp) — useful for air-gapped setups               |
-| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                          |
-| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules |
+| Prefix         | Optimizes for                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanced default (latency × cost × success rate)                                                                              |
+| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                   |
+| `auto/cheap`   | Lowest $/token, accepts higher latency                                                                                        |
+| `auto/fast`    | Lowest latency, ignores cost                                                                                                  |
+| `auto/offline` | Favors quota and rate-limit headroom (`offline-friendly` pack). Not local-only: requests still go to your connected providers |
+| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                            |
+| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules                                   |
 
 Example:
 

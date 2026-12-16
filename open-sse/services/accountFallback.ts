@@ -83,8 +83,10 @@ import {
   parseDelayString,
   MAX_SHORT_RETRY_HINT_MS,
   hasGoogleDailyQuotaViolation,
+  parseGoogleQuotaViolations,
 } from "./retryAfterJson.ts";
 import { googleDailyQuotaCooldownMs } from "./googleDailyQuota.ts";
+import { noteQuotaMetadata } from "../utils/resilienceActionsContext.ts";
 import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.ts";
 import {
   isAnthropicAccountCreditExhausted,
@@ -378,6 +380,22 @@ export const ACCOUNT_SUSPENDED_BILLING_PATTERNS = [
   /\b(?:spending limit|billing|invoice|payment)\b[\s\S]{0,120}?\bsuspended\b/i,
 ];
 
+// A capability gap (HTTP 501, or gRPC Unimplemented behind a 5xx) says this target cannot serve
+// this kind of request, such as a rerank call to a server with no reranker. Skip it, no penalty.
+const CAPABILITY_GAP_RE = /\bcode\s{0,3}=\s{0,3}Unimplemented\b/i;
+// Request-size errors behind a 5xx: the same input fails on every account of this model.
+const REQUEST_SIZE_ERROR_RE =
+  /exceeds the available context size|received message larger than max|grpc message limit exceeded/i;
+// Several patterns below use an unbounded `.*` between two literals, which is quadratic on long
+// text. Keep the head and the tail of long text. JSON-looking text gets a larger cap, above any
+// real provider error body, so its structure (Google QuotaFailure details, retry hints) parses.
+const ERROR_TEXT_CAP = 2000;
+const ERROR_JSON_CAP = 16_000;
+function capErrorText(text: string): string {
+  const cap = /^\s*[{[]/.test(text) ? ERROR_JSON_CAP : ERROR_TEXT_CAP;
+  if (text.length <= cap) return text;
+  return `${text.slice(0, cap / 2)}\n${text.slice(-cap / 2)}`;
+}
 // DashScope (Alibaba Model Studio) reports an unpaid account as 400/403 with code `Arrearage`
 // or `AccessDenied.Unpurchased`. Both stay true until the owner pays, so the key must park.
 // Anchored on the vendor code or its exact sentence, and only on 400/403: a 429 that quotes
@@ -716,8 +734,23 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 
 // ─── Per-Model Lockout Tracking ─────────────────────────────────────────────
 // In-memory map: "provider:connectionId:model" → { reason, until, lockedAt }
-const modelLockouts = new Map<string, ModelLockoutEntry>();
-const modelFailureState = new Map<string, ModelFailureState>();
+// Share across duplicated Next.js standalone bundles via Symbol.for on globalThis
+// (without importing src/shared/utils/processSingleton to keep open-sse → src edges flat).
+const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
+const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
+const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+const modelLockouts =
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
+    string,
+    ModelLockoutEntry
+  >);
+const modelFailureState =
+  (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
+  ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
+    string,
+    ModelFailureState
+  >);
 
 // Aliases (e.g. "cx" → "codex") must share lockout state with their canonical
 // provider, otherwise a model locked via one spelling stays routable via the other.
@@ -805,6 +838,11 @@ function getModelLockKey(
   status?: number | null
 ) {
   const canonicalProvider = getCanonicalLockProvider(provider);
+  // model_not_found locks the missing model only, in the exact namespace so a model
+  // named like a quota scope (`codex`, `spark`) cannot collide with a family key (#20622).
+  if (reason === "model_not_found") {
+    return exactModelLock.buildExactModelLockKey(canonicalProvider, connectionId, model);
+  }
   const lockModel =
     reason === "not_found" || status === 404
       ? model
@@ -907,11 +945,13 @@ export function lockModel(
   reason: string,
   cooldownMs: number,
   metadata: Partial<ModelLockoutEntry> = {},
-  options: { authoritativeReset?: boolean } = {}
+  options: { authoritativeReset?: boolean; status?: number } = {}
 ): void {
   if (!model) return; // No model → skip model-level locking
   ensureCleanupTimer();
-  const key = getModelLockKey(provider, connectionId, model, reason);
+  // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
+  // without it a 404 recorded with reason "unknown" locked the whole quota family.
+  const key = getModelLockKey(provider, connectionId, model, reason, options.status);
   cleanupModelLockKey(key);
   const newUntil = Date.now() + cooldownMs;
   // Safe without a mutex: no await between get/set, so this runs atomically
@@ -1074,7 +1114,7 @@ export function recordModelLockoutFailure(
       lastFailureAt: now,
       resetAfterMs,
     },
-    { authoritativeReset: options.authoritativeBodyReset === true }
+    { authoritativeReset: options.authoritativeBodyReset === true, status }
   );
 
   return {
@@ -1095,6 +1135,23 @@ export function clearModelLock(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+}
+
+/** Release only a previously observed quota-family lock without touching other model locks. */
+export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
+  if (lock.scope !== "quota_family") return false;
+  const key = getModelLockKey(lock.provider, lock.connectionId, lock.model);
+  const current = modelLockouts.get(key);
+  if (
+    !current ||
+    current.reason !== lock.reason ||
+    current.until !== lock.until ||
+    current.lockedAt !== Date.parse(lock.lockedAt) ||
+    current.failureCount !== lock.failureCount
+  ) {
+    return false;
+  }
+  return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
@@ -1249,6 +1306,53 @@ export function clearAllModelLockouts(): void {
 }
 
 /**
+ * Restart-persistence accessors (DB I/O lives in src/lib/db/modelLockoutState.ts,
+ * orchestration in src/sse/services/modelLockoutPersistence.ts): expose the
+ * module-private maps' contents for snapshot/restore without leaking the maps
+ * themselves. Keys are opaque composite strings and are passed through verbatim.
+ */
+export function exportModelLockoutStateForPersistence(): {
+  lockouts: Array<[string, ModelLockoutEntry]>;
+  failures: Array<[string, ModelFailureState]>;
+} {
+  return {
+    lockouts: [...modelLockouts.entries()],
+    failures: [...modelFailureState.entries()],
+  };
+}
+
+/**
+ * Re-arm lockouts after a restart (entries come from a snapshot taken before
+ * the process exited). Already-expired lockouts are dropped — they are dead
+ * weight the 15s cleanup timer would delete anyway. Failure state is kept
+ * only while still inside its escalation window (`resetAfterMs` plus the
+ * last cooldown since `lastFailureAt`), mirroring the `withinWindow` check in
+ * recordModelLockoutFailure, so escalation continues instead of resetting
+ * to 1 while stale counts from long-closed windows are not resurrected.
+ *
+ * @returns number of still-active lockouts re-armed
+ */
+export function restoreModelLockoutStateForPersistence(
+  lockouts: Array<[string, ModelLockoutEntry]>,
+  failures: Array<[string, ModelFailureState]>,
+  now: number = Date.now()
+): number {
+  if (lockouts.length === 0 && failures.length === 0) return 0;
+  ensureCleanupTimer();
+  let restored = 0;
+  for (const [key, entry] of lockouts) {
+    if (entry.until <= now) continue; // expired — nothing to re-arm
+    modelLockouts.set(key, entry);
+    restored++;
+  }
+  for (const [key, state] of failures) {
+    if (now - state.lastFailureAt > state.resetAfterMs + (state.lastCooldownMs ?? 0)) continue;
+    modelFailureState.set(key, state);
+  }
+  return restored;
+}
+
+/**
  * Check if a specific model on a specific account is locked
  * @returns {boolean}
  */
@@ -1257,7 +1361,7 @@ export function isModelLocked(
   connectionId: string,
   model: string | null | undefined
 ): boolean {
-  if (!model) return false;
+  if (!model || modelLockouts.size === 0) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1273,7 +1377,7 @@ export function getModelLockoutInfo(
   connectionId: string,
   model: string | null | undefined
 ) {
-  if (!model) return null;
+  if (!model || modelLockouts.size === 0) return null;
   const entry = exactModelLock.findLatestLockEntry(
     modelLockouts,
     cleanupModelLockKey,
@@ -1701,6 +1805,44 @@ function bodyHint(retryAfterMs: number | null): DetailedRetryHint | null {
   return retryAfterMs !== null ? { retryAfterMs, provenance: "body" } : null;
 }
 
+/**
+ * #21831: record the quota metadata a 429 body reports (quotaId, its per-minute/per-day window,
+ * the RetryInfo delay and the reset ETA) on the attempt store, so the call-log row can tell a
+ * throttle apart from a daily exhaustion after the fact. Best-effort: the note is a no-op
+ * outside a request attempt, and any other status or body shape records nothing.
+ */
+export function noteQuotaMetadataFromError(
+  status: number,
+  body: unknown,
+  dailyReset?: { timezone?: unknown; hour?: unknown; nowMs?: number } | null,
+  nowMs: number = Date.now()
+): void {
+  if (status !== HTTP_STATUS.RATE_LIMITED) return;
+  const violations = parseGoogleQuotaViolations(body);
+  if (violations.length === 0) return;
+  // A PerDay window outlives its RetryInfo, and it is the one that parks a key until reset.
+  const primary = violations.find((violation) => violation.window === "per_day") ?? violations[0];
+  const hint = parseDetailedRetryHintFromJsonBody(body, MAX_PROVIDER_COOLDOWN_MS);
+  // Only google.rpc.RetryInfo is a literal retry delay; body-level hints (retry_after_ms, an
+  // ISO reset, ErrorInfo metadata) still give a usable ETA but must not be labelled as one.
+  const retryDelayMs = hint?.provenance === "google_rpc_retry_info" ? hint.retryAfterMs : null;
+  const clockMs = dailyReset?.nowMs ?? nowMs;
+  const resetAtMs =
+    primary.window === "per_day"
+      ? // The same reset configuration the cooldown uses, so the stored ETA and the park
+        // deadline cannot disagree.
+        clockMs + googleDailyQuotaCooldownMs({ ...(dailyReset ?? {}), nowMs: clockMs })
+      : hint !== null
+        ? clockMs + hint.retryAfterMs
+        : null;
+  noteQuotaMetadata({
+    quotaId: primary.quotaId,
+    quotaWindow: primary.window,
+    ...(retryDelayMs !== null ? { retryDelayMs } : {}),
+    ...(resetAtMs !== null ? { resetAtMs } : {}),
+  });
+}
+
 export function parseDetailedRetryFromErrorText(
   errorText: unknown,
   provider?: string | null,
@@ -2051,7 +2193,25 @@ export function checkFallbackError(
   if (svc) return svc;
   const rg = rot.gateFor(status, rotation?.account);
   if (rg) return rg;
-  const errorStr = (errorText || "").toString();
+  const errorStr = capErrorText((errorText || "").toString());
+  // 501 / Unimplemented: skip to the next target, no cooldown, no breaker, no failure count.
+  if (status === 501 || (status >= HTTP_STATUS.SERVER_ERROR && CAPABILITY_GAP_RE.test(errorStr))) {
+    return {
+      shouldFallback: true,
+      cooldownMs: 0,
+      reason: RateLimitReason.UNKNOWN,
+      skipProviderBreaker: true,
+    };
+  }
+  // A request-size error behind a 5xx is a request fact, not an account fact: no retry.
+  if (status >= HTTP_STATUS.SERVER_ERROR && REQUEST_SIZE_ERROR_RE.test(errorStr)) {
+    return {
+      shouldFallback: false,
+      cooldownMs: 0,
+      reason: RateLimitReason.UNKNOWN,
+      skipProviderBreaker: true,
+    };
+  }
   const profile = profileOverride ?? (provider ? getProviderProfile(provider) : null);
   const maxBackoffSteps = profile?.maxBackoffSteps ?? BACKOFF_CONFIG.maxLevel;
   const retryableStatuses = new Set([

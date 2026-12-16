@@ -1,1 +1,0 @@
-- **feat(providers):** Limit Vertex AI ADC to the projects in `OMNIROUTE_VERTEX_ADC_PROJECTS` and log each connection that uses it once, without the token.

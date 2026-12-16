@@ -37,12 +37,15 @@ import {
 } from "./rateLimitManager/headers";
 import { checkQueueAdmission } from "./rateLimitManager/admission";
 import { isConnectionAutoProtected } from "./rateLimitManager/autoProtection";
+import { enabledConnections } from "./rateLimitManager/protectionState";
+export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
 import { buildOverrideUpdates, loadOverrideMap } from "./rateLimitManager/overrideUpdates";
 import {
   markLocalRateLimitError,
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
+  formatQueueTimeoutMessage,
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
@@ -86,9 +89,6 @@ function toRecord(value: unknown): JsonRecord {
 
 // Store limiters keyed by "provider:connectionId" (and optionally ":model")
 const limiters = new Map<string, Bottleneck>();
-
-// Store connections that have rate limit protection enabled
-const enabledConnections = new Set<string>();
 
 // Store per-connection rate limit overrides (RPM, TPM, TPD, minTime, maxConcurrent)
 // Populated from provider_connections.rateLimitOverrides on startup and refresh.
@@ -503,13 +503,6 @@ export function disableRateLimitProtection(connectionId) {
 }
 
 /**
- * Check if rate limit protection is enabled for a connection
- */
-export function isRateLimitEnabled(connectionId) {
-  return enabledConnections.has(connectionId);
-}
-
-/**
  * Refresh per-connection rate limit overrides.
  *
  * Called after a PATCH update to `rateLimitOverrides` on a provider connection.
@@ -740,8 +733,11 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
+  // One snapshot of the load this request joins: the admission cap reads it,
+  // and a queue timeout reports it (#21184).
+  const queueCounts = limiter.counts();
   const admissionErr = checkQueueAdmission(
-    limiter.counts().QUEUED,
+    queueCounts.QUEUED,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -757,7 +753,14 @@ export async function withRateLimit(
   let delayId: ReturnType<typeof setTimeout> | null = null;
   const queueTimeoutErr = markLocalRateLimitError(
     new Error(
-      `Request exceeded queue budget maxWaitMs=${queueRemainingMs}ms for ${provider}/${model ?? ""} — queue budget does not bound execution (executionMaxWaitMs=${executionExpirationMs}ms)`
+      formatQueueTimeoutMessage({
+        target: model ? `${provider}/${model}` : provider,
+        maxWaitMs: queueBudgetMs,
+        queueWaitMs: queueRemainingMs,
+        queuedAhead: queueCounts.RECEIVED + queueCounts.QUEUED,
+        runningAhead: queueCounts.RUNNING + queueCounts.EXECUTING,
+        executionMaxWaitMs: executionExpirationMs,
+      })
     ),
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );

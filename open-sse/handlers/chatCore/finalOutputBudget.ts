@@ -14,6 +14,7 @@
 import { DEFAULT_MAX_TOKENS } from "../../config/constants.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
+import { estimateFinalInputTokenBreakdown } from "./contextEstimation.ts";
 
 type LoggerLike =
   { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null | undefined;
@@ -56,7 +57,8 @@ export function enforceFinalOutputTokenBudget({
 }: {
   body: Record<string, unknown>;
   finalEstimatedInputTokens: number;
-  finalContextLimit: number;
+  /** null: the window is an unsourced placeholder, so only `effectiveInputCap` can reject. */
+  finalContextLimit: number | null;
   contextWindowChecksDisabled: boolean;
   modelOutputCap: number | null;
   effectiveInputCap: number | null;
@@ -71,14 +73,30 @@ export function enforceFinalOutputTokenBudget({
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    contextWindowChecksDisabled ? Number.MAX_SAFE_INTEGER : finalContextLimit,
+    contextWindowChecksDisabled || finalContextLimit == null
+      ? Number.MAX_SAFE_INTEGER
+      : finalContextLimit,
     targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
     modelOutputCap,
     effectiveInputCap
   );
   if (outputBudget.ok === false) {
     const message = rejectionMessage(outputBudget, provider, effectiveModel);
-    log?.warn?.("CONTEXT", message);
+    // #21840: a rejection whose number sits far above what this body can produce is otherwise
+    // undiagnosable from the operator's side. Re-scan only on this (rare) path and log the
+    // per-section breakdown plus the guard/raw ratio the calibration applied.
+    const breakdown = estimateFinalInputTokenBreakdown(body);
+    const factor =
+      breakdown.total > 0
+        ? (outputBudget.estimatedInputTokens / breakdown.total).toFixed(2)
+        : "n/a";
+    log?.warn?.(
+      "CONTEXT",
+      `${message} [breakdown: messages=${breakdown.messages} tools=${breakdown.tools} ` +
+        `system=${breakdown.system} instructions=${breakdown.instructions} ` +
+        `rawTotal=${breakdown.total} guardTotal=${outputBudget.estimatedInputTokens} ` +
+        `factor=${factor}]`
+    );
     // Claude Code compacts only on Anthropic's own overflow wording and reads both counts from it.
     return {
       ok: false,

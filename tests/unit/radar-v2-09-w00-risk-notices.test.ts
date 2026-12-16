@@ -43,6 +43,8 @@ test("W00: no avoid provider gains a quota, a counted row or a free flag", () =>
     assert.equal(row.tos, "avoid", `${row.provider}/${row.modelId} stays avoid`);
   }
   // hasFree is the value these entries already had before W00; the wave must not flip any.
+  // Plan 05 W05 later set friendliai (paid credits, $10 minimum) and coze (no chat route) to
+  // hasFree false, so they leave this list; no avoid provider may gain the flag.
   const withFree = W00_IDS.filter((id) => AI_PROVIDERS[id]?.hasFree === true);
   assert.deepEqual(withFree, [
     "iflytek",
@@ -51,8 +53,6 @@ test("W00: no avoid provider gains a quota, a counted row or a free flag", () =>
     "t3-web",
     "muse-spark-web",
     "modal",
-    "friendliai",
     "ai21",
-    "coze",
   ]);
 });

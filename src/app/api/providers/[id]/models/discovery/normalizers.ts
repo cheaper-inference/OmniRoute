@@ -10,6 +10,7 @@ import { resolveAntigravityClientVersion } from "@omniroute/open-sse/services/an
 import {
   getClientVisibleAntigravityModelName,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
   toClientAntigravityModelId,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
@@ -24,6 +25,7 @@ import {
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import { requiresLiveFreeEvidence } from "@/shared/utils/freeModels";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 
@@ -36,6 +38,8 @@ type AntigravityDiscoveryModel = {
   id: string;
   name: string;
   isInternal?: boolean;
+  /** Listed in the selector groups of the account's own response. */
+  offeredByAccount?: true;
   /** Token window advertised by the upstream discovery payload, when present. */
   inputTokenLimit?: number;
   outputTokenLimit?: number;
@@ -62,11 +66,50 @@ function extractDiscoveryTokenLimits(item: Record<string, unknown>): {
   return limits;
 }
 
+// Sentinel thinkingLevel used by Cloud Code `:fetchAvailableModels` for client-side
+// Orchestrator planner/worker modes (normal reasoning tiers use 1..4).
+const ANTIGRAVITY_ORCHESTRATOR_THINKING_LEVEL = 100;
+
+/**
+ * Extract the account-selectable model ids from `:fetchAvailableModels`'s `agentModelSorts`.
+ * Cloud Code keeps internal/auxiliary/legacy models in `models` without `isInternal: true`
+ * and omits them from `agentModelSorts` for consumer accounts while still listing whatever
+ * models an Enterprise account can select. Returns `null` when `agentModelSorts` is absent.
+ */
+function extractAgentModelSortIds(data: unknown): Set<string> | null {
+  const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  const sorts = asRecord(data).agentModelSorts;
+  if (!Array.isArray(sorts)) return null;
+  const ids = sorts
+    .flatMap((sort) => listOf(asRecord(sort).groups))
+    .flatMap((group) => listOf(asRecord(group).modelIds))
+    .filter((id): id is string => typeof id === "string")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  return ids.length > 0 ? new Set(ids) : null;
+}
+
+function isInternalOrClientOnlyItem(item: Record<string, unknown>): boolean {
+  return item.isInternal === true || item.thinkingLevel === ANTIGRAVITY_ORCHESTRATOR_THINKING_LEVEL;
+}
+
+function applyAgentModelSortsFilter(
+  models: AntigravityDiscoveryModel[],
+  sortIds: Set<string> | null
+): AntigravityDiscoveryModel[] {
+  if (!sortIds) return models;
+  const matched = models
+    .filter((model) => sortIds.has(model.id))
+    .map((model) => ({ ...model, offeredByAccount: true as const }));
+  return matched.length > 0 ? matched : models;
+}
+
 export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDiscoveryModel[] {
   const payload = asRecord(data).models;
+  const sortIds = extractAgentModelSortIds(data);
 
   if (Array.isArray(payload)) {
-    return payload
+    const normalized = payload
       .map((value) => {
         const item = asRecord(value);
         const id =
@@ -88,15 +131,16 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
               id,
               name,
               ...extractDiscoveryTokenLimits(item),
-              ...(item.isInternal === true ? { isInternal: true } : {}),
+              ...(isInternalOrClientOnlyItem(item) ? { isInternal: true } : {}),
             }
           : null;
       })
       .filter((value): value is AntigravityDiscoveryModel => Boolean(value));
+    return applyAgentModelSortsFilter(normalized, sortIds);
   }
 
   const modelsById = asRecord(payload);
-  return Object.entries(modelsById)
+  const normalized = Object.entries(modelsById)
     .map(([id, value]) => {
       const item = asRecord(value);
       const name =
@@ -110,37 +154,58 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
             id,
             name,
             ...extractDiscoveryTokenLimits(item),
-            ...(item.isInternal === true ? { isInternal: true } : {}),
+            ...(isInternalOrClientOnlyItem(item) ? { isInternal: true } : {}),
           }
         : null;
     })
     .filter((value): value is AntigravityDiscoveryModel => Boolean(value));
+  return applyAgentModelSortsFilter(normalized, sortIds);
 }
 
 export function filterUserCallableAntigravityModels(
   models: AntigravityDiscoveryModel[],
   provider: "antigravity" | "agy" = "antigravity"
 ) {
-  return models.filter(
-    (model) =>
-      model.isInternal !== true &&
-      (provider === "agy"
-        ? isDiscoverableAgyModelId(model.id)
-        : isDiscoverableAntigravityModelId(model.id))
+  return sortByAntigravityCatalogOrder(
+    models.filter(
+      (model) =>
+        model.isInternal !== true &&
+        (provider === "agy"
+          ? isDiscoverableAgyModelId(model.id, model.offeredByAccount === true)
+          : isDiscoverableAntigravityModelId(model.id, model.offeredByAccount === true))
+    )
   );
 }
 
+/**
+ * Antigravity serves Gemini through Cloud Code generateContent, which accepts
+ * inline image/audio/video/PDF parts. Discovery carries no modality fields, so
+ * without this declaration media combos dropped every Antigravity Gemini target.
+ */
+const ANTIGRAVITY_GEMINI_INPUT_TYPES = ["text", "image", "audio", "video", "pdf"];
+
 export function mapAntigravityModelForClient(
-  model: { id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number },
+  model: {
+    id: string;
+    name: string;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+    offeredByAccount?: true;
+  },
   provider: "antigravity" | "agy" = "antigravity"
 ): {
   id: string;
   name: string;
   inputTokenLimit?: number;
   outputTokenLimit?: number;
+  supportedInputTypes?: string[];
+  offeredByAccount?: true;
 } {
   const clientId = toClientAntigravityModelId(model.id);
   return {
+    ...(/^gemini-/i.test(clientId)
+      ? { supportedInputTypes: [...ANTIGRAVITY_GEMINI_INPUT_TYPES] }
+      : {}),
     id: clientId,
     name:
       provider === "agy"
@@ -152,6 +217,8 @@ export function mapAntigravityModelForClient(
     ...(typeof model.outputTokenLimit === "number"
       ? { outputTokenLimit: model.outputTokenLimit }
       : {}),
+    // Kept on the model card so the import step applies the same rule as discovery.
+    ...(model.offeredByAccount === true ? { offeredByAccount: true as const } : {}),
   };
 }
 
@@ -162,7 +229,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
   providerSpecificData?: unknown,
   provider: "antigravity" | "agy" = "antigravity"
 ): Promise<{
-  models: Array<{ id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number }>;
+  models: Array<{
+    id: string;
+    name: string;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+    supportedInputTypes?: string[];
+  }>;
   failure?: DiscoveryFailure;
 }> {
   const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
@@ -272,7 +345,8 @@ function pickEffortDeclarations(item: Record<string, unknown>): Record<string, u
   return picked;
 }
 
-// Preserve SiliconFlow live evidence and other providers' paid vetoes through
+// Preserve live free evidence for providers without catalog rows (SiliconFlow, Nous Portal:
+// an unsuffixed free id has nothing else, #19562) and other providers' paid vetoes through
 // discovery. Project only the fields consumed by payloadFreeEvidence.
 function pickPricingEvidence(item: Record<string, unknown>): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
@@ -358,7 +432,7 @@ export function normalizeOpenAiLikeModelsResponse(
       return {
         ...pickEffortDeclarations(item),
         ...(isNousCatalog ? pickNousModelCapabilities(item) : {}),
-        ...(fallbackOwner === "siliconflow" || hasPayloadPaidEvidence(item)
+        ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
         id,
