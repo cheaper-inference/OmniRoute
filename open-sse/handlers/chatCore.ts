@@ -80,6 +80,7 @@ import {
   shouldUseNativeXaiResponsesPassthrough,
   shouldUseNativeOpenAICompatibleResponsesPassthrough,
   stampNativeResponsesPassthroughBody,
+  connectionPreservesAgentMessageItems,
   redactPassthroughThinkingSignatures,
   isClaudeCodeSemanticPassthroughRequest,
 } from "./chatCore/passthroughHelpers.ts";
@@ -117,7 +118,10 @@ import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshM
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
-import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
+import {
+  forwardedOutputLimit,
+  normalizeUpstreamRequestParams,
+} from "./chatCore/upstreamRequestParams.ts";
 import {
   getComboFirstOutputHook,
   shouldStreamUpstreamForFirstOutput,
@@ -142,7 +146,10 @@ import {
   runWithCasGuard,
   isUnrecoverableRefreshError,
 } from "../services/tokenRefresh.ts";
+import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
+import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
 import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
+import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
@@ -480,6 +487,55 @@ function indexOfMessageWithNullContentPart(body: unknown): number {
 async function readLatestRefreshToken(connectionId: string): Promise<string | null> {
   const latest = await getProviderConnectionById(connectionId);
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
+}
+
+function runReactiveRefresh({
+  executor,
+  credentials,
+  persist,
+  connectionId,
+  attemptedRefreshToken,
+  log,
+  provider,
+  breaker,
+  signal,
+}: {
+  executor: { refreshCredentials: (credentials: unknown, log: unknown) => Promise<unknown> };
+  credentials: unknown;
+  persist: Parameters<typeof runWithOnPersist>[0];
+  connectionId: string;
+  attemptedRefreshToken: string | null;
+  log: RefreshLogger | undefined;
+  provider: string;
+  breaker: TokenRefreshBreakerOptions;
+  signal: AbortSignal;
+}): Promise<Record<string, unknown> | null> {
+  throwIfClientAborted(signal);
+  const casGuard = connectionId
+    ? {
+        expectedRefreshToken: attemptedRefreshToken,
+        reread: () => readLatestRefreshToken(connectionId),
+      }
+    : null;
+  return raceClientAbort(
+    refreshWithRetry(
+      () =>
+        runWithCasGuard(casGuard, () =>
+          runWithOnPersist(persist, () => executor.refreshCredentials(credentials, log))
+        ),
+      3,
+      log,
+      provider,
+      {
+        ...(connectionId ? { connectionId } : {}),
+        scope: breaker.scope,
+        failureThreshold: breaker.failureThreshold,
+        cooldownMs: breaker.cooldownMs,
+        signal,
+      }
+    ),
+    signal
+  ) as Promise<Record<string, unknown> | null>;
 }
 
 // Path of the first assistant tool_call whose function.name is present but not a string, or null.
@@ -1855,15 +1911,18 @@ async function handleChatCoreInner({
         }
       }
       const compressionInputBody = body as Record<string, unknown>;
-      // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
-      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // Adaptive context-budget (Sub-project C): model context window + the client's output
+      // limit drive the budget target. Reuse the same resolution that set contextLimitEnforced,
+      // so a CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // The limit is the one the request is forwarded with: the field the target reads, chosen
+      // as normalizeUpstreamRequestParams does below (same supportsMaxTokens answer).
       const adaptiveModelContextLimit =
         provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
-      const requestMaxTokens =
-        typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
-          ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
-          : null;
+      const requestMaxTokens = forwardedOutputLimit(compressionInputBody, {
+        targetFormat,
+        modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
+        provider,
+      });
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
@@ -2588,7 +2647,12 @@ async function handleChatCoreInner({
           ? "codex"
           : nativeXaiResponsesPassthrough
             ? "xai"
-            : "openai-compatible"
+            : "openai-compatible",
+        {
+          preserveAgentMessageItems: connectionPreservesAgentMessageItems(
+            credentials?.providerSpecificData
+          ),
+        }
       );
       log?.debug?.(
         "FORMAT",
@@ -2745,6 +2809,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
@@ -2828,6 +2893,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
   }
@@ -2897,6 +2963,7 @@ async function handleChatCoreInner({
     finalizePendingRequest: () =>
       trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId),
     log,
+    signal: clientRawRequest?.signal,
   });
   if (quotaShareBlockResult) return quotaShareBlockResult;
   // === /Quota Share enforcement PRE-hook ===
@@ -3193,27 +3260,23 @@ async function handleChatCoreInner({
       typeof targetCredentials?.connectionId === "string"
         ? targetCredentials.connectionId.trim()
         : "";
-    const casReread = casConnectionId ? () => readLatestRefreshToken(casConnectionId) : null;
-
-    const newCredentials = (await refreshWithRetry(
-      () =>
-        runWithCasGuard(
-          casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-          () =>
-            runWithOnPersist(persistFn, () => executor.refreshCredentials(targetCredentials, log))
-        ),
-      3,
+    const refreshSignal = clientRawRequest?.signal?.aborted
+      ? clientRawRequest.signal
+      : streamController.signal;
+    const newCredentials = await runReactiveRefresh({
+      executor,
+      credentials: targetCredentials,
+      persist: persistFn,
+      connectionId: casConnectionId,
+      attemptedRefreshToken,
       log,
       provider,
-      {
-        ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-        scope: resilienceSettings.tokenRefreshBreaker.scope,
-        failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-        cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
-      }
-    )) as null | Record<string, unknown>;
+      breaker: resilienceSettings.tokenRefreshBreaker,
+      signal: refreshSignal,
+    });
 
     if (newCredentials?.accessToken || newCredentials?.copilotToken) {
+      throwIfClientAborted(refreshSignal);
       const adoption = adoptRefreshedCodexCredentials({
         provider,
         refreshFence,
@@ -3237,7 +3300,9 @@ async function handleChatCoreInner({
       }
       return newCredentials;
     }
+    // A disconnect must not prevent a revoked refresh token from parking the connection.
     await deactivateOnRevokedRefresh(newCredentials, casConnectionId, attemptedRefreshToken);
+    throwIfClientAborted(refreshSignal);
     return null;
   };
 
@@ -3638,7 +3703,15 @@ async function handleChatCoreInner({
             label: "GCP project required",
             suffix: "routing to other accounts (enter a Project ID to restore)",
           });
-        } else if (errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND) {
+        } else if (
+          errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND &&
+          // Codex can return this refusal between successful calls on the same account.
+          !(
+            provider === "codex" &&
+            statusCode === 400 &&
+            message.includes("model is not supported when using Codex with a ChatGPT account")
+          )
+        ) {
           const notFoundCooldownMs = COOLDOWN_MS.notFound;
           if (!(await shouldIsolateProbeFailures())) {
             const modelToLock = targetModel || model;
