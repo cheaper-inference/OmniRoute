@@ -13,7 +13,6 @@ import {
 import { injectSkillsWithMetadata } from "@/lib/skills/injection";
 import { buildMemoryToolsForProvider } from "@/lib/skills/memoryBuiltins";
 import { skillRegistry } from "@/lib/skills/registry";
-import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { FORMATS } from "../../translator/formats.ts";
 import { chatStrictForResponses } from "../../translator/helpers/toolStrict.ts";
 import {
@@ -113,7 +112,9 @@ function memoryPlacement(
   // Keep Gemini's model check scoped to implicit caching. Compatible Chat
   // endpoints can opt in per connection. Every provider can opt out.
   const implicitGemini = targetFormat === FORMATS.GEMINI && geminiPromptCacheMode === "implicit";
-  const compatible = targetFormat === FORMATS.OPENAI && isOpenAICompatibleProvider(provider);
+  // Same prefix check as the other chatCore modules: open-sse must not import src/.
+  const compatible =
+    targetFormat === FORMATS.OPENAI && provider?.startsWith("openai-compatible-") === true;
   const context = detectCachingContext(body, {
     provider,
     targetFormat,
