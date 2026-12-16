@@ -13,8 +13,8 @@ function envelope(ids: unknown[]) {
   };
 }
 
-test("both Singapore providers use the fixed OpenAI-compatible listing with the plan key", () => {
-  for (const provider of ["qwen-cloud-token-plan", "bailian-coding-plan"]) {
+test("the Singapore Token Plan uses the fixed OpenAI-compatible listing with the plan key", () => {
+  for (const provider of ["bailian-coding-plan"]) {
     const request = buildTokenPlanCatalogRequest(
       provider,
       {
@@ -38,7 +38,7 @@ test("both Singapore providers use the fixed OpenAI-compatible listing with the 
 });
 
 test("Beijing keeps its regional public catalog without forwarding credentials", () => {
-  for (const provider of ["qwen-cloud-token-plan", "bailian-coding-plan"]) {
+  for (const provider of ["bailian-coding-plan"]) {
     const request = buildTokenPlanCatalogRequest(
       provider,
       {
@@ -57,6 +57,7 @@ test("Beijing keeps its regional public catalog without forwarding credentials",
   assert.equal(isTokenPlanCatalogProvider("qwen-cloud-token-plan"), false);
   assert.equal(isTokenPlanCatalogProvider("qwen-cloud"), false);
   assert.equal(isTokenPlanCatalogProvider("alibaba"), false);
+  assert.throws(() => buildTokenPlanCatalogRequest("qwen-cloud-token-plan", {}, ""));
   assert.throws(() => buildTokenPlanCatalogRequest("alibaba", {}, ""));
 });
 
