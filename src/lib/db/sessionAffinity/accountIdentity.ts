@@ -1,5 +1,5 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { resolveUsageAccountIdentity } from "@/lib/usage/accountIdentity";
 import type { SessionAccountAffinityRecord } from "./store";
 
@@ -9,7 +9,7 @@ const verifiedLegacyDigests = new Map<string, string>();
 
 function digest(connection: AffinityAccountConnection, provider: string): string {
   const { accountKey } = resolveUsageAccountIdentity({ ...connection, provider });
-  return createHash("sha256").update(accountKey).digest("hex");
+  return opaqueTokenFingerprint(accountKey);
 }
 
 export function sessionAffinityAccountIdentity(
