@@ -846,7 +846,8 @@ process.env[`${PROVIDER_ID}_USER_AGENT`]
 | `ANTIGRAVITY_HUB_CLIENT_VERSION` | _(unset)_ | Override the hub version the Antigravity IDE profile advertises on content requests (`open-sse/services/antigravityVersion.ts`). The hub is the IDE's backend and has its own version line (current pins: IDE 2.10.0, hub 2.41.0). Must be exactly `x.y.z`; a malformed value is ignored with one warning. A valid value wins over the release feed and the built-in floor. |
 | `ANTIGRAVITY_IDE_CLIENT_VERSION` | _(unset)_ | Override the Antigravity IDE application version (`open-sse/services/antigravityVersion.ts`). It is reported by the IDE profile's login and onboarding User-Agent only and never as a hub version, so an existing pin keeps its meaning. Must be exactly `x.y.z`; a malformed value is ignored with one warning. |
 | `ANTIGRAVITY_CLI_CLIENT_VERSION` | _(unset)_ | Override the Antigravity CLI version advertised upstream (`open-sse/services/antigravityVersion.ts`). Must be exactly `x.y.z`; a malformed value is ignored with one warning. A valid value wins over the release feed and the built-in floor. |
-| `KIRO_USER_AGENT` | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0` | When Kiro IDE updates |
+| `KIRO_IDE_VERSION` | `1.7.25` | Kiro IDE release advertised on every Kiro request (`open-sse/shared/kiroIdentity.ts`). Set it when Kiro raises its version floor (#19607); only a dotted version newer than the pin is used |
+| `KIRO_USER_AGENT` | _(unset)_ | Full Kiro User-Agent override; honored only when it carries a `KiroIDE-<version>` newer than the pin, so stale `.env` values are ignored. Prefer `KIRO_IDE_VERSION` |
 | `KIRO_OAUTH_CLIENT_ID` | `kiro-cli` | Override the Kiro social device-code `clientId` (public id) |
 | `KIRO_VERIFY_FULL_CRC` | `false` | Opt-in: full per-frame message CRC validation on the Kiro event stream (debug corrupted streams) |
 | `KIRO_CREDIT_PRICE_USD` | `0.02` | USD per Kiro credit; converts `meteringEvent` credits into the exact per-request cost |
