@@ -4,9 +4,9 @@
 
 ---
 
-> **क्या रहता है कहाँ: प्रत्येक ट्रैक की गई शीर्ष-स्तरीय निर्देशिका और रूट फ़ाइल, एक-पंक्ति उद्देश्य के साथ।** अंतिम अद्यतन: 2026-11-13 (OmniRoute v3.8.54)
+> **क्या रहता है कहाँ: प्रत्येक ट्रैक की गई शीर्ष-स्तरीय निर्देशिका और रूट फ़ाइल, एक-पंक्ति उद्देश्य के साथ।**
 >
-> कोडबेस के आसपास अपना रास्ता खोजने के लिए इस मानचित्र का उपयोग करें, फिर समर्पित दस्तावेज़ों के लिंक का अनुसरण करें। फ़ाइल संख्या को उपरोक्त तिथि पर `git ls-files` के साथ मापा गया था। वे लगभग हर रिलीज़ के साथ बदलते हैं, इसलिए उन्हें परिमाण के क्रम के रूप में मानें।
+> कोडबेस के आसपास अपना रास्ता खोजने के लिए इस मानचित्र का उपयोग करें, फिर समर्पित दस्तावेज़ों के लिंक का अनुसरण करें। फ़ाइल संख्या `git ls-files` से आती है और लगभग हर रिलीज़ के साथ बदलती रहती है। उन्हें परिमाण के क्रम के रूप में मानें।
 
 ## शीर्ष स्तर का पेड़
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-स्थानीय, उत्पन्न या निजी पथ (सभी gitignored, कभी प्रतिबद्ध नहीं, आगे वर्णित नहीं):
+स्थानीय, जनरेट किए गए या निजी पथ (सभी gitignored, कभी प्रतिबद्ध नहीं, आगे वर्णित नहीं):
 
 ```
 node_modules/            # npm dependencies
@@ -225,6 +225,8 @@ src/
 
 API मार्ग `Route → CORS → Zod validation → optional auth → policy → handler` का अनुसरण करते हैं; [ARCHITECTURE.md](ARCHITECTURE.md) और [API_REFERENCE.md](../reference/API_REFERENCE.md) देखें।
 
+रडार स्क्रीन डिफ़ॉल्ट रूप से दृश्यमान होती हैं। राडार या फ्री टियर स्क्रीन से सहमति के बाद फ़ीड सिंक शुरू होता है। [रडार सक्रियण](../frameworks/RADAR.md#flag-radar_enabled-default-off) देखें.
+
 ### `src/lib/` — सर्वर लाइब्रेरीज़
 
 मोटे तौर पर 90 सबफ़ोल्डर और लगभग 90 शीर्ष-स्तरीय मॉड्यूल। मुख्य समूह:
@@ -265,8 +267,8 @@ API मार्ग `Route → CORS → Zod validation → optional auth → pol
 | `db/core.ts`          | `getDbInstance()` सिंगलटन (WAL जर्नलिंग)                                                                        |
 | `db/migrations/`      | क्रमांकित, निष्क्रिय `.sql` माइग्रेशन (लेखन के समय 236 फ़ाइलें; `check-migration-numbering.mjs` गार्ड क्रमांकन) |
 | `db/migrationRunner/` | प्रवास धावक                                                                                                     |
-| `db/adapters/`        | SQLite ड्राइवर एडेप्टर (better-sqlite3, नोड:sqlite, bun:sqlite, sql.js)                                         |
-| `db/repositories/`    | SQLite रिपोजिटरी कार्यान्वयन (कॉम्बो, खेल का मैदान प्रीसेट, रूटिंग कॉन्फ़िगरेशन)                                |
+| `db/adapters/`        | SQLite ड्राइवर एडाप्टर (better-sqlite3, नोड:sqlite, bun:sqlite, sql.js)                                         |
+| `db/repositories/`    | SQLite रिपॉजिटरी कार्यान्वयन (कॉम्बो, खेल का मैदान प्रीसेट, रूटिंग कॉन्फ़िगरेशन)                                |
 | `db/<domain>.ts`      | लगभग 175 डोमेन मॉड्यूल (प्रदाता, कॉम्बो, apiKeys, सेटिंग्स, उपयोग,…) — हमेशा इन्हें सीधे आयात करते हैं          |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -454,12 +456,13 @@ scripts/
 | लिखी हुई कहानी                                                      | उद्देश्य                                                                                      |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` धावक                                                              |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js स्टैंडअलोन बिल्ड)                                                    |
+| `build/build-next-isolated.mjs`                                     | `npm run build` और `npm run build:fast` में मूल निर्भरता जाँच के बाद Next.js बनाता है         |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` में सफल होने के बाद स्टैंडअलोन श्रमिकों को बंडल करता है               |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` असेंबल करता है                                               |
 | `build/postinstall.mjs`                                             | एनपीएम `postinstall` हुक                                                                      |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                  |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md को पुनर्जीवित करता है)               |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` उत्पन्न करता है)                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` उत्पन्न करता है)               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (दस्तावेज़ दर्पण)                                                          |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                     |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` टुकड़ों को `CHANGELOG.md` में मोड़ देता है                                     |

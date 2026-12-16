@@ -123,25 +123,10 @@ medan de adaptiva körfälten begränsar dispatchkostnaden per klientorganisatio
 1 i #9654 (”en sessions trafikspik leder inte till 503 för en annan”) upprätthålls
 ovillkorligen av system 1 och av system 2 när det uttryckligen har aktiverats.
 
-## 4. Lång `/v1/responses` i en process (healthy-headroom)
+## 4. En process lång `/v1/responses` (hälsosam takhöjd)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) lade till
-`tryAcquireHealthyHeadroom` så att en andra strukturellt tung begäran släpps
-igenom när heapen ligger under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`.
-BYTE-sökvägen som används av `admitChatRequest` (meddelandetexter ≥
-`OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standardvärde 256 KiB, inklusive
-`POST /v1/responses`) använder **samma** undantag.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) lade till `tryAcquireHealthyHeadroom` så att en andra strukturellt tung begäran tillåts när högen är under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE sökvägen som används av `admitChatRequest` (kroppar ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standard 256 KiB, inklusive `POST /v1/responses`) använder** samma** fly.
 
-Det här är den stödda lösningen med **en process** för fler än två samtidiga,
-långvariga SSE-anslutningar till `/v1/responses`: höj den primära gränsen +
-healthy-headroom endast så långt som heapen och den processomfattande budgeten
-för antal byte under behandling (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110)
-tillåter. Tiotals långvariga SSE-klienter (40–50) är en fråga om denna
-minnesbudget, inte en hård produktgräns på ”max 2”. En hårt belastad heap
-avvisar fortfarande begäranden med ett återförsökbart `503`, så att #7849
-inte återkommer.
+Detta är det som stöds** en process** recept för mer än två samtidiga långa SSE `/v1/responses`: höj den primära + -hälsohöjden endast så långt som högen och den processomfattande budgeten för inflight-byte (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) tillåter. Tiotals långa SSE klienter (40–50) är frågan om minnesbudget, inte en hård produktgräns för "max 2". En pressad hög fäller fortfarande med omprövningsbar `503` så att #7849 inte kommer tillbaka.
 
-För att **multiplicera heapar** kör du N oberoende `DATA_DIR`:er (#11024).
-Kör aldrig `replicas > 1` mot en och samma SQLite-fil (#10350). Det här
-avsnittet innebär inte att lösningen för utskalning med DATA_DIR tas upp på
-nytt.
+Till** multiplicera högar** , kör N oberoende `DATA_DIR` s (#11024). Aldrig `replicas > 1` på en SQLite -fil (#10350). Det här avsnittet är inte en nyöppning av DATA_DIR -utskalningsreceptet.

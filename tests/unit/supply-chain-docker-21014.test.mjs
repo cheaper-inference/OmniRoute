@@ -29,7 +29,9 @@ test("Dockerfile.bun installs the committed npm lockfile in Node before handing 
   const builder = stage("builder");
   assert.ok(builder, "the Bun build must have a builder stage");
   const copy = builder.indexOf("COPY --from=node-deps /app/ ./");
-  const build = builder.search(/^RUN bun run (?:--quiet )?build\b/m);
+  const build = builder.search(
+    /^RUN (?:sh scripts\/docker\/bun-build-retry\.sh )?bun run (?:--quiet )?build\b/m
+  );
   assert.ok(copy >= 0 && copy < build, "the verified workspaces and tree must reach the Bun build");
   assert.match(bunDocker, /^COPY --from=builder \/app\/\.build\/next\/standalone \.\/$/m);
 });

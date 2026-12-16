@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { releaseOnlyUnlessTouched } from "../../../scripts/check/lib/derivedArtifactScope.mjs";
 import {
@@ -8,7 +12,13 @@ import {
   renderReadmeProviderNumbers,
 } from "../../../scripts/docs/gen-readme-provider-numbers.mjs";
 import { captureTextBoxes } from "../../../scripts/docs/readme-outline.mjs";
-import { hasFreeLabel, readmeFact, readmeFactText } from "../../../scripts/docs/readmeFacts.mjs";
+import {
+  DERIVED_FACTS_PATH_ENV,
+  hasFreeLabel,
+  readmeFact,
+  readmeFactText,
+  README_FACTS,
+} from "../../../scripts/docs/readmeFacts.mjs";
 import { AI_PROVIDERS } from "../../../src/shared/constants/providers.ts";
 
 const path = "docs/diagrams/provider-numbers.svg";
@@ -110,7 +120,10 @@ test("the provider figure SVG shows two rows of four outlined cards and embeds t
   assert.ok(Buffer.byteLength(svg) < 200 * 1024);
 });
 
-test("the provider figures and definitions fit their cards with readable horizontal padding", async () => {
+const fitTest =
+  "the provider figures and definitions fit their cards with readable horizontal padding";
+
+test(fitTest, async () => {
   const boxes = await captureTextBoxes(renderReadmeProviderNumbers);
   const cardBoxes = boxes.filter(({ top }) => top >= 96);
   assert.ok(cardBoxes.length > 0);
@@ -118,5 +131,53 @@ test("the provider figures and definitions fit their cards with readable horizon
     const column = Math.floor((box.left - 32) / 288);
     const innerRight = 32 + column * 288 + 272 - 12;
     assert.ok(box.right <= innerRight, `${box.text} extends past x=${innerRight}`);
+    const cardBottom = (box.top >= 328 ? 328 : 96) + 216;
+    assert.ok(box.bottom <= cardBottom - 16, `${box.text} extends into the bottom padding`);
   }
+  assert.ok(
+    cardBoxes
+      .filter(({ left, top }) => left === 916 && top >= 328)
+      .map(({ text }) => text)
+      .join(" ")
+      .includes(`${readmeFactText("code.headlineSteadyLabel")} counting each shared quota once.`)
+  );
 });
+
+for (const label of ["~117M", "~999M", "~1.2B", "~11.7B", "~123.4B"]) {
+  test(`the provider numbers diagram fits the catalog headline ${label}`, () => {
+    const dir = mkdtempSync(join(process.env.DATA_DIR || tmpdir(), "readme-provider-numbers-"));
+    try {
+      const factsFile = join(dir, "facts.json");
+      writeFileSync(
+        factsFile,
+        JSON.stringify({
+          ...README_FACTS,
+          code: { ...README_FACTS.code, headlineSteadyLabel: label },
+        })
+      );
+      const env: NodeJS.ProcessEnv = { ...process.env, [DERIVED_FACTS_PATH_ENV]: factsFile };
+      delete env.NODE_TEST_CONTEXT;
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          "tsx/esm",
+          "--test",
+          "--test-reporter=tap",
+          `--test-name-pattern=^${fitTest}$`,
+          fileURLToPath(import.meta.url),
+        ],
+        {
+          encoding: "utf8",
+          env,
+          timeout: 60_000,
+        }
+      );
+      assert.ifError(result.error);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /^# pass 1$/m);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+}

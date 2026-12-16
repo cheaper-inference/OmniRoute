@@ -4,9 +4,9 @@
 
 ---
 
-> **Ինչն է ապրում, որտեղ. յուրաքանչյուր հետևված վերին մակարդակի գրացուցակ և արմատային ֆայլ՝ մեկ տողով:** Վերջին թարմացումը՝ 2026-11-13 (OmniRoute v3.8.54)
+> **Ինչն է ապրում, որտեղ. յուրաքանչյուր հետևված վերին մակարդակի գրացուցակ և արմատային ֆայլ՝ մեկ տողով:**
 >
-> Օգտագործեք այս քարտեզը՝ ձեր ճանապարհը գտնելու կոդերի բազայի շուրջ, այնուհետև հետևեք հատուկ փաստաթղթերի հղումներին: Ֆայլերի քանակը չափվել է `git ls-files` ով վերը նշված ամսաթվին: Նրանք փոխվում են գրեթե յուրաքանչյուր թողարկման հետ, այնպես որ նրանց վերաբերվեք որպես մեծության կարգերի:
+> Օգտագործեք այս քարտեզը՝ ձեր ճանապարհը գտնելու կոդերի բազայի շուրջ, այնուհետև հետևեք հատուկ փաստաթղթերի հղումներին: Ֆայլերի քանակը գալիս է `git ls-files` ից և փոխվում է գրեթե յուրաքանչյուր թողարկման հետ: Վերաբերվեք նրանց որպես մեծության կարգերի:
 
 ## Վերին մակարդակի ծառ
 
@@ -225,6 +225,8 @@ src/
 
 API երթուղիները հետևում են `Route → CORS → Zod validation → optional auth → policy → handler`; տես [ARCHITECTURE.md](ARCHITECTURE.md) և [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Ռադարի էկրանները տեսանելի են լռելյայն: Հոսքի համաժամացումը սկսվում է Ռադարի կամ Ազատ մակարդակների էկրանից համաձայնությունից հետո: Տես [Ռադարի ակտիվացում](../frameworks/RADAR.md#flag-radar_enabled-default-off) :
+
 ### `src/lib/` — սերվերի գրադարաններ
 
 Մոտ 90 ենթաթղթապանակ և մոտ 90 վերին մակարդակի մոդուլ: Հիմնական խմբեր.
@@ -283,7 +285,7 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 | `shared/components/`                                           | Վահանակի բաղադրիչները և ադապտերները `packages/ui-kit` — ի վրա տես [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                         |
 | `shared/constants/`                                            | Մատակարարների կատալոգ (`providers.ts`), երթուղային ռազմավարություններ, CLI գործիքներ, պատկերակների քարտեզ, վերնագրի վերնագրի հերքման ցուցակ,…                  |
 | `shared/validation/`                                           | Zod սխեմաներ և վավերացման օգնականներ                                                                                                                           |
-| `shared/utils/`                                                | Անջատիչ, API ստեղնի վավերացում, բեռնման ժամանակի ընդհատումներ, առանձնահատկությունների դրոշներ,…                                                                |
+| `shared/utils/`                                                | Անջատիչ, API ստեղնի վավերացում, առբերման ժամանակի ընդհատումներ, առանձնահատկությունների դրոշներ,…                                                               |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Զրույցի ընդունման միջին ծրագիր, ցանցային օգնականներ, հաճախորդների ծառայություններ, React կեռիկներ                                                              |
 
 ---
@@ -454,12 +456,13 @@ scripts/
 | Սցենար                                                              | Նպատակը                                                                                                       |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` վազող                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ինքնուրույն կառուցում)                                                               |
+| `build/build-next-isolated.mjs`                                     | Կառուցում է Next.js `npm run build` ում և `npm run build:fast` ում բնիկ կախվածության ստուգումից հետո          |
+| `build/colocate-standalone.mjs`                                     | Փաթեթավորում է ինքնուրույն աշխատողներին այն բանից հետո, երբ Next.js հաջողության է հասնում `npm run build` ում |
 | `build/prepublish.ts`                                               | `npm run build:cli`: հավաքում է npm `dist/` ը                                                                 |
 | `build/postinstall.mjs`                                             | npm `postinstall` կեռիկ                                                                                       |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                  |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (վերականգնում է PROVIDER_REFERENCE.md)                                       |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (առաջացնում է `src/app/docs/lib/openapi.generated.ts`)                                        |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (առաջացնում է `src/app/docs/lib/openapi.generated.ts`)                                   |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (փաստաթղթերի հայելիներ)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                     |
 | `release/aggregate-changelog.mjs`                                   | Ծալում է `changelog.d/` բեկորները `CHANGELOG.md`                                                              |
