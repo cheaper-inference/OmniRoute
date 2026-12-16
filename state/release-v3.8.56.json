@@ -3,50 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b363",
+    "batchId": "b364",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b363-697061af41ff",
-    "candidateSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-    "baseSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-    "treeSha": "c125668cf871ea7dbf00067ce81c85fc943ece8d",
+    "candidateRef": "omni-queue/release-v3.8.56/b364-9fb6ca2aae2c",
+    "candidateSha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
+    "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+    "treeSha": "5467ea531e5202cb0ee9df2ac389b463ce136987",
     "prs": [
       {
-        "n": 19632,
-        "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-        "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:48Z"
-      },
-      {
-        "n": 19756,
-        "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-        "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:32:03Z"
+        "n": 22722,
+        "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
+        "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-16T06:30:41Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T07:12:05.621Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T07:33:28.295Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b359",
       "segments": [
-        [
-          {
-            "n": 19632,
-            "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-            "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:48Z"
-          },
-          {
-            "n": 19756,
-            "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-            "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:32:03Z"
-          }
-        ],
         [
           {
             "n": 22722,
@@ -90,14 +67,22 @@
       "culprits": [],
       "landed": [
         22956,
-        22960
+        22960,
+        19632,
+        19756
       ],
-      "steps": 4,
+      "steps": 5,
       "hang": false
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+      "ref": "omni-queue/release-v3.8.56/b363-697061af41ff",
+      "status": "green",
+      "startedAt": "2026-12-16T07:12:05.621Z",
+      "signatures": []
+    },
     {
       "baseSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
       "ref": "omni-queue/release-v3.8.56/b360-e7852c1df5aa",
@@ -160,74 +145,21 @@
       "status": "green",
       "startedAt": "2026-12-16T03:25:18.352Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
-      "ref": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
-      "status": "green",
-      "startedAt": "2026-12-16T03:15:22.867Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 363,
-    "ciRuns": 240,
-    "landedPrs": 493,
-    "landedBatches": 216,
+    "batchSeq": 364,
+    "ciRuns": 241,
+    "landedPrs": 495,
+    "landedBatches": 217,
     "redBatches": 24,
     "bisections": 6,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-14T02:39:31.732Z",
-      "type": "bisect-split",
-      "batchId": "b312",
-      "prs": [
-        22831,
-        22363
-      ],
-      "sha": "de64795626792e52a83b6cfb25953c23f77b2071",
-      "detail": "batch of 2 red: testing #22831 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49199804619"
-    },
-    {
-      "at": "2026-12-14T02:39:46.113Z",
-      "type": "batch-started",
-      "batchId": "b313",
-      "prs": [
-        22831
-      ],
-      "sha": "7339547c51d3d2275bf6759c8ddd01dc3f9dc422",
-      "detail": "bisect of b312: 1 PR(s) on 2d653f638bff",
-      "labeledAt": {
-        "22831": "2026-12-14T02:24:25Z"
-      },
-      "kind": "segment",
-      "root": "b312",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49199804619"
-    },
-    {
-      "at": "2026-12-14T02:43:05.060Z",
-      "type": "checks-red",
-      "batchId": "b313",
-      "prs": [
-        22831
-      ],
-      "sha": "7339547c51d3d2275bf6759c8ddd01dc3f9dc422",
-      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49200268139"
-    },
     {
       "at": "2026-12-14T02:43:07.899Z",
       "type": "culprit-found",
@@ -3323,9 +3255,48 @@
       ],
       "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
+    },
+    {
+      "at": "2026-12-16T07:33:02.210Z",
+      "type": "land-blessed",
+      "batchId": "b363",
+      "prs": [
+        19632,
+        19756
+      ],
+      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
+    },
+    {
+      "at": "2026-12-16T07:33:06.213Z",
+      "type": "landed",
+      "batchId": "b363",
+      "prs": [
+        19632,
+        19756
+      ],
+      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
+    },
+    {
+      "at": "2026-12-16T07:33:32.631Z",
+      "type": "batch-started",
+      "batchId": "b364",
+      "prs": [
+        22722
+      ],
+      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
+      "detail": "bisect of b359: 1 PR(s) on 697061af41ff",
+      "labeledAt": {
+        "22722": "2026-12-16T06:30:41Z"
+      },
+      "kind": "segment",
+      "root": "b359",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
     }
   ],
-  "updatedAt": "2026-12-16T07:32:59.908Z",
+  "updatedAt": "2026-12-16T07:33:42.033Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3335,9 +3306,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T07:32:59.908Z"
   }
 }
