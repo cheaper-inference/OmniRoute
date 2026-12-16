@@ -22,9 +22,9 @@ chomh maith le `open-sse/services/errorClassifier.ts` don aicme fíoraithe neamh
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) agus don
 bhrainse 403 a úsáideann í.
 
-## Eochairfhocail ionsuite
+## Insuite i eochairfhocail
 
-Bíonn feidhm i gcónaí ag na 7 bhfo-theaghrán seo (gan beann ar chás), beag beann ar aon liosta saincheaptha:
+Bíonn feidhm i gcónaí ag na 7 bhfotheaghrán seo (cás-íogair), beag beann ar aon liosta saincheaptha:
 
 ```
 account_deactivated
@@ -36,74 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Forbraíonn an liosta seo de réir mar a athraíonn soláthraithe foclaíocht a gcuid toirmeasc. Is é
-> `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts` an chóip
-> údarásach; caith leis an mbloc thuas mar léargas reatha.
+> Forbraíonn an liosta seo de réir mar a athraíonn soláthraithe foclaíocht an toirmisc. Is é `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts` an chóip údarásach; déan an bloc thuas mar léargas.
 
-### Ní toirmeasc é: leideanna fíorúcháin ar féidir leis an oibreoir gníomhú ina leith
+### Ní toirmeasc: leideanna fíorúcháin inghníomhaithe ag an oibreoir
 
-Bhíodh `verify your account to continue` **sa liosta thuas**. Ní comhartha
-toirmisc é agus tá sé anois in `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, a rangaítear mar
-`PROJECT_ROUTE_ERROR` in-aisghabhála seachas an nasc a fhoirceannadh.
+`verify your account to continue`** a bhíodh** sa liosta thuas. Ní comhartha toirmisc é agus tá cónaí air anois i `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, a aicmítear mar `PROJECT_ROUTE_ERROR` in-aisghabhála seachas an nasc a chríochnú.
 
-Tugann Google Cloud Code / Antigravity ar ais é mar `403 VALIDATION_REQUIRED`. Tá sé
-**neamhbhuan agus tarlaíonn sé ar chuntais shláintiúla a bhfuil a gcuóta iomlán acu** — tomhaiseadh é ar
-imscaradh beo (2026-09-25, `proxy_logs`): thug nasc Antigravity amháin 33 cheann de na
-403 seo ar ais laistigh de 10 nóiméad agus d'fhan sé `active`, agus cuireadh toirmeasc buan
-ar nasc eile a raibh 100 % dá chuóta aige ar gach ceann de na 17 bhfuinneog de bharr
-**ceann amháin** acu. Ba é an t-aon difríocht ná cén iarracht a seirbheáladh.
+Google Cloud Code / Antigravity cuir ar ais mar `403 VALIDATION_REQUIRED`. Tá sé** neamhbhuan agus tinte ar chuntais shláintiúla, lánchuóta** — tomhaiste ar imscaradh beo (2026-09-25, `proxy_logs`): chuir nasc Antigravity amháin 33 de na 403anna seo ar ais taobh istigh de 10 nóiméad agus d'fhan sé `active`, agus cuireadh cosc buan ar nasc siblín a raibh 100 % dá chuóta ar na 17 bhfuinneog aige ar fad ag a** singil** aon. Ba é an t-aon difríocht a bhí ann ná an iarracht a tharla le freastal.
 
-Tá an t-idirdhealú tábhachtach mar is ionann meaitseáil fhoirceanta agus `permanent: true`
-(tréimhse athshocraithe 1 bhliain, ní thagann sé chuige féin go huathoibríoch choíche), ach is féidir leis an oibreoir leid
-fhíorúcháin a ghlanadh i mbrabhsálaí. Má choinnítear an frása sa liosta toirmisc, fágann sé sin
-an chraobh 403 in-aisghabhála de chuid cloud-code in `classifyProviderError` dosroichte
-don fhoclaíocht seo freisin, toisc go ndéantar `accountDeactivated` a mheas ar dtús — mar sin ní fhéadfadh
-an t-aisghabháil bealaigh tionscadail a cuireadh leis do Gemini Code Assist in
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) agus
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) rith choíche.
+Tá tábhacht leis an idirdhealú toisc go bhfuil meaitseáil teirminéil `permanent: true` (fuascailt 1 bliana, ní aisghabhann go huathoibríoch), ach glanann an t-oibreoir leid fíoraithe i mbrabhsálaí. Agus an frása ar an liosta toirmisc á choinneáil, rinne an brainse néalchód in-aisghabhála 403 i `classifyProviderError` dosroichte don fhoclaíocht seo, toisc go ndéantar `accountDeactivated` a mheas ar dtús — agus mar sin níorbh fhéidir an t-aisghabháil bealach tionscadail a cuireadh leis le haghaidh Gemini Code Assist in [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) agus [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) a rith.
 
-Ní cuid de bhrath eochairfhocal toirmisc iad na trí thábla comharthaí chóngaracha, **ar leith** seo:
+Trí in aice,** leithleach** tá táblaí comharthaí _not_ mar chuid de bhrath toirmiscthe eochairfhocail:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — billeáil/cuóta ídithe (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` foirceanta.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **neamhfhoirceanta**; is féidir teacht chuige féin trí chomhartha ceadúcháin a athnuachan.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **neamhfhoirceanta**; caithfidh an t-oibreoir
-  an cuntas a athfhíorú ag an soláthraí réamhtheachtach. Tá sé in `open-sse/services/errorClassifier.ts`
-  (tá an dá cheann eile in `accountFallback.ts`). Féach an rannán thuas.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota laghdaithe (`insufficient_quota`, `credit_balance_too_low`, `payment required`, … ) críochfort → `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** neamh-teirminéal** ; is féidir athnuachan comhartha a ghnóthú.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** neamh-teirminéal** ; ní mór don oibreoir an cuntas a athfhíorú in aghaidh an tsrutha. Cónaíonn sé i `open-sse/services/errorClassifier.ts` (cónaíonn an bheirt eile i `accountFallback.ts`). Féach an chuid thuas.
 
-Nóta: láimhseálann an chonair teorannaithe ráta / athshocraithe naisc frásaí
-neamhbhuana coitianta amhail **`rate limit`** / `429` agus **ní** comharthaí toirmisc iad.
+Nóta: frásaí coitianta neamhbhuan cosúil le**`rate limit`** / `429` láimhseálann an cosán ráta-teorainn / nasc-fuaraithe agus tá siad** nach bhfuil** comharthaí toirmeasc.
 
 ## Sreabhadh braite
 
 ```
-freagra earráide réamhtheachtach
-  → corp tiontaithe ina theaghrán + ina chás íochtair
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [meaitseáil fotheaghráin]
-  → meaitseáil?
-      → testStatus an naisc = "banned"      (buan — marana 1 bhliain, ní athshlánaíonn sé go huathoibríoch riamh)
-      → má tá an socrú `autoDisableBannedAccounts` ar siúl agus má chuimsíonn `autoDisableBannedScope`
-        an nasc seo (`all`, nó `subscription` le haghaidh OAuth/fianán/seisiún)
-        → socraítear isActive = false freisin. Fanann eochracha API réamhíoctha gníomhach nuair is é
-        `subscription` an raon feidhme.
-      → scipeáiltear an nasc le linn roghnú cuntais (staideanna combo QUOTA_BLOCKING)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Is cuardach **fotheaghráin gan beann ar chás na litreacha** ar **chorp** an fhreagra é an meaitseáil
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Tarlaíonn críochfortú buan `banned` ar chorp ina bhfuil comhartha coisc ag **aon
-  stádas HTTP** (trí `markAccountUnavailable` → `checkFallbackError`). Scríobhann
-  an chonair inlíne `chatCore.ts` an lipéad níos cúinge **`deactivated`**
-  (`isActive=false` nuair nach bhfuil aon eochracha API breise ag an nasc) ar **HTTP 401 / 403**
-  (rangaithe trí `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Tabhair faoi deara go
-  scríobhann conair `markAccountUnavailable()` stádas críochfoirt _difriúil_ —
-  **`expired`** — don chomhartha céanna `ACCOUNT_DEACTIVATED` (trí
-  `resolveTerminalConnectionStatus`), mar sin is féidir leis an gcosc céanna teacht chun solais mar
-  `deactivated` nó `expired`, ag brath ar an gconair a láimhseáil an freagra. (Deir an
-  nóta tráchta cód níos sine "nuair a bhíonn na teaghráin seo i gcorp 401" — ní léiríonn sé sin
-  iompar reatha an chórais ina iomláine.)
-- Eisiatar nasc `banned` ón roghnú i ngach áit ina ndéantar staideanna críochfoirt
-  a scagadh (`isTerminalConnectionStatus`, `QUOTA_BLOCKING_CONNECTION_STATUSES` combo).
+- Is é an cluiche a** fotheaghrán cás-íogair** cuardach ar an bhfreagra** comhlacht** (`isAccountDeactivated`, `accountFallback.ts`).
+- Tinte an críochfort buan `banned` ar chomhlacht comhartha toirmisc ag aon stádas HTTP** seachas 408, 429 agus 5xx** (ní cosc é stádas neamhbhuan a luann ach frása toirmeasc), via `markAccountUnavailable` → `checkFallbackError`. An níos cúinge**`deactivated`** lipéad (`isActive=false` nuair nach bhfuil aon eochracha API spártha ag an nasc) scríofa ag an cosán inlíne `chatCore.ts` ar**HTTP 401/403** (rangaithe trí `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Tabhair faoi deara go scríobhann an cosán `markAccountUnavailable()` stádas teirminéil _different_ —**`expired`** — don chomhartha `ACCOUNT_DEACTIVATED` céanna (trí `resolveTerminalConnectionStatus`), mar sin is féidir leis an gcosc céanna dromchla mar `deactivated` nó `expired` ag brath ar an gcosán a láimhseáil an freagra. (Deir an trácht cód níos sine "nuair a bhíonn na teaghráin seo i gcorp 401" — a thugann béim ar an iompar reatha.)
+- Tá nasc `banned` eisiata ón roghnú gach áit a ndéantar stádas teirminéil a scagadh (`isTerminalConnectionStatus`, teaglama `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Raon feidhme — cé na soláthraithe a scanadh
 

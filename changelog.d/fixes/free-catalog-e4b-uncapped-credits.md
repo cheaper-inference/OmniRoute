@@ -1,0 +1,1 @@
+- List free API models from Opper and Typhoon and document Dahl and Regolo signup credits in the free-tier catalog.

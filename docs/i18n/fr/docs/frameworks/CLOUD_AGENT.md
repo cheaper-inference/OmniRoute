@@ -5,18 +5,12 @@
 ---
 
 > **Source de vérité :** `src/lib/cloudAgent/` et `src/app/api/v1/agents/tasks/`
-> **Dernière mise à jour :** 2026-06-28 — v3.8.40 (actualisation du frontmatter ; 4 agents, dont cursor-cloud)
 
-OmniRoute orchestre des agents de codage tiers hébergés dans le cloud (Codex Cloud, Cursor,
-Devin, Jules) sous forme de tâches de longue durée. Chaque agent est encapsulé derrière une interface uniforme afin que
-les clients puissent envoyer un prompt + l’URL d’un dépôt et recevoir les résultats sans avoir à gérer
-les API propres à chaque fournisseur.
+OmniRoute orchestre des agents de codage tiers hébergés dans le cloud (Codex Cloud, Cursor, Devin, Jules) en tant que tâches de longue durée. Chaque agent est enveloppé derrière une interface uniforme afin que les clients puissent soumettre une invite + repo URL et recevoir des résultats sans avoir à traiter avec APIs spécifique au fournisseur.
 
-Une tâche Cloud Agent n’est **pas** une complétion de chat classique. Il s’agit d’une unité de travail
-durable et en plusieurs étapes, qui peut prendre de quelques minutes à plusieurs heures, produire une Pull Request comme
-artefact et prendre en charge les messages de suivi ainsi que, chez certains fournisseurs, des étapes d’approbation du plan.
+Une tâche Cloud Agent est** pas** une complétion de chat régulière. Il s'agit d'une unité de travail durable en plusieurs étapes qui peut prendre de quelques minutes à quelques heures, peut produire une Pull Request comme artefact et prend en charge les messages de suivi et (chez certains fournisseurs) les portes d'approbation des plans.
 
-![Cycle de vie d’une tâche Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Source : [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ un aperçu masqué (`maskedApiKey` : jusqu’à 4 caractères à chaque extrémi
 aucun pour les clés de 8 caractères ou moins) ainsi que le `projectId` de la connexion. Ces deux champs sont omis
 de la réponse pour toute autre clé.
 
-## Résolution des identifiants
+## Résolution des informations d'identification
 
-`getCloudAgentCredentials(providerId)` dans `src/lib/cloudAgent/api.ts` :
+`getCloudAgentCredentials(providerId)` dans `src/lib/cloudAgent/api.ts`:
 
 1. Charge les connexions actives du fournisseur via `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Pour chaque connexion, donne la priorité à `apiKey` (sans espaces superflus). Utilise `accessToken` à défaut.
-3. Renvoie le premier jeton non vide sous la forme `{ apiKey: token }`.
-4. Renvoie `null` si aucun jeton utilisable n’est trouvé — l’API répond avec le code `400` et
-   `"Aucun identifiant actif configuré pour le fournisseur d’agent cloud : <id>"`.
+2. Pour chaque connexion, préfère `apiKey` (rogné). Revient à `accessToken`.
+3. Renvoie le premier jeton non vide enveloppé sous la forme `{ apiKey: token }`.
+4. Renvoie `null` si aucun jeton utilisable n'est trouvé — le API répond `400` avec `"No active credentials configured for cloud agent provider: <id>"`.
 
-Cela signifie que les agents cloud réutilisent la même table de connexions de fournisseurs que les fournisseurs
-LLM classiques. Pour activer Jules, créez une connexion active avec `provider: "jules"`
-et une valeur `apiKey` renseignée.
+Cela signifie que les agents cloud réutilisent la même table de connexion de fournisseur que les fournisseurs LLM classiques. Pour activer Jules, créez une connexion active avec `provider: "jules"` et un `apiKey` renseigné.
 
 ## Tableau de bord
 

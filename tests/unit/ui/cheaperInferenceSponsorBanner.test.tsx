@@ -17,16 +17,20 @@ const CTA_URL = "https://cheaperinference.com/?utm_source=omniroute";
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
 
-async function renderBanner(): Promise<HTMLDivElement> {
+async function renderBanner(storeEdition = false): Promise<HTMLDivElement> {
   vi.resetModules();
   const { default: CheaperInferenceSponsorBanner } =
     await import("../../../src/app/(dashboard)/dashboard/CheaperInferenceSponsorBanner");
+  const { StoreEditionProvider } = await import("@/shared/hooks/useStoreEdition");
 
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<CheaperInferenceSponsorBanner />);
+    const banner = <CheaperInferenceSponsorBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -60,6 +64,11 @@ describe("CheaperInferenceSponsorBanner", () => {
     expect(container.textContent).toContain("partnerLinkNote");
     const link = container.querySelector("a[href]");
     expect(link?.getAttribute("title")).toBe("partnerLinkNote");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner(true);
+    expect(container.innerHTML).toBe("");
   });
 
   it("keeps the partner-link note and the CTA ink at AA contrast (KEA-7886 P7)", async () => {

@@ -367,7 +367,7 @@ test("Ollama NDJSON (converted after handleChat) carries the restored text", asy
       c.close();
     },
   }).pipeThrough(createDetokenizeSseTransform(vault));
-  const ollama = transformToOllama(
+  const ollama = await transformToOllama(
     new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
     "llama3.2"
   );

@@ -4,12 +4,9 @@
 
 ---
 
-> **Pēdējoreiz atjaunināts:** 2026-08-28 — v3.8.51
-> Vienkāršota laidienu plūsma, kas automatizācijai izmanto Claude Code prasmes.
+> Racionalizēta izlaišanas plūsma, kas izmanto Claude koda prasmes automatizācijai.
 >
-> **Starp laidieniem uzturiet rindu/zaru darba kārtībā:** skatiet [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` saime + `npm run check:release-green` + `/babysit` + iknakts izpilde). Regulāra
-> šīs darbības veikšana — un jo īpaši **pirms** šī kontrolsaraksta — nodrošina, ka laidiena PR jau sākotnēji ir darba kārtībā.
+> **Saglabājiet queue/branch zaļu starp izlaidumiem:** skatiet [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` ģimenes + `npm run check:release-green` + `/babysit` + katru nakti). Running šo periodiski — un jo īpaši** pirms tam** šis kontrolsaraksts — padara laidiena PR sākumu zaļā krāsā.
 
 ## Īsumā
 
@@ -41,6 +38,8 @@ npm run test:e2e           # nav obligāti, bet ir ieteicams
 
 **Vienreizēja iestatīšana (īpašnieks):** npmjs.com → pakotne `omniroute` → Iestatījumi → _Trusted Publisher_ → GitHub: īpašnieks `diegosouzapw`, repo `OmniRoute`, darbplūsma `npm-publish.yml` (vide: nav). Kamēr tas nepastāv, automātiskā darbība neizdodas, izmantojot `ENEEDAUTH`: atkārtoti nosūtīt ar `publish_mode=staged` (zemāk) vai `direct`.
 
+Nosūtiet `npm-publish.yml` uz kandidāta atsauci ar `dry_run=true`, lai apstiprinātu tā tarbolu un instalētu matricu bez publicēšanas. Darbības kopsavilkums ieraksta SHA-256.
+
 ### Pakāpeniska publicēšana (pēc pieprasījuma — `publish_mode=staged`)
 
 npm-publish darbplūsma vairs nepublicē tiešu: tā sāknēt pakotnes tarbolu (`check:pack-boot`) un pēc tam palaiž `npm stage publish` — precīzi baiti, kas ir novietoti reģistrā,** nav uzstādāms** līdz īpašnieks to apstiprinās. Cilvēka 2FA vārti pārcēlās uz AFTER pierādījumu, nevis pirms tā.
@@ -58,9 +57,11 @@ npm-publish darbplūsma vairs nepublicē tiešu: tā sāknēt pakotnes tarbolu (
 
 **Bojātu artefaktu rokasgrāmata (nemainīta):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kā noklusējuma reflekss (minūtes, atgriezenisks); `npm unpublish` tikai 72h/no-dependents logā un nekad kā pirmais gājiens. Docker: nekad nepārrakstiet versijas tagu. — atcelšana atkārtoti norāda `latest` uz pēdējo labo īssavilkumu.
 
-**Docker Hub `latest` (nepieciešams katrai stabilai SemVer publicēšanai):** `docker-publish` darbplūsmai ir jāatzīmē** gan** `X.Y.Z` un, ja `should-promote-latest.sh` piekrīt, tas ir visaugstākais stabilais SemVer, `:latest` ar** tas pats īssavilkums** . Pēc darba: centrmezgla `latest` īssavilkums ir vienāds ar jauno SemVer īssavilkumu un `last_updated` pārvietots. Neatstājiet `:latest` vecākā būvniecībā, kamēr piezīmēs par laidienu ir runāts par labojumiem, kas pastāv tikai vietnē git. Veidot īsos pamācības izmantojiet `:latest`; GitOps ir jāturpina piespraust `X.Y.Z`. Skatiet [Docker izlaišanas kanālus](../guides/DOCKER_GUIDE.md#release-channels) un #10317.
+**Docker Hub `latest` (nepieciešams katrā stabilā SemVer publicēšanā):** `docker-publish` darbplūsmai ir jāatzīmē** gan** `X.Y.Z` un, ja `should-promote-latest.sh` piekrīt, tas ir visaugstākais stabilais SemVer, `:latest` ar** tas pats īssavilkums** . Pēc darba: centrmezgla `latest` īssavilkums ir vienāds ar jauno SemVer īssavilkumu un `last_updated` pārvietots. Neatstājiet `:latest` vecākā būvniecībā, kamēr piezīmēs par laidienu ir runāts par labojumiem, kas pastāv tikai vietnē git. Veidot īsos pamācības izmantojiet `:latest`; GitOps ir jāturpina piespraust `X.Y.Z`. Skatiet [Docker izlaišanas kanālus](../guides/DOCKER_GUIDE.md#release-channels) un #10317.
 
-**Docker Hub organizācijas repozitorijs (`cheaperinference/omniroute`):** Docker Hub nevar pārvietot repozitoriju starp nosaukumvietām, tāpēc `diegosouzapw/omniroute` saglabā savu izvilkšanas vēsturi un katru izlaidumu, un `mirror-org-dockerhub` uzdevums `docker-publish` kopē katru izlaisto versiju (un `:latest` kad tas tiek paaugstināts) no `ghcr.io/cheaper-inference/omniroute` uz organizācijas repozitoriju. Tam nepieciešami `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` noslēpumi; bez tiem darbs paliek zaļš ar brīdinājumu "Docker Hub org spogulis izlaists", un pārējie reģistri publicē normāli. Lai tur vēlāk publicētu izlaisto versiju, palaidiet** Darbības → Spoguļot Docker attēlu uz Docker Hub org → Palaist darbplūsmu** ar `version=X.Y.Z` (un `promote_latest` augstākajai stabilajai versijai): tas kopē esošos attēlus, bez pārbūves.
+**Docker Hub organizācijas repozitorijs (`cheaperinference/omniroute`):** Docker Hub nevar pārvietot repozitoriju starp nosaukumvietām, tāpēc `diegosouzapw/omniroute` saglabā savu izvilkšanas vēsturi un katru izlaidumu, un `mirror-org-dockerhub` uzdevums `docker-publish` kopē katru izlaisto versiju (un `:latest` kad tas tiek paaugstināts) no `ghcr.io/cheaper-inference/omniroute` uz organizācijas repozitoriju. Tam nepieciešami `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` noslēpumi; bez tiem darbs paliek zaļš ar brīdinājumu "Docker Hub org spogulis izlaists", un pārējie reģistri publicē normāli. Lai vēlāk tur publicētu izlaisto versiju, palaidiet** Darbības → Spoguļot Docker attēlu uz Docker Hub org → Palaist darbplūsmu** ar `version=X.Y.Z` (un `promote_latest` augstākajai stabilajai versijai): tas kopē esošos attēlus, bez pārbūves. Šīs krātuves Docker hub pārskats ir iestatīts manuāli: API, kas to rediģē, noraida organizācijas piekļuves pilnvaras.
+
+Tā pati darbplūsma arī kopē katru laidienu uz mantoto GHCR pakotni `ghcr.io/diegosouzapw/omniroute` līdz 2027.06.30., tāpēc tai joprojām piestiprinātās instalācijas tiek atjauninātas. tā indeksam ir apraksts "pārvietots uz `ghcr.io/cheaper-inference/omniroute`". Tam nepieciešams `GHCR_LEGACY_TOKEN` noslēpums (klasisks `diegosouzapw` personiskās piekļuves marķieris ar `write:packages`); bez tā, ka darbs tiek izlaists ar brīdinājumu "Legacy GHCR spogulis izlaists".
 
 ## Ātrā kritisko labojumu plūsma (etiķete `hotfix`)
 
@@ -151,7 +152,7 @@ Pārtraucošas izmaiņas: pievienojiet `BREAKING CHANGE:` kājeni vai `!` aiz tv
 ### Dokumentācija
 
 - [ ] `npm run check:docs-sync` caurlaides (automātiska palaišana ar iepriekšēju apstiprinājumu)
-- [ ] `npm run check:docs-all` caurlaides (jumts: docs-sync + docs-counts + env-doc-sync + novecojušas versijas + doc-links)
+- [ ] `npm run check:docs-all` piespēlē. Tās konsultatīvais `check:deprecated-versions` apzīmē versijas, kas ir tieši saistītas ar OmniRoute (3.6.x un vecākas), un ignorē datumus.
 - [ ] `npm run check:env-doc-sync` iziet 0 — kods ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env līgums ir neskarts
 - [ ] `npm run check:doc-links` iziet no 0 — pēc pārstrukturēšanas nav bojātu iekšējo atzīmju atsauču
 - [ ] `docs/architecture/ARCHITECTURE.md` novērtēja storage/runtime drift
@@ -196,7 +197,7 @@ Pārtraucošas izmaiņas: pievienojiet `BREAKING CHANGE:` kājeni vai `!` aiz tv
 Ja `electron/` mainīts:
 
 - [ ] `npm run electron:smoke:packaged` piespēlē
-- [ ] Būvēs ir pārbaudītas vismaz vienam no `:win`, `:mac`, `:linux`
+- [ ] Būvējums ir pārbaudīts vismaz vienam no `:win`, `:mac`, `:linux`
 - [ ] Koda parakstīšanas sertifikātu derīguma termiņš nav beidzies (ja paraksta)
 - [ ] `electron/package.json` versija atbilst saknes `package.json`
 - [ ] Automātiskās atjaunināšanas kanāla rādītājs ir atjaunināts, ja tiek atbrīvots `stable`
@@ -211,7 +212,7 @@ Repozitorijs izmanto trīs atšķirīgus izvades direktorijus — nekad tos nesa
 | `.build/`   | Veidot starpproduktu — `next build` izvadi (`distDir`)    | Nē (ignorēts) |
 | `dist/`     | Nosūtāms npm komplekts — ko montējis `assembleStandalone` | Nē (ignorēts) |
 
-> **Operatora piezīme:** attālais VPS attēlu direktorijs paliek `/usr/lib/node_modules/omniroute/app/`. Tikai** in-repo** uzbūves izvade pārvietota (`app/` → `dist/`). Iemaņu izvietošana rsync `dist/` saturs attālajā `app/` dir — nav nepieciešamas VPS ceļa izmaiņas.
+> **Operatora piezīme:** attālais VPS attēlu direktorijs paliek `/usr/lib/node_modules/omniroute/app/`. Tikai** repo** uzbūves izvade pārvietota (`app/` → `dist/`). Iemaņu izvietošana rsync `dist/` saturs attālajā `app/` dir — nav nepieciešamas VPS ceļa izmaiņas.
 
 **Viena korpusa plūsma:**
 
@@ -262,7 +263,7 @@ Izvērst prasmes izmantot vieglo rsync plūsmu — no `npm pack`, no `npm i -g`:
   - Pārbaudiet `/api/monitoring/health` atgriež `CLOSED` slēdžus
   - Apstipriniet MCP transports atbildi (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Pēc izlaišanas
+### Pēcizlaide
 
 - [ ] Palaist `/capture-release-evidences-cc` (Claude koda prasme)
   - Tver jaunas funkcijas WebP screenshots/recordings
@@ -276,7 +277,7 @@ Izvērst prasmes izmantot vieglo rsync plūsmu — no `npm pack`, no `npm i -g`:
 Radara paziņojums ir apzināti saistīts ar `active: false`. Aktivizācija ir atsevišķa izmaiņa pēc tam, kad ir apstiprināts katrs tālāk norādītais vienums:
 
 - [ ] Visas saliktās radara PRs ir apvienotas, un atlaišanas uzgaļa CI ir zaļā krāsā
-- [ ] Izvietojiet un kūpiniet OSS radara maršrutus ar `RADAR_ENABLED` joprojām izslēgtu pēc noklusējuma
+- [ ] Izvietojiet un apstipriniet, ka radara ekrāni ir redzami pēc noklusējuma un plūsmas sinhronizācija paliek dīkstāvē līdz pieteikšanās brīdim
 - [ ] Dūmu `GET /planos`, `/termos`, `/privacidade` un `/reembolso` nosauktajā radara resursdatorā
 - [ ] Ierakstu operatora identity/contact/address un īpašnieka apstiprināta juridiskā pārbaude privātajā pakalpojumā
 - [ ] Vingrinājumu Stripe Checkout un parakstīto tīmekļa aizķeri tikai testa režīmā
@@ -355,111 +356,70 @@ Pirms jebkura v3.8.x laidiena pārbaudiet arī tālāk norādīto:
 
 ---
 
-## 3.9.0 LTS atzara izveide (izmēģināta versijā 3.8.58)
+## 3.9.0 LTS griezums (iemācīts 3.8.58)
 
-Pēc v3.8.59 nākamā versija ir 3.9.0, un tās galotne kļūst par diviem ilglaicīgi uzturētiem zariem:
-`stable/v3` (v3 LTS līnija, npm `latest`) un `develop` (v4, versija paaugstināta uz 4.0.0, npm
-`nightly`). Zaru/kanālu modelis, izmaiņu pārnešana uz priekšu un etiķetes ir aprakstītas
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); plāns ir pieejams [ROADMAP](../../ROADMAP.md) (3. posms). Atzara izveide tiek veikta vienreiz;
-versijā 3.8.58 tā tiek pilnībā izmēģināta atzarotā repozitorijā, bet 3.8.59 noslēdzas ar
-[GO/NO-GO kontrolsarakstu](./LTS_GO_NO_GO.md).
+Pēc v3.8.59 nākamā versija ir 3.9.0, un tās gals kļūst par diviem ilgstošiem atzariem: `stable/v3` (v3 LTS līnija, npm `latest`) un `develop` (v4, saspiesta līdz 4.0.0, npm `nightly`). branch/channel modelis, pārsūtīšanas ports un etiķetes ir [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) formātā; plāns ir [ROADMAP](../../ROADMAP.md) (3. fāze). Griezums darbojas vienu reizi; 3.8.58 mēģina to no gala līdz galam uz dakšas, un 3.8.59 noslēdz ar [GO/NO-GO kontrolsarakstu](./LTS_GO_NO_GO.md).
 
-### Izmēģinājuma izpilde (tikai lasīšana, droša jebkurā laikā)
+### Sausā darbība (tikai lasāma, droši jebkurā laikā)
 
 ```bash
-npm run release:dry-run-lts-cut                       # faktiskā atzara izveide: 3.9.0 no HEAD, iepriekšējais tags v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # fiksēt avota komitu
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` neko neizpilda: tas nolasa git un `gh` datus un izdrukā
-visu secību — priekšnosacījumus (avots tiek atrisināts, avota repozitorijā ir pilna vēsture —
-sekls klons nevar nosūtīt `stable/v3`, saņēmēja puse noraida pakotni pie pirmā
-piesaistītā vecāka, tādēļ atzars jāizveido no pilna klona vai vispirms jāizpilda `git fetch --unshallow origin` —
-iepriekšējais tags pastāv, `package.json` satur mērķa versiju, ir atvērta `release-freeze` problēma, nav atvērtas
-`Release branch not green` problēmas
-esošā laidiena zarā — neeksistējošs zars ziņo `?` jeb nezināmu stāvokli un nekad netiek uzskatīts
-par zaļu — Mergify `release` rinda ir konfigurēta (G11: `queue_rules`, `checks_timeout`,
-etiķete `queue`), `release/*` kārtulu kopa joprojām bloķē dzēšanu un piespiedu nosūtīšanu, un
-`stable/v3` un `develop` vēl nepastāv), abu zaru darbības, kuri neaktīvo darbplūsmu
-trigeri un `if:` nosacījumi kļūst patiesi (un kuri paliek bloķēti ar repozitorija mainīgo vai
-piesaistīti kanoniskajam repozitorijam), sagaidāmās dist-tags vērtības (`latest` → 3.9.0, `next` un
-`nightly` ir tukšas) un atsaukšanu. Izejas kods `0` = `RESULT: READY`, `1` = nav izpildīts bloķējošs priekšnosacījums
-(`✗`), `2` = lietojuma kļūda. `--advisory <id,...>` pazemina pārbaudi līdz brīdinājumam (`!`),
-to neslēpjot.
+`scripts/release/dry-run-lts-cut.mjs` neizpilda neko: tas nolasa git un `gh` un izdrukā visu secību — priekšnosacījumi (avots tiek atrisināts, avota repozitorijai ir pilna vēsture — sekls klons nevar nospiest `stable/v3`, saņēmēja puse noraida pakotni pirmajā potētajā vecākajā, tāpēc tiek izgriezta no iepriekšējās atzīmes vai `git fetch --unshallow origin` versija, vispirms eksistē —, `package.json` ir `release-freeze` problēma ir atvērta, nav atvērta `Release branch not green` problēma esošajā laidiena filiālē — filiāle, kas neeksistē, ziņo par `?` nezināmu, nekad nav zaļa — omni-queue izlaiž laidienu PRs (G11: `config/merge-queue/config.json` derīgs, tā `bases` pārvalda laidiena filiāli, `mode` `live`, tā etiķete pastāv), un joprojām `release/*` -pust un dzēst noteikumus `stable/v3` vēl neeksistē), divi atzarojuma posmi, kas neaktivizētas darbplūsmas aktivizētāji un `develop` nosacījumi kļūst patiesi (un kuri paliek ierobežoti ar repozitorija mainīgo vai `if:` piesprausti kanoniskajai krātuvei), paredzamie dist-tagi (`latest` → 3.9.0, `next` un `nightly` tukši) un atgriešana. Iziet `0` = `RESULT: READY`, `1` = bloķēšanas priekšnosacījums neizdevās (`✗`), `2` = lietošanas kļūda. `--advisory <id,...>` pazemina čeku līdz brīdinājumam (`!`), to neslēpjot.
 
-Izpildiet faktiskās 3.9.0 atzara izveides izmēģinājuma izpildi, kamēr laidiena iesaldēšana vēl ir aktīva — zari tiek
-izveidoti pēc taga un pirms 12c. posmā iesaldēšana tiek atcelta.
+Palaidiet īsto griezumu sausajā režīmā, kamēr 3.9.0 izlaiduma iesaldēšana joprojām ir atvērta — zari tiek izveidoti pēc atzīmes un pirms 12.c fāze atceļ iesaldēšanu.
 
-### 3.8.58 izmēģinājums (tikai atzarotā repozitorijā)
+### 3.8.58 mēģinājums (tikai dakšai)
 
 ```bash
-# 1. Izmēģinājuma izpilde pašreizējā galotnē ar izmēģinājuma parametriem
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Izpildīt pret ATZAROTA REPOZITORIJA attālo repozitoriju (`origin` vai jebkurš attālais repozitorijs, kura URL ir kanoniskā
-#    repozitorija URL, tiek noraidīts; katrā darbībā terminālī tiek prasīts apstiprinājums)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Izmēģināt neaktīvās darbplūsmas atzarotajā repozitorijā (`workflow_dispatch` tur, kur izmēģinājuma izpilde
-#    ziņo par piesaisti kanoniskajam repozitorijam), pēc tam atsaukt izmaiņas
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-`develop` versijas paaugstināšanas komits tiek izveidots ar git zema līmeņa rīkiem (darba koks netiek mainīts) un paaugstina
-versiju tajos pašos piecos failos kā cikla atvēršanas komits: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` un `docs/openapi.yaml`. `[4.0.0]`
-CHANGELOG sadaļa un tās i18n spoguļversijas pēc tam tiek atvērtas zarā `develop` pirms tā pirmā
-PR. Skripts nekad nemaina npm dist-tags — izmēģiniet tās testa pakotnē.
+Izstrādes izsitumu izpilde ir veidota, izmantojot git santehniku (nav pieskarties nevienam darba kokam), un tā izciļ tos pašus piecus failus kā cikliskā atvēršana: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` un `docs/openapi.yaml`. `[4.0.0]` CHANGELOG sadaļa un tās i18n spoguļi tiek atvērti `develop` pēc tam, pirms tā pirmā PR. Skripts nekad nemainās npm dist-tags — atkārto tos, kas atrodas uz iepakojuma.
 
-### PR priekšskatījuma artefakts (būvēt vienreiz, virzīt tālāk tos pašus baitus)
+### PR priekšskatījuma artefakts (veidojiet vienreiz, reklamējiet tos pašus baitus)
 
-`.github/workflows/preview-artifact.yml` izveido vienu produkcijas tarball arhīvu no PR galotnes un
-validē tieši šo būvējumu (#8084 daļa (a)). Tikai viena repozitorija PR; nekas netiek publicēts.
+`.github/workflows/preview-artifact.yml` izveido vienu ražošanas tarbolu no PR galvas un apstiprina šo precīzu būvējumu (#8084 slice (a)). Tikai tajā pašā krātuvē PRs ; nekas nav publicēts.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # vai pievienojiet etiķeti `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # priekšskatījuma instalēšana
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Izpilde veic `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, iepako
-tarball arhīvu, izpilda `npm run check:pack-boot` (viltoti noslēpumi, īslaicīgs datu direktorijs), atkārtoti iepako un
-beidzas ar kļūdu, ja kontrolsumma nav identiska, pēc tam reģistrē `artifact-identity.json` (galotnes SHA, bāzes
-SHA, lockfile jaucējvērtība, platforma, arhitektūra, node ABI, komplektētājs, būvēšanas politika —
-`scripts/release/artifact-identity.mjs`) un atsevišķā uzdevumā apliecina tarball arhīvu. Priekšskatījuma
-virzīšana tālāk nozīmē šī tarball arhīva instalēšanu: nekad nepārbūvējiet to no pirmkoda.
+Izpilde veic `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, iesaiņo tarbolu, palaiž `npm run check:pack-boot` (viltus noslēpumus, īslaicīgu datu dir), atkārtoti iepako un neizdodas, ja vien īssavilkums nav identisks, pēc tam ieraksta `artifact-identity.json` (galva SHA, bāzes SHA, lockfile buildh, politikas ABI, de platforma qz, — `scripts/release/artifact-identity.mjs`) un atestē tarball atsevišķā darbā. Priekšskatījuma reklamēšana nozīmē šī tarbola instalēšanu: nekad nepārbūvēt no avota.
 
-### Atzara izveide (3.9.0, pēc GO)
+### Izgriezums (3.9.0, pēc GO)
 
-1. GO ir reģistrēts failā [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` izdrukā `RESULT: READY`.
-3. Izveidojiet zarus repozitorijā `origin` manuāli, izmantojot izmēģinājuma izpildes izdrukātās komandas —
-   skripts atsakās nosūtīt izmaiņas uz `origin`. Lai atkārtoti izmantotu pārskatītu `develop` komitu, vispirms izpildiet
-   `--execute` izmēģinājumu 3.9.0 galotnē pret savu atzaroto repozitoriju; tas izdrukā abas SHA vērtības, un
-   tos pašus komitus var nosūtīt:
+1. GO ierakstīts [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) formātā.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` izdrukas `RESULT: READY`.
+3. Izveidojiet `origin` zarus ar roku, izmantojot komandas sausā palaišana drukā — skripts atsakās nospiest uz `origin`. Lai atkārtoti izmantotu pārskatīto izstrādes apņemšanos, vispirms palaidiet `--execute` mēģinājumu ar 3.9.0 galu; tas drukā gan SHAs, un tās pašas saistības var tikt nospiestas:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Aizsargājiet `stable/v3` un `develop` (noteikumu kopas + sapludināšanas rinda), pirms tiek sapludināts pirmais PR.
-5. Neaktīvās darbplūsmas tiek ieslēgtas līdz ar zara izveidi: `forward-port.yml` (izmaiņu
-   nosūtīšana uz `stable/v3`), `validate-stable-pr.yml` (PR uz `stable/v3`) un `nightly-v4-build.yml`
-   (`develop` būvējumi). Pirms palaišanas iestatiet repozitorija noslēpumu `secrets.FORWARD_PORT_TOKEN` (lai CI darbotos
-   pārcelšanas PR); nakts versiju publicēšana paliek izslēgta, līdz īpašnieks iestata repozitorija
-   mainīgo `vars.NIGHTLY_PUBLISH` uz `true` un npm Trusted Publishing pieņem
-   `nightly-v4-build.yml`. Kanāla noteikšanu veic `scripts/release/dist-tag.mjs` — tas pats
-   noteicējs, ko izmanto `npm-publish.yml`.
-6. Pārbaudiet kanālus: `npm view omniroute dist-tags --json` parāda `latest` = 3.9.0 un bez
-   `next` / `nightly`, līdz tiek publicēta v4.
-7. Ja nepieciešama atrite: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   un `npm dist-tag add omniroute@3.8.59 latest`.
+4. Aizsargājiet `stable/v3` un `develop` (kārtulu kopas + sapludināšanas rindu), pirms tiek parādīts pirmais PR.
+5. Neaktīvās darbplūsmas ieslēdzas pēc filiāles esamības: `forward-port.yml` (nospiežot uz `stable/v3`), `validate-stable-pr.yml` (PRs uz `stable/v3`) un `nightly-v4-build.yml` (veido `develop`). Pirms palaišanas iestatiet `secrets.FORWARD_PORT_TOKEN` repozitorija noslēpumu (tā CI darbojas uz priekšu porta PRs); nakts publicēšana tiek izslēgta, līdz īpašnieks iestata repozitorija mainīgo `vars.NIGHTLY_PUBLISH` uz `true` un npm Trusted Publishing pieņem `nightly-v4-build.yml`. Kanāla izšķirtspēja ir `scripts/release/dist-tag.mjs`, ko izmanto `npm-publish.yml`.
+6. Pārbaudiet kanālus: `npm view omniroute dist-tags --json` rāda `latest` = 3.9.0 un bez `next` / `nightly` līdz v4 publicēšanai.
+7. Atcelšana, ja nepieciešams: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` un `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
