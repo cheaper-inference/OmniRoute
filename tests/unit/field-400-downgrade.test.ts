@@ -832,6 +832,7 @@ test("a field-downgrade warning logs the upstream URL without its query string",
     });
     assert.equal(calls, 2);
     const warned = lines.filter((line) => line.includes("retrying without"));
+    assert.equal(warned.length, 1);
     assert.deepEqual(warned, [
       "Upstream validation error rejected seed on https://primary.example/v1/chat/completions — retrying without it",
     ]);
