@@ -11,12 +11,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { claudeToGeminiRequest } = await import(
-  "../../open-sse/translator/request/claude-to-gemini.ts"
-);
-const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } = await import(
-  "../../open-sse/services/geminiThoughtSignatureStore.ts"
-);
+const { claudeToGeminiRequest } =
+  await import("../../open-sse/translator/request/claude-to-gemini.ts");
+const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } =
+  await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
 
 type Part = Record<string, unknown>;
 

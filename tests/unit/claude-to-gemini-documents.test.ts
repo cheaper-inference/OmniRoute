@@ -4,13 +4,27 @@
 // text inside tool_result (the whole base64 PDF as a text context part).
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const { claudeToGeminiRequest } = await import(
-  "../../open-sse/translator/request/claude-to-gemini.ts"
-);
-const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } = await import(
-  "../../open-sse/services/geminiThoughtSignatureStore.ts"
-);
+// The signed tool-result test persists a Gemini thought signature, which opens SQLite.
+// Isolate the data dir and close the handle so the native test runner is not kept alive.
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-gemini-documents-"));
+
+const { claudeToGeminiRequest } =
+  await import("../../open-sse/translator/request/claude-to-gemini.ts");
+const {
+  buildGeminiThoughtSignatureKey,
+  storeGeminiThoughtSignature,
+  clearGeminiThoughtSignatures,
+} = await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  clearGeminiThoughtSignatures();
+  resetDbInstance();
+});
 
 type Part = Record<string, unknown> & {
   text?: string;

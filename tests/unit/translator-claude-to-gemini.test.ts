@@ -1,12 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { claudeToGeminiRequest } = await import(
-  "../../open-sse/translator/request/claude-to-gemini.ts"
-);
-const { DEFAULT_SAFETY_SETTINGS } = await import(
-  "../../open-sse/translator/helpers/geminiHelper.ts"
-);
+const { claudeToGeminiRequest } =
+  await import("../../open-sse/translator/request/claude-to-gemini.ts");
+const { DEFAULT_SAFETY_SETTINGS } =
+  await import("../../open-sse/translator/helpers/geminiHelper.ts");
 const {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
