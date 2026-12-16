@@ -5,7 +5,14 @@ namespace: omniroute
 
 resources:
   - ../../base
-  - ingress.yaml
+
+# The Ingress is opt-in. Applying this overlay as-is gives a ClusterIP Service
+# and nothing reachable from outside the cluster; #21008 was the other way
+# round. Uncomment to publish it, and read the host and TLS notes in
+# ../../components/ingress-nginx/ingress.yaml first.
+#
+# components:
+#   - ../../components/ingress-nginx
 
 patches:
   - path: pvc-storageclass.yaml

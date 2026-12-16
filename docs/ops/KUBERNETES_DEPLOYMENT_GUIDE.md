@@ -12,8 +12,9 @@ or small clusters) and generic k8s.
 | Path                             | What it is                                           |
 | -------------------------------- | ---------------------------------------------------- |
 | `deploy/kubernetes/base/`        | Kustomize base — Deployment, Service, PVC, ConfigMap |
-| `deploy/kubernetes/overlays/k3s` | Traefik Ingress + `local-path` storage               |
-| `deploy/kubernetes/overlays/k8s` | ingress-nginx + cluster-default storage              |
+| `deploy/kubernetes/overlays/k3s` | `local-path` storage (Ingress opt-in)                |
+| `deploy/kubernetes/overlays/k8s` | cluster-default storage (Ingress opt-in)             |
+| `deploy/kubernetes/components/`  | Opt-in pieces: `ingress-nginx`, `ingress-traefik`    |
 | `deploy/helm/omniroute/`         | Helm chart (same topology, values-driven)            |
 | `omniroute deploy k8s`           | Prints manifests built from this instance's settings |
 
@@ -87,9 +88,6 @@ kubectl -n omniroute get secret omniroute-secrets \
 
 ## 2a. Deploy with Kustomize
 
-Edit the Ingress host in your overlay first (`omniroute.local` on k3s,
-`omniroute.example.com` on k8s), then:
-
 ```bash
 # k3s
 kubectl apply -k deploy/kubernetes/overlays/k3s
@@ -97,6 +95,27 @@ kubectl apply -k deploy/kubernetes/overlays/k3s
 # generic k8s
 kubectl apply -k deploy/kubernetes/overlays/k8s
 ```
+
+This gives you a ClusterIP Service and **nothing reachable from outside the
+cluster**. Reach it with `kubectl port-forward` (§2c) until you have decided
+how you want it published.
+
+### Publishing it with an Ingress
+
+Uncomment the `components:` block in your overlay's `kustomization.yaml`:
+
+```yaml
+components:
+  - ../../components/ingress-nginx # or ingress-traefik on k3s
+```
+
+Then edit the host in `deploy/kubernetes/components/ingress-nginx/ingress.yaml`
+(`omniroute.example.com`) or `.../ingress-traefik/ingress.yaml`
+(`omniroute.local`) before applying. Enabling the component also adds the
+NetworkPolicy that lets your ingress controller through the default-deny in the
+base — the two travel together on purpose.
+
+Before you expose it, read §3 for the SSE settings your controller needs.
 
 Preview without applying — worth doing before every change:
 
@@ -242,8 +261,25 @@ Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
 shows the split: `/v1` and `/api/v1` on an API host protected by
 `REQUIRE_API_KEY=true`, and the dashboard on its own host behind an external
-identity provider (oauth2-proxy in the example). Swap it in for `ingress.yaml`
-in the overlay's `resources:` and set both hosts.
+identity provider (oauth2-proxy in the example). To use it, keep the
+`ingress-nginx` component enabled (it carries the controller's NetworkPolicy
+allowance), add `ingress-split-example.yaml` to the overlay's `resources:`, and
+delete the component's single Ingress with a patch, then set both hosts:
+
+```yaml
+resources:
+  - ../../base
+  - ingress-split-example.yaml
+components:
+  - ../../components/ingress-nginx
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: omniroute
+```
 
 The body-size annotation matters on the API Ingress specifically: it must not
 sit below `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` (50 MB default), or nginx returns
@@ -373,6 +409,62 @@ starting its replacement:
 Drain clients first if you can. `:latest` only moves when a stable release
 promotes it, so it lags merged fixes — pin `:X.Y.Z` or a digest for anything
 you care about.
+
+### The Ingress is no longer applied by default
+
+Until this release both Kustomize overlays listed `ingress.yaml` under
+`resources`, so `kubectl apply -k` published `/` through an Ingress on a fresh
+install. That is what [#21008](https://github.com/cheaper-inference/OmniRoute/issues/21008)
+described: a keyless, internet-reachable `/v1`. The key is now required
+(§"API key enforcement" below), and the Ingress has moved to an opt-in
+component.
+
+**This changes what an upgrade does.** `kubectl apply -k` no longer manages an
+Ingress, and because the object is gone from the built output, `kubectl apply
+--prune` or Argo CD / Flux syncing this directory **will delete the Ingress you
+are currently serving through**, and the host stops answering.
+
+Before upgrading, either:
+
+- uncomment the `components:` block in your overlay as shown in §2a, which
+  keeps the Ingress under Kustomize exactly as before; or
+- accept that the Ingress is now yours to manage, and remove it from the
+  pruning scope of whatever applies these manifests.
+
+A plain `kubectl apply -k` without `--prune` leaves an existing Ingress object
+alone, but it still installs the default-deny NetworkPolicy below. On a cluster
+that enforces it (stock k3s included), the controller in its own namespace can
+no longer reach the pod, and the retained Ingress stops serving. Keeping the
+Ingress out of the pruning scope is therefore not enough on its own: if you
+manage the Ingress yourself, also apply the matching controller allow policy
+(`networkpolicy-allow-ingress-nginx.yaml` or
+`networkpolicy-allow-ingress-traefik.yaml` from `deploy/kubernetes/components/`)
+before upgrading.
+
+### A default-deny NetworkPolicy now ships in the base
+
+`deploy/kubernetes/base/networkpolicy.yaml` adds an ingress default-deny for
+the namespace, plus an allow for traffic from inside it on both ports (20128,
+and 20132 for the live WebSocket). Each ingress component brings the allow rule
+for its own controller.
+
+This only takes effect where something enforces NetworkPolicy — Calico, Cilium
+and Weave do. Plain flannel does not, but **stock k3s enforces them**: it runs
+an embedded kube-router policy controller alongside flannel unless the server
+was started with `--disable-network-policy`.
+
+Where it is enforced, check two things after upgrading:
+
+- **Monitoring from another namespace.** Prometheus running outside the
+  OmniRoute namespace is blocked. `networkpolicy.yaml` carries a commented
+  `omniroute-allow-monitoring` policy — uncomment it and set your monitoring
+  namespace's name.
+- **Anything else reaching in from another namespace**, such as a gateway or a
+  service mesh sidecar injected from elsewhere, needs its own allow rule.
+
+Egress is deliberately not restricted: OmniRoute's job is calling provider APIs,
+and a default-deny egress would need a rule per endpoint and would break the
+moment a catalog synced.
 
 ### API key enforcement when upgrading with Kustomize or Helm
 

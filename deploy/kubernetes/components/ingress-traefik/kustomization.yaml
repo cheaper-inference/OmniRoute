@@ -1,0 +1,14 @@
+# Opt-in Ingress for Traefik, which is what k3s bundles.
+#
+# Not part of any overlay's default resources — see the note in
+# ../ingress-nginx/kustomization.yaml and
+# docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md.
+#
+#   components:
+#     - ../../components/ingress-traefik
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - ingress.yaml
+  - networkpolicy-allow-ingress-traefik.yaml

@@ -1,0 +1,31 @@
+# Lets the Traefik controller reach OmniRoute through the default-deny in
+# the base. Shipped with the Ingress rather than in the base so the hole only
+# exists when an Ingress does.
+#
+# kubernetes.io/metadata.name is set automatically by the API server on every
+# namespace since Kubernetes 1.21, so this needs no labelling by hand — but it
+# does assume the controller runs in the namespace k3s installs Traefik into (kube-system),
+# which is where the bundled chart puts it. Change it if yours differs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: omniroute-allow-ingress-traefik
+  labels:
+    app.kubernetes.io/name: omniroute
+    app.kubernetes.io/part-of: omniroute
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: omniroute
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: http
+          protocol: TCP
+        - port: live-ws
+          protocol: TCP
