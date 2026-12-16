@@ -13,6 +13,18 @@ import { buildExecutorClientHeaders } from "../../open-sse/handlers/chatCore/exe
 const DOOM = "x-grok-doom-loop-check";
 const EXACT = "x-grok-exact-repetition-check";
 
+// The forwarding is behind GROK_FORWARD_DOOM_LOOP_CHECK_HEADERS_ENABLED (default off). The
+// server resolver is published on globalThis; this file turns the flag on for its tests and
+// turns it off in the one test that pins the default.
+const FLAG = "GROK_FORWARD_DOOM_LOOP_CHECK_HEADERS_ENABLED";
+const RESOLVER_KEY = Symbol.for("omniroute.featureFlagResolver");
+let flagOn = true;
+(globalThis as unknown as Record<symbol, unknown>)[RESOLVER_KEY] = (key: string) =>
+  key === FLAG && flagOn;
+test.after(() => {
+  delete (globalThis as unknown as Record<symbol, unknown>)[RESOLVER_KEY];
+});
+
 type Executor = GrokCliExecutor | XaiExecutor;
 
 const executors: Array<[string, () => Executor]> = [
@@ -76,6 +88,38 @@ for (const [name, make] of executors) {
     }
   });
 }
+
+for (const [name, make] of executors) {
+  test(`${name}: with the flag off neither header is forwarded, the headers equal the no-client case`, () => {
+    flagOn = false;
+    try {
+      const both = { [DOOM]: "2048", [EXACT]: "64" };
+      const headers = make().buildHeaders({ accessToken: "tok" }, true, both, "grok-4.6");
+      assert.equal(DOOM in headers, false);
+      assert.equal(EXACT in headers, false);
+      assert.deepEqual(
+        headers,
+        make().buildHeaders({ accessToken: "tok" }, true, null, "grok-4.6")
+      );
+    } finally {
+      flagOn = true;
+    }
+  });
+}
+
+test("with the flag off, no x-grok-doom or repetition header reaches the upstream request", async () => {
+  flagOn = false;
+  try {
+    for (const [, make] of executors) {
+      const inbound = new Headers({ [DOOM]: "4096", [EXACT]: "64" });
+      const sent = await upstreamHeaders(make(), buildExecutorClientHeaders(inbound, "client/1.0"));
+      assert.equal(sent.has(DOOM), false);
+      assert.equal(sent.has(EXACT), false);
+    }
+  } finally {
+    flagOn = true;
+  }
+});
 
 test("grok-cli: other client x-grok-* headers never replace the configured identity headers", () => {
   const headers = new GrokCliExecutor().buildHeaders(
