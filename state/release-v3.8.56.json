@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b411",
+    "batchId": "b412",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b411-6cf7c5af5ca8",
-    "candidateSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
-    "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
-    "treeSha": "ebb691359fbc6d8154a2657c924350ca0c518322",
+    "candidateRef": "omni-queue/release-v3.8.56/b412-c5e53e3deabb",
+    "candidateSha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+    "baseSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
+    "treeSha": "ef4fa2dd3903789dac6f229ba404e893bdc35f98",
     "prs": [
       {
-        "n": 23064,
-        "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
-        "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
-        "author": "lepkov",
-        "labeledAt": "2026-12-16T19:46:38Z"
+        "n": 21164,
+        "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
+        "title": "feat(providers): Vercel AI Gateway speech (TTS)",
+        "author": "BACbKA84-AI",
+        "labeledAt": "2026-12-16T20:09:32Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T20:02:15.933Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T20:12:10.308Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
@@ -72,11 +72,24 @@
         "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T19:44:08Z"
+      },
+      {
+        "n": 23064,
+        "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
+        "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T19:46:38Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
+      "ref": "omni-queue/release-v3.8.56/b411-6cf7c5af5ca8",
+      "status": "green",
+      "startedAt": "2026-12-16T20:02:15.933Z",
+      "signatures": []
+    },
     {
       "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
       "ref": "omni-queue/release-v3.8.56/b410-d181fa300f22",
@@ -139,13 +152,6 @@
       "status": "green",
       "startedAt": "2026-12-16T17:28:48.187Z",
       "signatures": []
-    },
-    {
-      "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
-      "ref": "omni-queue/release-v3.8.56/b401-960c5f6722e2",
-      "status": "green",
-      "startedAt": "2026-12-16T17:10:28.975Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,36 +160,13 @@
   "counters": {
     "batchSeq": 412,
     "ciRuns": 289,
-    "landedPrs": 667,
-    "landedBatches": 263,
+    "landedPrs": 668,
+    "landedBatches": 264,
     "redBatches": 28,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:32:41.473Z",
-      "type": "checks-green",
-      "batchId": "b363",
-      "prs": [
-        19632,
-        19756
-      ],
-      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
-    },
-    {
-      "at": "2026-12-16T07:33:02.210Z",
-      "type": "land-blessed",
-      "batchId": "b363",
-      "prs": [
-        19632,
-        19756
-      ],
-      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
-    },
     {
       "at": "2026-12-16T07:33:06.213Z",
       "type": "landed",
@@ -3195,9 +3178,30 @@
       ],
       "sha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896495122"
+    },
+    {
+      "at": "2026-12-16T20:25:50.589Z",
+      "type": "land-blessed",
+      "batchId": "b411",
+      "prs": [
+        23064
+      ],
+      "sha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896495122"
+    },
+    {
+      "at": "2026-12-16T20:25:54.698Z",
+      "type": "landed",
+      "batchId": "b411",
+      "prs": [
+        23064
+      ],
+      "sha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896495122"
     }
   ],
-  "updatedAt": "2026-12-16T20:25:47.850Z",
+  "updatedAt": "2026-12-16T20:26:07.159Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3208,88 +3212,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T20:11:41.774Z",
-  "stack": [
-    {
-      "batchId": "b412",
-      "candidateRef": "omni-queue/release-v3.8.56/b412-c5e53e3deabb",
-      "candidateSha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
-      "baseSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
-      "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "treeSha": "ef4fa2dd3903789dac6f229ba404e893bdc35f98",
-      "prs": [
-        {
-          "n": 21164,
-          "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
-          "title": "feat(providers): Vercel AI Gateway speech (TTS)",
-          "author": "BACbKA84-AI",
-          "labeledAt": "2026-12-16T20:09:32Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22912,
-          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
-          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T19:20:38Z"
-        },
-        {
-          "n": 21642,
-          "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
-          "title": "fix(deploy): do not cache a mutable image tag in either install path",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T19:29:10Z"
-        },
-        {
-          "n": 23071,
-          "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
-          "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:33:22Z"
-        },
-        {
-          "n": 23101,
-          "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
-          "title": "docs(api): mark the root /api/tags route as legacy",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:37:59Z"
-        },
-        {
-          "n": 23074,
-          "head": "4ee771ade549bc556c420f19ca4fb704c37d36af",
-          "title": "fix(providers): add an opt-in flag so the Antigravity family quota total does not exclude an account alone",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:42:28Z"
-        },
-        {
-          "n": 23103,
-          "head": "a43047d77a48200c413f24dc4c2db47a0c83929c",
-          "title": "fix(deps): update the OpenCode plugin v2 semver copy to 7.8.6",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:43:42Z"
-        },
-        {
-          "n": 23106,
-          "head": "e6fc525dfd8f72259dca8cbc6b67280672110077",
-          "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:44:08Z"
-        },
-        {
-          "n": 23064,
-          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
-          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T19:46:38Z"
-        }
-      ],
-      "startedAt": "2026-12-16T20:12:10.308Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T20:25:47.850Z"
-  }
+  "lastFullReadAt": "2026-12-16T20:11:41.774Z"
 }
