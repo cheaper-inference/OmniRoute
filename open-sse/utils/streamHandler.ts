@@ -497,22 +497,22 @@ export function createStreamController({
 }
 
 /** Google SSE error frame for Cloud Code clients, without the OpenAI [DONE]. */
+/** Google RPC status names for the HTTP codes a Cloud Code client distinguishes. */
+const ANTIGRAVITY_RPC_STATUS_BY_HTTP: Record<number, string> = {
+  400: "INVALID_ARGUMENT",
+  401: "UNAUTHENTICATED",
+  403: "PERMISSION_DENIED",
+  429: "RESOURCE_EXHAUSTED",
+  502: "UNAVAILABLE",
+  503: "UNAVAILABLE",
+  504: "DEADLINE_EXCEEDED",
+};
+
 function buildAntigravityStreamErrorChunks(
   statusCode: number,
   publicErrorMessage: string
 ): Uint8Array[] {
-  const rpcStatus =
-    statusCode === 429
-      ? "RESOURCE_EXHAUSTED"
-      : statusCode === 504
-        ? "DEADLINE_EXCEEDED"
-        : statusCode === 502 || statusCode === 503
-          ? "UNAVAILABLE"
-          : statusCode === 401 || statusCode === 403
-            ? "PERMISSION_DENIED"
-            : statusCode === 400
-              ? "INVALID_ARGUMENT"
-              : "INTERNAL";
+  const rpcStatus = ANTIGRAVITY_RPC_STATUS_BY_HTTP[statusCode] ?? "INTERNAL";
   return encodeSseEvent({
     error: {
       code: statusCode,
@@ -579,15 +579,15 @@ export function buildStreamErrorChunks(
   }
 
   // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
-// the turn on its own last candidate. The OpenAI fallback below is
-// unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
-// error (line 1:1): unexpected token [), so the IDE drops the turn instead of
-// surfacing the real error. Frame it the way Google's own SSE does.
-if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
-  return buildAntigravityStreamErrorChunks(statusCode, publicErrorMessage);
-}
+  // the turn on its own last candidate. The OpenAI fallback below is
+  // unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
+  // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
+  // surfacing the real error. Frame it the way Google's own SSE does.
+  if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
+    return buildAntigravityStreamErrorChunks(statusCode, publicErrorMessage);
+  }
 
-const errorEvent = {
+  const errorEvent = {
     object: "chat.completion.chunk",
     choices: [
       {

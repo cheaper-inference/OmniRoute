@@ -16,7 +16,9 @@ function decode(chunks: Uint8Array[]): string {
 }
 
 test("antigravity stream error frame is a Google error object with no [DONE]", () => {
-  const text = decode(buildStreamErrorChunks("upstream failed", 429, FORMATS.ANTIGRAVITY) as Uint8Array[]);
+  const text = decode(
+    buildStreamErrorChunks("upstream failed", 429, FORMATS.ANTIGRAVITY) as Uint8Array[]
+  );
 
   assert.match(text, /^data: \{.*\}\r?\n\r?\n$/);
   assert.doesNotMatch(text, /\[DONE\]/);
@@ -34,7 +36,7 @@ test("antigravity stream error frame is a Google error object with no [DONE]", (
 test("antigravity stream error frame maps status codes to Google RPC statuses", () => {
   const cases: Array<[number, string]> = [
     [400, "INVALID_ARGUMENT"],
-    [401, "PERMISSION_DENIED"],
+    [401, "UNAUTHENTICATED"],
     [403, "PERMISSION_DENIED"],
     [502, "UNAVAILABLE"],
     [503, "UNAVAILABLE"],
