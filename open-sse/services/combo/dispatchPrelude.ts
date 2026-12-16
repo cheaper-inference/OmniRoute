@@ -57,6 +57,7 @@ import {
   rrCounters,
 } from "./rrState.ts";
 import { executeRuntimeUnitCombo } from "./runtimeUnits.ts";
+import { resolveOccupancySessionKey } from "./promptCacheAffinity.ts";
 import { orderJevRuntimeUnits } from "./jevRuntimeUnits.ts";
 import type { JevResilienceSettings } from "./jevBlockChecker.ts";
 import {
@@ -1164,6 +1165,7 @@ async function orderRuntimeUnitsForStrategy(
   }
   const jevOrdering = await orderJevRuntimeUnits({
     units: executeModeUnits,
+    occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
     body,
     comboName: combo.name,
     config,

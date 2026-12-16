@@ -578,6 +578,19 @@ async function resolveEditComboTargets(
   return editTargets;
 }
 
+/**
+ * Only a built-in OpenAI target sends the mask upstream (dispatchBuiltinOpenAIEdit). A masked
+ * Combo that has one never falls back to a target that would edit without the mask; a Combo
+ * without one keeps ignoring the mask, as it did before built-in OpenAI edits existed (#21031).
+ */
+function maskHonoringEditTargets(targets: EditComboTarget[], hasMask: boolean): EditComboTarget[] {
+  if (!hasMask) return targets;
+  const honoring = targets.filter(({ providerConfig }) =>
+    isBuiltinOpenAIEditProvider(providerConfig)
+  );
+  return honoring.length > 0 ? honoring : targets;
+}
+
 function prepareOpenAIComboEdit(
   orderedTargets: EditComboTarget[],
   ctx: ImageEditContext
@@ -617,7 +630,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
     comboName,
     endpoint: "image-edits",
     strategy: projected.combo.strategy,
-    targets: scoped.targets.filter(
+    targets: maskHonoringEditTargets(scoped.targets, ctx.hasMask).filter(
       ({ providerConfig }) =>
         !isBuiltinOpenAIEditProvider(providerConfig) ||
         ctx.imageInputCount <= MAX_OPENAI_EDIT_REFERENCES

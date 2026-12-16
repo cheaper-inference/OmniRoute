@@ -53,6 +53,7 @@ export async function checkSemanticCache({
   clientRawRequest,
   model,
   provider,
+  comboStrategy,
   stream,
   reqLogger,
   effectiveServiceTier,
@@ -71,6 +72,7 @@ export async function checkSemanticCache({
   clientRawRequest: { headers?: unknown; endpoint?: unknown } | null;
   model: string;
   provider: string;
+  comboStrategy?: string | null;
   stream: boolean;
   reqLogger: { logConvertedResponse: (response: Record<string, unknown>) => void };
   effectiveServiceTier: string | null | undefined;
@@ -238,6 +240,7 @@ export async function checkSemanticCache({
       attachOmniRouteMetaHeaders(headers, {
         provider,
         model,
+        strategy: comboStrategy ?? "single",
         cacheHit: true,
         latencyMs: Date.now() - startTime,
         usage: cachedUsage,

@@ -14,7 +14,7 @@ function envelope(ids: unknown[]) {
 }
 
 test("Token Plan discovery uses regional public gateways without forwarding credentials", () => {
-  for (const provider of ["qwen-cloud-token-plan", "bailian-coding-plan"]) {
+  for (const provider of ["bailian-coding-plan"]) {
     for (const region of ["global-sg", "china-beijing"]) {
       const request = buildTokenPlanCatalogRequest(provider, {
         region,
@@ -25,9 +25,7 @@ test("Token Plan discovery uses regional public gateways without forwarding cred
       const expectedHost =
         region === "china-beijing"
           ? "cs-data.qianwenai.com"
-          : provider === "bailian-coding-plan"
-            ? "bailian-singapore-cs.alibabacloud.com"
-            : "cs-data.qwencloud.com";
+          : "bailian-singapore-cs.alibabacloud.com";
       assert.equal(new URL(request.url).hostname, expectedHost);
       assert.equal(request.init.method, "POST");
       assert.equal(JSON.stringify(request).includes("secret"), false);
@@ -35,8 +33,10 @@ test("Token Plan discovery uses regional public gateways without forwarding cred
       assert.equal(data.edition, "PERSONAL");
     }
   }
+  assert.equal(isTokenPlanCatalogProvider("qwen-cloud-token-plan"), false);
   assert.equal(isTokenPlanCatalogProvider("qwen-cloud"), false);
   assert.equal(isTokenPlanCatalogProvider("alibaba"), false);
+  assert.throws(() => buildTokenPlanCatalogRequest("qwen-cloud-token-plan"));
   assert.throws(() => buildTokenPlanCatalogRequest("alibaba"));
 });
 

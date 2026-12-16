@@ -37,7 +37,7 @@ export async function GET(request: Request) {
         repairMode: relayRepairMode(p.notes, p.type),
       },
     }));
-    return Response.json({
+    const response = Response.json({
       items,
       total: rawProxies.total,
       // #5890: coarse relay health pulse for the dashboard — how many relay
@@ -46,6 +46,8 @@ export async function GET(request: Request) {
       // SOCKS5 defaults ON — see isSocks5ProxyEnabled().
       socks5Enabled: isSocks5ProxyEnabled(),
     });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   } catch (error) {
     return createErrorResponseFromUnknown(error, "Failed to load proxies");
   }

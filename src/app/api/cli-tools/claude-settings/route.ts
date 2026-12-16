@@ -18,6 +18,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -65,7 +66,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings: settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRoute,
       settingsPath: getClaudeSettingsPath(),
     });
