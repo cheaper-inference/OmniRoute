@@ -4,20 +4,36 @@
 
 ---
 
-OmniRoute objavljuje npm + Docker artefakte. Ove kontrole pružaju provjerljivost, inventar (SBOM) i skeniranje CVE-a, sve OSS, integrirano u radne tokove izdavanja.
-**Pristup prvo savjetodavno** — oni sada izvještavaju, a blokiranje se aktivira nakon prvog zelenog izdanja.
+OmniRoute objavljuje npm + Docker artefakte. Ova vrata pružaju provenijenciju, inventar (SBOM) i CVE skeniranje, sve OSS, uključeno u radne tijekove izdanja.** Savjetodavno-prvo** držanje — koje sada prijavljuju, promiču u blokiranje nakon 1. zelenog otpuštanja.
 
-| Kontrola                  | Alat                                           | Gdje                          | Blokira?                         | Izlaz                                         |
-| :------------------------ | :--------------------------------------------- | :---------------------------- | :------------------------------- | :-------------------------------------------- |
-| SLSA provjerljivost (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | samo ako objavljivanje ne uspije | badge npmjs / `npm audit signatures`          |
-| SBOM npm                  | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | samo ako generiranje ne uspije   | Izdanje resursa + artefakt                    |
-| SBOM slika                | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | savjetodavno                     | CycloneDX artefakt                            |
-| Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | savjetodavno                     | SARIF (HIGH+CRITICAL) → kartica Sigurnost     |
-| Trivy CRITICAL kontrola   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokirajuće**                  | `exit-code: '1'` na popravljivom CRITICAL-u   |
-| osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokirajuće**                  | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard         | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | savjetodavno                     | SARIF → Sigurnost + badge                     |
+| Vrata                        | Alat                                                                                  | Gdje                                            | Blokovi?                      | Izlaz                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------- | ----------------------------------------------------- |
+| SLSA podrijetlo (npm)        | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                               | samo ako objava ne uspije     | značka npmjs / `npm audit signatures`                 |
+| SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                               | samo ako generacija ne uspije | Izdanje sredstva + artefakta                          |
+| SBOM slika                   | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (spojiti)                  | savjetodavni                  | CycloneDX artefakt                                    |
+| SBOM potvrda slike           | BuildKit preko `docker/build-push-action` (`sbom: generator=…`, zakačeni syft skener) | `docker-publish.yml` (verzija, sve 4 varijante) | samo ako gradnja ne uspije    | SPDX SBOM priložen indeksu slika u registru           |
+| Potvrda slike provenijencije | BuildKit preko `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (verzija, sve 4 varijante) | samo ako gradnja ne uspije    | SLSA provenijencije priložen indeksu slike u registru |
+| Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (spojiti)                  | savjetodavni                  | SARIF (HIGH+CRITICAL) → Sigurnosna kartica            |
+| Trivy CRITICAL kapija        | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (spojiti)                  | **blokiranje**                | `exit-code: '1'` na popravljivom CRITICAL             |
+| osv vulnCount                | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                   | **blokiranje**                | čegrtaljke `metrics.vulnCount` (smjer:dolje)          |
+| OpenSSF Scorecard            | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                          | savjetodavni                  | SARIF → Sigurnosna + značka                           |
 
-CVE ratchet slike koristi **dva koraka** u `docker-publish.yml`: SARIF korak (`HIGH,CRITICAL`, `exit-code: 0`) održava HIGH+CRITICAL vidljivim u kartici Sigurnost bez blokiranja; korak _CRITICAL kontrole_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ne uspijeva izdanje na CRITICAL CVE-u **s dostupnim popravkom**. `ignore-unfixed` sprječava blokiranje izdanja za CVE osnovne slike bez uzvodne zakrpe.
+I `audit:deps` i `check:vuln-ratchet` preskaču savjete obuhvaćene pregledanim unosom koji ističe u `config/quality/dependency-audit-exceptions.json` (putovi samo za razvojne programere, samo navedeni i nekritični savjeti). Pogledajte `docs/architecture/QUALITY_GATES.md` → "Savjetodavne iznimke ovisnosti".
+
+Slika CVE ratchet koristi** dva koraka** u `docker-publish.yml`: korak SARIF (`HIGH,CRITICAL`, `exit-code: 0`) održava HIGH+CRITICAL vidljivim u kartici Sigurnost bez blokiranja; korak _KRITIČNA vrata_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ne uspijeva izdati na CRITICAL CVE** s dostupnim popravkom** . `ignore-unfixed` sprječava blokiranje izdanja za baznu sliku CVE bez upstream zakrpe.
+
+## Provjera atesta slika
+
+Potvrđeni SPDX SBOM pokriva završni stupanj slike, što je zadana BuildKit vrijednost. Posao `merge` i dalje koristi `anchore/sbom-action` za objavljivanje komplementarnog CycloneDX SBOM kao artefakt pokretanja tijeka rada za verzije koje nisu `main`.
+
+Zamijenite `<version>` objavljenom verzijom koja uključuje ateste i pokrenite ove naredbe.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Iste naredbe rade sa sufiksima oznaka `-web`, `-bun` i `-web-bun` i sa slikom `diegosouzapw/omniroute` na Docker Hubu.
 
 ## ⚠️ CVE Odstupanje (blokirajuće osv/Trivy kontrole)
 

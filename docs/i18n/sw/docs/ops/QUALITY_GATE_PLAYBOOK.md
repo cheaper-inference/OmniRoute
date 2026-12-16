@@ -93,71 +93,69 @@ ya ulinganifu (hatukunakili orodha ya ukaguzi; tulifikia mbinu sahihi kwa kujite
 
 ---
 
-## Sehemu ya 3 — Orodha Kamili ya Vituo vya Ukaguzi wa Ubora (inayoweza kuhamishwa)
+## Sehemu ya 3 — Kamili Katalogi ya Vituo vya Ukaguzi vya Ubora (inayobebeka)
 
-Kategoria 12 zilizo hapa chini ndizo "mfumo wa ubora" katika muundo unaoweza kutumiwa tena. Kila moja inaorodhesha
-**lengo** (kile kinachopaswa kulindwa), **zana tunazotumia** na **mbadala usiotegemea zana mahususi**
-ili kuutekeleza kwenye stack yoyote.
+Kategoria 12 zilizo hapa chini ni "mfumo wa ubora" katika fomu inayoweza kutumika tena. Kila moja inaorodhesha** lengo** (nini cha kulinda), the** zana tunazotumia** na** chombo-agnostic sawa** kuiga kwenye mrundikano wowote.
 
-### 1. Mtindo na uumbizaji (thabiti, wa haraka)
+### 1. Mtindo na uumbizaji (huamua, haraka)
 
-- **OmniRoute:** Prettier + ESLint kupitia lint-staged (pre-commit), nafasi 2/nukuu mbili/safu 100.
-- **Ya jumla:** kiumbizaji kimoja kinachoweza kurekebisha kiotomatiki + linter moja, vinavyoendeshwa katika pre-commit kwenye faili zilizowekwa kwenye staging.
+- **OmniRoute:** Prettier + ESLint kupitia lint-hatua (dhamira ya awali), 2-spaces/double-quotes/100col.
+- **Jenerali:** fomati moja inayoweza kurekebishwa kiotomatiki + linta moja, inayoendesha kwa ahadi ya awali kwenye faili zilizowekwa kwa hatua.
 
 ### 2. Aina
 
-- **OmniRoute:** `typecheck:core` (inayozuia) + `typecheck:noimplicit:core` (ya ushauri) + ratchet ya `type-coverage` ya 92.17% + bajeti ya any kwa kila faili.
-- **Ya jumla:** ukaguzi mkali wa aina katika CI + kipimo cha type-coverage chenye ratchet + bajeti ya `any`/njia ya kukwepa kwa kila faili.
+- **OmniRoute:** `typecheck:core` (kuzuia) + `typecheck:noimplicit:core` (ushauri) + `type-coverage` ratchet 92.17% + kwa faili kwa kila-bajeti.
+- **Jenerali:** uangalizi mkali wa chapa katika CI + kipimo cha chanjo cha aina + kwa kila faili `any`/escape-hatch budget.
 
-### 3. Majaribio (kiwango)
+### 3. Vipimo (nguvu)
 
-- **OmniRoute:** runners 2 zisizoingiliana (Node native + vitest), shards 8, coverage ya jumla ya 60/60/60/60 + ratchet ~76% + **viwango vya chini 8 kwa kila moduli muhimu** + majaribio ya sifa ya kila usiku + **mutation testing** ya kila usiku.
-- **Ya jumla:** runner/marunner wa majaribio + kiwango cha chini **kabisa** cha coverage (kuzuia sifuri) + **ratchet** ya coverage (kuzuia kurudi nyuma) + **viwango vya chini kwa kila moduli kwa msimbo wenye hatari kubwa** (kuzuia Goodhart) + majaribio yanayotegemea sifa kwa mantiki safi + **mutation testing** ya kila usiku kama kipimo halisi cha ubora wa majaribio.
+- **OmniRoute:** Wakimbiaji 2 wasiopishana (Node asilia + vitest), shadi 16 za kitengo, utangazaji wa kimataifa 60/60/60/60 + ratchet ~ 76% +** Sakafu 8 kwa kila moduli kwa moduli muhimu** + vipimo vya mali ya usiku +** mtihani wa mabadiliko** usiku.
+- **Jenerali:** wakimbiaji wa mtihani +** kabisa** sakafu ya chanjo (anti-sifuri) chanjo ya +** ratchet** (anti-regression) +** sakafu kwa kila moduli kwa msimbo wa hatari kubwa** (anti-Goodhart) + kulingana na mali kwa mantiki safi +** mtihani wa mabadiliko** kila usiku kama kipimo halisi cha ubora wa mtihani.
 
-### 4. Sera ya majaribio (kuzuia udanganyifu)
+### 4. Sera ya majaribio (kupinga michezo ya kubahatisha)
 
-- **OmniRoute:** `pr-test-policy` (msimbo wa uzalishaji unahitaji jaribio), `check-test-masking` (huzuia asserts zilizodhoofishwa), `pr-evidence` (dai la mafanikio linahitaji kitalu cha ushahidi), `test-discovery` (kila jaribio linakusanywa na runner).
-- **Ya jumla:** kizuizi cha "msimbo mpya ⇒ jaribio jipya" + kigunduzi cha assert iliyoondolewa/tautolojia + sharti la ushahidi (TDD au jaribio linaloendelea kusasishwa) + hakikisho kwamba hakuna jaribio lililotengwa nje ya globs.
+- **OmniRoute:** `pr-test-policy` (msimbo wa bidhaa unahitaji jaribio), `check-test-masking` (huzuia madai dhaifu), `pr-evidence` (dai la kufaulu linahitaji kizuizi cha ushahidi), `test-discovery` (kila jaribio linalokusanywa na mkimbiaji).
+- **Jenerali:** "msimbo mpya ⇒ mtihani mpya" lango + assert-removed/tautology kigunduzi + mahitaji ya ushahidi (TDD au jaribio la kuishi) + huhakikisha kuwa hakuna jaribio lililofanywa yatima nje ya globu.
 
-### 5. Uchanganamano na afya ya msimbo (ratchets)
+### 5. Utata & afya ya kanuni (ratchets)
 
-- **OmniRoute:** maonyo ya ESLint (3769↓), urudufishaji wa jscpd (5.72%↓), uchanganamano wa cyclomatic+max-lines (1800↓), uchanganamano wa kiutambuzi wa sonarjs (753↓), msimbo uliokufa/exports zisizotumika za knip (339↓), ukubwa wa faili kwa kila faili (umegandishwa, kupungua tu), vitegemezi vya mzunguko (Tarjan maalum, inayozuia).
-- **Ya jumla:** tumia ratchet kwa kila kipimo cha afya (maonyo, urudufishaji, uchanganamano wa cyclomatic **na** wa kiutambuzi, msimbo uliokufa, ukubwa wa faili, mizunguko ya import). Mwelekeo daima uwe "usirudi nyuma".
+- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), per-file file-size (frozen, shrink-only), circular-deps (custom Tarjan, blocking).
+- **Jenerali:** ratchet kila kipimo cha afya (maonyo, kurudia, cyclomatic** na** utata wa utambuzi, msimbo uliokufa, saizi ya faili, mizunguko ya uingizaji). Mwelekeo daima "usirudi nyuma".
 
-### 6. Usalama tuli (SAST + siri)
+### 6. Usalama thabiti ( siri SAST + )
 
-- **OmniRoute:** CodeQL (ratchet ya arifa = 0), gitleaks (`[extend] useDefault=true` — muhimu sana!), SonarQube, sheria maalum za usalama (public-creds, error-helper, route-guard-membership, route-validation).
-- **Ya jumla:** SAST (CodeQL/Sonar/semgrep) yenye ratchet ya arifa + kichanganuzi cha siri chenye **seti chaguo-msingi ya sheria iliyorithiwa** (usanidi maalum unaobatilisha chaguo-msingi = upofu) + vizuizi vya usalama vya Hard Rule vinavyohusu mradi mahususi.
+- **OmniRoute:** CodeQL (tahadhari za ratchet = 0), gitleaks (`[extend] useDefault=true` — muhimu!), SonarQube, sheria maalum za usalama (hati za umma, msaidizi-makosa, uanachama-walinzi-njia, uthibitishaji wa njia).
+- **Jenerali:** SAST (CodeQL/Sonar/semgrep) iliyo na kichanganuzi cha siri +** kanuni chaguomsingi iliyorithiwa** (usanidi maalum unaobatilisha kipofu chaguo-msingi = ) + milango ya usalama ya Kanuni Ngumu ya mradi mahususi.
 
 ### 7. Mnyororo wa ugavi (vitegemezi)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (orodha ya ruhusa ya SPDX), lockfile-lint (HTTPS+sha512+registry), `check-deps` ya kuzuia slopsquatting (orodha ya ruhusa + umri ≥72h).
-- **Ya jumla:** SCA ya vyanzo vingi + orodha ya ruhusa ya leseni + ukaguzi wa uadilifu wa lockfile + orodha ya ruhusa ya vitegemezi yenye ukaguzi wa umri/typosquatting + bot ya masasisho yaliyowekwa katika makundi.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), kikagua leseni ( orodha ya ruhusa SPDX ), lockfile-lint (HTTPS+ sha512 + rejesta), `check-deps` anti-slopsquatting (orodha ya ruhusa + age ≥).
+- **Jenerali:** orodha ya ruhusa ya leseni ya SCA + ya vyanzo vingi + lockfile integrity angalia orodha ya ruhusa ya utegemezi + na age/typosquatting angalia + iliyopangwa kwa kikundi update bot.
 
-### 8. Mnyororo wa ugavi (ujenzi na utoaji)
+### 8. Mnyororo wa usambazaji (kujenga na kutolewa)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), asili ya SLSA (`--provenance`), OpenSSF Scorecard (kila wiki), uimarishaji wa workflow (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Ya jumla:** zalisha SBOM wakati wa kuchapisha + asili iliyotiwa saini (SLSA L2+) + Scorecard iliyoratibiwa + imarisha workflow zote (token zenye ruhusa za kiwango cha chini, kutohifadhi vitambulisho kwenye checkout isiyosukuma msimbo, actions zilizofungwa kwa SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), asili ya SLSA (`--provenance`), OpenSSF Scorecard (kila wiki), ugumu wa mtiririko wa kazi (zizmor: artipacked → `persist-credentials:false`, cache-sumu, vibali vya ishara).
+- **Jenerali:** toa SBOM kwenye kuchapisha maandishi yaliyotiwa saini ya + (SLSA L2 +) + Kadi ya alama iliyoratibiwa + huimarisha utiririshaji wote wa kazi (tokeni za upendeleo wa chini, hakuna kitambulisho kinachoendelea kwenye malipo yasiyo ya kisukuma, vitendo vilivyobandikwa na SHA).
 
-### 9. Mikataba na API
+### 9. Mikataba & API
 
-- **OmniRoute:** oasdiff (mabadiliko yanayovunja OpenAPI), schemathesis (contract fuzz ya kila usiku), openapi-coverage (% ya routes zilizoandikwa, ratchet 38.3%), openapi-security-tiers (spec dhidi ya route-guard).
-- **Ya jumla:** diff ya mkataba ya mabadiliko yanayovunja (oasdiff/buf) + fuzz inayotegemea sifa dhidi ya spec (schemathesis) + coverage ya nyaraka yenye ratchet + ulinganifu wa spec↔msimbo.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzz nightly), openapi-coverage (% njia zilizoandikwa, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
+- **Jenerali:** mabadiliko ya kuvunja mkataba tofauti (oasdiff/buf) + fuzz kulingana na mali dhidi ya maalum (schemathesis) + chanjo ya hati iliyoratibiwa + spec ↔ uthabiti wa msimbo.
 
-### 10. Nyaraka na i18n (kuzuia kuoza)
+### 10. Hati na i18n (kuzuia kuoza)
 
-- **OmniRoute:** docs-sync (matoleo yaliyoakisiwa), docs-counts-sync (nambari katika nyaraka dhidi ya msimbo), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Ya jumla:** sawazisha matoleo/idadi/env-vars kati ya nyaraka na msimbo (kizuizi, si kuamini tu) + thibitisha viungo vya ndani + coverage ya i18n yenye ratchet.
+- **OmniRoute:** kusawazisha hati (matoleo yaliyoakisiwa), usawazishaji-hesabu-hati (nambari katika hati dhidi ya msimbo), usawazishaji wa hati, viungo vya hati, hati-zilizotungwa, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Jenerali:** kusawazisha versions/counts/env-vars kati ya hati na msimbo (lango, si uaminifu) + thibitisha viungo vya ndani + i18n iliyosawazishwa.
 
-### 11. Kuzuia uzushi / ulinganifu (kategoria adimu)
+### 11. Anti-hallucination / uthabiti (aina ya nadra)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ living symbol), provider-consistency, fetch-targets (fetch ya client ⇒ route halisi), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Ya jumla:** kwa kila "chanzo cha ukweli kilichorudufishwa" (registry, string dispatch, marejeleo baina ya tabaka), kuwa na kizuizi kinachothibitisha kuwa pande zote mbili zinalingana. Hii hunasa kuoza ambako typecheck/jaribio halinasi.
+- **OmniRoute:** alama-zinazojulikana (kutuma kamba ⇒ ishara hai), mtoa huduma-uthabiti, kuchota-lengo (mteja kuchota ⇒ njia halisi), hati-alama, db-sheria (Kanuni Ngumu #2/#5), uhamiaji-nambari.
+- **Jenerali:** kwa kila "chanzo cha ukweli kilichorudiwa" (sajili, utumaji wa kamba, marejeleo ya safu-mtambuka), lango linalothibitisha kuwa pande zote mbili zinalingana. Hukamata uozo ambao typecheck/test haufanyi.
 
-### 12. Ustahimilivu na kikoa (mahususi kwa bidhaa)
+### 12. Ustahimilivu na kikoa (bidhaa mahususi)
 
-- **OmniRoute:** chaos (uingizaji wa hitilafu), heap-growth (uvujaji), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), sheria 3 za ustahimilivu (circuit-breaker/cooldown/lockout).
-- **Ya jumla:** tambua hali za kushindwa katika kikoa **chako** na uwe na kizuizi (hata kama ni cha kila usiku) kwa kila moja. Kwa programu za AI: red-team ya injection. Kwa mifumo iliyosambazwa: chaos + leak + soak.
+- **OmniRoute:** machafuko (dunda-kosa), ukuaji wa lundo (kuvuja), k6 (loweka), promptfoo + garak (LLM timu nyekundu OWASP LLM Juu 10), sheria 3 za ustahimilivu (circuit-breaker/cooldown/lockout).
+- **Jenerali:** kutambua njia za kushindwa** yako** domain na uwe na lango (hata kama usiku) kwa kila moja. Kwa programu za AI : timu nyekundu ya sindano. Kwa mifumo iliyosambazwa: machafuko + leak + loweka.
 
 ---
 

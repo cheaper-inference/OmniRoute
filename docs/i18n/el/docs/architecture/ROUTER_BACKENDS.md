@@ -4,11 +4,9 @@
 
 ---
 
-> **Κατάσταση:** Εγκρίθηκε · **Πλαίσιο:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Σύμβαση:** `domain/routing/routerBackends.ts`
-> (μητρώο με τύπους — ο κώδικας ενσωματώνεται με το [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Κατάσταση:** Αποδεκτό ·** Συμφραζόμενα:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Σύμβαση:** `domain/routing/routerBackends.ts` (ο πληκτρολογημένος κωδικός — μητρώου προσγειώνεται με [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Αυτό το ADR καθορίζει τον τρόπο με τον οποίο οι μηχανές `ts` (εγγενής), `bifrost`, `cliproxy`, `9router` και οι συμβατές με το VibeProxy σχετίζονται μεταξύ τους, ώστε οι συνεισφέροντες να σταματήσουν να συγχέουν δύο πράγματα που είναι αρχιτεκτονικά διακριτά. Τεκμηριώνει το μητρώο με τύπους που εισήχθη από την εργασία router-backend-registry ως τη μοναδική πηγή αλήθειας για αυτό το μοντέλο.
+Αυτό ADR καταγράφει πώς σχετίζονται μεταξύ τους οι μηχανές `ts` (εγγενής), `bifrost`, `cliproxy`, `9router` και VibeProxy, επομένως οι συνεισφέροντες σταματούν να συγχέουν δύο πράγματα που είναι αρχιτεκτονικά διακριτά. Τεκμηριώνει το πληκτρολογημένο μητρώο που εισήχθη από το έργο του router-backend-registry ως η μοναδική πηγή αλήθειας για αυτό το μοντέλο.
 
 ## Η βασική διάκριση — δύο ορθογώνιοι άξονες
 
@@ -27,19 +25,19 @@
 
 ## Το μητρώο — μοναδική πηγή αλήθειας
 
-Η σύμβαση `domain/routing/routerBackends.ts` (ο κώδικας ενσωματώνεται με το [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) δηλώνει κάθε μηχανή μία φορά, μαζί με τον κύκλο ζωής, τις δυνατότητες, την ταυτότητα υπηρεσίας, την προεπιλεγμένη θύρα, τη διαμόρφωση ελέγχου εύρυθμης λειτουργίας και την υποστήριξη τηλεμετρίας της. Οι καταναλωτές αναζητούν μηχανές μέσω των `getRouterBackend(id)`, `listRouterBackends()` και `listRouterBackendsByCapability(cap)`, αντί να χειρίζονται κάθε sidecar ως ειδική περίπτωση.
+Το συμβόλαιο `domain/routing/routerBackends.ts` (code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) δηλώνει κάθε κινητήρα μία φορά, με τον κύκλο ζωής του, τις δυνατότητές του, την ταυτότητα υπηρεσίας, την προεπιλεγμένη θύρα, τις ρυθμίσεις υγείας και την υποστήριξη τηλεμετρίας. Οι καταναλωτές αναζητούν τους κινητήρες μέσω `getRouterBackend(id)`, `listRouterBackends()` και `listRouterBackendsByCapability(cap)` αντί για κάθε πλαϊνό καρέ με ειδικό περίβλημα.
 
-| Backend     | Κύκλος ζωής  | Υπηρεσία (άξονας A) | Backend relay (άξονας B) | Έλεγχος εύρυθμης λειτουργίας | Προεπιλεγμένη θύρα |
-| ----------- | ------------ | ------------------- | ------------------------ | ---------------------------- | ------------------ |
-| `ts`        | `in-process` | —                   | `ts` (εγγενές)           | —                            | —                  |
-| `bifrost`   | `external`¹  | —¹                  | `bifrost` / `auto`       | `/health`                    | —                  |
-| `cliproxy`  | `supervised` | `cliproxy`          | — (πάροχος)              | `/v1/models`                 | 8317               |
-| `9router`   | `supervised` | `9router`           | — (πάροχος)              | `/api/health`                | 20130              |
-| `vibeproxy` | `external`   | —                   | — (προσαρμογέας παρόχου) | `/v1/models`                 | —                  |
+| Backend     | Κύκλος ζωής  | Υπηρεσία (άξονας Α) | Backend ρελέ (άξονας Β)  | Υγεία         | Προεπιλεγμένη θύρα |
+| ----------- | ------------ | ------------------- | ------------------------ | ------------- | ------------------ |
+| `ts`        | `in-process` | —                   | `ts` (ιθαγενής)          | —             | —                  |
+| `bifrost`   | `external`¹  | —¹                  | `bifrost` / `auto`       | `/health`     | —                  |
+| `cliproxy`  | `supervised` | `cliproxy`          | — (πάροχος)              | `/v1/models`  | 8317               |
+| `9router`   | `supervised` | `9router`           | — (πάροχος)              | `/api/health` | 20130              |
+| `vibeproxy` | `external`   | —                   | — (προσαρμογέας παρόχου) | `/v1/models`  | —                  |
 
-¹ Η προαγωγή του Bifrost σε μια `supervised` ενσωματωμένη υπηρεσία (με δυνατότητα εγκατάστασης/εκκίνησης από το `/api/services/bifrost/`) παρακολουθείται στο [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817)· μέχρι να συγχωνευθεί, το Bifrost είναι αποκλειστικά `external` (προσβάσιμο μόνο μέσω του `BIFROST_BASE_URL`).
+¹ Η προώθηση της Bifrost σε μια ενσωματωμένη υπηρεσία `supervised` (installable/startable από `/api/services/bifrost/`) παρακολουθείται σε [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817). μέχρι να συγχωνευθεί, το Bifrost είναι `external` -only (προσβάσιμο μόνο μέσω `BIFROST_BASE_URL`).
 
-Οι `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) επιτρέπουν στους καλούντες να φιλτράρουν με βάση όσα μπορεί πράγματι να κάνει μια μηχανή, αντί να κωδικοποιούν άκαμπτα διακλαδώσεις ανά αναγνωριστικό.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) επιτρέπει στους καλούντες να φιλτράρουν με βάση το τι μπορεί πραγματικά να κάνει ένας κινητήρας και όχι με σκληρή κωδικοποίηση διακλαδώσεων ανά id.
 
 ## Άξονας A — ενσωματωμένες υπηρεσίες (πλευρά εποπτευόμενων διεργασιών)
 
@@ -84,27 +82,18 @@
 **πριν από τον έλεγχο ταυτότητας**, επειδή αυτές οι διαδρομές δημιουργούν θυγατρικές διεργασίες (Απαράβατοι Κανόνες 15
 και 17). Η πρόσβαση σε αυτές μέσω δημόσιου tunnel επιστρέφει εσκεμμένα `403`.
 
-## Άξονας B — σύστημα υποστήριξης δρομολόγησης αναμετάδοσης (πλευρά αποστολής)
+## Backend δρομολόγησης ρελέ — άξονα B (πλευρά αποστολής)
 
-Μόνο η διαδρομή διαμεσολάβησης αναμετάδοσης `/api/v1/relay/chat/completions` επιλέγει σύστημα υποστήριξης
-αποστολής· η κύρια επιφάνεια `/api/v1/chat/completions` δεν συμβουλεύεται ποτέ το
-`routingBackend.ts`.
+Μόνο η διαδρομή μεσολάβησης ρελέ `/api/v1/relay/chat/completions` επιλέγει ένα backend αποστολής. η κύρια επιφάνεια `/api/v1/chat/completions` δεν συμβουλεύεται ποτέ `routingBackend.ts`.
 
-- **Επιλογή** (`resolveRelayRoutingBackend`): μία ενιαία καθολική εναλλαγή μέσω μεταβλητής περιβάλλοντος —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Αν δεν έχει οριστεί, χρησιμοποιείται `auto` όταν το Bifrost είναι ρυθμισμένο+ενεργοποιημένο, διαφορετικά `ts`.
+- **Επιλογή** (`resolveRelayRoutingBackend`): μια ενιαία καθολική εναλλαγή env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Αν δεν έχει οριστεί, `auto` όταν έχει ρυθμιστεί το Bifrost ενεργοποιημένο +, αλλιώς `ts`.
 - **Συμπεριφορά:**
-  - `bifrost` (εξαναγκασμένο): αποτυχία του Bifrost → οριστικό `502`, χωρίς εναλλακτική μετάπτωση.
-  - `auto`: δοκιμή του Bifrost και, σε περίπτωση αποτυχίας/περιόδου αναμονής, σιωπηρή μετάπτωση στην εγγενή υλοποίηση.
-  - `ts` / μετά την εναλλακτική μετάπτωση: η εγγενής διοχέτευση μετάφρασης/εκτέλεσης `open-sse`.
-- **Περίοδος αναμονής:** περίοδος αναμονής μετά από αποτυχία ανά `baseUrl` στο `bifrostCooldown.ts`.
+  - `bifrost` (αναγκαστικά): Αποτυχία Bifrost → σκληρό `502`, χωρίς εναλλακτική.
+  - `auto`: δοκιμάστε το Bifrost, στο failure/cooldown πέφτετε σιωπηλά στον εγγενή.
+  - `ts` / post-fallback: ο εγγενής αγωγός `open-sse` translator/executor.
+- **Ψύξη:** per-`baseUrl` αποτυχία ψύξης στο `bifrostCooldown.ts`.
 
-Η επιλογή είναι **προς το παρόν καθολική σε επίπεδο αναμετάδοσης** — δεν υπάρχει εναλλαγή μηχανής ανά πάροχο
-ή ανά αίτημα στο `release/v3.8.43`. Ο έλεγχος ανά αίτημα προστίθεται
-μέσω της εργασίας για το manifest της βοηθητικής διεργασίας
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-η οποία επιτρέπει στο `auto` να δρομολογεί μέσω του Bifrost μόνο παρόχους που είναι επιλέξιμοι βάσει του manifest.
+Η επιλογή είναι** Όλα ή τίποτα σε επίπεδο ρελέ σήμερα** — δεν υπάρχει ανταλλαγή κινητήρα ανά πάροχο ή ανά αίτημα στο `release/v3.8.43`. Η πύλη ανά αίτημα προστίθεται από την εργασία δήλωσης sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), η οποία επιτρέπει `auto` να δρομολογεί μόνο παρόχους που πληρούν τις προϋποθέσεις για δήλωση μέσω του Bifrost.
 
 ## Ενσωμάτωση στον πίνακα ελέγχου
 

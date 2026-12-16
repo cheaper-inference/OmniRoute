@@ -1,5 +1,6 @@
 // bin/cli/launch/adapters/gemini.mjs: Gemini CLI launch adapter.
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   createPlan,
   defineAdapter,
@@ -180,7 +181,7 @@ function geminiEnv(ctx, userGeminiDir, sep) {
   if (!ctx.baseEnv.GEMINI_CLI_TRUSTED_FOLDERS_PATH) {
     set.GEMINI_CLI_TRUSTED_FOLDERS_PATH = `${userGeminiDir}${sep}trustedFolders.json`;
   }
-  const unset = UNSET_KEYS.filter((key) => !(key in set)).sort();
+  const unset = UNSET_KEYS.filter((key) => !(key in set)).sort(compareStringsByCodeUnit);
   return { set, unset };
 }
 

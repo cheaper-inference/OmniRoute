@@ -4,9 +4,7 @@
 
 ---
 
-Този документ описва решението за имплементация по
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Публичните продукти са
-представени като четири семейства доставчици. Регионът е част от данните за връзката, а не отделен продукт.
+Този документ записва решението за внедряване за [проблем #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Публичните продукти са представени като четири семейства доставчици. Регионът е данни за връзка, а не отделен продукт.
 
 ## Решение
 
@@ -26,17 +24,16 @@
 акаунти чрез различни продуктови интерфейси. Продуктите Alibaba и Qwen Cloud Token Plan използват
 различни семейства крайни точки, поради което и четирите продукта остават с отделни ID на доставчици.
 
-## Матрица на крайните точки
+## Матрица на крайната точка
 
-| Семейство доставчици    | `global-sg`                                                              | `china-beijing`                                                      | Формат по мрежата |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic         |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI            |
+| Семейство доставчик     | `global-sg`                                                              | `china-beijing`                                                      | Телен формат |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-API ключът и крайната точка трябва да принадлежат към един и същ продукт и регион. Избирането на регион променя
-предварително зададената крайна точка, използвана при валидиране и обичайни заявки.
+API ключът и крайната точка трябва да принадлежат към един и същ продукт и регион. Избирането на регион променя предварително зададената крайна точка, използвана от валидиране и нормални заявки.
 
 ## Договор за връзката
 

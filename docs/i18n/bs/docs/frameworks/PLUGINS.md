@@ -26,14 +26,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Anatomija plugina
+## Plugin anatomy
 
-Plugin je npm paket nazvan `omniroute-cmd-<name>` (ili `@scope/omniroute-cmd-<name>`).
+Dodatak je npm paket pod nazivom `omniroute-cmd-<name>` (ili `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # mora sadržavati "type": "module" i "main": "index.mjs"
-├── index.mjs        # izvozi register(program, ctx) + opcionalni meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -45,7 +45,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -57,7 +57,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,16 +90,19 @@ Objekat `ctx` koji se prosljeđuje funkciji `register(program, ctx)`:
 | `ctx.baseUrl`                | `string`         | Razriješeni bazni URL                                           |
 | `ctx.apiKey`                 | `string \| null` | API ključ ako je obezbijeđen                                    |
 
-## Otkrivanje
+## Discovery
 
 Dodaci se otkrivaju iz:
 
-1. `~/.omniroute/plugins/<name>/` — instalacije lokalne za korisnika
-2. `OMNIROUTE_PLUGIN_PATH` env var — prilagođeni direktorijum
+1. `~/.omniroute/plugins/node_modules/<name>/` — gdje `omniroute plugin install` stavlja pakete (npm `--prefix`, ne `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ručno kopirani direktoriji dodataka
+3. `OMNIROUTE_PLUGIN_PATH` env var — prilagođeni direktorij
 
-Oba su **samo za CLI**. Server-side runtime za dodatke (marketplace/`plugin.json` dodaci koji se izvršavaju unutar proxy-ja) ima sopstveni skener sa sopstvenim override-om, `OMNIROUTE_PLUGINS_DIR` — pogledajte [PLUGIN_MARKETPLACE.md → Plugin directory](./PLUGIN_MARKETPLACE.md#plugin-directory). Podešavanje jednog ne utiče na drugo.
+Simbolizirani direktoriji (ono što npm kreira za `plugin install ./dir`) se prate.
 
-Greške pri učitavanju se hvataju i ispisuju kao upozorenja — neispravan dodatak nikada ne ruši CLI.
+Obojica su** Samo za CLI** . Izvršno vrijeme dodatka na strani servera (marketplace/`plugin.json` dodaci koji se pokreću unutar proxyja) ima vlastiti skener sa vlastitim nadjačavanjem, `OMNIROUTE_PLUGINS_DIR` — vidi [PLUGIN_MARKETPLACE.md → direktorij dodataka](./PLUGIN_MARKETPLACE.md#plugin-directory). Postavljanje jednog ne utiče na drugo.
+
+Greške pri učitavanju se hvataju i štampaju kao upozorenja — pokvareni dodatak nikada ne ruši CLI.
 
 ## Sigurnost
 
