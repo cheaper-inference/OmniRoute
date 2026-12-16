@@ -24,7 +24,8 @@ import type { EventEmitter } from "node:events";
 import { stripIpv6Brackets } from "../../utils/proxyFamily.ts";
 import { hasAmbientProxyContext, resolveProxyForRequest } from "../../utils/proxyFetch.ts";
 import { assertSocksCredentialFits } from "../../utils/socksConnectorWithFamily.ts";
-import { decodeUserinfo } from "../../../src/shared/utils/decodeUserinfo.ts";
+// proxyDispatcher.ts re-exports decodeUserinfo, so this module adds no open-sse → src import.
+import { decodeUserinfo } from "../../utils/proxyDispatcher.ts";
 
 const DEFAULT_TUNNEL_TIMEOUT_MS = 15_000;
 const HEADER_TERMINATOR = "\r\n\r\n";
