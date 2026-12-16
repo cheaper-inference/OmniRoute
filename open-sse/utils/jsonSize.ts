@@ -59,6 +59,28 @@ function isBase64DataChar(code: number): boolean {
  * without executing a full-payload RegExp (#21015). Returns `value` unchanged (zero
  * allocation) when no matching data URI is present.
  */
+/**
+ * Scans a `data:image/<subtype>;base64,<data>` URI that starts at `start` (where the
+ * `data:image/` prefix already matched). Returns `matched: true` with the index after the
+ * base64 data, or `matched: false` with the next index where a new `data:` could start.
+ */
+function scanBase64ImageDataUri(value: string, start: number): { matched: boolean; next: number } {
+  const len = value.length;
+  const subtypeStart = start + DATA_IMAGE_PREFIX.length;
+  let j = subtypeStart;
+  while (j < len && isMimeSubtypeChar(value.charCodeAt(j))) j++;
+  if (j === subtypeStart || !matchesAsciiIgnoreCase(value, j, BASE64_MARKER)) {
+    // No `:` exists inside `image/<subtype>`, so no new `data:` can start before j - 4.
+    return { matched: false, next: Math.max(start + 1, j - 4) };
+  }
+  const dataStart = j + BASE64_MARKER.length;
+  let end = dataStart;
+  while (end < len && isBase64DataChar(value.charCodeAt(end))) end++;
+  if (end > dataStart) return { matched: true, next: end };
+  // No `:` exists inside `image/<subtype>;base64,`, so no new `data:` can start before j + 4.
+  return { matched: false, next: Math.max(start + 1, j + 4) };
+}
+
 function stripBase64ImageDataUris(value: string): string {
   const len = value.length;
   if (len < DATA_IMAGE_PREFIX.length + 1 + BASE64_MARKER.length + 1) return value;
@@ -69,30 +91,17 @@ function stripBase64ImageDataUris(value: string): string {
 
   while (i < len) {
     const c = value.charCodeAt(i);
-    if ((c === 0x64 || c === 0x44) && matchesAsciiIgnoreCase(value, i, DATA_IMAGE_PREFIX)) {
-      const subtypeStart = i + DATA_IMAGE_PREFIX.length;
-      let j = subtypeStart;
-      while (j < len && isMimeSubtypeChar(value.charCodeAt(j))) j++;
-      if (j > subtypeStart && matchesAsciiIgnoreCase(value, j, BASE64_MARKER)) {
-        const dataStart = j + BASE64_MARKER.length;
-        let end = dataStart;
-        while (end < len && isBase64DataChar(value.charCodeAt(end))) end++;
-        if (end > dataStart) {
-          if (!parts) parts = [];
-          if (i > copyStart) parts.push(value.slice(copyStart, i));
-          copyStart = end;
-          i = end;
-          continue;
-        }
-        // No `:` exists inside `image/<subtype>;base64,`, so no new `data:` can start before j + 4.
-        i = Math.max(i + 1, j + 4);
-        continue;
-      }
-      // No `:` exists inside `image/<subtype>`, so no new `data:` can start before j - 4.
-      i = Math.max(i + 1, j - 4);
+    if ((c !== 0x64 && c !== 0x44) || !matchesAsciiIgnoreCase(value, i, DATA_IMAGE_PREFIX)) {
+      i++;
       continue;
     }
-    i++;
+    const scan = scanBase64ImageDataUri(value, i);
+    if (scan.matched) {
+      if (!parts) parts = [];
+      if (i > copyStart) parts.push(value.slice(copyStart, i));
+      copyStart = scan.next;
+    }
+    i = scan.next;
   }
 
   if (!parts) return value;
