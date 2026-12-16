@@ -21,6 +21,8 @@ export function capClientRetryAfter(response: Response): Response {
   if (!Number.isFinite(seconds) || seconds <= cap) return response;
   const headers = new Headers(response.headers);
   headers.set("Retry-After", String(cap));
+  // ERROR_RETRY_HINT_HEADERS mirrors Retry-After as retry-after-ms: keep the two in step.
+  if (headers.has("retry-after-ms")) headers.set("retry-after-ms", String(cap * 1000));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

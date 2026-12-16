@@ -265,6 +265,8 @@ interface ApplyOptions {
   model: string;
   /** Human label for the model, optional — Pi shows `name` in its picker. */
   modelName?: string;
+  /** `compat` keys to add to the provider entry; a key already on the entry wins. */
+  providerCompat?: Record<string, unknown>;
 }
 
 /** The provider's models list after an Apply, per the merge rules below. */
@@ -335,6 +337,10 @@ export async function applyOmniRoutePiProvider(
     [OMNIROUTE_PROVIDER_MARKER]: true,
     models: mergePiModels(existingEntry, options),
   };
+  if (options.providerCompat) {
+    const handSet = isPlainObject(existingEntry.compat) ? existingEntry.compat : {};
+    providers[OMNIROUTE_PROVIDER_KEY].compat = { ...options.providerCompat, ...handSet };
+  }
 
   const nextConfig: ModelsJson = {
     ...(config ?? {}),

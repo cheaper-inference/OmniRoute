@@ -15655,6 +15655,14 @@
       "REQUIRE_API_KEY": {
         "description": "Require an API key for all incoming requests."
       },
+      "GEMINI_CONTINUATION_RESEND_ENABLED": {
+        "label": "Gemini 4: Resend With the Continuation Token",
+        "description": "For streamed requests to Gemini 4 models on the gemini and vertex providers: when a response segment reaches its per-request output cap and ends with finishReason CONTINUATION plus a continuationToken, hold that terminal and resend the same request body with the token through the same connection, up to 8 times, so the client receives one answer with one final finish reason. Output token counts add up across segments and the prompt count stays the first segment's. If the token is missing or a resend fails, the original terminal is delivered unchanged. Off by default: the stream frames are byte-for-byte unchanged and nothing is resent."
+      },
+      "GEMINI_FOLD_USER_AFTER_TOOL_RESULT_ENABLED": {
+        "label": "Gemini 4: Fold User Text Into the Tool Result",
+        "description": "For Gemini 4 models on the OpenAI-to-Gemini request path: when a user message that holds only text directly follows a tool result whose content is a string, append that text to the tool result instead of sending it as a separate part of the same turn. Gemini 4 ends many turns that put user text after a function response with MALFORMED_RESPONSE and an empty reply. Off by default: the request body is unchanged."
+      },
       "INPUT_SANITIZER_ENABLED": {
         "description": "Enable input sanitization for all requests."
       },
@@ -15861,6 +15869,14 @@
         "label": "Flush Empty Turn Retry",
         "description": "On translated streaming turns, when the upstream turn carries no usable content (reasoning-only completion or zero valuable chunks), issue bounded retries through the normal credential path (up to `STREAM_RECOVERY.EMPTY_TURN_RETRY_MAX`) before anything is exposed to the client. Off by default: empty turns keep the current behavior (empty 200 or empty-content 502)."
       },
+      "ERROR_RETRY_HINT_HEADERS": {
+        "label": "Errors: Retry Hint Headers",
+        "description": "Add retry hints that retrying clients read to the error responses OmniRoute builds itself (errors, model cooldowns, open provider breakers, all-accounts-unavailable): retry-after-ms next to every Retry-After, and x-should-retry: false on a 400, 401, 403, 404, 413 or 422, so a client such as OpenCode or Pi stops at once instead of retrying a request that cannot succeed. Retry-After, the status and the body are not changed. The raw upstream-error passthrough and stream errors are not touched. Off by default: no hint header is sent."
+      },
+      "CODEBUDDY_PREFIX_STABLE_CONVERSATION_ID": {
+        "label": "CodeBuddy: Conversation Id From First Message",
+        "description": "For CodeBuddy and CodeBuddy CN requests that carry no session identity (no session header, no body session field, no client conversation id), derive X-Conversation-ID from a hash of the first user message and the upstream account, so the turns of one chat keep one gateway conversation instead of a new one per request. Two chats on one account that open with the same message then share a conversation id. A request that has a session identity or a conversation id keeps today's id. Off by default: such a request gets a fresh id every time."
+      },
       "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED": {
         "label": "Empty Stream Sibling Recovery",
         "description": "Claude/Codex streaming: after the first lifecycle event, briefly probe (up to 1s / 64 KiB) for usable output; a stream that ends with no content becomes an empty_content failure that spends the existing bounded retry on another eligible connection (no cooldown, no model lockout), and round-robin combos stop retrying once the client disconnects. Also treats refusal, pause_turn and model_context_window_exceeded as legitimate empty terminals inside the probe. Off by default: readiness, empty-content handling and combo retries stay exactly as before."
@@ -16005,6 +16021,10 @@
         "label": "Native Codex Reactive Compaction",
         "description": "Let the reactive (threshold) and last-resort context compaction passes also rewrite native Codex passthrough histories (POST /v1/responses to the codex provider) when they exceed the context budget, using the Responses input[] adapter. Off by default: native Codex histories are owned by the Codex client and are never rewritten by compaction; oversized requests keep failing the context budget check exactly as before. Requires global compression to be on and the model not to be excluded."
       },
+      "SESSION_AFFINITY_EXTRA_CLIENT_HEADERS_ENABLED": {
+        "label": "Session Affinity: Extra Client Session Headers",
+        "description": "Read the session headers real clients send (session-id, thread-id, agent-session-id, x-task-id, x-grok-conv-id, x-grok-session-id, x-deepseek-harness-session-id, x-litellm-session-id, session_id, x-session-affinity) as session-affinity keys and as the call-log client session id. They come after every key read today, so a request that has a key keeps it; x-client-request-id and x-request-id are never read. The Pi setup card also writes compat sendSessionAffinityHeaders and sessionAffinityFormat openrouter. A pin holds an account only while the session affinity TTL is above 0. Off by default."
+      },
       "QUOTA_WINDOW_BOUNDED_PARK": {
         "label": "Quota Window: Honour Bounded Park",
         "description": "Let the per-window quota policy (session/weekly thresholds used by account selection) honour the bounded exhaustion park: once the capped park deadline has passed, or the cached quota observation is older than the park cap, the window stops excluding the account until a fresh quota fetch. Off by default: a cached window keeps blocking on its last reported percentage until its own reset time."
@@ -16092,6 +16112,22 @@
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
+      },
+      "FORWARD_CLIENT_EXTRA_BODY": {
+        "label": "Forward Client extra_body To Claude Targets",
+        "description": "When a request translated to the Claude Messages format carries an `extra_body` object, copy its keys onto the upstream body as top-level fields, as the OpenAI SDK does when it merges `extra_body`. Fields OmniRoute builds itself (model, messages, system, tools, tool_choice, max_tokens, stream, temperature, top_p, stop_sequences, thinking, output_config, metadata) and keys that start with an underscore are never replaced or taken. Off by default: `extra_body` is dropped, as before. A strict upstream answers 400 to a field it does not know, so enable this only for keys the target accepts."
+      },
+      "CLAUDE_SYSTEM_SEGMENT_SPLIT_CACHE": {
+        "label": "Claude System Cache: Split Volatile Segments",
+        "description": "For requests sent in the Claude Messages format, put the system cache marker on the last system block that does not start with '<memories>' or '<project-context>', so a changed recall or working-directory block after it does not rewrite the cached system entry. Where OmniRoute joins the system messages itself, the stable text stays one marked block and the volatile tail becomes a separate unmarked block. Off by default: the marker sits on the last system block, as before. The number of cache markers does not change. Client-managed (passthrough) markers are never moved."
+      },
+      "GEMINI_TOOL_CALL_THOUGHT_SIGNATURE": {
+        "label": "Gemini Tool Calls: Send The Thought Signature To The Client",
+        "description": "Add the thought signature of a Gemini or Antigravity tool call to the OpenAI-format tool call as extra_content.google.thought_signature, streamed and whole, the field the Vercel AI SDK openai-compatible provider reads and sends back. OmniRoute keeps signatures in its own store (one instance, 30 days); with this flag a client can replay one after a restart or on another instance. In signature cache mode bypass or bypass-strict, a valid replayed signature is also read back from extra_content on the next request. Off by default: tool calls carry no extra_content and requests ignore it."
+      },
+      "CLAUDE_CACHE_HONOR_CLIENT_TTL": {
+        "label": "Claude Cache: Honor Client TTL",
+        "description": "When the client's own cache marker asks for the default 5m tier (a marker with no ttl, or ttl 5m), OmniRoute's own cache markers for that request (system, tools, conversation tail) carry no ttl either, instead of 1h. On the native Claude route, markers without a ttl also stay without one; an explicit client 1h still lifts the earlier markers (Anthropic needs 1h before 5m). A 5m write costs 1.25x the input price instead of 2x, but the cache lasts 5 minutes. A client 1h marker, no client marker and Vertex are unchanged. Off by default: system and tools keep 1h as before."
       },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",

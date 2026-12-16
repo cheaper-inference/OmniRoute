@@ -1,0 +1,1 @@
+- **fix(gemini):** An explicit `thinkingLevel` of `minimal` is sent as `low` to Gemini 4 models (Gemini answers 400 `THINKING_LEVEL_MINIMAL`). A Gemini `CONTINUATION` finish that is not resumed is reported as `length` ([#22902](https://github.com/cheaper-inference/OmniRoute/pull/22902))

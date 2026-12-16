@@ -137,7 +137,8 @@ export function normalizeOpenAICompatibleFinishReason(value: unknown): unknown {
 
   const normalized = value.toLowerCase();
   if (OPENAI_FINISH_REASONS.has(normalized)) return normalized;
-  if (normalized === "max_tokens") return "length";
+  // Gemini 4: a segment that reached its output cap and was not resumed is a length stop.
+  if (normalized === "max_tokens" || normalized === "continuation") return "length";
   if (SAFETY_FINISH_REASONS.has(normalized)) return "content_filter";
   // Cross-vendor synonyms for a state OpenAI already has a name for. Checked
   // before the raw fallthrough so an Anthropic-format stop reason can never land

@@ -322,7 +322,7 @@ export function errorResponseWithComboDiagnostics(
 
   return new Response(JSON.stringify(body), {
     status: statusCode,
-    headers,
+    headers: withRetryHintHeaders(headers, statusCode),
   });
 }
 
@@ -341,7 +341,10 @@ export function errorResponse(
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (typeof body.error.retry_after === "number")
     headers["Retry-After"] = String(body.error.retry_after);
-  return new Response(JSON.stringify(body), { status: statusCode, headers });
+  return new Response(JSON.stringify(body), {
+    status: statusCode,
+    headers: withRetryHintHeaders(headers, statusCode),
+  });
 }
 
 /**
@@ -392,6 +395,24 @@ export function isRetryAfterProvenanceEnabled(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Statuses that a retry cannot change: the request itself is wrong, or the caller is not allowed. */
+const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 413, 422]);
+
+/**
+ * Opt-in ERROR_RETRY_HINT_HEADERS (default off): clients that retry on their own (OpenCode, Pi,
+ * the OpenAI and Anthropic SDKs) read `retry-after-ms` and `x-should-retry` next to Retry-After.
+ * Mirrors a Retry-After in seconds as `retry-after-ms`, and marks a deterministic 4xx
+ * `x-should-retry: false` so the client stops early. Retry-After itself is never touched.
+ * Fails closed to no extra headers when the flag store cannot be read.
+ */
+function withRetryHintHeaders(headers: Record<string, string>, status: number) {
+  if (!isRegisteredFeatureFlagEnabled("ERROR_RETRY_HINT_HEADERS")) return headers;
+  const seconds = Number(headers["Retry-After"]);
+  if (Number.isFinite(seconds) && seconds > 0) headers["retry-after-ms"] = String(seconds * 1000);
+  if (NON_RETRYABLE_STATUSES.has(status)) headers["x-should-retry"] = "false";
+  return headers;
 }
 
 /**
@@ -713,12 +734,15 @@ export async function parseUpstreamError(
  * locked the model for the 3s base cooldown instead of the real upstream window.
  * Standard seconds form; the passthrough branch below already does the same.
  */
-function buildErrorResultHeaders(retryAfterMs: number | null | undefined): Record<string, string> {
+function buildErrorResultHeaders(
+  retryAfterMs: number | null | undefined,
+  statusCode: number
+): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (retryAfterMs && Number.isFinite(retryAfterMs) && retryAfterMs > 0) {
     headers["Retry-After"] = String(Math.ceil(retryAfterMs / 1000));
   }
-  return headers;
+  return withRetryHintHeaders(headers, statusCode);
 }
 
 /**
@@ -777,7 +801,7 @@ export function createErrorResult(
     errorCode,
     response: new Response(JSON.stringify(body), {
       status: statusCode,
-      headers: buildErrorResultHeaders(retryAfterMs),
+      headers: buildErrorResultHeaders(retryAfterMs, statusCode),
     }),
   };
 
@@ -846,10 +870,15 @@ export function unavailableResponse(
   const effectiveRetryAfterSec = retryFields?.retry_after ?? retryAfterSec;
   return new Response(JSON.stringify({ error }), {
     status: statusCode,
-    headers: {
-      "Content-Type": "application/json",
-      ...(effectiveRetryAfterSec === null ? {} : { "Retry-After": String(effectiveRetryAfterSec) }),
-    },
+    headers: withRetryHintHeaders(
+      {
+        "Content-Type": "application/json",
+        ...(effectiveRetryAfterSec === null
+          ? {}
+          : { "Retry-After": String(effectiveRetryAfterSec) }),
+      },
+      statusCode
+    ),
   });
 }
 
@@ -873,11 +902,14 @@ export function providerCircuitOpenResponse(
     }),
     {
       status: 503,
-      headers: {
-        "Content-Type": "application/json",
-        "Retry-After": String(retryAfterSec),
-        "X-OmniRoute-Provider-Breaker": "open",
-      },
+      headers: withRetryHintHeaders(
+        {
+          "Content-Type": "application/json",
+          "Retry-After": String(retryAfterSec),
+          "X-OmniRoute-Provider-Breaker": "open",
+        },
+        503
+      ),
     }
   );
 }
@@ -945,11 +977,14 @@ export function modelCooldownResponse({
   });
   return new Response(JSON.stringify(body), {
     status: 429,
-    headers: {
-      "Content-Type": "application/json",
-      "Retry-After": String(retryAfterSec),
-      "X-OmniRoute-Local-Cooldown": "model", // = LOCAL_MODEL_COOLDOWN_HEADER (#1731 vs #14190)
-    },
+    headers: withRetryHintHeaders(
+      {
+        "Content-Type": "application/json",
+        "Retry-After": String(retryAfterSec),
+        "X-OmniRoute-Local-Cooldown": "model", // = LOCAL_MODEL_COOLDOWN_HEADER (#1731 vs #14190)
+      },
+      429
+    ),
   });
 }
 

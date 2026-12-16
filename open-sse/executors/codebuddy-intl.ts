@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { CodeBuddyBaseExecutor, NEUTRAL_PROMPT, responseFromResult } from "./codebuddy/shared.ts";
 import { type ExecuteInput, type ExecutorExecuteResult, type ProviderCredentials } from "./base.ts";
 import {
@@ -69,7 +70,8 @@ const CLIENT_SESSION_HEADERS = [
 /**
  * The caller's explicit session identity: a session header, else a body session field.
  * Message text is deliberately NOT an identity — two unrelated chats that open with the
- * same user message are different conversations.
+ * same user message are different conversations (except under the opt-in
+ * CODEBUDDY_PREFIX_STABLE_CONVERSATION_ID, see sessionConversationId).
  */
 function clientSessionKey(clientHeaders: unknown, body: unknown): string | null {
   for (const name of CLIENT_SESSION_HEADERS) {
@@ -155,15 +157,44 @@ export function resolveCorrelationContext(
   return op;
 }
 
+/** Text of the first user message, the part of the prefix every later turn of a chat repeats. */
+function firstUserText(body: unknown): string | null {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return null;
+  const first = messages.find((m) => (m as { role?: unknown } | null)?.role === "user") as
+    { content?: unknown } | undefined;
+  const content = first?.content;
+  const text = Array.isArray(content)
+    ? content
+        .map((part) => (part as { text?: unknown } | null)?.text)
+        .filter((t) => typeof t === "string")
+        .join("\n")
+    : content;
+  return typeof text === "string" && text.trim() ? text.trim() : null;
+}
+
 /**
  * Stable conversation id derived from the client's explicit session identity, scoped to the
  * upstream account. Without one it is null and the root context mints a fresh id, so two
  * unrelated chats that open with the same message never share a conversation.
+ *
+ * Opt-in CODEBUDDY_PREFIX_STABLE_CONVERSATION_ID: a client that sends no session identity at
+ * all (header-less) gets the id from a hash of its first user message instead, so the turns of
+ * one chat keep one gateway conversation. Two chats that open with the same message then share
+ * it, which is why this is off by default.
  */
 function sessionConversationId(body: unknown, opts: ConversationHeaderOptions): string | null {
-  const sessionKey = clientSessionKey(opts.clientHeaders, body);
+  const sessionKey =
+    clientSessionKey(opts.clientHeaders, body) ??
+    (isRegisteredFeatureFlagEnabled("CODEBUDDY_PREFIX_STABLE_CONVERSATION_ID")
+      ? prefixKey(firstUserText(body))
+      : null);
   if (!sessionKey) return null;
   return stableUuidFrom(opts.connectionId ? `${opts.connectionId}:${sessionKey}` : sessionKey);
+}
+
+function prefixKey(text: string | null): string | null {
+  return text ? `first-user-sha256:${createHash("sha256").update(text).digest("hex")}` : null;
 }
 
 /** Layer the captured CLI client profile and the correlation family onto headers. */
