@@ -263,8 +263,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 415,
-    "ciRuns": 292,
+    "batchSeq": 416,
+    "ciRuns": 293,
     "landedPrs": 681,
     "landedBatches": 267,
     "redBatches": 30,
@@ -272,24 +272,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T08:33:23.468Z",
-      "type": "batch-started",
-      "batchId": "b369",
-      "prs": [
-        19549,
-        22767
-      ],
-      "sha": "2e05a175f75d6ba7f892f523ca594381362c6629",
-      "detail": "2 PR(s) on 5e44e2dccbc7; window 9; stacked on b368, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "19549": "2026-12-16T08:27:37Z",
-        "22767": "2026-12-16T08:29:04Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754170172"
-    },
     {
       "at": "2026-12-16T08:49:53.116Z",
       "type": "checks-green",
@@ -3353,9 +3335,25 @@
       ],
       "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
+    },
+    {
+      "at": "2026-12-16T22:24:00.714Z",
+      "type": "batch-started",
+      "batchId": "b416",
+      "prs": [
+        23105
+      ],
+      "sha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
+      "detail": "1 PR(s) on 9e0bf9191ddf; window 10; stacked on b415, compared with 9445ced969df",
+      "labeledAt": {
+        "23105": "2026-12-16T22:22:41Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49919951652"
     }
   ],
-  "updatedAt": "2026-12-16T22:17:39.448Z",
+  "updatedAt": "2026-12-16T22:24:02.375Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3366,5 +3364,196 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T22:17:34.026Z"
+  "lastFullReadAt": "2026-12-16T22:23:22.276Z",
+  "stack": [
+    {
+      "batchId": "b416",
+      "candidateRef": "omni-queue/release-v3.8.56/b416-edd239e3823f",
+      "candidateSha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
+      "baseSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+      "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "treeSha": "7fb0adedf3b99d1b5d0250859c8168ef8be1bbaa",
+      "prs": [
+        {
+          "n": 23105,
+          "head": "7ab38e0dea5dcb59e48e0b9ce9aedbe01d22c44e",
+          "title": "fix(devin-desktop): carry the measured 1024-token output ceiling as a capability",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:22:41Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22912,
+          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
+          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T19:20:38Z"
+        },
+        {
+          "n": 21642,
+          "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
+          "title": "fix(deploy): do not cache a mutable image tag in either install path",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T19:29:10Z"
+        },
+        {
+          "n": 23071,
+          "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
+          "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:33:22Z"
+        },
+        {
+          "n": 23101,
+          "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
+          "title": "docs(api): mark the root /api/tags route as legacy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:37:59Z"
+        },
+        {
+          "n": 23074,
+          "head": "4ee771ade549bc556c420f19ca4fb704c37d36af",
+          "title": "fix(providers): add an opt-in flag so the Antigravity family quota total does not exclude an account alone",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:42:28Z"
+        },
+        {
+          "n": 23103,
+          "head": "a43047d77a48200c413f24dc4c2db47a0c83929c",
+          "title": "fix(deps): update the OpenCode plugin v2 semver copy to 7.8.6",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:43:42Z"
+        },
+        {
+          "n": 23106,
+          "head": "e6fc525dfd8f72259dca8cbc6b67280672110077",
+          "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:44:08Z"
+        },
+        {
+          "n": 23064,
+          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
+          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T19:46:38Z"
+        },
+        {
+          "n": 21164,
+          "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
+          "title": "feat(providers): Vercel AI Gateway speech (TTS)",
+          "author": "BACbKA84-AI",
+          "labeledAt": "2026-12-16T20:09:32Z"
+        },
+        {
+          "n": 20407,
+          "head": "2246e2f7734cbc1fad5c08e7528a6565cc619e90",
+          "title": "fix(oauth): recheck stale Codex quota before terminal rejection",
+          "author": "stanleytejakusuma",
+          "labeledAt": "2026-12-16T20:15:05Z"
+        },
+        {
+          "n": 21445,
+          "head": "c31e17384970a494f6fe746f5623c2149af398b3",
+          "title": "perf(modelsdev): diff-based pricing and capability saves instead of full replace",
+          "author": "SecInsight",
+          "labeledAt": "2026-12-16T20:17:39Z"
+        },
+        {
+          "n": 21485,
+          "head": "76696581010fe0948d589bed619c3c145324509f",
+          "title": "fix(combo): fail fast when no remaining target fits an oversized payload",
+          "author": "nareshh74",
+          "labeledAt": "2026-12-16T20:21:54Z"
+        },
+        {
+          "n": 23097,
+          "head": "ccc5a0f89dfd13c6cc571b5e5a05c2223c6c1ff0",
+          "title": "fix(quality): do not block release merges on secrets already on the release",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:22:45Z"
+        },
+        {
+          "n": 23104,
+          "head": "aeb8771fefb735c103e8952f492b39a627f76d4a",
+          "title": "chore(release): prov2 train of 8 PRs for v3.8.56 (2026-12-16)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:24:33Z"
+        },
+        {
+          "n": 23112,
+          "head": "d5b508a02af1514978b776ea77fb54504d2df3ca",
+          "title": "fix(resilience): pass a duration to markBlocked from the pipeline semaphore hook",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T20:31:21Z"
+        },
+        {
+          "n": 23016,
+          "head": "44e3a0d804d38f2893db5c3403ac2f31d3c1ff61",
+          "title": "feat(resilience): opt-in control of account failover after a revoked credential",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-16T20:40:45Z"
+        },
+        {
+          "n": 21499,
+          "head": "095fa217fad75ef553324a9f5812d0c91df788af",
+          "title": "fix(routing): honor Kimi account caps and queue transient contention",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-16T20:45:13Z"
+        },
+        {
+          "n": 23115,
+          "head": "9fa30cb60a0f612263670dae1f9783daaf10385e",
+          "title": "fix(quality): key legacy dashboard sessions through the fingerprint helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:48:00Z"
+        },
+        {
+          "n": 20607,
+          "head": "01318b99860fcc07f7e7eea79c25ed2a6cdda8a8",
+          "title": "Fix/memory key injection orphan",
+          "author": "mystyc",
+          "labeledAt": "2026-12-16T20:50:30Z"
+        },
+        {
+          "n": 23117,
+          "head": "c103e3b981b2d7be4685426d5a1e6048b2609325",
+          "title": "perf(sse): weigh CJK tokens with a UTF-16 fast path",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:51:32Z"
+        },
+        {
+          "n": 20112,
+          "head": "7827a98ce899bac169e47ea3609e21b91da53da9",
+          "title": "fix(sse): normalize Mistral chat schema fields and retry 422 field rejections",
+          "author": "RayJW",
+          "labeledAt": "2026-12-16T21:03:36Z"
+        },
+        {
+          "n": 20305,
+          "head": "e78b548a655eb598515deb0f6b1150535188df68",
+          "title": "fix(routing): preserve Claude session affinity during auto-combo selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-16T22:03:36Z"
+        },
+        {
+          "n": 23122,
+          "head": "4a6272c1ae4a784e683c16d6897bf1bdf9cb589c",
+          "title": "docs(readme): link the community Linux tray app",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:05:06Z"
+        },
+        {
+          "n": 23120,
+          "head": "ea5a05d1d20d4dc06735193b63815dec4a0eee6b",
+          "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:05:16Z"
+        }
+      ],
+      "startedAt": "2026-12-16T22:23:56.254Z",
+      "status": "testing"
+    }
+  ]
 }
