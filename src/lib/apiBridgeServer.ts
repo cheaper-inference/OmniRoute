@@ -329,8 +329,45 @@ function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
   return { kind: "remote", peer };
 }
 
+// RFC 9110 §7.6.1 hop-by-hop headers apply to one transport connection and
+// must not be relayed by a proxy. Connection also lists extra hop-by-hop names.
+const HOP_BY_HOP_HEADER_NAMES = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
+function connectionHeaderTokens(value: string | string[] | undefined): Set<string> {
+  const tokens = new Set<string>();
+  for (const raw of Array.isArray(value) ? value : [value]) {
+    for (const part of String(raw ?? "").split(",")) {
+      const token = part.trim().toLowerCase();
+      if (token) tokens.add(token);
+    }
+  }
+  return tokens;
+}
+
+function stripHopByHopHeaders(headers: IncomingHttpHeaders): IncomingHttpHeaders {
+  const relayed: IncomingHttpHeaders = { ...headers };
+  const connectionTokens = connectionHeaderTokens(headers.connection);
+  for (const name of Object.keys(relayed)) {
+    const lower = name.toLowerCase();
+    if (HOP_BY_HOP_HEADER_NAMES.has(lower) || connectionTokens.has(lower)) {
+      delete relayed[name];
+    }
+  }
+  return relayed;
+}
+
 /**
- * The headers relayed to the dashboard. A header that `dropped` names, by lower-case prefix or
+ * The headers relayed to the dashboard. Hop-by-hop headers (including names listed in
+ * `Connection`) are never relayed. A header that `dropped` names, by lower-case prefix or
  * exact lower-case name, is left out. `Host` and the forwarding headers are then set.
  */
 export function buildBridgeRequestHeaders(
@@ -339,7 +376,8 @@ export function buildBridgeRequestHeaders(
   dashboardPort: number,
   dropped: RequestHeaderDropRule = NO_REQUEST_HEADER_DROPS
 ): IncomingHttpHeaders {
-  const relayed: IncomingHttpHeaders = { ...headers, host: `127.0.0.1:${dashboardPort}` };
+  const relayed = stripHopByHopHeaders(headers);
+  relayed.host = `127.0.0.1:${dashboardPort}`;
   for (const name of Object.keys(relayed)) {
     const lower = name.toLowerCase();
     const byPrefix = dropped.prefixes.some((prefix) => lower.startsWith(prefix));
@@ -356,13 +394,12 @@ export function buildBridgeRequestHeaders(
   return relayed;
 }
 
-/** The upstream response headers copied to the client, without the role's dropped names. */
+/** The upstream response headers copied to the client, without hop-by-hop or dropped names. */
 function relayedResponseHeaders(
   role: BridgeRole,
   headers: IncomingHttpHeaders
 ): IncomingHttpHeaders {
-  if (role.droppedResponseHeaders.length === 0) return headers;
-  const relayed: IncomingHttpHeaders = { ...headers };
+  const relayed = stripHopByHopHeaders(headers);
   for (const name of role.droppedResponseHeaders) delete relayed[name];
   return relayed;
 }
