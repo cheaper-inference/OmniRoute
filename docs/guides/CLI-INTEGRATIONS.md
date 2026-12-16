@@ -358,6 +358,16 @@ Other `omniroute update` flags (verified in source): `--check` (exit 1 if
 outdated), `--apply` (install without prompting), `--changelog`, `--no-backup`,
 `--yes`, `--rollback-on-failure` (see below).
 
+**Manual npm/PM2 rollback across the connection-breaker v2 migration.**
+Do not run `npm install -g` and restart against an already migrated database.
+Run `bin/rollback.sh <previous-version> --method npm --data-dir /absolute/data/path`
+from the matching checkout. The path must match the single PM2-managed
+`omniroute` instance's explicit `DATA_DIR`. Stop any other writers first.
+The command verifies the installed and staged package versions, stops the service
+and installs the verified target archive only after the offline SQLite conversion
+commits. For unsupported version pairs or unmanaged deployments, use the
+previous package with its matching pre-upgrade data snapshot.
+
 ### Recovering from a failed update: `--rollback-on-failure`
 
 `omniroute update --rollback-on-failure` (off by default) installs the exact new

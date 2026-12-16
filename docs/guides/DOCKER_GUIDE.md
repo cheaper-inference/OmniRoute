@@ -602,7 +602,22 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Before testing, back up the OmniRoute data volume or bind-mounted data directory. To roll back, restore the previously used stable version or digest and recreate the container:
+Before testing, back up the OmniRoute data volume or bind-mounted data directory.
+
+If this instance has migrated its connection breaker keys to v2, **do not point the old
+image directly at the migrated data**. For the repository's production Compose
+deployment, make the adjacent previous stable image available under its local
+`omniroute:<version>` tag, then use `bin/rollback.sh <version> --method docker` from
+the matching checkout. The script checks both image versions and the named data
+volume, stops the service, refuses other running users of that volume, and only
+switches images after the offline SQLite conversion commits. Stop any other
+writers, including processes outside that Compose deployment, before proceeding.
+A rejected conversion leaves the service stopped; do not manually start the old
+image on that database. Other Docker setups should restore the matching
+pre-upgrade snapshot together with the previous image.
+
+For databases that did not cross this migration, restore the previously used stable
+version or digest and recreate the container:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
