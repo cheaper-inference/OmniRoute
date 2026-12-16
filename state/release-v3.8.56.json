@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b408",
+    "batchId": "b409",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b408-69113ec43dcc",
-    "candidateSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
-    "baseSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-    "treeSha": "2cad1985a3d8cb6542e6c082d116190bdfd76081",
+    "candidateRef": "omni-queue/release-v3.8.56/b409-2f198506bf4a",
+    "candidateSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
+    "baseSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+    "treeSha": "55c8f1adf7fbaf925768fac6a275ded31dec3b96",
     "prs": [
+      {
+        "n": 21642,
+        "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
+        "title": "fix(deploy): do not cache a mutable image tag in either install path",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T19:29:10Z"
+      },
+      {
+        "n": 23071,
+        "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
+        "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T19:33:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T19:36:43.347Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
+    "chainPrs": [
       {
         "n": 22912,
         "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
@@ -17,14 +38,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-16T19:20:38Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T19:21:30.993Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+      "ref": "omni-queue/release-v3.8.56/b408-69113ec43dcc",
+      "status": "green",
+      "startedAt": "2026-12-16T19:21:30.993Z",
+      "signatures": []
+    },
     {
       "baseSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
       "ref": "omni-queue/release-v3.8.56/b407-9445ced969df",
@@ -87,98 +110,21 @@
       "status": "green",
       "startedAt": "2026-12-16T16:23:14.772Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2dd07b14364cf75b6285b8556f045bf35541f342",
-      "ref": "omni-queue/release-v3.8.56/b398-2dd07b14364c",
-      "status": "green",
-      "startedAt": "2026-12-16T16:07:56.753Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 409,
-    "ciRuns": 286,
-    "landedPrs": 660,
-    "landedBatches": 260,
+    "batchSeq": 410,
+    "ciRuns": 287,
+    "landedPrs": 661,
+    "landedBatches": 261,
     "redBatches": 28,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T06:49:23.377Z",
-      "type": "batch-started",
-      "batchId": "b360",
-      "prs": [
-        22956,
-        22960
-      ],
-      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-      "detail": "bisect of b359: 2 PR(s) on a448ee7c8d7a; prefix 2 of 9 (parallel round)",
-      "labeledAt": {
-        "22956": "2026-12-16T06:30:24Z",
-        "22960": "2026-12-16T06:30:32Z"
-      },
-      "kind": "segment",
-      "root": "b359",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49738020084"
-    },
-    {
-      "at": "2026-12-16T06:49:44.519Z",
-      "type": "batch-started",
-      "batchId": "b361",
-      "prs": [
-        22956,
-        22960,
-        22722,
-        19632,
-        19756
-      ],
-      "sha": "e10030fb3a2c6a39c1a2a5c79f605d9fe454ff6f",
-      "detail": "bisect of b359: 5 PR(s) on a448ee7c8d7a; prefix 5 of 9 (parallel round)",
-      "labeledAt": {
-        "19632": "2026-12-16T06:30:48Z",
-        "19756": "2026-12-16T06:32:03Z",
-        "22722": "2026-12-16T06:30:41Z",
-        "22956": "2026-12-16T06:30:24Z",
-        "22960": "2026-12-16T06:30:32Z"
-      },
-      "kind": "segment",
-      "root": "b359",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49738020084"
-    },
-    {
-      "at": "2026-12-16T06:50:05.089Z",
-      "type": "batch-started",
-      "batchId": "b362",
-      "prs": [
-        22956,
-        22960,
-        22722,
-        19632,
-        19756,
-        21716,
-        22587
-      ],
-      "sha": "17870db3614284d74a9a43ae24096a3ddf6013ad",
-      "detail": "bisect of b359: 7 PR(s) on a448ee7c8d7a; prefix 7 of 9 (parallel round)",
-      "labeledAt": {
-        "19632": "2026-12-16T06:30:48Z",
-        "19756": "2026-12-16T06:32:03Z",
-        "21716": "2026-12-16T06:32:11Z",
-        "22587": "2026-12-16T06:32:18Z",
-        "22722": "2026-12-16T06:30:41Z",
-        "22956": "2026-12-16T06:30:24Z",
-        "22960": "2026-12-16T06:30:32Z"
-      },
-      "kind": "segment",
-      "root": "b359",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49738020084"
-    },
     {
       "at": "2026-12-16T06:50:05.089Z",
       "type": "bisect-split",
@@ -3189,9 +3135,52 @@
       ],
       "sha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
+    },
+    {
+      "at": "2026-12-16T19:46:06.427Z",
+      "type": "land-blessed",
+      "batchId": "b408",
+      "prs": [
+        22912
+      ],
+      "sha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
+    },
+    {
+      "at": "2026-12-16T19:46:09.786Z",
+      "type": "landed",
+      "batchId": "b408",
+      "prs": [
+        22912
+      ],
+      "sha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
+    },
+    {
+      "at": "2026-12-16T19:46:51.107Z",
+      "type": "batch-started",
+      "batchId": "b410",
+      "prs": [
+        23101,
+        23074,
+        23103,
+        23106
+      ],
+      "sha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "detail": "4 PR(s) on 2f198506bf4a; window 10; stacked on b409, compared with 9445ced969df",
+      "labeledAt": {
+        "23074": "2026-12-16T19:42:28Z",
+        "23101": "2026-12-16T19:37:59Z",
+        "23103": "2026-12-16T19:43:42Z",
+        "23106": "2026-12-16T19:44:08Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
     }
   ],
-  "updatedAt": "2026-12-16T19:46:03.817Z",
+  "updatedAt": "2026-12-16T19:46:52.536Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3202,16 +3191,53 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T19:36:20.125Z",
+  "lastFullReadAt": "2026-12-16T19:46:16.768Z",
   "stack": [
     {
-      "batchId": "b409",
-      "candidateRef": "omni-queue/release-v3.8.56/b409-2f198506bf4a",
-      "candidateSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
-      "baseSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+      "batchId": "b410",
+      "candidateRef": "omni-queue/release-v3.8.56/b410-d181fa300f22",
+      "candidateSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "baseSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
       "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "treeSha": "55c8f1adf7fbaf925768fac6a275ded31dec3b96",
+      "treeSha": "fa04eca1fbb36bd486e521559756f75324f5353d",
       "prs": [
+        {
+          "n": 23101,
+          "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
+          "title": "docs(api): mark the root /api/tags route as legacy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:37:59Z"
+        },
+        {
+          "n": 23074,
+          "head": "4ee771ade549bc556c420f19ca4fb704c37d36af",
+          "title": "fix(providers): add an opt-in flag so the Antigravity family quota total does not exclude an account alone",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:42:28Z"
+        },
+        {
+          "n": 23103,
+          "head": "a43047d77a48200c413f24dc4c2db47a0c83929c",
+          "title": "fix(deps): update the OpenCode plugin v2 semver copy to 7.8.6",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:43:42Z"
+        },
+        {
+          "n": 23106,
+          "head": "e6fc525dfd8f72259dca8cbc6b67280672110077",
+          "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:44:08Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22912,
+          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
+          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T19:20:38Z"
+        },
         {
           "n": 21642,
           "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
@@ -3227,21 +3253,8 @@
           "labeledAt": "2026-12-16T19:33:22Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 22912,
-          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
-          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T19:20:38Z"
-        }
-      ],
-      "startedAt": "2026-12-16T19:36:43.347Z",
+      "startedAt": "2026-12-16T19:46:46.416Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T19:46:03.817Z"
-  }
+  ]
 }
