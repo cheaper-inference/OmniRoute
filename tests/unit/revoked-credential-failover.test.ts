@@ -24,6 +24,8 @@ const guardModule = await import("../../src/sse/handlers/chat/revokedCredentialF
 const { updateSettingsSchema } = await import("../../src/shared/validation/settingsSchemas.ts");
 const { isRequestScopedUpstreamFailure } =
   await import("../../open-sse/services/combo/comboPredicates.ts");
+const { recordRefreshSuccess } =
+  await import("../../open-sse/services/tokenRefresh/circuitBreaker.ts");
 
 const {
   REVOKED_CREDENTIAL_FAILOVER_BLOCKED_CODE,
@@ -402,6 +404,45 @@ test("other-workspace: still applies after the in-line refresh is rejected", asy
   await response.text();
   assert.deepEqual(dialed, ["a", "c"]);
   await assertUntouched(b);
+});
+
+test("other-workspace: a plain 401 whose refresh is then rejected counts as a revocation", async () => {
+  // The upstream 401 alone says nothing about revocation; the token endpoint's rejection of
+  // the refresh token does. The request path returns the original 401, so the guard must still
+  // learn that this seat's credential is dead and keep its workspace siblings out.
+  await setMode({ mode: "other-workspace" });
+  // The rejected refresh of the test above counts against the provider's refresh breaker.
+  recordRefreshSuccess("codex");
+  await seat("a", "ws-1", 1, `synthetic-refresh-a-${crypto.randomUUID()}`);
+  const b = await seat("b", "ws-1", 2);
+  await seat("c", "ws-2", 3);
+  const dialed = upstream(
+    (name) => (name === "a" ? plain401() : success()),
+    () => Response.json({ error: { code: "refresh_token_reused" } }, { status: 400 })
+  );
+  const response = await chat();
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.deepEqual(dialed, ["a", "c"]);
+  await assertUntouched(b);
+});
+
+test("none: a plain 401 whose refresh is then rejected returns the 401 and dials no other seat", async () => {
+  await setMode({ providers: { codex: "none" } });
+  recordRefreshSuccess("codex");
+  await seat("a", "ws-1", 1, `synthetic-refresh-a-${crypto.randomUUID()}`);
+  const b = await seat("b", "ws-1", 2);
+  const c = await seat("c", "ws-2", 3);
+  const dialed = upstream(
+    (name) => (name === "a" ? plain401() : success()),
+    () => Response.json({ error: { code: "refresh_token_reused" } }, { status: 400 })
+  );
+  const response = await chat();
+  assert.equal(response.status, 401);
+  await response.text();
+  assert.deepEqual(dialed, ["a"]);
+  await assertUntouched(b);
+  await assertUntouched(c);
 });
 
 // ── Combos: one guard per combo request, shared by every target ─────────────

@@ -547,6 +547,8 @@ async function handleChatCoreInner({
   onCredentialsRefreshed,
   onRequestSuccess,
   onStreamFailure,
+  // Told when the token endpoint rejects this account's refresh token (see deactivateOnRevokedRefresh).
+  onCredentialRefreshRejected,
   onDisconnect,
   clientRawRequest,
   connectionId,
@@ -3270,6 +3272,9 @@ async function handleChatCoreInner({
       const latest = await readLatestRefreshToken(targetConnectionId);
       if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
       const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
+      // The pipeline returns the original upstream failure (often a plain 401), which says
+      // nothing about revocation: let the caller know this account's credential is dead.
+      if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
       await writeTerminalStatus(
         targetConnectionId,
         {

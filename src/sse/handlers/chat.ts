@@ -10,6 +10,7 @@ import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts"
 import {
   createRevokedCredentialFailoverGuard,
   excludeRevokedConnections,
+  recordRevokedBeforeReselect,
   recordRevokedCredentialFailure,
   revokedCredentialFailoverBlockedResponse,
   revokedCredentialFailoverRefusal,
@@ -2714,6 +2715,16 @@ async function handleSingleModelChat(
               )
             : result.response;
         }
+        // A refresh the token endpoint rejected parks the account and leaves its plain 401
+        // stale: revokedCredentialFailover still applies before reselecting.
+        const revokedEnds = await recordRevokedBeforeReselect(revokedFailover, result, {
+          connectionId: credentials.connectionId,
+          providerSpecificData: credentials.providerSpecificData,
+          excluded: excludedConnectionIds,
+          model,
+          log,
+        });
+        if (revokedEnds) return withRoutingTelemetry(result.response, credentials.connectionId);
         staleCodexReselected = true;
         continue;
       }

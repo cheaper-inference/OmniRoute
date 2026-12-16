@@ -51,6 +51,7 @@ const MAX_CLASSIFIED_TEXT_LENGTH = 4_000;
 
 type FailedResult = {
   status?: unknown;
+  credentialRefreshRejected?: unknown;
   errorCode?: unknown;
   errorType?: unknown;
   error?: unknown;
@@ -72,6 +73,8 @@ function upstreamError(body: unknown): { code: string; type: string; message: st
 /** True for a 401 whose code or message says the credential was revoked or the account disabled. */
 export function isRevokedCredentialFailure(result: FailedResult | null | undefined): boolean {
   if (!result || result.status !== 401) return false;
+  // A plain 401 whose in-request refresh the token endpoint then rejected (see below).
+  if (result.credentialRefreshRejected === true) return true;
   const upstream = upstreamError(result.upstreamErrorBody);
   const codes = [lower(result.errorCode), lower(result.errorType), upstream.code, upstream.type];
   if (codes.some((code) => REVOKED_CREDENTIAL_CODES.has(code))) return true;
@@ -102,6 +105,19 @@ export type RevokedCredentialFailoverGuard = Map<string, GuardEntry>;
 
 export function createRevokedCredentialFailoverGuard(): RevokedCredentialFailoverGuard {
   return new Map();
+}
+
+/**
+ * Marks a failed attempt whose in-request token refresh the token endpoint rejected
+ * (handleChatCore's onCredentialRefreshRejected). The request path still returns the original
+ * upstream failure, often a plain 401 that says nothing about revocation, so
+ * isRevokedCredentialFailure reads this mark. A success is returned as it is.
+ */
+export function markCredentialRefreshRejected<T>(result: T, rejected: boolean): T {
+  if (rejected && (result as { success?: unknown } | null)?.success === false) {
+    (result as { credentialRefreshRejected?: boolean }).credentialRefreshRejected = true;
+  }
+  return result;
 }
 
 /** Remember a revoked account. `any-account` records nothing (default behaviour). */
@@ -275,6 +291,22 @@ export function recordRevokedCredentialFailure(
     `${provider}/${args.model} account revoked (401); revokedCredentialFailover=${mode}`
   );
   return mode;
+}
+
+/**
+ * Codex's stale-response reselect in chat.ts: a refresh the token endpoint rejected parks the
+ * account, so its plain 401 comes back stale and never reaches the failover path. Records the
+ * revocation there too and closes the accounts it blocks in `excluded`. True when the mode is
+ * "none": the request ends with this 401 instead of reselecting.
+ */
+export async function recordRevokedBeforeReselect(
+  scope: RevokedCredentialFailoverScope,
+  result: FailedResult | null | undefined,
+  args: Parameters<typeof recordRevokedCredentialFailure>[2] & { excluded: Set<string> }
+): Promise<boolean> {
+  const block = recordRevokedCredentialFailure(scope, result, args);
+  if (block) await excludeRevokedConnections(scope, args.excluded);
+  return block === "none";
 }
 
 /**
