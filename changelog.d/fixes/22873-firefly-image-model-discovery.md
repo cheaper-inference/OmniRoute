@@ -1,1 +1,0 @@
-- **fix(images):** Use the exact discovered Adobe Firefly image model variant and advertised dimensions instead of silently substituting a bundled model ([#22873](https://github.com/cheaper-inference/OmniRoute/issues/22873)).
