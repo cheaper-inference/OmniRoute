@@ -91,7 +91,10 @@ test.describe("Bailian Coding Plan Provider", () => {
     await expect(regionStep.locator("[data-region]")).toHaveCount(2);
     await regionStep.locator('[data-region="global-sg"]').click();
 
-    const nameInput = dialog.getByLabel(/name/i).or(dialog.locator("input").first());
+    // `getByLabel(/name/i)` also matches the Logging switch's aria-label, and
+    // `locator("input").first()` is that same switch on recently reordered
+    // modals. The name field is a text input, so scope to that role.
+    const nameInput = dialog.getByRole("textbox", { name: /name/i }).first();
     await nameInput.fill("Test Bailian Connection");
 
     const apiKeyInput = dialog.getByLabel(/^api key$/i);
@@ -198,7 +201,7 @@ test.describe("Bailian Coding Plan Provider", () => {
     await expect(regionStep).toBeVisible({ timeout: 15000 });
     await regionStep.locator('[data-region="china-beijing"]').click();
 
-    const nameInput = dialog.getByLabel(/name/i).or(dialog.locator("input").first());
+    const nameInput = dialog.getByRole("textbox", { name: /name/i }).first();
     await nameInput.fill("Test Bailian CN Connection");
 
     const apiKeyInput = dialog.getByLabel(/^api key$/i);
