@@ -105,6 +105,7 @@ import type {
   HiddenModelsByProvider,
   ResolvedComboTarget,
 } from "./types.ts";
+import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
 
 export interface ResolveComboTargetPipelineDeps {
@@ -136,6 +137,7 @@ export interface ResolveComboTargetPipelineDeps {
 }
 
 export interface ResolvedComboTargetPipeline {
+  familyRecoveryBudget?: ComboFamilyBudget;
   orderedTargets: ResolvedComboTarget[];
   /** Sticky-weighted target limit — the attempt loop records sticky success with it. */
   stickyWeightedLimit: number;
@@ -487,6 +489,7 @@ async function orderByStrategy(
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
     }
@@ -515,6 +518,7 @@ async function orderByStrategy(
     return {
       orderedTargets: autoResult.orderedTargets,
       autoUsedExplicitRouter: autoResult.autoUsedExplicitRouter,
+      familyRecoveryBudget: autoResult.familyRecoveryBudget,
       quotaShareRelease: null,
     };
   }
@@ -1070,5 +1074,6 @@ export async function resolveComboTargetPipeline(
     preScreenMap,
     quotaShareRelease,
     compatRejectedTargets: continuity.compatRejectedTargets,
+    familyRecoveryBudget: ordering.familyRecoveryBudget,
   };
 }

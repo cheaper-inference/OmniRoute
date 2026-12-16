@@ -261,8 +261,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
   // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
-  // Infomaniak AI Tools reserves its id and the distinct alias "imk" (575 → 577).
-  assert.equal(RESERVED_PREFIX_COUNT, 577);
+  // Rosebud registers id and alias "rosebud" (+1: 575 → 576).
+  // Infomaniak AI Tools reserves its id and the distinct alias "imk" (576 → 578).
+  assert.equal(RESERVED_PREFIX_COUNT, 578);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
