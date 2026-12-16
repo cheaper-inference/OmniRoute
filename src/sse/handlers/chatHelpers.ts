@@ -620,7 +620,10 @@ export async function executeChatWithBreaker({
             allowedConnections,
             skipResourcePressureGuard: true,
             onCredentialsRefreshed: async (newCreds: any) => {
-              await updateProviderCredentials(credentials.connectionId, {
+              // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
+              // refreshed belong to that account, not to the one selected first.
+              const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
+              await updateProviderCredentials(servedId, {
                 accessToken: newCreds.accessToken,
                 refreshToken: newCreds.refreshToken,
                 expiresIn: newCreds.expiresIn,

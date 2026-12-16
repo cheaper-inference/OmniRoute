@@ -393,7 +393,7 @@ async function enforceCodexWsApiKeyPolicy(
 ): Promise<{ rejection: Response | null; apiKeyInfo: ApiKeyMetadata | null }> {
   const policyHeaders = new Headers(authRequest.headers);
   if (apiKey) policyHeaders.set("Authorization", `Bearer ${apiKey}`);
-  const policyRequest = new Request(authRequest.url, { headers: policyHeaders });
+  const policyRequest = new Request(authRequest.url, { method: "POST", headers: policyHeaders });
   const policy = await enforceApiKeyPolicy(policyRequest, requestedModel);
   return { rejection: policy.rejection, apiKeyInfo: policy.apiKeyInfo };
 }
