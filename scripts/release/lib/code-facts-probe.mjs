@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { summarizeFreeTierBudget } from "../../docs/readmeFactsFreeTier.mjs";
-import { buildFreeCatalogFacts } from "./free-catalog-facts.mjs";
+import { buildFreeCatalogFacts, buildFreeTierProviderRows } from "./free-catalog-facts.mjs";
 
 // The tree being measured is the working directory (the parent sets `cwd`).
 const ROOT = process.cwd();
@@ -109,6 +109,16 @@ async function main() {
   const cols = {};
   for (const [name, rel] of MCP_COLLECTIONS) cols[name] = (await load(rel))[name];
   const PROV = await load("src/shared/constants/providers.ts");
+  const { SEARCH_PROVIDERS, summarizeSearchFreeQuotas } = await load(
+    "open-sse/config/searchRegistry.ts"
+  );
+  const searchQuota =
+    typeof summarizeSearchFreeQuotas === "function"
+      ? summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS)).total
+      : null;
+  const audioQuotas = Object.values(PROV.AUDIO_ONLY_PROVIDERS || {})
+    .filter((p) => p && p.hasFree === true && p.freeQuota)
+    .map((p) => p.freeQuota);
 
   const rankingsText = read("src/lib/freeProviderRankings.ts");
   const catalogText = read("open-sse/config/freeModelCatalog.data.ts");
@@ -144,6 +154,24 @@ async function main() {
     }
   }
 
+  const freeCatalogFacts = buildFreeCatalogFacts({
+    lib: {
+      catalog: catalogModule,
+      counts: await load("open-sse/config/freeModelCatalog.counts.ts"),
+    },
+    membershipOf: (id) => ({
+      noAuth: inCollection(PROV.NOAUTH_PROVIDERS, id),
+      oauth: inCollection(PROV.OAUTH_PROVIDERS, id),
+      webCookie: inCollection(PROV.WEB_COOKIE_PROVIDERS, id),
+    }),
+    hasFreeIds: hasFreeIn(PROVIDER_COLLECTIONS.map((name) => PROV[name])),
+    searchIds: hasFreeIn([PROV.SEARCH_PROVIDERS]),
+    audioIds: hasFreeIn([PROV.AUDIO_ONLY_PROVIDERS]),
+    searchQuota,
+    audioQuotas,
+    displayName: (id) => PROV.AI_PROVIDERS?.[id]?.name,
+  });
+
   const facts = {
     freeSteady: totals.steadyRecurringTokens,
     entries: totals.perModel.length,
@@ -174,20 +202,10 @@ async function main() {
     // The rows the README free-tier budget card draws (scripts/docs/gen-readme-free-tier-budget.mjs
     // reads them from the snapshot instead of loading the catalog itself).
     freeTierBudget: summarizeFreeTierBudget(totals, (id) => PROV.AI_PROVIDERS?.[id]?.name),
-    ...buildFreeCatalogFacts({
-      lib: {
-        catalog: catalogModule,
-        counts: await load("open-sse/config/freeModelCatalog.counts.ts"),
-      },
-      membershipOf: (id) => ({
-        noAuth: inCollection(PROV.NOAUTH_PROVIDERS, id),
-        oauth: inCollection(PROV.OAUTH_PROVIDERS, id),
-        webCookie: inCollection(PROV.WEB_COOKIE_PROVIDERS, id),
-      }),
-      hasFreeIds: hasFreeIn(PROVIDER_COLLECTIONS.map((name) => PROV[name])),
-      searchIds: hasFreeIn([PROV.SEARCH_PROVIDERS]),
-      audioIds: hasFreeIn([PROV.AUDIO_ONLY_PROVIDERS]),
-      displayName: (id) => PROV.AI_PROVIDERS?.[id]?.name,
+    ...freeCatalogFacts,
+    freeTierProviderRows: buildFreeTierProviderRows({
+      catalog: catalogModule,
+      budget: freeCatalogFacts.publicFreeTierBudget,
     }),
   };
   process.stdout.write("@@" + JSON.stringify(facts) + "\n");

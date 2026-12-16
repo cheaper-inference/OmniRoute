@@ -32,9 +32,14 @@ import OAuthErrorStep from "@/shared/components/oauthModal/OAuthErrorStep";
 import OAuthWaitingStep from "@/shared/components/oauthModal/OAuthWaitingStep";
 import CopilotPolicyStep from "@/shared/components/oauthModal/CopilotPolicyStep";
 import { getPasteTokenCopyKeys } from "@/shared/components/oauthModal/pasteTokenCopy";
+import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
 import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
+import {
+  OAUTH_CALLBACK_STORAGE_KEY,
+  readOAuthCallbackStorage,
+} from "@/shared/utils/oauthCallbackStorage";
 import {
   buildPkceLoopbackMismatchHint,
   type PkceLoopbackMismatchHint,
@@ -73,6 +78,8 @@ const DEVICE_CODE_PROVIDERS = new Set([
   "grok-cli",
   "muse-code",
   "workbuddy",
+  "qwenwork",
+  "qwenwork-enterprise",
   // MiniMax Code: the account service issues a device code the user confirms
   // in the browser; the credential lands in the local MiniMax Code profile.
   "minimax-code",
@@ -85,6 +92,7 @@ const TOKEN_PASTE_PROVIDERS = new Set([
   "claude",
   "antigravity",
   "agy",
+  "codex",
 ]);
 const IMPORT_TOKEN_ONLY_PROVIDERS = new Set(["devin-cli"]);
 // Devin Desktop opens on the key import (its long-standing default); browser sign-in is a tab.
@@ -216,6 +224,7 @@ function LegacyOAuthModal({
   const [isDeviceCode, setIsDeviceCode] = useState(false);
   const [deviceData, setDeviceData] = useState(null);
   const [gheUrl, setGheUrl] = useState("");
+  const [enterpriseDomain, setEnterpriseDomain] = useState("");
   const [polling, setPolling] = useState(false);
   const [deviceCodeExpiresAt, setDeviceCodeExpiresAt] = useState<number | null>(null);
   // Wall-clock tick driving the device-code countdown; ticked by the interval
@@ -367,6 +376,16 @@ function LegacyOAuthModal({
         }
         token = parsed.token;
       }
+      if (provider === "codex") {
+        await submitCodexAccessToken(
+          raw,
+          undefined,
+          setStep,
+          onSuccess,
+          t("errorImportAccessToken")
+        );
+        return;
+      }
       // POST to /import-token. Grok accepts full auth.json; Devin accepts bare keys.
       const res = await fetch(`/api/oauth/${provider}/import-token`, {
         method: "POST",
@@ -455,7 +474,11 @@ function LegacyOAuthModal({
   // Start OAuth flow. Options let method buttons select a branch synchronously
   // instead of reading a just-set state value through a stale closure.
   const startOAuthFlow = useCallback(
-    async (opts?: { grokBrowser?: boolean; manualLoopback?: boolean }) => {
+    async (opts?: {
+      grokBrowser?: boolean;
+      manualLoopback?: boolean;
+      enterpriseDomain?: string;
+    }) => {
       if (!provider) return;
       try {
         setError(null);
@@ -481,6 +504,11 @@ function LegacyOAuthModal({
             return;
           }
 
+          if (provider === "qwenwork-enterprise" && !opts?.enterpriseDomain) {
+            setStep("qwenwork-domain");
+            return;
+          }
+
           const deviceCodeUrl = new URL(
             `/api/oauth/${provider}/device-code`,
             window.location.origin
@@ -502,6 +530,9 @@ function LegacyOAuthModal({
             deviceCodeUrl.searchParams.set("gheUrl", gheUrl.trim());
           }
 
+          if (provider === "qwenwork-enterprise") {
+            deviceCodeUrl.searchParams.set("domain", opts.enterpriseDomain);
+          }
           const res = await fetch(deviceCodeUrl.toString());
           const data = (await parseResponseBody(res)) as Record<string, unknown>;
           if (!res.ok) {
@@ -513,7 +544,11 @@ function LegacyOAuthModal({
 
           // Open verification URL
           const verifyUrl = data.verification_uri_complete || data.verification_uri;
-          if (typeof verifyUrl === "string" && verifyUrl) window.open(verifyUrl, "oauth_verify");
+          if (typeof verifyUrl === "string" && verifyUrl) {
+            if (provider === "qwenwork-enterprise")
+              window.open(verifyUrl, "_blank", "noopener,noreferrer");
+            else window.open(verifyUrl, "oauth_verify");
+          }
 
           // Start polling - pass extraData for Kiro (contains _clientId, _clientSecret).
           // _authMethod must be forwarded too: pollToken falls back to "builder-id" without it,
@@ -714,7 +749,7 @@ function LegacyOAuthModal({
         }
       } catch (err) {
         setError(err.message);
-        setStep("error");
+        setStep(provider === "qwenwork-enterprise" ? "qwenwork-domain" : "error");
       }
     },
     [
@@ -804,6 +839,7 @@ function LegacyOAuthModal({
       setIsDeviceCode(false);
       setDeviceData(null);
       setPolling(false);
+      setEnterpriseDomain("");
       // #8688: show GitLab Duo OAuth app / env setup before authorize error. Every other
       // provider restarts at "waiting", or a paste-first reopen would show the last success.
       setStep(provider === "gitlab-duo" ? "gitlab-duo-setup" : "waiting");
@@ -903,31 +939,30 @@ function LegacyOAuthModal({
 
     // Method 3: localStorage event
     const handleStorage = (event) => {
-      if (event.key === "oauth_callback" && event.newValue) {
+      if (event.key === OAUTH_CALLBACK_STORAGE_KEY && event.newValue) {
         try {
           const data = JSON.parse(event.newValue);
           handleCallback(data);
-          localStorage.removeItem("oauth_callback");
+          localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
         } catch (e) {
+          // Malformed relay data is unusable; do not leave it behind for the next page load.
+          localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
           console.log("Failed to parse localStorage data");
         }
       }
     };
     window.addEventListener("storage", handleStorage);
 
-    // Also check localStorage on mount (in case callback already happened)
+    // Also check localStorage on mount (in case callback already happened). The helper
+    // deletes malformed or expired entries instead of leaving the code/state in storage.
     try {
-      const stored = localStorage.getItem("oauth_callback");
-      if (stored) {
-        const data = JSON.parse(stored);
-        // Only use if recent (within 30 seconds)
-        if (data.timestamp && Date.now() - data.timestamp < 30000) {
-          handleCallback(data);
-          localStorage.removeItem("oauth_callback");
-        }
+      const data = readOAuthCallbackStorage(localStorage);
+      if (data) {
+        handleCallback(data);
+        localStorage.removeItem(OAUTH_CALLBACK_STORAGE_KEY);
       }
     } catch {
-      // localStorage may be unavailable or data may be malformed - ignore silently
+      // localStorage may be unavailable - ignore silently
     }
 
     return () => {
@@ -994,9 +1029,13 @@ function LegacyOAuthModal({
       // directly instead of a callback URL/code — mirrors the grok-cli
       // raw-token paste pattern. Routed through the access-token-only import
       // endpoint (#1290) instead of the authorization-code exchange below.
-      if (provider === "codex" && /^eyJ/.test(callbackUrl.trim())) {
+      const pastedCodexToken = callbackUrl.trim();
+      if (
+        provider === "codex" &&
+        (/^eyJ/.test(pastedCodexToken) || isCodexPersonalAccessToken(pastedCodexToken))
+      ) {
         await submitCodexAccessToken(
-          callbackUrl.trim(),
+          pastedCodexToken,
           undefined,
           setStep,
           onSuccess,
@@ -1161,7 +1200,7 @@ function LegacyOAuthModal({
                 onChange={(e) => setPasteToken(e.target.value)}
                 placeholder={t(pasteCopyKeys.placeholder)}
                 type="password"
-                label={t("apiKeyTokenLabel")}
+                label={t(provider === "codex" ? "codexPatTokenLabel" : "apiKeyTokenLabel")}
               />
             )}
             {error && <p className="text-sm text-error">{error}</p>}
@@ -1203,6 +1242,33 @@ function LegacyOAuthModal({
                 setError={setError}
                 startOAuthFlow={startOAuthFlow}
               />
+            )}
+
+            {provider === "qwenwork-enterprise" && step === "qwenwork-domain" && (
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void startOAuthFlow({ enterpriseDomain: enterpriseDomain.trim() });
+                }}
+              >
+                <Input
+                  label={t("qwenworkEnterpriseDomain")}
+                  placeholder="acme.vpc.qwenwork.cn"
+                  value={enterpriseDomain}
+                  onChange={(event) => setEnterpriseDomain(event.target.value)}
+                  autoComplete="off"
+                  required
+                />
+                <Button type="submit" fullWidth disabled={!enterpriseDomain.trim()}>
+                  {t("connect")}
+                </Button>
+                {error && (
+                  <p role="alert" className="text-sm text-error">
+                    {error}
+                  </p>
+                )}
+              </form>
             )}
 
             {provider === "gitlab-duo" && step === "gitlab-duo-setup" && (

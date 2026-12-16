@@ -13,8 +13,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "TG",
     website: "https://www.together.ai",
     hasFree: false,
+    freeNote:
+      "Prepaid API access requires a $15 first credit purchase and $5 minimum top-ups thereafter.",
     notice: {
-      text: "No free tier — Together AI is fully prepaid and requires a minimum $5 credit purchase (valid payment method) before API calls work. The former $25 signup credit was retired.",
+      text: "No free tier — Together AI is fully prepaid and requires a $15 first credit purchase (valid payment method) before API calls work, with $5 minimum top-ups thereafter. The former $25 signup credit was retired.",
       apiKeyUrl: "https://api.together.ai/settings/api-keys",
     },
   },
@@ -74,8 +76,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7B2EF2",
     textIcon: "FW",
     website: "https://fireworks.ai",
-    hasFree: true,
-    freeNote: "$1 free starter credits on signup for API testing",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote:
+      "Serverless inference draws from prepaid credits. No signup credit is published in the current billing guide (checked 2026-11-27).",
+    apiHint: "Add a payment method and prepaid credits for serverless inference.",
   },
   cerebras: {
     id: "cerebras",
@@ -87,12 +93,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "CB",
     website: "https://inference.cerebras.ai",
     hasFree: true,
-    // #11773: Cerebras retired the no-card 1M tokens/day trial. Live
-    // cerebras.ai/pricing (2026-09-03) is a one-time $5 signup credit that
-    // requires a payment method and expires after 30 days — LongCat-shaped
-    // (hasFree stays true; not a recurring grant).
+    // https://www.cerebras.ai/pricing (2026-12-04).
     freeNote:
-      "One-time $5 signup credit (30-day validity); a payment method is required. Not a recurring free tier.",
+      "A payment method unlocks a one-time $5 trial credit. Access pauses after 30 days or when the credit runs out.",
   },
   nvidia: {
     id: "nvidia",
@@ -104,7 +107,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "NV",
     website: "https://build.nvidia.com",
     hasFree: true,
-    freeNote: "Free dev access: ~40 RPM, 70+ models (Kimi K2.5, GLM 4.7, DeepSeek V3.2...)",
+    freeNote:
+      "The NVIDIA Developer Program provides access to hosted NIM endpoints for prototyping. Trial terms apply.",
   },
   nebius: {
     id: "nebius",
@@ -115,9 +119,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#6C5CE7",
     textIcon: "NB",
     website: "https://nebius.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Onboarding requires a bank card for billing; free credits come through promo codes (checked 2026-11-23).",
+      "Token Factory billing requires a bank card. The Builder Program offers a separate $25 credit to members.",
+    apiHint: "Set up Token Factory billing with a bank card and create an API key.",
   },
   nube: {
     id: "nube",
@@ -145,7 +150,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://cloud.siliconflow.com",
     hasFree: true,
     freeNote:
-      "$1 free credits plus currently listed $0 models after identity verification; availability and limits may change",
+      "$1 one-time starting credit on the international site; the ¥0 models are on siliconflow.cn and need Chinese identity verification (https://www.siliconflow.com/pricing, checked 2026-12-07).",
   },
   hyperbolic: {
     id: "hyperbolic",
@@ -156,8 +161,11 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#00D4FF",
     textIcon: "HY",
     website: "https://hyperbolic.xyz",
-    hasFree: true,
-    freeNote: "$1-5 trial credits on signup for serverless inference",
+    hasFree: false,
+    freeNote:
+      "Personal accounts need a $5 deposit to unlock inference. The $1 credit from phone verification can be used after upgrading.",
+    apiHint:
+      "Create an API key after upgrading your personal account to Pro or joining an organization.",
   },
   // ParalonCloud (https://paraloncloud.com) — OpenAI-compatible /v1 for chat + embeddings.
   paraloncloud: {
@@ -168,7 +176,14 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     icon: "cloud",
     color: "#2EE6A6",
     textIcon: "PC",
+    passthroughModels: true,
     website: "https://paraloncloud.com",
+    hasFree: true,
+    freeNote:
+      "One-time trial of 250,000 tokens per account, plus 5 images per day, no card required.",
+    authHint: "Create an API key (prlc_…) in the ParalonCloud console, then paste it here.",
+    apiHint:
+      "OpenAI-compatible base URL: https://paraloncloud.com/v1. Prepaid credits, priced per token. The catalog follows the GPUs online on the network; check the live model list before selecting one.",
     notice: {
       apiKeyUrl: "https://paraloncloud.com/console",
     },
@@ -208,8 +223,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#2563EB",
     textIcon: "DI",
     website: "https://deepinfra.com",
-    hasFree: true,
-    freeNote: "Free signup credits for API testing and model exploration",
+    hasFree: false,
+    freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
+    apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
   "lambda-ai": {
     id: "lambda-ai",
@@ -220,6 +236,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7C3AED",
     textIcon: "LA",
     website: "https://lambda.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
   },
   runcrate: {
     id: "runcrate",
@@ -254,8 +276,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#0891B2",
     textIcon: "NS",
     website: "https://nscale.com",
-    hasFree: true,
-    freeNote: "$5 free credits on signup for inference testing",
+    hasFree: false,
+    freeNote: "Serverless inference requires prepaid credits (checked 2026-11-27).",
+    apiHint: "Purchase credits and create an API key in the Nscale console.",
   },
   baseten: {
     id: "baseten",
@@ -267,7 +290,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "BT",
     website: "https://baseten.co",
     hasFree: true,
-    freeNote: "$30 free trial credits for GPU inference",
+    freeNote:
+      "New accounts get trial credits to test deployments; the amount is not published (https://www.baseten.co/pricing/, checked 2026-12-07).",
   },
   publicai: {
     id: "publicai",
@@ -281,7 +305,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     // #3558: PublicAI requires an API key (registry authType:"apikey"); signup grants a
     // one-time credit, then it bills per-model. It is NOT a keyless/free tier.
     hasFree: false,
-    freeNote: "Requires an API key — one-time signup credit, then paid",
+    freeNote:
+      "New accounts receive $2 in starter credit. The Free API-key tier allows 100 requests per minute. Usage is billed against wallet credits.",
   },
   "featherless-ai": {
     id: "featherless-ai",
@@ -292,8 +317,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EA580C",
     textIcon: "FL",
     website: "https://featherless.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: false,
-    freeNote: "Free tier available — no credit card required",
+    freeNote: "API usage is prepaid, with top-ups starting at $5.",
   },
   friendliai: {
     id: "friendliai",
@@ -304,8 +331,11 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EC4899",
     textIcon: "FR",
     website: "https://friendli.ai",
-    hasFree: true,
-    freeNote: "Free tier for serverless inference — no credit card required",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Friendli stops API requests when team credits run out. The minimum top-up is $10.",
+    apiHint: "Use a Friendli API key and fund your team balance before sending requests.",
   },
   wandb: {
     id: "wandb",
@@ -326,8 +356,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#2563EB",
     textIcon: "IN",
     website: "https://inference.net",
-    hasFree: true,
-    freeNote: "$25 free credits on signup plus research grants available",
+    hasFree: false,
+    freeNote: "The public gateway catalog lists paid models.",
+    apiHint: "Use an Inference.net API key with a funded gateway balance.",
   },
   replicate: {
     id: "replicate",
@@ -350,8 +381,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EB3A6F",
     textIcon: "CB",
     website: "https://www.cerebrium.ai",
-    hasFree: true,
-    freeNote: "$30 one-time credit; set Base URL to your deployment's /run endpoint",
+    hasFree: false,
+    freeNote:
+      "Cerebrium stopped new signups and new projects on 2026-11-30 (https://cerebrium.ai/blog/cerebrium-is-joining-akamai, checked 2026-12-07).",
+    apiHint: "Set Base URL to your deployment's /run endpoint.",
   },
   hetzner: {
     id: "hetzner",
@@ -361,9 +394,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     icon: "dns",
     color: "#D50C2D",
     textIcon: "HZ",
-    website: "https://experiments.hetzner.com/inference",
-    hasFree: true,
-    freeNote: "Free during Hetzner's experimental phase, no billing yet; no SLA",
+    website: "https://www.hetzner.com/ai/inference-api/",
+    hasFree: false,
+    freeNote: "Hetzner Inference API bills by token. Rates vary by model.",
+    apiHint: "Create a usage-based Inference Token in Hetzner Console to connect the API.",
   },
   grokified: {
     id: "grokified",
@@ -374,8 +408,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#111827",
     textIcon: "GK",
     website: "https://grokified.com",
-    hasFree: true,
-    freeNote: "$5 one-time credit on signup",
+    hasFree: false,
+    freeNote:
+      "No free API access (https://grokified.com/pricing, checked 2026-12-07): signup credit only spends in the web playground; the API opens after a first top-up ($5 minimum) or a plan.",
   },
   predibase: {
     id: "predibase",
@@ -450,8 +485,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "BP",
     website: "https://console.byteplus.com/ark",
     hasFree: true,
+    freeNote:
+      "Eligible new accounts get 500,000 tokens per model after identity verification. Activate Free Tokens Only before or during model activation to stop online inference at the quota. Plugins can still incur charges.",
+    apiHint:
+      "Create a ModelArk API key after verifying your account. Enable Free Tokens Only mode before calling a supported model.",
     notice: {
-      text: "Free credits for new accounts. Seed 2.0, Kimi K2 Thinking, GLM 4.7, GPT-OSS-120B available.",
+      text: "Verified new accounts can try supported models with 500,000 tokens each. Enable Free Tokens Only mode to avoid inference overages.",
       apiKeyUrl: "https://console.byteplus.com/ark/region:ark+ap-southeast-1/apiKey",
     },
     serviceKinds: ["llm"],
@@ -464,12 +503,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#0060FF",
     textIcon: "DO",
     passthroughModels: true,
-    website: "https://docs.digitalocean.com/products/ai-platform/",
+    website: "https://docs.digitalocean.com/products/inference/",
     hasFree: false,
     notice: {
-      text: "Use a DigitalOcean Personal Access Token (dop_v1_...) or a Model Access Key from the Inference console. OAuth tokens (doo_v1_...) may not have the required scopes.",
-      apiKeyUrl: "https://cloud.digitalocean.com/account/api/tokens",
+      text: "Use a Model Access Key from Model Studio > Manage keys. A DigitalOcean Personal Access Token (dop_v1_...) is also accepted.",
+      apiKeyUrl: "https://cloud.digitalocean.com/model-studio/manage-keys",
     },
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "image"],
   },
 };

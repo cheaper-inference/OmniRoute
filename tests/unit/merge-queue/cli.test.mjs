@@ -19,7 +19,9 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.54";
 const BLESS_SHA = sha("hotfix-commit");
 const NOW = "2026-11-13T12:00:00Z";
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 
 async function setup(t) {
   const fake = await startFakeGitHub({ token: "cli-token" });
@@ -214,6 +216,57 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
   assert.ok(!text.includes("== main"), "unmanaged bases are skipped");
   assert.ok(!text.includes("#9 "));
   assert.equal(lines.err.length, 0);
+});
+
+test("status shows a parallel round and the links of a chain as in flight", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const at = "2026-11-13T09:00:00Z";
+  const ref = (n) => ({ n, head: sha(`h${n}`), title: `t${n}`, author: "a", labeledAt: at });
+  const probe = (id, size) => ({
+    batchId: id,
+    candidateRef: `omni-queue/release-v3.8.54/${id}-${sha(id).slice(0, 12)}`,
+    candidateSha: sha(id),
+    baseSha: sha("tip"),
+    treeSha: null,
+    prs: [ref(1), ref(2), ref(3)].slice(0, size),
+    size,
+    startedAt: at,
+    status: "testing",
+  });
+  const segment = [ref(1), ref(2), ref(3)];
+  writeState(fake, {
+    ...sampleState(),
+    inFlight: null,
+    round: {
+      rootBatchId: "b3",
+      segment,
+      bisect: { rootBatchId: "b3", segments: [segment], culprits: [], landed: [], steps: 1 },
+      onto: null,
+      startedAt: at,
+      probes: [probe("b4", 1), probe("b5", 2)],
+    },
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  const text = lines.out.join("\n");
+  assert.match(text, /in flight: parallel round of b3 · 2 prefix\(es\) of 3 PRs/);
+  assert.match(text, /b5 prefix 2 · testing/);
+  assert.ok(!text.includes("in flight: nothing"), text);
+  lines.out.length = 0;
+  const state = sampleState();
+  writeState(fake, {
+    ...state,
+    stack: [
+      {
+        ...probe("b9", 1),
+        baseSha: state.inFlight.candidateSha,
+        compareSha: state.inFlight.baseSha,
+        prs: [ref(9)],
+        chainPrs: state.inFlight.prs,
+      },
+    ],
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.match(lines.out.join("\n"), /stacked b9 · testing · on [0-9a-f]{12} · #9/);
 });
 
 test("status counts the stored land-status withdrawals of each list when there are any", async (t) => {
@@ -813,6 +866,47 @@ test("why on an unmanaged base skips the state and reports eligibility", async (
   assert.equal(await run(["why", "999"], { eligibility }), 1, "missing PR → API error");
 });
 
+test("why shows quarantine until the base moves, then holds a retried head", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 53, labels: [config.label, config.parkedLabel] });
+  fake.timeline.set(53, [
+    {
+      event: "labeled",
+      actor: { login: "diegosouzapw" },
+      created_at: "2026-11-13T11:00:00Z",
+      label: { name: config.label },
+    },
+  ]);
+  fake.statuses.set(pull.head.sha, [
+    {
+      context: "omni-queue/approval",
+      state: "success",
+      creator: { login: "omni-queue[bot]" },
+      created_at: "2026-11-13T11:00:05Z",
+      description: "approved by diegosouzapw",
+    },
+  ]);
+  const state = initialState(BASE, NOW);
+  const baseSha = sha("quarantine-base");
+  state.parked = {
+    53: { head: pull.head.sha, baseSha, reason: "branch protection", at: NOW, retried: false },
+  };
+  writeState(fake, state);
+  fake.refs.set(`heads/${BASE}`, baseSha);
+  const why = async () => {
+    lines.out.length = 0;
+    assert.equal(await run(["why", "53"], { config: { ...config, prChecksRequired: [] } }), 0);
+    return lines.out.join("\n");
+  };
+
+  assert.match(await why(), /parked: branch protection; will retry once when the base moves/);
+  fake.refs.set(`heads/${BASE}`, sha("advanced-base"));
+  assert.match(await why(), /verdict: ELIGIBLE/);
+  state.parked[53].retried = true;
+  writeState(fake, state);
+  assert.match(await why(), /parked: until the head changes/);
+});
+
 test("G6 (T14-a): why judges the PR gates and the lane as the tick does (real eligibility)", async (t) => {
   const { run, lines, fake } = await setup(t);
   const labeled = (label, created_at = "2026-11-13T11:00:00Z") => ({
@@ -916,4 +1010,440 @@ test("without an injected client the CLI asks `gh` for the repository and token"
     await runCli(["status", "--repo", "not a repo"], { exec, config, out() {}, err() {} }),
     2
   );
+});
+
+test("status and why show the automatic pause probe and next check", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  fake.addPull({ number: 50, labels: ["omni-queue"] });
+  writeState(fake, {
+    ...sampleState(),
+    paused: {
+      reason: "error",
+      since: "2026-11-13T10:00:00Z",
+      baseSha: null,
+      detail: "landing credential rejected",
+      issue: null,
+      auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T12:10:00Z" },
+    },
+  });
+  for (const args of [
+    ["status", "--base", BASE],
+    ["why", "50"],
+  ]) {
+    lines.out.length = 0;
+    assert.equal(await run(args), 0);
+    assert.ok(
+      lines.out.includes("auto-resumes: land-credential; next check 2026-11-13 12:10Z"),
+      lines.out.join("\n")
+    );
+  }
+});
+
+test("why with protectedSurfaceFromBase judges the diff from the base tip it reads", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 54, labels: ["omni-queue"] });
+  const tip = sha("why-tip");
+  fake.refs.set(`heads/${pull.base.ref}`, tip);
+  // The PR below changed AGENTS.md and landed; GitHub still lists it for this stacked PR.
+  fake.files.set(54, [
+    { filename: "AGENTS.md", status: "modified" },
+    { filename: "src/a.ts", status: "modified" },
+  ]);
+  const path = `/compare/${tip}...${pull.head.sha}`;
+  const answer = (files) => ({ base_commit: { sha: tip }, files });
+  fake.inject({
+    method: "GET",
+    path,
+    status: 200,
+    body: answer([{ filename: "src/a.ts", status: "modified" }]),
+  });
+  const on = { ...config, protectedSurfaceFromBase: true };
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  let text = lines.out.join("\n");
+  assert.match(text, /protected surface: no/);
+  assert.match(text, /judged on the diff from the tip of .+ \(1 file\(s\)\)/);
+  // GitHub cuts the comparison short: the surface is incomplete, so protected.
+  const many = Array.from({ length: 300 }, (_, i) => ({ filename: `f/${i}`, status: "added" }));
+  fake.inject({ method: "GET", path, status: 200, body: answer(many) });
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.match(text, /diff from the tip of .+ incomplete \(GitHub listed 300 files, its cap\)/);
+  // The comparison cannot be read: why fails instead of judging another list.
+  fake.inject({ method: "GET", path, status: 404, body: { message: "Not Found" } });
+  assert.equal(await run(["why", "54"], { config: on }), 1);
+  // Option off: no comparison read, no extra line.
+  const before = fake.requests.filter((r) => r.path.startsWith("/compare/")).length;
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"]), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.ok(!/judged on|incomplete/.test(text), text);
+  assert.equal(fake.requests.filter((r) => r.path.startsWith("/compare/")).length, before);
+});
+
+// ───────────────────────────── pre-admission (config.preflight) ─────────────────────────────
+
+const PF_BASE = sha("pf-base");
+/** `config` with the pre-admission `enabled` (false, "shadow", true; "absent" = no block). */
+const withPreflight = (enabled) => {
+  const { preflight: _shipped, ...rest } = config;
+  if (enabled === "absent") return rest;
+  return {
+    ...rest,
+    preflight: {
+      enabled,
+      checks: ["Lint", "Candidate Pre-flight (static)"],
+      maxAgeMinutes: 60,
+      maxPendingMinutes: 30,
+      concurrency: 4,
+    },
+  };
+};
+/** A stored entry of PR #n (state.preflight) for `head`: the fields of a run unless queued. */
+const pfEntry = (n, head, status, extra = {}) => {
+  const candidateSha = sha(`pf${n}`);
+  const run = {
+    batchId: `pf${n}`,
+    candidateRef: `omni-queue/release-v3.8.54/pf${n}-${candidateSha.slice(0, 12)}`,
+    candidateSha,
+    baseSha: PF_BASE,
+    startedAt: "2026-11-13T11:41:00.000Z",
+  };
+  return {
+    head,
+    since: "2026-11-13T11:40:00.000Z",
+    status,
+    attempt: 1,
+    labeledAt: "2026-11-13T11:00:00.000Z",
+    ...(status === "queued" ? {} : run),
+    ...(["green", "red", "infra"].includes(status)
+      ? { decidedAt: "2026-11-13T11:52:00.000Z" }
+      : {}),
+    ...extra,
+  };
+};
+const LINT_FAILED = { failedChecks: [{ name: "Lint", conclusion: "failure" }] };
+
+test("why prints the preflight line after the lane: off, no entry, and every status of an entry", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 50, title: "feat: x", labels: ["omni-queue"] });
+  const head = pull.head.sha;
+  const base12 = PF_BASE.slice(0, 12);
+  let lane = null;
+  let labeledAt = "2026-11-13T11:00:00Z";
+  const eligibility = {
+    laneOf: () => lane,
+    evaluateEligibility: () => ({
+      eligible: true,
+      reasons: [],
+      actions: [],
+      approval: { valid: true, actor: "diegosouzapw", labeledAt, reason: null },
+      protectedSurface: false,
+    }),
+  };
+  /** The `preflight:` line of `why 50`, which must be the line right after `lane:`. */
+  const line = async (enabled, entry) => {
+    const state = initialState(BASE, NOW);
+    if (entry) state.preflight = { 50: entry };
+    writeState(fake, state);
+    lines.out.length = 0;
+    assert.equal(await run(["why", "50"], { eligibility, config: withPreflight(enabled) }), 0);
+    const at = lines.out.findIndex((l) => l.startsWith("lane: "));
+    assert.notEqual(at, -1, lines.out.join("\n"));
+    assert.equal(lines.out.filter((l) => l.startsWith("preflight: ")).length, 1);
+    return lines.out[at + 1];
+  };
+
+  // Off: one word, whatever the state still holds.
+  for (const enabled of [false, "absent"]) {
+    assert.equal(await line(enabled, pfEntry(50, head, "testing")), "preflight: off");
+  }
+  // On, by how the entry stands for the PR's head. NOW is 12:00Z.
+  const cases = [
+    [undefined, "no entry for this head yet"],
+    [pfEntry(50, sha("another-head"), "green"), "no entry for this head yet"],
+    [pfEntry(50, head, "queued"), "queued since 2026-11-13 11:40Z"],
+    [
+      pfEntry(50, head, "testing"),
+      `testing on ${base12} since 2026-11-13 11:41Z (pf50, attempt 1)`,
+    ],
+    [
+      pfEntry(50, head, "testing", { attempt: 2, batchId: "pf50-r1" }),
+      `testing on ${base12} since 2026-11-13 11:41Z (pf50-r1, attempt 2)`,
+    ],
+    [
+      pfEntry(50, head, "green"),
+      `green on ${base12}, 19 min old (holds until 2026-11-13 12:41Z if the tip moves)`,
+    ],
+    [pfEntry(50, head, "red", LINT_FAILED), `red on ${base12}: Lint`],
+    [
+      pfEntry(50, head, "infra", { why: "no verdict within 30 min" }),
+      "no verdict (no verdict within 30 min): admitted without it",
+    ],
+    // admitted without a run: the entry has none of its fields
+    [
+      {
+        head,
+        since: "2026-11-13T11:40:00.000Z",
+        status: "infra",
+        attempt: 1,
+        decidedAt: "2026-11-13T11:41:00.000Z",
+        why: `not composable on ${base12}: it conflicts with the tip`,
+      },
+      `no verdict (not composable on ${base12}: it conflicts with the tip): admitted without it`,
+    ],
+    // a red that names no base proves nothing (preflight.preflightStanding)
+    [
+      pfEntry(50, head, "red", { ...LINT_FAILED, baseSha: undefined }),
+      "red without its base or its commit: it holds nothing",
+    ],
+    [
+      pfEntry(50, head, "later-status"),
+      "status later-status, which this version does not read: it holds nothing",
+    ],
+  ];
+  for (const [entry, value] of cases) {
+    assert.equal(await line(true, entry), `preflight: ${value}`);
+    // In shadow the same value, behind the words that say it changes nothing.
+    assert.equal(await line("shadow", entry), `preflight: shadow, changes nothing: ${value}`);
+  }
+
+  // A lane PR is never held: the queued and testing values say so, and no other value does.
+  for (lane of ["hotfix", "base-repair"]) {
+    assert.equal(
+      await line(true, pfEntry(50, head, "queued")),
+      `preflight: queued since 2026-11-13 11:40Z; lane ${lane}: not held`
+    );
+    assert.equal(
+      await line("shadow", pfEntry(50, head, "testing")),
+      `preflight: shadow, changes nothing: testing on ${base12} since 2026-11-13 11:41Z ` +
+        `(pf50, attempt 1); lane ${lane}: not held`
+    );
+    assert.equal(
+      await line(true, pfEntry(50, head, "red", LINT_FAILED)),
+      `preflight: red on ${base12}: Lint`
+    );
+    assert.equal(await line(true, undefined), "preflight: no entry for this head yet");
+  }
+  lane = null;
+
+  // A red head an approver labeled again: the red no longer counts, a new run is due.
+  labeledAt = "2026-11-13T11:55:00Z";
+  assert.equal(
+    await line(true, pfEntry(50, head, "red", LINT_FAILED)),
+    `preflight: red on ${base12}: Lint; labeled again at 2026-11-13 11:55Z: waits for a new run`
+  );
+});
+
+test("status prints the Preflight line while the pre-admission is not off", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const state = sampleState();
+  state.preflight = {
+    21345: pfEntry(21345, sha("h21345"), "testing"),
+    21350: pfEntry(21350, sha("h21350"), "testing"),
+    21351: pfEntry(21351, sha("h21351"), "queued"),
+    21352: pfEntry(21352, sha("h21352"), "green"),
+  };
+  writeState(fake, state);
+  const statusLines = async (enabled) => {
+    lines.out.length = 0;
+    assert.equal(await run(["status", "--base", BASE], { config: withPreflight(enabled) }), 0);
+    return [...lines.out];
+  };
+  for (const enabled of ["shadow", true]) {
+    const out = await statusLines(enabled);
+    const at = out.indexOf("Preflight: 2 testing (#21345 pf21345, #21350 pf21350) · 1 queued");
+    assert.notEqual(at, -1, out.join("\n"));
+    assert.match(out[at + 1], /^counters: /, "after what is in flight, before the counters");
+  }
+  // Off: not a line of it, and the output is the one of a state without the field.
+  const off = await statusLines(false);
+  assert.ok(!off.some((l) => /preflight/i.test(l)), off.join("\n"));
+  assert.deepEqual(await statusLines("absent"), off);
+  delete state.preflight;
+  writeState(fake, state);
+  assert.deepEqual(await statusLines(false), off);
+});
+
+/** A state whose pre-admission ran in shadow: counters, entries of every kind, and events. */
+function preflightReportState() {
+  const base12 = PF_BASE.slice(0, 12);
+  const state = initialState(BASE, "2026-11-13T08:00:00Z");
+  const infra = (n, why, run = false) => {
+    const entry = pfEntry(n, sha(`h${n}`), "infra", { why });
+    if (run) return entry;
+    for (const field of ["batchId", "candidateRef", "candidateSha", "baseSha", "startedAt"]) {
+      delete entry[field];
+    }
+    return entry;
+  };
+  state.preflight = {
+    1: pfEntry(1, sha("h1"), "testing"),
+    2: pfEntry(2, sha("h2"), "queued"),
+    3: pfEntry(3, sha("h3"), "queued"),
+    4: pfEntry(4, sha("h4"), "green"),
+    // still the red of the run the event below names: its head and first error are known
+    5: pfEntry(5, sha("h5"), "red", { ...LINT_FAILED, error: "RATCHET\u001b[31m FAIL: 775 > 774" }),
+    6: infra(6, "could not start: push refused"),
+    7: infra(7, `not composable on ${base12}: it conflicts with the tip`),
+    8: infra(8, `not composable on ${base12}: its head is already in the base`),
+    9: infra(9, "no verdict within 30 min", true),
+    10: infra(10, `base ${base12} has no green verdict`, true),
+    11: infra(11, "Lint: cancelled", true),
+  };
+  state.preflightStats = {
+    since: "2026-11-13T08:00:00.000Z",
+    started: 43,
+    green: 33,
+    red: 6,
+    infra: 4,
+    expired: 2,
+    abandoned: 5,
+    falseRed: 2,
+    caught: 2,
+    missed: 0,
+  };
+  const red = (n, minute, extra = {}) => ({
+    at: `2026-11-13T09:${minute}:00.000Z`,
+    type: "preflight-red",
+    batchId: `pf${n}`,
+    prs: [n],
+    sha: sha(`pf${n}`),
+    head: sha(`h${n}`),
+    failedChecks: [{ name: "Lint", conclusion: "failure" }],
+    detail: `Lint; base ${base12}; shadow: label kept, no comment`,
+    ...extra,
+  });
+  const infraEvent = (n, minute, detail, batchId) => ({
+    at: `2026-11-13T10:${minute}:00.000Z`,
+    type: "preflight-infra",
+    ...(batchId ? { batchId } : {}),
+    prs: [n],
+    detail,
+  });
+  state.history = [
+    // a landing BEFORE the red of the same PR says nothing about that red
+    { at: "2026-11-13T08:30:00.000Z", type: "landed", batchId: "b1", prs: [5, 20] },
+    red(20, "01", {
+      failedChecks: [
+        { name: "Lint", conclusion: "failure" },
+        { name: "Candidate Pre-flight (static)", conclusion: "failure" },
+      ],
+    }),
+    red(21, "02"),
+    // an event written without the head: the stored entry of the same run still names it
+    red(5, "03", { head: undefined }),
+    // the queue blamed an OLDER head of #22 before: that is not what became of this red
+    { at: "2026-11-13T08:40:00.000Z", type: "culprit-found", batchId: "b2", prs: [22] },
+    red(22, "04"),
+    // the tick blamed, and landed, the very head before it read the red: the event says so
+    { at: "2026-11-13T09:05:00.000Z", type: "culprit-found", batchId: "b6", prs: [23] },
+    red(23, "05", { outcome: "culprit-found" }),
+    { at: "2026-11-13T09:06:00.000Z", type: "landed", batchId: "b7", prs: [24, 31] },
+    red(24, "06", { outcome: "landed" }),
+    {
+      at: "2026-11-13T09:20:00.000Z",
+      type: "culprit-found",
+      batchId: "b3-r1",
+      prs: [20],
+      detail: "x",
+    },
+    { at: "2026-11-13T09:30:00.000Z", type: "landed", batchId: "b4", prs: [21, 30] },
+    // the first outcome after the red is the one printed
+    { at: "2026-11-13T09:40:00.000Z", type: "landed", batchId: "b5", prs: [20] },
+    infraEvent(6, "01", "could not start: push refused"),
+    infraEvent(9, "02", "no verdict within 30 min", "pf9"),
+    infraEvent(12, "03", "no verdict within 30 min"),
+    infraEvent(10, "04", `base ${base12} has no green verdict`, "pf10"),
+    infraEvent(11, "05", "Lint: cancelled", "pf11-r1"),
+  ];
+  return state;
+}
+
+test("preflight --base prints the report: counters, entries, the causes of no verdict, each red and what became of it", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  writeState(fake, preflightReportState());
+  const base12 = PF_BASE.slice(0, 12);
+  assert.equal(await run(["preflight", "--base", BASE], { config: withPreflight("shadow") }), 0);
+  assert.deepEqual(lines.out, [
+    `== ${BASE}`,
+    "preflight: shadow · checks Lint, Candidate Pre-flight (static) · concurrency 4 · " +
+      "maxAgeMinutes 60 · maxPendingMinutes 30",
+    "counters since 2026-11-13 08:00Z:",
+    "  started 43 · abandoned 5 (dropped before a verdict: runs, and waits whose PR went into a candidate)",
+    "  verdicts: green 33 · red 6 · with a verdict 39",
+    "  admitted without a verdict, with a preflight-infra event: 4",
+    "  greens re-run on a moved tip after maxAgeMinutes (expired): 2",
+    "  against the queue: false red 2 · caught 2 · missed 0",
+    "entries now: 1 testing · 2 queued · 1 green · 1 red · 6 without a verdict",
+    "  without a verdict, by cause: could not start 1 · not composable on the tip 2 (no event, " +
+      "not counted) · no verdict in time 1 · red on a base without a green verdict 1 · " +
+      "run ended without a verdict 1",
+    "preflight-infra events in the stored history: 5",
+    "  by cause: could not start 1 · no verdict in time 2 · red on a base without a green verdict 1 · " +
+      "run ended without a verdict 1",
+    "preflight-red events in the stored history: 6",
+    `  2026-11-13 09:01Z  #20 pf20  head ${sha("h20").slice(0, 12)}  commit ${sha("pf20").slice(0, 12)}  base ${base12}  ` +
+      "Lint, Candidate Pre-flight (static)  →  culprit in b3-r1",
+    `  2026-11-13 09:02Z  #21 pf21  head ${sha("h21").slice(0, 12)}  commit ${sha("pf21").slice(0, 12)}  base ${base12}  Lint  →  landed in b4`,
+    `  2026-11-13 09:03Z  #5 pf5  head ${sha("h5").slice(0, 12)}  commit ${sha("pf5").slice(0, 12)}  base ${base12}  Lint  →  open`,
+    "      first error: RATCHET [31m FAIL: 775 > 774",
+    `  2026-11-13 09:04Z  #22 pf22  head ${sha("h22").slice(0, 12)}  commit ${sha("pf22").slice(0, 12)}  base ${base12}  Lint  →  open`,
+    `  2026-11-13 09:05Z  #23 pf23  head ${sha("h23").slice(0, 12)}  commit ${sha("pf23").slice(0, 12)}  base ${base12}  Lint  →  culprit in b6`,
+    `  2026-11-13 09:06Z  #24 pf24  head ${sha("h24").slice(0, 12)}  commit ${sha("pf24").slice(0, 12)}  base ${base12}  Lint  →  landed in b7`,
+    "  what became of a red: the event of the stored history that names its PR after the red, or " +
+      "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
+      "what false red counts",
+    "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
+      `--since <YYYY-MM-DD> --base ${BASE}`,
+  ]);
+  assert.deepEqual(lines.err, []);
+  // Nothing is written and nothing but the state is read.
+  assert.deepEqual(fake.dispatches, []);
+});
+
+test("preflight --base on a base where nothing ran, off, and its usage", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  // No state at all.
+  assert.equal(await run(["preflight", "--base", BASE], { config: withPreflight("absent") }), 0);
+  assert.deepEqual(lines.out, [
+    `== ${BASE}`,
+    "preflight: off (no preflight block in the config)",
+    "state: none yet (the queue has not run on this base)",
+  ]);
+  // A state from before the pre-admission, and the block absent.
+  writeState(fake, sampleState());
+  for (const enabled of [false, "absent"]) {
+    lines.out.length = 0;
+    assert.equal(await run(["preflight", "--base", BASE], { config: withPreflight(enabled) }), 0);
+    assert.deepEqual(lines.out, [
+      `== ${BASE}`,
+      enabled === false
+        ? "preflight: off · checks Lint, Candidate Pre-flight (static) · concurrency 4 · " +
+          "maxAgeMinutes 60 · maxPendingMinutes 30"
+        : "preflight: off (no preflight block in the config)",
+      "counters: none (no preflight was counted on this base)",
+      "entries now: none",
+      "preflight-infra events in the stored history: 0",
+      "preflight-red events in the stored history: 0",
+    ]);
+  }
+  // Turned on: the word is "on". Turned off after a shadow period: the counters are still printed.
+  lines.out.length = 0;
+  assert.equal(await run(["preflight", "--base", BASE], { config: withPreflight(true) }), 0);
+  assert.match(lines.out[1], /^preflight: on · checks /);
+  writeState(fake, preflightReportState());
+  lines.out.length = 0;
+  assert.equal(await run(["preflight", "--base", BASE], { config: withPreflight(false) }), 0);
+  assert.equal(lines.out[2], "counters since 2026-11-13 08:00Z:");
+  // Usage: the base is named, no positional, and the help lists the command.
+  for (const argv of [["preflight"], ["preflight", BASE], ["preflight", "--base", "main"]]) {
+    lines.err.length = 0;
+    assert.equal(await run(argv), 2, argv.join(" "));
+    assert.equal(lines.err.at(-1), USAGE);
+  }
+  assert.match(lines.err[0], /^error: main is not a queue-managed base/);
+  assert.match(USAGE, /\n {2}preflight --base <branch> +the pre-admission report: /);
 });

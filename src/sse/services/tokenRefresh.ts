@@ -5,7 +5,8 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -275,6 +276,27 @@ export async function updateProviderCredentials(
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void
 ) {
   try {
+    // An OAuth refresh must never silently switch a connection to another
+    // ChatGPT user. The ID token is not rotated by the Codex refresh endpoint;
+    // retain it as the stable identity reference for the new access token.
+    if (newCredentials.accessToken) {
+      const existing = await getProviderConnectionById(connectionId);
+      if (existing?.provider === "codex") {
+        const mismatch = codexCredentialBindingMismatch(
+          newCredentials.accessToken,
+          existing.providerSpecificData,
+          existing.idToken
+        );
+        if (mismatch) {
+          log.warn("TOKEN_REFRESH", "Rejected Codex OAuth identity change during token rotation", {
+            connectionId,
+            reason: mismatch,
+          });
+          return false;
+        }
+      }
+    }
+
     const updates: Record<string, any> = {};
 
     if (newCredentials.accessToken) {
@@ -359,14 +381,20 @@ function resolveExpiryWithoutAbsolute(newCredentials: any, currentExpiresAt: unk
 }
 
 // Local-specific: Check and refresh token proactively
-export async function checkAndRefreshToken(provider: string, credentials: any) {
+export async function checkAndRefreshToken(
+  provider: string,
+  credentials: any,
+  { force = false }: { force?: boolean } = {}
+) {
   const fence =
     provider === "codex"
       ? (passive.isPassiveCodex(provider)
           ? captureCodexConnectionOwnerFence
           : captureCodexConnectionFence)(credentials)
       : null;
-  return runWithCodexConnectionFence(fence, () => checkAndRefreshTokenInner(provider, credentials));
+  return runWithCodexConnectionFence(fence, () =>
+    checkAndRefreshTokenInner(provider, credentials, force)
+  );
 }
 function validateRefreshedCodexFence(
   fence: CodexConnectionFence | null,
@@ -476,7 +504,7 @@ async function refreshExpiringCopilotToken(
   }
 }
 
-async function checkAndRefreshTokenInner(provider: string, credentials: any) {
+async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
     const committed = adoptCommittedCodexRefresh(result, resultFence);
@@ -493,16 +521,20 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any) {
   // parseTokenExpiryMs accepts numeric epochs (s/ms, number or TEXT-column
   // string) as well as ISO; 0 means "no usable expiry" and never triggers.
   const expiresAt = parseTokenExpiryMs(updatedCredentials.expiresAt);
-  if (expiresAt > 0) {
+  if (force || expiresAt > 0) {
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (expiresAt - now < refreshLead) {
-      log.info("TOKEN_REFRESH", "Token expiring soon, refreshing proactively", {
-        provider,
-        expiresIn: Math.round((expiresAt - now) / 1000),
-        refreshLeadMs: refreshLead,
-      });
+    if (force || expiresAt - now < refreshLead) {
+      log.info(
+        "TOKEN_REFRESH",
+        force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",
+        {
+          provider,
+          expiresIn: Math.round((expiresAt - now) / 1000),
+          refreshLeadMs: refreshLead,
+        }
+      );
 
       const connectionId: string | undefined = updatedCredentials.connectionId;
 

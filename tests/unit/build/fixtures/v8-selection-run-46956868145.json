@@ -1,0 +1,1405 @@
+{
+  "source": "GET /repos/cheaper-inference/OmniRoute/actions/runs/46956868145 (b178), attempts 1 and 2: the Unit Tests jobs (the steps the selector reads) and the coverage-partial artifacts, read 2026-12-02",
+  "run": {
+    "id": 46956868145,
+    "run_attempt": 2,
+    "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+    "run_started_at": "2026-12-02T20:13:08Z",
+    "repository": {
+      "full_name": "cheaper-inference/OmniRoute"
+    }
+  },
+  "attempt1": {
+    "id": 46956868145,
+    "run_attempt": 1,
+    "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+    "run_started_at": "2026-12-02T19:52:06Z",
+    "repository": {
+      "full_name": "cheaper-inference/OmniRoute"
+    }
+  },
+  "jobs": {
+    "1": [
+      {
+        "id": 143733895077,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (1/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:47Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:17Z",
+            "completed_at": "2026-12-02T20:07:53Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:53Z",
+            "completed_at": "2026-12-02T20:08:44Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:44Z",
+            "completed_at": "2026-12-02T20:08:45Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895110,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (5/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:06:30Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:27Z",
+            "completed_at": "2026-12-02T20:05:41Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:41Z",
+            "completed_at": "2026-12-02T20:06:22Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:22Z",
+            "completed_at": "2026-12-02T20:06:24Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895161,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (2/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:10:49Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:25Z",
+            "completed_at": "2026-12-02T20:09:54Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:54Z",
+            "completed_at": "2026-12-02T20:10:43Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:10:43Z",
+            "completed_at": "2026-12-02T20:10:45Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895192,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (4/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:07:54Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:40Z",
+            "completed_at": "2026-12-02T20:07:04Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:04Z",
+            "completed_at": "2026-12-02T20:07:50Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:50Z",
+            "completed_at": "2026-12-02T20:07:52Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895258,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (15/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:51Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:26Z",
+            "completed_at": "2026-12-02T20:08:56Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:56Z",
+            "completed_at": "2026-12-02T20:09:46Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:46Z",
+            "completed_at": "2026-12-02T20:09:48Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895275,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (6/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:24Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:58Z",
+            "completed_at": "2026-12-02T20:07:32Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:32Z",
+            "completed_at": "2026-12-02T20:08:19Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:19Z",
+            "completed_at": "2026-12-02T20:08:20Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895289,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (14/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:19Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:49Z",
+            "completed_at": "2026-12-02T20:07:20Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:20Z",
+            "completed_at": "2026-12-02T20:08:09Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:09Z",
+            "completed_at": "2026-12-02T20:08:11Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895306,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (8/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:06:19Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:23Z",
+            "completed_at": "2026-12-02T20:05:35Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:35Z",
+            "completed_at": "2026-12-02T20:06:13Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:13Z",
+            "completed_at": "2026-12-02T20:06:15Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895319,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (16/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:09:05Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:40Z",
+            "completed_at": "2026-12-02T20:08:11Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:11Z",
+            "completed_at": "2026-12-02T20:09:01Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:01Z",
+            "completed_at": "2026-12-02T20:09:03Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895357,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (12/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:50Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:27Z",
+            "completed_at": "2026-12-02T20:07:55Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:55Z",
+            "completed_at": "2026-12-02T20:08:45Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:45Z",
+            "completed_at": "2026-12-02T20:08:47Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895368,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (9/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:30Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:07Z",
+            "completed_at": "2026-12-02T20:08:35Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:35Z",
+            "completed_at": "2026-12-02T20:09:23Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:23Z",
+            "completed_at": "2026-12-02T20:09:26Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895398,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (7/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:47Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:19Z",
+            "completed_at": "2026-12-02T20:08:51Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:51Z",
+            "completed_at": "2026-12-02T20:09:40Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:40Z",
+            "completed_at": "2026-12-02T20:09:43Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895426,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (10/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:07:42Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:13Z",
+            "completed_at": "2026-12-02T20:06:47Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:47Z",
+            "completed_at": "2026-12-02T20:07:37Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:37Z",
+            "completed_at": "2026-12-02T20:07:40Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895441,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (3/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:09:12Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:41Z",
+            "completed_at": "2026-12-02T20:08:14Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:14Z",
+            "completed_at": "2026-12-02T20:09:04Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:04Z",
+            "completed_at": "2026-12-02T20:09:05Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895448,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (11/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:06:33Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:16Z",
+            "completed_at": "2026-12-02T20:05:39Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:39Z",
+            "completed_at": "2026-12-02T20:06:27Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:27Z",
+            "completed_at": "2026-12-02T20:06:29Z"
+          }
+        ]
+      },
+      {
+        "id": 143733895482,
+        "run_id": 46956868145,
+        "run_attempt": 1,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (13/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:02:53Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:01:19Z",
+            "completed_at": "2026-12-02T20:02:16Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:02:16Z",
+            "completed_at": "2026-12-02T20:02:48Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:02:48Z",
+            "completed_at": "2026-12-02T20:02:50Z"
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "id": 143748095356,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (4/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:07:54Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:40Z",
+            "completed_at": "2026-12-02T20:07:04Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:04Z",
+            "completed_at": "2026-12-02T20:07:50Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:50Z",
+            "completed_at": "2026-12-02T20:07:52Z"
+          }
+        ]
+      },
+      {
+        "id": 143748095984,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (3/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:09:12Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:41Z",
+            "completed_at": "2026-12-02T20:08:14Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:14Z",
+            "completed_at": "2026-12-02T20:09:04Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:04Z",
+            "completed_at": "2026-12-02T20:09:05Z"
+          }
+        ]
+      },
+      {
+        "id": 143748096110,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (6/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:24Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:58Z",
+            "completed_at": "2026-12-02T20:07:32Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:32Z",
+            "completed_at": "2026-12-02T20:08:19Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:19Z",
+            "completed_at": "2026-12-02T20:08:20Z"
+          }
+        ]
+      },
+      {
+        "id": 143748096114,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (2/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:10:49Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:25Z",
+            "completed_at": "2026-12-02T20:09:54Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:54Z",
+            "completed_at": "2026-12-02T20:10:43Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:10:43Z",
+            "completed_at": "2026-12-02T20:10:45Z"
+          }
+        ]
+      },
+      {
+        "id": 143748097061,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (5/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:06:30Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:27Z",
+            "completed_at": "2026-12-02T20:05:41Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:41Z",
+            "completed_at": "2026-12-02T20:06:22Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:22Z",
+            "completed_at": "2026-12-02T20:06:24Z"
+          }
+        ]
+      },
+      {
+        "id": 143748097116,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (7/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:47Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:19Z",
+            "completed_at": "2026-12-02T20:08:51Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:51Z",
+            "completed_at": "2026-12-02T20:09:40Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:40Z",
+            "completed_at": "2026-12-02T20:09:43Z"
+          }
+        ]
+      },
+      {
+        "id": 143748097865,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (8/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:06:19Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:23Z",
+            "completed_at": "2026-12-02T20:05:35Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:35Z",
+            "completed_at": "2026-12-02T20:06:13Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:13Z",
+            "completed_at": "2026-12-02T20:06:15Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098070,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (10/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:07:42Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:13Z",
+            "completed_at": "2026-12-02T20:06:47Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:47Z",
+            "completed_at": "2026-12-02T20:07:37Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:37Z",
+            "completed_at": "2026-12-02T20:07:40Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098126,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (9/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:30Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:07Z",
+            "completed_at": "2026-12-02T20:08:35Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:35Z",
+            "completed_at": "2026-12-02T20:09:23Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:23Z",
+            "completed_at": "2026-12-02T20:09:26Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098285,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (12/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:50Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:27Z",
+            "completed_at": "2026-12-02T20:07:55Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:55Z",
+            "completed_at": "2026-12-02T20:08:45Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:45Z",
+            "completed_at": "2026-12-02T20:08:47Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098552,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (14/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:19Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:49Z",
+            "completed_at": "2026-12-02T20:07:20Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:20Z",
+            "completed_at": "2026-12-02T20:08:09Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:09Z",
+            "completed_at": "2026-12-02T20:08:11Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098572,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (11/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:06:33Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:04:16Z",
+            "completed_at": "2026-12-02T20:05:39Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:05:39Z",
+            "completed_at": "2026-12-02T20:06:27Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:27Z",
+            "completed_at": "2026-12-02T20:06:29Z"
+          }
+        ]
+      },
+      {
+        "id": 143748098980,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (13/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:02:53Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:01:19Z",
+            "completed_at": "2026-12-02T20:02:16Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:02:16Z",
+            "completed_at": "2026-12-02T20:02:48Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:02:48Z",
+            "completed_at": "2026-12-02T20:02:50Z"
+          }
+        ]
+      },
+      {
+        "id": 143748099876,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (15/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:09:51Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:26Z",
+            "completed_at": "2026-12-02T20:08:56Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:56Z",
+            "completed_at": "2026-12-02T20:09:46Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:46Z",
+            "completed_at": "2026-12-02T20:09:48Z"
+          }
+        ]
+      },
+      {
+        "id": 143748100048,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (16/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:43Z",
+        "completed_at": "2026-12-02T20:09:05Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:40Z",
+            "completed_at": "2026-12-02T20:08:11Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:11Z",
+            "completed_at": "2026-12-02T20:09:01Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:09:01Z",
+            "completed_at": "2026-12-02T20:09:03Z"
+          }
+        ]
+      },
+      {
+        "id": 143748177971,
+        "run_id": 46956868145,
+        "run_attempt": 2,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+        "name": "Unit Tests (1/16)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-02T19:52:44Z",
+        "completed_at": "2026-12-02T20:08:47Z",
+        "steps": [
+          {
+            "number": 7,
+            "name": "Package successful shard coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:06:17Z",
+            "completed_at": "2026-12-02T20:07:53Z"
+          },
+          {
+            "number": 8,
+            "name": "Merge shard coverage into a partial",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:07:53Z",
+            "completed_at": "2026-12-02T20:08:44Z"
+          },
+          {
+            "number": 9,
+            "name": "Upload shard partial coverage",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-02T20:08:44Z",
+            "completed_at": "2026-12-02T20:08:45Z"
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 15649380030,
+      "name": "coverage-partial-1-8",
+      "size_in_bytes": 25424419,
+      "expired": false,
+      "digest": "sha256:346e252bbbe53de0ede88ce76c255fa1df7ae58ce823170b0733056742f439ee",
+      "created_at": "2026-12-02T20:06:15Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15649170905,
+      "name": "coverage-partial-1-14",
+      "size_in_bytes": 26832718,
+      "expired": false,
+      "digest": "sha256:29f9b952da716c394e9fd61b23763b2614c4cd084dcb0c652d0f96bec491f9d9",
+      "created_at": "2026-12-02T20:08:11Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648975549,
+      "name": "coverage-partial-1-5",
+      "size_in_bytes": 28089419,
+      "expired": false,
+      "digest": "sha256:697a744464dfda95c444929468a86a209196821eddf2331b7965d44c312c80b3",
+      "created_at": "2026-12-02T20:06:23Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648640417,
+      "name": "coverage-partial-1-6",
+      "size_in_bytes": 26764471,
+      "expired": false,
+      "digest": "sha256:4363d823e9acd4f72104e7dbb66d655e60c9cd26f8d2cca8d6fc8143877df6f7",
+      "created_at": "2026-12-02T20:08:20Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648357698,
+      "name": "coverage-partial-1-3",
+      "size_in_bytes": 25275806,
+      "expired": false,
+      "digest": "sha256:0809804257e03e84b997feaaefa05ebc02d7887e49a33326f2be2605b586f06e",
+      "created_at": "2026-12-02T20:09:05Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648333046,
+      "name": "coverage-partial-1-2",
+      "size_in_bytes": 27125224,
+      "expired": false,
+      "digest": "sha256:71e5cd3cc6966ceea16edbd9e3df2afb8b7f7716813706c188975b1ba18371fa",
+      "created_at": "2026-12-02T20:10:45Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648242700,
+      "name": "coverage-partial-1-10",
+      "size_in_bytes": 30575917,
+      "expired": false,
+      "digest": "sha256:037e86dbe93944d0052aa4708932c91b58836f519e015a7137a28edeaffc9c25",
+      "created_at": "2026-12-02T20:07:39Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648087151,
+      "name": "coverage-partial-1-16",
+      "size_in_bytes": 25646407,
+      "expired": false,
+      "digest": "sha256:2c4f63819726b0f78ff5bfa51d99c769e8af8a5bdb85f905dbaad9a624deba30",
+      "created_at": "2026-12-02T20:09:03Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15648042011,
+      "name": "coverage-partial-1-4",
+      "size_in_bytes": 24409275,
+      "expired": false,
+      "digest": "sha256:25809fa95754d136555b3a8df2a8c9a24e6e71a696ef61320a6ca17b9eb14d17",
+      "created_at": "2026-12-02T20:07:51Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647891817,
+      "name": "coverage-partial-1-11",
+      "size_in_bytes": 27977572,
+      "expired": false,
+      "digest": "sha256:9d50136adfb7b8f10f69660e238a80e5cf92883a63f8695d15f762b992ca1608",
+      "created_at": "2026-12-02T20:06:29Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647857170,
+      "name": "coverage-partial-1-1",
+      "size_in_bytes": 27840445,
+      "expired": false,
+      "digest": "sha256:9e6f462a2e05be7c65047065611c77f6aa24ca2c8f44c30b1e0296b73bed9e0c",
+      "created_at": "2026-12-02T20:08:45Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647741590,
+      "name": "coverage-partial-1-13",
+      "size_in_bytes": 29630906,
+      "expired": false,
+      "digest": "sha256:146cf15c82a2b4476948df3afd60aac5d19e0f4a2db73f3fb4e036c1c3bfb24a",
+      "created_at": "2026-12-02T20:02:49Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647637605,
+      "name": "coverage-partial-1-15",
+      "size_in_bytes": 27148764,
+      "expired": false,
+      "digest": "sha256:62560e1f458b6f46c2bae20abdd8243525e8c6ae258152c0adb8a1642cefb32a",
+      "created_at": "2026-12-02T20:09:48Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647547534,
+      "name": "coverage-partial-1-7",
+      "size_in_bytes": 27093544,
+      "expired": false,
+      "digest": "sha256:a272f8d9e1dbdc6a57e2207d6f6768bafd2709387421a74dbb9b0fcbe4298a2b",
+      "created_at": "2026-12-02T20:09:43Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15647202978,
+      "name": "coverage-partial-1-9",
+      "size_in_bytes": 28083988,
+      "expired": false,
+      "digest": "sha256:8d12c60ec9478fdfa966d0d1652b04299f8a2e5a32dbe73be858ca64a4c3f84a",
+      "created_at": "2026-12-02T20:09:26Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    },
+    {
+      "id": 15646209691,
+      "name": "coverage-partial-1-12",
+      "size_in_bytes": 27216332,
+      "expired": false,
+      "digest": "sha256:a145ebae4984ed940015aef2b6aeabc0c617899bdd9db9a422fe46cbd1d88d31",
+      "created_at": "2026-12-02T20:08:47Z",
+      "workflow_run": {
+        "id": 46956868145,
+        "head_sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d"
+      }
+    }
+  ]
+}
