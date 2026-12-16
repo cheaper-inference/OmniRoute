@@ -397,8 +397,9 @@ export default function ModelRow({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
         {model.liveCatalogMissing && (
-          <span
-            className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+          <Badge
+            variant="warning"
+            size="sm"
             title={providerText(
               t,
               "liveCatalogMissingHint",
@@ -406,7 +407,7 @@ export default function ModelRow({
             )}
           >
             {providerText(t, "liveCatalogMissing", "Not in live catalog")}
-          </span>
+          </Badge>
         )}
         {onSaveContextWindowOverride && (
           <ContextWindowOverrideField
