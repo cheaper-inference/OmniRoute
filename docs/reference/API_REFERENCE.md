@@ -1122,7 +1122,7 @@ Validates a WebSocket upgrade handshake and returns the wire protocol example me
 
 **Auth:** Bearer API key during handshake.
 
-### Responses API over WebSocket (codex only)
+### Responses API over WebSocket
 
 ```bash
 # Same host:port as the HTTP API (default 20128); upgrade the connection:
@@ -1133,14 +1133,24 @@ wscat -c "ws://localhost:20128/v1/responses?api_key=<OMNIROUTE_API_KEY>"
 { "type": "response.create", "model": "gpt-5.5", "input": [ { "role": "user", "content": "hi" } ] }
 ```
 
-A Responses-API-over-WebSocket proxy is wired **exclusively to `codex`** (ChatGPT
-backend). It listens on the same port as the API/dashboard at paths `/v1/responses`,
-`/responses`, and `/api/v1/responses`. On the first `response.create` frame it
-authenticates + prepares via the internal `codex-responses-ws` bridge, selects a
-codex OAuth connection, and tunnels to `wss://chatgpt.com/backend-api/codex/responses`
-via the `wreq-js` transport. **Non-codex models are rejected** (`codex_ws_provider_required`).
-For quota-share routing use `model: "qtSd/<group>/codex/<model>"`. Implemented in
-`app/server-ws.mjs` + `scripts/dev/responses-ws-proxy.mjs` + `src/app/api/internal/codex-responses-ws/route.ts`.
+A Responses-API-over-WebSocket proxy listens on the same port as the API/dashboard at paths
+`/v1/responses`, `/responses`, and `/api/v1/responses`. On every `response.create` frame it
+authenticates + prepares via the internal `codex-responses-ws` bridge.
+
+- **Codex models:** the bridge selects a codex OAuth connection and tunnels to
+  `wss://chatgpt.com/backend-api/codex/responses` via the `wreq-js` transport.
+- **Any other model** (a provider-prefixed id, a combo, an alias): the bridge runs the turn through
+  the normal `/v1/responses` pipeline (same auth, API-key policy, combos, translation and call log)
+  and writes each SSE event as one WebSocket text frame, ending with the terminal event
+  (`response.completed`, `response.failed` or `error`). A pipeline error becomes one
+  `{"type":"error","status":<http status>,"error":{...}}` frame; the connection stays open for the
+  next `response.create`. A `generate: false` warm-up is answered locally. A turn is not
+  interruptible: `response.interrupt` is answered with `response.interrupt.failed`.
+- **Quota-share combos / `qtSd/...` names:** answered with `responses_websocket_http_fallback`
+  (use the HTTP/SSE transport).
+
+Implemented in `app/server-ws.mjs` + `scripts/dev/responses-ws-proxy.mjs` +
+`src/app/api/internal/codex-responses-ws/route.ts`.
 
 **Auth:** Bearer API key during handshake. The bundled HTTP server (`server-ws.mjs`)
 must be the active entrypoint (it is, by default, when `app/server-ws.mjs` exists).
@@ -1150,10 +1160,11 @@ must be the active entrypoint (it is, by default, when `app/server-ws.mjs` exist
 The OpenAI **Codex CLI** validates the model name client-side when
 `supports_websockets = true` and **rejects provider-prefixed ids** like
 `codex/gpt-5.5` (`The 'codex/gpt-5.5' model is not supported when using Codex with
-a ChatGPT account`). Send the **bare** id (e.g. `gpt-5.5`). OmniRoute's bridge is
-codex-only, so it re-resolves a bare id as a codex model
+a ChatGPT account`). Send the **bare** id (e.g. `gpt-5.5`). OmniRoute's bridge prefers codex for
+a bare id, so it re-resolves it as a codex model
 (`resolveCodexWsModelInfo`) before tunneling upstream — even though a bare
-`gpt-5.5` would otherwise route to another provider over HTTP.
+`gpt-5.5` would otherwise route to another provider over HTTP. A bare id that does not resolve to
+codex is served by the HTTP pipeline (see above).
 
 #### Configuring the OpenAI Codex CLI
 

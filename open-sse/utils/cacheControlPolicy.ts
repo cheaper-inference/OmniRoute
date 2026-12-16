@@ -16,6 +16,9 @@
 
 import type { RoutingStrategyValue } from "../../src/shared/constants/routingStrategies";
 import { getVertexModelTransport, normalizeVertexModelId } from "../config/vertexModels.ts";
+import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
+
+const OPENROUTER_QWEN_CACHE_FLAG = "OPENROUTER_QWEN_CACHE_MARKERS_ENABLED";
 
 /**
  * Cache control preservation modes
@@ -224,7 +227,13 @@ export function resolveConnectionCacheOverride(
  * no capture of their own yet.
  */
 function isOpenRouterAnthropicModel(providerId: string, model?: string | null): boolean {
-  return providerId === "openrouter" && !!model && model.toLowerCase().startsWith("anthropic/");
+  if (providerId !== "openrouter" || !model) return false;
+  const id = model.toLowerCase();
+  // Opt-in: qwen/* on OpenRouter caches only up to explicit breakpoints on the system prompt and tail.
+  return (
+    id.startsWith("anthropic/") ||
+    (id.startsWith("qwen/") && isRegisteredFeatureFlagEnabled(OPENROUTER_QWEN_CACHE_FLAG))
+  );
 }
 
 /**

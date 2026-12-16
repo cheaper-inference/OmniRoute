@@ -38,6 +38,8 @@ const SAFE_KEYS = new Set([
   "NODE_EXTRA_CA_CERTS",
   // Boolean switch read by the Codex launch adapter. Not a credential.
   "OMNIROUTE_CODEX_NATIVE_IMAGES",
+  // Boolean switch read by the Kimi launch adapter. Not a credential.
+  "KIMI_ANTHROPIC_PROTOCOL",
 ]);
 
 function safeKey(key) {
