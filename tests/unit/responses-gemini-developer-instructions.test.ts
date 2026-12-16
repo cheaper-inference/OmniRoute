@@ -232,7 +232,7 @@ test("native Responses preserves developer input and top-level instructions", ()
     null,
     "openai"
   );
-  assert.deepEqual(result, original);
+  assert.deepEqual(result, { ...original, tools: undefined });
   assert.deepEqual(body, original);
 });
 

@@ -11,6 +11,7 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { flattenResponsesFunctionTools } from "./helpers/responsesToolFlatten.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -93,38 +94,6 @@ function normalizeResponsesInputItem(item) {
 // other `reasoning` fields are kept. This exists for the SAME-FORMAT lane (source === target ===
 // OPENAI_RESPONSES), where translateRequest skips the Chat-to-Responses converter (#7631).
 
-// Flatten Chat-nested function tools before Responses targets are normalized.
-function flattenResponsesFunctionTools(tools) {
-  if (!Array.isArray(tools)) return tools;
-  const flattened = [];
-  for (const value of tools) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-    if (value.type !== "function") {
-      flattened.push(value);
-      continue;
-    }
-    const declaredName = typeof value.name === "string" ? value.name.trim() : "";
-    if (declaredName) {
-      flattened.push(value);
-      continue;
-    }
-    const nested = value.function && typeof value.function === "object" && !Array.isArray(value.function) ? value.function : null;
-    const name = nested && typeof nested.name === "string" ? nested.name.trim() : "";
-    if (!name) continue;
-    const flat = { ...value, type: "function", name };
-    delete flat.function;
-    if (flat.description === undefined && typeof nested.description === "string") flat.description = nested.description;
-    if (flat.parameters === undefined && nested.parameters !== undefined) flat.parameters = nested.parameters;
-    if (flat.strict === undefined && nested.strict !== undefined) flat.strict = nested.strict;
-    flattened.push(flat);
-  }
-  return flattened;
-}
-function normalizeFlattenedToolsInPlace(normalized) {
-  if (normalized.tools !== undefined) {
-    normalized.tools = flattenResponsesFunctionTools(normalized.tools);
-  }
-}
 
 function promoteStrayReasoningEffort(body, model: unknown) {
   if (!Object.hasOwn(body, "reasoning_effort")) return body;
@@ -143,7 +112,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
 
-  normalizeFlattenedToolsInPlace(normalized);
+  normalized.tools = flattenResponsesFunctionTools(normalized.tools);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
