@@ -25,6 +25,7 @@ import {
   parseAdobeModelsDiscovery,
   parseAdobeImageSourceBytes,
   parseAdobeStorageUploadResponse,
+  resolveAdobeImageGenerationModel,
   resolveAdobeImageModel,
   resolveAdobeVideoModel,
   resolveAdobeSourceImageIds,
@@ -1155,4 +1156,118 @@ test("unit-test setup disables Firefly browser refresh even for a forced warm", 
     ),
     null
   );
+});
+
+test("Firefly image generation uses the exact discovered variant and size", async () => {
+  const version = "nano-banana-paper-volcano";
+  const entry = {
+    modelId: "gemini-flash",
+    modelVersions: {
+      [version]: {
+        outputModality: ["image"],
+        requestSchema: {
+          properties: {
+            prompt: { type: "string" },
+            size: { enum: [{ width: 1792, height: 1024 }] },
+          },
+        },
+      },
+    },
+  };
+  const calls: string[] = [];
+  const fetchImpl: typeof fetch = async (url, init) => {
+    const pathname = new URL(String(url)).pathname;
+    calls.push(pathname);
+    if (pathname === "/v2/models/discovery") return jsonResponse(200, { models: [entry] });
+    if (pathname.endsWith("/generate-async")) {
+      const sent = JSON.parse(String(init?.body));
+      assert.equal(sent.modelId, "gemini-flash");
+      assert.equal(sent.modelVersion, version);
+      assert.deepEqual(sent.size, { width: 1792, height: 1024 });
+      return jsonResponse(200, { links: { result: "https://poll.example/job/discovered" } });
+    }
+    if (pathname === "/job/discovered") {
+      return jsonResponse(200, {
+        status: "COMPLETED",
+        outputs: [{ image: { presignedUrl: "https://cdn.example/discovered.png" } }],
+      });
+    }
+    throw new Error(`Unexpected call: ${pathname}`);
+  };
+
+  const result = await handleAdobeFireflyImageGeneration({
+    model: `adobe-firefly/gemini-flash-${version}`,
+    provider: "adobe-firefly",
+    body: { prompt: "sunset mountains", size: "1792x1024" },
+    credentials: { apiKey: userImsJwt() },
+    fetchImpl,
+  });
+
+  assert.equal(result.success, true);
+  assert.deepEqual(calls, [
+    "/v2/models/discovery",
+    "/v2/3p-images/generate-async",
+    "/job/discovered",
+  ]);
+});
+
+test("Firefly does not submit a substitute when an exact unknown image is unavailable", async () => {
+  const calls: string[] = [];
+  const fetchImpl: typeof fetch = async (url) => {
+    const pathname = new URL(String(url)).pathname;
+    calls.push(pathname);
+    return jsonResponse(200, { models: [] });
+  };
+
+  const result = await handleAdobeFireflyImageGeneration({
+    model: "gemini-flash-nano-banana-not-available",
+    provider: "adobe-firefly",
+    body: { prompt: "sunset mountains" },
+    credentials: { apiKey: userImsJwt() },
+    fetchImpl,
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 404);
+  assert.deepEqual(calls, ["/v2/models/discovery"]);
+});
+
+test("Firefly live image resolution stays connection-scoped and rejects ambiguous slugs", async () => {
+  const variant = {
+    outputModality: ["image"],
+    requestSchema: { properties: { prompt: { type: "string" } } },
+  };
+  const first = "nano-banana-example";
+  const second = "nano_banana_example";
+  const requests: string[] = [];
+  const fetchImpl: typeof fetch = async (url, init) => {
+    assert.equal(String(url), "https://firefly-3p.ff.adobe.io/v2/models/discovery");
+    assert.equal(init?.redirect, "error");
+    const token = new Headers(init?.headers).get("authorization");
+    assert.ok(token);
+    requests.push(token);
+    const modelVersions =
+      token === "Bearer camera-a"
+        ? { [first]: variant }
+        : token === "Bearer camera-b"
+          ? { [second]: variant }
+          : { [first]: variant, [second]: variant };
+    return jsonResponse(200, { models: [{ modelId: "gemini-flash", modelVersions }] });
+  };
+  const model = "gemini-flash-nano-banana-example";
+
+  const [a, b] = await Promise.all([
+    resolveAdobeImageGenerationModel(model, "camera-a", fetchImpl),
+    resolveAdobeImageGenerationModel(model, "camera-b", fetchImpl),
+  ]);
+  assert.equal(a.spec.upstreamModelVersion, first);
+  assert.equal(b.spec.upstreamModelVersion, second);
+  await assert.rejects(resolveAdobeImageGenerationModel(model, "camera-c", fetchImpl), {
+    status: 404,
+  });
+  await assert.rejects(
+    resolveAdobeImageGenerationModel("https://unrelated.example/model", "camera-d", fetchImpl),
+    { status: 404 }
+  );
+  assert.deepEqual(requests.sort(), ["Bearer camera-a", "Bearer camera-b", "Bearer camera-c"]);
 });

@@ -29,6 +29,8 @@ import {
 } from "./adobeFireflyArp.ts";
 import {
   ADOBE_FIREFLY_IMAGE_SUBMIT_URL,
+  ADOBE_FIREFLY_IMAGE_MODELS,
+  type AdobeFireflyImageModelSpec,
   ADOBE_FIREFLY_VIDEO_SUBMIT_URL,
   DEFAULT_IMAGE_TIMEOUT_MS,
   DEFAULT_VIDEO_TIMEOUT_MS,
@@ -42,6 +44,12 @@ import {
   resolveAdobeImageModel,
   resolveAdobeVideoModel,
 } from "./adobeFireflyPayload.ts";
+import { discoverAdobeFireflyModels } from "./adobeFireflyAccount.ts";
+import {
+  getAdobeFireflyFallbackCatalog,
+  mapDiscoveredToCatalog,
+  slugifyAdobeModel,
+} from "./adobeFireflyModels.ts";
 import { pollAdobeJob, sleep } from "./adobeFireflyPoll.ts";
 import {
   extractAdobeResultLink,
@@ -161,10 +169,108 @@ function submitBaseDelayMs(): number {
   return 8000;
 }
 
+interface ResolvedAdobeImageModel {
+  spec: AdobeFireflyImageModelSpec;
+  maxReferences: number;
+  supportedSizes?: string[];
+}
+
+export async function resolveAdobeImageGenerationModel(
+  model: string,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResolvedAdobeImageModel> {
+  const id = model
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:adobe-firefly|firefly)\//, "");
+  if (!/^[a-z0-9][a-z0-9.-]*$/.test(id)) {
+    throw new AdobeFireflyError("Unknown Adobe Firefly image model", 404, "model_not_found");
+  }
+  const legacy = id.match(/^firefly-(.+?)(?:-\d+k)?-\d+x\d+$/)?.[1];
+  const builtIn = Object.hasOwn(ADOBE_FIREFLY_IMAGE_MODELS, id) ? id : legacy;
+  if (builtIn && Object.hasOwn(ADOBE_FIREFLY_IMAGE_MODELS, builtIn)) {
+    const resolved = resolveAdobeImageModel(builtIn);
+    return {
+      spec: resolved.spec,
+      maxReferences: /nano-banana|gpt-image/.test(resolved.id) ? 4 : 2,
+    };
+  }
+
+  const bundled = getAdobeFireflyFallbackCatalog("image").find((entry) => entry.id === id);
+  const matches = bundled
+    ? [bundled]
+    : (
+        await discoverAdobeFireflyModels(accessToken, fetchImpl, {
+          signal: AbortSignal.timeout(10_000),
+          redirect: "error",
+        })
+      )
+        .filter(
+          (row) =>
+            row.modality === "image" && slugifyAdobeModel(row.modelId, row.modelVersion) === id
+        )
+        // Do not de-duplicate across raw rows: if a slug has multiple callable
+        // upstream versions, there is no exact selection to submit safely.
+        .flatMap((row) => mapDiscoveredToCatalog([row]));
+  const entry = matches.length === 1 ? matches[0] : null;
+  if (!entry || (!bundled && !/^[a-z0-9][a-z0-9._-]*$/i.test(entry.upstreamModelVersion))) {
+    throw new AdobeFireflyError("Unknown Adobe Firefly image model", 404, "model_not_found");
+  }
+
+  const family =
+    entry.upstreamModelId === "gemini-flash"
+      ? "nano"
+      : /^(?:gpt-image|gpt-4o-image)$/.test(entry.upstreamModelId)
+        ? "gpt-image"
+        : bundled
+          ? "generic"
+          : null;
+  if (!family) {
+    throw new AdobeFireflyError("Unsupported Adobe Firefly image model family", 400);
+  }
+  const limit = family === "generic" ? 2 : 4;
+  const advertisedLimit = entry.capabilities.maxReferenceItems;
+  return {
+    spec: {
+      upstreamModelId: entry.upstreamModelId,
+      upstreamModelVersion: entry.upstreamModelVersion,
+      family,
+    },
+    maxReferences:
+      advertisedLimit !== null && advertisedLimit >= 0 ? Math.min(limit, advertisedLimit) : limit,
+    supportedSizes: entry.capabilities.supportedSizes,
+  };
+}
+
+function chooseDiscoveredImageSize(
+  supportedSizes: string[] | undefined,
+  requested: unknown,
+  aspectRatio: string
+): { width: number; height: number } | undefined {
+  const sizes = supportedSizes
+    ?.filter((size) => /^\d+x\d+$/.test(size))
+    .map((size) => {
+      const [width, height] = size.split("x").map(Number);
+      return { size, width, height };
+    })
+    .filter(
+      ({ width, height }) =>
+        Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
+    );
+  if (!sizes?.length) return undefined;
+  const matching =
+    sizes.find(({ size }) => size === requested) ??
+    sizes.find(({ size }) => normalizeAdobeAspectRatio(size) === aspectRatio) ??
+    sizes[0];
+  return { width: matching.width, height: matching.height };
+}
+
 export async function adobeFireflyGenerateImage(opts: {
   accessToken: string;
   prompt: string;
   model: string;
+  resolvedModel?: ResolvedAdobeImageModel;
   size?: unknown;
   aspectRatio?: unknown;
   quality?: unknown;
@@ -187,14 +293,26 @@ export async function adobeFireflyGenerateImage(opts: {
   };
 }): Promise<{ url: string; b64_json?: string; latest: unknown }> {
   const fetchImpl = opts.fetchImpl || fetch;
-  const { spec } = resolveAdobeImageModel(opts.model);
-  const aspectRatio = normalizeAdobeAspectRatio(opts.aspectRatio ?? opts.size, "1:1");
+  const resolved =
+    opts.resolvedModel ??
+    (await resolveAdobeImageGenerationModel(opts.model, opts.accessToken, fetchImpl));
+  const { spec } = resolved;
+  const requestedRatio = normalizeAdobeAspectRatio(opts.aspectRatio ?? opts.size, "1:1");
+  const discoveredSize = chooseDiscoveredImageSize(
+    resolved.supportedSizes,
+    opts.size,
+    requestedRatio
+  );
+  const aspectRatio = discoveredSize
+    ? normalizeAdobeAspectRatio(`${discoveredSize.width}x${discoveredSize.height}`, requestedRatio)
+    : requestedRatio;
   const outputResolution = normalizeAdobeOutputResolution(opts.quality, opts.size);
   const payload = buildAdobeImagePayload({
     prompt: opts.prompt,
     aspectRatio,
     outputResolution,
     modelSpec: spec,
+    size: discoveredSize,
     quality: opts.quality,
     seed: opts.seed,
     sourceImageIds: opts.sourceImageIds,

@@ -16,7 +16,7 @@ import {
   AdobeFireflyError,
   adobeFireflyGenerateImage,
   resolveAdobeSourceImageIds,
-  resolveAdobeImageModel,
+  resolveAdobeImageGenerationModel,
 } from "../../../services/adobeFireflyClient.ts";
 import { ensureAdobeFireflySession } from "../../../services/adobeFireflySession.ts";
 
@@ -96,20 +96,21 @@ export async function handleAdobeFireflyImageGeneration({
           ? Number(body.seed)
           : undefined;
 
-    // Cap uploads by model family (matches MediaViewModel GetSourceImageLimit).
-    const { id: resolvedId } = resolveAdobeImageModel(model);
-    const maxRefs = resolvedId.includes("nano-banana") || resolvedId.includes("gpt-image") ? 4 : 2;
-
-    const sourceImageIds = await resolveAdobeSourceImageIds({
-      accessToken,
-      body,
-      max: maxRefs,
-      sessionCookie,
-      arpSessionId,
-      prompt,
-      fetchImpl,
-      log,
-    });
+    // Resolve the exact model using this connection before uploading any references.
+    const resolvedModel = await resolveAdobeImageGenerationModel(model, accessToken, fetchImpl);
+    const sourceImageIds =
+      resolvedModel.maxReferences > 0
+        ? await resolveAdobeSourceImageIds({
+            accessToken,
+            body,
+            max: resolvedModel.maxReferences,
+            sessionCookie,
+            arpSessionId,
+            prompt,
+            fetchImpl,
+            log,
+          })
+        : [];
 
     log?.info?.(
       "IMAGE",
@@ -122,6 +123,7 @@ export async function handleAdobeFireflyImageGeneration({
       accessToken,
       prompt,
       model,
+      resolvedModel,
       size: body.size,
       aspectRatio: body.aspect_ratio ?? body.aspectRatio ?? body.size,
       quality: body.quality,

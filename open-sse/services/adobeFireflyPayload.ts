@@ -230,6 +230,7 @@ export function buildAdobeImagePayload(opts: {
   aspectRatio: string;
   outputResolution: "1K" | "2K" | "4K";
   modelSpec: AdobeFireflyImageModelSpec;
+  size?: { width: number; height: number };
   quality?: unknown;
   seed?: number;
   sourceImageIds?: string[];
@@ -284,7 +285,7 @@ export function buildAdobeImagePayload(opts: {
   // Live capture (web_providers/adobe_atach_images.txt): referenceBlobs with usage "general"
   // keep module "text2image" (not image2image) for nano multi-ref composition.
   const sizeMap = NANO_SIZE_MAP[opts.outputResolution] || NANO_SIZE_MAP["2K"];
-  const pixel = sizeMap[ratio] || sizeMap["1:1"];
+  const pixel = opts.size ?? sizeMap[ratio] ?? sizeMap["1:1"];
   const payload: Record<string, unknown> = {
     modelId: opts.modelSpec.upstreamModelId,
     modelVersion: opts.modelSpec.upstreamModelVersion,
