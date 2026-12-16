@@ -2546,7 +2546,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                   const restoredOpenAIToolName = restoreOpenAIToolNames(parsed, toolNameMap);
                   const idFixed = hadNonStringTopLevelId ? false : fixInvalidId(parsed);
 
-                  if (!projectedFailure && !hasValuableContent(parsed, FORMATS.OPENAI)) {
+                  // For a non-OpenAI same-format passthrough stream (e.g. /v1/antigravity
+ // Cloud Code envelopes with no top-level choices), still judge the chunk in
+ // the format the client expects; OpenAI clients keep byte-identical behaviour.
+ if (!projectedFailure && !hasValuableContent(parsed, clientResponseFormat || FORMATS.OPENAI)) {
                     continue;
                   }
 
