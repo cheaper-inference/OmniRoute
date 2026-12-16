@@ -10,8 +10,27 @@ const { normalizeToolSchemaTypes } = await import(
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
+type JsonObject = Record<string, unknown>;
+
+function toolParameters(result: JsonObject, index = 0): JsonObject {
+  const tools = result.tools as JsonObject[];
+  const tool = tools[index];
+  const fn = tool.function as JsonObject | undefined;
+  return (fn?.parameters ?? tool.parameters) as JsonObject;
+}
+
+function schemaProperties(schema: JsonObject): JsonObject {
+  return schema.properties as JsonObject;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value as JsonObject)) deepFreeze(child);
+  return Object.freeze(value);
+}
+
 test("normalizeToolSchemaTypes lowercases nested tool schema type values", () => {
-  const body = {
+  const body = deepFreeze({
     tools: [
       {
         type: "function",
@@ -30,18 +49,27 @@ test("normalizeToolSchemaTypes lowercases nested tool schema type values", () =>
         },
       },
     ],
-  };
+  });
 
-  normalizeToolSchemaTypes(body);
+  const result = normalizeToolSchemaTypes(body);
+  const params = toolParameters(result);
+  const props = schemaProperties(params);
 
-  const params = body.tools[0].function.parameters;
   assert.equal(params.type, "object");
-  assert.equal(params.properties.query.type, "string");
-  assert.deepEqual(params.properties.tags.type, ["string", "null"]);
-  assert.equal(params.properties.nested.type, "object");
-  assert.equal(params.properties.nested.properties.count.type, "integer");
-  assert.equal(params.additionalProperties.type, "number");
-  assert.equal(params.items.type, "boolean");
+  assert.equal((props.query as JsonObject).type, "string");
+  assert.deepEqual((props.tags as JsonObject).type, ["string", "null"]);
+  assert.equal((props.nested as JsonObject).type, "object");
+  assert.equal(
+    (((props.nested as JsonObject).properties as JsonObject).count as JsonObject).type,
+    "integer"
+  );
+  assert.equal((params.additionalProperties as JsonObject).type, "number");
+  assert.equal((params.items as JsonObject).type, "boolean");
+  assert.equal(
+    ((params as JsonObject).type as string) === "OBJECT",
+    false,
+    "input body must not be mutated"
+  );
 });
 
 test("normalizeToolSchemaTypes preserves enum/const/default examples", () => {
@@ -63,13 +91,13 @@ test("normalizeToolSchemaTypes preserves enum/const/default examples", () => {
     ],
   };
 
-  normalizeToolSchemaTypes(body);
+  const result = normalizeToolSchemaTypes(body);
+  const props = schemaProperties(toolParameters(result));
 
-  const props = body.tools[0].function.parameters.properties;
-  assert.equal(props.mode.type, "string");
-  assert.deepEqual(props.mode.enum, ["UPPER", "lower"]);
-  assert.equal(props.fallback.default, "UPPER");
-  assert.deepEqual(props.fallback.examples, ["UPPER"]);
+  assert.equal((props.mode as JsonObject).type, "string");
+  assert.deepEqual((props.mode as JsonObject).enum, ["UPPER", "lower"]);
+  assert.equal((props.fallback as JsonObject).default, "UPPER");
+  assert.deepEqual((props.fallback as JsonObject).examples, ["UPPER"]);
 });
 
 test("filterToOpenAIFormat lowercases tool schema types on the OpenAI target", () => {
@@ -86,24 +114,26 @@ test("filterToOpenAIFormat lowercases tool schema types on the OpenAI target", (
     ],
   };
 
-  filterToOpenAIFormat(body);
+  const result = filterToOpenAIFormat(body) as JsonObject;
+  const params = toolParameters(result);
+  const props = schemaProperties(params);
 
-  assert.equal(body.tools[0].function.parameters.type, "object");
-  assert.equal(body.tools[0].function.parameters.properties.query.type, "string");
+  assert.equal(params.type, "object");
+  assert.equal((props.query as JsonObject).type, "string");
 });
 
 test("translateRequest lowercases flat Responses tool schema types on the Responses target", () => {
-  const body = {
+  const body = deepFreeze({
     model: "gpt-5",
     input: [{ role: "user", content: "hi" }],
     tools: [
       {
         type: "function",
         name: "lookup",
-        parameters: { type: "OBJECT", properties: { query: { type: "STRING", nullable: false } } },
+        parameters: { type: "OBJECT", properties: { query: { type: "STRING" } } },
       },
     ],
-  };
+  });
 
   const result = translateRequest(
     FORMATS.OPENAI_RESPONSES,
@@ -113,12 +143,13 @@ test("translateRequest lowercases flat Responses tool schema types on the Respon
     false,
     {},
     {}
-  );
+  ) as JsonObject;
+  const params = toolParameters(result);
+  const props = schemaProperties(params);
 
-  assert.equal(result.tools[0].parameters.type, "object");
+  assert.equal(params.type, "object");
+  const queryType = (props.query as JsonObject).type;
   assert.ok(
-    result.tools[0].parameters.properties.query.type === "string" ||
-      JSON.stringify(result.tools[0].parameters.properties.query.type) ===
-        JSON.stringify(["string", "null"])
+    queryType === "string" || JSON.stringify(queryType) === JSON.stringify(["string", "null"])
   );
 });

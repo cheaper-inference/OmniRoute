@@ -378,7 +378,7 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
 
   // Lowercase JSON Schema type values before strict OpenAI-compatible validators
   // receive the translated request (see toolSchemaTypeNormalizer.ts).
-  normalizeToolSchemaTypes(body);
+  body = normalizeToolSchemaTypes(body);
 
   // Normalize tool_choice to OpenAI format
   if (body.tool_choice && typeof body.tool_choice === "object") {

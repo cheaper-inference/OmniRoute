@@ -15,8 +15,8 @@ export function normalizeToolSchemaTypes<T extends Record<string, unknown>>(body
     if (nextTool !== tool) changed = true;
     return nextTool;
   });
-  if (changed) body.tools = tools;
-  return body;
+  if (!changed) return body;
+  return { ...body, tools };
 }
 
 function normalizeTool(tool: unknown): unknown {
