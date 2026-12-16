@@ -22,6 +22,8 @@ import {
 import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
 import { parseModel } from "../model.ts";
 import { canAffordRequest } from "../../../src/lib/quota/quotaScheduler.ts";
+import { resolveInputTokenCapForGate } from "../../../src/lib/modelCapabilities.ts";
+import { estimateRequestInputTokens } from "./comboStructure.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
 import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliproxyManagementPreflight.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
@@ -367,6 +369,47 @@ export async function evaluateExecuteTargetGates(opts: {
       );
       bumpFallback();
       return { kind: "skip", result: null };
+    }
+  }
+
+  // #21507: Pre-dispatch skip gate when estimated request input tokens exceed target's effective input limit
+  // Only skip when at least one other combo model can still accept the request, so all-oversized
+  // combos and compression-deferral paths (#8488, #8932, #10225) still reach handleSingleModel.
+  if (provider && rawModel && deps.body && typeof deps.body === "object") {
+    const inputCap = resolveInputTokenCapForGate({ provider, model: rawModel }, { isCombo: true });
+    if (typeof inputCap === "number" && inputCap > 0) {
+      const estimatedInputTokens = estimateRequestInputTokens(deps.body as Record<string, unknown>);
+      if (estimatedInputTokens > inputCap) {
+        const comboModels = Array.isArray(deps.combo?.models) ? deps.combo.models : [];
+        const hasAlternative =
+          comboModels.length === 0 ||
+          comboModels.some((entry) => {
+            const entryModel =
+              typeof entry === "string" ? entry : (entry as { model?: string })?.model;
+            if (!entryModel || entryModel === modelStr) return false;
+            const parsed = parseModel(entryModel);
+            if (!parsed?.provider || !parsed?.model) return true;
+            const altCap = resolveInputTokenCapForGate(
+              { provider: parsed.provider, model: parsed.model },
+              { isCombo: true }
+            );
+            return typeof altCap !== "number" || altCap <= 0 || estimatedInputTokens <= altCap;
+          });
+        if (hasAlternative) {
+          deps.log.info(
+            "COMBO",
+            `Skipping ${modelStr} — estimated input tokens (${estimatedInputTokens}) exceeds limit (${inputCap})`
+          );
+          recordComboDecision(deps.traceInvocationId, {
+            step: target.executionKey,
+            target: modelStr,
+            decision: "skipped_before_dispatch",
+            reason: "input_token_limit_exceeded",
+          });
+          bumpFallback();
+          return { kind: "skip", result: null };
+        }
+      }
     }
   }
 
