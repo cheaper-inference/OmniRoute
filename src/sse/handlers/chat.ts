@@ -45,7 +45,7 @@ import { getCombo } from "../services/model";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
 import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
@@ -1622,9 +1622,10 @@ async function handleAdmittedChat(
       ),
   });
   recordTelemetry(telemetry);
+  const clientResponse = await withUpstreamNotFoundContext(response);
   return withModalityBridgeHeader(
     withConversationId(
-      withCorrelationId(withSessionHeader(response, sessionId), reqId),
+      withCorrelationId(withSessionHeader(clientResponse, sessionId), reqId),
       conversationId
     ),
     modalityBridgeHeader
@@ -1645,6 +1646,28 @@ const handleChatWithAdmission = chatAdmission.withChatAdmission(
 
 export async function handleChat(...args: Parameters<typeof handleChatWithAdmission>) {
   return withOmniRouteVersionHeader(await handleChatWithAdmission(...args));
+}
+
+// Provider failover inspects the original response body before this context is added.
+const upstreamNotFoundContext = new WeakMap<Response, string>();
+
+async function withUpstreamNotFoundContext(response: Response): Promise<Response> {
+  const context = upstreamNotFoundContext.get(response);
+  if (!context) return response;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = typeof body?.error?.message === "string" ? body.error : body;
+  const field = typeof error?.message === "string" ? "message" : "_rawText";
+  const message = error?.[field];
+  if (typeof message !== "string") return response;
+
+  error[field] = `${message} ${sanitizeErrorMessage(context)}`;
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  return Response.json(body, { status: response.status, statusText: response.statusText, headers });
 }
 
 function readEmptyStreamSiblingRecoveryFlag(): boolean {
@@ -2057,6 +2080,12 @@ async function handleSingleModelChat(
     response: Response,
     connectionId: string | null | undefined
   ): Response => withSelectedConnectionHeader(response, connectionId, routingTelemetry());
+  const markUpstreamNotFound = (response: Response): Response => {
+    if (comboName === null && response.status === HTTP_STATUS.NOT_FOUND) {
+      upstreamNotFoundContext.set(response, `(provider: ${provider}, model: ${model})`);
+    }
+    return response;
+  };
   const occupancySessionKey =
     runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
   let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
@@ -2290,7 +2319,13 @@ async function handleSingleModelChat(
             : null;
         // No account was selected for this response; don't report a previous attempt's plan.
         selectedConnectionPlan = null;
-        return withRoutingTelemetry(noCredsRes, lastFailedConnectionId);
+        const response = withRoutingTelemetry(noCredsRes, lastFailedConnectionId);
+        // Cooldown responses already name the provider/model, and catalog 404s are local.
+        return lastStatus === HTTP_STATUS.NOT_FOUND &&
+          !credentials?.allRateLimited &&
+          !credentials?.modelUnavailable
+          ? markUpstreamNotFound(response)
+          : response;
       }
 
       if (pendingFallback !== null) {
@@ -2732,7 +2767,7 @@ async function handleSingleModelChat(
             breaker._onFailure();
           }
         }
-        return muse.museFailureResponse(museOwner, result);
+        return markUpstreamNotFound(muse.museFailureResponse(museOwner, result));
       }
 
       // A hard-lease rejection must not mutate account state or retry.
@@ -3305,7 +3340,7 @@ async function handleSingleModelChat(
         breaker._onFailure();
       }
 
-      return withRoutingTelemetry(result.response, credentials?.connectionId);
+      return markUpstreamNotFound(withRoutingTelemetry(result.response, credentials?.connectionId));
     }
   }
 }
