@@ -19,6 +19,7 @@ import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import { KEENABLE_APP_TITLE, KEENABLE_TITLE_HEADER } from "../../config/keenable.ts";
 import type { SearchResult } from "../search.ts";
 import { parallelAfterDate } from "./parallelSearch.ts";
+import { resolveKeenablePassthrough } from "./providerOptionsPassthrough.ts";
 
 const KEENABLE_SEARCH_PROVIDER_ID = "keenable-search";
 const MAX_RESULTS = 50;
@@ -115,6 +116,8 @@ export function buildKeenableSearchRequest(
   // Same calendar-day mapping as Parallel's after_date (YYYY-MM-DD, UTC).
   const publishedAfter = parallelAfterDate(params.timeRange);
   if (publishedAfter) body.published_after = publishedAfter;
+  // provider_options.keenable: allow-listed + Zod-validated; absent means the body is unchanged.
+  Object.assign(body, resolveKeenablePassthrough(params.providerOptions));
 
   return {
     // Always the registry endpoint: a configured key never follows a caller- or
