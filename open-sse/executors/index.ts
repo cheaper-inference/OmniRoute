@@ -102,8 +102,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "perplexity-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()),
   "pplx-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()), // Alias
   "grok-web": () => import("./grok-web.ts").then((m) => new m.GrokWebExecutor()),
-  "claude-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()),
-  "cw-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()), // Alias
+  "claude-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()),
+  "cw-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()), // Alias
   "gemini-web": () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()),
   gweb: () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()), // Alias
   "blackbox-web": () => import("./blackbox-web.ts").then((m) => new m.BlackboxWebExecutor()),

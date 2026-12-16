@@ -151,6 +151,7 @@ import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencode
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { COOLDOWN_MS, RateLimitReason } from "@omniroute/open-sse/config/constants.ts";
 import * as oauthAuthBackoff from "./oauthAuthFailureBackoff.ts";
+import { notifyRequestAuthFailure } from "@/lib/webhooks/connectionAuthFailed";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import {
   honorsRuleLockScope,
@@ -1715,12 +1716,25 @@ export async function getProviderCredentials(
         const modelLockout = requestedModel
           ? getModelLockoutInfo(provider, connection.id, requestedModel)
           : null;
+        // #22385: the filter keeps a lock until `now > until`, so a lock it saw can have no
+        // time left here (or be cleaned up already). The account is usable again, so answer
+        // with an immediate retry instead of falling through to "no active credentials".
+        const modelLockEndedDuringSelection =
+          connectionFilterStatus.get(connection.id) === "modelLocked" &&
+          !(modelLockout && modelLockout.remainingMs > 0) &&
+          !isAlibabaModelFreeDrained(
+            provider,
+            connection.providerSpecificData as Record<string, unknown>,
+            requestedModel
+          );
         const retryableModelCooldownMs =
           modelLockout &&
           modelLockout.remainingMs > 0 &&
           isRetryableModelLockoutReason(modelLockout.reason)
             ? Date.now() + modelLockout.remainingMs
-            : null;
+            : modelLockEndedDuringSelection
+              ? Date.now()
+              : null;
 
         return { connection, connectionCooldownMs, codexScopeCooldownMs, retryableModelCooldownMs };
       });
@@ -3897,12 +3911,25 @@ export async function markAccountUnavailable(
         ...(oauthAuthCooldownMs === null ? { testStatus: "unavailable" } : {}),
       });
     } else {
-      await updateProviderConnection(connectionId, {
-        ...baseUpdate,
-        rateLimitedUntil: null,
-        ...(terminalStatus ? { testStatus: terminalStatus } : {}),
-      });
+      await updateProviderConnection(
+        connectionId,
+        {
+          ...baseUpdate,
+          rateLimitedUntil: null,
+          ...(terminalStatus ? { testStatus: terminalStatus } : {}),
+        },
+        { authFailure: { stage: "request", status, code: providerErrorType } }
+      );
     }
+    notifyRequestAuthFailure({
+      connection: conn,
+      connectionId,
+      provider,
+      status,
+      providerErrorType,
+      terminalStatus,
+      code: options.structuredError?.code,
+    });
 
     // T-AUTODISABLE: permanent bans disable immediately when the setting allows it.
     await maybeAutoDisableBannedAccount({
