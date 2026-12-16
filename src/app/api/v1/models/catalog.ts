@@ -34,6 +34,7 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  getAllSystemOneModels,
   TYPESAFE_SYSTEMONE_MODELS,
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/systemOneRegistry.ts";
@@ -2053,6 +2054,43 @@ async function prepareCatalogBuild(
       ...model,
     })),
   ];
+  for (const decisionModel of getAllSystemOneModels()) {
+    await maybeYieldCatalogBuild();
+    const { id, provider } = decisionModel;
+    const model = getSpecialtyModelRelativeId(id, provider);
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
+
+    const fields = {
+      type: "decisions",
+      api_format: "systemone",
+      supported_endpoints: ["decisions"],
+      context_length: decisionModel.contextLength,
+      max_input_tokens: decisionModel.maxInputTokens,
+      max_output_tokens: decisionModel.maxOutputTokens,
+      input_modalities: decisionModel.supportsVision ? ["text", "image"] : ["text"],
+      output_modalities: ["text"],
+    };
+    // Live discovery can emit both short and canonical provider prefixes.
+    const existing = models.filter(
+      (row) => row?.id === id || (row?.owned_by === provider && row?.root === model)
+    );
+    if (existing.length > 0) {
+      for (const row of existing) Object.assign(row, fields);
+      continue;
+    }
+    models.push({
+      id,
+      object: "model",
+      created: timestamp,
+      owned_by: provider,
+      root: model,
+      name: decisionModel.name,
+      ...fields,
+    });
+  }
+
   for (const { provider, id: model, name } of nativeDecisionsModels) {
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
     if (isModelHiddenBulk(provider, model, null, "decisions")) continue;

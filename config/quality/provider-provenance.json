@@ -1866,6 +1866,14 @@
         "url": "https://bharatcode.ai/terms",
         "checkedAt": "2026-12-09"
       }
+    },
+    {
+      "providerId": "lunaroute",
+      "addedOn": "2026-11-10",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.lunaroute.com/api/",
+      "checkedAt": "2026-12-16",
+      "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
     }
   ],
   "contributorPending": [
@@ -10367,6 +10375,368 @@
           "source": "listing-api",
           "sourceUrl": "https://bharatcode.ai/api/model/v1/models",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lunaroute": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/chat-completions/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/models/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/getting-started/authentication/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-4.1-flash-background",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash-background",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/dbinky/arbitron/blob/3d4987d5a80ee3170e9b1c16adc47fbf204568b9/docs/evidence/lunaroute-provider/sources/lr02-live-models-2026-11-11.json",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open-background",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.lunaroute.com/blog/meta-muse-spark-open-on-lunaroute/",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/go-go-parc/blob/9d322242a6edea73d240eb9277865eee2c428efa/Projects/2026/11/04/PROJECT%20REPORT%20-%20rag-workbench%20-%20Streaming%20Model%20Calls%20Through%20Geppetto%20with%20Pi%27s%20Credentials%20-%20A%20Technical%20Deep%20Dive.md",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "muse-spark-open-background",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/concepts/lanes/#background-scheduling",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-granite",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/obra/edition/blob/fc8dfbb7e5afeaa0b8eddb9277865eee2c428efa/docs/superpowers/specs/2026-11-27-edition-design.md",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-nomic-code",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/obra/edition/blob/fc8dfbb7e5afeaa0b8eddb9277865eee2c428efa/docs/superpowers/specs/2026-11-27-edition-design.md",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-nomic-moe",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/obra/edition/blob/fc8dfbb7e5afeaa0b8eddb9277865eee2c428efa/docs/superpowers/specs/2026-11-27-edition-design.md",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "emb-qwen3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/obra/edition/blob/fc8dfbb7e5afeaa0b8eddb9277865eee2c428efa/docs/superpowers/specs/2026-11-27-edition-design.md",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bge-rr-v2-m3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/lunaroute/lunaroute-pi-extension/blob/c80587d7801ad774d1b10c69c73adb653cc182a4/src/lunaroute.ts",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "whisper-large-v3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lunaroute.com/api/audio-transcriptions/#quickstart",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "flux2-klein",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/Barrot-Agent/B-Agent/blob/36bcb344b411a6c1f04e23a8c0ad0bfb1ece534c/results/mcp_sync/archive/snapshot_integration_20261113.json#L320-L411",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-2.1",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/Barrot-Agent/B-Agent/blob/36bcb344b411a6c1f04e23a8c0ad0bfb1ece534c/results/mcp_sync/archive/snapshot_integration_20261113.json#L320-L411",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-2512",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/Barrot-Agent/B-Agent/blob/36bcb344b411a6c1f04e23a8c0ad0bfb1ece534c/results/mcp_sync/archive/snapshot_integration_20261113.json#L320-L411",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen-image-edit-2511",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/Barrot-Agent/B-Agent/blob/36bcb344b411a6c1f04e23a8c0ad0bfb1ece534c/results/mcp_sync/archive/snapshot_integration_20261113.json#L320-L411",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "clef-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "djev",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://github.com/go-go-golems/geppetto/blob/fd6a11c67751f67b47c726413cf82a8edf83b833/ttmp/2026/11/04/GEPPETTO-DECISION-001--decision-models-as-a-geppetto-modality-pkg-decision-and-the-lunaroute-system-one-adapter/sources/02-models-systemone-capability.txt",
+          "checkedAt": "2026-12-16"
         }
       ],
       "historicalGaps": []

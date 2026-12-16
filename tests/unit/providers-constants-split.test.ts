@@ -99,7 +99,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // #14308 adds three apikey/regional entries (Ashna, GapGPT, Hooshyar) (376 → 379).
 // The prov1b train adds EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877),
 // AssetFeed (#22281) and BharatCode (#22528) (379 → 384).
-const APIKEY_PROVIDER_COUNT = 384;
+// LunaRoute (#19800) adds one API-key gateway (384 → 385).
+const APIKEY_PROVIDER_COUNT = 385;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

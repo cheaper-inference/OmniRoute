@@ -287,7 +287,16 @@ function normalizeProviderScopedModelId(provider: string | null, modelId: string
 function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
   return Array.from(
     new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
-  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
+  ).filter((provider) => {
+    const entry = getRegistryEntry(provider);
+    return (
+      !entry?.manualRoutingOnly &&
+      !entry?.models.some(
+        (model) =>
+          model.requiresProviderPrefix && (model.id === modelId || model.aliases?.includes(modelId))
+      )
+    );
+  });
 }
 
 /** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */

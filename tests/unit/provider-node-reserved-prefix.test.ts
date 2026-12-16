@@ -265,7 +265,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
   // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
   // and BharatCode (#22528), each id == alias: +4 (579 → 583).
-  assert.equal(RESERVED_PREFIX_COUNT, 583);
+  // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (583 → 585).
+  assert.equal(RESERVED_PREFIX_COUNT, 585);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
