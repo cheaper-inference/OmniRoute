@@ -369,3 +369,70 @@ test("a model-scoped quota error on an opted-out per-model-quota connection neve
   assert.equal(Number(after.errorCode), 402, "the failure stays visible to the operator");
   assert.equal(fallback.isModelLocked("gemini", conn.id, "gemini-2.5-pro"), false);
 });
+
+// Review of #21835: the opt-out covers transient cooling only. Terminal account states
+// and the account verification gates must still take an opted-out connection out.
+async function selectableId(provider: string, connectionId: string) {
+  const credentials = await auth.getProviderCredentials(provider, null, [connectionId]);
+  return credentials && "connectionId" in credentials ? credentials.connectionId : undefined;
+}
+
+for (const [status, errorText, terminal] of [
+  [401, "invalid api key", "expired"],
+  [403, "Your account has been disabled", "banned"],
+] as const) {
+  test(`a terminal ${status} still marks an opted-out connection ${terminal}`, async () => {
+    const off = await seed("openai", true);
+    const result = await auth.markAccountUnavailable(
+      off.id,
+      status,
+      errorText,
+      "openai",
+      "gpt-4.1"
+    );
+    assert.equal(result.shouldFallback, true);
+    const after = (await providers.getProviderConnectionById(off.id)) as Record<string, unknown>;
+    assert.equal(after.testStatus, terminal);
+    assert.equal(await selectableId("openai", off.id), undefined, "routing must skip it");
+  });
+}
+
+test("exhausted credits (402) still park an opted-out connection", async () => {
+  const off = await seed("openai", true);
+  await auth.markAccountUnavailable(off.id, 402, "payment required", "openai", "gpt-4.1");
+  const after = (await providers.getProviderConnectionById(off.id)) as Record<string, unknown>;
+  assert.equal(after.testStatus, "credits_exhausted");
+  assert.equal(await selectableId("openai", off.id), undefined);
+});
+
+test("an Antigravity verification challenge still pauses an opted-out connection", async () => {
+  const off = (await providers.createProviderConnection({
+    provider: "agy",
+    authType: "oauth",
+    accessToken: "access-token",
+    refreshToken: "refresh-token",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    email: `agy-optout-${Math.random().toString(36).slice(2)}@example.com`,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { projectId: "proj-1", disableCooling: true },
+  })) as { id: string };
+  providers.invalidateCoolingOptOutCache?.();
+  assert.equal(await selectableId("agy", off.id), off.id, "precondition: selectable");
+
+  await auth.markAccountUnavailable(
+    off.id,
+    403,
+    "Permission denied",
+    "agy",
+    "gemini-3.5-flash-lite",
+    null,
+    {
+      upstreamErrorBody: { error: { details: [{ reason: "VALIDATION_REQUIRED" }] } },
+    }
+  );
+  const after = (await providers.getProviderConnectionById(off.id)) as Record<string, unknown>;
+  const psd = (after.providerSpecificData ?? {}) as Record<string, unknown>;
+  assert.ok(psd.verificationCooldownUntil, "the verification pause is recorded");
+  assert.equal(await selectableId("agy", off.id), undefined, "routing must skip it until verified");
+});
