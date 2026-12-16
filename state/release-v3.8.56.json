@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b410",
+    "batchId": "b411",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b410-d181fa300f22",
-    "candidateSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
-    "baseSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
-    "treeSha": "fa04eca1fbb36bd486e521559756f75324f5353d",
+    "candidateRef": "omni-queue/release-v3.8.56/b411-6cf7c5af5ca8",
+    "candidateSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
+    "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+    "treeSha": "ebb691359fbc6d8154a2657c924350ca0c518322",
     "prs": [
+      {
+        "n": 23064,
+        "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
+        "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T19:46:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T20:02:15.933Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
+    "chainPrs": [
+      {
+        "n": 22912,
+        "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
+        "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T19:20:38Z"
+      },
+      {
+        "n": 21642,
+        "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
+        "title": "fix(deploy): do not cache a mutable image tag in either install path",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T19:29:10Z"
+      },
+      {
+        "n": 23071,
+        "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
+        "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T19:33:22Z"
+      },
       {
         "n": 23101,
         "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
@@ -38,38 +73,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T19:44:08Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T19:46:46.416Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
-    "chainPrs": [
-      {
-        "n": 22912,
-        "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
-        "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T19:20:38Z"
-      },
-      {
-        "n": 21642,
-        "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
-        "title": "fix(deploy): do not cache a mutable image tag in either install path",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-16T19:29:10Z"
-      },
-      {
-        "n": 23071,
-        "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
-        "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T19:33:22Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "ref": "omni-queue/release-v3.8.56/b410-d181fa300f22",
+      "status": "green",
+      "startedAt": "2026-12-16T19:46:46.416Z",
+      "signatures": []
+    },
     {
       "baseSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
       "ref": "omni-queue/release-v3.8.56/b409-2f198506bf4a",
@@ -132,63 +145,21 @@
       "status": "green",
       "startedAt": "2026-12-16T17:10:28.975Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d1179a7c4389808dcaea3a795396cfb78679c729",
-      "ref": "omni-queue/release-v3.8.56/b400-d1179a7c4389",
-      "status": "green",
-      "startedAt": "2026-12-16T17:03:26.075Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 411,
-    "ciRuns": 288,
-    "landedPrs": 663,
-    "landedBatches": 262,
+    "batchSeq": 412,
+    "ciRuns": 289,
+    "landedPrs": 667,
+    "landedBatches": 263,
     "redBatches": 28,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:11:36.204Z",
-      "type": "land-blessed",
-      "batchId": "b360",
-      "prs": [
-        22956,
-        22960
-      ],
-      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
-    },
-    {
-      "at": "2026-12-16T07:11:39.581Z",
-      "type": "landed",
-      "batchId": "b360",
-      "prs": [
-        22956,
-        22960
-      ],
-      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
-    },
-    {
-      "at": "2026-12-16T07:11:50.663Z",
-      "type": "bisect-split",
-      "batchId": "b359",
-      "prs": [
-        22722,
-        19632,
-        19756
-      ],
-      "detail": "known red range of 3: #22722 named by the suspects; testing #19632, #19756 first, #22722 last",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
-    },
     {
       "at": "2026-12-16T07:12:09.620Z",
       "type": "batch-started",
@@ -3188,9 +3159,52 @@
       ],
       "sha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49893488493"
+    },
+    {
+      "at": "2026-12-16T20:11:19.849Z",
+      "type": "land-blessed",
+      "batchId": "b410",
+      "prs": [
+        23101,
+        23074,
+        23103,
+        23106
+      ],
+      "sha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49893488493"
+    },
+    {
+      "at": "2026-12-16T20:11:23.346Z",
+      "type": "landed",
+      "batchId": "b410",
+      "prs": [
+        23101,
+        23074,
+        23103,
+        23106
+      ],
+      "sha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49893488493"
+    },
+    {
+      "at": "2026-12-16T20:12:14.310Z",
+      "type": "batch-started",
+      "batchId": "b412",
+      "prs": [
+        21164
+      ],
+      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+      "detail": "1 PR(s) on 6cf7c5af5ca8; window 10; stacked on b411, compared with 9445ced969df",
+      "labeledAt": {
+        "21164": "2026-12-16T20:09:32Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49893488493"
     }
   ],
-  "updatedAt": "2026-12-16T20:11:17.490Z",
+  "updatedAt": "2026-12-16T20:12:15.832Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3201,22 +3215,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T20:01:37.112Z",
+  "lastFullReadAt": "2026-12-16T20:11:41.774Z",
   "stack": [
     {
-      "batchId": "b411",
-      "candidateRef": "omni-queue/release-v3.8.56/b411-6cf7c5af5ca8",
-      "candidateSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
-      "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
+      "batchId": "b412",
+      "candidateRef": "omni-queue/release-v3.8.56/b412-c5e53e3deabb",
+      "candidateSha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+      "baseSha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
       "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "treeSha": "ebb691359fbc6d8154a2657c924350ca0c518322",
+      "treeSha": "ef4fa2dd3903789dac6f229ba404e893bdc35f98",
       "prs": [
         {
-          "n": 23064,
-          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
-          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T19:46:38Z"
+          "n": 21164,
+          "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
+          "title": "feat(providers): Vercel AI Gateway speech (TTS)",
+          "author": "BACbKA84-AI",
+          "labeledAt": "2026-12-16T20:09:32Z"
         }
       ],
       "chainPrs": [
@@ -3268,14 +3282,17 @@
           "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T19:44:08Z"
+        },
+        {
+          "n": 23064,
+          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
+          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T19:46:38Z"
         }
       ],
-      "startedAt": "2026-12-16T20:02:15.933Z",
+      "startedAt": "2026-12-16T20:12:10.308Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T20:11:17.490Z"
-  }
+  ]
 }
