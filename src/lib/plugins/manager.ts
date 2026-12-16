@@ -30,7 +30,7 @@ import {
   type PluginRow,
 } from "../db/plugins";
 import { logAuditEvent } from "../compliance";
-import type { PluginManifestWithDefaults } from "./manifest";
+import { resolvePluginConfig, type PluginManifestWithDefaults } from "./manifest";
 
 const log = logger("PLUGIN_MANAGER");
 
@@ -470,6 +470,7 @@ class PluginManager {
             details: { code },
           });
         },
+        getConfig: () => resolvePluginConfig(getPluginByName(name)?.config, manifest.configSchema),
       });
 
       const hookNames: LifecycleHookName[] = [
