@@ -84,6 +84,8 @@ const MIGRATED_FILES = [
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
   "src/lib/db/apiKeys.ts",
+  // Legacy dashboard cookies without a jti are revoked under a fingerprint of the cookie.
+  "src/lib/db/dashboardSessions.ts",
   "src/lib/db/registeredKeys.ts",
   "src/lib/db/jsonMigration/apiKeysImport.ts",
   "src/sse/services/credentialSelectionDiagnostics.ts",
