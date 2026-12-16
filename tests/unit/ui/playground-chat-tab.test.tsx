@@ -67,7 +67,7 @@ const { default: ChatTab } =
 
 function makeConfig(
   systemPrompt = "You are a helpful assistant.",
-  endpoint: "chat.completions" | "images" = "chat.completions"
+  endpoint: "chat.completions" | "images" | "responses" = "chat.completions"
 ) {
   return {
     endpoint,
@@ -300,6 +300,188 @@ describe("ChatTab", () => {
 
     expect(el.textContent).toContain("Image prompt was rejected");
     fetchSpy.mockRestore();
+  });
+
+  it.each(["stale", "tier", "abort"])(
+    "keeps the draft editable after a Power preflight (%s)",
+    async (reason) => {
+      const model = "cx/gpt-6.3-astra";
+      const preview = {
+        model,
+        revision: "one",
+        live: true,
+        efforts: ["max"],
+        speeds: ["priority"],
+      };
+      const config = {
+        ...makeConfig(),
+        model,
+        power: preview,
+        params: { ...DEFAULT_PARAMS, codexSpeed: "priority" },
+      };
+      const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        if (reason === "abort") throw new DOMException("Aborted", "AbortError");
+        return Response.json({
+          ...preview,
+          revision: reason === "stale" ? "two" : "one",
+          speeds: [],
+        });
+      });
+      const el = renderChatTab(config);
+      await sendMessage(el, "  Original draft  ");
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][0]).toContain("codex-power");
+      expect(el.querySelector("textarea")?.value).toBe("  Original draft  ");
+      expect(el.textContent).toContain("Start a conversation");
+      expect(el.querySelectorAll("[data-chat-entry], .ci-eyebrow")).toHaveLength(0);
+    }
+  );
+
+  it("rolls back a pinned turn if the server rejects the revision after a wait", async () => {
+    const model = "cx/gpt-6.3-astra";
+    const power = { model, revision: "one", live: true, efforts: ["max"], speeds: [] };
+    const config = {
+      ...makeConfig(),
+      model,
+      power,
+      chatConnectionId: "connection-a",
+      params: { ...DEFAULT_PARAMS, effort: "max" },
+    };
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json(power))
+      .mockResolvedValueOnce(
+        new Response(null, { status: 409, headers: { "X-OmniRoute-Power-Rejected": "1" } })
+      );
+    const el = renderChatTab(config);
+    await sendMessage(el, "  Original draft  ");
+    expect(spy).toHaveBeenCalledTimes(2);
+    for (const [, init] of spy.mock.calls) {
+      expect(new Headers(init?.headers).get("X-OmniRoute-Connection")).toBe("connection-a");
+    }
+    expect(new Headers(spy.mock.calls[1][1]?.headers).get("X-OmniRoute-Power-Revision")).toBe(
+      "one"
+    );
+    expect(el.querySelector("textarea")?.value).toBe("  Original draft  ");
+    expect(el.textContent).toContain("Start a conversation");
+    expect(el.querySelectorAll("[data-chat-entry], .ci-eyebrow")).toHaveLength(0);
+  });
+
+  it("shows provider usage on a failed nested response once and keeps the reported model", async () => {
+    const terminal =
+      'data: {"type":"response.failed","response":{"id":"r1","model":"gpt-6.2-sol","error":{"message":"Interrupted"},"service_tier":"default","usage":{"cost_usd":0.04,"input_tokens":10000,"input_tokens_details":{"cached_tokens":8000},"output_tokens":500}}}\n\n';
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(buildRawSseResponse([terminal, terminal]));
+    const el = renderChatTab({ ...makeConfig(), model: "cx/gpt-6.3-astra", endpoint: "responses" });
+    await sendMessage(el, "Failed request");
+    expect(el.textContent).toContain("Interrupted");
+    expect(el.textContent).toContain("gpt-6.2-sol");
+    expect(el.textContent?.split("Estimated credits 0.245")).toHaveLength(2);
+    expect(el.textContent).toContain("$0.04");
+    expect(el.textContent).not.toContain("$0.0392");
+  });
+
+  it.each(["stale preview", "marked rejection"])(
+    "preserves the previous answer on regeneration after %s",
+    async (reason) => {
+      const model = "cx/gpt-6.3-astra";
+      const preview = { model, revision: "one", efforts: ["max"], speeds: [] };
+      const config = {
+        ...makeConfig(),
+        model,
+        power: preview,
+        params: { ...DEFAULT_PARAMS, effort: "max" },
+      };
+      const spy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json(preview))
+        .mockResolvedValueOnce(buildSseResponse("Prior answer"))
+        .mockResolvedValueOnce(
+          Response.json(reason === "stale preview" ? { ...preview, revision: "two" } : preview)
+        )
+        .mockResolvedValueOnce(
+          new Response(null, { status: 409, headers: { "X-OmniRoute-Power-Rejected": "1" } })
+        );
+      const el = renderChatTab(config);
+      await sendMessage(el, "Check status");
+      await waitFor(() => !!el.textContent?.includes("Prior answer"));
+      const regenerate = Array.from(el.querySelectorAll("button")).find(
+        (b) =>
+          b.getAttribute("aria-label")?.includes("Regenerate") ||
+          b.textContent?.includes("Regenerate") ||
+          b.title.includes("Regenerate")
+      );
+      expect(regenerate).toBeTruthy();
+      await act(async () => regenerate?.click());
+      expect(spy).toHaveBeenCalledTimes(reason === "stale preview" ? 3 : 4);
+      expect(el.textContent).toContain("Prior answer");
+      spy.mockRestore();
+    }
+  );
+
+  it("publishes one Sol receipt when the requested model was Astra", async () => {
+    const receive = vi.fn();
+    const model = "cx/gpt-6.3-astra";
+    const power = { model, revision: "one", live: true, efforts: ["max"], speeds: ["default"] };
+    const config = {
+      ...makeConfig(),
+      model,
+      power,
+      chatConnectionId: "choice",
+      params: { ...DEFAULT_PARAMS, effort: "max" },
+    };
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json(power))
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          'data: {"choices":[{"delta":{"content":"Applied"},"finish_reason":"stop"}],"model":"gpt-6.2-sol","service_tier":"default","usage":{"prompt_tokens":10000,"prompt_tokens_details":{"cached_tokens":8000},"completion_tokens":500}}\n\n',
+          "data: [DONE]\n\n",
+        ])
+      );
+    const el = renderChatTab(config, receive);
+    await sendMessage(el, "Check status");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetch.mock.calls[1][1]?.headers).get("X-OmniRoute-Power-Revision")).toBe(
+      "one"
+    );
+    expect(receive).toHaveBeenCalledOnce();
+    expect(receive).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costUsd: null,
+        codexUsage: expect.objectContaining({
+          reportedModel: "gpt-6.2-sol",
+          credits: 0.245,
+          mismatch: true,
+          apiEquivalent: null,
+        }),
+      })
+    );
+    const answers = el.querySelectorAll("[data-testid='markdown-content']");
+    expect(answers).toHaveLength(1);
+    expect(answers[0].textContent).toBe("Applied");
+  });
+
+  it("keeps the actual reported tier and estimate with the Codex Responses answer", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          'data: {"type":"response.output_text.delta","delta":"First turn"}\n\n',
+          'data: {"type":"response.completed","response":{"model":"gpt-6.3-astra","service_tier":"default","usage":{"input_tokens":10000,"input_tokens_details":{"cached_tokens":8000},"output_tokens":500}}}\n\n',
+        ])
+      );
+    const el = renderChatTab({ ...makeConfig(), model: "cx/gpt-6.3-astra", endpoint: "responses" });
+    await sendMessage(el, "Respond");
+    await waitFor(() => !!el.textContent?.includes("First turn"));
+    expect(el.textContent).toContain("Estimated credits 0.98");
+    expect(el.textContent).toContain("Provider reported default");
+    expect(el.textContent).toContain("$0.0392");
+    expect(spy.mock.calls[0][0]).toBe("/api/v1/responses");
+    const sent = JSON.parse(String(spy.mock.calls[0][1]?.body));
+    expect(sent.model).toBe("cx/gpt-6.3-astra");
+    expect(sent.reasoning).toBeUndefined();
+    expect(sent.service_tier).toBeUndefined();
+    spy.mockRestore();
   });
 
   it("uses native Responses protocol for ChatGPT Web Codex models", async () => {

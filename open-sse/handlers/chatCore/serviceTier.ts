@@ -63,6 +63,8 @@ export function applyModelReasoningEffort(
   return body;
 }
 
+export { getCodexRequestDefaults };
+
 /** The effective service tier carried through a request: "standard" or a normalized Codex tier. */
 export type EffectiveServiceTier = "standard" | CodexServiceTier;
 

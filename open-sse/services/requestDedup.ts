@@ -204,6 +204,8 @@ export function computeRequestHash(
           // JSON omission preserves absent/undefined versus null/false; nested key
           // order follows the same serialization contract as the legacy projection.
           requestIntent: {
+            service_tier: body.service_tier,
+            effort: body.effort,
             reasoning_effort: body.reasoning_effort,
             reasoning: body.reasoning,
             thinking: body.thinking,

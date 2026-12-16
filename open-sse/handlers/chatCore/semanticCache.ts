@@ -1,4 +1,5 @@
 import {
+  scopeCodexCache,
   generateSignature,
   getCachedResponseEntry,
   isCacheableForRead,
@@ -34,6 +35,8 @@ function canReplayCachedResponse(
   if (clientFormat === FORMATS.OPENAI_RESPONSES) return cached.object === "response";
   return false;
 }
+
+export { scopeCodexCache };
 
 export function isSemanticCacheEnabled(
   settings: Record<string, unknown>,

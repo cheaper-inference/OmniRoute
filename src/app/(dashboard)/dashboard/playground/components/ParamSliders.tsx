@@ -20,6 +20,7 @@ export interface PlaygroundParams {
   // #6241: canonical reasoning params — surfaced by ReasoningControls only when the selected
   // model supports thinking. `effort: ""` means "not set" (left off the request body).
   effort: string;
+  codexSpeed?: string;
   thinking: boolean;
 }
 

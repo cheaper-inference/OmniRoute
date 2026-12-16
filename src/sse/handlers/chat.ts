@@ -2629,6 +2629,23 @@ async function handleSingleModelChat(
           ? { ...preferredFailoverSettings, enabled: false }
           : preferredFailoverSettings
       );
+      if (request?.headers?.has("x-omniroute-power-revision")) {
+        const { powerTurnCurrent, powerRejected } =
+          await import("@/lib/playground/codexPowerPreview");
+        if (
+          !(await powerTurnCurrent(
+            request,
+            modelStr,
+            provider,
+            effectiveModel,
+            credentials.connectionId,
+            requestBody
+          ))
+        ) {
+          releaseAttempt();
+          return powerRejected();
+        }
+      }
       const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
       if (transportRejection) return transportRejection;
       const checkVisionUrls =

@@ -3693,6 +3693,35 @@ paths:
         "500":
           description: Sanitized error
 
+  /api/playground/codex-power:
+    get:
+      tags: [Playground]
+      summary: Preview Codex power settings for the signed-in dashboard
+      description: Reads local discovery for the selected account or the eligible rotation pool. Optional settings require current account evidence.
+      x-internal: true
+      parameters:
+        - name: model
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: X-OmniRoute-Connection
+          in: header
+          required: false
+          description: Use only the selected permitted connection
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        "200":
+          description: Common settings and an opaque revision for revalidation
+        "400":
+          description: Unsupported selection
+        "401":
+          description: Dashboard sign-in required
+        "503":
+          description: Local metadata unavailable
+
   /api/settings:
     get:
       tags: [Settings]

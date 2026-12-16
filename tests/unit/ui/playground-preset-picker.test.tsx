@@ -134,7 +134,7 @@ describe("PresetPicker", () => {
     expect(el.textContent).toContain("My preset");
   });
 
-  it("loads a preset and calls setConfigState when a preset button is clicked", async () => {
+  it("previews a change of model before applying a preset", async () => {
     vi.stubGlobal("fetch", buildFetchMock(MOCK_PRESETS));
     const setConfig = vi.fn();
     const el = renderPicker(BASE_CONFIG, setConfig);
@@ -148,10 +148,19 @@ describe("PresetPicker", () => {
     const loadBtn = el.querySelector(
       "[aria-label='Load preset \"My preset\"']"
     ) as HTMLButtonElement;
-    if (loadBtn) {
+    expect(loadBtn).toBeTruthy();
+    {
       await act(async () => {
         loadBtn.click();
       });
+      expect(setConfig).not.toHaveBeenCalled();
+      const preview = document.querySelector("[role='dialog']");
+      expect(preview?.textContent).toContain("confirm");
+      const accept = preview?.querySelector<HTMLButtonElement>(
+        "[data-slot='dialog-footer'] button:last-child"
+      );
+      expect(accept).toBeTruthy();
+      await act(async () => accept?.click());
       expect(setConfig).toHaveBeenCalledTimes(1);
       const update = setConfig.mock.calls[0][0] as SetStateAction<ConfigState>;
       const latestConfig: ConfigState = {

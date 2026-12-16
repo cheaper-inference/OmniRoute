@@ -18,6 +18,7 @@ import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import type { PendingRequestIdentity } from "./pendingRequestCleanup.ts";
 import { clearPendingRequestOnce } from "./pendingRequestCleanup.ts";
 import { resolveTrailingUsageSummary } from "./passthroughTrailingUsage.ts";
+import { carryCodexChatUsage } from "./codexChatUsage.ts";
 import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
@@ -245,6 +246,7 @@ type StreamOptions = {
 };
 
 type TranslateState = ReturnType<typeof initState> & {
+  modelIsFallback?: boolean;
   provider?: string | null;
   toolNameMap?: unknown;
   signatureNamespace?: string | null;
@@ -1566,6 +1568,13 @@ export function createSSEStream(options: StreamOptions = {}) {
       return;
     }
     if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
+    if (
+      provider === "codex" &&
+      targetFormat === FORMATS.OPENAI_RESPONSES &&
+      sourceFormat === FORMATS.OPENAI
+    ) {
+      carryCodexChatUsage(item, itemSanitized, state?.modelIsFallback === true);
+    }
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
@@ -1799,7 +1808,12 @@ export function createSSEStream(options: StreamOptions = {}) {
     observeBuyerCostMicro(payload);
     failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
     providerPayloadCollector.push(failure.providerPayload);
-    const output = formatTranslatedStreamError(failure.record, sourceFormat);
+    const output = formatTranslatedStreamError(
+      failure.record,
+      sourceFormat,
+      undefined,
+      provider === "codex"
+    );
     reqLogger?.appendConvertedChunk?.(output);
     forward(controller, encoder.encode(output));
     upstreamErrorForwarded = true;
@@ -1981,7 +1995,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             if (trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]") {
               try {
                 let parsed = parsedPassthroughData ?? JSON.parse(trimmed.slice(5).trim());
-                const projectedFailure = projectStreamFailureEvent(parsed);
+                const projectedFailure = projectStreamFailureEvent(parsed, provider === "codex");
                 if (projectedFailure) {
                   parsed = projectedFailure.publicPayload;
                   failurePayload = projectedFailure.internalFailure;
@@ -3101,6 +3115,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: observeProviderPayload,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: usageGuard.sanitizePassthrough,
+              codexUsage: provider === "codex",
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },
@@ -3196,7 +3211,10 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (bufferedPayload) {
                 observeProviderPayload(bufferedPayload);
                 passthroughUnparsableDataTail = false;
-                bufferedProjectedFailure = projectStreamFailureEvent(bufferedPayload);
+                bufferedProjectedFailure = projectStreamFailureEvent(
+                  bufferedPayload,
+                  provider === "codex"
+                );
                 if (bufferedProjectedFailure) {
                   bufferedPayload = bufferedProjectedFailure.publicPayload;
                   bufferedProjectedFailure.internalFailure.streamSnapshot ??=
