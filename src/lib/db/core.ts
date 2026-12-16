@@ -28,7 +28,7 @@ import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
 import { resetAllDbModuleState } from "./stateReset";
-import { parseStoredPayload } from "../logPayloads";
+import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
   applyDatabaseOptimizationSettingsForDb,
@@ -47,6 +47,7 @@ import {
 import { migrateLegacyEncryptedString } from "./encryption";
 import { serializeJsonField } from "./providers/columns";
 import { invalidateDbCache } from "./readCache";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { rowToCamel } from "./caseMapping";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { isDbHealthcheckStartupDeferredEnabled } from "@/shared/utils/featureFlags";
@@ -1575,6 +1576,8 @@ export function resetDbInstance() {
   // database, so retaining cached rows can leak the previous database's
   // connections/settings into the newly opened instance (tests and restore).
   invalidateDbCache();
+  // Budget plans are built from the old database's rules and group memberships.
+  invalidateBudgetPlans();
 }
 
 // ──────────────── Runtime Driver Info ────────────────

@@ -4,7 +4,7 @@ import { HYPERAGENT_FALLBACK_MODELS } from "../../../../services/hyperagentModel
 // HyperAgent (hyperagent.com) — unofficial reverse-engineered web session.
 // Auth: browser Cookie header. Chat: POST /api/threads/{id}/chat (SSE).
 // Credits: GET /api/settings/billing/usage → creditData.creditBlocks.
-/** Claude-family agent models on HyperAgent — 1M context (not the 128k openai default). */
+/** Claude-family agent models on HyperAgent — 1M context (not the 128k openai default). Also the default for models without their own. */
 const HYPERAGENT_CONTEXT_LENGTH = 1_000_000;
 
 export const hyperagentProvider: RegistryEntry = {
@@ -21,6 +21,6 @@ export const hyperagentProvider: RegistryEntry = {
   models: HYPERAGENT_FALLBACK_MODELS.map((m) => ({
     id: m.id,
     name: m.name,
-    contextLength: HYPERAGENT_CONTEXT_LENGTH,
+    contextLength: m.contextLength ?? HYPERAGENT_CONTEXT_LENGTH,
   })),
 };

@@ -295,12 +295,20 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
  * @param {number} temperature
  * @param {number} topP
  * @param {string} [apiKeyId] - API key ID for per-key isolation (prevents cross-user cache hits)
- * @param {SignatureScope} [scope] - x-omniroute-cache-key tenant; an entry is shared only
- *   inside one tenant namespace (the dual-layer manager scopes the same way).
  * @param {SignatureConstraints} [constraints] - tool_choice/tools/response_format (#12734)
  *   plus the Responses-API `text.format` spelling (#12307): these change model behavior
  *   and must not collide with a signature computed without them. Also carries the
  *   generation params (reasoning/max_tokens/top_k/seed/stop/penalties/logit_bias, #15149).
+ * @param {SignatureScope & { provider?: string | null; cacheByProvider?: boolean }} [scoping] -
+ *   `cacheKey` is the x-omniroute-cache-key tenant: an entry is shared only inside one tenant
+ *   namespace (the dual-layer manager scopes the same way). `provider` / `cacheByProvider`, #22632:
+ *   the dual-layer SemanticCacheManager keys its direct hash by provider, so a
+ *   temperature-0 response cached for one provider must never be served to another
+ *   provider serving the same model id. The legacy store now mirrors that scoping:
+ *   with `cacheByProvider` on, the provider participates in the digest; off (or no
+ *   scoping) keeps the previous behaviour byte-for-byte. Entries written without a
+ *   scoped key simply no longer match a scoped read (payload shape change), which is
+ *   the point — a pre-fix provider-agnostic entry would have leaked across providers.
  * @returns {string} hex signature
  */
 export function generateSignature(
@@ -310,7 +318,7 @@ export function generateSignature(
   topP = 1,
   apiKeyId?: string,
   constraints?: SignatureConstraints | null,
-  scope?: SignatureScope | null
+  scoping?: SignatureScope & { provider?: string | null; cacheByProvider?: boolean }
 ) {
   // JSON round-trip retains JSON.stringify omission/default semantics before sorting
   // nested object keys. Versioning prevents reads of older incomplete signatures.
@@ -322,13 +330,17 @@ export function generateSignature(
         messages: normalizeConversation(conversation),
         temperature,
         top_p: topP,
+        // Absent when the caller passes no scoping, so unscoped signatures stay
+        // byte-identical to pre-#22632 ones. When scoped, the manager's rule applies:
+        // the actual provider with `cacheByProvider`, "*" without it.
+        provider: scoping ? (scoping.cacheByProvider ? scoping.provider || "*" : "*") : undefined,
         tool_choice: constraints?.toolChoice ?? constraints?.tool_choice,
         // Preserve native tool fields and strict schemas; dropping them changes policy.
         tools: constraints?.tools,
         response_format: constraints?.responseFormat ?? constraints?.response_format,
         text_format: constraints?.text_format,
         ...pickGenerationParams(constraints),
-        cache_key: scope?.cacheKey || undefined,
+        cache_key: scoping?.cacheKey || undefined,
       })
     )
   );
@@ -625,9 +637,8 @@ function isCacheBypassedByHeaders(headers, forWrite = false): boolean {
 }
 
 /**
- * Scope of a legacy cache entry, read from the request headers.
- * shortcut: the answering provider is not part of the key. Two provider nodes that serve the same
- * model id for the same API key still share an entry; add the provider here when that matters.
+ * Tenant scope of a legacy cache entry, read from the request headers. The caller adds the
+ * answering provider and `cacheByProvider` (#22632) to the same object.
  */
 export function signatureScopeOf(headers): SignatureScope {
   return { cacheKey: getHeaderValue(headers, "x-omniroute-cache-key") };

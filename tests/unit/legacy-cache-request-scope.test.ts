@@ -6,8 +6,8 @@ import path from "node:path";
 
 // The legacy semantic cache (SQLite + memory) is the live cache path. It must honor the same
 // request controls as the dual-layer manager: the tenant key, the no-store and no-cache headers,
-// and the Responses conversation fields. (The answering provider is not part of the key: see the
-// shortcut note on signatureScopeOf.)
+// and the Responses conversation fields. (The answering provider is scoped separately: #22632,
+// see 22632-legacy-cache-provider-scope.test.ts.)
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "legacy-cache-scope-"));
 process.env.DATA_DIR = DIR;
 const { checkSemanticCache } = await import("../../open-sse/handlers/chatCore/semanticCache.ts");
