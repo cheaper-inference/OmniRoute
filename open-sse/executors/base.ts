@@ -236,6 +236,13 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
+  /** Set when the provider declares an account queue: the queued send rechecks its account. */
+  accountQueue?: {
+    deadline: number;
+    maxQueueSize: number;
+    canDispatch: () => Promise<boolean>;
+    onDispatch: () => void;
+  };
   model: string;
   body: unknown;
   stream: boolean;
