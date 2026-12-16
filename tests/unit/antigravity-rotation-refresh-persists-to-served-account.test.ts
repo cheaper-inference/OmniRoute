@@ -234,9 +234,18 @@ test("a 504 after a 422 rotation A -> B cools the model on B", async () => {
 });
 
 test("a daily-quota 429 after a 422 rotation A -> B locks the model on B, not A", async () => {
+  const model = "gemini-2.5-flash";
+  // Model lockout is off by default, and a single-model request carries no cached settings,
+  // so the daily-quota lockout only runs for a combo target with the lockout turned on.
+  await settingsDb.updateSettings({ modelLockout: { enabled: true } });
+  await harness.combosDb.createCombo({
+    name: "rotation-quota-combo",
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, hedging: false },
+    models: [`antigravity/${model}`],
+  });
   const a = await createAccount("rotation-quota-a", A, 1);
   const b = await createAccount("rotation-quota-b", B, 2);
-  const model = "gemini-2.5-flash";
   const modelCalls: string[] = [];
   let byopCooldown: string | undefined;
 
@@ -275,7 +284,7 @@ test("a daily-quota 429 after a 422 rotation A -> B locks the model on B, not A"
     const response = await handleChat(
       buildRequest({
         body: {
-          model: `antigravity/${model}`,
+          model: "rotation-quota-combo",
           stream: false,
           messages: [{ role: "user", content: "hello" }],
         },
