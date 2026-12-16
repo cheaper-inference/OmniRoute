@@ -19,6 +19,7 @@ import {
   getAllSystemOneModels,
   resolveSystemOneTarget,
 } from "../../open-sse/config/systemOneRegistry.ts";
+import { getModelInfoCore } from "../../open-sse/services/model.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const CHAT_MODELS = [
@@ -65,11 +66,27 @@ test("LunaRoute registers every current chat model and every documented text pro
     provider.models.map((model) => model.id),
     CHAT_MODELS
   );
+  for (const model of provider.models) {
+    assert.equal(model.requiresProviderPrefix, true, model.id);
+  }
 
   const anthropic = provider.alternateFormats?.find((entry) => entry.format === "claude");
   assert.ok(anthropic);
   assert.equal(anthropic.baseUrl, "https://gw.lunaroute.com/v1/messages");
   assert.equal(anthropic.authHeader, "x-api-key");
+});
+
+test("a bare GLM 5.3 Flash model ID does not infer LunaRoute", async () => {
+  const model = "glm-5.3-flash";
+  const bare = await getModelInfoCore(model, null);
+  assert.notEqual(bare.provider, "lunaroute");
+  assert.ok(!("candidateProviders" in bare) || !bare.candidateProviders?.includes("lunaroute"));
+
+  for (const prefix of ["lunaroute", "lr"]) {
+    const explicit = await getModelInfoCore(`${prefix}/${model}`, null);
+    assert.equal(explicit.provider, "lunaroute");
+    assert.equal(explicit.model, model);
+  }
 });
 
 test("LunaRoute registers the complete current embeddings surface", () => {
