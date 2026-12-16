@@ -1,6 +1,8 @@
+import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy";
 import { getAllSyncedAvailableModels } from "@/lib/db/models";
 import { enrichCursorCatalog, getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isDisableThinkingLevelVariantsEnabled } from "@/shared/utils/featureFlags";
 
 /**
  * GET /api/synced-available-models?provider=<id>
@@ -34,6 +36,13 @@ export async function GET(request: Request) {
         liveCatalog: {
           authoritative: runtimeCatalog.authoritative,
           modelIds: runtimeCatalog.models.map((model) => model.id),
+          chatVerifiedBatchModelIds: runtimeCatalog.models
+            .filter(
+              (model) =>
+                model.supportedInApi === true && isCheaperInferenceBatchVariant(provider, model.id)
+            )
+            .map((model) => model.id),
+          disableThinkingLevelVariants: isDisableThinkingLevelVariantsEnabled(),
         },
       });
     }

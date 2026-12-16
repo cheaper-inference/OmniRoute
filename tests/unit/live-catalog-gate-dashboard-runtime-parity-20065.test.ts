@@ -14,12 +14,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { normalizeModelCatalogSource } from "@/shared/utils/modelCatalogSearch";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-20065-parity-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "live-catalog-parity-20065-secret";
+process.env.OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS = "false";
 
 const core = await import("../../src/lib/db/core.ts");
+const { setFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { addCustomModel, getCustomModels, replaceSyncedAvailableModelsForConnection } =
   await import("../../src/lib/db/models.ts");
@@ -44,41 +47,49 @@ type RouteBody = {
   liveCatalog?: unknown;
 };
 
-async function seedConnection(syncedIds: string[], syncedAt = new Date().toISOString()) {
+async function seedConnection(
+  syncedRows: Array<string | { id: string; supportedInApi: boolean }>,
+  syncedAt = new Date().toISOString(),
+  provider = PROVIDER
+) {
   const db = core.getDbInstance();
   const now = new Date().toISOString();
+  const connectionId = provider === PROVIDER ? CONNECTION_ID : `${provider}-parity-20065`;
   db.prepare(
     `INSERT OR REPLACE INTO provider_connections (id, provider, is_active, created_at, updated_at)
      VALUES (?, ?, 1, ?, ?)`
-  ).run(CONNECTION_ID, PROVIDER, now, now);
+  ).run(connectionId, provider, now, now);
   await replaceSyncedAvailableModelsForConnection(
-    PROVIDER,
-    CONNECTION_ID,
-    syncedIds.map((id) => ({ id, name: id, source: "imported" as const }))
+    provider,
+    connectionId,
+    syncedRows.map((row) => {
+      const model = typeof row === "string" ? { id: row } : row;
+      return { ...model, name: model.id, source: "imported" as const };
+    })
   );
   db.prepare("UPDATE provider_connections SET synced_models_at = ? WHERE id = ?").run(
     syncedAt,
-    CONNECTION_ID
+    connectionId
   );
 }
 
 /** What the provider page renders: route payload → useProviderModels → merge. */
-async function dashboardListing() {
+async function dashboardListing(provider = PROVIDER, registryModels = REGISTRY) {
   const response = await GET(
-    new Request(`http://localhost/api/synced-available-models?provider=${PROVIDER}`)
+    new Request(`http://localhost/api/synced-available-models?provider=${provider}`)
   );
   assert.equal(response.status, 200);
   const body = (await response.json()) as RouteBody;
-  const custom = (await getCustomModels(PROVIDER)) as Array<{ id: string; source?: string }>;
+  const custom = (await getCustomModels(provider)) as Array<{ id: string; source?: string }>;
   const models = mergeProviderModelListing({
-    providerId: PROVIDER,
-    registryModels: REGISTRY,
+    providerId: provider,
+    registryModels,
     syncedModels: body.models,
     syncedCatalogAuthoritative: body.authoritative === true,
     liveCatalog: readLiveCatalogGate(body.liveCatalog),
     customModels: custom.map((model) => ({
       ...model,
-      source: model.source === "imported" ? "imported" : "custom",
+      source: normalizeModelCatalogSource(model.source) === "imported" ? "imported" : "custom",
     })),
   });
   return { body, models };
@@ -173,5 +184,63 @@ test("non-authoritative (stale) live catalog: no missing flags, runtime fails op
   assert.equal(
     models.some((model) => model.liveCatalogMissing === true),
     false
+  );
+});
+
+test("a generated Claude effort variant is admitted through its authoritative live base", async () => {
+  const provider = "cheaperinference";
+  const base = "claude-haiku-4.5";
+  const variant = `${base}-high`;
+  await seedConnection([], undefined, provider);
+  // The custom base is in the authoritative runtime catalog. The dashboard's
+  // separate listing catalog excludes custom rows, so it retains the built-ins.
+  await addCustomModel(provider, base, "Claude Haiku 4.5");
+
+  const { body, models } = await dashboardListing(provider, [{ id: variant, name: variant }]);
+  const gate = readLiveCatalogGate(body.liveCatalog);
+  assert.equal(body.authoritative, false);
+  assert.equal(gate?.authoritative, true);
+  assert.deepEqual(gate?.modelIds, [base]);
+
+  const info = await getModelInfo(`${provider}/${variant}`);
+  assert.equal(info.errorType, undefined, info.errorMessage);
+  assert.equal(info.provider, provider);
+  assert.equal(info.model, base);
+  assert.equal(info.resolvedThinkingEffort, "high");
+  const row = models.find((model) => model.id === variant);
+  assert.equal(row?.source, "system");
+  assert.equal(row?.liveCatalogMissing, undefined);
+
+  setFeatureFlagOverride("OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS", "true");
+  const disabled = await dashboardListing(provider, [{ id: variant, name: variant }]);
+  assert.equal(disabled.models.find((model) => model.id === variant)?.liveCatalogMissing, true);
+  assert.equal((await getModelInfo(`${provider}/${variant}`)).errorType, "model_not_found");
+});
+
+test("only chat-verified Cheaper Inference batch ids are admitted, even with a stale catalog", async () => {
+  const provider = "cheaperinference";
+  const batchOnly = "fixture-batch";
+  const chatVerified = "fixture-chat-batch";
+  await seedConnection(
+    [{ id: chatVerified, supportedInApi: true }],
+    "2000-01-01T00:00:00.000Z",
+    provider
+  );
+
+  const { body, models } = await dashboardListing(
+    provider,
+    [batchOnly, chatVerified].map((id) => ({ id, name: id }))
+  );
+  assert.equal(readLiveCatalogGate(body.liveCatalog)?.authoritative, false);
+  assert.equal((await getModelInfo(`${provider}/${batchOnly}`)).errorType, "model_not_found");
+  const verifiedInfo = await getModelInfo(`${provider}/${chatVerified}`);
+  assert.equal(verifiedInfo.errorType, undefined, verifiedInfo.errorMessage);
+  assert.equal(verifiedInfo.provider, provider);
+  assert.deepEqual(
+    models.map((model) => [model.id, model.source, model.liveCatalogMissing]),
+    [
+      [batchOnly, "system", true],
+      [chatVerified, "system", undefined],
+    ]
   );
 });
