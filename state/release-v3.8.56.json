@@ -141,16 +141,6 @@
   },
   "history": [
     {
-      "at": "2026-12-14T03:52:21.131Z",
-      "type": "checks-green",
-      "batchId": "b317",
-      "prs": [
-        22831
-      ],
-      "sha": "053b89ede69e20872940878646ad194e27b890fd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49208257022"
-    },
-    {
       "at": "2026-12-14T03:52:40.584Z",
       "type": "land-blessed",
       "batchId": "b317",
@@ -3300,9 +3290,15 @@
       ],
       "sha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754007636"
+    },
+    {
+      "at": "2026-12-16T08:32:07.512Z",
+      "type": "error",
+      "detail": "GET /repos/cheaper-inference/OmniRoute/issues/22779/comments?per_page=100 → 503: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists.",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754007636"
     }
   ],
-  "updatedAt": "2026-12-16T08:31:33.529Z",
+  "updatedAt": "2026-12-16T08:32:07.512Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3403,5 +3399,7 @@
   "landingsWithoutVerdict": {
     "count": 1,
     "since": "2026-12-16T08:31:33.529Z"
-  }
+  },
+  "failedTicks": 1,
+  "failedSince": "2026-12-16T08:32:07.512Z"
 }
