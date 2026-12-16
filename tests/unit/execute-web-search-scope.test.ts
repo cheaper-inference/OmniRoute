@@ -158,6 +158,24 @@ test('the keyless chat sentinel apiKeyId "local" searches unscoped', async () =>
   assert.deepEqual(calls, [{ host: "ollama.com", key: "Bearer outside-key" }]);
 });
 
+test("the synthetic env-key and self-loop identities search unscoped", async () => {
+  await seed("ollama-cloud", "outside-key", { priority: 1 });
+  const calls = recordFetch();
+
+  for (const apiKeyId of ["env-key", "self-loop"]) {
+    const result = await executeWebSearch({
+      query: query("synthetic caller " + apiKeyId),
+      provider: "ollama-search",
+      apiKeyId,
+    });
+    assert.equal(result.data.provider, "ollama-search");
+  }
+  assert.deepEqual(
+    calls.map((call) => call.key),
+    ["Bearer outside-key", "Bearer outside-key"]
+  );
+});
+
 test("an explicitly requested provider in blockedProviders is refused", async () => {
   await seed("ollama-cloud", "outside-key", { priority: 1 });
   await settings.updateSettings({ blockedProviders: ["ollama-search"] });
