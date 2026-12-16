@@ -3,72 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b348",
+    "batchId": "b349",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b348-f65447042cd6",
-    "candidateSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-    "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-    "treeSha": "ea31dc23387552efec77191d65d3cb7dfc835d69",
+    "candidateRef": "omni-queue/release-v3.8.56/b349-bd5d918bcd0e",
+    "candidateSha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
+    "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+    "treeSha": "668621e621e389a2eda11dcf79b9fd580ef5645d",
     "prs": [
       {
-        "n": 20410,
-        "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
-        "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
-        "author": "mikney",
-        "labeledAt": "2026-12-16T03:28:11Z"
-      },
-      {
-        "n": 22971,
-        "head": "a936d05a8196e31787749b19fdace78ac205d24d",
-        "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:28:17Z"
-      },
-      {
-        "n": 20692,
-        "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
-        "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
-        "author": "AndresDiagoM",
-        "labeledAt": "2026-12-16T03:28:24Z"
-      },
-      {
-        "n": 19837,
-        "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
-        "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
-        "author": "AndresDiagoM",
-        "labeledAt": "2026-12-16T03:28:30Z"
-      },
-      {
-        "n": 22491,
-        "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
-        "title": "perf(context): use binary search in purifyHistory",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-16T03:28:37Z"
-      },
-      {
-        "n": 22492,
-        "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
-        "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-16T03:28:43Z"
-      },
-      {
-        "n": 22754,
-        "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
-        "title": "fix(opencode): refresh catalogs in each loaded location",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T03:28:49Z"
-      },
-      {
-        "n": 22016,
-        "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
-        "title": "fix(resilience): treat every Codex 401 as a credential failure",
+        "n": 22020,
+        "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
+        "title": "fix(autoCombo): stop advertising a context-sized output limit",
         "author": "TuanNancy",
-        "labeledAt": "2026-12-16T03:28:56Z"
+        "labeledAt": "2026-12-16T03:43:14Z"
+      },
+      {
+        "n": 22005,
+        "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
+        "title": "fix(dashboard): derive the provider referral official page from requiredAction",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T03:43:19Z"
+      },
+      {
+        "n": 19627,
+        "head": "a06ae9c18c528638731b5568b28823c859fc3749",
+        "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:43:26Z"
+      },
+      {
+        "n": 20337,
+        "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
+        "title": "fix(executors): report the body that was sent last after a recovery retry",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:43:32Z"
+      },
+      {
+        "n": 21836,
+        "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
+        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T03:43:37Z"
+      },
+      {
+        "n": 22516,
+        "head": "224858deafee45bad40b7febb86d805ce26be855",
+        "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T03:43:44Z"
+      },
+      {
+        "n": 20287,
+        "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
+        "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T03:43:48Z"
+      },
+      {
+        "n": 21614,
+        "head": "e226e669ffd1389740c542482e0fa7493d095f81",
+        "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T03:43:54Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T03:39:45.654Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T03:49:33.530Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "c8b50250c76291d3a250eea023b2e65d54d46b29",
@@ -275,11 +275,73 @@
         "title": "fix(sse): release the client-abort listener when no stream takes the turn",
         "author": "fidelix",
         "labeledAt": "2026-12-16T03:19:37Z"
+      },
+      {
+        "n": 20410,
+        "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
+        "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
+        "author": "mikney",
+        "labeledAt": "2026-12-16T03:28:11Z"
+      },
+      {
+        "n": 22971,
+        "head": "a936d05a8196e31787749b19fdace78ac205d24d",
+        "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:28:17Z"
+      },
+      {
+        "n": 20692,
+        "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
+        "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T03:28:24Z"
+      },
+      {
+        "n": 19837,
+        "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
+        "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T03:28:30Z"
+      },
+      {
+        "n": 22491,
+        "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
+        "title": "perf(context): use binary search in purifyHistory",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T03:28:37Z"
+      },
+      {
+        "n": 22492,
+        "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
+        "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T03:28:43Z"
+      },
+      {
+        "n": 22754,
+        "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
+        "title": "fix(opencode): refresh catalogs in each loaded location",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:28:49Z"
+      },
+      {
+        "n": 22016,
+        "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
+        "title": "fix(resilience): treat every Codex 401 as a credential failure",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T03:28:56Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+      "ref": "omni-queue/release-v3.8.56/b348-f65447042cd6",
+      "status": "green",
+      "startedAt": "2026-12-16T03:39:45.654Z",
+      "signatures": []
+    },
     {
       "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
       "ref": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
@@ -342,13 +404,6 @@
       "status": "green",
       "startedAt": "2026-12-16T01:32:23.290Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-      "ref": "omni-queue/release-v3.8.56/b338-c311de135b6f",
-      "status": "green",
-      "startedAt": "2026-12-16T01:13:40.178Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -357,39 +412,13 @@
   "counters": {
     "batchSeq": 349,
     "ciRuns": 226,
-    "landedPrs": 449,
-    "landedBatches": 208,
+    "landedPrs": 457,
+    "landedBatches": 209,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T10:13:37.015Z",
-      "type": "batch-started",
-      "batchId": "b299",
-      "prs": [
-        22716
-      ],
-      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
-      "detail": "1 PR(s) on d3983541c8ae; window 9",
-      "labeledAt": {
-        "22716": "2026-12-12T10:03:44Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48961887567"
-    },
-    {
-      "at": "2026-12-12T10:36:08.673Z",
-      "type": "checks-green",
-      "batchId": "b299",
-      "prs": [
-        22716
-      ],
-      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
-    },
     {
       "at": "2026-12-12T10:36:25.721Z",
       "type": "land-blessed",
@@ -3196,9 +3225,44 @@
       ],
       "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49715112331"
+    },
+    {
+      "at": "2026-12-16T04:04:44.279Z",
+      "type": "land-blessed",
+      "batchId": "b348",
+      "prs": [
+        20410,
+        22971,
+        20692,
+        19837,
+        22491,
+        22492,
+        22754,
+        22016
+      ],
+      "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49715112331"
+    },
+    {
+      "at": "2026-12-16T04:04:47.488Z",
+      "type": "landed",
+      "batchId": "b348",
+      "prs": [
+        20410,
+        22971,
+        20692,
+        19837,
+        22491,
+        22492,
+        22754,
+        22016
+      ],
+      "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49715112331"
     }
   ],
-  "updatedAt": "2026-12-16T04:04:42.259Z",
+  "updatedAt": "2026-12-16T04:05:18.003Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3209,340 +3273,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T03:48:53.438Z",
-  "stack": [
-    {
-      "batchId": "b349",
-      "candidateRef": "omni-queue/release-v3.8.56/b349-bd5d918bcd0e",
-      "candidateSha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
-      "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-      "compareSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "treeSha": "668621e621e389a2eda11dcf79b9fd580ef5645d",
-      "prs": [
-        {
-          "n": 22020,
-          "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-          "title": "fix(autoCombo): stop advertising a context-sized output limit",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T03:43:14Z"
-        },
-        {
-          "n": 22005,
-          "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-          "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T03:43:19Z"
-        },
-        {
-          "n": 19627,
-          "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-          "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:43:26Z"
-        },
-        {
-          "n": 20337,
-          "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-          "title": "fix(executors): report the body that was sent last after a recovery retry",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:43:32Z"
-        },
-        {
-          "n": 21836,
-          "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T03:43:37Z"
-        },
-        {
-          "n": 22516,
-          "head": "224858deafee45bad40b7febb86d805ce26be855",
-          "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T03:43:44Z"
-        },
-        {
-          "n": 20287,
-          "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
-          "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-16T03:43:48Z"
-        },
-        {
-          "n": 21614,
-          "head": "e226e669ffd1389740c542482e0fa7493d095f81",
-          "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-16T03:43:54Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22969,
-          "head": "c00fd6737b483f0b628636cdb5fe7a6c03ed94f5",
-          "title": "fix(zed): accept a decrypted Zed access token only when it has the expected shape",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:26:54Z"
-        },
-        {
-          "n": 22996,
-          "head": "633db56473cb619aba32cd1179c34f3dea3e7f2f",
-          "title": "feat(api): add GET /v1/api/tags so Ollama clients list models with an API key (KEA-10847)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:27:00Z"
-        },
-        {
-          "n": 20336,
-          "head": "4f7dc107f7857af0c5110457e5e3c0e97e4c6659",
-          "title": "fix(combo): finish the decision trace when the combo throws",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:27:10Z"
-        },
-        {
-          "n": 21845,
-          "head": "a8b88492d9db91c1bf4a4e6809ae9b103dc3eaae",
-          "title": "fix(sse): log the input breakdown when the context guard rejects",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:17Z"
-        },
-        {
-          "n": 22382,
-          "head": "4b924c4c927866d5f575de682f7d7a9e09ac0288",
-          "title": "test(sse): cover the usage-evidence long tail at stream end",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:25Z"
-        },
-        {
-          "n": 22487,
-          "head": "300b810e31a69f6c47dd5c897866dc1be52e81d3",
-          "title": "fix(api): make the models.dev sync scheduler process-wide (#22427)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:31Z"
-        },
-        {
-          "n": 22488,
-          "head": "8f0349e3e0ab7b2b56d09ecacbe9eff564d2cdfb",
-          "title": "fix(sse): drop assistant reasoning_details on the opencode-go chat surface (#22460)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T02:27:38Z"
-        },
-        {
-          "n": 20521,
-          "head": "de3975d11d38dd8a4be9389b88355ee3619b56f8",
-          "title": "fix(openapi): make the tier checker method-aware and align the loopback annotations",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T02:28:34Z"
-        },
-        {
-          "n": 22992,
-          "head": "0d4c389b1f4ce1fcfc9a601db99a8276293ee466",
-          "title": "fix(api): send X-OmniRoute-Version on error and model-list responses (KEA-10840)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:42:21Z"
-        },
-        {
-          "n": 22998,
-          "head": "0f75e32fd43ec9777cbf363f699a2df010f44c4d",
-          "title": "fix(deps): update transitive semver to fix the range ReDoS (GHSA-rfgr-cjwv-66j6)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:43:59Z"
-        },
-        {
-          "n": 21048,
-          "head": "84ba23acd727c11038e066f650297cd568e916c4",
-          "title": "refactor(db): import parseStoredPayload from its leaf module in core",
-          "author": "danieledem158-oss",
-          "labeledAt": "2026-12-16T02:45:33Z"
-        },
-        {
-          "n": 21417,
-          "head": "6e31eb343273b8a2913424089d0c1469c42d937e",
-          "title": "fix(translator): deliver Codex agent messages as user turns",
-          "author": "TheLinuxGuy",
-          "labeledAt": "2026-12-16T02:45:39Z"
-        },
-        {
-          "n": 21486,
-          "head": "4bdd57c3d4668278fd834f922182f704fd165638",
-          "title": "fix(providers): let nous-research list and route its live model catalog",
-          "author": "THEROCKSSS",
-          "labeledAt": "2026-12-16T02:45:47Z"
-        },
-        {
-          "n": 20409,
-          "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
-          "title": "fix(combo): record per-target decisions in the round-robin leg",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T02:53:24Z"
-        },
-        {
-          "n": 22497,
-          "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
-          "title": "fix(compliance): batch retention deletes and yield event loop",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T02:53:29Z"
-        },
-        {
-          "n": 22770,
-          "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
-          "title": "fix(sse): preserve tool history IDs across repeated requests",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:35Z"
-        },
-        {
-          "n": 21851,
-          "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
-          "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T02:53:41Z"
-        },
-        {
-          "n": 22354,
-          "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
-          "title": "fix(ui): restore scrolling in combo provider and model pickers",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:47Z"
-        },
-        {
-          "n": 22428,
-          "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
-          "title": "fix(logging): color the full completed stream line green",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T02:53:53Z"
-        },
-        {
-          "n": 20420,
-          "head": "4aba2ac2db192d85465f87163244a69823cf986e",
-          "title": "fix(dashboard): show proxy log attempt rank and outcome",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-16T02:56:26Z"
-        },
-        {
-          "n": 20784,
-          "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
-          "title": "fix(i18n): reject unknown options and untranslated translation output",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-16T02:57:25Z"
-        },
-        {
-          "n": 22837,
-          "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
-          "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:18:46Z"
-        },
-        {
-          "n": 22891,
-          "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
-          "title": "fix(providers): show Codex quota refresh beside account usage",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:18:52Z"
-        },
-        {
-          "n": 22166,
-          "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
-          "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:19:00Z"
-        },
-        {
-          "n": 22525,
-          "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
-          "title": "fix(dashboard): show connection-scoped circuit breaker state",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:11Z"
-        },
-        {
-          "n": 22626,
-          "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
-          "title": "fix(images): forward background-only generation options",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:17Z"
-        },
-        {
-          "n": 22668,
-          "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
-          "title": "fix(audio): send a valid WAV from transcription probes",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:24Z"
-        },
-        {
-          "n": 21896,
-          "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
-          "title": "fix(logs): show the API key on active request rows",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T03:19:32Z"
-        },
-        {
-          "n": 22634,
-          "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
-          "title": "fix(sse): release the client-abort listener when no stream takes the turn",
-          "author": "fidelix",
-          "labeledAt": "2026-12-16T03:19:37Z"
-        },
-        {
-          "n": 20410,
-          "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
-          "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
-          "author": "mikney",
-          "labeledAt": "2026-12-16T03:28:11Z"
-        },
-        {
-          "n": 22971,
-          "head": "a936d05a8196e31787749b19fdace78ac205d24d",
-          "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:28:17Z"
-        },
-        {
-          "n": 20692,
-          "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
-          "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
-          "author": "AndresDiagoM",
-          "labeledAt": "2026-12-16T03:28:24Z"
-        },
-        {
-          "n": 19837,
-          "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
-          "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
-          "author": "AndresDiagoM",
-          "labeledAt": "2026-12-16T03:28:30Z"
-        },
-        {
-          "n": 22491,
-          "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
-          "title": "perf(context): use binary search in purifyHistory",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T03:28:37Z"
-        },
-        {
-          "n": 22492,
-          "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
-          "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T03:28:43Z"
-        },
-        {
-          "n": 22754,
-          "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
-          "title": "fix(opencode): refresh catalogs in each loaded location",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:28:49Z"
-        },
-        {
-          "n": 22016,
-          "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
-          "title": "fix(resilience): treat every Codex 401 as a credential failure",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T03:28:56Z"
-        }
-      ],
-      "startedAt": "2026-12-16T03:49:33.530Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T04:04:42.259Z"
-  }
+  "lastFullReadAt": "2026-12-16T03:48:53.438Z"
 }
