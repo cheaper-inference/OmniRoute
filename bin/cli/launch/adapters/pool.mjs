@@ -2,6 +2,7 @@
 // Standalone mode, env only, zero files. The installer is EULA-gated: the launcher must NEVER
 // auto-install it; the install command below is only printed for the user to run.
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   createPlan,
   defineAdapter,
@@ -94,7 +95,7 @@ export default defineAdapter({
 
     const unset = Object.keys(ctx.baseEnv)
       .filter((key) => key.startsWith(STANDALONE_PREFIX) && !(key in set))
-      .sort();
+      .sort(compareStringsByCodeUnit);
 
     const notes = [
       "Pool still loads ~/.config/poolside/settings.yaml (permissions, hooks, MCP) and project .poolside/settings.yaml.",

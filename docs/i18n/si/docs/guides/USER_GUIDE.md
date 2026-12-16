@@ -250,18 +250,33 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ## 🎨 සංයෝජන
 
-එක් එක් කාඩ්පතෙහි ඇති හසුරුව ඇදගෙන යාමෙන් ඔබට **Dashboard → Combos** තුළ සෘජුවම සංයෝජන කාඩ්පත් නැවත අනුපිළිවෙළට සකස් කළ හැක. අනුපිළිවෙළ SQLite තුළ ගබඩා කර නැවත පූරණය කිරීමේදී ප්රතිසාධනය කෙරේ.
+එක් එක් කාඩ්පතේ හැන්ඩලය ඇදගෙන යාමෙන් **Dashboard → Combos** තුළ සෘජුවම සංයෝජන කාඩ්පත් නැවත අනුපිළිවෙළගත කළ හැක. අනුපිළිවෙළ SQLite තුළ ගබඩා කර නැවත පූරණය කිරීමේදී ප්රතිසාධනය කෙරේ.
 
-### උදාහරණය 1: දායකත්වය උපරිමයෙන් භාවිත කරන්න → ලාභදායී උපස්ථයක්
+### provider, model හෝ account එකක් සොයන්න
+
+Create හෝ Edit Combo තුළ ඇති පියවරෙන් පියවර Provider, Model, Account සහ combo-reference
+තේරීම්වල දේශීය සෙවුම් ක්ෂේත්රයක් ඇතුළත් වේ. පෙන්වන නාමයකින්, හඳුනාගැනීමකින්, provider අන්වර්ථ නාමයකින්
+හෝ model මූලාශ්රයකින් සොයන්න. ඉන්පසු ප්රතිඵලයක් ක්ලික් කරන්න, නැතහොත් ඊතල යතුරු සහ Enter භාවිත කරන්න. සෙවුම් පද
+කිහිපයක් තිබේ නම් ඒ සියල්ල ගැළපිය යුතුය. සෙවීම හිස් කිරීමෙන් හෝ Escape එබීමෙන් තෝරාගත් අගය වෙනස් නොවේ.
+
+සෙවීමේදී ස්වයංක්රීය account තේරීම දෘශ්යමානව පවතී. එහි විකල්ප account සීමා ලැයිස්තුවට වෙනම පෙරහනක්
+ඇත: දෘශ්යමාන ප්රතිඵලවලින් පිටත තෝරාගත් account තවදුරටත් තෝරාගත් ලෙස පවතින අතර, ගණනට ඒවාද ඇතුළත් වේ.
+විද්යුත් තැපැල් පෞද්ගලිකත්වය සක්රිය විට සැඟවුණු email කොටස් සෙවිය නොහැක.
+පියවර එක් කර සංයෝජනය සාමාන්ය පරිදි සුරකින්න; විමසුමක් ටයිප් කිරීමෙන් කිසිවක් සුරැකීමක් හෝ පරීක්ෂා කිරීමක් සිදු නොවේ.
+
+connection-test models, Custom CLI default සහ alias models, සහ saved-proxy තේරීම් සඳහාද එම දේශීය සෙවීම ලබා ගත හැක. පවතින
+save, apply සහ test ක්රියා වෙන වෙනම පවතී.
+
+### උදාහරණය 1: Subscription උපරිම කර → ලාභ Backup
 
 ```
-Dashboard → Combos → අලුතින් සාදන්න
+Dashboard → Combos → නව එකක් සාදන්න
 
 නම: premium-coding
-මාදිලි:
-  1. cc/claude-opus-4-7 (ප්රධාන දායකත්වය)
-  2. glm/glm-4.7 (ලාභදායී උපස්ථය, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (අඩුම මිලැති විකල්පය, $0.3/1M)
+Models:
+  1. cc/claude-opus-4-7 (Subscription ප්රධාන)
+  2. glm/glm-4.7 (ලාභ Backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (ලාභම fallback, $0.3/1M)
 
 CLI තුළ භාවිත කරන්න: premium-coding
 ```
@@ -270,11 +285,11 @@ CLI තුළ භාවිත කරන්න: premium-coding
 
 ```
 නම: free-combo
-මාදිලි:
-  1. if/kimi-k2.7-code (නොමිලේ ප්රවේශය ඇති ලෙස ලැයිස්තුගත කර ඇත; සැපයුම්කරුගේ සීමා අදාළ විය හැක)
-  2. kr/qwen3-coder-next (Kiro නොමිලේ විකල්පය)
+Models:
+  1. if/kimi-k2.7-code (ලැයිස්තුගත කර ඇති නොමිලේ ප්රවේශය; provider සීමා අදාළ විය හැක)
+  2. kr/qwen3-coder-next (Kiro නොමිලේ fallback)
 
-පිරිවැය: දැනට $0 ලෙස ලැයිස්තුගත කර ඇත; කොන්දේසි සහ ලබාගත හැකි බව වෙනස් විය හැක
+පිරිවැය: දැනට $0 ලෙස ලැයිස්තුගත කර ඇත; නියමයන් සහ ලබාගත හැකි බව වෙනස් විය හැක
 ```
 
 ---
@@ -363,58 +378,60 @@ API යතුර: [උපකරණ පුවරුවෙන්]
 ```bash
 npm install -g omniroute
 
-# Create config directory
+# වින්යාස නාමාවලිය සාදන්න
 mkdir -p ~/.omniroute
 
-# Create .env file (see .env.example)
+# .env ගොනුව සාදන්න (.env.example බලන්න)
 cp .env.example ~/.omniroute/.env
 
-# Start server
+# සේවාදායකය ආරම්භ කරන්න
 omniroute
-# Or with custom port:
+# නැතහොත් අභිරුචි පෝට් එකක් සමඟ:
 omniroute --port 3000
 ```
 
-CLI ස්වයංක්‍රීයව `~/.omniroute/.env` හෝ `./.env` වෙතින් `.env` පූරණය කරයි. වැඩ කරන නාමාවලියෙහි ඇති `./.env` මඟින් යතුරු වල කෙටි අවසර ලැයිස්තුවක් පමණක් සැකසිය හැක (`REQUIRE_API_KEY`, පෙදෙසිය, කාල කලාපය සහ වර්ණ සැකසුම්, වරායන් නොවේ); අනිත් ඔක්කොම දාන්න `~/.omniroute/.env`. [CLI දියත් කිරීමේ ගිවිසුම්](CLI-LAUNCH-CONTRACTS.md#working-directory-env) බලන්න.
+CLI එක `~/.omniroute/.env` හෝ `./.env` වෙතින් `.env` ස්වයංක්රීයව පූරණය කරයි. ක්රියාත්මක
+වන නාමාවලියේ ඇති `./.env` ගොනුවට කෙටි අවසර ලැයිස්තුවක යතුරු පමණක් සැකසිය හැක (`REQUIRE_API_KEY`, locale, වේලා කලාපය
+සහ වර්ණ සැකසුම්, පෝට් නොවේ); අනෙක් සියල්ල `~/.omniroute/.env` තුළ තබන්න. [CLI launch contracts](CLI-LAUNCH-CONTRACTS.md#working-directory-env) බලන්න.
 
-### තැටි මාදිලිය
+### Tray මාදිලිය
 
-පද්ධති තැටියේ OmniRoute ආරම්භ කරන්න:
+පද්ධති tray තුළ OmniRoute ආරම්භ කරන්න:
 
 ```bash
 omniroute serve --tray
 ```
 
-සේවාදායකය සහ තැටිය සූදානම් වූ පසු විධානය නැවත පැමිණේ.
+සේවාදායකය සහ tray සූදානම් වූ පසු විධානය ප්රතිලාභ ලබා දෙයි.
 
-ටර්මිනලය නොමැතිව සේවාදායකය දිගටම පවතී.
+සේවාදායකය ටර්මිනලය නොමැතිව දිගටම ක්රියා කරයි.
 
-තැටි මාදිලිය macOS, Windows, සහ චිත්‍රක Linux සැසි සඳහා සහය දක්වයි. තැටි මාදිලිය ස්වයංක්‍රීයව උපකරණ පුවරුව විවෘත නොවේ.
+Tray මාදිලිය macOS, Windows සහ චිත්රක Linux සැසි සඳහා සහය දක්වයි. Tray මාදිලිය dashboard එක ස්වයංක්රීයව විවෘත නොකරයි.
 
-මෙම ක්‍රියා සඳහා තැටි මෙනුව භාවිතා කරන්න:
+මෙම ක්රියා සඳහා tray මෙනුව භාවිත කරන්න:
 
-- උපකරණ පුවරුව විවෘත කරන්න.
+- Dashboard එක විවෘත කරන්න.
 - `/dashboard/logs` විවෘත කරන්න.
-- ස්වයංක්‍රීය ආරම්භය වෙනස් කරන්න.
+- ස්වයංක්රීය ආරම්භය වෙනස් කරන්න.
 - OmniRoute නවත්වන්න.
 
-මෙම විකල්ප සමඟ `--tray` ඒකාබද්ධ නොකරන්න:
+`--tray` මෙම විකල්ප සමඟ ඒකාබද්ධ නොකරන්න:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-මෙම මාතයන් සඳහා විවිධ ක්‍රියාවලි හිමිකාරිත්වය අවශ්‍ය වේ.
+මෙම මාදිලි සඳහා වෙනස් ක්රියාවලි හිමිකාරිත්වයක් අවශ්ය වේ.
 
-ඊළඟ යන්ත්‍ර පිවිසුමේදී ආරම්භය සබල කරන්න:
+ඊළඟ යන්ත්ර පිවිසුමේදී ආරම්භය සක්රීය කරන්න:
 
 ```bash
 omniroute autostart enable
 ```
 
-ස්වයංක්‍රීය ආරම්භය macOS, Windows, සහ චිත්‍රක Linux සැසිවල තැටි මාදිලිය භාවිතා කරයි. Headless Linux දැනට පවතින systemd පරිශීලක සේවාව භාවිතා කරයි.
+macOS, Windows සහ චිත්රක Linux සැසිවලදී ස්වයංක්රීය ආරම්භය tray මාදිලිය භාවිත කරයි. Headless Linux දැනට පවතින systemd පරිශීලක සේවාව භාවිත කරයි.
 
-පුරනය වීමේදී ආරම්භය අක්‍රිය කරන්න:
+පිවිසීමේදී ආරම්භය අක්රීය කරන්න:
 
 ```bash
 omniroute autostart disable
@@ -422,19 +439,19 @@ omniroute autostart disable
 
 ### අස්ථාපනය කිරීම
 
-ඔබට තවදුරටත් OmniRoute අවශ්‍ය නොවන විට, අපි පිරිසිදු ඉවත් කිරීමක් සඳහා ඉක්මන් ස්ක්‍රිප්ට් දෙකක් සපයන්නෙමු:
+ඔබට තවදුරටත් OmniRoute අවශ්ය නොවන විට, පිරිසිදු ඉවත් කිරීමක් සඳහා ඉක්මන් ස්ක්රිප්ට් දෙකක් අපි සපයන්නෙමු:
 
-| විධානය                   | ක්‍රියාව                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | පද්ධති යෙදුම ඉවත් කරයි නමුත්** ඔබගේ DB සහ වින්‍යාසයන් තබා ගනී** `~/.omniroute` වලින්. |
-| `npm run uninstall:full` | AND යෙදුම ස්ථිරවම ඉවත් කරයි** සියලුම වින්‍යාසයන්, යතුරු සහ දත්ත සමුදායන් මකා දමයි** . |
+| විධානය                   | ක්රියාව                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | පද්ධති යෙදුම ඉවත් කරයි, නමුත් `~/.omniroute` හි ඇති ඔබේ **දත්ත සමුදාය සහ වින්යාස** තබා ගනී. |
+| `npm run uninstall:full` | යෙදුම ඉවත් කර **සියලු වින්යාස, යතුරු සහ දත්ත සමුදා ස්ථිරව මකා දමයි**.                       |
 
-> සටහන: මෙම විධානයන් ක්‍රියාත්මක කිරීමට, OmniRoute ව්‍යාපෘති ෆෝල්ඩරය වෙත සංචාලනය කරන්න (ඔබ එය ක්ලෝන කර ඇත්නම්) ඒවා ක්‍රියාත්මක කරන්න. විකල්පයක් ලෙස, ගෝලීය වශයෙන් ස්ථාපනය කර ඇත්නම්, ඔබට සරලව `npm uninstall -g omniroute` ධාවනය කළ හැක.
+> සටහන: මෙම විධාන ක්රියාත්මක කිරීමට OmniRoute ව්යාපෘති ෆෝල්ඩරයට (ඔබ එය clone කර ඇත්නම්) ගොස් ඒවා ක්රියාත්මක කරන්න. විකල්පයක් ලෙස, ගෝලීයව ස්ථාපනය කර ඇත්නම්, `npm uninstall -g omniroute` සරලව ක්රියාත්මක කළ හැක.
 
 ### VPS යෙදවීම
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -447,21 +464,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Or: pm2 start npm --name omniroute -- start
+# නැතහොත්: pm2 start npm --name omniroute -- start
 ```
 
 ### PM2 යෙදවීම (අඩු මතකය)
 
-සීමිත RAM සහිත සේවාදායකයන් සඳහා, මතක සීමාව විකල්පය භාවිතා කරන්න:
+සීමිත RAM සහිත සේවාදායක සඳහා, මතක සීමා විකල්පය භාවිත කරන්න:
 
 ```bash
-# With 512MB limit (default)
+# 512MB සීමාව සමඟ (පෙරනිමිය)
 pm2 start npm --name omniroute -- start
 
-# Or with custom memory limit
+# නැතහොත් අභිරුචි මතක සීමාවක් සමඟ
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Or using ecosystem.config.js
+# නැතහොත් ecosystem.config.js භාවිතයෙන්
 pm2 start ecosystem.config.js
 ```
 
@@ -490,34 +507,34 @@ module.exports = {
 ### Docker
 
 ```bash
-# Build image (default = runner-cli with codex/claude/droid preinstalled)
+# image එක සාදන්න (පෙරනිමිය = codex/claude/droid පෙර ස්ථාපනය කර ඇති runner-cli)
 docker build -t omniroute:cli .
 
-# Portable mode (recommended)
+# ගෙන යා හැකි මාදිලිය (නිර්දේශිත)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-CLI ද්විමය සමඟ ධාරක-ඒකාබද්ධ මාදිලිය සඳහා, ප්‍රධාන ලේඛනවල Docker කොටස බලන්න.
+CLI ද්විමය ගොනු සමඟ host-integrated මාදිලිය සඳහා, ප්රධාන ලේඛනයේ Docker කොටස බලන්න.
 
-### හිස් Linux (xbps-src)
+### Void Linux (xbps-src)
 
-Void Linux පරිශීලකයින්ට `xbps-src` හරස් සම්පාදන රාමුව භාවිතයෙන් OmniRoute දේශීයව ඇසුරුම් කර ස්ථාපනය කළ හැකිය. මෙය අවශ්‍ය `better-sqlite3` ස්වදේශීය බන්ධන සමඟින් Node.js ස්වාධීන ගොඩනැගීම ස්වයංක්‍රීය කරයි.
+Void Linux පරිශීලකයන්ට `xbps-src` cross-compilation framework භාවිතයෙන් OmniRoute ස්වදේශීයව package කර ස්ථාපනය කළ හැක. මෙය අවශ්ය `better-sqlite3` native bindings සමඟ Node.js standalone build එක ස්වයංක්රීය කරයි.
 
 <details>
-<summary><b>Xbps-src අච්චුව බලන්න</b></summary>
+<summary><b>xbps-src template බලන්න</b></summary>
 
 ```bash
-# Template file for 'omniroute'
+# 'omniroute' සඳහා ආකෘති ගොනුව
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="Universal AI gateway with smart routing for multiple LLM providers"
+short_desc="බහු LLM සැපයුම්කරුවන් සඳහා ස්මාර්ට් මාර්ගගතකරණය සහිත විශ්වීය AI ද්වාරය"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -528,7 +545,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
+	# node-gyp සඳහා ඉලක්ක CPU ආකෘතිය තීරණය කරන්න
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -537,29 +554,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Install all deps – skip scripts
+	# 1) සියලු පරායත්තතා ස්ථාපනය කරන්න – ස්ක්රිප්ට් මඟ හරින්න
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
+	# 2) Next.js standalone බණ්ඩලය ගොඩනගන්න
 	npm run build
 
-	# 3) Copy static assets into standalone
+	# 3) ස්ථිතික සම්පත් standalone වෙත පිටපත් කරන්න
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
+	# 4) better-sqlite3 ස්වදේශීය බයින්ඩිං එක සම්පාදනය කරන්න
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
+	# 5) සම්පාදනය කළ බයින්ඩිං එක standalone බණ්ඩලය තුළ තබන්න
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
+	# 6) ආකෘතියට විශේෂිත sharp බණ්ඩල ඉවත් කරන්න
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
+	# 7) Next.js ස්ථිතික විශ්ලේෂණයෙන් මඟහැරුණු pino ධාවනකාල පරායත්තතා පිටපත් කරන්න:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -573,7 +590,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
+	# post-install hook මඟින් හිස් Next.js app router නාමාවලි ඉවත් කිරීම වළක්වන්න
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -599,43 +616,43 @@ post_install() {
 
 </details>
 
-### පාරිසරික විචල්යයන්
+### පරිසර විචල්යයන්
 
-| විචල්ය                                  | පෙරනිමිය                 | විස්තරය                                                                                                                                       |
-| --------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(ස්වයං-උත්පාදනය)_       | JWT අත්සන් කිරීමේ රහස් — පළමු ධාවනයේදී ස්වයංක්‍රීයව උත්පාදනය කර `server.env` දක්වා පැවතුනි; දත්ත නාමාවලිය තාවකාලික වන විට එය පැහැදිලිව සකසන්න |
-| `INITIAL_PASSWORD`                      | _(නොසකසා ඇත)_            | පළමු පිවිසුම් මුරපදය. npm/source ස්ථාපනය `CHANGEME` සමඟ ආරම්භ කරන්න: එය ප්‍රතිස්ථාපනය කරන්න. සකස් නොකළ: ඇතුල්වීමේ විශාරදයා                    |
-| `DATA_DIR`                              | `~/.omniroute`           | දත්ත නාමාවලිය (db, භාවිතය, ලඝු-සටහන්)                                                                                                         |
-| `PORT`                                  | රාමුව පෙරනිමිය           | සේවා වරාය (උදාහරණ ලෙස `20128` )                                                                                                               |
-| `HOSTNAME`                              | රාමුව පෙරනිමිය           | ධාරකය බඳින්න (Docker පෙරනිමි `0.0.0.0` වෙත)                                                                                                   |
-| `NODE_ENV`                              | ධාවන කාල පෙරනිමිය        | යෙදවීම සඳහා `production` සකසන්න                                                                                                               |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | පොදු පදනම URL උපකරණ පුවරුවට මතු වී සේවාදායකයට නිරාවරණය වේ (පරම්පරාගත `BASE_URL` ප්‍රතිස්ථාපනය කරයි)                                           |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | වලාකුළු සමමුහුර්ත අන්ත ලක්ෂ්‍ය පාදය URL (පරම්පරාගත `CLOUD_URL` ප්‍රතිස්ථාපනය කරයි)                                                            |
-| `API_KEY_SECRET`                        | _(ස්වයං-උත්පාදනය)_       | ජනනය කරන ලද API යතුරු සඳහාHMAC රහස — පළමු ධාවනයේදී ස්වයංක්‍රීයව උත්පාදනය කර `server.env` දක්වා පැවතුනි                                        |
-| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` මත Bearer API යතුර බලාත්මක කරන්න                                                                                                      |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | ඉල්ලුම මත සම්පූර්ණ ගබඩා කර ඇති API ප්‍රධාන අගයන් හෙළි කිරීමට සත්‍යාපිත උපකරණ පුවරු පරිශීලකයින්ට ඉඩ දෙන්න                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | හැඹිලිගත සැපයුම්කරු සීමා දත්ත සඳහා සේවාදායක පැත්තේ refresh cadence; UI refresh බොත්තම් තවමත් අතින් සමමුහුර්ත කිරීම අවුලුවයි                   |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore ට පෙර ස්වයංක්‍රීය SQLite ස්නැප්ෂොට් අක්‍රිය කරන්න ; අතින් උපස්ථ තවමත් ක්‍රියා කරයි                                      |
-| `APP_LOG_TO_FILE`                       | `true`                   | තැටියට යෙදුම් සහ විගණන ලොග් ප්‍රතිදානය සබල කරයි                                                                                               |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` auth කුකියට බල කරන්න ( HTTPS ප්‍රතිලෝම ප්‍රොක්සි පිටුපස)                                                                             |
-| `CLOUDFLARED_BIN`                       | සකස් නොකළ                | කළමනාකරණය කළ බාගත කිරීම වෙනුවට පවතින `cloudflared` ද්විමය භාවිතා කරන්න                                                                        |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | කළමනාකරණය කරන ලද ඉක්මන් උමං සඳහා ප්‍රවාහනය (`http2`, `quic`, හෝ `auto`)                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js ගොඩ සීමාව MB වලින්                                                                                                                    |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | උපරිම ක්ෂණික හැඹිලි ඇතුළත් කිරීම්                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | උපරිම අර්ථකථන හැඹිලි ඇතුළත් කිරීම්                                                                                                            |
+| Variable                                | Default                  | Description                                                                                                                             |
+| --------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(auto-generated)_       | JWT අත්සන් කිරීමේ රහස — පළමු ධාවනයේදී ස්වයංක්රීයව ජනනය කර `server.env` තුළ සුරකිනු ලැබේ; දත්ත නාමාවලිය තාවකාලික නම් එය පැහැදිලිව සකසන්න |
+| `INITIAL_PASSWORD`                      | _(unset)_                | පළමු පිවිසුම් මුරපදය. npm/source ස්ථාපනයන් `CHANGEME` සමඟ ආරම්භ වේ: එය ප්රතිස්ථාපනය කරන්න. සකසා නොමැති නම්: ආරම්භක සැකසුම් විශාරදය      |
+| `DATA_DIR`                              | `~/.omniroute`           | දත්ත නාමාවලිය (db, භාවිතය, ලොග්)                                                                                                        |
+| `PORT`                                  | framework default        | සේවා තොට (`20128` උදාහරණවල)                                                                                                             |
+| `HOSTNAME`                              | framework default        | බැඳිය යුතු ධාරකය (Docker හි පෙරනිමිය `0.0.0.0`)                                                                                         |
+| `NODE_ENV`                              | runtime default          | යෙදවීම සඳහා `production` ලෙස සකසන්න                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | උපකරණ පුවරුවට පෙන්වන සහ සේවාදායකයට නිරාවරණය කරන පොදු මූලික URLය (පැරණි `BASE_URL` ප්රතිස්ථාපනය කරයි)                                    |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | වලාකුළු සමමුහුර්ත අන්ත ලක්ෂ්යයේ මූලික URLය (පැරණි `CLOUD_URL` ප්රතිස්ථාපනය කරයි)                                                        |
+| `API_KEY_SECRET`                        | _(auto-generated)_       | ජනනය කරන ලද API යතුරු සඳහා HMAC රහස — පළමු ධාවනයේදී ස්වයංක්රීයව ජනනය කර `server.env` තුළ සුරකිනු ලැබේ                                   |
+| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` මත Bearer API යතුර බලාත්මක කරන්න                                                                                                |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | සත්යාපිත උපකරණ පුවරු පරිශීලකයන්ට ඉල්ලීම මත සම්පූර්ණයෙන් සුරකින ලද API යතුරු අගයන් පෙන්වීමට ඉඩ දෙන්න                                     |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | සේවාදායක පාර්ශ්වයේ හැඹිලිගත Provider Limits දත්ත නැවුම් කිරීමේ කාල පරතරය; UI නැවුම් කිරීමේ බොත්තම් තවමත් අතින් සමමුහුර්තකරණය ආරම්භ කරයි |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | ලිවීම්/ආයාත/ප්රතිස්ථාපනවලට පෙර ස්වයංක්රීය SQLite ස්නැප්ෂොට් අක්රීය කරන්න; අතින් උපස්ථ කිරීම තවමත් ක්රියා කරයි                           |
+| `APP_LOG_TO_FILE`                       | `true`                   | යෙදුම් සහ විගණන ලොග් ප්රතිදානය තැටියට සක්රීය කරයි                                                                                       |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` සත්යාපන කුකිය බලෙන් භාවිත කරන්න (HTTPS ප්රතිලෝම ප්රොක්සියක් පිටුපස)                                                            |
+| `CLOUDFLARED_BIN`                       | unset                    | කළමනාකරණය කරන ලද බාගැනීම වෙනුවට පවතින `cloudflared` ද්විමය ගොනුවක් භාවිත කරන්න                                                          |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | කළමනාකරණය කරන ලද Quick Tunnels සඳහා ප්රවාහන ප්රොටෝකෝලය (`http2`, `quic`, හෝ `auto`)                                                     |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB වලින් Node.js heap සීමාව                                                                                                             |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | උපරිම prompt හැඹිලි ඇතුළත් කිරීම් ගණන                                                                                                   |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | උපරිම semantic හැඹිලි ඇතුළත් කිරීම් ගණන                                                                                                 |
 
-සම්පූර්ණ පරිසර විචල්‍ය යොමුව සඳහා, [README](../README.md) බලන්න.
+සම්පූර්ණ පරිසර විචල්ය යොමුව සඳහා [README](../README.md) බලන්න.
 
 ---
 
-## 📊 පවතින ආකෘති
+## 📊 ලබාගත හැකි මාදිලි
 
 <details>
-<summary><b>පවතින සියලුම ආකෘති බලන්න</b></summary>
+<summary><b>ලබාගත හැකි සියලුම මාදිලි බලන්න</b></summary>
 
-> පහත ලැයිස්තුව v3.8.0 සඳහා `open-sse/config/providerRegistry.ts` වෙතින් සකස් කර ඇත. Cloud catalog (Gemini, OpenRouter ආදිය) ගතිකව සමමුහුර්ත වේ — සම්පූර්ණ සජීවී catalog එක සඳහා **Dashboard → Providers → [provider] → Available Models** විවෘත කරන්න, නැතහොත් `GET /api/models/catalog` අමතන්න.
+> පහත ලැයිස්තුව v3.8.0 සඳහා `open-sse/config/providerRegistry.ts` වෙතින් සකස් කර ඇත. Cloud catalogs (Gemini, OpenRouter, ආදිය) ගතිකව සමමුහුර්ත වේ — සම්පූර්ණ සජීවී catalog එක සඳහා **Dashboard → Providers → [provider] → Available Models** විවෘත කරන්න, නැතහොත් `GET /api/models/catalog` කැඳවන්න.
 >
-> Provider එකක අන්තර්ගත ලැයිස්තුව යාවත්කාලීන catalog එකෙන් වෙනස් වී ඇත්නම්, එම පිටුවේ **Import from /models** භාවිත කරන්න (හෝ සජීවී upstream catalog එක ලබාගැනීමට **Auto-Sync** සක්රීය කරන්න). මෙය LLM7.io (`gemini-3.1-flash-lite`) සහ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) සඳහා v3.8.50 හි සත්යාපනය කරන ලදී; එම පරීක්ෂණ වටයේදී Pollinations හි නිර්නාමික ප්රවේශය upstream මගින් සීමා කර තිබුණි.
+> provider එකක built-in ලැයිස්තුව වෙනස් වී ඇත්නම්, සජීවී upstream catalog එක ලබාගැනීමට එම පිටුවේ **Import from /models** භාවිත කරන්න (හෝ **Auto-Sync** සක්රීය කරන්න). මෙය LLM7.io (`gemini-3.1-flash-lite`) සහ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) සඳහා v3.8.50 හිදී සත්යාපනය කරන ලදී; එම පරීක්ෂණ වාරයේදී Pollinations anonymous access තවදුරටත් upstream සීමාවන්ට යටත්ව පැවතිණි.
 
 **Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
@@ -643,13 +660,13 @@ post_install() {
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — නොමිලේ OAuth: **Dashboard → Providers → Kiro → Available Models** යටතේ පෙන්වන සජීවී catalog එක භාවිත කරන්න. පවතින බව ගිණුම සහ සැලසුම මත රඳා පවතී.
+**Kiro (`kr/`)** — නොමිලේ OAuth: **Dashboard → Providers → Kiro → Available Models** යටතේ පෙන්වන සජීවී catalog එක භාවිත කරන්න. ලබාගත හැකි බව ගිණුම සහ සැලසුම මත රඳා පවතී.
 
 **Qoder (`if/`)** — නොමිලේ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — 1Mකට $0.2–0.6: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — 1Mකට $0.2: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
 **Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — මාසිකව ස්ථාවර $9ක් හෝ භාවිතය අනුව: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
@@ -657,19 +674,19 @@ post_install() {
 
 **Groq (`groq/`)** — අතිශය වේගවත්: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — ස්වදේශීය Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU හි සත්කාරකත්වය දරන: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral විසින් Codestral 2026-12-31 දින විශ්රාම ගන්වයි; එම දින සිට OmniRoute එය 410 සමඟ ප්රතික්ෂේප කරයි)
 
-**Perplexity (`pplx/`)** — සෙවුම්-වැඩිදියුණු කළ: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — සෙවුම්-සමඟ වැඩිදියුණු කළ: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — විවෘත-මූලාශ්ර: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (නොමිලේ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — විවෘත මූලාශ්ර: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (නොමිලේ), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — වේගවත් inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAG කේන්ද්රගත: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-කේන්ද්රිත: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
 **NVIDIA NIM (`nvidia/`)** — ව්යවසාය: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
@@ -677,11 +694,35 @@ post_install() {
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: API යතුර අනුව Google වෙතින් සජීවීව සමමුහුර්ත වේ — ස්ථාවර ලැයිස්තුවක් නොමැත. **Dashboard → Providers** තුළ යතුරක් සම්බන්ධ කර, වත්මන් catalog එක ආනයනය කිරීමට **Available Models** භාවිත කරන්න (උදාහරණයක් ලෙස `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)**: Google වෙතින් API යතුර අනුව සජීවීව සමමුහුර්ත වේ — ස්ථාවර ලැයිස්තුවක් නොමැත. **Dashboard → Providers** තුළ යතුරක් සම්බන්ධ කර, වත්මන් catalog එක ආනයනය කිරීමට **Available Models** භාවිත කරන්න (උදාහරණයක් ලෙස `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**අනෙකුත් අනුකූල providers** (තෝරාගත්): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` හරහා), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. සෑම එකක්ම `providerRegistry.ts` තුළ තමන්ගේම ආකෘති ලැයිස්තුව පවත්වාගෙන යන අතර, provider එක `/models` endpoint එකක් ලබාදෙන විට ස්වයංක්රීයව සමමුහුර්ත කළ හැක.
+#### Application Default Credentials සමඟ Vertex AI
 
-**ආකෘති ID පිළිබඳ සටහන:** OmniRoute provider-native ID භාවිත කරයි (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). සමහර ID තුළ තිත් සහිත අනුවාද ඇතුළත් වේ, මන්ද upstream API ඒවා එලෙස අපේක්ෂා කරන බැවිනි. ඉහත ලැයිස්තුගත කර නොමැති ආකෘතියක් තිබේ නම්, පවතින බව තහවුරු කිරීමට `omniroute models --search <term>` ධාවනය කරන්න හෝ `GET /api/models/catalog` වෙත ඉල්ලීමක් යවන්න.
+ADC පෙරනිමියෙන් අක්රිය කර ඇත. පළමුව server එකේ `OMNIROUTE_VERTEX_ADC=true` සකසන්න: එමඟින් keyless Vertex සම්බන්ධතාවකට OmniRoute host හිම Google Cloud අනන්යතාව භාවිත කළ හැක.
+
+දේශීය OmniRoute server එකක් සඳහා, server එක ක්රියාත්මක කරන පරිශීලකයා ලෙස මෙම විධාන ධාවනය කරන්න:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+එම environment එක සමඟ OmniRoute ආරම්භ කරන්න. **Dashboard → Providers** තුළ **Vertex AI** හෝ **Vertex AI Partners** සම්බන්ධතාවක් එක් කරන්න. credential ක්ෂේත්රය හිස්ව තබා, server හි project එක අභිබවා යාමට අවශ්ය නම් Google Cloud project ID එකක් ඇතුළත් කර, region එකක් තෝරන්න. පෙරනිමි region එක `us-central1` වේ. සුරැකීමට පෙර server එකට token එකක් ලබාගත හැකි බව තහවුරු කිරීමට **Check** භාවිත කරන්න.
+
+සපයන ලද API යතුරක් හෝ සේවා ගිණුම් අක්තපත්රයක් ප්රමුඛත්වය ගනී. ක්ෂේත්රය හිස් වූ විට,
+OmniRoute සේවා ගිණුමක් හෝ බලයලත් පරිශීලක JSON ගොනුවක් සඳහා `GOOGLE_APPLICATION_CREDENTIALS` පරීක්ෂා කරයි,
+ඉන්පසු gcloud විසින් සාදන ලද දේශීය ADC ගොනුව පරීක්ෂා කරයි, අනතුරුව Google Cloud හි අමුණා ඇති සේවා ගිණුම පරීක්ෂා කරයි.
+OmniRoute ක්රියාවලියට එහි ADC ගොනුව කියවිය හැකි ස්ථානයක gcloud ධාවනය කරන්න. දුරස්ථ සේවාදායකයක් හෝ කන්ටේනරයක් සඳහා,
+එම පරිසරය තුළ අක්තපත්ර සපයන්න.
+
+සම්බන්ධතා ව්යාපෘතිය `GOOGLE_CLOUD_PROJECT` සහ `GCLOUD_PROJECT` වලට වඩා ප්රමුඛ වේ. කිසිවක් සකසා නොමැති නම්,
+සේවා ගිණුම් ගොනුවකට හෝ Google Cloud ධාවන පරිසරයකට එහි ව්යාපෘතිය සැපයිය හැක. gcloud
+පරිශීලක ADC ගොනුවකට Vertex සම්පත් ව්යාපෘතියෙන් වෙන්ව quota ව්යාපෘතියක් සැකසිය හැක. [Google Cloud හි ADC සැකසුම් මාර්ගෝපදේශය](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+සහ [REST quota ව්යාපෘති අවශ්යතා](https://docs.cloud.google.com/docs/authentication/rest) බලන්න.
+
+**වෙනත් අනුකූල සැපයුම්කරුවන්** (තෝරාගත්): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` හරහා), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. සෑම එකක්ම `providerRegistry.ts` තුළ තමන්ගේම ආකෘති ලැයිස්තුවක් පවත්වාගෙන යන අතර, සැපයුම්කරු `/models` endpoint එකක් සපයන්නේ නම් ස්වයංක්රීයව සමමුහුර්ත කළ හැක.
+
+**ආකෘති ID පිළිබඳ සටහන:** OmniRoute සැපයුම්කරු-දේශීය ID භාවිත කරයි (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). සමහර ID වල තිත් සහිත අනුවාද ඇතුළත් වන්නේ upstream API ඒවා අපේක්ෂා කරන ආකාරය එය වන බැවිනි. ආකෘතියක් ඉහත ලැයිස්තුගත කර නොමැති නම්, ලබාගත හැකිදැයි තහවුරු කිරීමට `omniroute models --search <term>` ධාවනය කරන්න හෝ `GET /api/models/catalog` වෙත ඉල්ලීමක් යවන්න.
 
 </details>
 
@@ -691,54 +732,74 @@ post_install() {
 
 ### අභිරුචි ආකෘති
 
-යෙදුම් යාවත්කාලීනයක් බලා නොසිට ඕනෑම සැපයුම්කරුවෙකුට ඕනෑම ආකෘතියක් ID එක් කරන්න:
+යෙදුම් යාවත්කාලීනයක් සඳහා රැඳී නොසිට ඕනෑම provider එකකට ඕනෑම model ID එකක් එක් කරන්න:
 
 ```bash
-# Via API
+# API හරහා
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# List: curl http://localhost:20128/api/provider-models?provider=openai
-# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# ලැයිස්තුගත කිරීම: curl http://localhost:20128/api/provider-models?provider=openai
+# ඉවත් කිරීම: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-නැතහොත් උපකරණ පුවරුව භාවිතා කරන්න:** සපයන්නන් → [සැපයුම්කරු] → අභිරුචි ආකෘති** .
+නැතහොත් Dashboard භාවිත කරන්න: **Providers → [Provider] → Custom Models**.
 
 සටහන්:
 
-- OpenRouter සහ OpenAI/Anthropic-compatible සපයන්නන් කළමනාකරණය කරනු ලැබේ** පවතින මාදිලි** පමණි. ලබා ගත හැකි එකම මාදිලි ලැයිස්තුවේ ඇති සියලුම ඉඩම අතින් එකතු කිරීම, ආනයනය කිරීම සහ ස්වයංක්‍රීයව සමමුහුර්ත කිරීම, එබැවින් එම සපයන්නන් සඳහා වෙනම අභිරුචි ආකෘති අංශයක් නොමැත.
-- ද** අභිරුචි ආකෘති** කොටස කළමනාකරණය කළ හැකි මාදිලි ආනයන හෙළි නොකරන සපයන්නන් සඳහා අදහස් කෙරේ.
+- OpenRouter සහ OpenAI/Anthropic-compatible providers කළමනාකරණය කරනු ලබන්නේ **Available Models** වෙතින් පමණි. අතින් එක් කිරීම, ආයාත කිරීම සහ ස්වයංක්රීය සමමුහුර්තකරණය යන සියල්ල එකම available-model ලැයිස්තුවට එක් වන බැවින්, එම providers සඳහා වෙනම Custom Models කොටසක් නොමැත.
+- **Custom Models** කොටස අදහස් කර ඇත්තේ කළමනාකරණය කරන ලද available-model ආයාත කිරීම් හෙළි නොකරන providers සඳහාය.
 
-### අභිරුචි OpenAI-අනුකූල සැපයුම්කරුවන්
+### අභිරුචි OpenAI-Compatible Providers
 
-OpenAI API කතා කරන ඕනෑම ද්වාරයක් (ස්වයං-සත්කාරක ප්‍රොක්සියක්, vLLM, තුන්වන පාර්ශ්ව එකතු කරන්නෙකු) එහිම සැපයුම්කරු නෝඩයක් ලෙස එක් කළ හැක:
+OpenAI API සමඟ සන්නිවේදනය කරන ඕනෑම gateway එකක් (ස්වයං-හොස්ට් කළ proxy එකක්, vLLM, තෙවන පාර්ශ්ව aggregator එකක්)
+එහිම provider node එකක් ලෙස එක් කළ හැක:
 
-1. **සපයන්නන් → එකතු කරන්න OpenAI අනුකූල වේ** .
-2. **නම** : නෝඩය සඳහා සංදර්ශක ලේබලයක්.
-3. **උපසර්ගය** : මාර්ගගත කිරීමේ නම. සේවාලාභීන් මාදිලි `<prefix>/<model>` ලෙස හඳුන්වයි, එබැවින් `mygw` උපසර්ගය සහිත නෝඩයක් `mygw/gpt-4o-mini` සේවය කරයි. අවශ්ය; චරිත සීමාවක් නොමැත.
-4. **API වර්ගය** : ද්වාරය සේවය කරන අන්ත ලක්ෂ්‍ය පවුල (කතාබස් සම්පූර්ණ කිරීම්, ප්‍රතිචාර, කාවැද්දීම්, ශ්‍රව්‍ය, රූප).
-5. **පදනම URL** : API root, `/v1` දක්වා සහ ඇතුළුව (උදාහරණයක් ලෙස `https://gateway.example.com/v1`), සම්පූර්ණ `/chat/completions` මාර්ගය නොවේ. සම්මත නොවන මාර්ග සහිත ගේට්වේ ඒවා යටින් පිහිටුවා ඇත** උසස් සැකසුම්** (chat path, models path).
-6. ද**API යතුර (පරීක්ෂා කිරීම සඳහා)** ක්ෂේත්රය පමණක් සම්බන්ධතාවය පරීක්ෂා කරයි. නෝඩය සෑදූ පසු, එය විවෘත කර භාවිතා කරන්න** සම්බන්ධතාවය එකතු කරන්න** ඉල්ලීම් භාවිතා කරන යතුර ගබඩා කිරීමට.
+1. **Providers → Add OpenAI Compatible**.
+2. **Name**: node එක සඳහා පෙන්වන ලේබලය.
+3. **Prefix**: routing නාමය. Clients විසින් models `<prefix>/<model>` ලෙස අමතන බැවින්, `mygw` prefix
+   සහිත node එකක් `mygw/gpt-4o-mini` සේවය කරයි. අවශ්ය වේ; අක්ෂර සීමාවක් නොමැත.
+4. **API Type**: gateway එක සපයන endpoint පවුල (Chat Completions, Responses,
+   Embeddings, audio, images).
+5. **Base URL**: `/v1` දක්වා සහ ඇතුළුව ඇති API root එක (උදාහරණයක් ලෙස
+   `https://gateway.example.com/v1`), සම්පූර්ණ `/chat/completions` path එක නොවේ. සම්මත නොවන
+   paths සහිත gateways ඒවා **Advanced Settings** යටතේ සකසයි (chat path, models path).
+6. **API Key (for Check)** ක්ෂේත්රය සම්බන්ධතාවය පරීක්ෂා කිරීම සඳහා පමණි. node එක නිර්මාණය කිරීමෙන් පසු,
+   එය විවෘත කර requests භාවිත කරන key එක ගබඩා කිරීමට **Add Connection** භාවිත කරන්න.
 
-නෝඩයට `openai-compatible-<apiType>-<uuid>` ආකෘතියේ අභ්‍යන්තර හැඳුනුම්පතක් ලැබේ; ඔබට එය ටයිප් කිරීමට අවශ්‍ය නොවේ, උපසර්ගය පොදු නාමයයි.
+node එකට `openai-compatible-<apiType>-<uuid>` ආකාරයේ අභ්යන්තර id එකක් ලැබේ; එය ටයිප් කිරීමට
+ඔබට කිසි විටෙක අවශ්ය නොවේ, public නාමය වන්නේ prefix එකයි.
 
-#### වෙන් කළ උපසර්ග
+#### වෙන් කළ prefixes
 
-උපසර්ගයක් ගොඩනඟන ලද සැපයුම්කරුවෙකුගේ id හෝ අන්වර්ථය (උදාහරණයක් ලෙස `openai`, `cf`) හෝ විශ්‍රාමික සැපයුම්කරුවෙකුගේ id විය නොහැක. ආදර්ශ විසදුම්කරු අභිරුචි නෝඩ් වලට පෙර බිල්ට්-අයිඩී සහ අන්වර්ථ පරීක්ෂා කරයි, එබැවින් එම උපසර්ග වලින් එකක් භාවිතා කරන නෝඩයකට කිසි විටෙකත් ගමනාගමනය නොලැබේ: ඒ වෙනුවට `<prefix>/model` බිල්ට් සපයන්නා වෙත යයි, නැතහොත් එම සැපයුම්කරු විශ්‍රාම ගියහොත් එය වසා දැමෙනු ඇත. එවැනි උපසර්ගයක් සහිත නෝඩයක් සෑදීම හෝ සංස්කරණය කිරීම ප්‍රතික්ෂේප කරනු ලබන්නේ:
+prefix එකක් built-in provider එකක id හෝ alias එකක් (උදාහරණයක් ලෙස `openai`, `cf`) හෝ
+retired provider එකක id එකක් විය නොහැක. Model resolver එක custom nodes වලට පෙර built-in ids සහ aliases පරීක්ෂා කරන බැවින්,
+එවැනි prefixes භාවිත කරන node එකකට කිසි විටෙක traffic නොලැබේ:
+`<prefix>/model` ඉල්ලීම built-in provider වෙත යනු ඇත, නැතහොත් එම provider එක
+retired නම් ආරක්ෂිතව ප්රතික්ෂේප වේ. එවැනි prefix එකක් සහිත node එකක් නිර්මාණය කිරීම හෝ සංස්කරණය කිරීම පහත පණිවිඩයෙන් ප්රතික්ෂේප වේ:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-වෙනස් උපසර්ගයක් තෝරන්න (`mygw`, `acme-proxy`). අභිරුචි නෝඩයක් සඳහා වන ඉල්ලීම් බිල්ට් සපයන්නෙකු හෝ එහි අක්තපත්‍ර නම් කරන දෝෂයක් සමඟ අසාර්ථක වුවහොත්, නෝඩයේ උපසර්ගය වෙන් කර ඇත්දැයි පරීක්ෂා කරන්න: මෙම රීතිය පැවතීමට පෙර සුරකින ලද නෝඩ් තවමත් ගබඩා කර ඇත, නමුත් ඒවායේ උපසර්ග මාර්ග බිල්ට් සපයන්නා වෙත. නෝඩය සංස්කරණය කර එයට නව උපසර්ගයක් ලබා දෙන්න.
+වෙනස් prefix එකක් තෝරන්න (`mygw`, `acme-proxy`). Custom node එකකට යවන requests built-in provider එකක් හෝ
+එහි credentials සඳහන් කරන දෝෂයකින් අසාර්ථක වන්නේ නම්, node එකේ prefix එක reserved දැයි පරීක්ෂා කරන්න:
+මෙම නියමය පැවතීමට පෙර සුරැකූ nodes තවමත් ගබඩා කර ඇත, නමුත් ඒවායේ prefix built-in provider වෙත route වේ.
+node එක සංස්කරණය කර එයට නව prefix එකක් ලබා දෙන්න.
 
-#### එක්-සම්බන්ධතා ද්වාර විකල්ප
+#### සම්බන්ධතාවයකට අදාළ gateway විකල්ප
 
-මෙම යතුරු සම්බන්ධතාවක `providerSpecificData` වෙත යයි (උදාහරණයක් ලෙස `PUT /api/providers/{id}` හරහා):
+මෙම keys connection එකක `providerSpecificData` තුළ යොදන්න (උදාහරණයක් ලෙස
+`PUT /api/providers/{id}` හරහා):
 
-- `toolNameMaxLength` (පූර්ණ සංඛ්‍යාව, 1–1024) — OpenAI chat-format ගැළපෙන සම්බන්ධතා සඳහා වන දොරටුව දිගු මෙවලම් නම් ප්‍රතික්ෂේප කරයි. දිගු නම් කෙටි අන්වර්ථ ලෙස යවා ප්‍රතිචාරයේ ප්‍රතිසාධනය කෙරේ. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go සහ Muse Code දැනටමත් කිසිදු සැකසුමකින් තොරව අක්ෂර 64 කට වඩා අන්වර්ථ නම් කර ඇත. සම්බන්ධතා අගයක් Azure OpenAI / Azure AI Foundry පෙරනිමිය ප්‍රතිස්ථාපනය කරයි (දැඩි දොරටුවක් පිටුපස ඇති Azure සම්බන්ධතාවයක්) සහ අභිරුචි අනුකූල නෝඩයක් සඳහා සීමාව සකසයි; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go සහ Muse Code ඔවුන්ගේ රෙජිස්ට්‍රි සීමාව තබා එය නොසලකා හරින්න.
-- `quotaEndpoint` — ද්වාරයෙහි quota/credits අන්ත ලක්ෂ්‍යය, උපකරණ පුවරු කෝටා තීරුව සහ කෝටා-දැනුවත් මාර්ගගත කිරීම සඳහා කියවන්න. OpenAI- සහ Anthropic-අනුකූල සම්බන්ධතා දෙකෙහිම ක්‍රියා කරයි; සම්පූර්ණ හැඩය `open-sse/services/usage/openaiCompatible.ts` හි ලේඛනගත කර ඇත.
+- `toolNameMaxLength` (integer, 1–1024) — දිගු tool names ප්රතික්ෂේප කරන gateway එකක් සහිත OpenAI chat-format compatible connections සඳහා.
+  දිගු names කෙටි aliases ලෙස යවා response එකේදී නැවත ප්රතිස්ථාපනය කෙරේ. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go සහ Muse
+  Code දැනටමත් කිසිදු setting එකකින් තොරව අක්ෂර 64 ඉක්මවන names alias කරයි. Connection value එක Azure OpenAI / Azure AI Foundry හි
+  default එක අභිබවා යයි (වඩා දැඩි gateway එකක් පිටුපස ඇති Azure connection එකක්) සහ custom compatible node එකක් සඳහා සීමාව සකසයි; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go සහ Muse
+  Code තම registry සීමාව පවත්වාගෙන යන අතර එය නොසලකා හරියි.
+- `quotaEndpoint` — dashboard quota strip සහ quota-aware routing සඳහා කියවන gateway හි quota/credits endpoint එක. OpenAI- සහ Anthropic-compatible connections දෙකෙහිම ක්රියා කරයි; සම්පූර්ණ හැඩය
+  `open-sse/services/usage/openaiCompatible.ts` තුළ ලේඛනගත කර ඇත.
 
 ```json
 {
@@ -753,11 +814,12 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 }
 ```
 
-### දාම OmniRoute සම වයසේ මිතුරන්
+### OmniRoute Peers දාමගත කිරීම
 
-තවත් OmniRoute gateway එකක් a ලෙස එකතු කළ හැක** අභිරුචි OpenAI-අනුකූල** සපයන්නා. සම වයසේ මිතුරන්ගේ `/v1` පාදය URL සහ එම සම වයසේ මිතුරා විසින් නිකුත් කරන ලද කැපවූ, අවම වරප්‍රසාද API යතුරක් භාවිතා කරන්න.
+තවත් OmniRoute gateway එකක් **Custom OpenAI-compatible** provider එකක් ලෙස එක් කළ හැක. peer හි
+`/v1` base URL එක සහ එම peer විසින් නිකුත් කරන ලද, අවම වරප්රසාද සහිත විශේෂිත API key එකක් භාවිත කරන්න.
 
-අන්‍යෝන්‍ය හෝ බහු-හොප් දාම සඳහා, සෑම ද්වාරයකම ඔප්ට්-ඉන් ලූප් ගාඩ් සබල කරන්න:
+අන්යෝන්ය හෝ බහු-hop chains සඳහා, සෑම gateway එකකම opt-in loop guard එක සක්රීය කරන්න:
 
 ```bash
 # gateway-a
@@ -773,13 +835,17 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-පැහැදිලිවම අවසර ලත් peer URL වෙත යවන ලද ඉල්ලීම් පමණක් `X-OmniRoute-Peer-Trace` ශීර්ෂය ලැබේ. ද්වාරයක් HTTP `508 Loop Detected` සමඟ නැවත නැවත ID හෝ අවසන් වූ hop අයවැය ප්‍රතික්ෂේප කරයි; සාමාන්‍ය upstream සපයන්නන්ට peer පාරදත්ත නොලැබේ.
+පැහැදිලිව allowlist කර ඇති peer URL එකකට යවන requests වලට පමණක්
+`X-OmniRoute-Peer-Trace` header එක ලැබේ. නැවත නැවත ඇති instance ID එකක් හෝ අවසන් වූ hop
+budget එකක් හමු වූ විට gateway එක HTTP `508 Loop Detected` සමඟ ප්රතික්ෂේප කරයි; සාමාන්ය upstream providers වෙත peer metadata නොලැබේ.
 
-සම වයසේ සම්බන්ධ කිරීම යනු දත්ත සමුදාය අනුකරණය කිරීම හෝ ධාරක අසමත් වීම නොවේ. සෑම ද්වාරයක්ම ස්වාධීන SQLite තත්වය, හැඹිලි, අනුපාත කවුන්ටර සහ සැසි තබා ගනී. active/passive හෝ active/active ලබා ගැනීම සඳහා සෞඛ්‍ය පරීක්‍ෂා කරන ලද ප්‍රතිලෝම ප්‍රොක්සියක් හෝ සේවාලාභී අසාර්ථකත්වයක් භාවිතා කරන්න, සහ කිසි විටෙක එක් SQLite දත්ත සමුදායක් ධාවන OmniRoute අවස්ථා කිහිපයකට සවි නොකරන්න.
+Peer chaining යනු database replication හෝ host failover නොවේ. සෑම gateway එකක්ම ස්වාධීන
+SQLite state, caches, rate counters සහ sessions පවත්වාගෙන යයි. active/passive හෝ active/active availability සඳහා health-checked reverse proxy එකක් හෝ client
+failover එකක් භාවිත කරන්න, එසේම එක් SQLite database එකක් ධාවනය වන OmniRoute instances කිහිපයකට කිසි විටෙක mount නොකරන්න.
 
-### කැපවූ සැපයුම්කරු මාර්ග
+### වෙන් කළ Provider Routes
 
-ආදර්ශ වලංගුකරණය සහිත නිශ්චිත සැපයුම්කරුවෙකු වෙත සෘජුවම මාර්ග ඉල්ලීම්:
+model validation සමඟ requests සෘජුවම නිශ්චිත provider එකකට route කරන්න:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -787,137 +853,137 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-සපයන්නාගේ උපසර්ගය අතුරුදහන් වුවහොත් ස්වයංක්‍රීයව එකතු වේ. නොගැලපෙන මාදිලි `400` ආපසු ලබා දෙයි.
+නොමැති නම් provider prefix එක ස්වයංක්රීයව එක් කෙරේ. නොගැළපෙන models `400` ප්රතිචාර ලබා දෙයි.
 
-### ජාල ප්‍රොක්සි වින්‍යාසය
+### Network Proxy Configuration
 
 ```bash
-# Set global proxy
+# ගෝලීය ප්රොක්සිය සකසන්න
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Per-provider proxy
+# එක් provider එකකට ප්රොක්සිය
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Test proxy
+# ප්රොක්සිය පරීක්ෂා කරන්න
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**ප්රමුඛත්වය:** යතුර-විශේෂිත → Combo-විශේෂිත → සැපයුම්කරු-විශේෂිත → ගෝලීය → පරිසරය.
+**ප්රමුඛතා අනුපිළිවෙළ:** Key-specific → Combo-specific → Provider-specific → Global → Environment.
 
-### ආදර්ශ නාමාවලිය API
+### Model Catalog API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-වර්ග (`chat`, `embedding`, `image`) සපයන්නා විසින් කාණ්ඩගත කරන ලද ආකෘති ආපසු ලබා දෙයි.
+Models, provider අනුව `chat`, `embedding`, `image` වර්ග සමඟ කාණ්ඩගත කර ලබා දෙයි.
 
 ### Cloud Sync
 
-- උපාංග හරහා සපයන්නන්, සංයෝජන, සහ සැකසීම් සමමුහුර්ත කරන්න
-- කල් ඉකුත්වීම + අසාර්ථක-වේගවත් සමඟ ස්වයංක්‍රීය පසුබිම් සමමුහුර්ත කිරීම
-- නිෂ්පාදනයේදී සේවාදායක පැත්තේ `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` කැමති
+- උපාංග අතර providers, combos සහ settings සමමුහුර්ත කරයි
+- timeout + fail-fast සමඟ ස්වයංක්රීය පසුබිම් සමමුහුර්තකරණය
+- නිෂ්පාදන පරිසරයේ server-side `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` භාවිතයට ප්රමුඛත්වය දෙන්න
 
-### Cloudflare ඉක්මන් උමග
+### Cloudflare Quick Tunnel
 
-- ලබා ගත හැක** උපකරණ පුවරුව → අන්ත ලක්ෂ්‍ය** Docker සහ වෙනත් ස්වයං-සත්කාරක යෙදවීම් සඳහා
-- ඔබගේ වත්මන් OpenAI-අනුකූල `/v1` අන්ත ලක්ෂ්‍යය වෙත යොමු කරන තාවකාලික `https://*.trycloudflare.com` URL නිර්මාණය කරයි
-- පළමුව අවශ්‍ය වූ විට පමණක් ස්ථාපනය `cloudflared` සක්‍රීය කරන්න; පසුව නැවත ආරම්භ කිරීම එකම කළමනාකරණය කළ ද්විමය නැවත භාවිතා කරයි
-- OmniRoute හෝ බහාලුම් නැවත ආරම්භ කිරීමෙන් පසු ඉක්මන් උමං ස්වයංක්‍රීයව ප්‍රතිස්ථාපනය නොවේ; අවශ්‍ය විටෙක උපකරණ පුවරුවෙන් ඒවා නැවත සක්‍රීය කරන්න
-- උමං URLs යනු තාවකාලික වන අතර ඔබ උමග stop/start සෑම අවස්ථාවකම වෙනස් වේ
-- සීමා සහිත බහාලුම්වල ඝෝෂාකාරී QUIC UDP බෆර අනතුරු ඇඟවීම් වළක්වා ගැනීම සඳහා HTTP/2 ප්‍රවාහනයට පෙරනිමියෙන් කළමනාකරණය කරන ලද ඉක්මන් උමං මාර්ග
-- ඔබට කළමනාකරණය කළ ප්‍රවාහන තේරීම අභිබවා යාමට අවශ්‍ය නම් `CLOUDFLARED_PROTOCOL=quic` හෝ `auto` සකසන්න
-- කළමනාකරණය කළ බාගැනීම වෙනුවට පෙර ස්ථාපනය කර ඇති `cloudflared` ද්විමය භාවිතා කිරීමට ඔබ කැමති නම් `CLOUDFLARED_BIN` සකසන්න
-- Cloudflare Quick Tunnel, Tailscale Funnel, සහ ngrok Tunnel panels පෙන්වීමට හෝ සැඟවීමට හැකිය** සැකසුම් → පෙනුම** . පැනලයක් සඟවා තැබීමෙන් ධාවනය වන උමගක් නතර නොවේ.
+- Docker සහ අනෙකුත් self-hosted deployment සඳහා **Dashboard → Endpoints** තුළ ලබා ගත හැක
+- ඔබගේ වත්මන් OpenAI-compatible `/v1` endpoint වෙත forward කරන තාවකාලික `https://*.trycloudflare.com` URL එකක් සාදයි
+- පළමු වරට සක්රීය කළ විට අවශ්ය වූ විට පමණක් `cloudflared` ස්ථාපනය කරයි; පසුව සිදුකරන restart වලදී එම කළමනාකරණය කරන binary එකම නැවත භාවිත කරයි
+- OmniRoute හෝ container restart කිරීමෙන් පසු Quick Tunnels ස්වයංක්රීයව ප්රතිස්ථාපනය නොවේ; අවශ්ය වූ විට dashboard වෙතින් නැවත සක්රීය කරන්න
+- Tunnel URLs තාවකාලික වන අතර tunnel එක නතර කර ආරම්භ කරන සෑම අවස්ථාවකම වෙනස් වේ
+- සීමිත containers තුළ අධික QUIC UDP buffer අනතුරු ඇඟවීම් වළක්වා ගැනීමට කළමනාකරණය කරන Quick Tunnels සඳහා පෙරනිමියෙන් HTTP/2 transport භාවිත කරයි
+- කළමනාකරණය කරන transport තේරීම override කිරීමට `CLOUDFLARED_PROTOCOL=quic` හෝ `auto` සකසන්න
+- කළමනාකරණය කරන download එක වෙනුවට පෙර ස්ථාපනය කළ `cloudflared` binary එකක් භාවිත කිරීමට කැමති නම් `CLOUDFLARED_BIN` සකසන්න
+- Cloudflare Quick Tunnel, Tailscale Funnel සහ ngrok Tunnel panels **Settings → Appearance** තුළ පෙන්වීමට හෝ සැඟවීමට හැක. Panel එකක් සැඟවීමෙන් දැනට ධාවනය වන tunnel එක නතර නොවේ.
 
-### LLM ගේට්වේ බුද්ධිය (අදියර 9)
+### LLM Gateway Intelligence (Phase 9)
 
-- **අර්ථකථන හැඹිලිය** — ස්වයංක්‍රීය හැඹිලි ප්‍රවාහ නොවන, උෂ්ණත්වය = 0 ප්‍රතිචාර ( `X-OmniRoute-No-Cache: true` සමඟ බයිපාස්)
-- **Idempotency ඉල්ලන්න** — `Idempotency-Key` හෝ `X-Request-Id` ශීර්ෂය හරහා තත්පර 5ක් ඇතුළත ඉල්ලීම් අනුපිටපත් කරයි
-- **ප්‍රගති ලුහුබැඳීම** — `X-OmniRoute-Progress: true` ශීර්ෂය හරහා SSE `event: progress` සිදුවීම් තෝරා ගන්න
-
----
-
-### පරිවර්තක ක්රීඩා පිටිය
-
-හරහා පිවිසෙන්න** උපකරණ පුවරුව → පරිවර්තකය** . සපයන්නන් අතර OmniRoute API ඉල්ලීම් පරිවර්තනය කරන ආකාරය නිදොස් කර දර්ශනය කරන්න.
-
-| මාදිලිය            | අරමුණ                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| **ක්රීඩා පිටිය**   | source/target ආකෘති තෝරන්න, ඉල්ලීමක් අලවන්න, පරිවර්තනය කළ ප්‍රතිදානය ක්ෂණිකව බලන්න    |
-| **කතාබස් පරීක්ෂක** | ප්‍රොක්සි හරහා සජීවී කතාබස් පණිවිඩ යවා සම්පූර්ණ request/response චක්‍රය පරීක්ෂා කරන්න |
-| **පරීක්ෂණ බංකුව**  | පරිවර්තන නිවැරදි බව තහවුරු කිරීමට බහු ආකෘති සංයෝජන හරහා කණ්ඩායම් පරීක්ෂණ ධාවනය කරන්න  |
-| **සජීවී මොනිටරය**  | ප්‍රොක්සි හරහා ඉල්ලීම් ගලා යන විට තත්‍ය කාලීන පරිවර්තන නරඹන්න                         |
-
-**අවස්ථා භාවිතා කරන්න:**
-
-- නිශ්චිත client/provider සංයෝජනයක් අසාර්ථක වන්නේ මන්දැයි නිදොස් කරන්න
-- චින්තන ටැග්, මෙවලම් ඇමතුම් සහ පද්ධති විමසුම් නිවැරදිව පරිවර්තනය කරන බව තහවුරු කරන්න
-- OpenAI, Claude, Gemini, සහ ප්‍රතිචාර API ආකෘති අතර ආකෘති වෙනස්කම් සසඳන්න
+- **Semantic Cache** — streaming නොවන, temperature=0 responses ස්වයංක්රීයව cache කරයි (`X-OmniRoute-No-Cache: true` මඟින් මඟහැරිය හැක)
+- **Request Idempotency** — `Idempotency-Key` හෝ `X-Request-Id` header එක හරහා තත්පර 5ක් ඇතුළත requests අනුපිටපත් ඉවත් කරයි
+- **Progress Tracking** — `X-OmniRoute-Progress: true` header එක හරහා opt-in SSE `event: progress` events ලබා දෙයි
 
 ---
 
-### මාර්ගගත කිරීමේ උපාය මාර්ග
+### Translator Playground
 
-හරහා වින්‍යාස කරන්න** උපකරණ පුවරුව → සැකසීම් → මාර්ගගත කිරීම** . උපකරණ පුවරුව වැඩිපුරම භාවිතා කරන උපාය මාර්ග හයක් හෙලිදරව් කරයි; සංයෝජන සහ ස්වයංක්‍රීය රවුටරය අභ්‍යන්තරව පුළුල් කට්ටලයකට සහය දක්වයි.
+**Dashboard → Translator** හරහා ප්රවේශ වන්න. OmniRoute providers අතර API requests පරිවර්තනය කරන ආකාරය debug කර දෘශ්යමය ලෙස පරීක්ෂා කරන්න.
 
-**උපකරණ පුවරුව-පෙනෙන උපාය මාර්ග (ගිණුම් මට්ටමේ මාර්ගගත කිරීම):**
+| Mode             | Purpose                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| **Playground**   | source/target formats තෝරා, request එකක් paste කර, පරිවර්තනය කළ output එක ක්ෂණිකව බලන්න        |
+| **Chat Tester**  | proxy හරහා සජීවී chat messages යවා සම්පූර්ණ request/response cycle එක පරීක්ෂා කරන්න            |
+| **Test Bench**   | පරිවර්තනයේ නිවැරදිභාවය තහවුරු කිරීමට format combinations කිහිපයක් හරහා batch tests ධාවනය කරන්න |
+| **Live Monitor** | requests proxy එක හරහා ගලා යන විට real-time translations නිරීක්ෂණය කරන්න                       |
 
-| උපාය මාර්ගය                 | විස්තරය                                                                                                    |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **මුලින්ම පුරවන්න**         | ප්‍රමුඛතා අනුපිළිවෙලෙහි ගිණුම් භාවිතා කරයි — ප්‍රාථමික ගිණුම ලබා ගත නොහැකි වන තෙක් සියලුම ඉල්ලීම් හසුරුවයි |
-| **රවුන්ඩ් රොබින්**          | වින්‍යාසගත කළ හැකි ඇලෙන සුළු සීමාවක් සහිත සියලුම ගිණුම් හරහා චක්‍රීය කරයි (පෙරනිමිය: ගිණුමකට ඇමතුම් 3ක්)   |
-| **P2C (වරණ දෙකක බලය)**      | සසම්භාවී ගිණුම් 2ක් තෝරාගෙන සෞඛ්‍ය සම්පන්න එක් — ශේෂයන් වෙත සෞඛ්‍යය පිළිබඳ දැනුවත්භාවය සමඟ ගමන් කරයි       |
-| **අහඹු**                    | Fisher-Yates shuffle භාවිතයෙන් අහඹු ලෙස එක් එක් ඉල්ලීම සඳහා ගිණුමක් තෝරා ගනී                               |
-| **අවම වශයෙන් භාවිතා කර ඇත** | පැරණිතම `lastUsedAt` වේලා මුද්‍රාව සහිත ගිණුමට මාර්ග, ගමනාගමනය ඒකාකාරව බෙදා හැරීම                          |
-| **පිරිවැය ප්‍රශස්ත කර ඇත**  | අඩුම මිල සපයන්නන් සඳහා ප්‍රශස්ත කරමින්, අඩුම ප්‍රමුඛතා අගයක් සහිත ගිණුමට මාර්ග                             |
+**භාවිත අවස්ථා:**
 
-**උසස් සංයුක්ත සහ ස්වයංක්‍රීය උපාය මාර්ග** (combo එකකට වින්‍යාස කළ හැකි හෝ `auto/*` උපසර්ග — හරහා [AUTO-COMBO.md](../routing/AUTO-COMBO.md) බලන්න):
+- නිශ්චිත client/provider combination එකක් අසාර්ථක වන්නේ මන්දැයි debug කිරීම
+- thinking tags, tool calls සහ system prompts නිවැරදිව පරිවර්තනය වන බව තහවුරු කිරීම
+- OpenAI, Claude, Gemini සහ Responses API formats අතර වෙනස්කම් සංසන්දනය කිරීම
 
-- `priority` — දැඩි නියෝගයක්, කිසි විටෙකත් රවුන්ඩ් රොබින් නොවේ
-- `weighted` — සමානුපාතික ගමනාගමනය එක් මාදිලියේ බර අනුව බෙදා ඇත
-- `fill-first` — සීමාවන් එන තුරු පළමු මාදිලිය ඉවතට ගන්න
+---
+
+### Routing Strategies
+
+**Dashboard → Settings → Routing** හරහා සකසන්න. Dashboard එක බහුලව භාවිත වන strategies හය පෙන්වයි; combos සහ auto-router අභ්යන්තරව ඊට වඩා පුළුල් set එකකට සහාය දක්වයි.
+
+**Dashboard තුළ පෙන්වන strategies (account-level routing):**
+
+| Strategy                       | Description                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **Fill First**                 | accounts ප්රමුඛතා අනුපිළිවෙළට භාවිත කරයි — නොලැබෙන තෙක් primary account එක සියලු requests හසුරුවයි                     |
+| **Round Robin**                | configurable sticky limit එකක් සමඟ සියලු accounts අතර මාරුවෙන් මාරුවට ක්රියා කරයි (පෙරනිමිය: account එකකට calls 3ක්)   |
+| **P2C (Power of Two Choices)** | random accounts 2ක් තෝරා වඩා සෞඛ්ය සම්පන්න account එක වෙත route කරයි — health පිළිබඳ දැනුවත්භාවය සමඟ load සමතුලිත කරයි |
+| **Random**                     | Fisher-Yates shuffle භාවිත කරමින් සෑම request එකක් සඳහාම account එකක් අහඹු ලෙස තෝරයි                                   |
+| **Least Used**                 | පැරණිතම `lastUsedAt` timestamp සහිත account එක වෙත route කරමින් traffic එක සමානව බෙදාහරියි                             |
+| **Cost Optimized**             | අඩුම priority value සහිත account එක වෙත route කරමින් අඩුම වියදම් providers සඳහා optimize කරයි                          |
+
+**Advanced combo and auto strategies** (combo එකකට හෝ `auto/*` prefixes හරහා configure කළ හැක — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) බලන්න):
+
+- `priority` — දැඩි අනුපිළිවෙළක්, කිසිවිටෙක round-robin නොකරයි
+- `weighted` — එක් එක් model එකේ weights අනුව සමානුපාතික traffic split එකක්
+- `fill-first` — limits ළඟා වන තෙක් පළමු model එකෙන් drain කරයි
 - `round-robin` / `strict-random` / `random`
-- `p2c` (වරණ දෙකක බලය)
+- `p2c` (Power of Two Choices)
 - `least-used` සහ `cost-optimized`
-- `auto` — ලකුණු-සියලු අපේක්ෂකයන් හරහා ධාවනය වේ
-- `lkgp` (අවසාන දන්නා හොඳ සැපයුම්කරු) — අවසාන සාර්ථක සැපයුම්කරුට පින් කරයි, පසුව නැවත නීතිවලට වැටේ
-- `context-optimized` — විශාලතම නිදහස් සන්දර්භය කවුළුව සහිත ආකෘතිය තෝරා ගනී
-- පසු විපරම් හැරීම් සඳහා`context-relay` — දාම දිගු සන්දර්භය ආකෘති
+- `auto` — සියලු candidates අතර score මත පදනම්ව ක්රියා කරයි
+- `lkgp` (Last Known Good Provider) — අවසන් වරට සාර්ථක provider එකට pin කර, පසුව rules වෙත fallback වේ
+- `context-optimized` — දන්නා විශාලතම context window සහිත model එක පළමුව උත්සාහ කරයි
+- `context-relay` — conversation එක වෙනත් account එකකට මාරු වන විට priority order එකක් සහ handoff summary එකක් භාවිත කරයි
 
-#### බාහිර ඇලෙන සුළු සැසි ශීර්ෂකය
+#### External Sticky Session Header
 
-බාහිර සැසි සම්බන්ධතා සඳහා (උදාහරණයක් ලෙස, ප්‍රතිලෝම ප්‍රොක්සි පිටුපස Claude Code/Codex නියෝජිතයන්), යවන්න:
+බාහිර session affinity සඳහා (උදාහරණයක් ලෙස, reverse proxies පිටුපස ඇති Claude Code/Codex agents), මෙය යවන්න:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute ද `x_session_id` පිළිගන්නා අතර `X-OmniRoute-Session-Id` හි ඵලදායී සැසි යතුර ලබා දෙයි.
+OmniRoute `x_session_id` ද පිළිගන්නා අතර effective session key එක `X-OmniRoute-Session-Id` තුළ ආපසු ලබා දෙයි.
 
-ඔබ Nginx භාවිතා කර යටි ලකුණු පෝරම ශීර්ෂ යවන්නේ නම්, සබල කරන්න:
+ඔබ Nginx භාවිත කර underscore-form headers යවන්නේ නම්, මෙය සක්රීය කරන්න:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### වයිල්ඩ්කාඩ් මාදිලියේ අන්වර්ථ නාමයන්
+#### Wildcard Model Aliases
 
-ආකෘති නම් නැවත සකස් කිරීම සඳහා වයිල්ඩ්කාඩ් රටා සාදන්න:
+model names නැවත map කිරීමට wildcard patterns සාදන්න:
 
 ```
 Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Wildcards `*` (ඕනෑම අක්ෂර) සහ `?` (තනි අක්ෂර) සඳහා සහය දක්වයි.
+වයිල්ඩ්කාඩ් `*` (ඕනෑම අක්ෂර) සහ `?` (තනි අක්ෂරයක්) සඳහා සහය දක්වයි.
 
 #### Fallback Chains
 
-සියලුම ඉල්ලීම් හරහා අදාළ වන ගෝලීය පසුබැසීම දාමයන් නිර්වචනය කරන්න:
+සියලුම ඉල්ලීම් හරහා ක්රියාත්මක වන ගෝලීය fallback chains නිර්වචනය කරන්න:
 
 ```
 Chain: production-fallback
@@ -928,22 +994,22 @@ Chain: production-fallback
 
 ---
 
-### පොදු සැපයුම්කරුවන්ගේ සංයෝජන සහ මාර්ගගත රටා
+### පොදු Provider සංයෝජන සහ Routing රටා
 
-OmniRoute හි බහු සැපයුම්කරුවන් ඒකාබද්ධ කිරීම සහ ඔවුන් අතර මාර්ගගත කිරීම සඳහා උදාහරණ රටා මෙන්න:
+OmniRoute තුළ provider කිහිපයක් සංයෝජනය කිරීම සහ ඒවා අතර routing කිරීම සඳහා උදාහරණ රටා මෙන්න:
 
-#### 1. කේතීකරණ නියෝජිත කොම්බෝ: Cost/Speed Fallback සමඟ ඉහළ-අවසාන තර්ක කිරීම
+#### 1. Coding Agent Combo: ඉහළ මට්ටමේ Reasoning, Cost/Speed Fallback සමඟ
 
-කේතීකරණ නියෝජිතයන් සඳහා වඩාත් සුදුසුය (OpenCode, Claude කේතය, Cursor, Cline). ප්‍රථමයෙන් මායිම් තාර්කික ආකෘතීන් වෙත ගමන් කරන මාර්ග, කෝටා වෙහෙස හෝ දෝෂ මත වේගවත් කේතීකරණ ආකෘති වෙත ආපසු යයි.
+Coding agents (OpenCode, Claude Code, Cursor, Cline) සඳහා වඩාත් සුදුසුය. මුලින් frontier reasoning models වෙත routing කර, quota අවසන් වූ විට හෝ දෝෂ ඇති වූ විට වේගවත් coding models වෙත fallback කරයි.
 
-- **උපකරණ පුවරුව** : Combos → New Combo → නම: `agent-coding` → උපාය මාර්ගය: `Priority`
-- **ආකෘති** :
-  1. `claude/claude-sonnet-4-6` (ප්‍රාථමික කේතීකරණ නියෝජිතයා)
-  2. `openai/gpt-4o` (ද්විතියික අධි-ධාරිතා පසුබෑම)
-  3. `deepseek/deepseek-v4-flash` (ඉහළ-කාර්යක්ෂමතාව, පිරිවැය-ඵලදායී පසුබෑම)
+- **Dashboard**: Combos → New Combo → Name: `agent-coding` → Strategy: `Priority`
+- **Models**:
+  1. `claude/claude-sonnet-4-6` (ප්රාථමික coding agent)
+  2. `openai/gpt-4o` (ද්විතීයික ඉහළ-ධාරිතා fallback)
+  3. `deepseek/deepseek-v4-flash` (ඉහළ කාර්යක්ෂමතාවක් සහිත, වියදම්-කාර්යක්ෂම fallback)
 
 ```bash
-# Example via API
+# API හරහා උදාහරණය
 curl -X POST http://localhost:20128/api/combos \
   -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
   -H "Content-Type: application/json" \
@@ -958,174 +1024,176 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-#### 2. Free-Tier Auto Failover Combo
+#### 2. Free-Tier ස්වයංක්රීය Failover Combo
 
-API පිරිවැයකින් තොරව අතිකාල උපරිම කිරීම සඳහා බහුවිධ නිදහස්-ස්ථර සහ යතුරු රහිත සැපයුම්කරුවන් දාමයන්.
+API වියදම් නොමැතිව uptime උපරිම කිරීමට free-tier සහ keyless providers කිහිපයක් chain කරයි.
 
-- **උපාය මාර්ගය** : `Least Used` හෝ `Round Robin` (කෝටා හරහා භාරය බෙදා හරිනු ලැබේ)
-- **ආකෘති** :
+- **Strategy**: `Least Used` හෝ `Round Robin` (quotas අතර load බෙදාහරියි)
+- **Models**:
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
 
 ```bash
-# Example via CLI
+# CLI හරහා උදාහරණය
 omniroute combo create free-stack \
   --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
   --strategy round-robin
 ```
 
-#### 3. බහුවිධ / දැක්ම සහ පෙළ නල මාර්ගය
+#### 3. Multimodal / Vision සහ Text Pipeline
 
-රූප අවබෝධය සහ කේත උත්පාදනය ඇතුළත් කාර්ය ප්‍රවාහ සඳහා අධිවේගී පෙළ උත්පාදනය සමඟ විශේෂිත දර්ශන ආකෘති යුගල කිරීම.
+රූප අවබෝධය සහ code generation ඇතුළත් workflows සඳහා විශේෂිත vision models, ඉහළ-වේග text generation සමඟ යුගල කරයි.
 
-- **රටාව** : `Priority` සංයෝජනයක් පළමුව දෘෂ්‍ය හැකියාව ඇති ආකෘති ලැයිස්තුගත කරන අතර ඉහළ ඵලදායි text/code ආකෘතියක් අවසන් වේ.
-- **ආකෘති** :
+- **Pattern**: vision හැකියාව සහිත models පළමුවත්, ඉහළ-throughput text/code model එකක් අවසානයේත් ලැයිස්තුගත කරන `Priority` combo එකක්.
+- **Models**:
   1. `gemini/gemini-2.5-pro` (ශක්තිමත් image/multimodal අවබෝධය)
-  2. `openai/gpt-4o` (සමබර දැක්ම සහ මෙවලම් භාවිතය)
-  3. `deepseek/deepseek-v4-flash` (Text/code පරම්පරාව)
+  2. `openai/gpt-4o` (සමබර vision සහ tool භාවිතය)
+  3. `deepseek/deepseek-v4-flash` (Text/code generation)
 
 ---
 
-### ඔරොත්තු දීමේ හැකියාව සහ පරිපථ කඩන්නන්
+### Resilience සහ Circuit Breakers
 
-හරහා වින්‍යාස කරන්න** උපකරණ පුවරුව → සැකසුම් → ඔරොත්තු දීමේ හැකියාව** .
+**Dashboard → Settings → Resilience** හරහා වින්යාස කරන්න.
 
-OmniRoute සංරචක පහක් සමඟ සැපයුම්කරු මට්ටමේ ඔරොත්තු දීමේ හැකියාව ක්‍රියාත්මක කරයි:
+OmniRoute components පහක් භාවිතයෙන් provider-level resilience ක්රියාත්මක කරයි:
 
-1. **පෝලිම් සහ ගමන් කිරීම ඉල්ලන්න** — පද්ධති මට්ටමේ ඉල්ලීම් හැඩගැන්වීම:
-   - **විනාඩියකට ඉල්ලීම් (RPM)** — ගිණුමකට විනාඩියකට උපරිම ඉල්ලීම්
-   - **ඉල්ලීම් අතර අවම කාලය** — ඉල්ලීම් අතර මිලි තත්පර වල අවම පරතරය
-   - **උපරිම සමගාමී ඉල්ලීම්** — ගිණුමකට උපරිම එකවර ඉල්ලීම්
+1. **Request Queue සහ Pacing** — පද්ධති-මට්ටමේ request shaping:
+   - **Requests Per Minute (RPM)** — එක් account එකකට මිනිත්තුවකට උපරිම requests ගණන
+   - **Min Time Between Requests** — requests අතර මිලි තත්පරවලින් අවම පරතරය
+   - **Max Concurrent Requests** — එක් account එකකට එකවර සිදු කළ හැකි උපරිම requests ගණන
 
-2. **සම්බන්ධතා සිසිලනය** නැවත උත්සාහ කළ හැකි අසාර්ථක වීමෙන් පසුව තනි සම්බන්ධතාවයක් සඳහා — Per-auth-type වින්‍යාසය:
-   - **මූලික සිසිලනය** — නැවත උත්සාහ කළ හැකි upstream අසාර්ථක සඳහා පෙරනිමි සිසිල් කිරීමේ කවුළුව
-   - **Upstream නැවත උත්සාහ කිරීමේ ඉඟි භාවිතා කරන්න** — බලයලත් `Retry-After` ට ගෞරව කරයි හෝ සපයා ඇති විට ඉඟි යළි පිහිටුවන්න
-   - **මැක්ස් බැක්ඕෆ් පියවර** — නැවත නැවත අසාර්ථක වීම සඳහා උපරිම ඝාතීය පසුබෑමේ මට්ටම
+2. **Connection Cooldown** — retry කළ හැකි failures වලින් පසු තනි connection එකක් සඳහා auth-type අනුව වින්යාස කිරීම:
+   - **Base Cooldown** — retry කළ හැකි upstream failures සඳහා පෙරනිමි cooldown කාල කවුළුව
+   - **Use Upstream Retry Hints** — ලබා දී ඇති විට බලධාරී `Retry-After` හෝ reset hints අනුගමනය කරයි
+   - **Max Backoff Steps** — නැවත නැවත ඇතිවන failures සඳහා උපරිම exponential backoff මට්ටම
 
-3. **සැපයුම්කරු පරිපථ කඩනය** — අවසානයේ සිට අවසානය දක්වා සපයන්නාගේ අසාර්ථක වීම් නිරීක්ෂණය කරයි, වින්‍යාසගත අනතුරු ඇඟවීමේ සීමාවේදී පිරිහුණු සැපයුම්කරුවෙකු සලකුණු කරයි, සහ වින්‍යාසගත අසාර්ථක සීමාවට ළඟා වූ විට බ්‍රේකර් විවෘත කරයි:
-   - **පිරිහීමේ සීමාව** — `DEGRADED` වෙත ඇතුළු වීමට පෙර අඛණ්ඩ සැපයුම්කරු අසාර්ථක වීම
-   - **අසාර්ථක වීමේ සීමාව** — `OPEN` වෙත ඇතුළු වීමට පෙර අඛණ්ඩ සැපයුම්කරු අසාර්ථක වීම
-   - **කල් ඉකුත්වීම නැවත සකසන්න** සැපයුම්කරු නැවත පරීක්ෂා කිරීමට පෙර — කාල කවුළුව
-   - **CLOSED** (සෞඛ්ය සම්පන්න) — ඉල්ලීම් සාමාන්යයෙන් ගලා යයි
-   - **DEGRADED** — ඉහළ අසාර්ථකත්වයන් නිරීක්ෂණය කරන අතරතුර ඉල්ලීම් තවමත් ගලා යයි
-   - **OPEN** නැවත නැවත අසාර්ථක වීමෙන් පසු — සැපයුම්කරු තාවකාලිකව අවහිර කර ඇත
-   - **HALF_OPEN** සපයන්නා යථා තත්ත්වයට පත් වී ඇත්නම් — පරීක්ෂා කිරීම
+3. **Provider Circuit Breaker** — end-to-end provider failures නිරීක්ෂණය කර, වින්යාස කළ warning threshold වෙත ළඟා වූ විට provider එක degraded ලෙස සලකයි, සහ වින්යාස කළ failure threshold වෙත ළඟා වූ විට breaker එක විවෘත කරයි:
+   - **Degradation Threshold** — `DEGRADED` තත්ත්වයට ඇතුළු වීමට පෙර අඛණ්ඩ provider failures ගණන
+   - **Failure Threshold** — `OPEN` තත්ත්වයට ඇතුළු වීමට පෙර අඛණ්ඩ provider failures ගණන
+   - **Reset Timeout** — provider එක නැවත පරීක්ෂා කිරීමට පෙර කාල කවුළුව
+   - **CLOSED** (Healthy) — requests සාමාන්ය පරිදි ගලා යයි
+   - **DEGRADED** — failures වැඩිවීම නිරීක්ෂණය කරන අතර requests තවදුරටත් ගලා යයි
+   - **OPEN** — නැවත නැවත failures ඇති වූ පසු provider එක තාවකාලිකව අවහිර කරයි
+   - **HALF_OPEN** — provider එක යථා තත්ත්වයට පැමිණ තිබේදැයි පරීක්ෂා කරයි
 
-   සම්බන්ධතා විෂය පථය සහිත `429` අනුපාත සීමාවන් පවතී** සම්බන්ධතා සිසිලනය** සහ සපයන්නා බ්‍රේකර් වෙත ගණන් නොගන්න.
+   Connection-scoped `429` rate limits **Connection Cooldown** තුළම රැඳෙන අතර provider breaker වෙත ගණන් නොගනී.
 
-   සපයන්නාගේ බ්‍රේකර් ධාවන කාල තත්වය පෙන්වයි** උපකරණ පුවරුව → Health** පමණි.
+   Provider breaker හි runtime state එක පෙන්වන්නේ **Dashboard → Health** මත පමණි.
 
-4. **Cooldown සඳහා රැඳී සිටින්න** — සෑම අපේක්ෂක සම්බන්ධතාවක්ම දැනටමත් සිසිලනය වෙමින් පවතී නම්, OmniRoute මුල්ම සිසිල් වීම සඳහා රැඳී සිට එම සේවාදායක ඉල්ලීම ස්වයංක්‍රීයව නැවත උත්සාහ කළ හැක.
+4. **Wait For Cooldown** — සෑම candidate connection එකක්ම දැනටමත් cooldown තත්ත්වයේ නම්, OmniRoute හට ඉක්මනින්ම අවසන් වන cooldown එක තෙක් රැඳී සිට, එම client request එක ස්වයංක්රීයව නැවත උත්සාහ කළ හැක.
 
-5. **අනුපාත සීමාව ස්වයංක්‍රීයව හඳුනාගැනීම** — upstream සපයන්නන් පැහැදිලි රැඳී සිටීමේ කවුළු ආපසු ලබා දෙන විට, එම ඉඟි සැකසීම සක්‍රීය කර ඇති විට දේශීය සම්බන්ධතා සිසිල් වීම අභිබවා යයි.
+5. **Rate Limit Auto-Detection** — upstream providers පැහැදිලි wait windows ලබා දෙන විට, මෙම setting එක සක්රීය කර ඇත්නම් එම hints මඟින් local connection cooldown override කරයි.
 
-**Pro ඉඟිය:** භාවිතා කරන්න** සෞඛ්යය** ඇනහිටීමකින් පසු සජීවී සැපයුම්කරු බ්‍රේකර් පරීක්ෂා කිරීමට සහ නැවත සැකසීමට පිටුව. ඔරොත්තු දීමේ පිටුව වින්‍යාසය පමණක් වෙනස් කරයි.
+**වෘත්තීය උපදෙස:** outage එකකින් පසු සජීවී provider breakers පරීක්ෂා කර reset කිරීමට **Health** පිටුව භාවිත කරන්න. Resilience පිටුව මඟින් වෙනස් කරන්නේ වින්යාසය පමණි.
 
 ---
 
-### දත්ත සමුදාය අපනයනය / ආනයනය
+### Database Export / Import
 
-දත්ත සමුදා උපස්ථ කළමනාකරණය කරන්න** උපකරණ පුවරුව → සැකසුම් → පද්ධතිය සහ ගබඩා** .
+**Dashboard → Settings → System & Storage** තුළ database backups කළමනාකරණය කරන්න.
 
-| ක්‍රියාව                          | විස්තරය                                                                                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **අපනයන දත්ත සමුදාය**             | වත්මන් SQLite දත්ත සමුදාය `.sqlite` ගොනුවක් ලෙස බාගත කරයි                                                                                                         |
-| **සියල්ල අපනයනය කරන්න (.tar.gz)** | දත්ත සමුදාය, සැකසීම්, සංයෝජන, සපයන්නන්ගේ සම්බන්ධතා (ඇත්තපත්‍ර නැත), API යතුරු පාරදත්ත ඇතුළුව සම්පූර්ණ උපස්ථ සංරක්ෂිතයක් බාගැනීම                                   |
-| **දත්ත සමුදාය ආනයනය කරන්න**       | වත්මන් දත්ත සමුදාය ප්‍රතිස්ථාපනය කිරීමට `.sqlite` ගොනුවක් උඩුගත කරන්න. `DISABLE_SQLITE_AUTO_BACKUP=true` නම් මිස ආයාත කිරීමට පෙර උපස්ථයක් ස්වයංක්‍රීයව සාදනු ලැබේ |
+| ක්රියාව                  | විස්තර                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Export Database**      | වත්මන් SQLite database එක `.sqlite` file එකක් ලෙස බාගත කරයි                                                                                                        |
+| **Export All (.tar.gz)** | database, settings, combos, provider connections (credentials නොමැත), API key metadata ඇතුළත් සම්පූර්ණ backup archive එකක් බාගත කරයි                               |
+| **Import Database**      | වත්මන් database එක ප්රතිස්ථාපනය කිරීමට `.sqlite` file එකක් upload කරයි. `DISABLE_SQLITE_AUTO_BACKUP=true` නොවේ නම් import කිරීමට පෙර backup එකක් ස්වයංක්රීයව සාදයි |
 
 ```bash
-# API: Export database
+# API: Database එක export කිරීම
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Export all (full archive)
+# API: සියල්ල export කිරීම (සම්පූර්ණ archive එක)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Import database
+# API: Database එක import කිරීම
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**ආනයන වලංගුකරණය:** ආනයනය කරන ලද ගොනුව අඛණ්ඩතාව (SQLite ප්‍රග්මා පරීක්ෂාව), අවශ්‍ය වගු (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) සහ ප්‍රමාණය (උපරිම 100MB) සඳහා වලංගු වේ.
+**ආයාත වලංගුකරණය:** ආයාත කළ ගොනුවේ අඛණ්ඩතාව (SQLite pragma පරීක්ෂාව), අවශ්ය වගු (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) සහ ප්රමාණය (උපරිම 100MB) පරීක්ෂා කෙරේ.
 
-**අවස්ථා භාවිතා කරන්න:**
+**පද්ධති API යතුරු:** බාගත කිරීම් දෙකම පද්ධතියට අයත් API යතුරුවල රහස ඉවත් කරයි (සේවාදායක විශේෂාංගයක් විසින් සාදා, සේවාදායකය තුළ පමණක් භාවිත කරන යතුරු). ඒ වෙනුවට `.sqlite` ගොනුව සහ archive එක රහස්ය නොවන සලකුණක් තබා ගනී. එබැවින් බාගත කළ ගොනුවක් ආයාත කිරීමෙන් පසු එම යතුරු තවදුරටත් භාවිත කළ නොහැක (`required_api_key_unavailable`), ඒවායේ හිමිකාර විශේෂාංගය නව යතුරකට බැඳිය යුතුය. ID එක මඟින් සේවාදායක උපස්ථයක් ප්රතිසාධනය කිරීම (`POST /api/db-backups`) එම යතුරු තබා ගනී. සාමාන්ය API යතුරු පෙර පරිදි අපනයනය කෙරේ.
 
-- යන්ත්‍ර අතර OmniRoute සංක්‍රමණය කරන්න
-- ආපදා ප්‍රතිසාධනය සඳහා බාහිර උපස්ථ සාදන්න
-- කණ්ඩායම් සාමාජිකයින් අතර වින්‍යාස බෙදා ගන්න (සියලු → කොටස් සංරක්ෂිත අපනයනය කරන්න)
+**භාවිත අවස්ථා:**
+
+- OmniRoute යන්ත්ර අතර සංක්රමණය කිරීම
+- ආපදා ප්රතිසාධනය සඳහා බාහිර උපස්ථ සාදන්න
+- කණ්ඩායම් සාමාජිකයන් අතර වින්යාස බෙදාගැනීම (සියල්ල අපනයනය → archive බෙදාගැනීම)
 
 ---
 
 ### සැකසුම් උපකරණ පුවරුව
 
-සැකසීම් පිටුව සංවිධානය කර ඇත** ටැබ් 7 ක්** පහසු සංචලනය සඳහා:
+පහසු සංචාලනයක් සඳහා සැකසුම් පිටුව **ටැබ් 7කට** සංවිධානය කර ඇත:
 
-| ටැබ්                     | අන්තර්ගතය                                                                                                                                                                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ජෙනරාල්**              | පද්ධති ගබඩා මෙවලම්, පෙරනිමි හැසිරීම, අන්ත ලක්ෂ්‍ය උමං දෘශ්‍යතාව                                                                                                                        |
-| **පෙනුම**                | තේමා පාලන (light/dark/system), පැති තීරු දෘශ්‍යතාව, Cloudflare/Tailscale/ngrok උමං කාඩ්පත් සඳහා පැනල ටොගල්                                                                             |
-| **AI**                   | සිතීමේ අයවැය (passthrough / auto-strip / custom / adaptive — බලන්න [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), ගෝලීය පද්ධති විමසුම, ක්ෂණික හැඹිලි සංඛ්‍යාලේඛන                        |
-| **ආරක්ෂාව**              | Login/Password සැකසුම්, IP ප්‍රවේශ පාලනය, `/models` සඳහා API auth, සැපයුම්කරු අවහිර කිරීම, ඉක්මන් එන්නත් ආරක්ෂක                                                                        |
-| **මාර්ගගත කිරීම**        | ගෝලීය මාර්ගගත කිරීමේ උපාය (Fill First / Round Robin / P2C / සසම්භාවී / අවම වශයෙන් භාවිතා කරන ලද / පිරිවැය ප්‍රශස්ත කිරීම), වයිල්ඩ්කාඩ් ආකෘති අන්වර්ථයන්, පසුබැසීම දාම, සංයුක්ත පෙරනිමි |
-| **ඔරොත්තු දීමේ හැකියාව** | පෝලිම, සම්බන්ධතා සිසිල් කිරීම, සැපයුම්කරු බ්‍රේකර් වින්‍යාසය සහ සිසිලනය සඳහා රැඳී සිටීමේ හැසිරීම ඉල්ලන්න                                                                               |
-| **උසස්**                 | ගෝලීය ප්‍රොක්සි වින්‍යාසය (HTTP/SOCKS5), එක් සපයන්නෙකුගේ ප්‍රොක්සි අභිබවා යයි                                                                                                          |
+| ටැබය             | අන්තර්ගතය                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **සාමාන්ය**      | පද්ධති ගබඩා මෙවලම්, පෙරනිමි හැසිරීම, Endpoint tunnel දෘශ්යතාව                                                                                                |
+| **පෙනුම**        | තේමා පාලන (ආලෝක/අඳුරු/පද්ධති), පැති තීරු දෘශ්යතාව, Cloudflare/Tailscale/ngrok tunnel කාඩ් සඳහා පැනල ටොගල්                                                    |
+| **AI**           | සිතීමේ අයවැය (passthrough / auto-strip / custom / adaptive — [THINKING_BUDGET.md](./THINKING_BUDGET.md) බලන්න), ගෝලීය පද්ධති prompt, prompt cache සංඛ්යාලේඛන |
+| **ආරක්ෂාව**      | පිවිසුම්/මුරපද සැකසුම්, IP ප්රවේශ පාලනය, `/models` සඳහා API auth, Provider Blocking, prompt-injection guard                                                  |
+| **Routing**      | ගෝලීය routing උපාය (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), wildcard model aliases, fallback chains, combo defaults          |
+| **ප්රතිරෝධීතාව** | Request queue, connection cooldown, provider breaker config සහ wait-for-cooldown හැසිරීම                                                                     |
+| **උසස්**         | ගෝලීය proxy වින්යාසය (HTTP/SOCKS5), එක් එක් provider සඳහා proxy overrides                                                                                    |
 
-සාමාන්‍ය තවදුරටත් කියවීමට පමණක් ලොග් වීම සහ හැඹිලි සටහන් අනුපිටපත් නොකරයි. දත්ත සමුදාය රඳවා තබා ගැනීම සහ ප්‍රශස්තකරණ සැකසුම් `/api/settings/database` හරහා පවතී; අතින් හැඹිලි නිෂ්කාශනය `DELETE /api/cache` භාවිතා කරයි. ඉල්ලීම් සහ ප්‍රොක්සි ලොග් පේළි කැප් පාලනය කරනු ලබන්නේ `CALL_LOGS_TABLE_MAX_ROWS` සහ `PROXY_LOGS_TABLE_MAX_ROWS` මගිනි.
+සාමාන්ය කොටසෙහි දැන් කියවීමට පමණක් ඇති logging සහ cache සටහන් නැවත නැවත නොපෙන්වයි. Database retention සහ optimization සැකසුම් `/api/settings/database` හරහා සුරැකේ; අතින් cache හිස් කිරීම `DELETE /api/cache` භාවිත කරයි. Request සහ proxy log පේළි සීමා `CALL_LOGS_TABLE_MAX_ROWS` සහ `PROXY_LOGS_TABLE_MAX_ROWS` මඟින් පාලනය කෙරේ.
 
 ---
 
-### පිරිවැය සහ අයවැය කළමනාකරණය
+### වියදම් සහ අයවැය කළමනාකරණය
 
-හරහා පිවිසෙන්න** උපකරණ පුවරුව → පිරිවැය** .
+**Dashboard → Costs** හරහා ප්රවේශ වන්න.
 
-| ටැබ්               | අරමුණ                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| **අයවැය**          | daily/weekly/monthly අයවැය සහ තත්‍ය කාලීන ලුහුබැඳීම සමඟ API යතුරකට වියදම් සීමාවන් සකසන්න            |
-| **මිල නියම කිරීම** | එක් සැපයුම්කරුවෙකු සඳහා 1K input/output ටෝකන සඳහා ආදර්ශ මිල ඇතුළත් කිරීම් — බලන්න සහ සංස්කරණය කරන්න |
+| ටැබය        | අරමුණ                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| **අයවැය**   | දෛනික/සතිපතා/මාසික අයවැය සහ තත්ය කාලීන ලුහුබැඳීම සමඟ එක් එක් API යතුර සඳහා වියදම් සීමා සකසන්න              |
+| **මිලකරණය** | එක් එක් provider සඳහා ආදාන/ප්රතිදාන tokens 1Kකට වියදම ඇතුළත් model pricing entries බලන්න සහ සංස්කරණය කරන්න |
 
 ```bash
-# API: Set a budget
+# API: අයවැයක් සකසන්න
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Get current budget status
+# API: වත්මන් අයවැය තත්ත්වය ලබා ගන්න
 curl http://localhost:20128/api/usage/budget
 ```
 
-**පිරිවැය ලුහුබැඳීම:** සෑම ඉල්ලීමක්ම ටෝකන් භාවිතය ලොග් කර මිල වගුව භාවිතයෙන් පිරිවැය ගණනය කරයි. බිඳ වැටීම් බලන්න** උපකරණ පුවරුව → භාවිතය** සපයන්නා, ආකෘතිය සහ API යතුර මගින්.
+**වියදම් ලුහුබැඳීම:** සෑම request එකක්ම token භාවිතය ලොග් කර pricing table භාවිතයෙන් වියදම ගණනය කරයි. provider, model සහ API key අනුව බෙදීම් **Dashboard → Usage** තුළ බලන්න.
 
 ---
 
-### ශ්රව්ය පිටපත් කිරීම
+### ශ්රව්ය පිටපත්කරණය
 
-OmniRoute OpenAI-අනුකූල අන්ත ලක්ෂ්‍යය හරහා ශ්‍රව්‍ය පිටපත් කිරීමට සහය දක්වයි:
+OmniRoute OpenAI-අනුකූල endpoint එක හරහා ශ්රව්ය පිටපත්කරණයට සහාය දක්වයි:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Example with curl
+# curl සමඟ උදාහරණය
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` යනු ස්වදේශීය Deepgram මාර්ගය වන අතර Deepgram API යතුරක් අවශ්‍ය වේ. වින්‍යාස කර ඇත්තේ OpenRouter නම්, `openrouter/deepgram/nova-3` භාවිතා කරන්න.
+`deepgram/nova-3` යනු ස්වදේශීය Deepgram route එක වන අතර Deepgram API key එකක් අවශ්ය වේ. OpenRouter පමණක් වින්යාස කර ඇත්නම්, `openrouter/deepgram/nova-3` භාවිත කරන්න.
 
-**කථනයෙන් පෙළට (පිටපත් කිරීම)** සපයන්නන්:
+**Speech-to-Text (transcription)** providers:
 
-- `openai/` (විස්පර්-අනුකූල)
+- `openai/` (whisper-compatible)
 - `groq/` (Groq Whisper Turbo)
-- `deepgram/` (නෝවා පවුල)
+- `deepgram/` (Nova family)
 - `assemblyai/`
-- `nvidia/` (පැරකීට්, කැනරි)
-- `huggingface/` (විස්පර් ප්‍රභේද)
+- `nvidia/` (Parakeet, Canary)
+- `huggingface/` (whisper variants)
 - `qwen/`
 
-**පෙළ සිට කථනය (`POST /v1/audio/speech`)** සපයන්නන්:
+**Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
 - `openai/` (tts-1, tts-1-hd)
 - `hyperbolic/`
@@ -1142,45 +1210,52 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-පිටපත් කිරීම සඳහා සහාය දක්වන ශ්‍රව්‍ය ආකෘති: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS නිමැවුම් ආකෘති සපයන්නා මත රඳා පවතී (mp3, wav, opus, pcm, mulaw).
+පිටපත්කරණය සඳහා සහාය දක්වන ශ්රව්ය ආකෘති: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS ප්රතිදාන ආකෘති provider අනුව වෙනස් වේ (mp3, wav, opus, pcm, mulaw).
 
 ---
 
-### සංයුක්ත සමතුලිත උපාය මාර්ග
+### Combo සමතුලිත කිරීමේ උපායමාර්ග
 
-එක්-කොම්බෝ තුලනය වින්‍යාස කරන්න** උපකරණ පුවරුව → Combos → Create/Edit → උපාය මාර්ගය** .
+**Dashboard → Combos → Create/Edit → Strategy** තුළ එක් එක් combo සඳහා සමතුලිත කිරීම වින්යාස කරන්න.
 
-| උපාය මාර්ගය                 | විස්තරය                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| **රවුන්ඩ්-රොබින්**          | අනුපිළිවෙලින් ආකෘති හරහා භ්රමණය වේ                              |
-| **ප්රමුඛත්වය**              | සෑම විටම පළමු ආකෘතිය උත්සාහ කරයි; වැරදි මත පමණක් ආපසු වැටේ      |
-| **අහඹු**                    | එක් එක් ඉල්ලීම සඳහා සංයෝජනයෙන් අහඹු ආකෘතියක් තෝරා ගනී           |
-| **බර කර ඇත**                | මාදිලියකට පවරා ඇති බර අනුව සමානුපාතිකව මාර්ග                    |
-| **අවම වශයෙන් භාවිතා කර ඇත** | අඩුම මෑත ඉල්ලීම් සහිත ආකෘතියට මාර්ග (combo metrics භාවිතා කරයි) |
-| **පිරිවැය-ප්රශස්තකරණය**     | පවතින ලාභම මාදිලිය වෙත මාර්ග (මිල වගුව භාවිතා කරයි)             |
+| උපායමාර්ගය         | විස්තරය                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| **Round-Robin**    | models අනුක්රමිකව මාරුවෙන් මාරුවට භාවිත කරයි                                     |
+| **Priority**       | සෑම විටම පළමු model එක උත්සාහ කරයි; දෝෂයක් ඇති විට පමණක් fallback කරයි           |
+| **Random**         | එක් එක් request සඳහා combo එකෙන් අහඹු model එකක් තෝරයි                           |
+| **Weighted**       | එක් එක් model වෙත පවරා ඇති weights මත පදනම්ව සමානුපාතිකව routes කරයි             |
+| **Least-Used**     | මෑත requests අඩුම සංඛ්යාවක් ඇති model වෙත routes කරයි (combo metrics භාවිත කරයි) |
+| **Cost-Optimized** | ලබාගත හැකි අඩුම මිලැති model වෙත routes කරයි (pricing table භාවිත කරයි)          |
 
-ගෝලීය සංයුක්ත පෙරනිමි සැකසිය හැක** උපකරණ පුවරුව → සැකසීම් → මාර්ගගත කිරීම → Combo Defaults** . Combo ඉලක්ක කල් ඉකුත්වීම පෙරනිමියෙන් වත්මන් ඉල්ලීම් කල් ඉකුත්වීම උරුම කරයි. භාවිතා කරන්න** ඉලක්ක කල් ඉකුත්වීම (තත්පර)** Combo defaults හෝ තනි පුද්ගල සංයෝජනයක් මත කෙටි එක් ඉලක්ක සීමාවක් වේගවත් පසුබෑමක් ඇති කළ යුතු විට පමණි.
+ගෝලීය combo පෙරනිමි **උපකරණ පුවරුව → සැකසුම් → Routing → Combo Defaults** වෙතින් සැකසිය හැක.
+Combo ඉලක්ක කාලසීමා පෙරනිමියෙන් වත්මන් ඉල්ලීම් කාලසීමාව ලබා ගනී. එක් එක් ඉලක්කයට අඩු සීමාවක් යෙදිය යුතු විට පමණක් combo පෙරනිමි හෝ තනි combo එකක **Target timeout
+(seconds)** භාවිත කරන්න, එවිට වේගවත් fallback එකක් ක්රියාත්මක වේ.
 
-ශුන්‍ය ප්‍රමාද සංයෝජන ප්‍රශස්තකරණයන් තෝරා ඇත. යන්න** ශුන්‍ය ප්‍රමාද ප්‍රශස්තකරණය** පසුබැසීම ඉලක්ක ධාවන කිරීමෙන්, TTFT ඉතිහාසය මත පදනම් වූ ඉලක්ක මඟ හැරීමෙන් හෝ පසුබැසීමේ ඉල්ලීම් සම්පීඩනය කිරීමෙන් මෙම ප්‍රමාද විශේෂාංග වැළැක්වීමට අබල කර ඇත; එය සක්‍රීය කිරීමෙන් අඩු වලිග ප්‍රමාදය සඳහා routing/request විශ්වාසවන්තභාවය වෙළඳාම් කිරීම සඳහා වින්‍යාසගත හෙජිං, අනාවැකි TTFT මඟ හැරීම් සහ ක්‍රියාශීලී පසුබැසීම සම්පීඩනයට ඉඩ සලසයි.
+ශුන්ය-ප්රමාද combo ප්රශස්තකරණ විකල්පයෙන් සක්රිය කළ යුතුය. fallback ඉලක්ක සමඟ මෙම ප්රමාද විශේෂාංග තරඟ කිරීම, TTFT
+ඉතිහාසය මත පදනම්ව ඉලක්ක මඟහැරීම, හෝ fallback ඉල්ලීම් සම්පීඩනය කිරීම වැළැක්වීමට **Zero-latency optimizations** අක්රියව තබන්න; එය සක්රිය කිරීමෙන් සැකසූ hedging, පුරෝකථන TTFT මඟහැරීම් සහ ක්රියාශීලී fallback සම්පීඩනය සක්රිය වන අතර, අඩු tail
+ප්රමාදයක් සඳහා routing/ඉල්ලීම් විශ්වාසනීයත්වය සමඟ හුවමාරුවක් සිදු කරයි.
 
-අක්රිය කරන්න** තර්ක ටෝකන් බෆරය** upstream සපයන්නන්ට දැඩි `max_tokens` / `maxOutputTokens` සීමාවන් අවශ්‍ය වූ විට. සබල කළ විට, Combo routing දන්නා නිමැවුම් තොප්පියක් සහිත මාදිලි සඳහා තර්කන-ආදර්ශ ප්‍රධාන කාමරය පමණක් එක් කරන අතර ආරක්ෂිත බෆර කළ අගය එම සීමාව ඉක්මවන විට සේවාදායක ටෝකන් සීමාව නොවෙනස්ව තබයි. සේවාලාභී සීමාව දැනටමත් දන්නා තොප්පියකට වඩා වැඩි නම්, OmniRoute එය උඩු ප්‍රවාහ ඉල්ලීම යැවීමට පෙර එම සීමාවට තද කරයි.
+upstream සපයන්නන් දැඩි
+`max_tokens` / `maxOutputTokens` සීමා අවශ්ය කරන විට **Reasoning token buffer** අක්රිය කරන්න. සක්රිය කළ විට, combo routing දන්නා output සීමාවක් සහිත reasoning-model සඳහා පමණක් reasoning-model
+අමතර ඉඩ එක් කරන අතර, ආරක්ෂිතව buffer කළ අගය එම සීමාව ඉක්මවන්නේ නම් client token සීමාව වෙනස් නොකරයි. client සීමාව දැනටමත් දන්නා සීමාවකට වඩා වැඩි නම්,
+upstream ඉල්ලීම යැවීමට පෙර OmniRoute එය එම සීමාව දක්වා අඩු කරයි.
 
 ---
 
-### සෞඛ්‍ය උපකරණ පුවරුව
+### සෞඛ්ය උපකරණ පුවරුව
 
-හරහා පිවිසෙන්න** උපකරණ පුවරුව → Health** . කාඩ්පත් 6ක් සහිත තත්‍ය කාලීන පද්ධති සෞඛ්‍ය දළ විශ්ලේෂණය:
+**උපකරණ පුවරුව → සෞඛ්යය** වෙතින් ප්රවේශ වන්න. කාඩ්පත් 6ක් සහිත තත්ය-කාලීන පද්ධති සෞඛ්ය දළ විශ්ලේෂණය:
 
-| කාඩ්පත                      | එය පෙන්වන දේ                                                         |
-| --------------------------- | -------------------------------------------------------------------- |
-| **පද්ධති තත්ත්වය**          | අතිකාල, අනුවාදය, මතක භාවිතය, දත්ත නාමාවලිය                           |
-| **සැපයුම්කරු සෞඛ්යය**       | ගෝලීය සැපයුම්කරු පරිපථ කඩන ධාවන කාල තත්වය                            |
-| **අනුපාත සීමාවන්**          | ඉතිරි කාලය සමඟ ගිණුමකට සක්‍රිය සම්බන්ධතා සිසිලනය                     |
-| **ක්රියාකාරී අගුලු දැමීම්** | සක්‍රීය මාදිලියේ විෂය පථය සහිත අගුලු දැමීම් සහ තාවකාලික බැහැර කිරීම් |
-| **අත්සන හැඹිලිය**           | අනුපිටපත් හැඹිලි සංඛ්‍යාලේඛන (ක්‍රියාකාරී යතුරු, පහර අනුපාතය)        |
-| **ලැටෙන්සි ටෙලිමෙට්‍රි**    | එක් සැපයුම්කරුවෙකු සඳහාp50/p95/p99 ප්‍රමාදය එකතු කිරීම               |
+| කාඩ්පත               | එය පෙන්වන දේ                                            |
+| -------------------- | ------------------------------------------------------- |
+| **පද්ධති තත්ත්වය**   | ක්රියාකාරී කාලය, අනුවාදය, මතක භාවිතය, දත්ත නාමාවලිය     |
+| **සපයන්නාගේ සෞඛ්යය** | ගෝලීය සපයන්නා circuit breaker හි ධාවන තත්ත්වය           |
+| **අනුපාත සීමා**      | ගිණුමකට සක්රිය සම්බන්ධතා cooldown සහ ඉතිරි කාලය         |
+| **සක්රිය lockout**   | සක්රිය model-සීමිත lockout සහ තාවකාලික බැහැර කිරීම්     |
+| **අත්සන් cache**     | Deduplication cache සංඛ්යාලේඛන (සක්රිය යතුරු, hit rate) |
+| **ප්රමාද Telemetry** | සපයන්නා අනුව p50/p95/p99 ප්රමාද එකතුව                   |
 
-**Pro ඉඟිය:** සෞඛ්‍ය පිටුව සෑම තත්පර 10කට වරක්ම ස්වයංක්‍රීයව නැවුම් වේ. ගැටළු අත්විඳින සැපයුම්කරුවන් හඳුනා ගැනීමට පරිපථ කඩන කාඩ්පත භාවිතා කරන්න.
+**වෘත්තීය උපදෙස:** සෞඛ්ය පිටුව සෑම තත්පර 10කට වරක් ස්වයංක්රීයව නැවුම් වේ. ගැටලු අත්විඳින සපයන්නන් හඳුනා ගැනීමට circuit breaker කාඩ්පත භාවිත කරන්න.
 
 ---
 
@@ -1335,32 +1410,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 අභ්යන්තර CLI
 
-පිහිටුවීම, රෝග නිර්ණය සහ ධාවනකාල පාලනය සඳහා OmniRoute අභ්යන්තර CLI එකක් (`omniroute …`) සමඟ පැමිණේ. මෙය තෙවන පාර්ශ්වීය CLI (Claude Code, Cursor, Codex, Cline, …) වලට OmniRoute සමඟ සන්නිවේදනය කළ හැකි වන පරිදි ඒවා වින්යාස කරන, උපකරණ පුවරුවේ ඇති **"CLI මෙවලම්" පිටුවෙන් වෙනස් වූවකි**.
+OmniRoute සැකසුම්, රෝග විනිශ්චය සහ ධාවනකාල පාලනය සඳහා අභ්යන්තර CLI (`omniroute …`) එකක් සපයයි. මෙය **පාලක පුවරුවේ "CLI මෙවලම්" පිටුවෙන් වෙන් වූවකි**. එම පිටුව OmniRoute සමඟ සන්නිවේදනය කළ හැකි වන පරිදි තෙවන පාර්ශ්වීය CLI (Claude Code, Cursor, Codex, Cline, …) වින්යාස කරයි.
 
 ```bash
-omniroute setup                    # අන්තර්ක්රියාකාරී විශාරදය (මුරපදය, සපයන්නන්, සංයෝජන)
-omniroute setup --non-interactive  # CI සඳහා හිතකරයි
-omniroute doctor                   # සෞඛ්ය රෝග නිර්ණය (දත්ත නාමාවලිය, DB, සපයන්නන්, පෝට්)
+omniroute setup                    # අන්තර්ක්රියාකාරී විශාරද (මුරපදය, සපයන්නන්, සංයෝජන)
+omniroute setup --non-interactive  # CI සඳහා හිතකර
+omniroute doctor                   # දේශීය රෝග විනිශ්චය (වින්යාසය, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # එක් වරක් භාවිත කරන chat prompt (එසේම --file / --stdin)
+omniroute repl                     # අන්තර්ක්රියාකාරී ටර්මිනල් chat (/model, /combo, /skill, /memory)
 omniroute providers available      # සහාය දක්වන සපයන්නන් ලැයිස්තුගත කරන්න
 omniroute providers list           # වින්යාස කළ සම්බන්ධතා ලැයිස්තුගත කරන්න
 omniroute providers test <id>      # සපයන්නෙකුගේ සම්බන්ධතාව සජීවීව පරීක්ෂා කරන්න
 omniroute combos list              # සංයෝජන ලැයිස්තුගත කරන්න
 omniroute combos switch <name>     # පෙරනිමි සංයෝජනය සකසන්න
-omniroute models                   # ලබා ගත හැකි ආකෘති ලැයිස්තුගත කරන්න (--json, --search)
+omniroute models                   # ලබාගත හැකි ආකෘති ලැයිස්තුගත කරන්න (--json, --search)
 omniroute keys add | list | remove # ටර්මිනලයෙන් API යතුරු කළමනාකරණය කරන්න
-omniroute backup                   # වින්යාසය + DB හි ස්නැප්ෂොට් එකක් ගන්න
-omniroute restore [<timestamp>]    # ස්නැප්ෂොට් එකකින් ප්රතිසාධනය කරන්න
-omniroute health                   # සවිස්තරාත්මක සෞඛ්ය තොරතුරු (බ්රේකර්, හැඹිලිය, මතකය)
-omniroute quota                    # සපයන්නන්ගේ කෝටා භාවිතය
-omniroute mcp status               # MCP සේවාදායකයේ තත්ත්වය
-omniroute a2a status               # A2A සේවාදායකයේ තත්ත්වය
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok ටනල්
+omniroute backup                   # වින්යාසය + DB snapshot එකක් සාදන්න
+omniroute restore [<timestamp>]    # snapshot එකකින් ප්රතිසාධනය කරන්න
+omniroute health                   # විස්තරාත්මක සෞඛ්ය තත්ත්වය (breakers, cache, memory)
+omniroute quota                    # සපයන්නන්ගේ quota භාවිතය
+omniroute mcp status               # MCP සේවාදායක තත්ත්වය
+omniroute a2a status               # A2A සේවාදායක තත්ත්වය
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
 omniroute reset-password           # පරිපාලක මුරපදය යළි සකසන්න
 omniroute --mcp                    # stdio හරහා MCP සේවාදායකය ආරම්භ කරන්න
-omniroute --port 3000              # අභිරුචි පෝට් එකක සේවාදායකය ආරම්භ කරන්න
+omniroute --port 3000              # අභිරුචි port එකක සේවාදායකය ආරම්භ කරන්න
 ```
 
-ඉඟිය: අසෞඛ්ය සපයන්නන්ගේ සම්බන්ධතා පිළිබඳ අනතුරු ඇඟවීම් ලබා ගැනීමට `omniroute doctor --json` ඔබගේ අධීක්ෂණ මෙවලම සමඟ යුගල කරන්න.
+ඉඟිය: බිඳී ඇති දේශීය ස්ථාපනයක් පිළිබඳ අනතුරු ඇඟවීමට `omniroute doctor --json` ඔබේ monitoring tool සමඟ යුගල කරන්න. `doctor` සපයන්නන්ගේ සම්බන්ධතා පරීක්ෂා නොකරයි; ඒ සඳහා `omniroute providers test <id>` භාවිත කරන්න.
 
 ---
 

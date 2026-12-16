@@ -4,21 +4,20 @@
 
 ---
 
-> **مصدر الحقيقة:** `src/lib/agentSkills/` (الكتالوج، والمولّد، والمحلّلات) + دليل `skills/` (ملفات SKILL.md)
-> **آخر تحديث:** 2026-08-02 — v3.8.50
+> **مصدر الحقيقة:** `src/lib/agentSkills/` (كتالوج، مولد، محلل) دليل `skills/` + (ملفات SKILL.md )
 
-مهارات الوكلاء هي ملفات SKILL.md منظّمة تعلّم الوكلاء الخارجيين، وعملاء MCP، ومنسّقات A2A كيفية استخدام REST API وCLI الخاصين بـ OmniRoute. وعلى خلاف [مهارات Omni](./SKILLS.md) (وهي تعريفات لأدوات LLM تُنفَّذ داخل OmniRoute)، فإن مهارات الوكلاء هي _كتالوج توثيق_ — أي ملفات markdown ثابتة يمكن إدراجها مباشرةً في سياق الوكيل.
+مهارات الوكيل هي ملفات SKILL.md منظمة تعلم الوكلاء الخارجيين وعملاء MCP ومنسقي A2A كيفية استخدام OmniRoute's REST API و CLI. على عكس [Omni Skills](./SKILLS.md) (وهي تعريفات أداة LLM يتم تنفيذها داخل OmniRoute)، فإن مهارات الوكيل عبارة عن _كتالوج وثائق_ — ثابت يمكن إدخاله مباشرة في سياق الوكيل.
 
 ---
 
-## نظرة عامة
+## ملخص
 
-يحتوي الكتالوج على **45 مهارة وكيل** (23 لـ REST API + 21 لـ CLI + سير عمل واحد للتهيئة). تتضمن كل مهارة:
+يحتوي الكتالوج** 45 مهارات الوكيل** (23 REST API + 21 CLI + 1 سير عمل التكوين). كل مهارة لديها:
 
-- **معرّفًا أساسيًا** (`omni-auth`، و`cli-serve`، وما إلى ذلك)
-- ملف **SKILL.md** في `skills/{id}/SKILL.md` يتضمن ترويسة YAML (`name`، و`description`) + محتوى markdown غنيًا
-- **نقاط نهاية REST** (لمهارات API) أو **أوامر CLI فرعية** (لمهارات CLI) مشتقة من مواصفات OpenAPI وسجل CLI
-- **عنوان URL أوليًا على GitHub** للجلب المباشر: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- أ** ID الكنسي** (`omni-auth`، `cli-serve`، الخ.)
+- أ**SKILL.md** ملف في `skills/{id}/SKILL.md` مع YAML frontmatter (`name`، `description`) + rich markdown body
+- **نقاط النهاية REST** (مهارات API ) أو** الأوامر الفرعية CLI** (مهارات CLI ) المستمدة من مواصفات OpenAPI وتسجيل CLI
+- أ**GitHub الخام URL** للجلب المباشر: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## كيفية استهلاك الوكلاء الخارجيين للمهارات
+## كيف يستهلك الوكلاء الخارجيون المهارات
 
-### 1. الاكتشاف عبر REST
+### 1.الاكتشاف عبر REST
 
 ```bash
-# الحصول على الكتالوج الكامل
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# الحصول على SKILL.md لحقن السياق
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. الاكتشاف عبر MCP
+### 2.الاكتشاف عبر MCP
 
 ```typescript
-// في عميل MCP ضمن Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → مصفوفة من AgentSkill تحتوي على rawUrl لكل عنصر
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. الاكتشاف عبر A2A
+### 3.الاكتشاف عبر A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table هو جدول markdown يحتوي على جميع معرّفات المهارات الـ 45 مع أعمدة rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. الجلب المباشر للبيانات الخام من GitHub (لا يتطلب خادمًا)
+### 4. الجلب المباشر GitHub الخام (لا يلزم وجود خادم)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## واجهة API للتغطية
+## تغطية API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"
