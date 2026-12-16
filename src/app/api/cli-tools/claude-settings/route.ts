@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
@@ -17,6 +18,7 @@ import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -55,7 +57,10 @@ export async function GET(request: Request) {
     }
 
     const settings = await readSettings();
-    const hasOmniRoute = !!settings?.env?.ANTHROPIC_BASE_URL;
+    const parsedSettings = z
+      .object({ env: z.record(z.string(), z.unknown()).optional() })
+      .safeParse(settings);
+    const hasOmniRoute = parsedSettings.success && !!parsedSettings.data.env?.ANTHROPIC_BASE_URL;
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -64,7 +69,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings: settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRoute,
       settingsPath: getClaudeSettingsPath(),
     });

@@ -9,7 +9,9 @@ type SanitizeResponsesInputOptions = {
   // tasks/replies between a parent thread and a sub-agent. The real Codex/ChatGPT backend
   // understands this type; every other Responses-API upstream (e.g. Muse Spark 1.3 /
   // opencode-go) does not and rejects the request with `input[N] did not match any
-  // supported type` (#13698). Set true only for the native Codex/ChatGPT passthrough path.
+  // supported type` (#13698). Set true only for the native Codex/ChatGPT passthrough path, or
+  // for an openai-compatible Responses connection that opted in via
+  // `providerSpecificData.preserveAgentMessageItems` (an upstream known to accept the item).
   preserveAgentMessages?: boolean;
 };
 const INTERNAL_ASSISTANT_PHASES = new Set(["commentary"]);
