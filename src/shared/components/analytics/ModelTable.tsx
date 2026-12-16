@@ -9,7 +9,7 @@ import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Card from "../Card";
 import CachedInputTokens from "../CachedInputTokens";
 import { getSeriesColor } from "./chartColors";
@@ -65,6 +65,7 @@ function ProviderLabel({ provider }: { provider?: string | null }) {
 
 export function ModelTable({ byModel, summary, displayMode = "compact" }: ModelTableProps) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const [sort, setSort] = useState<{
     by: ModelBreakdownSortField;
     order: ModelBreakdownSortOrder;
@@ -162,7 +163,7 @@ export function ModelTable({ byModel, summary, displayMode = "compact" }: ModelT
                 {displayMode === "exact" ? fmtFull(m.totalTokens) : fmt(m.totalTokens)}
               </TableCell>
               <TableCell className="px-4 py-2.5 text-right font-mono text-warning">
-                {fmtCost(m.cost)}
+                {fmtCost(m.cost, locale)}
               </TableCell>
               <TableCell className="px-4 py-2.5 text-right">
                 <div className="flex items-center gap-2 justify-end">

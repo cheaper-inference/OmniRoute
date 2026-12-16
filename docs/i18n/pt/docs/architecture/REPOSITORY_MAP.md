@@ -4,9 +4,9 @@
 
 ---
 
-> **O que reside onde: cada diretório de nível superior rastreado e ficheiro raiz, com uma finalidade de uma linha.** Última atualização: 13/11/2026 (OmniRoute v3.8.54)
+> **O que reside onde: cada diretório de nível superior rastreado e ficheiro raiz, com uma finalidade de uma linha.**
 >
-> Utilize este mapa para se orientar na base de código e siga as ligações para os documentos dedicados. As contagens de ficheiros foram medidas com `git ls-files` na data acima. Mudam a cada lançamento, por isso trate-os como ordens de magnitude.
+> Utilize este mapa para se orientar na base de código e siga as ligações para os documentos dedicados. As contagens de ficheiros vêm do `git ls-files` e mudam com quase todas as versões. Trate-os como ordens de grandeza.
 
 ## Árvore de nível superior
 
@@ -225,6 +225,8 @@ src/
 
 as rotas API seguem `Route → CORS → Zod validation → optional auth → policy → handler`; ver [ARCHITECTURE.md](ARCHITECTURE.md) e [API_REFERENCE](../reference/API_REFERENCE.md)
 
+Os ecrãs do radar ficam visíveis por defeito. A sincronização dos feeds começa após o consentimento no ecrã Radar ou níveis gratuitos. Consulte [Ativação do radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### bibliotecas do servidor `src/lib/` —
 
 Aproximadamente 90 subpastas mais cerca de 90 módulos de nível superior. Grupos principais:
@@ -237,7 +239,7 @@ Aproximadamente 90 subpastas mais cerca de 90 módulos de nível superior. Grupo
 | OAuth e credenciais          | `oauth/` (fornecedores/, serviços/, utilitários/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`         | `resolvePublicCred()` (documento do operador, não veiculado publicamente)                                                                   |
 | Segurança e governação       | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                      |
 | Recursos do agente           | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços integrados)                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
+| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços incorporados)                                      | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
 | Encaminhamento e resiliência | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxies e redes              | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, módulos de túnel                               | [PROXY_GUIDE](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE](../ops/TUNNELS_GUIDE.md)                                                              |
 | Trabalhos e agendamento      | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                             |
@@ -454,12 +456,13 @@ Pontos de entrada utilizados com frequência:
 | Argumento                                                           | Finalidade                                                                                                              |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | corredor `npm run dev` / `npm start`                                                                                    |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (construção autónoma Next.js )                                                                          |
+| `build/build-next-isolated.mjs`                                     | Constrói Next.js após verificação de dependência nativa em `npm run build` e `npm run build:fast`                       |
+| `build/colocate-standalone.mjs`                                     | Agrupa trabalhadores independentes após Next.js ter sucesso no `npm run build`                                          |
 | `build/prepublish.ts`                                               | `npm run build:cli`: monta o npm `dist/`                                                                                |
 | `build/postinstall.mjs`                                             | gancho npm `postinstall`                                                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenera PROVIDER_REFERENCE.md)                                                       |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (gera `src/app/docs/lib/openapi.generated.ts`)                                                          |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (gera `src/app/docs/lib/openapi.generated.ts`)                                                     |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (espelhos de documentos)                                                                             |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Dobra fragmentos `changelog.d/` em `CHANGELOG.md`                                                                       |

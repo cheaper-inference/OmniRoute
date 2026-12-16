@@ -1,0 +1,1 @@
+- **fix(sse):** after an Antigravity `gcp_project_required` 422 moves a request to another account, a token refresh on that account is now saved on it, instead of overwriting the first account's access and refresh token ([#22439](https://github.com/cheaper-inference/OmniRoute/pull/22439)) — thanks @abhisheksharma2411

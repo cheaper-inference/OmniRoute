@@ -5,8 +5,18 @@ import {
   flattenCodexImportPayload,
   preserveExistingCodexConnectionState,
   decodeJwtExp,
+  readCodexImportAccessToken,
   type CodexImportPayload,
 } from "@/lib/oauth/services/codexImport";
+import {
+  codexPatConnectionFields,
+  safePatError,
+  validateCodexPersonalAccessToken,
+} from "@/lib/oauth/services/codexPersonalAccessToken";
+import {
+  isCodexPersonalAccessToken,
+  redactSecret,
+} from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import {
   createProviderConnection,
   getProviderConnections,
@@ -202,7 +212,7 @@ async function updateExistingCodexImportMetadata(
 
 const bodySchema = z.object({
   accounts: z.union([z.record(z.string(), z.unknown()), z.array(z.unknown())], {
-    error: "accounts must be an object or an array of objects",
+    message: "accounts must be an object or an array of objects",
   }),
 });
 
@@ -216,10 +226,49 @@ type CodexImportRecordResult =
   | { index: number; ok: true; connectionId: string; email: string; unchanged?: true }
   | { index: number; ok: false; error: string };
 
+function readOptionalImportName(record: unknown): string | undefined {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return undefined;
+  const name = (record as Record<string, unknown>).name;
+  return typeof name === "string" && name.trim() ? name.trim() : undefined;
+}
+
+async function importOneCodexPersonalAccessToken(
+  record: unknown,
+  accessToken: string,
+  index: number
+): Promise<CodexImportRecordResult> {
+  try {
+    const validated = await validateCodexPersonalAccessToken(accessToken);
+    if (validated.ok === false) {
+      return { index, ok: false, error: redactSecret(validated.message, accessToken) };
+    }
+    const conn = await createProviderConnection(
+      codexPatConnectionFields(accessToken, validated.metadata, readOptionalImportName(record))
+    );
+    return {
+      index,
+      ok: true,
+      connectionId: String(conn.id),
+      email: String(conn.email ?? ""),
+    };
+  } catch (error) {
+    return {
+      index,
+      ok: false,
+      error: sanitizeErrorMessage(safePatError(error, accessToken)),
+    };
+  }
+}
+
 async function importOneCodexRecord(
   record: unknown,
   index: number
 ): Promise<CodexImportRecordResult> {
+  const peekedAccessToken = readCodexImportAccessToken(record);
+  if (peekedAccessToken && isCodexPersonalAccessToken(peekedAccessToken)) {
+    return importOneCodexPersonalAccessToken(record, peekedAccessToken, index);
+  }
+
   const norm = normalizeCodexImportRecord(record);
   if (norm.ok === false) return { index, ok: false, error: norm.error };
 

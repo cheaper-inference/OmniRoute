@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { extractCodexAccountInfo } from "@/lib/oauth/services/codexImport";
+import {
+  codexPatConnectionFields,
+  safePatError,
+  validateCodexPersonalAccessToken,
+} from "@/lib/oauth/services/codexPersonalAccessToken";
 import { parseCodexSessionJson } from "@/lib/oauth/utils/codexSessionImport";
 import { createProviderConnection } from "@/models";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
 /**
@@ -93,6 +99,35 @@ async function parseRequestBody(
   return { ok: true, resolved: resolved.resolved };
 }
 
+async function importOpaqueCodexAccessToken(accessToken: string, name?: string) {
+  const validated = await validateCodexPersonalAccessToken(accessToken);
+  if (validated.ok === false) {
+    return NextResponse.json(buildErrorBody(validated.status, validated.message), {
+      status: validated.status,
+    });
+  }
+
+  try {
+    const connection = await createProviderConnection(
+      codexPatConnectionFields(accessToken, validated.metadata, name)
+    );
+    return NextResponse.json({
+      success: true,
+      connection: {
+        id: connection.id,
+        provider: connection.provider,
+        email: connection.email,
+        name: connection.name,
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      buildErrorBody(500, sanitizeErrorMessage(safePatError(error, accessToken))),
+      { status: 500 }
+    );
+  }
+}
+
 async function requireAuth(request: Request): Promise<Response | null> {
   // GHSA-mg76: importing a provider connection is a state-mutating admin action.
   // Require management scope (or a dashboard session) rather than accepting any
@@ -108,6 +143,9 @@ export async function POST(request: Request) {
   if (body.ok === false) return body.response;
 
   const { accessToken, name } = body.resolved;
+  if (isCodexPersonalAccessToken(accessToken)) {
+    return importOpaqueCodexAccessToken(accessToken, name);
+  }
   const info = extractCodexAccountInfo(accessToken);
 
   if (!info.email && !info.chatgptAccountId && !name) {

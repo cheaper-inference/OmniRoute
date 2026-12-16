@@ -21,6 +21,7 @@ import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isDiscoverableAgyModelId } from "@omniroute/open-sse/config/agyModels.ts";
 import {
@@ -291,11 +292,26 @@ export async function importManagedModels({
   // Gemini 3.5 Flash elimination (ddf1bb760, carried from #11259): antigravity/
   // agy discovery is restricted to each family's discoverable ids BEFORE any
   // chat-selection filtering.
+  // A model the account's own selector lists is marked by discovery (`offeredByAccount`) and
+  // is not hidden by the retired set: account-level discovery wins for chat models.
+  const offeredByAccount = new Set(
+    (Array.isArray(fetchedModels) ? fetchedModels : [])
+      .filter((model) => (model as JsonRecord | null)?.offeredByAccount === true)
+      .map((model) => getModelId(model as JsonRecord))
+  );
   const providerFilteredModels =
     providerId === "antigravity"
-      ? normalizedDiscoveredModels.filter((model) => isDiscoverableAntigravityModelId(model.id))
+      ? sortByAntigravityCatalogOrder(
+          normalizedDiscoveredModels.filter((model) =>
+            isDiscoverableAntigravityModelId(model.id, offeredByAccount.has(model.id))
+          )
+        )
       : providerId === "agy"
-        ? normalizedDiscoveredModels.filter((model) => isDiscoverableAgyModelId(model.id))
+        ? sortByAntigravityCatalogOrder(
+            normalizedDiscoveredModels.filter((model) =>
+              isDiscoverableAgyModelId(model.id, offeredByAccount.has(model.id))
+            )
+          )
         : normalizedDiscoveredModels;
   // #11088 (option 1): self-hosted providers keep their non-chat models — chat
   // filtering happens at read time (resolveLocalSyncedEndpointRoute). Every other

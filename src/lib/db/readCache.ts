@@ -12,8 +12,8 @@
  *   const settings = await dbCache.getSettings();
  */
 
+import { registerSettingsReader } from "@omniroute/open-sse/utils/registeredSettingsReader.ts";
 import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
-
 type CacheEntry<T> = {
   value: T;
   expiresAt: number;
@@ -424,3 +424,6 @@ export function invalidateDbCache(
   // combo definitions, respectively) — pricing does too, via isFreeModel().
   invalidateModelCatalogCache();
 }
+
+// Lets open-sse read cached settings without importing src/ (boundary ratchet).
+registerSettingsReader(getCachedSettings);
