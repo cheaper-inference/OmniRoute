@@ -11,6 +11,7 @@
 // buffered `event:` line alongside every drop) does not grow that file.
 import { isResponsesCommentaryMessageItem } from "../handlers/responseSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { filterResponsesCommentaryFromItems } from "./responsesStreamHelpers.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -96,6 +97,58 @@ export function shouldDropResponsesCommentaryEvent(
       commentaryIndexes
     )
   );
+}
+
+/**
+ * Commentary drop for one Responses passthrough stream. Removing an item from the live events and
+ * from the terminal `response.output` array must leave both numbered alike, or a client that joins
+ * them by `output_index` pairs the wrong items. The main loop and both flush paths share one
+ * instance, because the terminal event can arrive through any of them.
+ */
+export function createPassthroughCommentaryFilter(enabled: boolean) {
+  const commentaryItemIds = new Set<string>();
+  const commentaryIndexes = new Set<number>();
+  // `commentaryIndexes` forgets an item at its `done` event; this keeps every dropped index.
+  const droppedIndexes = new Set<number>();
+  return {
+    /** True when the event belongs to a commentary item and must not be forwarded. */
+    drops(parsed: JsonRecord | null): boolean {
+      if (!enabled || !parsed) return false;
+      if (!shouldDropResponsesCommentaryEvent(parsed, commentaryItemIds, commentaryIndexes)) {
+        return false;
+      }
+      const outputIndex = extractEventOutputIndex(parsed);
+      if (outputIndex !== null) droppedIndexes.add(outputIndex);
+      return true;
+    },
+    /** Close the gap in a forwarded event, in place. True when the event changed. */
+    closeGap(parsed: JsonRecord): boolean {
+      if (!enabled) return false;
+      let changed = false;
+      const outputIndex = extractEventOutputIndex(parsed);
+      if (outputIndex !== null) {
+        const droppedBefore = [...droppedIndexes].filter((index) => index < outputIndex).length;
+        if (droppedBefore > 0) {
+          parsed.output_index = outputIndex - droppedBefore;
+          changed = true;
+        }
+      }
+      // #10156 — an upstream may echo the commentary item in any event that carries `output`:
+      // response.completed, but also response.incomplete, .cancelled and .done.
+      const response = parsed.response as JsonRecord | null | undefined;
+      if (Array.isArray(response?.output)) {
+        const filtered = filterResponsesCommentaryFromItems(
+          response.output,
+          isResponsesCommentaryMessageItem
+        );
+        if (filtered.changed) {
+          response.output = filtered.items;
+          changed = true;
+        }
+      }
+      return changed;
+    },
+  };
 }
 
 // #6952 — TRANSLATE-mode chunk loop was missing this filter (only PASSTHROUGH

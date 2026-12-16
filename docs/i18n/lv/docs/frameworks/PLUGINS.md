@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Spraudņa uzbūve
+## Spraudņa anatomija
 
 Spraudnis ir npm pakotne ar nosaukumu `omniroute-cmd-<name>` (vai `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # jābūt norādītiem "type": "module" un "main": "index.mjs"
-├── index.mjs        # eksportē register(program, ctx) un neobligātu meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Mans OmniRoute spraudnis",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Atrisinātais bāzes URL                                            |
 | `ctx.apiKey`                 | `string \| null` | API atslēga, ja tā ir norādīta                                    |
 
-## Atklāšana
+## Atklājums
 
-Spraudņi tiek atklāti šādās vietās:
+Spraudņi tiek atklāti no:
 
-1. `~/.omniroute/plugins/<name>/` — lietotāja lokālās instalācijas
-2. `OMNIROUTE_PLUGIN_PATH` vides mainīgais — pielāgots direktorijs
+1. `~/.omniroute/plugins/node_modules/<name>/` — kur `omniroute plugin install` ievieto pakotnes (npm `--prefix`, nevis `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ar roku kopēti spraudņu direktoriji
+3. `OMNIROUTE_PLUGIN_PATH` env var — pielāgotais direktorijs
 
-Abi attiecas **tikai uz CLI**. Servera puses spraudņu izpildvidei (tirgus/`plugin.json`
-spraudņiem, kas darbojas starpniekserverī) ir savs skeneris ar atsevišķu pārrakstīšanas iestatījumu
-`OMNIROUTE_PLUGINS_DIR` — skatiet
-[PLUGIN_MARKETPLACE.md → Spraudņu direktorijs](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Viena iestatīšana neietekmē otru.
+Tiek ievēroti simlinked direktoriji (ko npm izveido priekš `plugin install ./dir`).
 
-Ielādes kļūdas tiek pārtvertas un izdrukātas kā brīdinājumi — bojāts spraudnis nekad neizraisa CLI avāriju.
+Abi ir** Tikai CLI** . Servera puses spraudņa izpildlaikam (marketplace/`plugin.json` spraudņiem, kas darbojas starpniekserverī) ir savs skeneris ar savu ignorēšanu, `OMNIROUTE_PLUGINS_DIR` — skatiet [PLUGIN_MARKETPLACE.md → spraudņu direktoriju](./PLUGIN_MARKETPLACE.md#plugin-directory). Viena iestatīšana neietekmē otru.
+
+Ielādes kļūdas tiek uztvertas un izdrukātas kā brīdinājumi — bojāts spraudnis nekad nesabojā CLI.
 
 ## Drošība
 

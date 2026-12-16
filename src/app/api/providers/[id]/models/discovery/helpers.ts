@@ -2,7 +2,10 @@ import { resolveLocalProviderBaseUrl } from "@/shared/utils/localProviderBaseUrl
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
 import { getStaticModelsForProvider, type LocalCatalogModel } from "@/lib/providers/staticModels";
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
-import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
+import {
+  getProviderOutboundGuard,
+  getProviderValidationGuard,
+} from "@/shared/network/outboundUrlGuardPolicy";
 import {
   buildOllamaShowUrl,
   enrichOllamaModelsWithCapabilities,
@@ -158,20 +161,24 @@ export function buildNamedOpenAiStyleHeaders(
 // concurrency, failures degrade to the unenriched entry) to recover the
 // advertised capabilities. Lives here rather than inline in route.ts to keep the
 // route file under its frozen file-size cap.
-export async function enrichOllamaLocalModels(
+// #22994 — Ollama Cloud's /api/tags has no window either, so its imports fell
+// back to the generic 128k and larger prompts were rejected locally. The same
+// /api/show probe runs there, under the outbound guard instead of the LAN one.
+export async function enrichOllamaModels(
   models: unknown[],
   baseUrl: string,
   proxy: unknown,
-  token: string | null | undefined
+  token: string | null | undefined,
+  scope: "local" | "cloud" = "local"
 ): Promise<JsonRecord[]> {
   const showUrl = buildOllamaShowUrl(baseUrl);
   return enrichOllamaModelsWithCapabilities(models, async (modelId) => {
     try {
       const showResponse = await safeOutboundFetch(showUrl, {
         ...SAFE_OUTBOUND_FETCH_PRESETS.modelsProbe,
-        // Same guard tier as the discovery probe above: local-first, so LAN
-        // Ollama hosts are reachable while the outbound guard stays enforced.
-        guard: getProviderValidationGuard(),
+        // Local: same local-first tier as the discovery probe, so LAN Ollama hosts
+        // are reachable. Cloud: the public outbound guard, as for its /api/tags.
+        guard: scope === "cloud" ? getProviderOutboundGuard() : getProviderValidationGuard(),
         proxyConfig: proxy,
         method: "POST",
         headers: buildOptionalBearerHeaders(token),

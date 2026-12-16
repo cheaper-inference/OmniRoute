@@ -228,6 +228,8 @@ const LOCAL_SVG_ALIASES: Record<string, string> = {
   "nous-oauth": "nous-research",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
+  qwenwork: "qwen",
+  "qwenwork-enterprise": "qwen",
 };
 
 // These provider IDs remain fully available, but their former bundled logos are not shipped

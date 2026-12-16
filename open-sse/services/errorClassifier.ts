@@ -1,3 +1,4 @@
+import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -10,6 +11,7 @@ import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedF
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
 // successful completion (truncated at the token limit, or a tool-call turn) —
@@ -187,6 +189,20 @@ export function isAccountVerificationRequired(errorText: string): boolean {
   return ACCOUNT_VERIFICATION_REQUIRED_SIGNALS.some((sig) => lower.includes(sig));
 }
 
+export function isAntigravityAccountVerificationRequired(
+  provider: string | null | undefined,
+  body: unknown,
+  message = ""
+): boolean {
+  if (!isAntigravityQuotaProvider(provider)) return false;
+  const text = `${responseBodyToString(body)}\n${message}`;
+  return (
+    (/\b(?:validation_required|restricted_age)\b/i.test(text) ||
+      isAccountVerificationRequired(text)) &&
+    !isAccountDeactivated(text)
+  );
+}
+
 // Matches phrasing like `Model minimax-m3-free is not supported` or
 // `model "gpt-9" is not supported` — free-tier/aggregator providers name the
 // specific model in the sentence instead of using a fixed fragment like
@@ -198,6 +214,16 @@ const MODEL_NAMED_UNSUPPORTED_REGEX = /\bmodel\b[^\n]{0,80}\bis not supported\b/
 
 export function containsModelUnavailableMessage(errorMessage: string): boolean {
   return MODEL_NAMED_UNSUPPORTED_REGEX.test(String(errorMessage || "").toLowerCase());
+}
+
+// Kiro's client-version gate (#19607): "This version of Kiro is no longer supported" rejects
+// the client identity (User-Agent), not the account. The same token succeeds once the request
+// carries a supported identity. Kiro sent it as 403 until 2026-11-12 and as 400 since (#19748).
+const KIRO_VERSION_GATE_TEXT = "This version of Kiro is no longer supported";
+
+function isKiroVersionGateRejection(provider: string | null | undefined, bodyStr: string): boolean {
+  const p = (provider || "").toLowerCase();
+  return (p === "kiro" || p === "amazon-q") && bodyStr.includes(KIRO_VERSION_GATE_TEXT);
 }
 
 // Google regional-availability rejection: the Cloud Code / Gemini Code Assist
@@ -347,7 +373,13 @@ export function isAnthropicOAuthProvider(provider?: string | null): boolean {
 }
 
 export function isAnthropicRequestNotAllowed(errorText: string): boolean {
-  return /\brequest not allowed\b/i.test(String(errorText || ""));
+  // "OAuth authentication is currently not allowed for this organization." is the same kind of
+  // refusal: it lands on a single request of an otherwise healthy Claude OAuth token, and the
+  // connection serves again as soon as it is re-enabled. A real account block repeats on every
+  // request, so the REQUEST_REJECTED streak still escalates it to `banned`.
+  return /\brequest not allowed\b|\boauth authentication is currently not allowed for this organization\b/i.test(
+    String(errorText || "")
+  );
 }
 
 export function isGrokOAuthProvider(provider?: string | null): boolean {
@@ -525,6 +557,9 @@ export function classifyProviderError(
       : PROVIDER_ERROR_TYPES.UNAUTHORIZED;
   }
 
+  if (isDigitalOceanPausedKey(provider, statusCode, bodyStr)) {
+    return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+  }
   if (statusCode === 402) return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
 
   // Google regional-availability refusal (400 FAILED_PRECONDITION "... location
@@ -557,7 +592,11 @@ export function classifyProviderError(
   if (statusCode === 403 && accountDeactivated) {
     return PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED;
   }
-  if (statusCode === 403 && isAccountVerificationRequired(bodyStr)) {
+  if (
+    statusCode === 403 &&
+    (isAccountVerificationRequired(bodyStr) ||
+      isAntigravityAccountVerificationRequired(provider, upstreamErrorBody, bodyStr))
+  ) {
     // Google Cloud Code / Antigravity answer `403 VALIDATION_REQUIRED` with
     // "Verify your account to continue". This is a TRANSIENT, operator-actionable
     // account-state prompt — not a permanent ban. Measured on a live deployment
@@ -626,9 +665,11 @@ export function classifyProviderError(
     // This is a recoverable configuration issue, not a ban: the account still works in Kiro IDE.
     // Do NOT classify as FORBIDDEN (which bans permanently). Treat as PROJECT_ROUTE_ERROR
     // so the connection stays active and can be retried after profile discovery (#10725).
+    // Kiro's client-version gate gets the same non-ban handling (see isKiroVersionGateRejection).
     const isKiroProfile403 =
-      (p === "kiro" || p === "amazon-q") &&
-      bodyStr.includes("User is not authorized to make this call");
+      ((p === "kiro" || p === "amazon-q") &&
+        bodyStr.includes("User is not authorized to make this call")) ||
+      isKiroVersionGateRejection(provider, bodyStr);
     if (isKiroProfile403) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
@@ -644,6 +685,15 @@ export function classifyProviderError(
       /\bTurnstile required\b/i.test(bodyStr)
     ) {
       return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    }
+    // A Gemini request that named a cache the project does not hold. The client sent a bad
+    // cachedContent id; the credential is fine, so it must not fall through to FORBIDDEN.
+    // Only Gemini surfaces send this body, and it sits after the terminal blocks above.
+    if (
+      isGeoBlockEligibleProvider(provider) &&
+      bodyStr.toLowerCase().includes("cachedcontent not found")
+    ) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
     // The free tier refuses the REQUEST (client identity or request shape), not the
@@ -672,7 +722,9 @@ export function classifyProviderError(
     }
     return PROVIDER_ERROR_TYPES.FORBIDDEN;
   }
-  if (statusCode >= 500) return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
+    return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  }
 
   // Antigravity BYOP fast-fail (executor emits 422 with code
   // gcp_project_required when the Google account must Bring Its Own GCP
@@ -694,6 +746,11 @@ export function classifyProviderError(
     // request. Detect the phrasing here, same as the 401 branch above (#7268).
     if (containsModelUnavailableMessage(bodyStr)) {
       return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
+    }
+    // Kiro's version gate as a 400 (#19748). Unclassified, it left no trace on the
+    // connection while every request failed; PROJECT_ROUTE_ERROR records it without a ban.
+    if (isKiroVersionGateRejection(provider, bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
   }
 
