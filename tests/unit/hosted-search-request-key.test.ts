@@ -154,6 +154,21 @@ test("a request that opts out of memory pays for its search with its own API key
   assert.equal(rows[0].requestId, "req-no-memory");
 });
 
+test("a request authenticated by the environment key searches unscoped, as with memory on", async () => {
+  await seed("ollama-cloud", "outside-key", { priority: 1 });
+  const calls = recordFetch({
+    results: [{ title: "Docs", url: "https://example.com", snippet: "s" }],
+  });
+
+  const [result] = await interceptToolCalls(
+    [searchCall({ provider: "ollama-search" })],
+    noMemoryContext("env-key")
+  );
+
+  assert.equal((result.result as Record<string, unknown>).success, true, JSON.stringify(result));
+  assert.deepEqual(calls, [{ host: "ollama.com", key: "Bearer outside-key" }]);
+});
+
 test("a keyless request still searches unscoped", async () => {
   await seed("ollama-cloud", "outside-key", { priority: 1 });
   const calls = recordFetch({
