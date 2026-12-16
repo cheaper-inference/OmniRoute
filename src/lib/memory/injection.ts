@@ -150,7 +150,7 @@ export interface InjectMemoryOptions {
    * contextualizes the current turn.
    */
   cacheSafe?: boolean;
-  /** Gemini translates the top-level system field as a single instruction prefix. */
+  /** Keep fixed instructions first when the client sends a top-level system field. */
   appendToSystem?: boolean;
 }
 

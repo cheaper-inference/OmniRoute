@@ -639,6 +639,107 @@ test("Chat -> Responses converts messages, tool calls, tool outputs, tools and p
   assert.equal((result as any).top_p, 0.9);
 });
 
+test("Chat -> Responses keeps function_call_output.output schema-valid for tool content parts", () => {
+  const result = openaiToOpenAIResponsesRequest(
+    "gpt-4o",
+    {
+      messages: [
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "call_1",
+              type: "function",
+              function: { name: "read_file", arguments: "{}" },
+            },
+          ],
+        },
+        {
+          role: "tool",
+          tool_call_id: "call_1",
+          content: ["ok", { type: "image_url", image_url: { url: "https://example.com/cat.png" } }],
+        },
+      ],
+    },
+    false,
+    null
+  );
+
+  const input = (result as { input?: Array<Record<string, unknown>> }).input ?? [];
+  const output = input.find((item) => item.type === "function_call_output")?.output;
+  assert.deepEqual(output, [
+    { type: "input_text", text: "ok" },
+    { type: "input_image", image_url: "https://example.com/cat.png" },
+  ]);
+});
+
+function functionCallOutputs(messages: unknown[]): unknown[] {
+  const result = openaiToOpenAIResponsesRequest("gpt-4o", { messages }, false, null);
+  const input = (result as { input?: Array<Record<string, unknown>> }).input ?? [];
+  return input.filter((item) => item.type === "function_call_output").map((item) => item.output);
+}
+
+function toolOutputFor(content: unknown): unknown {
+  return functionCallOutputs([
+    {
+      role: "assistant",
+      content: null,
+      tool_calls: [
+        { id: "call_1", type: "function", function: { name: "read_file", arguments: "{}" } },
+      ],
+    },
+    { role: "tool", tool_call_id: "call_1", content },
+  ])[0];
+}
+
+function legacyFunctionOutputFor(content: unknown): unknown {
+  return functionCallOutputs([
+    { role: "assistant", content: null, function_call: { name: "read_file", arguments: "{}" } },
+    { role: "function", name: "read_file", content },
+  ])[0];
+}
+
+test("Chat -> Responses turns an image_url tool part without a URL into text", () => {
+  for (const imageUrl of [{}, "", { url: "" }]) {
+    const part = { type: "image_url", image_url: imageUrl };
+    assert.deepEqual(toolOutputFor([part]), [{ type: "input_text", text: JSON.stringify(part) }]);
+  }
+});
+
+test("Chat -> Responses turns an input_image tool part without a source into text", () => {
+  const part = { type: "input_image", detail: "high" };
+  assert.deepEqual(toolOutputFor([part]), [{ type: "input_text", text: JSON.stringify(part) }]);
+});
+
+test("Chat -> Responses turns an input_file tool part without a source into text", () => {
+  const part = { type: "input_file", filename: "doc.txt" };
+  assert.deepEqual(toolOutputFor([part]), [{ type: "input_text", text: JSON.stringify(part) }]);
+});
+
+test("Chat -> Responses forwards a valid input_image tool part unchanged", () => {
+  const byUrl = { type: "input_image", image_url: "https://example.com/cat.png", detail: "low" };
+  const byFile = { type: "input_image", file_id: "file-img" };
+  assert.deepEqual(toolOutputFor([byUrl, byFile]), [byUrl, byFile]);
+});
+
+test("Chat -> Responses forwards a valid input_file tool part unchanged", () => {
+  const byId = { type: "input_file", file_id: "file-doc" };
+  const byData = { type: "input_file", file_data: "abc", filename: "doc.txt" };
+  const byUrl = { type: "input_file", file_url: "https://example.com/doc.pdf" };
+  assert.deepEqual(toolOutputFor([byId, byData, byUrl]), [byId, byData, byUrl]);
+});
+
+test("Chat -> Responses encodes a legacy role function output like a tool output", () => {
+  assert.deepEqual(legacyFunctionOutputFor(["done", { type: "text", text: "ok" }]), [
+    { type: "input_text", text: "done" },
+    { type: "input_text", text: "ok" },
+  ]);
+  assert.equal(legacyFunctionOutputFor({ ok: true }), JSON.stringify({ ok: true }));
+  assert.equal(legacyFunctionOutputFor(null), "");
+  assert.equal(legacyFunctionOutputFor("plain"), "plain");
+});
+
 test("Chat -> Responses converts json_schema response_format to text.format", () => {
   const schema = {
     type: "object",

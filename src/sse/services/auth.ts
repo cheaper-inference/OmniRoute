@@ -37,6 +37,7 @@ import {
   isWorkspacePolicyBudget429,
 } from "./modelScopedQuotaFailure.ts"; // #13548, #19314
 import { isCIPayloadQuotaFailure } from "./ciPayloadQuotaFailure.ts";
+import { applyRetiredModelLockout } from "./retiredModelLockout.ts";
 import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
@@ -1087,6 +1088,22 @@ function pickLowestPriority<T extends { priority?: number | null }>(connections:
  * @param {string} provider - Provider name
  * @param {string|null} excludeConnectionId - Connection ID to exclude (for retry with next account)
  */
+/**
+ * Whether a model lock keeps this connection out of selection. A short lock (remaining
+ * time within `bypassCeilingMs`) is passable when the caller allows it; 0 = never.
+ */
+function isModelLockBlocking(
+  provider: string,
+  connectionId: string,
+  model: string,
+  bypassCeilingMs: number
+): boolean {
+  if (!isModelLocked(provider, connectionId, model)) return false;
+  if (bypassCeilingMs <= 0) return true;
+  const remainingMs = getModelLockoutInfo(provider, connectionId, model)?.remainingMs ?? Infinity;
+  return remainingMs > bypassCeilingMs;
+}
+
 export async function getProviderCredentials(
   provider: string,
   excludeConnectionId: string | null = null,
@@ -1180,6 +1197,13 @@ export async function getProviderCredentials(
     }
 
     const allowSuppressedConnections = options.allowSuppressedConnections === true;
+    // A combo's same-model retry on its last target may pass only a SHORT model lock
+    // (the one its own transient failure just created). A longer declared reset (e.g. a
+    // 160h quota window) keeps blocking: the extra upstream call could not succeed.
+    const modelLockBypassCeilingMs =
+      options.allowModelLockedConnections === true
+        ? ((await getRuntimeProviderProfile(provider))?.baseCooldownMs ?? 0)
+        : 0;
     const allowRateLimitedConnections =
       allowSuppressedConnections || options.allowRateLimitedConnections === true;
     const bypassQuotaPolicy = options.bypassQuotaPolicy === true;
@@ -1598,7 +1622,7 @@ export async function getProviderCredentials(
         // Per-model lockout: if this specific model/family is locked on this connection, skip it
         if (
           requestedModel &&
-          (isModelLocked(provider, c.id, requestedModel) ||
+          (isModelLockBlocking(provider, c.id, requestedModel, modelLockBypassCeilingMs) ||
             isAlibabaModelFreeDrained(
               provider,
               c.providerSpecificData as Record<string, unknown>,
@@ -3250,6 +3274,17 @@ export async function markAccountUnavailable(
       lockModel(provider, connectionId, model, "model_not_found", COOLDOWN_MS.notFound);
       return { shouldFallback: true, cooldownMs: 0 };
     }
+    const retired = await applyRetiredModelLockout({
+      connectionId,
+      provider,
+      model,
+      status,
+      errorText,
+      fallbackCooldownMs: fallbackResult.cooldownMs,
+      suppressFallback: options.suppressFallback,
+      logInfo: (tag, msg) => log.info(tag, msg),
+    });
+    if (retired) return retired;
 
     // Read passthroughModels from connection config (user-configured per-model quota)
     const connProviderSpecificData = (conn?.providerSpecificData as Record<string, unknown>) || {};
@@ -3415,18 +3450,6 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: connectionCooldownMs };
     }
 
-    // A provider that retires ONE model answers 410 ("Model X has been
-    // deprecated. Use Y instead."). The credential is healthy and every other
-    // model on it still works, so the lock must be per-model — never a
-    // connection-wide cooldown. NVIDIA was the first case (#9833); the OpenCode
-    // family retires free models the same way (Zen/Go answer 410 for a delisted
-    // model id) and used to cool the whole connection for 24h, taking every
-    // healthy sibling model down with it (#17472). Status-only, like the NVIDIA
-    // case: an empty body still means the model is gone.
-    const isModelGone =
-      status === 410 &&
-      (provider === "nvidia" ||
-        (typeof provider === "string" && provider.toLowerCase().startsWith("opencode")));
     const modelLockoutOptions = { maxCooldownMs: effectiveProviderProfile?.maxCooldownMs };
     // Same persisted reason the agentrouter 403 model-scope branch hard-codes
     // ("forbidden"): the lock key is the getModelLockKey tuple shared with the
@@ -3473,10 +3496,10 @@ export async function markAccountUnavailable(
       provider &&
       provider !== "codex" &&
       model &&
-      isModelScopedFailure(status, isModelGone, fallbackResult, errorText, model)
+      isModelScopedFailure(status, false, fallbackResult, errorText, model)
     ) {
       const reason =
-        status === 404 || isModelGone || isModelUnsupported401(status, errorText)
+        status === 404 || isModelUnsupported401(status, errorText)
           ? "not_found"
           : isQuotaExhaustedSignal(fallbackResult)
             ? "quota_exhausted"
@@ -3538,7 +3561,7 @@ export async function markAccountUnavailable(
         model,
         reason,
         status,
-        status === 404 || isModelGone || isModelUnsupported401(status, errorText)
+        status === 404 || isModelUnsupported401(status, errorText)
           ? (effectiveProviderProfile?.baseCooldownMs ?? COOLDOWN_MS.notFoundLocal)
           : (claudeQuotaScope.cooldownMs ??
               antigravityFamilyInferredBaseCooldownMs ??

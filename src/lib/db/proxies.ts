@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
 import { parseProxyUrl } from "../../../open-sse/utils/executorProxy";
 import { backupDbFile } from "./backup";
+import { encryptSecretColumn } from "./secretColumns";
 import type {
   JsonRecord,
   ProxyRegistryRecord,
@@ -32,6 +33,10 @@ import {
 import { isGlobalProxyEnabled, PROXY_ALIVE_PREDICATE } from "./proxies/guards";
 import { bumpProxyRegistryGeneration } from "./proxies/registryGeneration";
 import { isProxyRegistryStatus } from "@/shared/constants/proxyRegistryStatus";
+
+/** upsertProxy input: like ProxyPayload, but an import may omit the proxy type. */
+export type UpsertProxyPayload = Omit<ProxyPayload, "type"> & { type?: ProxyPayload["type"] };
+
 export {
   hasBlockingProxyAssignment,
   hasBlockingProxyAssignmentForProvider,
@@ -156,7 +161,7 @@ function insertProxyRow(
     payload.host,
     Number(payload.port),
     payload.username || "",
-    payload.password || "",
+    encryptSecretColumn(payload.password || ""),
     payload.region || null,
     payload.notes || null,
     payload.status || "active",
@@ -176,13 +181,10 @@ function insertProxyRow(
 function mergePreservedProxyFields(existing: ProxyRegistryRecord, payload: Partial<ProxyPayload>) {
   const incomingUsername =
     typeof payload.username === "string" ? payload.username.trim() : undefined;
-  const incomingPassword =
-    typeof payload.password === "string" ? payload.password.trim() : undefined;
 
   return {
     // Omitted credentials mean preserve; explicitly provided blanks clear stored auth.
     username: incomingUsername === undefined ? existing.username : incomingUsername,
-    password: incomingPassword === undefined ? existing.password : incomingPassword,
     // subscription_id: only override when the caller explicitly passes it (string|null);
     // otherwise preserve whatever the existing row already carries.
     subscriptionId:
@@ -199,6 +201,8 @@ function updateProxyRow(
   payload: Partial<ProxyPayload>,
   now: string
 ) {
+  const incomingPassword =
+    typeof payload.password === "string" ? payload.password.trim() : undefined;
   const merged = {
     ...existing,
     ...payload,
@@ -208,7 +212,7 @@ function updateProxyRow(
 
   db.prepare(
     `UPDATE proxy_registry
-       SET name = ?, type = ?, host = ?, port = ?, username = ?, password = ?, region = ?, notes = ?, status = ?, source = ?, family = ?, subscription_id = ?, rotating_egress = ?, updated_at = ?
+       SET name = ?, type = ?, host = ?, port = ?, username = ?, password = COALESCE(?, password), region = ?, notes = ?, status = ?, source = ?, family = ?, subscription_id = ?, rotating_egress = ?, updated_at = ?
      WHERE id = ?`
   ).run(
     merged.name,
@@ -216,7 +220,8 @@ function updateProxyRow(
     merged.host,
     Number(merged.port),
     merged.username || "",
-    merged.password || "",
+    // null (password omitted) keeps the stored value as is, envelope or legacy plaintext.
+    incomingPassword === undefined ? null : encryptSecretColumn(incomingPassword),
     merged.region || null,
     merged.notes || null,
     merged.status || "active",
@@ -356,6 +361,14 @@ export async function createProxy(payload: ProxyPayload) {
   return getProxyById(id, { includeSecrets: false });
 }
 
+function buildUpsertProxyUpdateChanges(payload: UpsertProxyPayload): Partial<ProxyPayload> {
+  const { status, type, ...rest } = payload;
+  const changes: Partial<ProxyPayload> = { ...rest };
+  if (type !== undefined) changes.type = type;
+  if (isProxyRegistryStatus(status)) changes.status = status;
+  return changes;
+}
+
 /**
  * Upsert a proxy by its identity tuple (host+port+username).
  * If a proxy with the same host, port, and username already exists, update it.
@@ -371,6 +384,7 @@ export async function createProxy(payload: ProxyPayload) {
  *
  * On an existing row the status is written only when the payload carries a valid one,
  * so a write that omits it never revives a proxy the operator or auto-disable turned off.
+ * Likewise an omitted type keeps the stored one; only a new row defaults to "http".
  *
  * `claimOwnership: false` is reserved for subscription sync: a matched row whose
  * subscription_id differs from the payload's (manual rows included), or whose source
@@ -379,14 +393,14 @@ export async function createProxy(payload: ProxyPayload) {
  * a caller that omits it would find manual rows (null === null) counted as owned.
  */
 export async function upsertProxy(
-  payload: ProxyPayload
+  payload: UpsertProxyPayload
 ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" }>;
 export async function upsertProxy(
-  payload: ProxyPayload,
+  payload: UpsertProxyPayload,
   options: { claimOwnership?: boolean }
 ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" | "skipped" }>;
 export async function upsertProxy(
-  payload: ProxyPayload,
+  payload: UpsertProxyPayload,
   options: { claimOwnership?: boolean } = {}
 ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" | "skipped" }> {
   const db = getDbInstance();
@@ -412,10 +426,7 @@ export async function upsertProxy(
     if (!claimOwnership && (ownerChanged || sourceChanged)) {
       return { proxy: null, action: "skipped" };
     }
-    const { status, ...rest } = payload;
-    const changes: Partial<ProxyPayload> = isProxyRegistryStatus(status)
-      ? { ...rest, status }
-      : rest;
+    const changes = buildUpsertProxyUpdateChanges(payload);
     // Sync and import paths delegate here with an already-proven subscription
     // (sync checks the subscription once up front; import payloads never carry
     // one), so the existence check is skipped on this path. Route updates go
@@ -426,7 +437,7 @@ export async function upsertProxy(
     return { proxy: updated, action: "updated" };
   }
 
-  const created = await createProxy(payload);
+  const created = await createProxy({ ...payload, type: payload.type ?? "http" });
   return { proxy: created, action: "created" };
 }
 
