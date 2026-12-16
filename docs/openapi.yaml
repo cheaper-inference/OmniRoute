@@ -4489,6 +4489,19 @@ paths:
         "200":
           description: Ollama model tags
 
+  /v1/api/tags:
+    get:
+      tags: [Models]
+      summary: List Ollama-compatible model tags with an API key
+      description: Returns tags in Ollama format from the same model catalog as /v1/models.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Ollama model tags
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   # ─── Proxy Subscriptions ───────────────────────────────────────
 
   /api/v1/management/proxy-subscriptions:
