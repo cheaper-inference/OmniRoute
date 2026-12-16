@@ -17,6 +17,7 @@ import {
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { recordAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
+import { getCodexUserAgent } from "@omniroute/open-sse/config/codexClient.ts";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 
 // Real model-surface probe for antigravity/agy. The previous probe only hit the
@@ -234,7 +235,10 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     extraHeaders: {
       "Content-Type": "application/json",
       originator: "codex-cli",
-      "User-Agent": "codex-cli/1.0.18 (macOS; arm64)",
+      // Same User-Agent as inference, read per test so it follows the live client version.
+      get "User-Agent"() {
+        return getCodexUserAgent();
+      },
     },
     // Minimal invalid body — triggers a fast 400 without consuming quota.
     // #7521: probe with a ChatGPT-account-supported model. "gpt-5.3-codex" is a

@@ -58,9 +58,10 @@ export interface GeminiWebModeDescriptor {
   /** Text the active-mode indicator must contain once the switch is confirmed. */
   readonly expectedIndicatorPattern?: RegExp;
   /**
-   * Model-menu selection (#21116): the exact, non-localized sublabel of the
-   * option in the mode menu (e.g. "4 Hydrogen"). When set, the menu path is
-   * used instead of the toggle/indicator selectors above.
+   * Model-menu selection (#21116): the non-localized sublabel of the option in
+   * the mode menu (e.g. "4 Hydrogen"); matched with internal whitespace normalized
+   * (U+00A0 non-breaking spaces collapse to a single space). When set, the menu
+   * path is used instead of the toggle/indicator selectors above.
    */
   readonly menuSublabel?: string;
 }
@@ -165,15 +166,17 @@ interface GeminiMenuOptionState {
   locked: boolean;
 }
 
-/** Runs in the page: find the open mode menu's option whose sublabel is exactly `sublabel`. */
+/** Runs in the page: find the open mode menu's option whose sublabel matches `sublabel` (whitespace-normalized). */
 export function findMenuOptionInPage(args: {
   selector: string;
   sublabel: string;
 }): GeminiMenuOptionState | null {
+  const normalize = (text: string | null) => (text || "").replace(/\s+/g, " ").trim();
+  const expected = normalize(args.sublabel);
   const options = Array.from(document.querySelectorAll(args.selector));
   for (const opt of options) {
     const leaves = Array.from(opt.querySelectorAll("*")).filter((e) => e.children.length === 0);
-    if (!leaves.some((e) => (e.textContent || "").trim() === args.sublabel)) continue;
+    if (!leaves.some((e) => normalize(e.textContent) === expected)) continue;
     const testId = opt.getAttribute("data-test-id") || "";
     return {
       testId,
@@ -210,7 +213,8 @@ async function isMenuSignedOut(page: GeminiAutomationPage): Promise<boolean> {
 
 /**
  * Model-menu path (#21116): open the mode menu, pick the option whose sublabel
- * matches exactly, then reopen the menu and require `aria-checked="true"` on it.
+ * matches (whitespace-normalized), then reopen the menu and require
+ * `aria-checked="true"` on it.
  * A locked (upsell) or missing option fails closed instead of answering with
  * whatever model the account currently has selected.
  */
