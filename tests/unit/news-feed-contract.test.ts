@@ -3,6 +3,20 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../../", import.meta.url);
+// The app picks the exact locale entry (src/shared/utils/releaseNotes.ts resolveLocalizedText), so
+// every locale carries its own copy: a pt-BR reader must not get the English text.
+const RADAR_UNLOCK_COPY = {
+  en: {
+    title: "Unlock the live catalog with a GitHub star",
+    message:
+      "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
+  },
+  "pt-BR": {
+    title: "Desbloqueie o catálogo ao vivo com uma estrela no GitHub",
+    message:
+      "O Radar mantém o catálogo de cotas grátis atualizado entre as versões. O catálogo ao vivo do Radar e o clube de ofertas são grátis. Em troca, pedimos uma estrela no GitHub. A sincronização é opcional (opt-in). O login com o GitHub não pede nenhuma permissão. O Radar nunca recebe seus prompts, suas respostas, seu tráfego de modelos nem a configuração dos provedores.",
+  },
+} as const;
 
 test("news.json ships Radar inactive in the localized v2 feed without commercial details", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
@@ -18,7 +32,7 @@ test("news.json ships Radar inactive in the localized v2 feed without commercial
   assert.doesNotMatch(source, /R\$|US\$|coupon|cupom|discount|desconto/i);
 });
 
-test("news.json ships the free-Radar item active, linking the Radar home", async () => {
+test("news.json ships the active Radar unlock announcement linking the Radar home", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
   const payload = JSON.parse(source);
   const item = payload.items.find((entry: { id?: string }) => entry.id === "radar-free-2026-11");
@@ -27,7 +41,14 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   assert.equal(item.active, true);
   assert.equal(item.icon, "radar");
   assert.equal(item.link, "https://radar.omniroute.online/");
-  assert.ok(item.text["pt-BR"], "the item ships a pt-BR copy");
+  for (const [locale, copy] of Object.entries(RADAR_UNLOCK_COPY)) {
+    assert.equal(item.text[locale]?.title, copy.title, `${locale} title`);
+    assert.equal(item.text[locale]?.message, copy.message, `${locale} message`);
+  }
+  assert.notEqual(item.text["pt-BR"].title, item.text.en.title, "pt-BR title is translated");
+  assert.notEqual(item.text["pt-BR"].message, item.text.en.message, "pt-BR message is translated");
+  assert.match(item.text["pt-BR"].message, /opcional \(opt-in\)/);
+  assert.match(item.text["pt-BR"].message, /nunca recebe seus prompts/);
 
   const en = item.text.en;
   assert.match(en.message, /free/i);
@@ -36,6 +57,8 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   // A star unlock sends a pass with the GitHub login and a promotion vote is a POST, so the
   // active copy must not promise GET-only or no telemetry (src/lib/radar/promotionsFeedback.ts).
   assert.doesNotMatch(JSON.stringify(item.text), /GET-only|no telemetry|sem telemetria/i);
+  // The star copy names what Radar never receives; it must not reword the dropped promise either.
+  assert.doesNotMatch(JSON.stringify(item.text), /usage telemetry/i);
   // The feed is read from `main` by every client since 3.8.50: the copy must hold for versions
   // that do not have the in-app switch.
   assert.doesNotMatch(JSON.stringify(item.text), /one click|Free Tiers page|turn it on from/i);
@@ -45,15 +68,15 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   assert.doesNotMatch(copy, /\d/);
   assert.doesNotMatch(copy, /R\$|US\$|coupon|cupom|discount|desconto|10[.,]1/i);
 
-  // No third-party name: every capitalized word that does not open a sentence is our own.
-  const ownNames = new Set(["OmniRoute", "Radar", "GET"]);
+  // The approved named references are OmniRoute, Radar, and GitHub.
+  const allowedNames = new Set(["OmniRoute", "Radar", "GitHub"]);
   for (const locale of Object.values(item.text) as Array<Record<string, string>>) {
     for (const field of Object.values(locale)) {
       for (const sentence of field.split(/[.!?]\s+/)) {
         const words = sentence.match(/[\p{L}]+/gu) ?? [];
         for (const word of words.slice(1)) {
           if (/^\p{Lu}/u.test(word)) {
-            assert.ok(ownNames.has(word), `unexpected proper noun "${word}" in "${field}"`);
+            assert.ok(allowedNames.has(word), `unexpected proper noun "${word}" in "${field}"`);
           }
         }
       }
@@ -75,7 +98,7 @@ test("the generic banner is ID-dismissable and independent from the Radar featur
   assert.doesNotMatch(source, /method:\s*["']POST["']/);
 });
 
-test("public/announcements/v3.json mirrors the v2 ids and activation state, free Radar item active", async () => {
+test("public/announcements/v3.json mirrors the v2 ids, activation state, and Radar unlock copy", async () => {
   const releaseNotes = await import("../../src/shared/utils/releaseNotes.ts");
   const v2 = JSON.parse(await readFile(new URL("news.json", root), "utf8"));
   const source = await readFile(new URL("public/announcements/v3.json", root), "utf8");
@@ -90,10 +113,10 @@ test("public/announcements/v3.json mirrors the v2 ids and activation state, free
     assert.equal(item.severity, "info");
     assert.equal(item.expiresAt, undefined);
   }
-  assert.equal(
-    v3.items.find((item: { id: string }) => item.id === "radar-free-2026-11")?.active,
-    true
-  );
+  const isRadarUnlock = (item: { id: string }) => item.id === "radar-free-2026-11";
+  const radarUnlock = v3.items.find(isRadarUnlock);
+  assert.equal(radarUnlock?.active, true);
+  assert.deepEqual(radarUnlock.text, v2.items.find(isRadarUnlock)?.text);
   assert.equal(
     v3.items.find((item: { id: string }) => item.id === "radar-launch-2026-08")?.active,
     false
