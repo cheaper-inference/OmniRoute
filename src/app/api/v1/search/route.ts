@@ -477,6 +477,8 @@ async function executeSearchBody(
       return result.data!;
     });
 
+    const usage = cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage;
+
     // A cache hit short-circuits handleSearch() entirely, so none of its
     // saveCallLog() calls (open-sse/handlers/search.ts) ever run — log this
     // hit's own call_logs row here, or it never gets counted (#13928).
@@ -490,6 +492,7 @@ async function executeSearchBody(
         duration: Date.now() - requestStartTime,
         requestType: "search",
         cacheSource: "semantic",
+        costUsd: usage.search_cost_usd,
         tokens: { prompt_tokens: 0, completion_tokens: 0 },
         requestBody: {
           query: body.query.slice(0, 200),
@@ -527,7 +530,7 @@ async function executeSearchBody(
       id: `search-${crypto.randomUUID()}`,
       ...searchResult,
       cached,
-      usage: cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage,
+      usage,
     };
 
     return new Response(JSON.stringify(response), {

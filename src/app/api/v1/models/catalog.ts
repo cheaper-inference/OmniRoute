@@ -34,6 +34,10 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  TYPESAFE_SYSTEMONE_MODELS,
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
@@ -934,7 +938,7 @@ async function prepareCatalogBuild(
         ? synced.attachment
         : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
           ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
-              // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+              // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
               entry.toLowerCase().includes("image")
             )
           : undefined;
@@ -2043,6 +2047,11 @@ async function prepareCatalogBuild(
   const nativeDecisionsModels = [
     { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
     ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
+    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
+      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
+      ...model,
+    })),
   ];
   for (const { provider, id: model, name } of nativeDecisionsModels) {
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
@@ -2279,6 +2288,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
             ...(apiFormat !== "chat-completions" ? { api_format: apiFormat } : {}),
@@ -2310,6 +2320,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"
               ? { context_length: model.inputTokenLimit }
