@@ -21,6 +21,8 @@ export const LATENCY_WINDOW_SIZE = 20;
 export const LATENCY_SAMPLE_TTL_MS = 15 * 60 * 1000;
 /** Below this many samples a connection is unproven and takes no latency penalty. */
 export const LATENCY_MIN_SAMPLES = 3;
+/** TTFB floor used when only one p2c candidate has enough samples. */
+export const LATENCY_ONE_SIDED_FLOOR_MS = 20_000;
 /** Keys retained before the least recently written ones are evicted. */
 export const LATENCY_MAX_KEYS = 500;
 
@@ -146,12 +148,14 @@ export function getConnectionLatencyStats(
 /**
  * Latency penalties for a p2c pair, in score points (lower is better), bounded by `weight`.
  *
- * Latency is normalized as a ratio to the faster candidate of the pair, not min-max: a
- * min-max scale would score a 110ms account as maximally slow next to a 100ms one and let
- * trivial gaps outweigh real failures. An account twice as slow takes the full latency
- * share. The rolling error rate is the other half, so a fast account that fails often does
- * not win on speed alone. Returns [0, 0] when the weight is 0 or either candidate has
- * fewer than LATENCY_MIN_SAMPLES samples, so new accounts are not penalized.
+ * When both candidates have at least LATENCY_MIN_SAMPLES samples, the faster candidate
+ * sets the TTFB reference. When only one has enough samples, it takes a penalty only if
+ * its average TTFB exceeds LATENCY_ONE_SIDED_FLOOR_MS, which then acts as the reference.
+ * The candidate with insufficient samples takes zero penalty.
+ *
+ * An average TTFB twice the reference takes the full latency half of the weight. The
+ * rolling error rate accounts for the other half. Returns [0, 0] when the weight is 0
+ * or both candidates have insufficient samples.
  */
 export function getP2CLatencyPenalties(
   aConnectionId: string,
@@ -163,14 +167,28 @@ export function getP2CLatencyPenalties(
     if (!(weight > 0)) return [0, 0];
     const a = getConnectionLatencyStats(aConnectionId, model);
     const b = getConnectionLatencyStats(bConnectionId, model);
-    if (a.samples < LATENCY_MIN_SAMPLES || b.samples < LATENCY_MIN_SAMPLES) return [0, 0];
-    const positive = [a.avgTtfbMs, b.avgTtfbMs].filter((ms) => ms > 0);
-    const fastest = positive.length > 0 ? Math.min(...positive) : 0;
-    const penalty = (stats: ConnectionLatencyStats) => {
-      const ratio = fastest > 0 && stats.avgTtfbMs > fastest ? stats.avgTtfbMs / fastest : 1;
+    const penalty = (stats: ConnectionLatencyStats, referenceMs: number) => {
+      const ratio =
+        referenceMs > 0 && stats.avgTtfbMs > referenceMs ? stats.avgTtfbMs / referenceMs : 1;
       return (weight * (Math.min(1, ratio - 1) + stats.errorRate)) / 2;
     };
-    return [penalty(a), penalty(b)];
+
+    const aHasEnoughSamples = a.samples >= LATENCY_MIN_SAMPLES;
+    if (!aHasEnoughSamples || b.samples < LATENCY_MIN_SAMPLES) {
+      const sampled = aHasEnoughSamples ? a : b;
+      if (
+        sampled.samples < LATENCY_MIN_SAMPLES ||
+        sampled.avgTtfbMs <= LATENCY_ONE_SIDED_FLOOR_MS
+      ) {
+        return [0, 0];
+      }
+      const sampledPenalty = penalty(sampled, LATENCY_ONE_SIDED_FLOOR_MS);
+      return aHasEnoughSamples ? [sampledPenalty, 0] : [0, sampledPenalty];
+    }
+
+    const positive = [a.avgTtfbMs, b.avgTtfbMs].filter((ms) => ms > 0);
+    const fastest = positive.length > 0 ? Math.min(...positive) : 0;
+    return [penalty(a, fastest), penalty(b, fastest)];
   } catch {
     return [0, 0];
   }

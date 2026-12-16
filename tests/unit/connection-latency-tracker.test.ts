@@ -112,10 +112,23 @@ test("the pair penalty is zero when the weight is 0", () => {
   assert.deepEqual(getP2CLatencyPenalties("fast", "slow", null, 0), [0, 0]);
 });
 
-test("the pair penalty is zero until both candidates have minSamples", () => {
+test("a well-sampled fast candidate and a lightly sampled candidate take no penalty", () => {
   seed("fast", null, 100, LATENCY_MIN_SAMPLES);
   seed("new", null, 400, LATENCY_MIN_SAMPLES - 1);
   assert.deepEqual(getP2CLatencyPenalties("fast", "new", null, 10), [0, 0]);
+});
+
+test("only the well-sampled slow candidate takes a penalty against an unused candidate", () => {
+  seed("slow", null, 25_000, LATENCY_MIN_SAMPLES);
+
+  assert.deepEqual(getP2CLatencyPenalties("slow", "unused", null, 20), [2.5, 0]);
+  assert.deepEqual(getP2CLatencyPenalties("unused", "slow", null, 20), [0, 2.5]);
+});
+
+test("a well-sampled candidate averaging 2 seconds takes no penalty against an unused candidate", () => {
+  seed("fast", null, 2_000, LATENCY_MIN_SAMPLES);
+
+  assert.deepEqual(getP2CLatencyPenalties("fast", "unused", null, 20), [0, 0]);
 });
 
 test("a much slower candidate takes the larger penalty, bounded by the weight", () => {
