@@ -1,5 +1,6 @@
 // Pure shared primitives for the OpenAI Responses <-> Chat Completions request
 // translators. Extracted verbatim from openai-responses.ts (no host imports).
+import { createHash } from "node:crypto";
 import { getProviderModels, supportsClaudeMaxEffort } from "../../../config/providerModels.ts";
 
 export type JsonRecord = Record<string, unknown>;
@@ -38,8 +39,12 @@ export function toRecord(value: unknown): JsonRecord {
 // Clamp deterministically so a function_call and its matching function_call_output keep
 // the same id and stay paired through the orphaned-output filter below.
 export const MAX_CALL_ID_LEN = 64;
+// A cut alone would merge ids that differ only at the end (`name:0`, `name:1`), so an over-long
+// id keeps 55 characters plus `_` plus 8 hex of its hash. Same id in, same id out.
 export function clampCallId(id: string): string {
-  return id.length > MAX_CALL_ID_LEN ? id.slice(0, MAX_CALL_ID_LEN) : id;
+  if (id.length <= MAX_CALL_ID_LEN) return id;
+  const hash = createHash("sha256").update(id).digest("hex").slice(0, 8);
+  return `${id.slice(0, MAX_CALL_ID_LEN - 9)}_${hash}`;
 }
 
 export function toArray(value: unknown): unknown[] {
@@ -50,6 +55,20 @@ export function toString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+export function normalizeResponsesToolChoice(choice: unknown): unknown {
+  const record = toRecord(choice);
+  const { type, name, function: nested } = record;
+  if (name === undefined && nested === undefined) {
+    if (type === "auto" || type === "required" || type === "none") return type;
+  }
+  if (type !== "function" || typeof name === "string") return choice;
+
+  const functionName = toString(toRecord(nested).name).trim();
+  if (!functionName) return choice;
+  const { function: _nested, ...flatChoice } = record;
+  return { ...flatChoice, name: functionName };
+}
+
 export function imageUrlToText(value: unknown): string {
   if (typeof value === "string") return value;
   const record = toRecord(value);
@@ -57,10 +76,11 @@ export function imageUrlToText(value: unknown): string {
 }
 
 const CODEX_MAX_EFFORT_MODEL_PATTERN =
-  /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6(?:\.1)?-(?:astra|sol|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
+  /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6(?:\.1)?-(?:astra|sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
 const KIRO_GPT_5_6_MODEL_PATTERN =
   /^(?:kiro|kr)\/gpt-5\.6-(?:sol|terra|luna)(?:-(?:none|low|medium|high|xhigh|max))?$/;
-const KIRO_OPUS_5_5_MODEL_PATTERN = /^(?:kiro|kr)\/claude-opus-5(?:\.|-)5(?:-thinking)?$/;
+const KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN =
+  /^(?:kiro|kr)\/claude-(?:opus|sonnet)-5(?:\.|-)5(?:-thinking)?$/;
 
 function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown): boolean {
   const originalModel = toString(model).trim().toLowerCase();
@@ -75,7 +95,7 @@ function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown
   return (
     CODEX_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel) ||
     KIRO_GPT_5_6_MODEL_PATTERN.test(kiroModel) ||
-    KIRO_OPUS_5_5_MODEL_PATTERN.test(kiroModel)
+    KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel)
   );
 }
 
@@ -103,6 +123,19 @@ export function normalizeResponsesReasoningEffort(
   if (effort !== "max") return effort;
   if (targetFormat === "claude" && supportsClaudeTargetMaxEffort(model)) return "max";
   return supportsNativeMaxReasoningEffort(model, targetFormat) ? "max" : "xhigh";
+}
+
+/** Fill in a missing Responses effort while preserving caller-supplied reasoning options. */
+export function mergeResponsesReasoningEffort(
+  reasoning: unknown,
+  flatEffort: unknown,
+  model: unknown
+): unknown {
+  if (flatEffort === undefined) return reasoning;
+  const options = toRecord(reasoning);
+  if (options.effort !== undefined) return reasoning;
+  const effort = normalizeResponsesReasoningEffort(flatEffort, model);
+  return effort ? { ...options, effort } : reasoning;
 }
 
 export function shouldRequestClaudeSummarizedThinking(value: unknown): boolean {

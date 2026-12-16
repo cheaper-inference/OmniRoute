@@ -242,6 +242,7 @@ test("policy checks endpoint authorization before Team budget state", async () =
   assert.deepEqual(calls, [
     "validateEndpointAccess",
     "validateTeamUsage",
+    "validateBudgetRules",
     "validateQuotaAccess",
     "validateModelAccess",
   ]);

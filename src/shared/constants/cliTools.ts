@@ -1,5 +1,6 @@
 // CLI Tools configuration
 import { getClaudeCodeDefaultModels } from "@omniroute/open-sse/config/providerRegistry";
+import { ANTIGRAVITY_PUBLIC_MODELS } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import type { CliCatalogEntry } from "@/shared/schemas/cliCatalog";
 import { GROK_BUILD_CLI_TOOL } from "@/shared/constants/cliToolsGrokBuild";
 
@@ -241,39 +242,10 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
     vendor: "Google",
     acpSpawnable: false,
     baseUrlSupport: "none",
-    modelAliases: [
-      "gemini-3.8-flash-high",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash-low",
-      "claude-sonnet-5-5-low",
-      "claude-sonnet-5-5-medium",
-      "claude-sonnet-5-5-high",
-      "claude-opus-5-5-low",
-      "claude-opus-5-5-medium",
-      "claude-opus-5-5-high",
-      "claude-opus-4-6-thinking",
-      "claude-sonnet-4-6",
-      "gemini-pro-agent",
-      "gemini-3.1-pro-low",
-      "gpt-oss-120b-medium",
-    ],
-    defaultModels: [
-      createCliModel("gemini-3.8-flash-high", "Gemini 3.8 Flash High"),
-      createCliModel("gemini-3.8-flash-medium", "Gemini 3.8 Flash Medium"),
-      createCliModel("gemini-3.8-flash-low", "Gemini 3.8 Flash Low"),
-      createCliModel("gemini-pro-agent", "Gemini 3.1 Pro High"),
-      createCliModel("gemini-3.1-pro-low", "Gemini 3.1 Pro Low"),
-      // Antigravity serves Claude 5.5 as one upstream id per tier — no bare `claude-*-5-5`.
-      createCliModel("claude-sonnet-5-5-low", "Claude Sonnet 5.5 Low"),
-      createCliModel("claude-sonnet-5-5-medium", "Claude Sonnet 5.5 Medium"),
-      createCliModel("claude-sonnet-5-5-high", "Claude Sonnet 5.5 High"),
-      createCliModel("claude-opus-5-5-low", "Claude Opus 5.5 Low"),
-      createCliModel("claude-opus-5-5-medium", "Claude Opus 5.5 Medium"),
-      createCliModel("claude-opus-5-5-high", "Claude Opus 5.5 High"),
-      createCliModel("claude-sonnet-4-6", "Claude Sonnet 4.6"),
-      createCliModel("claude-opus-4-6-thinking", "Claude Opus 4.6 Thinking"),
-      createCliModel("gpt-oss-120b-medium", "GPT OSS 120B Medium"),
-    ],
+    // One mapping row per model the Antigravity backend serves. Derived from the shared
+    // catalog so this list cannot drift from it again.
+    modelAliases: ANTIGRAVITY_PUBLIC_MODELS.map((model) => model.id),
+    defaultModels: ANTIGRAVITY_PUBLIC_MODELS.map((model) => createCliModel(model.id, model.name)),
   },
   copilot: {
     id: "copilot",
@@ -646,6 +618,11 @@ openclaude --provider openai
     acpSpawnable: false,
     baseUrlSupport: "full",
     defaultCommand: "jcode",
+    modelSelectionMode: "multiple",
+    guideSteps: [
+      { step: 1, title: "API Key", type: "apiKeySelector" },
+      { step: 2, title: "Select Model", type: "modelSelector" },
+    ],
   },
 
   /**

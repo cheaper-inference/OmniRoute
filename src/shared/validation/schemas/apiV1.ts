@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
   ROUTING_STRATEGY_VALUES,
 } from "@/shared/constants/routingStrategies";
 import { SUPPORTED_BATCH_ENDPOINTS } from "@/shared/constants/batchEndpoints";
+import { WEB_FETCH_URL_MAX_LENGTH } from "@/shared/constants/formLimits";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
@@ -743,21 +745,12 @@ export const v1BatchCreateSchema = z.object({
 
 export const v1WebFetchSchema = z
   .object({
-    url: z.string().url("url must be a valid URL (http/https)"),
+    url: z
+      .string()
+      .max(WEB_FETCH_URL_MAX_LENGTH, `url must be at most ${WEB_FETCH_URL_MAX_LENGTH} characters`)
+      .url("url must be a valid URL (http/https)"),
     model: z.string().trim().min(1).max(300).optional(),
-    provider: z
-      .enum([
-        "firecrawl",
-        "jina-reader",
-        "tavily-search",
-        "tinyfish",
-        "context7",
-        "nimble-search",
-        "anysearch-search",
-        "parallel-search",
-        "keenable-search",
-      ])
-      .optional(),
+    provider: z.enum(WEB_FETCH_PROVIDERS).optional(),
     format: z.enum(["markdown", "html", "links", "screenshot"]).default("markdown"),
     depth: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0),
     wait_for_selector: z.string().max(256).optional(),

@@ -31,6 +31,28 @@ export interface TranslateNarratedResult {
   intermediateJson: string | null; // intermediate OpenAI JSON when hub-and-spoke
   errorMessage: string | null; // sanitized error (no stack)
   latencyMs: number | null;
+  // KEA-10222: the request this run translated (see TranslatedRequest). Optional: results built
+  // outside the session hook do not have it.
+  request?: TranslatedRequest | null;
+}
+
+// KEA-10222: the request a run translated: the source format the user selected (not the detected
+// one) and the parsed body, with free text wrapped as a user message. Kept with the result so "see
+// translated JSON" pairs it with the output, even after the draft is edited or the send fails.
+export interface TranslatedRequest {
+  source: FormatId;
+  json: string;
+}
+
+// KEA-10222: what "see translated JSON" hands to the Raw JSON panel, so its editors open on the
+// request the simple tab translated (kept even when the send failed) instead of empty.
+export interface RawJsonSeed {
+  input: string;
+  output: string;
+  intermediate: string | null;
+  sourceFormat: FormatId;
+  targetFormat: FormatId;
+  path: TranslateNarratedResult["pipelinePath"];
 }
 
 // Props shared among the accordion children.

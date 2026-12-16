@@ -269,10 +269,6 @@ const CLASS_B_PRESERVED = [
   ["src/lib/audit/timeline.ts", "pt-BR"],
   ["src/shared/utils/freeModels.ts", "grátis"],
   ["src/app/api/radar/referrals/route.ts", "créditos grátis"],
-  [
-    "src/app/(dashboard)/dashboard/providers/[id]/ProviderDetailPageClient.tsx",
-    "Pegue seus créditos grátis",
-  ],
   ["src/app/(dashboard)/dashboard/radar/page.tsx", "Pegue seus créditos grátis"],
   ["src/app/(dashboard)/dashboard/conductor/FaroChat.tsx", "Sim/Não"],
   ["src/app/api/conductor/ask/route.ts", "Sim/Não"],

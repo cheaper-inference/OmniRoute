@@ -4,28 +4,24 @@
 
 ---
 
-> **Sumber acuan:** `open-sse/utils/publicCreds.ts`
-> **Pengujian:** `tests/unit/publicCreds.test.ts`
-> **Terakhir diperbarui:** 2026-08-07 — v3.8.50
-> **Audiens:** Engineer yang mengintegrasikan penyedia yang menyertakan OAuth client_id / client_secret / Firebase Web API keys publik dalam CLI publik mereka.
-> **Status:** **WAJIB** untuk semua kode baru yang menyematkan pengidentifikasi upstream.
+> **Sumber kebenaran:** `open-sse/utils/publicCreds.ts`** Tes:** `tests/unit/publicCreds.test.ts`** Hadirin:** Insinyur yang mengintegrasikan penyedia yang mengirimkan kunci OAuth client_id / client_secret / Firebase Web API publik di CLIs publiknya.** Status:****MANDATORY** untuk semua kode baru yang menyematkan pengidentifikasi upstream.
 
-## Mengapa ini diperlukan
+## Mengapa hal ini ada
 
-- [OAuth 2.0 untuk aplikasi native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret untuk aplikasi terinstal bersifat publik; PKCE menyediakan keamanan yang sebenarnya.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Pengidentifikasi klien Web bersifat publik secara desain.
+- [OAuth 2.0 untuk aplikasi asli (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret untuk aplikasi yang diinstal bersifat publik; PKCE memberikan keamanan sebenarnya.
+- [Kunci API Firebase](https://firebase.google.com/docs/projects/api-keys) — ID klien web dirancang untuk publik.
 
-OmniRoute harus menyematkan nilai-nilai ini agar pengguna yang tidak mengonfigurasi `.env` tetap mendapatkan alur OAuth yang langsung berfungsi. Tanpa fallback yang disematkan, penyedia Gemini / Antigravity berhenti berfungsi bagi setiap pengguna yang mengikuti alur "cukup clone dan jalankan".
+OmniRoute harus menyematkan nilai-nilai ini sehingga pengguna yang tidak mengonfigurasi `.env` tetap mendapatkan aliran OAuth yang berfungsi langsung. Tanpa fallback yang tertanam, penyedia Gemini / Antigravity berhenti bekerja untuk pengguna mana pun yang mengikuti jalur "klon dan jalankan saja".
 
-Namun, nilai literal seperti `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` terdeteksi oleh **GitHub Secret Scanning**, **Semgrep**, dan pemindai pola serupa. Setiap rilis menjadi rentetan false positive yang mengganggu, push protection memblokir commit yang sah, dan operator berhenti memercayai feed peringatan.
+Namun, nilai literal seperti `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` dicocokkan**GitHub Pemindaian Rahasia** ,** Semgrep** , dan pemindai pola serupa. Setiap rilis menjadi aliran positif palsu yang berisik, perlindungan push memblokir komitmen yang sah, dan operator berhenti mempercayai umpan peringatan.
 
-Helper `open-sse/utils/publicCreds.ts` menyelesaikan kedua kendala tersebut sekaligus:
+Pembantu `open-sse/utils/publicCreds.ts` memecahkan kedua kendala sekaligus:
 
-- Menyematkan pengidentifikasi publik sebagai **urutan byte yang dimasking dengan XOR** (tidak ada pola pemindai dalam source).
+- Sematkan pengidentifikasi publik sebagai a** Urutan byte bertopeng XOR** (tidak ada pola pemindai di sumbernya).
 - Mendekode saat runtime melalui `decodePublicCred` / `resolvePublicCred`.
-- Mendeteksi nilai mentah yang sudah mengikuti prefiks terkenal (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) dan meneruskannya tanpa perubahan, sehingga pengguna dengan nilai mentah dalam `.env` yang sudah ada tetap dapat menggunakannya dengan **tanpa migrasi sama sekali**.
+- Mendeteksi nilai mentah yang telah mengikuti awalan terkenal (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) dan meneruskannya tanpa perubahan, sehingga pengguna dengan nilai mentah di `.env` yang ada tetap bekerja dengan** nol migrasi** .
 
-Ini adalah **obfuscation, bukan encryption.** Siapa pun yang membaca source dapat memulihkan nilainya — dan itu tidak masalah karena nilai tersebut memang bersifat publik secara desain. Satu-satunya tujuan adalah menghindari kecocokan regex pemindai.
+Ini** kebingungan, bukan enkripsi.** Siapa pun yang membaca sumbernya dapat memulihkan nilai — yang baik-baik saja karena nilai tersebut dirancang untuk publik. Satu-satunya tujuan adalah untuk menghindari kecocokan regex pemindai.
 
 ## Pola wajib
 
