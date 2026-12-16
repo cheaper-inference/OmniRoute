@@ -127,24 +127,24 @@ function assertChatSenders(source: string) {
   const expected = [
     // Muse Code failure that marks the account (#15521).
     [
-      "credentials.connectionId",
+      "servedConnectionId",
       "result.status",
       'String(result.rawMessage ?? result.error ?? "")',
       ...common,
     ],
     [
-      "credentials.connectionId",
+      "servedConnectionId",
       "result.status || HTTP_STATUS.BAD_GATEWAY",
       "classificationError",
       ...common,
     ],
     [
-      "credentials.connectionId",
+      "servedConnectionId",
       "result.status",
       "result.error || ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE",
       ...common,
     ],
-    ["credentials.connectionId", "result.status", "errorStr", ...common],
+    ["servedConnectionId", "result.status", "errorStr", ...common],
   ];
   senders.forEach((call, index) =>
     assertBoundSender(call, "runtimeOptions.correlationId ?? null", expected[index])

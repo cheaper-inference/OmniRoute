@@ -2675,7 +2675,7 @@ async function handleSingleModelChat(
             result.response,
             credentials.connectionId
           );
-          excludedConnectionIds.add(credentials.connectionId);
+          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
           log.info(
             "AUTH",
             "Preferred account response-start timed out; trying one eligible sibling"
@@ -2700,7 +2700,7 @@ async function handleSingleModelChat(
         }
         if (muse.museFailureMarksAccount(result)) {
           await markAccountUnavailable(
-            credentials.connectionId,
+            servedConnectionId,
             result.status,
             String(result.rawMessage ?? result.error ?? ""),
             provider,
@@ -2827,7 +2827,7 @@ async function handleSingleModelChat(
             const evicted = evictSessionAccountAffinityForConnection(
               runtimeOptions.sessionAffinityKey,
               provider,
-              credentials.connectionId
+              servedConnectionId
             );
             if (evicted instanceof Promise) await evicted;
           } catch {
@@ -2847,7 +2847,7 @@ async function handleSingleModelChat(
           log.warn("STREAM", `${provider}/${model} early-EOF retry exhausted — trying one sibling`);
           noteAccountFallback("stream_early_eof", credentials.connectionId);
           earlyEofOriginal = withRoutingTelemetry(result.response, credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId);
+          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
           continue;
         }
         return withSelectedConnectionHeader(
@@ -2860,7 +2860,7 @@ async function handleSingleModelChat(
       if (isAntigravityStreamReadinessFailure) {
         const classificationError = resolveStreamReadinessClassificationError(result);
         const { shouldFallback, cooldownMs } = await markAccountUnavailable(
-          credentials.connectionId,
+          servedConnectionId,
           result.status || HTTP_STATUS.BAD_GATEWAY,
           classificationError,
           provider,
@@ -2884,7 +2884,7 @@ async function handleSingleModelChat(
                 runtimeOptions.sessionAffinityKey,
                 provider
               );
-              if (affinity?.connectionId === credentials.connectionId) {
+              if (affinity?.connectionId === servedConnectionId) {
                 deleteSessionAccountAffinity(runtimeOptions.sessionAffinityKey, provider);
               }
             } catch {
@@ -2892,7 +2892,7 @@ async function handleSingleModelChat(
             }
           }
           noteAccountFallback("stream_readiness", credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId);
+          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
           lastError = classificationError;
           lastStatus = result.status;
           requestRetryLastError = classificationError;
@@ -2911,7 +2911,7 @@ async function handleSingleModelChat(
 
       if (isAntigravityPreResponseTimeout) {
         const { shouldFallback, cooldownMs } = await markAccountUnavailable(
-          credentials.connectionId,
+          servedConnectionId,
           result.status,
           result.error || ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
           provider,
@@ -2935,7 +2935,7 @@ async function handleSingleModelChat(
                 runtimeOptions.sessionAffinityKey,
                 provider
               );
-              if (affinity?.connectionId === credentials.connectionId) {
+              if (affinity?.connectionId === servedConnectionId) {
                 deleteSessionAccountAffinity(runtimeOptions.sessionAffinityKey, provider);
               }
             } catch {
@@ -2943,7 +2943,7 @@ async function handleSingleModelChat(
             }
           }
           noteAccountFallback("pre_response_timeout", credentials.connectionId);
-          excludedConnectionIds.add(credentials.connectionId);
+          excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
           lastError = result.error;
           lastStatus = result.status;
           requestRetryLastError = result.error;
@@ -2967,7 +2967,7 @@ async function handleSingleModelChat(
           `Account ${accountId}... at local concurrency cap, trying fallback account`
         );
         noteAccountFallback("capacity", credentials.connectionId);
-        excludedConnectionIds.add(credentials.connectionId);
+        excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
@@ -3103,7 +3103,7 @@ async function handleSingleModelChat(
           const lockScope = provider === "antigravity" ? "exact" : undefined;
           const lockResult = recordModelLockoutFailure(
             provider,
-            credentials.connectionId,
+            servedConnectionId,
             limitedModel,
             "quota_exhausted",
             result.status,
@@ -3115,7 +3115,7 @@ async function handleSingleModelChat(
           log.info(
             "MODEL_DAILY_QUOTA",
             JSON.stringify({
-              connection: credentials.connectionId.slice(0, 8),
+              connection: servedConnectionId.slice(0, 8),
               model: limitedModel,
               cooldownMs: lockResult.cooldownMs,
               failureCount: lockResult.failureCount,
@@ -3128,7 +3128,7 @@ async function handleSingleModelChat(
 
       if (!dailyQuotaExhausted && !isRefusalReplay) {
         await maybeMarkChatAccountExhaustedFrom429({
-          connectionId: credentials.connectionId,
+          connectionId: servedConnectionId,
           provider,
           status: result.status,
           errorText: errorStr,
@@ -3208,7 +3208,7 @@ async function handleSingleModelChat(
         ? { shouldFallback: false, cooldownMs: 0 }
         : await runWithCodexResponseFence(result.response, () =>
             markAccountUnavailable(
-              credentials.connectionId,
+              servedConnectionId,
               result.status,
               errorStr,
               provider,
@@ -3259,7 +3259,7 @@ async function handleSingleModelChat(
             const evicted = evictSessionAccountAffinityForConnection(
               runtimeOptions.sessionAffinityKey,
               provider,
-              credentials.connectionId
+              servedConnectionId
             );
             if (evicted instanceof Promise) await evicted;
           } catch {
@@ -3272,7 +3272,7 @@ async function handleSingleModelChat(
             : "upstream_error",
           credentials.connectionId
         );
-        excludedConnectionIds.add(credentials.connectionId);
+        excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
