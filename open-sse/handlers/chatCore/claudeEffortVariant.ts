@@ -117,6 +117,47 @@ export function resolveClaudeEffortVariantBase(
   return { baseModel: resolveProviderModelAlias(provider, baseModel) ?? baseModel, effort };
 }
 
+function withAdaptiveOutputConfigEffort(
+  claudeBody: Record<string, unknown>,
+  provider: string | null | undefined,
+  model: string,
+  effort: string
+): boolean {
+  if (
+    !isAdaptiveClaudeThinking(claudeBody) ||
+    !isEffortSupportedForClaudeModel(provider, model, effort)
+  ) {
+    return false;
+  }
+  const existing = claudeBody.output_config;
+  const existingOutputConfig =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? (existing as Record<string, unknown>)
+      : {};
+  claudeBody.output_config = { ...existingOutputConfig, effort };
+  return true;
+}
+
+function applyClaudeEffortBody(
+  body: unknown,
+  sourceFormat: string,
+  provider: string | null | undefined,
+  resolvedBase: string,
+  effort: string
+): "reasoning_effort" | "output_config.effort" | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const claudeBody = body as Record<string, unknown>;
+  claudeBody.model = resolvedBase;
+  if (hasExplicitClaudeEffort(claudeBody)) return null;
+  if (sourceFormat !== FORMATS.CLAUDE) {
+    claudeBody.reasoning_effort = effort;
+    return "reasoning_effort";
+  }
+  return withAdaptiveOutputConfigEffort(claudeBody, provider, resolvedBase, effort)
+    ? "output_config.effort"
+    : null;
+}
+
 export function applyClaudeEffortVariant(opts: {
   provider: string | null | undefined;
   effectiveModel: string;
@@ -129,29 +170,7 @@ export function applyClaudeEffortVariant(opts: {
   if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
 
   const { baseModel: resolvedBase, effort } = variant;
-  let appliedVia: "reasoning_effort" | "output_config.effort" | null = null;
-  if (body && typeof body === "object" && !Array.isArray(body)) {
-    const claudeBody = body as Record<string, unknown>;
-    claudeBody.model = resolvedBase;
-    if (!hasExplicitClaudeEffort(claudeBody)) {
-      if (sourceFormat !== FORMATS.CLAUDE) {
-        claudeBody.reasoning_effort = effort;
-        appliedVia = "reasoning_effort";
-      } else if (
-        isAdaptiveClaudeThinking(claudeBody) &&
-        isEffortSupportedForClaudeModel(provider, resolvedBase, effort)
-      ) {
-        const existingOutputConfig =
-          claudeBody.output_config &&
-          typeof claudeBody.output_config === "object" &&
-          !Array.isArray(claudeBody.output_config)
-            ? (claudeBody.output_config as Record<string, unknown>)
-            : {};
-        claudeBody.output_config = { ...existingOutputConfig, effort };
-        appliedVia = "output_config.effort";
-      }
-    }
-  }
+  const appliedVia = applyClaudeEffortBody(body, sourceFormat, provider, resolvedBase, effort);
   return {
     effectiveModel: resolvedBase,
     log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase}${
