@@ -17,6 +17,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { readExistingConfig } from "../_lib/readExistingConfig";
+import { maskCliConfigText } from "../_lib/maskCliConfig";
 
 const TOOL_ID = "jcode";
 
@@ -129,7 +130,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
+      config: maskCliConfigText(config),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getJcodeConfigPath(),
     });

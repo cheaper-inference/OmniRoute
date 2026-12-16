@@ -18,7 +18,7 @@ const noop = { debug() {}, info() {}, warn() {}, error() {} };
 test.after(() => {
   globalThis.fetch = originalFetch;
   core.resetDbInstance();
-  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
 });
 
 test("a non-streaming empty 200 becomes a 502 with code empty_content that the combo predicate accepts", async () => {

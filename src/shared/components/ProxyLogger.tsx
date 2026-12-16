@@ -73,6 +73,21 @@ function isProviderTestLog(log) {
   return typeof log.targetUrl === "string" && log.targetUrl.endsWith("/connection-test");
 }
 
+/**
+ * Total attempts of the selected request, read from the served row of its
+ * correlation group. The served row journals the whole attempt count, so a
+ * filtered or capped list can still name the exact denominator; when that row
+ * is not visible the total stays unknown and the detail omits it instead of
+ * presenting the visible subset as the total.
+ */
+function servedAttemptTotal(logs, selectedLog) {
+  if (!selectedLog?.correlationId) return null;
+  const served = logs.find(
+    (log) => log.correlationId === selectedLog.correlationId && log.attemptIssue === "served"
+  );
+  return typeof served?.attemptNumber === "number" ? served.attemptNumber : null;
+}
+
 // Proxy status string → kit Badge tone.
 function proxyStatusTone(status: unknown) {
   if (status === "success") return "success" as const;
@@ -742,7 +757,13 @@ export default function ProxyLogger() {
         </p>
       )}
       {/* Detail Panel */}
-      {selectedLog && <ProxyLogDetail log={selectedLog} onClose={() => setSelectedLog(null)} />}
+      {selectedLog && (
+        <ProxyLogDetail
+          log={selectedLog}
+          attemptTotal={servedAttemptTotal(logs, selectedLog)}
+          onClose={() => setSelectedLog(null)}
+        />
+      )}
     </div>
   );
 }

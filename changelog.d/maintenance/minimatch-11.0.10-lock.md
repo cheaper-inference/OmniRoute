@@ -1,1 +1,0 @@
-- **chore(deps):** minimatch 11.0.9 → 11.0.10 in the root, Electron and OpenCode plugin lockfiles (dev-only copies; clears GHSA-3924-r96c-gp9w)

@@ -17,306 +17,676 @@ istog sistema nezavisan od alata, pogledajte
 
 ---
 
-## Inventar kapije i profili izvršenja
+## Inventar gate-ova i profili izvršavanja
 
 ### Prijem kandidata
 
-CI i Quality Gates radni tok svaki daje stabilnu presudu: `Gate / CI` i `Gate / Quality`. Njihova verzionirana politika prijema nabraja svaki prethodni posao prema potrebi ili savjetu. Primjenjivi traženi posao mora uspjeti: nedostaje, otkazan, preskočen, na čekanju i nepoznati rezultati ne mogu uspostaviti PASS. Važeća klasifikacija samo za dokumente ili samo za katalog može učiniti traku koda neprimjenjivom; nacrt PR nije prihvaćen kandidat. `hotfix` oznaka ne odustaje od dokaza.
+CI i Quality Gates workflow-i svaki emituju stabilnu presudu: `Gate / CI` i
+`Gate / Quality`. Njihova verzionisana politika prijema navodi svaki uzvodni posao kao obavezan ili savjetodavan. Primjenjivi obavezni posao mora uspjeti: rezultati koji nedostaju, koji su otkazani, preskočeni, na čekanju ili nepoznati ne mogu uspostaviti PASS. Valjana klasifikacija samo za dokumentaciju ili samo za katalog može učiniti kodnu traku neprimjenjivom;
+PR bez koda tada umjesto toga mora izvršiti posao `test-doc-pinned` (uslov `pr-without-code`);
+draft PR nije prihvaćen kandidat. Oznaka `hotfix` ne oslobađa od dokaza.
 
-Oba toka rada pokrivaju PRs u main/release grane, potiskuje u `main`, ručno otpremanje i događaje spajanja grupe. Push, dispatch i merge-group pokreću punu selekciju. Guranje na `release/**` ih ne pokreće (2026-10-18): svaka promjena je već pokrenula matricu na svom PR i spojena kombinacija je Release-Green-ov posao (`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks i stapanje grupe koriste hostovane runnere za poslove koji inače biraju samo-hostovane runnere; dovoljan hostovani kapacitet se mora provjeriti prije uvođenja.
+Oba workflow-a pokrivaju PR-ove prema main/release granama, push događaje na
+`main`, ručno pokretanje i merge-group događaje. Push, dispatch i merge-group pokreću puni odabir. Push-evi na `release/**` ih ne pokreću (2026-10-18): svaka promjena je već pokrenula matricu na svom PR-u, a spojena kombinacija je posao Release-Green-a (`docs/ops/RUNNER_BOX.md` → Hosted lane).
+Fork-ovi i merge grupe koriste hostovane runnere za poslove koji bi inače birali self-hosted
+runnere; dovoljan kapacitet hostovanih runnera mora biti provjeren prije uvođenja.
 
-Običan PR pokreće brzu selekciju. `full-code` i `full-code-e2e` trake politike prijema (E2E, integracija, artefakt paketa, Electron smoke, Bun SQLite, klijenti ekosistema i protokola) pokreću se samo na nacrtu reda za spajanje ili na punom pokretanju: `gh workflow run ci.yml --ref <branch>`.
+Obični PR pokreće brzi odabir. `full-code` trake politike prijema
+(package artifact, Electron smoke, Bun SQLite, ecosystem i protocol clients) pokreću se samo na Mergify queue draft-u ili pri punom pokretanju:
+`gh workflow run ci.yml --ref <branch>`. Integracioni skup (`test-integration`, dvije
+trake) napustio je te trake 2026-11-28 i pokreće se na svakom spremnom kodnom PR-u: dok se
+pokretao samo u omni-queue batch-u, PR koji je pokvario integracioni test bio je zelen sam za sebe, a crven u batch-u.
 
-Svaki JSON račun identifikuje odjavljeni SHA, radni tok i pokušaj. CLI odbija checkout/event SHA neusklađenost. Testovi toka posla vezuju članstvo u politici za `needs` listu posla presude tako da nova ili uklonjena traka ne može tiho nestati. Računi pokrivaju njihov vlastiti tok rada, a ne objavljivanje, implementaciju ili unutrašnje dijelove postojećeg savjetodavnog skenera. Aktiviranje oba imena provjera u pravilima grane je zasebna administrativna promjena; dodavanje ovih poslova samo po sebi ne štiti granu.
+Browser E2E (`test-e2e`, devet traka, uslov `e2e-surface`) napustio ih je 2026-11-29 iz
+istog razloga: #21442 je promijenio modal nadzorne ploče, preskočio E2E u vlastitom CI-ju i oborio specifikaciju u omni-queue batch-u. Puno pokretanje ga i dalje pokreće za svaku razliku s kodom koja nije samo testna.
+Spremni PR ga pokreće, a `Gate / CI` ga zahtijeva, kada razlika dodiruje E2E površinu; drugi
+PR-ovi ga preskaču. Površina je jedan izlaz klasifikatora, `e2eSurface`
+(`touchesE2eSurface()` u `scripts/quality/classify-pr-changes.mjs`), koji čitaju i `if` posla
+i uslov prijema. Čita ono što PR mijenja povrh vrha osnovne grane: datoteke merge commita koji
+run odjavljuje, u odnosu na njegovog prvog roditelja
+(`scripts/quality/pr-merge-files.mjs`, proslijeđen uz `--e2e-surface-from`). Druge zastavice čitaju
+`base.sha..head.sha`, a na PR-u koji zaostaje za osnovom ta razlika takođe navodi, obrnutim
+redoslijedom, ono što je osnova promijenila od tačke grananja (#21344, 103 commita iza:
+333 datoteke prema 8). Kada se lista merge commita ne može pročitati, `e2eSurface` je `true`. Površina:
 
-### Red za spajanje
+- interfejs: domen promjene `ui` (`src/app/(dashboard)/**` i
+  `src/shared/components/**`), ostatak od `src/app/**` bez `src/app/api/**` i bez
+  route handlera (stranice izvan nadzorne ploče, layout-i, `globals.css`, stranice greške) i
+  vendored kit `packages/ui-kit/**`, u svakom slučaju bez njihovih testova i
+  dokumenata;
+- ulazi kroz koje prolazi svaka stranica: `src/proxy.ts` i `src/server/authz/**` (authz
+  pipeline odlučuje o pristupu svakoj stranici, uključujući put do `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (promjena verzije `next`, `react` ili `@playwright/test`
+  mijenja aplikaciju ili vlastiti runner skupa), `src/i18n/request.ts` i
+  `src/i18n/routeNamespaces.generated.json`, bez njihovih testova i dokumenata;
+- vlastite datoteke skupa: `tests/e2e/**` bez datoteka `*.test.*` u njemu (`ecosystem`,
+  `protocol-clients` i `system-failover` pripadaju drugim poslovima; Playwright-ov
+  `testMatch` je `**/*.spec.ts`, pa se računaju specifikacije i moduli pored njih koje one
+  uvoze), `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` i `scripts/dev/run-next-playwright.mjs` (server koji
+  Playwright pokreće).
 
-> **2026-11-19: Red spajanja Mergeify je povučen** (odluka vlasnika). `.mergify.yml` više ne definira red i odbija naredbe za spajanje koje spajaju ili prepisuju zahtjev za povlačenjem. Izdanja PRs se spajaju ručno pod skupom pravila spremišta "Zahtijevajte zelene kapije na aktivnom izdanju" (`Gate / CI` + `Gate / Quality`) dok se omni-red ne pokrene u živom modu, a nakon toga kroz omni-red ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ). Rukovanje tijekom posla sa nacrtima za spajanje opisano u nastavku je još uvijek u `ci.yml` i `quality.yml`, ali nijedan skica za spajanje više nije otvoren.
+Namjerno izostavljeno, kako bi takav PR i dalje prvo ispunio E2E specifikacije u omni-queue batch-u:
 
-Oznaka `queue` šalje PR u red za spajanje (`.mergify.yml`). Objedinjavanje otvara nacrt PR na `mergify/merge-queue/` grani, CI tamo pokreće punu selekciju, a originalni PR se spaja kada `Gate / CI`, `Gate / Quality` i `Merge integrity (changelog + generated skills)` prođu.
+- samo `package.json`: njegove skripte se često mijenjaju i ne mijenjaju aplikaciju (promjena
+  zavisnosti takođe mijenja `package-lock.json`, što se računa);
+- `public/**`: statičke datoteke koje server poslužuje onakve kakve jesu;
+- `src/i18n/messages/**`: razlika samo u katalogu nije kod, pa se build koji E2E posao zahtijeva
+  ne pokreće za nju, a talas prevođenja pripada izdanju;
+- dijeljeni hook-ovi i store-ovi izvan tih putanja: nijedan prefiks putanje ih ne razgraničava
+  bez grafa uvoza;
+- backend kod: `src/app/api/**` i svaki Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) drugdje pod `src/app/**`, kao što su `src/app/a2a/route.ts`
+  i `src/app/healthz/route.ts`. Handler pod `src/app/(dashboard)/**` ostaje u domenu `ui`.
 
-Mergify upisuje svoj sažetak reda u opis nacrta, a druge aplikacije ga također mogu uređivati. Događaj `pull_request` `edited` na takvom nacrtu uzima sopstvenu grupu konkurentnosti (`-queue-edit-<run_id>`) tako da ne može otkazati stvarno pokretanje nacrta i preskače kapiju i matricu. Samo `Merge integrity` još uvijek radi. Posao preskočenih vrata nosi drugačije ime provjere, jer Mergify čita preskočeni `Gate / CI` kao neuspješnu provjeru i iz reda stavlja PR.
+PR-ovi koji od ove promjene nadalje moraju imati devet traka prije `Gate / CI`, pored PR-ova funkcionalnosti na površini:
 
-Nakon dequeua, push ne stavlja uvijek u red PR. Komentirajte `@mergifyio queue` na to.
+- release PR prema `main`, čim izađe iz drafta: njegov merge commit nosi cijeli ciklus;
+- sync-back PR-ovi (`main` u sljedeći `release/vX.Y.Z`) čije spajanje donosi datoteku interfejsa
+  ili jedan od gore navedenih unosa;
+- robotski PR iz `chore/derived-refresh` kada mijenja `config/quality/e2e-timings.json`.
 
-### Zadržani dokazi u reduktoru prihvata
+Svaki JSON zapis identifikuje odjavljeni SHA, pokretanje workflow-a i pokušaj.
+CLI odbija neusklađenost checkout/event SHA vrijednosti. Testovi workflow-a povezuju članstvo u politici
+sa listom `needs` posla presude, tako da nova ili uklonjena traka ne može tiho nestati.
+Zapisi pokrivaju vlastiti workflow, a ne objavljivanje, isporuku ili interne detalje
+postojećeg savjetodavnog skenera. Aktiviranje oba imena provjera u pravilima grane zasebna je
+administrativna promjena; dodavanje ovih poslova samo po sebi ne štiti granu.
 
-`scripts/quality/validate-release-acceptance.mjs` smanjuje isporučeni plan i njegove manifeste; ne utvrđuje da plan pokriva kompletan cevovod za oslobađanje. Njegovi izvještaji eksplicitno postavljaju `releaseAcceptance: false`, čak i kada je taj plan `VERIFIED`. `release-acceptance.yml` radni tok i dalje koristi sjenčane postavke, a ne priznanice stvarne izrade, paketa, pokretanja ili promocije.
+### Red čekanja za spajanje
 
-CLI zahtijeva `--evidence-root` da provjeri zadržane dokaze. Datoteke se rješavaju kao `<evidence-root>/<artifact_id>/<member>` i heširaju kao SHA-256. PASS zapis bez dokaza, datoteka koja nedostaje ili je promijenjena, nesigurna putanja ili simbolična veza sprječava verifikaciju. Fajlovi koji nedostaju nisu ekvivalentni praznim uspješnim zapisnicima. Postojeće SHA/run/attempt provjere ostaju nezavisne: odgovarajući bajtovi ne mogu spasiti zastarjeli račun. Integritet datoteke nije dokaz autentičnosti izvršenja ili promocije artefakta.
+> **2026-11-19: Mergify red čekanja za spajanje je povučen** (odluka vlasnika). `.mergify.yml` više ne definiše red čekanja i odbija Mergify naredbe koje spajaju ili prepravljaju pull request.
+> Release PR-ovi se ručno spajaju prema pravilima repozitorija "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) dok omni-queue ne počne raditi u produkcijskom načinu, a nakon toga putem omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Obrada Mergify nacrta u workflowima opisana u nastavku i dalje se nalazi u `ci.yml` i `quality.yml`, ali se Mergify nacrt više ne otvara.
 
-### Statički inventar skeniranja
+Oznaka `queue` šalje PR u Mergify red čekanja (`.mergify.yml`). Mergify otvara nacrt PR-a na grani
+`mergify/merge-queue/`, CI tamo pokreće potpunu selekciju, a originalni PR se spaja
+kada prođu `Gate / CI`, `Gate / Quality` i `Merge integrity (changelog + generated skills)`.
 
-Versionirani npm-alias inventar i članstvo u statičkom skeniranju žive u `config/quality/gate-manifest.json`. Pokrenite `npm run check:gate-manifest` da potvrdite imena skripti i tačne komande protiv `package.json`; dodavanja, uklanjanja i drift komandi ne uspijevaju i lokalni zakačci i poslovi promjene-klasifikacije u CI. Alias nije posao toka posla, instanca matrice ili testni slučaj: ovi brojevi se ne smiju predstavljati kao zamjenjivi.
+Nakon uklanjanja iz reda čekanja, slanje izmjene ne vraća uvijek PR u red čekanja. Komentarišite `@mergifyio queue` na njemu.
 
-Koristite `npm run quality:scan -- --list` ili `npm run quality:scan:fast -- --list` za pregled odabranih alijasa bez njihovog izvršavanja. Runner poziva npm ulaznu tačku, tako da je njegovo vrijeme izvođenja (uključujući Bun gdje je konfigurirano) sačuvano. Manifest bilježi pseudonime izvan tih profila kao zasebno pozvane, a naredbe održavanja su zabranjene u profilima skeniranja samo za čitanje.
+### Izmjene naslova/sadržaja PR-a i promjene cilja
 
-Ovi profili pokrivaju samo statičko skeniranje. Oni ne potvrđuju testove proizvoda, pokrivenost, pakovanje, eksterne provjere ili potpuno prihvaćanje od strane kandidata. Prijem toka posla koristi povezane `config/quality/admission-policy.json` i `scripts/quality/admission-verdict.mjs`. Profili posmatrača oslobađanja ostaju odvojeni; nezavisno pregledaju njihove primjenjive čekove i račune. Pune statičke komande promatrača su deklarirane u `config/quality/release-green-static-profile.json`, uključujući `audit:deps`, odabir testa mutacije i provjere prijevoda. Učitavač potvrđuje npm komande u odnosu na package.json i modelirane CI/Quality deklaracije; on odbacuje drift umjesto da izvršava shell tokene kao argumente. Potreban SKIP/INCOMPLETE izlaz skenera ne može uspostaviti PASS. Profil bilježi svoja eksterna isključenja i ne zamjenjuje hostovanu pokrivenost, testne matrice, paket ili dokaze o implementaciji. Prozni inventar ispod je referenca, a ne dokaz da je kapija zaista prošla.
+`ci.yml`, `quality.yml` i `api-route-typecheck.yml` slušaju `pull_request` događaj `edited`,
+koji GitHub šalje za dvije različite stvari:
 
-Skripte žive pod `scripts/check/` (policy gates) i `scripts/quality/` (ratchet engine). CI izvor istine je `.github/workflows/ci.yml`.
+- **Promjena osnove** (promjena cilja, kao pri svakom zamrzavanju izdanja). Događaj sadrži
+  `changes.base`. Pokretanje provjerava head na novoj osnovi potpuno isto kao `synchronize`, u
+  dijeljenoj grupi istovremenosti, pa otkazuje zastarjelo pokretanje na staroj osnovi.
+- **Izmjena naslova ili sadržaja** (`changes.title` ili `changes.body`, bez `changes.base`). Botovi ih prave
+  nekoliko po pull requestu: Mergify upisuje sažetak svog reda čekanja u svoje nacrte, CodeRabbit svoj
+  sažetak, a aplikacija Blacksmith svoje podnožje. Takvo pokretanje dobija vlastitu grupu istovremenosti
+  (`-metadata-edit-<run_id>`), pa ne može otkazati stvarno pokretanje na istom headu, a svaki
+  job se preskače, uključujući `Merge integrity`. Pokretanje završava kao `skipped`.
 
-### Otpustite PR fast-path (`quality.yml`)
+Događaj `edited` koji ne navodi nijednu promjenu pokreće sve.
 
-`.github/workflows/quality.yml` dopunjuje CI na main/release PRs, gura u `main`, šalje i spaja grupe. PRs koristi brze provjere filtrirane putem. Trajno onemogućena duplirana verzija je uklonjena; prave build/package/boot provjere ostaju u CI. Jedinica i vitest rade samo u CI (`Unit Tests (N/8)` i `Vitest`).
+Preskočeni job dobija naziv prema svojoj neizračunatoj `name:` izrazi, pa svaki job čiju provjeru
+potrošač čita prema nazivu (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) ima izraz u nazivu. Preskočeni job pokretanja izmjene tada
+nikada ne dobija traženi naziv, a provjera stvarnog pokretanja ostaje najnovija s tim nazivom za
+pravila grane, Mergify i omni-queue. Preskočena provjera s traženim nazivom pravilima grane bi se
+prikazala kao uspješna, a Mergifyju kao neuspješna, što je uklonilo #18961 iz reda čekanja jednom prilikom (2026-11-04).
+omni-queue ne dopušta da pokretanje koje je završilo kao `skipped` nadjača stvarna pokretanja
+na tom headu ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Ugovor je fiksiran testovima `tests/unit/ci-mergify-candidate.test.mjs` i
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-| Posao                                            | Obim                                                                                                                                                          | Blokiranje               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs i docs-all                                                                                                                       | Da                       |
-| `Fast Quality Gates`                             | Code PRs; statičke provjere, tipska provjera, tipska provjera kontrolne ploče, pogođeni testovi jedinice, zaboravljeni testovi brata i sestara (savjetodavni) |
-| `No new ESLint warnings`                         | Code PRs; štitnik od dlačica koji je svestan supresije                                                                                                        | Da, uključujući viljuške |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; dnevnik promjena i generirana sinhronizacija vještina                                                                                          | Da, uključujući viljuške |
+### Zadržani dokazi u reduktoru prihvatanja
 
-#### Zaboravljeni izvještaj o testovima
+`scripts/quality/validate-release-acceptance.mjs` redukuje dostavljeni plan i njegove
+manifeste; ne utvrđuje da plan obuhvata kompletan cjevovod izdanja.
+Njegovi izvještaji izričito postavljaju `releaseAcceptance: false`, čak i kada je taj plan
+`VERIFIED`. Workflow `release-acceptance.yml` i dalje koristi testne uređaje iz sjene, a ne
+stvarne potvrde izgradnje, paketa, pokretanja ili promocije.
 
-`npm run check:forgotten-sibling-tests` radi kao savjetodavni korak za `Fast Quality Gates` i ponovo koristi razrješavač uvoza iza mape probnog utjecaja. Za svaki promijenjeni proizvodni modul, on izvještava o determinističkim `changed module/symbol -> static consumer -> candidate sibling test` lancima kada je test kandidata odsutan iz razlike zahtjeva za povlačenjem. Sažetak Markdowna i JSON rezultat se zadržavaju kao artefakt `forgotten-sibling-tests` toka posla za kalibraciju prije bilo kakvog uvođenja blokiranja.
+CLI zahtijeva `--evidence-root` za provjeru zadržanih dokaza. Datoteke se razrješavaju kao `<evidence-root>/<artifact_id>/<member>` i heširaju kao SHA-256. Zapis PASS bez dokaza, datoteka koja nedostaje ili je izmijenjena, nesigurna putanja ili simbolička veza sprečavaju provjeru. Datoteke koje nedostaju nisu ekvivalentne praznim uspješnim zapisima. Postojeće provjere SHA/run/attempt ostaju nezavisne: podudarni bajtovi ne mogu spasiti zastarjelu potvrdu. Integritet datoteke nije dokaz autentičnosti izvršavanja ili promocije artefakta.
 
-Ponovni izvoz barela i dinamički uvoz samo su dijagnostika rezolucije; oni nikada ne stvaraju blokirajući nalaz. Recenzirani izuzeci uživo u `config/quality/forgotten-sibling-allowlist.json`. Svaki unos mora imenovati test potrošača i kandidata, dati specifično obrazloženje i povezati GitHub problem ili zahtjev za povlačenjem. Pogrešno oblikovani unosi nisu uspjeli zatvoriti. Izuzeci ne mogu potisnuti obrisani test kandidata ili diff koji dodaje `.skip`/`.todo`; slabljenje tvrdnji i drugo maskiranje ostaju u vlasništvu `check:test-masking` kapije koja nezavisno blokira.
+### Inventar statičkog skeniranja
+
+Inventar npm-alijasa pod verzionisanjem i članstvo u statičkom skeniranju nalaze se u
+`config/quality/gate-manifest.json`. Pokrenite `npm run check:gate-manifest` da provjerite nazive skripti i tačne naredbe u odnosu na `package.json`; dodavanja, uklanjanja i odstupanja naredbi obaraju i lokalni hook i jobove klasifikacije promjena u CI-ju.
+Alijas nije workflow job, instanca matrice niti testni slučaj: ovi brojevi
+ne smiju se predstavljati kao međusobno zamjenjivi.
+
+Koristite `npm run quality:scan -- --list` ili `npm run quality:scan:fast -- --list`
+da pregledate odabrane alijase bez njihovog izvršavanja. Pokretač poziva npm ulaznu tačku, pa je njegovo vrijeme izvršavanja (uključujući Bun gdje je konfigurisan) očuvano.
+Manifest bilježi alijase izvan tih profila kao zasebno pozvane, a naredbe održavanja su zabranjene u profilima skeniranja samo za čitanje.
+
+Ovi profili pokrivaju samo statičko skeniranje. Oni ne potvrđuju testove proizvoda,
+pokrivenost, pakovanje, vanjske provjere niti potpuno prihvatanje izdanja kandidata.
+Prijem u workflow koristi povezani `config/quality/admission-policy.json` i
+`scripts/quality/admission-verdict.mjs`. Profili posmatrača izdanja ostaju odvojeni;
+pregledajte njihove primjenjive provjere i potvrde nezavisno. Potpune statičke naredbe posmatrača deklarisane su u `config/quality/release-green-static-profile.json`, uključujući
+`audit:deps`, odabir mutation-testova i provjere prevoda. Učitavač provjerava npm naredbe u odnosu na package.json i modelirane CI/Quality deklaracije; odbacuje odstupanja umjesto da izvršava tokene ljuske kao argumente. Zahtijevani izlaz skenera SKIP/INCOMPLETE ne može utvrditi PASS. Profil bilježi svoja vanjska isključenja i ne zamjenjuje hostovanu pokrivenost, testne matrice, dokaze o paketu ili isporuci. Inventar u nastavku je referenca, a ne dokaz da je neka provjera zaista pokrenuta.
+
+Skripte se nalaze u `scripts/check/` (pravila politike) i `scripts/quality/` (engines za ratchet).
+Izvor istine za CI je `.github/workflows/ci.yml`.
+
+### Brzi put za release PR (`quality.yml`)
+
+`.github/workflows/quality.yml` dopunjuje CI na PR-ovima za `main`/`release`, slanju promjena i merge grupama. PR-ovi koriste brze provjere filtrirane prema putanji. Trajno onemogućena duplikatna izgradnja je uklonjena; stvarne provjere izgradnje/pakovanja/pokretanja ostaju u CI-ju. Jedinični testovi i Vitest pokreću se samo u CI-ju (`Unit Tests (N/16)` i `Vitest`).
+
+| Job                                              | Scope                                                                                                                                                                  | Blocking                |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `Docs Gates (fast-path)`                         | PR-ovi za dokumentaciju/kod; reference API dokumentacije i docs-all                                                                                                    | Da                      |
+| `Fast Quality Gates`                             | PR-ovi za kod; statičke provjere koje ne pokreće nijedan posao iz ci.yml, ograničenja za novi kod, TS7 ograničenje, zaboravljeni testovi srodnih modula (informativno) | Da                      |
+| `Impacted unit tests (TIA shadow)`               | PR-ovi za kod; jedinični testovi na koje promjena utiče, kao dokaz za #8084 (izvan `Gate / Quality`)                                                                   | Ne                      |
+| `Merge integrity (changelog + generated skills)` | PR-ovi koji nisu skice; dnevnik promjena i sinhronizacija generisanih vještina                                                                                         | Da, uključujući forkove |
+
+#### Izvještaj o zaboravljenim testovima srodnih modula
+
+`npm run check:forgotten-sibling-tests` pokreće se kao informativni korak posla `Fast Quality Gates` i ponovo koristi
+resolver importa koji stoji iza mape uticaja testova.
+Za svaki promijenjeni produkcijski modul izvještava o determinističkim lancima
+`changed module/symbol -> static consumer -> candidate sibling test` kada kandidat
+testa nije prisutan u diffu zahtjeva za povlačenje. Markdown sažetak i JSON rezultat čuvaju se kao
+artefakt radnog toka `forgotten-sibling-tests` radi kalibracije prije bilo kakvog uvođenja blokiranja.
+
+Ponovni izvoz iz barrel modula i dinamički importi služe samo kao dijagnostika rezolucije; nikada ne stvaraju
+nalaz koji blokira. Pregledani izuzeci nalaze se u
+`config/quality/forgotten-sibling-allowlist.json`. Svaki unos mora imenovati potrošača i kandidata
+testa, navesti konkretno obrazloženje i sadržavati vezu ka GitHub problemu ili zahtjevu za povlačenje. Neispravni unosi dovode do neuspjeha bez dopuštanja prolaza. Izuzeci ne mogu potisnuti obrisani test kandidata niti diff koji dodaje `.skip`/`.todo`;
+slabljenje tvrdnji i drugo prikrivanje ostaju u nadležnosti nezavisno blokirajuće provjere
+`check:test-masking`.
 
 ### Posao: `lint`
 
-Radi na svakom PR do `main`. Blokovi se spajaju u slučaju kvara.
+Pokreće se za promjene koda u prihvaćenim PR-ovima prema `main` ili `release/**`. Blokira spajanje u slučaju neuspjeha.
 
-| skripta (`npm run ...`)           | Validates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Blokiranje                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `check:node-runtime`              | Node.js verzija je unutar podržanog raspona                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Da                                           |
-| `check:cycles`                    | Cirkularni uvoz u cijelom `src/` + `open-sse/` (zasnovano na AST-u, riješen tsconfig `paths` ). Goli izlazi iz 1 kad god postoji bilo koji ciklus (zatvoren bez greške od #15281) i navodi SCCs. `check:cycles:ratchet` (šta CI pokreće) blokira kada broj premaši `metrics.cycles` plafon u `quality-baseline.json` — trenutno 14, `direction: down`, tako da može samo pasti (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | da (čegrtaljka)                              |
-| `check:boundary`                  | `open-sse → src` spajanje: jedinstveni uvoz datoteke u datoteku iz motora u aplikaciju (`scripts/quality/measure-boundary.mjs`; lista rubova je v4 core/module-split remedijacijski zaostatak). Goli = savjetodavni izvještaj (isto kao `quality:boundary`). `check:boundary:ratchet` (ono što CI pokreće, također u `quality.yml` brzim vratima ratchet petlje) blokira kada brojanje premašuje `metrics.boundaryOpenSseToSrc` plafon u `quality-baseline.json` — postavljen na izmjereno 771, `direction: down`; `--update` ga samo snižava; bazni relativni na PRs (`--base-ref`, vidi dolje)                                                                                                                                                                                                                                                                                                                                                        | da (čegrtaljka)                              |
-| `check:route-validation:t06`      | Zod šeme prisutne na svim rutama (pravila nivoa 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Da                                           |
-| `check:any-budget:t11`            | `@ts-expect-error // any` count ne prelazi budžet (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Da                                           |
-| `check:provider-consistency`      | Svaki provajder u `providers.ts` ima odgovarajući unos u `providerRegistry.ts` (i obrnuto, unutar liste dozvoljenih)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Da                                           |
-| `check:model-lifecycle`           | Tri ručno održavane tabele rutiranja ostaju konzistentne sa prijavljenom snapshotom životnog ciklusa (#11503): `FITNESS_TABLE` (`taskFitness.ts`) ne postiže nijedan povučeni ID koji `REGISTRY` može usmjeriti; svaki `BUILT_IN_ALIASES` cilj je prisutan u `REGISTRY` i odsutan je iz snimka penzionisanog ID-a; svaki povučeni ID koji je još uvijek u `REGISTRY` se prosljeđuje ili navodi u `allowedRetiredInCatalog`; i nijedan `DEFAULT_DEGRADATION_MAP` izvor ili cilj se ne pojavljuju povučeni u tom snimku. Ovo ne dokazuje da se model trenutno opslužuje uzvodnim putem uživo. Offline — upoređuje sa `config/quality/model-lifecycle.json`, osvježenim ručno pomoću `npm run quality:refresh-model-lifecycle` (mreža; nije spojeno u CI). `allowedRetiredInCatalog` je sagorevanje: dodajte unos samo sa problemom praćenja.                                                                                                              | Da                                           |
-| `check:fetch-targets`             | Svaki `fetch("/api/...")` u `src/` na strani klijenta razrješava se u pravi `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
-| `check:deps`                      | Svi `npm install` -able depovi preko svakog `package.json` u repo su u `dependency-allowlist.json`; označeni novi otkvačeni ili neuređeni paketi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Da                                           |
-| `audit:deps`                      | npm revizija svih pet nezavisnih zaključanih datoteka (root, Electron, OpenCode dodaci v1/v2 i provajder). Blok kritičnih savjeta; visoki savjeti ostaju vidljiva upozorenja. Missing/failed revizije su INCOMPLETE i blok; hešovi zaključavanja i izvještaji po opsegu se zadržavaju.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
-| `check:lockfile`                  | `package-lock.json` integritet — https registar, hešovi integriteta, bez zamjene hosta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
-| `check:licenses`                  | lista dopuštenja SPDX licence za ovisnosti o proizvodnji                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Da                                           |
-| `check:tracked-artifacts`         | Nema artefakata građenja / učinjenih `node_modules` simboličnih veza (također radi u husky pre-commit; pre-push je namjerno lagan — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Da                                           |
-| `check:ai-attribution`            | Nema prikolice AI/bot `Co-Authored-By` ili podnožja AI-generacije u PR urezivanja, naslova ili tijela — Hard Rule #16 (u `quality.yml` petlji brzih vrata za PR→ `release/**` — čita sadržaj događaja, no `commit-msg` op off PRs — i korak samo za PR `main` `ci.yml` PR→#14436 koautori;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `check:vitest-exclusions`         | Svako Vitest izuzimanje imenuje problem praćenja i pojavljuje se u `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Da                                           |
-| `check:file-size`                 | Izvorni fajlovi (`.ts`/`.tsx` u `src/`, `open-sse/`, `electron/`, `bin/`) ostaju unutar `cap` a test fajlovi (`*.test.ts(x)`) unutar `testCap`; datoteke zamrznute u `file-size-baseline.json` (`frozen` / `testFrozen`) ne smiju prerasti svoju snimljenu veličinu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Da                                           |
-| `check:error-helper`              | Odgovori na greške u executors/handlers koriste `buildErrorBody()` / `sanitizeErrorMessage()` (tvrdo pravilo #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Da                                           |
-| `check:migration-numbering`       | Nazivi datoteka za migraciju: stara serija `001`–`241` je zamrznuta, a novi fajlovi su `YYYYMMDDHHMMSS_<description>.sql`. Protiv PR baze odbija uklonjenu migraciju, preimenovanu bez unosa o kompatibilnosti i neuređenu ili uređenu čija konačna shema ne prelazi na posao                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `check:public-creds`              | Nema literalnih OAuth `client_id`/`client_secret` ili Firebase web ključeva izvan `publicCreds.ts` (tvrdo pravilo #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
-| `check:db-rules`                  | Nema sirovog SQL izvan `src/lib/db/` modula; nema uvoza barela iz `localDb.ts` (tvrda pravila #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Da                                           |
-| `check:known-symbols`             | Izvršioci provajdera, strategije usmjeravanja i prevodioci registrirani u njihovim tablicama otpreme odgovaraju datotekama na disku — bez napuštenih ili nedeklariranih simbola                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Da                                           |
-| `check:route-guard-membership`    | Svaka ruta koja pokreće podređeni proces je klasifikovana po `isLocalOnlyPath()` (tvrda pravila #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Da                                           |
-| `check:test-discovery`            | Svaki `*.test.ts` / `*.spec.ts` fajl u repo-u prikuplja najmanje jedan test pokretač (ratchet: lista siročadi u `test-discovery-baseline.json` može se samo smanjiti)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Da                                           |
-| `check:test-tla-order`            | Nijedan `node:test` fajl pod `tests/unit` ne registruje test, pogađa `await` najvišeg nivoa, a zatim registruje više (#18045; ratchet: `test-tla-order-allowlist.json` se može samo smanjiti)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Da                                           |
-| `check:agent-skills-sync`         | Generisani artefakti veština agenta odgovaraju njihovom izvornom katalogu (bez pomeranja). Release mode provjerava svaku vještinu; funkcija PR (`pr` mod) provjerava samo vještine čiji generirani tekst uređuje — vidi [Generirane datoteke i izvedene osnovne linije](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `check:provider-asset-provenance` | Provajder logos/assets nosi zabilježeni unos porijekla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `lint:json`                       | JSON konfiguracijske datoteke analiziraju i zadovoljavaju pravila repo linta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `typecheck:core`                  | TypeScript kompilacija bez grešaka (samo savjetodavna upozorenja)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Da                                           |
-| `typecheck:noimplicit:core`       | Strogi `noImplicitAny` — usmjeren prema budućnosti; mnogim već postojećim stranicama za pozive i dalje su potrebne napomene                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | **Savjetodavno** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` u opsegu do `src/app/(dashboard)/**` (#7033) — `typecheck:core`-ova kurirana lista dozvoljenih datoteka od 27 datoteka ne uključuje nijednu kontrolnu tablu TSX, a `next build` ni nju nikada ne provjerava (`next.config.mjs` postavlja `ignoreBuildErrors: true`), tako da su regresije siročeta identifikatora tamo (#6625/#6909CI bile nevidljive. Diffs u odnosu na zamrznutu osnovnu liniju brojanja per-file/per-TS-code (`config/quality/dashboard-typecheck-baseline.json`, isti obrazac zastarjele primjene kao `check:known-symbols`) — samo NEW greške izvan osnovnog brojanja ne uspijevaju na kapiji; zategnite `--update` kada se popravi već postojeća greška.                                                                                                                                                                                                                                                                    | Da                                           |
-| `check:build-typecheck`           | Provjera tipa proizvodnje cijele aplikacije preko `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), površinske `typecheck:core` liste dopuštenih od 27 datoteka i kapije kontrolne ploče ne pokrivaju. Diffs against `config/quality/build-typecheck-baseline.json`; novi ili povećan broj po (datoteci, kodu) ne uspijeva, manji broj traži od vas da zategnete. `--update` odbija dok run sadrži novi ili podignuti par osim ako `--force-regressions` nije proslijeđen, i odbija novo utišani fajl osim ako se ne prođe `--force-nocheck`, tako da su proširenje osnovne linije kako bi se dobilo zeleno i davanje trajne tišine dva odvojena namjerna čina. Goli `--force` je odbijen. Također skenira opseg izgradnje za `@ts-nocheck` protiv `config/quality/ts-nocheck-baseline.json`, jer datoteka koja ga koristi ne prijavljuje nikakvu dijagnostiku i inače bi bila nevidljiva za svaku kapiju. | Da                                           |
+| Script (`npm run ...`)            | Validates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Blocking                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `check:node-runtime`              | Verzija Node.js je unutar podržanog raspona                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Da                                           |
+| `check:cycles`                    | Cirkularni uvozi kroz sav `src/` + `open-sse/` (zasnovano na AST-u, `paths` u tsconfig-u su razriješene). Goli izlaz završava s kodom 1 kad god postoji bilo koji ciklus (sigurno blokiranje od #15281) i navodi SCC-ove. `check:cycles:ratchet` (ono što CI pokreće) blokira kada broj premaši ograničenje `metrics.cycles` u datoteci `quality-baseline.json` — trenutno 14, `direction: down`, tako da se može samo smanjivati (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Da (ratchet)                                 |
+| `check:boundary`                  | Povezanost `open-sse → src`: jedinstveni uvozi datoteka-u-datoteku iz mašine u aplikaciju (`scripts/quality/measure-boundary.mjs`; lista veza predstavlja zaostatak za otklanjanje problema u vezi s razdvajanjem jezgre/modula v4). Goli izlaz je savjetodavni izvještaj (isto kao `quality:boundary`). `check:boundary:ratchet` (ono što CI pokreće, također u petlji ratcheta brzih provjera u datoteci `quality.yml`) blokira kada broj premaši ograničenje `metrics.boundaryOpenSseToSrc` u datoteci `quality-baseline.json` — postavljeno na izmjerenih 771, `direction: down`; `--update` ga samo smanjuje; relativno u odnosu na osnovu na PR-ovima (`--base-ref`, pogledajte ispod)                                                                                                                                                                                                                                                                                                                            | Da (ratchet)                                 |
+| `check:route-validation:t06`      | Zod sheme su prisutne na svim rutama (pravilo nivoa 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
+| `check:any-budget:t11`            | Broj stavki `@ts-expect-error // any` ne premašuje budžet (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Da                                           |
+| `check:provider-consistency`      | Svaki pružalac u `providers.ts` ima odgovarajući unos u `providerRegistry.ts` (i obrnuto, unutar liste dozvoljenih)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Da                                           |
+| `check:model-lifecycle`           | Tri ručno održavane tabele usmjeravanja ostaju usklađene sa prijavljenim snimkom životnog ciklusa (#11503): `FITNESS_TABLE` (`taskFitness.ts`) ne dodjeljuje bodove nijednom povučenom ID-u koji `REGISTRY` može usmjeriti; svaki cilj u `BUILT_IN_ALIASES` prisutan je u `REGISTRY` i nije prisutan u snimku povučenih ID-ova; svaki povučeni ID koji je još u `REGISTRY` prosljeđuje se ili je naveden u `allowedRetiredInCatalog`; a nijedan izvor ni cilj mape `DEFAULT_DEGRADATION_MAP` nije označen kao povučen u tom snimku. Ovo ne dokazuje da model trenutno poslužuje aktivni upstream. Radi van mreže — poredi sa `config/quality/model-lifecycle.json`, koji se ručno osvježava pomoću `npm run quality:refresh-model-lifecycle` (mreža; nije povezan sa CI-jem). `allowedRetiredInCatalog` je mehanizam za postepeno smanjivanje broja stavki: unos dodajte samo uz prateći issue.                                                                                                                         | Da                                           |
+| `check:fetch-targets`             | Svaki `fetch("/api/...")` u klijentskom `src/` razrješava se na stvarni `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Da                                           |
+| `check:deps`                      | Sve zavisnosti koje se mogu instalirati pomoću `npm install` kroz svaki `package.json` u repozitoriju nalaze se u `dependency-allowlist.json`; označavaju se novi paketi bez fiksirane verzije ili lažno preimenovani paketi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Da                                           |
+| `audit:deps`                      | npm audit svih pet nezavisnih datoteka zaključavanja (korijenska, Electron, OpenCode dodaci v1/v2 i provider). Upozorenja visokog i kritičnog nivoa blokiraju zahtjev za povlačenje koji mijenja `package.json` ili `package-lock.json` tih korijena, kao i svako pokretanje koje nije zahtjev za povlačenje (noćno izdanje Release-Green otvara osnovu označenu crvenom bojom); ostali zahtjevi za povlačenje dobijaju upozorenje. Pregledani izuzeci sa rokom važenja u `config/quality/dependency-audit-exceptions.json` (dijele se sa `check:vuln-ratchet`) mogu obuhvatiti navedena upozorenja koja nisu kritična, a odnose se na paket koji se koristi samo za razvoj; pogledajte odjeljak „Izuzeci za upozorenja o zavisnostima“ u nastavku. Auditi koji nedostaju ili nisu uspješni smatraju se NEPOTPUNIM i blokiraju proces. Sažeci hash vrijednosti zaključavanja i izvještaji po opsegu se čuvaju.                                                                                                          | Da                                           |
+| `check:lockfile`                  | Integritet datoteke `package-lock.json` — HTTPS registar, hash-evi integriteta, bez nadjačavanja hosta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
+| `check:licenses`                  | SPDX lista dozvoljenih licenci za produkcijske zavisnosti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Da                                           |
+| `check:tracked-artifacts`         | Nema artefakata izgradnje / commitovanih simboličkih veza `node_modules` (također se pokreće u husky pre-commit; pre-push je namjerno minimalan — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Da                                           |
+| `check:ai-attribution`            | Nema AI/bot `Co-Authored-By` završne oznake niti podnožja generisanog pomoću AI-ja u commitima, naslovu ili tijelu PR-a — Tvrdo pravilo #16 (u petlji fast-gates u `quality.yml` za PR→`release/**` — čita korisni teret događaja, ne radi izvan PR-ova — i korak ograničen samo na PR-ove u lint-u `ci.yml` za PR→`main`; također hook husky `commit-msg`; ljudski koautori su dozvoljeni; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `check:vitest-exclusions`         | Svako Vitest izuzimanje navodi issue za praćenje i pojavljuje se u `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Da                                           |
+| `check:file-size`                 | Izvorne datoteke (`.ts`/`.tsx` u `src/`, `open-sse/`, `electron/`, `bin/`) ostaju unutar `cap`, a testne datoteke (`*.test.ts(x)`) unutar `testCap`; datoteke zamrznute u `file-size-baseline.json` (`frozen` / `testFrozen`) ne smiju narasti iznad zabilježene veličine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Da                                           |
+| `check:error-helper`              | Odgovori na greške u executorima/handlerima koriste `buildErrorBody()` / `sanitizeErrorMessage()` (Čvrsto pravilo #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Da                                           |
+| `check:migration-numbering`       | Nazivi datoteka migracija: stara serija `001`–`241` je zamrznuta, a nove datoteke su `YYYYMMDDHHMMSS_<description>.sql`. U odnosu na osnovu PR-a odbija uklonjenu migraciju, preimenovanu migraciju bez unosa kompatibilnosti te migraciju van redoslijeda ili izmijenjenu migraciju čija konačna shema nije komutativna. Također se pokreće u husky pre-commit hooku kada commit priprema datoteku unutar `src/lib/db/migrations/` (samo nazivi, duplikati i zamrznuta serija; poređenje s osnovom i dalje se obavlja u CI-ju — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:public-creds`              | Nema doslovnih OAuth `client_id`/`client_secret` ni Firebase web-ključeva izvan `publicCreds.ts` (Čvrsto pravilo #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Da                                           |
+| `check:db-rules`                  | Nema sirovog SQL-a izvan modula `src/lib/db/`; nema barrel-importa iz `localDb.ts` (Čvrsta pravila #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Da                                           |
+| `check:known-symbols`             | Provider executori, strategije rutiranja i prevodioci registrovani u svojim dispatch tabelama odgovaraju datotekama na disku — nema napuštenih ni neprijavljenih simbola                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Da                                           |
+| `check:route-guard-membership`    | Svaka ruta koja pokreće podređeni proces klasificirana je pomoću `isLocalOnlyPath()` (Čvrsta pravila #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Da                                           |
+| `check:test-discovery`            | Svaka datoteka `*.test.ts` / `*.spec.ts` u repozitoriju prikuplja se pomoću najmanje jednog pokretača testova (mehanizam ratchet: lista napuštenih datoteka u `test-discovery-baseline.json` može se samo smanjivati)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Da                                           |
+| `check:test-tla-order`            | Nijedna `node:test` datoteka unutar `tests/unit` ne registruje test, doseže `await` na najvišem nivou, a zatim registruje dodatne testove (#18045; mehanizam ratchet: `test-tla-order-allowlist.json` može se samo smanjivati)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Da                                           |
+| `check:agent-skills-sync`         | Generisani artefakti vještina agenata podudaraju se s izvornim katalogom (nema odstupanja). Režim izdanja provjerava svaku vještinu; PR funkcionalnosti (`pr` mode) provjerava samo vještine čiji generisani tekst mijenja — pogledajte [Generisane datoteke i izvedene osnovne linije](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `check:provider-asset-provenance` | Logotipi/resursi pružalaca usluga imaju zabilježen unos o porijeklu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `lint:json`                       | JSON konfiguracijske datoteke se mogu parsirati i zadovoljavaju pravila lintovanja repozitorija                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `typecheck:core`                  | TypeScript kompilacija bez grešaka (upozorenja su samo informativna)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Da                                           |
+| `typecheck:noimplicit:core`       | Strogi `noImplicitAny` — usmjereno ka budućnosti; mnogi postojeći pozivi i dalje zahtijevaju anotacije                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | **Savjetodavno** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` ograničen na `src/app/(dashboard)/**` (#7033) — kurirana lista od 27 datoteka za `typecheck:core` ne uključuje nijedan dashboard TSX, a `next build` takođe nikada ne provjerava tipove (`next.config.mjs` postavlja `ignoreBuildErrors: true`), pa su regresije s napuštenim identifikatorima tamo (#6625/#6909) bile nevidljive CI-ju. Razlike se porede sa zamrznutom osnovnom vrijednošću broja po datoteci/TS-kodu (`config/quality/dashboard-typecheck-baseline.json`, isti obrazac zastarjele provedbe kao kod `check:known-symbols`) — samo NOVЕ greške iznad osnovnog broja obaraju provjeru; smanjite broj pomoću `--update` kada se postojeća greška ispravi.                                                                                                                                                                                                                                                                                                                                          | Da                                           |
+| `check:build-typecheck`           | Provjera tipova produkcije cijele aplikacije nad `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), koju ne obuhvataju površina od 27 datoteka `typecheck:core` niti provjera dashboarda. Razlike se porede sa `config/quality/build-typecheck-baseline.json`; novi ili povećani broj po paru (datoteka, kod) obara provjeru, a manji broj traži da ga smanjite. `--update` odbija rad dok izvršavanje sadrži novi ili povećani par, osim ako nije proslijeđen `--force-regressions`, i odbija novoutihlu datoteku osim ako nije proslijeđen `--force-nocheck`, tako da su proširivanje osnovne vrijednosti radi dobijanja uspješnog rezultata i dodjeljivanje trajne tišine dvije odvojene, namjerne radnje. Samostalni `--force` se odbija. Takođe skenira opseg izgradnje u potrazi za `@ts-nocheck` u odnosu na `config/quality/ts-nocheck-baseline.json`, jer datoteka koja ga koristi ne prijavljuje nikakvu dijagnostiku i inače bi bila nevidljiva svakoj provjeri. | Da                                           |
 
-#### Dva programa za provjeru tipa odgovaraju različito
+#### Dva programa za provjeru tipova daju različite odgovore
 
-`typecheck:core` i `check:build-typecheck` kompajliraju različite programe pod različitim opcijama, i isti fajl može biti čist u jednom i pun grešaka u drugom.
+`typecheck:core` i `check:build-typecheck` kompajliraju različite programe pod različitim
+opcijama, a ista datoteka može biti čista u jednom i puna grešaka u drugom.
 
-`tsconfig.build.json` postavlja `"strict": false`, tako da je `noImplicitAny` isključen. Osnovna konfiguracija kompajlira odabranu listu dozvoljenih datoteka od 27 datoteka sa strožim opcijama i prati grafikon uvoza svakog unosa, tako da se datoteke koje se nikada ne pojavljuju u programu za pravljenje i dalje tamo provjeravaju.
+`tsconfig.build.json` postavlja `"strict": false`, tako da je `noImplicitAny` isključen. Osnovna
+konfiguracija kompajlira kuriranu listu od 27 datoteka sa strožijim opcijama i prati graf uvoza
+svakog unosa, pa se i datoteke koje se nikada ne pojavljuju u programu izgradnje tamo i dalje
+provjeravaju.
 
-Posljedica je bitna kada se procjenjuje da li je datoteka otkucana:** nula dijagnostika pod `check:build-typecheck` ne znači nula** . Skidanje `@ts-nocheck` iz 26 fajlova pokazalo je da su 23 od njih čista u programu za pravljenje; šesnaest od njih je isplivalo oko 120 implicitnih – bilo koja greška u strogom. Provjerite oba prije pozivanja datoteke clean.
+Posljedica je važna kada procjenjujete da li je datoteka tipizirana: **nula dijagnostika
+pod `check:build-typecheck` ne znači nulu**. Uklanjanje `@ts-nocheck` iz 26
+datoteka pokazalo je da je njih 23 čisto u programu izgradnje; šesnaest od njih
+otkrilo je oko 120 grešaka implicitnog tipa `any` u strožijem programu. Provjerite
+oba prije nego što datoteku proglasite čistom.
 
 ### Posao: `quality-gate`
 
-Trči nakon `test-coverage`. Blokovi se spajaju u slučaju kvara.
+Pokreće se nakon `lint` (čita ESLint izvještaj posla lint), paralelno sa segmentima jediničnih testova i
+`test-coverage`: ne čeka završetak pokrivenosti. Blokira spajanje ako ne uspije.
 
-| Skripta                      | Validates                                                                                                                                                                            | Blokiranje                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `quality:collect`            | Emituje `quality-metrics.json` (broj upozorenja ESLint, pokrivenost iz izvještaja spojenog dijela)                                                                                   | Da (uzvodno od čegrtaljke) |
-| `quality:ratchet`            | Svaka metrika u `quality-baseline.json` nije regresirala (ESLint upozorenja ≤ osnovna linija; pokrivenost ≥ osnovna linija)                                                          | Da                         |
-| `check:duplication`          | Dupliciranje koda (jscpd@4) ne prelazi osnovnu liniju u `quality-baseline.json`                                                                                                      | Da                         |
-| `check:complexity`           | Ciklomatska složenost na nivou datoteke ne prelazi ograničenje (jezgro ESLint `complexity` + `max-lines-per-function`)                                                               | Da                         |
-| `check:cognitive-complexity` | Kognitivna složenost ratchet (`eslint-plugin-sonarjs`) — odvojeni ESLint prolaz; CI radi obje spojene kao jedan `check:complexity-ratchets` korak                                    | Da                         |
-| `check:dead-code`            | Neiskorišteni izvozi / datoteke ratchet (knip) ne regresiraju u odnosu na osnovnu liniju                                                                                             | Da                         |
-| `check:compression-budget`   | Budžetski standard kompresije — po motoru donji prag uštede tokena ne smije nazadovati                                                                                               | Da                         |
-| `check:type-coverage`        | Ratchet (`type-coverage`) ne regresira; uglavnom obuhvata `typecheck:noimplicit:core`                                                                                                | Da                         |
-| `check:codeql-ratchet`       | Broj otvorenih CodeQL upozorenja se ne regresira (čita se putem `gh api`; graciozno preskakanje bez tokena) kadenca — osvježavanja i ručni okidač: pogledajte "CodeQL ratchet" ispod | Da                         |
-| `check:type-scale-ratchet`   | Skala tipa kompleta: veličine ispod 12 px i `font-bold` u `src/` samo se spuštaju (`typeScaleSubFloorSizes`, `typeScaleFontBold`); također u zakačici prije urezivanja               | Da                         |
+| Skripta                      | Provjerava                                                                                                                                                                                        | Blokira                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `quality:collect`            | Emituje `quality-metrics.json` (broj upozorenja/grešaka ESLint-a iz izvještaja lint zadatka, pokrivenost OpenAPI-ja i i18n korisničkog interfejsa; u ovom zadatku nema izvještaja o pokrivenosti) | Da (uzvodno od ratchet-a) |
+| `quality:ratchet`            | Nijedna metrika u `quality-baseline.json`, osim `coverage.*`, nije nazadovala (`--allow-missing --except coverage.`; broj ESLint upozorenja ≤ osnovne vrijednosti)                                | Da                        |
+| `check:duplication`          | Dupliciranje koda (jscpd@4) ne prelazi osnovnu vrijednost u `quality-baseline.json`                                                                                                               | Da                        |
+| `check:complexity`           | Ciklomatska složenost na nivou datoteke ne prelazi ograničenje (osnovni ESLint `complexity` + `max-lines-per-function`)                                                                           | Da                        |
+| `check:cognitive-complexity` | Ratchet kognitivne složenosti (`eslint-plugin-sonarjs`) — zaseban ESLint prolaz; CI pokreće oba objedinjena kao jedan korak `check:complexity-ratchets`                                           | Da                        |
+| `check:dead-code`            | Ratchet neiskorištenih izvozâ / datoteka (knip) ne nazaduje u odnosu na osnovnu vrijednost                                                                                                        | Da                        |
+| `check:compression-budget`   | Budžet referentne vrijednosti kompresije — minimalne uštede tokena po mehanizmu ne smiju nazadovati                                                                                               | Da                        |
+| `check:type-coverage`        | Ratchet procenta tipiziranog koda (`type-coverage`) ne nazaduje; uglavnom obuhvata `typecheck:noimplicit:core`                                                                                    | Da                        |
+| `check:codeql-ratchet`       | Broj otvorenih CodeQL upozorenja ne nazaduje (čita putem `gh api`; preskače bez greške bez tokena) — učestalost osvježavanja i ručno pokretanje: pogledajte „CodeQL ratchet“ ispod                | Da                        |
+| `check:type-scale-ratchet`   | Skala tipova kompleta: veličine ispod 12 px i `font-bold` u direktoriju `src/` samo se smanjuju (`typeScaleSubFloorSizes`, `typeScaleFontBold`); također u pre-commit hooku                       | Da                        |
+
+#### Ratchet pokrivenosti se pokreće u `test-coverage`
+
+Metrike `coverage.*` iz `quality-baseline.json` ne procjenjuju se u `quality-gate`. Zadatak
+`test-coverage` („Coverage“) ih procjenjuje sam, odmah nakon koraka koji izrađuje objedinjeni
+izvještaj (`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` zadržava metrike čiji naziv počinje datim prefiksom, a `--except <prefix>`
+  zadržava svaku drugu metriku (`scripts/quality/lib/metric-filter.mjs`). Sa `--only coverage.`
+  kolektor čita sažetak pokrivenosti i ništa drugo: nema obilaska ESLint-a niti lint artefakta, pa
+  `test-coverage` ne zavisi od `lint`.
+- Pokretanje u `test-coverage` je strogo: nema `--allow-missing`, pa metrika `coverage.*` iz
+  osnovne vrijednosti koju izvještaj ne sadrži uzrokuje neuspjeh zadatka. Filter koji ne odabere
+  nijednu metriku osnovne vrijednosti (greška u prefiksu) završava s kodom 2 umjesto da prođe sa
+  nula metrika.
+- Svaka metrika osnovne vrijednosti procjenjuje se tačno u jednom od dva zadatka;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` čita osnovnu vrijednost i `ci.yml` te
+  ne uspijeva kada se dva podskupa preklapaju ili izostave neku metriku.
+
+Zašto je podjela uvedena: `quality-gate` je ranije čekao samo `test-coverage` da bi pročitao sažetak
+pokrivenosti, što je cijeli zadatak stavljalo na kraj kritičnog puta CI-ja, a njegov `--allow-missing`
+pretvarao je nedostajući izvještaj o pokrivenosti u preskočeni ratchet pokrivenosti. Deterministički
+ratcheti se sada pokreću bez obzira na to šta se dešava u isječcima testova jedinica ili u zadatku
+pokrivenosti. Regresija pokrivenosti uzrokuje neuspjeh zadatka `test-coverage` (provjera
+„Coverage“), a više ne „Quality Ratchet“.
+
+#### Pokrivenost jedinica: objedinjena po isječku
+
+Svaki isječak `test-unit` objedinjuje vlastitu neobrađenu V8 pokrivenost, a `test-coverage` objedinjuje 16
+rezultata u izvještaj koji donosi odluku. Pri svakom događaju (zahtjev za povlačenje, push, kandidat
+omni-queue, `merge_group`, dispatch):
+
+- svaki isječak pokreće paket testova s neobrađenom V8 pokrivenošću, zatvara ga (`prepare-v8-coverage.mjs pack`),
+  objedinjuje zatvoreni artefakt u jedan djelimični zbir (`prepare-v8-coverage.mjs merge-shard`,
+  uz prijem, verifikaciju i objedinjavanje koje koristi `prepare`) te ga otprema kao
+  `coverage-partial-<attempt>-<shard>`. Djelimični zbir sadrži zatvoreni manifest sirovih podataka iz kojeg je
+  objedinjen (`pack-manifest.json`, bajt po bajt). Uspješan isječak ne otprema ništa drugo; neuspješan
+  isječak i dalje otprema svoje sirove datoteke kao `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` bira proizvođača svakog isječka pomoću `select-v8-coverage.mjs <receipt> 16
+partial` (najnoviji pokušaj isječka, uspješan, s dovršenim koracima pakovanja, objedinjavanja i otpremanja:
+  pravilo koje su slijedili sirovi artefakti, u okviru vlastite politike prijema
+  `v8-shard-partial-provenance-v1`), preuzima tih 16 djelimičnih rezultata prema ID-u artefakta, objedinjuje ih
+  (`prepare-v8-coverage.mjs combine`) i generiše c8 izvještaj s pragovima i prethodno navedenim ratchetom pokrivenosti.
+
+Ne nastavlja uz neuspjeh. `combine` zaustavlja posao prije pokretanja c8 kada parcijalni artefakt nedostaje, pripada drugom pokušaju, pokretanju ili kandidatu, kada je izmijenjen (njegov zapakovani ili sirovi hash), kada je sirovi artefakt pod imenom parcijalnog artefakta, kada nije onaj koji je odabrao račun, kada je spojen pod drugim korijenom checkouta od ostalih ili kada navodi sirove ulaze, bajtove ili izvore kandidata koji nisu zapečaćeni manifest koji nosi. `prepare` i `merge-shard` odbijaju parcijalni artefakt pod imenom sirovog artefakta, a svaki očekivani shard mora sadržavati instrumentiranu pokrivenost. Provjera zapečaćenog manifesta je deklarativna: dokazuje da se parcijalni artefakt i manifest koji nosi podudaraju, a ne da je parcijalni artefakt sastavljen iz tih sirovih datoteka, pa krivotvoreni parcijalni artefakt koji je ponovo zapečaćen podudarnim manifestom prolazi, kao što je sirovi artefakt ranije prolazio. `tests/unit/build/v8-shard-partials.test.mjs` i
+`tests/unit/build/v8-partial-selection.test.mjs` utvrđuju ova odbijanja;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` utvrđuje tok rada i izvršava njegove korake od početka do kraja.
+
+Izmjereno na stvarnim pokretanjima (46251359087 i 46277472990): parcijalni artefakt zauzima 25–29 MB, dok je sirovi artefakt shard-a zauzimao 2.6–2.8 GB. Shard traje 40–70 s duže: `merge-shard` traje
+55–90 s, a sirovo otpremanje koje zamjenjuje trajalo je 15–26 s. Najsporiji shard, s uključenim spajanjem, trajao je 27.8 minuta, približno 7 minuta manje od ograničenja od 35 minuta za `test-unit` (na svakom događaju). Korak spajanja ima dva ograničenja, pa se zbog zaglavljenog spajanja korak prekida, a shard i dalje zadržava svoje sirove datoteke: naredba se izvršava uz `timeout --kill-after=30s 300` unutar ljuske posla, a `timeout-minutes` od 6 minuta za korak ostaje zaštita izvršnog agenta. Samo ograničenje agenta nije se aktiviralo kada je shard 3 kandidata b156 zaglavio (posao 142010779551, otkazan 30 minuta kasnije na ograničenju posla). Njegova gomila iznosi 2048 MB po V8 izolatu: glavna nit i do 4 niti za provjeru ostaju unutar 16 GB izvršnog okruženja, dok je 8192 MB po izolatu omogućavalo ukupno 40 GB. Vrijeme se vraća u `test-coverage`: on više ne preuzima sirove artefakte (126–259 s; 211 MB parcijalnih artefakata umjesto 21.8 GB), više prvo ne oslobađa prostor na disku izvršnog okruženja (52–147 s; hostovani izvršni agent imao je 87 GB slobodno prije pokretanja tog koraka) i više ne izvršava spajanje sirovih podataka, zbog kojeg su Spajanje + izvještaj + provjera trajali 711–764 s; `combine` je trajao 26–29 s.
+
+**Jedna promjena u brojkama.** Spajanje po shardovima slaže se s potpunim spajanjem svakog sirovog ulaza u broju izvršavanja na svakom pomaku svake funkcije (87,079 funkcija upoređeno u tom pokretanju, nijedna s različitim brojem), kao i u pogledu naredbi, linija i funkcija, koje su bile identične. Ne slaže se u načinu ugniježđivanja susjednih opsega: biblioteka za spajanje spaja susjedne opsege s jednakim brojem u svakom koraku, pa ugniježđivanje zavisi od redoslijeda kojim se uzorci susreću, a c8 broji jednu granu po opsegu. U tom pokretanju spajanje po shardovima izbrojalo je 1,360 više pokrivenih grana i ukupno 1,359 više grana: 84.86% postalo je 84.93% (+0.07 poena). To je jednokratna promjena metode, a ne šum: promjena redoslijeda istih ulaza potpunog spajanja pomjerila je broj grana za najviše 5 od 10,838 na uzorku od 159 sirovih datoteka. Prag pokrivenosti ne pomjera se zbog toga: `coverage.branches` (osnovica 65.08, smjer naviše) pada samo pri smanjenju, a `--require-tighten` je savjetodavan dok je `_policy.requireTighten` `false` (faza brzine). Osnovicu ponovo mjeri izdanje, a ne ova promjena.
+
+**Kako je odlučeno o prebacivanju.** Do prebacivanja se spajanje po shardovima izvršavalo u pozadini na zahtjevima za povlačenje, pored potpunog spajanja, a `scripts/ci/compare-v8-coverage-shadow.mjs` upoređivao je ta dva rezultata (artefakt `coverage-shadow-compare`, čuvan 14 dana). Njegov uslov `acceptable` također je zahtijevao da ukupni brojevi grana ostanu unutar izmjerenog šuma redoslijeda (0.05% referentne vrijednosti), što razlika u ugniježđivanju iznad po konstrukciji premašuje, pa je kriterij prebacivanja `equivalent`: isti ulazi, skripte, funkcije i izvorne mape, isti broj na svakom pomaku te identične naredbe, linije i funkcije. Potpuno spajanje
+(`prepare`, koje `select-v8-coverage.mjs` i dalje koristi kada vrsta nije navedena) i poređenje ostaju dostupni za lokalnu upotrebu: spojite iste zapečaćene sirove artefakte na oba načina i uporedite rezultate.
+
+**Poznato ograničenje.** Parcijalni artefakt ne nosi dokaze o transformaciji, pa `combine` ne može projektovati raspored izvornog koda jednog sharda na drugi: unaprijed odbija parcijalne artefakte spojene pod različitim korijenima checkouta (`partial-checkout-roots-differ`). Hostovani izvršni agenti rade checkout pod jednom putanjom, pa se shardovi tamo nikada ne razlikuju. Varijabla repozitorija koja testne shardove zahtjeva za povlačenje šalje na samostalno hostovane slotove (isključena od 2026-10-28) pokreće ih pod različitim putanjama: kada je uključena, posao Coverage svakog takvog zahtjeva za povlačenje ne uspijeva zbog tog odbijanja, sve dok parcijalni artefakti ne budu nosili te dokaze (`docs/ops/RUNNER_BOX.md`).
+
+Poznat je jedan slučaj koji mijenja brojeve izvršavanja: uzorak na nivou funkcije (bez detalja bloka) koji nosi broj. V8 prijavljuje funkcije bez detalja bloka samo kada se nikada nisu izvršile, a u 171 hiljadi stvarnih uzoraka funkcija nije se pojavio nijedan s brojem; inkrementalno spajanje zadržalo bi broj prva dva takva uzorka, pa bi rezultat zavisio od toga koji se uzorci prvi susretnu.
 
 ### Posao: `quality-extended`
 
-Mješoviti posao, bez `continue-on-error` na razini posla: korak koji prođe `--ratchet` ne uspijeva u poslu na izmjerenoj regresiji u odnosu `quality-baseline.json`. Samo `check:circular-deps` i korak instalacije skenera su savjetodavni (razina koraka `continue-on-error: true`). Vanjski skeneri se instaliraju putem `gh release download`; `check:secrets` samostalno preskače (izlaz 0) kada gitleaks nema, dok `check:vuln-ratchet`, `check:workflows` i `check:openapi-breaking` ne zatvaraju kada njihovo mjerenje nedostaje.
+Mješoviti posao, bez `continue-on-error` na nivou posla: korak koji prosljeđuje `--ratchet` obara posao pri izmjerenoj regresiji u odnosu na `quality-baseline.json`. Samo `check:circular-deps` i korak instalacije skenera su savjetodavni (`continue-on-error: true` na nivou koraka). Vanjski skeneri se instaliraju pomoću `gh release download`; `check:secrets` sam se preskače (izlaz 0) kada gitleaks nije prisutan, dok `check:vuln-ratchet`, `check:workflows` i `check:openapi-breaking` prekidaju uz neuspjeh kada njihovo mjerenje nedostaje.
 
-| Skripta                  | Validates                                                                                                                                                                                                     | Blokiranje                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `check:circular-deps`    | Nema kružnih zavisnosti (dpdm)                                                                                                                                                                                | **Savjetodavno**                                      |
-| `check:bundle-size`      | Veličina paketa ne prelazi ograničenje; nemjerljiva veličina također ne uspijeva                                                                                                                              | **Blokiranje sa --ratchet**                           |
-| `check:secrets`          | Tajno skeniranje (gitleaks) — preskače ako je binarno odsutno                                                                                                                                                 | **Blokiranje sa --ratchet**                           |
-| `check:vuln-ratchet`     | Ranjivosti ovisnosti (osv-skener) ne regresiraju — `--ratchet` ne uspijeva kao INCOMPLETE (izlaz 2) ako se ne izmjeri                                                                                         | **Blokiranje sa --ratchet**                           |
-| `check:workflows`        | Radni tok lint (actionlint + zizmor); missing/broken skeneri, nevažeći izvještaji ili nedostajuća bazna linija ne uspijevaju kao INCOMPLETE. Valjani nalazi slijede odabranu strict/advisory/ratchet politiku | Potrebno izvršenje; zizmor blokiranje čegrtaljke u CI |
-| `check:openapi-breaking` | Javni API ugovor protiv zakačenih urezivanja događaja (PR baza spajanja, push prije, baza spajanja grupe; scheduled/manual checkout prvi roditelj); potrebno mjerenje nije zatvoreno                          | **Blokiranje sa --ratchet**                           |
+| Script                   | Validira                                                                                                                                                                                                                                               | Blokiranje                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `check:circular-deps`    | Nema kružnih zavisnosti (dpdm)                                                                                                                                                                                                                         | **Savjetodavno**                                     |
+| `check:bundle-size`      | Veličina paketa ne prelazi ograničenje; nemjerljiva veličina također uzrokuje neuspjeh                                                                                                                                                                 | **Blokirajuće uz --ratchet**                         |
+| `check:secrets`          | Skeniranje tajni (gitleaks) — preskače se ako binarna datoteka nije prisutna                                                                                                                                                                           | **Blokirajuće uz --ratchet**                         |
+| `check:vuln-ratchet`     | Ranjivosti zavisnosti (osv-scanner) ne pogoršavaju se — `--ratchet` uzrokuje neuspjeh kao INCOMPLETE (izlaz 2) ako mjerenje nije obavljeno                                                                                                             | **Blokirajuće uz --ratchet**                         |
+| `check:workflows`        | Provjera sintakse workflowa (actionlint + zizmor); nedostajući/neispravni skeneri, nevažeći izvještaji ili nedostajuća početna osnova za ratchet uzrokuju neuspjeh kao INCOMPLETE. Važeći nalazi slijede odabranu strogu/savjetodavnu/ratchet politiku | Potrebno izvršavanje; zizmor ratchet blokira u CI-ju |
+| `check:openapi-breaking` | Javni API ugovor u odnosu na zaključane event commitove (osnovni commit spajanja PR-a, prethodni commit pri slanju, osnova merge-groupa; kod zakazanog/ručnog checkouta prvi roditelj); obavezno mjerenje neuspješno završava provjeru                 | **Blokirajuće uz --ratchet**                         |
 
-### Posao: `docs-sync-strict`
+### Zadatak: `docs-sync-strict`
 
-Radi na svakom PR do `main`. Blokovi se spajaju u slučaju kvara.
+Pokreće se za izmjene dokumentacije ili koda u prihvaćenim PR-ovima prema `main` ili `release/**`. Blokira spajanje u slučaju neuspjeha.  
+Zadatak `docs-gates` u datoteci `quality.yml` također pokreće `check:docs-all` za te izmjene.
 
-| Skripta                        | Validates                                                                                                                                                         | Blokiranje                 |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | Meta-kapija koja uzastopno pokreće 6 pod-kapija ispod                                                                                                             | Da                         |
-| ↳ `check:docs-sync`            | konzistentnost CHANGELOG / OpenAPI verzije; način oslobađanja također 66 `llm.txt` ogledala i prevedenih CHANGELOG sekcija (PR način: ogledala se slažu)          | Da                         |
-| ↳ `check:docs-counts`          | Brojevi u prozi (broj dobavljača, broj migracija, itd.). Dva načina: `pr` na funkciji PRs, `release` na drugim mjestima — pogledajte "Izvedene vrijednosti" ispod | Da                         |
-| ↳ `check:env-doc-sync`         | Svaka env var u `.env.example` je dokumentovana u tabeli dokumenata, i obrnuto                                                                                    | Da                         |
-| ↳ `check:deprecated-versions`  | Nema zastarjelih nizova verzije u dokumentima                                                                                                                     | Da                         |
-| ↳ `check:doc-links`            | Interne veze za smanjenje vrijednosti u dokumentima rješavaju stvarne datoteke (`[text]`/`(path)` obrazac)                                                        | Da                         |
-| ↳ `check:fabricated-docs`      | Rute, env vars, CLI komande, nazivi kukica i putanje datoteka citirani u dokumentima postoje u bazi koda. Tvrda kapija preko `--strict`; soft-fail bez oznake.    | Da (preko `--strict` u CI) |
-| `check:cli-i18n`               | CLI `t()` ključevi postoje u `bin/cli/locales/en.json` (oba načina); pt-BR / zh-CN / zh-TW paritet sa `en.json` samo u načinu oslobađanja                         | Da                         |
-| `check:openapi-coverage`       | OpenAPI spec pokriva barem dio stvarnih ruta                                                                                                                      | Da                         |
-| `check:openapi-security-tiers` | Napomene na nivou sigurnosti u `openapi.yaml` su u skladu sa `routeGuard.ts` klasifikacijama                                                                      | **Savjetodavno**           |
-| `check:openapi-routes`         | Svaki put u `openapi.yaml` se pretvara u pravi `route.ts` (anti-halucinacija)                                                                                     | Da                         |
-| `check:docs-symbols`           | Svaka `/api/...` referenca u `docs/**/*.md` se razvodi na pravi `route.ts` (anti-halucinacija)                                                                    | Da                         |
-| `i18n translation drift`       | `docs/i18n/**` ogledala vs `.i18n-state.json` — savjetovanje o PRs (ogledala se osvježavaju prijevodnim valom), striktno na push i noću                           | **Savjetodavno** na PRs    |
+| Skripta                        | Validira                                                                                                                                                                                        | Blokiranje                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `check:docs-all`               | Meta-provjera koja sekvencijalno pokreće 6 potprovjera navedenih u nastavku                                                                                                                     | Da                            |
+| ↳ `check:docs-sync`            | Usklađenost verzija CHANGELOG-a i OpenAPI-ja, stroga `llm.txt` ogledala kada PR mijenja korijen i potpune provjere ogledala u režimu izdanja                                                    | Da                            |
+| ↳ `check:docs-counts`          | Brojevi u proznom tekstu (broj pružalaca, broj migracija itd.). Dva režima: `pr` na funkcionalnim PR-ovima, `release` u svim ostalim slučajevima — pogledajte „Izvedene vrijednosti“ u nastavku | Da                            |
+| ↳ `check:env-doc-sync`         | Svaka env varijabla u `.env.example` dokumentovana je u tabeli dokumentacije i obrnuto                                                                                                          | Da                            |
+| ↳ `check:deprecated-versions`  | Označava verzije izričito pripisane alatu OmniRoute (3.6.x i ranije). Zanemaruje datume.                                                                                                        | Samo uz `--strict`            |
+| ↳ `check:doc-links`            | Interne markdown veze u dokumentaciji vode do stvarnih datoteka (`[text]`/`(path)` oblik)                                                                                                       | Da                            |
+| ↳ `check:fabricated-docs`      | Putanje, env varijable, CLI naredbe, nazivi hookova i putanje datoteka navedeni u dokumentaciji postoje u bazi koda. Stroga provjera putem `--strict`; bez zastavice se greška ublažava.        | Da (putem `--strict` u CI-ju) |
+| `check:cli-i18n`               | CLI `t()` ključevi postoje u `bin/cli/locales/en.json` (oba režima); paritet pt-BR / zh-CN / zh-TW sa `en.json` samo u režimu izdanja                                                           | Da                            |
+| `check:openapi-coverage`       | OpenAPI specifikacija obuhvata najmanje utvrđeni prag stvarnih ruta                                                                                                                             | Da                            |
+| `check:openapi-security-tiers` | Oznake sigurnosnih nivoa u `openapi.yaml` usklađene su s klasifikacijama u `routeGuard.ts`                                                                                                      | **Savjetodavno**              |
+| `check:openapi-routes`         | Svaka putanja u `openapi.yaml` razrješava se na stvarni `route.ts` (zaštita od halucinacija)                                                                                                    | Da                            |
+| `check:docs-symbols`           | Svaka `/api/...` referenca u `docs/**/*.md` razrješava se na stvarni `route.ts` (zaštita od halucinacija)                                                                                       | Da                            |
+| `i18n translation drift`       | Ogledala `docs/i18n/**` u odnosu na `.i18n-state.json` — savjetodavno na PR-ovima (ogledala se osvježavaju talasom prevođenja), strogo pri slanju i noću                                        | **Savjetodavno** na PR-ovima  |
 
-#### Ogledala za prevođenje su izvedene datoteke (PR način u odnosu na način izdavanja)
+#### Ogledala prijevoda su izvedene datoteke (režim PR-a u odnosu na režim izdanja)
 
-Funkcija PR uređuje samo engleske izvore. `docs/i18n/<locale>/**` ogledala (uključujući 66 `llm.txt` kopija i prevedene `CHANGELOG.md` datoteke) i `.i18n-state.json` se prepisuju u jednom koraku translacijskim talasom (`docs/i18n-*` / `chore/i18n-*` grane, zakazani `i18n-mirror-refresh.yml`) i izdanjem (`npm run release:sync-changelog-i18n`). Zrcalna vrata se stoga pokreću u dva načina, razriješena pomoću `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, zatim `OMNIROUTE_GATE_MODE`, zatim događaj Actions; lokalno pokretanje je `release`):
+Talas prevođenja (`docs/i18n-*` / `chore/i18n-*`, uključujući zakazani
+`i18n-mirror-refresh.yml`) i osvježavanje izdanja ponovo upisuju prevedene mirrore i `.i18n-state.json`.
+PR-ovi funkcionalnosti koji mijenjaju korijenski `llm.txt` također predaju njegove mehaničke kopije. Provjere mirrora
+način rada određuju kroz `scripts/check/lib/gateMode.mjs` ovim redoslijedom: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, a zatim događaj u Actionsu. Lokalna pokretanja podrazumijevano koriste `release`.
 
-- `check:docs-sync` — režim oslobađanja pokreće svaku provjeru. PR način zadržava package.json/OpenAPI verziju, korijenske CHANGELOG naslove i zamijenjene-docs guard, i ispisuje `SKIP reason=pr-mode` za `llm.txt` zrcalne kopije i prevedene CHANGELOG sekcije — osim ako PR ne upisuje ogledala: glavna grana deklarirana kao pisac `docs/i18n/**` familije u `config/quality/derived-paths/*.json`, pokreće oba i provjerava svoju bazu kada diff striktno mijenja diff uređuje `docs/i18n/<locale>/llm.txt` ili `CHANGELOG.md` koji strogo provjerava. Diff baza se ne rješava u depth-1 checkout-u ( `docs-sync-strict` posao), tako da PR mod također pokreće jednu provjeru kojoj nije potrebna baza: svako `llm.txt` ogledalo mora postojati, zadržati svoj `---` separator i nositi ili korijensko tijelo ili tijelo koje dijeli većina ogledala. Baza koja se pomera ostavlja sva ogledala podjednako ustajala i prolazi; ručno uređivanje jednog ogledala nije uspjelo. Prevedene `CHANGELOG.md` datoteke nemaju takvu provjeru u depth-1 PR provjeri.
-- Pre-urezivanje kuka pokreće `check-docs-sync.mjs --mode=pr`: urezivanje se procjenjuje na osnovu onoga što radi. Bez oznake lokalno pokretanje je način oslobađanja, a jedan spojeni PR koji uređuje korijenski `llm.txt` blokirao bi svako kasnije urezivanje na toj bazi sve dok se talas ne pokrene. Isto pravilo vrijedi za bilo koju kapiju svjesnog načina rada koju Husky hook pokreće: zakačivanje prolazi `--mode=pr`, a stroga presuda ostaje na pokretanju načina otpuštanja (otpuštanje PR, gura na `main`, obično lokalno pokretanje).
-- Jedinični testovi sa sadržajem ogledala (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — način izdavanja potvrđuje svaku lokalizaciju. PR režim potvrđuje samo ogledala koja su aktuelna sa engleskim izvorom prema `.i18n-state.json` (heš cele datoteke ili snimljeni heš odeljka test pinova) i preskače zastarele sa razlogom. `target_hash` provjere porijekla se pokreću za svaki lokalitet u oba načina. Svježina je po `## ` sekciji, jedinica `run-translation.mjs` heš; dugačak odeljak (inventar kapije ovog fajla je otprilike polovina) znači da svako uređivanje u njemu ostavlja ta ogledala zastarela, a njihove tvrdnje u PR režimu preskaču do sledećeg talasa. Sidro koje engleski izvor više ne sadrži vraća se na poređenje cijele datoteke.
-- `i18n translation drift` — savjetovanje za PRs, striktno na push, noćno i rezanje za otpuštanje, tako da se ustajalo ogledalo ne može isporučiti u izdanju.
+- `check:docs-sync` pokreće svaku provjeru u načinu rada za izdanje. PR način rada provjerava verzije u package.json/OpenAPI,
+  naslove korijenskog CHANGELOG-a i zamijenjenu dokumentaciju. Grana zaglavlja deklarisana kao prevodilac u
+  `config/quality/derived-paths/*.json` pokreće obje provjere mirrora u strogom načinu rada. PR koji mijenja
+  `llm.txt` ili njegove kopije pokreće strogu provjeru `llm.txt`, a PR koji mijenja prevedene mirrore CHANGELOG-a pokreće strogu
+  provjeru CHANGELOG-a. Oba posla dokumentacije koriste prvog roditelja merge commita PR-a u Actionsu kao osnovu za razliku.
+  Kada PR mijenja korijenski `llm.txt`, pokrenite
+  `node scripts/i18n/sync-llm-mirrors.mjs` i predajte njegov izlaz zajedno s korijenskom izmjenom. Za ostale
+  PR-ove provjera konzistentnosti toleriše naslijeđeno odstupanje `llm.txt` kada svaki mirror postoji,
+  zadržava svoj separator `---` i sadrži ili tijelo iz korijena ili tijelo koje većina mirrora dijeli.
+- `check:pr-derived-paths` dozvoljava ove mehaničke kopije uz izmjenu korijenskog `llm.txt` kada se predane kopije podudaraju
+  s izlazom kopirnika iz osnovnih verzija, uključujući njihova zaglavlja lokalizacije. Ostali prijevodi slijede postojeća pravila
+  za izvedene porodice.
+- Hook za pre-commit pokreće `check-docs-sync.mjs --mode=pr` jer obično lokalno pokretanje podrazumijevano koristi
+  način rada za izdanje, u kojem bi zastarjeli mirror naslijeđen iz osnove blokirao svako naredno predavanje
+  sve dok se ne pokrene talas prevođenja. Isto pravilo važi za svaku provjeru koja podržava načine rada i koju pokreće Husky
+  hook, pri čemu hook prosljeđuje `--mode=pr`, a pokretanja u načinu rada za izdanje daju strogu procjenu.
+- Jedinični testovi sadržaja mirrora (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — način rada za izdanje provjerava svaku lokalizaciju. PR način rada provjerava samo mirrore koji su
+  ažurni u odnosu na izvor na engleskom prema `.i18n-state.json` (hash cijele datoteke ili zabilježeni
+  hash odjeljka koji test fiksira) i preskače zastarjele uz obrazloženje. Provjere porijekla `target_hash` pokreću se
+  za svaku lokalizaciju u oba načina rada. Svježina se određuje po odjeljku `## `,
+  a jedinični `run-translation.mjs` izračunava hash; dugačak odjeljak (inventar provjera u ovoj datoteci čini otprilike polovinu)
+  znači da svaka izmjena u njemu ostavlja te mirrore zastarjelima, a njihove tvrdnje u PR načinu rada se preskaču
+  do sljedećeg talasa. Sidro koje izvor na engleskom više ne sadrži vraća se na poređenje cijele datoteke.
+- `i18n translation drift` — informativno na PR-ovima, strogo pri slanju, noću i pri izdanju, tako da
+  zastarjeli mirror ne može biti uključen u izdanje.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (takođe izvezen kao `syncLlmMirrors()`, sa `--dry-run`) prepisuje `llm.txt` ogledala; osvježavanje izdanja, val prijevoda i planirani `i18n-mirror-refresh.yml` ga pokreću (osvježavanje otkriva zastarjela `llm.txt` ogledala sa suhim pokretanjem, budući da ih izvještaj o odlasku ne navodi, i sinkronizira ih prije `check:docs-all`).
+`scripts/i18n/sync-llm-mirrors.mjs` (također izvezen kao `syncLlmMirrors()`, uz `--dry-run`)
+ponovo upisuje mirrore `llm.txt` u PR-u koji mijenja njihov izvor. Osvježavanje izdanja, talas prevođenja i zakazani
+`i18n-mirror-refresh.yml` također ga pokreću. Zakazano osvježavanje otkriva naslijeđeno odstupanje probnim pokretanjem
+i sinhronizuje kopije prije `check:docs-all`.
 
-Generira se dvanaest README SVGs pod `docs/diagrams/` (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` ih sve regeneriše). Svaki od njih ima jedinični test za poređenje bajtova (`tests/unit/docs/readme-*-svg.test.ts`, posao `test-unit`) koji ne uspijeva kada je predana datoteka zastarjela u načinu izdavanja; u PR, `check:generated-artifacts` procjenjuje SVG PR uređuje i pomjeranje baze je prepušteno osvježavanju izdanja (pogledajte [Generirane datoteke i izvedene osnovne linije](#generated-files-and-derived-baselines-written-at-release) ) — i `check:docs-counts` čita kanonske brojeve iz svojih `<text>` čvorova — zbog čega korak crtanja zadržava svaki prikazani niz u `<text>` u. Provjera SVG kanonskih brojeva čita datoteke navedene u `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` i `tier-flow-light.svg`; tvrdnje o besplatnom zauvijek, unosu u katalog, recurring-pool i faktorima bodovanja također glase `promise-pillars.svg`, `free-tier-budget.svg` i `strategies-grid.svg`. Brojevi koje ovi generatori izvode (ukupni provajder, MCP alati, strategije rutiranja, besplatni provajderi zauvek,...) dolaze iz snimka činjenica `docs/reference/derived-facts.json` do `scripts/docs/readmeFacts.mjs`, a ne iz literala, tako da regenerisanje dijagrama na bilo kojoj grani reprodukuje urezani fajl. `free-tier-budget.svg` izvlači svoje redove iz istog snimka (`code.freeTierBudget`, katalog sažima zapise probe činjenica), tako da promjena u `FREE_MODEL_BUDGETS` stiže do kartice pri sljedećem osvježavanju umjesto da CI postane crvena.
+Dvanaest SVG-ova za README u direktoriju `docs/diagrams/` generiše se automatski (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` ponovo generiše sve). Svaki ima jedinični test poređenja bajtova
+(`tests/unit/docs/readme-*-svg.test.ts`, posao `test-unit`) koji pada kada je predana datoteka zastarjela
+u načinu rada za izdanje; u PR-u, `check:generated-artifacts` procjenjuje SVG koji PR mijenja, a odstupanje osnove prepušta
+osvježavanju izdanja (pogledajte [Generisane datoteke i izvedene osnove zapisane pri izdanju](#generated-files-and-derived-baselines-written-at-release)) — a `check:docs-counts` čita kanonske brojeve iz njihovih `<text>` čvorova — zbog čega
+korak za pretvaranje u konture zadržava svaki tekst pretvoren u konture u datoteci kao nevidljivi `<text>`. Provjera kanonskih brojeva SVG-ova čita datoteke navedene u
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, kao i `public/images/tier-flow-dark.svg` i `tier-flow-light.svg`;
+tvrdnje o besplatno-zauvijek, stavci kataloga, ponavljajućem fondu i faktorima bodovanja također čitaju
+`promise-pillars.svg`, `free-tier-budget.svg` i `strategies-grid.svg`. Brojevi koje
+ovi generatori crtaju (ukupan broj pružalaca, MCP alata, strategija rutiranja, pružalaca s besplatnim pristupom zauvijek, …) dolaze
+iz snimka činjenica `docs/reference/derived-facts.json` putem `scripts/docs/readmeFacts.mjs`,
+a ne iz literala, pa ponovna generacija dijagrama na bilo kojoj grani reprodukuje predanu datoteku.
+`free-tier-budget.svg` crta svoje redove iz istog snimka (`code.freeTierBudget`, sažetak kataloga koji bilježi
+ispitivač činjenica), pa izmjena `FREE_MODEL_BUDGETS` dospijeva na karticu pri sljedećem osvježavanju umjesto da CI postane crven.
 
-### Izvedene vrijednosti: modovi vrata `pr` i `release`
+### Izvedene vrijednosti: načini rada provjera `pr` i `release`
 
-Funkcija PR nikada ne upisuje vrijednost koja ovisi o stanju svoje baze: provajder, migracija, MCP alat i broj strategija, README SVG brojevi, snimak činjenica. Jedan korak ponovo izračunava sve njih, `npm run release:refresh-derived`, pokrenut od strane izdanja i noćnog izvedenog osvježavanja PR. Dakle** između izdanja baza je dizajnom iza živog koda** , a kapija ili test koji bi upoređivao stablo sa živim kodom bi bio crven na svakom PR nakon što je brat i sestra dodao provajdera. Vrata koja procjenjuju izvedene vrijednosti stoga rade u jednom od dva načina, razriješena `scripts/check/lib/gateMode.mjs` (prvi meč pobjeđuje):
+PR funkcionalnosti nikada ne upisuje vrijednost koja zavisi od stanja svoje osnove: broja pružalaca, migracija,
+MCP alata i strategija, brojeva README SVG-ova, snimka činjenica. Jedan korak ponovo izračunava sve
+njih, `npm run release:refresh-derived`, koji pokreću izdanje i noćni PR za osvježavanje izvedenih vrijednosti.
+Zato je **između izdanja osnova namjerno iza aktivnog koda**, a provjera ili test koji bi poređivao stablo s aktivnim kodom
+bio bi crven na svakom PR-u nakon što je druga grana dodala pružaoca. Provjere koje procjenjuju izvedene vrijednosti zato rade
+u jednom od dva načina rada, određenih kroz `scripts/check/lib/gateMode.mjs` (prvo podudaranje pobjeđuje):
 
-1. `--mode=pr|release` na komandnoj liniji;
+1. `--mode=pr|release` u komandnoj liniji;
 2. varijabla okruženja `OMNIROUTE_GATE_MODE` (`pr` ili `release`);
-3. automatski, iz događaja GitHub Actions: `pull_request` čija glava nije `release/v*`, `merge_group` ili guranje na `omni-queue/**` → `pr`; sve ostalo (push, raspored, otpremanje, izdanje PR `release/v* → main`, bilo koje lokalno pokretanje) → `release`.
+3. automatski, na osnovu GitHub Actions događaja: `pull_request` čiji head nije `release/v*`,
+   `merge_group` ili push na `omni-queue/**` → `pr`; sve ostalo (push, schedule,
+   dispatch, PR za izdanje `release/v* → main`, bilo koje lokalno pokretanje) → `release`.
 
-Šta `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) ne uspijeva u svakom načinu rada:
+Šta `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) označava kao grešku u svakom režimu:
 
-| Mode      | Ne uspijeva                                                                                                                                                                                                                                                                                                                                                                                                                                 | Potrebne su žive činjenice |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `release` | Svaka provjera, stroga jednakost u odnosu na činjenice prikupljene iz stabla (ponašanje koje je kapija uvijek imala): zastarjeli broj, verzija, donji prag ili SVG broj je STRICT drift                                                                                                                                                                                                                                                     | Da                         |
-| `pr`      | Samo ono što je promjena učinila, razlikovalo se od PR baze sa istim ekstraktorima zahtjeva: (1) upravljana vrijednost koja nije postojala u bazi za tu provjeru i datoteku ("PR je uredio upravljani broj — vraća liniju u osnovni tekst"); (2) tražena tvrdnja koju je nosila baza i izgubljena glava. Invarijante sadržaja kojima nisu potrebne činjenice rade kao u načinu izdanja; provjere samo za izdavanje su navedene i preskočene | br                         |
+| Režim     | Greške                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Zahtijeva aktuelne činjenice |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `release` | Svaka provjera, stroga jednakost s činjenicama prikupljenim iz stabla (ponašanje koje je provjera uvijek imala): zastarjeli broj, verzija, prag pokrivenosti ili broj u SVG-u predstavlja STRICT odstupanje                                                                                                                                                                                                                                                          | Da                           |
+| `pr`      | Samo ono što je promjena uradila, upoređeno s osnovom PR-a pomoću istih ekstraktora tvrdnji: (1) upravljana vrijednost koja nije postojala u osnovi za tu provjeru i datoteku („PR je izmijenio upravljani broj — vratite red na tekst iz osnove“); (2) obavezna tvrdnja koju je osnova sadržavala, a head izgubio. Invarijante sadržaja koje ne zahtijevaju činjenice pokreću se kao u režimu release; provjere koje se odnose samo na izdanje navode se i preskaču | Ne                           |
 
-Datoteke instrukcija agenta nose** br** izvedeni broj uopće: `AGENTS.md`, `llm.txt` (i njegove `docs/i18n/*/llm.txt` kopije), bs `AGENTS.md` fork, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` i svaki `skills/*/SKILL.md` ukazuju na izvor (na primjer `ROUTING_STRATEGY_VALUES` u `src/shared/constants/routingStrategies.ts`) i umjesto toga na `npm run facts`. Invarijanta "Nema izvedenih brojanja (datoteka s instrukcijama agenta...)" ne uspijeva u prebrojavanju (provajderi, migracije, MCP alati i opseg, strategije rutiranja, faktori bodovanja, paketi modova) u oba načina, tako da osvježavanje izdanja nikada ne mora prepisati datoteku instrukcija.
+Datoteke s uputama za agente ne sadrže nijedan izvedeni broj: `AGENTS.md`, `llm.txt` (i njegove
+kopije `docs/i18n/*/llm.txt`), bs ogranak `AGENTS.md`, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` i svaka `skills/*/SKILL.md` upućuju na
+izvor (na primjer `ROUTING_STRATEGY_VALUES` u `src/shared/constants/routingStrategies.ts`) i na
+`npm run facts`. Invarijanta „Nema izvedenih brojeva (datoteka s uputama za agente …)“ označava broj
+u tim datotekama kao grešku (provajderi, migracije, MCP alati i opsezi, strategije rutiranja,
+faktori bodovanja, paketi režima) u oba režima, tako da osvježavanje izdanja nikada ne mora
+prepisivati datoteku s uputama.
 
-U `pr` modu, grane pisača mogu uređivati upravljane vrijednosti: `chore/derived-*` (noćno osvježavanje PR), `release/v*` i translacijski valovi `docs/i18n-*` i `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Grupe u redu čekanja (`merge_group`, Objedinjavanje nacrta, `omni-queue/**`) se ne ocjenjuju ponovo: oni zbrajaju PRs kapiju koja je već ocijenjena jedan po jedan.
+U režimu `pr` grane koje vrše upis mogu uređivati upravljane vrijednosti: `chore/derived-*`
+(noćno osvježavanje PR-a), `release/v*` i talasi prevođenja `docs/i18n-*` i `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Paketi iz reda (`merge_group`, Mergify nacrti,
+`omni-queue/**`) ne provjeravaju se ponovo: oni objedinjuju PR-ove koje je provjera već procijenila
+pojedinačno.
 
-Izlazni kodovi: `0` clean · `1` STRICT drift (ili soft drift sa `--strict`) ili kršenje upravljane vrijednosti · `2` infrastruktura — činjenice koda nisu mogle biti prikupljene (tsx sonda nije uspjela ili je isteklo; vrijeme čekanja je `OMNIROUTE_FACTS_TIMEOUT_MS`, zadano 600000 ms) ili, u CI ne može biti resolved baza PR Izlaz 2 nikada nije odstupanje u dokumentaciji: ponovo pokrenite posao ili popravite okruženje.
+Izlazni kodovi: `0` čisto · `1` STRICT odstupanje (ili blago odstupanje uz `--strict`) ili
+kršenje upravljane vrijednosti · `2` infrastruktura — činjenice koda nije bilo moguće prikupiti
+(tsx sonda nije uspjela ili je isteklo vrijeme; vremensko ograničenje je
+`OMNIROUTE_FACTS_TIMEOUT_MS`, podrazumijevano 600000 ms) ili, u CI-ju, osnovu razlike PR-a nije
+bilo moguće razriješiti. Izlazni kod 2 nikada ne predstavlja odstupanje dokumentacije: ponovo
+pokrenite posao ili popravite okruženje.
 
-Gdje svaki način rada radi:
+Gdje se svaki režim pokreće:
 
-| Gdje                                                                                                        | Mode                                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Značajka PR — `ci.yml` posao `docs-sync-strict`, `quality.yml` korak "Preciznost dokumenata"                | `pr` (automatski); posao prosljeđuje bazu kao `BASE_SHA` i odjavljuje sa `fetch-depth: 2`                                                                                                                    |
-| `merge_group`, `omni-queue/**` kandidati, potpuna lista izlaza spojnog vlaka                                | `pr`                                                                                                                                                                                                         |
-| Otpustite PR (`release/v* → main`), potisne, planirana i ručna izvođenja                                    | `release`                                                                                                                                                                                                    |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                | HARD stavke rade sa `OMNIROUTE_GATE_MODE=pr` ("da li se baza pokvarila?"); DRIFT stavka `derived-refresh` pokreće `npm run release:refresh-derived -- --check` (strogi pogled, nikada ne otvara bazu-crvenu) |
-| Otpuštanje (`/generate-release` faze 0a i 1; ožičenje vještina je zasebna promjena koju je odobrio vlasnik) | `npm run release:refresh-derived` piše izvedene datoteke; vlastite provjere izdanja PR-a zatim se pokreću u `release` modu                                                                                   |
-| `nightly-derived-refresh.yml` (dnevno, najviši `release/vX.Y.Z`, preskočeno pod zamrzavanjem oslobađanja)   | `npm run release:refresh-derived -- --profile=nightly`; na diff-u drži ONE PR otvorenim od `chore/derived-refresh`; nikada se ne spaja                                                                       |
+| Gdje                                                                                                        | Način                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature PR — `ci.yml` job `docs-sync-strict`, `quality.yml` step "Docs accuracy"                            | `pr` (automatski); job prosljeđuje osnovu kao `BASE_SHA` i izvršava checkout sa `fetch-depth: 2`                                                                                                                                                |
+| `merge_group`, kandidati `omni-queue/**`, kompletna lista provjera merge traina                             | `pr`                                                                                                                                                                                                                                            |
+| Release PR (`release/v* → main`), push događaji, zakazana i ručna pokretanja                                | `release`                                                                                                                                                                                                                                       |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                | HARD stavke se pokreću sa `OMNIROUTE_GATE_MODE=pr` ("da li je osnova uzrokovala problem?"); DRIFT stavka `derived-refresh` pokreće `npm run release:refresh-derived -- --check` (strogi prikaz, nikad ne otvara osnovu označenu kao neispravnu) |
+| Release (`/generate-release` faze 0a i 1; povezivanje vještine je zasebna promjena koju je odobrio vlasnik) | `npm run release:refresh-derived` zapisuje izvedene datoteke; vlastite provjere release PR-a zatim se pokreću u načinu `release`                                                                                                                |
+| `nightly-derived-refresh.yml` (dnevno, najviši `release/vX.Y.Z`, preskače se tokom zamrzavanja izdanja)     | `npm run release:refresh-derived -- --profile=nightly`; ako postoji razlika, ostavlja OTVOREN JEDAN PR iz `chore/derived-refresh`; nikad ga ne spaja                                                                                            |
 
-Komande iza toga:
+Komande koje stoje iza toga:
 
-- `npm run facts` ispisuje svaki izvedeni broj kao JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` ispisuje jednu vrijednost, `--snapshot` čita urezani snimak umjesto živog stabla. Izlaz 2 kada se činjenice ne mogu prikupiti.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived files in one pass, in this order (step ids for `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `numbers` (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors), `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since the last release; the values are translated in the same run by the backend configured in the environment or in `.env` (`OMNIROUTE_TRANSLATION_*`, only those keys are read) or by the Google engine. Without a backend it never writes `__MISSING__` markers: the release profile fails, the nightly skips the keys, and `--allow-untranslated` writes them on purpose), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts` and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only` leaves it out; a failure is exit 2). The `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly` never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file would change or a managed value needs a manual edit (listing both); exit 2 on an infrastructure failure. `--json` prints the result as JSON.
-- `docs/reference/derived-facts.json` je snimak činjenica koje je posljednje osvježenje koristilo. Samo refresh to piše. README SVG generatori ga čitaju, a PR-vremenski jedinični testovi upoređuju predane dokumente i generirane datoteke s njim — nikad sa živim kodom. Pojedinačno poređenje paketa uživo je "osvježavanje izdanja zatvara ciklus" u `tests/unit/check-docs-counts-sync.test.ts`: sa živim činjenicama, plan ponovnog pisanja osvježavanja primijenjen u memoriji ne ostavlja STRICT drift koji ne prijavljuje, a ponovno planiranje ništa ne mijenja.
+- `npm run facts` ispisuje svaki izvedeni broj kao JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` ispisuje jednu vrijednost, a `--snapshot` čita predani snimak umjesto
+  aktivnog stabla. Izlaz 2 kada se činjenice ne mogu prikupiti.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) ponovo izračunava izvedene
+  datoteke u jednom prolazu, ovim redoslijedom (ID-ovi koraka za `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snimak), `docker-pulls`, `numbers`
+  (plan prepisivanja kontrolne provjere brojeva primijenjen na dokumentaciju, a zatim prenesen u njihove
+  `docs/i18n/` preslike), `readme-diagrams`, `skills` (generisani `SKILL.md`), `e2e-timings` (preskače se dok stablo
+  ne isporuči `syncE2eTimings`), `ui-keys` (uklanja ključeve koje je `en.json` ispustio i, sa
+  `--rewritten-since=<ref>` — podrazumijevano `origin/main` — ponovo stavlja u red engleske vrijednosti
+  prepisane od posljednjeg izdanja; vrijednosti se prevode u istom pokretanju pomoću pozadinskog sistema
+  konfigurisanog u okruženju ili u `.env` (`OMNIROUTE_TRANSLATION_*`, čitaju se samo ti ključevi) ili pomoću
+  Googleovog mehanizma. Bez pozadinskog sistema nikad ne zapisuje oznake `__MISSING__`: release profil
+  ne uspijeva, noćno pokretanje preskače ključeve, a `--allow-untranslated` ih namjerno zapisuje), `llm-mirrors` i
+  `verify-generated` (nakon zapisivanja, `check:generated-artifacts`
+  i `check:agent-skills-sync` u načinu release moraju proći; preskaču se u `--check` i kada ih `--only`
+  izostavi; neuspjeh je izlaz 2). Korak `changelog` je opcionalan (`--with-changelog`, samo release profil). `--profile=nightly`
+  nikad ne mijenja tvrdnju o verziji. Sa `-- --check` ne zapisuje ništa i izlazi sa 1 kada bi se bilo koja datoteka
+  promijenila ili kada upravljana vrijednost zahtijeva ručnu izmjenu (navodeći oboje); izlaz 2 označava
+  infrastrukturni neuspjeh. `--json` ispisuje rezultat kao JSON. Korak `docker-pulls` sabira broj preuzimanja
+  za `diegosouzapw/omniroute` i `cheaperinference/omniroute` na Docker Hubu i zapisuje formatiranu značku u
+  `docs/badges/docker-pulls.json`. Korak se preskače u `--check`, a osvježavanje se nastavlja sa postojećom
+  datotekom značke ako Docker Hub zahtjev ne uspije.
+- `docs/reference/derived-facts.json` je snimak činjenica koje je koristilo posljednje osvježavanje. Samo
+  osvježavanje ga zapisuje. README SVG generatori ga čitaju, a jedinični testovi u vrijeme PR-a upoređuju
+  predanu dokumentaciju i generisane datoteke s njim — nikad s aktivnim kodom. Jedino poređenje aktivnog
+  koda u skupu je "osvježavanje izdanja zatvara ciklus" u
+  `tests/unit/check-docs-counts-sync.test.ts`: s aktivnim činjenicama, plan prepisivanja osvježavanja
+  primijenjen u memoriji ne ostavlja nijedno STRICT odstupanje koje nije prijavljeno, a ponovno planiranje
+  ne mijenja ništa.
 
-Za lokalno reproduciranje (lokalno pokretanje je zadano na `release`):
+Za lokalnu reprodukciju (lokalno pokretanje podrazumijevano koristi `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: strogo, aktivne činjenice
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # ono prema čemu se procjenjuje feature PR
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # ono što bi release prepisao
 ```
 
-Bez razlučive baze (bez `BASE_SHA`/`BASE_REF`, bez lokalnog `origin/release/v<version>`) lokalno `pr` pokretanje ispisuje upozorenje i preskače diff umjesto da ne uspije.
+Bez razrješive osnove (bez `BASE_SHA`/`BASE_REF`, bez lokalnog `origin/release/v<version>`) lokalno
+`pr` pokretanje ispisuje upozorenje i preskače razliku umjesto da ne uspije.
 
-### Posao: `i18n-ui-coverage`
+### Job: `i18n-ui-coverage`
 
-| Skripta                           | Validates                                                                                                                                                                                                      | Blokiranje                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n ključna pokrivenost je ≥ 65%                                                                                                                                                                           | Da (oba načina)            |
-| `check:ui-icu`                    | Svaka poruka svakog UI kataloga kompajlira se sa `IntlMessageFormat`                                                                                                                                           | Da (oba načina)            |
-| `check-ui-value-drift` (inline)   | Prepisani engleski** vrijednost** ne ostavlja zastarjeli prijevod iza sebe                                                                                                                                     | Da (samo način otpuštanja) |
-| `check-new-key-coverage` (inline) | A** novo** Engleski ključ se prevodi u svakom lokalu — `__MISSING__:` marker je odbijen                                                                                                                        | Da (samo način otpuštanja) |
-| `check-key-completeness` (inline) | Svaki UI katalog (i, sa `--catalog=cli`, svaki CLI katalog) nosi tačno skup ključeva svog `en.json`; u `pr` modu, svaki katalog PR se promijenio u odnosu na sebe na bazi spajanja                             | Da (oba načina)            |
-| `check-translation-ratio`         | Omjer stvarnog prijevoda po lokalizaciji (identičan na engleskom / rezervirano mjesto / nedostajući listovi izvan liste dopuštenih) ne smije premašiti `config/quality/i18n-translation-baseline.json` + slack | Da (samo način otpuštanja) |
+| Skripta                           | Validira                                                                                                                                                                                                | Blokira                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `check-ui-keys-coverage` (inline) | Pokrivenost UI i18n ključeva je ≥ 65%                                                                                                                                                                   | Da (u oba načina)          |
+| `check:ui-icu`                    | Svaka poruka svakog UI kataloga kompajlira se pomoću `IntlMessageFormat`                                                                                                                                | Da (u oba načina)          |
+| `check-ui-value-drift` (inline)   | Prepisana engleska **vrijednost** ne ostavlja za sobom zastarjeli prijevod                                                                                                                              | Da (samo u release načinu) |
+| `check-new-key-coverage` (inline) | **Novi** engleski ključ preveden je na svakom lokalitetu — oznaka `__MISSING__:` se odbija                                                                                                              | Da (samo u release načinu) |
+| `check-key-completeness` (inline) | Svaki UI katalog (i, sa `--catalog=cli`, svaki CLI katalog) sadrži tačno skup ključeva svog `en.json`; u načinu `pr`, svaki katalog koji je PR izmijenio poredi se sa samim sobom na osnovu merge baze  | Da (u oba načina)          |
+| `check-translation-ratio`         | Omjer stvarnih prijevoda po lokalitetu (identičan engleskom / placeholder / nedostajući sadržaj izvan liste izuzetaka) ne smije premašiti `config/quality/i18n-translation-baseline.json` + toleranciju | Da (samo u release načinu) |
 
-Potreban je `fetch-depth: 0` — kapija pomjeranja vrijednosti diffs `en.json` u odnosu na bazu spajanja.
+Zahtijeva `fetch-depth: 0` — kontrola odstupanja vrijednosti poredi `en.json` sa merge bazom.
 
-**Dva načina rada (od 2026-11-13).** Funkcija PR dodaje ili prepisuje ključeve u `en.json` (i `bin/cli/locales/en.json`) i ne dira nijednu drugu lokalizaciju; `check:pr-derived-paths` (posao `pr-test-policy`, familija `config/quality/derived-paths/translation.json`) ne radi funkciju PR koja radi. Ostale lokalizacije se dovršavaju jednom po izdanju pomoću `release:refresh-derived`, koji poziva `syncUiKeys()` u `scripts/i18n/sync-ui-keys.mjs` (dodavanje ključeva koji nedostaju, ispuštanje onih koji su ispušteni, označavanje prijevoda prepisanog engleskog sa `rewrittenSinceRef`, prevođenje), ili pomoću prijevodnog talasa. Kapije čitaju mod iz `scripts/check/lib/gateMode.mjs`: u `pr` modu (funkcija PRs, `merge_group`, `omni-queue/**`) kapije načina oslobađanja iznad ispisuju `SKIP reason=pr-mode` i izlaze 0; u `release` modu (opuštanje PR, gura na `main`, `workflow_dispatch`, lokalno se pokreće) oni su strogi kao i prije, a na izdanju PR oni koji znaju diff dobijaju `BASE_REF=origin/main`, tako da procjenjuju svaki ključ koji je ciklus dodao ili prepisao. Lokalno pregledajte presudu o značajci-PR-u pomoću `--mode=pr`.
+**Dva načina (od 2026-11-13).** Feature PR dodaje ili prepisuje ključeve u `en.json` (i
+`bin/cli/locales/en.json`) i ne mijenja nijedan drugi lokalitet; `check:pr-derived-paths` (posao
+`pr-test-policy`, porodica `config/quality/derived-paths/translation.json`) obara feature PR koji
+to uradi. Ostali lokaliteti se dovršavaju jednom po izdanju pomoću `release:refresh-derived`, koji poziva
+`syncUiKeys()` u `scripts/i18n/sync-ui-keys.mjs` (dodaje ključeve koji nedostaju, uklanja izbačene, označava
+prijevode prepisanog engleskog sa `rewrittenSinceRef`, prevodi), ili putem prevodilačkog talasa.
+Kontrole čitaju način iz `scripts/check/lib/gateMode.mjs`: u načinu `pr` (feature PR-ovi,
+`merge_group`, `omni-queue/**`) gore navedene kontrole za release način ispisuju `SKIP reason=pr-mode` i završavaju s
+kodom 0; u načinu `release` (release PR, push-evi na `main`, `workflow_dispatch`, lokalna pokretanja) stroge su kao
+i ranije, a na release PR-u kontrole koje uzimaju u obzir razlike dobijaju `BASE_REF=origin/main`, pa
+procjenjuju svaki ključ koji je ciklus dodao ili prepisao. Lokalnu procjenu feature PR-a možete pregledati pomoću
+`--mode=pr`.
 
-PR koji i dalje mijenja kataloge lokalizacije u `pr` modu (val prijevoda, osvježavanje izdanja, ispravak samo za prijevod) se ne preskače: `check-key-completeness` prosuđuje svaki katalog koji je promijenio u odnosu na isti katalog na bazi spajanja (`scripts/i18n/lib/touched-catalogs.mjs`) i ne uspijeva na ključu koji je katalog izgubljen, ključ nedostaje `en.json`, pravi prevod nije pretvoren ili se više pretvara u `__MISSING__:` placeholders/tags na engleskom, engleskog niza PR nije dodirnuo. Katalog nov u PR mora nositi cijeli `en.json` set ključeva. To pokriva, za kataloge koje PR dodiruje, ono što bi vidjeli omjer i CLI-paritetne kapije.
+PR koji i dalje mijenja kataloge lokaliteta u načinu `pr` (prevodilački talas, osvježavanje izdanja,
+ispravka samo prijevoda) ne preskače se: `check-key-completeness` procjenjuje svaki katalog koji je izmijenio
+u odnosu na isti katalog na merge bazi (`scripts/i18n/lib/touched-catalogs.mjs`) i obara PR zbog
+ključa koji je katalog izgubio, ključa koji `en.json` nema, stvarnog prijevoda koji je pretvoren u oznaku
+`__MISSING__:` ili u engleski tekst, ili vrijednosti koja više ne interpolira placeholder-e/oznake engleskog
+niza koji PR nije dirao. Katalog nov u PR-u mora sadržavati cijeli skup ključeva iz `en.json`.
+To pokriva, za kataloge koje PR mijenja, ono što bi vidjele kontrole omjera i CLI pariteta.
 
-Jedinični testovi pariteta lokalizacije (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) prate iste modove kroz `tests/_helpers/localeParityMode.ts`: u `pr` modu preskaču tvrdnje pariteta ključeva i ostavljaju za oslobađanje osvježavanje pariteta rezerviranog mjesta ključeva čiji se engleski promijenio od baze spajanja (svaki ključ kada zadatak testa jedinica ne može pročitati plitko odjavljivanje). Taj pomagač je** samo** sankcionisani režim-uslovno preskakanje: `check:test-masking` broji `.skip(` i `{ skip: true }`, ali ne i izračunati `{ skip: "<reason>" }` koji vraća, tako da `tests/unit/locale-parity-mode.test.ts` prikačuje listu testova kojima je dozvoljeno da ga koristi — dodavanjem jednog je recenzirana izmena na tu listu.
+Jedinični testovi pariteta lokaliteta (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) prate iste načine kroz `tests/_helpers/localeParityMode.ts`: u
+načinu `pr` preskaču provjere pariteta ključeva i osvježavanju izdanja prepuštaju paritet placeholder-a
+ključeva čiji je engleski promijenjen od merge baze (svaki ključ kada plitki checkout posla jediničnih testova
+ne može da je pročita). Taj pomoćni modul je **jedini** odobreni uslovni preskok po načinu:
+`check:test-masking` broji `.skip(` i `{ skip: true }`, ali ne i izračunati
+`{ skip: "<reason>" }` koji vraća, pa `tests/unit/locale-parity-mode.test.ts` utvrđuje spisak
+testova kojima je dozvoljeno da ga koriste — dodavanje novog je izmjena tog spiska koja podliježe pregledu.
 
-#### `check-ui-value-drift` — stale-translation gate
+#### `check-ui-value-drift` — kontrola zastarjelih prijevoda
 
-Hvata jednu i18n regresiju koju druge kapije strukturno ne mogu vidjeti: engleska vrijednost je prepisana i prijevodi izvedeni iz _prethodnog_ engleskog ostaju iza, tako da korisnici koji nisu engleski nastavljaju čitati samouvjereno napisanu, sada pogrešnu kopiju.
+Otkriva jedinu i18n regresiju koju druge kontrole strukturno ne mogu vidjeti: engleska vrijednost
+se prepiše, a prijevodi izvedeni iz _prethodnog_ engleskog ostanu nepromijenjeni, pa
+korisnici koji ne koriste engleski nastavljaju čitati samouvjereno sročen, ali sada pogrešan tekst.
 
-Ovo je stvarno poslano. `oauthModal.googleOAuthWarning` je ponovo napisan kada je Antigravity pomoćnik za prijavu sletio (#5203);** 39 od 43 lokaliteta** zadržao tekst koji govori operaterima da "kopiraju cijeli URL i zalijepe ga ispod" — tok koji se ne može završiti za tog provajdera. Prošlo je nezapaženo do #8463 jer:
+Ova funkcionalnost je stvarno objavljena. `oauthModal.googleOAuthWarning` je prepisan kada je dodat Antigravity
+pomoćnik za prijavu (#5203); **39 od 43 lokaliteta** zadržalo je tekst koji operaterima govori da „kopiraju
+cijeli URL i zalijepe ga ispod“ — tok koji se za tog pružaoca ne može dovršiti. To je
+ostalo neprimijećeno do #8463 jer:
 
-- `sync-ui-keys` popunjava samo ključeve koji su** odsutan** , nikad one koje jesu** ustajao** ;
-- `check-ui-keys-coverage` broji ključno _prisutnost_, tako da se zastarjeli prijevod smatra pokrivenim;
-- `check-translation-drift` prati `docs/i18n/<locale>/**.md` dokumentaciju preslikava — nikad ne čita `src/i18n/messages/*.json`. Radi u zadatku `docs-sync-strict`: savjetodavno na PRs, strogo na push i noću; translacijski val osvježava ogledala, a ne funkcija PR.
+- `sync-ui-keys` dopunjava samo ključeve koji **nedostaju**, nikada one koji su **zastarjeli**;
+- `check-ui-keys-coverage` broji prisutnost ključa, pa zastarjeli prijevod računa kao pokriven;
+- `check-translation-drift` prati dokumentacijska ogledala `docs/i18n/<locale>/**.md` —
+  nikada ne čita `src/i18n/messages/*.json`. Pokreće se u poslu `docs-sync-strict`: savjetodavno na PR-ovima,
+  strogo pri push-u i noćnom pokretanju; prevodilački talas osvježava ogledala, a ne feature PR.
 
-**Svjestan razlike, ne baziran na bazi.** On upoređuje `en.json` na bazi spajanja sa radnim stablom; za svaki ključ čija je engleska vrijednost promijenjena, bilo koja lokacija koja još uvijek ima netaknuti prijevod je zastarjela. Ovo namerno** zamrzava već postojeći dug** — a diff ne može otkriti s kojeg starog engleskog je došao dugogodišnji prijevod, tako da kapija prosuđuje samo ono što trenutna promjena dotiče. Alternativa (osnovna linija heširanja po ključu) bi koštala ~ 600 KB generisanu datoteku, 3 × najveću postojeću osnovnu liniju, koja se izbacuje na svaki i18n PR.
+**Svjesno razlika, ne zasnovano na osnovnoj verziji.** Upoređuje `en.json` u odnosu na
+osnovu spajanja sa radnim stablom; za svaki ključ čija se engleska vrijednost promijenila,
+svaki lokalitet koji još uvijek sadrži netaknut prijevod smatra se zastarjelim. Ovo namjerno
+**zamrzava postojeći dug** — razlika ne može otkriti iz kojeg je starog engleskog teksta
+dugogodišnji prijevod potekao, pa provjera procjenjuje samo ono što trenutna izmjena
+dodiruje. Alternativa (osnovna vrijednost heša po ključu) koštala bi generisanu datoteku od
+oko 600 KB, što je 3× više od najveće postojeće osnovne datoteke, a mijenjala bi se pri
+svakom i18n PR-u.
 
-Dva načina da se to zadovolji:
+Dva načina da se ovo zadovolji:
 
-1. ažurirati zahvaćene prijevode, ili
-2. postavite ih na `__MISSING__:<new english>` — vrijeme izvođenja tada služi ispravljeni engleski (`src/i18n/request.ts::deepMergeFallback`, #7258) i redove ključeva za prijevod.
+1. ažurirati pogođene prijevode, ili
+2. postaviti ih na `__MISSING__:<new english>` — runtime tada isporučuje ispravljeni engleski
+   (`src/i18n/request.ts::deepMergeFallback`, #7258), a ključ se stavlja u red za prijevod.
 
-Ako je niz** značenje** promijenio, preferiram** preimenovanje ključa** : novi ključ ne može naslijediti zastarjeli prijevod. To je obrazac koji se koristio #8463.
+Ako se **značenje** stringa promijenilo, prednost dajte **preimenovanju ključa**: novi ključ
+ne može naslijediti zastarjeli prijevod. To je obrazac koji je korišten u #8463.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # strogo (ono što CI pokreće)
+npm run i18n:check-value-drift:warn     # samo izvještaj
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Izlazi iz 0 sa `SKIP reason=base-unresolved` kada se osnovni katalog ne može pročitati (plitki klon bez osnovne reference), zrcaljenje `check-openapi-breaking`. Samo način izdavanja: funkcija PR prepisuje engleski jezik i tu se zaustavlja; Osvježavanje izdanja označava prijevode koje je ostavilo za sobom (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, isto `findStaleTranslations`).
+Izlazi s kodom 0 uz `SKIP reason=base-unresolved` kada se osnovni katalog ne može pročitati
+(plitki klon bez osnovne reference), po uzoru na `check-openapi-breaking`. Samo u režimu
+izdanja: feature PR prepisuje engleski tekst i tu se zaustavlja; osvježavanje izdanja
+označava prijevode koje je ostavio iza sebe
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, isti
+`findStaleTranslations`).
 
 ### Posao: `i18n`
 
-Potpuna i18n matrica valjanosti (jedan posao po lokalizaciji). Cijeli posao je savjetodavan.
+Potpuna matrica i18n provjera (jedan posao po lokalitetu). Cijeli posao je savjetodavan.
 
-| Skripta                         | Validates                           | Blokiranje                                                    |
-| ------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
-| `validate_translation.py quick` | Kompletnost prijevoda po lokalitetu | **Savjetodavno** (`continue-on-error: true` na cijelom poslu) |
+| Skripta                         | Provjerava                        | Blokira                                                       |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------- |
+| `validate_translation.py quick` | Potpunost prijevoda po lokalitetu | **Savjetodavno** (`continue-on-error: true` na cijelom poslu) |
 
 ### Posao: `pr-test-policy`
 
-Radi samo na zahtjevima za povlačenjem.
+Pokreće se samo na zahtjevima za povlačenje.
 
-| Skripta                | Validates                                                                                                                             | Blokiranje |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `check:pr-test-policy` | PRs koji mijenja proizvodni kod u `src/`, `open-sse/`, `electron/` ili `bin/` mora uključiti ili ažurirati testove (tvrdo pravilo #8) | Da         |
-| `check:test-masking`   | Promijenjene testne datoteke ne smanjuju broj neto tvrdnji niti dodaju `assert.ok(true)` tautologije                                  | Da         |
-| `check:pr-evidence`    | PR tijelo citira test/VPS dokaze za promjenu (mehanizuje Hard Rule #18 grepping PR prose — fragile, vidi Backlog)                     | Da         |
+| Skripta                | Provjerava                                                                                                                                      | Blokira |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `check:pr-test-policy` | PR-ovi koji mijenjaju produkcijski kod u `src/`, `open-sse/`, `electron/` ili `bin/` moraju uključiti ili ažurirati testove (Strogo pravilo #8) | Da      |
+| `check:test-masking`   | Izmijenjene testne datoteke ne smiju smanjiti neto broj asercija niti dodati tautologije `assert.ok(true)`                                      | Da      |
+| `check:pr-evidence`    | Tijelo PR-a navodi dokaze iz testova/VPS-a za izmjenu (mehanizuje Strogo pravilo #18 pretraživanjem teksta PR-a — krhko, vidi Zaostatke)        | Da      |
 
 ### Posao: `test-vitest`
 
-Trči nakon `build`. Blokovi se spajaju u slučaju kvara.
+Pokreće se nakon `build`. Blokira spajanje ako ne uspije.
 
-| Suite            | Validates                                                | Blokiranje                                                                                                          |
-| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 alata), autoCombo, cache — vitest runner | Da                                                                                                                  |
-| `test:vitest:ui` | UI komponenta testira — vitest runner                    | **Blokiranje** — već postojeći kvarovi su eksplicitno isključeni u `vitest.config.ts`; novi neuspjesi ne uspijevaju |
+| Paket            | Provjerava                                             | Blokira                                                                                                     |
+| ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP server (110 alata), autoCombo, keš — vitest runner | Da                                                                                                          |
+| `test:vitest:ui` | Testovi UI komponenti — vitest runner                  | **Blokira** — postojeći neuspjesi izričito su isključeni u `vitest.config.ts`; novi neuspjesi obaraju posao |
 
-### Noćni radni tokovi (planirani, savjetodavni)
+### Posao: `test-doc-pinned`
 
-Ovi se pokreću na cron rasporedu (i `workflow_dispatch`), nikada na PRs. Svi su savjetodavni.
+Pokreće se na zahtjevu za povlačenje bez koda koji mijenja dokumente ili kataloge poruka
+(`code != 'true'` i `docs == 'true'` ili `i18n == 'true'`). Blokira spajanje ako ne uspije
+(uslov prijema `pr-without-code`, koji odražava `if` uslov posla).
 
-| Workflow               | Validates                                                                                                                                              | Blokiranje       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| `nightly-property`     | brza provjera testova svojstava sa nasumičnim početnim + velikim brojem pokretanja                                                                     | **Savjetodavno** |
-| `nightly-resilience`   | kapija rasta gomile, haos fault-injection, k6 load/soak                                                                                                | **Savjetodavno** |
-| `nightly-llm-security` | promptfoo injection guard (blok mod) sonde + garak (preskočeno bez tajne provajdera)                                                                   | **Savjetodavno** |
-| `nightly-schemathesis` | OpenAPI ugovor fuzzing (šemateza) protiv živog OmniRoute koristeći kršenja specifikacije `docs/openapi.yaml` — površina / neobrađene 500s (faza 8 B.4) | **Savjetodavno** |
-| `nightly-mutation`     | Strykerov rezultat testiranja mutacija preko brze jedinične trake — preživjeli mutanti na površini slabe tvrdnje                                       | **Savjetodavno** |
-| `nightly-compat`       | Matrica kompatibilnosti motora čvorova u podržanim `engines.node` rasponima                                                                            | **Savjetodavno** |
+Takav PR preskače jedinične, Vitest i integracijske poslove, ali neki testovi čitaju dokument
+ili katalog kao datoteku (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Do 2026-11-28 pokretali su se samo u paketu omni-queue, gdje je
+docs PR koji bi pokvario jedan od njih cijeli paket označio kao neuspješan.
 
-Osnovne linije performansi (heap, TTFB, vrijeme izgradnje) se bilježe, a ne zatvaraju se: vidi [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Skripta                                       | Radi                                                                                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Navodi praćene testne datoteke koje imenuju izmijenjeni dokument ili katalog, odnosno direktorij koji ga sadrži                          |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Pokreće tu listu naredbama iz `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` i `test:vitest:ui`, preuzetim iz `package.json` |
+
+Izmijenjene datoteke čitaju se iz merge commita zahtjeva za povlačenje, u odnosu na prvog
+roditelja prema mergeu (`git diff --name-only --no-renames HEAD^1 HEAD`): ono što PR mijenja
+povrh osnovnog vrha, pri čemu se uključuju obje putanje preimenovanja. Posao ne imenuje SHA
+događaja i ne dohvaća ništa, a ne uspijeva ako checkout nije spajanje s dva roditelja.
+
+Test imenuje datoteku literalanom putanjom, importom (relativnim ili kroz aliase
+`@/` i `@omniroute/open-sse/`) ili predloškom s interpolacijom, čiji se statički direktorij
+uzima u obzir (`docs/i18n/${locale}/...` imenuje `docs/i18n`). Prati se jedan nivo pomoćnih
+modula: netestni modul unutar `tests/` ili `scripts/` koji imenuje izmijenjenu datoteku
+vezuje svaki test koji ga importuje ili imenuje njegovu putanju. Odabir je namjerno sklon
+pokretanju testa. Datoteka koju ne prikuplja nijedan paket ovog posla (e2e specifikacija,
+test podpaketa) navodi se u sažetku posla i ne pokreće.
+
+Prazan odabir završava posao prije bilo kakve instalacije. Ako u razlici postoji kôd, posao preskače: poslovi za jedinice, Vitest i integraciju pokreću svaki test.
+
+Ono što odabir još uvijek ne može vidjeti i zato se i dalje pokreće samo u grupi:
+
+- dokument do kojeg se dolazi kroz dva ili više pomoćnih modula (pomoćni modul pomoćnog modula);
+- dokument koji čita skripta koju test pokreće bez navođenja putanje skripte kao literala, ili modul unutar `src/` ili `open-sse/` koji test uvozi.
+
+### Noćni tokovi rada (zakazani, savjetodavni)
+
+Oni se pokreću prema cron rasporedu (i putem `workflow_dispatch`), nikada na PR-ovima. Svi su savjetodavni.
+
+| Tok rada               | Provjerava                                                                                                                                                                      | Blokiranje       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `nightly-property`     | testove svojstava fast-check s nasumičnim početnim brojem + velikim brojem pokretanja                                                                                           | **Savjetodavno** |
+| `nightly-resilience`   | provjeru rasta memorije heap-a, ubrizgavanje haotičnih grešaka, k6 opterećenje/izdržljivost                                                                                     | **Savjetodavno** |
+| `nightly-llm-security` | zaštitu od promptfoo ubrizgavanja (način blokiranja) + garak probe (preskače se bez tajne provajdera)                                                                           | **Savjetodavno** |
+| `nightly-schemathesis` | fuzz testiranje OpenAPI ugovora (schemathesis) protiv pokrenutog OmniRoute-a koristeći `docs/openapi.yaml` — otkriva kršenja specifikacije / neobrađene greške 500 (Faza 8 B.4) | **Savjetodavno** |
+| `nightly-mutation`     | rezultat Stryker mutacijskog testiranja kroz brzu putanju jedinica — preživjeli mutanti otkrivaju slabe provjere tvrdnji                                                        | **Savjetodavno** |
+| `nightly-compat`       | matricu kompatibilnosti Node engine-a kroz podržane raspone `engines.node`                                                                                                      | **Savjetodavno** |
+
+Osnovne vrijednosti performansi (heap, TTFB, vrijeme izgradnje) se bilježe, ali ne predstavljaju uslov: pogledajte [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -367,85 +737,160 @@ Kandidat za omni-red (potisak na `omni-queue/**`, pogledajte [OMNI_QUEUE.md](../
 2. Izbrišite `_policy` iz `quality-baseline.json` (ponovno aktivirajte `--require-tighten` i noćno bankarstvo), vratite `THRESHOLD = 36` (ili noviji) u `check-openapi-coverage.mjs`.
 3. Zategnite preko mereno gde se modularizacija isplatila: veličina datoteke `cap` se vraća na 1000 (ili 800), spratovi pokrivenosti + 5, mrtvi izvozi 0 za modularizovane pakete.
 
-## Rachet Baseline (`quality-baseline.json`)
+## Ratchet osnovna vrijednost (`quality-baseline.json`)
 
-Rachet engine (`scripts/quality/check-quality-ratchet.mjs`) čita `quality-baseline.json` i upoređuje ga sa svježe prikupljenim `quality-metrics.json`. Bilo koja metrika koja nazaduje iznad svog epsilona ne uspijeva u izgradnji.
+Ratchet engine (`scripts/quality/check-quality-ratchet.mjs`) čita `quality-baseline.json`
+i upoređuje ga sa upravo prikupljenim `quality-metrics.json`. Svaka metrika koja nazaduje
+izvan svog epsilon-a obara build. U `ci.yml` engine se pokreće dva puta, nad disjunktnim podskupovima
+osnovne vrijednosti: `--only coverage.` u `test-coverage` i `--except coverage.` u `quality-gate` (pogledajte
+[Ratchet pokrivenosti se pokreće u `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Trenutna praćena metrika:
+Trenutno praćene metrike:
 
-| Metric                | Smjer  | Značenje                              |
+| Metrika               | Smjer  | Značenje                              |
 | --------------------- | ------ | ------------------------------------- |
-| `eslintWarnings`      | `down` | ESLint broj upozorenja ne smije rasti |
-| `coverage.statements` | `up`   | Pokrivenost izjava ne smije pasti     |
-| `coverage.lines`      | `up`   | Pokrivenost linije ne smije pasti     |
-| `coverage.functions`  | `up`   | Pokrivenost funkcije ne smije pasti   |
-| `coverage.branches`   | `up`   | Pokrivenost grana ne smije pasti      |
+| `eslintWarnings`      | `down` | Broj ESLint upozorenja ne smije rasti |
+| `coverage.statements` | `up`   | Pokrivenost naredbi ne smije opasti   |
+| `coverage.lines`      | `up`   | Pokrivenost linija ne smije opasti    |
+| `coverage.functions`  | `up`   | Pokrivenost funkcija ne smije opasti  |
+| `coverage.branches`   | `up`   | Pokrivenost grana ne smije opasti     |
 
-Da ažurirate osnovnu liniju nakon istinskog poboljšanja:
+Za ažuriranje osnovne vrijednosti nakon stvarnog poboljšanja:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Zastavica `--update` upisuje trenutne izmjerene vrijednosti u `quality-baseline.json`. Bankiranje poboljšanja je release/nightly posao, a ne funkcija PR-a: `--require-tighten` (Faza 6A.5) ne uspijeva poboljšati un-banked samo u načinu oslobađanja (push, raspored, izdanje PR, lokalno pokretanje). U funkciji PR (`pr` gate mod) ispisuje poboljšanje kao informaciju i prolazi; regresija ne uspijeva u oba načina. Tokom faze brzine, svuda je savjetodavna (`_policy.requireTighten: false`). Pogledajte [Generirane datoteke i izvedene osnovne linije](#generated-files-and-derived-baselines-written-at-release).
+Zastavica `--update` upisuje trenutno izmjerene vrijednosti u `quality-baseline.json`.
+Evidentiranje poboljšanja dio je release/noćnog rada, a ne rada na feature PR-u:
+`--require-tighten` (Faza 6A.5) obara neevidentirano poboljšanje samo u release režimu (push, raspored, release PR,
+lokalna pokretanja). U feature PR-u (`pr` režim provjere) ispisuje poboljšanje kao informaciju i
+prolazi; regresija obara provjeru u oba režima. Tokom faze ubrzanja ovo je samo informativno svuda
+(`_policy.requireTighten: false`). Pogledajte
+[Generisane datoteke i izvedene osnovne vrijednosti zapisane pri release-u](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL čegrtalj: osvježi ritam i ručni okidač
+### CodeQL ratchet: učestalost osvježavanja i ručni okidač
 
-`check:codeql-ratchet` reads** repo stanje, osvježeno prema rasporedu — ne po PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` prijavljuje `state: configured`, `schedule: weekly`: GitHub-ovo skeniranje zadanih postavki, a ne per-push analizu. Posljedica: nakon što PR na koji FIXES upozorava spoji, čegrtaljka nastavlja čitati stari, veći broj dok se sljedeće planirano skeniranje ne pokrene — tako da izvještava o regresiji za svaki otvoreni PR, uključujući popravljanje vlastitih PR-ovih nastavaka, dok skeniranje ne sustigne.
+**Obuhvat.** Na pull requestu (`CODEQL_RATCHET_SCOPE: auto` u `ci.yml` → `quality-gate` i
+`quality.yml` → `lint-guard`) provjera procjenjuje ono što PR uvodi: otvorena CodeQL upozorenja iz
+vlastite analize PR-a (`refs/pull/N/head`, pri završnom commitu) čiji broj upozorenja nije otvoren na
+osnovnoj grani. Provjera pada samo kada PR uvede najmanje jedno upozorenje, a broj na osnovnoj grani
+uvećan za uvedena upozorenja premašuje `metrics.codeqlAlerts.value`. Čeka najviše
+`CODEQL_RATCHET_WAIT_SECONDS` (900 u oba workflowa; `--wait` ima prednost nad njim), uz provjeru svakih 60 s,
+na analizu završnog commita. Greška 5xx ponavlja se jednom. Ako nema analize ili se dogodi druga API greška,
+vraća se na release obuhvat u nastavku i to navodi u dnevniku. Kada je osnovna grana već iznad
+ograničenja, PR obuhvat ispisuje `::warning` napomenu ("release over the CodeQL ceiling: N > M")
+u provjeri PR-a bez obaranja PR-a. Lokalnu presudu za PR možete ponoviti pomoću
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Ručno osvježavanje** : `gh workflow run codeql.yml --ref release/vX.Y.Z` ponovo pokreće analizu i ponovo objavljuje upozorenja u roku od nekoliko minuta. Prvo pročitajte `.github/workflows/codeql.yml` — njegovo zaglavlje objašnjava da je `workflow_dispatch` -only** jer je u sukobu sa GitHub-ovim "default setup"** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Vraćanje `push`/`pull_request`/ `schedule` okidača zahtijeva an** prva akcija vlasnika** : Postavke → Sigurnost koda → CodeQL: Zadano → Napredno. Nemojte dodavati `schedule:` okidač bez tog prekidača — on će samo proizvesti neuspješna izvođenja.
+**Gdje release obuhvat blokira.** Release obuhvat broji otvorena upozorenja zadane grane
+u odnosu na ograničenje. Blokira samo push-eve na `main`: `ci.yml` i `quality.yml` pokreću se pri pushu
+samo za `main` i `omni-queue/**`, korak ima `continue-on-error` za kandidata omni-queue,
+a Release-Green ga evidentira kao stavku DRIFT, koja nikada ne otvara base-red. Zato prije `main` release
+iznad ograničenja ništa ne blokira: dva PR-a koji svaki dodaje jedno upozorenje na osnovu sa 5 upozorenja
+oba prolaze, a release doseže 7 bez crvene provjere, uz samo `::warning` na kasnijim PR-ovima.
+Opcija `validate-release-green.mjs --codeql-hard` (podrazumijevano isključena; odluka vlasnika)
+čini izmjereni broj iznad ograničenja HARD, pa otvara base-red problem koji zadržava mergeove.
+Preskočeno mjerenje ostaje DRIFT. Njeno uključivanje u `nightly-release-green.yml` takođe zahtijeva
+`security-events: read` i `GH_TOKEN` u koraku validacije. Bez njih ratchet preskače provjeru, a stavka prijavljuje
+"not measured".
 
-**Zategnite osnovnu liniju nakon što broj padne** — `node scripts/check/check-codeql-ratchet.mjs --update` upisuje novi izmjereni broj u `quality-baseline.json` → `metrics.codeqlAlerts.value`, tako da čegrtaljka ne dozvoljava tiho regresiju natrag do starog plafona. Radni primjer (2026-09-02/03): PR #12502 fiksno 7 stvarnih upozorenja (13 → 6 mjereno otvorenih); PR #12530 je pooštrio zamrznutu osnovnu liniju 11 → 6 kako bi odgovarao; preostalih 6 je zatim odbačeno sa opravdanjem po upozorenju na 0 otvorenih.
+Release obuhvat čita **stanje repozitorija, osvježeno prema rasporedu — ne po PR-u.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` prijavljuje
+`state: configured`, `schedule: weekly`: GitHubovo skeniranje iz podrazumijevanog podešavanja, a ne analiza
+pri svakom pushu. Posljedica: nakon mergea PR-a koji ISPRAVLJA upozorenja, release obuhvat nastavlja čitati
+stari, viši broj sve dok se ne pokrene sljedeće skeniranje prema rasporedu. Otvoreni PR-ovi procjenjuju se u PR
+obuhvatu, pa ih zastarjeli broj iz releasea više ne označava kao crvene.
 
-**Otpuštanja su poziv operatera (tvrdo pravilo #14)** — nikada ne odbacuje CodeQL upozorenje bez evidentiranja tehničkog opravdanja u komentaru za odbacivanje: `won't fix` za zahtjev uzvodnog protokola, `used in tests` za test uređaj, `false positive` za sredstvo za dezinfekciju CodeQL ne može vidjeti (presedan: `docs/security/ERROR_SANITIZATION.md`).
+**Ručno osvježavanje**: `gh workflow run codeql.yml --ref release/vX.Y.Z` ponovo pokreće
+analizu i objavljuje upozorenja u roku od nekoliko minuta. Prvo pročitajte `.github/workflows/codeql.yml`
+— njegovo zaglavlje objašnjava da je ograničeno samo na **`workflow_dispatch` jer je u sukobu sa
+GitHubovim "default setup"** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Vraćanje okidača `push`/`pull_request`/
+`schedule` prvo zahtijeva **radnju vlasnika**: Settings → Code security →
+CodeQL: Default → Advanced. Ne dodajite okidač `schedule:` bez tog prebacivanja —
+to će samo proizvoditi neuspješna pokretanja.
+
+**Poostravajte osnovnu vrijednost nakon pada broja** — `node scripts/check/check-codeql-ratchet.mjs
+--update` upisuje novi izmjereni broj u `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, tako da ratchet ne dopušta neprimijećenu regresiju nazad
+na staro ograničenje. Primjer iz prakse (2026-09-02/03): PR #12502 ispravio je 7 stvarnih upozorenja
+(13 → 6 izmjerenih otvorenih); PR #12530 pooštrio je zamrznutu osnovnu vrijednost sa 11 → 6 kako bi se podudarala;
+preostalih 6 zatim je odbačeno uz obrazloženje za svako upozorenje, čime je broj otvorenih smanjen na 0.
+
+**Odbacivanje upozorenja je odluka operatera (Strogo pravilo #14)** — nikada ne odbacujte CodeQL upozorenje
+bez bilježenja tehničkog obrazloženja u komentaru odbacivanja: `won't fix` za zahtjev uzvodnog protokola,
+`used in tests` za testnu fixture, `false positive` za sanitizer koji CodeQL ne može vidjeti (presedan:
+`docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Politika ponovnog pokretanja testova (WS5.4, v3.8.49)
+## Pravila ponovnog pokretanja testova (WS5.4, v3.8.49)
 
-Ponovno pokretanje se vrši po pokretaču (runner), nikada kao globalna mjera — globalno ponovno pokretanje pretvara stvarne regresije u nevidljive nestabilne testove (flakes):
+Ponovno pokretanje je po pokretaču, nikad globalno za sve — globalno ponovno pokretanje pretvara stvarne regresije
+u nevidljive nestabilnosti:
 
-| Pokretač (Runner) | Politika                                                                                                                                           | Zašto                                                                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e)  | `retries: 1` samo u CI, sa `trace: on-first-retry`                                                                                                 | Vrijeme preglednika/mreže je istinski nedeterminističko; jedan ponovni pokušaj sa tragom (trace) pretvara nestabilan test u dijagnostički artefakt |
-| Vitest            | NEMA globalnog ponovnog pokretanja. Dokazano nestabilan test dobija eksplicitno ponovno pokretanje po testu (vidljivo u diff-u, pregledano u PR-u) | Čuva listu karantina u repozitorijumu, nikada nije neprozirno                                                                                      |
-| node:test (unit)  | NIKADA nema ponovnog pokretanja                                                                                                                    | Nestabilan jedinični test je greška u testu — popravite ga, nemojte ga ponovo pokretati                                                            |
+| Pokretač         | Pravila                                                                                                                                          | Zašto                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` samo u CI-ju, uz `trace: on-first-retry`                                                                                            | Vrijeme izvršavanja preglednika/mreže zaista je nedeterminističko; svako ponovno pokretanje s praćenjem pretvara nestabilnost u dijagnosticirani artefakt |
+| Vitest           | BEZ globalnog ponovnog pokretanja. Dokazano nestabilan test dobija eksplicitno ponovno pokretanje po testu (vidljivo u diffu, pregledano u PR-u) | Lista izolovanih testova ostaje u repozitoriju, nikad nije netransparentna                                                                                |
+| node:test (unit) | BEZ ponovnog pokretanja, ikad                                                                                                                    | Nestabilan jedinični test je greška u testu — popravite ga, nemojte ga ponovo pokretati                                                                   |
 
-Ciljani SLO-ovi kada se implementira telemetrija nestabilnosti (WS5.2/5.3): <1% stopa nestabilnosti po testu (prag "popravi odmah"), ≥95% stopa prolaznosti po cjevovodu (pipeline). Industrijske referentne vrijednosti — rekalibrirajte prema našim vlastitim mjerenjima.
+Ciljni SLO-ovi kada telemetrija nestabilnosti bude dostupna (WS5.2/5.3): <1% stopa nestabilnosti po testu
+(prag „popravi odmah“), ≥95% stopa prolaznosti po cjevovodu. Referentne vrijednosti iz industrije —
+ponovo ih kalibrišite na osnovu naših vlastitih mjerenja.
 
 ## Odstupanje mehanizma kontrole (Ratchet Drift) na nivou izdanja (WS5.5, v3.8.49)
 
 Kada mehanizam kontrole (veličina datoteke, složenost, eslint upozorenja) regresira na ČISTOM vrhu izdanja (release tip) — tj. KOMBINACIJA spajanja (merges) ga je dovela do regresije, a nijedan pojedinačni PR ne reproducira regresiju na svojoj grani — popravka pripada kapetanu izdanja (release captain), jednom, na grani izdanja: preferirajte ekstrakciju/refaktorisanje; ponovno baziranje (rebaseline) vršite samo uz dokumentovani unos opravdanja. Nikada ne gurajte kombinovano odstupanje na PR saradnika, i nikada ne vršite ponovno baziranje po PR-u (to skriva stvarne regresije). Prvo napravite razliku: reproducirajte crveno stanje (red) u odnosu na čisti vrh u probnom radnom stablu (probe worktree) prije nego što pretpostavite da ga je vaš PR uzrokovao.
 
-## Generirane datoteke i izvedene osnovne linije (napisane pri izdavanju)
+## Generisane datoteke i izvedene osnovne vrijednosti (zapisane pri objavi)
 
-Plan 2026-11-13 ("izvedeni brojevi i tekstovi riješeni samo pri objavljivanju"): funkcija PR mijenja** izvor** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalog vještina, katalog slobodnih nivoa, nova e2e specifikacija. Ne regeneriše datoteke izračunate iz tog izvora i ne stavlja izmjereno poboljšanje u osnovnu liniju. Te datoteke se jednom prepisuju, osvježavanjem izdanja (`release:refresh-derived`) ili noćnim osvježavanjem PR. Prije toga, svaki brat i sestra PR je nosio svoju vlastitu regeneriranu kopiju i bio je u sukobu sa sljedećim spajanjem (2026-11-13: 30 od 321 open PRs je prepisao `PROVIDER_REFERENCE.md`, 26–28 je prepisao README dijagrame).
+Plan za 2026-11-13. („izvedeni brojevi i tekstovi razrješavaju se samo pri objavi“): PR funkcionalnosti mijenja
+**izvor** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalog vještina,
+katalog besplatnog nivoa, novu e2e specifikaciju. Ne regeneriše datoteke izračunate iz tog izvora
+i ne upisuje izmjereno poboljšanje u osnovnu vrijednost. Te datoteke se prepisuju jednom, osvježavanjem
+objave (`release:refresh-derived`) ili noćnim PR-om za osvježavanje. Prije ovoga, svaki PR
+za funkcionalnost sadržavao je vlastitu regenerisanu kopiju i dolazilo je do konflikta sa sljedećim spajanjem (2026-11-13: 30 od 321 otvorenog
+PR-a prepisalo je `PROVIDER_REFERENCE.md`, a 26–28 ih je prepisalo dijagrame u README datotekama).
 
-**Stražar.** `check:pr-derived-paths` (posao `pr-test-policy`) ne uspijeva funkcija PR koja dodiruje datoteku porodice u `config/quality/derived-paths/`:
+**Zaštita.** `check:pr-derived-paths` (posao `pr-test-policy`) obara PR funkcionalnosti koji mijenja
+datoteku iz porodice u `config/quality/derived-paths/`:
 
-| Porodica    | Fajlovi                                                                                                                                                                                   | Rewritted by                                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; dvanaest generisanih README SVGs; `skills/*/references/**`; `SKILL.md` datoteke koje nemaju prilagođeni blok | `release:refresh-derived` (činjenice), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                         | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                         |
+| Porodica    | Datoteke                                                                                                                                                                                                                                                         | Prepisuje                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; dvanaest generisanih README SVG-ova; `skills/*/references/**`; datoteke `SKILL.md` koje nemaju prilagođeni blok | `release:refresh-derived` (činjenice, docker-pulls), `node scripts/release/reach-facts.mjs` (noćno), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                                | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                       |
 
-Pisci (`release/v*`, `chore/derived-*` i `chore/bank-ratchet-*` za osnovne linije) su izuzeti; tako je i PR koji mijenja samo jednu familiju plus njegove pratioce (za `generated`: skripte generatora, njihovi testovi, inputi vještine agenta — `src/shared/constants/agentSkills.ts`, rukom pisani `skills/**` dokumenti, `docs/openapi.yaml` — i `changelog.d/**`), npr. promjena izgleda heroja sa svojim regeneriranim SVG om čiji je test `SKILL.md` regenerirao fajlove za čitanje. `SKILL.md` sa ručno pisanim `<!-- skill:custom-start -->` blokom nije u porodici: njegov prilagođeni blok ostaje editovan pored karakteristike.
+Pisci (`release/v*`, `chore/derived-*` i `chore/bank-ratchet-*` za osnovne vrijednosti) izuzeti su; isto važi
+i za PR koji mijenja samo jednu porodicu i njene prateće datoteke (za `generated`: skripte generatora,
+njihove testove, ulaze za agent-vještine — `src/shared/constants/agentSkills.ts`, ručno pisanu dokumentaciju u `skills/**`,
+`docs/openapi.yaml` — i `changelog.d/**`), npr. promjenu rasporeda heroja zajedno s njegovim regenerisanim SVG-om,
+ili ispravku vještina čiji test čita regenerisane datoteke `SKILL.md`. Datoteka `SKILL.md` s
+ručno pisanim blokom `<!-- skill:custom-start -->` nije dio porodice: njen prilagođeni blok ostaje
+urediv pored funkcionalnosti.
 
-Porodice takođe ne ocjenjuju čišćenje bez roditelja: PR može izbrisati `docs/i18n/<locale>/<doc>` kada baza spajanja ima to ogledalo i `<doc>` više ne postoji u PR-ovoj glavi, i može urediti `.i18n-state.json` samo da ispusti takve dokumente iz `sources`. Čuvar navodi te datoteke pod `orphan-cleanup`. Brisanje ogledala dokumenta koji još uvek postoji ostaje kršenje: nijedan drugi cevovod ne prati to stanje, a `llm.txt` i `CHANGELOG.md` ogledala imaju svoje autore.
+Čišćenje siročadi takođe se ne procjenjuje prema porodicama: PR može obrisati `docs/i18n/<locale>/<doc>`
+kada je osnovica za spajanje sadržavala tu presliku, a `<doc>` više ne postoji u glavi PR-a, i može uređivati
+`.i18n-state.json` samo radi uklanjanja takvih dokumenata iz `sources`. Zaštita navodi te datoteke pod
+`orphan-cleanup`. Brisanje preslike dokumenta koji još uvijek postoji i dalje predstavlja kršenje: nijedan drugi
+cjevovod ne prati to stanje, a preslike `llm.txt` i `CHANGELOG.md` imaju vlastite pisce.
 
-**Provjere, po načinu rada** (`scripts/check/lib/gateMode.mjs`; pomoćnik `scripts/check/lib/derivedArtifactScope.mjs`):
+**Provjere, prema načinu rada kapije** (`scripts/check/lib/gateMode.mjs`; pomoćnik
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Provjeri                                                                              | `release` (pritisnuti, rasporediti, otpustiti PR, lokalno)                | `pr` (funkcija PR, skup u redu čekanja)                                                                                                                                                           |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                             | svaka vještina mora biti jednaka izlazu generatora                        | samo vještine čiji generirani tekst (izvan prilagođenog bloka) ili `references/` uređuje PR ; inače `SKIP reason=pr-mode`                                                                         |
-| `check:generated-artifacts` (README SVGs + e2e vremena; potrebna je potpuna istorija) | svaki SVG jednak je svom generatoru; svaka specifikacija ima unos vremena | samo artefakti koje PR uređuje; ostatak `SKIP reason=pr-mode`; bez diff base → svaki artefakt procijenjen (fail-closed)                                                                           |
-| README SVG testovi za poređenje bajtova (`tests/unit/docs/readme-*-svg.test.ts`)      | svaka SVG                                                                 | samo SVG PR uređuje, kada se baza riješi; `test-unit`-ov plitki PR checkout nema osnovu, tako da test preskače sa `SKIP reason=base-unresolved` i `check:generated-artifacts` posjeduje poređenje |
-| e2e tajming kompletnost (`tests/unit/balance-e2e-shards.test.ts`)                     | svaka specifikacija ima unos                                              | isto pravilo kao i SVG testovi (nova specifikacija radi sa srednjom težinom)                                                                                                                      |
-| `check-quality-ratchet.mjs --require-tighten`                                         | Un-banked poboljšanje ne uspije (osim ako `_policy`)                      | prijavljeno poboljšanje, nikad neuspjeh; regresija i dalje ne uspijeva                                                                                                                            |
+| Provjera                                                                             | `release` (push, raspored, release PR, lokalno)                                  | `pr` (feature PR, queue batch)                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                            | svaka vještina mora biti jednaka izlazu generatora                               | samo vještine čiji generisani tekst (izvan prilagođenog bloka) ili `references/` PR mijenja; u suprotnom `SKIP reason=pr-mode`                                                                                    |
+| `check:generated-artifacts` (README SVG-ovi + e2e vremena; zahtijeva punu historiju) | svaki SVG jednak je izlazu svog generatora; svaka specifikacija ima unos vremena | samo artefakti koje PR mijenja; ostali `SKIP reason=pr-mode`; bez baze razlika → svaki artefakt se procjenjuje (sigurni neuspjeh)                                                                                 |
+| Testovi poređenja bajtova README SVG-ova (`tests/unit/docs/readme-*-svg.test.ts`)    | svaki SVG                                                                        | samo SVG koji PR mijenja, kada se baza može razriješiti; `test-unit`-ov plitki PR checkout nema bazu, pa se test tamo preskače uz `SKIP reason=base-unresolved`, a `check:generated-artifacts` preuzima poređenje |
+| Potpunost e2e vremena (`tests/unit/balance-e2e-shards.test.ts`)                      | svaka specifikacija ima unos                                                     | isto pravilo kao za SVG testove (nova specifikacija pokreće se s medijanskom težinom)                                                                                                                             |
+| `check-quality-ratchet.mjs --require-tighten`                                        | neevidentirano poboljšanje uzrokuje neuspjeh (osim `_policy`)                    | poboljšanje se prijavljuje, ali nikad ne uzrokuje neuspjeh; regresija i dalje uzrokuje neuspjeh                                                                                                                   |
 
-Režim oslobađanja čuva presude, izlazne kodove i poruke koje su ove provjere imale prije razdvajanja; dodaje se najviše jedan red, koji imenuje riješeni način rada (`[agent-skills-sync] mode=release (auto: local run)`). Testovi preskaču opciju `{ skip: releaseOnlyUnlessTouched(...) }` node:test, koju `check:test-masking` navodi u bloku samo za izvještaj (nije ni `.skip(` ni `{ skip: true }`, tako da se ne računa kao teško preskakanje). `check:generated-artifacts` se pokreće tamo gdje je baza rješiva: posao `lint` (`fetch-depth: 0`), odmah nakon `check:agent-skills-sync`. Lokalno, `npm run check:generated-artifacts -- --mode=pr` pokazuje šta taj korak ocjenjuje na PR. Unakrsna provjera ukupnog provajdera `check:docs-counts` ("Ukupna referenca dobavljača (doc vs live moduli)") dio je kapije za brojanje i prati vlastite modove te kapije.
+Način rada `release` zadržava procjene, izlazne kodove i poruke koje su ove provjere imale prije podjele; dodaje se najviše jedan red koji navodi razriješeni način rada (`[agent-skills-sync] mode=release (auto: local run)`). Testovi se preskaču putem opcije `{ skip: releaseOnlyUnlessTouched(...) }` za node:test, koju `check:test-masking` navodi u bloku samo za izvještaj (to nije ni `.skip(` ni `{ skip: true }`, pa se ne računa kao strogo preskakanje). `check:generated-artifacts` se pokreće tamo gdje se baza može razriješiti: u poslu `lint` (`fetch-depth: 0`), odmah nakon `check:agent-skills-sync`. Lokalno, `npm run check:generated-artifacts -- --mode=pr` prikazuje šta taj korak procjenjuje na PR-u. Unakrsna provjera ukupnog broja providera u `check:docs-counts` („Ukupan broj referenci providera (dokumentacija naspram aktivnih modula)“) dio je provjere brojeva i prati vlastite načine rada te provjere.
 
-Ne u porodici, namjerno: datoteke politike koje odluče ljudi (`gate-manifest.json`, liste dozvoljenih, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) i gornje granice koje će PR možda morati uređivati zajedno sa kodom (`quality-baseline.json` metrički unosi, typecheck/file-size/complexity osnovne linije, `eslint-suppressions.json` — smanjeni pre-urezivanje ESLint popravka se pokrene kada se a PR kršenje radi). `src/i18n/routeNamespaces.generated.json` se također generiše, ali ostaje u funkciji PRs: aplikacija ga uvozi u vrijeme rada, tako da ne može čekati osvježenje.
+Namjerno nisu dio nijedne porodice: policy datoteke o kojima odlučuju ljudi (`gate-manifest.json`, liste dozvola, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) i gornje granice koje feature PR možda mora uređivati zajedno s kodom (unosi metrika u `quality-baseline.json`, osnovne vrijednosti za provjeru tipova, veličinu datoteka i složenost, `eslint-suppressions.json` — koje se uklanjaju pokretanjem pre-commit ESLint-a kada PR ispravi zamrznutu povredu). `src/i18n/routeNamespaces.generated.json` je također generisan, ali ostaje u feature PR-ovima: aplikacija ga uvozi tokom izvršavanja, pa ne može čekati osvježavanje.
 
 ## Grupisanje smanjenja mehanizma kontrole (Banking Ratchet Shrinks) — smjer prema dolje (#8584)
 
@@ -524,34 +969,60 @@ nije automatski učitan (vi birate i verifikujete MCP↔LSP most); neispravan un
 
 ---
 
-## Zaostatak racionalizacije (ROI recenzija — Fase 9 Onda 3)
+## Zaostatak za racionalizaciju (ROI pregled — Faza 9 Talas 3)
 
-Ovaj inventar je usaglašen sa `ci.yml` 17.06.2026 (prethodna verzija je izostavila `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). ROI pregledom pomirenog skupa identificirali su sljedeće kandidate za racionalizaciju.** Spajanja su mehaničke CI promjene; flips/drops su odluke politike rezervirane za operatera.** Ništa ispod još nije primijenjeno.
+Ovaj inventar je usklađen sa `ci.yml` 2026-06-17. (Prethodna verzija nije sadržavala
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). ROI pregled usklađenog skupa
+identifikovao je sljedeće kandidate za racionalizaciju. **Spajanja su mehaničke CI
+promjene; prebacivanja/uklanjanja su odluke o politici rezervisane za operatora.** Ništa
+od navedenog još nije primijenjeno.
 
-**Također gore nedokumentovano** (savjetodavno, nizak signal): `docs-lint` posao (markdownlint + Vale, cijeli posao `continue-on-error`) i samostalni tokovi rada skenera `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` je u `quality-baseline.json`, ali nije spojen na blok za blokiranje u `ci.yml` — metrika je trenutno bez roditelja.
+**Također nedokumentovani iznad** (savjetodavni, slab signal): posao `docs-lint`
+(markdownlint + Vale, cijeli posao ima `continue-on-error`) i samostalni tokovi rada skenera
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` nalazi se u
+`quality-baseline.json`, ali nije povezan s blokirajućim ratchetom u `ci.yml` — metrika je
+trenutno napuštena.
 
-### Spajanje / dedup (mehaničko, manji rizik)
+### Spajanje / uklanjanje duplikata (mehaničko, manji rizik)
 
-Svaki kandidat je validiran u odnosu na stanje izlaza uživo 17.06.2026 (vjeruj ali provjeri); Ispostavilo se da je nekoliko "očiglednih" spajanja sakrilo dug i jesu** ne** čisti drop-ins.
+Svaki kandidat je provjeren u odnosu na stanje aktivnih gateova 2026-06-17 (vjeruj, ali
+provjeri); ispostavilo se da nekoliko „očiglednih“ spajanja skriva dug i **nisu** čista
+zamjenska rješenja.
 
-- **`check:docs-sync` trči dvaput** — samostalan u `lint` poslu i opet unutar `check:docs-all` (`docs-sync-strict`) i husky pre-commit kuke. ✅**DONE** — samostalna `lint` invokacija je uklonjena.
-- **CVE skeniranje** — ❌**NOT čisto spajanje.** `audit:deps` blokira kritične savjete i nepotpune revizije u svih pet zaključanih datoteka, dok prijavljuje visoke savjete kao upozorenja prema trenutnoj politici; `check:vuln-ratchet` (osv) ne uspijeva samo na _regresiji_ u odnosu na prijavljenu osnovnu liniju i odbija mjerenja koja nedostaju kada je to potrebno. Različite semantike — ispuštanjem `audit:deps` bi izgubile apsolutnu kritičnu kapiju i priznanice revizije nezavisnog paketa. Zadrži oba.
-- **Detekcija ciklusa** — ✅**DONE** (#15159 G-01/G-02). Stari tekst ovdje je `check:cycles` nazvao "zelenom, kuriranom" kapijom i opravdao je blokiranje jer je `check:circular-deps` (dpdm) prijavio 91 ciklus. To zeleno je bilo a** lažno zeleno** : `check:cycles` je skenirao 5 poddirektorijuma (450 fajlova), upario samo statički `import|export … from` i ispustio svaki `@/` i `@omniroute/open-sse/` specifikaciju, tako da nije mogao da vidi cikluse dinamičkog uvoza + alias-a koji su dominirali repo. Popravljeno: kapija sada hoda `src` + `open-sse` (5023 fajla), prikuplja specifikacije iz TypeScript AST (tako da `import("…")` broji, a tipska pozicija `typeof import("…")` ne) i rješava tsconfig `paths`. Nalazi** 14** ciklusa, a ne 0. Pošto 14 već postojećih ciklusa ne može biti fiksirano u kapiji PR, `check:cycles` je sada** ratchet** (`--ratchet`, strop `metrics.cycles.value = 14` u `quality-baseline.json`, `direction: down`) — blokira svaku _regresiju_ i broj može samo pasti. CI pokreće `npm run check:cycles:ratchet`. Izgorene vožnje sa**A-01** . `check:circular-deps` (dpdm) ostaje savjetodavno kao šire drugo mišljenje.
-- **Složenost** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): jedna ESLint šetnja, broji se po ruleId tako da ciklomatske + maksimalne linije i kognitivne osnovne linije ostaju neovisne; pojedinačni `check:complexity` / `check:cognitive-complexity` ostaju za lokalni `--update`.
-- **`/api` protiv halucinacija** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): jedan FS inventar `src/app/api`, openapi-rute + docs-simboli i dalje izveštavaju nezavisno; pojedinci ostaju za lokalne trke.
-- **`check:node-runtime` radi na 11 poslova** — ⚠️** low ROI.** Svaki je zaseban trkač i ček je < 1s; ukupna ušteda ~ 10s, protiv gubitka jeftinog čuvara po poslu. Nije vrijedno odbacivanja.
-- **`typecheck:noimplicit:core` na CI lint** — ✅** uklonjeno sa dlačica** (bilo savjetodavno `continue-on-error`); površina blokiranja je `typecheck:core` + `check:type-coverage`. Lokalno pismo je zadržano.
+- **`check:docs-sync` se pokreće dvaput** — samostalno u poslu `lint` i ponovo unutar `check:docs-all` (`docs-sync-strict`) i husky pre-commit hooka. ✅ **ZAVRŠENO** — samostalno pozivanje iz `lint` uklonjeno.
+- **Skeniranje CVE-ova** — ❌ **NIJE čisto spajanje.** `audit:deps` blokira savjete visoke i kritične ozbiljnosti (u pokretanjima koja nisu PR i u zahtjevima za spajanje koji mijenjaju manifest zavisnosti) te nepotpune revizije u svih pet lockfileova. `check:vuln-ratchet` (osv) pada zbog _regresije_ u odnosu na prijavljenu osnovnu vrijednost i odbija nedostajuća mjerenja kada su potrebna. Zadržati oba kako bi se očuvali fiksni npm prag ozbiljnosti, nezavisne potvrde revizije paketa i provjera OSV osnovne vrijednosti.
 
-### Okrenite / odlučite (politika operatera)
+### Izuzeci savjeta o zavisnostima
 
-- `check:openapi-security-tiers` (savjetodavno) — ❌**NOT čisto okretan.** Izlazi iz 0, ali upozorava da nekoliko `traffic-inspector` ruta pod `LOCAL_ONLY_API_PREFIXES` nema `x-loopback-only: true` napomenu. Provođenje zahtijeva prvo dodavanje tih napomena u `openapi.yaml`.
-- `typecheck:noimplicit:core` (savjetodavno) — u velikoj mjeri obuhvaćeno blokirajućim `check:type-coverage` čegrtaljkom. Preokrenite na čegrtaljku ili ispustite suvišni drugi `tsc` prolaz.
-- `test:vitest:ui` (sada** blokiranje** ) — već postojeći kvarovi su eksplicitno isključeni u `vitest.config.ts` sa `// #8618` komentarima za praćenje; novi neuspjesi ne uspijevaju.
-- `check:secrets` (gitleaks, blokada ratchet-a zamrznuta na 3 dokumentovana lažna pozitivna) — lista dozvoljenih 3 za dostizanje 0, ili degradiranje na savjetodavno. Preklapa GitHub izvorno tajno skeniranje + `check:public-creds`.
-- `check:pr-evidence` (blokiranje, greps PR-telo proza) — visok lažno pozitivan rizik; slabi provođenje Hard Rule #18 ako se odustane, tako da je ovo pravi poziv politike.
-- `semgrep` (samostalni savjetodavni) — preklapa CodeQL za OWASP porodice; spojite njegovu osnovnu liniju na čegrtaljku ili pad.
+`config/quality/dependency-audit-exceptions.json` sadrži savjete koje `audit:deps` i
+`check:vuln-ratchet` izuzimaju dok se ispravka ne može primijeniti (`scripts/lib/dependency-audit-exceptions.mjs`).
+Stavka navodi jedan paket ispod jedne verzije, GHSA ID-ove koje pokriva, razvojne nadređene
+pakete kojima je dozvoljeno da ga zahtijevaju, `expiresAt`, issue za praćenje i razlog. Stavka
+se primjenjuje samo dok:
 
----
+- svaka kopija paketa ispod ispravke u tom lockfileu ima `dev: true` i zahtijevaju je samo
+  navedeni razvojni nadređeni paketi (produkcijska putanja uzrokuje pad gatea);
+- savjet je naveden i nije kritičan (novi ili kritični savjet i dalje blokira);
+- nije istekao i najnovija izdanja u `retireWhenLatest` još ne zavise od ispravljene glavne verzije.
+
+Dodavanje ili produžavanje stavke odluka je vlasnika. Trenutna stavka: `tar` ispod 8.0.0 (#21921).
+
+- **Otkrivanje ciklusa** — ✅ **ZAVRŠENO** (#15159 G-01/G-02). Stari tekst ovdje je nazivao `check:cycles` „zelenim, kuriranim“ gateom i opravdavao njegovo zadržavanje kao blokirajućeg jer je `check:circular-deps` (dpdm) prijavio 91 ciklus. Ta zelenost bila je **lažno pozitivna**: `check:cycles` je skenirao 5 poddirektorija (450 datoteka), prepoznavao samo statičke `import|export … from` i izostavljao svaki `@/` i `@omniroute/open-sse/` specifikator, pa nije mogao vidjeti cikluse dinamičkog importa + aliasa koji su dominirali repozitorijem. Ispravljeno: gate sada prolazi kroz `src` + `open-sse` (5023 datoteke), prikuplja specifikatore iz TypeScript AST-a (tako da se `import("…")` računa, a `typeof import("…")` na poziciji tipa ne računa) i razrješava tsconfig `paths`. Pronalazi **14** ciklusa, a ne 0. Budući da se 14 postojećih ciklusa ne može popraviti u PR-u za gate, `check:cycles` je sada **ratchet** (`--ratchet`, plafon `metrics.cycles.value = 14` u `quality-baseline.json`, `direction: down`) — blokira svaku _regresiju_ i broj može samo opadati. CI pokreće `npm run check:cycles:ratchet`. Smanjenje broja ciklusa prati **A-01**. `check:circular-deps` (dpdm) ostaje savjetodavno kao šire drugo mišljenje.
+- **Složenost** — ✅ **ZAVRŠENO** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): jedan ESLint prolaz, brojanje po ruleId-u tako da ciklomatske i max-lines osnovne vrijednosti ostanu nezavisne; pojedinačni `check:complexity` / `check:cognitive-complexity` ostaju za lokalni `--update`.
+- **`/api` zaštita od halucinacija** — ✅ **ZAVRŠENO** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): jedan FS inventar `src/app/api`, openapi-routes + docs-symbols i dalje izvještavaju nezavisno; pojedinačne provjere ostaju za lokalna pokretanja.
+- **`check:node-runtime` se pokreće u 11 poslova** — ⚠️ **nizak ROI.** Svaki koristi zaseban runner, a provjera traje <1 s; ukupna ušteda je ~10 s, uz gubitak jeftine zaštite po poslu. Nije vrijedno promjene.
+- **`typecheck:noimplicit:core` u CI lint** — ✅ **uklonjeno iz posla lint** (bilo je savjetodavno uz `continue-on-error`); blokirajuća površina tipova je `typecheck:core` + `check:type-coverage`. Lokalna skripta je zadržana.
+
+### Prebaciti / odlučiti (politika operatora)
+
+- `check:openapi-security-tiers` (savjetodavno) — ❌ **Ne može se čisto prebaciti.** Izlazi s kodom 0, ali upozorava da nekoliko `traffic-inspector` ruta pod `LOCAL_ONLY_API_PREFIXES` nema anotaciju `x-loopback-only: true`. Za provođenje je potrebno prvo dodati te anotacije u `openapi.yaml`.
+- `typecheck:noimplicit:core` (savjetodavno) — uglavnom ga je preuzeo blokirajući `check:type-coverage` ratchet. Prebaciti na ratchet ili ukloniti redundantni drugi prolaz `tsc`.
+- `test:vitest:ui` (sada **blokirajuće**) — postojeći padovi su izričito izuzeti u `vitest.config.ts` komentarima za praćenje `// #8618`; novi padovi obaraju posao.
+- `check:secrets` (gitleaks, blokirajući ratchet zamrznut na 3 dokumentovana lažno pozitivna rezultata) — staviti 3 rezultata na allowlist kako bi se došlo do 0 ili prebaciti u savjetodavno. Preklapa se s izvornim GitHub skeniranjem tajni + `check:public-creds`.
+- `check:pr-evidence` (blokirajuće, pretražuje tekst PR tijela) — visok rizik lažno pozitivnih rezultata; ukidanje slabi provođenje Tvrdog pravila #18, pa je ovo stvarna odluka o politici.
+- `semgrep` (samostalno savjetodavno) — preklapa se s CodeQL-om za OWASP porodice; povezati njegovu osnovnu vrijednost s ratchetom ili ga ukloniti.
 
 ## Povezana dokumentacija
 

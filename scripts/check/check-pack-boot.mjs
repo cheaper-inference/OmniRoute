@@ -51,6 +51,14 @@ export const REQUIRED_MACHINE_TOKEN_RUNTIME_FILES = Object.freeze([
 export const REQUIRED_DOCS_RUNTIME_FILES = Object.freeze(["node_modules/jsdom/package.json"]);
 export const FORBIDDEN_DOCS_RUNTIME_PATHS = Object.freeze(["dist/docs/i18n"]);
 
+// next.config.mjs keeps @simplewebauthn/server out of the server bundle (Turbopack's scope
+// hoisting evaluated tsyringe before its Reflect polyfill). The passkey module that imports it
+// is loaded by /api/auth/login and /api/settings too, so the declared dependency must be
+// installed next to the package.
+export const REQUIRED_PASSKEY_RUNTIME_FILES = Object.freeze([
+  "node_modules/@simplewebauthn/server/package.json",
+]);
+
 const INSTALL_PROFILES = new Map([
   ["default", []],
   ["legacy-active", ["--ignore-scripts=false", "--foreground-scripts"]],
@@ -419,6 +427,12 @@ export function findMissingMachineTokenRuntimeFiles(packageRoot, exists = fs.exi
 
 export function findMissingDocsRuntimeFiles(packageRoot, exists = fs.existsSync) {
   return REQUIRED_DOCS_RUNTIME_FILES.filter(
+    (relativePath) => !exists(path.join(packageRoot, relativePath))
+  );
+}
+
+export function findMissingPasskeyRuntimeFiles(packageRoot, exists = fs.existsSync) {
+  return REQUIRED_PASSKEY_RUNTIME_FILES.filter(
     (relativePath) => !exists(path.join(packageRoot, relativePath))
   );
 }
@@ -899,6 +913,13 @@ async function main() {
       );
     }
     log("installed package contains jsdom and no translated docs mirrors");
+    const missingPasskeyFiles = findMissingPasskeyRuntimeFiles(packageRoot);
+    if (missingPasskeyFiles.length > 0) {
+      throw new Error(
+        `installed package is missing the passkey runtime contract: ${missingPasskeyFiles.join(", ")}`
+      );
+    }
+    log("installed package contains the external @simplewebauthn/server");
 
     const port = pickPort();
     const dataDir = path.join(tmp, "data");

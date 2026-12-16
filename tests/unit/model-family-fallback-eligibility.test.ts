@@ -13,7 +13,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
 const accountFallback = await import("../../open-sse/services/accountFallback.ts");
-const { getNextEligibleFamilyFallback, getContextFamilyFallback } =
+const { getNextEligibleFamilyFallback, getContextFamilyFallback, isFamilyFallbackEligible } =
   await import("../../open-sse/services/modelFamilyFallback.ts");
 
 const CONNECTION_ID = "family-fallback-connection";
@@ -25,8 +25,13 @@ async function resetStorage(): Promise<void> {
   accountFallback.clearAllModelLockouts();
 }
 
-function nextAntigravityFallback(tried = new Set<string>()): string | null {
-  return getNextEligibleFamilyFallback("agy/gemini-3.8-flash-high", tried, "agy", CONNECTION_ID);
+function nextClaudeOpusFallback(): string | null {
+  return getNextEligibleFamilyFallback(
+    "claude/claude-opus-5",
+    new Set(["claude/claude-opus-5"]),
+    "claude",
+    CONNECTION_ID
+  );
 }
 
 test.beforeEach(resetStorage);
@@ -53,21 +58,27 @@ test("family fallback skips a hidden regular model", async () => {
 });
 
 test("family fallback skips a hidden passthrough model using its provider alias", async () => {
-  modelsDb.setModelIsHidden("antigravity", "gemini-3.8-flash-medium", true, "chat");
+  const candidate = "agy/gemini-4-neon-medium";
+  assert.equal(isFamilyFallbackEligible(candidate, "agy", CONNECTION_ID), true);
 
-  assert.equal(nextAntigravityFallback(), "agy/gemini-3.8-flash-low");
+  modelsDb.setModelIsHidden("antigravity", "gemini-4-neon-medium", true, "chat");
+
+  assert.equal(isFamilyFallbackEligible(candidate, "agy", CONNECTION_ID), false);
 });
 
 test("family fallback skips a model with an active connection-scoped lockout", () => {
-  accountFallback.lockExactModel(
-    "agy",
-    CONNECTION_ID,
-    "gemini-3.8-flash-medium",
-    "rate_limit",
-    60_000
-  );
+  accountFallback.lockExactModel("claude", CONNECTION_ID, "claude-opus-4-8", "rate_limit", 60_000);
 
-  assert.equal(nextAntigravityFallback(), "agy/gemini-3.8-flash-low");
+  assert.equal(nextClaudeOpusFallback(), "claude/claude-opus-4-7");
+  assert.equal(
+    getNextEligibleFamilyFallback(
+      "claude/claude-opus-5",
+      new Set(["claude/claude-opus-5"]),
+      "claude",
+      "another-connection"
+    ),
+    "claude/claude-opus-4-8"
+  );
 });
 
 test("family fallback advances past both hidden and locked siblings to an eligible model", async () => {
@@ -102,34 +113,23 @@ test("family fallback applies hidden and lockout checks across provider aliases"
 
 test("family fallback restores eligibility after a lockout expires", async () => {
   modelsDb.getHiddenModelsByProvider();
-  accountFallback.lockExactModel(
-    "agy",
-    CONNECTION_ID,
-    "gemini-3.8-flash-medium",
-    "rate_limit",
-    100
-  );
-  assert.equal(nextAntigravityFallback(), "agy/gemini-3.8-flash-low");
+  accountFallback.lockExactModel("claude", CONNECTION_ID, "claude-opus-4-8", "rate_limit", 100);
+  assert.equal(nextClaudeOpusFallback(), "claude/claude-opus-4-7");
 
   await new Promise((resolve) => setTimeout(resolve, 120));
-  assert.equal(nextAntigravityFallback(), "agy/gemini-3.8-flash-medium");
+  assert.equal(nextClaudeOpusFallback(), "claude/claude-opus-4-8");
 });
 
 test("family fallback returns null when every sibling is hidden", async () => {
-  for (const model of [
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-low",
-    "gemini-3.8-flash-tiered",
-    "gemini-3.8-flash",
-  ]) {
-    modelsDb.setModelIsHidden("antigravity", model, true, "chat");
+  for (const model of ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"]) {
+    modelsDb.setModelIsHidden("claude", model, true, "chat");
   }
 
-  assert.equal(nextAntigravityFallback(), null);
+  assert.equal(nextClaudeOpusFallback(), null);
 });
 
 test("eligible family fallback keeps the existing preferred model order", () => {
-  assert.equal(nextAntigravityFallback(), "agy/gemini-3.8-flash-medium");
+  assert.equal(nextClaudeOpusFallback(), "claude/claude-opus-4-8");
 });
 
 test("bare family wire ids retain the explicit provider for visibility", () => {
@@ -159,20 +159,20 @@ test("context fallback retains eligible ordering and skips hidden or locked sibl
 
 test("context fallback cannot escape an empty request allowlist", () => {
   assert.equal(
-    getContextFamilyFallback("agy/gemini-3.8-flash-high", new Set(), "agy", CONNECTION_ID, []),
+    getContextFamilyFallback("claude/claude-opus-5", new Set(), "claude", CONNECTION_ID, []),
     null
   );
 });
 
 test("context fallback uses only permitted untried siblings", () => {
-  const current = "agy/gemini-3.8-flash-high";
-  const permitted = "agy/gemini-3.8-flash-low";
+  const current = "claude/claude-opus-5";
+  const permitted = "claude/claude-opus-4-7";
   assert.equal(
-    getContextFamilyFallback(current, new Set(), "agy", CONNECTION_ID, [permitted]),
+    getContextFamilyFallback(current, new Set(), "claude", CONNECTION_ID, [permitted]),
     permitted
   );
   assert.equal(
-    getContextFamilyFallback(current, new Set([permitted]), "agy", CONNECTION_ID, [permitted]),
+    getContextFamilyFallback(current, new Set([permitted]), "claude", CONNECTION_ID, [permitted]),
     null
   );
 });
