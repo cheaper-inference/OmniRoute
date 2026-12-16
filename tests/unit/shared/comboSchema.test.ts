@@ -113,4 +113,9 @@ describe("embeddings-only capability combos", () => {
     );
     assert.equal(updateComboSchema.safeParse({ models: [] }).success, false);
   });
+
+  it("rejects clearing the chat models together with every capability route", () => {
+    assert.equal(updateComboSchema.safeParse({ models: [], routes: null }).success, false);
+    assert.equal(updateComboSchema.safeParse({ models: [], routes: {} }).success, false);
+  });
 });
