@@ -622,6 +622,7 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // Desearch (#22502) adds one probable official logomark: 146 → 147.
     // ModAPI adds one unresolved logomark supplied by its team: 146 → 147.
     // trustedrouter adds one unresolved contributor-supplied logomark: 146 → 147.
+    // FlexAI adds its black/white logomarks, proven by SVG path-data match: 146 → 148.
     /147\/147 registered; proven=72 probable=72 unresolved=3; duplicate-groups=1/
   );
 });
