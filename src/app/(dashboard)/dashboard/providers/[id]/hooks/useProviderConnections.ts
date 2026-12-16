@@ -32,36 +32,44 @@ const MAX_BULK_IDS = 100;
 
 type Translate = ReturnType<typeof useTranslations>;
 
-/** Apply one activation flag to a selection, chunked to the API's batch limit. */
-async function patchActivationChunks(
-  ids: string[],
-  isActive: boolean,
-  t: Translate
-): Promise<{ updated: number; notFound: number; blocked: number }> {
-  let updated = 0;
-  let notFound = 0;
-  let blocked = 0;
+const batchActivationReceipt = z.object({
+  updated: z.number().int().nonnegative(),
+  notFound: z.array(z.string()).optional(),
+  blocked: z.array(z.string()).optional(),
+});
+
+/** Keep acknowledged outcomes when a later request or its response fails. */
+async function patchActivationChunks(ids: string[], isActive: boolean, t: Translate) {
+  const progress = { completed: 0, updated: 0, notFound: 0, blocked: 0 };
   for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
-    const chunk = ids.slice(i, i + MAX_BULK_IDS);
-    const res = await fetch("/api/providers", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: chunk, isActive }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(
-        data.error?.message ||
-          data.error ||
-          providerText(t, "batchUpdateFailed", "Batch update failed")
-      );
+    try {
+      const res = await fetch("/api/providers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: ids.slice(i, i + MAX_BULK_IDS), isActive }),
+      });
+      const data = await res.json().catch(() => null);
+      const receipt = res.ok ? batchActivationReceipt.safeParse(data) : null;
+      if (!receipt?.success) {
+        const detail = data?.error?.message ?? data?.error;
+        const message =
+          typeof detail === "string" && detail
+            ? detail
+            : providerText(t, "batchUpdateFailed", "Batch update failed");
+        return { ...progress, failure: message };
+      }
+      progress.completed++;
+      progress.updated += receipt.data.updated;
+      progress.notFound += receipt.data.notFound?.length ?? 0;
+      progress.blocked += receipt.data.blocked?.length ?? 0;
+    } catch {
+      return {
+        ...progress,
+        failure: providerText(t, "batchUpdateNetworkError", "Network error during batch update"),
+      };
     }
-    const data = await res.json();
-    updated += data.updated ?? 0;
-    notFound += Array.isArray(data.notFound) ? data.notFound.length : 0;
-    blocked += Array.isArray(data.blocked) ? data.blocked.length : 0;
   }
-  return { updated, notFound, blocked };
+  return { ...progress, failure: null };
 }
 const PAGE_SIZE = 50;
 
@@ -1002,10 +1010,40 @@ export function useProviderConnections(
     setBatchUpdating(isActive ? "activate" : "deactivate");
     await enqueueActivation(async () => {
       try {
-        const { updated, notFound, blocked } = await patchActivationChunks(ids, isActive, t);
-
-        await fetchConnections();
-
+        const { completed, updated, notFound, blocked, failure } = await patchActivationChunks(
+          ids,
+          isActive,
+          t
+        );
+        // The failed request may have committed before its response was lost.
+        // Always reconcile from the server and never retry the failed chunk here.
+        const refreshed = await fetchConnections().catch(() => false);
+        const unconfirmed = refreshed
+          ? ""
+          : providerText(
+              t,
+              "batchUpdateStatusUnconfirmed",
+              "Connection status is not confirmed because refresh failed."
+            );
+        if (failure !== null) {
+          const stopped =
+            completed > 0
+              ? providerText(
+                  t,
+                  "batchUpdateInterrupted",
+                  "Batch stopped: {count} updated, {blocked} blocked, {missing} no longer exist in confirmed batches. {reason}",
+                  { count: updated, blocked, missing: notFound, reason: failure }
+                )
+              : failure;
+          const message = [stopped, unconfirmed].filter(Boolean).join(" ");
+          if (completed > 0) notify.warning(message);
+          else notify.error(message);
+          return;
+        }
+        if (unconfirmed) {
+          notify.warning(unconfirmed);
+          return;
+        }
         if (blocked > 0) {
           notify.warning(
             providerText(

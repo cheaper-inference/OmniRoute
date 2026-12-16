@@ -212,6 +212,58 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     );
   });
 
+  it.each([true, false])(
+    "reconciles after the second activation chunk fails (refresh ok=%s)",
+    async (refreshOk) => {
+      const connections = Array.from({ length: 101 }, (_, i) => ({
+        ...OPENAI_CONNECTION,
+        id: "account-" + i,
+        isActive: false,
+      }));
+      let stored = connections;
+      const { fn } = installFetchMock(connections, { status: 200, body: {} });
+      const fallthrough = fn.getMockImplementation()!;
+      const chunkSizes: number[] = [];
+      let reconciliationReads = 0;
+      fn.mockImplementation(async (input, init) => {
+        if (init?.method === "PATCH") {
+          const { ids } = JSON.parse(String(init.body)) as { ids: string[] };
+          chunkSizes.push(ids.length);
+          if (chunkSizes.length === 2)
+            return jsonResponse(503, { error: "Second batch unavailable" });
+          const applied = new Set(ids);
+          stored = stored.map((row) => (applied.has(row.id) ? { ...row, isActive: true } : row));
+          return jsonResponse(200, { updated: ids.length, blocked: [], notFound: [] });
+        }
+        if (String(input).startsWith("/api/providers") && chunkSizes.length > 0) {
+          reconciliationReads++;
+          return refreshOk
+            ? jsonResponse(200, { connections: stored })
+            : jsonResponse(503, { error: "Could not read connections" });
+        }
+        return fallthrough(input, init);
+      });
+
+      const getResult = await mountHook("openai");
+      act(() => {
+        for (const row of connections) getResult().handleToggleSelectOne(row.id);
+      });
+      await act(async () => getResult().handleBatchSetActive(true));
+
+      expect(chunkSizes).toEqual([100, 1]);
+      expect(reconciliationReads).toBe(1);
+      expect(notify.success).not.toHaveBeenCalled();
+      expect(notify.warning.mock.calls[0]?.[0]).toMatch(/100.*updated/i);
+      if (!refreshOk) {
+        expect(notify.warning.mock.calls[0]?.[0]).toMatch(/status.*not confirmed/i);
+      }
+      expect(getResult().connections.find((row) => row.id === "account-0")?.isActive).toBe(
+        refreshOk
+      );
+      expect(getResult().connections.find((row) => row.id === "account-100")?.isActive).toBe(false);
+    }
+  );
+
   it("keeps a quarantined connection inactive when activation is clamped", async () => {
     const connection = { ...OPENAI_CONNECTION, isActive: false };
     const { fn } = installFetchMock([connection], {
