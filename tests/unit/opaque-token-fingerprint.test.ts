@@ -84,6 +84,8 @@ const MIGRATED_FILES = [
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
   "src/lib/db/apiKeys.ts",
+  // Legacy dashboard cookies without a jti are revoked under a fingerprint of the cookie.
+  "src/lib/db/dashboardSessions.ts",
   "src/lib/db/registeredKeys.ts",
   "src/lib/db/jsonMigration/apiKeysImport.ts",
   "src/sse/services/credentialSelectionDiagnostics.ts",
@@ -96,6 +98,11 @@ const MIGRATED_FILES = [
   "src/app/api/oauth/chatgpt/session/route.ts",
   "src/lib/db/agentSessions.ts",
   "src/lib/db/proxyTraffic.ts",
+  // Rosebud caller scope and binding file names, the Kiro catalog cache key and the sticky
+  // session id: the same sha256 fingerprints, moved to the helper.
+  "open-sse/services/rosebud/imageBinding.ts",
+  "open-sse/services/kiroModels.ts",
+  "open-sse/services/sessionManager.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -122,6 +129,15 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
+});
+
+test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/services/rosebud/runtime.ts"), "utf8");
+  assert.ok(source.includes("opaqueTokenFingerprint(text)"));
+  const sinks = source.match(/createHash\(/g) ?? [];
+  assert.equal(sinks.length, 1, "only the artifact content checksum hashes inline");
+  assert.ok(source.includes('sha256: createHash("sha256").update(data).digest("hex")'));
 });
 
 test("the Z Code per-key state map is keyed through the helper", () => {

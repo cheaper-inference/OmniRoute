@@ -967,6 +967,12 @@ export function getExplicitModelOutputCap(
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
 
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
+
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
     resolved.model,

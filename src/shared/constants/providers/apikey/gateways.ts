@@ -1,6 +1,7 @@
 import { ainetcafeGateway } from "./ainetcafe";
 import { evrenGateway } from "./evren";
 import { cheapaimodelGateway } from "./cheapaimodel";
+import { APIKEY_PROVIDERS_OBSCURIFY } from "./obscurify";
 import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
 /** APIKEY provider catalog — gateways family. Pure data; merged by apikey/index.ts via spread. */
@@ -8,6 +9,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...evrenGateway,
   ...cheapaimodelGateway,
+  ...APIKEY_PROVIDERS_OBSCURIFY,
   ...onomeoGateway,
   ...unificallyGateway,
   martllm: {
@@ -141,6 +143,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     authHint: "Create an API key for the Gateway product in your TTOken dashboard.",
     notice: {
       apiKeyUrl: "https://ttoken.dev/dashboard/keys",
+    },
+  },
+  lunomi: {
+    id: "lunomi",
+    serviceKinds: ["llm"],
+    alias: "lunomi",
+    name: "Lunomi",
+    icon: "bolt",
+    color: "#6366F1",
+    textIcon: "LN",
+    website: "https://lunomi.io",
+    passthroughModels: true,
+    authHint: "Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token.",
+    notice: {
+      apiKeyUrl: "https://lunomi.io/keys",
     },
   },
   "command-code": {
@@ -769,6 +786,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "OrcaRouter advertises a rotating selection of zero-priced models and vouchers. Open offers need an account. Partner offers can require a card, an eligible email or an invitation.",
     apiHint:
       "Create an API key (starts with sk-orca-) at https://www.orcarouter.ai, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.orcarouter.ai/v1.",
+  },
+  nodecode: {
+    id: "nodecode",
+    serviceKinds: ["llm"],
+    alias: "nodecode",
+    name: "Nodecode",
+    icon: "router",
+    color: "#DC2626",
+    textIcon: "NC",
+    passthroughModels: true,
+    website: "https://nodecode.ai",
+    apiHint:
+      "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
   "api-airforce": {
     id: "api-airforce",
@@ -1818,5 +1848,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "LT",
     passthroughModels: true,
     website: "https://llmtr.com",
+  },
+  iteracompute: {
+    id: "iteracompute",
+    alias: "ic",
+    name: "IteraCompute",
+    icon: "hub",
+    color: "#087DFF",
+    textIcon: "IC",
+    website: "https://iteracompute.com",
+    apiKeyUrl: "https://iteracompute.com/api-keys",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
   },
 };

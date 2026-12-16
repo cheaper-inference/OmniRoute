@@ -1591,11 +1591,6 @@
       "count": 8
     }
   },
-  "src/sse/handlers/chatHelpers.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
   "tests/benchmarks/pipeline-accuracy.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -3331,11 +3326,6 @@
     "@typescript-eslint/no-explicit-any": {
       "count": 7
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/unit/field-400-downgrade.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }

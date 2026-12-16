@@ -100,11 +100,13 @@ test("the placeholder keeps the tool response and the turn order valid", () => {
 
   for (const content of result.contents) {
     const kinds = content.parts.map((p) => Object.keys(p)[0]);
-    // A tool_result turn is one functionResponse (the placeholder text is folded into it),
-    // optionally followed by its kept image.
+    // A tool_result turn is a kept image (when present) followed by one
+    // functionResponse (its placeholder text is folded into the response):
+    // Gemini 4 requires the functionResponse to be the last part.
     if (kinds.includes("functionResponse")) {
       assert.ok(
-        kinds.length === 1 || (kinds.length === 2 && kinds[1] === "inlineData"),
+        kinds.length === 1 ||
+          (kinds.length === 2 && kinds[0] === "inlineData" && kinds[1] === "functionResponse"),
         `unexpected part order: ${kinds.join(",")}`
       );
     }
