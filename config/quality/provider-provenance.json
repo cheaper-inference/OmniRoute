@@ -1907,7 +1907,8 @@
     "nodecode",
     "pareto",
     "desearch-search",
-    "modapi"
+    "modapi",
+    "trustedrouter"
   ],
   "factsByProvider": {
     "nutrient": {

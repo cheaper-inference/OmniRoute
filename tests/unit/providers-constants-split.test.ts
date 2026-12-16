@@ -139,6 +139,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
     ["bharatcode", "APIKEY_PROVIDERS_BHARATCODE"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],

@@ -182,6 +182,7 @@ export const PROVIDER_ENDPOINTS = {
   paraloncloud: "https://paraloncloud.com/v1/chat/completions",
   empiriolabs: "https://api.empiriolabs.ai/v1/chat/completions",
   "fal-openrouter": "https://fal.run/openrouter/router/openai/v1/chat/completions",
+  trustedrouter: "https://api.trustedrouter.com/v1/chat/completions",
   openai: "https://api.openai.com/v1/chat/completions",
   anthropic: "https://api.anthropic.com/v1/messages",
   gemini: "https://generativelanguage.googleapis.com/v1beta/models",

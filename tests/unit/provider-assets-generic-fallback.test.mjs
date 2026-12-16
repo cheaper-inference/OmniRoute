@@ -371,6 +371,8 @@ test("provider bundle retires exactly the 78 unresolved assets and keeps the gen
   // desearch (#22502): the official Desearch icon with a probable provenance record — 146 → 147.
   // ModAPI: team-supplied logomark with a provenance record (unresolved status,
   // non-blocking) ships in the bundle — 146 → 147.
+  // trustedrouter: contributor-supplied official logomark with a provenance record
+  // (unresolved status, non-blocking) ships in the bundle — 146 → 147.
   assert.equal(distributedAssets.length, 147, "all 147 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
