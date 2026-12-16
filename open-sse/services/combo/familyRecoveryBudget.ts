@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { parseModel } from "../model.ts";
 import { estimateCandidateCost } from "./candidateBudget.ts";
-import { lookupBlendedCandidateCost } from "./candidateCost.ts";
+import { lookupBlendedCandidateCost, type PricingLookup } from "./candidateCost.ts";
 
 export interface ComboFamilyBudget {
   readonly maxEstimatedCost: number;
   readonly estimatedInputTokens: number;
+  /** Price source the dispatcher injects; open-sse does not read src/lib/db itself. */
+  readonly getPricing?: PricingLookup;
 }
 
 const budgetScope = new AsyncLocalStorage<ComboFamilyBudget>();
@@ -27,9 +29,11 @@ export function createComboFamilyBudget(
 /** Both the combo quality loop and its downstream chat-core recovery share this request scope. */
 export function withComboFamilyBudget<T>(
   budget: ComboFamilyBudget | undefined,
-  dispatch: () => T
+  dispatch: () => T,
+  getPricing?: PricingLookup
 ): T {
-  return budget ? budgetScope.run(budget, dispatch) : dispatch();
+  if (!budget) return dispatch();
+  return budgetScope.run(getPricing ? { ...budget, getPricing } : budget, dispatch);
 }
 
 export function getComboFamilyBudget(): ComboFamilyBudget | undefined {
@@ -41,10 +45,12 @@ export async function isFamilyRecoveryWithinBudget(
   candidate: string,
   budget: ComboFamilyBudget
 ): Promise<boolean> {
-  const { getPricingForModel } = await import("@/lib/db/settings");
+  const { getPricing } = budget;
+  // Without an injected price source the sibling has no established price.
+  if (!getPricing) return false;
   const model = parseModel(candidate).model || candidate;
   const costPer1MTokens = await lookupBlendedCandidateCost(provider, model, async (id, modelId) => {
-    const pricing = await getPricingForModel(id, modelId);
+    const pricing = await getPricing(id, modelId);
     const input = pricing?.input;
     return typeof input === "number" || (typeof input === "string" && input.trim())
       ? pricing

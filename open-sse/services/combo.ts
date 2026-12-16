@@ -854,6 +854,12 @@ export async function handleComboChat(
   return response;
 }
 
+/** Database prices for family-recovery budgets, injected into combo/familyRecoveryBudget.ts. */
+async function getSettingsPricing(provider: string, model: string) {
+  const { getPricingForModel } = await import("@/lib/db/settings");
+  return getPricingForModel(provider, model);
+}
+
 async function handleComboChatInner({
   body,
   combo,
@@ -1449,8 +1455,10 @@ async function handleComboChatInner({
   try {
     return resolveHeldTruncatedResponse(
       state,
-      await withComboFamilyBudget(targetResolution.familyRecoveryBudget, () =>
-        dispatchWithCooldownRetry({ state, deps, extra })
+      await withComboFamilyBudget(
+        targetResolution.familyRecoveryBudget,
+        () => dispatchWithCooldownRetry({ state, deps, extra }),
+        getSettingsPricing
       )
     );
   } finally {
