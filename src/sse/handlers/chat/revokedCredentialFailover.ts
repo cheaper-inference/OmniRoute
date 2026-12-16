@@ -293,6 +293,23 @@ export function recordRevokedCredentialFailure(
   return mode;
 }
 
+type AccountCredentials = { connectionId?: unknown; providerSpecificData?: unknown };
+
+/**
+ * The account that received a failed attempt. An in-pipeline rotation (the codex 429 rotation)
+ * rewrites refreshedCredentials, not credentials, so the account selected first may not be it.
+ */
+export function servedRevokedAccount(
+  credentials: AccountCredentials,
+  refreshedCredentials: AccountCredentials | null | undefined
+): { connectionId: string; providerSpecificData: unknown } {
+  const served = refreshedCredentials?.connectionId ? refreshedCredentials : credentials;
+  return {
+    connectionId: String(served.connectionId),
+    providerSpecificData: served.providerSpecificData,
+  };
+}
+
 /**
  * Codex's stale-response reselect in chat.ts: a refresh the token endpoint rejected parks the
  * account, so its plain 401 comes back stale and never reaches the failover path. Records the

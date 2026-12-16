@@ -14,6 +14,7 @@ import {
   recordRevokedCredentialFailure,
   revokedCredentialFailoverBlockedResponse,
   revokedCredentialFailoverRefusal,
+  servedRevokedAccount,
   startRevokedCredentialFailover,
   type RevokedCredentialFailoverGuard,
 } from "./chat/revokedCredentialFailover.ts";
@@ -2718,8 +2719,7 @@ async function handleSingleModelChat(
         // A refresh the token endpoint rejected parks the account and leaves its plain 401
         // stale: revokedCredentialFailover still applies before reselecting.
         const revokedEnds = await recordRevokedBeforeReselect(revokedFailover, result, {
-          connectionId: credentials.connectionId,
-          providerSpecificData: credentials.providerSpecificData,
+          ...servedRevokedAccount(credentials, refreshedCredentials),
           excluded: excludedConnectionIds,
           model,
           log,
@@ -3373,8 +3373,7 @@ async function handleSingleModelChat(
       // revokedCredentialFailover (opt-in): remember a revoked account for the rest of this
       // request. "any-account" (the default) records nothing (null) and changes nothing below.
       const revokedFailoverBlock = recordRevokedCredentialFailure(revokedFailover, result, {
-        connectionId: credentials.connectionId,
-        providerSpecificData: credentials.providerSpecificData,
+        ...servedRevokedAccount(credentials, refreshedCredentials),
         model,
         log,
       });

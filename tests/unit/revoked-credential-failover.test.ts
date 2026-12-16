@@ -445,6 +445,30 @@ test("none: a plain 401 whose refresh is then rejected returns the 401 and dials
   await assertUntouched(c);
 });
 
+test("other-workspace: closes the account that received the 401 after an in-attempt rotation", async () => {
+  // A codex 429 rotates a -> b inside one attempt; b answers the revoked 401. The guard must
+  // close b's workspace (ws-2), not the workspace of a, the account selected first.
+  await setMode({ mode: "other-workspace" });
+  await seat("a", "ws-1", 1);
+  await seat("b", "ws-2", 2);
+  const c = await seat("c", "ws-2", 3);
+  await seat("d", "ws-1", 4);
+  const dialed = upstream((name) => {
+    if (name === "a") {
+      return Response.json(
+        { error: { type: "usage_limit_reached", message: "limit reached" } },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+    return name === "b" ? revoked401() : success();
+  });
+  const response = await chat();
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.deepEqual(dialed, ["a", "b", "d"]);
+  await assertUntouched(c);
+});
+
 // ── Combos: one guard per combo request, shared by every target ─────────────
 
 async function pinnedCombo(name: string, ids: string[]) {
