@@ -16,7 +16,11 @@ import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
-import { createLazyRowProxy, modelAvailabilityRevision } from "./providers/lazyConnectionView";
+import {
+  createLazyRowProxy,
+  modelAvailabilityRevision,
+  type ProviderConnectionRecord,
+} from "./providers/lazyConnectionView";
 import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
 import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
 import { reorderConnections } from "./providers/deletion";
@@ -59,6 +63,10 @@ import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import {
+  notifyOnExpiredTransition,
+  type ConnectionAuthFailureContext,
+} from "@/lib/webhooks/connectionAuthFailed";
 
 import {
   withNullableMaxConcurrent,
@@ -334,7 +342,9 @@ export function getProviderConnectionsCount(filter: JsonRecord = {}): number {
   return row.cnt;
 }
 
-export async function getProviderConnectionById(id: string) {
+export async function getProviderConnectionById(
+  id: string
+): Promise<ProviderConnectionRecord | null> {
   const db = getDbInstance() as unknown as DbLike;
   ensureProviderSpecificDataSecretsEncrypted(db);
   const row = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
@@ -354,7 +364,7 @@ export async function getProviderConnectionById(id: string) {
   Object.defineProperty(connection, modelAvailabilityRevision, {
     value: (row as JsonRecord).model_availability_revision,
   });
-  return connection;
+  return connection as ProviderConnectionRecord;
 }
 
 export interface ProviderConnectionDisplayMetadata {
@@ -676,6 +686,20 @@ export async function createProviderConnection(data: JsonRecord) {
     // oauth connection for the same account.
   }
 
+  // Opt-in: only an explicit `allowOverwrite: false` refuses to replace a stored connection.
+  // Omitted keeps the upsert. The flag is a request switch, never persisted.
+  if (data.allowOverwrite !== undefined) {
+    const { allowOverwrite, ...rest } = data;
+    data = rest;
+    if (allowOverwrite === false && existing) {
+      throw Object.assign(new Error("A connection with this name or key already exists"), {
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: toStringOrNull(existing.id),
+        existingName: toStringOrNull(existing.name),
+      });
+    }
+  }
+
   if (existing) {
     const existingId = toStringOrNull(existing.id);
     if (!existingId) return null;
@@ -721,10 +745,13 @@ export async function createProviderConnection(data: JsonRecord) {
       isCommonChatGptWebRetiredProviderId(merged.provider)
     ) {
       invalidateDbCache("connections");
-      return (await getProviderConnectionById(existingId)) ?? returnedConnection;
+      return (
+        (await getProviderConnectionById(existingId)) ??
+        (returnedConnection as ProviderConnectionRecord)
+      );
     }
 
-    return returnedConnection;
+    return returnedConnection as ProviderConnectionRecord;
   }
 
   // Generate name: prefer explicit name, then email, then a stable short-ID label.
@@ -837,11 +864,12 @@ export async function createProviderConnection(data: JsonRecord) {
     connection.rateLimitOverrides = result.sanitized;
   }
 
-  _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
   const providerId = toStringOrNull(data.provider);
-  if (providerId) {
-    reorderConnections(db, providerId);
-  }
+  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+  db.transaction(() => {
+    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+    if (providerId) reorderConnections(db, providerId);
+  })();
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -858,10 +886,13 @@ export async function createProviderConnection(data: JsonRecord) {
     isRuntimeRetiredProviderId(providerId) ||
     isCommonChatGptWebRetiredProviderId(providerId)
   ) {
-    return (await getProviderConnectionById(String(connection.id))) ?? returnedConnection;
+    return (
+      (await getProviderConnectionById(String(connection.id))) ??
+      (returnedConnection as ProviderConnectionRecord)
+    );
   }
 
-  return returnedConnection;
+  return returnedConnection as ProviderConnectionRecord;
 }
 
 function _insertConnectionRow(db: DbLike, conn: JsonRecord) {
@@ -1037,7 +1068,16 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   mediaServiceChange?: MediaServiceChange;
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
+  /** Stage/status of the auth failure behind a write that may park the account as expired. */
+  authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
+  /**
+   * Apply the write only while providerSpecificData still holds this exact
+   * (decrypted) value. The comparison runs inside the same transaction as the
+   * write, so a rotation that finishes after the caller read the row cannot
+   * overwrite a credential an operator replaced in the meantime.
+   */
+  expectedProviderSpecificData?: Record<string, unknown>;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
 };
@@ -1159,6 +1199,17 @@ export async function updateProviderConnection(
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
+    if (opts?.expectedProviderSpecificData) {
+      const currentProviderSpecificData = toRecord(
+        decryptConnectionFields({ ...existingCamel }).providerSpecificData
+      );
+      if (
+        JSON.stringify(currentProviderSpecificData) !==
+        JSON.stringify(opts.expectedProviderSpecificData)
+      ) {
+        return null;
+      }
+    }
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
@@ -1168,10 +1219,10 @@ export async function updateProviderConnection(
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
-    return { existing, merged, committedFence, wasOptedOut, isOptedOut };
+    return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   })();
   if (!applied) return null;
-  const { existing, merged, committedFence } = applied;
+  const { existing, existingCamel, merged, committedFence } = applied;
   if (applied.wasOptedOut !== applied.isOptedOut) {
     // #2997: the cached verdict must follow the flag at once, and in-memory engine
     // state written before the opt-out (semaphore block, limiter pause) is dropped.
@@ -1179,6 +1230,7 @@ export async function updateProviderConnection(
     if (applied.isOptedOut) notifyCoolingOptOutEnabled(id);
   }
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
+  notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
   backupDbFile("pre-write");
   invalidateConnectionUpdate(id, data, opts);
   bumpProxyConfigGeneration();
@@ -1217,10 +1269,12 @@ export async function updateProviderConnection(
     isRuntimeRetiredProviderId(merged.provider) ||
     isCommonChatGptWebRetiredProviderId(merged.provider)
   ) {
-    return (await getProviderConnectionById(id)) ?? returnedConnection;
+    return (
+      (await getProviderConnectionById(id)) ?? (returnedConnection as ProviderConnectionRecord)
+    );
   }
 
-  return returnedConnection;
+  return returnedConnection as ProviderConnectionRecord;
 }
 
 export {

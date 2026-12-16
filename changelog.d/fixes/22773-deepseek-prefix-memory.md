@@ -1,0 +1,1 @@
+- Keep changing memory out of the reusable prompt prefix on the direct DeepSeek API. Respect per-connection opt-outs when placing memory on automatic caching routes.

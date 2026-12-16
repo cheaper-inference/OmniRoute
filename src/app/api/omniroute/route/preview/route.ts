@@ -24,7 +24,8 @@ export async function POST(request: Request): Promise<Response> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.message }, { status: 400 });
+  if (parsed.success === false)
+    return NextResponse.json({ error: parsed.error.message }, { status: 400 });
 
   const result = rankCandidates(parsed.data);
   return NextResponse.json({

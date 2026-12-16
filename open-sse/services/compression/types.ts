@@ -136,6 +136,7 @@ export interface CodexResponsesConfig {
 
 export interface RelevanceConfig {
   enabled: boolean;
+  compressToolResults: boolean;
   overlapThreshold: number;
   budgetPercent: number;
   boilerplateWeight: number;
@@ -189,7 +190,8 @@ export interface LiteConfig {
 
 export interface CompressionPipelineStep {
   engine: CompressionEngineId;
-  intensity?: CavemanIntensity | RtkIntensity;
+  /** Structural engines use free-form levels; API schemas enforce named-engine enums. */
+  intensity?: string;
   config?: Record<string, unknown>;
 }
 

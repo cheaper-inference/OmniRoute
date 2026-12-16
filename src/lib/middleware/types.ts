@@ -90,6 +90,8 @@ export interface HookConfig {
   runCount: number;
   /** Last error message if execution failed */
   lastError?: string;
+  /** Set while the hook is paused after repeated timeouts; the time it runs again (ISO). Not saved. */
+  disabledUntil?: string;
 }
 
 /** Serialized hook config for DB storage */

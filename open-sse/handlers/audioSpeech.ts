@@ -25,6 +25,7 @@ import { kieExecutor } from "../executors/kie.ts";
 import { extractSpeechInstruction, vertexGenerateSpeech } from "../executors/vertexMedia.ts";
 import { handleGeminiTtsSpeech } from "../executors/geminiTts.ts";
 import { handleAwsPollySpeech } from "../executors/awsPollyTts.ts";
+import { handleAzureSpeechTts } from "../executors/azureSpeechTts.ts";
 import { GttsUpstreamError, normalizeGttsLang, synthesizeGtts } from "../executors/gtts.ts";
 import { handleFishAudioSpeech } from "../executors/fishAudioTts.ts";
 import { handleDashscopeTtsSpeech } from "../executors/dashscopeTts.ts";
@@ -822,6 +823,43 @@ async function handleMinimaxSpeech(providerConfig, body, modelId, token) {
   });
 }
 
+/** Ollama speech (Phonon): only wav and pcm are served; anything else is a 400 before any call. */
+async function handleOllamaSpeech(providerConfig, body, modelId) {
+  const requested = typeof body.response_format === "string" ? body.response_format : "";
+  // Missing, mp3 and wav all map to wav (a choice, not a vendor rule; the vendor documents wav and pcm only).
+  const format =
+    requested === "pcm"
+      ? "pcm"
+      : requested === "" || requested === "mp3" || requested === "wav"
+        ? "wav"
+        : null;
+  if (!format) {
+    return errorResponse(400, "Ollama speech supports response_format wav or pcm only");
+  }
+
+  const res = await fetch(providerConfig.baseUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: modelId,
+      input: body.input,
+      voice: body.voice || providerConfig.defaultVoice || "default",
+      response_format: format,
+    }),
+  });
+
+  if (!res.ok) {
+    return upstreamErrorResponse(res, await res.text());
+  }
+
+  return new Response(res.body, {
+    status: 200,
+    headers: {
+      "Content-Type": format === "pcm" ? "audio/L16" : "audio/wav",
+    },
+  });
+}
+
 /**
  * Handle Coqui TTS (local, no auth)
  * POST {baseUrl} with { text, speaker_id } → WAV audio
@@ -963,7 +1001,7 @@ async function handleAudioSpeech({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No speech provider found for model "${body.model}". Use format provider/model. Available: openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen`
+      `No speech provider found for model "${body.model}". Use format provider/model. Available: azure-speech, openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen`
     );
   }
 
@@ -979,6 +1017,10 @@ async function handleAudioSpeech({
     // Route to provider-specific handler
     if (providerConfig.format === "grok-tts") {
       return handleGrokSpeech(providerConfig, body, credentials);
+    }
+
+    if (providerConfig.format === "azure-speech-tts") {
+      return await handleAzureSpeechTts(body, token, credentials);
     }
 
     if (providerConfig.format === "uc-tts") {
@@ -1093,6 +1135,10 @@ async function handleAudioSpeech({
 
     if (providerConfig.format === "renderhour-tts") {
       return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
+    }
+
+    if (providerConfig.format === "ollama-tts") {
+      return handleOllamaSpeech(providerConfig, body, modelId);
     }
 
     if (providerConfig.format === "syntx-audio") {

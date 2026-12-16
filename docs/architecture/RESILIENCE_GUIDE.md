@@ -161,9 +161,15 @@ rolling window: the last 20 samples within 15 minutes
 up to `weight` points to each candidate of the pair. Half of that comes from latency as a ratio to
 the faster candidate (twice as slow takes the full half) and half from the rolling error rate.
 The term applies only when both candidates have at least 3 samples, so new accounts are not
-penalized, and its ceiling stays below the quota-blocked and quota-exhausted penalties. It
+penalized, and its ceiling stays below the quota-blocked and quota-exhausted penalties. That
+rule means a slow account keeps winning ties against one that has never been tried, so the
+untried one never gets its first samples. `p2cLatency.oneSidedFloorMs` (range 0-600000, default
+`0` = off) opts into a one-sided comparison: when only one candidate has 3 samples, it takes the
+latency penalty if its average TTFB is above the floor, measured against the floor (twice the
+floor takes the full half), plus its error-rate half. The untried candidate is never penalized. It
 adds no circuit of its own: failing accounts are still handled by the cooldown, lockout and
-breaker layers. Set it with `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+breaker layers. Set it with `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, or
+`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` to add the one-sided floor.
 
 **Reasoning frames restart the content-stall budget.** A reasoning model can think for
 minutes before its first visible token: Claude streams `thinking_delta` frames whose
@@ -1071,8 +1077,16 @@ The provider circuit breaker, connection cooldown, and model lockout all run ins
 gateway. If the client cannot reach the gateway, it gets a connection error. OmniRoute cannot
 intercept that failure. The client decides whether to retry and what message to show.
 
-OmniRoute currently provides no client-side fallback and defines no policy for it. Configure
-any alternate route in the client or in front of the gateway.
+OmniRoute fails fast and ships no automatic client-side fallback. Sending requests straight to a
+provider while the gateway is down would skip budgets, key policies, guardrails and request
+logs, and would bill the user's own provider account without notice. To use a client without
+OmniRoute, switch it explicitly:
+
+- `omniroute config disconnect claude` (or `codex`) points the client back to its own provider.
+  It works with the gateway stopped: it edits only the client's configuration file and reuses
+  the backups in `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (or `codex`) points the client back to OmniRoute with the
+  settings saved while it was connected.
 
 - `GET /api/health` checks liveness without authentication.
 - `GET /api/health/ping` checks readiness, including whether the database responds.

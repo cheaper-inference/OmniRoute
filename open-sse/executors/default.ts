@@ -20,6 +20,10 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
@@ -67,10 +71,12 @@ import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgent
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
+import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -173,9 +179,18 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
   }
 }
 
+/** Per-message reasoning fields a provider's endpoint rejects with a 4xx (see transformRequest). */
+const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  mistral: ["reasoning_content"],
+  cerebras: ["reasoning_content"],
+};
+
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
-    super(provider, PROVIDERS[provider] || PROVIDERS.openai);
+    super(
+      provider,
+      Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : { format: "openai" }
+    );
     const registryEntry = getRegistryEntry(provider);
     if (registryEntry?.poolConfig) {
       this.poolConfig = normalizePoolConfig(registryEntry.poolConfig) ?? undefined;
@@ -367,11 +382,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "sglang":
       case "tabbyapi":
       case "oobabooga": {
-        // #3197 (residual of #3136): for self-hosted/local providers, prefer the
-        // catalog's localDefault when no explicit baseUrl is set. `this.config`
-        // falls back to PROVIDERS.openai for providers not in the open-sse
-        // registry (llama-cpp, etc.), so without this guard an empty baseUrl
-        // silently hits OpenAI's API. Fall back to localDefault BEFORE config.
+        // Prefer the catalog's local default when the connection has no URL.
         const localDefault = LOCAL_PROVIDERS[this.provider]?.localDefault;
         const baseUrl =
           credentials?.providerSpecificData?.baseUrl || localDefault || this.config.baseUrl;
@@ -415,6 +426,11 @@ export class DefaultExecutor extends BaseExecutor {
           defaultChatUrl: this.config.baseUrl,
         });
       }
+      case "anthropic": {
+        const entry = getRegistryEntry("anthropic");
+        const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
+      }
       case "claude":
       case "glm":
       case "glmt":
@@ -445,7 +461,7 @@ export class DefaultExecutor extends BaseExecutor {
         if (this.provider === "byteplus") {
           return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
         }
-        const url = this.config.baseUrl;
+        const url = this.config.baseUrl ?? "";
         const entry = getRegistryEntry(this.provider);
         return entry?.urlSuffix ? `${url}${entry.urlSuffix}` : url;
       }
@@ -840,6 +856,7 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults);
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
+    if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -893,15 +910,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    // 9router#1649: Mistral's API returns 422 (extra_forbidden) when an
-    // assistant message carries a `reasoning_content` field (replayed thinking
-    // from a prior turn, e.g. via the Codex /responses path). The field is
-    // nested per-message, so the generic top-level 400/field-downgrade retry
-    // doesn't cover it. Strip it from every message before sending — scoped to
-    // Mistral so DeepSeek (which *requires* replayed reasoning_content) is
-    // unaffected.
+    // The generic top-level 400/field-downgrade retry does not reach per-message fields.
+    // 9router#1649: Mistral answers 422 extra_forbidden to `reasoning_content`.
+    const rejectedMessageFields = REJECTED_MESSAGE_REASONING_FIELDS[this.provider];
     if (
-      this.provider === "mistral" &&
+      Array.isArray(rejectedMessageFields) &&
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
@@ -911,17 +924,12 @@ export class DefaultExecutor extends BaseExecutor {
       const messages = record.messages as unknown[];
       let mutated = false;
       const cleaned = messages.map((msg) => {
-        if (
-          msg &&
-          typeof msg === "object" &&
-          !Array.isArray(msg) &&
-          Object.prototype.hasOwnProperty.call(msg, "reasoning_content")
-        ) {
-          mutated = true;
-          const { reasoning_content: _dropped, ...rest } = msg as Record<string, unknown>;
-          return rest;
-        }
-        return msg;
+        if (!msg || typeof msg !== "object" || Array.isArray(msg)) return msg;
+        if (!rejectedMessageFields.some((field) => Object.hasOwn(msg, field))) return msg;
+        mutated = true;
+        const rest = { ...(msg as Record<string, unknown>) };
+        for (const field of rejectedMessageFields) delete rest[field];
+        return rest;
       });
       if (mutated) {
         withDefaults = { ...record, messages: cleaned };
@@ -950,24 +958,13 @@ export class DefaultExecutor extends BaseExecutor {
           defaultsRecord.stream !== undefined &&
           defaultsRecord.stream !== true;
         if (bodyDisablesStreamOptions) {
-          if (Object.prototype.hasOwnProperty.call(defaultsRecord, "stream_options")) {
-            const withoutStreamOptions = { ...defaultsRecord };
-            delete withoutStreamOptions.stream_options;
-            withDefaults = withoutStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, false);
+        } else {
+          const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, true, disableStreamOptions);
+          if (!disableStreamOptions) {
+            withDefaults = { ...(withDefaults as Record<string, unknown>), stream: true };
           }
-        } else if (!credentials?.providerSpecificData?.disableStreamOptions) {
-          withDefaults = {
-            ...withDefaults,
-            stream: true,
-            stream_options: {
-              ...((defaultsRecord.stream_options as object) || {}),
-              include_usage: true,
-            },
-          };
-        } else if (Object.prototype.hasOwnProperty.call(withDefaults, "stream_options")) {
-          const withoutStreamOptions = { ...withDefaults } as Record<string, unknown>;
-          delete withoutStreamOptions.stream_options;
-          withDefaults = withoutStreamOptions;
         }
         // #18007: stream_options opt-out must not leave a client stream:false on the wire.
         if (!bodyDisablesStreamOptions && isForceStreamProvider(this.provider)) {
@@ -1180,7 +1177,24 @@ export class DefaultExecutor extends BaseExecutor {
     return super.needsRefresh(credentials);
   }
 
+  private hasUpstreamUrl({ body, credentials, model, stream }: ExecuteInput): boolean {
+    if (Object.hasOwn(PROVIDERS, this.provider)) return true;
+    if (this.provider.startsWith("openai-compatible-")) return true;
+    if (this.provider.startsWith("anthropic-compatible-")) return true;
+    const baseUrl = this.resolveBaseUrl(credentials, LOCAL_PROVIDERS[this.provider]?.localDefault);
+    if (baseUrl.trim()) return true;
+
+    // A specialized executor can supply its own endpoint, such as a deployment URL.
+    return (
+      this.buildUrl !== DefaultExecutor.prototype.buildUrl &&
+      URL.canParse(this.buildUrlForBody(model, body, stream, 0, credentials))
+    );
+  }
+
   async execute(input: ExecuteInput) {
+    if (!this.hasUpstreamUrl(input)) {
+      return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
+    }
     if (this.provider === "openrouter") {
       const body = input.body as Record<string, unknown>;
       const preset =

@@ -146,6 +146,10 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "cherryin",
   "neosantara",
   "shengsuanyun",
+  "nabh-cloud",
+  "apertis",
+  "modelverse",
+  "kymaapi",
   "aihubmix",
   "infron",
   "impossibl",
@@ -156,8 +160,26 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "cometapi",
   "edenai-run",
   "cortecs",
+  "hanzo",
+  "unisound",
+  "infini-ai",
+  "router9",
   "inferbase",
   "jamaibase",
+  "helicone",
+  "therouter",
+  "hostinger",
+  "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
   "crazyrouter",
   "dreamprompting",
   "rewind",
@@ -171,6 +193,14 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "packycode",
   "closeai-proxy",
   "dmxapi",
+  "88api",
+  "aicodewith",
+  "aigocode",
+  "aigc2d",
+  "aicoming-top",
+  "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -241,6 +271,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "atlascloud",
   "llmtr",
   "martllm",
+  "cheapaimodel",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -280,7 +311,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
 
 // Local / Self-Hosted Providers
 

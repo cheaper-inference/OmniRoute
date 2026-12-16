@@ -167,6 +167,22 @@ const operatorErrorReasonSchema = z.enum([
   "unknown",
 ]);
 
+/**
+ * ACP custom agent definitions (settings key `customAgents`). /api/acp/agents writes them and a
+ * settings import restores them; PATCH /api/settings does not accept them.
+ */
+export const customAgentsSettingSchema = z.array(
+  z.object({
+    id: z.string().max(50),
+    name: z.string().max(100),
+    binary: z.string().max(200),
+    versionCommand: z.string().max(300),
+    providerAlias: z.string().max(50),
+    spawnArgs: z.array(z.string().max(200)),
+    protocol: z.enum(["stdio", "http"]),
+  })
+);
+
 export const updateSettingsSchema = z.object({
   connectionTestPrompt: z.string().trim().min(1).max(CONNECTION_TEST_PROMPT_MAX_LENGTH).optional(),
   /** #13917: per-request proxy bulk-import ceiling; resolved by resolveProxyBulkImportLimit. */
@@ -220,6 +236,26 @@ export const updateSettingsSchema = z.object({
   entraGraphFallbackEnabled: z.boolean().optional(),
   /** Encrypted at rest. Only needed for the Graph fallback. */
   entraGraphClientSecret: z.string().max(500).optional(),
+  // Generic OIDC inference auth for /v1/*: any standards-compliant issuer
+  // (Keycloak first). Distinct from the dashboard oidc* block (id_token
+  // admin login) and entraSso* (Microsoft-shaped tokens).
+  oidcInferenceEnabled: z.boolean().optional(),
+  oidcInferenceIssuer: z.string().max(500).optional(),
+  oidcInferenceAudience: z.string().max(300).optional(),
+  /** Authorized client IDs from the access token's azp claim. */
+  oidcInferenceAllowedAzp: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+  /** Token role name (realm or configured audience's client) → OmniRoute key_groups.id. */
+  oidcInferenceRoleMappings: z
+    .array(
+      z.object({
+        role: z.string().min(1).max(200),
+        keyGroupId: z.string().min(1).max(100),
+      })
+    )
+    .max(500)
+    .optional(),
+  /** Key group for users holding no mapped role. Empty/absent = deny. */
+  oidcInferenceDefaultKeyGroupId: z.string().max(100).nullable().optional(),
   enableSocks5Proxy: z.boolean().optional(),
   instanceName: z.string().max(100).optional(),
   customLogoUrl: z.string().max(2000).optional(),
@@ -241,6 +277,7 @@ export const updateSettingsSchema = z.object({
   hideNoThinkVariants: z.boolean().optional(),
   exposeCombosOnly: z.boolean().optional(),
   leanCatalog: z.boolean().optional(),
+  catalogProviderInName: z.boolean().optional(),
   // STRICT_ZERO_COST (opt-in, default "off"): stricter than hidePaidModels — a
   // candidate must be keyless (no credential exists, so no request against it
   // can ever be billed) OR pass a live, fresh, hard-stop-guaranteed quota
@@ -601,20 +638,8 @@ export const updateSettingsSchema = z.object({
   // Usage token buffer — safety margin added to reported prompt/input token counts.
   // Prevents CLI tools from overrunning context windows. Set to 0 to disable.
   usageTokenBuffer: z.number().int().min(0).max(50000).optional(),
-  // Custom CLI agent definitions for ACP
-  customAgents: z
-    .array(
-      z.object({
-        id: z.string().max(50),
-        name: z.string().max(100),
-        binary: z.string().max(200),
-        versionCommand: z.string().max(300),
-        providerAlias: z.string().max(50),
-        spawnArgs: z.array(z.string().max(200)),
-        protocol: z.enum(["stdio", "http"]),
-      })
-    )
-    .optional(),
+  // ACP custom agents (customAgents) are not a PATCH key: /api/acp/agents is their only writer,
+  // and a stored agent's binary runs when the ACP agents list is read.
   // SkillsMP marketplace API key
   skillsmpApiKey: z.string().max(200).optional(),
   // Active skills provider (single source of truth for skills page)
