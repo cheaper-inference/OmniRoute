@@ -417,6 +417,7 @@ async function dispatchImageEditTarget(
       provider: parsed.provider,
       model: parsed.model,
       providerConfig,
+      requireAllReferences: true,
       body: {
         prompt,
         size: size ?? undefined,
