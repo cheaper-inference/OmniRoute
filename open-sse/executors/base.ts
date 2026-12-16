@@ -114,6 +114,7 @@ import {
   getClaudeCodeVersion,
   CLAUDE_CODE_STAINLESS_VERSION,
   buildUserIdJson,
+  claudeIdentitySeed,
   getSessionId,
   parseUpstreamMetadataUserId,
   passthroughUpstreamSessionId,
@@ -1292,7 +1293,8 @@ export class BaseExecutor {
               .summarizeThinking === true
           );
 
-          const seed = activeCredentials?.accessToken || activeCredentials?.apiKey || "anon";
+          // The connection plus its stored account survives a token refresh; see claudeIdentitySeed.
+          const seed = claudeIdentitySeed(activeCredentials);
           const psd = activeCredentials?.providerSpecificData as
             Record<string, unknown> | undefined;
 
