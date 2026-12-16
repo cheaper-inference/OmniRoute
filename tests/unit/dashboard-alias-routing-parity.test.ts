@@ -16,6 +16,7 @@ const knownAliasGaps = {
   voyage: "voyage-ai", // Resolved by the embedding registry.
   jina: "jina-ai", // Embedding and search resolve this alias independently.
   fal: "fal-ai", // Image and video use dedicated registries.
+  gflow: "googleflow-web", // Image and video use dedicated registries.
   stability: "stability-ai", // Image generation uses a dedicated registry.
   bfl: "black-forest-labs", // Image generation uses a dedicated registry.
   mxbai: "mixedbread", // Embeddings use the canonical id in their own registry.
