@@ -64,6 +64,27 @@ async function runStep({ toolId, flags, registry, deps, out }) {
 }
 
 async function launchSteps(ctx) {
+  if (ctx.flags.taskControl !== undefined) {
+    if (ctx.toolId !== "claude")
+      throw new LaunchError("UsageError", "Task controls require Claude Code.");
+    const { control } = await import("../../claude-tasks/controller.ts");
+    const { resolveDataDir } = await import("../../data-dir.mjs");
+    try {
+      const result = control(
+        ctx.deps.launchDeps?.dataDir ?? resolveDataDir(),
+        ctx.deps.launchDeps?.cwd ?? process.cwd(),
+        ctx.flags.taskControl
+      );
+      ctx.out.stdout.write(jsonLine(result));
+      ctx.out.setExitCode(0);
+    } catch {
+      throw new LaunchError(
+        "UsageError",
+        "Local checklist unavailable. Check the project, run ID and storage."
+      );
+    }
+    return;
+  }
   if (ctx.flags.cleanup && (await cleanupStep(ctx))) return;
   if (ctx.list) return listStep(ctx);
   assertToolGiven(ctx);

@@ -267,3 +267,43 @@ test("claude: explicit model below minContextTokens throws ModelUnsuitable", () 
     model: "tiny/ctx-16k",
   });
 });
+
+test("claude: task plugin is opt-in and preserves the picker, profile and model", () => {
+  const ctx = ctxFor({
+    version: "2.1.346",
+    env: { CLAUDE_CONFIG_DIR: "G:\\Config Root" },
+    args: ["--plugin-dir", "Other Plugin", "--effort", "high"],
+    passthroughJson: { "--settings": { hooks: { Stop: [] }, custom: true } },
+  });
+  const plugin = "G:\\Program Files\\OmniRoute\\bin\\cli\\claude-tasks";
+  const before = adapter.plan(ctx);
+  const planned = adapter.plan({
+    ...ctx,
+    settings: { ...ctx.settings, taskPlugin: { path: plugin, dataDir: "G:\\User Files" } },
+  });
+  assert.deepEqual(planned.argv, ["--plugin-dir", plugin, ...before.argv]);
+  assert.deepEqual(planned.tempFiles, before.tempFiles);
+  assert.equal(planned.env.set.ANTHROPIC_MODEL, before.env.set.ANTHROPIC_MODEL);
+  assert.equal(planned.argv.filter((x) => x === "--settings").length, 1);
+  assert.equal(planned.env.set.OMNIROUTE_CLAUDE_TASKS_DIR, "G:\\User Files");
+});
+
+test("claude: mutually exclusive launch modes fall back to an ordinary plan", () => {
+  for (const overrides of [
+    { version: CURRENT },
+    { args: ["--json-schema", "{}"] },
+    { args: ["--bare"] },
+    { origin: "remote" as const },
+    { passthroughJson: { "--settings": { disableAllHooks: true } } },
+  ]) {
+    const ctx = ctxFor({
+      version: "2.1.346",
+      ...overrides,
+      settings: { taskPlugin: { path: "/test/plugin", dataDir: "/test/data" } },
+    });
+    const plan = adapter.plan(ctx);
+    assert.ok(!plan.argv.includes("--plugin-dir"));
+    assert.ok(plan.warnings.some((message) => message.includes("Persistent tasks inactive")));
+    assert.equal(plan.env.set.OMNIROUTE_CLAUDE_TASKS_DIR, undefined);
+  }
+});

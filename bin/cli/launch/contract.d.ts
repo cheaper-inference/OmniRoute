@@ -163,6 +163,7 @@ export type Thrown = Error | JsonPrimitive | undefined | object;
 // ---------- what core hands the adapter ----------
 
 export interface LaunchSettings {
+  taskPlugin?: { path: string; dataDir: string; args?: string[]; activityOwner?: string };
   model?: string;
   preset?: string;
   tag?: string;

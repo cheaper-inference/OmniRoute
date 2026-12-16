@@ -1,0 +1,1 @@
+- **feat(cli):** Claude Code can continue an opt-in checklist from verified file changes and tests, with local pause, cancellation and usage limits. ([#22728](https://github.com/cheaper-inference/OmniRoute/pull/22728) — thanks @KiaroSama)

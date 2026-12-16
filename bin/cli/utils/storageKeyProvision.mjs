@@ -69,6 +69,13 @@ export function shouldProvisionStorageKey(argv) {
   const args = Array.isArray(argv) ? argv.slice(2) : [];
   // Bare `omniroute` runs the default `serve` command.
   if (args.length === 0) return true;
+  if (
+    args[0] === "launch" &&
+    args[1] === "claude" &&
+    ((args.length === 4 && args[2] === "--task-control") ||
+      (args.length === 3 && args[2].startsWith("--task-control=")))
+  )
+    return false;
   if (args.some((arg) => INFO_FLAGS.has(arg))) return false;
   if (INFO_COMMANDS.has(args[0])) return false;
   if (NO_STORAGE_COMMANDS.has(firstCommand(args))) return false;

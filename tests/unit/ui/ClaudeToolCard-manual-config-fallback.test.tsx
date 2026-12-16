@@ -164,6 +164,9 @@ describe("ClaudeToolCard — manual-config CTA when CLI is not detected", () => 
     const labels = buttons.map((b) => b.textContent ?? "");
     expect(labels.some((l) => l.includes("Manual Config"))).toBe(true);
     expect(labels.some((l) => l.includes("How to Install"))).toBe(true);
+    expect(container.querySelector('[role="switch"]')).toBeNull();
+    const calls = vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url));
+    expect(calls.some((url) => url.includes("persistentTasks"))).toBe(false);
   });
 
   it("opens the ManualConfigModal when the Manual Config button is clicked", async () => {
