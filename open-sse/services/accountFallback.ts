@@ -734,8 +734,23 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 
 // ─── Per-Model Lockout Tracking ─────────────────────────────────────────────
 // In-memory map: "provider:connectionId:model" → { reason, until, lockedAt }
-const modelLockouts = new Map<string, ModelLockoutEntry>();
-const modelFailureState = new Map<string, ModelFailureState>();
+// Share across duplicated Next.js standalone bundles via Symbol.for on globalThis
+// (without importing src/shared/utils/processSingleton to keep open-sse → src edges flat).
+const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
+const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
+const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+const modelLockouts =
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
+    string,
+    ModelLockoutEntry
+  >);
+const modelFailureState =
+  (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
+  ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
+    string,
+    ModelFailureState
+  >);
 
 // Aliases (e.g. "cx" → "codex") must share lockout state with their canonical
 // provider, otherwise a model locked via one spelling stays routable via the other.

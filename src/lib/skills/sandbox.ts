@@ -1,6 +1,7 @@
 import { createRequire } from "module";
 import type { ChildProcess } from "child_process";
 import { randomUUID } from "crypto";
+import { StringDecoder } from "string_decoder";
 import {
   resolveProvider,
   buildKillCommand,
@@ -97,8 +98,7 @@ class SandboxRunner {
       let buffered = 0;
 
       // The chunk to keep: past the cap, drop it and kill the container (once).
-      const keep = (data: Buffer | string): string => {
-        const text = data.toString();
+      const keep = (text: string): string => {
         if (truncated) return "";
         buffered += text.length;
         if (buffered <= MAX_OUTPUT_CHARS) return text;
@@ -107,12 +107,16 @@ class SandboxRunner {
         return "";
       };
 
+      // One decoder per stream, so a character split across chunks stays whole.
+      const stdoutDecoder = new StringDecoder("utf8");
+      const stderrDecoder = new StringDecoder("utf8");
+
       proc.stdout?.on("data", (data) => {
-        stdout += keep(data);
+        stdout += keep(stdoutDecoder.write(data));
       });
 
       proc.stderr?.on("data", (data) => {
-        stderr += keep(data);
+        stderr += keep(stderrDecoder.write(data));
       });
 
       const timeoutId = setTimeout(() => {
@@ -122,6 +126,8 @@ class SandboxRunner {
       proc.on("close", (code) => {
         clearTimeout(timeoutId);
         this.runningContainers.delete(sandboxId);
+        stdout += stdoutDecoder.end();
+        stderr += stderrDecoder.end();
 
         resolve({
           id: sandboxId,
