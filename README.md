@@ -805,16 +805,16 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-14.
+Collected on 2026-12-15.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   265,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,505,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   722,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,581 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,402 | Members of the project's Telegram group                                                              |
-| WhatsApp followers                 |        377 | Followers of the project's WhatsApp channel                                                          |
+| npm downloads, last 30 days        |   254,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,523,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   726,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,583 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,403 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        376 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -1347,11 +1347,11 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
 | YouTube                                       |     2,366 |     16,556,372 |
-| Instagram                                     |       644 |     18,053,798 |
-| TikTok                                        |       760 |     12,723,119 |
-| **Total**                                     | **3,770** | **47,333,289** |
+| Instagram                                     |       649 |     18,091,123 |
+| TikTok                                        |       764 |     12,810,625 |
+| **Total**                                     | **3,779** | **47,458,120** |
 
-Snapshot of 2026-12-14: **3,770 unique videos** (YouTube 2,366 · TikTok 760 · Instagram 644), **47,333,289 known views**, **2,307 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-15: **3,779 unique videos** (YouTube 2,366 · TikTok 764 · Instagram 649), **47,458,120 known views**, **2,313 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
