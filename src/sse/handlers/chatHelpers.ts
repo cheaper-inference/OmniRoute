@@ -529,6 +529,7 @@ export async function executeChatWithBreaker({
   // #12150 P1b: additive, optional video-bridge log/Memory shadow — undefined for every
   // non-video request. Passed straight through to handleChatCore; see its own destructure default.
   videoBridgeLog = undefined,
+  checkVisionUrls = false,
   fallbackAttempts = undefined,
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null,
@@ -613,6 +614,7 @@ export async function executeChatWithBreaker({
             managedLease,
             beforeUpstreamAttempt,
             videoBridgeLog,
+            checkVisionUrls,
             previousResponseResumed,
             fallbackAttempts,
             requestUpstreamStartTimeoutMs,
