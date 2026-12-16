@@ -3479,6 +3479,8 @@
     "ccOnboardingCopied": "Copied",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code assumes a 200K context window for any model id it does not recognize. For a model with a different real window, add CLAUDE_CODE_AUTO_COMPACT_WINDOW just under it so auto-compaction does not fire too early.",
+    "ccOnboardingWindowLabel": "Auto-compact window (tokens, optional)",
+    "ccOnboardingWindowInvalid": "Enter a whole number above 0, or leave the field empty.",
     "failedSave": "Failed to save",
     "profileSyncTitle": "CLI profile auto-sync",
     "profileSyncDescription": "After provider models are synchronized, automatically regenerate CLI tool profiles from the live catalog. Off by default — only profile files are written; the active/default configuration is never changed.",
@@ -7682,6 +7684,9 @@
       "ant-ling": "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
       "api-airforce": "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
       "arcee-ai": "Get API key at arcee.ai",
+      "ashna": "Create an API key at https://app.ashna.ai (Account → API), then paste it here. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; the host also speaks Anthropic Messages and OpenAI Responses, and the live /models catalog (~88 ids) is discovered from upstream.",
+      "gapgpt": "Buy an API key at https://gapgpt.app (Persian storefront; keys in minutes), then paste it here. OmniRoute routes chat traffic to https://api.gapgpt.app/v1/chat/completions; the ~129-id live catalog is discovered from upstream. Iranian-hosted relay — usable from Iran where direct OpenAI/Anthropic access is blocked.",
+      "hooshyar": "Iranian-hosted OpenAI-compatible gateway. Keys are issued by the service operator (no public self-service signup documented at time of writing) and issued tokens expire, so renew when calls return 402. OmniRoute routes chat traffic to https://wqai.morvism.ir/v1/chat/completions; the 10-id live catalog is discovered from upstream.",
       "azure-ai": "Foundry uses the OpenAI v1 surface with deployment names as models. OmniRoute normalizes root resource URLs to the v1 chat and /models endpoints.",
       "azure-openai": "Use your Azure OpenAI API key. Base URL should be your resource endpoint, for example https://my-resource.openai.azure.com.",
       "bai": "Bearer API key for the b.ai OpenAI-compatible LLM gateway (distinct from TheB.AI). Create a key at https://docs.b.ai, then use https://api.b.ai/v1 as the OpenAI-compatible base URL.",
@@ -10342,6 +10347,11 @@
     "semanticCacheDefaultUrl": "Default URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensions)",
     "semanticCacheDimensions": "Dimensions: {count, number}",
+    "semanticCacheEmbeddingDimension": "Embedding Dimension",
+    "semanticCacheEmbeddingDimensionHint": "Vector size returned by your embedding model. It must match exactly; the connection test reports the real size.",
+    "semanticCacheDimensionEnvHint": "Overridden by OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: the runtime uses {count, number} dimensions. Change the environment variable to edit it.",
+    "semanticCacheDimensionDetected": "Using the {count, number} dimensions detected by the connection test.",
+    "semanticCacheDimensionMismatch": "The endpoint returned {detected, number} dimensions but {configured, number} is configured. The configured value was kept; set it to {detected, number} to avoid empty vector matches.",
     "semanticCacheMaxTokens": "Max tokens: {count, number}",
     "semanticCacheInputTypes": "Input: {types}",
     "semanticCacheHideAdvanced": "Hide Advanced Endpoint Overrides",
@@ -16043,6 +16053,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Hold keyless (no-auth) providers whose transport needs a local browser (browserBacked) or a locally installed CLI (isLocalCli) out of the auto/* candidate pool, so a hung member cannot stall an auto request until the per-target timeout (#17036). Off by default: every no-auth provider with emulated tool calling stays in the pool exactly as before. Direct '<alias>'/'<model>' calls work either way."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Keep Upstream-Reset Lockouts After Success",
+        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Responses: Fail Turns That End With an Abort Finish Reason",
         "description": "End a Responses stream with response.failed (502 upstream_aborted) when the upstream turn ends with an abort finish reason such as Gemini FINISH_REASON_UNSPECIFIED or OTHER, instead of response.completed with partial text (#22154). A client may retry those turns. Off by default: such turns still end as completed, as before."
@@ -16066,6 +16080,10 @@
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Anthropic Account Headers on Non-Streaming Messages",
         "description": "Also forward the upstream anthropic-ratelimit-* and anthropic-organization-id headers on non-streaming /v1/messages responses, under the same per-key policy as streaming (forward, auto or strip). Off by default: non-streaming responses carry no upstream Anthropic account headers, as before."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh and Kimi Threshold Inheritance",
+        "description": "Refresh quota in the background for API-key connections whose provider reports quota, such as kimi-coding-apikey, instead of dropping them from the quota cache, and let kimi-coding-apikey inherit the kimi-coding per-window quota thresholds (its own thresholds win). Off by default: only OAuth connections are refreshed and kimi-coding-apikey uses only its own thresholds."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",

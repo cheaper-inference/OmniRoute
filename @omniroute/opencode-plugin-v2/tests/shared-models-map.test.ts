@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { legacyToStable } from "../src/catalog.js";
 import { mapRawModelToModelV2, resolveApiBlockV2 } from "../src/shared/models-map.js";
 
 describe("resolveApiBlockV2", () => {
@@ -91,12 +92,28 @@ describe("mapRawModelToModelV2", () => {
     );
     assert.ok(!("variants" in without));
   });
-  it("omits limit.output when the gateway does not publish max_output_tokens", () => {
+  it("emits limit.output: 0 when the gateway does not publish max_output_tokens", () => {
     const m = mapRawModelToModelV2(
       { id: "ovh-free/gpt-oss-120b", context_length: 128000 },
       { providerId: "omniroute", baseURL: "https://gw.example.com" }
     );
     assert.equal(m.limit.context, 128000);
-    assert.ok(!("output" in m.limit));
+    assert.equal(m.limit.output, 0);
+    assert.ok(!("input" in m.limit));
+
+    const comboRow = mapRawModelToModelV2(
+      { id: "openrouter/openrouter/auto", owned_by: "combo" },
+      { providerId: "omniroute", baseURL: "https://gw.example.com" }
+    );
+    const stable = legacyToStable(
+      "omniroute",
+      comboRow.id,
+      comboRow,
+      "test-key",
+      "https://gw.example.com"
+    );
+    assert.equal(stable.limit.context, 0);
+    assert.equal(stable.limit.output, 0);
+    assert.ok("output" in stable.limit);
   });
 });
