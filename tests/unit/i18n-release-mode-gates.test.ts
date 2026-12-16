@@ -28,6 +28,8 @@ const SUPPORT = [
   "scripts/i18n/lib/release-mode.mjs",
   "scripts/i18n/lib/touched-catalogs.mjs",
   "scripts/i18n/lib/icu-names.mjs",
+  // check-translation-ratio.mjs prints the advisory wrong-text line (KEA-10562).
+  "scripts/i18n/lib/wrong-text.mjs",
 ];
 
 function git(dir: string, ...args: string[]) {

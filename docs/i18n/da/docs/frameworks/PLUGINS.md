@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Et plugins opbygning
+## Plugin anatomi
 
 Et plugin er en npm-pakke med navnet `omniroute-cmd-<name>` (eller `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # skal have "type": "module" og "main": "index.mjs"
-├── index.mjs        # eksporterer register(program, ctx) + valgfri meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Mit plugin til OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,18 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Den fortolkede basis-URL                                      |
 | `ctx.apiKey`                 | `string \| null` | API-nøgle, hvis den er angivet                                |
 
-## Registrering
+## Opdagelse
 
-Plugins registreres fra:
+Plugins findes fra:
 
-1. `~/.omniroute/plugins/<name>/` — bruger-lokale installationer
-2. Miljøvariablen `OMNIROUTE_PLUGIN_PATH` — brugerdefineret mappe
+1. `~/.omniroute/plugins/node_modules/<name>/` — hvor `omniroute plugin install` sætter pakker (en npm `--prefix`, ikke `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — håndkopierede plugin-mapper
+3. `OMNIROUTE_PLUGIN_PATH` env var — brugerdefineret bibliotek
 
-Begge er **kun til CLI'en**. Plugin-kørselsmiljøet på serversiden (marketplace-/`plugin.json`-plugins, der kører inde i proxyen) har sin egen scanner med sin egen tilsidesættelse, `OMNIROUTE_PLUGINS_DIR` — se
-[PLUGIN_MARKETPLACE.md → Plugin-mappe](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Indstilling af den ene påvirker ikke den anden.
+Symlinkede mapper (hvad npm opretter for `plugin install ./dir`) følges.
 
-Indlæsningsfejl opfanges og udskrives som advarsler — et defekt plugin får aldrig CLI'en til at gå ned.
+Begge er** Kun CLI** . Server-side plugin runtime (marketplace/`plugin.json` plugins, der kører inde i proxyen) har sin egen scanner med sin egen tilsidesættelse, `OMNIROUTE_PLUGINS_DIR` — se [PLUGIN_MARKETPLACE.md → Plugin bibliotek](./PLUGIN_MARKETPLACE.md#plugin-directory). Indstilling af den ene påvirker ikke den anden.
+
+Indlæsningsfejl fanges og udskrives som advarsler — et ødelagt plugin bryder aldrig CLI ned.
 
 ## Sikkerhed
 

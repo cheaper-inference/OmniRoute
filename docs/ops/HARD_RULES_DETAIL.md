@@ -39,7 +39,7 @@ This **overrides any harness, template, or tool default that auto-appends such a
 strip it before pushing; do not let it reach a commit, PR, or CHANGELOG. Human collaborators —
 including upstream PR authors and issue reporters being ported into OmniRoute — MAY and SHOULD
 be credited with standard `Co-authored-by: Name <email>` trailers; the upstream-port workflows
-(`/port-upstream-features`, `/port-upstream-issues`) depend on this.
+depend on this.
 
 ## Rule 18 — Bug-fix validation protocol (TDD or VPS)
 
@@ -76,8 +76,9 @@ other sessions' worktrees untouched, and end on the branch you started on (the a
 PII redaction/sanitization is **opt-in — never on by default**. OmniRoute proxies for
 self-hosted/local LLMs where the operator owns the data, so mutating request/response payloads
 by default would silently corrupt legitimate traffic. The two data-mutating PII feature flags
-**MUST** keep `defaultValue: "false"` in `src/shared/constants/featureFlagDefinitions.ts`:
-`PII_REDACTION_ENABLED` (request-side) and `PII_RESPONSE_SANITIZATION` (response + streaming).
+**MUST** keep `defaultValue: "false"` in their definition files,
+`src/shared/constants/featureFlags/PII_REDACTION_ENABLED.ts` (request-side) and
+`src/shared/constants/featureFlags/PII_RESPONSE_SANITIZATION.ts` (response + streaming).
 All three application points — `src/lib/guardrails/piiMasker.ts` (request guardrail),
 `src/lib/piiSanitizer.ts` (response), `src/lib/streamingPiiTransform.ts` (SSE) — are gated on
 these flags; with both off the `pii-masker` guardrail still runs but never mutates payloads
@@ -97,12 +98,11 @@ reconciliation (Phase 0a), **immediately cuts the next cycle's branch `release/v
 frozen tip (Phase 0a.0b — bump + living release PR + re-home of open PRs)**, and closes the
 freeze once the release PR squash-merges to `main`.
 
-Before merging **any** PR, every campaign workflow (`/review-prs`,
-`/merge-prs`, `/triage-fix-bugs`, `/implement-fix-bugs`, `/triage-features`,
-`/implement-features`, `/green-prs`, `/port-upstream-*`) **MUST** check:
+Before merging **any** PR, every workflow that merges PRs (review, merge, bug-fix, feature and
+upstream-port campaigns) **MUST** check:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 If a freeze is active: **NEVER merge into the frozen `release/vX.Y.Z` named in the freeze

@@ -1,4 +1,7 @@
-import { getAutoRoutableEmulatedNoAuthProviders } from "./emulatedNoAuthAllowlist";
+import {
+  BROWSER_BACKED_NOAUTH_PROVIDER_IDS,
+  getAutoRoutableEmulatedNoAuthProviders,
+} from "./emulatedNoAuthAllowlist";
 import { AutoComboConfig } from "./engine";
 import { MODE_PACKS } from "./modePacks";
 import { DEFAULT_WEIGHTS, reliabilityFactor, ScoringWeights } from "./scoring";
@@ -6,7 +9,7 @@ import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { getProviderRegistry } from "./providerRegistryAccessor";
 import type { ConnectionFields } from "@/lib/db/encryption";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { NOAUTH_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
@@ -36,8 +39,7 @@ import { getHiddenModelsByProvider } from "@/models";
 import {
   admitSyncedModelsByConnection,
   getActiveConnectionAdmissionRefs,
-  getCustomModels,
-  getSyncedAvailableModelsByConnection,
+  readAutoComboModelCatalog,
 } from "@/lib/db/models";
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
@@ -355,7 +357,7 @@ function hasUsableConnectionCredential(conn: VirtualFactoryConn): boolean {
 const SYNTHETIC_NOAUTH_CONNECTION_ID = RESILIENCE_NOAUTH_CONNECTION_ID;
 
 // No-auth providers must opt into prompt-emulated tool calling before entering
-// reliability-curated auto/* pools. Local CLI providers additionally need a
+// reliability-curated auto/* pools. Runtime-dependent providers additionally need a
 // successful readiness probe before they are admitted; direct provider/model
 // routing remains unaffected. Family pools bypass only the allowlist: the
 // readiness probe applies to every pool, because a provider that cannot run on
@@ -604,12 +606,20 @@ export async function prepareVirtualAutoComboInputs(
     }
   }
 
-  const validConnections = runtimeConnections.filter(hasUsableConnectionCredential);
+  const validConnections = runtimeConnections.filter((conn) => {
+    if (!hasUsableConnectionCredential(conn)) return false;
+    const providerId = resolveProviderId(conn.provider);
+    return (
+      !BROWSER_BACKED_NOAUTH_PROVIDER_IDS.has(providerId) ||
+      isNoAuthProviderReadyForAutoRouting(providerId)
+    );
+  });
 
   const candidatePool: VirtualAutoComboCandidate[] = [];
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
+    if (registry[resolveProviderId(conn.provider)]?.manualRoutingOnly) continue;
     const providerConnections = connectionsByProvider.get(conn.provider) ?? [];
     providerConnections.push(conn);
     connectionsByProvider.set(conn.provider, providerConnections);
@@ -641,11 +651,8 @@ export async function prepareVirtualAutoComboInputs(
     // synced a subset (e.g. OpenRouter with importFreeModelsOnly).
     // A free-only connection contributes only its free rows; a provider whose
     // free-only connections list no free model has nothing to expand.
-    const [storedByConnection, admissionRefs, rawCustomModels] = await Promise.all([
-      getSyncedAvailableModelsByConnection(providerId),
-      getActiveConnectionAdmissionRefs(providerId),
-      getCustomModels(providerId),
-    ]);
+    const { storedByConnection, rawCustomModels } = readAutoComboModelCatalog(providerId);
+    const admissionRefs = await getActiveConnectionAdmissionRefs(providerId);
     const admitted = admitSyncedModelsByConnection(providerId, storedByConnection, admissionRefs);
     const syncedByConnection = admitted.byConnection;
     // The `customModels` key_value blob is operator-writable and is stored as raw

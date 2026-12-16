@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute joffri **żewġ** modi kif tuża OpenAI Codex:
+OmniRoute jesponi** tnejn** modi kif tuża OpenAI Codex:
 
-| Fornitur               | Kif jikkomunika ma’ OpenAI                                                                                                                                                                                                     | Riżerva dwar l-użu                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| **`codex`**            | Jibgħat mill-ġdid it-token OAuth tiegħek ta’ ChatGPT/OpenAI direttament lill-Responses API                                                                                                                                     | **Iva** — is-sessjoni uffiċjali mhijiex awtorizzata għall-użu ma’ proxy/router |
-| **`codex-app-server`** | Jikkontrolla l-**`codex app-server` proprju tal-Codex CLI** permezz ta’ JSON-RPC/WebSocket; is-CLI jieħu ħsieb l-OAuth tiegħu stess u jġeddu awtomatikament (`~/.codex/auth.json`) eżatt bħal sessjoni interattiva ta’ `codex` | **Le** — OmniRoute qatt ma jerġa’ jibgħat token lill-API                       |
+| Fornitur               | Kif titkellem ma OpenAI                                                                                                                                                                              | Avviż dwar l-użu                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **`codex`**            | Replays tiegħek ChatGPT/OpenAI OAuth token direttament lill-Responses API                                                                                                                            | **Iva** — is-sessjoni ufficjali mhix awtorizzata ghall-uzu proxy/router |
+| **`codex-app-server`** | Issuq il-**Codex CLI's stess `codex app-server`** fuq JSON-RPC/WebSocket; iż- CLI jippossjedi u jġedded lilu nnifsu OAuth (`~/.codex/auth.json`) tiegħu eżattament bħal sessjoni `codex` interattiva | **Nru** — OmniRoute qatt ma jirrepeti token liz- API                    |
 
-Minħabba li `codex-app-server` qatt ma jerġa’ jibgħat token, ma għandux ir-riżerva
-dwar l-użu marbuta mar-riproduzzjoni tas-sessjoni. Madankollu, jeħtieġ **Codex CLI
-aċċessibbli fil-URL tal-app-server ikkonfigurat**, u dak is-CLI jrid ikun **illoggjat**.
+Minħabba li `codex-app-server` qatt ma jirrepeti token, ma jġorrx it-twissija tal-użu tas-sessjoni-replay. Hija teħtieġ a**Codex CLI li jista' jintlaħaq fis-server tal-app konfigurat URL** , u li CLI trid tkun** iffirmat** .
 
 ---
 
 ## 1. Arkitettura
 
 ```
-┌─ App OmniRoute ──────────────────┐        ┌─ Sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token tal-kapaċità)           │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  jimmaniġġja l-OpenAI OAuth waħdu  │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, tiġdid awtom.)│
-        │ jaqsam (volumi compose)            └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → it-token tal-kapaċità WS (it-tnejn jimmuntawh)
-  codex-appserver-home    → ~/.codex (auth.json jinkiteb mid-dashboard,
-                             jinqara mill-codex app-server tas-sidecar)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Is-sidecar jisma’ **biss** fuq in-network intern ta’ compose
-  (`ws://codex-app-server:1456`) wara token tal-kapaċità. Dan **qatt** ma jiġi
-  ppubblikat fuq il-host jew l-internet.
-- Il-Codex CLI huwa inkorporat f’`omniroute:base`, għalhekk ma hija meħtieġa
-  l-ebda installazzjoni ta’ codex fuq il-host jew il-magna tal-utent meta tħaddem
-  is-sidecar.
+- Is-sidecar jisma’** biss** fuq in-netwerk intern tal-kompożizzjoni (`ws://codex-app-server:1456`) wara token tal-kapaċità. Huwa** qatt** ippubblikat lill-host jew lill-internet.
+- Is-sidecar juża `omniroute:cli-no-docker`, mibnija mill-mira `runner-cli-no-docker`, li tinkludi l- Codex CLI.
 
 ## 2. Ħaddmu
 
@@ -53,25 +47,13 @@ kondiviż `codex-appserver-token`) u l-app taqra l-istess token permezz ta’
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ma hemmx bżonn li t-token jiġi
 kkonfigurat manwalment.
 
-## 3. Ikkonnettja u illoggja
+## 3. Qabbad + sign in
 
-1. Fid-dashboard, żid konnessjoni għal **OpenAI Codex (App-Server)**. Ma hija
-   meħtieġa l-ebda API key jew token (huwa fornitur mingħajr awtentikazzjoni —
-   is-sidecar jieħu ħsieb l-awtentikazzjoni).
-2. Jekk il-Codex CLI tas-sidecar **għadu mhux illoggjat**, il-verifika tas-saħħa
-   tal-konnessjoni tirrapporta _"qed jaħdem iżda mhux illoggjat"_ (mhux żball
-   aħmar tal-awtentikazzjoni). Uża **Idħol b’ChatGPT**: dan iħaddem l-OAuth
-   standard tal-apparat ta’ Codex fil-browser tiegħek u mbagħad jikteb
-   `~/.codex/auth.json` fil-volum kondiviż permezz ta’ **Applika
-   l-awtentikazzjoni** (l-istess login wieħed iservi kemm lill-fornituri `codex`
-   kif ukoll lil `codex-app-server`).
-3. Ladarba tkun illoggjajt, il-verifika tas-saħħa ssir ħadra (tivverifika kemm
-   `/readyz` **kif ukoll** `account/read` — jiġifieri li s-servizz qed jaħdem
-   _u_ huwa awtentikat) u tibda tieħu x-xogħol.
+1. Fid-dashboard, żid konnessjoni għal**OpenAI Codex (App-Server)** . L-ebda ċavetta jew token API mhi meħtieġa (huwa fornitur mingħajr awtorizzazzjoni — is-sidecar tippossjedi awth).
+2. Jekk is-sidecar Codex CLI hu** għadu mhux iffirmat** , ir-rapporti tal-kontroll tas-saħħa tal-konnessjoni _"running but not signed in"_ (mhux żball ta' awtifikazzjoni aħmar). Użu** Idħol ma ChatGPT** : dan imexxi l-apparat Codex standard-OAuth fil-browser tiegħek u mbagħad jikteb `~/.codex/auth.json` fil-volum kondiviż permezz** Applika awth** (l-istess login wieħed iservi kemm lill-fornituri `codex` kif ukoll `codex-app-server` ).
+3. Ladarba tkun iffirmata, il-verifika tas-saħħa tmur aħdar (jivverifika kemm `/readyz`** u** `account/read` — ie up _u_ awtentikati) u dawriet xoghol.
 
-Id-dashboard qatt ma jissostitwixxi `~/.codex/auth.json` eżistenti u validu —
-jikteb biss meta l-fajl ikun nieqes jew it-token tiegħu jkun skada (dejjem
-tittieħed kopja ta’ riżerva).
+Id-dashboard qatt ma jaqla' `~/.codex/auth.json` eżistenti b'saħħtu — jikteb biss meta l-fajl ikun assenti jew it-token tiegħu huwa skadut (dejjem jittieħed backup).
 
 ## 4. Xenarji ta’ skjerament
 

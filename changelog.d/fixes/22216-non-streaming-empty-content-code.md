@@ -1,0 +1,1 @@
+- **fix(chat):** a non-streaming empty-content answer now returns its 502 with the error code `empty_content` (it was `bad_gateway`), so the opt-in empty-stream sibling recovery (`EMPTY_STREAM_SIBLING_RECOVERY_ENABLED`) can retry a non-streaming combo member on a sibling ([#22216](https://github.com/cheaper-inference/OmniRoute/pull/22216))

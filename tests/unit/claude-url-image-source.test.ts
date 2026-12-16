@@ -86,7 +86,7 @@ test("claude→gemini sends a URL image as fileData", () => {
   const parts = toGemini([{ role: "user", content: [{ type: "text", text: "look" }, urlImage] }]);
   assert.deepEqual(parts, [
     { text: "look" },
-    { fileData: { fileUri: IMAGE_URL, mimeType: "image/*" } },
+    { fileData: { fileUri: IMAGE_URL, mimeType: "image/png" } },
   ]);
 });
 
@@ -97,7 +97,7 @@ test("claude→gemini sends a URL image from a tool_result after the tool respon
   assert.notEqual(fileDataIndex, -1, "the image must survive");
   assert.ok(fileDataIndex > responseIndex, "the image follows the tool response");
   assert.deepEqual(parts[fileDataIndex], {
-    fileData: { fileUri: IMAGE_URL, mimeType: "image/*" },
+    fileData: { fileUri: IMAGE_URL, mimeType: "image/png" },
   });
   assert.deepEqual(
     (parts[responseIndex].functionResponse as { response: { result: unknown } }).response.result,
@@ -132,7 +132,7 @@ test("claude→gemini keeps both tool_result images in order after the response 
   const responseIndex = parts.findIndex((p) => p.functionResponse);
   assert.deepEqual(parts.slice(responseIndex + 1), [
     { inlineData: { mimeType: "image/png", data: "iVBORw0K" } },
-    { fileData: { fileUri: IMAGE_URL, mimeType: "image/*" } },
+    { fileData: { fileUri: IMAGE_URL, mimeType: "image/png" } },
   ]);
   assert.equal(
     (parts[responseIndex].functionResponse as { response: { result: unknown } }).response.result,
@@ -157,7 +157,7 @@ test("claude→gemini sends a URL image from a signature-less tool result too", 
   );
   assert.notEqual(contextIndex, -1, "an unsigned tool result becomes context text");
   assert.deepEqual(parts[contextIndex + 1], {
-    fileData: { fileUri: IMAGE_URL, mimeType: "image/*" },
+    fileData: { fileUri: IMAGE_URL, mimeType: "image/png" },
   });
 });
 

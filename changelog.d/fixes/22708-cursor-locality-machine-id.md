@@ -1,0 +1,1 @@
+- **test(api):** stub the machine-id boundary in the Cursor model-sync locality fixture, so the suite no longer depends on which platform identity strategy runs (`REG.exe`/`ioreg` vs none) ([#22708](https://github.com/cheaper-inference/OmniRoute/pull/22708))

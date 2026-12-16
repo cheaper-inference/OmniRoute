@@ -3,6 +3,8 @@
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
 import {
+  GPT_6_2_ASTRA_PRICING,
+  GPT_6_2_SOL_PRICING,
   GPT_6_ASTRA_PRICING,
   GPT_6_SOL_PRICING,
   GPT_6_TERRA_PRICING,
@@ -10,10 +12,12 @@ import {
   GEMINI_4_ARGON_PROMO_PRICING,
   GEMINI_4_CARBON_PROMO_PRICING,
   GEMINI_4_HYDROGEN_PRICING,
+  GEMINI_4_NEON_PRICING,
   GPT_5_5_PRICING,
   GPT_5_6_LUNA_PRICING,
   GPT_5_6_SOL_PRICING,
   GPT_5_6_TERRA_PRICING,
+  CLAUDE_FABLE_5_2_PRICING,
   CLAUDE_FABLE_5_1_PRICING,
   CLAUDE_FABLE_5_PRICING,
   CLAUDE_OPUS_5_5_PRICING,
@@ -29,6 +33,8 @@ import {
 
 export const DEFAULT_PRICING_FRONTIER = {
   openai: {
+    "gpt-6.2-sol": withOpenAiLongContextTier(GPT_6_2_SOL_PRICING),
+    "gpt-6.2-astra": withOpenAiLongContextTier(GPT_6_2_ASTRA_PRICING),
     // Rows below that OpenAI prices with a >272K long-context tier carry it via
     // withOpenAiLongContextTier (see shared-tiers.ts for the source).
     "gpt-6-astra": withOpenAiLongContextTier(GPT_6_ASTRA_PRICING),
@@ -248,6 +254,7 @@ export const DEFAULT_PRICING_FRONTIER = {
     // Common model IDs (without dates) used across providers
     // Intentional duplicates of dot-notation variants (e.g. claude-opus-4.6)
     // to cover hyphen-notation IDs (claude-opus-4-6) used by some clients
+    "claude-fable-5-2": CLAUDE_FABLE_5_2_PRICING,
     "claude-fable-5-1": CLAUDE_FABLE_5_1_PRICING,
     "claude-fable-5": CLAUDE_FABLE_5_PRICING,
     "claude-opus-5-5": CLAUDE_OPUS_5_5_PRICING,
@@ -270,6 +277,7 @@ export const DEFAULT_PRICING_FRONTIER = {
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
     "gemini-4-carbon": GEMINI_4_CARBON_PROMO_PRICING,
     "gemini-4-hydrogen": GEMINI_4_HYDROGEN_PRICING,
+    "gemini-4-neon": GEMINI_4_NEON_PRICING,
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
     // Gemini 3.1 Pro — novo flagship Google (2026-03-17)
     // Context: 1.050.000 tokens | Max Output: 65.536
