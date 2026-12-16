@@ -1094,7 +1094,7 @@ async function postHandler(request: Request, _context?: unknown) {
 
   // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
   if (providerConfig?.format === "leonardo-image") {
-    const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
     if (preflight instanceof Response) return preflight;
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
