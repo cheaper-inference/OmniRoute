@@ -369,16 +369,16 @@ test("provider bundle retires exactly the 78 unresolved assets and keeps the gen
   // Sign in with ChatGPT (#15201): the official SIWC black/white ChatGPT marks, each with a
   // provenance record (probable status, non-blocking), ship in the bundle — 144 → 146.
   // desearch (#22502): the official Desearch icon with a probable provenance record — 146 → 147.
-  // ModAPI: team-supplied logomark with a provenance record (unresolved status,
-  // non-blocking) ships in the bundle — 146 → 147.
+  // ModAPI (#22970): team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle — 147 → 148.
   // trustedrouter: contributor-supplied official logomark with a provenance record
-  // (unresolved status, non-blocking) ships in the bundle — 146 → 147.
+  // (unresolved status, non-blocking) ships in the bundle (#21364) — 148 → 149.
   // FlexAI: its black/white logomarks, each with a proven provenance record (SVG
-  // path-data match), ship in the bundle — 146 → 148.
+  // path-data match), ship in the bundle (#22595) — 149 → 151.
   // inf-code: logomark built from the official Token Infinity InfCode vector
   // logo, with a provenance record (unresolved status, non-blocking) ships
-  // in the bundle — 146 → 147.
-  assert.equal(distributedAssets.length, 148, "all 148 non-target assets must remain");
+  // in the bundle (#18820) — 151 → 152.
+  assert.equal(distributedAssets.length, 152, "all 152 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

@@ -1929,7 +1929,11 @@
     "pareto",
     "desearch-search",
     "modapi",
-    "trustedrouter"
+    "trustedrouter",
+    "inf-code",
+    "aigrow",
+    "dagon",
+    "wavespeed"
   ],
   "factsByProvider": {
     "nutrient": {

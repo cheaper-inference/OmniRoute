@@ -279,7 +279,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The prov2 train registers Obscurify (#18463), Pareto (#19238), Lunomi (#22689) and
   // Nodecode (#22917), each id == alias (+4), plus Infomaniak (#19770, alias imk) and
   // IteraCompute (#21998, alias ic), id and alias each (+4): 583 → 591.
-  assert.equal(RESERVED_PREFIX_COUNT, 591);
+  // The prov3 train registers ModAPI (#22970), TrustedRouter (#21364), AIGROW (#20851),
+  // Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523), each id == alias (+6),
+  // plus InfCode (#18820, id inf-code and alias infc, +2): 591 → 599.
+  assert.equal(RESERVED_PREFIX_COUNT, 599);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
