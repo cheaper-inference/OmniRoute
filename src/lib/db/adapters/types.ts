@@ -58,6 +58,8 @@ export interface SqliteAdapter {
   backup(destination: string): Promise<void>;
 
   checkpoint(mode?: string): void;
+  /** Persist buffered adapters synchronously; failure must reach the caller. */
+  flush?(): void;
   /** Fecha o handle. Só o adaptador construído por `createNodeSqliteAdapter`
    *  faz checkpoint antes de fechar; nele, `checkpoint: false` pula esse
    *  TRUNCATE, que é o que o caminho de liberação do lock exclusivo pede. Os
