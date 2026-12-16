@@ -22,7 +22,19 @@
     "startedAt": "2026-12-16T23:04:30.467Z",
     "attempts": 0,
     "bisect": null,
-    "lane": "hotfix"
+    "lane": "hotfix",
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b418-fcbb9954faa7",
+      "requestedAt": "2026-12-16T23:28:03.633Z",
+      "afterMs": 1797463663000,
+      "runIds": [
+        49927616287
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Integration Tests (1/2)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -104,36 +116,11 @@
     "ciRuns": 296,
     "landedPrs": 691,
     "landedBatches": 270,
-    "redBatches": 30,
+    "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T09:20:37.378Z",
-      "type": "checks-green",
-      "batchId": "b371",
-      "prs": [
-        20345,
-        20491,
-        20783
-      ],
-      "sha": "a727975cf933612cbc2f3e252f3b623c37a83109",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49762689413"
-    },
-    {
-      "at": "2026-12-16T09:21:04.512Z",
-      "type": "land-blessed",
-      "batchId": "b371",
-      "prs": [
-        20345,
-        20491,
-        20783
-      ],
-      "sha": "a727975cf933612cbc2f3e252f3b623c37a83109",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49762689413"
-    },
     {
       "at": "2026-12-16T09:21:07.160Z",
       "type": "landed",
@@ -3170,9 +3157,42 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49930361441"
+    },
+    {
+      "at": "2026-12-16T23:28:03.633Z",
+      "type": "checks-red",
+      "batchId": "b418",
+      "prs": [
+        23129
+      ],
+      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "detail": "Gate / CI, Integration Tests (1/2)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Integration Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49931722307"
+    },
+    {
+      "at": "2026-12-16T23:28:03.634Z",
+      "type": "flaky-rerun",
+      "batchId": "b418",
+      "prs": [
+        23129
+      ],
+      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "detail": "re-running the failed jobs of b418 once (Gate / CI, Integration Tests (1/2)) before dequeuing #23129",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49931722307"
     }
   ],
-  "updatedAt": "2026-12-16T23:21:07.939Z",
+  "updatedAt": "2026-12-16T23:28:14.815Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
