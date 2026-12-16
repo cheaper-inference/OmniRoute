@@ -327,6 +327,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);

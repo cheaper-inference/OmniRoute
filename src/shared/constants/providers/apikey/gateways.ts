@@ -1566,6 +1566,24 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
   },
+  dagon: {
+    id: "dagon",
+    serviceKinds: ["llm"],
+    alias: "dagon",
+    name: "Dagon Inference",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "DG",
+    passthroughModels: true,
+    website: "https://inference.dagon.so",
+    authHint:
+      "Use a prepaid Dagon Inference API key (it starts with gk_); see https://inference.dagon.so/docs.",
+    apiHint:
+      "OpenAI-compatible API at https://inference.dagon.so/v1 (Chat Completions and Responses) with Bearer authentication; " +
+      "the Anthropic-compatible messages endpoint at https://inference.dagon.so/v1/messages accepts x-api-key. " +
+      "The public /v1/models catalog lists each model's context window and maximum output tokens; " +
+      "server-side web search is not supported.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
