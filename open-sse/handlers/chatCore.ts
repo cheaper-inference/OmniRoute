@@ -603,7 +603,8 @@ async function handleChatCoreInner({
   onRequestSuccess,
   onStreamFailure,
   // Told when the token endpoint rejects this account's refresh token (see deactivateOnRevokedRefresh).
-  onCredentialRefreshRejected,
+  // Optional: callers that do not track revocation (responses, model validation) leave it unset.
+  onCredentialRefreshRejected = undefined,
   onDisconnect,
   clientRawRequest,
   connectionId,
