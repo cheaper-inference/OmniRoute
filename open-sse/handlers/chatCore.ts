@@ -3251,6 +3251,12 @@ async function handleChatCoreInner({
     return null;
   };
 
+  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
+  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
+  const reportRefreshRejected = (code: string) => {
+    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
+  };
+
   // The pipeline path drops a non-token refresh result, so a revoked refresh token
   // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
   // "park as expired" branch: the connection stayed active and every short cooldown
@@ -3274,7 +3280,7 @@ async function handleChatCoreInner({
       const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
       // The pipeline returns the original upstream failure (often a plain 401), which says
       // nothing about revocation: let the caller know this account's credential is dead.
-      if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
+      reportRefreshRejected(code);
       await writeTerminalStatus(
         targetConnectionId,
         {
