@@ -397,6 +397,18 @@ function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
   return { kind: "remote", peer };
 }
 
+/** Remove every `x-forwarded-for` header from `relayed` (any case) and return its values in order. */
+function takeForwardedFor(relayed: IncomingHttpHeaders): string[] {
+  const values: string[] = [];
+  for (const [name, value] of Object.entries(relayed)) {
+    if (name.toLowerCase() !== "x-forwarded-for") continue;
+    delete relayed[name];
+    if (Array.isArray(value)) values.push(...value);
+    else if (value) values.push(value);
+  }
+  return values;
+}
+
 /**
  * The headers relayed to the dashboard. Hop-by-hop headers (RFC 9110 §7.6.1, including any header
  * named in `Connection`) and any header that `dropped` names, by lower-case prefix or exact
@@ -409,13 +421,11 @@ export function buildBridgeRequestHeaders(
   dropped: RequestHeaderDropRule = NO_REQUEST_HEADER_DROPS
 ): IncomingHttpHeaders {
   const policy = resolveClientPolicy(remoteAddress);
-  // For loopback peers (e.g. a local reverse proxy), never allow a client's `Connection`
-  // option to strip forwarding headers (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`,
-  // etc.); otherwise a forwarded remote request would look like a local loopback request.
-  const relayed: IncomingHttpHeaders = stripHopByHopHeaders(
-    headers,
-    policy.kind === "local" ? FORWARDING_HEADERS : undefined
-  );
+  // A `Connection` option never strips a forwarding header (`x-forwarded-for`, `x-real-ip`,
+  // `cf-connecting-ip`, ...), whatever the peer. From a local or trusted proxy they carry the real
+  // client's address, and dropping them would make an internet client look local or LAN. A remote
+  // peer's forwarding headers are replaced below anyway.
+  const relayed: IncomingHttpHeaders = stripHopByHopHeaders(headers, FORWARDING_HEADERS);
   for (const name of Object.keys(relayed)) {
     const lower = name.toLowerCase();
     const byPrefix = dropped.prefixes.some((prefix) => lower.startsWith(prefix));
@@ -428,14 +438,7 @@ export function buildBridgeRequestHeaders(
     }
     relayed["x-forwarded-for"] = policy.peer;
   } else if (policy.kind === "trusted-proxy") {
-    const survivingXff: string[] = [];
-    for (const [name, value] of Object.entries(relayed)) {
-      if (name.toLowerCase() !== "x-forwarded-for") continue;
-      delete relayed[name];
-      if (Array.isArray(value)) survivingXff.push(...value);
-      else if (value) survivingXff.push(value);
-    }
-    const chain = [...survivingXff, policy.peer].filter(Boolean);
+    const chain = [...takeForwardedFor(relayed), policy.peer].filter(Boolean);
     relayed["x-forwarded-for"] = chain.join(", ");
   }
   return relayed;

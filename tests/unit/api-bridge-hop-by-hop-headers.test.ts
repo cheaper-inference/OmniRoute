@@ -353,6 +353,9 @@ test("#21884 review: trusted-proxy builds x-forwarded-for chain from filtered he
   const prevTrustProxy = process.env.OMNIROUTE_TRUST_PROXY;
   process.env.OMNIROUTE_TRUST_PROXY = "private";
   try {
+    // A Connection option naming x-forwarded-for must not drop the client the proxy reported:
+    // the relayed chain would be the proxy's private address alone and an internet client
+    // would be classified as LAN.
     const nominated = bridge.buildBridgeRequestHeaders(
       {
         host: "api.example",
@@ -362,7 +365,8 @@ test("#21884 review: trusted-proxy builds x-forwarded-for chain from filtered he
       "10.0.0.2",
       20128
     );
-    assert.equal(nominated["x-forwarded-for"], "10.0.0.2");
+    assert.equal(nominated["x-forwarded-for"], "198.51.100.99, 10.0.0.2");
+    assert.equal(nominated.connection, undefined);
 
     const ordinary = bridge.buildBridgeRequestHeaders(
       {
@@ -377,4 +381,52 @@ test("#21884 review: trusted-proxy builds x-forwarded-for chain from filtered he
     if (prevTrustProxy === undefined) delete process.env.OMNIROUTE_TRUST_PROXY;
     else process.env.OMNIROUTE_TRUST_PROXY = prevTrustProxy;
   }
+});
+
+test("#21885 review: a trusted proxy's forwarding headers survive Connection nomination", () => {
+  const prevTrustProxy = process.env.OMNIROUTE_TRUST_PROXY;
+  process.env.OMNIROUTE_TRUST_PROXY = "private";
+  try {
+    const relayed = bridge.buildBridgeRequestHeaders(
+      {
+        host: "api.example",
+        connection: "keep-alive, x-forwarded-for, x-real-ip, forwarded, cf-connecting-ip, x-hop",
+        "x-forwarded-for": "203.0.113.5",
+        "x-real-ip": "203.0.113.5",
+        forwarded: "for=203.0.113.5",
+        "cf-connecting-ip": "203.0.113.5",
+        "x-hop": "drop-me",
+      },
+      "192.168.1.10",
+      20128
+    );
+    assert.equal(relayed["x-forwarded-for"], "203.0.113.5, 192.168.1.10");
+    assert.equal(relayed["x-real-ip"], "203.0.113.5");
+    assert.equal(relayed.forwarded, "for=203.0.113.5");
+    assert.equal(relayed["cf-connecting-ip"], "203.0.113.5");
+    assert.equal(
+      relayed["x-hop"],
+      undefined,
+      "a non-forwarding header named in Connection is still dropped"
+    );
+    assert.equal(relayed.connection, undefined);
+  } finally {
+    if (prevTrustProxy === undefined) delete process.env.OMNIROUTE_TRUST_PROXY;
+    else process.env.OMNIROUTE_TRUST_PROXY = prevTrustProxy;
+  }
+});
+
+test("#21885 review: a remote peer is still reported by its own address under Connection nomination", () => {
+  const relayed = bridge.buildBridgeRequestHeaders(
+    {
+      host: "api.example",
+      connection: "x-forwarded-for, x-real-ip",
+      "x-forwarded-for": "127.0.0.1",
+      "x-real-ip": "127.0.0.1",
+    },
+    "198.51.100.20",
+    20128
+  );
+  assert.equal(relayed["x-forwarded-for"], "198.51.100.20");
+  assert.equal(relayed["x-real-ip"], undefined);
 });
