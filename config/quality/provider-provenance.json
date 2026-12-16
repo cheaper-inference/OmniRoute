@@ -1906,7 +1906,8 @@
     "lunomi",
     "nodecode",
     "pareto",
-    "desearch-search"
+    "desearch-search",
+    "modapi"
   ],
   "factsByProvider": {
     "nutrient": {

@@ -6192,6 +6192,29 @@
       "stream": "https://api.modal.ai/v1/chat/completions"
     }
   },
+  "modapi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://modapi.ai/v1/chat/completions",
+      "stream": "https://modapi.ai/v1/chat/completions"
+    }
+  },
   "modelscope": {
     "format": "openai",
     "headers": {

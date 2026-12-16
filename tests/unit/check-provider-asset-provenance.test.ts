@@ -620,6 +620,7 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // gisoo (#18112) adds one unresolved contributor-supplied logomark: 143 → 144.
     // ChatGPT sign-in (#15201) adds two probable official SIWC logomarks: 144 → 146.
     // Desearch (#22502) adds one probable official logomark: 146 → 147.
+    // ModAPI adds one unresolved logomark supplied by its team: 146 → 147.
     /147\/147 registered; proven=72 probable=72 unresolved=3; duplicate-groups=1/
   );
 });

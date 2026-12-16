@@ -1861,4 +1861,20 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     serviceKinds: ["llm"],
     passthroughModels: true,
   },
+  // ModAPI (https://modapi.ai) — pay-as-you-go API gateway. OpenAI-compatible /v1;
+  // /v1/models needs the key, so models are discovered live after the key is saved.
+  modapi: {
+    id: "modapi",
+    serviceKinds: ["llm"],
+    alias: "modapi",
+    name: "ModAPI",
+    icon: "hub",
+    color: "#111827",
+    textIcon: "MA",
+    passthroughModels: true,
+    website: "https://modapi.ai",
+    apiKeyUrl: "https://modapi.ai/keys",
+    apiHint:
+      "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
+  },
 };

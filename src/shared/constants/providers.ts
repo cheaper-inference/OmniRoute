@@ -275,6 +275,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "martllm",
   "cheapaimodel",
   "iteracompute",
+  "modapi",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

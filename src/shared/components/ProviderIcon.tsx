@@ -155,6 +155,7 @@ const KNOWN_SVGS = new Set([
   "metaai",
   "minimax",
   "mistral",
+  "modapi",
   "monsterapi",
   "moonshot",
   "morph",
