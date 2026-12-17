@@ -2,88 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b433",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b433-79003f4d4261",
-    "candidateSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-    "baseSha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
-    "treeSha": "f82a39a5b2f5f0fdae85e395653c4bed2181f34b",
-    "prs": [
-      {
-        "n": 23144,
-        "head": "eaf85713cce49a944967371e42a6b538765bc393",
-        "title": "fix(sse): handle non-text content and non-user roles in Ollama image translation",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-17T05:01:30Z"
-      },
-      {
-        "n": 23145,
-        "head": "f6fa3a24588e552d3ab36ed3470a447af4727a88",
-        "title": "ci: read every PR commit for install-time and hidden content",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T05:02:02Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T05:13:12.447Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-    "chainPrs": [
-      {
-        "n": 20362,
-        "head": "df2422ee22adc5b579ca1460fe3e3804389776bb",
-        "title": "fix(codex): sync models for imported Codex accounts",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-17T03:41:58Z"
-      },
-      {
-        "n": 23119,
-        "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
-        "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T04:03:37Z"
-      },
-      {
-        "n": 21431,
-        "head": "fe7eed5c995d0ff2a5686a8a2783c8cbbfbc1544",
-        "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-17T04:04:18Z"
-      },
-      {
-        "n": 23133,
-        "head": "a67caa28349dbf149d9460cc80aaf3c77f256e02",
-        "title": "deps: bump the development group across 1 directory with 28 updates",
-        "author": "dependabot[bot]",
-        "labeledAt": "2026-12-17T04:11:32Z"
-      },
-      {
-        "n": 21866,
-        "head": "84eddb64e1610218bd1092b53a26e8771fdb18ad",
-        "title": "fix(translator): reject over-deep JSON schemas instead of overflowing the stack",
-        "author": "adevwithpurpose",
-        "labeledAt": "2026-12-17T04:31:39Z"
-      },
-      {
-        "n": 21899,
-        "head": "347290a213d01131a236db902b8a127894bbba09",
-        "title": "fix(sse): warn on Mistral Medium 3.5 before its 2027-04-30 retirement and offer Voxtral Transcribe 3",
-        "author": "yourspraveen",
-        "labeledAt": "2026-12-17T04:34:12Z"
-      },
-      {
-        "n": 23143,
-        "head": "275266fe8de0a9d7fb0ea4856a09c88c8dd3fc5c",
-        "title": "fix(queue): protect install-, build- and test-time files",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T04:36:26Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "ref": "omni-queue/release-v3.8.56/b433-79003f4d4261",
+      "status": "green",
+      "startedAt": "2026-12-17T05:13:12.447Z",
+      "signatures": []
+    },
     {
       "baseSha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
       "ref": "omni-queue/release-v3.8.56/b432-21d54b0d09e6",
@@ -146,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-17T01:45:49.446Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0bd011e07444b942014068918ddc151fa8dc6925",
-      "ref": "omni-queue/release-v3.8.56/b423-0bd011e07444",
-      "status": "green",
-      "startedAt": "2026-12-17T01:25:38.507Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,51 +81,13 @@
   "counters": {
     "batchSeq": 433,
     "ciRuns": 310,
-    "landedPrs": 712,
-    "landedBatches": 285,
+    "landedPrs": 714,
+    "landedBatches": 286,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T13:36:08.942Z",
-      "type": "landed",
-      "batchId": "b386",
-      "prs": [
-        20519,
-        20668,
-        20485
-      ],
-      "sha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
-    },
-    {
-      "at": "2026-12-16T13:37:05.890Z",
-      "type": "batch-started",
-      "batchId": "b388",
-      "prs": [
-        21427,
-        23039,
-        23040,
-        23041,
-        21553,
-        19626
-      ],
-      "sha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
-      "detail": "6 PR(s) on 0129a330db75; window 9; stacked on b387, compared with 593d25106f20",
-      "labeledAt": {
-        "19626": "2026-12-16T13:35:58Z",
-        "21427": "2026-12-16T13:29:58Z",
-        "21553": "2026-12-16T13:34:40Z",
-        "23039": "2026-12-16T13:31:08Z",
-        "23040": "2026-12-16T13:32:17Z",
-        "23041": "2026-12-16T13:33:28Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
-    },
     {
       "at": "2026-12-16T13:49:17.184Z",
       "type": "checks-green",
@@ -3093,9 +2975,32 @@
       ],
       "sha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49985124979"
+    },
+    {
+      "at": "2026-12-17T05:37:48.638Z",
+      "type": "land-blessed",
+      "batchId": "b433",
+      "prs": [
+        23144,
+        23145
+      ],
+      "sha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49985124979"
+    },
+    {
+      "at": "2026-12-17T05:37:51.920Z",
+      "type": "landed",
+      "batchId": "b433",
+      "prs": [
+        23144,
+        23145
+      ],
+      "sha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49985124979"
     }
   ],
-  "updatedAt": "2026-12-17T05:37:46.375Z",
+  "updatedAt": "2026-12-17T05:38:02.814Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3105,10 +3010,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T05:30:42.043Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T05:37:46.375Z"
   }
 }
