@@ -830,6 +830,13 @@ export function compactCachedContext(
   };
 }
 
+/** Tokens the request spends outside of `messages`. */
+function estimateOverheadTokens(body: Record<string, unknown>): number {
+  return (
+    estimateTokens(body.system) + estimateTokens(body.tools) + estimateTokens(body.instructions)
+  );
+}
+
 /**
  * Apply context compression to request body.
  * Operates in layers of increasing aggressiveness:
@@ -844,7 +851,8 @@ export function compactCachedContext(
  * is message-centric by design.
  *
  * @param {object} body - Request body with messages[]
- * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages? }
+ * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages?, countOverhead? }
+ *   countOverhead: false when maxTokens is a budget for the messages alone.
  * @returns {{ body: object, compressed: boolean, stats: object }}
  */
 export function compressContext(
@@ -855,6 +863,7 @@ export function compressContext(
     maxTokens?: number;
     reserveTokens?: number;
     keepLatestImages?: number;
+    countOverhead?: boolean;
   } = {}
 ) {
   if (!body || !body.messages || !Array.isArray(body.messages)) {
@@ -872,11 +881,18 @@ export function compressContext(
   const targetTokens = Math.max(0, maxTokens - reserveTokens);
 
   let messages = [...(body.messages as Record<string, unknown>[])];
+  // Claude bills `system` and `tools` outside messages[]. A messages-only check
+  // reports "fits" and the upstream answers 400 prompt-too-long.
+  const overheadTokens = options.countOverhead === false ? 0 : estimateOverheadTokens(body);
+  // The image and history steps measure messages only.
+  const messageTarget = Math.max(0, targetTokens - overheadTokens);
   // #8594: pass the structured messages array directly — estimateTokens walks it for
   // inline base64 image blocks (#8368) and substitutes a bounded per-image estimate.
   // JSON.stringify()-ing first forces the char/4 text path and mis-measures a ~500KB
   // image as ~125k tokens, triggering needless compression / context loss.
-  let currentTokens = estimateTokens(messages);
+  const billedTokens = (candidate: Record<string, unknown>[]) =>
+    estimateTokens(candidate) + overheadTokens;
+  let currentTokens = billedTokens(messages);
   const stats = { original: currentTokens, layers: [] as { name: string; tokens: number }[] };
 
   // Already fits
@@ -886,7 +902,7 @@ export function compressContext(
 
   // Layer 1: Trim tool_result/tool messages
   messages = trimToolMessages(messages, 2000); // Max 2000 chars per tool result
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "trim_tools", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -900,11 +916,11 @@ export function compressContext(
   // Layer 1.5: Drop oldest inline images while keeping the newest ones (#8560).
   const imagePrune = pruneOlderInlineImages(messages, {
     keepLatest: options.keepLatestImages,
-    targetTokens,
+    targetTokens: messageTarget,
   });
   if (imagePrune.pruned > 0) {
     messages = imagePrune.messages;
-    currentTokens = estimateTokens(messages);
+    currentTokens = billedTokens(messages);
     stats.layers.push({ name: "prune_images", tokens: currentTokens });
     if (currentTokens <= targetTokens) {
       return {
@@ -917,7 +933,7 @@ export function compressContext(
 
   // Layer 2: Compress structured thinking blocks (remove from non-last assistant messages)
   messages = compressThinking(messages);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "compress_thinking", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -928,9 +944,9 @@ export function compressContext(
     };
   }
 
-  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs
-  messages = purifyHistory(messages, targetTokens);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs.
+  messages = purifyHistory(messages, messageTarget);
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "purify_history", tokens: currentTokens });
 
   return {
