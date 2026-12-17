@@ -59,6 +59,9 @@ The active HTTP transport (`sse` or `streamable-http`) is selected by the `mcpTr
 
 ### Remote access (manage-scope bypass)
 
+The [Rosebud asset and game tools](../providers/ROSEBUD.md) require a management credential
+and a local or LAN caller. API key connection restrictions also apply.
+
 `/api/mcp/*` is in the LOCAL_ONLY tier (`src/server/authz/routeGuard.ts`). The route guard
 recognizes loopback and trusted private-LAN peers. Other clients can reach the transports
 when the configured `/api/mcp/` bypass is enabled and they present an

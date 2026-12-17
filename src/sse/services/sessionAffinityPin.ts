@@ -37,6 +37,7 @@ import {
   resolveSessionAffinityConnection,
 } from "@/lib/db/sessionAffinity/accountIdentity";
 import { touchConnectionLastUsed } from "@/lib/db/providers";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isAccountQuotaExhausted } from "@/domain/quotaCache";
 import {
@@ -194,6 +195,21 @@ function getFirstInputText(body: unknown): string | null {
 }
 
 /**
+ * Claude Code carries its chat id inside a JSON-encoded `metadata.user_id`.
+ * Account/device ids are not sessions, so only `session_id` counts; opaque user
+ * ids, oversized values and malformed JSON return null and keep the prompt
+ * fallback.
+ */
+function extractClaudeCodeSessionKey(userId: unknown): string | null {
+  if (typeof userId !== "string" || userId.length > SESSION_KEY_MAX_INPUT_LEN) return null;
+  try {
+    return normalizeSessionKey(asRecord(JSON.parse(userId)).session_id, "claude-session");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Derives the stable connection-affinity key for a request.
  *
  * @param body - Parsed request body containing explicit session identifiers or recognized text.
@@ -225,6 +241,9 @@ export function extractSessionAffinityKey(
     normalizeSessionKey(record.session_id, "session") ??
     normalizeSessionKey(record.prompt_cache_key, "prompt-cache");
   if (explicitKey) return explicitKey;
+
+  const claudeSession = extractClaudeCodeSessionKey(metadata.user_id);
+  if (claudeSession) return claudeSession;
 
   const inputText = getFirstInputText(body);
   if (!inputText) return null;
@@ -346,6 +365,25 @@ function logSharedSessionAffinitySelection(
       "AUTH",
       `shared affinity winner unavailable for session_key=${formatSessionKeyForLog(sessionKey)} provider=${provider}; keeping connection ${selected.id.slice(0, 8)} without changing the shared pin`
     );
+}
+
+/** Read an active binding for Auto-Combo ordering. Dispatch still checks eligibility. */
+export async function lookupSessionAffinityConnectionId(
+  provider: string,
+  sessionKey: string | null | undefined,
+  ttlMs: number
+): Promise<string | null> {
+  if (!sessionKey || ttlMs <= 0) return null;
+  const record = liveAffinitySnapshot(
+    await getSessionAffinityStore().get(sessionKey, provider, ttlMs, undefined, { readOnly: true })
+  );
+  if (!record) return null;
+  const connection = await getCachedProviderConnectionById(record.connectionId);
+  if (!connection?.isActive) return null;
+  return (
+    resolveSessionAffinityConnection(record, [{ ...connection, id: record.connectionId }], provider)
+      ?.id ?? null
+  );
 }
 
 /**

@@ -676,7 +676,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retires 2027-04-30; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -755,6 +755,19 @@ Notes:
 
 - OpenRouter and OpenAI/Anthropic-compatible providers are managed from **Available Models** only. Manual add, import, and auto-sync all land in the same available-model list, so there is no separate Custom Models section for those providers.
 - The **Custom Models** section is intended for providers that do not expose managed available-model imports.
+
+### Built-in Anthropic with a custom Messages endpoint
+
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection,
+choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for
+example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests
+and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and
+leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse,
+or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
+keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
+[Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Custom OpenAI-Compatible Providers
 

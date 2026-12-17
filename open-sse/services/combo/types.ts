@@ -62,6 +62,11 @@ export type ComboLogger = {
 export type SingleModelTarget =
   | (ResolvedComboTarget & {
       allowRateLimitedConnection?: boolean;
+      /**
+       * Same-model retry on the LAST combo target: credential selection must not
+       * refuse the connection because the first failure locked this model.
+       */
+      allowModelLockedConnection?: boolean;
       effectiveComboStrategy?: string | null;
       modelAbortSignal?: AbortSignal | null;
       /** True when this target was selected via context-cache session pinning. */
@@ -113,6 +118,8 @@ export function modelAvailabilitySkipReason(
 }
 
 export type ComboRelayOptions = {
+  /** Request-scoped lookup for the account pin used by credential selection. */
+  lookupSessionAffinityConnectionId?: (provider: string) => Promise<string | null>;
   sessionId?: string | null;
   /** The existing OAuth reservation key, used only to score account occupancy on this request. */
   occupancySessionKey?: string | null;
@@ -256,6 +263,17 @@ export type ResolvedComboTarget = {
   authType?: string | null;
   providerId: string | null;
   connectionId: string | null;
+  /**
+   * True when `connectionId` was chosen by the combo's per-account expansion
+   * (expandTargetsByQuotaAwareConnections), not configured on the step. Such a
+   * target is a routing candidate, so fresh-session admission still applies.
+   */
+  expandedConnection?: boolean;
+  /**
+   * Set on an expanded target whose account the combo's session stickiness bound this
+   * conversation to: a continuing conversation, admitted up to the hard cap.
+   */
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;

@@ -4,7 +4,7 @@ import { safeParseJSON } from "./jsonUtil.ts";
 import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
-import { createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
+import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
 import type { SchemaBudget, SchemaMeter } from "./schemaBudget.ts";
 import { mergeLiteralUnions } from "./schemaLiteralUnions.ts";
 
@@ -1062,6 +1062,10 @@ export function cleanJSONSchemaForAntigravity(
   if (!schema || typeof schema !== "object") return schema;
 
   const location = options.location ?? "schema";
+  // Depth first: cloneSchemaValue() below recurses per nesting level, and the `$ref`
+  // meter never charges a plain nested schema, so an unbounded deep body used to reach
+  // V8's stack limit and surface as a 500 instead of this 400.
+  assertSchemaNestingDepth(schema, location);
   const meter = createSchemaMeter(options.budget ?? createSchemaBudget(), location);
   const root = cloneSchemaValue(schema);
   let cleaned = inlineLocalSchemaRefs(root, root, new Set<string>(), meter);

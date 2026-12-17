@@ -176,6 +176,12 @@ const IGNORE_FROM_CODE = new Set([
   // PR body injected by GitHub Actions into the pr-evidence gate (github.event.pull_request.body);
   // a CI-only signal, never an OmniRoute runtime config (Phase 7.10).
   "PR_BODY",
+  // The sensitive-content step of the PR Test Policy job (scripts/check/check-pr-sensitive-content.mjs)
+  // gets the PR head and number from the pull_request event and the job token, which it uses only
+  // to read the PR's labels. CI-only signals, never OmniRoute runtime config.
+  "PR_HEAD_SHA",
+  "PR_NUMBER",
+  "GH_TOKEN",
   // CLI machine-id token opt-out (server-side flag; not user-configurable via .env).
   "OMNIROUTE_DISABLE_CLI_TOKEN",
   // Gated combo live-smoke harness (scripts/test/_vpsClient.mjs) — override the VPS HTTP

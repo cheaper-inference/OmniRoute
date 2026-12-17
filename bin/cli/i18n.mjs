@@ -1,8 +1,16 @@
 import { readFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+function safeModuleDir(moduleUrl) {
+  try {
+    return dirname(fileURLToPath(moduleUrl));
+  } catch {
+    return process.argv[1] ? dirname(resolve(process.argv[1])) : process.cwd();
+  }
+}
+
+const __dirname = safeModuleDir(import.meta.url);
 const LOCALES_DIR = join(__dirname, "locales");
 const FALLBACK_LOCALE = "en";
 const I18N_CONFIG_PATH = join(__dirname, "..", "..", "config", "i18n.json");

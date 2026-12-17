@@ -26,9 +26,16 @@ test("#17017 ref-parser receives js-yaml 5, not an incompatible nested 4", () =>
 });
 
 test("#17017 preserve unrelated packages' intentional js-yaml 4 installations", () => {
-  for (const name of ["@yarnpkg/parsers", "lockfile-lint", "xmlbuilder2"]) {
+  for (const name of ["@yarnpkg/parsers", "lockfile-lint"]) {
     const entry = lock.packages[`node_modules/${name}/node_modules/js-yaml`];
     assert.ok(entry, `missing intentional legacy js-yaml for ${name}`);
     assert.match(entry.version, /^4\./);
   }
+  // xmlbuilder2 left the tree with @cyclonedx/cyclonedx-npm 7 (its js-yaml 4 guard went with it).
+  // If it comes back, restore it to the list above so its legacy js-yaml stays guarded.
+  assert.equal(
+    lock.packages["node_modules/xmlbuilder2"],
+    undefined,
+    "xmlbuilder2 left the lockfile with @cyclonedx/cyclonedx-npm 7: if it is back, restore it to the legacy js-yaml guard above"
+  );
 });

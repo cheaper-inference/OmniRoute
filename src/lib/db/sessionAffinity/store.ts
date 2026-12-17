@@ -16,7 +16,8 @@ export interface SessionAffinityStore {
     sessionKey: string,
     provider: string,
     ttlMs?: number,
-    now?: number
+    now?: number,
+    options?: { readOnly?: boolean }
   ): Result<SessionAccountAffinityRecord | null>;
   /** Rejected Redis CAS returns the current winner (null if gone); accepted/local writes return void. */
   upsert(
