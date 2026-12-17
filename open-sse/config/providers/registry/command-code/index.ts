@@ -190,16 +190,6 @@ export const command_codeProvider: RegistryEntry = {
       maxOutputTokens: 32768,
     },
     {
-      id: "minimax/minimax-m4",
-      name: "MiniMax M4 (CC)",
-      supportsReasoning: true,
-      supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
-      supportsVision: true,
-      supportsVideo: true,
-      contextLength: 1000000,
-      maxOutputTokens: 262144,
-    },
-    {
       id: "MiniMaxAI/MiniMax-M2.7",
       name: "MiniMax M2.7 (CC)",
       supportsReasoning: true,
@@ -409,6 +399,8 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "minimax/minimax-m4",
       name: "MiniMax M4 (CC)",
+      supportsVision: true,
+      supportsVideo: true,
       contextLength: 1000000,
     },
     {
