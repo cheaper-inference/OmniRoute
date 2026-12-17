@@ -1416,9 +1416,11 @@ function CombosPageContent() {
     setComboDragIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", combos[index]?.id || `${index}`);
-    if (e.currentTarget instanceof HTMLElement) {
+    // React clears currentTarget once the handler returns: keep the element for the timeout.
+    const target = e.currentTarget;
+    if (target instanceof HTMLElement) {
       setTimeout(() => {
-        e.currentTarget.style.opacity = "0.5";
+        target.style.opacity = "0.5";
       }, 0);
     }
   };
