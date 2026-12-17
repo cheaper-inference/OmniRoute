@@ -676,7 +676,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -695,6 +695,35 @@ For the full environment variable reference, see the [README](../README.md).
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
 **Gemini (Google Cloud `gemini/`)**: Synced live per API key from Google — no static list. Connect a key in **Dashboard → Providers** then use **Available Models** to import the current catalog (e.g. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+
+#### Vertex AI with Application Default Credentials
+
+ADC is off by default. Set `OMNIROUTE_VERTEX_ADC=true` on the server first: it lets a keyless Vertex
+connection use the OmniRoute host's own Google Cloud identity.
+
+For a local OmniRoute server, run these commands as the user who runs the server:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Start OmniRoute with that environment. In **Dashboard → Providers**, add a **Vertex AI** or
+**Vertex AI Partners** connection. Leave the credential field blank, enter a Google Cloud project ID
+if you want to override the server's project, and choose a region. The default region is
+`us-central1`. Use **Check** to confirm the server can obtain a token before saving.
+
+A supplied API key or service account credential takes precedence. When the field is blank,
+OmniRoute checks `GOOGLE_APPLICATION_CREDENTIALS` for a service account or authorized user JSON
+file, then the local ADC file created by gcloud, then the attached service account on Google Cloud.
+Run gcloud where the OmniRoute process can read its ADC file. For a remote server or container,
+provide credentials in that environment.
+
+The connection project takes precedence over `GOOGLE_CLOUD_PROJECT` and `GCLOUD_PROJECT`. If
+none is set, a service account file or the Google Cloud runtime can supply its project. A gcloud
+user ADC file can set a quota project separately from the Vertex resource project. See
+[Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Other compatible providers** (selected): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Each maintains its own model list in `providerRegistry.ts` and can be auto-synced when the provider exposes a `/models` endpoint.
 
@@ -726,6 +755,19 @@ Notes:
 
 - OpenRouter and OpenAI/Anthropic-compatible providers are managed from **Available Models** only. Manual add, import, and auto-sync all land in the same available-model list, so there is no separate Custom Models section for those providers.
 - The **Custom Models** section is intended for providers that do not expose managed available-model imports.
+
+### Built-in Anthropic with a custom Messages endpoint
+
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection,
+choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for
+example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests
+and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and
+leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse,
+or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
+keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
+[Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Custom OpenAI-Compatible Providers
 
@@ -1094,6 +1136,12 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Import Validation:** The imported file is validated for integrity (SQLite pragma check), required tables (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), and size (max 100MB).
 
+**System API keys:** both downloads leave out the secret of system-owned API keys (keys that a
+server feature creates and uses only inside the server). The `.sqlite` file and the archive hold a
+non-secret marker instead, so after importing a downloaded file those keys can no longer be used
+(`required_api_key_unavailable`) and the feature that owns them has to bind a new key. Restoring a
+server backup by id (`POST /api/db-backups`) keeps them. Ordinary API keys are exported as before.
+
 **Use Cases:**
 
 - Migrate OmniRoute between machines
@@ -1249,15 +1297,15 @@ Access via **Dashboard → Health**. Real-time system health overview with 6 car
 
 OmniRoute ships with a **score-driven auto-router** that picks the best model for each request across every connected provider — no combo to maintain. Just send the request with one of the `auto/*` prefixes and OmniRoute will assemble a virtual combo on the fly, scoring candidates on latency, cost, success rate, context fit, model fitness for the task, recent failures, quota, and circuit-breaker state.
 
-| Prefix         | Optimizes for                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `auto`         | Balanced default (latency × cost × success rate)                                            |
-| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                 |
-| `auto/cheap`   | Lowest $/token, accepts higher latency                                                      |
-| `auto/fast`    | Lowest latency, ignores cost                                                                |
-| `auto/offline` | Local-only providers (Ollama, vLLM, llama.cpp) — useful for air-gapped setups               |
-| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                          |
-| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules |
+| Prefix         | Optimizes for                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanced default (latency × cost × success rate)                                                                              |
+| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                   |
+| `auto/cheap`   | Lowest $/token, accepts higher latency                                                                                        |
+| `auto/fast`    | Lowest latency, ignores cost                                                                                                  |
+| `auto/offline` | Favors quota and rate-limit headroom (`offline-friendly` pack). Not local-only: requests still go to your connected providers |
+| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                            |
+| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules                                   |
 
 Example:
 

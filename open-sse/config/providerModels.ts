@@ -1,5 +1,6 @@
 import { generateModels, generateAliasMap, type RegistryModel } from "./providerRegistry.ts";
 import { getVertexModelTargetFormat } from "./vertexModels.ts";
+import { isCheaperInferenceBatchVariant } from "./providers/registry/cheaperinference/modelPolicy.ts";
 import {
   getPublishedModelNpm,
   surfaceTargetFormatForNpm,
@@ -97,6 +98,7 @@ function initAliases(): Record<string, string> {
 
 // Helper functions
 export function getProviderModels(aliasOrId: string): RegistryModel[] {
+  if (aliasOrId === "moonshot") aliasOrId = "kimi";
   // Accept either the public alias (the /v1/models prefix, e.g. "gh") or the raw
   // provider id (e.g. "github") and resolve id→alias before reading the namespace
   // map — so callers don't need to know which form they hold. We resolve here rather
@@ -108,7 +110,7 @@ export function getProviderModels(aliasOrId: string): RegistryModel[] {
 }
 
 export function getDefaultModel(aliasOrId: string): string | null {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   return models?.[0]?.id || null;
 }
 
@@ -232,7 +234,7 @@ function scanRegistryScoresAs(modelId: string): string | undefined {
 }
 
 export function getProviderModel(aliasOrId: string, modelId: string): RegistryModel | undefined {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return getGlobalModel(modelId);
   return models.find((model) => model.id === modelId) || getGlobalModel(modelId);
 }
@@ -243,13 +245,13 @@ export function isValidModel(
   passthroughProviders = new Set<string>()
 ): boolean {
   if (passthroughProviders.has(aliasOrId)) return true;
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return !!getGlobalModel(modelId);
   return models.some((m) => m.id === modelId) || !!getGlobalModel(modelId);
 }
 
 export function findModelName(aliasOrId: string, modelId: string): string {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return getGlobalModel(modelId)?.name || modelId;
   const found = models.find((m) => m.id === modelId) || getGlobalModel(modelId);
   return found?.name || modelId;
@@ -289,7 +291,7 @@ export function stripOpencodeModelPrefix(model: unknown): unknown {
  * answers nothing and never reads the catalog, so the heuristics below decide as before.
  */
 function publishedCatalogFormat(aliasOrId: string, bareModelId: string): string | null {
-  return surfaceTargetFormatForNpm(getPublishedModelNpm(aliasOrId, bareModelId));
+  return surfaceTargetFormatForNpm(getPublishedModelNpm(aliasOrId, bareModelId), aliasOrId);
 }
 
 /**
@@ -328,6 +330,51 @@ function effortBaseTargetFormat(alias: string, bareModelId: string): string | nu
  */
 const RESPONSES_ONLY_PROVIDER_ALIASES = new Set(["gc", "mc", "muse-code"]);
 
+// The live /v1/models catalog has no protocol metadata. Use the model IDs whose
+// usage notes require Responses for all requests or for function calling.
+// https://docs.digitalocean.com/products/inference/details/models/
+const DIGITALOCEAN_RESPONSES_MODELS = new Set([
+  "openai-gpt-5.5",
+  "openai-gpt-5.4",
+  "openai-gpt-5.4-mini",
+  "openai-gpt-5.4-nano",
+  "openai-gpt-5.4-pro",
+  "openai-gpt-6-astra",
+  "openai-gpt-6-1-sol",
+  "openai-gpt-6.1-terra",
+  "openai-gpt-6-sol",
+]);
+
+/**
+ * DigitalOcean picks the wire per model: `anthropic-claude-*` uses the native Messages API
+ * (the only one that carries `cache_control`), the Responses-only IDs use /v1/responses and
+ * every other ID stays on Chat Completions.
+ */
+function digitalOceanTargetFormat(alias: string, bareModelId: string): string | null {
+  if (alias !== "digitalocean") return null;
+  if (bareModelId.startsWith("anthropic-claude-")) return "claude";
+  return DIGITALOCEAN_RESPONSES_MODELS.has(bareModelId) ? "openai-responses" : "openai";
+}
+
+/**
+ * Cheaper Inference serves every non-batch `claude-*` id on the native Messages API, the
+ * only surface that carries the client's `cache_control` breakpoints. The seed catalog
+ * lags the live one (claude-fable-5.2, claude-opus-5.5, ... are synced or passthrough ids),
+ * and without this an unlisted Claude id goes out as Chat Completions with no prompt cache.
+ * `-batch` ids are served only by the batch endpoint and keep the default format.
+ */
+function cheaperInferenceTargetFormat(alias: string, bareModelId: string): string | null {
+  if (alias !== "cinf" && alias !== "cheaperinference") return null;
+  if (!bareModelId.toLowerCase().startsWith("claude-")) return null;
+  return isCheaperInferenceBatchVariant(alias, bareModelId) ? null : "claude";
+}
+
+function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
+  return (
+    effortBaseTargetFormat(alias, bareModelId) || cheaperInferenceTargetFormat(alias, bareModelId)
+  );
+}
+
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
@@ -337,13 +384,14 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   const prefix = prefixes.find((value) => modelId.startsWith(value));
   const bareModelId = prefix ? modelId.slice(prefix.length) : modelId;
   const found = PROVIDER_MODELS[alias]?.find((m) => m.id === bareModelId);
-  if (found?.targetFormat) return found.targetFormat;
+  const curatedFormat = digitalOceanTargetFormat(alias, bareModelId) ?? found?.targetFormat;
+  if (curatedFormat) return curatedFormat;
   const catalogFormat = publishedCatalogFormat(aliasOrId, bareModelId);
   if (catalogFormat) return catalogFormat;
   const sparkFormat = museSparkTargetFormat(alias, bareModelId);
   if (sparkFormat) return sparkFormat;
-  const effortFormat = effortBaseTargetFormat(alias, bareModelId);
-  if (effortFormat) return effortFormat;
+  const uncataloguedFormat = uncataloguedIdTargetFormat(alias, bareModelId);
+  if (uncataloguedFormat) return uncataloguedFormat;
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by
   // the native /v1/responses endpoint — /v1/chat/completions 404s ("only supported
   // in v1/responses"). Curated catalog entries are tagged explicitly; this heuristic
@@ -400,7 +448,7 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   return null;
 }
 export function getModelStripTypes(aliasOrId: string, modelId: string): string[] {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models)
     return Array.isArray(getGlobalModel(modelId)?.strip)
       ? [...getGlobalModel(modelId)!.strip!]
@@ -410,6 +458,7 @@ export function getModelStripTypes(aliasOrId: string, modelId: string): string[]
 }
 
 export function getModelsByProviderId(providerId: string): RegistryModel[] {
+  if (providerId === "moonshot") providerId = "kimi";
   const alias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
   return PROVIDER_MODELS[alias] || [];
 }

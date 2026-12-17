@@ -29,6 +29,9 @@ const specializedCredentialExecutors: Record<string, CredentialExecutorLoader> =
   xai: () => import("./xai.ts").then((m) => new m.XaiExecutor()),
   "xai-oauth": () => import("./xai.ts").then((m) => new m.XaiExecutor("xai-oauth")),
   xao: () => import("./xai.ts").then((m) => new m.XaiExecutor("xai-oauth")),
+  qwenwork: () => import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork")),
+  "qwenwork-enterprise": () =>
+    import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),
 };
 
 const credentialExecutorCache = new Map<string, Promise<BaseExecutor>>();

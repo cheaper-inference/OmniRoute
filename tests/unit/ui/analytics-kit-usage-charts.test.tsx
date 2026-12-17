@@ -7,8 +7,10 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+let locale: string;
+
 vi.mock("next-intl", () => ({
-  useLocale: () => "en",
+  useLocale: () => locale,
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
@@ -47,6 +49,7 @@ let container: HTMLElement;
 let root: Root;
 
 beforeEach(() => {
+  locale = "en";
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -115,6 +118,15 @@ describe("DailyTrendChart", () => {
     expect(props.unavailableLabel).toBe("notAvailable");
     expect(props.emptyLabel).toBe("chartNoData");
     expect(props.dataPointsLabel("Usage")).toBe('chartDataPoints:{"name":"Usage"}');
+  });
+
+  it("formats cost labels in CNY while keeping chart values in USD", async () => {
+    locale = "zh-CN";
+    await render(<DailyTrendChart dailyTrend={trend} />);
+    const props = barProps.at(-1)!;
+    expect(props.data[0].values.cost).toBe(0.5);
+    expect(props.lineSeries.valueFormatter(0.0001)).toBe("¥0.000720");
+    expect(props.lineSeries.yTickFormatter(0.5)).toBe("¥3.60");
   });
 
   it("leaves the cost line out when no day has a cost", async () => {

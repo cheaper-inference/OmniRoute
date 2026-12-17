@@ -48,19 +48,33 @@ export function resolveSyncedEffortVariantBase(
 }
 
 // Chat routing hands a non-reserved prefix claimed by a compatible provider node
-// to that node (src/sse/services/model.ts), so such a prefix must not be judged
-// against the built-in provider whose alias it happens to match.
-async function isPrefixClaimedByProviderNode(prefix: string): Promise<boolean> {
-  if (isReservedProviderPrefix(prefix)) return false;
+// to that node (src/sse/services/model.ts), so such a prefix must resolve to the
+// node's own id rather than the built-in provider whose alias it happens to match.
+async function resolveProviderNodeIdForPrefix(prefix: string): Promise<string | null> {
+  if (isReservedProviderPrefix(prefix)) return null;
   const nodes = await getCachedProviderNodes();
-  return nodes.some((node) => node?.prefix === prefix || node?.id === prefix);
+  const matched =
+    nodes.find(
+      (node) =>
+        node?.type === "openai-compatible" && (node?.prefix === prefix || node?.id === prefix)
+    ) ??
+    nodes.find(
+      (node) =>
+        node?.type === "anthropic-compatible" && (node?.prefix === prefix || node?.id === prefix)
+    ) ??
+    nodes.find((node) => node?.prefix === prefix || node?.id === prefix);
+  return typeof matched?.id === "string" ? matched.id : null;
 }
 
-/** The canonical provider id an alias prefix stands for, or null when it has none. */
+/**
+ * The canonical provider id an alias or compatible provider-node prefix stands
+ * for, or null when it has none.
+ */
 async function canonicalProviderForAlias(prefix: string): Promise<string | null> {
+  const nodeId = await resolveProviderNodeIdForPrefix(prefix);
+  if (nodeId) return nodeId === prefix ? null : nodeId;
   const canonicalId = resolveProviderId(prefix);
-  if (canonicalId === prefix || (await isPrefixClaimedByProviderNode(prefix))) return null;
-  return canonicalId;
+  return canonicalId === prefix ? null : canonicalId;
 }
 
 // Synced and imported models are stored under the canonical provider id, while
@@ -74,11 +88,21 @@ export async function findPublishedModel(
   const providerIds = [providerOrAlias];
   const canonicalId = await canonicalProviderForAlias(providerOrAlias);
   if (canonicalId) providerIds.push(canonicalId);
+  if (providerIds.includes("kimi") && !providerIds.includes("moonshot"))
+    providerIds.push("moonshot");
+  // A connection and its imported snapshot may use different native spellings.
+  const nativeAdmissionRefs = providerIds.includes("kimi")
+    ? Promise.all(["moonshot", "kimi"].map((id) => getActiveConnectionAdmissionRefs(id))).then(
+        (refs) => [...new Map(refs.flat().map((ref) => [ref.id, ref] as const)).values()]
+      )
+    : null;
 
   for (const providerId of providerIds) {
     const [syncedModelsByConnection, admissionRefs, customModels] = await Promise.all([
       getSyncedAvailableModelsByConnection(providerId),
-      getActiveConnectionAdmissionRefs(providerId),
+      nativeAdmissionRefs && (providerId === "kimi" || providerId === "moonshot")
+        ? nativeAdmissionRefs
+        : getActiveConnectionAdmissionRefs(providerId),
       getCustomModels(providerId),
     ]);
     // A free-only connection publishes only its free rows.
@@ -118,7 +142,12 @@ export async function isDeniedUnderCanonicalProvider(
   const canonicalProvider = provider ? await canonicalProviderForAlias(provider) : null;
   if (!canonicalProvider) return false;
   return Boolean(
-    checkKeyModelAccess(apiKeyId, modelTarget, canonicalProvider).deniedBy ||
-    checkKeyModelAccess(apiKeyId, `${canonicalProvider}/${modelTarget}`, canonicalProvider).deniedBy
+    checkKeyModelAccess(apiKeyId, modelTarget, canonicalProvider, "wire").deniedBy ||
+    checkKeyModelAccess(
+      apiKeyId,
+      `${canonicalProvider}/${modelTarget}`,
+      canonicalProvider,
+      "local-qualified"
+    ).deniedBy
   );
 }

@@ -4,9 +4,9 @@
 
 ---
 
-> **什么存在于哪里：每个跟踪的顶级目录和根文件，具有一行目的。**最后更新：2026-11-13（OmniRoute v3.8.54）
+> **什么存在于哪里：每个跟踪的顶级目录和根文件，具有一行目的。**
 >
-> 使用此地图来查找代码库，然后点击专用文档的链接。文件计数是在上述日期使用`git ls-files`进行测量的。它们几乎随着每个版本的发布而变化，因此将它们视为数量级。
+> 使用此地图来查找代码库，然后点击专用文档的链接。文件计数来自`git ls-files` ，几乎每个版本都会发生变化。将它们视为数量级。
 
 ## 顶级树
 
@@ -225,6 +225,8 @@ src/
 
 API路线遵循`Route → CORS → Zod validation → optional auth → policy → handler`；请参阅[ARCHITECTURE.md](ARCHITECTURE.md)和[API_REFERENCE.md](../reference/API_REFERENCE.md) 。
 
+雷达屏幕默认可见。在雷达或免费套餐屏幕同意后，源同步开始。请参阅[雷达激活](../frameworks/RADAR.md#flag-radar_enabled-default-off)。
+
 ### `src/lib/` —服务器库
 
 大约 90 个子文件夹加上大约 90 个顶级模块。主要群体：
@@ -267,7 +269,7 @@ API路线遵循`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 迁移运行者                                                                                |
 | `db/adapters/`        | SQLite驱动适配器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                      |
 | `db/repositories/`    | SQLite存储库实现（组合、游乐场预设、路由配置）                                            |
-| `db/<domain>.ts`      | 大约 175 个域模块（提供程序、组合、 apiKeys、设置、用法等） —总是直接导入这些模块         |
+| `db/<domain>.ts`      | 大约 175 个域模块（提供程序、组合、 apiKeys、设置、用法等） —始终直接导入这些模块         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -454,12 +456,13 @@ scripts/
 | 脚本                                                                | 目的                                                                                 |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`跑步者                                                    |
-| `build/build-next-isolated.mjs`                                     | `npm run build` （Next.js独立构建）                                                  |
+| `build/build-next-isolated.mjs`                                     | 在`npm run build`和`npm run build:fast`中进行本机依赖性检查后构建Next.js             |
+| `build/colocate-standalone.mjs`                                     | Next.js在`npm run build`中成功后捆绑独立工作人员                                     |
 | `build/prepublish.ts`                                               | `npm run build:cli`：组装 npm `dist/`                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall`钩子                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` （重新生成PROVIDER_REFERENCE.md）                   |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` （生成`src/app/docs/lib/openapi.generated.ts`）                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` （生成`src/app/docs/lib/openapi.generated.ts`）                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` （文档镜像）                                                      |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                            |
 | `release/aggregate-changelog.mjs`                                   | 将`changelog.d/`片段折叠成`CHANGELOG.md`                                             |

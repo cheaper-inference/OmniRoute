@@ -19,7 +19,7 @@
  *     covering qodercli for both stages.
  *
  * What it CANNOT prove (residual risk, deliberately not faked): that
- * `npm install -g @qoder-ai/qodercli@1.1.63` succeeds inside the image (registry
+ * `npm install -g @qoder-ai/qodercli@1.1.112` succeeds inside the image (registry
  * auth, network, postinstall), that the tarball still exposes a `qodercli` bin,
  * and that the binary starts on the Wolfi-based runtime. Only a real
  * `docker build --target runner-cli` + `qodercli --version` can disprove those.
@@ -50,7 +50,7 @@ const runtimeScript = fs.readFileSync(
 );
 
 const QODER_PACKAGE = "@qoder-ai/qodercli";
-const QODER_PIN = "1.1.63";
+const QODER_PIN = "1.1.112";
 
 // ─── Dockerfile parsing ──────────────────────────────────────────────────────
 
@@ -86,10 +86,8 @@ const stage = (name: string): Stage => {
 function globalNpmInstalls(s: Stage): string[][] {
   return s.instructions
     .filter((i) => /^RUN\b/.test(i) && /\bnpm install\b[^&|;]*\s-g\b/.test(i))
-    .map((i) => {
-      const afterInstall = i.slice(i.search(/\bnpm install\b/));
-      return afterInstall.split(/\s+/).filter((tok) => /^(@[\w.-]+\/)?[\w.-]+@\S+$/.test(tok));
-    });
+    .flatMap((i) => [...i.matchAll(/\bnpm install -g\b([^&|;]*)/g)])
+    .map(([, args]) => args.split(/\s+/).filter((tok) => /^(@[\w.-]+\/)?[\w.-]+@\S+$/.test(tok)));
 }
 
 /** Split `name@version` / `@scope/name@version` at the last `@`. */
@@ -118,7 +116,8 @@ test("#9292: the Dockerfile still has runner-base / runner-web / runner-cli stag
 
 test("#9292: runner-cli installs @qoder-ai/qodercli at the exact pinned version", () => {
   const installs = globalNpmInstalls(stage(CLI_CORE));
-  assert.equal(installs.length, 1, `exactly one global-npm layer in ${CLI_CORE}`);
+  assert.equal(installs.length, 5, `one global npm transaction for each CLI in ${CLI_CORE}`);
+  assert.ok(installs.every((specs) => specs.length === 1));
   for (const flavor of CLI_FLAVORS) {
     assert.deepEqual(
       globalNpmInstalls(stage(flavor)),
@@ -126,14 +125,14 @@ test("#9292: runner-cli installs @qoder-ai/qodercli at the exact pinned version"
       `${flavor} must inherit the CLIs from ${CLI_CORE}, not reinstall them`
     );
   }
-  const specs = installs[0].map(splitSpec);
+  const specs = installs.flat().map(splitSpec);
   const qoder = specs.filter((s) => s.name === QODER_PACKAGE);
   assert.equal(qoder.length, 1, `${QODER_PACKAGE} must be installed exactly once`);
   assert.equal(qoder[0].version, QODER_PIN);
 });
 
 test("#9292: every global CLI in runner-cli is an exact x.y.z pin (#12576) and the siblings are kept", () => {
-  const specs = globalNpmInstalls(stage(CLI_CORE))[0].map(splitSpec);
+  const specs = globalNpmInstalls(stage(CLI_CORE)).flat().map(splitSpec);
   for (const { name, version } of specs) {
     assert.match(
       version,
@@ -208,7 +207,7 @@ test("#9292: qodercli stays out of runner-base and runner-web (those stages must
 test("#9292: the pinned package basename is the command the application spawns", () => {
   // Heuristic contract: npm names the bin after the package basename. The
   // Dockerfile installs `@qoder-ai/qodercli` and the app spawns `qodercli`.
-  // (At authoring time `npm view @qoder-ai/qodercli@1.1.63 bin` listed both
+  // (At authoring time `npm view @qoder-ai/qodercli@1.1.112 bin` listed both
   // `qodercli` and `qoder`; that registry fact is residual risk, not asserted.)
   const basename = QODER_PACKAGE.split("/").pop();
   assert.equal(basename, "qodercli");
@@ -293,7 +292,7 @@ test("#9292: image WITH a `qodercli` on PATH (the global npm bin) — PAT chat i
     [
       "#!/bin/sh",
       'case "$*" in',
-      '  *--version*) echo "qodercli 1.1.63"; exit 0;;',
+      '  *--version*) echo "qodercli 1.1.112"; exit 0;;',
       "  *--print*)",
       "    cat >/dev/null;",
       '    printf \'{"type":"result","subtype":"success","is_error":false,"result":"OK from PATH stub"}\\n\'; exit 0;;',

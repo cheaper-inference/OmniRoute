@@ -11,6 +11,7 @@ import {
   registerHook,
   unregisterHook,
   updateHook,
+  withPauseState,
 } from "@/lib/middleware/registry";
 import type { HookConfig } from "@/lib/middleware/types";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -52,7 +53,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Hook not found" }, { status: 404 });
     }
 
-    const result: Record<string, unknown> = { hook };
+    const result: Record<string, unknown> = { hook: withPauseState(hook) };
     if (includeLogs) {
       result.logs = getHookLogs(name, logLimit);
     }

@@ -22,6 +22,8 @@ import { flushRemainingByShape, type ChoiceBufferStore } from "../streamingCrede
 import { findTokenPrefixStart, type RequestTokenVault, type TokenReplaceMode } from "./tokenVault";
 
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+const MAX_BUFFERED_DETAIL_LANES = 128;
+const CHAT_DETAIL_LANE = /^\d{1,16}_\d{1,16}:detail:\d{0,16}:(?:summary|content)$/;
 
 export type DetokenizeCounters = {
   /** Fields left as-is because the swap threw (the tokens stay literal). */
@@ -69,6 +71,18 @@ function hasHeldText(store: ChoiceBufferStore): boolean {
   return false;
 }
 
+function createLaneAdmission(store: ChoiceBufferStore, maxChoices: number) {
+  let detailLanes = 0;
+  return (key: string) => {
+    if (store.buffers.has(key)) return true;
+    if (!CHAT_DETAIL_LANE.test(key)) return store.buffers.size - detailLanes < maxChoices;
+    // Reasoning records have bounded independent tails, not separate answer choices.
+    if (detailLanes >= MAX_BUFFERED_DETAIL_LANES) return false;
+    detailLanes++;
+    return true;
+  };
+}
+
 export function createDetokenizeSseTransform(
   vault: RequestTokenVault,
   options: { counters?: DetokenizeCounters; maxBufferedChoices?: number } = {}
@@ -76,6 +90,7 @@ export function createDetokenizeSseTransform(
   const counters = options.counters ?? createDetokenizeCounters();
   const maxChoices = Math.max(1, options.maxBufferedChoices ?? DEFAULT_MAX_BUFFERED_CHOICES);
   const store = createBufferStore();
+  const canBuffer = createLaneAdmission(store, maxChoices);
 
   const release = (
     text: string,
@@ -86,7 +101,7 @@ export function createDetokenizeSseTransform(
   ): string => {
     const mode = modeFor(category);
     const key = String(index);
-    if (!store.buffers.has(key) && store.buffers.size >= maxChoices) {
+    if (!canBuffer(key)) {
       counters.unbufferedFields++;
       return vault.replaceTokens(text, mode);
     }
