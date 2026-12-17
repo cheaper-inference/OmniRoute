@@ -1042,8 +1042,8 @@ export async function runNonStreamingProviderLeg(
   }
 
   let responseBody = parsed.responseBody;
-  let responsePayloadFormat = parsed.responsePayloadFormat;
-  let looksLikeSSE = parsed.looksLikeSSE;
+  const responsePayloadFormat = parsed.responsePayloadFormat;
+  const looksLikeSSE = parsed.looksLikeSSE;
 
   // -- Gemini transient finish: one retry before the client sees the synthetic failure ------
   // MALFORMED_FUNCTION_CALL / UNEXPECTED_TOOL_CALL / MALFORMED_RESPONSE mean Gemini's parser
