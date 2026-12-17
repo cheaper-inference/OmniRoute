@@ -99,6 +99,14 @@ const STRIP_RULES: StripRule[] = [
     match: (m: string) => /claude/i.test(m) && !/claude.*(opus|sonnet).*4\.6/i.test(m),
     drop: ["thinking", "reasoning_effort"],
   },
+  // Fireworks breaks when a request carries both `reasoning_effort` and `thinking` (Crush v0.105.0
+  // `coordinator.go` sends only one; another open-source client's `drop-thinking-when-reasoning-effort` rule). Keep
+  // the effort, drop `thinking`; `thinking` alone is untouched.
+  {
+    provider: "fireworks",
+    match: (_model, body) => body.reasoning_effort !== undefined && body.thinking !== undefined,
+    drop: ["thinking"],
+  },
   // NVIDIA NIM z-ai/glm-5.2: OpenAI-compatible wrapper rejects BOTH the `reasoning`
   // body field (#6102) and the Claude-style `thinking` field. A Claude-format
   // client (e.g. Claude Code) routed here leaves a `thinking:{type:"adaptive"}`
@@ -325,6 +333,49 @@ function applyOutputConfigFieldDrops(rule: StripRule, body: Record<string, unkno
   else delete body.output_config;
 }
 
+// Mistral's Chat Completions schema is `additionalProperties: false` (spec
+// ChatCompletionRequest), so OpenAI-only fields 422 with extra_forbidden. Its Responses
+// schema allows extras and has its own `store`, so this only applies to Chat bodies.
+const MISTRAL_CHAT_DROP_FIELDS = ["user", "logit_bias", "store", "verbosity"] as const;
+
+// Mistral `service_tier` accepts only auto|standard_only (live 422 on "flex"). OpenAI
+// requests for the standard lane map to standard_only. `priority` has no Mistral equivalent
+// we can verify, so it is dropped (standard lane) rather than guessed; so are unknown values.
+const MISTRAL_SERVICE_TIER_MAP: Record<string, string> = {
+  auto: "auto",
+  default: "standard_only",
+  flex: "standard_only",
+  scale: "standard_only",
+  standard_only: "standard_only",
+};
+
+function renameIfAbsent(body: Record<string, unknown>, from: string, to: string): void {
+  if (body[from] === undefined) return;
+  if (body[to] === undefined && body[from] !== null) body[to] = body[from];
+  delete body[from];
+}
+
+// Spec ChatCompletionRequest: temperature is 0–1.5 (OpenAI allows up to 2).
+const MISTRAL_MAX_TEMPERATURE = 1.5;
+
+function applyMistralChatNormalization(body: Record<string, unknown>): void {
+  if (!Array.isArray(body.messages)) return;
+  renameIfAbsent(body, "seed", "random_seed");
+  renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+  for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
+  if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
+    body.temperature = MISTRAL_MAX_TEMPERATURE;
+  }
+  if (body.service_tier !== undefined) {
+    const tier = typeof body.service_tier === "string" ? body.service_tier.toLowerCase() : "";
+    const mapped = Object.hasOwn(MISTRAL_SERVICE_TIER_MAP, tier)
+      ? MISTRAL_SERVICE_TIER_MAP[tier]
+      : undefined;
+    if (mapped) body.service_tier = mapped;
+    else delete body.service_tier;
+  }
+}
+
 /**
  * Remove unsupported params from `body` in place. Returns the same reference
  * (or `body` unchanged when it is not a plain object / model is empty).
@@ -355,6 +406,8 @@ export function stripUnsupportedParams<T>(
     applyOutputConfigFieldDrops(rule, rec);
     applyMessageFieldRenames(rule, rec);
   }
+
+  if (provider === "mistral") applyMistralChatNormalization(rec);
 
   // Phase 2: Config-driven rules from DB
   applyConfigFilters(provider, model, rec, snapshot);

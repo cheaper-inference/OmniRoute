@@ -25,6 +25,7 @@ import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
 import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
 import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
+import { FORMATS } from "../../translator/formats.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -93,7 +94,12 @@ export async function runEmptyTurnRetryLoop(
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
-      deps.timeoutMs
+      deps.timeoutMs,
+      {
+        targetFormat: deps.targetFormat,
+        sourceFormat: FORMATS.OPENAI,
+        maxTotalMs: deps.maxTimeoutMs,
+      }
     );
     const verdict: Verdict =
       read.kind === "text" && !deps.isAborted() && hasTrustedEmptyTurn(providerResponse)

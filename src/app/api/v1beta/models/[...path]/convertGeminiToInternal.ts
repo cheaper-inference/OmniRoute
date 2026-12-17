@@ -300,6 +300,15 @@ function jsonResponseFormat(
   };
 }
 
+/** Gemini's `stopSequences` as OpenAI `stop`, without empty or non-string entries (#22681). */
+function filterStopSequences(stopSequences: readonly unknown[] | undefined): string[] | undefined {
+  if (!Array.isArray(stopSequences)) return undefined;
+  const stop = stopSequences.filter(
+    (value): value is string => typeof value === "string" && value !== ""
+  );
+  return stop.length > 0 ? stop : undefined;
+}
+
 type InternalGenerationOptions = Omit<
   InternalChatBody,
   "model" | "messages" | "stream" | "tools" | "tool_choice"
@@ -312,7 +321,6 @@ function mapGenerationConfig(
     max_tokens: config?.maxOutputTokens,
     temperature: config?.temperature,
     top_p: config?.topP,
-    stop: config?.stopSequences,
     n: config?.candidateCount,
     presence_penalty: config?.presencePenalty,
     frequency_penalty: config?.frequencyPenalty,
@@ -325,6 +333,10 @@ function mapGenerationConfig(
   if (effort) options.reasoning_effort = effort;
   const responseFormat = jsonResponseFormat(config);
   if (responseFormat) options.response_format = responseFormat;
+
+  // generationConfig.stopSequences is Gemini's `stop`; an empty list sends no `stop`.
+  const stop = filterStopSequences(config?.stopSequences);
+  if (stop) options.stop = stop;
 
   return options;
 }

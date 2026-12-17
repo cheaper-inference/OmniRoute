@@ -2,6 +2,11 @@ import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.t
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
+import {
+  parsePersistentModeIntent,
+  validateSharedPersistentInvariants,
+  CODEX_APP_SERVER_MIN_PERSISTENT_VERSION,
+} from "./codex/persistentMode.ts";
 import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./opencodeMuseSpark.ts";
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
@@ -25,6 +30,7 @@ import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./code
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
 import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
+  applyCodexCacheSessionHeader,
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
   resolveCodexPromptCacheKey,
@@ -47,6 +53,7 @@ import {
 import { getAccessToken } from "../services/tokenRefresh.ts";
 import {
   applyCodexAccountHeaders,
+  applyCodexResidencyHeader,
   CODEX_PAT_REPLACEMENT_MESSAGE,
   isCodexPatCredentials,
 } from "../services/codexAccountHeaders.ts";
@@ -77,6 +84,7 @@ export {
   getCodexDualWindowCooldownMs,
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -860,8 +868,9 @@ export class CodexExecutor extends BaseExecutor {
         }
       : fingerprintedCredentials;
     const nextInput = { ...requestInput, credentials };
+    const persistentIntent = parsePersistentModeIntent(nextInput.body);
     const forcedEffort = getForcedReasoningEffort(credentials);
-    if (forcedEffort) {
+    if (forcedEffort && !persistentIntent.active) {
       const nextBody =
         nextInput.body && typeof nextInput.body === "object"
           ? (nextInput.body as Record<string, unknown>)
@@ -900,6 +909,25 @@ export class CodexExecutor extends BaseExecutor {
         });
       }
       return this.appServer.execute(nextInput);
+    }
+
+    if (persistentIntent.active) {
+      const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
+      const failure = invariantFailure ?? {
+        ok: false as const,
+        status: 400,
+        code: "persistent_unsupported_transport" as const,
+        message: `Codex OAuth HTTP/WebSocket does not support Persistent mode; use an eligible OpenAI Responses connection or codex-app-server >= ${CODEX_APP_SERVER_MIN_PERSISTENT_VERSION}.`,
+      };
+      return {
+        response: Response.json(
+          buildErrorBody(failure.status, failure.message, undefined, { code: failure.code }),
+          { status: failure.status }
+        ),
+        url: "",
+        headers: {},
+        transformedBody: nextInput.body,
+      };
     }
 
     try {
@@ -1010,6 +1038,7 @@ export class CodexExecutor extends BaseExecutor {
       true,
       nextInput.credentials
     )) as Record<string, unknown>;
+    applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
     transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
@@ -1273,6 +1302,7 @@ export class CodexExecutor extends BaseExecutor {
       headers["chatgpt-account-id"] = workspaceId;
     }
     applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
+    applyCodexResidencyHeader(headers, credentials?.accessToken);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1287,6 +1317,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation_id). Never the account-wide workspaceId: that presented every
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
+    // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
@@ -1611,6 +1642,9 @@ export class CodexExecutor extends BaseExecutor {
       preserveEncryptedReasoning:
         credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
     });
+
+    const imageFiltered = replaceUnsupportedImages(body, "codex");
+    if (imageFiltered !== body) body.input = imageFiltered.input;
 
     if (nativeCodexPassthrough) {
       return body;
