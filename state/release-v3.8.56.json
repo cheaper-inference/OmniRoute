@@ -32,7 +32,7 @@
         "labeledAt": "2026-12-17T18:43:10Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-17T18:45:14.061Z",
     "attempts": 0,
     "bisect": null,
@@ -106,7 +106,8 @@
         "Gate / CI",
         "Unit Tests (7/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -193,22 +194,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T22:16:29.982Z",
-      "type": "checks-green",
-      "batchId": "b414",
-      "prs": [
-        23112,
-        23016,
-        21499,
-        23115,
-        20607,
-        23117,
-        20112
-      ],
-      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
-    },
     {
       "at": "2026-12-16T22:17:08.171Z",
       "type": "land-blessed",
@@ -2934,9 +2919,27 @@
       "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
       "detail": "re-running the failed jobs of b463 once (Gate / CI, Unit Tests (7/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50134683769"
+    },
+    {
+      "at": "2026-12-17T19:24:42.256Z",
+      "type": "checks-green",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "detail": "green after re-running Gate / CI, Unit Tests (7/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
     }
   ],
-  "updatedAt": "2026-12-17T19:10:19.811Z",
+  "updatedAt": "2026-12-17T19:25:15.681Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3054,5 +3057,9 @@
       "startedAt": "2026-12-17T18:52:46.002Z",
       "status": "red"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-17T19:25:15.681Z"
+  }
 }
