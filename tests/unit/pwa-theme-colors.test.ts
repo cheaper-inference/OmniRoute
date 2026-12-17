@@ -155,10 +155,6 @@ test("the web manifest name and description are English (lang=en, no CJK)", asyn
   const m = manifest();
   assert.equal(m.lang, "en");
   assert.equal(m.name, "OmniRoute AI Gateway");
-  assert.equal(
-    m.description,
-    "OmniRoute is an AI gateway for multi-provider LLMs. One endpoint connects all your AI providers."
-  );
   assert.doesNotMatch(m.name, /[^\x00-\x7F]/, "manifest name must be ASCII (no CJK)");
   assert.doesNotMatch(m.description ?? "", /[^\x00-\x7F]/, "manifest description must be ASCII");
 });

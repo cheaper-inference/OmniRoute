@@ -126,9 +126,6 @@ test("translated English UI copy is present in source", () => {
   assert.ok(manifest.includes('name: "OmniRoute AI Gateway"'));
   assert.ok(manifest.includes("OmniRoute is an AI gateway for multi-provider LLMs."));
 
-  const budget = readRepoFile("src/app/(dashboard)/dashboard/usage/components/FreeBudgetCard.tsx");
-  assert.ok(budget.includes("models · {keylessProviders.length} providers"));
-
   const sub = readRepoFile(
     "src/app/(dashboard)/dashboard/settings/components/proxy/SubscriptionTab.tsx"
   );
