@@ -24,7 +24,7 @@ větev 403, která ji používá.
 
 ## Vestavěná klíčová slova
 
-Těchto 7 podřetězců se použije vždy (bez ohledu na velikost písmen), nezávisle na jakémkoli vlastním seznamu:
+Těchto 7 podřetězců platí vždy (nerozlišují se malá a velká písmena), bez ohledu na jakýkoli vlastní seznam:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Tento seznam se vyvíjí s tím, jak poskytovatelé mění formulace zákazů. Směrodatná
-> kopie je `ACCOUNT_DEACTIVATED_SIGNALS` v `open-sse/services/accountFallback.ts`;
-> výše uvedený blok považujte za snímek.
+> Tento seznam se vyvíjí, jak poskytovatelé mění znění zákazu. Autoritativní kopie je `ACCOUNT_DEACTIVATED_SIGNALS` v `open-sse/services/accountFallback.ts`; považovat blok nahoře za snímek.
 
-### Nejde o zákaz: výzvy k ověření vyžadující zásah operátora
+### Ne zákaz: výzvy k ověření, které může provést operátor
 
-`verify your account to continue` **dříve bylo** ve výše uvedeném seznamu. Nejde o signál
-zákazu a nyní se nachází v `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, který jej klasifikuje jako
-obnovitelnou chybu `PROJECT_ROUTE_ERROR` namísto trvalého ukončení připojení.
+`verify your account to continue`** býval** v seznamu výše. Nejedná se o signál zákazu a nyní žije v `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, které se klasifikuje jako obnovitelné `PROJECT_ROUTE_ERROR` spíše než ukončení připojení.
 
-Google Cloud Code / Antigravity jej vracejí jako `403 VALIDATION_REQUIRED`. Je
-**přechodný a objevuje se u zdravých účtů s plně dostupnou kvótou** — podle měření v živém
-nasazení (2026-09-25, `proxy_logs`): jedno připojení Antigravity vrátilo během 10 minut 33 těchto
-chyb 403 a zůstalo `active`, zatímco souběžné připojení se 100 % dostupné
-kvóty ve všech 17 oknech bylo jediným takovým výskytem **trvale** zablokováno. Jediným
-rozdílem bylo, který pokus byl náhodou obsloužen.
+Google Cloud Code / Antigravity jej vrátí jako `403 VALIDATION_REQUIRED`. To je** přechodné a pálí na zdravých, plně kvótovaných účtech** — měřeno při živém nasazení (2026-09-25, `proxy_logs`): jedno připojení Antigravity vrátilo 33 těchto 403 během 10 minut a zůstalo `active`, zatímco sourozenecké připojení, které drží 100 % své kvóty na všech 17 oknech, bylo trvale zakázáno** singl** jeden. Jediný rozdíl byl v tom, který pokus byl podán.
 
-Toto rozlišení je důležité, protože terminální shoda znamená `permanent: true` (roční interval opětovného
-použití, bez automatického obnovení), zatímco výzvu k ověření operátor vyřeší v prohlížeči.
-Ponechání této fráze v seznamu zákazů také způsobovalo, že obnovitelná větev pro chybu cloud-code 403 v
-`classifyProviderError` byla pro tuto formulaci nedostupná, protože `accountDeactivated` se
-vyhodnocuje jako první — takže obnovení projektové trasy přidané pro Gemini Code Assist v
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) a
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) se nikdy nemohlo spustit.
+Na rozdílu záleží, protože shoda terminálu je `permanent: true` (1-roční cooldown, nikdy se automaticky neobnoví), zatímco operátor vymaže výzvu k ověření v prohlížeči. Zachování fráze v seznamu zákazů také způsobilo, že obnovitelná větev cloud-code 403 v `classifyProviderError` je pro toto znění nedostupná, protože `accountDeactivated` se vyhodnocuje jako první —, takže obnovení cesty projektu přidané pro Gemini Code Assist v [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) a [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) nemohlo nikdy spustit.
 
-Tři sousední, **samostatné** tabulky signálů _nejsou_ součástí detekce zakázaných klíčových slov:
+Tři sousedící,** samostatný** tabulky signálů _nejsou_ součástí detekce zakázaných klíčových slov:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — vyčerpané prostředky/kvóta (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminální `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **neterminální**; obnovení tokenu může stav napravit.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **neterminální**; operátor musí
-  účet znovu ověřit u nadřazeného poskytovatele. Nachází se v `open-sse/services/errorClassifier.ts`
-  (zbývající dvě se nacházejí v `accountFallback.ts`). Viz výše uvedená část.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota vyčerpaný (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminál `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** nekoncový** ; obnovení tokenu se může obnovit.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** nekoncový** ; operátor musí znovu ověřit účet proti proudu. Žije v `open-sse/services/errorClassifier.ts` (další dva žijí v `accountFallback.ts`). Viz část výše.
 
-Poznámka: běžné přechodné fráze jako **`rate limit`** / `429` zpracovává
-mechanismus omezení rychlosti / intervalu opětovného použití připojení a **nejde** o signály zákazu.
+Poznámka: běžné přechodné fráze jako**`rate limit`** / `429` jsou zpracovány cestou rychlostního limitu / připojení-zchlazení a jsou** ne** zákazové signály.
 
-## Průběh detekce
+## Detekční tok
 
 ```
-chybová odpověď nadřazené služby
-  → tělo převedeno na řetězec + malá písmena
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [shoda podřetězce]
-  → shoda?
-      → connection testStatus = "banned"      (trvalé — roční doba blokování, nikdy se automaticky neobnoví)
-      → pokud je zapnuté nastavení `autoDisableBannedAccounts` a `autoDisableBannedScope`
-        zahrnuje toto připojení (`all` nebo `subscription` pro OAuth/cookie/session)
-        → také isActive = false. Předplacené klíče API zůstávají aktivní, pokud je rozsah
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → připojení je při výběru účtu přeskočeno (kombinované stavy QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Shoda se hledá jako **podřetězec bez rozlišení velikosti písmen** v **těle**
-  odpovědi (`isAccountDeactivated`, `accountFallback.ts`).
-- Trvalý přechod do stavu `banned` se při výskytu signálu zablokování v těle aktivuje při **jakémkoli
-  stavu HTTP** (prostřednictvím `markAccountUnavailable` → `checkFallbackError`). Užší
-  označení **`deactivated`** (`isActive=false`, pokud připojení nemá žádné
-  náhradní klíče API) zapisuje vložená větev v `chatCore.ts` při **HTTP 401 / 403**
-  (klasifikováno prostřednictvím `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Upozorňujeme, že
-  větev `markAccountUnavailable()` zapisuje pro stejný signál `ACCOUNT_DEACTIVATED`
-  (prostřednictvím `resolveTerminalConnectionStatus`) _jiný_ koncový stav —
-  **`expired`** — takže se stejné zablokování může projevit buď jako
-  `deactivated`, nebo jako `expired` podle toho, která větev odpověď zpracovala. (Starší
-  komentář v kódu uvádí „když tělo odpovědi 401 obsahuje tyto řetězce“ — to
-  nepopisuje současné chování v plném rozsahu.)
-- Připojení ve stavu `banned` je vyloučeno z výběru všude, kde jsou filtrovány koncové stavy
-  (`isTerminalConnectionStatus`, kombinované `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Zápas je a** podřetězec nerozlišující malá a velká písmena** hledat v odpovědi** tělo** (`isAccountDeactivated`, `accountFallback.ts`).
+- Trvalá terminace `banned` se spustí na těle zakázaného signálu v jakémkoli stavu HTTP** kromě 408, 429 a 5xx** (přechodný stav, který uvádí pouze zákazovou frázi, není zákazem), přes `markAccountUnavailable` → `checkFallbackError`. Tím užším**`deactivated`** návěští (`isActive=false` když připojení nemá žádné náhradní klíče API ) je zapsáno inline cestou `chatCore.ts`**HTTP 401/403** (klasifikováno přes `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Všimněte si, že cesta `markAccountUnavailable()` zapisuje _jiný_ stav terminálu —**`expired`** — pro stejný signál `ACCOUNT_DEACTIVATED` (přes `resolveTerminalConnectionStatus`), takže stejný zákaz se může objevit jako `deactivated` nebo `expired` v závislosti na tom, která cesta zpracovala odpověď. (Starší komentář ke kódu říká „když tělo 401 obsahuje tyto řetězce“ — což podhodnocuje aktuální chování.)
+- Připojení `banned` je vyloučeno z výběru všude tam, kde jsou filtrovány terminálové stavy (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Rozsah — kteří poskytovatelé jsou kontrolováni
 

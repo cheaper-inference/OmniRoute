@@ -110,6 +110,13 @@ export const QODER_CONFIG = {
   },
 };
 
+export const QWENWORK_CONFIG = {
+  clientId: resolvePublicCred("qwenwork_id", "QWENWORK_OAUTH_CLIENT_ID"),
+  redirectUri: "qwenwork-cn://",
+};
+
+export const QWENWORK_ENTERPRISE_CONFIG = { ...QWENWORK_CONFIG, redirectUri: null };
+
 // CodeBuddy CN (Tencent — copilot.tencent.com) OAuth Configuration
 // (Custom Device-Auth Flow: POST stateUrl → open authUrl → GET pollUrl?state=).
 // No client_id/secret — the upstream CLI ships none.
@@ -542,7 +549,7 @@ export const DEVIN_DESKTOP_CONFIG = {
   apiServerUrl: "https://server.codeium.com",
   inferenceUrl: "https://inference.codeium.com",
   ideName: "windsurf",
-  defaultVersion: "3.6.27",
+  defaultVersion: "3.17.20",
   // Browser sign-in reuses the Devin CLI login: PKCE (S256) on app.devin.ai, then a JSON
   // {code, code_verifier} exchange on api.devin.ai that returns a session token. The CLI
   // registers this exact loopback redirect, so the port is fixed.
@@ -597,6 +604,8 @@ export const PROVIDERS = {
   CODEX: "codex",
   GEMINI: "gemini",
   QODER: "qoder",
+  QWENWORK: "qwenwork",
+  QWENWORK_ENTERPRISE: "qwenwork-enterprise",
   ANTIGRAVITY: "antigravity",
   AGY: "agy",
   KIMI_CODING: "kimi-coding",

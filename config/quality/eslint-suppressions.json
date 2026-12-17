@@ -54,18 +54,8 @@
       "count": 1
     }
   },
-  "open-sse/executors/claude-web.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/cliproxyapi.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "open-sse/executors/codex.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -353,7 +343,7 @@
   },
   "open-sse/services/batchProcessor.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 14
     },
     "no-restricted-syntax": {
       "count": 1
@@ -688,11 +678,6 @@
       "count": 3
     }
   },
-  "src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/CursorAgentNudge.test.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportCodexAuthModal.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -873,11 +858,6 @@
       "count": 2
     }
   },
-  "src/app/api/middleware/hooks/[name]/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/oauth/[provider]/[action]/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
@@ -963,11 +943,6 @@
       "count": 1
     }
   },
-  "src/app/api/v1/images/generations/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/v1/messages/count_tokens/route.ts": {
     "no-restricted-imports": {
       "count": 1
@@ -980,7 +955,7 @@
   },
   "src/app/api/v1/models/catalog.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 10
+      "count": 8
     }
   },
   "src/app/api/v1/models/catalogOpenrouter.ts": {
@@ -1611,11 +1586,6 @@
       "count": 8
     }
   },
-  "src/sse/handlers/chatHelpers.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
   "tests/benchmarks/pipeline-accuracy.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -1756,6 +1726,11 @@
   "tests/integration/cli-settings-forge.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
+    }
+  },
+  "tests/integration/cliproxy-coexistence.test.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
     }
   },
   "tests/integration/combo-live/_liveHarness.ts": {
@@ -1931,11 +1906,6 @@
       "count": 3
     }
   },
-  "tests/integration/services/cliproxy-coexistence.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
   "tests/integration/skills-pipeline.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 15
@@ -1945,11 +1915,6 @@
     }
   },
   "tests/integration/traffic-inspector-error-sanitization.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/integration/upstream-cli-smoke.int.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -3360,11 +3325,6 @@
       "count": 1
     }
   },
-  "tests/unit/field-400-downgrade.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/unit/file-expiration-policy.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -3995,9 +3955,6 @@
   "tests/unit/proxy-registry.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 54
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/unit/proxy-resolution-status-filter.test.ts": {

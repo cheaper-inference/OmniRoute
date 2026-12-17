@@ -30,8 +30,11 @@ export interface EmbeddingModel {
   /**
    * Model-level default request parameters injected into the upstream body when
    * the client did not already supply them. Used for asymmetric embedding models
-   * that require a mandatory parameter — e.g. NVIDIA NIM `nv-embedqa-*` models
-   * reject requests without `input_type` ("query" | "passage"). See issue #1378.
+   * that require a mandatory parameter, e.g. the verified NVIDIA NIM asymmetric
+   * models (`nv-embedqa-e5-v5`, `llama-nemotron-embed-1b-v2`, `nemotron-3-embed-1b`,
+   * `nemotron-3.5-embed-1b`, `nemotron-3.5-embed-8b`), which reject requests
+   * without `input_type` ("query" | "passage"). The default is "query"; clients
+   * indexing passages must send "passage". See issue #1378.
    */
   defaultParams?: Record<string, unknown>;
 }
@@ -39,6 +42,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -314,14 +318,37 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     baseUrl: "https://integrate.api.nvidia.com/v1/embeddings",
     authType: "apikey",
     authHeader: "bearer",
-    // nv-embedqa-* are asymmetric models: NVIDIA NIM rejects requests without an
-    // `input_type` ("query" | "passage") with 400 "'input_type' parameter is
-    // required". Default to "query" when the client omits it (issue #1378).
+    // The verified NVIDIA NIM asymmetric models below (nv-embedqa-e5-v5,
+    // llama-nemotron-embed-1b-v2, nemotron-3-embed-1b, nemotron-3.5-embed-1b,
+    // nemotron-3.5-embed-8b) reject requests without an `input_type`
+    // ("query" | "passage") with 400 "'input_type' parameter is required".
+    // Default to "query" when the client omits it; clients indexing passages
+    // must send "passage" (issue #1378).
     models: [
       {
         id: "nvidia/nv-embedqa-e5-v5",
         name: "NV EmbedQA E5 v5",
         dimensions: 1024,
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-8b",
+        name: "Nemotron 3.5 Embed 8B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-1b",
+        name: "Nemotron 3.5 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3-embed-1b",
+        name: "Nemotron 3 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/llama-nemotron-embed-1b-v2",
+        name: "Llama Nemotron Embed 1B v2",
         defaultParams: { input_type: "query" },
       },
     ],
@@ -427,6 +454,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
         modalities: ["text", "image", "audio", "video", "document"],
       },
       { id: "gemini-embedding-001", name: "Gemini Embedding 001", dimensions: 768 },
+    ],
+  },
+
+  // AssetFeed — OpenAI-compatible /embeddings. The upstream model id carries the vendor
+  // prefix, so it stays in the registry id (normalizeProviderScopedModelId keeps it).
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "assetfeed/assetfeed-embed-v1.3", name: "AssetFeed Embed v1.3", dimensions: 768 },
     ],
   },
 
@@ -557,6 +596,17 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
+  infinity: {
+    id: "infinity",
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
+  },
+
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier
   // available (API key via signup, no card required). Model ids are the
   // upstream-qualified "mixedbread-ai/<model>" form, mirroring how `together`/
@@ -676,7 +726,14 @@ function normalizeProviderScopedModelId(providerId: string, modelId: string): st
     return providerScopedModelId;
   }
 
-  return modelId.startsWith(`${providerId}/`) ? modelId.slice(providerId.length + 1) : modelId;
+  if (modelId.startsWith(`${resolvedProvider}/`)) {
+    const unprefixedModelId = modelId.slice(resolvedProvider.length + 1);
+    if (provider?.models.some((model) => model.id === unprefixedModelId)) {
+      return unprefixedModelId;
+    }
+  }
+
+  return modelId;
 }
 
 function toProviderScopedModelId(providerId: string, modelId: string): string {

@@ -4,6 +4,10 @@ import {
   getOriginalFetch,
   resolveProxyForRequest,
 } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import {
+  registerSafeOutboundFetch,
+  type RegisteredSafeOutboundFetch,
+} from "@omniroute/open-sse/utils/registeredSafeOutboundFetch.ts";
 import { isConnectGuardRefusal } from "@omniroute/open-sse/utils/connectGuardDispatcher.ts";
 import { FetchTimeoutError, fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
@@ -61,6 +65,8 @@ export interface SafeOutboundFetchOptions extends RequestInit {
   pinDns?: boolean;
   /** Resolver used by the host check; tests inject a fake one. */
   dnsLookup?: DnsLookup;
+  /** Optional fetch implementation to delegate to when neither pinDns nor bypassProxyPatch applies. */
+  fetchFn?: typeof globalThis.fetch;
 }
 
 type SafeOutboundFetchPresetMap = {
@@ -439,6 +445,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
     bypassProxyPatch = false,
     pinDns = false,
     dnsLookup,
+    fetchFn,
     signal,
     ...fetchOptions
   } = options;
@@ -489,7 +496,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
             ? (pinnedFetchTestOverride ?? createPinnedFetch)(pinTo.address, pinTo.family)
             : bypassProxyPatch
               ? getOriginalFetch()
-              : undefined,
+              : fetchFn,
         });
 
       const response = bypassProxyPatch
@@ -564,3 +571,6 @@ export function getSafeOutboundFetchErrorStatus(error: unknown) {
 
   return null;
 }
+
+// open-sse reaches this guarded fetch through its registration (boundary ratchet).
+registerSafeOutboundFetch(safeOutboundFetch as RegisteredSafeOutboundFetch);
