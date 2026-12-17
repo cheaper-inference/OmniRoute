@@ -3,58 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b475",
+    "batchId": "b476",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b475-97ce499d9416",
-    "candidateSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-    "baseSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
-    "treeSha": "90bdb19efaeca1450c09ab19cae3937b95f97e60",
+    "candidateRef": "omni-queue/release-v3.8.56/b476-b5785f0735b6",
+    "candidateSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
+    "baseSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
+    "treeSha": "e5bd1559192d6655eadee8a644c30fd1c33024d1",
     "prs": [
       {
-        "n": 21926,
-        "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
-        "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-17T22:37:00Z"
-      },
-      {
-        "n": 18677,
-        "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
-        "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
-        "author": "yourspraveen",
-        "labeledAt": "2026-12-17T22:37:05Z"
-      },
-      {
-        "n": 22826,
-        "head": "1f05494243704892ab14a59a38181346e28ccdf5",
-        "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:37:17Z"
-      },
-      {
-        "n": 22164,
-        "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
-        "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:37:23Z"
-      },
-      {
-        "n": 21266,
-        "head": "23303360028d637bee418162b4801c59dba95a7b",
-        "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
-        "author": "ywt-helloworld",
-        "labeledAt": "2026-12-17T22:37:28Z"
-      },
-      {
-        "n": 20613,
-        "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
-        "title": "feat(usage): allow configuring provider limits sync concurrency via env",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-17T22:37:37Z"
+        "n": 20168,
+        "head": "5a41bcde2cda6ff0b8ec7185a49013686d92884d",
+        "title": "fix(usage): price per-key USD limit windows per request, not on summed tokens",
+        "author": "costajohnt",
+        "labeledAt": "2026-12-17T22:41:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T22:39:23.934Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T22:42:26.382Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d0944d7f5914d97a64f0da29dd83ff721db75553",
@@ -261,11 +226,59 @@
         "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
         "author": "kambleakash0",
         "labeledAt": "2026-12-17T22:13:30Z"
+      },
+      {
+        "n": 21926,
+        "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
+        "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-17T22:37:00Z"
+      },
+      {
+        "n": 18677,
+        "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
+        "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
+        "author": "yourspraveen",
+        "labeledAt": "2026-12-17T22:37:05Z"
+      },
+      {
+        "n": 22826,
+        "head": "1f05494243704892ab14a59a38181346e28ccdf5",
+        "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T22:37:17Z"
+      },
+      {
+        "n": 22164,
+        "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
+        "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T22:37:23Z"
+      },
+      {
+        "n": 21266,
+        "head": "23303360028d637bee418162b4801c59dba95a7b",
+        "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
+        "author": "ywt-helloworld",
+        "labeledAt": "2026-12-17T22:37:28Z"
+      },
+      {
+        "n": 20613,
+        "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
+        "title": "feat(usage): allow configuring provider limits sync concurrency via env",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T22:37:37Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
+      "ref": "omni-queue/release-v3.8.56/b475-97ce499d9416",
+      "status": "green",
+      "startedAt": "2026-12-17T22:39:23.934Z",
+      "signatures": []
+    },
     {
       "baseSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
       "ref": "omni-queue/release-v3.8.56/b474-21e22a1b6981",
@@ -328,13 +341,6 @@
       "status": "green",
       "startedAt": "2026-12-17T19:52:32.807Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "ref": "omni-queue/release-v3.8.56/b463-a5a79936214d",
-      "status": "green",
-      "startedAt": "2026-12-17T18:45:14.061Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -343,40 +349,13 @@
   "counters": {
     "batchSeq": 476,
     "ciRuns": 355,
-    "landedPrs": 811,
-    "landedBatches": 321,
+    "landedPrs": 817,
+    "landedBatches": 322,
     "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T03:43:02.882Z",
-      "type": "checks-green",
-      "batchId": "b426",
-      "prs": [
-        19584,
-        23136,
-        22832,
-        23134
-      ],
-      "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
-    },
-    {
-      "at": "2026-12-17T03:43:30.015Z",
-      "type": "land-blessed",
-      "batchId": "b426",
-      "prs": [
-        19584,
-        23136,
-        22832,
-        23134
-      ],
-      "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
-    },
     {
       "at": "2026-12-17T03:43:33.379Z",
       "type": "landed",
@@ -3196,9 +3175,40 @@
       ],
       "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179391006"
+    },
+    {
+      "at": "2026-12-17T23:05:44.473Z",
+      "type": "land-blessed",
+      "batchId": "b475",
+      "prs": [
+        21926,
+        18677,
+        22826,
+        22164,
+        21266,
+        20613
+      ],
+      "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179391006"
+    },
+    {
+      "at": "2026-12-17T23:05:48.319Z",
+      "type": "landed",
+      "batchId": "b475",
+      "prs": [
+        21926,
+        18677,
+        22826,
+        22164,
+        21266,
+        20613
+      ],
+      "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179391006"
     }
   ],
-  "updatedAt": "2026-12-17T23:05:42.102Z",
+  "updatedAt": "2026-12-17T23:06:11.521Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3209,277 +3219,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T22:41:49.627Z",
-  "stack": [
-    {
-      "batchId": "b476",
-      "candidateRef": "omni-queue/release-v3.8.56/b476-b5785f0735b6",
-      "candidateSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "baseSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-      "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "e5bd1559192d6655eadee8a644c30fd1c33024d1",
-      "prs": [
-        {
-          "n": 20168,
-          "head": "5a41bcde2cda6ff0b8ec7185a49013686d92884d",
-          "title": "fix(usage): price per-key USD limit windows per request, not on summed tokens",
-          "author": "costajohnt",
-          "labeledAt": "2026-12-17T22:41:39Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23194,
-          "head": "465e443ed91e465c4eebce222d15f8324fcb8d6c",
-          "title": "fix(gemini): drop JSON mode next to function tools on Gemini 1.x and 2.x",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:52:43Z"
-        },
-        {
-          "n": 23200,
-          "head": "242e617d5fc912581fec6e2ecaa9024efe04faaa",
-          "title": "fix(qoder): surface an error envelope that arrives after the first stream frame",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:53:55Z"
-        },
-        {
-          "n": 22929,
-          "head": "14930f7ee41c2d478daffd09f52bf147d43079d3",
-          "title": "fix(sse): admit Grok Build and Kimi Code OAuth to subscription routing (#20061)",
-          "author": "DevEstacion",
-          "labeledAt": "2026-12-17T18:55:11Z"
-        },
-        {
-          "n": 23202,
-          "head": "30b339264656033cb92df41e6fe47a0ed190d640",
-          "title": "fix(guardrails): mask tool-call fields and Responses instructions in request PII masking",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T18:56:26Z"
-        },
-        {
-          "n": 23195,
-          "head": "21ade988d78dcb6edd73e2df87b7d1178bc35cd7",
-          "title": "fix(sse): refresh Notion AI model catalog and parse final text parts",
-          "author": "backryun",
-          "labeledAt": "2026-12-17T18:57:40Z"
-        },
-        {
-          "n": 20172,
-          "head": "a74ed2330d1b378fee22ecbdf197f91764fe48d5",
-          "title": "fix(sse): preserve completed function_call status in Responses passthrough backfill (#20066)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-17T18:59:35Z"
-        },
-        {
-          "n": 22358,
-          "head": "3eef615f19ef62a4b224ea638b0e023424d4e5b6",
-          "title": "fix: ignore fallback home Git metadata in the updater",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-17T19:01:59Z"
-        },
-        {
-          "n": 22909,
-          "head": "7f0640b72faea875ca1430289a7b90866ed89795",
-          "title": "fix(translator): keep Responses text in output order when message items interleave",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T20:46:24Z"
-        },
-        {
-          "n": 22359,
-          "head": "0e04b9c023d0529693d5d307a8dbafd37bca60f9",
-          "title": "fix(providers): enforce DNS pinning on guarded bypassProxyPatch egress (#21016)",
-          "author": "same7soliman",
-          "labeledAt": "2026-12-17T20:53:10Z"
-        },
-        {
-          "n": 22407,
-          "head": "268d20a9e97dac28b16bb4fd9983f9159d45c25e",
-          "title": "fix(sse): align the anthropic catalog with the Claude API docs and send Sonnet 5.5 max effort",
-          "author": "backryun",
-          "labeledAt": "2026-12-17T20:55:34Z"
-        },
-        {
-          "n": 23205,
-          "head": "e9ca326e787f8ec3348ecb332c2ba08f710959dc",
-          "title": "fix(responses): send file_url without filename on OpenAI Responses input files",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T20:57:35Z"
-        },
-        {
-          "n": 23206,
-          "head": "21ceb8b8fb0f76fdb3bf70854101c286d336a54a",
-          "title": "fix(executors): strip context_management and effort for Copilot and Vertex Claude up front",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T20:59:42Z"
-        },
-        {
-          "n": 22537,
-          "head": "cbdeef4261de1a620c9ffa88eb63b74091e1278b",
-          "title": "fix(cli): show cached OpenCode Go subscription quota windows",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-17T20:59:56Z"
-        },
-        {
-          "n": 22918,
-          "head": "a2b02a41c2cf7bb00c13bca83ed68f799b10e36d",
-          "title": "fix(mcp): rank fastest models with per-model latency telemetry",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-17T21:02:22Z"
-        },
-        {
-          "n": 22498,
-          "head": "40e112fcd3ed11dc77eae6351a0b84e1f1e45497",
-          "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T21:07:44Z"
-        },
-        {
-          "n": 23211,
-          "head": "e67a73daa2f5196f2e687b098e9803fc9ba80c59",
-          "title": "fix(db): encrypt the stored Qdrant API key and correct the STORAGE_ENCRYPTION_KEY docs",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T21:09:55Z"
-        },
-        {
-          "n": 20696,
-          "head": "1cf219d89283286182e107cc0a9df773dfa5b3be",
-          "title": "fix(api): forward quality and background on image edits",
-          "author": "ekinnee",
-          "labeledAt": "2026-12-17T21:13:18Z"
-        },
-        {
-          "n": 21852,
-          "head": "de2d92cbd884229234ef43a81bf058f58a224ae5",
-          "title": "fix(inner-ai): support direct JWT bearer token, cookie strings, and optional email",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T21:15:46Z"
-        },
-        {
-          "n": 22839,
-          "head": "74b033d2326d73db341dbb3e2fc2490f3f523a66",
-          "title": "fix(proxy): preserve relay auth during edits and keep repair-relay read-only",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-17T21:18:31Z"
-        },
-        {
-          "n": 23209,
-          "head": "cb88088330032c3eb17bfda65fd8e7c82b6d9e8d",
-          "title": "fix(codex): keep client_metadata under the Responses size limit",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:20:58Z"
-        },
-        {
-          "n": 23212,
-          "head": "20a268c9db211c5074d233e971b303c7b3e33f84",
-          "title": "fix(codex): neutralise Harmony control tokens in Codex request text",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:23:22Z"
-        },
-        {
-          "n": 23214,
-          "head": "4e42573cc07c7b623fc1d44404a46ae375154624",
-          "title": "fix(streaming): fail a translated stream on a choice-less upstream error frame",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:25:58Z"
-        },
-        {
-          "n": 23215,
-          "head": "6e3d71a522e782c3d8a6155f994ac50ab9eae915",
-          "title": "fix(cache): give the azure-openai provider id the Azure prompt-cache handling",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:30:48Z"
-        },
-        {
-          "n": 23217,
-          "head": "e41a9967a39b835de4d529a0fa6821922915a1b4",
-          "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:34:00Z"
-        },
-        {
-          "n": 21858,
-          "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
-          "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-17T21:45:17Z"
-        },
-        {
-          "n": 19751,
-          "head": "2f8c641e01840877fd9f923fd251befa7db4145e",
-          "title": "fix(audio): route the Hugging Face TTS catalog models to a provider that serves them",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:55:14Z"
-        },
-        {
-          "n": 21302,
-          "head": "1c71e9fdd0790b49c4d1fd9b21b836184c77a5f3",
-          "title": "fix(api): list OpenRouter decisions models in the decision catalog",
-          "author": "PixmaNts",
-          "labeledAt": "2026-12-17T22:07:51Z"
-        },
-        {
-          "n": 21555,
-          "head": "6efc684e07d43a8f95dcafecf268f8e306374bd1",
-          "title": "fix(sse): protect reasoning streams across wire aliases and rolling window in throughputWatchdog (#21282)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T22:11:02Z"
-        },
-        {
-          "n": 22752,
-          "head": "8aa4b79d53f604e10067b9eb1099d4d674eeea09",
-          "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
-          "author": "kambleakash0",
-          "labeledAt": "2026-12-17T22:13:30Z"
-        },
-        {
-          "n": 21926,
-          "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
-          "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-17T22:37:00Z"
-        },
-        {
-          "n": 18677,
-          "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
-          "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
-          "author": "yourspraveen",
-          "labeledAt": "2026-12-17T22:37:05Z"
-        },
-        {
-          "n": 22826,
-          "head": "1f05494243704892ab14a59a38181346e28ccdf5",
-          "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T22:37:17Z"
-        },
-        {
-          "n": 22164,
-          "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
-          "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T22:37:23Z"
-        },
-        {
-          "n": 21266,
-          "head": "23303360028d637bee418162b4801c59dba95a7b",
-          "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-17T22:37:28Z"
-        },
-        {
-          "n": 20613,
-          "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
-          "title": "feat(usage): allow configuring provider limits sync concurrency via env",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T22:37:37Z"
-        }
-      ],
-      "startedAt": "2026-12-17T22:42:26.382Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T23:05:42.102Z"
-  }
+  "lastFullReadAt": "2026-12-17T22:41:49.627Z"
 }
