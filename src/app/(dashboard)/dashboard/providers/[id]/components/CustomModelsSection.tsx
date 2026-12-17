@@ -649,8 +649,9 @@ export default function CustomModelsSection({
                       </Badge>
                     )}
                     {!hasSyncedBase && isDiscoveryImportedSource(model.source) && (
-                      <span
-                        className="text-[10px] px-1.5 py-0.5 rounded-full bg-info/10 text-info font-medium"
+                      <Badge
+                        variant="info"
+                        size="sm"
                         title={providerText(
                           t,
                           "discoveredModelHint",
@@ -658,7 +659,7 @@ export default function CustomModelsSection({
                         )}
                       >
                         {providerText(t, "discoveredModel", "Discovered")}
-                      </span>
+                      </Badge>
                     )}
                     {model.targetFormat && (
                       <Badge variant="success" size="sm" title={t("targetFormatHint")}>
