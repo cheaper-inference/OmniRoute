@@ -616,6 +616,23 @@ export function isInputBoundRequestFailure(error?: {
 }
 
 /**
+ * #10460's provider-wide unsupported 400, without the codex ChatGPT-account refusal. #10460
+ * excludes the ambiguous access/permission phrasing, but its strict subset still matches
+ * "…model is not supported when using Codex with a ChatGPT account.", which is an ACCOUNT-scoped
+ * refusal: a sibling codex account may serve the model. Read as request-scoped, it would skip the
+ * connection disable and stop rotation dead.
+ */
+function isProviderWideUnsupported400(
+  status: number,
+  errorText: string,
+  provider: string,
+  errorCode: string | null | undefined
+): boolean {
+  if (isCodexChatgptUnsupportedModelText(errorText, provider)) return false;
+  return isProviderModelUnsupported400(status, errorText, provider, errorCode);
+}
+
+/**
  * #7177: whether handleSingleModelChat should skip the connection-level cooldown
  * (markAccountUnavailable) for a failed attempt — client disconnects, a 401 when the
  * connection has extra keys to rotate through, a known request-scoped upstream failure
@@ -660,12 +677,7 @@ export function shouldSkipConnDisable(
   }
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
-    // #10460 excludes the ambiguous access/permission phrasing, but its strict subset still
-    // matches "…model is not supported when using Codex with a ChatGPT account." — which is an
-    // ACCOUNT-scoped refusal: a sibling codex account may serve the model. Left here it would
-    // mark the failure request-scoped, skip the connection disable, and stop rotation dead.
-    (isProviderModelUnsupported400(result.status, errorText, provider, result.errorCode) &&
-      !isCodexChatgptUnsupportedModelText(errorText, provider)) ||
+    isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||
     isParamValidation400(errorText) ||
     (result.status === 400 &&
       !RATE_LIMIT_TEXT_PATTERNS.some((p) => p.test(errorText)) &&
