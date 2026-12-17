@@ -60,23 +60,41 @@ export function unwrapTencentEnvelope(json: unknown): TencentEnvelopeFields {
 // Bounded so a wide validation failure cannot balloon the client-facing message.
 const DETAIL_ARRAY_MAX_ENTRIES = 5;
 
+function formatDetailLocation(loc: unknown): string | null {
+  if (!Array.isArray(loc)) return null;
+  return loc
+    .filter((part: unknown) => typeof part === "string" || typeof part === "number")
+    .join(".");
+}
+
+function formatDetailEntry(entry: unknown): string | null {
+  const record = asRecord(entry);
+  if (!record) return null;
+  const msg =
+    typeof record.msg === "string"
+      ? record.msg
+      : typeof record.type === "string"
+        ? record.type
+        : null;
+  if (!msg) return null;
+  const loc = formatDetailLocation(record.loc);
+  return loc ? `${msg} (${loc})` : msg;
+}
+
 function summarizeDetailArray(detail: unknown): string | null {
   if (!Array.isArray(detail)) return null;
   const parts: string[] = [];
-  for (const entry of detail.slice(0, DETAIL_ARRAY_MAX_ENTRIES)) {
-    const record = asRecord(entry);
-    if (!record) continue;
-    const msg =
-      typeof record.msg === "string"
-        ? record.msg
-        : typeof record.type === "string"
-          ? record.type
-          : null;
-    if (!msg) continue;
-    const loc = Array.isArray(record.loc) ? record.loc.join(".") : null;
-    parts.push(loc ? `${msg} (${loc})` : msg);
+  for (const entry of detail) {
+    const part = formatDetailEntry(entry);
+    if (part === null) continue;
+    parts.push(part);
+    if (parts.length === DETAIL_ARRAY_MAX_ENTRIES) break;
   }
   return parts.length > 0 ? parts.join("; ") : null;
+}
+
+function readDetailMessage(detail: unknown): string | null {
+  return typeof detail === "string" ? detail : summarizeDetailArray(detail);
 }
 
 /**
@@ -101,7 +119,7 @@ export function extractJsonErrorFields(
       envelopeMessage ||
       errorObj?.message ||
       record.message ||
-      (typeof record.detail === "string" ? record.detail : summarizeDetailArray(record.detail)) ||
+      readDetailMessage(record.detail) ||
       tencent.message ||
       (typeof record.error === "string" ? record.error : null),
     errorCode: errorObj?.code || record.code || tencent.errorCode,

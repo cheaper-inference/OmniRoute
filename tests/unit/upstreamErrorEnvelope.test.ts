@@ -191,3 +191,42 @@ test("parseUpstreamError keeps 'Upstream error: 422' when the detail array is un
   assert.equal(parsed.statusCode, 422);
   assert.equal(parsed.message, "Upstream error: 422");
 });
+
+test("extractJsonErrorFields finds an array detail message after five unreadable entries", () => {
+  const fields = extractJsonErrorFields({
+    detail: [null, 1, {}, false, "skip", { msg: "Invalid request" }],
+  });
+  assert.equal(fields.message, "Invalid request");
+});
+
+test("extractJsonErrorFields keeps only string and number parts of an array detail location", () => {
+  const fields = extractJsonErrorFields({
+    detail: [{ loc: ["body", { toString: null }, 0, "role"], msg: "bad role" }],
+  });
+  assert.equal(fields.message, "bad role (body.0.role)");
+});
+
+test("extractJsonErrorFields omits an array detail location with no string or number parts", () => {
+  const fields = extractJsonErrorFields({
+    detail: [{ loc: [{ toString: null }, null, true], msg: "bad role" }],
+  });
+  assert.equal(fields.message, "bad role");
+});
+
+test("extractJsonErrorFields caps the array detail summary at five readable entries", () => {
+  const fields = extractJsonErrorFields({
+    detail: [
+      { msg: "first" },
+      null,
+      { msg: "second" },
+      {},
+      { msg: "third" },
+      { msg: "fourth" },
+      "skip",
+      { msg: "fifth" },
+      { msg: "sixth" },
+      { msg: "seventh" },
+    ],
+  });
+  assert.equal(fields.message, "first; second; third; fourth; fifth");
+});
