@@ -48,28 +48,35 @@ test.after(async () => {
   await cleanupTempDataDir(TEST_DATA_DIR);
 });
 
-test("interval getters default to 5m for API-key and 70m for OAuth and honor env overrides", () => {
-  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMinutes(), 5);
-  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMs(), 5 * 60 * 1000);
+test("interval getters fall back to the OAuth interval for API-key connections and honor env overrides", () => {
+  // Unset provider-limits API-key interval: API-key connections follow the OAuth interval,
+  // keeping today's cadence unless an operator opts in to a separate one.
   assert.equal(providerLimitsSync.getProviderLimitsSyncIntervalMinutes(), 70);
   assert.equal(providerLimitsSync.getProviderLimitsSyncIntervalMs(), 70 * 60 * 1000);
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMinutes(), 70);
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMs(), 70 * 60 * 1000);
   assert.equal(
     providerLimitsSync.getProviderLimitsConnectionSyncIntervalMs({ authType: "oauth" }),
     70 * 60 * 1000
   );
   assert.equal(
     providerLimitsSync.getProviderLimitsConnectionSyncIntervalMs({ authType: "apikey" }),
-    5 * 60 * 1000
+    70 * 60 * 1000
   );
-  assert.equal(providerLimitsSync.getProviderLimitsSchedulerTickIntervalMs(), 5 * 60 * 1000);
+  assert.equal(providerLimitsSync.getProviderLimitsSchedulerTickIntervalMs(), 70 * 60 * 1000);
 
-  process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = "3";
+  // OAuth interval set, API-key interval still unset: API-key follows the OAuth interval.
   process.env.PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = "60";
-
-  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMinutes(), 3);
-  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMs(), 3 * 60 * 1000);
   assert.equal(providerLimitsSync.getProviderLimitsSyncIntervalMinutes(), 60);
   assert.equal(providerLimitsSync.getProviderLimitsSyncIntervalMs(), 60 * 60 * 1000);
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMinutes(), 60);
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMs(), 60 * 60 * 1000);
+  assert.equal(providerLimitsSync.getProviderLimitsSchedulerTickIntervalMs(), 60 * 60 * 1000);
+
+  // An explicitly set API-key interval wins over the OAuth interval.
+  process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = "3";
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMinutes(), 3);
+  assert.equal(providerLimitsSync.getProviderLimitsApiKeySyncIntervalMs(), 3 * 60 * 1000);
   assert.equal(
     providerLimitsSync.getProviderLimitsConnectionSyncIntervalMs({ authType: "oauth" }),
     60 * 60 * 1000
@@ -107,6 +114,7 @@ async function seedApiKeyAndOAuthConnections() {
 }
 
 test("per-connection due tracking enforces 5m cadence for API-key and 70m cadence for OAuth", async () => {
+  process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = "5";
   const { apiKeyId, oauthId } = await seedApiKeyAndOAuthConnections();
   const baseNow = 1_800_000_000_000;
   const sorted = (ids: string[]) => [...ids].sort();
@@ -175,6 +183,7 @@ test("syncAllProviderLimits narrows to requested connectionIds without fetching 
 });
 
 test("scheduler anchors next-due to cycle start when a sync takes nonzero time", async (t) => {
+  process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = "5";
   const apiKeyConn = (await providersDb.createProviderConnection({
     provider: "deepseek",
     authType: "apikey",

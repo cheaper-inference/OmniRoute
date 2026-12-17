@@ -6,7 +6,6 @@
  */
 
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
-const DEFAULT_PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = 5;
 
 export function getProviderLimitsSyncIntervalMinutes(): number {
   const raw = Number.parseInt(process.env.PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES ?? "", 10);
@@ -17,11 +16,14 @@ export function getProviderLimitsSyncIntervalMs(): number {
   return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
 }
 
+/**
+ * API-key (non-OAuth) cadence. Unset or invalid values keep today's behaviour by
+ * following `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`; an operator opts in to a
+ * separate cadence by setting `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES`.
+ */
 export function getProviderLimitsApiKeySyncIntervalMinutes(): number {
   const raw = Number.parseInt(process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES ?? "", 10);
-  return Number.isFinite(raw) && raw > 0
-    ? raw
-    : DEFAULT_PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES;
+  return Number.isFinite(raw) && raw > 0 ? raw : getProviderLimitsSyncIntervalMinutes();
 }
 
 export function getProviderLimitsApiKeySyncIntervalMs(): number {
