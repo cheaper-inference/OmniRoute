@@ -98,7 +98,7 @@ test("OpenAI upstream to Claude client: the saved call keeps its full arguments"
   assert.equal(argsOf(result.toolCalls[0]), '{"city":"Paris"}');
 });
 
-test("Gemini upstream to Claude client: the saved completion has the tool call", async () => {
+test("Gemini upstream to Claude client: the saved completion gains no tool calls (names go through the side channel)", async () => {
   const result = await assemble(
     [
       dataFrame({
@@ -117,10 +117,9 @@ test("Gemini upstream to Claude client: the saved completion has the tool call",
     FORMATS.GEMINI,
     FORMATS.CLAUDE
   );
-  assert.equal(result.finish, "tool_calls");
-  assert.equal(result.toolCalls.length, 1);
-  assert.equal(nameOf(result.toolCalls[0]), "get_weather");
-  assert.equal(argsOf(result.toolCalls[0]), '{"city":"Paris"}');
+  // A Gemini upstream keeps no translator tool state; the assembled body must stay free of
+  // tool names (agent-session-messages-translated-streams.test.ts pins that contract).
+  assert.equal(result.toolCalls.length, 0);
 });
 
 test("Responses upstream to Claude client: one saved call per tool, with full arguments", async () => {
