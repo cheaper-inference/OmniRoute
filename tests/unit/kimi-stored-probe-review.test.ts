@@ -199,3 +199,20 @@ test("a deferred stored Kimi probe leaves a tested, inactive connection off", as
   assert.equal(row.isActive, false);
   assert.equal(row.testStatus, "expired");
 });
+
+test("a declined stored Kimi probe waits for the connection's own check interval", async (t) => {
+  const scheduler = await import("../../src/lib/credentialHealth/scheduler.ts");
+  const id = await createKimi("declined probe pacing");
+  core
+    .getDbInstance()
+    .prepare("UPDATE provider_connections SET health_check_interval = 60 WHERE id = ?")
+    .run(id);
+  declineKimiSends(t);
+  t.after(() => scheduler.stopCredentialHealthCheck());
+
+  await scheduler.forceSweep();
+
+  const timing = globalThis.__omnirouteCredentialHC?.perConnTiming.get(id);
+  assert.ok(timing, "a declined probe must establish per-connection pacing");
+  assert.equal(timing.nextAttemptAt - timing.lastAttemptAt, 60 * 60_000);
+});
