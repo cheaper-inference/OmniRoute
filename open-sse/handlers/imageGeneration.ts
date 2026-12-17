@@ -417,6 +417,8 @@ const FAL_PRESET_SIZES = {
  *   forwarded from `AUTHZ_HEADER_PEER_LOCALITY` (src/server/authz/headers.ts). Only consumed by
  *   spawn-capable providers (e.g. cursor-agent-image) to enforce Hard Rules #15/#17 without
  *   loopback-gating the whole route for every non-spawning image provider.
+ * @param {Function|null} [options.rosebudImageHandler] - Rosebud runner injected by the route that
+ *   serves it. The engine must not import the CLI or app state, so other callers get a 400.
  */
 export async function handleImageGeneration({
   body,
@@ -426,6 +428,7 @@ export async function handleImageGeneration({
   signal = null,
   clientHeaders = null,
   peerLocality = null,
+  rosebudImageHandler = null,
   // #16260 — IMAGE_GENERATION_LONG_JOBS, injected by the routes (the flag lives in src/):
   // `{ resolveTimeoutMs }` for the OpenAI-compatible path. Null keeps the default behavior.
   longJobs = null,
@@ -631,7 +634,7 @@ export async function handleImageGeneration({
   }
 
   if (providerConfig.format === "gemini-image") {
-    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, log });
+    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, signal, log });
   }
 
   if (providerConfig.format === "gemini-ai-image") {
@@ -767,6 +770,16 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "rosebud-assets") {
+    if (!rosebudImageHandler) {
+      return {
+        success: false,
+        status: 400,
+        error: "Rosebud images are only available through /v1/images/generations",
+      };
+    }
+    return rosebudImageHandler({ body, credentials, peerLocality, signal });
+  }
   if (providerConfig.format === "cursor-agent-image") {
     return handleCursorAgentImageGeneration({
       model,
@@ -1203,7 +1216,25 @@ async function handleKieImageGeneration({
  * Handle Gemini-format image generation (Antigravity / Nano Banana)
  * Uses Gemini's generateContent API with responseModalities: ["TEXT", "IMAGE"]
  */
-async function handleGeminiImageGeneration({ model, providerConfig, body, credentials, log }) {
+async function handleGeminiImageGeneration({
+  model,
+  providerConfig,
+  body,
+  credentials,
+  signal = null,
+  log,
+}: {
+  model: string;
+  providerConfig: { baseUrl: string };
+  body: Record<string, unknown>;
+  credentials: Record<string, unknown> | null | undefined;
+  signal?: AbortSignal | null;
+  log: {
+    info: (tag: string, message: string) => void;
+    warn?: (tag: string, message: string) => void;
+    error: (tag: string, message: string) => void;
+  } | null;
+}) {
   const startTime = Date.now();
   const url = providerConfig.baseUrl;
   const provider = "antigravity";
@@ -1305,6 +1336,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       method: "POST",
       headers,
       body: JSON.stringify(antigravityBody),
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok) {

@@ -77,14 +77,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // (7 workers against 2 at https://aihorde.net/api/v2/status/models?type=text): 710 → 710.
     // W15 adds the Nabh Cloud identity and recurring pool: 710 → 711 identities.
     // W23 adds seven Merkium and three Gonka Broker identities: 711 → 721.
+    // #23022 adds twelve Kilo Code and six NVIDIA identities: 721 → 739.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 721);
+    assert.equal(new Set(identities).size, 739);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "685d42fabe4736b134989f47a24cceeeb03d3dd345683984b1426e4fbf75bf83"
+      "32dccd3412d112d876ed331e7a5d4532cbdd90813537478323d55ed3c22dc3fc"
     );
-    assert.equal(totals.modelCount, 721);
+    assert.equal(totals.modelCount, 739);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
     // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.

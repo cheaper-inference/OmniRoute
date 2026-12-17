@@ -5,3 +5,11 @@
 export function isValidResponsesItemId(id: unknown): id is string {
   return typeof id === "string";
 }
+
+const CODEX_VIDEO_READ_CALL_ID_RE = /^vrc_[a-zA-Z0-9_-]{1,60}$/;
+
+export function isCodexVideoReadCallId(type: unknown, id: unknown): id is string {
+  return (
+    type === "video_read_call" && typeof id === "string" && CODEX_VIDEO_READ_CALL_ID_RE.test(id)
+  );
+}

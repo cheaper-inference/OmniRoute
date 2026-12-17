@@ -6,6 +6,7 @@
  */
 import { APIKEY_PROVIDERS_GATEWAYS } from "./gateways";
 import { APIKEY_PROVIDERS_BEATAPI } from "./beatapi";
+import { APIKEY_PROVIDERS_BHARATCODE } from "./bharatcode";
 import { APIKEY_PROVIDERS_EMPIRIOLABS } from "./empiriolabs";
 import { APIKEY_PROVIDERS_FRONTIER } from "./frontier-labs";
 import { APIKEY_PROVIDERS_INFERENCE } from "./inference-hosts";
@@ -35,6 +36,7 @@ import { APIKEY_PROVIDERS_COVERAGE_D1 } from "./coverage-d1";
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
   ...APIKEY_PROVIDERS_BEATAPI,
+  ...APIKEY_PROVIDERS_BHARATCODE,
   ...APIKEY_PROVIDERS_EMPIRIOLABS,
   ...APIKEY_PROVIDERS_FRONTIER,
   ...APIKEY_PROVIDERS_INFERENCE,

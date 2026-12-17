@@ -12,6 +12,7 @@ type IdempotencyReplay = { success: true; response: Response };
 type IdempotencyReplayContext = {
   provider: string;
   model: string;
+  comboStrategy?: string | null;
   effectiveServiceTier: EffectiveServiceTier | null | undefined;
   startTime: number;
   log: LoggerLike;
@@ -135,6 +136,7 @@ export async function checkIdempotencyCache({
   clientRawRequest,
   provider,
   model,
+  comboStrategy,
   body,
   apiKeyId,
   modelServiceTier,
@@ -176,6 +178,7 @@ export async function checkIdempotencyCache({
       ? await readIdempotencyResponse(idempotencyKey, {
           provider,
           model,
+          comboStrategy,
           effectiveServiceTier,
           startTime,
           log,
@@ -186,7 +189,7 @@ export async function checkIdempotencyCache({
 
 export async function readIdempotencyResponse(
   idempotencyKey: string,
-  { provider, model, effectiveServiceTier, startTime, log }: IdempotencyReplayContext
+  { provider, model, comboStrategy, effectiveServiceTier, startTime, log }: IdempotencyReplayContext
 ): Promise<IdempotencyReplay | null> {
   const cachedIdemp = checkIdempotency(idempotencyKey);
   if (!cachedIdemp) return null;
@@ -209,6 +212,7 @@ export async function readIdempotencyResponse(
   attachOmniRouteMetaHeaders(headers, {
     provider,
     model,
+    strategy: comboStrategy ?? "single",
     cacheHit: false,
     latencyMs: Date.now() - startTime,
     usage: idempotentUsage,
