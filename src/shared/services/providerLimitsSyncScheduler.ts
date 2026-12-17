@@ -15,7 +15,7 @@ let schedulerTimer: NodeJS.Timeout | null = null;
 let startupTimer: NodeJS.Timeout | null = null;
 let isRunning = false;
 
-async function runProviderLimitsSyncCycle(): Promise<void> {
+export async function runProviderLimitsSyncCycle(): Promise<void> {
   if (isRunning) {
     console.log("[ProviderLimitsSync] Skipping cycle — previous run still in progress");
     return;
@@ -41,7 +41,11 @@ async function runProviderLimitsSyncCycle(): Promise<void> {
     } catch (error) {
       console.warn("[ProviderLimitsSync] Cycle failed:", (error as Error).message);
     } finally {
-      await markProviderLimitsSyncAttempted(dueIds);
+      // Anchor the per-connection deadline to the cycle start, not to completion:
+      // ticks fire on a fixed interval measured from that same start, so using the
+      // completion time here would make the next tick arrive before the deadline
+      // and skip the connection for a full extra tick.
+      await markProviderLimitsSyncAttempted(dueIds, start);
     }
   } catch (error) {
     console.warn("[ProviderLimitsSync] Cycle failed:", (error as Error).message);

@@ -188,7 +188,12 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "vercel-ai-gateway",
 ]);
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
-const PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY = "provider_limits_auto_sync_next_due";
+const PROVIDER_LIMITS_AUTO_SYNC_LAST_ATTEMPT_SETTING_KEY = "provider_limits_auto_sync_last_attempt";
+// Per-connection last-attempt timestamps are stored instead of precomputed deadlines,
+// so a changed sync interval applies immediately to already-stamped connections.
+// Floors recorded here when a settings write fails keep the cadence limit enforced in
+// this process until the persisted map can be updated.
+const volatileLastAttemptMap = new Map<string, number>();
 const DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = 5_000;
 const pendingPostUsageRefreshes = new Set<string>();
 
@@ -979,15 +984,15 @@ async function setLastProviderLimitsAutoSyncTime(timestamp: string): Promise<voi
   await updateSettings({ [PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY]: timestamp });
 }
 
-function parseProviderLimitsAutoSyncNextDueMap(raw: unknown): Record<string, number> {
+function parseProviderLimitsAutoSyncLastAttemptMap(raw: unknown): Record<string, number> {
   if (!isRecord(raw)) return {};
-  const nextDueMap: Record<string, number> = {};
+  const lastAttemptMap: Record<string, number> = {};
   for (const [id, value] of Object.entries(raw)) {
     if (typeof value === "number" && Number.isFinite(value)) {
-      nextDueMap[id] = value;
+      lastAttemptMap[id] = value;
     }
   }
-  return nextDueMap;
+  return lastAttemptMap;
 }
 
 async function getActiveSupportedUsageConnections(): Promise<ProviderConnectionLike[]> {
@@ -1001,19 +1006,28 @@ export async function getDueProviderLimitsConnectionIds(
   nowMs: number = Date.now()
 ): Promise<string[]> {
   const connections = await getActiveSupportedUsageConnections();
-  let nextDueMap: Record<string, number> = {};
+  let lastAttemptMap: Record<string, number>;
   try {
     const settings = await getSettings();
-    nextDueMap = parseProviderLimitsAutoSyncNextDueMap(
-      settings[PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY]
+    lastAttemptMap = parseProviderLimitsAutoSyncLastAttemptMap(
+      settings[PROVIDER_LIMITS_AUTO_SYNC_LAST_ATTEMPT_SETTING_KEY]
     );
   } catch {
-    nextDueMap = {};
+    // An unreadable settings store must not widen the cadence: with no trusted
+    // last-attempt record every connection, OAuth included, would look due on the
+    // shortest tick. Skip this cycle and retry on the next one instead.
+    return [];
   }
   return connections
     .filter((connection) => {
-      const nextDue = nextDueMap[connection.id];
-      return typeof nextDue !== "number" || !Number.isFinite(nextDue) || nowMs >= nextDue;
+      const persisted = lastAttemptMap[connection.id];
+      const volatile = volatileLastAttemptMap.get(connection.id);
+      const lastAttempt = Math.max(
+        typeof persisted === "number" && Number.isFinite(persisted) ? persisted : -Infinity,
+        typeof volatile === "number" && Number.isFinite(volatile) ? volatile : -Infinity
+      );
+      if (!Number.isFinite(lastAttempt)) return true;
+      return nowMs >= lastAttempt + getProviderLimitsConnectionSyncIntervalMs(connection);
     })
     .map((connection) => connection.id);
 }
@@ -1024,27 +1038,46 @@ export async function markProviderLimitsSyncAttempted(
 ): Promise<void> {
   const connections = await getActiveSupportedUsageConnections();
   const settings = await getSettings();
-  const rawMap = settings[PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY];
-  const currentMap = parseProviderLimitsAutoSyncNextDueMap(rawMap);
+  const rawMap = settings[PROVIDER_LIMITS_AUTO_SYNC_LAST_ATTEMPT_SETTING_KEY];
+  const currentMap = parseProviderLimitsAutoSyncLastAttemptMap(rawMap);
   const attemptedIds = new Set(connectionIds);
   const nextMap: Record<string, number> = {};
 
   for (const connection of connections) {
     if (attemptedIds.has(connection.id)) {
-      nextMap[connection.id] = nowMs + getProviderLimitsConnectionSyncIntervalMs(connection);
+      nextMap[connection.id] = nowMs;
     } else {
-      const existing = currentMap[connection.id];
-      if (typeof existing === "number" && Number.isFinite(existing)) {
-        nextMap[connection.id] = existing;
+      const persisted = currentMap[connection.id];
+      const volatile = volatileLastAttemptMap.get(connection.id);
+      const candidates = [persisted, volatile].filter(
+        (value): value is number => typeof value === "number" && Number.isFinite(value)
+      );
+      if (candidates.length > 0) {
+        nextMap[connection.id] = Math.max(...candidates);
       }
     }
   }
 
   if (isRecord(rawMap) && JSON.stringify(nextMap) === JSON.stringify(rawMap)) {
+    for (const id of attemptedIds) volatileLastAttemptMap.delete(id);
     return;
   }
 
-  await updateSettings({ [PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY]: nextMap });
+  try {
+    await updateSettings({ [PROVIDER_LIMITS_AUTO_SYNC_LAST_ATTEMPT_SETTING_KEY]: nextMap });
+    volatileLastAttemptMap.clear();
+  } catch (error) {
+    // Persisting failed: keep the attempt floor in memory so a connection whose
+    // provider request already ran is not swept again on the very next tick.
+    for (const id of attemptedIds) {
+      const previous = volatileLastAttemptMap.get(id);
+      volatileLastAttemptMap.set(
+        id,
+        typeof previous === "number" ? Math.max(previous, nowMs) : nowMs
+      );
+    }
+    throw error;
+  }
 }
 
 export function getCachedProviderLimitsMap(): Record<string, ProviderLimitsCacheEntry> {

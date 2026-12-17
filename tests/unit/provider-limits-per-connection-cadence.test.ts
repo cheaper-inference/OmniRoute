@@ -18,6 +18,7 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const providerLimits = await import("../../src/lib/usage/providerLimits.ts");
 const providerLimitsSync = await import("../../src/lib/usage/providerLimitsSync.ts");
+const scheduler = await import("../../src/shared/services/providerLimitsSyncScheduler.ts");
 
 const originalFetch = globalThis.fetch;
 
@@ -171,4 +172,70 @@ test("syncAllProviderLimits narrows to requested connectionIds without fetching 
   assert.equal(result.failed, 0);
   assert.ok(result.caches[apiKeyId]);
   assert.deepEqual(fetchedUrls, ["https://api.deepseek.com/user/balance"]);
+});
+
+test("scheduler anchors next-due to cycle start when a sync takes nonzero time", async (t) => {
+  const apiKeyConn = (await providersDb.createProviderConnection({
+    provider: "deepseek",
+    authType: "apikey",
+    name: "DeepSeek API Key",
+    apiKey: "sk-deepseek-cadence-test",
+  })) as { id: string };
+  const baseNow = 1_800_000_000_000;
+  const syncDurationMs = 1_000;
+
+  t.mock.timers.enable({ apis: ["Date"] });
+  t.mock.timers.setTime(baseNow);
+
+  globalThis.fetch = (async () => {
+    // Simulate a provider request that takes measurable time before the cycle marks
+    // the connection as attempted.
+    t.mock.timers.setTime(baseNow + syncDurationMs);
+    return new Response(
+      JSON.stringify({
+        is_available: true,
+        balance_infos: [
+          {
+            currency: "USD",
+            total_balance: "10.00",
+            granted_balance: "0.00",
+            topped_up_balance: "10.00",
+          },
+        ],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  await scheduler.runProviderLimitsSyncCycle();
+
+  assert.deepEqual(
+    await providerLimits.getDueProviderLimitsConnectionIds(baseNow + 5 * 60 * 1000),
+    [apiKeyConn.id]
+  );
+  assert.deepEqual(
+    await providerLimits.getDueProviderLimitsConnectionIds(baseNow + 5 * 60 * 1000 - 1),
+    []
+  );
+});
+
+test("changing an interval applies to connections already marked as attempted", async () => {
+  const { apiKeyId, oauthId } = await seedApiKeyAndOAuthConnections();
+  const baseNow = 1_800_000_000_000;
+
+  await providerLimits.markProviderLimitsSyncAttempted([apiKeyId, oauthId], baseNow);
+  process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = "10";
+
+  assert.deepEqual(
+    await providerLimits.getDueProviderLimitsConnectionIds(baseNow + 5 * 60 * 1000),
+    []
+  );
+  assert.deepEqual(
+    await providerLimits.getDueProviderLimitsConnectionIds(baseNow + 10 * 60 * 1000),
+    [apiKeyId]
+  );
+  const atOAuthInterval = await providerLimits.getDueProviderLimitsConnectionIds(
+    baseNow + 70 * 60 * 1000
+  );
+  assert.deepEqual([...atOAuthInterval].sort(), [apiKeyId, oauthId].sort());
 });
