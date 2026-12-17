@@ -58,7 +58,7 @@ import {
 
 /** Hard ceiling for one turn: Vibe's own default API timeout is 12 minutes. */
 const DEFAULT_TURN_TIMEOUT_MS = 600_000;
-/** Grace period between stdin close and SIGKILL. */
+/** Grace period between stdin close or SIGTERM and SIGKILL. */
 const KILL_GRACE_MS = 2_000;
 
 type JsonRecord = Record<string, unknown>;
@@ -264,7 +264,6 @@ interface AcpTurnController {
   respondError: (id: number | string, code: number, message: string) => void;
   finish: (stopReason: string) => void;
   fail: (message: string) => void;
-  killChild: (force?: boolean) => void;
   stop: (stopReason: string) => void;
   abort: () => void;
 }
@@ -292,12 +291,17 @@ function createAcpFrameTransport() {
     }
   };
   const killChild = (force = false) => {
-    if (!child || child.killed) return;
+    // `child.killed` only says a signal was sent; an agent that ignores SIGTERM is still running.
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
     try {
       child.kill(force ? "SIGKILL" : "SIGTERM");
     } catch {
       /* already gone */
     }
+  };
+
+  const forceKillAfterGrace = () => {
+    setTimeout(() => killChild(true), KILL_GRACE_MS).unref?.();
   };
 
   return {
@@ -307,7 +311,11 @@ function createAcpFrameTransport() {
     isWritable: () => Boolean(child && !stdinClosed && !child.stdin?.destroyed),
     writeFrame,
     closeStdin,
-    killChild,
+    forceKillAfterGrace,
+    terminateChild: () => {
+      killChild();
+      forceKillAfterGrace();
+    },
   };
 }
 
@@ -346,19 +354,19 @@ function createAcpTurnController(sink: VibeAcpStreamSink): AcpTurnController {
       sink.fail(safe);
       rejectTurn(new Error(safe));
     });
+    io.terminateChild();
   };
   const stop = (stopReason: string) => {
     finish(stopReason);
     io.closeStdin();
-    setTimeout(() => io.killChild(true), KILL_GRACE_MS).unref?.();
+    io.forceKillAfterGrace();
   };
   const abort = () => {
     if (settled) return;
     if (sessionId)
       io.writeFrame({ jsonrpc: "2.0", method: "session/cancel", params: { sessionId } });
     finish("cancelled");
-    io.killChild();
-    setTimeout(() => io.killChild(true), KILL_GRACE_MS).unref?.();
+    io.terminateChild();
   };
   const sendRequest = (method: string, params: unknown): Promise<JsonRecord> => {
     if (!io.isWritable()) return Promise.reject(new Error("Mistral Vibe ACP stdin is closed"));
@@ -389,7 +397,6 @@ function createAcpTurnController(sink: VibeAcpStreamSink): AcpTurnController {
     },
     finish,
     fail,
-    killChild: io.killChild,
     stop,
     abort,
   };
@@ -511,7 +518,6 @@ async function runAcpProtocolSequence(
   } catch (error) {
     if (!ctrl.isSettled()) {
       ctrl.fail(error instanceof Error ? error.message : String(error));
-      ctrl.killChild();
     }
   }
 }
@@ -552,7 +558,6 @@ export function runVibeAcpTurn(
   const timeoutTimer = setTimeout(() => {
     if (ctrl.isSettled()) return;
     ctrl.fail(`Mistral Vibe ACP turn exceeded ${Math.round(timeoutMs / 1000)}s.`);
-    ctrl.killChild();
   }, timeoutMs);
   timeoutTimer.unref?.();
 

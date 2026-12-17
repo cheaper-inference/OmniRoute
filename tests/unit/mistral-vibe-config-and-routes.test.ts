@@ -104,6 +104,52 @@ alias = "devstral-2"
   assert.doesNotMatch(envRemoved, /OMNIROUTE_API_KEY/);
 });
 
+test("resetMistralVibeConfig never leaves active_model on a model it removed", () => {
+  const omniRouteEntries = `
+[[providers]]
+name = "omniroute"
+api_base = "http://127.0.0.1:20128/v1"
+
+[[models]]
+name = "gpt-4o"
+provider = "omniroute"
+alias = "work"
+`;
+  const ownEntries = (alias: string) => `
+[[providers]]
+name = "mistral"
+api_base = "https://api.mistral.ai/v1"
+
+[[models]]
+name = "devstral-2"
+provider = "mistral"
+alias = "${alias}"
+`;
+
+  // The operator renamed the alias of the OmniRoute model, or selected it by name.
+  for (const active of ["work", "gpt-4o"]) {
+    const onlyOmniRoute = `active_model = "${active}"\n${omniRouteEntries}`;
+    assert.equal(resetMistralVibeConfig(onlyOmniRoute), "", `${active}: nothing is left`);
+
+    const withOwnModel = `active_model = "${active}"\n${ownEntries("devstral")}${omniRouteEntries}`;
+    assert.equal(
+      parseMistralVibeConfig(resetMistralVibeConfig(withOwnModel)).activeModel,
+      "devstral",
+      `${active}: falls back to a model that still exists`
+    );
+  }
+
+  // A selection that still resolves is the operator's, and stays.
+  for (const [active, alias] of [
+    ["devstral", "devstral"],
+    ["work", "work"],
+    ["some-builtin-model", "devstral"],
+  ]) {
+    const config = `active_model = "${active}"\n${ownEntries(alias)}${omniRouteEntries}`;
+    assert.equal(parseMistralVibeConfig(resetMistralVibeConfig(config)).activeModel, active);
+  }
+});
+
 test("providerSpecificData validates mistral-vibe transportMode, httpCallSourceAttribution, acpBinary, and vibeHome", () => {
   const ok = providerSpecificDataSchema.safeParse({
     transportMode: "http",

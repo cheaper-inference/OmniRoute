@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { MistralVibeExecutor } from "../../open-sse/executors/mistral-vibe.ts";
+import { runVibeAcpTurn } from "../../open-sse/executors/mistral-vibe/acpTransport.ts";
 import { resolveVibeAcpBinary } from "../../open-sse/executors/mistral-vibe/shared.ts";
 import {
   createProviderSchema,
@@ -227,6 +228,106 @@ test("the ACP session runs in the throwaway VIBE_HOME with every Vibe tool disab
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+type StubbornRecord = { pid: number; sigterm: boolean };
+
+/** A stand-in for a hung `vibe-acp`: it reports an error or stays silent, and ignores SIGTERM. */
+function writeStubbornAgent(dir: string): string {
+  const scriptPath = path.join(dir, "stubborn-acp.mjs");
+  const script = `
+import fs from "node:fs";
+const [recordPath, behaviour] = process.argv.slice(2);
+const save = (sigterm) => fs.writeFileSync(recordPath, JSON.stringify({ pid: process.pid, sigterm }));
+process.on("SIGTERM", () => save(true));
+process.stdin.once("data", () => {
+  if (behaviour !== "error") return;
+  const error = { code: -32603, message: "agent gave up" };
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: null, error }) + "\\n");
+});
+setInterval(() => {}, 1000);
+setTimeout(() => process.exit(0), 60_000);
+save(false);
+`;
+  fs.writeFileSync(scriptPath, script, "utf8");
+  return scriptPath;
+}
+
+async function waitFor(check: () => boolean, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (check()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return check();
+}
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+for (const ending of ["client cancel", "turn timeout", "agent error"] as const) {
+  test(`a vibe-acp that ignores SIGTERM is force-killed (${ending})`, async () => {
+    // Windows has no SIGTERM to ignore: the first kill already ends the process.
+    if (process.platform === "win32") return;
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-mvibe-kill-"));
+    const recordPath = path.join(tmpDir, "stubborn.json");
+    const readRecord = (): StubbornRecord | null => {
+      try {
+        return JSON.parse(fs.readFileSync(recordPath, "utf8")) as StubbornRecord;
+      } catch {
+        return null; // not written yet, or read halfway through a write
+      }
+    };
+    let pid = 0;
+    try {
+      const turn = runVibeAcpTurn(
+        {
+          model: "mistral-vibe/devstral-2",
+          body: { messages: [{ role: "user", content: "hi" }] },
+          stream: false,
+          credentials: { apiKey: "vk-kill-test" },
+        },
+        {
+          binary: process.execPath,
+          args: [writeStubbornAgent(tmpDir), recordPath, ending === "agent error" ? "error" : ""],
+          vibeHomeParent: tmpDir,
+          timeoutMs: ending === "turn timeout" ? 4_000 : 60_000,
+        },
+        { text() {}, reasoning() {}, usage() {}, fail() {} }
+      );
+      const outcome = turn.promise.catch((error: Error) => error.message);
+      assert.ok(await waitFor(() => readRecord() !== null, 10_000), "the agent must start");
+      pid = readRecord()?.pid ?? 0;
+      assert.ok(pid > 0 && isAlive(pid));
+
+      if (ending === "client cancel") turn.cancel();
+      const expected = {
+        "client cancel": /^cancelled$/,
+        "turn timeout": /turn exceeded 4s/,
+        "agent error": /agent gave up/,
+      }[ending];
+      assert.match(await outcome, expected);
+
+      assert.ok(
+        await waitFor(() => readRecord()?.sigterm === true, 5_000),
+        "the agent must get SIGTERM first, and ignore it"
+      );
+      assert.equal(
+        await waitFor(() => !isAlive(pid), 8_000),
+        true,
+        "the agent must not outlive it"
+      );
+    } finally {
+      if (pid && isAlive(pid)) process.kill(pid, "SIGKILL");
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+}
 
 test("a connection whose acpBinary points outside the fixed install locations is rejected", () => {
   const base = { provider: "mistral-vibe", name: "vibe", apiKey: "vk-test" };
