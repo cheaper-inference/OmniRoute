@@ -1,4 +1,5 @@
 import { formatQuotaLabel } from "./utils";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 /**
  * Per-provider column schema for the grouped Provider Quota layout.
@@ -28,7 +29,8 @@ const PROVIDER_COLUMNS: Record<string, string[]> = {
   github: ["chat", "completions", "premium_interactions"],
   minimax: ["session"],
   "minimax-cn": ["session"],
-  "kimi-coding": ["session", "weekly"],
+  "kimi-coding": ["code_5h", "code_7d"],
+  "kimi-coding-apikey": ["code_5h", "code_7d"],
   "command-code": ["five_hour", "weekly", "credits"],
 };
 
@@ -52,7 +54,12 @@ export interface ResolvedSchema {
   overflowCount: number;
 }
 
-function matchQuotaByKey(quotas: any[], key: string): any | null {
+const COLUMN_FALLBACK_KEYS: Record<string, readonly string[]> = {
+  code_5h: ["session"],
+  code_7d: ["weekly"],
+};
+
+function matchSingleKey(quotas: any[], key: string): any | null {
   // Exact match on quota.name first
   const exact = quotas.find(
     (q) => q && typeof q.name === "string" && q.name.toLowerCase() === key.toLowerCase()
@@ -71,6 +78,18 @@ function matchQuotaByKey(quotas: any[], key: string): any | null {
         q && typeof q.name === "string" && formatQuotaLabel(q.name).toLowerCase() === normalized
     ) || null
   );
+}
+
+function matchQuotaByKey(quotas: any[], key: string): any | null {
+  const direct = matchSingleKey(quotas, key);
+  if (direct) return direct;
+  const fallbacks = COLUMN_FALLBACK_KEYS[key.toLowerCase()];
+  if (!fallbacks) return null;
+  for (const fallbackKey of fallbacks) {
+    const matched = matchSingleKey(quotas, fallbackKey);
+    if (matched) return matched;
+  }
+  return null;
 }
 
 /**
@@ -121,7 +140,7 @@ export function groupConnectionsByProvider<T extends { provider: string }>(
 ): Map<string, T[]> {
   const groups = new Map<string, T[]>();
   for (const conn of connections) {
-    const key = conn.provider || "unknown";
+    const key = conn.provider ? canonicalQuotaProviderGroup(conn.provider) : "unknown";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(conn);
   }

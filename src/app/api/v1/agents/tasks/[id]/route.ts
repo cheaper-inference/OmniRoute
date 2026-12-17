@@ -56,6 +56,26 @@ function cloudAgentCredentialsRequiredResponse(providerId: string, request: Next
   );
 }
 
+async function parseTaskActionBody(request: NextRequest) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body" },
+      { status: 400, headers: getCloudAgentCorsHeaders(request) }
+    );
+  }
+  const validation = TaskActionSchema.safeParse(body);
+  if (!validation.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: validation.error.issues },
+      { status: 400, headers: getCloudAgentCorsHeaders(request) }
+    );
+  }
+  return validation.data;
+}
+
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     ensureTable();
@@ -122,14 +142,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (authError) return authError;
 
     const { id } = await params;
-    const body = await request.json();
-    const validation = TaskActionSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: validation.error.issues },
-        { status: 400, headers: getCloudAgentCorsHeaders(request) }
-      );
-    }
+    const validated = await parseTaskActionBody(request);
+    if (validated instanceof Response) return validated;
 
     const task = getCloudAgentTaskById(id);
     if (!task) {
@@ -138,8 +152,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         { status: 404, headers: getCloudAgentCorsHeaders(request) }
       );
     }
-
-    const validated = validation.data;
 
     const agent = getAgent(task.provider_id);
     if (!agent) {

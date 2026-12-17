@@ -261,8 +261,10 @@ export class DevinCliExecutor extends BaseExecutor {
         // ── stdout reader (NDJSON) ──────────────────────────────────────────
         let buffer = "";
 
-        child.stdout.on("data", (chunk: Buffer) => {
-          buffer += chunk.toString("utf8");
+        // Decode stdout as one stream, so a character split across reads stays whole.
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk: string) => {
+          buffer += chunk;
           let nl: number;
           // Each ACP message is a newline-terminated JSON line
           while ((nl = buffer.indexOf("\n")) !== -1) {

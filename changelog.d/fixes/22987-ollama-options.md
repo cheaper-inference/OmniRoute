@@ -1,0 +1,1 @@
+- **fix(api):** `/v1/api/chat` translates Ollama `options` (`num_predict`, `stop`, `temperature`, `top_p`, `seed`, penalties) and `format` to their OpenAI fields, so `num_predict` limits the answer (KEA-10844) ([#22987](https://github.com/cheaper-inference/OmniRoute/pull/22987))
