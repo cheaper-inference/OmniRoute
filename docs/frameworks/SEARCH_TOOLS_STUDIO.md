@@ -110,6 +110,10 @@ independently of the DeepSeek chat model. Add a DeepSeek API key to `deepseek-se
 or let the search and fetch routes reuse an active `deepseek` chat connection. API-key
 connection restrictions still apply to that fallback.
 
+`POST /v1/search` only uses DeepSeek Search when the request names it. A request without
+`provider` keeps choosing among the other search providers, even when a DeepSeek
+connection is active.
+
 Use `provider: "deepseek-search"` with `POST /v1/search` or `POST /v1/web/fetch`
 (also available through the existing MCP web tools). Search additionally accepts the
 request alias `deepseek`. Search supports web results, 1–50 results, and queries of

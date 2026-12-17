@@ -20,6 +20,8 @@ const { SEARCH_VALIDATOR_CONFIGS } =
 const { v1WebFetchSchema } = await import("../../src/shared/validation/schemas/apiV1.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const searchRoute = await import("../../src/app/api/v1/search/route.ts");
 
 test.after(() => {
   resetDbInstance();
@@ -75,6 +77,76 @@ function fetchPage(extra: Partial<Parameters<typeof deepseekFetch>[0]> = {}) {
     ...extra,
   });
 }
+
+/** An operator who chats with DeepSeek and searches with Serper. */
+let chatAndSerperConnected = false;
+async function connectChatAndSerper() {
+  if (chatAndSerperConnected) return;
+  chatAndSerperConnected = true;
+  for (const [provider, apiKey] of [
+    ["deepseek", "chat-key"],
+    ["serper-search", "serper-key"],
+  ]) {
+    await createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: provider,
+      apiKey,
+      isActive: true,
+      testStatus: "active",
+    });
+  }
+}
+/** POST /v1/search with both upstreams stubbed; reports which one was called, and with which key. */
+async function postSearch(body: Record<string, unknown>) {
+  await connectChatAndSerper();
+  const calls: string[] = [];
+  const response = await withFetch(
+    async (url, init) => {
+      const headers = new Headers(init?.headers);
+      const key = headers.get("authorization") ?? headers.get("x-api-key");
+      calls.push(`${new URL(String(url)).host} ${key}`);
+      return String(url).startsWith("https://google.serper.dev/")
+        ? json({ organic: [{ title: "Title", link: pageUrl, snippet: "Snippet", position: 1 }] })
+        : json({ results: [row] });
+    },
+    () =>
+      searchRoute.POST(
+        new Request("http://localhost/api/v1/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        })
+      )
+  );
+  return { status: response.status, provider: (await response.json()).provider, calls };
+}
+
+const longQuery = "reverse proxy ".repeat(12).slice(0, 155);
+for (const [name, body] of [
+  ["a plain query", { query: "automatic plain" }],
+  ["a country", { query: "automatic country", country: "US" }],
+  ["an offset", { query: "automatic offset", offset: 10 }],
+  ["a 155-character query", { query: longQuery }],
+] as const) {
+  test(`A DeepSeek chat key does not take over automatic search: ${name}`, async () => {
+    assert.deepEqual(await postSearch(body), {
+      status: 200,
+      provider: "serper-search",
+      calls: ["google.serper.dev serper-key"],
+    });
+  });
+}
+
+test("A request that names DeepSeek Search still uses it, with the chat key", async () => {
+  for (const provider of ["deepseek-search", "deepseek"]) {
+    assert.deepEqual(await postSearch({ query: `named ${provider}`, provider }), {
+      status: 200,
+      provider: "deepseek-search",
+      calls: ["api.deepseek.com Bearer chat-key"],
+    });
+  }
+});
 
 test("DeepSeek catalog offers Search and Fetch with existing LLM key fallback", () => {
   assert.equal(config.baseUrl, "https://api.deepseek.com/v1/tools/search");
