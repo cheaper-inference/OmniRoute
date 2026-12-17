@@ -1,6 +1,8 @@
 // DRY: shared between /api/cli-tools/status and /api/cli-tools/all-statuses (plan 14 F2)
 
 import fs from "fs/promises";
+import path from "path";
+import { parse as parseJsonc } from "jsonc-parser";
 import { getCliConfigHome, getCliPrimaryConfigPath } from "@/shared/services/cliRuntime";
 import { hasOmniRouteQwenCodeConfig } from "@/shared/services/qwenCodeConfig";
 import {
@@ -32,6 +34,9 @@ function pointsAtThisOmniRoute(url: unknown): boolean {
   }
 }
 
+/** The kilo settings route keeps the OmniRoute provider in kilo.jsonc, not in auth.json. */
+const kiloConfigPath = () => path.join(getCliConfigHome(), ".config", "kilo", "kilo.jsonc");
+
 /** An OmniRoute-owned entry: "configured" when it points here, "other" when it points elsewhere. */
 const entryStatus = (baseUrl: unknown) => (pointsAtThisOmniRoute(baseUrl) ? "configured" : "other");
 
@@ -53,7 +58,9 @@ export async function checkToolConfigStatus(
       _configPathOverride ??
       (toolId === "grok-build"
         ? resolveGrokBuildConfigPath(process.env, getCliConfigHome())
-        : getCliPrimaryConfigPath(toolId));
+        : toolId === "kilo"
+          ? kiloConfigPath()
+          : getCliPrimaryConfigPath(toolId));
     if (!configPath) return "unknown";
 
     const content = await fs.readFile(configPath, "utf-8");
@@ -123,6 +130,16 @@ export async function checkToolConfigStatus(
       return hasBase && pointsAtOmniRoute ? "configured" : "not_configured";
     }
 
+    if (toolId === "kilo") {
+      // Same rule as the kilo settings route: the omniroute provider in kilo.jsonc (JSONC).
+      const kilo = parseJsonc(content, [], { allowTrailingComma: true }) as {
+        provider?: { omniroute?: { options?: { baseURL?: unknown } } };
+      } | null;
+      return pointsAtThisOmniRoute(kilo?.provider?.omniroute?.options?.baseURL)
+        ? "configured"
+        : "not_configured";
+    }
+
     const config = JSON.parse(content) as Record<string, unknown>;
 
     // Each tool stores OmniRoute config differently
@@ -155,14 +172,6 @@ export async function checkToolConfigStatus(
           pointsAtThisOmniRoute(config.openAiBaseUrl)
           ? "configured"
           : "not_configured";
-      case "kilo": {
-        // Same rule as the kilo settings route: the router entry in auth.json.
-        const auth = config as Record<string, { baseUrl?: unknown; baseURL?: unknown } | undefined>;
-        const entry = auth["openai-compatible"] || auth["omniroute"];
-        return pointsAtThisOmniRoute(entry?.baseUrl || entry?.baseURL)
-          ? "configured"
-          : "not_configured";
-      }
       default:
         return "unknown";
     }

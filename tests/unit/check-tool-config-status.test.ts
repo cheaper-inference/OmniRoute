@@ -237,6 +237,15 @@ test("kilo: returns 'not_configured' when no OmniRoute markers present", async (
   assert.equal(result, "not_configured");
 });
 
+test("kilo: returns 'configured' when kilo.jsonc has the omniroute provider on this port", async () => {
+  const configPath = await writeTempFile(
+    "kilo.jsonc",
+    '{\n  // written by the kilo settings route\n  "provider": { "omniroute": { "options": { "baseURL": "http://localhost:20128/v1" } } },\n}\n'
+  );
+  const result = await checkToolConfigStatus("kilo", configPath);
+  assert.equal(result, "configured");
+});
+
 // ── Qwen Code ────────────────────────────────────────────────────────────────
 
 test("qwen: returns 'configured' only for an OmniRoute-managed model entry", async () => {
