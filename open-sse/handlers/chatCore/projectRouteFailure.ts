@@ -63,7 +63,10 @@ export async function handleProjectRouteFailure(params: {
       message: params.persistentMessage,
       statusCode,
       cooldownMs: COOLDOWN_MS.clientNotAllowed,
-      skipCooldownForProbe: false,
+      // T-PROBE (#9817): a model test runs the chat route inside runAsProbe();
+      // a matching 403 there records the error but must never park the connection
+      // while probe isolation is on (the default). Mirrors the GEO_BLOCKED call.
+      skipCooldownForProbe: true,
       label: "client not allowed",
       suffix: "routing to other accounts",
     });
