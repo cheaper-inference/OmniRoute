@@ -1,0 +1,1 @@
+- **fix(proxy):** Keep relay credentials intact when editing a proxy, distinguish unknown 401 and 403 responses from confirmed relay rejections, and resume Cloudflare recovery on the selected row without losing its domain or assignments. ([#22839](https://github.com/cheaper-inference/OmniRoute/pull/22839)) — thanks @KiaroSama
