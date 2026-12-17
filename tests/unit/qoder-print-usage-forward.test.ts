@@ -69,7 +69,14 @@ test("parseQoderCliResult reads the usage block of the print result", () => {
 });
 
 test("parseQoderCliResult has no usage when the block is absent, empty or malformed", () => {
-  for (const usage of [undefined, {}, "x", [], { input_tokens: "12", output_tokens: -3 }]) {
+  for (const usage of [
+    undefined,
+    {},
+    "x",
+    [],
+    { input_tokens: "12", output_tokens: -3 },
+    { input_tokens: 1.5, output_tokens: 0.5 },
+  ]) {
     assert.equal("usage" in parseQoderCliResult(withUsage(usage)), false);
   }
 });
@@ -126,6 +133,13 @@ test("without a usage block the completion keeps zero usage and the stream carri
     const body = await (await run(true)).response.text();
     assert.equal(body.includes('"usage"'), false);
   });
+});
+
+test("a fractional count is dropped like any other invalid count", () => {
+  const parsed = parseQoderCliResult(
+    withUsage({ input_tokens: 1.5, output_tokens: 3, cache_read_input_tokens: 8 })
+  );
+  assert.deepEqual(parsed.usage, { input: 0, output: 3, cacheRead: 8, cacheCreation: 0 });
 });
 
 test("billing: the extracted usage keeps the cache write outside the prompt, so input 12 is priced as 12", () => {

@@ -344,12 +344,12 @@ export function parseQoderCliResult(stdout: string): {
   };
 }
 
-/** Only finite non-negative numbers count; with none of the four present there is no `usage` key. */
+/** Only whole non-negative numbers count; with none of the four present there is no `usage` key. */
 function readQoderCliUsage(value: unknown): { usage?: QoderCliUsage } {
   const record = asRecord(value);
   const count = (key: string) => {
     const n = record[key];
-    return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
+    return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : null;
   };
   const input = count("input_tokens");
   const output = count("output_tokens");
