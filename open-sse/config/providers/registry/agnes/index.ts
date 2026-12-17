@@ -1,9 +1,8 @@
 import type { RegistryEntry } from "../../shared.ts";
 
 // Official Agnes chat contract from live /v1/chat/completions probes
-// (2026-09-14, apihub.agnes-ai.com). 2.0/2.5 accept none/low/medium/high/max
-// and 400 on xhigh/off/ultra/minimal. 3.0 additionally accepts minimal and
-// xhigh. HuggingFace's Agnes-3.0-Flash card lists four of these
+// (2026-09-14, apihub.agnes-ai.com). 3.0 accepts none/minimal/low/medium/high/
+// xhigh/max and 400 on off/ultra. HuggingFace's Agnes-3.0-Flash card lists four of these
 // (none/low/medium/high); live 3.0 also takes minimal and xhigh, so the
 // registry follows the live API rather than the shorter card.
 export const AGNES_30_THINKING_EFFORTS = [

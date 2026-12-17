@@ -2,8 +2,7 @@ import type { RegistryEntry } from "../../../shared.ts";
 
 // Official Agnes chat effort vocabulary from live /v1/chat/completions probes
 // (2026-09-14, api.agnes-ai.cn and apihub.agnes-ai.com behave identically).
-// 2.0/2.5 accept none/low/medium/high/max and 400 on xhigh/minimal/off/ultra.
-// 3.0 additionally accepts minimal and xhigh.
+// 3.0 accepts none/minimal/low/medium/high/xhigh/max and 400 on off/ultra.
 export const AGNES_CN_30_THINKING_EFFORTS = [
   "none",
   "minimal",
