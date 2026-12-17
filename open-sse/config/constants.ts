@@ -246,9 +246,12 @@ export const EXECUTOR_CONTRACT_VIOLATION_CODE = "executor_contract_violation";
  */
 export const DEVIN_BRIDGE_NOT_CONFIGURED_CODE = "devin_bridge_not_configured";
 export const UNSAFE_DEVIN_HOME_CODE = "unsafe_devin_home";
+/** The qoder2api route refused an unusable QODER2API_URL before dispatch (executors/qoder2api.ts). */
+export const QODER2API_CONFIG_INVALID_CODE = "qoder2api_config_invalid";
 export const LOCAL_CONFIGURATION_ERROR_CODES: ReadonlySet<string> = new Set([
   DEVIN_BRIDGE_NOT_CONFIGURED_CODE,
   UNSAFE_DEVIN_HOME_CODE,
+  QODER2API_CONFIG_INVALID_CODE,
 ]);
 
 export {
