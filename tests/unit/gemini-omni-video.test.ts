@@ -298,3 +298,110 @@ test("handleGeminiOmniVideoGeneration downloads URI output without sending api k
     globalThis.fetch = origFetch;
   }
 });
+
+test("handleGeminiOmniVideoGeneration handles large video URIs, bare PNG MIME sniffing, model_output steps, and abort/timeout", async () => {
+  const origFetch = globalThis.fetch;
+  // Bare base64 PNG (8-byte PNG header) + ~15 MB inline video data URI
+  const barePngB64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString("base64");
+  const largeVideoDataUri = `data:video/mp4;base64,${"AAAA".repeat(4_000_000)}`;
+  const inputVideoB64 = Buffer.from("000000186674797069736f6d494e505554", "hex").toString("base64");
+  let capturedPayload: Record<string, unknown> | null = null;
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/interactions") && init?.method === "POST") {
+      capturedPayload = JSON.parse(String(init.body || "{}"));
+      return new Response(JSON.stringify({ id: "v1_steps", status: "in_progress" }), { status: 200 });
+    }
+    if (url.endsWith("/interactions/v1_steps")) {
+      return new Response(
+        JSON.stringify({
+          id: "v1_steps",
+          status: "completed",
+          steps: [
+            { type: "user_input", content: [{ type: "video", data: inputVideoB64 }] },
+            { type: "model_output", content: [{ type: "video", data: FAKE_MP4.toString("base64") }] },
+          ],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const res = await handleGeminiOmniVideoGeneration({
+      model: "gemini-omni-1.2-flash",
+      provider: "gemini",
+      providerConfig: { baseUrl: "https://generativelanguage.googleapis.com/v1beta" },
+      body: {
+        prompt: "edit",
+        image: barePngB64,
+        video: largeVideoDataUri,
+        poll_interval_ms: 1,
+      },
+      credentials: { apiKey: "gem-test" },
+      log: null,
+    });
+    assert.equal(res.success, true);
+    assert.equal(res.data?.data[0]?.b64_json, FAKE_MP4.toString("base64"));
+    const items = (capturedPayload?.input as Array<Record<string, unknown>>) || [];
+    assert.equal(items.find((i) => i.type === "image")?.mime_type, "image/png");
+    assert.equal(items.find((i) => i.type === "video")?.mime_type, "video/mp4");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // Caller abort during polling sleep returns 499 promptly
+  const controller = new AbortController();
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/interactions") && init?.method === "POST") {
+      return new Response(JSON.stringify({ id: "v1_abort", status: "in_progress" }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ id: "v1_abort", status: "in_progress" }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const started = Date.now();
+    setTimeout(() => controller.abort(), 30);
+    const abortRes = await handleGeminiOmniVideoGeneration({
+      model: "gemini-omni-1.2-flash",
+      provider: "gemini",
+      providerConfig: { baseUrl: "https://generativelanguage.googleapis.com/v1beta" },
+      body: { prompt: "t2v", poll_interval_ms: 5000, timeout_ms: 10000 },
+      credentials: { apiKey: "gem-test" },
+      log: null,
+      signal: controller.signal,
+    });
+    assert.equal(abortRes.success, false);
+    assert.equal(abortRes.status, 499);
+    assert.ok(Date.now() - started < 2000, "abort should interrupt polling sleep promptly");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // timeout_ms deadline bounds stalled poll fetch and returns 504
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/interactions") && init?.method === "POST") {
+      return new Response(JSON.stringify({ id: "v1_timeout", status: "in_progress" }), { status: 200 });
+    }
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), {
+        once: true,
+      });
+    });
+  }) as typeof fetch;
+  try {
+    const timeoutRes = await handleGeminiOmniVideoGeneration({
+      model: "gemini-omni-1.2-flash",
+      provider: "gemini",
+      providerConfig: { baseUrl: "https://generativelanguage.googleapis.com/v1beta" },
+      body: { prompt: "t2v", poll_interval_ms: 5, timeout_ms: 50 },
+      credentials: { apiKey: "gem-test" },
+      log: null,
+    });
+    assert.equal(timeoutRes.success, false);
+    assert.equal(timeoutRes.status, 504);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

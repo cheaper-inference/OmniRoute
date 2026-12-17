@@ -6,6 +6,7 @@
  */
 
 import { resolveImageSource } from "../imageGeneration.ts";
+import { sniffImageMime } from "../imageUpscale/shared.ts";
 import type { RecordVideoJobCall, VideoJobResult } from "./job.ts";
 import { sleep } from "../../utils/sleep.ts";
 import { clampPollTimeoutMs, clampVideoPollIntervalMs } from "../../utils/pollBounds.ts";
@@ -17,6 +18,7 @@ import {
 } from "./pollRetry.ts";
 import { abortedVideoResult } from "./abort.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
 
 type Body = Record<string, unknown>;
 type LoggerLike = {
@@ -51,6 +53,16 @@ const REF_IMAGE_KEYS = ["image", "url", "data", "image_url"];
 const MAX_REFERENCE_IMAGES = 6;
 const MAX_DOWNLOAD_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const INTERACTIONS_IMAGE_MIMES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "image/gif",
+  "image/bmp",
+  "image/tiff",
+]);
 
 function firstString(body: Body, keys: readonly string[]): string | null {
   for (const key of keys) {
@@ -99,9 +111,11 @@ function resolveDurationString(body: Body, isTwoFrameInterpolation: boolean): st
 }
 
 function parseVideoDataUri(raw: string): { data: string; mimeType: string } | null {
-  const m = raw.match(/^data:(video\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i);
-  if (!m) return null;
-  return { mimeType: m[1].toLowerCase(), data: m[2] };
+  const parsed = parseBase64DataUrl(raw, { caseInsensitive: true });
+  if (!parsed) return null;
+  const mimeType = parsed.mediaType.trim().toLowerCase();
+  if (!/^video\/[a-z0-9.+-]+$/i.test(mimeType)) return null;
+  return { mimeType, data: parsed.data };
 }
 
 function assertValidMp4(buf: Buffer): void {
@@ -123,6 +137,27 @@ function nonEmptyString(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
 }
 
+function resolveInteractionsImageMime(img: {
+  buffer?: Buffer;
+  contentType?: string;
+}): string {
+  const declared = typeof img.contentType === "string" ? img.contentType.trim().toLowerCase() : "";
+  if (INTERACTIONS_IMAGE_MIMES.has(declared)) return declared;
+  return img.buffer ? sniffImageMime(img.buffer) : "image/png";
+}
+
+async function pushResolvedImage(
+  input: Array<Record<string, unknown>>,
+  src: string
+): Promise<void> {
+  const img = await resolveImageSource(src);
+  input.push({
+    type: "image",
+    data: img.base64,
+    mime_type: resolveInteractionsImageMime(img),
+  });
+}
+
 async function appendReferenceImages(
   input: Array<Record<string, unknown>>,
   rawRefs: unknown[]
@@ -132,8 +167,7 @@ async function appendReferenceImages(
     const { src, label } = extractRefEntry(item);
     if (!src) continue;
     if (label) input.push({ type: "text", text: label });
-    const img = await resolveImageSource(src);
-    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+    await pushResolvedImage(input, src);
     refCount += 1;
   }
   return refCount;
@@ -144,17 +178,11 @@ async function appendStartEndFrames(
   body: Body
 ): Promise<boolean> {
   const startImage = firstString(body, START_IMAGE_KEYS);
-  if (startImage) {
-    const img = await resolveImageSource(startImage);
-    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
-  }
+  if (startImage) await pushResolvedImage(input, startImage);
   const endImage = firstString(body, END_IMAGE_KEYS);
-  if (endImage) {
-    const img = await resolveImageSource(endImage);
-    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
-    return Boolean(startImage);
-  }
-  return false;
+  if (!endImage) return false;
+  await pushResolvedImage(input, endImage);
+  return Boolean(startImage);
 }
 
 async function buildGeminiOmniInput(body: Body): Promise<{
@@ -255,7 +283,9 @@ function collectVideoItems(
 ): Array<{ type?: unknown; data?: unknown; uri?: unknown }> {
   const outputs = Array.isArray(pollData.outputs) ? pollData.outputs : [];
   const steps = Array.isArray(pollData.steps) ? pollData.steps : [];
-  const stepItems = steps.flatMap((s) => (Array.isArray(s.content) ? s.content : []));
+  const stepItems = steps
+    .filter((s) => s.type === "model_output")
+    .flatMap((s) => (Array.isArray(s.content) ? s.content : []));
   return [...outputs, ...stepItems].filter((item) => item?.type === "video");
 }
 
@@ -345,49 +375,87 @@ function handlePollResponseStatus(
   return { data: pollData };
 }
 
+interface DeadlineScope {
+  deadline: number;
+  signal: AbortSignal;
+  callerSignal: AbortSignal | null;
+  isTimedOut: () => boolean;
+  cleanup: () => void;
+}
+
+function createDeadlineScope(timeoutMs: number, callerSignal: AbortSignal | null): DeadlineScope {
+  const deadline = Date.now() + timeoutMs;
+  const timeoutController = new AbortController();
+  const timer = setTimeout(() => {
+    timeoutController.abort(new Error("Gemini Omni generation timed out"));
+  }, timeoutMs);
+  const signal = callerSignal
+    ? AbortSignal.any([callerSignal, timeoutController.signal])
+    : timeoutController.signal;
+  return {
+    deadline,
+    signal,
+    callerSignal,
+    isTimedOut: () => timeoutController.signal.aborted && !callerSignal?.aborted,
+    cleanup: () => clearTimeout(timer),
+  };
+}
+
+function timeoutVideoResult(): VideoJobResult {
+  return { success: false, status: 504, error: "Gemini Omni generation timed out" };
+}
+
+async function boundedSleep(ms: number, scope: DeadlineScope): Promise<VideoJobResult | null> {
+  if (scope.callerSignal?.aborted) return abortedVideoResult();
+  const remaining = scope.deadline - Date.now();
+  if (remaining <= 0 || scope.isTimedOut()) return timeoutVideoResult();
+  await sleep(Math.min(ms, remaining), scope.signal);
+  if (scope.callerSignal?.aborted) return abortedVideoResult();
+  if (scope.isTimedOut() || Date.now() >= scope.deadline) return timeoutVideoResult();
+  return null;
+}
+
 async function pollGeminiOmniInteraction({
   baseUrl,
   interactionId,
   apiKey,
   body,
-  signal,
+  scope,
 }: {
   baseUrl: string;
   interactionId: string;
   apiKey: string;
   body: Body;
-  signal: AbortSignal | null;
+  scope: DeadlineScope;
 }): Promise<{ data: PollResponsePayload } | { result: VideoJobResult }> {
   const pollPath = interactionId.startsWith("interactions/")
     ? interactionId
     : `interactions/${encodeURIComponent(interactionId)}`;
   const pollUrl = `${baseUrl}/${pollPath}`;
   const intervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 5000);
-  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 360_000);
-  const deadline = Date.now() + timeoutMs;
   let retries = 0;
 
-  while (Date.now() < deadline) {
-    await sleep(intervalMs);
-    if (signal?.aborted) return { result: abortedVideoResult() };
+  while (Date.now() < scope.deadline) {
+    const waitErr = await boundedSleep(intervalMs, scope);
+    if (waitErr) return { result: waitErr };
 
     const pollRes = await fetch(pollUrl, {
       method: "GET",
       headers: { "x-goog-api-key": apiKey },
-      signal: signal ?? undefined,
+      signal: scope.signal,
     });
     if (!pollRes.ok) {
       if (!isRetryablePollStatus(pollRes.status) || retries >= MAX_CONSECUTIVE_POLL_RETRIES) {
         return formatPollFailure(pollRes);
       }
       retries += 1;
-      await sleep(
-        computePollRetryDelayMs(
-          intervalMs,
-          retries,
-          parseRetryAfterMs(pollRes.headers.get("retry-after"))
-        )
+      const delayMs = computePollRetryDelayMs(
+        intervalMs,
+        retries,
+        parseRetryAfterMs(pollRes.headers.get("retry-after"))
       );
+      const retryWaitErr = await boundedSleep(delayMs, scope);
+      if (retryWaitErr) return { result: retryWaitErr };
       continue;
     }
     retries = 0;
@@ -397,9 +465,7 @@ async function pollGeminiOmniInteraction({
     if (outcome !== "pending") return outcome;
   }
 
-  return {
-    result: { success: false, status: 504, error: "Gemini Omni generation timed out" },
-  };
+  return { result: timeoutVideoResult() };
 }
 
 function resolveGeminiApiKey(
@@ -426,6 +492,29 @@ async function resolveVideoBuffer({
   return { result: { success: false, status: 502, error: "Gemini Omni completed without video output" } };
 }
 
+function buildInteractionsPayload(
+  model: string,
+  body: Body,
+  input: Array<Record<string, unknown>>,
+  isTwoFrameInterpolation: boolean
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    model,
+    background: true,
+    input,
+    response_format: {
+      type: "video",
+      aspect_ratio: resolveAspectRatio(body),
+      resolution: resolveResolution(body),
+      duration: resolveDurationString(body, isTwoFrameInterpolation),
+      delivery: "inline",
+    },
+  };
+  const prevId = nonEmptyString(body.previous_interaction_id);
+  if (prevId) payload.previous_interaction_id = prevId;
+  return payload;
+}
+
 async function runGeminiOmni({
   model,
   providerConfig,
@@ -446,58 +535,55 @@ async function runGeminiOmni({
 
   const baseUrl = (providerConfig.baseUrl || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, "");
   const { input, refCount, isTwoFrameInterpolation } = await buildGeminiOmniInput(body);
-  const aspectRatio = resolveAspectRatio(body);
-  const resolution = resolveResolution(body);
-  const duration = resolveDurationString(body, isTwoFrameInterpolation);
-
-  const payload: Record<string, unknown> = {
-    model,
-    background: true,
-    input,
-    response_format: {
-      type: "video",
-      aspect_ratio: aspectRatio,
-      resolution,
-      duration,
-      delivery: "inline",
-    },
-  };
-  const prevId = nonEmptyString(body.previous_interaction_id);
-  if (prevId) payload.previous_interaction_id = prevId;
-
+  const payload = buildInteractionsPayload(model, body, input, isTwoFrameInterpolation);
+  const rf = payload.response_format as Record<string, string>;
   log?.info?.(
     "VIDEO",
-    `gemini/${model} | submitting interactions (${aspectRatio}, ${resolution}, ${duration}, refs=${refCount})`
+    `gemini/${model} | submitting interactions (${rf.aspect_ratio}, ${rf.resolution}, ${rf.duration}, refs=${refCount})`
   );
-  const submitted = await submitGeminiOmniInteraction({ baseUrl, apiKey, payload, signal });
-  if ("result" in submitted) return submitted.result;
 
-  const polled = await pollGeminiOmniInteraction({
-    baseUrl,
-    interactionId: submitted.interactionId,
-    apiKey,
-    body,
-    signal,
-  });
-  if ("result" in polled) return polled.result;
+  const scope = createDeadlineScope(clampPollTimeoutMs(body.timeout_ms, 360_000), signal);
+  try {
+    const submitted = await submitGeminiOmniInteraction({
+      baseUrl,
+      apiKey,
+      payload,
+      signal: scope.signal,
+    });
+    if ("result" in submitted) return submitted.result;
 
-  const resolved = await resolveVideoBuffer({
-    ...extractVideoOutput(polled.data),
-    baseUrl,
-    apiKey,
-    signal,
-  });
-  if ("result" in resolved) return resolved.result;
+    const polled = await pollGeminiOmniInteraction({
+      baseUrl,
+      interactionId: submitted.interactionId,
+      apiKey,
+      body,
+      scope,
+    });
+    if ("result" in polled) return polled.result;
 
-  assertValidMp4(resolved.buf);
-  return {
-    success: true,
-    data: {
-      created: Math.floor(Date.now() / 1000),
-      interaction_id: submitted.interactionId,
-      data: [{ b64_json: resolved.buf.toString("base64"), format: "mp4" }],
-    },
-  };
+    const resolved = await resolveVideoBuffer({
+      ...extractVideoOutput(polled.data),
+      baseUrl,
+      apiKey,
+      signal: scope.signal,
+    });
+    if ("result" in resolved) return resolved.result;
+
+    assertValidMp4(resolved.buf);
+    return {
+      success: true,
+      data: {
+        created: Math.floor(Date.now() / 1000),
+        interaction_id: submitted.interactionId,
+        data: [{ b64_json: resolved.buf.toString("base64"), format: "mp4" }],
+      },
+    };
+  } catch (err) {
+    if (scope.isTimedOut()) return timeoutVideoResult();
+    throw err;
+  } finally {
+    scope.cleanup();
+  }
 }
 
 export async function handleGeminiOmniVideoGeneration({
