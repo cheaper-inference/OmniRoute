@@ -3,23 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b462",
+    "batchId": "b463",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
-    "candidateSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-    "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
-    "treeSha": "06599aae138548fff6d35c4b4cd0f2e37a1752f5",
+    "candidateRef": "omni-queue/release-v3.8.56/b463-a5a79936214d",
+    "candidateSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+    "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+    "treeSha": "3e48b118271957e2a5ed70166d52375f21a62a4d",
     "prs": [
       {
-        "n": 22597,
-        "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
-        "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+        "n": 22596,
+        "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
+        "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T18:05:28Z"
+        "labeledAt": "2026-12-17T18:24:20Z"
+      },
+      {
+        "n": 22840,
+        "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
+        "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:26:15Z"
+      },
+      {
+        "n": 23142,
+        "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T18:43:10Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T18:20:37.967Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T18:45:14.061Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8de729bc0317132f27f7c577d5be02590ba50cc",
@@ -72,11 +86,24 @@
         "title": "fix(api): translate Portuguese and German service errors to English",
         "author": "chirag127",
         "labeledAt": "2026-12-17T17:58:05Z"
+      },
+      {
+        "n": 22597,
+        "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
+        "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:05:28Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+      "ref": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
+      "status": "green",
+      "startedAt": "2026-12-17T18:20:37.967Z",
+      "signatures": []
+    },
     {
       "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
       "ref": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
@@ -139,13 +166,6 @@
       "status": "green",
       "startedAt": "2026-12-17T15:12:25.475Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-      "ref": "omni-queue/release-v3.8.56/b449-b788034ecdbe",
-      "status": "green",
-      "startedAt": "2026-12-17T13:59:04.865Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,62 +174,13 @@
   "counters": {
     "batchSeq": 463,
     "ciRuns": 340,
-    "landedPrs": 776,
-    "landedBatches": 310,
+    "landedPrs": 777,
+    "landedBatches": 311,
     "redBatches": 34,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T21:51:27.713Z",
-      "type": "batch-started",
-      "batchId": "b414",
-      "prs": [
-        23112,
-        23016,
-        21499,
-        23115,
-        20607,
-        23117,
-        20112
-      ],
-      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-      "detail": "7 PR(s) on 407c1db199b5; window 10; stacked on b413, compared with 9445ced969df",
-      "labeledAt": {
-        "20112": "2026-12-16T21:03:36Z",
-        "20607": "2026-12-16T20:50:30Z",
-        "21499": "2026-12-16T20:45:13Z",
-        "23016": "2026-12-16T20:40:45Z",
-        "23112": "2026-12-16T20:31:21Z",
-        "23115": "2026-12-16T20:48:00Z",
-        "23117": "2026-12-16T20:51:32Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49913526457"
-    },
-    {
-      "at": "2026-12-16T22:11:35.589Z",
-      "type": "checks-green",
-      "batchId": "b413",
-      "prs": [
-        20407,
-        21445,
-        21485,
-        23097,
-        23104
-      ],
-      "sha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-      "detail": "green after re-running Gate / CI, Unit Tests (16/16), Lint (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests",
-        "Lint"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49917690426"
-    },
     {
       "at": "2026-12-16T22:12:06.331Z",
       "type": "land-blessed",
@@ -2924,9 +2895,30 @@
       ],
       "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129720360"
+    },
+    {
+      "at": "2026-12-17T18:46:01.769Z",
+      "type": "land-blessed",
+      "batchId": "b462",
+      "prs": [
+        22597
+      ],
+      "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129720360"
+    },
+    {
+      "at": "2026-12-17T18:46:05.094Z",
+      "type": "landed",
+      "batchId": "b462",
+      "prs": [
+        22597
+      ],
+      "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129720360"
     }
   ],
-  "updatedAt": "2026-12-17T18:45:59.588Z",
+  "updatedAt": "2026-12-17T18:46:20.440Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2937,102 +2929,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T18:44:37.556Z",
-  "stack": [
-    {
-      "batchId": "b463",
-      "candidateRef": "omni-queue/release-v3.8.56/b463-a5a79936214d",
-      "candidateSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-      "compareSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-      "treeSha": "3e48b118271957e2a5ed70166d52375f21a62a4d",
-      "prs": [
-        {
-          "n": 22596,
-          "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
-          "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:24:20Z"
-        },
-        {
-          "n": 22840,
-          "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
-          "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:26:15Z"
-        },
-        {
-          "n": 23142,
-          "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T18:43:10Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20876,
-          "head": "969a5e1886ffc281d0706246d57d2e75372d7678",
-          "title": "fix(db): make SQLite cleanup non-blocking and offload vacuum snapshot to worker",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:06:30Z"
-        },
-        {
-          "n": 20129,
-          "head": "66395f4c2cf3afcaf7afe1df05e07f59ebd5a7c0",
-          "title": "fix: keep a long Claude session from stopping mid-turn",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-17T17:07:47Z"
-        },
-        {
-          "n": 20087,
-          "head": "68e9363cbf6830e81f16c1f3924e3d7bb6c3019a",
-          "title": "fix(discovery): keep declared Mistral endpoints and drop retired model cards",
-          "author": "RayJW",
-          "labeledAt": "2026-12-17T17:10:03Z"
-        },
-        {
-          "n": 22576,
-          "head": "9bdbde0c4a0c50b4fbf3dcc8048730f3a64c10f0",
-          "title": "fix(sse): yield the event loop during long passthrough streams (#22389)",
-          "author": "phamgialinhlx",
-          "labeledAt": "2026-12-17T17:11:20Z"
-        },
-        {
-          "n": 23192,
-          "head": "0348b5bb01de23f7cc97321d810229be596cfca4",
-          "title": "fix(api): redact proxy credentials in GET /api/settings/proxy answers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T17:13:44Z"
-        },
-        {
-          "n": 19753,
-          "head": "1a20f2493b64ae1ae879267af10865ed6af3c60b",
-          "title": "feat(usage): split the analytics cost into billed and estimated parts",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-17T17:38:25Z"
-        },
-        {
-          "n": 20756,
-          "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
-          "title": "fix(api): translate Portuguese and German service errors to English",
-          "author": "chirag127",
-          "labeledAt": "2026-12-17T17:58:05Z"
-        },
-        {
-          "n": 22597,
-          "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
-          "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:05:28Z"
-        }
-      ],
-      "startedAt": "2026-12-17T18:45:14.061Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T18:45:59.588Z"
-  }
+  "lastFullReadAt": "2026-12-17T18:46:11.637Z"
 }
