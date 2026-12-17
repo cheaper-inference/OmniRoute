@@ -11,10 +11,18 @@ import { parseQoderCliResult } from "../../open-sse/services/qoderCli.ts";
 const withUsage = (usage: unknown) =>
   JSON.stringify({ type: "result", subtype: "success", is_error: false, result: "hi", usage });
 
-/** Fake qodercli: `--list-models` lists one model, `--print` prints the given envelope. */
+/**
+ * Fake qodercli: `--list-models` lists one model, `--print` prints the given envelope.
+ * The run uses a temporary config directory and the print transport, so it never writes
+ * under the home directory and an inherited `QODER_CLI_TRANSPORT=acp` cannot change it.
+ */
 async function withStubPrint(envelope: string, fn: () => Promise<void>) {
   const prevBin = process.env.CLI_QODER_BIN;
+  const prevConfigDir = process.env.QODER_CLI_CONFIG_DIR;
+  const prevTransport = process.env.QODER_CLI_TRANSPORT;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qodercli-usage-"));
+  process.env.QODER_CLI_CONFIG_DIR = path.join(dir, "config");
+  delete process.env.QODER_CLI_TRANSPORT;
   fs.writeFileSync(path.join(dir, "envelope.json"), envelope);
   const stub = path.join(dir, "qodercli");
   fs.writeFileSync(
@@ -35,6 +43,10 @@ async function withStubPrint(envelope: string, fn: () => Promise<void>) {
   } finally {
     if (prevBin === undefined) delete process.env.CLI_QODER_BIN;
     else process.env.CLI_QODER_BIN = prevBin;
+    if (prevConfigDir === undefined) delete process.env.QODER_CLI_CONFIG_DIR;
+    else process.env.QODER_CLI_CONFIG_DIR = prevConfigDir;
+    if (prevTransport === undefined) delete process.env.QODER_CLI_TRANSPORT;
+    else process.env.QODER_CLI_TRANSPORT = prevTransport;
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
