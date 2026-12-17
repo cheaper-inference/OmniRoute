@@ -8,7 +8,6 @@ import {
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { usesZaiStandardApi } from "@omniroute/open-sse/executors/default/zaiFormatOverride.ts";
 import { isValidModel } from "@/shared/constants/models.ts";
-import { getProviderById } from "@/shared/constants/providers.ts";
 
 import {
   assertCatalogWave,
@@ -27,7 +26,6 @@ const WAVE = [
   "baichuan",
   "orcarouter",
   "paraloncloud",
-  "logfare",
   "gigachat",
   "watsonx",
   "bigmodel",
@@ -62,12 +60,6 @@ test("no catalog row uses the deposit gate", () => {
   for (const row of FREE_MODEL_BUDGETS) {
     assert.ok(!row.gates?.includes("deposit"), `${row.provider}/${row.modelId}`);
   }
-});
-
-test("Logfare's API and authentication hints explain Discord verification", () => {
-  const provider = getProviderById("logfare");
-  assert.match(provider?.authHint ?? "", /Discord/);
-  assert.match(provider?.apiHint ?? "", /Discord/);
 });
 
 test("Z.AI's Flash models still use the standard API independently of the Coding Plans", () => {

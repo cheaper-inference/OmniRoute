@@ -46,19 +46,6 @@ test("gitlawb-gmi is deprecated in favor of gitlawb", () => {
   assert.match(provider.deprecationReason, /gitlawb/);
 });
 
-test("Logfare's free note discloses logging and links to consent and policies", () => {
-  const provider = getProviderById("logfare");
-  assert.ok(provider);
-  for (const text of [
-    "Requests are logged",
-    "https://logfare.ai/consent",
-    "https://logfare.ai/tos",
-    "https://logfare.ai/privacy",
-  ]) {
-    assert.ok(provider.freeNote.includes(text), `Missing from Logfare's free note: ${text}`);
-  }
-});
-
 for (const id of ["llmgateway", "runcrate"]) {
   test(`${id} still has a free offer`, () => {
     assert.equal(getProviderById(id)?.hasFree, true);

@@ -59,10 +59,6 @@ test("has the spec's public JSON assertions", () => {
       `Missing JSON assertions for ${provider}`
     );
   }
-  assert.ok(
-    manifest.probes.some((probe) => probe.provider === "logfare" && probe.type === "model-list"),
-    "Missing Logfare model list"
-  );
 });
 
 test("each model-list provider of the scoreboard has exactly one stats probe", () => {

@@ -1,0 +1,1 @@
+- **fix(providers):** remove the `logfare` provider — Logfare shut down on 2026-12-17 (its site states "the site and the API went dark" and `/v1/models` now returns only a `logfare/shut-down` tombstone model), so the registry entry, API-key catalog entry, live-discovery set, provider icon fallback and free-model catalog rows are gone.
