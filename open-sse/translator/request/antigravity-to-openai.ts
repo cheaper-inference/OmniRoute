@@ -297,6 +297,11 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
+function isHttpFileUri(fileData: JsonRecord): boolean {
+  const uri = fileData.fileUri ?? fileData.file_uri;
+  return typeof uri === "string" && /^https?:\/\//i.test(uri);
+}
+
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
@@ -343,8 +348,10 @@ function convertContent(content, toolCallIds) {
       });
     }
 
-    // File reference (fileData): same carriers as gemini-to-openai (image, video, audio, file)
-    if (part.fileData) {
+    // File reference (fileData): same carriers as gemini-to-openai (image, video, audio, file).
+    // Only http(s) URIs map; a gs:// or Files API reference would reach `file.file_data`, which the
+    // downstream readers take as base64 or a data: URL, so it stays dropped.
+    if (part.fileData && isHttpFileUri(part.fileData)) {
       const media = geminiMediaToOpenAI(part);
       if (media) textParts.push(media);
     }

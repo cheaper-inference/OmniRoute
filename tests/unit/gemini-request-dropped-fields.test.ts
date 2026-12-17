@@ -82,14 +82,14 @@ for (const [name, translate] of translators) {
   });
 }
 
-test("antigravity: fileData parts reach the OpenAI message", () => {
+test("antigravity: an http(s) fileData URI reaches the OpenAI message", () => {
   const body = {
     contents: [
       {
         role: "user",
         parts: [
           { fileData: { mimeType: "image/png", fileUri: "https://example.test/y.png" } },
-          { fileData: { mimeType: "application/pdf", fileUri: "gs://bucket/y.pdf" } },
+          { fileData: { mimeType: "application/pdf", fileUri: "HTTP://example.test/y.pdf" } },
           { text: "what is this" },
         ],
       },
@@ -98,9 +98,30 @@ test("antigravity: fileData parts reach the OpenAI message", () => {
   const [message] = translators[1][1](body).messages as Array<{ content: unknown }>;
   assert.deepEqual(message.content, [
     { type: "image_url", image_url: { url: "https://example.test/y.png" } },
-    { type: "file", file: { filename: "attachment.pdf", file_data: "gs://bucket/y.pdf" } },
+    { type: "file", file: { filename: "attachment.pdf", file_data: "HTTP://example.test/y.pdf" } },
     { type: "text", text: "what is this" },
   ]);
+});
+
+test("antigravity: a gs:// URI or a Files API name is dropped, not sent as file_data", () => {
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { fileData: { mimeType: "application/pdf", fileUri: "gs://bucket/y.pdf" } },
+          { fileData: { mimeType: "image/png", fileUri: "files/abc123" } },
+          { fileData: { mimeType: "video/mp4" } },
+          { text: "what is this" },
+        ],
+      },
+    ],
+  };
+  const [message] = translators[1][1](body).messages as Array<{ content: unknown }>;
+  const content = message.content as Array<{ type: string }>;
+  const kinds = Array.isArray(content) ? content.map((part) => part.type) : [content];
+  assert.ok(!kinds.includes("file"), JSON.stringify(message.content));
+  assert.ok(!JSON.stringify(message.content).includes("gs://"));
 });
 
 test("gemini: a single image part next to a function call keeps the image", () => {
