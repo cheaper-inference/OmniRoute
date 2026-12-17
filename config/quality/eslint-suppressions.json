@@ -858,11 +858,6 @@
       "count": 2
     }
   },
-  "src/app/api/middleware/hooks/[name]/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/oauth/[provider]/[action]/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
@@ -1328,24 +1323,9 @@
       "count": 1
     }
   },
-  "src/lib/skills/a2a.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/lib/skills/builtin/browser.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/skills/githubCollector.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "src/lib/skills/hybrid.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 7
     }
   },
   "src/lib/skills/memoryBuiltins.ts": {
