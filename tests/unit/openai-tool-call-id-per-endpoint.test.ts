@@ -117,3 +117,27 @@ test("responses: a request forced onto the Responses endpoint keeps the 64-chara
     64
   );
 });
+
+test("responses: a base URL that ends in /responses keeps the 64-character limit for a chat model", () => {
+  const credentials = {
+    providerSpecificData: { baseUrl: "https://gateway.example.test/v1/responses" },
+  };
+  assert.equal(
+    new DefaultExecutor("openai").buildUrl(CHAT_MODEL, false, 0, credentials as never),
+    "https://gateway.example.test/v1/responses"
+  );
+  const kept = transform(CHAT_MODEL, pair(ID_64), credentials);
+  assert.equal(kept.messages[0].tool_calls?.[0].id, ID_64);
+  assert.equal(kept.messages[1].tool_call_id, ID_64);
+  const long = transform(CHAT_MODEL, pair(ID_86), credentials);
+  assert.equal(long.messages[0].tool_calls?.[0].id?.length, 64);
+  assert.equal(long.messages[1].tool_call_id, long.messages[0].tool_calls?.[0].id);
+});
+
+test("chat completions: a base URL that ends in /chat/completions keeps the 40-character limit", () => {
+  const credentials = {
+    providerSpecificData: { baseUrl: "https://gateway.example.test/v1/chat/completions" },
+  };
+  const out = transform(CHAT_MODEL, pair(ID_64), credentials);
+  assert.ok((out.messages[0].tool_calls?.[0].id ?? "").length <= 40);
+});

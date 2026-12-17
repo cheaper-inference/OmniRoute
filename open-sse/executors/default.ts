@@ -865,10 +865,10 @@ export class DefaultExecutor extends BaseExecutor {
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      // Same endpoint test as buildUrl: Responses allows 64 characters, Chat Completions 40.
-      const onResponses =
-        credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
-        getModelTargetFormat(this.provider, model) === "openai-responses";
+      // The cap follows the endpoint buildUrl resolves: Responses allows 64 characters, Chat Completions 40.
+      const onResponses = /\/responses\/?(?:[?#]|$)/.test(
+        this.buildUrl(model, stream, 0, credentials)
+      );
       withDefaults = normalizeOpenAIToolCallIds(
         withDefaults,
         onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
