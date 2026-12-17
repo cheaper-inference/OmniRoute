@@ -279,7 +279,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The prov2 train registers Obscurify (#18463), Pareto (#19238), Lunomi (#22689) and
   // Nodecode (#22917), each id == alias (+4), plus Infomaniak (#19770, alias imk) and
   // IteraCompute (#21998, alias ic), id and alias each (+4): 583 → 591.
-  assert.equal(RESERVED_PREFIX_COUNT, 591);
+  // bf16.ai registers id and alias "bf16" (+1: 591 → 592).
+  assert.equal(RESERVED_PREFIX_COUNT, 592);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
@@ -288,6 +289,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
