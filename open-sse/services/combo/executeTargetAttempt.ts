@@ -20,10 +20,7 @@ import {
   recordProviderSuccess,
   selectLockoutCooldownMs,
 } from "../accountFallback.ts";
-import {
-  isCodexChatgptUnsupportedModelRejection,
-  lockCodexChatgptModelNotSupported,
-} from "../codexChatgptModelRejections.ts";
+import { isCodexChatgptUnsupportedModelRejection } from "../codexChatgptModelRejections.ts";
 import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../utils/error.ts";
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
@@ -1149,12 +1146,7 @@ export async function executeTargetAttempt(
     // ChatGPT account." would reach the generic branch below as a model-scoped 400, which locks
     // through lockModelIfPerModelQuota() → getModelLockKey() → getCodexModelScope(), i.e. the
     // whole `codex` quota family (every gpt-5* / spark model of the account) for an hour, for a
-    // refusal that is only about ONE model on ONE plan. Intercept it first: exact-model lock.
-    //
-    // In-memory only: the account loop (handleSingleModelChat) already ran markAccountUnavailable()
-    // for this same failure and persisted the exact-model deadline there, so this layer must not
-    // open a second DB write path into open-sse/services/combo/ — the persistence is
-    // `src/sse/services/auth.ts`'s job within the same request.
+    // refusal that is only about ONE model on ONE plan. Intercept it first.
     if (
       provider === "codex" &&
       isCodexChatgptUnsupportedModelRejection({
@@ -1164,12 +1156,11 @@ export async function executeTargetAttempt(
         errorText,
       })
     ) {
-      lockCodexChatgptModelNotSupported(
-        provider,
-        targetWithConnection.connectionId || "",
-        rawModel,
-        errorText
-      );
+      // Nothing is locked at this layer. The account loop (handleSingleModelChat) owns the
+      // refusal: markAccountUnavailable() learns the exact-model lock, in memory and on the
+      // connection row, when another codex account can take the request over. A raw refusal
+      // that reaches the combo means no other account did, and Codex can return it between
+      // successful calls on the same account, so a lock here would answer later requests locally.
     } else if (
       // A model-scoped 400 ("The requested model is not supported" / "not
       // available for integrator") is permanent for THIS connection — the

@@ -3070,6 +3070,21 @@ function resolveUpstreamResetMs(fallback: {
 }
 
 /** Record provider/account health failures while keeping upload-admission errors request-scoped. */
+/**
+ * #20266: whether another codex account can take a refused request over. The ChatGPT-account
+ * model refusal is learned as an exact-model lock only then. With a single account, Codex can
+ * return the refusal between successful calls on that same account, so a lock would answer every
+ * later request locally instead of asking the upstream again.
+ */
+function hasAnotherCodexAccount(
+  connections: ReadonlyArray<{ id: string; isActive: boolean; testStatus: string | null }>,
+  connectionId: string
+): boolean {
+  return connections.some(
+    (other) => other.id !== connectionId && other.isActive && !isTerminalConnectionStatus(other)
+  );
+}
+
 export async function markAccountUnavailable(
   connectionId: string,
   status: number,
@@ -3352,9 +3367,12 @@ export async function markAccountUnavailable(
     // shouldFallback:false — stopping rotation to the very accounts that may still serve it.
     // The lock is exact-model only (never the T09 quota-family key) and bounded, so a sibling
     // model of the same account keeps routing and a later plan upgrade recovers by itself.
+    // It is learned only when another codex account can take the request over. A lone account
+    // keeps the #10460 answer below: no lock, and the next request still reaches the upstream.
     if (
       provider === "codex" &&
-      isCodexChatgptUnsupportedModelRejection({ provider, status, model, errorText })
+      isCodexChatgptUnsupportedModelRejection({ provider, status, model, errorText }) &&
+      hasAnotherCodexAccount(connections, connectionId)
     ) {
       // Probe-origin failures (model test-all) must not learn a durable rejection — same rule
       // the T-PROBE block below applies to every other routing mutation (#9817).
