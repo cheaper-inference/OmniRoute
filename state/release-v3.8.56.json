@@ -3,13 +3,62 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b442",
+    "batchId": "b443",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b442-1bf6021155ad",
-    "candidateSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
-    "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-    "treeSha": "34a69fdf5a7e58831a8e43f23a58971a133fe395",
+    "candidateRef": "omni-queue/release-v3.8.56/b443-77151127ad04",
+    "candidateSha": "77151127ad0415da7b829fa64eb22dbb0ba90b53",
+    "baseSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+    "treeSha": "ac4f5b25d7905748e51b5bbe1a83b855d8000cbc",
     "prs": [
+      {
+        "n": 21121,
+        "head": "71e7bcdd6eb9af3211992d46b45eeb64e5497d45",
+        "title": "fix(models): let registry additions reach providers without discovery config",
+        "author": "rodrigoedu94",
+        "labeledAt": "2026-12-17T12:17:40Z"
+      },
+      {
+        "n": 21236,
+        "head": "7b2f2d2b67b7c7ad71dfb51b1e072a5594954134",
+        "title": "fix(chatgpt-web-codex): let the dashboard test message run",
+        "author": "Kizuno18",
+        "labeledAt": "2026-12-17T12:18:18Z"
+      },
+      {
+        "n": 20307,
+        "head": "1d418fae7bd6ec82c456c203bdb9c168a6fb0878",
+        "title": "fix(routing): refresh expired OpenAI client version caches",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-17T12:19:01Z"
+      },
+      {
+        "n": 21120,
+        "head": "4dad434ec8a0c842907fa565778258f3f20e9801",
+        "title": "fix(claude-web): post conversations to the chat organization",
+        "author": "rodrigoedu94",
+        "labeledAt": "2026-12-17T12:19:42Z"
+      },
+      {
+        "n": 20754,
+        "head": "d49abd1bede6611099beff861475774bf52da8e1",
+        "title": "fix(i18n): translate hardcoded non-English dashboard strings",
+        "author": "chirag127",
+        "labeledAt": "2026-12-17T12:21:57Z"
+      },
+      {
+        "n": 23151,
+        "head": "eadbdff80cef9da3c0b00ae8367236acfbd887a1",
+        "title": "fix(api): keep a connection test's verdict off a key saved mid-probe",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-17T12:22:23Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T12:23:39.791Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+    "chainPrs": [
       {
         "n": 22681,
         "head": "269348ec410eb42b897b53747ddeb71f0b86dca8",
@@ -17,14 +66,16 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-17T12:17:04Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T12:18:04.072Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+      "ref": "omni-queue/release-v3.8.56/b442-1bf6021155ad",
+      "status": "green",
+      "startedAt": "2026-12-17T12:18:04.072Z",
+      "signatures": []
+    },
     {
       "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
       "ref": "omni-queue/release-v3.8.56/b440-1810f2bf5738",
@@ -87,81 +138,21 @@
       "status": "green",
       "startedAt": "2026-12-17T04:55:37.676Z",
       "signatures": []
-    },
-    {
-      "baseSha": "246cc7d8f0b0b1d55ad446f2a5f92657142daabc",
-      "ref": "omni-queue/release-v3.8.56/b431-246cc7d8f0b0",
-      "status": "green",
-      "startedAt": "2026-12-17T04:34:52.779Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 443,
-    "ciRuns": 320,
-    "landedPrs": 739,
-    "landedBatches": 293,
+    "batchSeq": 444,
+    "ciRuns": 321,
+    "landedPrs": 740,
+    "landedBatches": 294,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T15:55:35.890Z",
-      "type": "landed",
-      "batchId": "b395",
-      "prs": [
-        23075,
-        22554,
-        22458,
-        23028,
-        22456,
-        22191,
-        20758,
-        23076
-      ],
-      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
-    },
-    {
-      "at": "2026-12-16T15:56:53.878Z",
-      "type": "batch-started",
-      "batchId": "b397",
-      "prs": [
-        23061,
-        23062,
-        23080,
-        23083
-      ],
-      "sha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
-      "detail": "4 PR(s) on fce59b367239; window 10; stacked on b396, compared with 53b37cf257bf",
-      "labeledAt": {
-        "23061": "2026-12-16T15:36:39Z",
-        "23062": "2026-12-16T15:37:25Z",
-        "23080": "2026-12-16T15:42:22Z",
-        "23083": "2026-12-16T15:44:19Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
-    },
-    {
-      "at": "2026-12-16T16:01:00.146Z",
-      "type": "checks-green",
-      "batchId": "b396",
-      "prs": [
-        23052,
-        23051,
-        23054,
-        23056,
-        23057
-      ],
-      "sha": "fce59b3672396744faf4ef6d13513919ab157186",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49840185067"
-    },
     {
       "at": "2026-12-16T16:01:42.337Z",
       "type": "land-blessed",
@@ -2960,9 +2951,58 @@
       ],
       "sha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50055117164"
+    },
+    {
+      "at": "2026-12-17T12:41:23.695Z",
+      "type": "land-blessed",
+      "batchId": "b442",
+      "prs": [
+        22681
+      ],
+      "sha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50055117164"
+    },
+    {
+      "at": "2026-12-17T12:41:27.415Z",
+      "type": "landed",
+      "batchId": "b442",
+      "prs": [
+        22681
+      ],
+      "sha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50055117164"
+    },
+    {
+      "at": "2026-12-17T12:42:25.185Z",
+      "type": "batch-started",
+      "batchId": "b444",
+      "prs": [
+        23154,
+        23162,
+        23165,
+        23160,
+        22882,
+        21216,
+        23156
+      ],
+      "sha": "790506aac2758dc0a6182726bfa40d2756630979",
+      "detail": "7 PR(s) on 77151127ad04; window 9; stacked on b443, compared with 1810f2bf5738",
+      "labeledAt": {
+        "21216": "2026-12-17T12:28:40Z",
+        "22882": "2026-12-17T12:27:27Z",
+        "23154": "2026-12-17T12:23:04Z",
+        "23156": "2026-12-17T12:29:36Z",
+        "23160": "2026-12-17T12:26:47Z",
+        "23162": "2026-12-17T12:23:40Z",
+        "23165": "2026-12-17T12:26:10Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50055117164"
     }
   ],
-  "updatedAt": "2026-12-17T12:41:21.360Z",
+  "updatedAt": "2026-12-17T12:42:26.799Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2973,16 +3013,74 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T12:23:06.338Z",
+  "lastFullReadAt": "2026-12-17T12:41:34.193Z",
   "stack": [
     {
-      "batchId": "b443",
-      "candidateRef": "omni-queue/release-v3.8.56/b443-77151127ad04",
-      "candidateSha": "77151127ad0415da7b829fa64eb22dbb0ba90b53",
-      "baseSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+      "batchId": "b444",
+      "candidateRef": "omni-queue/release-v3.8.56/b444-790506aac275",
+      "candidateSha": "790506aac2758dc0a6182726bfa40d2756630979",
+      "baseSha": "77151127ad0415da7b829fa64eb22dbb0ba90b53",
       "compareSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "treeSha": "ac4f5b25d7905748e51b5bbe1a83b855d8000cbc",
+      "treeSha": "62baf88e4cc9f4e43bd798d6a073bc1943f818b1",
       "prs": [
+        {
+          "n": 23154,
+          "head": "bc90b51f9c9a98fffb6f0d2bf460e7da46cc2880",
+          "title": "fix(translator): honor allowed_tools tool_choice for Gemini targets",
+          "author": "SanderYaz",
+          "labeledAt": "2026-12-17T12:23:04Z"
+        },
+        {
+          "n": 23162,
+          "head": "2a972ba46942b248d35d14f4292ac1253185a4e9",
+          "title": "fix(sse): normalize original image detail for Chat Completions",
+          "author": "megamen32",
+          "labeledAt": "2026-12-17T12:23:40Z"
+        },
+        {
+          "n": 23165,
+          "head": "788f4314b5e4a9d0d622b5dad1d3f8cf2de14cdd",
+          "title": "fix(resilience): log why Wait for Cooldown declines a wait and lift the 5 minute budget cap",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-17T12:26:10Z"
+        },
+        {
+          "n": 23160,
+          "head": "8c7d53fcab40b9c5f217810813953f166e53edd4",
+          "title": "fix(db): keep SQLite closed during graceful shutdown",
+          "author": "megamen32",
+          "labeledAt": "2026-12-17T12:26:47Z"
+        },
+        {
+          "n": 22882,
+          "head": "342b84e27ba3edee569e423b4e55cb3ef885531e",
+          "title": "fix(cli): recognize only OmniRoute's own Claude Code base URL (#22815)",
+          "author": "desticreation",
+          "labeledAt": "2026-12-17T12:27:27Z"
+        },
+        {
+          "n": 21216,
+          "head": "f77f1c5366b1bdd881d3c8ad6e90075eb21cd596",
+          "title": "fix(resilience): give cached-quota-exhausted combos one bounded attempt",
+          "author": "hazem3500",
+          "labeledAt": "2026-12-17T12:28:40Z"
+        },
+        {
+          "n": 23156,
+          "head": "ffbff5c06b5a9007dd0b3203f130e278f5c8b226",
+          "title": "fix(resilience): exclude stream_idle_timeout and post-commit socket cuts from cooldown/breaker",
+          "author": "dakaribeckerer-art",
+          "labeledAt": "2026-12-17T12:29:36Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22681,
+          "head": "269348ec410eb42b897b53747ddeb71f0b86dca8",
+          "title": "fix(translator): forward Gemini stopSequences as stop on the /v1beta and Gemini -> OpenAI request paths",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-17T12:17:04Z"
+        },
         {
           "n": 21121,
           "head": "71e7bcdd6eb9af3211992d46b45eeb64e5497d45",
@@ -3026,21 +3124,8 @@
           "labeledAt": "2026-12-17T12:22:23Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 22681,
-          "head": "269348ec410eb42b897b53747ddeb71f0b86dca8",
-          "title": "fix(translator): forward Gemini stopSequences as stop on the /v1beta and Gemini -> OpenAI request paths",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-17T12:17:04Z"
-        }
-      ],
-      "startedAt": "2026-12-17T12:23:39.791Z",
+      "startedAt": "2026-12-17T12:42:18.672Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T12:41:21.360Z"
-  }
+  ]
 }
