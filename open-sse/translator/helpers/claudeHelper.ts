@@ -8,7 +8,10 @@ import {
 import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
-import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
+import {
+  dropTrailingHistoricalThinking,
+  isRestoredClaudeThinkingBlock,
+} from "../../services/claudeThinkingStore.ts";
 import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
@@ -657,7 +660,11 @@ export function prepareClaudeRequest(
   provider: string | null = null,
   preserveCacheControl = false,
   model: string | null = null,
-  opts: { fallbackToHeuristicWhenNoMarkers?: boolean; reasoningCacheScope?: string | null } = {}
+  opts: {
+    fallbackToHeuristicWhenNoMarkers?: boolean;
+    reasoningCacheScope?: string | null;
+    preserveThinkingSignatures?: boolean;
+  } = {}
 ): ClaudeRequestBody {
   // 0. Strip Anthropic `output_config` for providers that reject it on their
   // Claude-compatible endpoints (MiniMax). Must run before any downstream
@@ -701,7 +708,9 @@ export function prepareClaudeRequest(
   // endpoint that validates signatures — so it needs redacted_thinking too.
   const modelTargetsClaude =
     !!provider && !!model && getModelTargetFormat(provider, model) === "claude";
-  const supportsRedactedThinking = !isKimiCoding && (supportsPromptCaching || modelTargetsClaude);
+  const supportsRedactedThinking =
+    !isKimiCoding &&
+    (supportsPromptCaching || modelTargetsClaude || opts.preserveThinkingSignatures === true);
 
   // Per-node thinking-replay declaration (modelCompatOverrides entry field
   // `thinkingReplay`) overrides the provider-prefix assumption:
@@ -820,6 +829,15 @@ export function prepareClaudeRequest(
     // Pass 1.5: Fix tool_use/tool_result ordering
     // Each tool_use must have tool_result in the NEXT message (not same message with other content)
     filtered = fixToolUseOrdering(filtered);
+
+    // Anthropic 400s on a past assistant turn that ends in thinking; an emptied turn goes here.
+    // A "none" node declared that it does not validate thinking: drop nothing.
+    if (thinkingReplayOverride !== "none") {
+      filtered = dropTrailingHistoricalThinking(filtered);
+    }
+    filtered = filtered.filter(
+      (msg) => !(msg.role === "assistant" && Array.isArray(msg.content) && msg.content.length === 0)
+    );
 
     body.messages = filtered;
     dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);
