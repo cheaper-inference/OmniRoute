@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b460",
+    "batchId": "b461",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b460-2d6252489868",
-    "candidateSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
-    "baseSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-    "treeSha": "afee1d9321339f8a296ebd60432f61a036e182b8",
+    "candidateRef": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
+    "candidateSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+    "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+    "treeSha": "517c5a126341e7fc389c4acec70f8cf7b24e7697",
     "prs": [
+      {
+        "n": 20756,
+        "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
+        "title": "fix(api): translate Portuguese and German service errors to English",
+        "author": "chirag127",
+        "labeledAt": "2026-12-17T17:58:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T18:02:38.306Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d8de729bc0317132f27f7c577d5be02590ba50cc",
+    "chainPrs": [
       {
         "n": 20876,
         "head": "969a5e1886ffc281d0706246d57d2e75372d7678",
@@ -52,14 +66,16 @@
         "author": "HouMinXi",
         "labeledAt": "2026-12-17T17:38:25Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T17:54:24.880Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+      "ref": "omni-queue/release-v3.8.56/b460-2d6252489868",
+      "status": "green",
+      "startedAt": "2026-12-17T17:54:24.880Z",
+      "signatures": []
+    },
     {
       "baseSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
       "ref": "omni-queue/release-v3.8.56/b459-d8de729bc031",
@@ -122,85 +138,21 @@
       "status": "green",
       "startedAt": "2026-12-17T13:33:25.867Z",
       "signatures": []
-    },
-    {
-      "baseSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-      "ref": "omni-queue/release-v3.8.56/b447-161aa25f3663",
-      "status": "green",
-      "startedAt": "2026-12-17T13:13:27.610Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 461,
-    "ciRuns": 338,
-    "landedPrs": 769,
-    "landedBatches": 308,
+    "batchSeq": 462,
+    "ciRuns": 339,
+    "landedPrs": 775,
+    "landedBatches": 309,
     "redBatches": 33,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T20:27:09.948Z",
-      "type": "batch-started",
-      "batchId": "b413",
-      "prs": [
-        20407,
-        21445,
-        21485,
-        23097,
-        23104
-      ],
-      "sha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-      "detail": "5 PR(s) on c5e53e3deabb; window 10; stacked on b412, compared with 9445ced969df",
-      "labeledAt": {
-        "20407": "2026-12-16T20:15:05Z",
-        "21445": "2026-12-16T20:17:39Z",
-        "21485": "2026-12-16T20:21:54Z",
-        "23097": "2026-12-16T20:22:45Z",
-        "23104": "2026-12-16T20:24:33Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896775204"
-    },
-    {
-      "at": "2026-12-16T20:37:49.895Z",
-      "type": "checks-red",
-      "batchId": "b412",
-      "prs": [
-        21164
-      ],
-      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
-      "detail": "Gate / CI, Lint",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899110270"
-    },
-    {
-      "at": "2026-12-16T20:37:49.895Z",
-      "type": "flaky-rerun",
-      "batchId": "b412",
-      "prs": [
-        21164
-      ],
-      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
-      "detail": "re-running the failed jobs of b412 once (Gate / CI, Lint) before dequeuing #21164",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899110270"
-    },
     {
       "at": "2026-12-16T20:41:23.400Z",
       "type": "paused",
@@ -2911,9 +2863,56 @@
       ],
       "sha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
+    },
+    {
+      "at": "2026-12-17T18:19:47.108Z",
+      "type": "land-blessed",
+      "batchId": "b460",
+      "prs": [
+        20876,
+        20129,
+        20087,
+        22576,
+        23192,
+        19753
+      ],
+      "sha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
+    },
+    {
+      "at": "2026-12-17T18:19:51.275Z",
+      "type": "landed",
+      "batchId": "b460",
+      "prs": [
+        20876,
+        20129,
+        20087,
+        22576,
+        23192,
+        19753
+      ],
+      "sha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
+    },
+    {
+      "at": "2026-12-17T18:20:44.216Z",
+      "type": "batch-started",
+      "batchId": "b462",
+      "prs": [
+        22597
+      ],
+      "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+      "detail": "1 PR(s) on 4cb384f55c1a; window 8; stacked on b461, compared with d8de729bc031",
+      "labeledAt": {
+        "22597": "2026-12-17T18:05:28Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
     }
   ],
-  "updatedAt": "2026-12-17T18:19:44.555Z",
+  "updatedAt": "2026-12-17T18:20:45.766Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2924,22 +2923,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T18:02:02.056Z",
+  "lastFullReadAt": "2026-12-17T18:20:11.833Z",
   "stack": [
     {
-      "batchId": "b461",
-      "candidateRef": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
-      "candidateSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
-      "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+      "batchId": "b462",
+      "candidateRef": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
+      "candidateSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+      "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
       "compareSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-      "treeSha": "517c5a126341e7fc389c4acec70f8cf7b24e7697",
+      "treeSha": "06599aae138548fff6d35c4b4cd0f2e37a1752f5",
       "prs": [
         {
-          "n": 20756,
-          "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
-          "title": "fix(api): translate Portuguese and German service errors to English",
-          "author": "chirag127",
-          "labeledAt": "2026-12-17T17:58:05Z"
+          "n": 22597,
+          "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
+          "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T18:05:28Z"
         }
       ],
       "chainPrs": [
@@ -2984,14 +2983,17 @@
           "title": "feat(usage): split the analytics cost into billed and estimated parts",
           "author": "HouMinXi",
           "labeledAt": "2026-12-17T17:38:25Z"
+        },
+        {
+          "n": 20756,
+          "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
+          "title": "fix(api): translate Portuguese and German service errors to English",
+          "author": "chirag127",
+          "labeledAt": "2026-12-17T17:58:05Z"
         }
       ],
-      "startedAt": "2026-12-17T18:02:38.306Z",
+      "startedAt": "2026-12-17T18:20:37.967Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T18:19:44.555Z"
-  }
+  ]
 }
