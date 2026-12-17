@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b420",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b420-e790ea189cd3",
-    "candidateSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-    "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-    "treeSha": "3f4245e1c9c574c8c348b7e933e59c923bd4486c",
-    "prs": [
-      {
-        "n": 23131,
-        "head": "6e406a25661e78525e36398ea1e71aacd45caf68",
-        "title": "fix(sse): keep images from Ollama chat messages on /api/chat",
-        "author": "nurlanmnn",
-        "labeledAt": "2026-12-16T23:20:26Z"
-      },
-      {
-        "n": 23132,
-        "head": "47fa59e9f9dde0a22cadd2afb9d68caa9aacdb87",
-        "title": "test(sse): compare the whole field-downgrade warning line",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T23:20:35Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T23:37:04.530Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-    "chainPrs": [
-      {
-        "n": 23129,
-        "head": "2a3d0b2cf05665012a5c77a5baa35e8e30004735",
-        "title": "ci(lint): pull the pinned hadolint image from ghcr.io",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T22:55:11Z"
-      },
-      {
-        "n": 21835,
-        "head": "44d822f6861c393c57f06db3ece93229442feea6",
-        "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T23:19:54Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "ref": "omni-queue/release-v3.8.56/b420-e790ea189cd3",
+      "status": "green",
+      "startedAt": "2026-12-16T23:37:04.530Z",
+      "signatures": []
+    },
     {
       "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
       "ref": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-16T20:02:15.933Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
-      "ref": "omni-queue/release-v3.8.56/b410-d181fa300f22",
-      "status": "green",
-      "startedAt": "2026-12-16T19:46:46.416Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,40 +81,13 @@
   "counters": {
     "batchSeq": 420,
     "ciRuns": 297,
-    "landedPrs": 693,
-    "landedBatches": 272,
+    "landedPrs": 695,
+    "landedBatches": 273,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T09:45:09.083Z",
-      "type": "landed",
-      "batchId": "b373",
-      "prs": [
-        21551,
-        21663
-      ],
-      "sha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49767048734"
-    },
-    {
-      "at": "2026-12-16T09:46:02.283Z",
-      "type": "batch-started",
-      "batchId": "b375",
-      "prs": [
-        21525
-      ],
-      "sha": "14da64feb3cd8aa75b9f298c2ab7f610006f1a6b",
-      "detail": "1 PR(s) on 95d808b15543; window 9; stacked on b374, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "21525": "2026-12-16T09:43:58Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49767048734"
-    },
     {
       "at": "2026-12-16T10:04:45.119Z",
       "type": "checks-green",
@@ -3174,9 +3102,32 @@
       ],
       "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
+    },
+    {
+      "at": "2026-12-17T00:00:43.423Z",
+      "type": "land-blessed",
+      "batchId": "b420",
+      "prs": [
+        23131,
+        23132
+      ],
+      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
+    },
+    {
+      "at": "2026-12-17T00:00:47.010Z",
+      "type": "landed",
+      "batchId": "b420",
+      "prs": [
+        23131,
+        23132
+      ],
+      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
     }
   ],
-  "updatedAt": "2026-12-17T00:00:41.021Z",
+  "updatedAt": "2026-12-17T00:00:58.513Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3186,10 +3137,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-16T23:54:59.405Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T00:00:41.020Z"
   }
 }
