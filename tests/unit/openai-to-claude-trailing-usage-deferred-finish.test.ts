@@ -53,6 +53,7 @@ test("usage-only choices-empty chunk updates Claude usage without emitting a con
 
   assert.equal(events, null);
   assert.deepEqual(state.usage, {
+    prompt_tokens: 6103,
     input_tokens: 3,
     output_tokens: 16,
     cache_read_input_tokens: 6000,
@@ -432,10 +433,13 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       state
     );
     const usage = {
+      prompt_tokens: 50000,
       input_tokens: 50000 - (expected ?? 0),
       output_tokens: 7,
       ...(expected === undefined ? {} : { cache_read_input_tokens: expected }),
     };
+    const clientUsage = { ...usage } as Record<string, unknown>;
+    delete clientUsage.prompt_tokens;
 
     const response = translateNonStreamingResponse(
       {
@@ -445,11 +449,11 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       FORMATS.OPENAI,
       FORMATS.CLAUDE
     );
-    assert.deepEqual(response.usage, usage, "JSON");
+    assert.deepEqual(response.usage, clientUsage, "JSON");
     assert.deepEqual(state.usage, usage, "SSE state");
     assert.deepEqual(
       events.find((event) => event.type === "message_delta")?.usage,
-      usage,
+      clientUsage,
       "SSE wire"
     );
   });
@@ -484,7 +488,10 @@ test("shared cache-read evidence preserves wire-specific clamping", () => {
   const usage = { prompt_tokens: 100, completion_tokens: 7, cached_tokens: 101 };
   const state = createState();
   collectEvents([{ choices: [], usage }], state);
+  // The accounting state keeps the full prompt total (prompt_tokens); only the
+  // client-facing usage drops it.
   assert.deepEqual(state.usage, {
+    prompt_tokens: 101,
     input_tokens: 0,
     output_tokens: 7,
     cache_read_input_tokens: 101,

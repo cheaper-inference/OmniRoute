@@ -117,19 +117,33 @@ function maskCapturedBody(kept: Buffer, total: number, cap: number): string {
 async function streamBody(
   body: ReadableStream<Uint8Array> | null,
   res: http.ServerResponse,
-  cap: number
+  cap: number,
+  writeHead: () => void
 ): Promise<{ kept: Buffer; total: number }> {
   if (!body) {
+    writeHead();
     res.end();
     return { kept: Buffer.alloc(0), total: 0 };
   }
+
   const kept: Buffer[] = [];
   let keptBytes = 0;
   let total = 0;
-  await pipeline(
-    Readable.fromWeb(body as unknown as NodeWebStream),
-    async function* (chunks: AsyncIterable<Buffer>) {
-      for await (const chunk of chunks) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const source = Readable.fromWeb(body as unknown as NodeWebStream, { signal: controller.signal });
+  const chunks: AsyncIterableIterator<Buffer> = source[Symbol.asyncIterator]();
+  res.once("close", abort);
+  if (res.destroyed) abort();
+
+  try {
+    // A pipeline would destroy the client socket on an upstream read error.
+    // Wait for the first chunk (or a clean EOF) while a 502 is still possible.
+    const first = await chunks.next();
+    writeHead();
+    await pipeline(async function* () {
+      for (let next = first; !next.done; next = await chunks.next()) {
+        const chunk = next.value;
         total += chunk.length;
         if (keptBytes < cap) {
           const part = chunk.subarray(0, cap - keptBytes);
@@ -138,9 +152,11 @@ async function streamBody(
         }
         yield chunk;
       }
-    },
-    res
-  );
+    }, res);
+  } finally {
+    res.off("close", abort);
+    source.destroy();
+  }
   return { kept: Buffer.concat(kept), total };
 }
 
@@ -194,10 +210,10 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
         if (key.toLowerCase() === "transfer-encoding") return;
         safeRespHeaders[key] = value;
       });
-      res.writeHead(upstream.status, safeRespHeaders);
-
       const cap = getMaxBodyBytes();
-      const { kept, total } = await streamBody(upstream.body, res, cap);
+      const { kept, total } = await streamBody(upstream.body, res, cap, () => {
+        res.writeHead(upstream.status, safeRespHeaders);
+      });
 
       const totalLatencyMs = performance.now() - startedAt;
       intercepted.responseBody = maskCapturedBody(kept, total, cap);
@@ -213,6 +229,7 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       intercepted.error = sanitizeErrorMessage(err);
       intercepted.totalLatencyMs = performance.now() - startedAt;
       globalTrafficBuffer.update(intercepted.id, intercepted);
+      if (res.destroyed) return;
       if (!res.headersSent) {
         res.writeHead(502, { "content-type": "text/plain" });
         res.end("Bad Gateway");

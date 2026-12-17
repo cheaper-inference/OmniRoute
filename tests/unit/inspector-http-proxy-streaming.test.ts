@@ -173,6 +173,23 @@ test("a client that disconnects mid-stream makes the proxy abort the upstream re
   }
 });
 
+test("an upstream body that fails before its first byte returns a 502", async (t) => {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.error(new Error("upstream body failed"));
+    },
+  });
+  t.mock.method(globalThis, "fetch", async () => new Response(body, { status: 200 }));
+  const proxy = await startHttpProxyServer(0);
+  try {
+    const result = await get(proxy.port, 1, () => {});
+    assert.equal(result.status, 502);
+    assert.equal(result.bytes, Buffer.byteLength("Bad Gateway"));
+  } finally {
+    await proxy.stop();
+  }
+});
+
 test("an upstream body that breaks mid-stream never reaches the client as a clean end", async () => {
   const upstream = await withUpstream((_req, res) => {
     res.writeHead(200, { "content-type": "text/plain", "content-length": "1000" });

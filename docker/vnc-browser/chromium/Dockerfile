@@ -18,11 +18,16 @@
 #
 # Alpine/Debian package mirrors are unreachable from the build sandbox, so we
 # extend a prebuilt image rather than apt/apk-installing anything.
-FROM linuxserver/chromium:version-075b0b99@sha256:6d2a8da6a45d4083a7287211a619ca29fdb518ebea0ef562c27392ba2f6698d2
+FROM linuxserver/chromium:version-227704bc@sha256:669d4cd25ce58f2b06be2fb6db9b2443d338e34f753ef7280b520bd6139727be
 
 COPY cdp-bridge.py /usr/local/bin/cdp-bridge.py
-COPY svc-de-run /etc/s6-overlay/s6-rc.d/svc-de/run
-RUN chmod +x /usr/local/bin/cdp-bridge.py /etc/s6-overlay/s6-rc.d/svc-de/run
+COPY svc-cdp-bridge-run /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/run
+RUN chmod +x /usr/local/bin/cdp-bridge.py /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/run \
+ && printf 'longrun\n' > /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/type \
+ && mkdir -p /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/dependencies.d \
+ && touch /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/dependencies.d/init-services \
+ && mkdir -p /etc/s6-overlay/s6-rc.d/user/contents.d \
+ && touch /etc/s6-overlay/s6-rc.d/user/contents.d/svc-cdp-bridge
 
 # 3000 = noVNC web UI (base), 9222 = Chromium CDP loopback (base),
 # 9223 = bridged CDP on all interfaces (ours).

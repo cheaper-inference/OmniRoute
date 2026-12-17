@@ -1082,10 +1082,11 @@ export function openaiResponsesToOpenAIRequest(
   // Promote Responses `reasoning.effort` to the Chat-Completions-native
   // `reasoning_effort` field so OpenAI-family upstreams (and the downstream
   // openai-to-claude translator's extended-thinking path) keep the hint when a
-  // Responses client is routed across formats. The Copilot-only `summary` ->
-  // Claude summarized-thinking marker stays behind the UA gate from
-  // translateRequest because it is Copilot-specific glue, not an OpenAI-native
-  // field. Ported from upstream PR decolua/9router#1817 (ryanngit).
+  // Responses client is routed across formats. A requested `summary` becomes the
+  // Claude summarized-thinking marker for every client: without it Claude streams
+  // empty thinking deltas and the client sees no progress. Chat Completions has no
+  // such field, so the marker is stripped before dispatch to other upstreams.
+  // Ported from upstream PR decolua/9router#1817 (ryanngit).
   if (root.reasoning && typeof root.reasoning === "object" && !Array.isArray(root.reasoning)) {
     const reasoningRec = toRecord(root.reasoning);
     const effort = toString(reasoningRec.effort);
@@ -1096,10 +1097,7 @@ export function openaiResponsesToOpenAIRequest(
         credentialRecord._targetFormat
       );
     }
-    if (
-      credentialRecord._copilotClient === true &&
-      shouldRequestClaudeSummarizedThinking(reasoningRec.summary)
-    ) {
+    if (shouldRequestClaudeSummarizedThinking(reasoningRec.summary)) {
       result[COPILOT_REASONING_SUMMARY_MARKER] = "summarized";
     }
   }

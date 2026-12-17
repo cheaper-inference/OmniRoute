@@ -5,7 +5,7 @@
  * prompt caching, and per-session tracking.
  */
 
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import { resolveTtlMsFromEnv } from "../utils/ttlFromEnv.ts";
 
 interface SessionEntry {
@@ -144,7 +144,7 @@ export function generateSessionId(
   if (parts.length === 0) return null;
 
   const fingerprint = parts.join("|");
-  return createHash("sha256").update(fingerprint).digest("hex").slice(0, 16);
+  return opaqueTokenFingerprint(fingerprint, { length: 16 });
 }
 
 /**
@@ -351,7 +351,22 @@ export function extractExternalSessionId(
 // ─── Internal Helpers ───────────────────────────────────────────────────────
 
 function hashShort(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 8);
+  return opaqueTokenFingerprint(text, { length: 8 });
+}
+
+// Claude Code starts its system prompt with a billing line that changes on every turn. It is
+// not part of the conversation, so the fingerprint must not hash it. The body is never changed.
+const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
+
+function withoutBillingLine(system: unknown): unknown {
+  if (typeof system === "string") return system.replace(BILLING_LINE, "");
+  if (!Array.isArray(system)) return system;
+  return system.flatMap((block) => {
+    const text = (block as { text?: unknown } | null)?.text;
+    if (typeof text !== "string" || !BILLING_LINE.test(text)) return [block];
+    const rest = text.replace(BILLING_LINE, "");
+    return rest ? [{ ...block, text: rest }] : [];
+  });
 }
 
 // Claude Code starts its system prompt with a billing line that changes on every turn. It is

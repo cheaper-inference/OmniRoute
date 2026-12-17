@@ -5,8 +5,8 @@ import { VertexExecutor } from "../../open-sse/executors/vertex.ts";
 
 // Gemini 4 Argon is served only from `global`, the `us`/`eu` multi-regions, europe-west2 and
 // asia-southeast1 (Google "Deployments and endpoints" page). Any other region answers 404.
-// The dashboard stores `us-central1` on every new Vertex connection, so a stored region must
-// not pin Argon there.
+// A connection with no region uses the built-in us-central1 default, which Argon is not served
+// from, so that default moves to `global`. A region the operator configured is always kept.
 
 function buildUrl(model: string, region?: string) {
   return new VertexExecutor().buildUrl(model, false, 0, {
@@ -15,11 +15,18 @@ function buildUrl(model: string, region?: string) {
   });
 }
 
-test("Argon on an unsupported region is sent to the global location", () => {
-  for (const region of [undefined, "us-central1", "europe-west4", "us-east5"]) {
-    assert.equal(
-      buildUrl("gemini-4-argon", region),
-      "https://aiplatform.googleapis.com/v1/projects/proj/locations/global/publishers/google/models/gemini-4-argon:generateContent"
+test("Argon with no configured region is sent to the global location", () => {
+  assert.equal(
+    buildUrl("gemini-4-argon"),
+    "https://aiplatform.googleapis.com/v1/projects/proj/locations/global/publishers/google/models/gemini-4-argon:generateContent"
+  );
+});
+
+test("Argon keeps a region the operator configured explicitly, even one it is not served from", () => {
+  for (const region of ["us-central1", "europe-west4", "us-east5"]) {
+    assert.ok(
+      buildUrl("gemini-4-argon", region).includes(`/locations/${region}/`),
+      `${region} must stay`
     );
   }
 });

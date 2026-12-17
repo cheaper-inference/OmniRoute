@@ -6,6 +6,7 @@
  * @internal — not part of the public combo.ts barrel.
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -102,7 +103,9 @@ import { classifyComboOutcome, redactConnectionLabel } from "./comboErrorAggrega
 import { resolveRetryCooldownWait, waitForAuthorizedRetry } from "./authorizedRetryWait.ts";
 import { recordLkgpPin } from "./recordLkgpPin.ts";
 import {
+  extractEstimatedInputTokensFromOverflowText,
   handlePreContentStreamRetry,
+  hasRemainingTargetWithLargerContext,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
   remainderIsHomogeneous,
@@ -372,6 +375,10 @@ export async function executeTargetAttempt(
     }
     const dispatchTarget = {
       ...targetForAttempt,
+      // The first transient failure already locked this model inside the dispatch
+      // (markAccountUnavailable → lockModel). On the last target that lock must not
+      // refuse the same-model retry at credential selection.
+      ...(retry > 0 && !state.orderedTargets[i + 1] ? { allowModelLockedConnection: true } : {}),
       emptyTurnConnectionId,
       effectiveComboStrategy: deps.strategy,
       failoverBeforeRetry: deps.config.failoverBeforeRetry,
@@ -938,15 +945,35 @@ export async function executeTargetAttempt(
     // only holds within a homogeneous same-model pool).
     // #15917: with CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED on, a content-policy refusal
     // stops the combo even with different models remaining.
+    const hedgeActive = Boolean(deps.config.zeroLatencyOptimizationsEnabled && deps.config.hedging);
     const remainderHomogeneous =
       remainderIsHomogeneous(state.orderedTargets, i, modelStr) &&
       // Earlier heterogeneous attempts can still be pending in a hedge.
       // Preserve suffix short-circuiting for serial dispatch.
-      (!(deps.config.zeroLatencyOptimizationsEnabled && deps.config.hedging) ||
-        state.orderedTargets.every((candidate) => candidate.modelStr === modelStr));
+      (!hedgeActive || state.orderedTargets.every((candidate) => candidate.modelStr === modelStr));
+    const isOverflowFailure =
+      result.status === 400 && isContextOverflowFailure(errorText, structuredError);
+    // In heterogeneous combos, also short-circuit on context overflow when every
+    // remaining target has a known context limit <= the failed target's limit
+    // (or < estimatedInputTokens when available). Any remaining target with a
+    // strictly larger known limit or an unknown limit preserves fallback.
+    // Skip when hedging is active so an already-dispatched earlier sibling is not
+    // prematurely abandoned.
+    const hasRemainingLargerContextTarget =
+      isOverflowFailure && !remainderHomogeneous && !hedgeActive
+        ? hasRemainingTargetWithLargerContext({
+            orderedTargets: state.orderedTargets,
+            index: i,
+            failedTarget: target,
+            estimatedInputTokens: extractEstimatedInputTokensFromOverflowText(errorText),
+          })
+        : true;
     const isInputBoundFailure = shouldAbortOnInputBoundFailure({
       structuredError,
       remainderIsHomogeneous: remainderHomogeneous,
+      errorText,
+      status: result.status,
+      hasRemainingLargerContextTarget,
     });
     if (isInputBoundFailure) {
       deps.log.warn(
@@ -978,6 +1005,23 @@ export async function executeTargetAttempt(
       await resolveComboDailyReset(provider)
     );
     const { cooldownMs } = fallbackResult;
+    // iid 271: surface the provider rate-limit subcode class on the call log, and raise a
+    // greppable alert for a spend-cap refusal (the account stays parked for a day).
+    if (fallbackResult.rateLimitClass) {
+      noteResilienceAction({ rateLimitClass: fallbackResult.rateLimitClass });
+      if (fallbackResult.haltRetry) {
+        deps.log.warn(
+          "RATE_LIMIT_SUBCODE",
+          `spend cap reached on ${modelStr} — retries halted, connection parked`,
+          {
+            provider,
+            connectionId: target.connectionId ?? null,
+            code: structuredError?.code ?? null,
+            cooldownMs,
+          }
+        );
+      }
+    }
     const targetFailure = applyComboTargetExhaustion(target, {
       result,
       fallbackResult,
@@ -1222,7 +1266,11 @@ export async function executeTargetAttempt(
       !providerExhausted &&
       (!deps.config.failoverBeforeRetryExplicit || !nextTarget)
     ) {
+      // A model lockout only skips the same-model retry when a sibling target can
+      // take over. On the last target there is nowhere to fail over to, so skipping
+      // turns one transient blip into a combo failure (same reasoning as #2417).
       if (
+        nextTarget &&
         !protectedPriorityTarget &&
         provider &&
         rawModel &&
@@ -1245,8 +1293,12 @@ export async function executeTargetAttempt(
       // Record model lockout immediately on the first transient failure —
       // once the model is cooling down, retrying it would waste an upstream
       // call and extend the cooldown via exponential backoff.
+      // On the last target the lock is deferred to the "done retrying" path below:
+      // recording it now would make the same-model retry fail locally at credential
+      // selection instead of reaching the upstream.
       let lockoutRecorded = false;
       if (
+        nextTarget &&
         !protectedPriorityTarget &&
         provider &&
         rawModel &&
@@ -1257,7 +1309,7 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          recordModelLockoutFailure(
+          const lockout = recordModelLockoutFailure(
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1281,7 +1333,8 @@ export async function executeTargetAttempt(
               exactCooldownIsUpstreamReset: lockoutHintVerified,
             }
           );
-          lockoutRecorded = true;
+          // A connection that opted out of cooling records no lockout (cooldown 0).
+          lockoutRecorded = lockout.cooldownMs > 0;
         }
       }
       if (lockoutRecorded) {

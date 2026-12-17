@@ -30,7 +30,7 @@ function installZaiFetch(
     const value = String(url);
     if (value === ZAI_HOME_URL) {
       return new Response(
-        '<script src="https://z-cdn.chatglm.cn/z-ai/frontend/prod-fe-1.1.92/assets/index.js"></script>'
+        '<script src="https://z-cdn.chatglm.cn/z-ai/frontend/prod-fe-1.2.89/assets/index.js"></script>'
       );
     }
     if (value === ZAI_NEW_CHAT_URL) {
@@ -133,9 +133,9 @@ describe("ZaiWebExecutor", () => {
   it("parses the deployed frontend version from the homepage asset path", () => {
     assert.equal(
       mod.parseZaiFrontendVersion(
-        "https://z-cdn.chatglm.cn/z-ai/frontend/prod-fe-1.1.92/assets/index.js"
+        "https://z-cdn.chatglm.cn/z-ai/frontend/prod-fe-1.2.89/assets/index.js"
       ),
-      "prod-fe-1.1.92"
+      "prod-fe-1.2.89"
     );
     assert.equal(mod.parseZaiFrontendVersion("<html></html>"), null);
   });
@@ -501,7 +501,7 @@ describe("ZaiWebExecutor", () => {
 
       const headers = capture.completionInit?.headers as Record<string, string>;
       assert.equal(headers.Authorization, `Bearer ${TEST_TOKEN}`);
-      assert.equal(headers["X-FE-Version"], "prod-fe-1.1.92");
+      assert.equal(headers["X-FE-Version"], "prod-fe-1.2.89");
       assert.match(headers["X-Signature"], /^[a-f0-9]{64}$/);
 
       const parsedBody = JSON.parse(String(capture.completionInit?.body));

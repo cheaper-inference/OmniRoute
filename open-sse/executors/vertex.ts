@@ -432,10 +432,11 @@ export class VertexExecutor extends BaseExecutor {
     }
     const project =
       projectIdFromServiceAccount(credentials) || configuredProject || "unknown-project";
-    const region = resolveVertexLocation(
-      canonicalModel,
-      credentials?.providerSpecificData?.region || "us-central1"
-    );
+    // A region the operator configured is always kept; only the built-in default moves
+    // to a location the model is served from.
+    const region =
+      credentials?.providerSpecificData?.region ||
+      resolveVertexLocation(canonicalModel, "us-central1");
     return buildProjectScopedVertexUrl(canonicalModel, stream, project, region, opaqueApiKey);
   }
 
