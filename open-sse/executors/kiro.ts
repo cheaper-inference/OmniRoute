@@ -70,6 +70,7 @@ type KiroStreamState = {
   finishEmitted: boolean;
   startEmitted: boolean;
   stopSeen: boolean;
+  stopReason?: string;
   hasToolCalls: boolean;
   toolCallIndex: number;
   seenToolIds: Map<string, number>;
@@ -181,6 +182,22 @@ export function flushEmptyToolCallArgs(
   }
 }
 
+// Kiro puts the stop reason in a metadataEvent (or a Bedrock-style messageStopEvent).
+const KIRO_STOP_REASON_FINISH: Record<string, string> = {
+  TOOL_USE: "tool_calls",
+  MAX_TOKENS: "length",
+  MODEL_CONTEXT_WINDOW_EXCEEDED: "length",
+  CONTENT_FILTERED: "content_filter",
+  GUARDRAIL_INTERVENED: "content_filter",
+};
+
+function readKiroStopReason(payload: unknown): string | undefined {
+  const p = payload as JsonRecord | null | undefined;
+  const nested = (p?.metadataEvent ?? p?.messageStopEvent) as JsonRecord | undefined;
+  const value = p?.stopReason ?? nested?.stopReason;
+  return typeof value === "string" && value ? value.toUpperCase() : undefined;
+}
+
 function buildKiroFinishChunk(
   state: KiroStreamState,
   responseId: string,
@@ -197,7 +214,9 @@ function buildKiroFinishChunk(
       {
         index: 0,
         delta: {},
-        finish_reason: state.hasToolCalls ? "tool_calls" : "stop",
+        finish_reason:
+          KIRO_STOP_REASON_FINISH[state.stopReason ?? ""] ??
+          (state.hasToolCalls ? "tool_calls" : "stop"),
       },
     ],
   };
@@ -728,6 +747,19 @@ export class KiroExecutor extends BaseExecutor {
       controller.terminate();
     };
 
+    const failStream = (
+      controller: TransformStreamDefaultController,
+      status: number,
+      code: string,
+      message: string
+    ) => {
+      const error = { error: { message, type: "server_error", code, status_code: status } };
+      state.finishEmitted = true;
+      controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
+      controller.enqueue(encodeSse("data: [DONE]\n\n"));
+      controller.terminate();
+    };
+
     const flushPendingWrapperToolCalls = (
       controller: TransformStreamDefaultController
     ): boolean => {
@@ -1069,6 +1101,10 @@ export class KiroExecutor extends BaseExecutor {
               flushBufferedToolArgs(state, controller, { responseId, created, model });
               state.stopSeen = true;
             }
+            if (eventType === "messageStopEvent" || eventType === "metadataEvent") {
+              const stopReason = readKiroStopReason(event.payload);
+              if (stopReason) state.stopReason = stopReason;
+            }
 
             // Handle contextUsageEvent to extract contextUsagePercentage
             if (eventType === "contextUsageEvent") {
@@ -1230,6 +1266,11 @@ export class KiroExecutor extends BaseExecutor {
             state.usage?.provider_credits === undefined
           ) {
             throw new Error("Kiro response ended without credit metering");
+          }
+
+          if (state.stopReason?.startsWith("MALFORMED")) {
+            failStream(controller, 502, "kiro_malformed_stop", `Kiro stopped: ${state.stopReason}`);
+            return;
           }
 
           // Emit finish chunk if not already sent
