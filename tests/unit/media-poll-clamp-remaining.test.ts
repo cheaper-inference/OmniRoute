@@ -1,7 +1,7 @@
 // CodeQL #1389 (js/resource-exhaustion), remaining sites after #20824: `poll_interval_ms` and
 // `timeout_ms` from the request body still reached `sleep()` and the polling deadline with no
 // upper bound in the Kie (image / video / music), Runway, DashScope, Novita, MiniMax, video
-// job-preset, RenderHour video / speech and UC (image / video) handlers.
+// job-preset, MegaBrain video / speech and UC (image / video) handlers.
 //
 // Each handler is driven against a fake upstream that never finishes. Timers created by the
 // polling sleep are intercepted (identified by the call stack), recorded, and fired at once while
@@ -22,6 +22,9 @@ import {
 } from "../../open-sse/handlers/videoGeneration/providers/ucVideo.ts";
 import { UC_PERSONA_IMAGE_URL } from "../../open-sse/handlers/imageGeneration/providers/ucImage.ts";
 import { isUcClerkMintUrl } from "./helpers/ucClerkUrl.ts";
+
+// The MegaBrain cases need its opt-in media flag (#20700, off by default).
+process.env.MEGABRAIN_MEDIA_ENABLED = "true";
 
 const HUGE_MS = 1e12; // ~31 years
 const INTERVAL_CEILING = 30_000;
@@ -99,11 +102,23 @@ const kieFetch = (async (input: string | URL) => {
   return json({ code: 200, data: { taskId: "kie-task-1" } });
 }) as typeof fetch;
 
-/** RenderHour: the job is accepted and stays "running". */
-const renderhourFetch = (async (input: string | URL) => {
+/** MegaBrain: the catalog lists the models, the job is queued and stays IN_PROGRESS. */
+const megabrainFetch = (async (input: string | URL) => {
   const url = String(input);
-  if (url.endsWith("/v1/generations")) return json({ id: "job-1", status: "queued" }, 201);
-  return json({ id: "job-1", status: "running" });
+  if (url.endsWith("/media/models")) {
+    return json({
+      data: [
+        {
+          id: "kling-video/v3/standard/text-to-video",
+          kind: "video",
+          parameters: [{ name: "prompt" }],
+        },
+        { id: "elevenlabs/tts/v4", kind: "audio", parameters: [{ name: "text" }] },
+      ],
+    });
+  }
+  if (url.includes("/queue/requests/")) return json({ request_id: "job-1", status: "IN_PROGRESS" });
+  return json({ request_id: "job-1", status: "IN_QUEUE" });
 }) as typeof fetch;
 
 type Site = {
@@ -231,25 +246,29 @@ const SITES: Record<string, Site> = {
         log: null,
       }),
   },
-  "renderhour video": {
+  "megabrain video": {
     defaultIntervalMs: 5_000,
     defaultTimeoutMs: 900_000,
-    fetch: renderhourFetch,
+    fetch: megabrainFetch,
     run: (extra) =>
       handleVideoGeneration({
-        body: { model: "renderhour/kling-3.0", prompt: "a lighthouse", ...extra },
-        credentials: { apiKey: "rh_key" },
+        body: {
+          model: "megabrain/kling-video/v3/standard/text-to-video",
+          prompt: "a lighthouse",
+          ...extra,
+        },
+        credentials: { apiKey: "mb-v1-key" },
         log: null,
       }),
   },
-  "renderhour speech": {
+  "megabrain speech": {
     defaultIntervalMs: 2_000,
     defaultTimeoutMs: 180_000,
-    fetch: renderhourFetch,
+    fetch: megabrainFetch,
     run: (extra) =>
       handleAudioSpeech({
-        body: { model: "renderhour/eleven-v4", input: "Hello there", ...extra },
-        credentials: { apiKey: "rh_key" },
+        body: { model: "megabrain/elevenlabs/tts/v4", input: "Hello there", ...extra },
+        credentials: { apiKey: "mb-v1-key" },
       }),
   },
 };
@@ -315,11 +334,11 @@ for (const [name, site] of Object.entries(SITES)) {
   });
 }
 
-test("renderhour video: an operator default above the ceiling stays reachable", async () => {
-  // 900 s is the built-in RenderHour video window; a caller may ask for it but not for more.
+test("megabrain video: an operator default above the ceiling stays reachable", async () => {
+  // 900 s is the built-in MegaBrain video window; a caller may ask for it but not for more.
   // A huge interval too, so the unclamped code ends after one sleep instead of polling
   // ~33 million times (which is the defect itself).
-  const { result, trace } = await runSite("renderhour video", {
+  const { result, trace } = await runSite("megabrain video", {
     poll_interval_ms: HUGE_MS,
     timeout_ms: HUGE_MS,
   });

@@ -31,7 +31,6 @@ import { grokCli } from "./grok-cli";
 import { xaiOauth } from "./xai-oauth";
 import { openference } from "./openference";
 import { infCode } from "./inf-code";
-import { renderhour } from "./renderhour";
 import { codebuddyCn } from "./codebuddy-cn";
 import { freebuff } from "./freebuff";
 import { codebuddyIntl } from "./codebuddy-intl";
@@ -74,7 +73,6 @@ export const PROVIDERS = {
   "xai-oauth": xaiOauth,
   openference,
   "inf-code": infCode,
-  renderhour,
   "codebuddy-cn": codebuddyCn,
   freebuff,
   "codebuddy-intl": codebuddyIntl,
