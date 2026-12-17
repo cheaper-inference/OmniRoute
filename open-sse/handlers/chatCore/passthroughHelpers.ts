@@ -580,14 +580,14 @@ export async function executeWithAnthropicThinkingSignatureRecovery<T>(args: {
   }
 
   const isSigError = async (result: T) => {
-    const err = await args.getError(result);
+    const failure = await args.getError(result);
     return (
-      !!err &&
+      !!failure &&
       isAnthropicThinkingSignatureError({
         provider: args.provider,
         model: args.model,
-        status: err.status,
-        message: err.message,
+        status: failure.status,
+        message: failure.message,
       })
     );
   };
