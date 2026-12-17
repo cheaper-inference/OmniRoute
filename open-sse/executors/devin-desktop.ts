@@ -12,6 +12,7 @@ import { gunzipSync } from "node:zlib";
 import { PROVIDERS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
+import { getObservedOutputCeiling } from "../config/observedOutputCeilings.ts";
 
 export const DEVIN_DESKTOP_BASE_URL = "https://server.codeium.com";
 const DEVIN_DESKTOP_CHAT_PATH = "/exa.api_server_pb.ApiServerService/GetChatMessage";
@@ -30,6 +31,37 @@ const CONNECT_COMPRESSED_FLAG = 0x01;
 const CONNECT_END_STREAM_FLAG = 0x02;
 const MAX_CONNECT_FRAME_BYTES = 16 * 1024 * 1024;
 const MAX_AUTH_RESPONSE_BYTES = 1024 * 1024;
+const DEVIN_DESKTOP_PROVIDER_ID = "devin-desktop";
+
+/**
+ * Per-turn output ceiling measured on the live Devin upstream, or null when none is proven.
+ *
+ * The Connect GetChatMessage request carries no output-token field, so the account plan picks
+ * the reply budget server-side (1024 completion tokens for `swe-2-flash-medium` and
+ * `swe-1-6-slow`; the evidence is in `OBSERVED_OUTPUT_CEILINGS`). A reply cut at that
+ * ceiling still arrives with stopReason "stop".
+ */
+export function resolveDevinDesktopOutputCeiling(model: string): number | null {
+  return getObservedOutputCeiling(DEVIN_DESKTOP_PROVIDER_ID, model);
+}
+
+/**
+ * Append the per-turn output budget to the upstream system prompt.
+ *
+ * Without this the model plans answers that need more than the server allows and
+ * gets cut mid-sentence; with it, long work is split across turns and tool calls
+ * instead of being written as one oversized reply.
+ */
+export function applyDevinDesktopOutputBudgetGuidance(systemPrompt: string, model: string): string {
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  if (ceiling === null) return systemPrompt;
+  const guidance = [
+    `Output budget: this deployment truncates any single response at ${ceiling} tokens.`,
+    "Keep every reply under that limit — short prose plus tool calls rather than long explanations,",
+    "and split work that needs more room across several turns.",
+  ].join(" ");
+  return systemPrompt ? `${systemPrompt}\n\n${guidance}` : guidance;
+}
 
 export function resolveDevinDesktopVersion(): string {
   const override = process.env.DEVIN_DESKTOP_VERSION?.trim() ?? "";
@@ -522,6 +554,23 @@ function finishReason(stopReason: number, hasToolCalls: boolean): string {
   return "stop";
 }
 
+/**
+ * The upstream reports "stop" even when it cut the answer at the account's output ceiling.
+ * Report "length" then, so the client can continue instead of keeping half a sentence as a
+ * finished answer.
+ */
+function reportedFinishReason(
+  stopReason: number,
+  hasToolCalls: boolean,
+  model: string,
+  usage: { outputTokens: number } | null
+): string {
+  const upstream = finishReason(stopReason, hasToolCalls);
+  if (upstream !== "stop" || usage === null) return upstream;
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  return ceiling !== null && usage.outputTokens >= ceiling ? "length" : upstream;
+}
+
 function serviceBaseUrl(baseUrl: string): string {
   const normalized = baseUrl.replace(/\/+$/, "");
   for (const path of [DEVIN_DESKTOP_CHAT_PATH, DEVIN_DESKTOP_AUTH_PATH]) {
@@ -682,7 +731,7 @@ export class DevinDesktopExecutor extends BaseExecutor {
       apiKey,
       userJwt,
       model,
-      systemPrompt: converted.systemPrompt,
+      systemPrompt: applyDevinDesktopOutputBudgetGuidance(converted.systemPrompt, model),
       prompts: converted.prompts,
       sessionId,
       cascadeId,
@@ -896,7 +945,12 @@ export class DevinDesktopExecutor extends BaseExecutor {
               {
                 index: 0,
                 delta: {},
-                finish_reason: finishReason(stopReason, toolCallIndexes.size > 0),
+                finish_reason: reportedFinishReason(
+                  stopReason,
+                  toolCallIndexes.size > 0,
+                  model,
+                  usage
+                ),
               },
             ],
           };
