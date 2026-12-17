@@ -250,6 +250,8 @@ test("Gemini compression receipts use the resolved implicit mode and estimate fl
       )
       .all();
   const start = rows().length;
+  // Send tool outputs in the unprotected current turn so cachePrefixGuard lets lite compress them.
+  const currentTurnHistory = history.slice(0, 4);
   for (const [enabled, expected] of [
     ["false", 0],
     ["true", 1],
@@ -257,7 +259,7 @@ test("Gemini compression receipts use the resolved implicit mode and estimate fl
     process.env[flag] = enabled;
     clearFeatureFlagOverrideCache();
     const before = rows().length;
-    const logs = await dispatch("gemini", `receipt-${enabled}`, history);
+    const logs = await dispatch("gemini", `receipt-${enabled}`, currentTurnHistory);
     assert.ok(
       logs.some((message) => message.startsWith("Prompt compressed (lite)")),
       logs.join("\n")
