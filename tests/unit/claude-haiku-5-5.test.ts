@@ -79,8 +79,7 @@ test("Claude Haiku 5.5 is priced at the documented length-tiered rate", () => {
   assert.equal(defaults.cc[MODEL_ID].long_context?.threshold, 100_000);
 });
 
-// Contract changed: claude.ai accepts `claude-haiku-5-5` for a chat organization (live check
-// 2026-11-24: HTTP 200 through claude-web once the chat organization is used), so it is listed.
+// contract changed: the claude.ai picker of a free account offers Haiku 5.5 (bootstrap, 2026-12-07).
 test("Claude Haiku 5.5 is exposed on claude-web", () => {
   const ids = new Set(getModelsByProviderId("claude-web").map((entry) => entry.id));
   assert.equal(ids.has(MODEL_ID), true);

@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## প্লাগইনের গঠন
+## প্লাগইন অ্যানাটমি
 
-একটি প্লাগইন হলো `omniroute-cmd-<name>` (অথবা `@scope/omniroute-cmd-<name>`) নামের একটি npm প্যাকেজ।
+একটি প্লাগইন হল একটি npm প্যাকেজ যার নাম `omniroute-cmd-<name>` (বা `@scope/omniroute-cmd-<name>`)।
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # এতে অবশ্যই "type": "module" এবং "main": "index.mjs" থাকতে হবে
-├── index.mjs        # register(program, ctx) এবং ঐচ্ছিক meta এক্সপোর্ট করে
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | নির্ধারিত বেস URL                                       |
 | `ctx.apiKey`                 | `string \| null` | প্রদান করা হলে API key                                  |
 
-## অনুসন্ধান
+## আবিষ্কার
 
-প্লাগইনগুলো নিম্নলিখিত স্থান থেকে খুঁজে পাওয়া হয়:
+প্লাগইনগুলি থেকে আবিষ্কৃত হয়:
 
-1. `~/.omniroute/plugins/<name>/` — ব্যবহারকারীর লোকাল ইনস্টলেশন
-2. `OMNIROUTE_PLUGIN_PATH` env var — কাস্টম ডিরেক্টরি
+1. `~/.omniroute/plugins/node_modules/<name>/` — যেখানে `omniroute plugin install` প্যাকেজ রাখে (একটি npm `--prefix`, `npm -g` নয়)
+2. `~/.omniroute/plugins/<name>/` — হ্যান্ড-কপি করা প্লাগইন ডিরেক্টরি
+3. `OMNIROUTE_PLUGIN_PATH` env var — কাস্টম ডিরেক্টরি
 
-দুটিই **শুধু CLI-এর জন্য**। সার্ভার-সাইড প্লাগইন রানটাইমের (মার্কেটপ্লেস/`plugin.json`
-প্লাগইন, যেগুলো প্রক্সির ভেতরে চলে) নিজস্ব স্ক্যানার ও নিজস্ব ওভাররাইড
-`OMNIROUTE_PLUGINS_DIR` রয়েছে — দেখুন
-[PLUGIN_MARKETPLACE.md → প্লাগইন ডিরেক্টরি](./PLUGIN_MARKETPLACE.md#plugin-directory)।
-একটি সেট করলে অন্যটি প্রভাবিত হয় না।
+সিমলিঙ্ক করা ডিরেক্টরি (npm `plugin install ./dir` এর জন্য কী তৈরি করে) অনুসরণ করা হয়।
 
-লোডিংয়ের ত্রুটিগুলো ধরা হয় এবং সতর্কতা হিসেবে দেখানো হয় — কোনো ত্রুটিপূর্ণ প্লাগইন কখনোই CLI-কে ক্র্যাশ করায় না।
+উভয়ই** CLI-শুধুমাত্র** . সার্ভার-সাইড প্লাগইন রানটাইম (মার্কেটপ্লেস/`plugin.json` প্লাগইন যা প্রক্সির ভিতরে চলে) এর নিজস্ব ওভাররাইড সহ নিজস্ব স্ক্যানার রয়েছে, `OMNIROUTE_PLUGINS_DIR` — [PLUGIN_MARKETPLACE.md → প্লাগইন ডিরেক্টরি](./PLUGIN_MARKETPLACE.md#plugin-directory) দেখুন। একটি সেট করা অন্যটিকে প্রভাবিত করে না।
+
+লোডিং ত্রুটি ধরা হয় এবং সতর্কতা হিসাবে মুদ্রিত হয় — একটি ভাঙা প্লাগইন কখনই CLI কে ক্র্যাশ করে না।
 
 ## নিরাপত্তা
 

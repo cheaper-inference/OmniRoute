@@ -155,13 +155,14 @@ test("parkedReason: a protected-surface park waits for protected-approved on thi
 
 // ───────────────────────────── config ─────────────────────────────
 
-test("landingProtectedCheck: optional boolean, shipped false, left out = absent", () => {
-  assert.equal(config.landingProtectedCheck, false, "shipped explicitly off");
+test("landingProtectedCheck: optional boolean, shipped true (owner, 2026-12-02), left out = absent", () => {
+  assert.equal(config.landingProtectedCheck, true, "shipped on");
   const raw = structuredClone(config);
   delete raw.landingProtectedCheck;
   const left = validateConfig(raw);
   assert.equal(left.ok, true, left.errors.join("; "));
   assert.equal(Object.hasOwn(left.config, "landingProtectedCheck"), false);
+  assert.equal(validateConfig({ ...raw, landingProtectedCheck: false }).ok, true);
   assert.equal(validateConfig({ ...raw, landingProtectedCheck: true }).ok, true);
   assert.deepEqual(validateConfig({ ...raw, landingProtectedCheck: "yes" }).errors, [
     "landingProtectedCheck: expected boolean",

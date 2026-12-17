@@ -4,9 +4,9 @@
 
 ---
 
-> **Cén áit a bhfuil cónaí air: gach eolaire barrleibhéil rianaithe agus comhad fréimhe, le cuspóir aonlíne.** Nuashonrú is déanaí: 2026-11-13 (OmniRoute v3.8.54)
+> **Cén áit a bhfuil cónaí air: gach eolaire barrleibhéil rianaithe agus comhad fréimhe, le cuspóir aonlíne.**
 >
-> Bain úsáid as an léarscáil seo chun do bhealach a dhéanamh timpeall an bhunachair chóid, ansin lean na naisc chuig na doiciméid tiomnaithe. Tomhaiseadh comhaireamh comhaid le `git ls-files` ar an dáta thuas. Athraíonn siad le beagnach gach scaoileadh, mar sin déileálann leo mar orduithe méide.
+> Bain úsáid as an léarscáil seo chun do bhealach a dhéanamh timpeall an bhunachair chód, ansin lean na naisc chuig na doiciméid tiomnaithe. Tagann comhaireamh comhaid ó `git ls-files` agus athraíonn siad le beagnach gach scaoileadh. Caitheamh leo mar orduithe méide.
 
 ## Crann barrleibhéil
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Cosáin áitiúla, ghinte nó phríobháideacha (ginearálta go léir, níor tiománaíodh riamh, níor cuireadh síos a thuilleadh orthu):
+Cosáin áitiúla, ghinte nó phríobháideacha (go léir gitiginithe, níor tiománaíodh riamh, gan cur síos breise orthu):
 
 ```
 node_modules/            # npm dependencies
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Teorainneacha earráide agus cúlchistí                                                                                                                                                               |
 
 leanann bealaí API `Route → CORS → Zod validation → optional auth → policy → handler`; féach [ARCHITECTURE.md](ARCHITECTURE.md) agus [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Tá na scáileáin Radar le feiceáil de réir réamhshocraithe. Tosaíonn sioncronú fothaí tar éis toiliú ón scáileán Radar nó na Sraitheanna Saor in Aisce. Féach [gníomhachtú Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### Leabharlann freastalaí `src/lib/` —
 
@@ -451,25 +453,26 @@ scripts/
 
 Pointí iontrála a úsáidtear go minic:
 
-| Script                                                              | Cuspóir                                                                                               |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`                                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` ( tógáil neamhspleách Next.js )                                                       |
-| `build/prepublish.ts`                                               | `npm run build:cli`: cóimeálann an npm `dist/`                                                        |
-| `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                                |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (athghiníonn PROVIDER_REFERENCE.md)                                  |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( gineann `src/app/docs/lib/openapi.generated.ts`)                                    |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (scátháin docs)                                                                    |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
-| `release/aggregate-changelog.mjs`                                   | Filleann sé blúirí `changelog.d/` isteach i `CHANGELOG.md`                                            |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (geata cruinneas doc)                                                 |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (bloic cosáin fréimhe rianaithe `_*` )                              |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (raicín méadrach in aghaidh `config/quality/`)                              |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                    |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                |
-| `dev/new-worktree.sh`                                               | Cruthaíonn crann oibre forbartha scoite — féach [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Sioncrónaíonn `packages/ui-kit/src` le gealltanas pionáilte in aghaidh an tsrutha                     |
+| Script                                                              | Cuspóir                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`                                                                            |
+| `build/build-next-isolated.mjs`                                     | Tógann sé Next.js tar éis an tseiceáil spleáchais dhúchais i `npm run build` agus `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | Bundles oibrithe neamhspleácha tar éis éiríonn Next.js `npm run build`                                 |
+| `build/prepublish.ts`                                               | `npm run build:cli`: cóimeálann an npm `dist/`                                                         |
+| `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                                 |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                           |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (athghiníonn PROVIDER_REFERENCE.md)                                   |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( gineann `src/app/docs/lib/openapi.generated.ts`)                                |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (scátháin docs)                                                                     |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                              |
+| `release/aggregate-changelog.mjs`                                   | Filleann sé blúirí `changelog.d/` isteach i `CHANGELOG.md`                                             |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (geata cruinneas doc)                                                  |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (bloic cosáin fréimhe rianaithe `_*` )                               |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (raicín méadrach in aghaidh `config/quality/`)                               |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                     |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                 |
+| `dev/new-worktree.sh`                                               | Cruthaíonn crann oibre forbartha scoite — féach [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)  |
+| `dev/sync-ui-kit.sh`                                                | Sioncrónaíonn `packages/ui-kit/src` le gealltanas pionáilte in aghaidh an tsrutha                      |
 
 Fardal geata agus polasaithe: [QUALITY_GATES.md](QUALITY_GATES.md).
 

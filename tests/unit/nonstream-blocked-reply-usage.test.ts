@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 process.env.APP_LOG_TO_FILE = "false";
@@ -46,7 +46,7 @@ test.afterEach(() => guardrailRegistry.clear());
 
 type UsageRow = { status: string; success: number; tokens_input: number; tokens_output: number };
 
-async function blockedRequest(guardrail: InstanceType<typeof BaseGuardrail>) {
+async function blockedRequest(t: TestContext, guardrail: InstanceType<typeof BaseGuardrail>) {
   await h.resetStorage();
   const connection = (await h.seedConnection("openai", {
     name: "blocked-usage",
@@ -60,16 +60,18 @@ async function blockedRequest(guardrail: InstanceType<typeof BaseGuardrail>) {
   const key = (await h.seedApiKey({})) as { id: string; key: string };
   guardrailRegistry.register(guardrail);
   globalThis.fetch = (async () => h.buildOpenAIResponse("secret answer")) as typeof fetch;
-  const res = await h.handleChat(
-    h.buildRequest({
-      authKey: key.key,
-      body: {
-        model: "openai/gpt-4o-mini",
-        stream: false,
-        messages: [{ role: "user", content: `blocked ${crypto.randomUUID()}` }],
-      },
-    })
-  );
+  const request = h.buildRequest({
+    authKey: key.key,
+    body: {
+      model: "openai/gpt-4o-mini",
+      stream: false,
+      messages: [{ role: "user", content: `blocked ${crypto.randomUUID()}` }],
+    },
+  });
+  // Read quota at the same instant it was charged, before the minute window can decay.
+  const quotaTime = Date.now();
+  const clock = t.mock.method(Date, "now", () => quotaTime);
+  const res = await h.handleChat(request).finally(() => clock.mock.restore());
   await res.text();
   const rows = (await h.waitFor(() => {
     const found = getDbInstance()
@@ -79,7 +81,7 @@ async function blockedRequest(guardrail: InstanceType<typeof BaseGuardrail>) {
       .all(key.id) as UsageRow[];
     return found.length > 0 ? found : null;
   })) as UsageRow[] | null;
-  return { res, rows: rows ?? [], key, connection };
+  return { res, rows: rows ?? [], key, connection, quotaTime };
 }
 
 for (const { name, guardrail, status } of [
@@ -91,12 +93,12 @@ for (const { name, guardrail, status } of [
       delete process.env[flag];
     });
     process.env[flag] = "true";
-    const result = await blockedRequest(guardrail);
+    const result = await blockedRequest(t, guardrail);
     assert.equal(result.res.status, status);
     assert.deepEqual(result.rows, [
       { status: String(status), success: 0, tokens_input: 4, tokens_output: 2 },
     ]);
-    const counters = getKeyQuotaCounters(result.key.id);
+    const counters = getKeyQuotaCounters(result.key.id, { now: () => result.quotaTime });
     assert.equal(counters.rpmUsed, 1);
     assert.equal(counters.tpmUsed, 6);
     const account = await providersDb.getProviderConnectionById(result.connection.id);
@@ -119,13 +121,13 @@ for (const { name, guardrail, status, legacyFailure } of [
       delete process.env[flag];
     });
     process.env[flag] = "false";
-    const result = await blockedRequest(guardrail);
+    const result = await blockedRequest(t, guardrail);
     assert.equal(result.res.status, status);
     assert.deepEqual(result.rows, [
       { status: "200", success: 1, tokens_input: 4, tokens_output: 2 },
       ...legacyFailure,
     ]);
-    const counters = getKeyQuotaCounters(result.key.id);
+    const counters = getKeyQuotaCounters(result.key.id, { now: () => result.quotaTime });
     assert.equal(counters.rpmUsed, 1);
     assert.equal(counters.tpmUsed, 6);
     const account = await providersDb.getProviderConnectionById(result.connection.id);

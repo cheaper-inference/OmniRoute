@@ -8,7 +8,10 @@ import {
 import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
-import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
+import {
+  dropTrailingHistoricalThinking,
+  isRestoredClaudeThinkingBlock,
+} from "../../services/claudeThinkingStore.ts";
 import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
@@ -505,12 +508,11 @@ function markFinalToolResults(body: ClaudeRequestBody, ttl?: string): void {
 }
 
 function markMessageCacheControl(msg: ClaudeMessage, ttl?: string): boolean {
-  const content = ensureMessageContentArray(msg);
-  if (content.length === 0) return false;
-  const lastIndex = content.length - 1;
-  content[lastIndex].cache_control =
-    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" };
-  return true;
+  // Anthropic rejects a breakpoint on a thinking block, so mark the last block it accepts.
+  return markLastCacheableBlock(
+    ensureMessageContentArray(msg),
+    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" }
+  );
 }
 
 /**
@@ -635,6 +637,19 @@ export function ensurePassthroughCacheBreakpoints(
   return body;
 }
 
+/** Providers whose Claude Messages upstream takes OmniRoute-managed cache breakpoints. */
+function acceptsClaudeCacheBreakpoints(provider: string | null): boolean {
+  return (
+    provider === "claude" ||
+    provider === "anthropic" ||
+    provider === "vertex" ||
+    provider === "vertex-partner" ||
+    // KEA-6323: DigitalOcean's native /v1/messages documents cache_control (5m / 1h).
+    provider === "digitalocean" ||
+    !!provider?.startsWith?.("anthropic-compatible-")
+  );
+}
+
 // Prepare request for Claude format endpoints
 // - Cleanup cache_control (unless preserveCacheControl=true for passthrough)
 // - Filter empty messages
@@ -671,14 +686,7 @@ export function prepareClaudeRequest(
 
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
-  const isVertexClaudeProvider = provider === "vertex" || provider === "vertex-partner";
-  const supportsPromptCaching =
-    provider === "claude" ||
-    provider === "anthropic" ||
-    isVertexClaudeProvider ||
-    provider?.startsWith?.("anthropic-compatible-");
-  // Vertex's documented default is a five-minute ephemeral cache. Omitting ttl is
-  // both cheaper and compatible with Claude models that reject the optional 1h TTL.
+  const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -815,6 +823,15 @@ export function prepareClaudeRequest(
     // Pass 1.5: Fix tool_use/tool_result ordering
     // Each tool_use must have tool_result in the NEXT message (not same message with other content)
     filtered = fixToolUseOrdering(filtered);
+
+    // Anthropic 400s on a past assistant turn that ends in thinking; an emptied turn goes here.
+    // A "none" node declared that it does not validate thinking: drop nothing.
+    if (thinkingReplayOverride !== "none") {
+      filtered = dropTrailingHistoricalThinking(filtered);
+    }
+    filtered = filtered.filter(
+      (msg) => !(msg.role === "assistant" && Array.isArray(msg.content) && msg.content.length === 0)
+    );
 
     body.messages = filtered;
     dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);

@@ -20,6 +20,7 @@ import {
   baseCheckRef,
   buildMergeMessage,
   candidateRef,
+  preflightIdFor,
 } from "../../../../scripts/merge-queue/contracts.mjs";
 import { createSandbox, inheritedGitEnvCleared } from "./helpers/git-sandbox.mjs";
 
@@ -61,7 +62,11 @@ const tipOf = (sandbox, ref) => sandbox.work(["rev-parse", "--verify", `${ref}^{
  * (its merge commits, top first: the first-parent line down to `on`, excluded).
  */
 let candidates = 0;
-function publishCandidate(sandbox, merges, { on = sandbox.baseSha(), trailerBase = on } = {}) {
+function publishCandidate(
+  sandbox,
+  merges,
+  { on = sandbox.baseSha(), trailerBase = on, batchId = "b1" } = {}
+) {
   const space = `refs/heads/candidate-${++candidates}`;
   const numbers = Array.from({ length: merges }, (_, i) => i + 1);
   const file = (n) => ({ path: `pr-${n}.txt`, content: `pr ${n}\n` });
@@ -86,7 +91,7 @@ function publishCandidate(sandbox, merges, { on = sandbox.baseSha(), trailerBase
       pr: { n, head, title: `feat: change ${n}`, author: "someone", labeledAt: "" },
       base: BASE,
       baseSha: base,
-      batchId: "b1",
+      batchId,
     });
     return commitRecord(`${space}/merged`, message, {
       from: n === 1 ? on : null,
@@ -101,7 +106,7 @@ function publishCandidate(sandbox, merges, { on = sandbox.baseSha(), trailerBase
     sandbox.work(["rev-list", "--count", ...flags, `${on}..${tip}`]).stdout;
   assert.deepEqual([count("--first-parent"), count("--merges")], [`${merges}`, `${merges}`]);
   const chain = sandbox.work(["rev-list", "--first-parent", `${on}..${tip}`]).stdout.split("\n");
-  return pushCandidate(sandbox, tip, candidateRef(BASE, "b1", tip), { base, on, heads, chain });
+  return pushCandidate(sandbox, tip, candidateRef(BASE, batchId, tip), { base, on, heads, chain });
 }
 
 function pushCandidate(sandbox, tip, branch, extra = {}) {
@@ -183,7 +188,8 @@ function runMain(sandbox, argv, options) {
   return { code, out, err, commands, fetches, sleeps };
 }
 
-const resolved = (candidate) => `BASE_SHA=${candidate.base}\nTARGET=${BASE}\nSOURCE=trailer\n`;
+const resolved = (candidate, preflight = false) =>
+  `BASE_SHA=${candidate.base}\nTARGET=${BASE}\nSOURCE=trailer\nPREFLIGHT=${preflight}\n`;
 const FETCH = (sha) => `git fetch --no-tags --depth=1 origin ${sha}`;
 const GONE = (sandbox) => pathToFileURL(join(sandbox.root, "gone")).href;
 /**
@@ -242,6 +248,20 @@ for (const merges of [1, 4, 40]) {
     assert.equal(runner.git.out(["show", `${candidate.base}:README.md`]), "sandbox");
   });
 }
+
+test("shallow checkout: a preflight ref is proven like a batch of one and prints PREFLIGHT=true", (t) => {
+  // What the `changes` job of ci.yml runs on a push of a preflight ref: one merge commit (the PR
+  // on the base tip), fetch-depth 1, GITHUB_REF.
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 1, { batchId: preflightIdFor(1) });
+  assert.match(candidate.branch, /^omni-queue\/release-v1\.0\.0\/pf1-[0-9a-f]{12}$/);
+  const runner = shallowCheckout(sandbox, candidate);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.err, "");
+  assert.equal(res.code, 0);
+  assert.equal(res.out, resolved(candidate, true));
+  assert.deepEqual(res.fetches, [FETCH(candidate.base)]);
+});
 
 test("shallow checkout: a base already in the checkout is not fetched again", (t) => {
   const sandbox = sandboxFor(t);
@@ -500,7 +520,7 @@ test("shallow checkout: a base-check candidate is its own base, without fetching
   const runner = shallowCheckout(sandbox, candidate);
   const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
   assert.equal(res.code, 0, res.err);
-  assert.equal(res.out, `BASE_SHA=${landed.tip}\nTARGET=\nSOURCE=self\n`);
+  assert.equal(res.out, `BASE_SHA=${landed.tip}\nTARGET=\nSOURCE=self\nPREFLIGHT=false\n`);
   assert.deepEqual(res.fetches, []);
 });
 

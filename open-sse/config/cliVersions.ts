@@ -54,22 +54,42 @@ export type CliVersionStatus = {
 // ---------------------------------------------------------------------------
 // Mutable store
 //
-// A module-level map rather than a settings read on every call: these getters sit
+// An in-memory map rather than a settings read on every call: these getters sit
 // on the per-request hot path (every upstream header set), and a SQLite round
 // trip per request is not acceptable. Hydrated at bootstrap and re-hydrated on
 // every settings write (see hydrateCliVersionOverrides).
+//
+// The map lives on globalThis, not in a module-level variable. A Next.js
+// standalone build loads this module once for the instrumentation hook, which
+// hydrates it at startup, and again for the route bundles that read it on every
+// request. Each copy had its own variable, so after a restart the request path
+// and GET /api/settings/cli-versions saw no override until it was saved again.
+// Same fix as src/domain/quotaCacheState.ts (#8065). Symbol.for keeps this
+// module dependency-free.
 // ---------------------------------------------------------------------------
 
-let overrides: CliVersionOverrides = {};
+const CLI_VERSION_OVERRIDES_KEY = Symbol.for("omniroute.cliVersionOverrides");
+
+type CliVersionOverridesStore = { overrides: CliVersionOverrides };
+
+function getStore(): CliVersionOverridesStore {
+  const root = globalThis as unknown as Record<symbol, CliVersionOverridesStore | undefined>;
+  let store = root[CLI_VERSION_OVERRIDES_KEY];
+  if (!store) {
+    store = { overrides: {} };
+    root[CLI_VERSION_OVERRIDES_KEY] = store;
+  }
+  return store;
+}
 
 /** Current overrides. Only well-formed versions are ever present. */
 export function getCliVersionOverrides(): CliVersionOverrides {
-  return { ...overrides };
+  return { ...getStore().overrides };
 }
 
 /** Override for one provider kind, or null when the operator has not set one. */
 export function getCliVersionOverride(key: CliVersionKey): string | null {
-  return overrides[key] ?? null;
+  return getStore().overrides[key] ?? null;
 }
 
 /**
@@ -93,8 +113,9 @@ export function normalizeCliVersionOverrides(input: unknown): CliVersionOverride
  * Replace the whole override map. Returns the map that was actually applied.
  */
 export function setCliVersionOverrides(input: unknown): CliVersionOverrides {
-  overrides = normalizeCliVersionOverrides(input);
-  return { ...overrides };
+  const store = getStore();
+  store.overrides = normalizeCliVersionOverrides(input);
+  return { ...store.overrides };
 }
 
 /**
@@ -109,6 +130,6 @@ export function setCliVersionOverrides(input: unknown): CliVersionOverrides {
 export function hydrateCliVersionOverrides(settings: unknown): boolean {
   const record =
     settings && typeof settings === "object" ? (settings as Record<string, unknown>) : {};
-  setCliVersionOverrides(record.cliVersionOverrides);
-  return Object.keys(overrides).length > 0;
+  const applied = setCliVersionOverrides(record.cliVersionOverrides);
+  return Object.keys(applied).length > 0;
 }

@@ -114,16 +114,18 @@ const MOVED_TO_CI: Record<string, [string, RegExp]> = {
 };
 
 test("ci.yml runs on the pull requests quality.yml guards, so one site per gate is enough", () => {
-  for (const [file, text] of [
-    ["ci.yml", ci],
-    ["quality.yml", quality],
-  ]) {
+  // quality.yml runs on every candidate but an omni-queue preflight ref, which runs only the
+  // static jobs of ci.yml (tests/unit/merge-queue/workflows.test.mjs).
+  for (const [file, text, candidates] of [
+    ["ci.yml", ci, /branches: \[main, "omni-queue\/\*\*"\]/],
+    ["quality.yml", quality, /branches: \[main, "omni-queue\/\*\*", "!omni-queue\/\*\/pf\*"\]/],
+  ] as const) {
     assert.match(
       text,
       /pull_request:\s*\n\s*branches: \[main, "release\/\*\*"\]/,
       `${file} runs on pull requests to main and release/**`
     );
-    assert.match(text, /branches: \[main, "omni-queue\/\*\*"\]/, `${file} runs on candidates`);
+    assert.match(text, candidates, `${file} runs on candidates`);
   }
   // The three ci.yml jobs run on every code change (drafts aside), like fast-gates.
   for (const job of ["lint", "quality-gate", "quality-extended"]) {
@@ -189,11 +191,12 @@ test("lint-guard's ESLint verdict and ratchet engine run once, in ci.yml Lint an
   assert.doesNotMatch(quality, /^ {2}lint-guard:\s*$/m, "quality.yml has no second ESLint job");
   assert.doesNotMatch(quality, /lint:json|eslint \./, "quality.yml runs no ESLint walk");
   // The no-new-warnings verdict: one ESLint walk with --max-warnings 0 and the 8 GB heap the
-  // cold full lint needs (2026-08-30: killed without output on a 7 GB runner).
+  // cold full lint needs (2026-08-30: killed without output on a 7 GB runner), on four worker
+  // threads (one per vCPU of the hosted runner).
   const lint = jobBlock(ci, "lint", "ci.yml");
   assert.match(
     lint,
-    /run: npm run lint:json -- --max-warnings 0\n\s+env:\n\s+NODE_OPTIONS: --max-old-space-size=8192/
+    /run: npm run lint:json -- --max-warnings 0 --concurrency 4\n\s+env:\n\s+NODE_OPTIONS: --max-old-space-size=8192/
   );
   // collect → ratchet → require-tighten → codeql on that same report.
   const gate = jobBlock(ci, "quality-gate", "ci.yml");

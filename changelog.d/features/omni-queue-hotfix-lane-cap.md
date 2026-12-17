@@ -1,1 +1,0 @@
-- **feat(merge-queue):** Cap the hotfix lane with the new `lanes.maxConsecutive` (shipped: 2): after that many hotfix batches in a row, a FIFO batch that can start goes before the next hotfix, so a run of hotfixes no longer keeps the queue standing.

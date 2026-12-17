@@ -196,7 +196,8 @@ async function postHandler(request: Request) {
     provider,
     null,
     allowedConnections,
-    `${provider}/${model}`
+    `${provider}/${model}`,
+    { serviceKind: "image" }
   );
   if (!credentialsResult) {
     return errorResponse(

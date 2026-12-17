@@ -1,3 +1,4 @@
+import { getByteplusBaseUrl } from "../../../byteplus.ts";
 import type { RegistryEntry } from "../../shared.ts";
 
 // BytePlus ModelArk (Ark) — OpenAI-compatible, ap-southeast-1 region, Bearer auth.
@@ -7,8 +8,8 @@ export const byteplusProvider: RegistryEntry = {
   alias: "bpm",
   format: "openai",
   executor: "default",
-  baseUrl: "https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions",
-  modelsUrl: "https://ark.ap-southeast.bytepluses.com/api/v3/models",
+  baseUrl: `${getByteplusBaseUrl()}/chat/completions`,
+  modelsUrl: `${getByteplusBaseUrl()}/models`,
   authType: "apikey",
   authHeader: "bearer",
   defaultContextLength: 128000,

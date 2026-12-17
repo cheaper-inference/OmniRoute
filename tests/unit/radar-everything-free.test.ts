@@ -69,12 +69,15 @@ test("offers sync runs without a key and sends no Authorization", async () => {
 });
 
 test("a legacy stored key is never sent by any feed sync", async () => {
-  const authorizations: (string | null)[] = [];
+  const requests: { path: string; authorization: string | null }[] = [];
   const deps = {
     getFlag: () => true,
     getSettings: () => legacySettings,
-    fetch: (async (_url, init) => {
-      authorizations.push(new Headers(init?.headers).get("authorization"));
+    fetch: (async (url, init) => {
+      requests.push({
+        path: new URL(String(url)).pathname,
+        authorization: new Headers(init?.headers).get("authorization"),
+      });
       return new Response(null, { status: 503 });
     }) satisfies typeof fetch,
   };
@@ -82,7 +85,21 @@ test("a legacy stored key is never sent by any feed sync", async () => {
   await syncRadarReferrals(deps);
   await syncRadarOffers(deps);
   await syncRadarIntel(deps);
-  assert.deepEqual(authorizations, [null, null, null, null]);
+  // The catalog sync reads /health first to learn the star gate state (plan 10, task 10).
+  assert.deepEqual(
+    requests.map(({ path }) => path),
+    [
+      "/health",
+      "/v1/catalog/latest",
+      "/v1/referrals/latest",
+      "/v1/offers/latest",
+      "/v1/intel/latest",
+    ]
+  );
+  assert.deepEqual(
+    requests.map(({ authorization }) => authorization),
+    [null, null, null, null, null]
+  );
 });
 
 test("Intel sync caches an empty supporter identity", async () => {
@@ -99,7 +116,11 @@ test("Intel sync caches an empty supporter identity", async () => {
 });
 
 test("Intel accessor serves a community-tier cache with no supporter identity", () => {
-  const result = getRadarIntel({ getFlag: () => true, getCache: () => intelCache });
+  const result = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => intelCache,
+  });
   assert.equal(result.intel?.version, version);
   assert.deepEqual(result.meta, { version, tier: "community", fetchedAt });
 });
@@ -223,4 +244,25 @@ test("unpublished Intel clears only its own persisted feed", async () => {
   assert.deepEqual(result, { status: "unpublished" });
   assert.equal(db.getRadarIntelCache(), null);
   assert.deepEqual(db.getRadarCache(), { ...catalogCache, generatedAt: null });
+});
+
+test("Intel accessor keeps a valid cache hidden without opt-in", () => {
+  let reads = 0;
+  const hidden = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: false }),
+    getCache: () => {
+      reads += 1;
+      return intelCache;
+    },
+  });
+  assert.deepEqual(hidden, { intel: null, meta: null });
+  assert.equal(reads, 0);
+
+  const shown = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => intelCache,
+  });
+  assert.equal(shown.intel?.version, version);
 });

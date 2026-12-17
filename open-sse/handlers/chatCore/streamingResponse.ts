@@ -1,9 +1,14 @@
+import { isKimiCoding, isKimiCapacityObservation } from "../../services/kimiConcurrency.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
 } from "../../utils/providerHttpAttempts.ts";
 import { projectFailureUsageErrorCode } from "./failureUsage.ts";
-import { isHedgeCancelledReasonError } from "../../services/combo/comboAbortReasons.ts";
+import {
+  isComboPerModelTimeoutAbort,
+  isHedgeCancelledReasonError,
+  isHedgeCancelledSignal,
+} from "../../services/combo/comboAbortReasons.ts";
 import { isPassiveCodex, recordRejectedToken } from "../../services/tokenRefresh/passiveCodex.ts";
 
 export { extractSystemRoleMessages, relocateDirectiveOnlyMessages } from "./claudeSystemRole.ts";
@@ -19,6 +24,11 @@ import {
 import { recoverAnthropicThinkingSignature } from "../chatCore/thinkingSignatureRecovery.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
+import {
+  isClientAbortError,
+  isDeadlineAbortReason,
+  raceClientAbort,
+} from "../../utils/clientAbort.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
 import { deleteSessionAccountAffinityBestEffort } from "@/lib/db/sessionAccountAffinity";
 import { buildStreamingResponseHeaders, stripStaleForwardingHeaders } from "./responseHeaders.ts";
@@ -68,6 +78,7 @@ import {
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
 import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
@@ -103,7 +114,10 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
-import { markBlocked as markAccountSemaphoreBlocked } from "../../services/accountSemaphore.ts";
+import {
+  markBlocked as markAccountSemaphoreBlocked,
+  PIPELINE_ACCOUNT_BLOCK_MS,
+} from "../../services/accountSemaphore.ts";
 import { lockModel, recordCoreOwnedAntigravityQuotaState } from "../../services/accountFallback.ts";
 
 import {
@@ -153,7 +167,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deps bag mirrors the barrel closure
 type Loose = any;
 
-export type StreamingDeps = Record<string, Loose>;
+export type StreamingDeps = Record<string, Loose> & { cachePrincipalId?: string | null };
 
 export async function runStreamingResponse(deps: StreamingDeps) {
   const result = await runStreamingResponseInner(deps);
@@ -216,6 +230,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     syncExecuteTranslatedBody,
     targetFormat,
     triedModels,
+    cachePrincipalId,
     trustedEffortContext,
     toolDisclosure,
     upstreamStream,
@@ -319,6 +334,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
             connectionId: nextConnectionId,
             provider,
             model,
+            signal: streamController.signal,
           }),
       },
       wire: {
@@ -347,7 +363,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         lockModel,
         recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
         markAccountSemaphoreBlocked: (key) => {
-          markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+          markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
         },
         isolateProbeFailures: () => shouldIsolateProbeFailures(),
         onCodexScopeRateLimited: async (params) => {
@@ -431,8 +447,12 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     } else {
       updatePendingScope(pendingScope, { stage: "provider_response_started" });
     }
-    // Ignore observations belonging to an obsolete Codex owner/credential.
-    if (isCodexResponseCurrent(providerResponse, providerResponse.ok))
+    // A translated Kimi busy error is not a physical quota response. Feeding its synthetic
+    // 429 into the rate limiter can disconnect a limiter with pending requests.
+    const observeRateLimits =
+      !isKimiCapacityObservation(providerResponse.headers) &&
+      isCodexResponseCurrent(providerResponse, providerResponse.ok);
+    if (observeRateLimits)
       updateFromHeaders(
         provider,
         responseConnectionId,
@@ -444,7 +464,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     // Store rate-limit headers for quota saturation signals
     try {
       const { storeRateLimitHeaders } = await import("@/lib/quota/saturationSignals");
-      if (isCodexResponseCurrent(providerResponse, providerResponse.ok))
+      if (observeRateLimits)
         storeRateLimitHeaders(responseConnectionId, provider, providerResponse.headers);
     } catch {
       // fail-open: saturation signal is best-effort
@@ -732,8 +752,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     (providerResponse.status === HTTP_STATUS.UNAUTHORIZED ||
       providerResponse.status === HTTP_STATUS.FORBIDDEN) &&
     !hadStreamOptions && // Skip refresh if failure may be from stream_options removal, not auth
-    // Codex recovery already ran through the owner-checked pipeline. Never bypass it here.
-    !(pipelineRecovered && provider === "codex") &&
+    // The primary pipeline already refreshed through the applicable ownership and admission checks.
+    !(pipelineRecovered && (provider === "codex" || isKimiCoding(provider))) &&
     !(await shouldIsolateProbeFailures()) &&
     !(await shouldSkipCredentialRefresh(provider, providerResponse))
   ) {
@@ -778,26 +798,102 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         }
       : null;
 
-    const newCredentials = (await tokens.refreshWithRetry(
-      () =>
-        tokens.runWithCasGuard(
-          casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-          () =>
-            tokens.runWithOnPersist(persistFn, () => executor.refreshCredentials(credentials, log))
-        ),
-      3,
-      log,
-      provider, // Explicitly pass the provider to avoid universally tripping the "unknown" circuit breaker
-      {
-        ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-        scope: resilienceSettings.tokenRefreshBreaker.scope,
-        failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-        cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
+    const refreshSignal = clientRawRequest?.signal?.aborted
+      ? clientRawRequest.signal
+      : streamController.signal;
+    const abortStreamingRefresh = () => {
+      const carry = {
+        upstreamHttpSelection,
+        translatedBody,
+        currentModel,
+        effectiveServiceTier,
+        finalBody,
+        pipelineRecovered,
+        providerHeaders,
+        providerResponse,
+        providerUrl,
+      };
+      if (isHedgeCancelledSignal(refreshSignal)) {
+        streamController.handleError(createSafeAbortError());
+        return {
+          response: createErrorResult(599, "Superseded by hedge sibling", null, "hedge_cancelled"),
+          carry,
+        };
       }
-    )) as null | {
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      );
+      if (
+        isDeadlineAbortReason(refreshSignal.reason) ||
+        isComboPerModelTimeoutAbort(refreshSignal)
+      ) {
+        const deadlineErr =
+          refreshSignal.reason instanceof Error
+            ? refreshSignal.reason
+            : new Error("Request timed out");
+        streamController.handleError(deadlineErr);
+        return {
+          response: createErrorResult(
+            HTTP_STATUS.GATEWAY_TIMEOUT,
+            "Request timed out",
+            null,
+            "upstream_timeout",
+            "upstream_timeout"
+          ),
+          carry,
+        };
+      }
+      streamController.handleError(createSafeAbortError());
+      return {
+        response: createErrorResult(499, "Request aborted"),
+        carry,
+      };
+    };
+    if (refreshSignal.aborted) return abortStreamingRefresh();
+
+    let newCredentials: null | {
       accessToken?: string;
       copilotToken?: string;
     };
+    try {
+      newCredentials = (await raceClientAbort(
+        tokens.refreshWithRetry(
+          () =>
+            tokens.runWithCasGuard(
+              casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
+              () =>
+                tokens.runWithOnPersist(persistFn, () =>
+                  executor.refreshCredentials(credentials, log)
+                )
+            ),
+          3,
+          log,
+          provider, // Explicitly pass the provider to avoid universally tripping the "unknown" circuit breaker
+          {
+            ...(casConnectionId ? { connectionId: casConnectionId } : {}),
+            scope: resilienceSettings.tokenRefreshBreaker.scope,
+            failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
+            cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
+            signal: refreshSignal,
+          }
+        ),
+        refreshSignal
+      )) as null | {
+        accessToken?: string;
+        copilotToken?: string;
+      };
+    } catch (refreshErr) {
+      if (refreshSignal.aborted || isClientAbortError(refreshErr)) {
+        return abortStreamingRefresh();
+      }
+      throw refreshErr;
+    }
+    if (refreshSignal.aborted) return abortStreamingRefresh();
 
     if (newCredentials?.accessToken || newCredentials?.copilotToken) {
       log?.info?.("TOKEN", `${provider?.toUpperCase()} | refreshed`);
@@ -821,6 +917,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           translatedBody,
           modelToCall: retryModelId,
           ...trustedEffortContext,
+          cachePrincipalId,
           provider,
           targetFormat,
           credentials: getExecutionCredentials(),
@@ -1156,7 +1253,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       (upstreamDiagnostic = relogFallbackDiagnostic(reqLogger, provider, diagnostic));
     // Rate limiter updated in applyProviderFailureClassification
 
-    const finishHttpFailure = (errorCode: string) => {
+    const finishHttpFailure = async (errorCode: string) => {
+      await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
       persistAttemptLogs({
         upstreamHttpSelection,
         status: statusCode,

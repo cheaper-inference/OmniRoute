@@ -23,8 +23,10 @@ import test from "node:test";
 import { load } from "js-yaml";
 import {
   baseCheckRef,
+  batchIdFor,
   botIdentity,
   candidateRef,
+  preflightIdFor,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { normalizeCheckName } from "../../../scripts/merge-queue/classify.mjs";
 import { signingKeyPath } from "../../../scripts/merge-queue/compose.mjs";
@@ -379,6 +381,9 @@ function pushContext(ref, { eventName = "push", vars = anyVar("true") } = {}) {
         queueCandidate: "false",
         candidateBase: ref.startsWith("refs/heads/omni-queue/") ? BASE_SHA : "",
         candidateSource: ref.startsWith("refs/heads/omni-queue/") ? "trailer" : "",
+        // PREFLIGHT=false is what candidate-base.mjs prints for a batch or a base-check ref; a
+        // preflight ref is preflightContext().
+        preflight: ref.startsWith("refs/heads/omni-queue/") ? "false" : "",
         domains: "build,catalog,cli,core,db,docs,i18n,provider,routing,tests,ui,workflow",
       },
     },
@@ -3384,6 +3389,10 @@ test("the contexts these tests model are the workflows' real triggers", () => {
   const advice =
     "add a context for it in baseRelativeContexts() / nonCandidateContexts() before widening " +
     "this list";
+  const PUSH_BRANCHES = {
+    "ci.yml": ["main", "omni-queue/**"],
+    "quality.yml": ["main", "omni-queue/**", "!omni-queue/*/pf*"],
+  };
   for (const file of Object.values(PROFILES)) {
     const on = triggers(loadWorkflow(file));
     assert.deepEqual(
@@ -3400,10 +3409,22 @@ test("the contexts these tests model are the workflows' real triggers", () => {
     );
     assert.deepEqual(
       on.push.branches,
-      ["main", "omni-queue/**"],
+      PUSH_BRANCHES[file],
       `${file}: push branches: a new push branch starts runs no test models; ${advice}`
     );
     for (const branch of on.push.branches) {
+      // A negative pattern starts no run. The one of quality.yml takes away the preflight refs
+      // (tested apart, below) and none of the modelled pushes.
+      if (branch.startsWith("!")) {
+        for (const ref of pushRefs) {
+          const name = ref.replace(/^refs\/heads\//, "");
+          assert.ok(
+            !ghGlobToRegExp(branch.slice(1)).test(name),
+            `${file}: ${branch} drops ${name}`
+          );
+        }
+        continue;
+      }
       assert.ok(
         [...pushRefs].some((ref) =>
           branchFilterMatches({ branches: [branch] }, ref.replace(/^refs\/heads\//, ""))
@@ -3412,4 +3433,438 @@ test("the contexts these tests model are the workflows' real triggers", () => {
       );
     }
   }
+});
+
+// ───────────────────────────── pre-admission (preflight) refs ─────────────────────────────
+//
+// A preflight ref, omni-queue/<base>/pf<PR>-<sha12>, carries one PR composed on the base tip, and
+// only the static jobs of ci.yml run on it. The `changes` job says the ref is a preflight (its
+// `preflight` output, the PREFLIGHT= line of candidate-base.mjs that candidate-base.test.mjs
+// pins), every job outside the allow-list puts PREFLIGHT_TERM in front of its condition, and
+// quality.yml never starts. On every other ref and event the term is true and changes nothing.
+
+const PREFLIGHT_BRANCH = candidateRef("release/v3.8.54", preflightIdFor(21345), CANDIDATE_SHA);
+const PREFLIGHT_REPEAT_BRANCH = candidateRef(
+  "release/v3.8.54",
+  preflightIdFor(21345, 2),
+  CANDIDATE_SHA
+);
+const PREFLIGHT_REF = `refs/heads/${PREFLIGHT_BRANCH}`;
+const PREFLIGHT_TERM = "needs.changes.outputs.preflight != 'true'";
+/** The allow-list: the ci.yml jobs that run on a preflight ref. */
+const PREFLIGHT_RUNS = ["changes", "lint", "candidate-preflight"];
+/** The ci.yml jobs that carry PREFLIGHT_TERM in front of their condition. */
+const PREFLIGHT_SKIPS = [
+  "quality-gate",
+  "quality-extended",
+  "docs-sync-strict",
+  "docs-lint",
+  "i18n-ui-coverage",
+  "i18n-glossary-zhcn",
+  "i18n",
+  "build",
+  "package-artifact",
+  "electron-package-smoke",
+  "install-scripts-policy",
+  "test-unit",
+  "test-bun-sqlite",
+  "test-vitest",
+  "test-e2e",
+  "test-integration",
+  "test-security",
+  "test-ecosystem",
+  "test-protocols-e2e",
+  "admission-verdict",
+  "ci-summary",
+];
+/**
+ * The ci.yml jobs that never run on a preflight ref and carry no term, each with its reason:
+ * `pull_request` (the job runs on that event only), or the job whose success it waits for, itself
+ * off a preflight ref.
+ */
+const PREFLIGHT_NEVER = {
+  "pr-test-policy": "pull_request",
+  "coverage-pr-comment": "pull_request",
+  "test-doc-pinned": "pull_request",
+  "test-coverage": "test-unit",
+  sonarqube: "test-coverage",
+};
+
+/** A push of a preflight ref, as the `changes` job reports it. */
+function preflightContext(options) {
+  const ctx = pushContext(PREFLIGHT_REF, options);
+  ctx.__outputs.changes.preflight = "true";
+  return ctx;
+}
+
+/** The expression of an `if:`, without its `${{ }}` wrapper. */
+function bareCondition(expr) {
+  const text = String(expr ?? "").trim();
+  const whole = /^\$\{\{([\s\S]*)\}\}$/.exec(text);
+  return (whole ? whole[1] : text).trim();
+}
+
+/** The operands of the outermost `&&` chain of a parsed expression, left to right. */
+const conjuncts = (node) =>
+  node.k === "and" ? [...conjuncts(node.a), ...conjuncts(node.b)] : [node];
+const sameNode = (text) => {
+  const wanted = JSON.stringify(parse(text));
+  return (node) => JSON.stringify(node) === wanted;
+};
+
+/**
+ * What is wrong with the preflight profile of a parsed ci.yml, as a list (empty for the real
+ * file): a job in none of the three classes, a term that is missing, not in front of the condition
+ * or on a job of another class, a reason of PREFLIGHT_NEVER that no longer holds, and, evaluated
+ * with every repository variable on and then off, a job that runs on a preflight ref against its
+ * class.
+ */
+function preflightFindings(wf) {
+  const findings = [];
+  const classified = [...PREFLIGHT_RUNS, ...PREFLIGHT_SKIPS, ...Object.keys(PREFLIGHT_NEVER)];
+  if (new Set(classified).size !== classified.length) findings.push("a job is in two classes");
+  for (const id of Object.keys(wf.jobs)) {
+    if (!classified.includes(id)) findings.push(`${id}: in no class of the preflight profile`);
+  }
+  const isTerm = sameNode(PREFLIGHT_TERM);
+  const isStatus = (node) => sameNode("always()")(node) || sameNode("!cancelled()")(node);
+  for (const id of classified) {
+    const job = wf.jobs[id];
+    if (!job) {
+      findings.push(`${id}: classified, but not a job`);
+      continue;
+    }
+    const needs = [job.needs ?? []].flat();
+    const text = bareCondition(job.if);
+    const operands = text ? conjuncts(parse(text)) : [];
+    const reads = JSON.stringify(job).split("needs.changes.outputs.preflight").length - 1;
+    if (!PREFLIGHT_SKIPS.includes(id)) {
+      if (reads) findings.push(`${id}: reads the preflight output outside the skip list`);
+    } else {
+      // The term reads needs.changes: without that dependency it would be true on every ref.
+      if (!needs.includes("changes")) findings.push(`${id}: the term needs \`changes\``);
+      // In front of the condition: first, or right after the status function. An operand of the
+      // outermost && chain, so no `||` beside it can run the job on a preflight ref.
+      const front = operands.length && isStatus(operands[0]) ? 1 : 0;
+      if (operands.findIndex(isTerm) !== front) {
+        findings.push(`${id}: the term is not in front of the condition`);
+      }
+      if (reads !== 1) findings.push(`${id}: reads the preflight output ${reads} times`);
+    }
+    const why = PREFLIGHT_NEVER[id];
+    if (why === "pull_request") {
+      if (!operands.some(sameNode("github.event_name == 'pull_request'"))) {
+        findings.push(`${id}: no longer a pull-request-only job`);
+      }
+    } else if (why) {
+      const waits =
+        needs.includes(why) && operands.some(sameNode(`needs.${why}.result == 'success'`));
+      if (!waits) findings.push(`${id}: no longer waits for the success of ${why}`);
+      if (PREFLIGHT_RUNS.includes(why)) findings.push(`${id}: ${why} runs on a preflight ref`);
+    }
+  }
+  for (const vars of [anyVar("true"), anyVar("")]) {
+    const scheduled = scheduledJobs(wf, preflightContext({ vars }));
+    for (const [id, runs] of Object.entries(scheduled)) {
+      if (runs === PREFLIGHT_RUNS.includes(id)) continue;
+      findings.push(`${id}: ${runs ? "runs" : "does not run"} on a preflight ref`);
+    }
+  }
+  return [...new Set(findings)];
+}
+
+/** The check name of every job of `wf` under `ctx`: rendered when it runs, unevaluated when not. */
+const checkNames = (wf, ctx, scheduled) =>
+  Object.fromEntries(
+    Object.entries(wf.jobs).map(([id, job]) => [
+      id,
+      scheduled[id] ? jobName(wf, id, ctx, scheduled) : skippedCheckName(id, job),
+    ])
+  );
+
+test("ci.yml: the changes job reports a preflight ref in its `preflight` output", () => {
+  const changes = loadWorkflow("ci.yml").jobs.changes;
+  assert.equal(changes.outputs.preflight, "${{ steps.candidate.outputs.PREFLIGHT }}");
+  // The step that prints PREFLIGHT= is the one that resolves the candidate base (its command is
+  // pinned above): it runs on a preflight ref as on any omni-queue ref.
+  const resolver = changes.steps.find((s) => s.id === "candidate");
+  const withStep = (ctx, outputs) => ({ ...ctx, steps: { candidate: { outputs } } });
+  const output = (ctx, outputs) => render(changes.outputs.preflight, withStep(ctx, outputs)) ?? "";
+  const preflight = pushContext(PREFLIGHT_REF);
+  assert.equal(condition(resolver.if, preflight), true);
+  assert.equal(output(preflight, { BASE_SHA, PREFLIGHT: "true" }), "true");
+  const candidate = pushContext(CANDIDATE_REF);
+  assert.equal(condition(resolver.if, candidate), true);
+  assert.equal(output(candidate, { BASE_SHA, PREFLIGHT: "false" }), "false");
+  // Everywhere else the step is skipped and the output is empty.
+  for (const ctx of [
+    pushContext("refs/heads/main"),
+    pushContext("refs/heads/gh-readonly-queue/x", { eventName: "merge_group" }),
+    pushContext("refs/heads/release/v3.8.54", { eventName: "workflow_dispatch" }),
+    prContext("fix/example"),
+    prContext(PREFLIGHT_BRANCH),
+  ]) {
+    assert.equal(condition(resolver.if, ctx), false, ctx.github.ref);
+    assert.equal(output(ctx, {}), "", ctx.github.ref);
+  }
+  // quality.yml never starts on a preflight ref: its changes job has no such output to give.
+  assert.equal(loadWorkflow("quality.yml").jobs.changes.outputs.preflight, undefined);
+});
+
+test("every ci.yml job runs on a preflight ref only if it is on the allow-list", () => {
+  const ci = loadWorkflow("ci.yml");
+  assert.deepEqual(preflightFindings(ci), []);
+  assert.equal(PREFLIGHT_SKIPS.length, 21);
+  const ctx = preflightContext();
+  const scheduled = scheduledJobs(ci, ctx);
+  const running = Object.keys(ci.jobs).filter((id) => scheduled[id]);
+  assert.deepEqual(
+    running.map((id) => jobName(ci, id, ctx, scheduled)),
+    ["Change Classification", "Lint", "Candidate Pre-flight (static)"]
+  );
+  for (const id of running) {
+    // Hosted runners, like every omni-queue ref, and no secret but the read-only GITHUB_TOKEN:
+    // a preflight runs PR code.
+    for (const label of labelsOf(ci.jobs[id], ctx)) assert.match(String(label), hosted, id);
+    const secrets = [...JSON.stringify(ci.jobs[id]).matchAll(/secrets\.([A-Za-z0-9_]+)/g)]
+      .map((m) => m[1])
+      .filter((name) => name !== "GITHUB_TOKEN");
+    assert.deepEqual(secrets, [], `${id} names a secret and runs on a preflight ref`);
+  }
+
+  // Each way the profile can break is a finding.
+  const findingsOf = (mutate) => {
+    const wf = loadWorkflow("ci.yml");
+    mutate(wf.jobs);
+    return preflightFindings(wf);
+  };
+  const strip = (job) => {
+    job.if = String(job.if).replace(`${PREFLIGHT_TERM} && `, "");
+  };
+  // A job added later, in no class: it would run on every preflight.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs["new-job"] = { needs: "changes", "runs-on": "ubuntu-latest", steps: [{ run: "true" }] };
+    }),
+    ["new-job: in no class of the preflight profile", "new-job: runs on a preflight ref"]
+  );
+  // The term taken off the unit chain: those jobs run, and so does the one that waits for them.
+  // test-unit also waits for install-scripts-policy (same condition), so the chain loses the term
+  // on both; with the term off test-unit alone, the skipped policy job still holds it back.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      strip(jobs["install-scripts-policy"]);
+      strip(jobs["test-unit"]);
+    }),
+    [
+      "install-scripts-policy: the term is not in front of the condition",
+      "install-scripts-policy: reads the preflight output 0 times",
+      "test-unit: the term is not in front of the condition",
+      "test-unit: reads the preflight output 0 times",
+      "install-scripts-policy: runs on a preflight ref",
+      "test-unit: runs on a preflight ref",
+      "test-coverage: runs on a preflight ref",
+    ]
+  );
+  for (const id of PREFLIGHT_SKIPS) {
+    const findings = findingsOf((jobs) => strip(jobs[id]));
+    assert.ok(findings.includes(`${id}: the term is not in front of the condition`), id);
+    // With the term gone the job runs there, unless it waits (no status function) for a job
+    // that is still skipped.
+    const waits =
+      !STATUS_FN.test(String(ci.jobs[id].if)) &&
+      [ci.jobs[id].needs].flat().some((dep) => PREFLIGHT_SKIPS.includes(dep));
+    assert.equal(findings.includes(`${id}: runs on a preflight ref`), !waits, id);
+  }
+  // The term beside an `||`: present, and bypassed.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs.build.if = `\${{ ${PREFLIGHT_TERM} || github.event_name != 'pull_request' }}`;
+    }),
+    ["build: the term is not in front of the condition", "build: runs on a preflight ref"]
+  );
+  // The term on a job of the allow-list.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs.lint.if = `\${{ ${PREFLIGHT_TERM} && (${bareCondition(jobs.lint.if)}) }}`;
+    }),
+    [
+      "lint: reads the preflight output outside the skip list",
+      "lint: does not run on a preflight ref",
+      // Quality Ratchet reads lint's result under !cancelled(); its own term still skips it.
+    ]
+  );
+  // `changes` out of the needs of a job with the term: the term would read nothing.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs["package-artifact"].needs = ["build"];
+    }),
+    ["package-artifact: the term needs `changes`"]
+  );
+  // A job without the term whose reason to be off no longer holds.
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs["test-coverage"].if = "${{ !cancelled() }}";
+    }),
+    // SonarQube stays off: it also refuses every omni-queue ref by itself.
+    [
+      "test-coverage: no longer waits for the success of test-unit",
+      "test-coverage: runs on a preflight ref",
+    ]
+  );
+  assert.deepEqual(
+    findingsOf((jobs) => {
+      jobs["pr-test-policy"].if = "${{ github.event.pull_request.draft == false }}";
+    }),
+    ["pr-test-policy: no longer a pull-request-only job", "pr-test-policy: runs on a preflight ref"]
+  );
+});
+
+/** Every event and ref that exists without a preflight ref: [name, context]. */
+function contextsOffPreflight() {
+  const ready = () => prContext("fix/example");
+  const lane = (key, value) => {
+    const ctx = ready();
+    ctx.__outputs.changes[key] = value;
+    return [`a ready PR, ${key} ${value}`, ctx];
+  };
+  const docsOnly = ready();
+  Object.assign(docsOnly.__outputs.changes, { code: "false", i18n: "false" });
+  const branch = (id) => `refs/heads/${candidateRef("release/v3.8.54", id, CANDIDATE_SHA)}`;
+  return [
+    ["a batch candidate push", pushContext(CANDIDATE_REF)],
+    ["a batch candidate push, variables off", pushContext(CANDIDATE_REF, { vars: anyVar("") })],
+    ["an infra retry of a batch", pushContext(branch(batchIdFor(42, 1)))],
+    ["a bisection segment", pushContext(branch(batchIdFor(43)))],
+    [
+      "a base-check push",
+      pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`),
+    ],
+    [
+      "an infra retry of a base check",
+      pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA, 1)}`),
+    ],
+    ["a push to main", pushContext("refs/heads/main")],
+    ["a push to main, variables off", pushContext("refs/heads/main", { vars: anyVar("") })],
+    ["merge_group", pushContext("refs/heads/gh-readonly-queue/x", { eventName: "merge_group" })],
+    [
+      "workflow_dispatch",
+      pushContext("refs/heads/release/v3.8.54", { eventName: "workflow_dispatch" }),
+    ],
+    [
+      "workflow_dispatch of a batch candidate ref",
+      pushContext(CANDIDATE_REF, { eventName: "workflow_dispatch" }),
+    ],
+    ["a ready PR", ready()],
+    ["an ordinary draft", prContext("fix/example", { draft: true })],
+    ["a Mergify queue draft", prContext(MERGIFY_HEAD, { draft: true, user: MERGIFY_USER })],
+    ["a PR opened from a batch candidate head", prContext(CANDIDATE_BRANCH)],
+    // github.ref is the PR merge ref: the head branch alone never makes a preflight.
+    ["a PR opened from a preflight head", prContext(PREFLIGHT_BRANCH)],
+    lane("code", "false"),
+    lane("docs", "false"),
+    lane("i18n", "false"),
+    lane("testsOnly", "true"),
+    lane("e2eSurface", "true"),
+    ["a docs-only PR", docsOnly],
+    ["a retarget", editedContext(ready(), { base: RETARGET })],
+    // Every job is skipped, so `changes` exposes no output at all.
+    ["a PR title edit", { ...editedContext(ready(), TITLE_BODY.title), __outputs: {} }],
+  ];
+}
+
+test("ci.yml: off a preflight ref the term is true, and every event schedules what it does without it", () => {
+  const ci = loadWorkflow("ci.yml");
+  // The same workflow with the term taken off each condition: `term && (X)` becomes `(X)`.
+  const without = loadWorkflow("ci.yml");
+  for (const id of PREFLIGHT_SKIPS) {
+    const job = without.jobs[id];
+    const stripped = String(job.if).replace(`${PREFLIGHT_TERM} && `, "");
+    assert.notEqual(stripped, job.if, `${id} carries the term`);
+    job.if = stripped;
+  }
+  assert.ok(!JSON.stringify(without.jobs).includes("needs.changes.outputs.preflight"));
+
+  const ran = new Set();
+  for (const [name, base] of contextsOffPreflight()) {
+    // What `changes` can report off a preflight ref: PREFLIGHT=false (a batch or a base-check
+    // ref), an empty output (the step did not run), no output (`changes` skipped or failed).
+    for (const preflight of ["false", "", undefined]) {
+      const label = `${name}, preflight output ${JSON.stringify(preflight)}`;
+      const changes = { ...base.__outputs.changes, preflight };
+      if (preflight === undefined) delete changes.preflight;
+      const ctx = base.__outputs.changes ? { ...base, __outputs: { changes } } : base;
+      const needs = { changes: { result: "success", outputs: ctx.__outputs.changes ?? {} } };
+      assert.equal(condition(PREFLIGHT_TERM, { ...ctx, needs }), true, `${label}: the term`);
+      const expected = scheduledJobs(without, ctx);
+      const actual = scheduledJobs(ci, ctx);
+      assert.deepEqual(actual, expected, label);
+      assert.deepEqual(checkNames(ci, ctx, actual), checkNames(without, ctx, expected), label);
+      for (const id of Object.keys(actual)) if (actual[id]) ran.add(id);
+    }
+  }
+  // The comparison is not vacuous: between them the contexts run every job of the workflow.
+  assert.deepEqual([...ran].sort(), Object.keys(ci.jobs).sort());
+  const candidate = scheduledJobs(ci, pushContext(CANDIDATE_REF));
+  for (const id of PREFLIGHT_SKIPS) assert.equal(candidate[id], true, `${id} on a candidate`);
+  // And it can tell: on a preflight ref the two differ, and without the term a preflight ref
+  // would run the profile of a batch candidate.
+  const preflight = preflightContext();
+  assert.notDeepEqual(scheduledJobs(ci, preflight), scheduledJobs(without, preflight));
+  assert.deepEqual(scheduledJobs(without, preflight), candidate);
+});
+
+test("every shipped preflight.checks name is a job that runs on a preflight ref", () => {
+  // The names come from the shipped config, never from a copy typed here.
+  const checks = queueConfig.preflight?.checks;
+  assert.ok(Array.isArray(checks) && checks.length > 0, "config.json writes preflight.checks");
+  const ci = loadWorkflow("ci.yml");
+  const ctx = preflightContext();
+  const scheduled = scheduledJobs(ci, ctx);
+  const names = checkNames(ci, ctx, scheduled);
+  const produced = new Set(
+    Object.keys(names)
+      .filter((id) => scheduled[id])
+      .map((id) => names[id])
+  );
+  for (const name of checks) {
+    assert.ok(produced.has(name), `${name} does not run on a preflight ref`);
+    // Only a deterministic check can prove a PR red without a re-run.
+    assert.ok(queueConfig.deterministicChecks.includes(name), `${name} is not deterministic`);
+  }
+  // No check a landing waits for exists on a preflight commit: both gates stay off it.
+  for (const name of [...queueConfig.requiredChecks, ...queueConfig.aggregateChecks]) {
+    assert.ok(!Object.values(names).includes(name), `${name} on a preflight ref`);
+  }
+});
+
+test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-up do", () => {
+  const ci = loadWorkflow("ci.yml");
+  const quality = loadWorkflow("quality.yml");
+  assert.deepEqual(triggers(ci).push.branches, ["main", "omni-queue/**"]);
+  assert.deepEqual(triggers(quality).push.branches, ["main", "omni-queue/**", "!omni-queue/*/pf*"]);
+  for (const branch of [PREFLIGHT_BRANCH, PREFLIGHT_REPEAT_BRANCH]) {
+    assert.equal(pushFires(ci, branch), true, branch);
+    assert.equal(pushFires(quality, branch), false, branch);
+    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml", "omni-queue.yml"], branch);
+  }
+  // Every ref the queue pushes for a batch or a base check still starts both, also on a base
+  // whose sanitized name starts with "pf": the pattern reads the segment after the base.
+  for (const base of ["release/v3.8.54", "pf/next", "pf"]) {
+    for (const branch of [
+      candidateRef(base, batchIdFor(1), CANDIDATE_SHA),
+      candidateRef(base, batchIdFor(42, 1), CANDIDATE_SHA),
+      baseCheckRef(base, CANDIDATE_SHA),
+      baseCheckRef(base, CANDIDATE_SHA, 1),
+    ]) {
+      assert.equal(pushFires(ci, branch), true, branch);
+      assert.equal(pushFires(quality, branch), true, branch);
+    }
+    const preflight = candidateRef(base, preflightIdFor(7), CANDIDATE_SHA);
+    assert.equal(pushFires(ci, preflight), true, preflight);
+    assert.equal(pushFires(quality, preflight), false, preflight);
+  }
+  assert.equal(pushFires(quality, "main"), true);
+  assert.equal(pushFires(quality, "release/v3.8.54"), false);
+  assert.equal(pushFires(quality, "omni-queue-state"), false);
 });

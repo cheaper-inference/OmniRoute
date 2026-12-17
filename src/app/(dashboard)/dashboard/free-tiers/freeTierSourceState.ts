@@ -1,9 +1,11 @@
+import type { RadarStarStatus } from "@/shared/components/StarUnlockCard";
 import type { FreeTierSummarySource } from "@/shared/types/freeTierSummary";
 
 export interface RadarStatusSnapshot {
   httpStatus: number;
   body: {
     settings: { optIn: boolean };
+    star?: RadarStarStatus;
     feeds: {
       catalog: { available: boolean; fetchedAt?: string };
       intel?: { available: boolean };
