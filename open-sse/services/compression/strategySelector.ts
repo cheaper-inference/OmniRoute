@@ -560,6 +560,13 @@ export async function applyCompressionAsync(
   return { ...result, body: projected.restore(result.body) };
 }
 
+/**
+ * Results a worker handed back uncompressed after a timeout or an out-of-memory exit (the
+ * catch below). The result memo must not store them: every later identical request would get
+ * the uncompressed body from the cache instead of a new compression attempt.
+ */
+const workerGiveUpResults = new WeakSet<CompressionResult>();
+
 async function runCompressionAsync(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -608,7 +615,7 @@ async function runCompressionAsync(
     });
     // Same contract as the sync path: store the internal clone; return the caller's own
     // object so later caller mutations cannot corrupt the cache (#11727 semantics).
-    memoStore(key, result);
+    if (!workerGiveUpResults.has(result)) memoStore(key, result);
     return result;
   }
   const workerOptions = options
@@ -625,9 +632,7 @@ async function runCompressionAsync(
         ...(options.rtkStructuralRenderersEnabled === undefined
           ? {}
           : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
-        ...(options.cachingContext === undefined
-          ? {}
-          : { cachingContext: options.cachingContext }),
+        ...(options.cachingContext === undefined ? {} : { cachingContext: options.cachingContext }),
       }
     : undefined;
   const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
@@ -651,7 +656,9 @@ async function runCompressionAsync(
       // reported instead of swallowed, which was the actual defect.
       const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
       if (!shouldRetryCompressionInProcess(workerError)) {
-        return { body, compressed: false, stats: null };
+        const uncompressed: CompressionResult = { body, compressed: false, stats: null };
+        workerGiveUpResults.add(uncompressed);
+        return uncompressed;
       }
     }
   }
