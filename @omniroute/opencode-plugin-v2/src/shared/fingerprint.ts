@@ -33,7 +33,9 @@ export interface CatalogFingerprintModel {
 function serializeCapabilities(caps: CatalogFingerprintModel["capabilities"]): string {
   if (!caps) return "";
   const tiers = Array.isArray(caps.effort_tiers)
-    ? [...caps.effort_tiers].filter((t) => typeof t === "string" && t.length > 0).sort().join(",")
+    ? JSON.stringify(
+        [...caps.effort_tiers].filter((t) => typeof t === "string" && t.length > 0).sort()
+      )
     : "";
   const flags = [
     caps.tool_calling,
@@ -55,8 +57,12 @@ export function catalogContentFingerprint(
 ): string {
   const modelLines = models
     .map((m) => {
-      const inMod = Array.isArray(m.input_modalities) ? [...m.input_modalities].sort().join(",") : "";
-      const outMod = Array.isArray(m.output_modalities) ? [...m.output_modalities].sort().join(",") : "";
+      const inMod = Array.isArray(m.input_modalities)
+        ? JSON.stringify([...m.input_modalities].sort())
+        : "";
+      const outMod = Array.isArray(m.output_modalities)
+        ? JSON.stringify([...m.output_modalities].sort())
+        : "";
       return [
         m.id,
         m.release_date ?? "",

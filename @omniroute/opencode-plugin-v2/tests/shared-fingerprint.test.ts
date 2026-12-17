@@ -62,6 +62,24 @@ describe("catalogContentFingerprint", () => {
       catalogContentFingerprint(updatedTiers, combos)
     );
   });
+  it("distinguishes comma-containing values from separate array entries", () => {
+    const model = { id: "a" };
+    const combos = [{ id: "combo-a" }];
+    assert.notEqual(
+      catalogContentFingerprint(
+        [{ ...model, capabilities: { effort_tiers: ["high,low"] } }],
+        combos
+      ),
+      catalogContentFingerprint(
+        [{ ...model, capabilities: { effort_tiers: ["high", "low"] } }],
+        combos
+      )
+    );
+    assert.notEqual(
+      catalogContentFingerprint([{ ...model, input_modalities: ["image,text"] }], combos),
+      catalogContentFingerprint([{ ...model, input_modalities: ["image", "text"] }], combos)
+    );
+  });
 });
 
 describe("optionalTierFingerprint", () => {
