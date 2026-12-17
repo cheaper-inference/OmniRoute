@@ -3185,7 +3185,6 @@
     "videoDescription": "Videók készítése AnimateDiff és Stable Video Diffusion használatával ComfyUI-n vagy SD WebUI-n keresztül.",
     "musicDescription": "Zene komponálása Stable Audio Open vagy MusicGen használatával ComfyUI-n keresztül.",
     "kinds": {
-      "llm": "LLM",
       "embedding": "Beágyazás",
       "image": "Kép",
       "imageToText": "Képből szöveg",

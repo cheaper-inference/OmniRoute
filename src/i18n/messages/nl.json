@@ -3185,7 +3185,6 @@
     "videoDescription": "Maak video's met AnimateDiff, Stable Video Diffusion via ComfyUI of SD WebUI.",
     "musicDescription": "Componeer muziek met Stable Audio Open of MusicGen via ComfyUI.",
     "kinds": {
-      "llm": "LLM",
       "embedding": "Inbedding",
       "image": "Afbeelding",
       "imageToText": "Afbeelding naar tekst",
