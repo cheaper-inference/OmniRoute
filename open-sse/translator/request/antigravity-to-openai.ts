@@ -6,6 +6,7 @@ import {
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
@@ -293,24 +294,10 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
-// The Gemini `role` field is optional (single-turn requests omit it). Same rule as
-// gemini-to-openai: model-only parts (functionCall, thought) mean assistant, anything else user.
-// shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
-// role-less multi-turn text.
-function inferRolelessTurn(content): "user" | "assistant" {
-  const parts = Array.isArray(content.parts) ? content.parts : [];
-  return parts.some((p) => p && (p.functionCall || p.thought === true)) ? "assistant" : "user";
-}
-
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
-  const role =
-    content.role === "model"
-      ? "assistant"
-      : content.role === "user"
-        ? "user"
-        : content.role || inferRolelessTurn(content);
+  const role = geminiTurnRole(content);
 
   if (!content.parts || !Array.isArray(content.parts)) {
     return null;

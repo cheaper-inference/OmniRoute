@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { antigravityToOpenAIRequest } from "../../open-sse/translator/request/antigravity-to-openai.ts";
+import { geminiToOpenAIRequest } from "../../open-sse/translator/request/gemini-to-openai.ts";
 
 // The Gemini `role` field is optional (single-turn requests omit it). A content without a
 // role must become a user turn, not a message with no role at all.
@@ -37,4 +38,18 @@ test("explicit user and model roles are unchanged", () => {
     messages.map((m) => m.role),
     ["user", "assistant"]
   );
+});
+
+// Both translators keep one role rule: `function` and `tool` turns, and any casing or spacing of
+// `user`, are user turns; every other named role is an assistant turn.
+test("Antigravity and Gemini translators give the same role to the same content", () => {
+  for (const role of ["function", "tool", " User ", "MODEL", "Model", "assistant"]) {
+    const contents = [{ role, parts: [{ text: "hello" }] }];
+    const gemini = geminiToOpenAIRequest("m", { contents }, false).messages;
+    assert.deepEqual(
+      convert(contents).map((m) => m.role),
+      gemini.map((m) => m.role),
+      `role ${JSON.stringify(role)}`
+    );
+  }
 });
