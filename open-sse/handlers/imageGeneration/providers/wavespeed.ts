@@ -282,7 +282,12 @@ export async function handleWavespeedImageGeneration({
   try {
     submitUrl = buildWavespeedSubmitUrl(baseUrl, model);
   } catch (err) {
-    return { success: false, status: 400, error: (err as Error).message };
+    // The id is the caller's; route the message through the sanitizer like the video job does.
+    return {
+      success: false,
+      status: 400,
+      error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)),
+    };
   }
 
   if (log) {

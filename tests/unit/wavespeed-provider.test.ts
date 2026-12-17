@@ -13,7 +13,7 @@ const OWN_DATA_DIR = process.env.DATA_DIR
 if (OWN_DATA_DIR) process.env.DATA_DIR = OWN_DATA_DIR;
 
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
-const { buildWavespeedImageInput } =
+const { buildWavespeedImageInput, handleWavespeedImageGeneration } =
   await import("../../open-sse/handlers/imageGeneration/providers/wavespeed.ts");
 const { SINGLE_IMAGE_FANOUT_FORMATS } =
   await import("../../open-sse/handlers/imageGeneration/fanOut.ts");
@@ -172,6 +172,27 @@ test("dot and empty segments in a model id are rejected before any request", asy
       pollIntervalMs: 1,
     });
     assert.equal(video.success === false && video.status, 400);
+    assert.equal(api.calls.length, 0);
+  } finally {
+    api.restore();
+  }
+});
+
+test("the image handler answers a bad model id with a 400 and sends nothing", async () => {
+  const api = mockWavespeed(() => envelope({ id: "never" }));
+  try {
+    // Called directly: the image route already refuses this id before it reaches the handler.
+    const result = await handleWavespeedImageGeneration({
+      model: "../../balance",
+      provider: "wavespeed",
+      providerConfig: IMAGE_PROVIDERS.wavespeed,
+      body: { prompt: "x" },
+      credentials: CREDENTIALS,
+      log: null,
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.status, 400);
+    assert.match(String(result.error), /Invalid WaveSpeedAI model id/);
     assert.equal(api.calls.length, 0);
   } finally {
     api.restore();
