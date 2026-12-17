@@ -40,6 +40,139 @@
     "error": "Nie udało się wczytać kont. Otwórz ponownie edytor, aby spróbować jeszcze raz.",
     "missing": "Niedostępne konto ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Zasady grupy",
+    "tabPeople": "Ludzie",
+    "loading": "Załadunek…",
+    "retry": "Spróbuj ponownie",
+    "cancel": "Anulować",
+    "save": "Ratować",
+    "close": "Zamknąć",
+    "errorfailed": "Coś poszło nie tak. Spróbuj ponownie.",
+    "errorunauthorized": "Twoja sesja wygasła. Zaloguj się ponownie.",
+    "errorforbidden": "Nie masz pozwolenia, aby to zrobić.",
+    "errornotFound": "Ten element już nie istnieje. Odśwież stronę.",
+    "errorconflict": "Reguła dla tej grupy i okresu już istnieje.",
+    "unit_daily": "dzień",
+    "unit_weekly": "tydzień",
+    "unit_monthly": "miesiąc",
+    "unit_total": "w sumie",
+    "resets_daily": "Codziennie",
+    "resets_weekly": "Tygodniowo",
+    "resets_monthly": "Co miesiąc",
+    "resets_total": "Nigdy",
+    "periodOption_daily": "Codziennie",
+    "periodOption_weekly": "Tygodniowo",
+    "periodOption_monthly": "Co miesiąc",
+    "periodOption_total": "Łącznie jeden, nigdy się nie resetuje",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} w sumie",
+    "groupsIntro": "Budżet grupowy zapewnia każdemu członkowi taki sam dodatek lub jedną wspólną pulę dla całej grupy.",
+    "addRule": "Dodaj regułę",
+    "editRule": "Edytuj regułę",
+    "deleteRule": "Usuwać",
+    "edit": "Redagować",
+    "colGroup": "Dotyczy",
+    "colType": "Typ",
+    "colAmount": "Kwota",
+    "colResets": "Resetuje",
+    "colMembers": "Członkowie",
+    "colActions": "Działania",
+    "kindPerMember": "Każda osoba",
+    "kindPooled": "Wspólny basen",
+    "groupsEmpty": "Nie ma jeszcze żadnych zasad grupowych. Dodaj jeden, aby zapewnić całej grupie budżet.",
+    "groupsEmptyNoGroups": "Nie ma jeszcze żadnych grup. Najpierw utwórz grupę na stronie kluczy API.",
+    "formGroup": "Grupa",
+    "formGroupPlaceholder": "Wybierz grupę",
+    "formKind": "Typ budżetu",
+    "formKindPerMember": "Każdy członek może spędzić…",
+    "formKindPooled": "Łączna liczba grup (wspólna) …",
+    "formAmount": "Kwota (USD)",
+    "formPeriod": "Resetuje",
+    "formMembers": "{count, plural, one {członek # w tej grupie} other {członkowie # w tej grupie}}",
+    "formGroupNote": "Grupy kontrolują także, z jakich modeli mogą korzystać ich członkowie. Wyłączenie grupy powoduje również wyłączenie jej budżetu.",
+    "invalidGroup": "Wybierz grupę.",
+    "invalidAmount": "Wprowadź kwotę powyżej zera.",
+    "deleteTitle": "Usunąć tę regułę?",
+    "deleteBody": "Ludzie w {group} nie będą już otrzymywać tego budżetu.",
+    "deleteConfirm": "Usuń regułę",
+    "inactiveOption": "{name} (wyłączone)",
+    "inactiveGroup": "Grupa jest wyłączona, więc ten budżet jest wyłączony",
+    "peopleIntro": "Zobacz, ile może wydać każda osoba. Ustaw budżet osobisty, który zastąpi budżet grupy.",
+    "search": "Szukaj ludzi",
+    "filterLabel": "Pokazywać",
+    "filterAll": "Wszyscy",
+    "filterOverride": "Ma osobisty budżet",
+    "filterExpiring": "Wkrótce się skończy",
+    "filterNear": "Blisko limitu",
+    "filterBlocked": "Zablokowany",
+    "colPerson": "Osoba",
+    "colUsage": "Zużyty",
+    "colBudget": "Budżet",
+    "colStatus": "Status",
+    "statusOk": "OK",
+    "statusNear": "Blisko limitu",
+    "statusBlocked": "Zablokowany",
+    "statusExempt": "Bez limitu",
+    "noBudget": "Brak budżetu",
+    "personal": "Osobisty",
+    "selectPerson": "Wybierz {name}",
+    "selectAll": "Wybierz wszystkich na tej stronie",
+    "setBudget": "Ustaw budżet osobisty",
+    "removeBudget": "Usuń budżet osobisty",
+    "removeTitle": "Usunąć budżety osobiste?",
+    "removeBody": "{count, plural, one {osoba # straci swój osobisty budżet} other {ludzie # stracą swój osobisty budżet}}. Znów obowiązuje zasada ich grupy.",
+    "bulkSelected": "{count, plural, one {# wybrana osoba} other {# wybrane osoby}}",
+    "bulkSet": "Ustaw budżet",
+    "bulkClear": "Wyczyść wybór",
+    "peopleEmpty": "Żadne osoby nie pasują.",
+    "peopleEmptyFilter": "Nikt nie pasuje do tego filtra. Spróbuj wszystkich.",
+    "peopleEmptyNone": "Nie ma jeszcze kluczy API.",
+    "prev": "Poprzedni",
+    "next": "Następny",
+    "pageOf": "Strona {page} z {pages}",
+    "unnamed": "Nienazwany klucz",
+    "personTitle": "Budżet osobisty",
+    "personTitleBulk": "Budżet osobisty dla osób {count}",
+    "personFor": "Dla {name}",
+    "modeSet": "Ustal budżet",
+    "modeAdd": "Dodaj do bieżącego budżetu",
+    "modeNone": "Bez limitu",
+    "modeBlock": "Blokuj wydatki",
+    "modeNoneHint": "Osoba ta może wydawać swobodnie, cokolwiek mówi zasada obowiązująca w jej grupie.",
+    "modeBlockHint": "Osoba ta nie może nic wydać, dopóki blokada nie zostanie usunięta.",
+    "modeAddHint": "Dodaje tę kwotę do kwoty, którą mogą teraz wydać.",
+    "personMode": "Budżet",
+    "thisPerson": "Ta osoba",
+    "personAmount": "Kwota (USD)",
+    "personAmountAdd": "Dodaj (USD)",
+    "personPeriod": "Resetuje",
+    "personEndsAt": "Kończy się (opcjonalnie)",
+    "personEndsAtHint": "Po tym terminie ponownie obowiązuje budżet grupy.",
+    "invalidEndsAt": "Wybierz datę w przyszłości.",
+    "applied": "Zapisane dla {count, plural, one {# osoba} other {# ludzie}}.",
+    "skipped": "{count} pominięte (nie znaleziono klucza).",
+    "removed": "Usunięto budżet osobisty.",
+    "cardTitle": "Co ta osoba może wydać",
+    "cardEmpty": "Żaden budżet nie dotyczy tej osoby.",
+    "cardLoadError": "Nie można wczytać budżetu tej osoby.",
+    "cardExempt": "{name} nie ma limitu wydatków.",
+    "cardCanSpend": "{name} może wydać {amount}",
+    "cardReplaces": "zastępuje {label} {amount}",
+    "cardFrom": "z {label}",
+    "cardSpent": "Wydałem {amount}",
+    "cardRemaining": "{amount} wyszła",
+    "cardResets": "Resetuje {date}",
+    "cardNeverResets": "Nigdy nie resetuje",
+    "cardPool": "{label} wspólna pula: {remaining} na lewo od {amount}",
+    "cardPoolEmpty": "Pula współdzielona {label} jest wyczerpana",
+    "cardOthers": "Obowiązują również inne limity: {list}",
+    "other_team_budget": "budżet zespołu",
+    "other_key_usage_limit": "limit użycia klucza",
+    "other_key_quota": "kluczowy limit",
+    "other_dollar_budget": "stary limit stron budżetu",
+    "personalLabel": "Budżet osobisty"
+  },
   "teamCosts": {
     "title": "Koszty zespołu",
     "subtitle": "Zarządzaj współdzielonymi budżetami miękkimi i szacunkami kosztów z katalogu.",
@@ -157,6 +290,7 @@
     "close": "Zamknij",
     "localOnlyTitle": "Dostępne tylko na komputerze lokalnym",
     "localOnlyDescription": "Ta funkcja jest ograniczona do komputera, na którym zainstalowana jest OmniRoute. Otwórz tam pulpit nawigacyjny (localhost lub sieć lokalna), aby z niego skorzystać.",
+    "storeEditionUnavailable": "Niedostępne w wydaniu Microsoft Store.",
     "dialogTitleFallback": "Okno dialogowe",
     "previousPage": "Poprzednia strona",
     "nextPage": "Następna strona",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Kondycja Combo",
     "analyticsCompression": "Kompresja",
     "costsBudget": "Budżet",
+    "costsBudgetRules": "Zasady budżetu",
     "costsFreeTiers": "Budżet darmowych zasobów",
     "costsFreeTiersSubtitle": "Miesięczne limity darmowych tokens",
     "freeProviderRankings": "Rankingi darmowych Providers",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Kontrola stanu systemu",
     "costsPricingSubtitle": "Reguły cennika dla poszczególnych model",
     "costsBudgetSubtitle": "Limity budżetowe",
+    "costsBudgetRulesSubtitle": "Wydatki na osobę",
     "costsQuotaShareSubtitle": "Dzielenie quota provider między kluczami",
     "auditLogSubtitle": "Audyt autoryzacji",
     "auditMcpSubtitle": "Audyt serwera MCP",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Stan i wydajność konfiguracji combo routing w czasie rzeczywistym",
     "analyticsCompressionDescription": "Analityka kompresji kontekstu i oszczędności token",
     "costsBudgetDescription": "Limity budżetowe i alerty o wydatkach dla każdego klucza API i provider",
+    "costsBudgetRulesDescription": "Ustaw, ile każda osoba może wydać, na podstawie reguł grupowych lub budżetu osobistego",
     "costsPricingDescription": "Niestandardowa konfiguracja cennika do obliczeń kosztów token",
     "logsProxyDescription": "Logi żądań proxy upstream i inspekcja ruchu",
     "logsConsoleDescription": "Wyjście konsoli aplikacji i logi debugowania",
@@ -2582,9 +2719,9 @@
     "searchAnalyticsQueries": "zapytania",
     "searchAnalyticsEmptyDescription": "Użyj <code>POST /v1/search</code>, aby rozpocząć kierowanie wyszukiwań w sieci.",
     "searchAnalyticsFreeTier": "<strong>Dostępny darmowy poziom:</strong> Serper (2 500/mies.), Brave (2 000/mies.), Exa (1 000/mies.), Tavily (1 000/mies.) — łącznie 6 500+ darmowych wyszukiwań/miesiąc z automatycznym przełączaniem awaryjnym.",
+    "searchAnalyticsFreeTierSummary": "Dostawcy ci oferują łącznie do {total} bezpłatnych wyszukiwań miesięcznie. {list}.",
     "autoRoutingNoDataAvailable": "Brak dostępnych analiz automatycznego routingu. Wykonaj zapytania z użyciem prefiksu auto/ aby zobaczyć metryki.",
-    "defaultVariantLabel": "Domyślny",
-    "freeTierAvailable": "Dostępny darmowy poziom"
+    "defaultVariantLabel": "Domyślny"
   },
   "apiManager": {
     "tabGeneral": "Ogólne",
@@ -2761,6 +2898,8 @@
     "restrictedComboCount": "Ograniczono do {count, plural, one {# kombinacji} few {# kombinacji} many {# kombinacji} other {# kombinacji}}.",
     "preservedComboRules": "{count, plural, one {# zapisany wpis nie znajduje się na tej liście kombinacji (na przykład reguła routingu) i zostanie zachowany w zapisanej postaci.} few {# zapisane wpisy nie znajdują się na tej liście kombinacji (na przykład reguły routingu) i zostaną zachowane w zapisanej postaci.} many {# zapisanych wpisów nie znajduje się na tej liście kombinacji (na przykład reguły routingu) i zostanie zachowanych w zapisanej postaci.} other {# zapisanego wpisu nie znajduje się na tej liście kombinacji (na przykład reguły routingu) i zostanie zachowanych w zapisanej postaci.}}",
     "preservedComboRuleHint": "Zachowano w zapisanej postaci. Ten wpis nie jest kombinacją z powyższej listy, dlatego można go zmienić tylko za pośrednictwem API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# o nazwie combo jest zwolniona z} other {# nazwane kombinacje są zwolnione z}} modele zablokowane tym kluczem. Usuń kombinację, aby zastosować do niej zablokowane modele.",
+    "removeNamedCombo": "Usuń {name}",
     "apiManagerCustomRateLimits": "Niestandardowe rate limits",
     "apiManagerCustomRateLimitsDesc": "Zastąp globalne limity domyślne. Pozostaw puste, aby użyć domyślnych.",
     "apiManagerRateLimitRequestsPlaceholder": "Żądania",
@@ -2779,6 +2918,10 @@
     "keyExpiryPresetDays": "dni {days}",
     "keyExpiryEndOfDay": "Do końca dnia",
     "keyExpiryEndOfDayDesc": "Ważność całodniowa kończy się o godzinie 23:59 ostatniego dnia, w strefie czasowej tej przeglądarki. Wył.: dokładnie N × 24 godziny po utworzeniu.",
+    "mcpConnectEnabled": "Połącz się z MCP",
+    "mcpConnectEnabledDesc": "tylko połączenia MCP ; brak dostępu do zarządzania.",
+    "compressionReadEnabled": "Przeczytaj treść CCR",
+    "compressionReadEnabledDesc": "Przeczytaj zawartość CCR tego klucza; włącz osobno połączenie MCP.",
     "managementAccess": "Dostęp do zarządzania",
     "allowedConnections": "Dozwolone połączenia",
     "searchPlaceholder": "Wyszukaj według nazwy lub token...",
@@ -3042,6 +3185,7 @@
     "videoDescription": "Twórz wideo za pomocą AnimateDiff, Stable Video Diffusion poprzez ComfyUI lub SD WebUI.",
     "musicDescription": "Komponuj muzykę za pomocą Stable Audio Open lub MusicGen poprzez ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Osadzanie",
       "image": "Obraz",
       "imageToText": "Obraz na tekst",
@@ -3286,6 +3430,38 @@
     "compareEmptyDescription": "Wyniki zostaną wyświetlone obok siebie wraz z opóźnieniem, kosztem i pokryciem adresów URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Domyślny",
+    "ompRoleDefaultDesc": "Główny model dla każdego czatu OMP i tury agenta",
+    "ompRoleSmol": "Szybki (smol)",
+    "ompRoleSmolDesc": "Szybka praca: subagent dźwiękowy, wstęp, opisy umiejętności; popełnić błąd",
+    "ompRoleSlow": "Myślenie (powolne)",
+    "ompRoleSlowDesc": "Model głębokiego rozumowania (omp --slow / --model slow)",
+    "ompRolePlan": "Architekt (plan)",
+    "ompRolePlanDesc": "Planowanie i architektura (omp --plan / tryb planu)",
+    "ompRoleVision": "Wizja",
+    "ompRoleVisionDesc": "Opisuje dołączone obrazy, gdy aktywny model jest tylko tekstowy",
+    "ompRoleTask": "Podzadanie (zadanie)",
+    "ompRoleTaskDesc": "Podagenci ogólnego przeznaczenia tworzone przez narzędzie do zadań",
+    "ompRoleAdvisor": "Doradca",
+    "ompRoleAdvisorDesc": "Środowisko wykonawcze Advisor, które przegląda każdą turę i dodaje notatki",
+    "ompRoleCommit": "Popełniać",
+    "ompRoleCommitDesc": "generowanie komunikatu zatwierdzenia omp (powraca do smol)",
+    "ompRoleTiny": "Malutki",
+    "ompRoleTinyDesc": "Tytuły sesji i klasyfikacja tła (powraca do zatwierdzenia, a następnie smol)",
+    "ompRoleMemory": "Pamięć",
+    "ompRoleMemoryDesc": "Zadania pamięci w tle (rola pamięci OMP)",
+    "ompUnset": "Nie ustawiono (awaria OMP)",
+    "ompOnDisk": "Na dysku",
+    "ompPending": "Aż do",
+    "ompVerified": "Sprawdzone na dysku",
+    "ompApply": "Aplikuj do Oh My Pi",
+    "ompConfirmApply": "Zapisz zmiany roli {count} do {path}? Przechowywana jest kopia zapasowa ze znacznikiem czasu.",
+    "ompSavedVerified": "Zapisano w {path} i zweryfikowano na dysku (role {count} zostały zmienione). Nowe sesje OMP korzystają z nowych modeli.",
+    "ompSavedUnverified": "Zapisano w {path}, ale odczyt nie zgadzał się — sprawdź plik.",
+    "ompRolesWillUpdate": "Role {count} zostaną zaktualizowane",
+    "ompNoModels": "Brak aktywnych modeli OmniRoute do wyboru. Najpierw połącz się z dostawcą.",
+    "ompNotInstalled": "Nie znaleziono konfiguracji Oh My Pi w {path}.",
+    "ompSaveDescription": "Zapisuje dostawcę omniroute do ~/.omp/agent/models.yml i tylko wartości modelRoles należące do OmniRoute w ~/.omp/agent/config.yml (przechowywane są kopie zapasowe ze znacznikami czasu; plik, którego nie można przeanalizować, nigdy nie jest nadpisywany). Role wskazujące na innych dostawców pozostają nietknięte. Własny .omp/config.yml projektu nadal zastępuje te wewnątrz tego projektu.",
     "title": "Narzędzia CLI",
     "classifierCompatTitle": "Zgodność klasyfikatora automatycznych uprawnień",
     "classifierCompatDescription": "Omiń klasyfikator bezpieczeństwa <code>--permission-mode auto</code> narzędzia Claude Code za pomocą syntetycznej odpowiedzi zezwalającej, aby trasy zapasowe nie blokowały dostępu. Domyślnie wyłączone.",
@@ -3304,6 +3480,8 @@
     "ccOnboardingCopied": "Skopiowano",
     "ccOnboardingKeyPlaceholder": "'<twój klucz API OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code zakłada okno kontekstowe 200K dla każdego identyfikatora modelu, którego nie rozpoznaje. Dla modelu z innym rzeczywistym oknem, dodaj CLAUDE_CODE_AUTO_COMPACT_WINDOW tuż pod nim, aby automatyczna kompresja nie uruchomiła się zbyt wcześnie.",
+    "ccOnboardingWindowLabel": "Automatyczne kompaktowanie okna (tokeny, opcjonalnie)",
+    "ccOnboardingWindowInvalid": "Wpisz liczbę całkowitą powyżej 0 lub pozostaw pole puste.",
     "failedSave": "Nie udało się zapisać",
     "profileSyncTitle": "Automatyczna synchronizacja profili CLI",
     "profileSyncDescription": "Po zsynchronizowaniu modeli dostawców automatycznie generuj ponownie profile narzędzi CLI z bieżącego katalogu. Domyślnie wyłączone — zapisywane są tylko pliki profili; aktywna/domyślna konfiguracja nigdy nie ulega zmianie.",
@@ -3627,6 +3805,36 @@
         "notes": {
           "0": "OpenCode wymaga konfiguracji API key.",
           "1": "Ustaw base URL na swój endpoint OmniRoute."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Zainstaluj Oh My Pi",
+            "desc": "Zainstaluj przez curl: curl -fsSL https://omp.sh/install | sh (lub przez bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Klucz"
+          },
+          "3": {
+            "title": "Skonfiguruj OmniRoute",
+            "desc": "Uruchom: omniroute setup-omp — zapisuje dostawcę omniroute do ~/.omp/agent/models.yml i modeluj role w ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Wybierz Model"
+          },
+          "5": {
+            "title": "Sprawdź konfigurację",
+            "desc": "Lista modeli Oh My Pi znalezionych w OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Uruchomić"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi czyta niestandardowych dostawców kompatybilnych z OpenAI z ~/.omp/agent/models.yml. OmniRoute dodaje się jako dostawca z automatycznym wykrywaniem. Modele — pojawiają się automatycznie w menu /model omp.",
+          "1": "Ścieżki konfiguracji: ~/.omp/agent/models.yml (dostawcy) i ~/.omp/agent/config.yml (role modelowe).",
+          "2": "Selektor /model omp odzwierciedla /v1/models OmniRoute jeden do jednego (w zestawie kombinacje i katalogi image/free-tier ). Zawęź go za pomocą `omp models find PATTERN` lub przypnij role za pomocą `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4623,6 +4831,8 @@
     "builderLegacyEntry": "Wpis legacy",
     "builderStaleModel": "Brak w katalogu na żywo",
     "builderHiddenModel": "Ukryty",
+    "builderBatchOnlyModel": "Tylko partia",
+    "builderBatchOnlyModelHint": "Model wsadowy: nie można routować żądań czatu",
     "reviewName": "Nazwa",
     "reviewStrategy": "Strategia",
     "reviewSteps": "Kroki",
@@ -5506,7 +5716,11 @@
       "cleanupSuccess": "Usunięto {count} punkt(ów)",
       "cleanupFailed": "Czyszczenie nie powiodło się",
       "hostLabel": "Host",
-      "collectionLabel": "Kolekcja"
+      "collectionLabel": "Kolekcja",
+      "searchTestRequired": "Przed włączeniem przeprowadź pomyślny test wyszukiwania. Weryfikuje model osadzania i wymiar kolekcji.",
+      "collectionCompatible": "Kolekcja jest kompatybilna z wektorami <strong>{vectorSize}</strong>-dimension. Skonfigurowany model musi dawać ten sam wymiar.",
+      "collectionVectorName": "Nazwa wektora: {vectorName}.",
+      "collectionMissing": "Kolekcja jeszcze nie istnieje. Zostanie on utworzony przy pierwszym zapisie przy użyciu sprawdzonego modelu."
     },
     "rerank": {
       "enableLabel": "Włącz Rerank",
@@ -6432,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model nie jest już} few {# modele nie są już} many {# modeli nie jest już} other {# modelu nie ma już}} wymienione przez dostawcę",
     "noNewModelsToImport": "Brak nowych models do zaimportowania — wszystkie models znajdują się już w rejestrze lub na liście niestandardowych models",
     "localCatalogFallbackStatus": "Nie udało się pobrać listy modeli dostawcy — wyświetlany jest wbudowany katalog",
+    "liveCatalogMissing": "Nie w katalogu na żywo",
+    "liveCatalogMissingHint": "Lista aktywnych modeli dostawcy nie obejmuje już tego modelu, więc prośby o jego udostępnienie są odrzucane.",
     "discoveryDegradedStatus": "Wykrywanie modelu nie powiodło się {time}",
     "skippingExistingModels": "Pomijanie {count} istniejących models",
     "autoSync": "Automatyczna synchronizacja",
@@ -7061,6 +7277,10 @@
     "requireUserLastMessageLabel": "Wymagaj, aby rozmowa kończyła się wiadomością dla użytkownika",
     "strictChatHistoryDescription": "Naprawia przerwane sekwencje wywołań narzędzi i scala kolejne wiadomości asystenta przed wysłaniem ich do dostawców zgodnych z OpenAI, którzy stosują ścisłe reguły.",
     "strictChatHistoryLabel": "Naprawa historii czatu dla dostawców o ścisłych wymaganiach",
+    "cacheControlPassthroughLabel": "Przekazywanie kontroli pamięci podręcznej",
+    "cacheControlPassthroughHint": "Przechowuj znaczniki kontroli pamięci podręcznej klienta w żądaniach w formacie OpenAI do serwerów nadrzędnych, które je akceptują, takich jak LiteLLM lub serwery proxy kompatybilne z Anthropic.",
+    "cacheControlPassthroughDefault": "Domyślne (wyłączone)",
+    "cacheControlPassthroughOpenAIFormat": "formacie openai",
     "bulkPasteAdded": "{count, plural, one {Dodano 1 klucz} other {Dodano # kluczy}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {Pominięto 1 duplikat} other {Pominięto # duplikatów}}",
     "bulkPasteHint": "Wklej jeden klucz API w wierszu. Puste linie są ignorowane, a zduplikowane klucze są pomijane.",
@@ -7471,6 +7691,9 @@
       "ant-ling": "Zarejestruj się i utwórz klucz API w konsoli API Ant Ling (https://chat.ant-ling.com/open), a następnie wklej go tutaj. OmniRoute kieruje ruch czatu do https://api.ant-ling.com/v1/chat/completions; dostawca jest zgodny z OpenAI i udostępnia również interfejs zgodny z Anthropic.",
       "api-airforce": "Pobierz swój klucz API z https://panel.api.airforce — punkt końcowy zgodny z OpenAI pod adresem https://api.airforce/v1",
       "arcee-ai": "Pobierz klucz API na stronie arcee.ai",
+      "ashna": "Utwórz klucz API w https://app.ashna.ai (Konto → API), a następnie wklej go tutaj. OmniRoute kieruje ruch na czacie do https://api.ashna.ai/v1/api/chat/completions; host wypowiada również wiadomości antropiczne i odpowiedzi OpenAI, a katalog live/models (identyfikatory ~ 88) jest wykrywany z góry.",
+      "gapgpt": "Kup klucz API w https://gapgpt.app (perska witryna sklepowa; klucze w kilka minut), a następnie wklej go tutaj. OmniRoute kieruje ruch czatu do https://api.gapgpt.app/v1/chat/completions; katalog na żywo ~ 129-id zostaje wykryty z góry. Przekaźnik — hostowany w Iranie, z którego można korzystać z Iranu, gdzie bezpośredni dostęp OpenAI/Anthropic jest zablokowany.",
+      "hooshyar": "Brama kompatybilna z OpenAI hostowana w Iranie. Klucze są wydawane przez operatora usługi (w chwili pisania tego tekstu nie była udokumentowana żadna publiczna rejestracja samoobsługowa), a wydane tokeny wygasają, więc odnów je, gdy wywołanie zwróci numer 402. OmniRoute kieruje ruch na czacie do https://wqai.morvism.ir/v1/chat/completions; wykryty jest katalog na żywo o 10 identyfikatorach z upstream.",
       "azure-ai": "Foundry korzysta z interfejsu OpenAI v1 z nazwami wdrożeń jako modelami. OmniRoute normalizuje adresy URL zasobów głównych do punktów końcowych v1 chat i /models.",
       "azure-openai": "Użyj swojego klucza API Azure OpenAI. Bazowy adres URL powinien być punktem końcowym Twojego zasobu, na przykład https://my-resource.openai.azure.com.",
       "bai": "Klucz API Bearer dla bramy LLM b.ai zgodnej z OpenAI (odrębnej od TheB.AI). Utwórz klucz na stronie https://docs.b.ai, a następnie użyj https://api.b.ai/v1 jako bazowego adresu URL zgodnego z OpenAI.",
@@ -7908,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Pole {name} musi zawierać poprawny JSON.",
     "customJsonTemplateInvalidJson": "Szablon żądania musi być poprawnym JSON.",
     "customJsonConfigInvalid": "Nieprawidłowa konfiguracja niestandardowego JSON: {detail}",
-    "customJsonFieldsModeUnavailable": "Ten szablon nie wysyła domyślnych pól model i messages; edytuj go dalej jako pełny JSON."
+    "customJsonFieldsModeUnavailable": "Ten szablon nie wysyła domyślnych pól model i messages; edytuj go dalej jako pełny JSON.",
+    "rosebudPanel": {
+      "title": "Subskrypcja Rosebud",
+      "description": "Autoryzuj każde konto raz. Tworzenie obrazów, dźwięku lub wideo powoduje wykorzystanie istniejących kredytów Rosebud na tym koncie.",
+      "connect": "Połącz konto Rosebud",
+      "approve": "Zatwierdź na Rosebud",
+      "checkAccount": "Sprawdź autoryzację i kredyty",
+      "reauthorize": "Autoryzuj ponownie",
+      "refreshModels": "Odśwież modele",
+      "defaultAccountName": "Konto Rosebud",
+      "balanceUnavailable": "nie płynny",
+      "accountStatus": "{status}: {account} — {balance} kredytów",
+      "modelsDiscovered": "Odkryto modele {count}. Ceny podane są w kredytach Rosebud.",
+      "requestFailed": "Nie można zrealizować tego żądania. Autoryzacja Rosebud działa na serwerze OmniRoute i wymaga dostępu lokalnego lub LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8666,7 @@
     "vercelRelayTokenHint": "Token jest używany wyłącznie podczas wdrażania — nigdy nie jest przechowywany.",
     "denoRelayTokenRequired": "Token Deno Deploy jest wymagany",
     "denoRelayOrgDomainRequired": "Domena organizacji jest wymagana",
+    "denoRelaySuccess": "Zadziałał przekaźnik Deno",
     "denoRelayDeployFailed": "Deno Deploy nie powiodło się",
     "denoRelayTokenHint": "Token organizacji (z prefiksem ddo_) z console.deno.com → Organization → Settings → Organization Tokens. Używany jednorazowo do wdrożenia i nigdy nieprzechowywany.",
     "denoRelayOrgDomainHint": "Domyślna domena organizacji w Deno Deploy (np. acme.deno.net). Przekaźnik będzie dostępny pod adresem https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +9942,13 @@
         "CLIENT_API": "API klienta",
         "PUBLIC": "Publiczne"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Trasy wyłącznie z pętlą zwrotną. Spawnuj procesy potomne; wystawienie ich na ruch nielokalny jest znaną klasą CVE (GHSA-fhh6-4qxv-rpqj). Niektóre wpisy można pominąć poprzez zakres zarządzania (bramka typu „kill-switch”).",
+        "ALWAYS_PROTECTED": "Uwierzytelnienie wymagane bezwarunkowo, nawet jeśli requireLogin= jest fałszywe. Obejmuje operacje destrukcyjne/nieodwracalne (zamknięcie, ustawienia bazy danych).",
+        "MANAGEMENT": "Domyślna warstwa dla punktów końcowych administratora /api/*. Wymagane uwierzytelnienie, chyba że requireLogin= false. Dotykanie PATCHes kluczy wpływających na bezpieczeństwo wymaga ponownego uwierzytelnienia currentPassword.",
+        "CLIENT_API": "Wnioskowanie skierowane do klienta APIs. Akceptuj klucze API okaziciela; nie są bramkowane przez sesje panelu kontrolnego.",
+        "PUBLIC": "Trasy nieuwierzytelnione: sondy kondycji, zasoby publiczne, bootstrap dołączający."
+      },
       "bypass": {
         "section": "Obejście z zakresem manage",
         "kill_switch": {
@@ -10058,9 +10303,11 @@
     "qdrantCollection": "Kolekcja",
     "catalogVisibilityHint": "Ukryte identyfikatory modeli nadal można wywoływać z tymi samymi uprawnieniami dostępu.",
     "exposeCombosOnly": "Wyświetlaj w /v1/models tylko kombinacje",
+    "exposeCombosOnlyDesc": "Klienci, którzy automatycznie wykrywają modele, zobaczą Twoje kombinacje (oraz auto/*, o ile nie są ukryte) zamiast surowych modeli dostawców. Jawne identyfikatory provider/model nadal są routowane.",
     "leanCatalog": "Lean katalog w /v1/models",
     "leanCatalogDesc": "Jeden przełącznik dla czystej listy: ukrywa auto/* , no-think/* i identyfikatory przyrostka wysiłku (-low/-medium/-high) i wyświetla każdy model raz pod jego kanonicznym prefiksem dostawcy. Twoje własne kombinacje pozostają. Ukryte identyfikatory zachowują routing, gdy są wysyłane jawnie.",
-    "exposeCombosOnlyDesc": "Klienci, którzy automatycznie wykrywają modele, zobaczą Twoje kombinacje (oraz auto/*, o ile nie są ukryte) zamiast surowych modeli dostawców. Jawne identyfikatory provider/model nadal są routowane.",
+    "catalogProviderInName": "Pokaż dostawcę w nazwach modeli",
+    "catalogProviderInNameDesc": "Kończy każdą nazwę modelu w /v1/models nazwą dostawcy, który ją obsługuje, na przykład „Claude Haiku 5.5 · OpenRouter”. Pomaga klientom, którzy pokazują tylko nazwę. Identyfikatory i routing pozostają niezmienione.",
     "catalogScopeTitle": "Lista interfejsu API modeli",
     "catalogScopeDesc": "Modele udostępniane dla tego klucza przez GET /v1/models. Zawężenie listy nie zmienia modeli, które można wywołać za pomocą klucza.",
     "catalogScopeAll": "Oba",
@@ -10114,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Domyślny URL",
     "semanticCacheModelDimensions": "{name} ({count, number} wymiarów)",
     "semanticCacheDimensions": "Wymiary: {count, number}",
+    "semanticCacheEmbeddingDimension": "Wymiar osadzania",
+    "semanticCacheEmbeddingDimensionHint": "Rozmiar wektora zwrócony przez model osadzania. Musi dokładnie pasować; test połączenia podaje rzeczywisty rozmiar.",
+    "semanticCacheDimensionEnvHint": "Zastąpiony przez OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: środowisko wykonawcze używa wymiarów {count, number}. Zmień zmienną środowiskową, aby ją edytować.",
+    "semanticCacheDimensionDetected": "Korzystanie z wymiarów {count, number} wykrytych podczas testu połączenia.",
+    "semanticCacheDimensionMismatch": "Punkt końcowy zwrócił wymiary {detected, number}, ale {configured, number} jest skonfigurowany. Skonfigurowana wartość została zachowana; ustaw go na {detected, number}, aby uniknąć pustych dopasowań wektorowych.",
     "semanticCacheMaxTokens": "Maksymalna liczba tokenów: {count, number}",
     "semanticCacheInputTypes": "Dane wejściowe: {types}",
     "semanticCacheHideAdvanced": "Ukryj zaawansowane ustawienia zastępowania punktu końcowego",
@@ -10704,6 +10956,8 @@
     "installing": "Instalowanie…",
     "autoStart": "Automatyczne uruchamianie",
     "autoStartDescription": "Uruchamiaj {name} automatycznie przy starcie OmniRoute",
+    "autoRestartAdopted": "Automatycznie uruchom ponownie przyjęty proces",
+    "autoRestartAdoptedDescription": "Jeśli okaże się, że ta usługa jest już uruchomiona (zaadoptowana, a nie uruchomiona od nowa), zabij ją i uruchom ponownie automatycznie, aby można było przechwycić dzienniki. Domyślnie wyłączone.",
     "apiKey": "Klucz API",
     "apiKeyDescription": "Klucz używany przez OmniRoute do uwierzytelniania w {name}",
     "keyRotated": "Klucz został rotowany — zrestartowano {name}, aby zastosować nowy klucz",
@@ -11385,6 +11639,10 @@
     "purchaseOauthFree": "Bezpłatny OAuth",
     "purchaseApiKey": "Klucz API",
     "creditsLabel": "Kredyty",
+    "claudeMonthlySpendRemaining": "Pozostałe miesięczne wydatki",
+    "claudeMonthlySpendUnavailable": "Nie zgłoszono",
+    "claudeMonthlySpendUnavailableReason": "Wymaga zgłoszonego miesięcznego limitu i wykorzystanej kwoty.",
+    "openClaudeUsageSettings": "Otwórz ustawienia użytkowania Claude",
     "aiCreditsUsed": "Wykorzystano {count} AI Credits",
     "creditBalanceHint": "Pozostałe saldo",
     "unlimitedLabel": "Bez limitu",
@@ -11394,6 +11652,7 @@
     "editCutoffs": "Edytuj punkty odcięcia",
     "forceRefresh": "Odśwież teraz",
     "resetCreditsLabel": "Resetuj kredyty",
+    "resetCreditsAwaitingRefresh": "Oczekiwanie na odświeżenie",
     "redeemResetCredit": "Zrealizuj reset",
     "manageResetCredits": "Wyświetl kredyty",
     "viewResetCredits": "Wyświetl kredyty resetujące",
@@ -12314,8 +12573,10 @@
     "privacyDataApiKeysDesc": "zaszyfrowane i przechowywane lokalnie w celu uwierzytelniania u providers AI",
     "privacyDataUsageLogsDesc": "liczba żądań, użycie tokens, nazwy models, znaczniki czasu i czasy odpowiedzi",
     "privacyDataApplicationSettingsDesc": "preferencje motywu, strategia routingu i konfiguracje combo",
+    "privacyDataRadarStar": "<strong>Odblokowanie gwiazdy radarowej</strong>, tylko jeśli odblokowałeś: swoją nazwę użytkownika GitHub, przepustkę i autoryzację GitHub, więc OmniRoute może odnowić przepustkę na około 7 dni przed jej wygaśnięciem bez ponownego pytania. Przepustka i autoryzacja są szyfrowane w taki sam sposób, jak dane uwierzytelniające dostawcy.",
     "privacySection3Title": "3. Brak telemetrii",
     "privacySection3Text": "OmniRoute nie zbiera danych telemetrycznych, analitycznych ani raportów o błędach. Żadne dane nie są wysyłane do nas ani do żadnych stron trzecich. Wzorce użycia, zapytania API i konfiguracje pozostają całkowicie prywatne.",
+    "privacyRadarStarSent": "<strong>Odblokowanie gwiazdy radarowej (tylko jeśli zdecydujesz się odblokować).</strong> Radar może poprosić o gwiazdkę GitHub w repozytorium OmniRoute przed wysłaniem transmisji na żywo. Jeśli zdecydujesz się odblokować, OmniRoute poprosi Cię o autoryzację na github.com; nie żąda żadnych dodatkowych uprawnień (żadnych zakresów OAuth ), więc autoryzacja zapewnia jedynie dostęp do odczytu informacji publicznych. OmniRoute wysyła jednorazowo tę autoryzację do radar.omniroute.online, aby sprawdzić Twoją gwiazdę. Nasz serwer używa go, aby zapytać GitHub o Twoje konto ID, Twoją nazwę użytkownika i to, czy oznaczyłeś repozytorium gwiazdką, a następnie je odrzuca: nasze oprogramowanie nie przechowuje tego ani nie rejestruje. Jeśli zaznaczyłeś gwiazdką, nasz serwer zwróci podpisaną przepustkę, która zawiera Twoje konto GitHub ID i nazwę użytkownika, repozytorium oraz godzinę jego wydania i wygaśnięcia. Karnet ważny jest 30 dni. Nasz serwer nie przechowuje ich kopii. Twój OmniRoute wysyła przepustkę w nagłówku żądania z każdym żądaniem źródła danych Radar, a nasze oprogramowanie tego nie rejestruje. Nasz dostawca usług hostingowych, Vercel, przechowuje standardowe dzienniki żądań (metoda żądania, ścieżka, parametry zapytania, kod statusu, czas, agent użytkownika i region) przez maksymalnie 1 dzień; ani autoryzacja, ani przepustka nie są częścią tych logów. Vercel może również przetwarzać Twój adres IP w celu świadczenia i ochrony usługi, zgodnie z własną polityką prywatności. GitHub przetwarza autoryzację zgodnie z własnym oświadczeniem o ochronie prywatności.",
     "privacySection4Title": "4. Zewnętrzni dostawcy AI",
     "privacySection4Text": "Podczas wykonywania połączeń API przez OmniRoute, żądania są przekazywane do skonfigurowanych providers AI (na przykład: OpenAI, Anthropic, Google). Ci providers mają własne polityki prywatności, które określają sposób przetwarzania danych. Prosimy o zapoznanie się z:",
     "privacyOpenAiPolicy": "Polityka prywatności OpenAI",
@@ -12328,6 +12589,7 @@
     "privacySection7Title": "7. Prawa użytkownika",
     "privacySection7TextStart": "Ponieważ wszystkie dane są przechowywane lokalnie, użytkownik ma pełną kontrolę. Dane można usunąć w dowolnym momencie poprzez usunięcie",
     "privacySection7TextEnd": "katalogu lub korzystając z funkcji tworzenia kopii zapasowych i przywracania bazy danych w dashboard.",
+    "privacyRadarStarForget": "Wyłączenie Radara lub uruchomienie <code>gwiazda radaru omniroute --forget</code> usuwa nazwę użytkownika, przepustkę i autoryzację GitHub z twojego komputera. Aby cofnąć autoryzację również na GitHub, usuń ją w ustawieniach GitHub w obszarze Aplikacje.",
     "termsSection1Title": "1. Przegląd",
     "termsSection1Text": "OmniRoute to lokalny (local-first) router proxy AI API, który działa całkowicie na tym urządzeniu. Kieruje żądania do wielu providers AI przy użyciu równoważenia obciążenia (load balancing), failover oraz śledzenia użycia.",
     "termsSection2Title": "2. Odpowiedzialność użytkownika",
@@ -13137,6 +13399,10 @@
     "thinking": "Myślenie",
     "effort": "Wysiłek",
     "effortDefault": "Domyślny",
+    "persistentMode": "Tryb trwały (24h)",
+    "persistentModeHint": "Rozszerzone autonomiczne rozumowanie do 24h; wyłącza stały wysiłek i zwiększa użycie.",
+    "persistentModeStatus": "Trwałe: {status}",
+    "persistentModeCancel": "Anuluj zadanie",
     "seedPlaceholder": "Losowy (pozostaw puste)",
     "presetsLabel": "Presety",
     "loadPreset": "Wczytaj preset",
@@ -15735,6 +16001,10 @@
         "label": "Dzierżawa konta Antigravity",
         "description": "Rezerwuje wybrane konto Antigravity na czas cyklu życia strumieniowania żądania, które je wybrało, aby współbieżne ponowienie próby lub przekazanie danych uwierzytelniających nie mogło ponownie wybrać konta przypisanego już do aktywnego strumienia. Rezerwacja ma zakres (connection, callable upstream model), dzięki czemu jedno konto może nadal obsługiwać dwa różne modele jednocześnie. Gdy każde uprawnione konto jest już wydzierżawione dla danego modelu, żądanie zwraca ustrukturyzowany błąd 503 POOL_BUSY z ograniczonym nagłówkiem Retry-After, zamiast obciążać zajęte konto. Domyślnie wyłączone: wybór konta działa dokładnie tak jak dotychczas i rezerwacja nie jest pobierana."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Zalecenie dotyczące kwot rodzinnych w zakresie antygrawitacji",
+        "description": "Ogranicz automatyczne wykluczenie konta Antigravity do limitu żądanego modelu. Sesja rodzinna i sumy tygodniowe stają się doradcze, a wcześniejsze odpowiedzi 429 nadal powodują czas odnowienia. Domyślnie wyłączone. Po wyłączeniu wyczerpane okno rodziny może wykluczyć konto."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatyczne usuwanie nieaktualnych kroków combo",
         "description": "Po pomyślnej synchronizacji modeli z autorytatywnym katalogiem na żywo usuwa kroki combo przypięte do modeli, których nie ma już na liście katalogu, z jednym wpisem audytowym na każdy usunięty krok. Nigdy nie usuwa kroków w przypadku nieudanej, zdegradowanej lub ograniczonej tylko do wersji darmowych synchronizacji i nigdy nie opróżnia całkowicie combo. Domyślnie wyłączone: nieaktualne kroki są jedynie oznaczane."
@@ -15771,6 +16041,10 @@
         "label": "Udoskonalenia mirrorów katalogu",
         "description": "Udoskonala mirrory wykrywania claude/ oraz bram funkcjonalnych (functional-gateway) w /v1/models. Domyślnie wyłączone: oba przebiegi mirrorów zachowują się dokładnie tak jak dotychczas. Włączone: mirrory wykrywania claude/ obejmują również wymienione warianty reasoning-effort (-low/-medium/-high/-xhigh), pomijają wbudowane identyfikatory auto/*, których ścieżka żądania nie może zmaterializować, oraz pomijają już wymienione aliasy; mirrory functional-gateway pomijają kombinacje i identyfikatory syntetyzowane przez OmniRoute (claude/, no-think/), pobierają właściciela z owned_by, nigdy nie używają właściciela jako jego własnej bramy, pomijają bramy wyłączone w blockedProviders oraz modele spoza autorytatywnego katalogu na żywo danej bramy."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Wymuszone myślenie adaptacyjne",
+        "description": "W przypadku żądań MiniMax-M3.1-Flash wymuś myślenie wyłącznie adaptacyjne modelu: wpisz „wyłączone myślenie”. wpisz „wyłączone”, aby zastosować domyślne ustawienie adaptacyjne modelu, przepisz „włączone” na „adaptacyjne”, usuń tokeny budżetowe i tokeny maksymalne_z myślenia i podnieś wysiłek rozumowania brak, wyłączony lub minimalny do niskiego. Następnie żądanie generuje uzasadnienie, nawet jeśli klient o nic nie prosił, co zwiększa tokeny wyjściowe, opóźnienia i koszty. Domyślnie wyłączone: żądanie dociera do MiniMax z wysiłkiem myślenia i rozumowania wysłanym przez klienta (ultra jest nadal ograniczona do maksimum w obu przypadkach)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Kondycja proxy: odmowa resetuje serię niepowodzeń",
         "description": "W procedurze sprawdzania kondycji proxy pozwól, aby próba odrzucona przez cel (401/403/429: proxy przekazało żądanie, cel odrzucił ten wychodzący adres IP) resetowała serię kolejnych niepowodzeń proxy, tak jak obsłużona próba. Domyślnie wyłączone: odmowa pozostaje neutralna i podtrzymuje serię (#10654). Błąd 5xx w obu przypadkach pozostaje niejednoznaczny, a odmowa nigdy nie usuwa, nie wyłącza ani nie aktywuje ponownie proxy."
@@ -15802,6 +16076,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Bramka transportu bezkluczowego",
         "description": "Wstrzymuje dostawców bezkluczowych (bez uwierzytelniania), których transport wymaga lokalnej przeglądarki (browserBacked) lub lokalnie zainstalowanego CLI (isLocalCli) z puli kandydatów auto/*, aby zatrzymany węzeł nie spowalniał automatycznego żądania do czasu upływu limitu czasu dla danego celu (#17036). Wyłączone domyślnie: każdy dostawca bez uwierzytelniania z emulowanym wywoływaniem narzędzi pozostaje w puli dokładnie tak, jak wcześniej. Bezpośrednie wywołania w formacie '<alias>'/'<model>' działają w obu przypadkach."
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Zachowaj blokady upstream – zresetuj blokady po sukcesie",
+        "description": "Po pomyślnej odpowiedzi na czacie utrzymuj blokady modeli, których czas odnowienia był zweryfikowanym resetem w górę (Retry-After, X-RateLimit-Reset lub RetryInfo) do zadeklarowanej chwili i pozwól, aby wewnętrzne sondy testowe na żywo usunęły brak blokady lub oznaczyły limit jako zdrowy. Domyślnie wyłączone: każdy sukces czyści blokadę modelu i oznacza, że limit jest zdrowy, tak jak poprzednio."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odpowiedzi: Zakręty zakończone niepowodzeniem, które kończą się powodem przerwania zakończenia",
+        "description": "Zakończ strumień odpowiedzi za pomocą odpowiedzi.failed (502 upstream_aborted), gdy tura w górę zakończy się z powodu przerwania zakończenia, takiego jak Gemini FINISH_REASON_UNSPECIFIED lub OTHER, zamiast odpowiedzi. uzupełnione częściowym tekstem (#22154). Klient może ponowić próbę wykonania tych tur. Domyślnie wyłączone: takie tury nadal kończą się jako ukończone, jak poprzednio."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Resetowanie serwera aplikacji Codex powoduje zwolnienie czasu odnowienia",
+        "description": "Pozwól, aby potwierdzone wykorzystanie środków przez reset serwera aplikacji Codex wyczyściło czas odnowienia lokalnego limitu przydziału Codex połączenia i jego model rodziny przydziałów wcześniej, gdy nowy odczyt z tego samego demona i konta wskaże, że zwykłe użycie jest ponownie dozwolone. Wyłączone: wyświetlanie zużycia i odkupienie nadal działają, a czas odnowienia wygasa sam."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Ścisłe wiązanie narzędzi Gemini Web",
+        "description": "Akceptuj wywołanie narzędzia Gemini Web tylko jako kopertę narzędzia we własnej linii, poza blokami kodu, niosącą powiązanie bieżącego tury, nazywającą żądane narzędzie i z argumentami, które przekazują zadeklarowany schemat JSON narzędzia. Wszystko inne jest zwracane jako zwykły tekst. Wył.: używany jest poprzedni parser wywołań narzędzi. Poprawki dotyczące identyfikatora połączenia i tekstu obowiązują w obu przypadkach."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Odpowiedzi na niepowodzenie są wycinane przed końcową klatką",
+        "description": "Traktuj odpowiedź SYNTX, która kończy się przed ramką use_final lub [DONE] jako nieudany odczyt w górę: żądanie inne niż strumień odpowiada 502, a żądanie strumienia zawiera błędy, więc zerwane połączenie może zostać ponowione lub może przejść do następnego celu combo (#22162). Domyślnie wyłączone: obcięta odpowiedź jest zwracana jako odpowiedź gotowa, tak jak poprzednio."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Podsumowanie rozumowania terminala Odzyskiwanie",
+        "description": "Podsumowania rozumowania strumienia, które po raz pierwszy pojawiają się w odpowiedzi terminala. Ukończona migawka strumienia odpowiedzi OpenAI, a na klientach w formacie Claude przechowuje rozumowanie, które pojawia się, gdy wywołania narzędzi są otwarte, aż do zamknięcia tych bloków narzędzi. Domyślnie wyłączone: rozumowanie widoczne tylko w odpowiedzi. ukończone nie jest przesyłane strumieniowo, a klienci Claude otrzymują delty myślenia po ich przybyciu."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Nagłówki kont Anthropic w wiadomościach nie przesyłanych strumieniowo",
+        "description": "Przekazuj także nagłówki anthropic-ratelimit-* i anthropic-organization-id w odpowiedziach innych niż przesyłanie strumieniowe /v1/messages, zgodnie z tymi samymi zasadami dotyczącymi poszczególnych kluczy, co w przypadku przesyłania strumieniowego (przekazywanie, automatyczne lub usuwanie). Domyślnie wyłączone: odpowiedzi inne niż przesyłane strumieniowo nie zawierają nagłówków konta Anthropic, jak poprzednio."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Odświeżanie przydziału klucza API i dziedziczenie progu Kimi",
+        "description": "Odśwież przydział w tle dla połączeń z kluczem API, których dostawca zgłasza przydziały, na przykład kimi-coding-apikey, zamiast usuwać je z pamięci podręcznej przydziałów i pozwól, aby kimi-coding-apikey dziedziczył progi przydziału na okno kimi-coding (wygrywają jego własne progi). Domyślnie wyłączone: odświeżane są tylko połączenia OAuth, a kimi-coding-apikey używa tylko własnych progów."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ponowne odtworzenie wnioskowania inline",
@@ -15838,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Odśwież tło katalogu obrazu Hordy",
         "description": "Wyświetlaj modele obrazów AI Horde z ostatniej udanej migawki, podczas gdy katalog jest odświeżany w tle. AI Modele obrazów Hordy nie są widoczne na liście do czasu pomyślnego pierwszego odświeżenia. Domyślnie wyłączone."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antygrawitacja CLI: Idź crypto/tls HTTP/1.1 Transport",
+        "description": "Kieruj żądania wychodzące CLI Antigravity za pośrednictwem opcjonalnego wózka bocznego Go HTTP/1.1. Wózek boczny musi być dostępny przy uruchomieniu. Pobieranie standardowe jest stosowane, gdy wózek boczny jest niedostępny lub ponowna próba jest bezpieczna. Domyślnie wyłączone."
       }
-    }
+    },
+    "envOnlyHint": "Odczyt ze środowiska wdrażania. Panel nie może tego zmienić."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17381,9 @@
     "headersAfter": "Nagłówki po",
     "firstChunkAfter": "Pierwszy fragment po",
     "servedBy": "Obsługiwane przez",
-    "correlationId": "ID korelacji"
+    "correlationId": "ID korelacji",
+    "attemptNumber": "Próba",
+    "attemptIssue": "{issue, select, served {podawane} abandoned {opuszczony} other {—}}"
   },
   "requestTimeline": {
     "title": "Oś Czasu Żądania",

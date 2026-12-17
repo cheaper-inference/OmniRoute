@@ -40,6 +40,139 @@
     "error": "アカウントを読み込めませんでした。再試行するにはエディターを開き直してください。",
     "missing": "利用できないアカウント（{id}）"
   },
+  "budgetRules": {
+    "tabGroups": "グループルール",
+    "tabPeople": "人々",
+    "loading": "読み込み中…",
+    "retry": "もう一度やり直してください",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "close": "近い",
+    "errorfailed": "何か問題が発生しました。もう一度試してください。",
+    "errorunauthorized": "セッションの有効期限が切れました。再度サインインします。",
+    "errorforbidden": "これを行う権限がありません。",
+    "errornotFound": "そのアイテムはもう存在しません。ページを更新します。",
+    "errorconflict": "このグループと期間のルールはすでに存在します。",
+    "unit_daily": "日",
+    "unit_weekly": "週",
+    "unit_monthly": "月",
+    "unit_total": "合計で",
+    "resets_daily": "毎日",
+    "resets_weekly": "毎週",
+    "resets_monthly": "毎月",
+    "resets_total": "一度もない",
+    "periodOption_daily": "毎日",
+    "periodOption_weekly": "毎週",
+    "periodOption_monthly": "毎月",
+    "periodOption_total": "合計 1 つ、決してリセットされない",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount}",
+    "groupsIntro": "グループ予算では、すべてのメンバーに同じ手当が与えられるか、グループ全体に 1 つの共有プールが与えられます。",
+    "addRule": "ルールの追加",
+    "editRule": "ルールの編集",
+    "deleteRule": "消去",
+    "edit": "編集",
+    "colGroup": "に適用されます",
+    "colType": "タイプ",
+    "colAmount": "額",
+    "colResets": "リセット",
+    "colMembers": "メンバー",
+    "colActions": "アクション",
+    "kindPerMember": "人それぞれ",
+    "kindPooled": "共有プール",
+    "groupsEmpty": "グループルールはまだありません。グループ全体に予算を与えるには、1 つ追加します。",
+    "groupsEmptyNoGroups": "まだグループはありません。まず、 APIキー ページでグループを作成します。",
+    "formGroup": "グループ",
+    "formGroupPlaceholder": "グループを選択してください",
+    "formKind": "予算タイプ",
+    "formKindPerMember": "各メンバーが利用できるのは…",
+    "formKindPooled": "グループ合計（共有） …",
+    "formAmount": "金額 (USD)",
+    "formPeriod": "リセット",
+    "formMembers": "{count, plural, one {このグループの#メンバー} other {このグループの#メンバー}}",
+    "formGroupNote": "グループは、メンバーが使用できるモデルも制御します。グループをオフにすると、その予算もオフになります。",
+    "invalidGroup": "グループを選択します。",
+    "invalidAmount": "ゼロより大きい金額を入力してください。",
+    "deleteTitle": "このルールを削除しますか?",
+    "deleteBody": "{group}の人々はこの予算を獲得できなくなります。",
+    "deleteConfirm": "ルールの削除",
+    "inactiveOption": "{name} (オフ)",
+    "inactiveGroup": "グループがオフになっているため、この予算はオフになっています",
+    "peopleIntro": "一人一人がどれだけ使えるかを見てみましょう。グループの予算を置き換える個人の予算を設定します。",
+    "search": "人を検索する",
+    "filterLabel": "見せる",
+    "filterAll": "みんな",
+    "filterOverride": "個人の予算がある",
+    "filterExpiring": "もうすぐ終了",
+    "filterNear": "限界に近い",
+    "filterBlocked": "ブロックされました",
+    "colPerson": "人",
+    "colUsage": "過ごした",
+    "colBudget": "予算",
+    "colStatus": "状態",
+    "statusOk": "OK",
+    "statusNear": "限界に近い",
+    "statusBlocked": "ブロックされました",
+    "statusExempt": "制限なし",
+    "noBudget": "予算がない",
+    "personal": "個人的",
+    "selectPerson": "{name}を選択してください",
+    "selectAll": "このページ上の全員を選択してください",
+    "setBudget": "個人の予算を設定する",
+    "removeBudget": "個人の予算を削除する",
+    "removeTitle": "個人の予算を削除しますか?",
+    "removeBody": "{count, plural, one {#人は個人の予算を失うでしょう} other {#人々は個人の予算を失うでしょう}}。彼らのグループのルールが再び適用されます。",
+    "bulkSelected": "{count, plural, one {#人が選択されました} other {#人々が選択されました}}",
+    "bulkSet": "予算を設定する",
+    "bulkClear": "選択をクリア",
+    "peopleEmpty": "一致する人はいません。",
+    "peopleEmptyFilter": "このフィルターに一致する人は誰もいません。みんなも試してみてください。",
+    "peopleEmptyNone": "APIキーはまだありません。",
+    "prev": "前の",
+    "next": "次",
+    "pageOf": "{pages}の{page}ページ",
+    "unnamed": "名前のないキー",
+    "personTitle": "個人の予算",
+    "personTitleBulk": "{count}担当者の個人予算",
+    "personFor": "{name}の場合",
+    "modeSet": "予算を設定する",
+    "modeAdd": "現在の予算に追加",
+    "modeNone": "制限なし",
+    "modeBlock": "支出をブロックする",
+    "modeNoneHint": "この人は、グループのルールに関係なく、自由にお金を使うことができます。",
+    "modeBlockHint": "この人はブロックが解除されるまで何も使うことができません。",
+    "modeAddHint": "現在使用できる金額にこの金額を追加します。",
+    "personMode": "予算",
+    "thisPerson": "この人",
+    "personAmount": "金額 (USD)",
+    "personAmountAdd": "追加 (USD)",
+    "personPeriod": "リセット",
+    "personEndsAt": "終了日 (オプション)",
+    "personEndsAtHint": "この日以降、グループ予算が再度適用されます。",
+    "invalidEndsAt": "将来の日付を選択してください。",
+    "applied": "{count, plural, one {#人} other {#人}}用に保存されました。",
+    "skipped": "{count}スキップされました (キーが見つかりません)。",
+    "removed": "個人予算が削除されました。",
+    "cardTitle": "この人が使えるもの",
+    "cardEmpty": "この人には予算は適用されません。",
+    "cardLoadError": "この人の予算を読み込むことができませんでした。",
+    "cardExempt": "{name}は使用制限がありません。",
+    "cardCanSpend": "{name} {amount}を使うことができます",
+    "cardReplaces": "{label} {amount}を置き換えます",
+    "cardFrom": "{label}から",
+    "cardSpent": "{amount}を使用しました",
+    "cardRemaining": "{amount}左",
+    "cardResets": "{date}をリセットします",
+    "cardNeverResets": "決してリセットしない",
+    "cardPool": "{label}共有プール: {amount}の左側の{remaining}",
+    "cardPoolEmpty": "{label}共有プールが使い果たされています",
+    "cardOthers": "他の制限も適用されます: {list}",
+    "other_team_budget": "チームの予算",
+    "other_key_usage_limit": "キーの使用制限",
+    "other_key_quota": "キークォータ",
+    "other_dollar_budget": "古い予算ページ制限",
+    "personalLabel": "個人の予算"
+  },
   "teamCosts": {
     "title": "チームコスト",
     "subtitle": "共有ソフト予算とカタログのコスト見積もりを管理します。",
@@ -157,6 +290,7 @@
     "close": "閉じる",
     "localOnlyTitle": "ローカルマシンでのみ利用可能",
     "localOnlyDescription": "この機能は、 OmniRouteがインストールされているコンピューターに限定されます。そこ (localhost またはローカル ネットワーク) でダッシュボードを開いて使用します。",
+    "storeEditionUnavailable": "Microsoftストア版では利用できません。",
     "dialogTitleFallback": "ダイアログ",
     "previousPage": "前のページ",
     "nextPage": "次のページ",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "組み合わせの健全性",
     "analyticsCompression": "圧縮",
     "costsBudget": "予算",
+    "costsBudgetRules": "予算のルール",
     "costsFreeTiers": "無料枠予算",
     "costsFreeTiersSubtitle": "月間無料トークン割り当て",
     "freeProviderRankings": "無料プロバイダーランキング",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "システムヘルスチェック",
     "costsPricingSubtitle": "モデル別料金ルール",
     "costsBudgetSubtitle": "予算上限",
+    "costsBudgetRulesSubtitle": "一人当たりの支出",
     "costsQuotaShareSubtitle": "プロバイダーのクォータをキー間で共有",
     "auditLogSubtitle": "認可監査",
     "auditMcpSubtitle": "MCPサーバー監査",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "コンボルーティング設定のリアルタイムな健全性とパフォーマンス",
     "analyticsCompressionDescription": "コンテキスト圧縮の分析とトークン節約量",
     "costsBudgetDescription": "APIキーおよびプロバイダーごとの予算上限と支出アラート",
+    "costsBudgetRulesDescription": "グループルールまたは個人の予算から、各人が使用できる金額を設定します",
     "costsPricingDescription": "トークンコスト計算用のカスタム料金設定",
     "logsProxyDescription": "アップストリームプロキシのリクエストログとトラフィック検査",
     "logsConsoleDescription": "アプリケーションのコンソール出力とデバッグログ",
@@ -2582,9 +2719,9 @@
     "searchAnalyticsQueries": "クエリ",
     "searchAnalyticsEmptyDescription": "<code>POST /v1/search</code>を使用してウェブ検索のルーティングを開始します。",
     "searchAnalyticsFreeTier": "<strong>無料プランが利用可能：</strong> Serper (2,500/月)、Brave (2,000/月)、Exa (1,000/月)、Tavily (1,000/月) — 合計6,500件以上の無料検索/月、自動フェイルオーバー付き。",
+    "searchAnalyticsFreeTierSummary": "これらのプロバイダーは、合わせて 1 か月あたり最大{total}までの無料検索を提供します。 {list}。",
     "autoRoutingNoDataAvailable": "自動ルーティング分析は利用できません。メトリクスを確認するには、auto/ プレフィックスを使用してリクエストを行ってください。",
-    "defaultVariantLabel": "デフォルト",
-    "freeTierAvailable": "無料プランが利用可能です"
+    "defaultVariantLabel": "デフォルト"
   },
   "apiManager": {
     "tabGeneral": "一般",
@@ -2761,6 +2898,8 @@
     "restrictedComboCount": "{count, plural, one {# 個の組み合わせ} other {# 個の組み合わせ}}に制限されています。",
     "preservedComboRules": "{count, plural, one {保存済みの#件のエントリは} other {保存済みの#件のエントリは}}このコンボリストに含まれていないため（ルーティングルールなど）、保存された状態のまま保持されます。",
     "preservedComboRuleHint": "保存された状態のまま保持されます。このエントリは上記リストのコンボではないため、API経由でのみ変更できます。",
+    "namedCombosSkipBlockedModels": "{count, plural, one {#指定コンボは免除されます。} other {#指定コンボは免除されます。}}このキーのブロックされたモデル。ブロックされたモデルを適用するには、コンボを削除します。",
+    "removeNamedCombo": "{name}を削除する",
     "apiManagerCustomRateLimits": "カスタムレート制限",
     "apiManagerCustomRateLimitsDesc": "グローバルなデフォルト制限をオーバーライドします。デフォルトを使用する場合は空のままにしてください。",
     "apiManagerRateLimitRequestsPlaceholder": "リクエスト",
@@ -2779,6 +2918,10 @@
     "keyExpiryPresetDays": "{days}日々",
     "keyExpiryEndOfDay": "一日の終わりまで",
     "keyExpiryEndOfDayDesc": "終日有効期間は、このブラウザのタイムゾーンで最終日の約 23:59 に終了します。オフ: 作成後 24 時間ちょうど N ×。",
+    "mcpConnectEnabled": "MCPに接続する",
+    "mcpConnectEnabledDesc": "MCP接続のみ。管理アクセスはありません。",
+    "compressionReadEnabled": "CCRコンテンツを読む",
+    "compressionReadEnabledDesc": "このキーのCCRコンテンツを読んでください。 MCP接続を個別に有効にします。",
     "managementAccess": "管理アクセス",
     "allowedConnections": "許可された接続",
     "searchPlaceholder": "名前またはトークンで検索...",
@@ -3042,6 +3185,7 @@
     "videoDescription": "ComfyUIまたはSD WebUI経由でAnimateDiff、Stable Video Diffusionを使用して動画を作成します。",
     "musicDescription": "ComfyUI経由でStable Audio OpenまたはMusicGenを使用して音楽を作曲します。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "埋め込み",
       "image": "画像",
       "imageToText": "画像からテキスト",
@@ -3286,6 +3430,38 @@
     "compareEmptyDescription": "結果は、レイテンシ、コスト、URLの重複とともに並べて表示されます"
   },
   "cliTools": {
+    "ompRoleDefault": "デフォルト",
+    "ompRoleDefaultDesc": "すべての OMP チャットとエージェント ターンのメイン モデル",
+    "ompRoleSmol": "高速 (スモル)",
+    "ompRoleSmolDesc": "簡単な作業: ソニック サブエージェント、プリウォーク、スキルの説明。フォールバックをコミットする",
+    "ompRoleSlow": "考える（ゆっくり）",
+    "ompRoleSlowDesc": "深層推論モデル (omp --slow / --model遅い)",
+    "ompRolePlan": "建築家（計画）",
+    "ompRolePlanDesc": "計画とアーキテクチャ (omp --plan / プラン モード)",
+    "ompRoleVision": "ビジョン",
+    "ompRoleVisionDesc": "アクティブなモデルがテキストのみの場合に添付された画像について説明します",
+    "ompRoleTask": "サブタスク（タスク）",
+    "ompRoleTaskDesc": "タスクツールによって生成される汎用サブエージェント",
+    "ompRoleAdvisor": "アドバイザー",
+    "ompRoleAdvisorDesc": "各ターンをレビューしてメモを挿入するアドバイザー ランタイム",
+    "ompRoleCommit": "専念",
+    "ompRoleCommitDesc": "omp コミット メッセージの生成 (smol にフォールバック)",
+    "ompRoleTiny": "小さい",
+    "ompRoleTinyDesc": "セッションタイトルとバックグラウンド分類 (コミット、その後 smol にフォールバック)",
+    "ompRoleMemory": "メモリ",
+    "ompRoleMemoryDesc": "バックグラウンド メモリ タスク (omp メモリの役割)",
+    "ompUnset": "未設定 (omp フォールバック)",
+    "ompOnDisk": "ディスク上",
+    "ompPending": "保留中",
+    "ompVerified": "ディスク上で検証済み",
+    "ompApply": "Oh My Piに申し込む",
+    "ompConfirmApply": "{count}役割の変更を{path}に書き込みますか?タイムスタンプ付きのバックアップが保存されます。",
+    "ompSavedVerified": "{path}に保存され、ディスク上で検証されました ({count}役割が変更されました)。新しい omp セッションでは新しいモデルが使用されます。",
+    "ompSavedUnverified": "{path}に保存されましたが、リードバックは—と一致しませんでした。ファイルをチェックしてください。",
+    "ompRolesWillUpdate": "{count}ロールが更新されます",
+    "ompNoModels": "選択できるアクティブなOmniRouteモデルがありません。まずプロバイダーに接続します。",
+    "ompNotInstalled": "Oh My Pi 構成が{path}に見つかりません。",
+    "ompSaveDescription": "オムニルートプロバイダーを~/ に書き込みます。omp/agent/models.ymlと、 ~/ 内の OmniRoute 所有のmodelRoles値のみ。omp/agent/config.yml (タイムスタンプ付きのバックアップが保持され、解析できないファイルが上書きされることはありません)。他のプロバイダーを指すロールはそのまま残されます。プロジェクト独自の.omp/config.yml 、そのプロジェクト内でこれらをオーバーライドします。",
     "title": "CLIツール",
     "classifierCompatTitle": "自動権限分類器の互換性",
     "classifierCompatDescription": "Claude Codeの <code>--permission-mode auto</code> セキュリティ分類器を合成の許可応答でショートサーキットし、フォールバックルートがクローズ状態で失敗しないようにします。デフォルトはオフです。",
@@ -3304,6 +3480,8 @@
     "ccOnboardingCopied": "コピーしました",
     "ccOnboardingKeyPlaceholder": "'<あなたのOmniRoute APIキー>'",
     "ccOnboardingWindowNote": "Claude Codeは、認識できないモデルIDに対して200Kのコンテキストウィンドウを仮定します。異なる実際のウィンドウを持つモデルの場合は、CLAUDE_CODE_AUTO_COMPACT_WINDOWをその直下に追加して、自動圧縮が早すぎることがないようにします。",
+    "ccOnboardingWindowLabel": "自動圧縮ウィンドウ (トークン、オプション)",
+    "ccOnboardingWindowInvalid": "0 より大きい整数を入力するか、フィールドを空のままにしておきます。",
     "failedSave": "保存に失敗しました",
     "profileSyncTitle": "CLIプロファイルの自動同期",
     "profileSyncDescription": "プロバイダーモデルの同期後、ライブカタログからCLIツールプロファイルを自動的に再生成します。デフォルトはオフです。プロファイルファイルのみが書き込まれ、アクティブ/デフォルトの設定が変更されることはありません。",
@@ -3627,6 +3805,36 @@
         "notes": {
           "0": "OpenCodeはAPIキー設定が必要です。",
           "1": "ベースURLをOmniRouteエンドポイントに設定してください。"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Piをインストールする",
+            "desc": "カール経由でインストールします:curl -fsSL https://omp.sh/install | sh (または bun 経由: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "APIキー"
+          },
+          "3": {
+            "title": "OmniRouteを構成する",
+            "desc": "実行:omniroute setup-omp —はオムニルート プロバイダーを~/ に書き込みます。omp/agent/models.ymlとモデルのロールを~/ に追加します。omp/agent/config.yml."
+          },
+          "4": {
+            "title": "モデルの選択"
+          },
+          "5": {
+            "title": "セットアップの確認",
+            "desc": "Oh My Pi がOmniRouteから発見したモデルをリストします: omp モデル オムニルート"
+          },
+          "6": {
+            "title": "走る"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi は、 ~/ からカスタム OpenAI 互換プロバイダーを読み取ります。omp/agent/models.yml. OmniRoute 、自動検出機能を備えたプロバイダーとして自身を追加します—モデルは、omp の /model メニューに自動的に表示されます。",
+          "1": "構成パス: ~/.omp/agent/models.yml (プロバイダー) および~/。omp/agent/config.yml (モデルの役割)。",
+          "2": "omp の /model ピッカーは、 OmniRouteの /v1/models を 1 対 1 でミラーリングします (コンボおよびimage/free-tierカタログが含まれます)。 `omp models find PATTERN`で絞り込むか、 `omniroute setup-omp --role ROLE=MODEL_ID`で役割を固定します。"
         }
       },
       "kiro": {
@@ -4623,6 +4831,8 @@
     "builderLegacyEntry": "レガシーエントリ",
     "builderStaleModel": "ライブカタログにありません",
     "builderHiddenModel": "隠れた",
+    "builderBatchOnlyModel": "バッチのみ",
+    "builderBatchOnlyModelHint": "バッチ専用モデル: チャット リクエストはルーティングできません",
     "reviewName": "名前",
     "reviewStrategy": "戦略",
     "reviewSteps": "ステップ",
@@ -5506,7 +5716,11 @@
       "cleanupSuccess": "{count} 個のポイントが削除されました",
       "cleanupFailed": "クリーンアップに失敗しました",
       "hostLabel": "ホスト",
-      "collectionLabel": "コレクション"
+      "collectionLabel": "コレクション",
+      "searchTestRequired": "有効にする前に、成功した検索テストを実行してください。埋め込みモデルとコレクションの次元を検証します。",
+      "collectionCompatible": "コレクションは<strong>{vectorSize}</strong>-dimensionベクトルと互換性があります。構成されたモデルは同じ寸法を生成する必要があります。",
+      "collectionVectorName": "ベクター名: {vectorName}。",
+      "collectionMissing": "コレクションはまだ存在しません。これは、検証されたモデルを使用して最初の書き込み時に作成されます。"
     },
     "rerank": {
       "enableLabel": "リランクを有効にする",
@@ -6432,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, other {# 件のモデル}}がプロバイダーの一覧に掲載されなくなりました",
     "noNewModelsToImport": "インポートする新しいモデルはありません — すべてのモデルは既にレジストリまたはカスタムモデルリストにあります",
     "localCatalogFallbackStatus": "プロバイダーのモデル一覧を取得できませんでした — 組み込みカタログを表示しています",
+    "liveCatalogMissing": "ライブカタログに載っていない",
+    "liveCatalogMissingHint": "プロバイダーのライブ モデル リストにはこのモデルが含まれなくなったため、このモデルへのリクエストは拒否されます。",
     "discoveryDegradedStatus": "モデル検出に失敗しました {time}",
     "skippingExistingModels": "{count}件の既存モデルをスキップ",
     "autoSync": "自動同期",
@@ -7061,6 +7277,10 @@
     "requireUserLastMessageLabel": "会話はユーザーメッセージで終了する必要があります",
     "strictChatHistoryDescription": "厳密なルールを適用する OpenAI 互換プロバイダーに送信する前に、中断されたツール呼び出しの並びを修復し、連続するアシスタントのメッセージを結合します。",
     "strictChatHistoryLabel": "厳格なプロバイダー向けのチャット履歴修復",
+    "cacheControlPassthroughLabel": "キャッシュ制御パススルー",
+    "cacheControlPassthroughHint": "LiteLLMや Anthropic 互換プロキシなど、それらを受け入れるアップストリームへの OpenAI 形式リクエスト内のクライアントのキャッシュ コントロール マーカーを保持します。",
+    "cacheControlPassthroughDefault": "デフォルト (オフ)",
+    "cacheControlPassthroughOpenAIFormat": "openai形式",
     "bulkPasteAdded": "{count, plural, one {1件のキーを追加しました} other {#件のキーを追加しました}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {重複した1件をスキップしました} other {重複した#件をスキップしました}}",
     "bulkPasteHint": "1行につき1つのAPIキーを貼り付けてください。空行は無視され、重複するキーはスキップされます。",
@@ -7471,6 +7691,8 @@
       "ant-ling": "Ant Ling APIコンソール (https://chat.ant-ling.com/open) で登録してAPIキーを作成し、ここに貼り付けてください。OmniRouteはチャットトラフィックを https://api.ant-ling.com/v1/chat/completions にルーティングします; プロバイダーはOpenAI互換で、Anthropic互換のインターフェースも提供しています。",
       "api-airforce": "https://panel.api.airforce からAPIキーを取得 — OpenAI互換エンドポイント: https://api.airforce/v1",
       "arcee-ai": "arcee.ai でAPIキーを取得",
+      "ashna": "https://app.ashna.ai (アカウント→ API) でAPIキーを作成し、ここに貼り付けます。 OmniRouteチャット トラフィックをhttps://api.ashna.ai/v1/api/chat/completions;にルーティングします。ホストは Anthropic メッセージとOpenAI応答も話し、ライブ /models カタログ (~ 88 id) がアップストリームから検出されます。",
+      "gapgpt": "https://gapgpt.appでAPIキーを購入し (ペルシア語のストアフロント、キーは数分で入手できます)、ここに貼り付けます。 OmniRouteはチャット トラフィックをhttps://api.gapgpt.app/v1/chat/completions;にルーティングし、 ~ 129-id ライブ カタログが上流から検出されます。イランがホストするリレー— OpenAI/Anthropicの直接アクセスがブロックされているイランから使用できます。",
       "azure-ai": "Foundryはモデルとしてデプロイ名を持つOpenAI v1サーフェスを使用します。OmniRouteはルートリソースURLをv1チャットおよび/modelsエンドポイントに正規化します。",
       "azure-openai": "Azure OpenAI APIキーを使用します。ベースURLにはリソースエンドポイント（例: https://my-resource.openai.azure.com）を指定してください。",
       "bai": "b.ai OpenAI互換LLMゲートウェイ（TheB.AIとは異なります）用のBearer APIキー。https://docs.b.ai でキーを作成し、OpenAI互換ベースURLとして https://api.b.ai/v1 を使用してください。",
@@ -7908,7 +8130,21 @@
     "customJsonFieldInvalidJson": "フィールド {name} には有効な JSON が必要です。",
     "customJsonTemplateInvalidJson": "リクエストテンプレートは有効な JSON である必要があります。",
     "customJsonConfigInvalid": "カスタム JSON の設定が無効です: {detail}",
-    "customJsonFieldsModeUnavailable": "このテンプレートは既定の model と messages フィールドを送信しません。完全な JSON として編集を続けてください。"
+    "customJsonFieldsModeUnavailable": "このテンプレートは既定の model と messages フィールドを送信しません。完全な JSON として編集を続けてください。",
+    "rosebudPanel": {
+      "title": "ローズバッドのサブスクリプション",
+      "description": "各アカウントを一度認証します。画像、サウンド、またはビデオを作成するには、そのアカウントの既存の Rosebud クレジットが消費されます。",
+      "connect": "Rosebud アカウントを接続する",
+      "approve": "ローズバッドを承認する",
+      "checkAccount": "権限とクレジットを確認する",
+      "reauthorize": "再認証",
+      "refreshModels": "モデルを更新する",
+      "defaultAccountName": "ローズバッドアカウント",
+      "balanceUnavailable": "利用不可",
+      "accountStatus": "{status}: {account} — {balance}クレジット",
+      "modelsDiscovered": "{count}モデルが発見されました。価格はRosebudクレジットで表示されます。",
+      "requestFailed": "このリクエストを完了できません。 Rosebud 認証はOmniRouteサーバー上で実行され、ローカルまたはLANアクセスが必要です。"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8665,7 @@
     "vercelRelayTokenHint": "トークンはデプロイ時にのみ使用され、保存されることはありません。",
     "denoRelayTokenRequired": "Deno Deploy トークンが必要です",
     "denoRelayOrgDomainRequired": "組織ドメインが必要です",
+    "denoRelaySuccess": "Denoリレーが配備されました",
     "denoRelayDeployFailed": "Deno Deploy に失敗しました",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens から取得した組織トークン (プレフィックス ddo_)。デプロイに一度だけ使用され、保存されることはありません。",
     "denoRelayOrgDomainHint": "Deno Deploy 組織のデフォルトドメイン (例: acme.deno.net)。リレーは https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net でアクセス可能になります。",
@@ -9704,6 +9941,13 @@
         "CLIENT_API": "クライアントAPI",
         "PUBLIC": "パブリック"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ループバック専用ルート。子プロセスを生成します。それらを非ローカル トラフィックに公開することは、既知のCVEクラス (GHSA-fhh6-4qxv-rpqj) です。一部のエントリは、管理スコープ (キルスイッチゲート) を介してオプトインバイパス可能です。",
+        "ALWAYS_PROTECTED": "requireLogin= false の場合でも、認証は無条件に必要です。破壊的/不可逆的な操作 (シャットダウン、データベース設定) をカバーします。",
+        "MANAGEMENT": "/api/* 管理エンドポイントのデフォルト層。 requireLogin= false でない限り認証が必要です。 PATCHesセキュリティに影響を与えるキーに触れると、 currentPassword再認証が必要になります。",
+        "CLIENT_API": "クライアント側の推論APIs。 Bearer APIキーを受け入れます。ダッシュボードセッションによってゲートされません。",
+        "PUBLIC": "認証されていないルート: 正常性プローブ、公開アセット、オンボーディング ブートストラップ。"
+      },
       "bypass": {
         "section": "manageスコープのバイパス",
         "kill_switch": {
@@ -10058,9 +10302,11 @@
     "qdrantCollection": "コレクション",
     "catalogVisibilityHint": "非表示のモデルIDは、同じアクセス権限で引き続き呼び出せます。",
     "exposeCombosOnly": "/v1/models にコンボのみを表示",
+    "exposeCombosOnlyDesc": "モデルを自動検出するクライアントには、生のプロバイダーモデルではなくコンボ（非表示でなければ auto/* も）が表示されます。明示的な provider/model ID は引き続きルーティングされます。",
     "leanCatalog": "/v1/models の無駄のないカタログ",
     "leanCatalogDesc": "スイッチ 1 つでクリーンなリストを実現: auto/ を非表示にします。* 、no-think/*、および努力サフィックス ID (-low/-medium/-high) を示し、正規プロバイダー プレフィックスの下に各モデルを 1 回リストします。自分のコンボはそのまま残ります。非表示の ID は、明示的に送信された場合でもルーティングを続けます。",
-    "exposeCombosOnlyDesc": "モデルを自動検出するクライアントには、生のプロバイダーモデルではなくコンボ（非表示でなければ auto/* も）が表示されます。明示的な provider/model ID は引き続きルーティングされます。",
+    "catalogProviderInName": "モデル名にプロバイダーを表示",
+    "catalogProviderInNameDesc": "/v1/models 内のすべてのモデル名の末尾には、それを提供するプロバイダーが付けられます (例: \"Claude Haiku 5.5 · OpenRouter\")。名前のみを表示するクライアントをサポートします。 ID とルーティングは変更されません。",
     "catalogScopeTitle": "Models API の一覧",
     "catalogScopeDesc": "このキーに対して GET /v1/models が表示する内容です。一覧を絞り込んでも、キーが呼び出せる対象は変わりません。",
     "catalogScopeAll": "両方",
@@ -10114,6 +10360,11 @@
     "semanticCacheDefaultUrl": "デフォルト URL",
     "semanticCacheModelDimensions": "{name}（{count, number} 次元）",
     "semanticCacheDimensions": "次元数：{count, number}",
+    "semanticCacheEmbeddingDimension": "埋め込み次元",
+    "semanticCacheEmbeddingDimensionHint": "埋め込みモデルによって返されるベクトル サイズ。正確に一致する必要があります。接続テストでは実際のサイズが報告されます。",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSIONによってオーバーライドされます。ランタイムは{count, number}ディメンションを使用します。環境変数を変更して編集します。",
+    "semanticCacheDimensionDetected": "接続テストで検出された{count, number}寸法を使用します。",
+    "semanticCacheDimensionMismatch": "エンドポイントは{detected, number}ディメンションを返しましたが、 {configured, number}が構成されています。設定された値は保持されました。空のベクトルの一致を避けるために、これを{detected, number}に設定します。",
     "semanticCacheMaxTokens": "最大トークン数：{count, number}",
     "semanticCacheInputTypes": "入力：{types}",
     "semanticCacheHideAdvanced": "詳細なエンドポイント上書き設定を非表示",
@@ -10704,6 +10955,8 @@
     "installing": "インストール中…",
     "autoStart": "自動起動",
     "autoStartDescription": "OmniRouteの起動時に{name}を自動的に起動",
+    "autoRestartAdopted": "オートリスタート採用プロセス",
+    "autoRestartAdoptedDescription": "このサービスが既に実行されていることが判明した場合 (新しく開始されたのではなく採用された場合)、ログを取得できるように自動的に終了して再起動します。デフォルトではオフです。",
     "apiKey": "APIキー",
     "apiKeyDescription": "OmniRouteが{name}との認証に使用するキー",
     "keyRotated": "キーがローテーションされました — 新しいキーを適用するために{name}が再起動されました",
@@ -11385,6 +11638,10 @@
     "purchaseOauthFree": "OAuth 無料",
     "purchaseApiKey": "APIキー",
     "creditsLabel": "クレジット",
+    "claudeMonthlySpendRemaining": "残りの月々の費用",
+    "claudeMonthlySpendUnavailable": "報告されていない",
+    "claudeMonthlySpendUnavailableReason": "毎月の上限と使用量を報告する必要があります。",
+    "openClaudeUsageSettings": "クロードの使用設定を開く",
     "aiCreditsUsed": "{count} AI クレジット使用済み",
     "creditBalanceHint": "残高",
     "unlimitedLabel": "無制限",
@@ -11394,6 +11651,7 @@
     "editCutoffs": "カットオフを編集する",
     "forceRefresh": "今すぐ更新してください",
     "resetCreditsLabel": "リセットクレジット",
+    "resetCreditsAwaitingRefresh": "更新を待っています",
     "redeemResetCredit": "リセットを引き換える",
     "manageResetCredits": "クレジットを表示",
     "viewResetCredits": "リセットクレジットを表示",
@@ -12314,8 +12572,10 @@
     "privacyDataApiKeysDesc": "AI プロバイダーによる認証のために暗号化され、ローカルに保存されます",
     "privacyDataUsageLogsDesc": "リクエスト数、トークン使用量、モデル名、タイムスタンプ、応答時間",
     "privacyDataApplicationSettingsDesc": "テーマの設定、ルーティング戦略、およびコンボ構成",
+    "privacyDataRadarStar": "<strong>レーダースターのロック解除</strong>、 GitHubユーザー名、パス、およびGitHub認証のロックを解除した場合にのみ、 OmniRoute有効期限が切れる約 7 日前に再度確認することなくパスを更新できます。パスと認可は、プロバイダーの資格情報と同じ方法で暗号化されます。",
     "privacySection3Title": "3. テレメトリなし",
     "privacySection3Text": "OmniRoute は、テレメトリ、分析、またはクラッシュ レポートを収集しません。データが当社または第三者に送信されることはありません。使用パターン、API 呼び出し、構成は完全に非公開のままです。",
+    "privacyRadarStarSent": "<strong>レーダースターのロックを解除します（ロックを解除することを選択した場合のみ）。</strong> Radar は、ライブ フィードを送信する前に、 OmniRouteリポジトリ上のGitHubスターを要求する場合があります。ロックを解除することを選択した場合、 OmniRoute github.com で認証するように求めます。追加のアクセス許可 ( OAuthスコープなし) を要求しないため、この認可では公開情報への読み取りアクセスのみが付与されます。 OmniRouteスターを確認するためにその承認をレーダー.omniroute.online に 1 回送信します。私たちのサーバーは、これを使用してGitHubにあなたのアカウントID、ユーザー名、リポジトリにスターを付けたかどうかを尋ね、その後破棄します。私たちのソフトウェアはそれを保存したり記録したりしません。スターを付けた場合、サーバーは、 GitHubアカウントIDとユーザー名、リポジトリ、発行および有効期限が含まれる署名付きパスを返します。パスは 30 日間有効です。私たちのサーバーはそのコピーを保持しません。 OmniRouteは各レーダー フィード リクエストのリクエスト ヘッダーでパスを送信しますが、当社のソフトウェアはそれを記録しません。当社のホスティング プロバイダーVercel、標準リクエスト ログ (リクエスト メソッド、パス、クエリ パラメータ、ステータス コード、時間、ユーザー エージェント、およびリージョン) を最大 1 日間保存します。認証もパスもそれらのログの一部ではありません。 Vercel 、独自のプライバシー ポリシーに基づいて、サービスを提供および保護するために、お客様のIPアドレスを処理する場合もあります。 GitHub 、独自のプライバシー ステートメントに基づいて承認を処理します。",
     "privacySection4Title": "4. サードパーティの AI プロバイダー",
     "privacySection4Text": "OmniRoute 経由で API 呼び出しを行うと、リクエストは構成した AI プロバイダー (例: OpenAI、Anthropic、Google) に転送されます。これらのプロバイダーには、データの取り扱い方法を規定する独自のプライバシー ポリシーがあります。確認してください:",
     "privacyOpenAiPolicy": "OpenAI プライバシー ポリシー",
@@ -12328,6 +12588,7 @@
     "privacySection7Title": "7. お客様の権利",
     "privacySection7TextStart": "すべてのデータはローカルに保存されるため、完全に制御できます。データはいつでも削除できます。",
     "privacySection7TextEnd": "ディレクトリを使用するか、ダッシュボードのデータベースのバックアップおよび復元機能を使用します。",
+    "privacyRadarStarForget": "Radar をオフにするか、 <code>オムニルートレーダースター--forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
     "termsSection1Title": "1. 概要",
     "termsSection1Text": "OmniRoute は、完全にマシン上で動作するローカルファーストの AI API プロキシ ルーターです。負荷分散、フェイルオーバー、使用状況追跡を使用して、リクエストを複数の AI プロバイダーにルーティングします。",
     "termsSection2Title": "2. ユーザーの責任",
@@ -13137,6 +13398,10 @@
     "thinking": "思考",
     "effort": "エフォート",
     "effortDefault": "デフォルト",
+    "persistentMode": "永続モード (24 時間)",
+    "persistentModeHint": "自律推論を最大 24 時間まで延長。固定労力を無効にし、使用量を増やします。",
+    "persistentModeStatus": "永続的: {status}",
+    "persistentModeCancel": "タスクをキャンセルする",
     "seedPlaceholder": "ランダム（空欄のまま）",
     "presetsLabel": "プリセット",
     "loadPreset": "プリセットを読み込む",
@@ -15735,6 +16000,10 @@
         "label": "Antigravityアカウントのリース",
         "description": "選択されたAntigravityアカウントを、そのアカウントを選択したリクエストのストリーミングライフサイクル期間中に予約し、同時リトライや認証情報のハンドオフによって処理中のストリームにコミット済みのアカウントが再選択されないようにします。予約スコープは (connection, callable upstream model) であるため、1つのアカウントで2つの異なるモデルを同時に処理することは可能です。対象となるすべてのアカウントがそのモデルに対してすでにリースされている場合、リクエストはビジー状態のアカウントに負荷を集中させる代わりに、上限付きの Retry-After を伴う構造化された 503 POOL_BUSY を返します。デフォルトは無効：アカウント選択は従来とまったく同じままで、予約は行われません。"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "反重力家族割り当てに関する勧告",
+        "description": "Antigravity アカウントの自動除外を、要求されたモデルのクォータに制限します。ファミリーセッションと週ごとの合計は勧告となり、アップストリームの 429 の応答は引き続きクールダウンをトリガーします。デフォルトではオフです。無効にすると、ファミリーウィンドウが使い果たされてアカウントが除外される可能性があります。"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "古いコンボステップの自動プルーニング",
         "description": "信頼できる最新カタログに対するモデル同期が成功した後、カタログに存在しなくなったモデルに固定されているコンボステップを削除し、削除されたステップごとに1件の監査エントリを記録します。同期が失敗した場合、機能低下（degraded）している場合、または無料枠のみの同期の場合はプルーニングを行わず、コンボを空にすることもありません。デフォルトは無効：古いステップにはフラグが付けられるのみです。"
@@ -15771,6 +16040,10 @@
         "label": "カタログミラーの改善",
         "description": "/v1/models における claude/ ディスカバリおよび functional-gateway ミラーを改善します。デフォルトはオフ: 両方のミラーパスは従来とまったく同じように動作します。オンの場合: claude/ ディスカバリミラーはリストされた reasoning-effort バリアント（-low/-medium/-high/-xhigh）も対象とし、リクエストパスで実体化できない組み込みの auto/* ID をスキップし、すでにリストされているエイリアスをスキップします。functional-gateway ミラーはコンボおよび OmniRoute が合成した ID（claude/、no-think/）をスキップし、owned_by から所有者を取得し、所有者自身をゲートウェイとして使用せず、blockedProviders で無効化されたゲートウェイやゲートウェイの正式なライブカタログに含まれないモデルをスキップします。"
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash 強制適応的思考",
+        "description": "MiniMax-M3.1-Flash リクエストの場合、モデルの適応のみの思考を強制します。モデルの適応デフォルトが適用されるように Thinking.type \"disabled\" を削除し、\"enabled\" を \"adaptive\" に書き換え、budget_tokens と max_tokens を思考から削除し、reasoning_effort を none、off、または minimum から low に上げます。その後、クライアントが何も要求しなかった場合でも、リクエストによって推論が生成され、出力トークン、待ち時間、コストが追加されます。デフォルトではオフ: リクエストは、クライアントが送信した思考と推論エフォートとともにMiniMaxに到達します (いずれにしても、ウルトラは依然として最大にクランプされます)。"
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "プロキシヘルス: 拒否時に連続失敗をリセット",
         "description": "プロキシヘルススイープにおいて、ターゲットに拒否されたプローブ（401/403/429: プロキシは中継したが、送信先がこの送信元IPを拒否）でも、処理されたプローブと同様にプロキシの連続失敗ストリークをリセットします。デフォルトはオフ: 拒否は中立のままでストリークを維持します（#10654）。いずれの場合も 5xx は判定保留のままであり、拒否によってプロキシが削除、無効化、または再アクティブ化されることはありません。"
@@ -15802,6 +16075,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "オートコンボ: キーレス トランスポート ゲート",
         "description": "キーレス(認証なし)プロバイダーで、トランスポートにローカルブラウザ(browserBacked)またはローカルインストールされたCLI(isLocalCli)が必要なものを、auto/* の候補プールから除外し、ハングしたメンバーが自動リクエストをターゲットごとのタイムアウト(#17036)までストールさせられないようにします。デフォルトでは無効: エミュレートされたツール呼び出しを持つすべての認証なしプロバイダーは、以前とまったく同じくプール内に残ります。直接の '<alias>'/'<model>' 呼び出しはどちらの場合でも機能します。"
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "成功後のアップストリーム リセット ロックアウトを維持する",
+        "description": "チャット応答が成功した場合、クールダウンが検証済みのアップストリーム リセット (Retry-After、X-RateLimit-Reset またはRetryInfo) であるモデルのロックアウトを宣言された瞬間まで保持し、内部ライブテスト プローブがロックアウトなしをクリアしたり、クォータを正常にマークしたりできるようにします。デフォルトではオフ: 成功するたびにモデルのロックアウトがクリアされ、以前と同様にクォータが正常であるとマークされます。"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "応答: 中止終了理由で終了する失敗ターン",
+        "description": "上流ターンが Gemini FINISH_REASON_UNSPECIFIEDまたはOTHERなどの中止終了理由で終了する場合、部分的なテキスト (#22154) での response.completed ではなく、response.failed (502upstream_aborted) で応答ストリームを終了します。クライアントはそれらのターンを再試行できます。デフォルトではオフ: このようなターンは以前と同様に完了したものとして終了します。"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server のリセットでクールダウンが解除される",
+        "description": "同じデーモンとアカウントからの新たな読み取りで通常の使用が再び許可されたことが示されたら、確認済みのCodexアプリケーション サーバーのリセット クレジット引き換えにより、接続のローカルCodexクォータ クールダウンとそのクォータ ファミリ モデル ロックが早期にクリアされます。オフ: 使用量の表示と引き換えは引き続き機能し、クールダウンは自動的に期限切れになります。"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web の厳密なツール バインディング",
+        "description": "Gemini Web ツール呼び出しは、コード ブロックの外側の独自の行でツール エンベロープとしてのみ受け入れられ、現在のターンのバインディングを運び、要求されたツールに名前を付け、ツールの宣言されたJSONスキーマを渡す引数を伴います。それ以外はすべてプレーンテキストとして返されます。オフ: 以前のツール呼び出しパーサーが使用されます。コール ID とテキストの修正はどちらの方法でも適用されます。"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: 失敗した応答は最終フレームの前でカットされます",
+        "description": "use_final または [DONE] フレームの前に終了するSYNTX応答をアップストリーム読み取りの失敗として扱います。非ストリーム リクエストは 502 に応答し、ストリーム リクエストはエラーとなるため、ドロップされた接続は再試行されるか、次のコンボ ターゲット (#22162) に転送されます。デフォルトではオフ: 以前と同様に、カット応答が完了した応答として返されます。"
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "最終推論の概要の回復",
+        "description": "OpenAI Response ストリームの端末応答.completed スナップショットに最初に表示されるストリーム推論の概要。クロード形式のクライアントでは、ツール呼び出しが開いている間に到着した推論を、それらのツール ブロックが閉じるまで保持します。デフォルトではオフ:response.completed でのみ見られる推論はストリーミングされず、クロード クライアントは到着時に思考デルタを取得します。"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "非ストリーミング メッセージの Anthropic アカウント ヘッダー",
+        "description": "また、ストリーミングと同じキーごとのポリシー (転送、自動、またはストリップ) に基づいて、非ストリーミング /v1/messages 応答でアップストリームの anthropic-ratelimit-* および anthropic-organization-id ヘッダーを転送します。デフォルトではオフ: 非ストリーミング応答には、以前のように、アップストリームの Anthropic アカウント ヘッダーが含まれません。"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API キー クォータの更新とKimiしきい値の継承",
+        "description": "プロバイダーがクォータを報告する API キー接続 (kimi-coding-apikey など) のクォータをクォータ キャッシュから削除するのではなく、バックグラウンドで更新し、kimi-coding-apikey にウィンドウごとのクォータしきい値を kimi-coding-apikey に継承させます (独自のしきい値が優先されます)。デフォルトではオフ: OAuth接続のみが更新され、kimi-coding-apikey は独自のしきい値のみを使用します。"
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: インライン 推論 再生",
@@ -15838,8 +16143,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde イメージ カタログの背景の更新",
         "description": "カタログがバックグラウンドで更新されている間に、最後に成功したスナップショットからのAI Horde イメージ モデルをリストします。最初の更新が成功するまで、 AI Horde イメージ モデルはリストに表示されません。デフォルトではオフです。"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "反重力CLI: ゴーcrypto/tls HTTP/1.1トランスポート",
+        "description": "Antigravity CLIアウトバウンド リクエストをオプションの Go HTTP/1.1サイドカー経由でルーティングします。サイドカーは起動時に使用可能である必要があります。標準フェッチは、サイドカーが利用できない場合、または再試行が安全な場合に使用されます。デフォルトではオフです。"
       }
-    }
+    },
+    "envOnlyHint": "デプロイメント環境から読み取ります。ダッシュボードでは変更できません。"
   },
   "combo": {
     "sort": {
@@ -17070,7 +17380,9 @@
     "headersAfter": "ヘッダーの後",
     "firstChunkAfter": "最初のチャンクの後",
     "servedBy": "提供元",
-    "correlationId": "相関ID"
+    "correlationId": "相関ID",
+    "attemptNumber": "試み",
+    "attemptIssue": "{issue, select, served {提供されました} abandoned {放棄された} other {—}}"
   },
   "requestTimeline": {
     "title": "リクエストタイムライン",

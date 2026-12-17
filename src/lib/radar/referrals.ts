@@ -13,7 +13,10 @@
  */
 
 import type { RadarReferral } from "./feedSchema";
-import type { RadarReferralWithDisclosure } from "./referralsFeedSchema";
+import {
+  officialUrlFromReferralAction,
+  type RadarReferralWithDisclosure,
+} from "./referralsFeedSchema";
 
 /**
  * Find the fixed, isDefault:true referral link for a provider.
@@ -35,4 +38,29 @@ export function filterLiveCampaigns(
   return campaigns.filter(
     ({ validUntil }) => validUntil === null || nowMs < Date.parse(validUntil)
   );
+}
+
+interface RadarReferralIdentity {
+  requiredAction?: string | null;
+  officialUrl?: string;
+}
+
+/**
+ * Fill a Radar referral's `officialUrl` from its `requiredAction` when the feed
+ * omits it.
+ *
+ * `officialUrl` is `.optional().catch(undefined)` in the feed schema, while the
+ * canonical carrier of the no-referral link is the `requiredAction` string
+ * ("Referral link · Prefer no referral? <url>"). The Radar offers page already
+ * derives it that way; the provider header did not, so whenever the feed omitted
+ * `officialUrl` the header could not recognise a disclosed referral and silently
+ * rendered the catalog link with no referral at all.
+ */
+export function withRadarOfficialUrl<T extends RadarReferralIdentity>(
+  referral: T
+): T & { officialUrl: string | undefined } {
+  return {
+    ...referral,
+    officialUrl: referral.officialUrl ?? officialUrlFromReferralAction(referral.requiredAction),
+  };
 }

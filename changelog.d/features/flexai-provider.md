@@ -1,0 +1,1 @@
+- **feat(providers):** add FlexAI as an OpenAI-compatible API-key provider, with live model discovery from its authenticated `/v1/models` list, plus its embeddings, rerank, moderation, transcription, speech, image and video endpoints and a theme-aware logo.

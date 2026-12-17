@@ -149,7 +149,13 @@ export interface ToolCall {
 }
 
 export interface ExecutionContext {
+  /** The memory and skills owner; "local" when the request has no key or opts out of memory. */
   apiKeyId: string;
+  /**
+   * The API key that sent the request, or null for a keyless request. Unlike apiKeyId it is set
+   * even when the request opts out of memory, so hosted search scope and cost follow the key.
+   */
+  requestApiKeyId?: string | null;
   sessionId: string;
   requestId: string;
   requestIdentity?: string;
