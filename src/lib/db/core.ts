@@ -28,7 +28,7 @@ import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
 import { resetAllDbModuleState } from "./stateReset";
-import { parseStoredPayload } from "../logPayloads";
+import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
   applyDatabaseOptimizationSettingsForDb,
@@ -53,6 +53,7 @@ import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { isDbHealthcheckStartupDeferredEnabled } from "@/shared/utils/featureFlags";
 import { parseModelAccessMode } from "./apiKeys/modelAccessMode";
 import { getExistingDbInstance as getDb, setDbInstance as setDb } from "./singleton";
+import { getServerLifecyclePhase } from "../serverLifecycle";
 import type { WalCheckpointMode } from "./walMaintenance";
 import {
   startWalMaintenance,
@@ -1036,6 +1037,11 @@ export function getDbInstance(): SqliteDatabase {
   if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
+
+  // Late callbacks must not restart SQLite initialization after shutdown closes the handle.
+  if (getServerLifecyclePhase() === "stopping") {
+    throw new Error("Database is closed during shutdown");
+  }
 
   if (isCloud || isBuildPhase) {
     if (isBuildPhase) {

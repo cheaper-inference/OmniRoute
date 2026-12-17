@@ -144,12 +144,13 @@ function argonFallbackWindowNames(quotaNames: string[]): string[] {
 }
 
 /**
- * Windows that belong to the requested Antigravity family. Claude weekly must
- * not ride along on a Gemini request (and the reverse).
+ * Windows that belong to the requested Antigravity model and its family.
+ * `modelOnly` limits the result to model-specific windows, including the Flash tiered alias.
  */
 export function selectAntigravityQuotaWindowNames(
   quotaNames: string[],
-  requestedModel: string | null | undefined
+  requestedModel: string | null | undefined,
+  options?: { modelOnly?: boolean }
 ): string[] {
   if (!requestedModel) return quotaNames;
   const requestedFamily = getAntigravityQuotaFamily(requestedModel);
@@ -164,8 +165,6 @@ export function selectAntigravityQuotaWindowNames(
       return bare === bareModel || bare === cleanRequestedModel;
     });
   }
-
-  const familyAggregates = FAMILY_AGGREGATE_WINDOWS[requestedFamily];
 
   let exactWindows = quotaNames.filter((windowName) => {
     const bare = windowName.replace(/^(antigravity|agy)\//, "");
@@ -188,7 +187,11 @@ export function selectAntigravityQuotaWindowNames(
     }
   }
 
-  const aggregateWindows = familyAggregates.filter((key) => quotaNames.includes(key));
+  if (options?.modelOnly) return exactWindows;
+
+  const aggregateWindows = FAMILY_AGGREGATE_WINDOWS[requestedFamily].filter((key) =>
+    quotaNames.includes(key)
+  );
   const scoped = [...exactWindows, ...aggregateWindows];
   if (scoped.length > 0) return scoped;
   if (requestedFamily === "argon") return argonFallbackWindowNames(quotaNames);
