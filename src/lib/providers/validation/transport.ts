@@ -2,7 +2,7 @@
 // error→result mapping. Extracted from validation.ts (god-file decomposition) and kept as the
 // common boundary for sanitizing validation failures.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { acquire } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import { acquire, waitForAccountSlot } from "@omniroute/open-sse/services/accountSemaphore.ts";
 import {
   hasKimiAuthDenial,
   isKimiConcurrencyEnvelope,
@@ -79,11 +79,14 @@ export async function withStoredConnectionValidationGuard<T>(
   // Background/manual credential checks share the physical send limit. A diagnostic
   // yields to queued user traffic and a skipped diagnostic must never change health.
   let release: () => void;
+  const slotKey = kimiWireSlotKey(account.id);
+  const cap = resolveQueuedAccountCap(account.provider, account.id, account.maxConcurrent);
   try {
-    release = await acquire(kimiWireSlotKey(account.id), {
-      maxConcurrency: resolveQueuedAccountCap(account.provider, account.id, account.maxConcurrent),
-      failFast: true,
-    });
+    // The cap was read before the probe started: it must never raise the limit that live
+    // traffic set, or the semaphore would admit queued sends above the operator's cap.
+    release = await (cap == null
+      ? acquire(slotKey, { maxConcurrency: cap, failFast: true })
+      : waitForAccountSlot(slotKey, cap, { failFast: true }));
   } catch (error) {
     if ((error as { code?: string })?.code === "SEMAPHORE_QUEUE_FULL") {
       throw new DeferredKimiValidation("connection_busy");

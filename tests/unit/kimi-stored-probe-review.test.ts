@@ -20,7 +20,7 @@ process.env.STORAGE_ENCRYPTION_KEY = "synthetic-kimi-stored-probe-storage-key-00
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
-const { acquire, resetAll } = await import("../../open-sse/services/accountSemaphore.ts");
+const { acquire, getStats, resetAll } = await import("../../open-sse/services/accountSemaphore.ts");
 const { kimiWireSlotKey } = await import("../../open-sse/services/kimiConcurrency.ts");
 
 test.after(() => {
@@ -127,4 +127,41 @@ test("a stored Kimi probe keeps its wire slot when an unreachable proxy would fa
   }
   assert.equal(await probe, null);
   await user;
+});
+
+async function waitUntil(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error("condition not reached");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+test("a stored Kimi probe with an older, larger cap cannot release queued sends", async () => {
+  const { withStoredConnectionValidationGuard } =
+    await import("../../src/lib/providers/validation/transport.ts");
+  const id = "kimi-cap-fixture";
+  const key = kimiWireSlotKey(id);
+  const live = await acquire(key, { maxConcurrency: 1 });
+  let queuedSent = false;
+  const queued = acquire(key, { maxConcurrency: 1 }).then((release) => {
+    queuedSent = true;
+    return release;
+  });
+  await waitUntil(() => getStats()[key]?.queued === 1);
+  try {
+    await assert.rejects(
+      withStoredConnectionValidationGuard(
+        { id, provider: "kimi-coding", maxConcurrent: 2 },
+        async () => {},
+        async () => "sent"
+      ),
+      { code: "connection_busy" }
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(queuedSent, false, "the operator's live cap of 1 must still hold the queue");
+  } finally {
+    live();
+    (await queued)();
+  }
 });
