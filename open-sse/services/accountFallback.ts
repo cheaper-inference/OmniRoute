@@ -183,6 +183,7 @@ import {
   isTypedKimiConcurrency,
 } from "./kimiConcurrency.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
+import { codeBuddyFrequencyLimitCooldownMs } from "./accountFallback/codebuddyFrequencyLimit.ts";
 import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
 import {
   resolveRateLimitSubcode,
@@ -2505,6 +2506,31 @@ export function checkFallbackError(
       newBackoffLevel: scaled.newBackoffLevel,
       usedUpstreamRetryHint: false,
       reason,
+    };
+  }
+
+  // CodeBuddy CN code 6004 is a frequency limit on any status but 429; its stamp is the unlock time.
+  const cbFrequencyMs = codeBuddyFrequencyLimitCooldownMs(
+    provider,
+    status,
+    errorStr,
+    structuredError?.code,
+    MAX_PROVIDER_COOLDOWN_MS
+  );
+  if (cbFrequencyMs !== null) {
+    const stamped = cbFrequencyMs > 0;
+    return {
+      ...(stamped
+        ? {
+            shouldFallback: true,
+            cooldownMs: cbFrequencyMs,
+            baseCooldownMs: cbFrequencyMs,
+            newBackoffLevel: 0,
+            usedUpstreamRetryHint: true,
+            retryHintSource: "body_iso_reset" as const,
+            reason: RateLimitReason.RATE_LIMIT_EXCEEDED,
+          }
+        : buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED)),
     };
   }
 
