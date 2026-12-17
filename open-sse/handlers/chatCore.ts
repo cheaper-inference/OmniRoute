@@ -168,7 +168,15 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
+import {
+  executeProviderRequest as executeProviderRequestLeaf,
+  prepareProviderAttemptBody,
+} from "./chatCore/executeProviderRequest.ts";
+import {
+  captureGeminiWebEffortIntent,
+  GeminiWebEffortError,
+  hasGeminiWebEffortPolicy,
+} from "./chatCore/requestedModelValidation.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
   supportsMaxTokens,
@@ -861,7 +869,11 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
+  const deferGeminiWebCache = hasGeminiWebEffortPolicy(provider);
+  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
+    ...idempotencyContext,
+    deferRead: deferGeminiWebCache,
+  });
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -882,6 +894,7 @@ async function handleChatCoreInner({
   const releaseTurnExecution = turnExecution.release;
   let turnExecutionHandedOffToStream = false;
   let drainUnpersistedHttpAttempts = () => {};
+  let clearPendingFromEffortValidation: (() => void) | undefined;
   // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
   let releaseClientAbortListener = () => {};
 
@@ -889,7 +902,7 @@ async function handleChatCoreInner({
   // prettier-ignore
   try {
   // A previous turn may have cached its response while this request waited for the slot.
-  if (idempotencyKey) {
+  if (idempotencyKey && !deferGeminiWebCache) {
     const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
     if (replay) return replay;
   }
@@ -1102,6 +1115,10 @@ async function handleChatCoreInner({
   const pendingRequestOwner = pendingConnId
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
+  if (deferGeminiWebCache) {
+    clearPendingFromEffortValidation = () =>
+      trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+  }
 
   // Initialize rate limit settings from persisted DB (once, lazy)
   await initializeRateLimits();
@@ -1482,9 +1499,9 @@ async function handleChatCoreInner({
   const bodyForCacheWrite = body;
 
   // ── Phase 9.1: Semantic cache check (temp=0, any streaming mode) ──
-  const cacheHit = await checkSemanticCache({
+  const semanticCacheLookup = {
     semanticCacheEnabled,
-    body,
+    body: bodyForCacheWrite,
     clientRawRequest,
     model,
     provider,
@@ -1500,10 +1517,9 @@ async function handleChatCoreInner({
     cacheDefaultMode: (apiKeyInfo as { cacheDefaultMode?: "legacy" | "bypass" } | null)
       ?.cacheDefaultMode,
     videoTranscriptSensitive: videoBridgeObserved,
-  });
-  if (cacheHit) {
-    return cacheHit;
-  }
+  };
+  const cacheHit = deferGeminiWebCache ? null : await checkSemanticCache(semanticCacheLookup);
+  if (cacheHit) return cacheHit;
 
   // Reasoning-continuation input policy extracted to chatCore/reasoningInputGate.ts (chatCore
   // slice 2); it may rewrite carried reasoning in place, and reports an incompatible target.
@@ -2600,17 +2616,6 @@ async function handleChatCoreInner({
     );
   }
   body = outputBudget.body;
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-    modelServiceTier,
-    modelRequestDefaultsById,
-    modelRequestDefaultsOutputLimit: Math.min(
-      modelOutputCap ?? Infinity,
-      outputBudget.availableOutputTokens
-    ),
-  });
 
   let translatedBody = body;
 
@@ -2729,6 +2734,11 @@ async function handleChatCoreInner({
       log
     );
 
+  const requestedUnavailableGeminiWebEffort = captureGeminiWebEffortIntent(
+    provider,
+    bodyForCacheWrite,
+    sourceFormat
+  );
   try {
     if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
       enforceResponsesToolHistory(body as Record<string, unknown>);
@@ -3037,6 +3047,79 @@ async function handleChatCoreInner({
   // Anthropic picks streaming from the body, not the Accept header.
   if (streamForFirstOutput) translatedBody.stream = true;
 
+  const buildExecutionCredentials = () =>
+    withApiKeyCodexServiceMode(
+      provider,
+      withReasoningRuleContext(
+        resolveExecutionCredentialsFor({
+          credentials,
+          nativeCodexPassthrough: nativeResponsesPassthrough,
+          endpointPath,
+          targetFormat,
+          provider,
+          ccSessionId,
+          modelInfo,
+          requestBody: body,
+        }),
+        reasoningRuleDirective
+      ),
+      apiKeyCodexServiceMode
+    );
+  const getExecutionCredentials = () => {
+    const executionCredentials = buildExecutionCredentials();
+    beforeUpstreamAttempt?.(executionCredentials);
+    return executionCredentials;
+  };
+
+  const trustedEffortContext = Object.freeze({
+    requestedUnavailableGeminiWebEffort,
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+    modelRequestDefaultsById,
+    modelRequestDefaultsOutputLimit: Math.min(
+      modelOutputCap ?? Infinity,
+      outputBudget.availableOutputTokens
+    ),
+  });
+  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const attemptPreparation = {
+    cachePrincipalId,
+    clientRawRequest,
+    getExecutionCredentials,
+    isOpencodeClient,
+    log,
+    provider,
+    rawBody: body,
+    targetFormat,
+    translatedBody,
+    trustedEffortContext,
+    toolDisclosure: resolveToolDisclosureConfig(settings),
+  };
+  const preparedAttempt = deferGeminiWebCache
+    ? {
+        model: effectiveModel,
+        translatedBody,
+        body: await prepareProviderAttemptBody(
+          { ...attemptPreparation, getExecutionCredentials: buildExecutionCredentials },
+          effectiveModel
+        ),
+      }
+    : undefined;
+  if (preparedAttempt) {
+    // All Gemini Web response reuse follows validation of the body this attempt will dispatch.
+    const replay = idempotencyKey
+      ? await readIdempotencyResponse(idempotencyKey, idempotencyContext)
+      : null;
+    if (replay) {
+      clearPendingFromEffortValidation?.();
+      return replay;
+    }
+    const hit = await checkSemanticCache(semanticCacheLookup);
+    if (hit) return hit;
+  }
+
   // Resolve executor with optional upstream proxy routing. The native / cliproxyapi / dario /
   // fallback modes and the #6339 per-connection override live in chatCore/executorProxy.ts.
   const resolveExecutorWithProxy = createExecutorResolver(log, credentials, validationExecutorFence);
@@ -3081,27 +3164,6 @@ async function handleChatCoreInner({
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestId);
     return rejected;
   }
-  const getExecutionCredentials = () => {
-    const executionCredentials = withApiKeyCodexServiceMode(
-      provider,
-      withReasoningRuleContext(
-        resolveExecutionCredentialsFor({
-          credentials,
-          nativeCodexPassthrough: nativeResponsesPassthrough,
-          endpointPath,
-          targetFormat,
-          provider,
-          ccSessionId,
-          modelInfo,
-          requestBody: body,
-        }),
-        reasoningRuleDirective
-      ),
-      apiKeyCodexServiceMode
-    );
-    beforeUpstreamAttempt?.(executionCredentials);
-    return executionCredentials;
-  };
 
   let onPipelineStreamError: streamFailure.PipelineStreamErrorHandler | null = null;
   let onClientDisconnectFinalize:
@@ -3127,7 +3189,7 @@ async function handleChatCoreInner({
   releaseClientAbortListener = streamController.releaseClientAbortListener;
 
   const dedupRequestBody: Record<string, unknown> = {
-    ...translatedBody,
+    ...(preparedAttempt?.body ?? translatedBody),
     model: `${provider}/${model}`,
     stream,
   };
@@ -3157,15 +3219,14 @@ async function handleChatCoreInner({
       )
     : null;
 
-  const toolDisclosure = resolveToolDisclosureConfig(settings);
-  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const { toolDisclosure } = attemptPreparation;
   const executeProviderRequestDeps = {
     trustedComboLiveTest,
-    cachePrincipalId,
+    ...attemptPreparation,
+    preparedAttempt,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
-    clientRawRequest,
     clientResponseFormat,
     connectionId,
     contextEditingEnabled,
@@ -3176,19 +3237,14 @@ async function handleChatCoreInner({
     effectiveModel,
     executor,
     extendedContext,
-    getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
-    log,
     model,
     onCredentialsRefreshed,
     pendingScope,
     pendingConnId,
     pendingRequestId,
-    provider,
     providerRequestCapture,
-    rawBody: body,
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
@@ -3199,12 +3255,8 @@ async function handleChatCoreInner({
     requestUpstreamStartTimeoutMs,
     stream,
     streamController,
-    targetFormat,
     trace,
     traceId,
-    translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent,
     onUpstreamFirstOutput: comboFirstOutput?.onFirstOutput ?? null,
@@ -4214,6 +4266,10 @@ async function handleChatCoreInner({
   onClientDisconnectFinalize = streamingTailOutcome.carry.onClientDisconnectFinalize;
   turnExecutionHandedOffToStream = streamingTailOutcome.carry.turnExecutionHandedOffToStream;
   return streamingTailOutcome.result;
+  } catch (error) {
+    if (!(error instanceof GeminiWebEffortError)) throw error;
+    clearPendingFromEffortValidation?.();
+    return error.toResult();
   } finally {
     if (!turnExecutionHandedOffToStream) {
       try {

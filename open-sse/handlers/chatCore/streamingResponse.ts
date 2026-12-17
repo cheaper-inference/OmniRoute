@@ -94,6 +94,7 @@ import {
 import { getExecutionConnectionId } from "../chatCore/executionCredentials.ts";
 
 import { prepareUpstreamBody } from "../chatCore/upstreamBody.ts";
+import { GeminiWebEffortError } from "./requestedModelValidation.ts";
 
 import { logAuditEvent } from "@/lib/compliance";
 
@@ -470,6 +471,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       // fail-open: saturation signal is best-effort
     }
   } catch (error) {
+    if (error instanceof GeminiWebEffortError) throw error;
     trackPendingRequest(
       model,
       provider,
@@ -968,6 +970,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           });
         }
       } catch (retryErr) {
+        if (retryErr instanceof GeminiWebEffortError) throw retryErr;
         const retryLeaseFenceCode = getManagedLeaseFenceErrorCode(
           getUpstreamErrorIdentifier(retryErr)
         );
