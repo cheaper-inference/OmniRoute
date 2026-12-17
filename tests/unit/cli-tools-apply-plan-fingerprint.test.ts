@@ -98,3 +98,45 @@ test("a fingerprint that is not a plan token is a 400", async () => {
   assert.equal((await apply({ planFingerprint: "" })).status, 400);
   assert.equal((await apply({ planFingerprint: 7 })).status, 400);
 });
+
+test("a Claude apply records its gateway URL after the write, and a stale one records nothing", async () => {
+  const { readRecordedClaudeGatewayUrls } =
+    await import("../../src/shared/services/claudeGatewayUrls.ts");
+  const claudeConfig = path.join(FAKE_HOME, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(claudeConfig), { recursive: true });
+  fs.writeFileSync(claudeConfig, "{}\n");
+  const claudeApply = (extra: Record<string, unknown> = {}) =>
+    POST(
+      new Request("http://localhost:20128/api/cli-tools/apply", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: SESSION_COOKIE },
+        body: JSON.stringify({
+          toolId: "claude",
+          apiKey: API_KEY,
+          baseUrl: "http://gateway.fixture.test:20128",
+          ...extra,
+        }),
+      })
+    );
+
+  const preview = (await (await claudeApply({ dryRun: true })).json()) as {
+    planFingerprint: string;
+  };
+  const before = readRecordedClaudeGatewayUrls();
+
+  // A stale plan: the file changed after the preview. Nothing is written and nothing is recorded.
+  fs.writeFileSync(claudeConfig, '{"changed":true}\n');
+  const stale = await claudeApply({ planFingerprint: preview.planFingerprint });
+  assert.equal(stale.status, 409);
+  assert.equal(fs.readFileSync(claudeConfig, "utf8"), '{"changed":true}\n');
+  assert.deepEqual(readRecordedClaudeGatewayUrls(), before);
+
+  // A current plan: the file is written, then its gateway URL is recorded.
+  const fresh = (await (await claudeApply({ dryRun: true })).json()) as { planFingerprint: string };
+  const applied = await claudeApply({ planFingerprint: fresh.planFingerprint });
+  assert.equal(applied.status, 200);
+  assert.ok(
+    readRecordedClaudeGatewayUrls().includes("http://gateway.fixture.test:20128"),
+    "the Claude gateway URL of the written file is recorded"
+  );
+});
