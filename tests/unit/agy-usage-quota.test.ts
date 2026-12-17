@@ -61,6 +61,23 @@ test("getUsageForProvider routes agy through the Antigravity usage implementatio
   }
 });
 
+test("Antigravity credit balances are counts, not measured quota windows", () => {
+  for (const remaining of [0, 2.5, 100]) {
+    const rows = providerLimitUtils.parseQuotaData("antigravity", {
+      quotas: { credits: { remaining }, gemini_session: { remainingPercentage: 90 } },
+    });
+    assert.equal(rows[0].creditCount, remaining);
+    assert.equal(rows[0].remainingPercentage, undefined);
+    assert.equal(providerLimitUtils.worstStatus(rows), "ok");
+  }
+  for (const remaining of [null, " ", false, -1, "unknown"]) {
+    assert.deepEqual(
+      providerLimitUtils.parseQuotaData("agy", { quotas: { credits: { remaining } } }),
+      []
+    );
+  }
+});
+
 test("parseQuotaData treats agy quota payloads like Antigravity", () => {
   const parsed = providerLimitUtils.parseQuotaData("agy", {
     quotas: {
@@ -82,6 +99,10 @@ test("parseQuotaData treats agy quota payloads like Antigravity", () => {
   const credits = parsed.find((quota: any) => quota.name === "credits");
   assert.ok(credits, "credits quota should be rendered");
   assert.equal(credits.isCredits, true);
+  assert.equal(credits.creditCount, 42);
+  assert.equal(credits.remainingPercentage, undefined);
+  assert.equal(providerLimitUtils.worstStatus([credits]), "empty");
+  assert.equal(providerLimitUtils.worstStatus(parsed), "ok");
 
   const modelQuota = parsed.find((quota: any) => quota.name === "gemini-3.8-flash-high");
   assert.ok(modelQuota, "model quota should be rendered");

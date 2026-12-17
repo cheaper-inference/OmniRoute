@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { currentQuotaRows } from "./quotaParsing";
 import { collectHiddenQuotaModelIds, filterHiddenModelQuotas } from "./utils";
 
 function getProviderKey(connections: any[]): string {
@@ -12,7 +13,8 @@ function getProviderKey(connections: any[]): string {
 
 export function useVisibleQuotaData(
   connections: any[],
-  quotaData: Record<string, any>
+  quotaData: Record<string, any>,
+  now: number
 ): Record<string, any> {
   const [hiddenModelsByProvider, setHiddenModelsByProvider] = useState<Record<string, string[]>>(
     {}
@@ -54,13 +56,17 @@ export function useVisibleQuotaData(
       if (!data) continue;
       next[conn.id] = {
         ...data,
-        quotas: filterHiddenModelQuotas(
+        quotas: currentQuotaRows(
           conn.provider,
-          data.quotas,
-          hiddenModelsByProvider[conn.provider]
+          filterHiddenModelQuotas(
+            conn.provider,
+            data.quotas,
+            hiddenModelsByProvider[conn.provider]
+          ),
+          now
         ),
       };
     }
     return next;
-  }, [connections, hiddenModelsByProvider, quotaData]);
+  }, [connections, hiddenModelsByProvider, quotaData, now]);
 }

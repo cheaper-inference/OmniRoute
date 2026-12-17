@@ -18,6 +18,7 @@ import { encrypt, decrypt } from "./encryption";
 import { decryptSecretColumn } from "./secretColumns";
 import {
   getProxyRegistryGeneration,
+  getScopeProxyPool,
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
@@ -718,12 +719,30 @@ function isCachedPoolMemberDue(
 }
 
 /** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId);
-  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+export async function resolveAssignedConnectionDecision(
+  connectionId: string,
+  apiKeyId?: string,
+  providerId?: string,
+  scope?: { comboName?: string | null; sessionKey?: string | null }
+): Promise<ProxyResolutionResult> {
+  const decision: ProxyResolutionResult = await resolveProxyForConnection(
+    connectionId,
+    apiKeyId,
+    providerId,
+    scope
+  );
+  if (
+    !decision.proxy &&
+    !decision.directBy &&
+    hasBlockingProxyAssignment(connectionId, providerId, scope?.comboName)
+  ) {
     throw new Error("The assigned proxy is unavailable");
   }
-  return proxy;
+  return decision;
+}
+
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionDecision(connectionId)).proxy;
 }
 
 export async function resolveProxyForConnection(
@@ -890,6 +909,16 @@ export async function resolveProxyForConnection(
   if (registryAccount?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryAccount);
     return registryAccount;
+  }
+  // Rotation found no live member. An assigned ACP or Hermes pool must not inherit a weaker route.
+  const provider = connectionProvider ?? providerId;
+  if (
+    (provider === "agy-acp" || provider === "google-ai-ultra-hermes") &&
+    (await getScopeProxyPool("account", connectionId)).length > 0
+  ) {
+    throw Object.assign(new Error("The assigned proxy is unavailable"), {
+      code: "PROXY_ASSIGNED_UNAVAILABLE",
+    });
   }
 
   // Step 4: Legacy key-level

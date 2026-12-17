@@ -11,6 +11,7 @@ process.env.NODE_ENV = "test";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-hc-devin-cli-8407-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
@@ -96,4 +97,63 @@ test("checkConnection leaves an import-only devin-desktop connection active (#82
     "no_refresh_token",
     "import-only devin-desktop must not be marked no_refresh_token"
   );
+});
+
+test("the sweep never certifies an old Windows ACP sign-in", async () => {
+  await resetStorage();
+  const { requiresAgySignIn } = await import("../../open-sse/services/agyCliPlatform.ts");
+  const connection = await providersDb.createProviderConnection({
+    provider: "agy-acp",
+    authType: "none",
+    name: "Legacy ACP",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { transport: "acp", agyHome: "0123456789abcdef" },
+  });
+  assert.equal(requiresAgySignIn(connection, "win32"), true);
+  if (process.platform === "win32") {
+    await tokenHealthCheck.checkConnection(connection);
+    const updated = await providersDb.getProviderConnectionById(getCreatedConnectionId(connection));
+    assert.notEqual(updated?.testStatus, "active");
+    assert.match(String(updated?.lastError), /sign-in/i);
+    assert.equal(updated?.isActive, true);
+  }
+});
+
+test("a broken or missing CLI-owned home cannot keep active status", async () => {
+  await resetStorage();
+  for (const agyHome of ["invalid!", ""]) {
+    const connection = await providersDb.createProviderConnection({
+      provider: "agy-acp",
+      authType: "none",
+      name: agyHome || "Missing home",
+      providerSpecificData: { transport: "acp", agyHome, agyStorage: "file" },
+      isActive: true,
+      testStatus: "active",
+    });
+    await tokenHealthCheck.checkConnection(connection);
+    const updated = await providersDb.getProviderConnectionById(getCreatedConnectionId(connection));
+    assert.equal(updated?.testStatus, "error");
+    assert.equal(updated?.errorCode, "agy_acp_cli_signed_out");
+  }
+});
+
+test("the sweep reaches a CLI-owned none row and stamps it active on first sight", async () => {
+  await resetStorage();
+  const connection = await providersDb.createProviderConnection({
+    provider: "agy-acp",
+    authType: "none",
+    name: "ACP CLI account",
+    providerSpecificData: { transport: "acp", agyHome: "0123456789abcdef", agyStorage: "file" },
+    isActive: true,
+  });
+  const id = getCreatedConnectionId(connection);
+  const before = await providersDb.getProviderConnectionById(id);
+  assert.equal(before?.testStatus ?? null, null);
+
+  await tokenHealthCheck.sweep();
+
+  const after = await providersDb.getProviderConnectionById(id);
+  assert.equal(after?.testStatus, "active", "a fresh CLI-owned row must not stay status-less");
+  assert.ok(after?.lastHealthCheckAt);
 });

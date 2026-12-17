@@ -1,4 +1,5 @@
 import { setCredentialHealth } from "@/lib/credentialHealth/cache";
+import { homeIdOfAuth } from "@omniroute/open-sse/services/agyCliPlatform.ts";
 import { recoverKeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { applyDetectedControlUpdate, type ApiKeyValidationResult } from "./apiKeyTestResult";
@@ -36,7 +37,11 @@ interface HealthUpdateOptions {
   operatorDisabled: boolean;
   clearErrorState: boolean;
   now: string;
-  persist: (connectionId: string, update: Record<string, unknown>) => Promise<unknown>;
+  persist: (
+    connectionId: string,
+    update: Record<string, unknown>,
+    options?: { expectedProviderSpecificData: Record<string, unknown> }
+  ) => Promise<unknown>;
 }
 
 /** Commit probe state before advertising recovered credentials; quota policy stays with the caller. */
@@ -51,7 +56,9 @@ export async function persistConnectionTestHealth({
   clearErrorState,
   now,
   persist,
-}: HealthUpdateOptions): Promise<void> {
+}: HealthUpdateOptions): Promise<boolean> {
+  const isAcp = provider === "agy-acp";
+  if (isAcp && homeIdOfAuth(connection) !== homeIdOfAuth(latest)) return false;
   const terminalTestStatuses = new Set(["banned", "expired", "credits_exhausted"]);
   const isTerminalFailure =
     !result.valid &&
@@ -105,9 +112,15 @@ export async function persistConnectionTestHealth({
     if (result.newTokens.expiresIn)
       updateData.expiresAt = new Date(Date.now() + result.newTokens.expiresIn * 1000).toISOString();
   }
-  const saved = await persist(connectionId, updateData);
-  // A connection deleted mid-test (persist → null) keeps the release flow (no throw), but it
-  // must not advertise recovered credentials.
-  if (saved === null) return;
+  const saved = isAcp
+    ? await persist(connectionId, updateData, {
+        expectedProviderSpecificData: (latest.providerSpecificData ?? {}) as Record<
+          string,
+          unknown
+        >,
+      })
+    : await persist(connectionId, updateData);
+  if (saved === null) return false;
   if (result.valid) setCredentialHealth(connectionId, provider, "active");
+  return true;
 }

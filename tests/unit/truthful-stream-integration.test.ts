@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
+import type { StreamCompletePayload } from "../../open-sse/utils/streamCompletePayload.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 import { createGeneratedContentTracker } from "../../open-sse/utils/streamGeneratedContent.ts";
-import { estimateOutputTokens } from "../../open-sse/utils/usageTracking.ts";
+import {
+  getLoggedInputTokens,
+  getPromptCacheReadTokensOrNull,
+} from "../../src/lib/usage/tokenAccounting.ts";
+import { deriveUsageEvidence } from "../../open-sse/utils/usageEvidence.ts";
+import { estimateOutputTokens, type UsageLike } from "../../open-sse/utils/usageTracking.ts";
 import { readStreamPartialUsage } from "../../open-sse/utils/streamPartialUsage.ts";
 import { resolveTrailingUsageSummary } from "../../open-sse/utils/passthroughTrailingUsage.ts";
 
@@ -462,4 +469,326 @@ test("passthrough wire trailing partial receipt keeps input and derives total", 
   assert.equal(trailing.prompt_tokens, 100);
   assert.equal(trailing.completion_tokens, 7);
   assert.equal(trailing.total_tokens, 107);
+});
+
+const chatOptions = {
+  mode: "translate",
+  targetFormat: FORMATS.OPENAI,
+  sourceFormat: FORMATS.CLAUDE,
+  provider: "google-ai-ultra-hermes",
+  body,
+};
+const chatText = (usage?: UsageLike) => ({
+  choices: [{ index: 0, delta: { content: "answer" }, finish_reason: null }],
+  usage,
+});
+const chatFinish = { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] };
+const chatInput = { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 80 } };
+const chatOutput = { completion_tokens: 7, completion_tokens_details: { reasoning_tokens: 2 } };
+
+type ChatBody = { usage: UsageLike };
+type ChatPayload = { summary: ChatBody };
+
+async function replayChat(input: string) {
+  const completions: StreamCompletePayload[] = [];
+  const stream = createSSEStream({
+    ...chatOptions,
+    onComplete(result) {
+      completions.push(result);
+    },
+  });
+  const wire = await new Response(new Response(input).body!.pipeThrough(stream)).text();
+  assert.equal(completions.length, 1);
+  const [result] = completions;
+  assert.equal(result.status, 200);
+  const frames = wire
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)) as { type: string; usage?: UsageLike });
+  const terminal = frames.filter(
+    (event) => event.type === "message_delta" || event.type === "message_stop"
+  );
+  assert.deepEqual(
+    terminal.map((event) => event.type),
+    ["message_delta", "message_stop"]
+  );
+  const client = terminal[0].usage;
+  assert.ok(client);
+  assert.equal(frames.filter((event) => event.usage !== undefined).length, 1);
+  const partial = readStreamPartialUsage(stream);
+  assert.ok(partial);
+  return {
+    receipt: result.usage as UsageLike,
+    response: (result.responseBody as ChatBody).usage,
+    logged: (result.callLogResponseBody as ChatBody).usage,
+    provider: (result.providerPayload as ChatPayload).summary.usage,
+    clientSummary: (result.clientPayload as ChatPayload).summary.usage,
+    client,
+    partial,
+  };
+}
+
+function readChatAsClaude(
+  first: UsageLike | undefined,
+  last: UsageLike,
+  ending = "\n\ndata: [DONE]\n\n"
+) {
+  const tail = { choices: [], usage: last };
+  return replayChat(
+    encodeEvents([chatText(first), chatFinish]) + `data: ${JSON.stringify(tail)}${ending}`
+  );
+}
+
+function assertChatTotals(result: Awaited<ReturnType<typeof replayChat>>, providerTotal: number) {
+  const { receipt, response, logged, provider, clientSummary, client, partial } = result;
+  for (const counts of [receipt, response, clientSummary, partial, logged, provider]) {
+    assert.equal(counts.prompt_tokens, 100);
+    assert.equal(getLoggedInputTokens(counts), 100);
+    assert.equal(getPromptCacheReadTokensOrNull(counts), 80);
+    assert.equal(counts.completion_tokens, 7);
+    assert.equal(counts.reasoning_tokens, 2);
+    assert.equal(counts.usage_evidence?.input.source, "reported");
+    assert.equal(counts.usage_evidence?.output.source, "reported");
+    assert.notEqual(counts.estimated, true);
+  }
+  for (const counts of [receipt, response, clientSummary, partial])
+    assert.equal(counts.total_tokens, 107);
+  assert.equal(logged.total_tokens, providerTotal);
+  assert.equal(provider.total_tokens, providerTotal);
+  assert.equal(client.input_tokens, 20);
+  assert.equal(client.cache_read_input_tokens, 80);
+  assert.equal(client.output_tokens, 7);
+  assert.equal(client.reasoning_tokens, undefined);
+  assert.equal(client.total_tokens, undefined);
+}
+
+for (const ending of ["\n\n", "\n", ""]) {
+  test(`Chat to Claude: keep inclusive cache accounting with ${ending.length} final newlines`, async () => {
+    const result = await readChatAsClaude(chatInput, { ...chatOutput, total_tokens: 109 }, ending);
+    assertChatTotals(result, 109);
+  });
+}
+
+test("Chat to Claude: combine an early cache-only count with the later prompt", async () => {
+  const result = await readChatAsClaude(
+    { prompt_tokens_details: { cached_tokens: 80 } },
+    { prompt_tokens: 100, ...chatOutput }
+  );
+  assertChatTotals(result, 107);
+});
+
+for (const total of [113.5, Number.MAX_SAFE_INTEGER + 1, 0, -1]) {
+  test(`Chat to Claude: invalid total ${total} clears an earlier provider total`, async () => {
+    const result = await readChatAsClaude(
+      { ...chatInput, total_tokens: 109 },
+      { ...chatInput, ...chatOutput, total_tokens: total }
+    );
+    assertChatTotals(result, 107);
+  });
+}
+
+for (const placement of ["text", "finish"]) {
+  test(`Chat to Claude: keep usage on the ${placement} chunk without a trailing receipt`, async () => {
+    const usage = { ...chatInput, ...chatOutput, total_tokens: 113 };
+    const events =
+      placement === "text" ? [chatText(usage), chatFinish] : [chatText(), { ...chatFinish, usage }];
+    assertChatTotals(await replayChat(encodeEvents(events) + "data: [DONE]\n\n"), 113);
+  });
+}
+
+test("Chat to Claude: disconnect before finish retains inclusive usage without the raw total", async () => {
+  const stream = createSSEStream(chatOptions);
+  const writer = stream.writable.getWriter();
+  try {
+    const event = chatText({ ...chatInput, ...chatOutput, total_tokens: 113 });
+    await writer.write(new TextEncoder().encode(encodeEvents([event])));
+    const partial = readStreamPartialUsage(stream);
+    assert.ok(partial);
+    assert.equal(partial.prompt_tokens, 100);
+    assert.equal(partial.cache_read_input_tokens, 80);
+    assert.equal(partial.completion_tokens, 7);
+    assert.equal(partial.reasoning_tokens, 2);
+    assert.equal(partial.total_tokens, 107);
+    assert.notEqual(partial.estimated, true);
+  } finally {
+    await stream.readable.cancel("client_disconnected");
+    writer.releaseLock();
+  }
+});
+
+for (const [raw, expected] of [
+  [0, 0],
+  ["0", null],
+  ["80", 80],
+] as const) {
+  test(`Chat to Claude: legacy cached_tokens=${JSON.stringify(raw)} keeps its wire meaning`, async () => {
+    // The legacy string form belongs on the wire, not in normalized UsageLike counters.
+    const usage = { prompt_tokens: 100, completion_tokens: 7, cached_tokens: raw };
+    const events = [chatText(), chatFinish, { choices: [], usage }];
+    const { receipt, logged, partial, client } = await replayChat(
+      encodeEvents(events) + "data: [DONE]\n\n"
+    );
+    for (const counts of [receipt, logged, partial]) {
+      assert.equal(getPromptCacheReadTokensOrNull(counts), expected);
+      assert.equal(
+        counts.usage_evidence?.cacheRead.source,
+        expected === null ? "unknown" : "reported"
+      );
+    }
+    assert.equal(client.cache_read_input_tokens, expected ?? undefined);
+    assert.equal(client.input_tokens, 100 - (expected ?? 0));
+  });
+}
+
+for (const read of [0, 3]) {
+  test(`Chat to Claude: estimated input preserves a zero but cannot prove a hit (read=${read})`, async () => {
+    const { receipt, logged, partial, client } = await readChatAsClaude(undefined, {
+      completion_tokens: 7,
+      prompt_tokens_details: { cached_tokens: read },
+    });
+    for (const counts of [receipt, logged, partial]) {
+      assert.ok(getLoggedInputTokens(counts) > 0);
+      assert.equal(counts.estimated, true);
+      assert.equal(counts.usage_evidence?.input.source, "estimated");
+      assert.equal(counts.usage_evidence?.output.source, "reported");
+      assert.equal(counts.completion_tokens, 7);
+      assert.equal(getPromptCacheReadTokensOrNull(counts), read === 0 ? 0 : null);
+      assert.equal(counts.usage_evidence?.cacheRead.source, read === 0 ? "reported" : "unknown");
+    }
+    assert.equal(client.cache_read_input_tokens, read === 0 ? 0 : undefined);
+    assert.equal(client.output_tokens, 7);
+  });
+}
+
+for (const read of [undefined, 0, 80, 100]) {
+  test(`Chat to Claude: keep the final read ${read ?? "unknown"} separate from fresh input`, async () => {
+    const { receipt, client } = await readChatAsClaude(
+      read === 0 ? { prompt_tokens: 100, cached_tokens: 80 } : {},
+      { prompt_tokens: 100, completion_tokens: 7, prompt_tokens_details: { cached_tokens: read } },
+      "\n\ndata: [DONE]\n\n"
+    );
+    assert.equal(getLoggedInputTokens(receipt), 100);
+    assert.equal(getPromptCacheReadTokensOrNull(receipt), read ?? null);
+    assert.equal(client.input_tokens, 100 - (read ?? 0));
+    assert.equal(client.cache_read_input_tokens, read);
+  });
+}
+
+for (const [included, fresh] of [
+  [true, 15],
+  [false, 20],
+] as const) {
+  test(`Chat to Claude: cache creation included in prompt=${included}`, async () => {
+    const { receipt, client, partial, logged } = await readChatAsClaude(
+      {
+        prompt_tokens: 100,
+        prompt_tokens_details: {
+          cached_tokens: 80,
+          cache_creation_tokens: 5,
+          cache_creation_in_prompt: included,
+        },
+      },
+      { completion_tokens: 7 },
+      "\n\n"
+    );
+    for (const usage of [receipt, partial, logged]) {
+      assert.equal(usage.prompt_tokens, 100);
+      assert.equal(usage.cache_creation_input_tokens, 5);
+      const rates = { input: 1_000_000, cached: 0, cache_creation: 2_000_000, output: 0 };
+      assert.equal(computeCostFromPricing(rates, usage), included ? 25 : 30);
+    }
+    assert.equal(client.input_tokens, fresh);
+    assert.equal(client.cache_creation_input_tokens, 5);
+    assert.equal(client.cache_read_input_tokens, 80);
+  });
+}
+
+const nestedWrite = { cached_tokens: 0, cache_creation_input_tokens: 1911 };
+for (const counts of [
+  { prompt_tokens: 5000, completion_tokens: 100, prompt_tokens_details: nestedWrite },
+  { input_tokens: 5000, output_tokens: 100, input_tokens_details: nestedWrite },
+]) {
+  const details =
+    "prompt_tokens_details" in counts ? "prompt_tokens_details" : "input_tokens_details";
+  test(`Chat to Claude: subtract a nested write in ${details} once`, async () => {
+    const { receipt, client } = await readChatAsClaude(undefined, counts);
+    assert.equal(receipt.prompt_tokens, 5000);
+    assert.equal(receipt.cache_creation_input_tokens, 1911);
+    assert.equal(receipt.usage_evidence?.cacheCreation.source, "reported");
+    assert.equal(client.input_tokens, 3089);
+    assert.equal(client.cache_creation_input_tokens, 1911);
+    assert.equal(client.usage_evidence?.cacheCreation.source, "reported");
+    assert.equal(client.cache_read_input_tokens, 0);
+    assert.equal(client.usage_evidence?.cacheRead.source, "reported");
+  });
+}
+
+for (const write of [5, 0]) {
+  test(`Chat to Claude: prompt repair keeps only measured zero writes (${write})`, async () => {
+    const { receipt, partial, logged, client } = await readChatAsClaude(
+      {
+        prompt_tokens: 100,
+        prompt_tokens_details: { cache_creation_input_tokens: write },
+        cache_creation: { ephemeral_5m_input_tokens: write, ephemeral_1h_input_tokens: 0 },
+      },
+      { prompt_tokens: 400_000, completion_tokens: 7 }
+    );
+    const source = write === 0 ? "reported" : "unknown";
+    for (const usage of [receipt, partial, logged, client]) {
+      assert.equal(usage.usage_evidence?.input.source, "estimated");
+      assert.equal(usage.cache_creation_input_tokens, write === 0 ? 0 : undefined);
+      assert.equal(usage.usage_evidence?.cacheCreation.source, source);
+    }
+    assert.equal(receipt.cache_creation, undefined);
+    assert.equal(client.input_tokens, receipt.prompt_tokens);
+  });
+}
+
+for (const prior of [7, undefined]) {
+  test(`Chat to Claude: reasoning-only update after output=${prior ?? "unknown"}`, async () => {
+    const { receipt, partial, logged, client } = await readChatAsClaude(
+      { prompt_tokens: 100, completion_tokens: prior },
+      {
+        completion_tokens: 5,
+        completion_tokens_details: { reasoning_tokens: 5 },
+        usage_evidence: deriveUsageEvidence({}),
+      }
+    );
+    const source = prior === undefined ? "unknown" : "reported";
+    for (const usage of [receipt, partial, logged]) {
+      assert.equal(usage.usage_evidence?.output.source, source);
+      assert.equal(usage.completion_tokens, prior ?? 5);
+      assert.equal(usage.reasoning_tokens, 5);
+    }
+    assert.equal(client.usage_evidence?.output.source, source);
+    assert.equal(client.output_tokens, prior ?? 5);
+  });
+}
+
+test("Hermes records conflicting counters without promising a full hit to Claude", async () => {
+  const { receipt, partial, logged, client } = await readChatAsClaude(chatInput, {
+    prompt_tokens: 100,
+    completion_tokens: 7,
+    cached_tokens: 110,
+  });
+  for (const counts of [receipt, partial, logged]) {
+    assert.equal(counts.prompt_tokens, 100);
+    assert.equal(getPromptCacheReadTokensOrNull(counts), 110);
+    assert.equal(counts.usage_evidence?.cacheRead.source, "reported");
+  }
+  assert.equal(client.cache_read_input_tokens, undefined);
+  assert.equal(client.usage_evidence?.cacheRead.source, "unknown");
+  assert.equal(client.input_tokens, 100);
+});
+
+test("Chat to Claude: a malformed read cannot inherit the earlier hit", async () => {
+  const { receipt, client } = await readChatAsClaude(
+    { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 80 } },
+    { prompt_tokens: 100, completion_tokens: 7, cached_tokens: -1 },
+    "\n"
+  );
+  assert.equal(getPromptCacheReadTokensOrNull(receipt), null);
+  assert.equal(receipt.usage_evidence?.cacheRead.source, "unknown");
+  assert.equal(client.cache_read_input_tokens, undefined);
+  assert.equal(client.input_tokens, 100);
 });

@@ -22,6 +22,7 @@ import {
   type CodexConnectionFence,
 } from "@/lib/db/codexConnectionFences";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
+import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { resolveProxyForProvider, hasBlockingProxyAssignment } from "@/lib/db/proxies";
 import {
@@ -79,6 +80,15 @@ function decideTokenRefreshProxyFailure(err: unknown): null {
  */
 export async function resolveProxyForCredentials(provider: string, credentials?: any) {
   if (credentials?.connectionId) {
+    if (provider === "google-ai-ultra-hermes" || provider === "agy-acp") {
+      const route = await resolveGuardedProxyConfig(credentials.connectionId, provider);
+      if (route.blocked) {
+        throw Object.assign(new Error("The assigned proxy is unavailable"), {
+          code: "PROXY_ASSIGNED_UNAVAILABLE",
+        });
+      }
+      return route.proxyConfig;
+    }
     const resolved = await resolveProxyForConnection(credentials.connectionId);
     if (resolved?.proxy) {
       return resolved.proxy;

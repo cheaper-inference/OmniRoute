@@ -1,8 +1,12 @@
 import {
+  ANTIGRAVITY_QUOTA_VISIBLE_NON_CHAT_MODEL_IDS,
   isUserCallableAntigravityModelId,
   toClientAntigravityModelId,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
-import { isUserVisibleAgyQuotaModelId } from "@omniroute/open-sse/config/agyModels.ts";
+import {
+  isUserCallableAgyModelId,
+  isUserVisibleAgyQuotaModelId,
+} from "@omniroute/open-sse/config/agyModels.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -17,6 +21,7 @@ export function isRecord(value: unknown): value is JsonRecord {
 const ANTIGRAVITY_FAMILY_QUOTA_KEYS = new Set([
   "gemini_session",
   "gemini_weekly",
+  "gemini_4_argon_session",
   "claude_gpt_session",
   "claude_gpt_weekly",
 ]);
@@ -35,10 +40,22 @@ export function isUsageQuotaKeyAllowed(
   liveModelIds?: ReadonlySet<string>
 ): boolean {
   if (quotaKey === "credits" || quotaKey === "models" || quotaKey.endsWith("_weekly")) return true;
-  if (provider !== "antigravity" && provider !== "agy") return true;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return true;
   if (ANTIGRAVITY_FAMILY_QUOTA_KEYS.has(quotaKey)) return true;
   if (liveModelIds?.has(quotaKey)) return true;
-  if (provider === "antigravity") return isUserCallableAntigravityModelId(quotaKey);
+  if (provider === "antigravity") {
+    return (
+      isUserCallableAntigravityModelId(quotaKey) ||
+      ANTIGRAVITY_QUOTA_VISIBLE_NON_CHAT_MODEL_IDS.has(quotaKey)
+    );
+  }
+  if (provider === "agy-acp") {
+    return (
+      isUserCallableAgyModelId(quotaKey) ||
+      isUserCallableAntigravityModelId(quotaKey) ||
+      ANTIGRAVITY_QUOTA_VISIBLE_NON_CHAT_MODEL_IDS.has(quotaKey)
+    );
+  }
   return isUserVisibleAgyQuotaModelId(quotaKey);
 }
 
@@ -51,12 +68,12 @@ export function normalizeUsageQuotaKey(
     return quotaKey;
   }
   if (
-    (provider === "antigravity" || provider === "agy") &&
+    (provider === "antigravity" || provider === "agy" || provider === "agy-acp") &&
     ANTIGRAVITY_FAMILY_QUOTA_KEYS.has(quotaKey)
   ) {
     return quotaKey;
   }
-  if (provider === "antigravity" || provider === "agy") {
+  if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
     const clientKey = toClientAntigravityModelId(quotaKey);
     return isUsageQuotaKeyAllowed(provider, clientKey, liveModelIds) ? clientKey : null;
   }
@@ -80,14 +97,19 @@ export function normalizeUsageQuotasForProvider(
       continue;
     }
 
+    if (normalizedKey !== quotaKey) changed = true;
     const existing = normalized[normalizedKey];
     if (existing && isRecord(existing) && isRecord(quota)) {
       const existingSource = String(existing.quotaSource ?? "");
       const nextSource = String(quota.quotaSource ?? "");
       const sourceRank: Record<string, number> = {
         fetchAvailableModels: 0,
-        localUsageHistory: 1,
+        localUsageHistory: -1,
         retrieveUserQuota: 2,
+        // The CLI is the account's own reading on the ACP transport; it must
+        // never be displaced by a catalog-derived `fetchAvailableModels` value
+        // left in the cache from before the connection moved off HTTP.
+        agyUsage: 2,
       };
       if ((sourceRank[existingSource] ?? 0) > (sourceRank[nextSource] ?? 0)) {
         continue;
@@ -95,7 +117,6 @@ export function normalizeUsageQuotasForProvider(
     }
 
     normalized[normalizedKey] = quota as JsonRecord;
-    if (normalizedKey !== quotaKey) changed = true;
   }
 
   return changed ? normalized : quotas;
@@ -106,7 +127,7 @@ export function sanitizeUsageQuotasForProvider(
   usage: JsonRecord,
   liveModelIds?: ReadonlySet<string>
 ): JsonRecord {
-  if (provider !== "antigravity" && provider !== "agy") return usage;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return usage;
   if (!isRecord(usage.quotas)) return usage;
 
   const sanitizedQuotas = normalizeUsageQuotasForProvider(provider, usage.quotas, liveModelIds);

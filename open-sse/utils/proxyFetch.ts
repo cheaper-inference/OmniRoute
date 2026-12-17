@@ -40,6 +40,7 @@ type TlsFingerprintStore = { used: boolean; provider?: string | null; sessionSco
 type PatchState = {
   originalFetch: typeof globalThis.fetch;
   proxyContext: AsyncLocalStorage<unknown>;
+  accountRoute?: AsyncLocalStorage<unknown>;
   tlsFingerprintContext?: AsyncLocalStorage<TlsFingerprintStore>;
   isPatched: boolean;
 };
@@ -69,6 +70,17 @@ const originalFetch = patchState.originalFetch;
 const originalFetchWithDispatcher = originalFetch as FetchWithDispatcher;
 const proxyContext = patchState.proxyContext;
 const tlsFingerprintContext = patchState.tlsFingerprintContext;
+const accountRoute = (patchState.accountRoute ??= new AsyncLocalStorage<unknown>());
+const PINNED_REFRESH_ROUTE = Symbol.for("omniroute.proxyFetch.pinned-refresh");
+
+export function isAccountProxyLevel(level: unknown): boolean {
+  return level === "account" || level === "key" || level === "apiKey";
+}
+
+/** Carry the route through the refresh queue without mutating the cached proxy config. */
+export function pinRefreshRoute(proxy: unknown) {
+  return { [PINNED_REFRESH_ROUTE]: proxy };
+}
 
 export function resolveProxyForRequest(targetUrl) {
   let target;
@@ -88,8 +100,8 @@ export function resolveProxyForRequest(targetUrl) {
     return { source: "direct", proxyUrl: null };
   }
   if (contextProxy) {
-    // #9551: NO_PROXY must bypass context-proxy too
-    if (target && noProxyMatch(targetUrl)) {
+    // NO_PROXY applies to ordinary contexts, not a required account assignment.
+    if (target && accountRoute.getStore() !== contextProxy && noProxyMatch(targetUrl)) {
       return { source: "direct", proxyUrl: null };
     }
     return { source: "context", proxyUrl: proxyConfigToUrl(contextProxy) };
@@ -106,11 +118,13 @@ export function resolveProxyForRequest(targetUrl) {
 export async function runWithProxyContext(
   proxyConfig,
   fn,
-  opts?: { directFallbackOnUnreachable?: boolean; noFastFail?: boolean }
+  opts?: { directFallbackOnUnreachable?: boolean; noFastFail?: boolean; accountPinned?: boolean }
 ) {
   if (typeof fn !== "function") {
     throw new TypeError("runWithProxyContext requires a callback function");
   }
+
+  if (proxyConfig === DIRECT_PROXY_CONTEXT) return runWithDirectFetchContext(fn);
 
   // Inherit existing context if no specific proxyConfig is provided. A direct
   // sentinel must remain direct without being mistaken for a proxy config.
@@ -120,10 +134,18 @@ export async function runWithProxyContext(
   const contextValue = inheritsDirect ? DIRECT_PROXY_CONTEXT : effectiveProxyConfig;
 
   const resolvedProxyUrl = effectiveProxyConfig ? proxyConfigToUrl(effectiveProxyConfig) : null;
+  const pinned =
+    opts?.accountPinned === true || (contextValue && accountRoute.getStore() === contextValue);
+  if (pinned && !resolvedProxyUrl) {
+    throw Object.assign(new Error("The assigned proxy is unavailable"), {
+      code: "PROXY_ASSIGNED_UNAVAILABLE",
+    });
+  }
 
   // The caller must opt in, and the runtime feature flag must also be enabled.
   // This fallback changes egress IP, so upgrades must not silently turn it on.
   const directFallbackOnUnreachable =
+    !pinned &&
     opts?.directFallbackOnUnreachable === true &&
     isRegisteredFeatureFlagEnabled("OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK");
   // Keep an explicit direct sentinel so resolveProxyForRequest cannot re-read
@@ -216,7 +238,9 @@ export async function runWithProxyContext(
       if (sink) sink.proxy = effectiveProxyConfig;
     }
 
-    const requestPromise = Promise.resolve().then(() => fn());
+    const requestPromise = Promise.resolve().then(() =>
+      pinned ? accountRoute.run(contextValue, fn) : fn()
+    );
     if (!unreachableProbe) return requestPromise;
 
     // #9100: non-blocking fast-fail — race the background probe against the
@@ -262,7 +286,21 @@ export async function runWithProxyContext(
  * may carry a rotated refresh token and must never be discarded.
  */
 export function runCommittedWithProxyContext(proxyConfig, fn) {
-  return runWithProxyContext(proxyConfig, fn, { noFastFail: true });
+  const assigned = proxyConfig?.[PINNED_REFRESH_ROUTE];
+  return runWithProxyContext(assigned ?? proxyConfig, fn, {
+    noFastFail: true,
+    accountPinned: assigned != null,
+  });
+}
+
+/** A new unassigned account can use environment defaults, never the previous account's route. */
+export function runWithoutProxyContext<T>(fn: () => T): T {
+  return accountRoute.run(null, () => proxyContext.run(undefined, fn));
+}
+
+/** Null is a completed lookup with no assignment. Undefined means no lookup yet. */
+export function isUnassignedFetchContext(): boolean {
+  return accountRoute.getStore() === null && proxyContext.getStore() == null;
 }
 
 /** Run a request with an explicit direct-egress sentinel, bypassing proxy env/context lookup. */

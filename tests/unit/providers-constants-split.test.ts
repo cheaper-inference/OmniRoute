@@ -189,12 +189,13 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
-// InfCode (#18820, prov3 train) adds one OAuth provider, "inf-code" (33 → 34).
-test("OAuth catalog includes 34 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+// InfCode (#18820, prov3 train) adds "inf-code" (33 → 34) and agy-acp adds one (34 → 35).
+test("OAuth catalog includes 35 providers, including both QwenWork editions and agy-acp", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 35);
   assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
+  assert.equal(P.OAUTH_PROVIDERS["agy-acp"].alias, "agy-acp");
 });
 
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {

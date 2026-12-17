@@ -25,6 +25,7 @@ import { providerText, type ProviderMessageTranslator } from "../providerPageHel
 import {
   classifyModelImport,
   classifyModelSync,
+  type ModelSyncOutcome,
   phaseOfModelSync,
   resolveNoNewModelsPhase,
 } from "./modelImportWarning";
@@ -101,6 +102,41 @@ function newlyEnabledAutoSyncIds(
   });
 }
 
+function summarizeModelSync(
+  results: PromiseSettledResult<ModelSyncOutcome>[],
+  t: ProviderMessageTranslator
+) {
+  const outcomes = results.map((result) =>
+    result.status === "fulfilled"
+      ? result.value
+      : { kind: "failed" as const, error: t("importFailed") }
+  );
+  const failures = outcomes.flatMap((entry) => {
+    if (entry.kind === "failed") return [entry.error];
+    if (entry.kind === "degraded") return [entry.warning || entry.cause || t("importFailed")];
+    return [];
+  });
+  const synced = outcomes.filter((entry) => entry.kind === "synced");
+  const outcome =
+    outcomes.length === 1 || !synced.length
+      ? outcomes[0]
+      : {
+          kind: "synced" as const,
+          addedModelIds: [...new Set(synced.flatMap((entry) => entry.addedModelIds))],
+          removedModelIds: [...new Set(synced.flatMap((entry) => entry.removedModelIds))],
+        };
+  return { outcome, failures };
+}
+
+function modelSyncStatus(
+  count: number,
+  kind: ModelSyncOutcome["kind"],
+  t: ProviderMessageTranslator
+): string {
+  if (count > 0) return t("importSuccessCount", { count });
+  return kind === "no-listing" ? t("providerPublishesNoModelList") : t("allModelsAlreadyImported");
+}
+
 // ──── hook ───────────────────────────────────────────────────────────────────
 
 export function useModelImportHandlers({
@@ -156,7 +192,9 @@ export function useModelImportHandlers({
       // the same route, so the next sync does not undo the import.
       setImportingModels(true);
       try {
-        await runModelSync(activeConnection.id, "import");
+        const ids = activeConnections.flatMap((conn) => (conn.id ? [conn.id] : []));
+        if (providerId === "agy-acp" && ids.length > 1) await runModelSync(ids, "import");
+        else await runModelSync(activeConnection.id, "import");
       } finally {
         setImportingModels(false);
       }
@@ -406,7 +444,7 @@ export function useModelImportHandlers({
    * so an import is never undone by the next sync and every import policy
    * (free-only, curated lists, degraded refusal, media-only rows) applies.
    */
-  const runModelSync = async (connectionId: string, mode: "import" | "sync" = "import") => {
+  const runModelSync = async (target: string | string[], mode: "import" | "sync" = "import") => {
     setShowImportModal(true);
     setImportProgress({
       current: 0,
@@ -419,16 +457,26 @@ export function useModelImportHandlers({
     });
 
     try {
-      const syncUrl =
-        mode === "sync"
-          ? `/api/providers/${connectionId}/sync-models`
-          : `/api/providers/${connectionId}/sync-models?mode=import`;
-      const response = await fetch(syncUrl, {
-        method: "POST",
-        signal: AbortSignal.timeout(60_000),
-      });
-      const data = await response.json().catch(() => null);
-      const outcome = classifyModelSync(response.ok, response.status, data);
+      const sync = async (connectionId: string) => {
+        const syncUrl =
+          mode === "sync"
+            ? `/api/providers/${connectionId}/sync-models`
+            : `/api/providers/${connectionId}/sync-models?mode=import`;
+        const response = await fetch(syncUrl, {
+          method: "POST",
+          signal: AbortSignal.timeout(60_000),
+        });
+        return classifyModelSync(
+          response.ok,
+          response.status,
+          await response.json().catch(() => null)
+        );
+      };
+      const results = await settleBoundedSyncRequests(
+        Array.isArray(target) ? target : [target],
+        sync
+      );
+      const { outcome, failures } = summarizeModelSync(results, t);
 
       if (outcome.kind === "failed") {
         setImportProgress((prev) => ({
@@ -482,20 +530,16 @@ export function useModelImportHandlers({
       }
       await fetchAliases();
 
-      const status =
-        added.length > 0
-          ? t("importSuccessCount", { count: added.length })
-          : outcome.kind === "no-listing"
-            ? t("providerPublishesNoModelList")
-            : t("allModelsAlreadyImported");
+      const status = modelSyncStatus(added.length, outcome.kind, t);
       setImportProgress((prev) => ({
         ...prev,
-        phase: "done",
+        phase: failures.length ? "warning" : "done",
         total: added.length,
         current: added.length,
         importedCount: added.length,
-        status,
+        status: failures.length ? t("bulkFailedCount", { count: failures.length }) : status,
         logs: [
+          ...failures,
           ...(outcome.kind === "no-listing" && outcome.warning ? [outcome.warning] : []),
           ...added.map((modelId) => t("importingModelById", { modelId })),
           ...(removed.length > 0 ? [t("modelsNoLongerListed", { count: removed.length })] : []),
@@ -504,7 +548,7 @@ export function useModelImportHandlers({
         ],
       }));
 
-      if (added.length > 0 || removed.length > 0) {
+      if (!failures.length && (added.length > 0 || removed.length > 0)) {
         setTimeout(() => {
           window.location.reload();
         }, 2000);

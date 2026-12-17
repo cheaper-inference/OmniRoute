@@ -100,7 +100,7 @@ function TooltipPools({ pools }: { pools: DisplayAccount[] | undefined }) {
                 ? t("tierUnknown")
                 : format.number(pool.remainingPct / 100, {
                     style: "percent",
-                    maximumFractionDigits: 1,
+                    maximumFractionDigits: 2,
                   }),
           })}
         </p>
@@ -120,11 +120,11 @@ function TooltipCells({ account }: { account: DisplayAccount }) {
             <span>
               {cell.awaitingSync
                 ? t("healthAwaitingSync")
-                : cell.quotaUnknown
+                : cell.quotaUnknown || cell.percent === null
                   ? t("tierUnknown")
                   : format.number(cell.percent / 100, {
                       style: "percent",
-                      maximumFractionDigits: 1,
+                      maximumFractionDigits: 2,
                     })}
               {!cell.awaitingSync &&
                 (cell.resetAt
@@ -133,7 +133,7 @@ function TooltipCells({ account }: { account: DisplayAccount }) {
             </span>
           </div>
           {/* Remaining quota: any visible fill is the success tone (an empty bar draws nothing). */}
-          {!cell.awaitingSync && !cell.quotaUnknown && (
+          {!cell.awaitingSync && !cell.quotaUnknown && cell.percent !== null && (
             <Progress
               semantics="meter"
               className="mt-1"

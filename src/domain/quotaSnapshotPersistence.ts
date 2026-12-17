@@ -9,6 +9,7 @@
  * @module domain/quotaSnapshotPersistence
  */
 
+import { hasMeasuredWindows } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import {
   saveQuotaSnapshot,
   getLatestQuotaSnapshotsForConnection,
@@ -46,8 +47,8 @@ export function quotaSnapshotChanged(
   );
 }
 
-/** A persisted snapshot already records this exact fresh Codex observation. */
-function savedCodexSnapshotMatches(
+/** A persisted snapshot already records this exact fresh observation. */
+function savedQuotaSnapshotMatches(
   snapshots: ReturnType<typeof getLatestQuotaSnapshotsForConnection> | undefined,
   windowKey: string,
   remainingPercentage: number,
@@ -95,8 +96,8 @@ function snapshotWindowMetadataMatches(
 }
 
 /**
- * #4438 stays unchanged for other providers. Codex also needs a fresh durable fact:
- * a warm cache timestamp does not prove its deduplicated snapshot survived restart.
+ * Codex and Antigravity expire individual windows. A recent in-memory read cannot
+ * extend a deduplicated snapshot past its original expiry after a restart.
  */
 function quotaWindowSnapshotIsCurrent(
   connectionId: string,
@@ -114,9 +115,9 @@ function quotaWindowSnapshotIsCurrent(
     !snapshotWindowMetadataMatches(priorWindow, normalized)
   )
     return false;
-  if (provider !== "codex" || !fractionReported) return true;
+  if (!fractionReported || (provider !== "codex" && !hasMeasuredWindows(provider))) return true;
   codexSnapshots.current ??= getLatestQuotaSnapshotsForConnection(connectionId);
-  return savedCodexSnapshotMatches(
+  return savedQuotaSnapshotMatches(
     codexSnapshots.current,
     windowKey,
     normalized.remainingPercentage,
@@ -197,22 +198,25 @@ function persistOneQuotaWindow(
   )
     return;
   try {
-    saveQuotaSnapshot({
-      provider,
-      connection_id: connectionId,
-      window_key: windowKey,
-      remaining_percentage: remainingPercentage,
-      is_exhausted: windowExhausted ? 1 : 0,
-      next_reset_at: normalized.resetAt,
-      window_duration_ms: entry.windowDurationMs ?? null,
-      // Persist only the interpretation, never the raw provider payload.
-      raw_data: quotaSnapshotMetadata(
-        codexOwnerEpoch,
-        fractionReported,
-        normalized.displayName,
-        normalized.windowSeconds
-      ),
-    });
+    saveQuotaSnapshot(
+      {
+        provider,
+        connection_id: connectionId,
+        window_key: windowKey,
+        remaining_percentage: remainingPercentage,
+        is_exhausted: windowExhausted ? 1 : 0,
+        next_reset_at: normalized.resetAt,
+        window_duration_ms: entry.windowDurationMs ?? null,
+        // Persist only the interpretation, never the raw provider payload.
+        raw_data: quotaSnapshotMetadata(
+          codexOwnerEpoch,
+          fractionReported,
+          normalized.displayName,
+          normalized.windowSeconds
+        ),
+      },
+      hasMeasuredWindows(provider) ? entry.fetchedAt : undefined
+    );
   } catch (error) {
     console.error("[quotaCache] Failed to save snapshot:", error);
   }
@@ -255,7 +259,8 @@ export function retireUnreportedQuotaWindows(
   connectionId: string,
   provider: string,
   reported: Record<string, QuotaInfo>,
-  prior: QuotaCacheEntry | null
+  prior: QuotaCacheEntry | null,
+  observedAt?: number
 ): string[] {
   const reportedKeys = new Set(Object.keys(reported));
   const known = new Set(Object.keys(prior?.quotas ?? {}));
@@ -271,16 +276,19 @@ export function retireUnreportedQuotaWindows(
   const retired = [...known].filter((key) => !reportedKeys.has(key)).sort();
   for (const windowKey of retired) {
     try {
-      saveQuotaSnapshot({
-        provider,
-        connection_id: connectionId,
-        window_key: windowKey,
-        remaining_percentage: null,
-        is_exhausted: 0,
-        next_reset_at: null,
-        window_duration_ms: null,
-        raw_data: RETIRED_QUOTA_WINDOW_RAW_DATA,
-      });
+      saveQuotaSnapshot(
+        {
+          provider,
+          connection_id: connectionId,
+          window_key: windowKey,
+          remaining_percentage: null,
+          is_exhausted: 0,
+          next_reset_at: null,
+          window_duration_ms: null,
+          raw_data: RETIRED_QUOTA_WINDOW_RAW_DATA,
+        },
+        observedAt
+      );
     } catch (error) {
       console.error("[quotaCache] Failed to retire quota window:", error);
     }

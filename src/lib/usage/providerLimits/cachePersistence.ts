@@ -4,6 +4,10 @@ import {
   setProviderLimitsCache,
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
+import { assertCurrentAgyHome, expectedAgyHome } from "@/lib/db/providers/agyAccountHome";
+import { hasMeasuredWindows } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
+import { requiresAgySignIn } from "@omniroute/open-sse/services/agyCliPlatform.ts";
+import { quotaObservationStart } from "@/lib/usage/usageReading";
 import { invalidateCodexQuotaCache } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "../providerLimitsCache";
 import type { ProviderConnectionLike } from "./credentialRefresh";
@@ -16,8 +20,55 @@ export function cacheReadObservedAt(
   usage: JsonRecord,
   readStartedAt: string
 ): string | undefined {
-  const timedProvider = ["codex", "codex-app-server"].includes(connection.provider);
-  return timedProvider && usage._stale !== true ? readStartedAt : undefined;
+  const timedProvider =
+    hasMeasuredWindows(connection.provider) ||
+    ["codex", "codex-app-server"].includes(connection.provider);
+  if (!timedProvider || usage._stale === true) return undefined;
+  return new Date(
+    quotaObservationStart(connection.provider, usage, Date.parse(readStartedAt))
+  ).toISOString();
+}
+
+// Changing homes deletes the persisted cache in the same transaction. Read it only
+// after the CLI returns, and reject legacy observations from before the latest login.
+export function previousAgyReading(connection: ProviderConnectionLike, home: string) {
+  assertCurrentAgyHome(connection.id, home);
+  if (requiresAgySignIn(connection)) return null;
+  const entry = getProviderLimitsCache(connection.id);
+  const signedIn = Date.parse(String(connection.providerSpecificData?.importedAt ?? ""));
+  if (entry && Number.isFinite(signedIn) && !(Date.parse(entry.fetchedAt) >= signedIn)) return null;
+  return entry;
+}
+
+function storedQuotaResult(
+  connection: ProviderConnectionLike,
+  mergedUsage: JsonRecord,
+  cache: ProviderLimitsCacheEntry,
+  stored: ProviderLimitsCacheEntry,
+  agyHome: string | undefined
+): PersistedLimits | null {
+  if ((agyHome !== undefined || cache.quotaProvider) && stored.fetchedAt !== cache.fetchedAt) {
+    return { connection, usage: { ...stored }, cache: stored };
+  }
+  if (hasMeasuredWindows(connection.provider)) {
+    return {
+      connection,
+      usage: {
+        ...mergedUsage,
+        quotas: stored.quotas,
+        quotaGroups: stored.quotaGroups,
+        fetchedAt: stored.fetchedAt,
+      },
+      cache: stored,
+    };
+  }
+  if (
+    typeof stored.resetCreditRedemptionAvailable === "boolean" ||
+    typeof cache.resetCreditRedemptionAvailable === "boolean"
+  ) {
+    return { connection, usage: { ...stored }, cache: stored };
+  }
+  return null;
 }
 
 /** Reads are dated at dispatch, so a later stored date means a newer read already landed. */
@@ -50,6 +101,7 @@ function servePreviousLimitsCache(
   const staleUsage: JsonRecord = {
     ...usage,
     quotas: previous.quotas,
+    quotaGroups: previous.quotaGroups,
     modelQuotas: previous.modelQuotas,
     plan: previous.plan ?? usage.plan ?? null,
     bankedResetCredits,
@@ -57,6 +109,7 @@ function servePreviousLimitsCache(
     resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
     billing: previous.billing,
     message: null,
+    ...(hasMeasuredWindows(connection.provider) && { fetchedAt: previous.fetchedAt }),
     _stale: true,
     _staleSince: previous.fetchedAt,
     _staleReason: newCache.message,
@@ -123,18 +176,30 @@ export function persistMergedProviderLimitsCache(
   source: SyncSource,
   readStartedAt: string,
   appServer?: { appServerBinding?: string; appServerAccountKey?: string }
-): { connection: ProviderConnectionLike; usage: JsonRecord; cache: ProviderLimitsCacheEntry } {
+): PersistedLimits {
   const newCache = toProviderLimitsCacheEntry(
     usage,
     source,
-    cacheReadObservedAt(connection, usage, readStartedAt)
+    cacheReadObservedAt(connection, usage, readStartedAt),
+    connection.provider
   );
-  const previous = getProviderLimitsCache(connectionId);
+  const agyHome = expectedAgyHome(connection);
+  const previous =
+    agyHome === undefined
+      ? getProviderLimitsCache(connectionId)
+      : previousAgyReading(connection, agyHome);
   const cache = mergeProviderLimitsCacheEntry(connection.provider, newCache, previous);
 
   // Don't persist error-only entries (429 etc.) — would wipe prior good cache.
-  if (cache === previous && newCache.message) {
+  if (cache === previous && (newCache.message || agyHome !== undefined)) {
     return servePreviousLimitsCache(connectionId, connection, usage, newCache, previous);
+  }
+  if (newCache.readFailed) {
+    return {
+      connection,
+      usage: { ...usage, message: newCache.message, fetchedAt: cache.fetchedAt },
+      cache,
+    };
   }
   // A flight detached by the flight cap still persists when it settles: it must not replace
   // the read a later flight already stored.
@@ -154,14 +219,11 @@ export function persistMergedProviderLimitsCache(
     connectionId,
     cache,
     appServer?.appServerBinding,
-    appServer?.appServerAccountKey
+    appServer?.appServerAccountKey,
+    agyHome
   );
-  if (
-    typeof stored.resetCreditRedemptionAvailable === "boolean" ||
-    typeof cache.resetCreditRedemptionAvailable === "boolean"
-  ) {
-    return { connection, usage: { ...stored }, cache: stored };
-  }
+  const storedResult = storedQuotaResult(connection, mergedUsage, cache, stored, agyHome);
+  if (storedResult) return storedResult;
   if (connection.provider === "codex") {
     return serveCodexCurrentRead(connectionId, connection, usage, mergedUsage, cache);
   }

@@ -3,6 +3,7 @@ import {
   isOpenAICompatibleProvider,
   USAGE_SUPPORTED_PROVIDERS,
 } from "@/shared/constants/providers";
+import { hasUsableAgyAccountHome } from "@omniroute/open-sse/services/agyTransport.ts";
 import { isMoonshotOpenPlatformConnection } from "@omniroute/open-sse/services/usage/moonshotOpenPlatform.ts";
 import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
 
@@ -20,6 +21,12 @@ export function supportsProviderQuota(
   providerId: string,
   connection?: { provider?: string; providerSpecificData?: unknown }
 ): boolean {
+  if (providerId === "agy-acp") {
+    return hasUsableAgyAccountHome({
+      provider: providerId,
+      providerSpecificData: connection?.providerSpecificData,
+    });
+  }
   if (USAGE_SUPPORTED_PROVIDERS.includes(providerId)) return true;
   // `openai-compatible-*` ids are minted per connection, so they can never be
   // members of a static list. Such a connection supports quota exactly when it

@@ -9,6 +9,7 @@ import path from "node:path";
 // upstream status.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-merge-applied-sink-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 
 const core = await import("../../src/lib/db/core.ts");
 const proxyLogger = await import("../../src/lib/proxyLogger.ts");
@@ -73,6 +74,18 @@ test("the captured status wins over an upstreamStatus already on proxyInfo", () 
     { proxy: null, upstreamStatus: 429 }
   );
   assert.equal((merged as { upstreamStatus?: number }).upstreamStatus, 429);
+});
+
+test("an adopted account's direct route replaces the first account's proxy in the log", () => {
+  const merged = mergeAppliedProxySink(
+    { proxy: PROXY_B, level: "account", levelId: "first" },
+    {
+      proxy: null,
+      retryRoute: { proxy: null, level: "direct", levelId: null },
+      upstreamStatus: 200,
+    }
+  );
+  assert.deepEqual(merged, { proxy: null, level: "direct", levelId: null, upstreamStatus: 200 });
 });
 
 test("mergeAppliedProxySink with an empty sink returns the original proxyInfo", () => {

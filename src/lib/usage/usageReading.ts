@@ -1,3 +1,10 @@
+/** A Hermes TTL hit must not outrank a measurement made since the original fetch. */
+export function quotaObservationStart(provider: string, usage: unknown, started: number): number {
+  if (provider !== "google-ai-ultra-hermes" || !usage || typeof usage !== "object") return started;
+  const at = "observedAt" in usage ? usage.observedAt : undefined;
+  return typeof at === "number" && at > 0 && at <= Date.now() ? at : started;
+}
+
 /**
  * A complete usage reading is fresh upstream evidence of every quota window the account has
  * right now. Providers add and remove windows over time (OpenAI dropped the 5-hour Codex window

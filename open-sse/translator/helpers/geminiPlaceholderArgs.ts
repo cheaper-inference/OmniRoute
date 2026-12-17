@@ -76,12 +76,12 @@ function isPlaceholderProperties(properties: JsonRecord): boolean {
   );
 }
 
-/** Array arm of stripAt(): each item against `items`; a copy only when an item changed. */
+/** Array arm of stripSentGeminiPlaceholderArgs(): each item against `items`; a copy only when an item changed. */
 function stripArrayItems(itemsSchema: unknown, value: unknown[]): unknown[] {
   if (!isRecord(itemsSchema)) return value;
   let changed = false;
   const next = value.map((item) => {
-    const stripped = stripAt(itemsSchema, item);
+    const stripped = stripSentGeminiPlaceholderArgs(itemsSchema, item);
     if (stripped !== item) changed = true;
     return stripped;
   });
@@ -89,7 +89,7 @@ function stripArrayItems(itemsSchema: unknown, value: unknown[]): unknown[] {
 }
 
 /** Walk `value` alongside the sent schema; returns a copy only where something was removed. */
-function stripAt(schema: unknown, value: unknown): unknown {
+export function stripSentGeminiPlaceholderArgs(schema: unknown, value: unknown): unknown {
   if (!isRecord(schema)) return value;
   if (Array.isArray(value)) return stripArrayItems(schema.items, value);
   if (!isRecord(value) || !isRecord(schema.properties)) return value;
@@ -102,7 +102,7 @@ function stripAt(schema: unknown, value: unknown): unknown {
   }
   for (const [key, child] of Object.entries(out)) {
     if (!hasOwn(properties, key)) continue;
-    const stripped = stripAt(properties[key], child);
+    const stripped = stripSentGeminiPlaceholderArgs(properties[key], child);
     if (stripped === child) continue;
     if (out === value) out = { ...value };
     out[key] = stripped;
@@ -123,5 +123,5 @@ export function stripGeminiPlaceholderArgs(
   if (!isRecord(args)) return args;
   const tool = findClientTool(clientTools, toolName);
   if (!tool) return args;
-  return stripAt(sentParametersSchema(tool), args);
+  return stripSentGeminiPlaceholderArgs(sentParametersSchema(tool), args);
 }

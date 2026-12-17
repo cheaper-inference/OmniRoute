@@ -19,8 +19,15 @@ const loadProxySettings = () => import("@/lib/db/settings");
 
 type ProxyValue = unknown;
 
+type ProxyDecision = {
+  proxy?: ProxyValue;
+  directBy?: string;
+  level?: string;
+  levelId?: string | null;
+};
+
 export interface ProxyResolver {
-  resolveProxyForConnection: (connectionId: string) => Promise<{ proxy?: ProxyValue } | null>;
+  resolveProxyForConnection: (connectionId: string) => Promise<ProxyDecision | null>;
 }
 
 interface ConnectionProxyFetchDeps {
@@ -30,22 +37,12 @@ interface ConnectionProxyFetchDeps {
   beforeFetch?: () => Promise<void>;
 }
 
-async function defaultResolveProxyForConnection(
-  connectionId: string
-): Promise<{ proxy?: ProxyValue } | null> {
-  const override = connectionProxyTestOverride.resolveProxyForConnection;
-  if (override) return override(connectionId);
-  const { resolveProxyForConnection } = await loadProxySettings();
-  return resolveProxyForConnection(connectionId);
-}
-
 /**
  * Test-only override for the connection proxy resolution (avoids seeding the
  * database in unit tests). Production code never sets it.
  */
 export const connectionProxyTestOverride: {
-  resolveProxyForConnection:
-    ((connectionId: string) => Promise<{ proxy?: ProxyValue } | null>) | null;
+  resolveProxyForConnection: ProxyResolver["resolveProxyForConnection"] | null;
 } = { resolveProxyForConnection: null };
 
 /**
@@ -72,15 +69,24 @@ export async function resolveConnectionProxy(
   connectionId: string,
   deps: ConnectionProxyFetchDeps = {}
 ): Promise<ProxyValue | null> {
-  const resolve = deps.resolveProxyForConnection ?? defaultResolveProxyForConnection;
+  const resolve = deps.resolveProxyForConnection ?? resolveConnectionProxyDecision;
   const resolved = await resolve(connectionId);
   return resolved?.proxy ?? null;
 }
 
 /** Resolve the proxy for a provider request that must fail closed on a dead assignment. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+export async function resolveAssignedConnectionDecision(
+  connectionId: string,
+  apiKeyId?: string,
+  providerId?: string,
+  scope?: { comboName?: string | null; sessionKey?: string | null }
+): Promise<ProxyDecision> {
   const settings = await loadProxySettings();
-  return settings.resolveAssignedConnectionProxy(connectionId);
+  return settings.resolveAssignedConnectionDecision(connectionId, apiKeyId, providerId, scope);
+}
+
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionDecision(connectionId)).proxy;
 }
 
 /**
@@ -96,7 +102,7 @@ export async function fetchWithConnectionProxy(
   deps: ConnectionProxyFetchDeps = {}
 ): Promise<Response | null> {
   const fetchFn = deps.fetchFn ?? globalThis.fetch;
-  const { runWithProxyContext } = await import("../utils/proxyFetch.ts");
+  const { runWithDirectFetchContext, runWithProxyContext } = await import("../utils/proxyFetch.ts");
   const { sanitizeErrorMessage } = await import("../utils/error.ts");
   // Importing the proxy transport replaces globalThis.fetch with its own
   // interceptor as a side effect. When the caller provided the fetch (a test
@@ -113,9 +119,10 @@ export async function fetchWithConnectionProxy(
     );
     return null;
   }
-  let proxy: ProxyValue | null;
+  let decision: ProxyDecision | null;
   try {
-    proxy = await resolveConnectionProxy(connectionId, deps);
+    const resolve = deps.resolveProxyForConnection ?? resolveConnectionProxyDecision;
+    decision = await resolve(connectionId);
   } catch (error) {
     console.warn(
       `[ConnectionProxyFetch] Proxy resolution failed for ${connectionId}: ${sanitizeErrorMessage(
@@ -133,9 +140,10 @@ export async function fetchWithConnectionProxy(
     if (!requestActive) return null;
     return fetchFn(url, init);
   };
-  if (!proxy) return task();
+  if (decision?.directBy) return runWithDirectFetchContext(task);
+  if (!decision?.proxy) return task();
   try {
-    return await runWithProxyContext(proxy, task);
+    return await runWithProxyContext(decision.proxy, task);
   } catch (error) {
     requestActive = false;
     console.warn(

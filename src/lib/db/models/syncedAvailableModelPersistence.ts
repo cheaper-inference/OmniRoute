@@ -105,6 +105,19 @@ export function persistCanonicalSyncedAvailableModels<T>(
   normalizedModels: T[],
   normalizeModels: ModelNormalizer<T>
 ): boolean {
+  const result = writeCanonicalCatalog(key, normalizedModels, normalizeModels);
+  if (!result) return false;
+  finishSyncedAvailableModelsWrite();
+  if (result.windowsChanged) scheduleReconcileAfterSyncWrite(key.split(":")[0]);
+  return true;
+}
+
+/** Callers in a larger transaction must defer invalidation and reconciliation until commit. */
+export function writeCanonicalCatalog<T>(
+  key: string,
+  normalizedModels: T[],
+  normalizeModels: ModelNormalizer<T>
+): { windowsChanged: boolean } | null {
   const existingValue = legacy.readConnectionCatalog(key);
   let existingModels: T[] | null = null;
   if (existingValue !== null) {
@@ -120,17 +133,12 @@ export function persistCanonicalSyncedAvailableModels<T>(
       existingModels !== null &&
       JSON.stringify(existingModels) === JSON.stringify(normalizedModels)) ||
     (normalizedModels.length === 0 && existingValue === null);
-  if (unchanged) return false;
+  if (unchanged) return null;
 
   if (normalizedModels.length === 0) {
     legacy.removeConnectionCatalog(key);
   } else {
     legacy.writeConnectionCatalog(key, JSON.stringify(normalizedModels));
   }
-  finishSyncedAvailableModelsWrite();
-  // Skip when no declared window changed: the reconcile would only re-scan for nothing.
-  if (windowSignature(existingModels) !== windowSignature(normalizedModels)) {
-    scheduleReconcileAfterSyncWrite(key.split(":")[0]);
-  }
-  return true;
+  return { windowsChanged: windowSignature(existingModels) !== windowSignature(normalizedModels) };
 }

@@ -9,6 +9,7 @@
  */
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { isGeoBlockedError } from "../services/errorClassifier.ts";
+import { hint, turnsAway } from "../services/antigravityPromptCloak.ts";
 import { ANTIGRAVITY_REQUEST_REFUSAL_CODE } from "../services/antigravity429Guard.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 
@@ -306,12 +307,35 @@ function isDetailFreeRefusal(
   );
 }
 
+/** What a caller may hand this builder about the request/response it came from. */
+export type AntigravityUpstreamErrorContext = {
+  headers?: Headers;
+  systemPrompt?: string;
+};
+
+/**
+ * Normalize the fourth argument.
+ *
+ * Both callers exist in the wild: the HTTP path hands the response `Headers`
+ * (for the quota-hint classification) and the prompt-cloak path hands the raw
+ * system prompt string (for the turned-away hint). Accepting one object that
+ * carries both keeps a single signature.
+ */
+function upstreamErrorContext(
+  context: AntigravityUpstreamErrorContext | Headers | string
+): AntigravityUpstreamErrorContext {
+  if (typeof context === "string") return { systemPrompt: context };
+  if (context instanceof Headers) return { headers: context };
+  return context ?? {};
+}
+
 export function buildAntigravityUpstreamError(
   status: number,
   statusText: string,
   rawBody: string,
-  headers?: Headers
+  context: AntigravityUpstreamErrorContext | Headers | string = {}
 ) {
+  const { headers, systemPrompt } = upstreamErrorContext(context);
   let upstreamDetails: unknown;
   try {
     upstreamDetails = JSON.parse(rawBody);
@@ -327,13 +351,40 @@ export function buildAntigravityUpstreamError(
     );
   }
   const upstreamMessage = extractUpstreamMessage(upstreamDetails);
+  // A 429 is ambiguous: Antigravity answers the same bare "Resource has been
+  // exhausted" to a system prompt it turns away whatever quota is left, so
+  // operators must not wait out a quota that was never spent (cloak.mjs hint()).
+  const refusedHint = refusedPromptHint(status, systemPrompt, upstreamMessage, rawBody);
   const message = upstreamMessage
-    ? `Antigravity upstream error (${status}): ${upstreamMessage}`
-    : `Antigravity upstream error (${status})${suffix}`;
+    ? `Antigravity upstream error (${status}): ${upstreamMessage}${refusedHint}`
+    : `Antigravity upstream error (${status})${suffix}${refusedHint}`;
+  // A detail-free refusal is request-scoped, not a quota: the classification
+  // must not displace the refused-prompt hint above, so both are applied.
   const classification = isDetailFreeRefusal(status, upstreamDetails, rawBody, headers)
     ? { code: ANTIGRAVITY_REQUEST_REFUSAL_CODE, type: "invalid_request_error" }
     : undefined;
   return buildErrorBody(status, message, upstreamDetails, classification);
+}
+
+/**
+ * The diagnostic appended to a 429 whose text is the bare "Resource has been
+ * exhausted" Antigravity answers to a turned-away system prompt. Empty when the
+ * status is not 429 or the prompt is not one of the known signatures.
+ */
+function refusedPromptHint(
+  status: number,
+  systemPrompt: string | undefined,
+  upstreamMessage: string | null,
+  rawBody: string
+): string {
+  if (status !== 429 || !systemPrompt) return "";
+  // hint() falls back to the generic Claude Code / Agent SDK text, so it only
+  // means something once the prompt actually carries a TURNED_AWAY signature —
+  // a clean prompt getting that text would blame a prompt that is fine.
+  if (!turnsAway(systemPrompt)) return "";
+  const detail = `${upstreamMessage ?? ""} ${rawBody}`;
+  if (!/resource has been exhausted/i.test(detail)) return "";
+  return ` — ${hint(systemPrompt)}`;
 }
 
 /**

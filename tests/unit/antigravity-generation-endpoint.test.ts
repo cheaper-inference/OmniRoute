@@ -150,7 +150,7 @@ test("discovery, bootstrap and the quota/credit runtime list retain their hosts"
   const origins = (urls: readonly string[]) => urls.map((url) => new URL(url).origin);
   assert.deepEqual(origins(getAntigravityModelsDiscoveryUrls()), discoveryHosts);
   assert.deepEqual(origins(getAntigravityFetchAvailableModelsUrls()), discoveryHosts);
-  assert.deepEqual(origins(getAntigravityLoadCodeAssistUrls()), [REGULAR]);
-  assert.deepEqual(origins(getAntigravityOnboardUrls()), [REGULAR]);
+  assert.deepEqual(origins(getAntigravityLoadCodeAssistUrls()), [DAILY, REGULAR]);
+  assert.deepEqual(origins(getAntigravityOnboardUrls()), [DAILY, REGULAR]);
   assert.deepEqual(ANTIGRAVITY_RUNTIME_BASE_URLS, [DAILY, REGULAR]);
 });

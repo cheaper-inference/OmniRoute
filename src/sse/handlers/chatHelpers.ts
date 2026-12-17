@@ -72,12 +72,16 @@ import {
 } from "./autoRouting";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
+  isAccountProxyLevel,
+  runWithoutProxyContext,
   runWithProxyContext,
+  runWithDirectFetchContext,
   runWithAppliedProxyCapture,
   runWithTlsTracking,
   isTlsFingerprintActive,
   type AppliedProxySink,
 } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { proxyConfigToUrl } from "@omniroute/open-sse/utils/proxyDispatcher.ts";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { hasBlockingProxyAssignment } from "@/lib/db/proxies";
 import {
@@ -650,6 +654,19 @@ export async function executeChatWithBreaker({
   }
 
   try {
+    const runOnRoute = <T>(execute: () => Promise<T>) => {
+      if (proxyInfo?.directBy) return runWithDirectFetchContext(execute);
+      if (
+        (provider === "agy-acp" || provider === "google-ai-ultra-hermes") &&
+        proxyInfo?.level === "direct" &&
+        !proxyInfo.proxy
+      )
+        return runWithoutProxyContext(execute);
+      return runWithProxyContext(proxyInfo?.proxy || null, execute, {
+        accountPinned:
+          provider === "google-ai-ultra-hermes" && isAccountProxyLevel(proxyInfo?.level),
+      });
+    };
     // Set when the token endpoint rejects this attempt's refresh token (revokedCredentialFailover).
     let credentialRefreshRejected = false;
     const persistentMeta = resolvePersistentExecutionMeta({
@@ -834,11 +851,9 @@ export async function executeChatWithBreaker({
     };
 
     const chatFn = () =>
-      capture(() =>
-        runWithProxyContext(proxyInfo?.proxy || null, () =>
-          invokeChatCoreWithContext(persistentMeta, coreParams)
-        )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      capture(() => runOnRoute(() => invokeChatCoreWithContext(persistentMeta, coreParams))).then(
+        (result) => markCredentialRefreshRejected(result, credentialRefreshRejected)
+      );
 
     const tlsTrackingIdentity = {
       provider,
@@ -1233,25 +1248,29 @@ export async function safeResolveProxy(
     const resolved = await resolveProxyForConnection(connectionId, apiKeyId, providerId, {
       sessionKey,
     });
-    // #6246: a connection that resolves to DIRECT only because its assigned proxy
-    // is dead/inactive must fail closed — egressing on the real IP leaks it. Reuse
-    // the existing proxy-resolution-failure policy (blocks by default; PROXY_FAIL_OPEN
-    // opts back into direct). Explicit "proxy off" is not a leak (see the guard).
     if (
-      !(resolved as { proxy?: unknown } | null)?.proxy &&
-      hasBlockingProxyAssignment(connectionId, providerId, comboName)
+      (!resolved?.proxy && hasBlockingProxyAssignment(connectionId, providerId, comboName)) ||
+      (providerId === "google-ai-ultra-hermes" &&
+        resolved?.proxy &&
+        !proxyConfigToUrl(resolved.proxy))
     ) {
-      return decideProxyResolutionFailure(
-        Object.assign(
-          new Error(
-            "PROXY_ASSIGNED_UNAVAILABLE: assigned proxy is inactive/unreachable; refusing to egress on a direct connection"
-          ),
-          { code: "PROXY_ASSIGNED_UNAVAILABLE" }
-        )
+      throw Object.assign(
+        new Error("PROXY_ASSIGNED_UNAVAILABLE: the assigned proxy is unavailable"),
+        {
+          code: "PROXY_ASSIGNED_UNAVAILABLE",
+        }
       );
     }
     return resolved;
   } catch (proxyErr) {
+    if (providerId === "agy-acp" || providerId === "google-ai-ultra-hermes") {
+      throw Object.assign(
+        new Error("PROXY_ASSIGNED_UNAVAILABLE: the assigned proxy is unavailable"),
+        {
+          code: "PROXY_ASSIGNED_UNAVAILABLE",
+        }
+      );
+    }
     return decideProxyResolutionFailure(proxyErr);
   }
 }
@@ -1328,9 +1347,10 @@ export function publishPoolReselectResolver(
 export type { AttemptJournalEntry } from "./proxyJournal";
 export function mergeAppliedProxySink(
   proxyInfo: { proxy?: unknown; level?: string; levelId?: string | null } | null | undefined,
-  sink: { proxy: unknown; upstreamStatus?: number; attempts?: AttemptJournalEntry[] }
+  sink: AppliedProxySink & { attempts?: AttemptJournalEntry[] }
 ) {
-  const merged = withUpstreamStatus(applyExecutorProxyToInfo(proxyInfo, sink.proxy), sink);
+  const route = sink.retryRoute ?? proxyInfo;
+  const merged = withUpstreamStatus(applyExecutorProxyToInfo(route, sink.proxy), sink);
   if (sink.attempts?.length) return { ...(merged || {}), attempts: sink.attempts };
   return merged;
 }

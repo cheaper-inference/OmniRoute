@@ -28,6 +28,8 @@ import {
 } from "./geminiProjectBlock.ts";
 import { isCooldownRetrySkipRefusalsEnabled } from "./cooldownAwareRetry.ts";
 import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
+import { canServeAgyAcpModel } from "@omniroute/open-sse/services/agyAcpEligibility.ts";
+import { requiresAgySignIn } from "@omniroute/open-sse/services/agyCliPlatform.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import { isRequestScopedMisalignmentRefusal } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
@@ -1327,7 +1329,13 @@ export async function getProviderCredentials(
 
     const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
-      .filter((conn) => conn.id.length > 0);
+      .filter(
+        (conn) =>
+          conn.id.length > 0 &&
+          (conn.provider !== "agy-acp" ||
+            conn.id === forcedConnectionId ||
+            !requiresAgySignIn(conn))
+      );
     let connections = filterConnectionsForServiceKind(
       activeInventoryConnections,
       options.serviceKind
@@ -1354,6 +1362,27 @@ export async function getProviderCredentials(
       provider === "codex" || resolvedId === "azure-openai"
         ? activeInventoryConnections
         : connections;
+    // A previous Hydrogen turn may have pinned a trial. Filter before affinity can
+    // narrow a subsequent premium request to that same account.
+    const acpOffers =
+      provider === "agy-acp" && requestedModel
+        ? await loadAdvertisedModelsForConnections(
+            connections,
+            requestedModel,
+            inventoryPoolConnections
+          )
+        : null;
+    const acpProbe = options.explicitConnectionPin ? forcedConnectionId : null;
+    const eligibleForAcp = (connection: ProviderConnectionView) =>
+      !acpOffers ||
+      !requestedModel ||
+      connection.id === acpProbe ||
+      canServeAgyAcpModel(
+        requestedModel,
+        connection.providerSpecificData,
+        acpOffers.get(connection.id)
+      );
+    if (acpOffers) connections = connections.filter(eligibleForAcp);
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
@@ -1548,6 +1577,7 @@ export async function getProviderCredentials(
       allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
+      if (acpOffers) allConnections = allConnections.filter(eligibleForAcp);
       log.debug("AUTH", `${provider} | all connections (incl inactive): ${allConnections.length}`);
       if (allConnections.length > 0) {
         const closed = buildClosedQueuedAccountPool(resolvedId, allConnections);
@@ -1662,11 +1692,13 @@ export async function getProviderCredentials(
     // inventory. Without it, a request can be routed to a host that never had
     // the model, producing a spurious model-not-found instead of pinning to
     // the host that does. Empty map = no inventory known = no filtering.
-    const advertisedModelsByConnection = await loadAdvertisedModelsForConnections(
-      connections,
-      requestedModel,
-      inventoryPoolConnections
-    );
+    const advertisedModelsByConnection =
+      acpOffers ??
+      (await loadAdvertisedModelsForConnections(
+        connections,
+        requestedModel,
+        inventoryPoolConnections
+      ));
     // An account the operator pinned for this request (dashboard test) is their call: the inferred
     // per-account inventory must not veto it, or an entitlement Google under-reports is untestable.
     if (

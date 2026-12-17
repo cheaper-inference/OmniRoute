@@ -37,10 +37,7 @@ import {
   fetchNewApiAggregatorQuota,
   invalidateNewApiAggregatorQuotaCache,
 } from "./newApiAggregatorQuotaFetcher.ts";
-import {
-  isAntigravityQuotaProvider,
-  selectAntigravityQuotaWindowNames,
-} from "./antigravityQuotaFamily.ts";
+import { isAntigravityQuotaProvider, quotaWindowNamesForScope } from "./antigravityQuotaFamily.ts";
 
 // Combo ordering reads this here so that it needs no open-sse -> src edge of its own.
 export { isCodexPaidCreditsBacked } from "@/lib/providers/codexPaidCredits";
@@ -326,13 +323,19 @@ export function windowsForScope(
   if (!scope?.requestedModel || !isAntigravityQuotaProvider(scope.provider ?? null)) {
     return windows;
   }
-  const selected = selectAntigravityQuotaWindowNames(Object.keys(windows), scope.requestedModel);
-  if (selected.length === 0) return windows;
   const scoped: NonNullable<QuotaInfo["windows"]> = {};
-  for (const name of selected) {
-    if (windows[name]) scoped[name] = windows[name];
-  }
-  return Object.keys(scoped).length > 0 ? scoped : windows;
+  const usable = Object.keys(windows).filter((name) => {
+    const window = windows[name];
+    return (
+      window &&
+      Number.isFinite(window.percentUsed) &&
+      window.percentUsed >= 0 &&
+      window.percentUsed <= 1 &&
+      !hasQuotaWindowReset(window.resetAt)
+    );
+  });
+  for (const name of quotaWindowNamesForScope(usable, scope)) scoped[name] = windows[name];
+  return scoped;
 }
 
 function limitReachedResult(quota: QuotaInfo): PreflightQuotaResult {
@@ -487,8 +490,11 @@ function windowedQuotaCutoffResult(
   const scopedWindows = windowsForScope(windows, scope);
   const cutoff = quotaWindowCutoffResult(scopedWindows, thresholds);
   if (cutoff) return cutoff;
-  if (isAntigravityQuotaProvider(scope?.provider ?? null) && scope?.requestedModel) {
-    return { proceed: true, quotaPercent: quota.percentUsed };
+  if (isAntigravityQuotaProvider(scope?.provider) && scope?.requestedModel) {
+    const readings = Object.values(scopedWindows).map((window) => window.percentUsed);
+    return readings.length
+      ? { proceed: true, quotaPercent: Math.max(...readings) }
+      : { proceed: true };
   }
   // An aggregate signal cannot re-enable a Codex window explicitly removed by its toggle.
   if (

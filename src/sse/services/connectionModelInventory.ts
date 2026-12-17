@@ -1,6 +1,7 @@
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRegisteredImageModel } from "@omniroute/open-sse/config/imageRegistry";
+import { canServeAgyAcpModel } from "@omniroute/open-sse/services/agyAcpEligibility.ts";
 import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
@@ -39,6 +40,7 @@ export function isRequestedModelAdvertised(
   requestedModel: string,
   advertised: ReadonlySet<string> | undefined
 ): boolean {
+  if (provider === "agy-acp") return canServeAgyAcpModel(requestedModel, null, advertised);
   if (isAzureOpenAIProvider(provider)) return advertised?.has(requestedModel) ?? true;
   if (isModelAdvertisedByConnection(requestedModel, advertised)) return true;
   if (isPerAccountCatalogProvider(provider)) {
@@ -102,7 +104,12 @@ function recordConnectionInventories(
 ): void {
   for (const [connectionId, models] of Object.entries(byConnection)) {
     if (!Array.isArray(models) || models.length === 0) continue;
-    const ids = new Set(models.map((m) => m.id));
+    const ids = new Set<string>();
+    for (const model of models) {
+      if (providerId === "agy-acp" && !model.offeredByAccount) continue;
+      ids.add(model.id);
+    }
+    if (!ids.size) continue;
     if (isPerAccountCatalogProvider(providerId)) recordPerAccountInventory(connectionId, ids, acc);
     else acc.advertised.set(connectionId, ids);
   }
@@ -127,8 +134,8 @@ async function collectProviderInventory(
     markPerAccountMalformed(providerId, acc);
     return;
   }
-  // Malformed persisted rows: fail open for the whole provider.
-  if (byConnection[SYNCED_AVAILABLE_MODELS_MALFORMED]) {
+  // ACP rows are independent. A malformed row has no offers, but its siblings still do.
+  if (providerId !== "agy-acp" && byConnection[SYNCED_AVAILABLE_MODELS_MALFORMED]) {
     markPerAccountMalformed(providerId, acc);
     return;
   }
@@ -246,12 +253,12 @@ export async function loadAdvertisedModelsForConnections(
   );
 
   if (!acc.perAccountMalformed) {
-    // When no account advertises the model the lists are stale/incomplete: fail open instead of
-    // emptying the pool.
-    for (const [connectionId, ids] of inventoryOrFailOpen(
-      requestedModel,
-      acc.perAccountInventory
-    )) {
+    // ACP discovery adds registry-only models for display. Only the CLI's own offers
+    // establish access, even if an allowlist excludes every account that offers it.
+    const inventory = inventoryProviders.has("agy-acp")
+      ? acc.perAccountInventory
+      : inventoryOrFailOpen(requestedModel, acc.perAccountInventory);
+    for (const [connectionId, ids] of inventory) {
       advertised.set(connectionId, ids);
     }
   }

@@ -15,6 +15,7 @@ import {
   type ManagedModelImportMode,
 } from "@/lib/providerModels/managedModelImport";
 import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
+import { expectedAgyHome, StaleAgyHomeError } from "@/lib/db/providers/agyAccountHome";
 import { saveCallLog } from "@/lib/usage/callLogs";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
@@ -728,6 +729,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        expectedAgyHome: expectedAgyHome(connection),
       })
     );
 
@@ -739,7 +741,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // or routing and auto-combo pools keep serving the paid rows the
       // discovery refresh stored as cached, non-free entries.
       await timings.measure("free-filter-cut", () =>
-        replaceSyncedAvailableModelsForConnection(logProvider, id, [])
+        replaceSyncedAvailableModelsForConnection(logProvider, id, [], expectedAgyHome(connection))
       );
     }
     const effectiveAvailableModels = resolveEffectiveAvailableModels(
@@ -930,13 +932,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       prunedComboRefs,
     });
   } catch (error: any) {
+    const status = error instanceof StaleAgyHomeError ? 409 : 500;
     // Keep the audit sink explicit for the call-scoped error-helper gate.
     await timings
       .measure("call-log", () =>
         saveCallLog({
           method: "POST",
           path: `/api/providers/${id}/sync-models`,
-          status: 500,
+          status,
           model: "model-sync",
           provider: logProvider,
           sourceFormat: "-",
@@ -957,7 +960,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to sync models" },
-      { status: 500 }
+      { status }
     );
   } finally {
     releaseSync?.();

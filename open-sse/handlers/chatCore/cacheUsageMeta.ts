@@ -59,13 +59,19 @@ function buildGeminiPromptCacheMeta(
   geminiOptions: GeminiPromptCacheLogOptions
 ) {
   const providerCachedTokens = toNonNegativeNumber(
-    usageRecord.cached_tokens ?? promptTokenDetails?.cached_tokens
+    usageRecord.cached_tokens ??
+      promptTokenDetails?.cached_tokens ??
+      usageRecord.cache_read_input_tokens
   );
-  const evidence = resolveGeminiCacheEvidence(
-    geminiOptions.evidence ?? usageRecord.cache_evidence,
-    providerCachedTokens,
-    hasCacheFields
-  );
+  const promptTokens = toNonNegativeNumber(usageRecord.prompt_tokens);
+  const evidence =
+    providerCachedTokens !== null && promptTokens !== null && providerCachedTokens > promptTokens
+      ? "invalid"
+      : resolveGeminiCacheEvidence(
+          geminiOptions.evidence ?? usageRecord.cache_evidence,
+          providerCachedTokens,
+          hasCacheFields
+        );
   const compressionTokens = toPositiveNumber(geminiOptions.compressionTokens);
   return {
     schemaVersion: 1,

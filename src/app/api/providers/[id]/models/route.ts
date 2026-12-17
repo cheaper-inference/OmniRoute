@@ -32,6 +32,7 @@ import {
 import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPrecedence";
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
+import { expectedAgyHome, StaleAgyHomeError } from "@/lib/db/providers/agyAccountHome";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import {
@@ -71,6 +72,12 @@ import {
   fetchGheCopilotModels,
 } from "@omniroute/open-sse/services/githubCopilotModels.ts";
 import { fetchKiroAvailableModels } from "@omniroute/open-sse/services/kiroModels.ts";
+import { readAgyCliModels, toDiscoveryModels } from "@omniroute/open-sse/services/agyCliModels.ts";
+import {
+  AGY_SIGN_IN_REQUIRED,
+  requiresAgySignIn,
+} from "@omniroute/open-sse/services/agyCliPlatform.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import { resolveClineModels } from "@omniroute/open-sse/services/clinepassModels.ts";
 import {
   buildGlmCodingHeaders,
@@ -197,6 +204,13 @@ import {
   resolveNoAuthProviderId,
 } from "./modelRouteProjection";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
+
+/** Narrow the agy CLI failure text to the closed discovery vocabulary. */
+function agyCliFailureCode(failure: string | undefined): string {
+  if (/not eligible|location/i.test(failure ?? "")) return "AGY_ACP_CLI_INELIGIBLE";
+  if (/sign[ -]?in|signed out/i.test(failure ?? "")) return "AGY_ACP_CLI_SIGNED_OUT";
+  return "AGY_ACP_CLI_UNAVAILABLE";
+}
 
 function supportsModelDiscoveryPreview(provider: string): boolean {
   return (
@@ -427,7 +441,9 @@ export async function GET(
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
       const allSynced =
-        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
+        usesCuratedModelsOnly || isDotHoosh || provider === "agy-acp"
+          ? []
+          : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -574,7 +590,8 @@ export async function GET(
       const discoveredModels = await persistNonEmptyDiscoveredModels(
         provider,
         connectionId,
-        models
+        models,
+        expectedAgyHome(connection)
       );
       if (discoveredModels.length > 0) {
         // #6976 — merge curated embedding/rerank specialty entries (e.g.
@@ -1920,14 +1937,69 @@ export async function GET(
       return buildApiDiscoveryResponse(models);
     }
 
-    if (provider === "antigravity" || provider === "agy") {
+    if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
+      if (provider === "agy-acp" && requiresAgySignIn(connection)) {
+        const local =
+          request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) === "loopback" &&
+          !isModelSyncLocalSpawnDenied(request);
+        const reason = local
+          ? AGY_SIGN_IN_REQUIRED
+          : "agy model discovery requires a local request";
+        return (
+          buildLocalCatalogResponse(reason, false, {
+            failure: { code: local ? "AGY_ACP_CLI_SIGNED_OUT" : "LOCALITY_REFUSED" },
+          }) ?? errorResponse(local ? 409 : 403, reason)
+        );
+      }
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
 
       const autoFetchDisabledResponse = maybeReturnAutoFetchDisabled();
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
-      const staticModels = getStaticModelsForProvider(provider) || [];
+      const staticModels =
+        getModelsByProviderId(provider) || getStaticModelsForProvider(provider) || [];
+
+      // The ACP transport holds no token, so neither `fetchAvailableModels` nor
+      // a bootstrap can run: the catalog is what the CLI offers, read through
+      // the CLI and cached per connection (never in the provider-wide live-model
+      // cache, which HTTP users share).
+      if (isAgyAcpConnection(connection)) {
+        if (
+          request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) !== "loopback" ||
+          isModelSyncLocalSpawnDenied(request)
+        ) {
+          const fallback = buildDiscoveryFallbackResponse({
+            cacheWarning: "agy model discovery requires a local request — using cached catalog",
+            localWarning: "agy model discovery requires a local request — using local catalog",
+            failure: { code: "LOCALITY_REFUSED" },
+          });
+          return fallback ?? errorResponse(403, "agy model discovery requires a local request");
+        }
+        const cliModels = await readAgyCliModels({
+          connectionId,
+          provider,
+          authType: typeof connection.authType === "string" ? connection.authType : undefined,
+          providerSpecificData: connection.providerSpecificData,
+          forceRefresh: refresh,
+        });
+        if (cliModels.models.length > 0) {
+          return await buildApiDiscoveryResponse(
+            toDiscoveryModels(cliModels.models, staticModels),
+            cliModels.nativeUnavailable
+              ? "Native Orchestrator availability was not verified for this ACP connection."
+              : undefined
+          );
+        }
+        return buildResponse({
+          provider,
+          connectionId,
+          models: staticModels,
+          source: "local_catalog",
+          warning: "agy models unavailable — using local catalog",
+          failure: { code: agyCliFailureCode(cliModels.failure) },
+        });
+      }
 
       if (!accessToken) {
         const fallback = buildDiscoveryFallbackResponse({
@@ -2853,6 +2925,7 @@ export async function GET(
 
     return buildApiDiscoveryResponse(allModels);
   } catch (error) {
+    if (error instanceof StaleAgyHomeError) return errorResponse(409, sanitizeErrorMessage(error));
     if (error instanceof StaleCodexOperationError) {
       return errorResponse(409, error.message);
     }

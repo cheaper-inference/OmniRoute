@@ -88,7 +88,7 @@ export function saveImageErrorResult({
       provider,
       duration: Date.now() - startTime,
       error: metadataError ?? stringifyImageErrorForLog(error).slice(0, 500),
-      requestBody,
+      requestBody: metadataError === undefined ? requestBody : null,
     },
     metadataError !== undefined
   );

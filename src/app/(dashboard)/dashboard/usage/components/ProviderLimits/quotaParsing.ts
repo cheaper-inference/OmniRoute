@@ -1,4 +1,9 @@
 import { getModelsByProviderId } from "@omniroute/open-sse/config/providerModels.ts";
+import {
+  antigravityRemainingPercentage,
+  finitePercentUsed,
+  hasMeasuredWindows,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { safePercentage } from "@/shared/utils/formatting";
 
@@ -99,11 +104,11 @@ function isUnlimitedEmpty(quota: any): boolean {
   return Boolean(quota?.unlimited && (!quota?.total || quota.total <= 0));
 }
 
-function isPastResetWindow(resetAt: any): boolean {
+function isPastResetWindow(resetAt: unknown, now = Date.now()): boolean {
   if (!resetAt) return false;
   const resetTime =
     typeof resetAt === "number" ? resetAt : typeof resetAt === "string" ? Date.parse(resetAt) : NaN;
-  return Number.isFinite(resetTime) && Date.now() >= resetTime;
+  return Number.isFinite(resetTime) && now >= resetTime;
 }
 
 function getResetAdjustedQuota(quota: any) {
@@ -112,7 +117,7 @@ function getResetAdjustedQuota(quota: any) {
   const total = Number.isFinite(totalRaw) ? totalRaw : 0;
   const remainingRaw = safePercentage(quota?.remainingPercentage);
   const hasPendingUsage = usedRaw > 0 || (remainingRaw !== undefined && remainingRaw < 100);
-  const staleAfterReset = isPastResetWindow(quota?.resetAt || null) && hasPendingUsage;
+  const staleAfterReset = isPastResetWindow(quota?.resetAt) && hasPendingUsage;
 
   return {
     staleAfterReset,
@@ -195,7 +200,7 @@ function parseGlmFamily(data: any) {
 function buildCreditsQuota(
   name: string,
   remaining: number,
-  remainingPercentage: number,
+  remainingPercentage?: number,
   extra = {}
 ) {
   return {
@@ -206,7 +211,7 @@ function buildCreditsQuota(
     resetAt: null,
     unlimited: false,
     isCredits: true,
-    remainingPercentage,
+    ...(remainingPercentage !== undefined && { remainingPercentage }),
     creditCount: remaining,
     ...extra,
   };
@@ -214,15 +219,27 @@ function buildCreditsQuota(
 
 function parseAntigravityQuota(modelKey: string, quota: any) {
   if (modelKey === "credits") {
-    const remaining = Number(quota?.remaining ?? 0);
-    return buildCreditsQuota("credits", remaining, remaining > 50 ? 100 : remaining > 10 ? 60 : 20);
+    const balance = finitePercentUsed(quota?.remaining);
+    return balance !== null && balance >= 0 ? buildCreditsQuota("credits", balance) : null;
   }
-  if (modelKey === "models" || isUnlimitedEmpty(quota)) return null;
+  if (modelKey === "models" || !quota || isPastResetWindow(quota.resetAt)) return null;
+  const remaining = antigravityRemainingPercentage(quota);
+  if (remaining === null) return null;
+  const total = Number(quota.total) > 0 ? Number(quota.total) : 100;
+  quota = {
+    ...quota,
+    total,
+    used: total - (total * remaining) / 100,
+    remainingPercentage: remaining,
+    unlimited: false,
+    fractionReported: true,
+  };
   return normalizeQuotaEntry(modelKey, quota, {
     modelKey,
-    isPercentageOnly: quota?.fractionReported === true,
-    ...(quota?.quotaSource ? { quotaSource: quota.quotaSource } : {}),
-    ...(quota?.fractionReported !== undefined ? { fractionReported: quota.fractionReported } : {}),
+    ...(typeof quota.retainedUntil === "number" && { retainedUntil: quota.retainedUntil }),
+    isPercentageOnly: quota.fractionReported === true,
+    ...(quota.quotaSource ? { quotaSource: quota.quotaSource } : {}),
+    ...(quota.fractionReported !== undefined ? { fractionReported: quota.fractionReported } : {}),
   });
 }
 
@@ -573,11 +590,32 @@ function looksLikeMoonshotBalance(data: any): boolean {
   return "available" in quotas && "voucher" in quotas && "cash" in quotas;
 }
 
+export function currentQuotaRows<T extends { resetAt?: unknown; retainedUntil?: number }>(
+  provider: string,
+  rows: T[],
+  now: number
+): T[] {
+  if (!hasMeasuredWindows(provider)) return rows;
+  return rows.filter(
+    (row) => !isPastResetWindow(row?.resetAt, now) && !isPastResetWindow(row?.retainedUntil, now)
+  );
+}
+
+/** Expired windows still trigger a refresh even though they cannot supply a percentage. */
+export function hasExpiredQuotaWindow(provider: string, data: unknown): boolean {
+  return (
+    hasMeasuredWindows(provider) &&
+    quotaEntries(data).some(
+      ([, q]) => isPastResetWindow(q?.resetAt) || isPastResetWindow(q?.retainedUntil)
+    )
+  );
+}
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
   if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
-  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
+  if (hasMeasuredWindows(providerId)) return parseAntigravity(data);
   if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
@@ -593,7 +631,7 @@ function parseProviderQuotas(providerId: string, data: any) {
 function sortProviderModelOrder(provider: string, quotas: any[]) {
   // Antigravity/AGY model IDs are discovered live. Static ordering would rank a model
   // Google ships tomorrow at 999 and bury it below the collapsed three-row cutoff.
-  if (provider === "antigravity" || provider === "agy") return;
+  if (hasMeasuredWindows(provider)) return;
   const modelOrder = getModelsByProviderId(provider);
   if (modelOrder.length === 0) return;
   const orderMap = new Map(modelOrder.map((m, i) => [m.id, i]));

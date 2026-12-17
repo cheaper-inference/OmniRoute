@@ -40,6 +40,7 @@ interface SemanticCacheStats {
 
 interface PromptCacheProviderStats {
   estimated?: boolean;
+  reuseRatioValid?: boolean;
   requests: number;
   totalRequests?: number;
   cachedRequests?: number;
@@ -52,6 +53,7 @@ interface PromptCacheProviderStats {
 
 interface PromptCacheMetrics {
   estimated?: boolean;
+  reuseRatioValid?: boolean;
   totalRequests: number;
   requestsWithCacheControl: number;
   totalInputTokens: number;
@@ -470,7 +472,11 @@ export default function CachePage() {
     ? cacheRatio(pc.requestsWithCacheControl, pc.totalRequests, activityComplete)
     : null;
   const promptReuseRatio = pc
-    ? cacheRatio(pc.totalCachedTokens, pc.totalInputTokens, pc.totalCachedTokensComplete)
+    ? cacheRatio(
+        pc.totalCachedTokens,
+        pc.totalInputTokens,
+        pc.reuseRatioValid !== false && pc.totalCachedTokensComplete !== false
+      )
     : null;
   const providerEntries = pc
     ? Object.entries(pc.byProvider).sort(([, left], [, right]) => {
@@ -672,7 +678,7 @@ export default function CachePage() {
                             const reuseRatio = cacheRatio(
                               data.cachedTokens,
                               data.inputTokens,
-                              data.cachedTokensComplete
+                              data.reuseRatioValid !== false && data.cachedTokensComplete !== false
                             );
 
                             return (

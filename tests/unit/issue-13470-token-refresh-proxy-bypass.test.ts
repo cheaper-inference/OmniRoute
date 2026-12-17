@@ -21,6 +21,7 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-issue-13470-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.API_KEY_SECRET = "test-secret";
 delete process.env.PROXY_FAIL_OPEN;
 
@@ -37,9 +38,9 @@ async function resetStorage() {
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
 
-async function makeConnectionWithDeadAssignedPool(): Promise<string> {
+async function makeConnectionWithDeadAssignedPool(provider = "claude"): Promise<string> {
   const conn = await providersDb.createProviderConnection({
-    provider: "claude",
+    provider,
     authType: "oauth",
     name: `Conn ${Date.now()} ${Math.random()}`,
     accessToken: "at-test",
@@ -121,6 +122,90 @@ test("#13470: token-health-check sweep skips a connection whose assigned proxy p
 
   const { blocked } = await tokenHealthCheckProxyGuard.resolveGuardedProxyConfig(connId, "claude");
   assert.equal(blocked, true, "dead assigned pool must block the health-check refresh cycle");
+});
+
+test("a blocked dedicated account does not interrupt the health sweep", async () => {
+  await resetStorage();
+  for (const provider of ["agy-acp", "google-ai-ultra-hermes"]) {
+    const connectionId = await makeConnectionWithDeadAssignedPool(provider);
+    assert.deepEqual(
+      await tokenHealthCheckProxyGuard.resolveGuardedProxyConfig(connectionId, provider),
+      {
+        proxyConfig: null,
+        blocked: true,
+      }
+    );
+    await assert.rejects(tokenRefresh.resolveProxyForCredentials(provider, { connectionId }), {
+      code: "PROXY_ASSIGNED_UNAVAILABLE",
+    });
+  }
+});
+
+test("Hermes background refresh and health preserve an explicit direct decision", async () => {
+  await resetStorage();
+  const provider = "google-ai-ultra-hermes";
+  const { runCommittedWithProxyContext, runWithProxyContext, isDirectFetchContext } =
+    await import("../../open-sse/utils/proxyFetch.ts");
+  const row = await providersDb.createProviderConnection({
+    provider,
+    authType: "oauth",
+    name: "Direct",
+    proxyEnabled: false,
+  });
+  const connectionId = String(row.id);
+  const refresh = await tokenRefresh.resolveProxyForCredentials(provider, { connectionId });
+  const health = await tokenHealthCheckProxyGuard.resolveGuardedProxyConfig(connectionId, provider);
+  assert.equal(health.blocked, false);
+  await runWithProxyContext(
+    "socks5://outer.invalid:1080",
+    async () => {
+      for (const route of [refresh, health.proxyConfig]) {
+        assert.equal(await runCommittedWithProxyContext(route, isDirectFetchContext), true);
+      }
+      assert.equal(isDirectFetchContext(), false);
+    },
+    { noFastFail: true }
+  );
+});
+
+test("Hermes account routing survives NO_PROXY in health and background refresh", async (t) => {
+  await resetStorage();
+  const provider = "google-ai-ultra-hermes";
+  const { runCommittedWithProxyContext, resolveProxyForRequest } =
+    await import("../../open-sse/utils/proxyFetch.ts");
+  const row = await providersDb.createProviderConnection({
+    provider,
+    authType: "oauth",
+    name: "Pinned",
+  });
+  const connectionId = String(row.id);
+  await proxiesDb.createProxyAndAssign(
+    {
+      name: "health",
+      type: "vercel",
+      host: "health.invalid",
+      port: 443,
+      notes: JSON.stringify({ relayAuth: "fixture" }),
+    },
+    { scope: "account", scopeId: connectionId }
+  );
+  for (const key of ["NO_PROXY", "no_proxy"]) {
+    const prior = process.env[key];
+    process.env[key] = "googleapis.com";
+    t.after(() => {
+      if (prior === undefined) delete process.env[key];
+      else process.env[key] = prior;
+    });
+  }
+  const refresh = await tokenRefresh.resolveProxyForCredentials(provider, { connectionId });
+  const health = await tokenHealthCheckProxyGuard.resolveGuardedProxyConfig(connectionId, provider);
+  assert.equal(health.blocked, false);
+  for (const route of [refresh, health.proxyConfig]) {
+    const decision = await runCommittedWithProxyContext(route, () =>
+      resolveProxyForRequest("https://oauth2.googleapis.com/token")
+    );
+    assert.deepEqual(decision, { source: "context", proxyUrl: "https://health.invalid" });
+  }
 });
 
 test("#13470: token-health-check sweep is unaffected for a connection with no proxy assignment at all", async () => {

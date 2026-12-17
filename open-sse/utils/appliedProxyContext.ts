@@ -13,6 +13,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 export type AppliedProxySink = {
   proxy: unknown;
+  /** A successful retry can change the account and remove the original proxy entirely. */
+  retryRoute?: { proxy?: unknown; level?: string; levelId?: string | null };
   upstreamStatus?: number;
   /** Masked serving-account id (N112) — set by the rotation executor at dispatch. */
   rotationAccount?: string | null;

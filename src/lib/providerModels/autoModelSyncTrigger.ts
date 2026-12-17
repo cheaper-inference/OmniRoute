@@ -95,13 +95,18 @@ function claimSyncSlot(id: string, windowMs: number): boolean {
   return true;
 }
 
-function startFollowUp(id: string, provider: string, options: AutoModelSyncOptions): void {
+function startFollowUp(
+  id: string,
+  provider: string,
+  slot: string,
+  options: AutoModelSyncOptions
+): void {
   const syncFn = options.syncFn ?? syncConnectionModels;
   const baseUrl = getModelSyncInternalBaseUrl();
   runConnectionFollowUp(`Auto-sync error for ${id}`, () =>
     Promise.resolve()
       .then(() => syncFn(id, provider, baseUrl, { mode: options.mode }))
-      .finally(() => inFlight.delete(id))
+      .finally(() => inFlight.delete(slot))
   );
 }
 
@@ -121,10 +126,11 @@ export function triggerAutoModelSync(
     const target = readTarget(connection);
     if (!target) return false;
     if (!takesPartInAutoSync(target.provider, connection?.providerSpecificData)) return false;
-    if (!claimSyncSlot(target.id, options.dedupeWindowMs ?? DEFAULT_DEDUPE_WINDOW_MS)) {
-      return false;
-    }
-    startFollowUp(target.id, target.provider, options);
+    const home =
+      target.provider === "agy-acp" && asRecord(connection?.providerSpecificData).agyHome;
+    const slot = typeof home === "string" ? `${target.id}\0${home}` : target.id;
+    if (!claimSyncSlot(slot, options.dedupeWindowMs ?? DEFAULT_DEDUPE_WINDOW_MS)) return false;
+    startFollowUp(target.id, target.provider, slot, options);
     return true;
   } catch (error) {
     // Reading provider data or resolving the origin failed. The connection is

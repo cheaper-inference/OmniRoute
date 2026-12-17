@@ -20,9 +20,12 @@ interface DbLike {
 
 let lastCleanupAt = 0;
 
-export function saveQuotaSnapshot(snapshot: Omit<QuotaSnapshotRow, "id" | "created_at">): void {
+export function saveQuotaSnapshot(
+  snapshot: Omit<QuotaSnapshotRow, "id" | "created_at">,
+  observedAt = Date.now()
+): void {
   const db = getDbInstance() as unknown as DbLike;
-  const now = new Date().toISOString();
+  const now = new Date(observedAt).toISOString();
 
   try {
     db.prepare(

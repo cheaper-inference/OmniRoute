@@ -6,6 +6,7 @@ import { requiresReasoningReplay } from "../../services/reasoningCache.ts";
 import { requiresAuthenticReasoningContent } from "../../utils/reasoningContentInjector.ts";
 import { openaiResponsesToOpenAIRequest } from "../request/openai-responses.ts";
 import { toRecord } from "../request/openai-responses/helpers.ts";
+import { isHermesTransport, prepareClientResponsesToolHistory } from "./responsesToolHistory.ts";
 
 export function convertResponsesApiFormat(
   body: Record<string, unknown>,
@@ -33,11 +34,14 @@ export function convertResponsesApiFormat(
     })
       ? { ...credentialRecord, _preserveReasoningContent: true }
       : credentials;
+  const clientTools = provider === "agy-acp" || isHermesTransport(provider);
   const converted = openaiResponsesToOpenAIRequest(
     requestedModel,
-    body,
+    clientTools ? prepareClientResponsesToolHistory(body, provider) : body,
     null,
-    translationCredentials
+    clientTools
+      ? { ...toRecord(translationCredentials), _provider: provider }
+      : translationCredentials
   );
   if (!converted || typeof converted !== "object" || Array.isArray(converted)) {
     throw new TypeError("Responses request conversion must produce an object");

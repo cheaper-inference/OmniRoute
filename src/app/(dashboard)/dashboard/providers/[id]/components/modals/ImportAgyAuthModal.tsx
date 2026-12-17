@@ -17,9 +17,11 @@ import {
 interface ImportAgyAuthModalProps {
   onClose: () => void;
   onSuccess: () => void;
+  /** The `agy-acp` provider signs in only through the CLI; hide the token tabs. */
+  acpOnly?: boolean;
 }
 
-type AgyImportTopTab = "local" | "single" | "bulk";
+type AgyImportTopTab = "acp" | "local" | "single" | "bulk";
 type AgyInputMode = "upload" | "paste";
 
 interface AgyBulkEntry {
@@ -363,6 +365,300 @@ function LocalTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
   );
 }
 
+/**
+ * The ACP sign-in state: start → link + code → stored connection. The link
+ * lives as long as the server keeps that sign-in alive (15 minutes); once it is
+ * gone, the only honest answer is to start again.
+ */
+type MissingCliState = {
+  installCommand: string;
+  installEnabled: boolean;
+};
+
+async function runExplicitAgyInstall(fallbackMessage: string): Promise<string | null> {
+  try {
+    const { ok, data } = await postJson("/api/providers/agy-auth/install-cli", { confirm: true });
+    return ok ? null : errorText(data, fallbackMessage);
+  } catch {
+    return fallbackMessage;
+  }
+}
+
+async function postAcpStartRequest(
+  fallbackMessage: string
+): Promise<
+  | { kind: "ok"; url: string; loginId: string }
+  | { kind: "missing"; message: string; missing: MissingCliState }
+  | { kind: "error"; message: string }
+> {
+  try {
+    const { ok, data } = await postJson("/api/providers/agy-auth/acp-login/start", {});
+    if (ok && typeof data.url === "string" && typeof data.loginId === "string") {
+      return { kind: "ok", url: data.url, loginId: data.loginId };
+    }
+    const message = errorText(data, fallbackMessage);
+    if (data.code === "agy_not_found" && typeof data.installCommand === "string") {
+      return {
+        kind: "missing",
+        message,
+        missing: {
+          installCommand: data.installCommand,
+          installEnabled: data.installEnabled === true,
+        },
+      };
+    }
+    return { kind: "error", message };
+  } catch {
+    return { kind: "error", message: fallbackMessage };
+  }
+}
+
+async function postAcpCompleteRequest(
+  loginId: string,
+  code: string,
+  fallbackMessage: string,
+  expiredMessage: string
+): Promise<{ ok: true } | { ok: false; expired: boolean; message: string }> {
+  try {
+    const { ok, data } = await postJson("/api/providers/agy-auth/acp-login/complete", {
+      loginId,
+      code,
+    });
+    if (ok) return { ok: true };
+    const expired = data.code === "login_expired";
+    return {
+      ok: false,
+      expired,
+      message: expired ? expiredMessage : errorText(data, fallbackMessage),
+    };
+  } catch {
+    return { ok: false, expired: false, message: fallbackMessage };
+  }
+}
+
+function useAcpLogin(onSuccess: () => void) {
+  const t = useTranslations("providers");
+  const notify = useNotificationStore();
+  const [step, setStep] = useState<"idle" | "starting" | "waiting" | "completing">("idle");
+  const [loginId, setLoginId] = useState("");
+  const [url, setUrl] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [missingCli, setMissingCli] = useState<MissingCliState | null>(null);
+  const [installingCli, setInstallingCli] = useState(false);
+
+  const start = async () => {
+    if (step === "starting") return;
+    setStep("starting");
+    setError("");
+    setCode("");
+    setMissingCli(null);
+    const outcome = await postAcpStartRequest(t("agyImportAcpStartFailed"));
+    if (outcome.kind === "ok") {
+      setUrl(outcome.url);
+      setLoginId(outcome.loginId);
+      return setStep("waiting");
+    }
+    setStep("idle");
+    if (outcome.kind === "missing") {
+      setMissingCli(outcome.missing);
+      return setError(outcome.message);
+    }
+    notify.error(outcome.message);
+  };
+
+  const installCli = async () => {
+    if (installingCli || !missingCli?.installEnabled) return;
+    setInstallingCli(true);
+    setError("");
+    const failure = await runExplicitAgyInstall(t("agyImportAcpInstallFailed"));
+    setInstallingCli(false);
+    if (failure) return setError(failure);
+    setMissingCli(null);
+    notify.success(t("agyImportAcpInstallSuccess"));
+  };
+
+  const finish = async () => {
+    if (step === "completing" || !code.trim()) return;
+    setStep("completing");
+    setError("");
+    const outcome = await postAcpCompleteRequest(
+      loginId,
+      code.trim(),
+      t("agyImportAcpFinishFailed"),
+      t("agyImportAcpExpired")
+    );
+    if (!("expired" in outcome)) {
+      notify.success(t("agyImportAcpCreated"));
+      return onSuccess();
+    }
+    if (outcome.expired) {
+      setLoginId("");
+      setUrl("");
+      setStep("idle");
+    } else {
+      setStep("waiting");
+    }
+    setError(outcome.message);
+  };
+
+  const copyLink = () => {
+    void navigator.clipboard.writeText(url).catch(() => {});
+  };
+
+  return {
+    step,
+    url,
+    code,
+    setCode,
+    error,
+    missingCli,
+    installingCli,
+    installCli,
+    start,
+    finish,
+    copyLink,
+  };
+}
+
+function AcpWaitingFields({
+  url,
+  code,
+  onChangeCode,
+  onCopyLink,
+}: {
+  url: string;
+  code: string;
+  onChangeCode: (value: string) => void;
+  onCopyLink: () => void;
+}) {
+  const t = useTranslations("providers");
+  return (
+    <>
+      <div className="rounded-lg border border-border/60 bg-bg-subtle/40 p-3 space-y-2">
+        <p className="text-xs text-text-muted">{t("agyImportAcpLinkReady")}</p>
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="block break-all text-xs text-primary underline"
+        >
+          {url}
+        </a>
+        <Button variant="secondary" size="sm" onClick={onCopyLink}>
+          {t("agyImportAcpCopyLink")}
+        </Button>
+      </div>
+      <Input
+        label={t("agyImportAcpCodeLabel")}
+        value={code}
+        onChange={(e) => onChangeCode(e.target.value)}
+        placeholder={t("agyImportAcpCodePlaceholder")}
+        autoComplete="off"
+        mono
+      />
+    </>
+  );
+}
+
+function AgyMissingCliPanel({
+  missingCli,
+  installingCli,
+  onInstall,
+}: {
+  missingCli: MissingCliState;
+  installingCli: boolean;
+  onInstall: () => void;
+}) {
+  const t = useTranslations("providers");
+  return (
+    <div className="rounded-lg border border-border/60 bg-bg-subtle/40 p-3 space-y-2">
+      <p className="text-xs text-text-muted">{t("agyImportAcpMissingCliHint")}</p>
+      <pre className="overflow-x-auto rounded bg-bg p-2 text-xs font-mono text-text-main">
+        {missingCli.installCommand}
+      </pre>
+      {missingCli.installEnabled ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onInstall}
+          loading={installingCli}
+          disabled={installingCli}
+        >
+          {installingCli ? t("agyImportAcpInstalling") : t("agyImportAcpInstallCli")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+  const t = useTranslations("providers");
+  const acp = useAcpLogin(onSuccess);
+  const waiting = acp.step === "waiting" || acp.step === "completing";
+
+  return (
+    <div className="space-y-4 pt-1">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm space-y-2">
+        <p className="font-semibold text-primary">{t("agyImportAcpHeading")}</p>
+        <p className="text-xs text-text-muted leading-relaxed">{t("agyImportAcpIntro")}</p>
+      </div>
+
+      {waiting ? (
+        <AcpWaitingFields
+          url={acp.url}
+          code={acp.code}
+          onChangeCode={acp.setCode}
+          onCopyLink={acp.copyLink}
+        />
+      ) : null}
+
+      {acp.missingCli ? (
+        <AgyMissingCliPanel
+          missingCli={acp.missingCli}
+          installingCli={acp.installingCli}
+          onInstall={acp.installCli}
+        />
+      ) : null}
+
+      {acp.error ? (
+        <div className="rounded p-2 bg-error/10 border border-error/20 text-xs text-error">
+          {acp.error}
+        </div>
+      ) : null}
+
+      <div className="flex justify-end gap-2 pt-4 border-t border-border/50">
+        <Button
+          variant="secondary"
+          onClick={onClose}
+          disabled={acp.step !== "idle" && acp.step !== "waiting"}
+        >
+          {t("cancel")}
+        </Button>
+        {waiting ? (
+          <>
+            <Button variant="secondary" onClick={acp.start} disabled={acp.step === "completing"}>
+              {t("agyImportAcpRestart")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={acp.finish}
+              loading={acp.step === "completing"}
+              disabled={acp.step === "completing" || !acp.code.trim()}
+            >
+              {t("agyImportAcpFinish")}
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={acp.start} loading={acp.step === "starting"}>
+            {t("agyImportAcpOpen")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function InputModeToggle({ uploadLabel, pasteLabel }: { uploadLabel: string; pasteLabel: string }) {
   return (
     <SegmentedControl
@@ -558,9 +854,17 @@ function BulkTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
   );
 }
 
-export function ImportAgyAuthModal({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+export function ImportAgyAuthModal({ onClose, onSuccess, acpOnly }: ImportAgyAuthModalProps) {
   const t = useTranslations("providers");
-  const [topTab, setTopTab] = useState<AgyImportTopTab>("local");
+  const [topTab, setTopTab] = useState<AgyImportTopTab>("acp");
+
+  if (acpOnly) {
+    return (
+      <Modal isOpen onClose={onClose} title={t("agyImportTitle")} size="lg">
+        <AcpLoginTab onClose={onClose} onSuccess={onSuccess} />
+      </Modal>
+    );
+  }
 
   return (
     <Modal isOpen onClose={onClose} title={t("agyImportTitle")} size="lg">
@@ -574,11 +878,15 @@ export function ImportAgyAuthModal({ onClose, onSuccess }: ImportAgyAuthModalPro
             semantics="tabs"
             size="sm"
             options={[
+              { value: "acp", label: t("agyImportTabAcp") },
               { value: "local", label: t("agyImportTabLocal") },
               { value: "single", label: t("agyImportTabSingle") },
               { value: "bulk", label: t("agyImportTabBulk") },
             ]}
           />
+          <SegmentedPanel value="acp">
+            <AcpLoginTab onClose={onClose} onSuccess={onSuccess} />
+          </SegmentedPanel>
           <SegmentedPanel value="local">
             <LocalTab onClose={onClose} onSuccess={onSuccess} />
           </SegmentedPanel>

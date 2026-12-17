@@ -41,6 +41,7 @@ import {
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { shouldUseApiKeyConnectionTest } from "./webSessionTestDispatch";
 import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHealth";
+import { testAgyAcpConnection } from "./agyAcpHealth";
 import { persistConnectionTestHealth } from "./connectionTestHealth";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
@@ -1205,13 +1206,10 @@ async function runConnectionTest(
   const startTime = Date.now();
   const runtime = await getProviderRuntimeStatus(connection, options);
 
-  // Codex app-server connections carry no validatable OpenAI token (the codex
-  // app-server process self-manages its own OAuth). Probe the app-server's
-  // /readyz liveness endpoint instead of the meaningless token check — otherwise
-  // every sweep reports a false "Token invalid or revoked" 401 and cools the
-  // connection down. Returns null for non-app-server connections (fall through).
-  const appServerResult = await testCodexAppServerConnection(connection);
-
+  // A runtime diagnosis already answers the test (no CLI installed, or the
+  // wrong auth mode for the provider). Probing upstream on top of it only adds
+  // the 401 cascade this early return exists to prevent — and on the ACP
+  // transport it would also spawn the CLI for a probe that cannot change.
   if ((runtime as any)?.diagnosis) {
     result = {
       valid: false,
@@ -1221,46 +1219,66 @@ async function runConnectionTest(
     };
   } else if (provider === "rosebud") {
     result = await testRosebudAccount(connectionId);
-  } else if (appServerResult) {
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      Promise.resolve(appServerResult)
-    );
-  } else if (shouldUseApiKeyConnectionTest(connection.authType, provider)) {
-    const enrichedConnection = validationModelId
-      ? {
-          ...connection,
-          providerSpecificData: {
-            ...((connection.providerSpecificData as any) || {}),
-            validationModelId,
-          },
-        }
-      : connection;
-    // A stored Kimi probe holds the account's wire slot. A proxy fast-fail would release the slot
-    // while the send is still in flight, so a user request could share the account with it.
-    const validate = () =>
-      runWithProxyContext(
-        proxyInfo?.proxy || null,
-        () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
-        kimiProbeState ? { noFastFail: true } : undefined
-      );
-    result = kimiProbeState
-      ? await withStoredConnectionValidationGuard(
-          {
-            id: connectionId,
-            provider,
-            maxConcurrent:
-              typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
-          },
-          async () => kimiProbeState((await getProviderConnectionById(connectionId)) ?? null),
-          validate
-        ).catch((error: unknown) =>
-          activateAfterDeferredProbe(error, connectionId, options, persist)
-        )
-      : await validate();
   } else {
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testOAuthConnection(connection)
-    );
+    // An ACP connection carries no token of ours to validate (the agy CLI owns
+    // its sign-in), so the OAuth test below would refresh and probe Google on
+    // an identity the transport exists to keep out of OmniRoute. Ask the CLI
+    // instead. The probe spawns a local process, so it obeys the same spawn
+    // gate as the API-key path (S-01): a remote caller cannot make the host run
+    // the CLI. Reuse the selection logged below so a second lookup does not rotate.
+    const acpResult = await testAgyAcpConnection(connection, {
+      allowLocalSpawn: options.allowLocalSpawn ?? true,
+      proxyDecision: proxyInfo,
+    });
+    // Codex app-server connections carry no validatable OpenAI token (the codex
+    // app-server process self-manages its own OAuth). Probe the app-server's
+    // /readyz liveness endpoint instead of the meaningless token check — otherwise
+    // every sweep reports a false "Token invalid or revoked" 401 and cools the
+    // connection down. Returns null for non-app-server connections (fall through).
+    const appServerResult = acpResult ? null : await testCodexAppServerConnection(connection);
+    if (acpResult) {
+      result = acpResult;
+    } else if (appServerResult) {
+      result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+        Promise.resolve(appServerResult)
+      );
+    } else if (shouldUseApiKeyConnectionTest(connection.authType, provider)) {
+      const enrichedConnection = validationModelId
+        ? {
+            ...connection,
+            providerSpecificData: {
+              ...((connection.providerSpecificData as any) || {}),
+              validationModelId,
+            },
+          }
+        : connection;
+      // A stored Kimi probe holds the account's wire slot. A proxy fast-fail would release the slot
+      // while the send is still in flight, so a user request could share the account with it.
+      const validate = () =>
+        runWithProxyContext(
+          proxyInfo?.proxy || null,
+          () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
+          kimiProbeState ? { noFastFail: true } : undefined
+        );
+      result = kimiProbeState
+        ? await withStoredConnectionValidationGuard(
+            {
+              id: connectionId,
+              provider,
+              maxConcurrent:
+                typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
+            },
+            async () => kimiProbeState((await getProviderConnectionById(connectionId)) ?? null),
+            validate
+          ).catch((error: unknown) =>
+            activateAfterDeferredProbe(error, connectionId, options, persist)
+          )
+        : await validate();
+    } else {
+      result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+        testOAuthConnection(connection)
+      );
+    }
   }
 
   // Every runtime path converges here before any health-state write, diagnosis,
@@ -1281,7 +1299,12 @@ async function runConnectionTest(
   // it on (new connections start isActive:false and would stay off /v1/models forever), unless an
   // operator switched it off or the caller passed activateUnverified:false (#16190).
   if (result.skipped === true) {
-    if (latest.isActive !== true && !operatorDisabled && options.activateUnverified !== false) {
+    if (
+      provider !== "agy-acp" &&
+      latest.isActive !== true &&
+      !operatorDisabled &&
+      options.activateUnverified !== false
+    ) {
       try {
         await persist(connectionId, { isActive: true });
       } catch (activateError) {
@@ -1320,7 +1343,7 @@ async function runConnectionTest(
     connection as { rateLimitedUntil?: string | null },
     result.valid
   );
-  await persistConnectionTestHealth({
+  const applied = await persistConnectionTestHealth({
     connectionId,
     provider,
     connection,
@@ -1332,6 +1355,15 @@ async function runConnectionTest(
     now,
     persist,
   });
+  if (!applied && provider === "agy-acp") {
+    return {
+      valid: false,
+      skipped: true,
+      error: "ACP connection changed during the probe. Retry.",
+      diagnosis: null,
+      latencyMs,
+    };
+  }
   // A representative-model 402 on an openai-compatible / per-model-quota
   // gateway must lock only that model. The connection stays selectable for
   // sibling upstreams that still return 200. The lock waits for the health

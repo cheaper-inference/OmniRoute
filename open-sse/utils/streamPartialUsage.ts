@@ -14,6 +14,7 @@
 import { canonicalStreamingUsage } from "./streamAccountingUsage.ts";
 import { normalizeUsage, hasValidUsage, type UsageLike } from "./usageTracking.ts";
 import { cacheCreationFields } from "./cacheWriteUsage.ts";
+import { pickCacheCreationInPrompt } from "./pickCacheCreationTokens.ts";
 import { carryUsageEvidence, usableTokenCounter, type UsageEvidence } from "./usageEvidence.ts";
 import { finalizeStreamingUsage } from "./finalizeStreamingUsage.ts";
 
@@ -23,6 +24,7 @@ export type PartialStreamUsage = {
   total_tokens: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  prompt_tokens_details?: { cache_creation_in_prompt: boolean };
   reasoning_tokens?: number;
   /** Set when any side of the count is a local estimate rather than provider-reported. */
   estimated?: true;
@@ -129,8 +131,11 @@ export function resolvePartialStreamUsage({
   for (const key of ["cache_read_input_tokens", "cache_creation_input_tokens"] as const) {
     const value =
       result[key] ?? (key === "cache_read_input_tokens" ? result.cached_tokens : undefined);
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) partial[key] = value;
+    if (usableTokenCounter(value)) partial[key] = value;
   }
+  const included = pickCacheCreationInPrompt(record);
+  if (included !== undefined && partial.cache_creation_input_tokens !== undefined)
+    partial.prompt_tokens_details = { cache_creation_in_prompt: included };
   if (result.reasoning_tokens > 0) partial.reasoning_tokens = result.reasoning_tokens;
   return carryUsageEvidence(result, partial);
 }

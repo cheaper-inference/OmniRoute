@@ -47,7 +47,7 @@ import {
 
 export { formatDeviceCodeRemaining } from "./OAuthModalPanels";
 
-const GOOGLE_OAUTH_PROVIDERS = new Set(["antigravity", "agy"]);
+const GOOGLE_OAUTH_PROVIDERS = new Set(["antigravity", "agy", "agy-acp"]);
 
 /**
  * Providers whose OAuth server accepts only loopback redirects (any port, RFC 8252 §7.3).

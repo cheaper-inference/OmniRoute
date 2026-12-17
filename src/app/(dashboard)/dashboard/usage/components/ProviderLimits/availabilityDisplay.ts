@@ -1,3 +1,7 @@
+import {
+  getAntigravityQuotaFamily,
+  isAntigravityQuotaProvider,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import type { HealthAccount, HealthReason, HealthStatus } from "./healthOverview";
 import { parseRuntimeTimestamp } from "./runtimeCooldown";
 import { quotaWindowBase } from "@omniroute/open-sse/services/quotaWindowBase.ts";
@@ -47,9 +51,15 @@ export function poolIds(account: HealthAccount): string[] {
 }
 function applicableModel(model: string, id: string, account: HealthAccount) {
   if (account.quotaPools?.find((g) => g.id === id)?.models?.includes(model)) return true;
-  if (["agy", "antigravity"].includes(account.connection.provider)) {
-    if (/^gemini/i.test(model)) return id === "gemini";
-    if (/^(claude|gpt)/i.test(model)) return id === "claude_gpt";
+  if (isAntigravityQuotaProvider(account.connection.provider)) {
+    const family = getAntigravityQuotaFamily(model);
+    if (family === "argon") {
+      return (
+        id === "gemini_4_argon" || (id === "gemini" && !poolIds(account).includes("gemini_4_argon"))
+      );
+    }
+    if (family === "gemini") return id === "gemini";
+    if (family === "claude" || /^gpt/i.test(model)) return id === "claude_gpt";
   }
   return true;
 }
@@ -135,27 +145,25 @@ function selectWaterPercentages(
   const bypassed = cells.some((cell) => cell.quotaIgnored);
   const waterCells =
     poolId || bypassed ? locallyLimited : locallyLimited.filter((cell) => cell.scope !== "scoped");
-  const alternatives = new Map<string, typeof waterCells>();
+  // An unknown limiting window cannot be replaced by a known sibling percentage.
+  const alternatives = new Map<string, { percent: number; above: boolean }>();
   for (const cell of waterCells) {
+    if (cell.awaitingSync || cell.quotaUnknown || cell.percent === null) {
+      return { percentages: [], bypassed };
+    }
     const base = quotaWindowBase(cell.name);
     const key = JSON.stringify([cell.scope, cell.scopeId, base]);
-    alternatives.set(key, [...(alternatives.get(key) || []), cell]);
+    const above = cell.percent > (decision?.displayCutoffs?.[cell.name] ?? 0) + 1e-9;
+    const prior = alternatives.get(key);
+    if (
+      !prior ||
+      (above && !prior.above) ||
+      (above === prior.above && cell.percent > prior.percent)
+    ) {
+      alternatives.set(key, { percent: cell.percent, above });
+    }
   }
-  const percentages = [...alternatives.values()].map(
-    (entries) =>
-      [...entries].sort((a, b) => {
-        const above = (cell: typeof a) =>
-          Number(cell.percent > (decision?.displayCutoffs?.[cell.name] ?? 0) + 1e-9);
-        return above(b) - above(a) || b.percent - a.percent;
-      })[0].percent
-  );
-  // An unknown limiting window cannot be replaced by a known sibling percentage.
-  return {
-    percentages: waterCells.some((cell) => cell.awaitingSync || cell.quotaUnknown)
-      ? []
-      : percentages,
-    bypassed,
-  };
+  return { percentages: [...alternatives.values()].map((entry) => entry.percent), bypassed };
 }
 function lowestPercent(values: number[]): number | null {
   let lowest = Number.POSITIVE_INFINITY;
@@ -166,9 +174,12 @@ function lowestPercent(values: number[]): number | null {
 }
 /** Lowest percentage the given cells report, or null when none reports a finite one. */
 export function reportedPercent(cells: HealthAccount["cells"]): number | null {
-  return cells.some((cell) => cell.awaitingSync || cell.quotaUnknown)
-    ? null
-    : lowestPercent(cells.map((cell) => cell.percent));
+  const percentages: number[] = [];
+  for (const cell of cells) {
+    if (cell.awaitingSync || cell.quotaUnknown || cell.percent === null) return null;
+    percentages.push(cell.percent);
+  }
+  return lowestPercent(percentages);
 }
 function resolveDisplayState(
   account: HealthAccount,
@@ -241,8 +252,7 @@ function project(account: HealthAccount, now: number, poolId?: string): DisplayA
   const { percentages, bypassed } = selectWaterPercentages(cells, decision, poolId);
   // A bypass (paid credits, extra usage, filtering opt-out) lets the account
   // serve; it does not refill the plan window. Report what the windows actually
-  // carry. `bypassed` requires at least one ignored cell, and every cell carries
-  // a finite percentage, so this never needs a "full" fallback.
+  // carry; a missing measurement stays unknown.
   // The account meter follows account-level windows; a model-scoped window
   // (Sonnet, Spark, code review) says nothing about the pool the account is
   // spending from, unless the account has no other window to report.

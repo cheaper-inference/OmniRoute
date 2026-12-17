@@ -45,7 +45,7 @@ function totalValueText(row: ProviderQuotaTotal, t: UsageTranslator): string {
   }
   if (row.kind === "percentage" && row.remainingPercentage !== null) {
     return translateUsageOrFallback(t, "providerQuotaTotalAverage", "{percent}% left on average", {
-      percent: Math.round(row.remainingPercentage),
+      percent: Number(row.remainingPercentage.toFixed(2)),
     });
   }
   if (row.kind === "unlimited") {
@@ -65,8 +65,7 @@ function TotalRow({ row, t }: { row: ProviderQuotaTotal; t: UsageTranslator }) {
   const label = totalLabel(row);
   const percent = row.remainingPercentage;
   const showBar = (row.kind === "sum" || row.kind === "percentage") && percent !== null;
-  const rounded = percent === null ? 0 : Math.round(percent);
-  const color = getBarColor(rounded).text;
+  const color = percent === null ? "inherit" : getBarColor(percent).text;
   return (
     <div
       className="flex flex-col gap-1 py-1"

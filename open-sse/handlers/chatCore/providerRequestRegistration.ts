@@ -7,6 +7,16 @@
  * used by the REQUEST debug line across the Chat / Gemini / Kiro wire shapes.
  */
 
+import { hasAcpSelection } from "../../config/reasoningEfforts.ts";
+import { isHermesTransport } from "../../translator/helpers/responsesToolHistory.ts";
+
+/** A diagnostic projection has no prompt to measure or tool schemas to translate. */
+export function processingRequest<T>(provider: unknown, captured: T, translated: T): T {
+  return isHermesTransport(provider) || hasAcpSelection(captured)
+    ? (translated ?? captured)
+    : (captured ?? translated);
+}
+
 type TranslatedMessageCarrier = {
   messages?: unknown[];
   contents?: unknown[];

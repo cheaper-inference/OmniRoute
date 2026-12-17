@@ -6,6 +6,7 @@ export type ProviderCredentials = {
   projectId?: string | null;
   expiresAt?: string;
   connectionId?: string; // T07: used for API key rotation index
+  authType?: string;
   maxConcurrent?: number | null;
   /**
    * Optional per-model concurrency ceilings for this connection (see

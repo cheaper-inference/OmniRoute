@@ -65,6 +65,26 @@ test("buildCacheUsageLogMeta emits bounded Gemini cache evidence", () => {
   assert.equal(JSON.stringify(meta).includes("46_212"), false);
 });
 
+test("cache metadata retains raw counts without labeling contradictory receipts as hits", () => {
+  const conflict = buildCacheUsageLogMeta(
+    { prompt_tokens: 100, cached_tokens: 110 },
+    { mode: "implicit", evidence: "hit" }
+  );
+  assert.equal(conflict?.geminiPromptCache?.evidence, "invalid");
+  assert.equal(conflict?.geminiPromptCache?.providerCounters.cachedContentTokenCount, 110);
+  for (const [read, expected] of [
+    [0, "miss"],
+    [30, "hit"],
+  ] as const) {
+    const meta = buildCacheUsageLogMeta(
+      { prompt_tokens: 100, cache_read_input_tokens: read },
+      { mode: "implicit" }
+    );
+    assert.equal(meta?.geminiPromptCache?.evidence, expected);
+    assert.equal(meta?.geminiPromptCache?.providerCounters.cachedContentTokenCount, read);
+  }
+});
+
 test("buildCacheUsageLogMeta records compression and timing only when measured", () => {
   assert.deepEqual(buildCacheUsageLogMeta(null, { mode: "off", compressionTokens: 0 }), {
     geminiPromptCache: {

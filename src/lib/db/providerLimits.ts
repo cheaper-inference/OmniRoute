@@ -8,6 +8,7 @@ import {
 } from "@/shared/utils/claudeExtraUsageDisplay";
 import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { getDbInstance, isBuildPhase, isCloud } from "./core";
+import { assertCurrentAgyHome, matchesAgyHome } from "./providers/agyAccountHome";
 import { parseCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 import {
   withCodexConnectionWrite,
@@ -40,6 +41,8 @@ interface KeyValueRow {
 
 export interface ProviderLimitsCacheEntry {
   quotas: JsonRecord | null;
+  quotaProvider?: string;
+  quotasComplete?: true;
   modelQuotas?: JsonRecord;
   plan: unknown;
   message: string | null;
@@ -146,6 +149,8 @@ function normalizeCacheEntry(value: unknown): ProviderLimitsCacheEntry | null {
 
   return {
     quotas: toRecord(record.quotas),
+    ...(typeof record.quotaProvider === "string" ? { quotaProvider: record.quotaProvider } : {}),
+    ...(record.quotasComplete === true ? { quotasComplete: true } : {}),
     ...normalizeOptionalCacheFields(record),
     plan: record.plan ?? null,
     message: typeof record.message === "string" ? record.message : null,
@@ -276,10 +281,17 @@ function storeObservedCache(
   db: DbLike,
   connectionId: string,
   entry: ProviderLimitsCacheEntry,
-  identity?: AppServerCacheIdentity
+  identity?: AppServerCacheIdentity,
+  orderedByReadStart = false
 ) {
   const previous = readStoredObservation(db, connectionId);
-  if (previous && (isAppServerCache(entry) || isAppServerCache(previous.entry))) {
+  if (
+    previous &&
+    (orderedByReadStart ||
+      (entry.quotaProvider && entry.quotaProvider === previous.entry.quotaProvider) ||
+      isAppServerCache(entry) ||
+      isAppServerCache(previous.entry))
+  ) {
     if (observedMoreRecently(previous.entry, entry)) return previous.entry;
     if (previous.entry.resetCreditRedemptionPending) {
       const resolved = resolvePendingCacheObservation(previous, entry, identity);
@@ -310,23 +322,25 @@ export function setProviderLimitsCache(
   connectionId: string,
   entry: ProviderLimitsCacheEntry,
   appServerBinding?: string,
-  appServerAccountKey?: string
+  appServerAccountKey?: string,
+  agyHome?: string
 ): ProviderLimitsCacheEntry {
   const sanitized = sanitizeCacheEntryForStorage(entry);
   if (isBuildPhase || isCloud) return sanitized;
   const db = getDbInstance() as unknown as DbLike;
-  const applied = withCodexConnectionWrite(connectionId, () =>
-    matchesAppServerBinding(db, connectionId, appServerBinding)
-      ? storeObservedCache(
-          db,
-          connectionId,
-          sanitized,
-          appServerBinding
-            ? { daemonBinding: appServerBinding, accountKey: appServerAccountKey }
-            : undefined
-        )
-      : null
-  );
+  const applied = withCodexConnectionWrite(connectionId, () => {
+    assertCurrentAgyHome(connectionId, agyHome);
+    if (!matchesAppServerBinding(db, connectionId, appServerBinding)) return null;
+    return storeObservedCache(
+      db,
+      connectionId,
+      sanitized,
+      appServerBinding
+        ? { daemonBinding: appServerBinding, accountKey: appServerAccountKey }
+        : undefined,
+      agyHome !== undefined
+    );
+  });
   if (!applied) throw new StaleCodexOperationError();
   return applied;
 }
@@ -407,6 +421,7 @@ export function setProviderLimitsCacheBatch(
     codexFence?: CodexConnectionFence | null;
     appServerBinding?: string;
     appServerAccountKey?: string;
+    agyHome?: string;
   }>,
   published?: Record<string, ProviderLimitsCacheEntry>
 ): number {
@@ -418,7 +433,8 @@ export function setProviderLimitsCacheBatch(
       // credential revisions still fence out a replaced connection.
       if (
         (item.codexFence && !isCodexConnectionFenceCurrent(item.codexFence)) ||
-        !matchesAppServerBinding(db, item.connectionId, item.appServerBinding)
+        !matchesAppServerBinding(db, item.connectionId, item.appServerBinding) ||
+        !matchesAgyHome(item.connectionId, item.agyHome)
       ) {
         if (published) delete published[item.connectionId];
         continue;
@@ -429,9 +445,16 @@ export function setProviderLimitsCacheBatch(
         sanitizeCacheEntryForStorage(item.entry),
         item.appServerBinding
           ? { daemonBinding: item.appServerBinding, accountKey: item.appServerAccountKey }
-          : undefined
+          : undefined,
+        item.agyHome !== undefined
       );
-      if (published && (isAppServerCache(stored) || isAppServerCache(item.entry))) {
+      if (
+        published &&
+        (item.entry.quotaProvider ||
+          item.agyHome !== undefined ||
+          isAppServerCache(stored) ||
+          isAppServerCache(item.entry))
+      ) {
         published[item.connectionId] = stored;
       }
     }

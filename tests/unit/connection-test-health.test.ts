@@ -66,6 +66,36 @@ test(
   }
 );
 
+test("a probe finishing after ACP re-login cannot change the new home's health", async () => {
+  const input = options();
+  const applied = await persistConnectionTestHealth({
+    ...input,
+    provider: "agy-acp",
+    connection: { providerSpecificData: { agyHome: "aaaaaaaa" } },
+    latest: { providerSpecificData: { agyHome: "bbbbbbbb" } },
+    persist: async () => assert.fail("the old probe must not be saved"),
+  });
+  assert.equal(applied, false);
+  assert.equal(getCredentialHealth(input.connectionId), undefined);
+});
+
+test("an ACP probe losing a concurrent update cannot publish a recovery", async () => {
+  const data = { agyHome: "aaaaaaaa", agyStorage: "file" };
+  const input = options();
+  const applied = await persistConnectionTestHealth({
+    ...input,
+    provider: "agy-acp",
+    connection: { providerSpecificData: data },
+    latest: { providerSpecificData: data },
+    persist: async (_id, _fields, opts) => {
+      assert.deepEqual(opts?.expectedProviderSpecificData, data);
+      return null;
+    },
+  });
+  assert.equal(applied, false);
+  assert.equal(getCredentialHealth(input.connectionId), undefined);
+});
+
 test("failed persistence cannot advertise recovered credentials", { timeout: 2000 }, async () => {
   const input = options();
   setCredentialHealth(

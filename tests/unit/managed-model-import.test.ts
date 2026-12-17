@@ -405,3 +405,138 @@ test("#11824: syncing account A's model catalog must not route account B's gemin
   );
   assert.equal(mitmMappings["gemini-3.7-flash-high"], "antigravity/gemini-3.7-flash-tiered");
 });
+
+test("a late import from a previous ACP home leaves the new catalog alone", async () => {
+  const providerId = "agy-acp";
+  const connection = await providersDb.createProviderConnection({
+    provider: providerId,
+    name: "Reconnected",
+    authType: "none",
+    providerSpecificData: { agyHome: "bbbbbbbb", agyStorage: "file" },
+  });
+  const connectionId = String(connection.id);
+  const current = [{ id: "gemini-4-neon", name: "Neon" }];
+  const stale = [{ id: "gemini-4-hydrogen", name: "Hydrogen" }];
+  await modelsDb.replaceSyncedAvailableModelsForConnection(
+    providerId,
+    connectionId,
+    current,
+    "bbbbbbbb"
+  );
+  await assert.rejects(
+    importManagedModels({
+      providerId,
+      connectionId,
+      mode: "merge",
+      fetchedModels: stale,
+      expectedAgyHome: "aaaaaaaa",
+    }),
+    { status: 409 }
+  );
+  await assert.rejects(
+    modelsDb.replaceCustomModels(providerId, stale, {
+      agyProfile: { connectionId, home: "aaaaaaaa" },
+    }),
+    { status: 409 }
+  );
+  await assert.rejects(
+    modelsDb.replaceSyncedAvailableModelsForConnection(providerId, connectionId, stale, "aaaaaaaa"),
+    { status: 409 }
+  );
+  const saved = await modelsDb.getSyncedAvailableModelsForConnection(providerId, connectionId);
+  assert.deepEqual(
+    saved.map((model) => model.id),
+    ["gemini-4-neon"]
+  );
+  assert.deepEqual(await modelsDb.getCustomModels(providerId), []);
+});
+
+test("an ACP home change during vision adoption rolls back the whole import", async (t) => {
+  const { getModelCatalogCacheVersion } = await import("../../src/lib/db/readCache.ts");
+  const { cancelPendingPostSyncReconcile, getPendingPostSyncReconcileProviders } =
+    await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
+  cancelPendingPostSyncReconcile();
+  t.after(cancelPendingPostSyncReconcile);
+  const providerId = "agy-acp";
+  const expectedAgyHome = "aaaaaaaa";
+  const connection = await providersDb.createProviderConnection({
+    provider: providerId,
+    name: "Vision adoption",
+    authType: "none",
+    providerSpecificData: { agyHome: expectedAgyHome, agyStorage: "file" },
+  });
+  const connectionId = String(connection.id);
+  const manual = { id: "gemini-4-neon-high", source: "manual", supportsVision: false };
+  const removed = { id: "old", source: "imported", isHidden: true };
+  await modelsDb.replaceCustomModels(providerId, [manual, removed]);
+  const before = await modelsDb.getCustomModels(providerId);
+  const version = getModelCatalogCacheVersion();
+  const sync = () =>
+    importManagedModels({
+      providerId,
+      connectionId,
+      expectedAgyHome,
+      mode: "sync",
+      fetchedModels: [
+        { id: manual.id, offeredByAccount: true, supportsVision: true, inputTokenLimit: 8192 },
+      ],
+    });
+  const db = core.getDbInstance();
+  // Change the home at the vision write, before the catalog's ownership check.
+  db.exec(`CREATE TEMP TRIGGER reconnect_during_adoption AFTER INSERT ON key_value
+    WHEN NEW.namespace = 'modelCompatOverrides' AND NEW.key = 'agy-acp'
+      AND EXISTS (SELECT 1 FROM json_each(NEW.value) AS entry
+                  WHERE json_extract(entry.value, '$.supportsVision') = 0)
+    BEGIN
+      UPDATE provider_connections
+      SET provider_specific_data = json_set(provider_specific_data, '$.agyHome', 'bbbbbbbb')
+      WHERE provider = 'agy-acp';
+    END;`);
+  try {
+    await assert.rejects(sync(), { status: 409 });
+  } finally {
+    db.exec("DROP TRIGGER reconnect_during_adoption");
+  }
+  assert.deepEqual(await modelsDb.getCustomModels(providerId), before);
+  assert.deepEqual(modelsDb.getModelCompatOverrides(providerId), []);
+  const saved = await modelsDb.getSyncedAvailableModelsForConnection(providerId, connectionId);
+  assert.deepEqual(saved, []);
+  assert.ok(!(await providersDb.getProviderConnectionById(connectionId))?.syncedModelsAt);
+  assert.equal(getModelCatalogCacheVersion(), version);
+  assert.ok(!getPendingPostSyncReconcileProviders().includes(providerId));
+
+  const { syncedAvailableModels } = await sync();
+  assert.equal(syncedAvailableModels[0]?.id, manual.id);
+  assert.ok(getPendingPostSyncReconcileProviders().includes(providerId));
+  assert.deepEqual(modelsDb.getModelCompatOverrides(providerId), [
+    { id: manual.id, supportsVision: false },
+    { id: removed.id, isHidden: true },
+  ]);
+  assert.ok(getModelCatalogCacheVersion() > version);
+  cancelPendingPostSyncReconcile();
+  await sync();
+  assert.ok(!getPendingPostSyncReconcileProviders().includes(providerId));
+});
+
+test("ACP import trusts the CLI list without treating the registry as an account offer", async () => {
+  const { toDiscoveryModels } = await import("../../open-sse/services/agyCliModels.ts");
+  const connection = await providersDb.createProviderConnection({
+    provider: "agy-acp",
+    authType: "none",
+    name: "ACP",
+  });
+  const fetchedModels = toDiscoveryModels(
+    [{ id: "gemini-3.5-flash", name: "Listed by CLI" }],
+    [{ id: "gemini-3.5-flash-low", name: "Old catalog only" }]
+  );
+  const { discoveredModels } = await importManagedModels({
+    providerId: "agy-acp",
+    connectionId: String(connection.id),
+    mode: "merge",
+    fetchedModels,
+  });
+  assert.deepEqual(
+    discoveredModels.map((model) => model.id),
+    ["gemini-3.5-flash"]
+  );
+});

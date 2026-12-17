@@ -57,6 +57,7 @@ import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
 import { pickCodexConnectionForUser } from "@/lib/oauth/utils/codexConnectionSelection";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
+import { resetChangedAgyHome } from "./providers/agyAccountHome";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
@@ -1209,6 +1210,15 @@ function applyApiKeyMerge(
   return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
 }
 
+function matchesExpectedProviderSpecificData(
+  existingCamel: JsonRecord,
+  expected: JsonRecord | undefined
+): boolean {
+  if (!expected) return true;
+  const current = toRecord(decryptConnectionFields({ ...existingCamel }).providerSpecificData);
+  return JSON.stringify(current) === JSON.stringify(expected);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1242,23 +1252,12 @@ export async function updateProviderConnection(
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (opts?.expectedProviderSpecificData) {
-      const currentProviderSpecificData = toRecord(
-        decryptConnectionFields({ ...existingCamel }).providerSpecificData
-      );
-      if (
-        JSON.stringify(currentProviderSpecificData) !==
-        JSON.stringify(opts.expectedProviderSpecificData)
-      ) {
-        return null;
-      }
+    if (!matchesExpectedProviderSpecificData(existingCamel, opts?.expectedProviderSpecificData)) {
+      return null;
     }
-    reconcileCodexUsageHistory(db, {
-      connectionId: id,
-      existing: existingRecord,
-      merged,
-    });
+    reconcileCodexUsageHistory(db, { connectionId: id, existing: existingRecord, merged });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+    resetChangedAgyHome(id, existingCamel, merged);
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);

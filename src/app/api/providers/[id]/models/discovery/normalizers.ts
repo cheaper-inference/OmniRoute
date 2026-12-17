@@ -165,13 +165,13 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
 
 export function filterUserCallableAntigravityModels(
   models: AntigravityDiscoveryModel[],
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ) {
   return sortByAntigravityCatalogOrder(
     models.filter(
       (model) =>
         model.isInternal !== true &&
-        (provider === "agy"
+        (provider === "agy" || provider === "agy-acp"
           ? isDiscoverableAgyModelId(model.id, model.offeredByAccount === true)
           : isDiscoverableAntigravityModelId(model.id, model.offeredByAccount === true))
     )
@@ -193,7 +193,7 @@ export function mapAntigravityModelForClient(
     outputTokenLimit?: number;
     offeredByAccount?: true;
   },
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ): {
   id: string;
   name: string;
@@ -209,7 +209,7 @@ export function mapAntigravityModelForClient(
       : {}),
     id: clientId,
     name:
-      provider === "agy"
+      provider === "agy" || provider === "agy-acp"
         ? getClientVisibleAgyModelName(clientId, model.name)
         : getClientVisibleAntigravityModelName(clientId, model.name),
     ...(typeof model.inputTokenLimit === "number"
@@ -228,7 +228,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
   connectionId: string,
   proxy: unknown,
   providerSpecificData?: unknown,
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ): Promise<{
   models: Array<{
     id: string;

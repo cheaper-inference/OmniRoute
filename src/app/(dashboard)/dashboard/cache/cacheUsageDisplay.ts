@@ -14,8 +14,17 @@ export function cacheRatio(
   denominator: number,
   complete: boolean | undefined
 ): number | null {
-  if (numerator == null || complete === false) return null;
-  return denominator > 0 ? (numerator / denominator) * 100 : 0;
+  if (
+    numerator == null ||
+    complete === false ||
+    !Number.isFinite(numerator) ||
+    !Number.isFinite(denominator) ||
+    denominator <= 0 ||
+    numerator < 0 ||
+    numerator > denominator
+  )
+    return null;
+  return (numerator / denominator) * 100;
 }
 export function cachePercent(value: number | null, unknown: string): string {
   return value == null ? unknown : `${value.toFixed(1)}%`;

@@ -258,6 +258,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #23119: one more re-read decides whether a deferred Kimi probe may switch on a
     // never-tested connection, the same row under test.
     "src/app/api/providers/[id]/test/route.ts": 4,
+    // Local image generation is auxiliary dispatch, even for a caller-selected account.
+    "src/app/api/providers/agy-acp/images/route.ts": 1,
     "src/app/api/providers/bulk/route.ts": 1,
     "src/app/api/providers/client/route.ts": 1,
     "src/app/api/providers/free-onboarding/route.ts": 2,
@@ -349,7 +351,7 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
-    "src/lib/oauth/utils/agyAuthImport.ts": 1,
+    "src/lib/oauth/utils/agyAuthImport.ts": 2,
     "src/lib/oauth/utils/claudeAuthImport.ts": 1,
     "src/lib/oauth/utils/codexAuthImport.ts": 1,
     "src/lib/providerModels/managedModelImport.ts": 1,
@@ -386,7 +388,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15891: after a successful refresh, getRefreshRecoveryUpdate() re-reads the row's
     // rateLimitedUntil so it does not clear an active cooldown's diagnostics — a state
     // read, not connection selection or dispatch, class C like its siblings (3 -> 4).
-    "src/lib/tokenHealthCheck.ts": 4,
+    // CLI-owned ACP rows have authType none and need a separate sign-in state read.
+    "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
@@ -419,7 +422,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // The fifth site re-reads the row after a live usage fetch only to compare the stored API key
     // with the one the fetch used (an edit during the fetch retires the reading). It is a
     // read-back guard, never selection or dispatch, so the class stays the same.
-    "src/lib/usage/providerLimits.ts": 5,
+    // The cache sweep also reads active CLI-owned ACP accounts outside the OAuth group.
+    "src/lib/usage/providerLimits.ts": 6,
     // #4305 port: after a confirmed reset-credit redemption (whose caller already passed
     // the auxiliary-lease gate) the row is re-read only to check its terminal/codex-scope
     // state before lifting the local quota cooldown — a state read, never connection
@@ -493,6 +497,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/services/alibabaFreeTierQuotaFetcher.ts",
         "open-sse/services/providerConnectionPool.ts",
         "open-sse/services/tokenRefresh.ts",
+        "src/app/api/providers/agy-acp/images/route.ts",
         "src/app/api/translator/send/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",
         "src/lib/credentialHealth/scheduler.ts",
@@ -608,6 +613,7 @@ test("managed request surfaces are fenced centrally or rejected before independe
   const internalKeys = fs.readFileSync(path.join(REPO_ROOT, "src/lib/db/apiKeys.ts"), "utf8");
   const auxiliaryIsolationSources = [
     "src/app/api/providers/[id]/models/route.ts",
+    "src/app/api/providers/agy-acp/images/dispatch.ts",
     "src/app/api/usage/codex-reset-credit/route.ts",
     "src/app/api/translator/send/route.ts",
     "src/app/api/translator/translate/route.ts",

@@ -13,7 +13,7 @@ import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravit
 // and answers 400 "Invalid model ID" to a paid one (Opus, Sonnet 5.x, GPT-5.6...). That 400 is
 // not retried, so with fill-first a free account at the top made every paid model fail even
 // with a Pro account in the pool.
-const PER_ACCOUNT_CATALOG_PROVIDERS = new Set(["antigravity", "agy", "kiro"]);
+const PER_ACCOUNT_CATALOG_PROVIDERS = new Set(["antigravity", "agy", "agy-acp", "kiro"]);
 
 export function isPerAccountCatalogProvider(providerId: unknown): boolean {
   return typeof providerId === "string" && PER_ACCOUNT_CATALOG_PROVIDERS.has(providerId);

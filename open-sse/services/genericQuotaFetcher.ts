@@ -30,12 +30,20 @@ import {
   type QuotaFetcher,
   type QuotaInfo,
 } from "./quotaPreflight.ts";
-import { getAntigravityQuotaFamily, getQuotaFetchScope } from "./antigravityQuotaFamily.ts";
+import {
+  antigravityFamilyWindowNames,
+  antigravityRemainingPercentage,
+  getAntigravityQuotaFamily,
+  getQuotaFetchScope,
+  hasMeasuredWindows,
+  isAntigravityQuotaProvider,
+  selectAntigravityQuotaWindowNames,
+} from "./antigravityQuotaFamily.ts";
 import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
 
 type UsageFetcher = (
   connection: Parameters<typeof getUsageForProvider>[0],
-  options?: { forceRefresh?: boolean }
+  options?: { forceRefresh?: boolean; quotaOnly?: boolean }
 ) => Promise<unknown>;
 
 let usageFetcherOverride: UsageFetcher | null = null;
@@ -46,9 +54,10 @@ let usageFetcherOverride: UsageFetcher | null = null;
 const CACHE_TTL_MS = 60_000;
 /** Drop unused force-refresh flags once inner provider caches (60s–5min) have expired. */
 const PENDING_FORCE_REFRESH_TTL_MS = CACHE_TTL_MS * 5;
-/** key → Date.now() when invalidate asked the next fetch to force-refresh. */
-const pendingForceRefresh = new Map<string, number>();
-/** key → last convert-null / throw while force-refresh was pending. */
+/** Object identity distinguishes two invalidations in the same millisecond. */
+type RefreshStamp = { at: number };
+const pendingForceRefresh = new Map<string, RefreshStamp>();
+/** key → last connection-wide failure while force-refresh was pending. */
 const pendingForceRefreshMiss = new Map<string, number>();
 
 /** Test-only: inject the usage dispatcher; pass null to restore. */
@@ -62,7 +71,7 @@ export function __agePendingForceRefreshForTests(
   connectionId: string,
   ageMs: number
 ): void {
-  pendingForceRefresh.set(connectionKey(provider, connectionId), Date.now() - ageMs);
+  pendingForceRefresh.set(connectionKey(provider, connectionId), { at: Date.now() - ageMs });
 }
 
 /** Test-only: backdate a convert-null miss so the 60s hammer-guard is unit-testable. */
@@ -81,8 +90,7 @@ export function __resetGenericQuotaFetcherForTests(): void {
   pendingForceRefreshMiss.clear();
 }
 
-// One entry per (provider, connection); 4096 keeps even very large account pools
-// from ever evicting. An evicted entry only costs one extra upstream quota read.
+// One entry per (provider, connection, scope). An eviction costs one extra quota read.
 const cache = boundedMap<QuotaInfo | null>("quota-fetcher-cache", 4096, "ttl", CACHE_TTL_MS);
 
 function connectionKey(provider: string, connectionId: string): string {
@@ -98,9 +106,9 @@ function cacheKey(provider: string, connectionId: string, requestedModel?: strin
 }
 
 function dropExpiredPendingForceRefresh(key: string, now: number): boolean {
-  const stampedAt = pendingForceRefresh.get(key);
-  if (stampedAt === undefined) return true;
-  if (now - stampedAt > PENDING_FORCE_REFRESH_TTL_MS) {
+  const stamp = pendingForceRefresh.get(key);
+  if (!stamp) return true;
+  if (now - stamp.at > PENDING_FORCE_REFRESH_TTL_MS) {
     pendingForceRefresh.delete(key);
     pendingForceRefreshMiss.delete(key);
     return true;
@@ -108,15 +116,14 @@ function dropExpiredPendingForceRefresh(key: string, now: number): boolean {
   return false;
 }
 
-// Lazy expiry on read — same as the provider breaker. Name stays `is*` because
-// callers only need a boolean; the map is not a public API.
 function isPendingForceRefresh(key: string, now: number = Date.now()): boolean {
-  if (dropExpiredPendingForceRefresh(key, now)) return false;
-  return pendingForceRefresh.has(key);
+  return !dropExpiredPendingForceRefresh(key, now);
 }
 
-function markPendingForceRefreshMiss(key: string): void {
-  if (isPendingForceRefresh(key)) pendingForceRefreshMiss.set(key, Date.now());
+function markPendingForceRefreshMiss(key: string, stamp: RefreshStamp | undefined): void {
+  if (stamp && stamp === pendingForceRefresh.get(key) && isPendingForceRefresh(key)) {
+    pendingForceRefreshMiss.set(key, Date.now());
+  }
 }
 
 function cachedQuotaIfFresh(
@@ -124,9 +131,9 @@ function cachedQuotaIfFresh(
   forceRefresh: boolean,
   now: number
 ): QuotaInfo | null | undefined {
-  if (forceRefresh) return undefined;
-  // undefined is a miss; null is a confirmed paid observation with unknown total headroom.
-  return cache.get(key, now);
+  // Invalidation drops all scopes. A new scoped miss can cool while siblings still need refresh.
+  const hit = cache.get(key, now);
+  return forceRefresh && hit !== null ? undefined : hit;
 }
 
 function isForceRefreshMissCooling(key: string, forceRefresh: boolean, now: number): boolean {
@@ -136,10 +143,10 @@ function isForceRefreshMissCooling(key: string, forceRefresh: boolean, now: numb
 }
 
 /** True when a concurrent 429 re-stamped a still-live flag during fetchUsage. */
-function isConcurrentForceRefresh(key: string, refreshStamp: number | undefined): boolean {
+function isConcurrentForceRefresh(key: string, refreshStamp: RefreshStamp | undefined): boolean {
   const currentStamp = pendingForceRefresh.get(key);
   if (currentStamp === refreshStamp) return false;
-  return currentStamp !== undefined && Date.now() - currentStamp <= PENDING_FORCE_REFRESH_TTL_MS;
+  return currentStamp !== undefined && Date.now() - currentStamp.at <= PENDING_FORCE_REFRESH_TTL_MS;
 }
 
 function recordUnmeasurableQuotaRead(
@@ -147,13 +154,29 @@ function recordUnmeasurableQuotaRead(
   provider: string,
   key: string,
   forceKey: string,
-  refreshStamp: number | undefined
+  refreshStamp: RefreshStamp | undefined
 ): void {
+  if (isConcurrentForceRefresh(forceKey, refreshStamp)) return;
   if (!hasOllamaPurchasedCredits(usage, provider)) {
-    markPendingForceRefreshMiss(forceKey);
+    if (!refreshStamp || refreshStamp !== pendingForceRefresh.get(forceKey)) return;
+    const reading = quotaUsageRecord(usage, provider);
+    const quotas = reading?.quotas;
+    if (
+      isAntigravityQuotaProvider(provider) &&
+      key !== `${forceKey}::*` &&
+      !reading?.message &&
+      quotas &&
+      typeof quotas === "object" &&
+      !Array.isArray(quotas) &&
+      Object.keys(quotas).length > 0
+    ) {
+      // A valid report can omit this family without saying anything about its siblings.
+      cache.set(key, null);
+    } else {
+      markPendingForceRefreshMiss(forceKey, refreshStamp);
+    }
     return;
   }
-  if (isConcurrentForceRefresh(forceKey, refreshStamp)) return;
   pendingForceRefresh.delete(forceKey);
   pendingForceRefreshMiss.delete(forceKey);
   // Cache the successful observation without inventing a quota or clearing the window catalog.
@@ -184,9 +207,13 @@ if (typeof _cacheCleanup === "object" && "unref" in _cacheCleanup) {
  * doesn't expose enough data to compute a percent — preflight ignores
  * those windows.
  */
-function percentUsedForQuota(entry: unknown): number | null {
+function percentUsedForQuota(entry: unknown, measured: boolean): number | null {
   if (!entry || typeof entry !== "object") return null;
   const q = entry as Record<string, unknown>;
+  if (measured) {
+    const remaining = antigravityRemainingPercentage(q);
+    return remaining === null ? null : (100 - remaining) / 100;
+  }
   if (q.unlimited === true) return null;
   // Upstream explicitly told us it did not report this window's fraction
   // (e.g. Antigravity per-model quota with no usage data yet). Treat as
@@ -248,15 +275,11 @@ function aggregateGroupedQuotaValues(
       effectiveByBase.set(base, { percentUsed: entry.percentUsed, resetAt: entry.resetAt ?? null });
     }
   }
-  let percentUsed = 0;
-  let resetAt: string | null = null;
-  for (const eff of effectiveByBase.values()) {
-    if (eff.percentUsed > percentUsed) {
-      percentUsed = eff.percentUsed;
-      resetAt = eff.resetAt;
-    }
+  let worst: { percentUsed: number; resetAt: string | null } | undefined;
+  for (const entry of effectiveByBase.values()) {
+    if (!worst || entry.percentUsed > worst.percentUsed) worst = entry;
   }
-  return { percentUsed, resetAt };
+  return worst ?? { percentUsed: 0, resetAt: null };
 }
 
 function quotaUsageRecord(
@@ -266,6 +289,20 @@ function quotaUsageRecord(
   if (!usage || typeof usage !== "object") return null;
   const record = usage as Record<string, unknown>;
   return hasOllamaPurchasedCredits(record, provider) ? null : record;
+}
+
+function collectQuotaWindows(quotas: Record<string, unknown>, scoped: string[], measured: boolean) {
+  const windows: Record<string, { percentUsed: number; resetAt: string | null }> = {};
+  const now = Date.now();
+  for (const name of scoped) {
+    const entry = quotas[name];
+    const percentUsed = percentUsedForQuota(entry, measured);
+    if (percentUsed === null) continue;
+    const resetAt = resetAtForQuota(entry);
+    if (measured && resetAt && Date.parse(resetAt) <= now) continue;
+    windows[name] = { percentUsed, resetAt };
+  }
+  return windows;
 }
 
 export function convertUsageToQuotaInfo(
@@ -289,14 +326,17 @@ export function convertUsageToQuotaInfo(
     return null;
   }
 
-  const windows: Record<string, { percentUsed: number; resetAt: string | null }> = {};
-  for (const [name, entry] of Object.entries(quotasObj as Record<string, unknown>)) {
-    const percentUsed = percentUsedForQuota(entry);
-    if (percentUsed === null) continue;
-    windows[name] = { percentUsed, resetAt: resetAtForQuota(entry) };
-  }
+  const quotas = quotasObj as Record<string, unknown>;
+  const measured = hasMeasuredWindows(context.provider);
+  const names = Object.keys(quotas);
+  const scoped =
+    isAntigravityQuotaProvider(context.provider) && context.requestedModel
+      ? scopedAntigravityNames(names, context.requestedModel)
+      : names;
+  const windows = collectQuotaWindows(quotas, scoped, measured);
 
   if (Object.keys(windows).length === 0) {
+    if (measured) return null;
     // #15347: every reported window is unlimited. That is a known reading (the provider
     // has no cap), not a failed one, so it must not look like the `null` of a failed read.
     const reportsUnlimited = Object.values(quotasObj as Record<string, unknown>).some(
@@ -308,25 +348,8 @@ export function convertUsageToQuotaInfo(
     return reportsUnlimited ? { used: 0, total: 0, percentUsed: 0, unlimited: true } : null;
   }
 
-  const requestedFamily =
-    isAntigravityProvider(context.provider) && context.requestedModel
-      ? getAntigravityQuotaFamily(context.requestedModel)
-      : null;
-  const providerScopedWindows =
-    requestedFamily === "gemini" || requestedFamily === "claude"
-      ? Object.fromEntries(
-          Object.entries(windows).filter(([key]) => {
-            if (key.endsWith("_weekly")) {
-              return antigravityWeeklyWindowMatchesFamily(key, requestedFamily);
-            }
-            return getAntigravityQuotaFamily(key) === requestedFamily;
-          })
-        )
-      : windows;
-  if (Object.keys(providerScopedWindows).length === 0) return null;
-
-  const normalized = normalizeQuotaWindows(providerScopedWindows, context);
-  const { percentUsed, resetAt } = aggregateGroupedQuotaValues(providerScopedWindows);
+  const normalized = normalizeQuotaWindows(windows);
+  const { percentUsed, resetAt } = aggregateGroupedQuotaValues(windows);
   const bootstrap = usageRecord.bootstrap as Record<string, unknown> | null | undefined;
   const plan = [
     bootstrap?.user_rate_limit_tier,
@@ -343,27 +366,59 @@ export function convertUsageToQuotaInfo(
     total: 0,
     percentUsed,
     resetAt,
-    windows: providerScopedWindows,
+    windows,
     ...normalized,
     limitReached: percentUsed >= 1 - 1e-9,
   };
 }
 
-/**
- * Map provider-native window keys to canonical structural windows so that
- * reset-aware / reset-window scoring works without knowing every provider's
- * naming convention.
- *
- *   - Claude: "session (5h)" → window5h, "weekly (7d)" → window7d
- *   - Antigravity: requested-family model quota → window5h; matching family weekly quota → window7d
- */
-function isAntigravityProvider(provider: string | null | undefined): boolean {
-  return provider === "antigravity" || provider === "agy";
+/** A family read is shared, but the score and reset deadline belong to one target. */
+export function quotaForScoring(quota: unknown, provider: string, requestedModel: string): unknown {
+  if (!isAntigravityQuotaProvider(provider) || !quota || typeof quota !== "object") return quota;
+  const reading = quota as QuotaInfo;
+  if (!reading.windows || !Object.keys(reading.windows).length) return quota;
+  const now = Date.now();
+  const usableEntries = Object.entries(reading.windows).filter(([, window]) => {
+    const resetMs = window?.resetAt ? Date.parse(window.resetAt) : NaN;
+    return (
+      window &&
+      Number.isFinite(window.percentUsed) &&
+      window.percentUsed >= 0 &&
+      window.percentUsed <= 1 &&
+      (!Number.isFinite(resetMs) || resetMs > now)
+    );
+  });
+  const selectedNames = new Set(
+    scopedAntigravityNames(
+      usableEntries.map(([key]) => key),
+      requestedModel
+    )
+  );
+  const scoped = Object.fromEntries(usableEntries.filter(([key]) => selectedNames.has(key)));
+  if (!Object.keys(scoped).length) return null;
+  const windows = Object.fromEntries(
+    Object.entries(scoped).map(([key, window]) => [
+      key,
+      { percentUsed: window.percentUsed, resetAt: window.resetAt ?? null },
+    ])
+  );
+  const { percentUsed, resetAt } = aggregateGroupedQuotaValues(windows);
+  return {
+    plan: reading.plan,
+    stale: reading.stale,
+    percentUsed,
+    resetAt,
+    windows,
+    ...normalizeQuotaWindows(windows),
+    limitReached: percentUsed >= 1 - 1e-9,
+  };
 }
 
-function antigravityWeeklyWindowMatchesFamily(key: string, family: "gemini" | "claude"): boolean {
-  if (!key.endsWith("_weekly")) return false;
-  return family === "gemini" ? key === "gemini_weekly" : key === "claude_gpt_weekly";
+function scopedAntigravityNames(names: string[], model: string): string[] {
+  const family = getAntigravityQuotaFamily(model);
+  return family === "other"
+    ? selectAntigravityQuotaWindowNames(names, model)
+    : antigravityFamilyWindowNames(names, family);
 }
 
 const TIME_WINDOW_KEYS = new Set([
@@ -382,14 +437,9 @@ const TIME_WINDOW_KEYS = new Set([
 ]);
 
 function normalizeQuotaWindows(
-  windows: Record<string, { percentUsed: number; resetAt: string | null }>,
-  context: UsageToQuotaContext
+  windows: Record<string, { percentUsed: number; resetAt: string | null }>
 ): Record<string, { percentUsed: number; resetAt: string | null }> {
   const normalized: Record<string, { percentUsed: number; resetAt: string | null }> = {};
-  const requestedFamily =
-    isAntigravityProvider(context.provider) && context.requestedModel
-      ? getAntigravityQuotaFamily(context.requestedModel)
-      : null;
 
   // Explicit time windows (canonical and legacy aliases).
   const fiveHourWindow = windows["session (5h)"] || windows["session"] || windows.code_5h;
@@ -409,10 +459,7 @@ function normalizeQuotaWindows(
       !key.startsWith("window") &&
       !key.includes("(5h)") &&
       !key.includes("(7d)") &&
-      !TIME_WINDOW_KEYS.has(key) &&
-      (requestedFamily === null ||
-        requestedFamily === "other" ||
-        getAntigravityQuotaFamily(key) === requestedFamily)
+      !TIME_WINDOW_KEYS.has(key)
   );
   if (modelWindows.length > 0 && !normalized.window5h) {
     const worst = modelWindows.reduce((a, b) => (a[1].percentUsed > b[1].percentUsed ? a : b));
@@ -420,19 +467,43 @@ function normalizeQuotaWindows(
   }
 
   // Antigravity-style weekly buckets: pick worst only inside requested family.
-  const weeklyWindows = Object.entries(windows).filter(([key]) => {
-    const hasFamilyScope = requestedFamily === "gemini" || requestedFamily === "claude";
-    return (
-      key.endsWith("_weekly") &&
-      (!hasFamilyScope || antigravityWeeklyWindowMatchesFamily(key, requestedFamily))
-    );
-  });
+  const weeklyWindows = Object.entries(windows).filter(([key]) => key.endsWith("_weekly"));
   if (weeklyWindows.length > 0 && !normalized.window7d) {
     const worst = weeklyWindows.reduce((a, b) => (a[1].percentUsed > b[1].percentUsed ? a : b));
     normalized.window7d = worst[1];
   }
 
   return normalized;
+}
+
+function resolveQuotaRequest(connectionId: string, connection?: Record<string, unknown>) {
+  if (!connection) return null;
+  const provider = typeof connection.provider === "string" ? connection.provider.trim() : "";
+  if (!provider) return null;
+  if (
+    provider === "agy-acp" &&
+    [connection.id, connection.connectionId].some((id) => id != null && id !== connectionId)
+  )
+    return null;
+  const conn: ConnectionInputs =
+    provider === "agy-acp" ? { ...connection, id: connectionId } : connection;
+
+  const requestedModel =
+    typeof connection.requestedModel === "string" ? connection.requestedModel : undefined;
+  const scope = cacheKey(provider, connectionId, requestedModel);
+  const home = conn.providerSpecificData?.agyHome;
+  const key =
+    isAntigravityQuotaProvider(provider) && typeof home === "string" ? `${scope}::${home}` : scope;
+  return { provider, conn, requestedModel, key };
+}
+
+function hasResetWindow(provider: string, hit: QuotaInfo | null, now: number): boolean {
+  return (
+    isAntigravityQuotaProvider(provider) &&
+    Object.values(hit?.windows ?? {}).some(
+      (window) => window.resetAt && Date.parse(window.resetAt) <= now
+    )
+  );
 }
 
 /**
@@ -442,19 +513,18 @@ function normalizeQuotaWindows(
  * threshold evaluation).
  */
 export const fetchGenericQuota: QuotaFetcher = async (connectionId, connection) => {
-  if (!connection) return null;
-  const conn = connection as ConnectionInputs;
-  const provider = typeof conn.provider === "string" ? conn.provider.trim() : "";
-  if (!provider) return null;
-
-  const requestedModel =
-    typeof connection.requestedModel === "string" ? connection.requestedModel : undefined;
-  const key = cacheKey(provider, connectionId, requestedModel);
+  const request = resolveQuotaRequest(connectionId, connection);
+  if (!request) return null;
+  const { provider, conn, requestedModel, key } = request;
   const forceKey = connectionKey(provider, connectionId);
   const now = Date.now();
-  const forceRefresh = isPendingForceRefresh(forceKey, now);
+  let forceRefresh = isPendingForceRefresh(forceKey, now);
   const hit = cachedQuotaIfFresh(key, forceRefresh, now);
-  if (hit !== undefined) return hit;
+  if (hit !== undefined) {
+    if (!hasResetWindow(provider, hit, now)) return hit;
+    invalidateGenericQuotaCache(provider, connectionId);
+    forceRefresh = true;
+  }
   // convert-null / throw keep the force-refresh flag (agy inner caches are
   // still stale) but must not hammer those endpoints on every routing tick.
   if (isForceRefreshMissCooling(forceKey, forceRefresh, now)) return null;
@@ -466,11 +536,10 @@ export const fetchGenericQuota: QuotaFetcher = async (connectionId, connection) 
   let usage: unknown;
   try {
     const fetchUsage = usageFetcherOverride ?? (await import("./usage.ts")).getUsageForProvider;
-    usage = await fetchUsage(conn as Parameters<typeof getUsageForProvider>[0], {
-      ...(forceRefresh ? { forceRefresh: true } : {}),
-    });
+    const options = forceRefresh ? { forceRefresh, quotaOnly: true } : {};
+    usage = await fetchUsage(conn as Parameters<typeof getUsageForProvider>[0], options);
   } catch {
-    markPendingForceRefreshMiss(forceKey);
+    markPendingForceRefreshMiss(forceKey, refreshStamp);
     return null;
   }
 
@@ -512,7 +581,7 @@ export function invalidateGenericQuotaCache(provider: string, connectionId: stri
   // Next fetch must bypass provider-inner usage caches (agy retrieveUserQuota /
   // weekly are 60s–5min). Without this, dropping the 60s wrapper recaches stale.
   // TTL matches those inner caches: after 5min the flag is a no-op.
-  pendingForceRefresh.set(forceKey, Date.now());
+  pendingForceRefresh.set(forceKey, { at: Date.now() });
   pendingForceRefreshMiss.delete(forceKey);
 }
 

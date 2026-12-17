@@ -1,8 +1,6 @@
 import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
 import { register } from "../registry.ts";
-import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
-import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
-import { readChatCacheReadCounter } from "../helpers/chatCacheRead.ts";
+import { projectChatToClaudeUsage } from "../helpers/chatToClaudeUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import {
@@ -330,98 +328,6 @@ function flushTruncatedClaudeStream(state) {
   return results;
 }
 
-// First numeric value among `candidates`, else 0. Used to read usage fields
-// that upstreams report under either Chat Completions or Responses naming.
-function firstNumber(...candidates: unknown[]): number {
-  for (const value of candidates) {
-    if (typeof value === "number") return value;
-  }
-  return 0;
-}
-
-// Normalize an upstream usage block to prompt/output/cache counters, accepting
-// both OpenAI chat-completions naming (prompt_tokens / completion_tokens /
-// prompt_tokens_details) and Responses naming (input_tokens / output_tokens /
-// input_tokens_details): several OpenAI-compatible upstreams report the latter,
-// and the rest of the pipeline (stream.ts usage aggregation, usageTracking.ts,
-// openai-responses.ts) already reads both.
-function readUsageCounters(usage) {
-  const promptDetails = usage.prompt_tokens_details;
-  const inputDetails = usage.input_tokens_details;
-  return {
-    promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
-    outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
-    reportedCacheReadTokens: readChatCacheReadCounter(usage),
-    cacheCreateTokens: isTopLevelCacheWriteOnly(usage) ? null : readCacheWriteUsage(usage).total,
-    writeInPrompt:
-      (promptDetails?.cache_creation_in_prompt ?? inputDetails?.cache_creation_in_prompt) !== false,
-    reasoningTokens: firstNumber(
-      usage.completion_tokens_details?.reasoning_tokens ??
-        usage.output_tokens_details?.reasoning_tokens ??
-        usage.reasoning_tokens
-    ),
-  };
-}
-
-// Harvest the upstream usage block from any chunk, including trailing
-// usage-only chunks that carry `choices: []` (#11817).
-function trackUsageFromChunk(chunk, state) {
-  if (!chunk.usage || typeof chunk.usage !== "object") return;
-  const {
-    promptTokens,
-    outputTokens,
-    reportedCacheReadTokens,
-    cacheCreateTokens,
-    writeInPrompt,
-    reasoningTokens,
-  } = readUsageCounters(chunk.usage);
-
-  // #2215 reports cache creation outside prompt_tokens.
-  const inputTokens = Math.max(
-    0,
-    promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? (cacheCreateTokens ?? 0) : 0)
-  );
-  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
-  // A partial follow-up snapshot may omit the cache-creation total while the state
-  // retains it from an earlier chunk. mergeCacheCreationFields only preserves a total
-  // that arrived with tier buckets, so carry the retained plain total explicitly.
-  const previousCreation =
-    typeof state.usage?.cache_creation_input_tokens === "number"
-      ? state.usage.cache_creation_input_tokens
-      : 0;
-  const creationTokens = cacheCreateTokens !== null ? cacheCreateTokens : previousCreation;
-  // Anthropic's input_tokens EXCLUDES both cache counters, but call_logs and every
-  // accounting consumer treat prompt_tokens as the full input total. Keep the full
-  // count beside the client projection: dropping it made a cached Claude turn log
-  // the uncached tail as tokens_in (103152-token prompt recorded as 496).
-  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + creationTokens;
-
-  state.usage = {
-    ...creationFields,
-    ...(creationTokens > 0 ? { cache_creation_input_tokens: creationTokens } : {}),
-    prompt_tokens: fullPromptTokens,
-    input_tokens: inputTokens,
-    output_tokens: outputTokens,
-  };
-
-  // A reported zero is evidence of no cached input, not an unknown count.
-  if (reportedCacheReadTokens !== undefined) {
-    state.usage.cache_read_input_tokens = reportedCacheReadTokens;
-  }
-
-  // Add cache_creation_input_tokens if present
-  if (cacheCreateTokens !== null) {
-    state.usage.cache_creation_input_tokens = cacheCreateTokens;
-  }
-
-  // Reasoning is already included in output_tokens — never add it on top. Keep the
-  // count on the shared state so streaming usage accounting (tokens_reasoning) does
-  // not lose it on this pivot; message_delta strips it from the client payload.
-  if (reasoningTokens > 0) {
-    state.usage.reasoning_tokens = reasoningTokens;
-  }
-}
-
 // Client-facing Claude usage: the accounting-only reasoning_tokens and the full
 // prompt_tokens total are not part of the Anthropic usage shape (Claude clients
 // add cache_read_input_tokens to input_tokens themselves).
@@ -462,6 +368,20 @@ function extractDotsToolCalls(
   };
 }
 
+// Harvest upstream usage (including trailing `choices: []` chunks) while preserving the
+// full `prompt_tokens` for accounting (`toClaudeClientUsage` strips it before emission).
+function trackUsageFromChunk(chunkUsage, state) {
+  const projected = projectChatToClaudeUsage(chunkUsage, state.usage, { clampCacheRead: false });
+  const fullPromptTokens =
+    (Number(projected.input_tokens) || 0) +
+    (Number(projected.cache_read_input_tokens) || 0) +
+    (Number(projected.cache_creation_input_tokens) || 0);
+  state.usage = {
+    ...projected,
+    prompt_tokens: fullPromptTokens,
+  };
+}
+
 // Convert OpenAI stream chunk to Claude format
 export function openaiToClaudeResponse(chunk, state) {
   if (!chunk && !state.pendingClaudeFinishChoice) return flushTruncatedClaudeStream(state);
@@ -485,7 +405,7 @@ export function openaiToClaudeResponse(chunk, state) {
   // (pendingClaudeFinishChoice) holds the terminal emission open until either
   // real usage has arrived or a genuine flush forces it, so the message_delta
   // actually sent to the client carries the correct numbers (#11817 follow-up).
-  if (chunk) trackUsageFromChunk(chunk, state);
+  if (hasChunkUsage) trackUsageFromChunk(chunkUsage, state);
 
   const chunkChoice = chunk?.choices?.[0];
   const flushingPendingFinish = !chunkChoice && Boolean(state.pendingClaudeFinishChoice);

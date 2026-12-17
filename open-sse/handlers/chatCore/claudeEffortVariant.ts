@@ -111,7 +111,7 @@ export function resolveClaudeEffortVariantBase(
   // Cursor advertises native effort-suffixed ids. Its executor resolves exact
   // live-catalog ids before applying its own suffix fallback; stripping here
   // destroys that information before the executor can see it.
-  if (isCursorProvider(provider)) return null;
+  if (isCursorProvider(provider) || provider === "agy-acp") return null;
   // Devin CLI catalogs embed the effort tier in the model id itself
   // (`claude-opus-5-low` is a distinct upstream model). Stripping the suffix
   // would dispatch a base id that does not exist upstream, so keep the id
@@ -186,6 +186,19 @@ export function applyClaudeEffortVariant(opts: {
   sourceFormat: string;
 }): { effectiveModel: string; log: string | null } {
   const { provider, body, sourceFormat } = opts;
+  // The Claude → OpenAI pivot reads output_config, and ACP resolves native suffixes itself.
+  if (
+    provider === "agy-acp" &&
+    sourceFormat === FORMATS.CLAUDE &&
+    body &&
+    typeof body === "object"
+  ) {
+    const request = body as Record<string, unknown>;
+    const output = request.output_config as Record<string, unknown> | undefined;
+    if (!output?.effort && typeof request.reasoning_effort === "string") {
+      request.output_config = { ...output, effort: request.reasoning_effort };
+    }
+  }
   const variant = resolveClaudeEffortVariantBase(provider, opts.effectiveModel);
   if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
 
