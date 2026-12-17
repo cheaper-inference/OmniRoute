@@ -1184,6 +1184,41 @@ export class CommandCodeExecutor extends BaseExecutor {
       : this.buildUrl(model);
 
     const providerSpecificData = credentials?.providerSpecificData;
+
+    // CLI-first: plans without Provider API access (e.g. the $1 Go plan) always die
+    // on the provider endpoint, so that round trip is a guaranteed ~0.7 s loss on every
+    // request (~12% of end-to-end latency, measured over 11 requests). When enabled,
+    // post to the CLI endpoint first and only fall back to the Provider API when the
+    // CLI path itself fails. Opt-in: COMMAND_CODE_CLI_FIRST=true, or
+    // providerSpecificData.cliFirst === true per connection (same shape as zdrEnabled).
+    const psdFlags = providerSpecificData as { cliFirst?: unknown } | null | undefined;
+    const cliFirst =
+      psdFlags?.cliFirst === true ||
+      /^(1|true|yes)$/i.test((process.env.COMMAND_CODE_CLI_FIRST ?? "").trim());
+    let cliAttempted = false;
+    if (cliFirst) {
+      const firstShaped = isResponsesShapedBody(sanitizedBody)
+        ? projectResponsesForCli(sanitizedBody as JsonRecord)
+        : sanitizedBody;
+      if (firstShaped !== null) {
+        cliAttempted = true;
+        const cliResult = await this.executeCliFallback({
+          model,
+          sanitizedBody: firstShaped,
+          stream,
+          apiKey,
+          connectionId: credentials?.connectionId,
+          clientHeaders,
+          signal,
+          upstreamExtraHeaders,
+          providerSpecificData,
+        });
+        // The CLI endpoint refused too: fall through to the Provider API below so the
+        // caller sees one error instead of the CLI error hiding the provider one.
+        if (cliResult.response.ok) return cliResult;
+      }
+    }
+
     const headers = this.buildProviderHeaders({
       model,
       apiKey,
@@ -1239,7 +1274,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       const cliShaped = isResponsesShapedBody(sanitizedBody)
         ? projectResponsesForCli(sanitizedBody as JsonRecord)
         : sanitizedBody;
-      if (cliShaped !== null) {
+      if (cliShaped !== null && !cliAttempted) {
         return this.executeCliFallback({
           model,
           sanitizedBody: cliShaped,
