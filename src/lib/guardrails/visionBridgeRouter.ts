@@ -98,10 +98,12 @@ let noCandidateCache = new Map<string, number>();
 let pendingSelections = new Map<string, Set<SelectionFlight>>();
 
 function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDeps): boolean {
-  return a.hasUsableCredentials === b.hasUsableCredentials &&
+  return (
+    a.hasUsableCredentials === b.hasUsableCredentials &&
     a.getActiveSyncedCatalog === b.getActiveSyncedCatalog &&
     a.isModelLocked === b.isModelLocked &&
-    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider;
+    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider
+  );
 }
 
 /**
@@ -560,16 +562,25 @@ export async function getBestVisionModel(
   const finish = async (result: Promise<string | null>): Promise<string | null> => {
     const member = await result;
     if (flights !== pendingSelections) return getBestVisionModel(config, deps);
-    return member === null ? null : virtualCombo ?? member;
+    return member === null ? null : (virtualCombo ?? member);
   };
   // A zero negative TTL explicitly asks to rescan on every call.
-  const numbers = [fullConfig.noCandidateCacheTtlMs, fullConfig.selectionCacheTtlMs,
-    fullConfig.minLatencySamples, fullConfig.maxFallbackAttempts];
-  if (fullConfig.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite)) return finish(scan());
-  const key = JSON.stringify([fullConfig.cacheScope ?? null, fullConfig.fixedModel ?? null,
-    [...fullConfig.excludedModels].sort(), ...numbers]);
+  const numbers = [
+    fullConfig.noCandidateCacheTtlMs,
+    fullConfig.selectionCacheTtlMs,
+    fullConfig.minLatencySamples,
+    fullConfig.maxFallbackAttempts,
+  ];
+  if (fullConfig.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite))
+    return finish(scan());
+  const key = JSON.stringify([
+    fullConfig.cacheScope ?? null,
+    fullConfig.fixedModel ?? null,
+    [...fullConfig.excludedModels].sort(),
+    ...numbers,
+  ]);
   let group = flights.get(key);
-  const existing = group && [...group].find(flight => sameSelectionChecks(flight.deps, deps));
+  const existing = group && [...group].find((flight) => sameSelectionChecks(flight.deps, deps));
   if (existing) {
     const shared = await existing.result;
     if (flights !== pendingSelections) return getBestVisionModel(config, deps);
@@ -582,7 +593,7 @@ export async function getBestVisionModel(
     if (permitted) return virtualCombo ?? shared;
     return finish(scan());
   }
-  if (!group) flights.set(key, group = new Set());
+  if (!group) flights.set(key, (group = new Set()));
   const flight = { deps, result: Promise.resolve().then(scan) };
   group.add(flight);
   try {
