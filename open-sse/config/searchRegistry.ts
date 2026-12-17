@@ -100,6 +100,9 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     costPerQuery: DEEPSEEK_TOOL_COST_USD,
+    // It borrows the operator's DeepSeek chat key and refuses country, offset and long
+    // queries, so automatic search must not move to it just because a chat key exists.
+    explicitOnly: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
