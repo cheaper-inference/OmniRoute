@@ -1571,10 +1571,14 @@ export async function syncAllProviderLimits(
     concurrency = getProviderLimitsConcurrency(),
     connectionIds,
   } = options;
+  // The scheduled sweep leaves banned accounts alone: each poll of a banned org adds one
+  // more upstream rejection. Manual syncs and per-card reads still check live, so a
+  // wrongly banned account can clear itself.
+  const skipBanned = source === "scheduled";
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  );
+  ).filter((c) => !(skipBanned && c.testStatus === "banned"));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
