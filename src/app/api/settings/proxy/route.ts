@@ -318,6 +318,29 @@ export async function GET(request: Request) {
   return readProxyConfig(request);
 }
 
+/** Effective proxy of one connection, credentials redacted. */
+async function readResolvedProxy(resolveId: string): Promise<Response> {
+  const result = await resolveProxyForConnection(resolveId);
+  return Response.json(
+    isJsonObject(result) ? { ...result, proxy: redactProxyValue(result.proxy) } : result
+  );
+}
+
+/** Proxy of one level: the registry assignment first, then the legacy config. */
+async function readLevelProxy(level: string, id: string | null): Promise<Response> {
+  const proxyData = await getRegistryProxyForLevel(level, id);
+  if (proxyData) {
+    return Response.json({
+      level,
+      id: level === "global" ? null : id,
+      proxy: redactProxyValue(toProxyConfig(proxyData)),
+    });
+  }
+
+  const proxy = await getProxyForLevel(level, id);
+  return Response.json({ level, id, proxy: redactProxyValue(proxy) });
+}
+
 /** Single-resolve, level-scoped and full-config reads. */
 async function readProxyConfig(request: Request): Promise<Response> {
   try {
@@ -327,26 +350,8 @@ async function readProxyConfig(request: Request): Promise<Response> {
     const resolveId = searchParams.get("resolve");
 
     // Resolve effective proxy for a connection
-    if (resolveId) {
-      const result = await resolveProxyForConnection(resolveId);
-      return Response.json(
-        isJsonObject(result) ? { ...result, proxy: redactProxyValue(result.proxy) } : result
-      );
-    }
-
-    if (level) {
-      const proxyData = await getRegistryProxyForLevel(level, id);
-      if (proxyData) {
-        return Response.json({
-          level,
-          id: level === "global" ? null : id,
-          proxy: redactProxyValue(toProxyConfig(proxyData)),
-        });
-      }
-
-      const proxy = await getProxyForLevel(level, id);
-      return Response.json({ level, id, proxy: redactProxyValue(proxy) });
-    }
+    if (resolveId) return await readResolvedProxy(resolveId);
+    if (level) return await readLevelProxy(level, id);
 
     // Get full config
     const config = await getProxyConfig();
