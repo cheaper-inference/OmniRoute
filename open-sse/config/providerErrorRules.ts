@@ -164,6 +164,18 @@ export function setOperatorProviderErrorRules(
   }
 }
 
+// "OpenCode Go usage limit reached (monthly, resets in 9d 7h). ..." (also "5-hour,
+// resets in 3h 34m"): the paid plan's own window, so it belongs to the account.
+const OPENCODE_GO_PLAN_LIMIT_RULE: ProviderErrorRule = {
+  id: "opencode-go-plan-limit",
+  match: ({ status, body }) => {
+    if (status !== 429) return null;
+    const cooldownMs = parseGoPlanLimitResetMs(JSON.stringify(body ?? ""));
+    if (cooldownMs === null) return null;
+    return { reason: "quota_exhausted", scope: "connection", cooldownMs };
+  },
+};
+
 // ─── Opencode ───────────────────────────────────────────────────────────────────
 // Opencode Go uses an account-wide quota. The body usually says "rate limit
 // reached" but the presence of `x-ratelimit-remaining-requests: 0` is the
@@ -219,17 +231,7 @@ function buildOpencodeRules(): ProviderErrorRule[] {
         };
       },
     },
-    {
-      // "OpenCode Go usage limit reached (monthly, resets in 9d 7h). ..." (also "5-hour,
-      // resets in 3h 34m"): the paid plan's own window, so it belongs to the account.
-      id: "opencode-go-plan-limit",
-      match: ({ status, body }) => {
-        if (status !== 429) return null;
-        const cooldownMs = parseGoPlanLimitResetMs(JSON.stringify(body ?? ""));
-        if (cooldownMs === null) return null;
-        return { reason: "quota_exhausted", scope: "connection", cooldownMs };
-      },
-    },
+    OPENCODE_GO_PLAN_LIMIT_RULE,
     {
       id: "opencode-quota-exhausted-headers",
       match: ({ status, headers }) => {
