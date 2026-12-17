@@ -6,6 +6,7 @@
  */
 
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
+const DEFAULT_PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES = 5;
 
 export function getProviderLimitsSyncIntervalMinutes(): number {
   const raw = Number.parseInt(process.env.PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES ?? "", 10);
@@ -14,6 +15,29 @@ export function getProviderLimitsSyncIntervalMinutes(): number {
 
 export function getProviderLimitsSyncIntervalMs(): number {
   return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
+}
+
+export function getProviderLimitsApiKeySyncIntervalMinutes(): number {
+  const raw = Number.parseInt(process.env.PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES ?? "", 10);
+  return Number.isFinite(raw) && raw > 0
+    ? raw
+    : DEFAULT_PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES;
+}
+
+export function getProviderLimitsApiKeySyncIntervalMs(): number {
+  return getProviderLimitsApiKeySyncIntervalMinutes() * 60 * 1000;
+}
+
+export function getProviderLimitsConnectionSyncIntervalMs(connection: {
+  authType?: string | null;
+}): number {
+  return connection.authType === "oauth"
+    ? getProviderLimitsSyncIntervalMs()
+    : getProviderLimitsApiKeySyncIntervalMs();
+}
+
+export function getProviderLimitsSchedulerTickIntervalMs(): number {
+  return Math.min(getProviderLimitsSyncIntervalMs(), getProviderLimitsApiKeySyncIntervalMs());
 }
 
 /** Default gap (ms) inserted between two consecutive OAuth quota fetches. */

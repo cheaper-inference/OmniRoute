@@ -31,7 +31,10 @@ import {
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
-import { getProviderLimitsSyncSpacingMs } from "@/lib/usage/providerLimitsSync";
+import {
+  getProviderLimitsConnectionSyncIntervalMs,
+  getProviderLimitsSyncSpacingMs,
+} from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
 import {
   registerCodexQuotaRecoveryRefresh,
@@ -185,6 +188,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "vercel-ai-gateway",
 ]);
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
+const PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY = "provider_limits_auto_sync_next_due";
 const DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = 5_000;
 const pendingPostUsageRefreshes = new Set<string>();
 
@@ -975,6 +979,74 @@ async function setLastProviderLimitsAutoSyncTime(timestamp: string): Promise<voi
   await updateSettings({ [PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY]: timestamp });
 }
 
+function parseProviderLimitsAutoSyncNextDueMap(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) return {};
+  const nextDueMap: Record<string, number> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      nextDueMap[id] = value;
+    }
+  }
+  return nextDueMap;
+}
+
+async function getActiveSupportedUsageConnections(): Promise<ProviderConnectionLike[]> {
+  const connectionRows = (await getProviderConnections({
+    isActive: true,
+  })) as unknown as ProviderConnectionLike[];
+  return connectionRows.filter(isSupportedUsageConnection);
+}
+
+export async function getDueProviderLimitsConnectionIds(
+  nowMs: number = Date.now()
+): Promise<string[]> {
+  const connections = await getActiveSupportedUsageConnections();
+  let nextDueMap: Record<string, number> = {};
+  try {
+    const settings = await getSettings();
+    nextDueMap = parseProviderLimitsAutoSyncNextDueMap(
+      settings[PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY]
+    );
+  } catch {
+    nextDueMap = {};
+  }
+  return connections
+    .filter((connection) => {
+      const nextDue = nextDueMap[connection.id];
+      return typeof nextDue !== "number" || !Number.isFinite(nextDue) || nowMs >= nextDue;
+    })
+    .map((connection) => connection.id);
+}
+
+export async function markProviderLimitsSyncAttempted(
+  connectionIds: string[],
+  nowMs: number = Date.now()
+): Promise<void> {
+  const connections = await getActiveSupportedUsageConnections();
+  const settings = await getSettings();
+  const rawMap = settings[PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY];
+  const currentMap = parseProviderLimitsAutoSyncNextDueMap(rawMap);
+  const attemptedIds = new Set(connectionIds);
+  const nextMap: Record<string, number> = {};
+
+  for (const connection of connections) {
+    if (attemptedIds.has(connection.id)) {
+      nextMap[connection.id] = nowMs + getProviderLimitsConnectionSyncIntervalMs(connection);
+    } else {
+      const existing = currentMap[connection.id];
+      if (typeof existing === "number" && Number.isFinite(existing)) {
+        nextMap[connection.id] = existing;
+      }
+    }
+  }
+
+  if (isRecord(rawMap) && JSON.stringify(nextMap) === JSON.stringify(rawMap)) {
+    return;
+  }
+
+  await updateSettings({ [PROVIDER_LIMITS_AUTO_SYNC_NEXT_DUE_SETTING_KEY]: nextMap });
+}
+
 export function getCachedProviderLimitsMap(): Record<string, ProviderLimitsCacheEntry> {
   return getAllProviderLimitsCache();
 }
@@ -1407,6 +1479,7 @@ export async function syncAllProviderLimits(
   options: {
     source?: SyncSource;
     concurrency?: number;
+    connectionIds?: string[];
   } = {}
 ): Promise<{
   total: number;
@@ -1415,11 +1488,16 @@ export async function syncAllProviderLimits(
   caches: Record<string, ProviderLimitsCacheEntry>;
   errors: Record<string, string>;
 }> {
-  const { source = "manual", concurrency = getProviderLimitsConcurrency() } = options;
-  const connectionRows = (await getProviderConnections({
-    isActive: true,
-  })) as unknown as ProviderConnectionLike[];
-  const connections = connectionRows.filter(isSupportedUsageConnection);
+  const {
+    source = "manual",
+    concurrency = getProviderLimitsConcurrency(),
+    connectionIds,
+  } = options;
+  const supportedConnections = await getActiveSupportedUsageConnections();
+  const connectionIdSet = connectionIds ? new Set(connectionIds) : null;
+  const connections = connectionIdSet
+    ? supportedConnections.filter((connection) => connectionIdSet.has(connection.id))
+    : supportedConnections;
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
