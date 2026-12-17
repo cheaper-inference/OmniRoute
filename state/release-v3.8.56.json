@@ -94,7 +94,19 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-17T18:05:28Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b463-a5a79936214d",
+      "requestedAt": "2026-12-17T19:10:02.542Z",
+      "afterMs": 1797534575000,
+      "runIds": [
+        50129810319
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (7/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -176,45 +188,11 @@
     "ciRuns": 341,
     "landedPrs": 777,
     "landedBatches": 311,
-    "redBatches": 34,
+    "redBatches": 35,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T22:12:09.702Z",
-      "type": "landed",
-      "batchId": "b413",
-      "prs": [
-        20407,
-        21445,
-        21485,
-        23097,
-        23104
-      ],
-      "sha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49917690426"
-    },
-    {
-      "at": "2026-12-16T22:13:08.863Z",
-      "type": "batch-started",
-      "batchId": "b415",
-      "prs": [
-        20305,
-        23122,
-        23120
-      ],
-      "sha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
-      "detail": "3 PR(s) on 305c91d072fb; window 10; stacked on b414, compared with 9445ced969df",
-      "labeledAt": {
-        "20305": "2026-12-16T22:03:36Z",
-        "23120": "2026-12-16T22:05:16Z",
-        "23122": "2026-12-16T22:05:06Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49917690426"
-    },
     {
       "at": "2026-12-16T22:16:29.982Z",
       "type": "checks-green",
@@ -2919,9 +2897,46 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50131049423"
+    },
+    {
+      "at": "2026-12-17T19:10:02.543Z",
+      "type": "checks-red",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50134683769"
+    },
+    {
+      "at": "2026-12-17T19:10:02.543Z",
+      "type": "flaky-rerun",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "detail": "re-running the failed jobs of b463 once (Gate / CI, Unit Tests (7/16)) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50134683769"
     }
   ],
-  "updatedAt": "2026-12-17T18:52:53.097Z",
+  "updatedAt": "2026-12-17T19:10:19.811Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3037,7 +3052,7 @@
         }
       ],
       "startedAt": "2026-12-17T18:52:46.002Z",
-      "status": "testing"
+      "status": "red"
     }
   ]
 }
