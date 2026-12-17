@@ -10,6 +10,7 @@ import Input from "@/shared/components/Input";
 import { UsageLimitSettings } from "@/app/(dashboard)/dashboard/api-manager/components/UsageLimitSettings";
 import type { ApiKeyAccessFormState } from "../useApiKeyAccessForm";
 import TabErrorList from "./TabErrorList";
+import EffectiveBudgetCard from "../../../../costs/budget-rules/EffectiveBudgetCard";
 
 interface LimitsTabProps {
   formState: ApiKeyAccessFormState;
@@ -28,6 +29,8 @@ interface LimitsTabProps {
   setWeeklyUsageLimitUsd: (val: string) => void;
   setFiveHourUsageLimitUsd: (val: string) => void;
   errors?: string[];
+  /** Id of the key being edited; shows its read-only effective budget. */
+  keyId?: string;
 }
 
 type LimitsSectionProps<K extends keyof LimitsTabProps> = Pick<LimitsTabProps, "formState" | K>;
@@ -307,10 +310,13 @@ export default function LimitsTab({
   setWeeklyUsageLimitUsd,
   setFiveHourUsageLimitUsd,
   errors,
+  keyId,
 }: LimitsTabProps) {
   return (
     <div className="flex flex-col gap-5">
       <TabErrorList errors={errors} />
+
+      {keyId && <EffectiveBudgetCard keyId={keyId} />}
 
       {/* Max Sessions Limit (T08) */}
       <MaxSessionsField formState={formState} setMaxSessions={setMaxSessions} />

@@ -236,6 +236,42 @@ function contentBlockDeltaIsRealSignal(parsed: Record<string, unknown>): boolean
   return typeof text === "string" && text.length > 0;
 }
 
+/** Maximum time to wait for a content verdict after the first lifecycle progress event. */
+export const STREAM_PEEK_PROGRESS_GRACE_MS = 1000;
+
+function hasOpenAIRoleDelta(parsed: Record<string, unknown>): boolean {
+  const choices = parsed.choices;
+  return (
+    Array.isArray(choices) &&
+    choices.some((choice) => {
+      const delta = isRecord(choice) ? choice.delta : null;
+      const role = isRecord(delta) ? delta.role : null;
+      return typeof role === "string" && role.length > 0;
+    })
+  );
+}
+
+/** These frames signal a turn has started, including turns with silent thinking. */
+function isLifecycleProgressEvent(eventType: string, parsed: Record<string, unknown>): boolean {
+  switch (eventType) {
+    case "message_start":
+    case "content_block_start":
+    case "response.created":
+    case "response.in_progress":
+      return true;
+    case "content_block_delta": {
+      const deltaType = asObject(parsed, "delta")?.type;
+      return (
+        deltaType === "thinking_delta" ||
+        deltaType === "signature_delta" ||
+        deltaType === "input_json_delta"
+      );
+    }
+    default:
+      return isOpenAIChoicesPayload(parsed) && hasOpenAIRoleDelta(parsed);
+  }
+}
+
 /** A message_delta closes the lifecycle once it carries a stop_reason. */
 function messageDeltaEndsLifecycle(parsed: Record<string, unknown>): boolean {
   return asObject(parsed, "delta")?.stop_reason != null;
@@ -453,6 +489,25 @@ function describeStreamingFailure(failure: StreamingUpstreamFailure | null): str
 }
 
 type StreamingPeekOutcome = "content" | "error" | null;
+type StreamingPeekRead = ReadableStreamReadResult<Uint8Array>;
+
+function readSsePeek(
+  read: Promise<StreamingPeekRead>,
+  aborted: Promise<"aborted"> | null,
+  progressDeadline: number | null
+): Promise<StreamingPeekRead | "aborted" | "grace"> {
+  const readers: Promise<StreamingPeekRead | "aborted" | "grace">[] = [read];
+  if (aborted) readers.push(aborted);
+  if (progressDeadline === null) return Promise.race(readers);
+
+  let timer: ReturnType<typeof setTimeout>;
+  readers.push(
+    new Promise<"grace">((resolve) => {
+      timer = setTimeout(() => resolve("grace"), Math.max(0, progressDeadline - Date.now()));
+    })
+  );
+  return Promise.race(readers).finally(() => clearTimeout(timer));
+}
 
 function parseJsonRecord(data: string): Record<string, unknown> | null {
   try {
@@ -587,6 +642,7 @@ export async function validateResponseQuality(
     // check below so a stream that already produced content before an error
     // is not misclassified as "aborted before content" (#12723 follow-up).
     let anyContentFound = false;
+    let progressDeadline: number | null = null;
     const sseLineNormalizer = createSSEDataLineNormalizer();
     let pendingEventType = "";
 
@@ -667,22 +723,26 @@ export async function validateResponseQuality(
           deprecation.checkDone = true;
           return "content";
         }
+        if (isLifecycleProgressEvent(eventType, parsed)) {
+          progressDeadline ??= Date.now() + STREAM_PEEK_PROGRESS_GRACE_MS;
+        }
       }
       return null;
     }
 
     /**
      * Build a Response whose body first replays all bytes in `bufferedChunks`,
-     * then forwards the remainder of `readerToForward` chunk-by-chunk.
+     * then forwards the source, starting with any read already in flight.
      * Preserves the original response's status, statusText, and headers.
      */
-    function buildReplayResponse(
-      readerToForward: ReadableStreamDefaultReader<Uint8Array>
-    ): Response {
+    function buildReplayResponse(inFlightRead?: Promise<StreamingPeekRead>): Response {
       // Snapshot the prefix so mutations after this point don't affect it.
       const prefix = bufferedChunks.slice();
       let prefixIdx = 0;
       let replayCancelled = false;
+      let carriedRead = inFlightRead;
+      const releasedByGrace = inFlightRead !== undefined;
+      const managesReader = preContentTransportRecovery || releasedByGrace;
       const stream = new ReadableStream<Uint8Array>({
         async pull(controller) {
           // 1. Drain the buffered prefix one chunk at a time.
@@ -692,23 +752,28 @@ export async function validateResponseQuality(
           }
           // 2. Forward the remainder from the original reader.
           try {
-            const { done, value } = await readerToForward.read();
+            const read = carriedRead ?? reader.read();
+            carriedRead = undefined;
+            const { done, value } = await read;
             if (replayCancelled) return;
             if (done) {
-              if (preContentTransportRecovery) cancelPeekReader();
+              if (managesReader) cancelPeekReader();
               controller.close();
             } else {
               controller.enqueue(value);
             }
-          } catch {
-            if (preContentTransportRecovery) cancelPeekReader();
-            if (!replayCancelled) controller.close();
+          } catch (error) {
+            if (managesReader) cancelPeekReader();
+            if (replayCancelled) return;
+            if (releasedByGrace) controller.error(error);
+            else controller.close();
           }
         },
-        ...(preContentTransportRecovery
+        ...(managesReader
           ? {
               cancel(reason: unknown) {
                 replayCancelled = true;
+                carriedRead = undefined;
                 cancelPeekReader(reason);
               },
             }
@@ -732,17 +797,18 @@ export async function validateResponseQuality(
           else signal.addEventListener("abort", onAbort, { once: true });
         })
       : null;
-    const readOrAbort = async () => {
-      if (!abortedPromise) return reader.read();
-      const r = await Promise.race([reader.read(), abortedPromise]);
-      return r === "aborted" ? null : r;
-    };
-
     // Main bounded-peek loop.
     try {
       while (true) {
-        const next = await readOrAbort();
-        if (next === null) {
+        // Give a pending deprecation notice or an observed terminal frame the
+        // release's existing verdict, even if the grace would expire first.
+        const deadline = deprecation.sawContentSignal || sawTerminator ? null : progressDeadline;
+        const read = reader.read();
+        const next = await readSsePeek(read, abortedPromise, deadline);
+        if (next === "grace") {
+          return { valid: true, clonedResponse: buildReplayResponse(read) };
+        }
+        if (next === "aborted") {
           // Same as the error path: never await cancel() on a tee branch.
           if (preContentTransportRecovery) cancelPeekReader(signal?.reason);
           else reader.cancel(signal?.reason).catch(() => {});
@@ -771,7 +837,7 @@ export async function validateResponseQuality(
           }
 
           if (deprecation.sawContentSignal) {
-            return { valid: true, clonedResponse: buildReplayResponse(reader) };
+            return { valid: true, clonedResponse: buildReplayResponse() };
           }
 
           if (sse.hasMessageStart && sse.hasLifecycleEnd && !sse.hasRealContent) {
@@ -786,7 +852,7 @@ export async function validateResponseQuality(
                 (permitsEmptyTurn() &&
                   (sse.stopReason === "end_turn" || sse.stopReason === "stop_sequence")))
             ) {
-              return { valid: true, clonedResponse: buildReplayResponse(reader) };
+              return { valid: true, clonedResponse: buildReplayResponse() };
             }
             // Complete Claude lifecycle with zero content blocks, or with
             // content_block_start/stop pairs that never carried real text/
@@ -852,8 +918,7 @@ export async function validateResponseQuality(
           // `outcome === "content"` branch above and never reaches here —
           // this branch only fires on genuinely empty completions.
           if (openAi.hasChoicePayload && openAi.hasTerminalMarker) {
-            if (permitsEmptyTurn())
-              return { valid: true, clonedResponse: buildReplayResponse(reader) };
+            if (permitsEmptyTurn()) return { valid: true, clonedResponse: buildReplayResponse() };
             log.warn?.(
               "COMBO",
               "Streaming OpenAI-shape response reached finish_reason/[DONE] with no content, reasoning, or tool_calls — marking as invalid for combo failover"
@@ -864,7 +929,7 @@ export async function validateResponseQuality(
           // Incomplete lifecycle or non-Claude stream — replay all buffered
           // bytes. The reader is exhausted so the forwarding reader will
           // immediately signal done.
-          const clonedResponse = buildReplayResponse(reader);
+          const clonedResponse = buildReplayResponse();
           return { valid: true, clonedResponse };
         }
 
@@ -899,7 +964,7 @@ export async function validateResponseQuality(
           // clonedResponse that replays all buffered bytes (the current chunk
           // is already in bufferedChunks) and then forwards the remainder of
           // the original reader unchanged.
-          const clonedResponse = buildReplayResponse(reader);
+          const clonedResponse = buildReplayResponse();
           return { valid: true, clonedResponse };
         }
 
@@ -908,7 +973,7 @@ export async function validateResponseQuality(
             "COMBO",
             `Streaming peek reached ${PEEK_BYTE_CAP} bytes before a content verdict — forwarding the rest without further buffering`
           );
-          const clonedResponse = buildReplayResponse(reader);
+          const clonedResponse = buildReplayResponse();
           return { valid: true, clonedResponse };
         }
       }

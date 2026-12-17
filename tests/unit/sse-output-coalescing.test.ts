@@ -119,7 +119,7 @@ test("SSE_FRAME_COALESCE_MS batches a burst into a few enqueues with byte-identi
   assert.equal(batched.join(""), plain.join(""));
 });
 
-test("SSE_FRAME_COALESCE_MS never delays the first frame or a terminal frame", async (t) => {
+test("SSE_FRAME_COALESCE_MS flushes the withheld terminal at EOF without the window timer", async (t) => {
   let upstream!: ReadableStreamDefaultController<Uint8Array>;
   const source = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -141,12 +141,15 @@ test("SSE_FRAME_COALESCE_MS never delays the first frame or a terminal frame", a
   assert.equal(decoder.decode(first.value), MESSAGE_START);
 
   upstream.enqueue(encoder.encode(BLOCK_START + textDelta("a") + textDelta("b") + TAIL.join("")));
+  // message_stop is withheld until a clean EOF (it must never be published
+  // before the upstream proves the stream ended without an error), so the
+  // batch and terminal flush together when the upstream closes — not on the
+  // 60 s window timer.
+  upstream.close();
   const tail = await withTimeout(reader.read(), 2000, "terminal frame");
   const text = decoder.decode(tail.value);
-  assert.ok(text.startsWith(BLOCK_START), "batched frames are flushed ahead of the terminal frame");
-  assert.ok(text.endsWith(TAIL[2]), "message_stop is not held back by the window");
-
-  upstream.close();
+  assert.ok(text.startsWith(BLOCK_START), `batched frames are flushed first: ${text}`);
+  assert.ok(text.endsWith(TAIL[2]), `message_stop arrives with the final flush: ${text}`);
   assert.equal((await withTimeout(reader.read(), 2000, "close")).done, true);
 });
 

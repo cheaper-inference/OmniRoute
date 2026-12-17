@@ -1,3 +1,9 @@
+import { resolveProviderName, type ProviderNodeEntry } from "@/lib/display/useProviderNodeMap";
+import {
+  isAnthropicCompatibleProvider,
+  isOpenAICompatibleProvider,
+} from "@/shared/constants/providers";
+
 export const PROVIDER_LABEL: Record<string, string> = {
   chatgpt: "ChatGPT",
   antigravity: "Antigravity",
@@ -12,7 +18,9 @@ export const PROVIDER_LABEL: Record<string, string> = {
   "opencode-go": "OpenCode Go",
   "ollama-cloud": "Ollama Cloud",
   moonshot: "Kimi",
+  kimi: "Kimi",
   "kimi-coding": "Kimi Coding",
+  "kimi-coding-apikey": "Kimi Coding",
   minimax: "MiniMax",
   "minimax-cn": "MiniMax CN",
   nanogpt: "NanoGPT",
@@ -24,7 +32,24 @@ export const PROVIDER_LABEL: Record<string, string> = {
   llmgateway: "LLM Gateway",
   lyceum: "Lyceum",
   clinepass: "ClinePass",
+  "inf-code": "InfCode",
 };
+
+export function buildQuotaProviderLabels(
+  providers: readonly string[],
+  nodeMap: Map<string, ProviderNodeEntry>
+): Record<string, string> {
+  const labels = { ...PROVIDER_LABEL };
+  for (const provider of providers) {
+    if (
+      !Object.hasOwn(labels, provider) &&
+      (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider))
+    ) {
+      labels[provider] = resolveProviderName(provider, nodeMap);
+    }
+  }
+  return labels;
+}
 
 export const PROVIDER_ORDER: Record<string, number> = {
   antigravity: 1,
@@ -38,6 +63,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   "opencode-go": 10,
   "ollama-cloud": 11,
   "kimi-coding": 12,
+  "kimi-coding-apikey": 12,
   minimax: 13,
   "minimax-cn": 14,
   nanogpt: 15,
@@ -46,6 +72,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   llmgateway: 18,
   lyceum: 19,
   clinepass: 20,
+  "inf-code": 21,
 };
 
 export const TIER_FILTERS = [
@@ -60,3 +87,12 @@ export const TIER_FILTERS = [
   { key: "free", labelKey: "tierFree" },
   { key: "unknown", labelKey: "tierUnknown" },
 ];
+
+/** Fold family API-key alias ids into their canonical dashboard quota group. */
+const QUOTA_PROVIDER_GROUP_ALIASES: Readonly<Record<string, string>> = {
+  "kimi-coding-apikey": "kimi-coding",
+};
+
+export function canonicalQuotaProviderGroup(provider: string): string {
+  return QUOTA_PROVIDER_GROUP_ALIASES[provider] ?? provider;
+}

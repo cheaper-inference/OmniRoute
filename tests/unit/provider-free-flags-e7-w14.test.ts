@@ -6,7 +6,6 @@ import { getProviderById } from "@/shared/constants/providers.ts";
 
 const E7_OFF = ["segmind", "yolo-auto", "zenmux-free", "sdwebui", "comfyui"];
 const E7_ON = [
-  "ovhcloud",
   "kie",
   "stability-ai",
   "piapi",
@@ -26,6 +25,14 @@ for (const id of E7_OFF) {
     assert.match(provider.freeNote, /\S/);
   });
 }
+
+test("OVHcloud documents the annual anonymous request limit", () => {
+  const provider = getProviderById("ovhcloud");
+  assert.ok(provider, "ovhcloud must be registered");
+  assert.equal(provider.hasFree, true);
+  assert.match(provider.freeNote, /1 request per model, per IP, per year/);
+  assert.match(provider.freeNote, /2026-12-10/);
+});
 
 for (const id of E7_ON) {
   test(`${id} has a free offer with a dated note`, () => {

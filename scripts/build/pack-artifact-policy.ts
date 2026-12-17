@@ -88,6 +88,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // crashes with ERR_MODULE_NOT_FOUND (regressed in the published 3.8.41 tarball).
   "tls-options.mjs",
   "webdav-handler.mjs",
+  // Optional Antigravity Go crypto/tls HTTP/1.1 sidecar binary (present when built with Go).
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls",
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls.exe",
 ];
 
 export const APP_STAGING_ALLOWED_PATH_PREFIXES: string[] = [
@@ -201,6 +204,7 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/publicOpenApi.mjs",
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
+  "scripts/build/build-antigravity-go-tls.mjs",
   "scripts/build/build-next-isolated.mjs",
   "scripts/build/colocate-standalone.mjs",
   "scripts/build/buildToolRunner.mjs",
@@ -220,6 +224,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/fixPlaywrightAndroid.mjs",
   // #5227: imported at runtime by bin/cli/commands/serve.mjs (heap auto-calibration).
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall` (bin/cli/commands/uninstall.mjs).
+  "scripts/build/uninstall.mjs",
   // #10382: imported at runtime by bin/cli/commands/packs.mjs (optional ML/browser
   // runtime pack management) — shipped via package.json "files", so must be allowed.
   "scripts/packs/optionalPackInstaller.mjs",
@@ -338,6 +344,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall`, so a tarball without it breaks the command.
+  "scripts/build/uninstall.mjs",
   "scripts/build/wreqJsNative.mjs",
   // #10382: runtime imports of bin/cli/commands/packs.mjs (optional packs CLI) —
   // listed REQUIRED so their absence from the tarball fails loudly.

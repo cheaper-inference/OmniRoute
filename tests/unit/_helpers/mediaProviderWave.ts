@@ -63,6 +63,34 @@ interface CheckedQuota extends MediaQuota {
   checkedAt?: string;
 }
 
+/** The shape `WEB_FETCH_FREE_QUOTA` uses: a monthly allowance in the fetch's own unit. */
+interface NativeFetchQuota {
+  monthly: number;
+  unit: string;
+  sharedWithSearch?: boolean;
+}
+
+type FetchQuotaEntry = CheckedQuota | NativeFetchQuota;
+
+/**
+ * `WEB_FETCH_FREE_QUOTA` carries no per-entry date. Its values were checked against the
+ * providers' pricing pages on this date (plan 05 W25 sources, 2026-12-07).
+ */
+export const WEB_FETCH_FREE_QUOTA_CHECKED_AT = "2026-12-07";
+
+/** Reads a fetch quota in either the native `{ monthly, unit }` shape or the checked shape. */
+export function readWebFetchQuota(entry: FetchQuotaEntry): CheckedQuota {
+  if ("monthly" in entry) {
+    return {
+      amount: entry.monthly,
+      unit: entry.unit,
+      period: "month",
+      checkedAt: WEB_FETCH_FREE_QUOTA_CHECKED_AT,
+    };
+  }
+  return entry;
+}
+
 export interface MediaWaveExpectation {
   id: string;
   alias: string;
@@ -93,7 +121,7 @@ export interface MediaWaveFixtures {
   provenance: unknown;
   removed: ReadonlyArray<{ id: string; alias: string }>;
   contribution: (ids: ReadonlySet<string>) => Record<string, number>;
-  webFetchFreeQuota?: Readonly<Record<string, CheckedQuota>>;
+  webFetchFreeQuota?: Readonly<Record<string, FetchQuotaEntry>>;
   optionalApiKey?: (id: string) => boolean;
 }
 
@@ -318,9 +346,10 @@ export function assertMediaWave(
       if (fetchQuota === undefined) {
         throw new Error("WEB_FETCH_FREE_QUOTA is missing on this base: it lands with W25");
       }
-      const entry = ownEntry<CheckedQuota>(fetchQuota, id);
+      const entry = ownEntry<FetchQuotaEntry>(fetchQuota, id);
       assert.ok(entry, `${id} webFetch: missing quota`);
-      actualQuotas.push({ ...entry, kind: entry.kind ?? "webFetch" });
+      const read = readWebFetchQuota(entry);
+      actualQuotas.push({ ...read, kind: read.kind ?? "webFetch" });
     }
 
     for (const identifier of [id, alias]) {
