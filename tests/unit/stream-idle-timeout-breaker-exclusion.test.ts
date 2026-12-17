@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 // Pure predicates — no DB/combo harness needed (mirrors the inline-assertion style
 // used for the other REQUEST_SCOPED_UPSTREAM_ERROR_CODES entries in
@@ -55,5 +56,20 @@ test("a genuine upstream 504 with no OmniRoute-owned code still trips the breake
     ),
     true,
     "a genuine upstream 504 (no stream_idle_timeout code) must still count toward the breaker"
+  );
+});
+
+test("chatHelpers evicts session affinity on stream_idle_timeout while skipping account cooldown", () => {
+  const source = readFileSync(
+    new URL("../../src/sse/handlers/chatHelpers.ts", import.meta.url),
+    "utf8"
+  );
+  const firstGuard = source.indexOf("isRequestScopedUpstreamFailure(failure)");
+  const evictCall = source.indexOf("evictAffinityAfterStreamFailure(");
+  const secondGuard = source.indexOf('failure?.code === "stream_idle_timeout"');
+  assert.ok(firstGuard > 0 && evictCall > firstGuard && secondGuard > evictCall);
+  assert.match(
+    source.slice(firstGuard, evictCall),
+    /isRequestScopedUpstreamFailure\(failure\)\s*&&\s*failure\?\.code !== "stream_idle_timeout"/
   );
 });

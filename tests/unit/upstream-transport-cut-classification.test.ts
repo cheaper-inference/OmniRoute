@@ -20,6 +20,8 @@ test("socket-level transport cuts are recognised for the cooldown guard", () => 
     "terminated (cause: UND_ERR_SOCKET: other side closed)",
     "socket hang up",
     "read ECONNRESET",
+    "read ETIMEDOUT (transport: ETIMEDOUT)",
+    "write EPIPE (transport: EPIPE)",
   ]) {
     assert.equal(isUpstreamTransportCutMessage(message), true, message);
   }

@@ -763,7 +763,8 @@ export async function executeChatWithBreaker({
           Number(failure?.status) === 499 ||
           failure?.code === "client_disconnected" ||
           failure?.type === "client_disconnected" ||
-          isRequestScopedUpstreamFailure(failure) ||
+          isRequestScopedUpstreamFailure(failure) &&
+          failure?.code !== "stream_idle_timeout" ||
           isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
         ) {
           return;
@@ -781,6 +782,7 @@ export async function executeChatWithBreaker({
         // the same kind of upstream drop, so it only moves the session pin.
         if (
           failure?.afterCompletion === true ||
+          failure?.code === "stream_idle_timeout" ||
           (failure?.code === "stream_terminated" &&
             Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
           // Post-commit transport cut. The pipeline codes are only ever stamped by

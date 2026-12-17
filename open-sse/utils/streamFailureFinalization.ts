@@ -144,7 +144,7 @@ export type ClientDisconnectEvent = { reason: string; duration: number };
  * cooling the connection.
  */
 const UPSTREAM_TRANSPORT_CUT_RE =
-  /(?:^|[\s:\]])terminated(?:\s*$|\s*\(cause:)|\bsocket hang up\b|\bECONNRESET\b|\bUND_ERR_SOCKET\b/i;
+  /(?:^|[\s:\]])terminated(?:\s*$|\s*\(cause:)|\bsocket hang up\b|\bECONNRESET\b|\bETIMEDOUT\b|\bEPIPE\b|\bUND_ERR_SOCKET\b/i;
 
 export function isUpstreamTransportCutMessage(text: unknown): boolean {
   return typeof text === "string" && UPSTREAM_TRANSPORT_CUT_RE.test(text);
