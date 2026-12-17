@@ -45,8 +45,6 @@ no auth.
      mismatch or loss), it returns `409` with `error.details.mode: "redeploy"`
      and `error.details.authState` so recovery can redeploy explicitly.
 
-The relay resumes serving without re-entering any deploy credentials.
-
 This only works if the current `STORAGE_ENCRYPTION_KEY` can still decrypt the
 blob. If you rotated the key **without** a migration, the blob is
 unrecoverable.
@@ -86,8 +84,8 @@ strategy to `ts` (see `RELAY_BACKEND_STRATEGY.md`).
 
 ## API reference
 
-| Method | Path                                      | Body                    | Success                                                                                                                             | Failure                                                                           |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Method | Path                                      | Body                    | Success                                                                                      | Failure                                                                                                   |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` when plaintext or encrypted auth is readable locally | `409 { mode: "redeploy", details: { authState } }` unrecoverable; `400` not a relay type; `404` not found |
 
 The list route `GET /api/settings/proxies` attaches a secret-free
