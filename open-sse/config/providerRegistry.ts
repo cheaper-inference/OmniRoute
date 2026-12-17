@@ -19,7 +19,7 @@ import { REGISTRY } from "./providers/index.ts";
 // `ProviderDetailPageClient.tsx`, so anything it pulls in has to survive a browser bundle
 // (#11122). `privateHost` is platform-free by contract; the guard module is not.
 import { isPrivateHost } from "@/shared/network/privateHost";
-import { isAdaptiveThinkingOnly } from "@/shared/constants/modelSpecs";
+import { isAdaptiveThinkingOnly } from "../services/claudeAdaptiveThinking.ts";
 import {
   RegistryModel,
   REASONING_UNSUPPORTED,
