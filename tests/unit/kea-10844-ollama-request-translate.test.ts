@@ -107,3 +107,101 @@ test("strips malformed options and unsupported formats", () => {
     assert.deepEqual(translateOllamaChatRequest({ options: value, format: value }), {});
   }
 });
+
+test("converts Ollama images to content parts in order without mutating the body", () => {
+  const images = ["iVBORw0KGgo=", "/9j/4AAQSkZJRg=="];
+  const body = {
+    model: "llama3.2-vision",
+    messages: [{ role: "user", content: "Compare these", images, name: "viewer" }],
+  };
+  const original = structuredClone(body);
+
+  assert.deepEqual(translateOllamaChatRequest(body), {
+    model: "llama3.2-vision",
+    messages: [
+      {
+        role: "user",
+        name: "viewer",
+        content: [
+          { type: "text", text: "Compare these" },
+          { type: "image_url", image_url: { url: `data:image/png;base64,${images[0]}` } },
+          { type: "image_url", image_url: { url: `data:image/jpeg;base64,${images[1]}` } },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(body, original);
+});
+
+test("detects image MIME types from magic bytes with a PNG fallback", () => {
+  const cases = [
+    ["89504e470d0a1a0a", "image/png"],
+    ["ffd8ffe0", "image/jpeg"],
+    ["474946383761", "image/gif"],
+    ["474946383961", "image/gif"],
+    ["524946460400000057454250", "image/webp"],
+    ["00010203", "image/png"],
+  ];
+  for (const [hex, mime] of cases) {
+    const image = Buffer.from(hex, "hex").toString("base64");
+    assert.deepEqual(
+      translateOllamaChatRequest({ messages: [{ role: "user", content: "", images: [image] }] }),
+      {
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "image_url", image_url: { url: `data:${mime};base64,${image}` } }],
+          },
+        ],
+      }
+    );
+  }
+});
+
+test("preserves image data URLs and supports image-only messages", () => {
+  const url = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+  assert.deepEqual(translateOllamaChatRequest({ messages: [{ role: "user", images: [url] }] }), {
+    messages: [{ role: "user", content: [{ type: "image_url", image_url: { url } }] }],
+  });
+});
+
+test("appends images to existing content parts without mutating them", () => {
+  const content = [
+    { type: "text", text: "Compare these" },
+    { type: "image_url", image_url: { url: "https://example.com/image.png" } },
+  ];
+  const body = { messages: [{ role: "user", content, images: ["iVBORw0KGgo="] }] };
+  const original = structuredClone(body);
+
+  assert.deepEqual(translateOllamaChatRequest(body), {
+    messages: [
+      {
+        role: "user",
+        content: [
+          ...content,
+          { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(body, original);
+});
+
+test("leaves messages without valid non-empty image arrays untouched", () => {
+  const messages = [
+    { role: "system", content: "Describe images" },
+    { role: "user", content: "Hello", images: [] },
+    { role: "user", content: "Hello", images: "iVBORw0KGgo=" },
+    { role: "user", content: "Hello", images: [42] },
+    { role: "user", content: "Hello", images: null },
+    null,
+  ];
+  const translated = translateOllamaChatRequest({ messages });
+  assert.deepEqual(translated, { messages });
+  for (const [index, message] of messages.entries()) {
+    assert.equal((translated.messages as unknown[])[index], message);
+  }
+  for (const value of [null, {}, "Hello"]) {
+    assert.deepEqual(translateOllamaChatRequest({ messages: value }), { messages: value });
+  }
+});

@@ -33,6 +33,10 @@ import {
 } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
+import {
+  notifyCoolingOptOutEnabled,
+  registerCoolingOptOutResolver,
+} from "@omniroute/open-sse/services/coolingOptOut.ts";
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
@@ -56,6 +60,8 @@ import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliat
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
+import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import {
   notifyOnExpiredTransition,
@@ -1170,7 +1176,17 @@ function buildMergedConnectionUpdate(
     opts?.disabledMediaKinds,
     opts?.mediaServiceChange
   );
-  return merged;
+  // #2997: an opted-out connection never persists transient cooling, whichever
+  // writer produced it; enabling the flag also clears what was already there.
+  return stripTransientCoolingForOptOut(merged);
+}
+
+function syncCoolingOptOutTransition(id: string, wasOptedOut: boolean, isOptedOut: boolean): void {
+  if (wasOptedOut === isOptedOut) return;
+  // #2997: the cached verdict must follow the flag at once, and in-memory engine
+  // state written before the opt-out (semaphore block, limiter pause) is dropped.
+  invalidateCoolingOptOutCache(id);
+  if (isOptedOut) notifyCoolingOptOutEnabled(id);
 }
 
 /**
@@ -1238,10 +1254,13 @@ export async function updateProviderConnection(
     });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
-    return { existing, existingCamel, merged, committedFence };
+    const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
+    const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
+    return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   })();
   if (!applied) return null;
   const { existing, existingCamel, merged, committedFence } = applied;
+  syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
   notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
   backupDbFile("pre-write");
@@ -1298,6 +1317,8 @@ export {
 // open-sse may not import this module (boundary ratchet). Code there that reads
 // one connection by id and patches its providerSpecificData gets both functions
 // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
+registerCoolingOptOutResolver(isConnectionCoolingDisabled);
+
 registerConnectionStore({
   getProviderConnectionById,
   mergeConnectionProviderSpecificData,
@@ -1441,6 +1462,9 @@ export {
   clearStaleCrashCooldowns,
   formatResetCountdown,
   isConnectionRateLimited,
+  isConnectionCoolingDisabled,
+  clearCoolingForOptedOutConnections,
+  invalidateCoolingOptOutCache,
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
