@@ -245,6 +245,14 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: writeGuard }, { status: 403 });
     }
 
+    // Parse auth.json before touching kilo.jsonc, so a malformed auth.json cannot leave a half reset.
+    let auth: Record<string, unknown> | null = null;
+    try {
+      auth = JSON.parse(await fs.readFile(AUTH_PATH, "utf-8"));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+
     // Take the provider out of kilo.jsonc, leaving the rest of the file (and its comments) as is.
     const configText = await fs.readFile(KILO_CONFIG_PATH, "utf-8").catch(() => null);
     if (configText) {
@@ -259,17 +267,8 @@ export async function DELETE(request: Request) {
 
     // Backup before reset
     await createBackup("kilo", AUTH_PATH);
-
-    // Read existing auth
-    let auth = {};
-    try {
-      const existing = await fs.readFile(AUTH_PATH, "utf-8");
-      auth = JSON.parse(existing);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return NextResponse.json({ success: true, message: "No settings file to reset" });
-      }
-      throw error;
+    if (!auth) {
+      return NextResponse.json({ success: true, message: "No settings file to reset" });
     }
 
     // Remove OmniRoute provider

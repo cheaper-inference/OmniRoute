@@ -203,3 +203,13 @@ test("DELETE removes the provider from kilo.jsonc and the credential from auth.j
   assert.equal(readConfig().theme, "dark");
   assert.equal(readAuth().omniroute, undefined);
 });
+
+test("DELETE with a malformed auth.json leaves kilo.jsonc as it was", async () => {
+  await call(kiloRoute.POST, "POST", BODY);
+  const configBytes = fs.readFileSync(CONFIG_PATH, "utf8");
+  fs.writeFileSync(AUTH_PATH, "{ not json");
+  const res = await call(kiloRoute.DELETE, "DELETE");
+  assert.equal(res.status, 500);
+  assert.equal(fs.readFileSync(CONFIG_PATH, "utf8"), configBytes, "kilo.jsonc must not be edited");
+  assert.equal(fs.readFileSync(AUTH_PATH, "utf8"), "{ not json");
+});
