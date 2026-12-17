@@ -58,24 +58,24 @@ test("vibeAuthImport resolves VIBE_HOME, parses strict KEY=VALUE lines, and read
     const parsed = parseVibeEnv(
       [
         "# comment",
-        'export MISTRAL_API_KEY="vk-quoted-123"',
+        'export MISTRAL_API_KEY="vk-quoted-1"',
         "OTHER_VAR='hello'",
         "123INVALID=skip",
         "NO_EQUALS_LINE",
       ].join("\n")
     );
-    assert.equal(parsed.MISTRAL_API_KEY, "vk-quoted-123");
+    assert.equal(parsed.MISTRAL_API_KEY, "vk-quoted-1");
     assert.equal(parsed.OTHER_VAR, "hello");
     assert.equal(parsed["123INVALID"], undefined);
 
     fs.writeFileSync(
       path.join(tmpRoot, ".env"),
-      "MISTRAL_API_KEY='vk-from-disk-456'\nVIBE_PROFILE=work\n",
+      "MISTRAL_API_KEY='vk-disk-1'\nVIBE_PROFILE=work\n",
       "utf8"
     );
     const imported = readVibeEnvImport();
     assert.ok(imported);
-    assert.equal(imported.apiKey, "vk-from-disk-456");
+    assert.equal(imported.apiKey, "vk-disk-1");
     assert.equal(imported.envPath, path.join(tmpRoot, ".env"));
   } finally {
     if (prevVibeHome === undefined) delete process.env.VIBE_HOME;

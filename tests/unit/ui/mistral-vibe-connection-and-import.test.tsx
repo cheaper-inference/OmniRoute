@@ -326,7 +326,7 @@ describe("Mistral Vibe ConnectionSection and ImportAuthModal", () => {
     expect(textarea).not.toBeNull();
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
     act(() => {
-      setter?.call(textarea, 'export MISTRAL_API_KEY="vk-from-paste-99"');
+      setter?.call(textarea, 'export MISTRAL_API_KEY="vk-paste-1"');
       textarea!.dispatchEvent(new Event("input", { bubbles: true }));
       textarea!.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -345,7 +345,7 @@ describe("Mistral Vibe ConnectionSection and ImportAuthModal", () => {
       "/api/oauth/mistral-vibe/import-token",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ token: "vk-from-paste-99" }),
+        body: JSON.stringify({ token: "vk-paste-1" }),
       })
     );
     expect(notifySuccess).toHaveBeenCalled();
