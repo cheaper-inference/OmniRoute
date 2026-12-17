@@ -23,12 +23,16 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "agy",
   "kiro",
   "amazon-q",
+  "rosebud",
   "github",
   "codex",
+  "codex-app-server",
   "claude",
   "anthropic",
   "cursor",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "kimi-coding-apikey",
   "glm",
@@ -125,4 +129,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "xkiro",
   // Zed Hosted Models USD credit (optional Orb billing portal link)
   "zed-hosted",
+  // Groq rate-limit headers (requests per day + tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ];

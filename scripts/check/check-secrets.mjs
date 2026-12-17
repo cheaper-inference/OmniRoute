@@ -44,7 +44,7 @@ const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
 // The bounded CI scan covers source, deployment and configuration directories.
 // A full directory walk reads node_modules before applying path allowlists and
 // has timed out in CI. The staged scan below covers the index across all paths.
-const SECRET_SCAN_DIRS = [
+export const SECRET_SCAN_DIRS = [
   "src",
   "open-sse",
   "bin",
@@ -208,11 +208,12 @@ export function findGitleaks() {
 // ---------------------------------------------------------------------------
 
 // Wall-clock limit for one `gitleaks dir` run. Measured on the Fast Quality Gates job
-// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ also holds
-// the generated config/quality/test-impact-map.json (~630 MB, gitignored, built earlier in the
-// same job) and scans in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen
-// (src/ 1.5x slower), past the old 90 s limit. 240 s leaves ~1.9x headroom over that, and two
-// attempts (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
+// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ then also
+// held the generated test impact map (~630 MB, gitignored, built earlier in the same job) and
+// scanned in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen (src/ 1.5x
+// slower), past the old 90 s limit. The map is now written to .artifacts/, outside
+// SECRET_SCAN_DIRS. 240 s leaves ~1.9x headroom over the old worst case, and two attempts
+// (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
 export const DEFAULT_DIR_TIMEOUT_MS = 240_000;
 
 // Ceiling for the CHECK_SECRETS_DIR_TIMEOUT_MS override: two attempts at 600 s each already
@@ -417,6 +418,55 @@ function main() {
   applyRatchet(findingCount);
 }
 
+// ---------------------------------------------------------------------------
+// Release merges: findings the merge brings in unchanged from a release branch
+// ---------------------------------------------------------------------------
+
+function runGitRead(args) {
+  const result = spawnSync("git", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return result.status === 0 ? result.stdout : null;
+}
+
+/**
+ * The commit being merged, when a merge is in progress and some origin/release/* branch already
+ * contains that commit. Returns null outside a merge or for any other merged branch.
+ */
+export function resolveReleaseMergeHead(git = runGitRead) {
+  const mergeHead = git(["rev-parse", "-q", "--verify", "MERGE_HEAD^{commit}"])?.trim();
+  if (!mergeHead) return null;
+  const tips = (
+    git(["for-each-ref", "--format=%(objectname)", "refs/remotes/origin/release/"]) ?? ""
+  )
+    .split("\n")
+    .filter(Boolean);
+  return tips.some((tip) => git(["merge-base", "--is-ancestor", mergeHead, tip]) !== null)
+    ? mergeHead
+    : null;
+}
+
+/**
+ * True when a finding comes unchanged from the release side of the merge: the staged file is the
+ * release's file, or every line of the finding already exists in the release's version of it.
+ * A line the merge resolution writes is never inherited, so it is still checked.
+ */
+export function isInheritedFromRelease({ File, StartLine, EndLine }, mergeHead, git = runGitRead) {
+  const theirsId = git(["rev-parse", "-q", "--verify", `${mergeHead}:${File}`])?.trim();
+  const oursId = git(["rev-parse", "-q", "--verify", `:${File}`])?.trim();
+  if (!theirsId || !oursId) return false;
+  if (theirsId === oursId) return true;
+  const theirs = git(["cat-file", "blob", theirsId]);
+  const ours = git(["cat-file", "blob", oursId]);
+  if (theirs === null || ours === null) return false;
+  const known = new Set(theirs.split("\n"));
+  const last = Math.max(StartLine, Number.isInteger(EndLine) ? EndLine : StartLine);
+  const lines = ours.split("\n").slice(StartLine - 1, last);
+  return lines.length > 0 && lines.every((line) => known.has(line));
+}
+
 function runStagedScan(gitleaksBin) {
   const args = [
     "git",
@@ -478,7 +528,9 @@ function runStagedScan(gitleaksBin) {
   const locations = [];
   const warnings = [];
   const blockers = [];
-  for (const { File, RuleID, StartLine } of findings) {
+  const inherited = [];
+  let releaseMergeHead;
+  for (const { File, RuleID, StartLine, EndLine } of findings) {
     const location = { File: File.replaceAll("\\", "/"), RuleID, StartLine };
     locations.push(location);
 
@@ -486,8 +538,15 @@ function runStagedScan(gitleaksBin) {
       File === "README.md" ||
       File.startsWith("docs/i18n/") ||
       (File.startsWith("docs/") && File.endsWith(".md"));
-    const group = RuleID === "generic-api-key" && isDocumentation ? warnings : blockers;
-    group.push(location);
+    if (RuleID === "generic-api-key" && isDocumentation) {
+      warnings.push(location);
+      continue;
+    }
+    releaseMergeHead ??= resolveReleaseMergeHead() ?? false;
+    const fromRelease =
+      releaseMergeHead &&
+      isInheritedFromRelease({ File: location.File, StartLine, EndLine }, releaseMergeHead);
+    (fromRelease ? inherited : blockers).push(location);
   }
   if (PRINT_JSON) {
     console.log(JSON.stringify(locations, null, 2));
@@ -496,6 +555,7 @@ function runStagedScan(gitleaksBin) {
   }
 
   reportStagedFindings("AVISO", warnings);
+  reportStagedFindings("HERDADO DA RELEASE (merge, não bloqueia)", inherited);
   reportStagedFindings("BLOQUEADO", blockers);
   return blockers.length > 0 ? 1 : 0;
 }

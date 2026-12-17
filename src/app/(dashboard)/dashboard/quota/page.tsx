@@ -7,6 +7,7 @@ import { z } from "zod";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { CardSkeleton } from "@/shared/components";
 import ProviderLimits from "../usage/components/ProviderLimits";
+import DailyCreditCheckIn from "./DailyCreditCheckIn";
 
 const providerQuerySchema = z.string().min(1);
 
@@ -60,6 +61,7 @@ export default function QuotaPage() {
         title={tSidebar("providerQuota")}
         description={tHeader("limitsDescription")}
       />
+      <DailyCreditCheckIn />
       <Suspense fallback={<CardSkeleton />}>
         <QuotaProviderLimits autoRefreshInterval={autoRefreshEnabled ? autoRefreshInterval : 0} />
       </Suspense>

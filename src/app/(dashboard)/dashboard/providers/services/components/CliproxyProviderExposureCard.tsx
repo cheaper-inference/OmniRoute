@@ -87,6 +87,7 @@ export function CliproxyProviderExposureCard() {
           <p className="text-xs text-text-muted mt-0.5">{t("hint")}</p>
         </div>
         <Toggle
+          ariaLabel={t("title")}
           checked={data?.providerExpose ?? false}
           onChange={handleToggle}
           disabled={pending || !data}

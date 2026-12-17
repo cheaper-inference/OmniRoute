@@ -80,7 +80,40 @@ export function createPidTracker() {
     alive() {
       return [...seen].filter((pid) => pidAlive(pid));
     },
+    /**
+     * Teardown without cutting a process in the middle of its exit.
+     * A SIGKILL that lands while a process is inside process.exit cuts the
+     * NODE_V8_COVERAGE file it is writing, and the coverage job then fails on
+     * invalid JSON. So: wait for a natural exit, then SIGTERM (the reaper and
+     * the fake gateway exit cleanly on it), and SIGKILL only what is still
+     * alive after that. Returns the pids that needed the SIGKILL.
+     */
+    async stopAll({ exitMs = 1500, termMs = 5000 } = {}) {
+      await waitFor(() => this.alive().length === 0, { timeoutMs: exitMs });
+      for (const pid of this.alive()) {
+        try {
+          process.kill(pid, "SIGTERM");
+          // A test may have SIGSTOPped it; resume it so the SIGTERM is delivered.
+          if (process.platform !== "win32") process.kill(pid, "SIGCONT");
+        } catch {}
+      }
+      await waitFor(() => this.alive().length === 0, { timeoutMs: termMs });
+      const forced = this.alive();
+      for (const pid of forced) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {}
+      }
+      return forced;
+    },
   };
+}
+
+/** Says in the test log when the teardown had to SIGKILL, so a hung process is never silent. */
+export function reportForcedKills(label, forced) {
+  if (forced.length > 0) {
+    console.warn(`[launch-teardown] SIGKILL fallback in ${label}: pids ${forced.join(", ")}`);
+  }
 }
 
 /** Records every pid in gateway.json (and lease files) of a state dir. */

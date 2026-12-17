@@ -114,6 +114,7 @@ const KNOWN_SVGS = new Set([
   "deepgram",
   "deepinfra",
   "deepseek",
+  "desearch",
   "dgrid",
   "dify",
   "dit",
@@ -224,8 +225,11 @@ const KNOWN_SVGS = new Set([
 const LOCAL_SVG_ALIASES: Record<string, string> = {
   bigmodel: "zhipu",
   "cursor-api": "cursor",
+  "desearch-search": "desearch",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
+  qwenwork: "qwen",
+  "qwenwork-enterprise": "qwen",
 };
 
 // These provider IDs remain fully available, but their former bundled logos are not shipped
@@ -252,6 +256,7 @@ const GENERIC_PROVIDER_IDS = new Set([
   "gitlab",
   "haiper",
   "ideogram",
+  "infomaniak",
   "inworld",
   "kilo-gateway",
   "kilocode",
@@ -330,6 +335,10 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
     dark: "/providers/kimi-logomark-dark.svg",
   },
   "kimi-web": {
+    light: "/providers/kimi-logomark-light.svg",
+    dark: "/providers/kimi-logomark-dark.svg",
+  },
+  kimi: {
     light: "/providers/kimi-logomark-light.svg",
     dark: "/providers/kimi-logomark-dark.svg",
   },
