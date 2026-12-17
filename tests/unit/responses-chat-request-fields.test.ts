@@ -10,13 +10,25 @@ function translate(body: Record<string, unknown>): Record<string, unknown> {
 
 type Message = { role: string; content?: unknown };
 
-test("Responses-only context_management and prompt do not reach a Chat Completions upstream", () => {
+test("Responses-only context_management does not reach a Chat Completions upstream", () => {
   const result = translate({
     input: "hi",
     context_management: [{ type: "compaction", compact_threshold: 1000 }],
-    prompt: { id: "pmpt_1", version: "2" },
   });
   assert.equal("context_management" in result, false);
+});
+
+test("a stored prompt is rejected as unsupported, not dropped: it carries instructions", () => {
+  assert.throws(
+    () => translate({ input: "hi", prompt: { id: "pmpt_1", version: "2" } }),
+    (error: unknown) =>
+      (error as Error & { errorType?: string }).errorType === "unsupported_feature" &&
+      /prompt/.test((error as Error).message)
+  );
+});
+
+test("an empty prompt field is ignored and does not reach the upstream", () => {
+  const result = translate({ input: "hi", prompt: null });
   assert.equal("prompt" in result, false);
 });
 

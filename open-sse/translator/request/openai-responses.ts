@@ -305,6 +305,14 @@ export function openaiResponsesToOpenAIRequest(
     }
   }
 
+  // A stored prompt template carries instructions, so dropping it would change the answer with no
+  // error. Chat Completions has no equivalent: refuse it.
+  if (root.prompt != null) {
+    throw unsupportedFeature(
+      "Unsupported Responses API feature: prompt (a stored prompt template cannot be represented in Chat Completions)"
+    );
+  }
+
   const result: JsonRecord = { ...root };
 
   // Request-scoped response-side identity for Responses namespace child tools.
@@ -1149,7 +1157,8 @@ export function openaiResponsesToOpenAIRequest(
   delete result.max_tool_calls;
   delete result.conversation;
   delete result.prompt_cache_retention;
-  // Codex compaction config and stored prompt templates: Responses-only, no Chat guard.
+  // Codex compaction config: Responses-only, with no Chat equivalent and no effect on the answer.
+  // `prompt` is only left here when it is null: a stored prompt was refused above.
   delete result.context_management;
   delete result.prompt;
 
