@@ -55,10 +55,15 @@ export function guardAbandonedBody(
     const ms = hasRead ? limits.inactivityMs : limits.unreadMs;
     if (ms <= 0) return;
     timer = setTimeout(() => {
-      expired = new Error(
-        hasRead
-          ? `Provider response body abandoned: not pulled for ${ms}ms`
-          : `Provider response body abandoned: never read within ${ms}ms`
+      // The client stopped reading: that is a client-side end, not a provider fault, so the
+      // error carries the AbortError name that the stream handler and the circuit breaker skip.
+      expired = Object.assign(
+        new Error(
+          hasRead
+            ? `Provider response body abandoned: not pulled for ${ms}ms`
+            : `Provider response body abandoned: never read within ${ms}ms`
+        ),
+        { name: "AbortError" }
       );
       runFinalize();
       void reader.cancel(expired).catch(() => undefined);
