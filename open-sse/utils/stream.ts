@@ -139,7 +139,11 @@ import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
-import { isTerminalStreamPayload, markUpstreamDone } from "./streamTerminalHelpers.ts";
+import {
+  isTerminalStreamPayload,
+  markUpstreamDone,
+  TERMINAL_STREAM_EVENT_TYPES,
+} from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
@@ -2103,11 +2107,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
                   const commentaryGapClosed = passthroughCommentary.closeGap(parsed as JsonRecord);
 
-                  if (
-                    parsed.type === "response.completed" ||
-                    parsed.type === "response.incomplete" ||
-                    parsed.type === "response.failed"
-                  ) {
+                  if (TERMINAL_STREAM_EVENT_TYPES.has(parsed.type as string)) {
                     releaseHeldTextualCallContent(controller);
                   }
 
