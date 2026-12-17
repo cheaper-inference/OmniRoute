@@ -61,6 +61,10 @@ export function assembleStreamingResponseHeaders(
     }),
     "x-omniroute-request-id": args.pendingRequestId,
   };
+  const { promptCompacted } = OMNIROUTE_RESPONSE_HEADERS;
+  if (args.provider === "chatgpt-web" && args.providerHeaders.get(promptCompacted) === "true") {
+    responseHeaders[promptCompacted] = "true";
+  }
   if (args.compressionResponseMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
   }
