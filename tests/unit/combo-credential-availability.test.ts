@@ -66,6 +66,13 @@ test("only a verified preflight quota verdict is marked exhausted", () => {
     { available: false, reason: "quota_exhausted" }
   );
   assert.deepEqual(
+    getComboCredentialAvailability(
+      { allRateLimited: true, quotaExhausted: true, retryAfter: FUTURE },
+      NOW
+    ),
+    { available: false, reason: "quota_exhausted", retryAfterMs: 5000 }
+  );
+  assert.deepEqual(
     getComboCredentialAvailability({ allRateLimited: true, lastErrorCode: 429, retryAfter: FUTURE }, NOW),
     { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
   );

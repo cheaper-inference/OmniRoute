@@ -103,7 +103,7 @@ export type ModelAvailabilityResult =
   | "model_not_in_catalog"
   | "agent_guard_refused"
   | { available: false; reason: "connection_cooldown"; retryAfterMs: number }
-  | { available: false; reason: "quota_exhausted" };
+  | { available: false; reason: "quota_exhausted"; retryAfterMs?: number };
 
 export type IsModelAvailable = (
   modelStr: string,

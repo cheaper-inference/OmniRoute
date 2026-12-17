@@ -799,3 +799,31 @@ test("the protected Codex target advances from preflight only on confirmed quota
   assert.equal(blocked.result.status, 503);
   assert.deepEqual(blocked.calls, []);
 });
+
+test("weighted combo preserves 503 Retry-After for timed quota_exhausted availability", async () => {
+  const timedQuota = {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 45_000,
+  } as const;
+  const combo = {
+    name: `weighted-quota-${Math.random()}`,
+    strategy: "weighted",
+    models: [
+      { kind: "model" as const, model: "codex/primary", providerId: "codex", weight: 50 },
+      { kind: "model" as const, model: "anthropic/backup", providerId: "anthropic", weight: 50 },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log: log(),
+    isModelAvailable: async () => timedQuota,
+    handleSingleModel: async () => ok("unexpected"),
+  });
+  assert.equal(result.status, 503);
+  assert.ok(result.headers.get("retry-after"));
+});
