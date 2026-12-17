@@ -1,3 +1,4 @@
+import { antigravityEffortFamilyRoutingEnabled } from "@omniroute/open-sse/config/antigravityClientEffort.ts";
 import { inheritLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
   credentialCooldownResponse,
@@ -323,7 +324,10 @@ export async function resolveModelOrError(
         (modelInfo as any).errorMessage ||
         `Model '${modelStr}' could not be resolved to a known provider.`;
       log.warn("CHAT", message, { model: modelStr });
-      return { error: errorResponse(HTTP_STATUS.NOT_FOUND, message) };
+      return {
+        error: errorResponse(HTTP_STATUS.NOT_FOUND, message),
+        ...(antigravityEffortFamilyRoutingEnabled() ? { modelNotFound: true } : {}),
+      };
     }
 
     if ((modelInfo as any).errorType === "ambiguous_model") {

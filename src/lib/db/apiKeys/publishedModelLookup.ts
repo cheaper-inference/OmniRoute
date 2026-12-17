@@ -1,3 +1,4 @@
+import { antigravityEffortFamilyRoutingEnabled } from "@omniroute/open-sse/config/antigravityClientEffort.ts";
 import { splitSyncedEffortSuffix } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { isSkippedEffortProvider } from "@omniroute/open-sse/utils/syncedEffortVariants.ts";
@@ -12,6 +13,7 @@ import {
   getSyncedAvailableModelsByConnection,
   unionAdmittedModels,
 } from "../models";
+import { getAgyEffortInventory, isAgyEffortBaseCandidate } from "../models/agyEffort";
 import { getCachedProviderNodes } from "../readCache";
 
 /**
@@ -77,6 +79,17 @@ async function canonicalProviderForAlias(prefix: string): Promise<string | null>
   return canonicalId === prefix ? null : canonicalId;
 }
 
+// `agy/<family>` is virtual: published only while an active AGY CLI account lists a tier.
+async function isVirtualAgyFamily(providerId: string, modelId: string): Promise<boolean> {
+  if (
+    providerId !== "agy" ||
+    !antigravityEffortFamilyRoutingEnabled() ||
+    !isAgyEffortBaseCandidate(modelId)
+  )
+    return false;
+  return Boolean((await getAgyEffortInventory()).get(modelId)?.size);
+}
+
 // Synced and imported models are stored under the canonical provider id, while
 // clients may address the provider by its alias (`sx/tts-rt-v2` for `soniox`).
 // The literal prefix is tried first so a provider id that doubles as another
@@ -111,7 +124,8 @@ export async function findPublishedModel(
     );
     const publishedModelId = syncedModels.concat(customModels).some((m) => m.id === shortModelId)
       ? shortModelId
-      : resolveSyncedEffortVariantBase(providerId, shortModelId, syncedModels);
+      : (resolveSyncedEffortVariantBase(providerId, shortModelId, syncedModels) ??
+        ((await isVirtualAgyFamily(providerId, shortModelId)) ? shortModelId : null));
     if (publishedModelId) return { providerId, publishedModelId };
   }
   return null;

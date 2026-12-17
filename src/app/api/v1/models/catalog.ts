@@ -113,7 +113,10 @@ import {
   finalizeCatalogResponse,
   syntheticVariantListingIds,
 } from "./catalogResponse";
+import { antigravityEffortFamilyRoutingEnabled } from "@omniroute/open-sse/config/antigravityClientEffort.ts";
+import { appendAgyEffortFamilies, type AgyEffortKeyContext } from "./catalogAgyEffort";
 import {
+  applyLaunchView,
   forgetLaunchSessionForRequest,
   launchAnonymousRemoteRejection,
   LaunchSessionChangedError,
@@ -457,6 +460,7 @@ type CatalogBuildContext = {
   capabilityResolutionSnapshot: ReturnType<typeof createModelCapabilityResolutionSnapshot>;
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
+  isListingIdHidden: (id: string) => boolean;
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -1146,6 +1150,7 @@ async function prepareCatalogBuild(
     capabilityResolutionSnapshot,
     providerNodeIdByPrefix,
     aliasToProviderId,
+    isListingIdHidden,
   };
   if (!options.includeModels) return context;
 
@@ -2747,6 +2752,27 @@ async function applyCatalogKeyScope(
   );
 }
 
+async function appendAgyEffortCatalogFamilies(
+  finalModels: CatalogBase["models"],
+  base: CatalogBase,
+  apiKey: string | null,
+  apiKeyPermissions: typeof import("@/lib/db/apiKeys") | null,
+  launchView: Parameters<typeof applyLaunchView>[1]
+) {
+  let key: AgyEffortKeyContext | null = null;
+  if (apiKey && apiKeyPermissions) {
+    const keyMeta = await apiKeyPermissions.getApiKeyMetadata(apiKey);
+    // Quota keys list only their pool's combos.
+    if (keyMeta?.allowedQuotas?.length) return finalModels;
+    if (keyMeta) key = { apiKey, keyMeta, deps: apiKeyPermissions };
+  }
+  const withFamilies = await appendAgyEffortFamilies(finalModels, base.models, {
+    isBaseHidden: base.isListingIdHidden,
+    key,
+  });
+  return withFamilies === finalModels ? finalModels : applyLaunchView(withFamilies, launchView);
+}
+
 function createDefaultContextFallback({
   aliasToProviderId,
   capabilityResolutionSnapshot,
@@ -2865,11 +2891,21 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       finalModels = await applyCatalogKeyScope(apiKey, apiKeyPermissions, finalModels, base);
     }
 
+    const postFilterContext = { ...base.postFilterContext, ...keyPostFilters };
     finalModels = await applyCatalogPostFilters(
       request,
       dropEffortTierRows(finalModels, base.leanCatalog),
-      { ...base.postFilterContext, ...keyPostFilters }
+      postFilterContext
     );
+    if (!flags.combosOnly && antigravityEffortFamilyRoutingEnabled()) {
+      finalModels = await appendAgyEffortCatalogFamilies(
+        finalModels,
+        base,
+        apiKey,
+        apiKeyPermissions,
+        postFilterContext.launchView
+      );
+    }
 
     const getDefaultContextFallback = createDefaultContextFallback(base);
     let enrichmentSnapshot: CatalogEnrichmentSnapshot | undefined;

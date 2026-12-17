@@ -1,3 +1,5 @@
+import { isAntigravityEffortTierSelectionEnabled } from "./antigravityModelAliases.ts";
+
 /** Opt-in model aliases. Concrete upstream IDs always end with a native tier. */
 const FAMILIES = new Map([
   ["gemini-3.8-flash", { name: "Gemini 3.8 Flash", defaultTier: "high" }],
@@ -34,6 +36,14 @@ export function antigravityClientEffortEnabled(): boolean {
   return (
     ["1", "true"].includes(process.env.ANTIGRAVITY_CLIENT_EFFORT_MODELS ?? "") &&
     !["1", "true"].includes(process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION ?? "")
+  );
+}
+
+export function antigravityEffortFamilyRoutingEnabled(): boolean {
+  return (
+    ["1", "true"].includes(process.env.ANTIGRAVITY_EFFORT_FAMILY_ROUTING ?? "") &&
+    !isAntigravityEffortTierSelectionEnabled() &&
+    !antigravityClientEffortEnabled()
   );
 }
 

@@ -3,6 +3,7 @@ import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
+import { antigravityEffortFamilyRoutingEnabled } from "@omniroute/open-sse/config/antigravityClientEffort.ts";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
 import {
@@ -11,6 +12,11 @@ import {
   comboTargetConnectionOptions,
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
+import {
+  consumeAgyRoutingEffort,
+  noEligibleAgyConnection,
+  resolveAgyEffortFamily,
+} from "./chat/agyEffortRouting";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 import {
@@ -1895,10 +1901,11 @@ async function handleSingleModelChat(
   const requestUpstreamStartTimeoutMs = resolveInternalUpstreamStartTimeoutMs(request);
 
   // Resolve the optional family before model metadata, credential and breaker gates.
+  const requestFormat = detectFormatFromEndpoint(body, clientRawRequest?.endpoint || "");
   const effortPlan = await resolveAntigravityClientEffortRoute(
     modelStr,
     body,
-    detectFormatFromEndpoint(body, clientRawRequest?.endpoint || ""),
+    requestFormat,
     apiKeyInfo,
     { ...runtimeOptions, connectionId: runtimeOptions.forcedConnectionId },
     isCombo
@@ -1908,13 +1915,46 @@ async function handleSingleModelChat(
   }
   const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
 
+  const readForcedConnection = () =>
+    typeof runtimeOptions.forcedConnectionId === "string"
+      ? runtimeOptions.forcedConnectionId.trim()
+      : "";
+  const connectionScope = (connectionId: string) =>
+    resolveScopedConnectionRestrictions(
+      resolveConnectionRestrictions(apiKeyInfo, { ...runtimeOptions, connectionId }, isCombo),
+      apiKeyInfo?.allowedQuotas,
+      antigravityEffort?.connectionIds
+    );
+
   // 1. Resolve model → provider/model
-  const resolved = await resolveModelOrError(
+  const normal = await resolveModelOrError(
     antigravityEffort?.address ?? modelStr,
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers
   );
+  const { resolved, agyConnectionIds } =
+    modelStr.startsWith("agy/") &&
+    (requestFormat === "openai" || requestFormat === "openai-responses") &&
+    antigravityEffortFamilyRoutingEnabled()
+      ? await resolveAgyEffortFamily(
+          normal,
+          modelStr,
+          body,
+          clientRawRequest?.endpoint,
+          clientRawRequest?.headers,
+          {
+            apiKeyInfo,
+            request,
+            contextModel: runtimeOptions.authorizationContextModel,
+            comboGrantsTargets: runtimeOptions.comboGrantsTargets,
+            connectionScope: async () =>
+              (await connectionScope(readForcedConnection())).allowedConnections,
+            forcedConnectionId: readForcedConnection(),
+            providerId: runtimeOptions.providerId,
+          }
+        )
+      : { resolved: normal, agyConnectionIds: null };
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(
     body,
@@ -2045,6 +2085,7 @@ async function handleSingleModelChat(
   } = resolved;
   // Use explicit credential redirects, but preserve resolved node IDs for implicit prefixes.
   const provider = (() => {
+    if (agyConnectionIds) return "agy";
     if (!runtimeOptions.providerId) return resolvedProvider;
     if (runtimeOptions.providerId === resolvedProvider) return resolvedProvider;
     if (modelStr.startsWith(runtimeOptions.providerId + "/")) return resolvedProvider;
@@ -2093,18 +2134,10 @@ async function handleSingleModelChat(
   const budgetRejection = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, provider, modelStr);
   if (budgetRejection) return budgetRejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
-  const forcedConnectionId =
-    typeof runtimeOptions.forcedConnectionId === "string"
-      ? runtimeOptions.forcedConnectionId.trim()
-      : "";
+  const forcedConnectionId = readForcedConnection();
   const hasForcedConnection = forcedConnectionId.length > 0;
-  const pinTarget = { ...runtimeOptions, connectionId: forcedConnectionId };
-  const restrictions = await resolveScopedConnectionRestrictions(
-    resolveConnectionRestrictions(apiKeyInfo, pinTarget, isCombo),
-    apiKeyInfo?.allowedQuotas,
-    antigravityEffort?.connectionIds
-  );
-  const effectiveAllowedConnections = restrictions.allowedConnections;
+  const restrictions = await connectionScope(forcedConnectionId);
+  const effectiveAllowedConnections = agyConnectionIds ?? restrictions.allowedConnections;
 
   const bypassReason = forceLiveComboTest
     ? "combo live test"
@@ -2570,6 +2603,10 @@ async function handleSingleModelChat(
         releaseOAuthSession();
         agyLease.release(leaseId);
       };
+      if (agyConnectionIds && !agyConnectionIds.includes(credentials.connectionId)) {
+        releaseAttempt();
+        return noEligibleAgyConnection();
+      }
       if (agy.on) agy.attempted.add(credentials.connectionId);
       // #10348: redact the account prefix by default. Gated on the narrow
       // AUTH_LOG_INCLUDE_ACCOUNT_ID flag (default off) rather than the broad
@@ -2600,7 +2637,9 @@ async function handleSingleModelChat(
         effectiveModel = modelStr;
         requestBody = { ...body, model: modelStr };
       }
-      if (!runtimeOptions.reasoningDecision && runtimeOptions.reasoningIntent) {
+      if (agyConnectionIds) {
+        requestBody = consumeAgyRoutingEffort(requestBody);
+      } else if (!runtimeOptions.reasoningDecision && runtimeOptions.reasoningIntent) {
         let connectionRouting;
         try {
           connectionRouting = await applyConnectionReasoningRule({
@@ -2781,7 +2820,7 @@ async function handleSingleModelChat(
             extendedContext,
             modelApiFormat: apiFormat,
             resolvedThinkingEffort:
-              effectiveModel === model && provider === resolvedProvider
+              !agyConnectionIds && effectiveModel === model && provider === resolvedProvider
                 ? resolvedThinkingEffort
                 : undefined,
             // Forward only the DB override, not the credential-blind format fallback.
@@ -3296,7 +3335,8 @@ async function handleSingleModelChat(
       // Combo targets never emergency-hop: the combo is the operator's fallback policy
       // (target-level orchestration plus the global fallback #689 after it), and a
       // per-target hop burns extra upstream calls against exhausted providers (#1731).
-      const emergencyHopAllowed = !runtimeOptions.providerFailoverPending && !comboName;
+      const emergencyHopAllowed =
+        !agyConnectionIds && !runtimeOptions.providerFailoverPending && !comboName;
       if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),

@@ -1,0 +1,1 @@
+- **feat(sse):** Add opt-in Antigravity CLI effort-family models that select an exact tier from account discovery for OpenAI Chat Completions and Responses requests. ([#22756](https://github.com/diegosouzapw/OmniRoute/pull/22756)) — thanks @xPokerr

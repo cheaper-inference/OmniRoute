@@ -37,6 +37,7 @@ import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { getCustomModels } from "@/lib/db/models";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import { keepAgyEffortFamilyTiers } from "./catalogAgyEffort";
 import { dedupeExactCatalogIds } from "./catalogDedupe";
 import { sortCatalogModelsProviderGrouped } from "./catalogOrder";
 import {
@@ -560,6 +561,7 @@ export async function finalizeCatalogResponse(
       listedModel = fallbackContextLength
         ? { ...entry, context_length: fallbackContextLength }
         : entry;
+      listedModel = keepAgyEffortFamilyTiers(model, listedModel);
       listedModel = normalizeCatalogEntryPricing(listedModel, enrichmentSnapshot);
       listedModel = withCatalogDisplayName(listedModel);
       listedModel = maybeOmitCatalogModelName(listedModel, includeModelNames);
