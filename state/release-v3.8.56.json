@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 442,
-    "ciRuns": 319,
+    "batchSeq": 443,
+    "ciRuns": 320,
     "landedPrs": 739,
     "landedBatches": 293,
     "redBatches": 32,
@@ -108,23 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T15:54:35.958Z",
-      "type": "checks-green",
-      "batchId": "b395",
-      "prs": [
-        23075,
-        22554,
-        22458,
-        23028,
-        22456,
-        22191,
-        20758,
-        23076
-      ],
-      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
-    },
     {
       "at": "2026-12-16T15:55:32.801Z",
       "type": "land-blessed",
@@ -2958,9 +2941,35 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50050841196"
+    },
+    {
+      "at": "2026-12-17T12:23:44.403Z",
+      "type": "batch-started",
+      "batchId": "b443",
+      "prs": [
+        21121,
+        21236,
+        20307,
+        21120,
+        20754,
+        23151
+      ],
+      "sha": "77151127ad0415da7b829fa64eb22dbb0ba90b53",
+      "detail": "6 PR(s) on 1bf6021155ad; window 9; stacked on b442, compared with 1810f2bf5738",
+      "labeledAt": {
+        "20307": "2026-12-17T12:19:01Z",
+        "20754": "2026-12-17T12:21:57Z",
+        "21120": "2026-12-17T12:19:42Z",
+        "21121": "2026-12-17T12:17:40Z",
+        "21236": "2026-12-17T12:18:18Z",
+        "23151": "2026-12-17T12:22:23Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50051809274"
     }
   ],
-  "updatedAt": "2026-12-17T12:18:09.063Z",
+  "updatedAt": "2026-12-17T12:23:46.019Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2970,5 +2979,71 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T12:23:06.338Z",
+  "stack": [
+    {
+      "batchId": "b443",
+      "candidateRef": "omni-queue/release-v3.8.56/b443-77151127ad04",
+      "candidateSha": "77151127ad0415da7b829fa64eb22dbb0ba90b53",
+      "baseSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
+      "compareSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+      "treeSha": "ac4f5b25d7905748e51b5bbe1a83b855d8000cbc",
+      "prs": [
+        {
+          "n": 21121,
+          "head": "71e7bcdd6eb9af3211992d46b45eeb64e5497d45",
+          "title": "fix(models): let registry additions reach providers without discovery config",
+          "author": "rodrigoedu94",
+          "labeledAt": "2026-12-17T12:17:40Z"
+        },
+        {
+          "n": 21236,
+          "head": "7b2f2d2b67b7c7ad71dfb51b1e072a5594954134",
+          "title": "fix(chatgpt-web-codex): let the dashboard test message run",
+          "author": "Kizuno18",
+          "labeledAt": "2026-12-17T12:18:18Z"
+        },
+        {
+          "n": 20307,
+          "head": "1d418fae7bd6ec82c456c203bdb9c168a6fb0878",
+          "title": "fix(routing): refresh expired OpenAI client version caches",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-17T12:19:01Z"
+        },
+        {
+          "n": 21120,
+          "head": "4dad434ec8a0c842907fa565778258f3f20e9801",
+          "title": "fix(claude-web): post conversations to the chat organization",
+          "author": "rodrigoedu94",
+          "labeledAt": "2026-12-17T12:19:42Z"
+        },
+        {
+          "n": 20754,
+          "head": "d49abd1bede6611099beff861475774bf52da8e1",
+          "title": "fix(i18n): translate hardcoded non-English dashboard strings",
+          "author": "chirag127",
+          "labeledAt": "2026-12-17T12:21:57Z"
+        },
+        {
+          "n": 23151,
+          "head": "eadbdff80cef9da3c0b00ae8367236acfbd887a1",
+          "title": "fix(api): keep a connection test's verdict off a key saved mid-probe",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-17T12:22:23Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22681,
+          "head": "269348ec410eb42b897b53747ddeb71f0b86dca8",
+          "title": "fix(translator): forward Gemini stopSequences as stop on the /v1beta and Gemini -> OpenAI request paths",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-17T12:17:04Z"
+        }
+      ],
+      "startedAt": "2026-12-17T12:23:39.791Z",
+      "status": "testing"
+    }
+  ]
 }
