@@ -18,10 +18,11 @@
 //   cache-sensitive upstreams).
 //
 // Priority (highest first), all off-by-default:
-// 1. Explicit client reasoning field of any shape — always wins; no-op.
+// 1. Explicit client effort always wins. Visibility alone is not an effort.
 // 2. `X-OmniRoute-Effort: auto` request header (per-request opt-in; mirrors
 //    the #6023/#6024/#6025 `X-OmniRoute-Mode`/`-Budget` controls pattern).
 // 3. `ModelSpec.defaultReasoningEffort: "auto"` (per-model opt-in, #6879).
+import { hasOnlyReasoningExclusion } from "../utils/reasoningControlFields.ts";
 import { estimateMessageTokens } from "./specificityRules";
 
 export const ADAPTIVE_EFFORT = "auto";
@@ -85,15 +86,6 @@ function countToolResults(messages: ChatMessageLike[], to: number): number {
   return n;
 }
 
-function toolLoopDepthAfter(messages: ChatMessageLike[], boundary: number): number {
-  let n = 0;
-  for (let i = boundary + 1; i < messages.length; i++) {
-    const msg = messages[i];
-    if (msg?.role === "assistant" && (msg as { tool_calls?: unknown }).tool_calls) n++;
-  }
-  return n;
-}
-
 export function resolveAdaptiveEffort(messages: ChatMessageLike[] | undefined | null): EffortLevel {
   const msgs = Array.isArray(messages) ? messages : [];
   if (msgs.length === 0) return "medium"; // no signals at all → balanced band, never cheap-by-default
@@ -102,13 +94,8 @@ export function resolveAdaptiveEffort(messages: ChatMessageLike[] | undefined | 
   const userChars = boundary >= 0 ? messageTextChars(msgs[boundary].content) : 0;
   const estCtxTokens = estimateMessageTokens(upToTurn as Array<{ content?: unknown }>);
   const toolResults = boundary >= 0 ? countToolResults(msgs, boundary) : 0;
-  const turnDepth = boundary >= 0 ? toolLoopDepthAfter(msgs, boundary) + 1 : 1;
-
   const trivial =
-    userChars <= TRIVIAL_USER_CHARS &&
-    estCtxTokens <= TRIVIAL_CTX_TOKENS &&
-    toolResults === 0 &&
-    turnDepth <= 1;
+    userChars <= TRIVIAL_USER_CHARS && estCtxTokens <= TRIVIAL_CTX_TOKENS && toolResults === 0;
   if (trivial) return "low";
   const heavy =
     estCtxTokens >= HEAVY_CTX_TOKENS ||
@@ -125,9 +112,19 @@ export function isAdaptiveEffort(value: unknown): boolean {
 export function hasExplicitReasoningField(body: Record<string, unknown>): boolean {
   return (
     body.reasoning_effort !== undefined ||
-    body.reasoning !== undefined ||
-    body.thinking !== undefined
+    body.thinking !== undefined ||
+    (body.reasoning !== undefined && !hasOnlyReasoningExclusion(body))
   );
+}
+
+/** After the explicit-control check, keep an existing visibility flag and the inferred effort together. */
+export function withInferredReasoningEffort<T extends Record<string, unknown>>(
+  body: T,
+  effort: string
+): T {
+  return body.reasoning && typeof body.reasoning === "object"
+    ? { ...body, reasoning: { ...body.reasoning, effort } }
+    : { ...body, reasoning_effort: effort };
 }
 
 export function applyAdaptiveEffort<T extends Record<string, unknown>>(
@@ -146,5 +143,5 @@ export function applyAdaptiveEffort<T extends Record<string, unknown>>(
   const level = resolveAdaptiveEffort(
     opts.messages ?? (body.messages as ChatMessageLike[] | undefined)
   );
-  return { ...body, reasoning_effort: level };
+  return withInferredReasoningEffort(body, level);
 }

@@ -17,6 +17,11 @@ import {
   AIMLAPI_TOOLBOX_MAX_COST_USD,
   AIMLAPI_TOOLBOX_URL,
 } from "./aimlapiToolbox.ts";
+import {
+  DESEARCH_API_BASE,
+  DESEARCH_AUTH_HEADER,
+  DESEARCH_SEARCH_PROVIDER_ID,
+} from "./desearch.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -541,6 +546,23 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  [DESEARCH_SEARCH_PROVIDER_ID]: {
+    id: DESEARCH_SEARCH_PROVIDER_ID,
+    name: "Desearch",
+    baseUrl: `${DESEARCH_API_BASE}/web`,
+    method: "GET",
+    authType: "apikey",
+    authHeader: DESEARCH_AUTH_HEADER,
+    costPerQuery: 0.001,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
   [AIMLAPI_SEARCH_PROVIDER_ID]: {
     id: AIMLAPI_SEARCH_PROVIDER_ID,
     name: "AI/ML API Toolbox",
@@ -652,6 +674,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
   keenable: "keenable-search",
+  desearch: DESEARCH_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

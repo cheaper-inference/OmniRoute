@@ -26,8 +26,13 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 
-const { checkFallbackError, isModelPermanentlyUnavailable, clearAllModelLockouts } =
-  await import("../../open-sse/services/accountFallback.ts");
+const {
+  checkFallbackError,
+  isModelPermanentlyUnavailable,
+  isModelLocked,
+  getModelLockoutInfo,
+  clearAllModelLockouts,
+} = await import("../../open-sse/services/accountFallback.ts");
 
 const GEMINI_DEPRECATED_404 =
   "[404]: This model models/gemini-2.5-flash is no longer available to new users. " +
@@ -188,14 +193,13 @@ test("the 24h lockout lasts exactly 24h on a 25-hour day", () => {
   }
 });
 
-test("five connections all answering 410 are each cooled once and never retried", async () => {
+test("five connections all answering 410 each lock only the retired model for 24h and never extend on re-mark (#21882)", async () => {
   const ids: string[] = [];
   for (let i = 0; i < 5; i++) {
     const connection = await seedConnection("openai", `openai-410-retired-${i}`);
     ids.push(connection.id);
   }
 
-  const firstMarks = [];
   for (const id of ids) {
     const result = await auth.markAccountUnavailable(
       id,
@@ -206,22 +210,24 @@ test("five connections all answering 410 are each cooled once and never retried"
     );
     assert.equal(result.shouldFallback, true);
     assert.equal(result.cooldownMs, DAY_MS);
-    firstMarks.push(result);
-    void firstMarks;
   }
 
-  const cooledUntil: Array<string | null> = [];
+  const lockedAtByConn: Array<string | null> = [];
   for (const id of ids) {
     const after = await providersDb.getProviderConnectionById(id);
-    assert.equal(after?.testStatus, "unavailable");
-    assert.ok(after?.rateLimitedUntil, "each 410 connection must carry a rateLimitedUntil");
-    assert.ok(
-      new Date(String(after?.rateLimitedUntil)).getTime() - Date.now() > DAY_MS - 60_000,
-      "each 410 connection must be cooled for about 24h"
+    assert.equal(after?.testStatus, "active");
+    assert.equal(
+      after?.rateLimitedUntil ?? null,
+      null,
+      "410 for a retired model must not cool the whole connection"
     );
-    cooledUntil.push(after?.rateLimitedUntil ?? null);
+    assert.equal(isModelLocked("openai", id, RETIRED_MODEL), true);
+    const lock = getModelLockoutInfo("openai", id, RETIRED_MODEL);
+    assert.ok(lock && lock.remainingMs > DAY_MS - 60_000, "retired model must be locked for ~24h");
+    lockedAtByConn.push(lock.lockedAt);
   }
 
+  await new Promise((resolve) => setTimeout(resolve, 15));
   for (let i = 0; i < ids.length; i++) {
     const again = await auth.markAccountUnavailable(
       ids[i],
@@ -233,13 +239,13 @@ test("five connections all answering 410 are each cooled once and never retried"
     assert.equal(again.shouldFallback, true);
     assert.ok(
       again.cooldownMs < DAY_MS,
-      "re-marking a cooled connection must return the remaining time, not a fresh 24h"
+      "re-marking a locked retired model must return the remaining time, not a fresh 24h"
     );
-    const after = await providersDb.getProviderConnectionById(ids[i]);
+    const lockAfter = getModelLockoutInfo("openai", ids[i], RETIRED_MODEL);
     assert.equal(
-      after?.rateLimitedUntil ?? null,
-      cooledUntil[i],
-      "re-marking a cooled connection must not move its cooldown"
+      lockAfter?.lockedAt ?? null,
+      lockedAtByConn[i],
+      "re-marking a locked retired model must not move its lockout deadline"
     );
   }
 });

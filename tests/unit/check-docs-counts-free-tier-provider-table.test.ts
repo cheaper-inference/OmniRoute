@@ -153,7 +153,8 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // 2026-12-10: OVHcloud's anonymous tier is one request per model, IP and year, so its row leaves: 84 → 83.
   // W15 adds the Nabh Cloud row: 83 → 84.
   // W23 adds the Merkium and Gonka Broker rows: 84 → 86.
-  assert.equal(providerLines.length, 86);
+  // #22966 adds the kilocode provider row: 86 → 87.
+  assert.equal(providerLines.length, 87);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];
