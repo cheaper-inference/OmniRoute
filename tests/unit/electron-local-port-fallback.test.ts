@@ -16,6 +16,10 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// Match the published runtime closure; boot must not fall back to source builds.
+const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
+  await import("../../scripts/dev/responses-pii.mjs");
+const responsesPiiBytes = buildResponsesPii(ROOT).bytes;
 
 const {
   ATTEMPT_TOKEN_ENV,
@@ -556,10 +560,6 @@ describe("embedded server port fallback: wiring", () => {
 
 // ─── The real wrapper, with a real occupied port and a real IPC channel ─────────────────
 
-// Match the published runtime closure; boot must not fall back to source builds.
-const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
-  await import("../../scripts/dev/responses-pii.mjs");
-const responsesPiiBytes = buildResponsesPii(ROOT).bytes;
 const WRAPPER_SOURCE = path.join(ROOT, "scripts/dev/standalone-server-ws.mjs");
 const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/peer-stamp.mjs", "peer-stamp.mjs"],

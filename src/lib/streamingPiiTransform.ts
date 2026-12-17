@@ -94,16 +94,41 @@ function populateGenericRemaining(
 
 export interface PiiTransformOptions {
   windowSize?: number;
+  maxBufferedDetailLanes?: number;
+}
+
+const MAX_PII_DETAIL_LANES = 128;
+const MAX_PII_DETAIL_CHARS = 256 * 1024;
+const isDetailLane = (key: string) => key.includes(":detail:");
+
+function createDetailBudget(limit: number) {
+  let lanes = 0;
+  let chars = 0;
+  return {
+    clearText() {
+      chars = 0;
+    },
+    add() {
+      if (lanes >= limit) throw new Error("[PII] Stream detail lane limit exceeded");
+      lanes++;
+    },
+    account(previous: number, next: number) {
+      chars += next - previous;
+      if (chars > MAX_PII_DETAIL_CHARS) throw new Error("[PII] Stream detail text limit exceeded");
+    },
+  };
 }
 
 /** Sanitize streamed PII while preserving independent tails for each block or choice. */
 export function createPiiSseTransform(options?: PiiTransformOptions): TransformStream {
   const choiceBuffers = new Map<string, TextBuffers>();
+  const budget = createDetailBudget(options?.maxBufferedDetailLanes ?? MAX_PII_DETAIL_LANES);
 
   const getBuffers = (index: string | number): TextBuffers => {
     const key = String(index);
     let buf = choiceBuffers.get(key);
     if (!buf) {
+      if (isDetailLane(key)) budget.add();
       buf = {
         content: "",
         reasoning: "",
@@ -148,6 +173,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       return sanitizePII(text, false, RECORD_STATS).text;
     }
     const buffers = getBuffers(index);
+    const previousLength = buffers[field].length;
     buffers[field] += text;
     const { text: sanitized, endMatchIndex } = sanitizePII(
       buffers[field],
@@ -172,6 +198,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     const toEmit = sanitized.slice(0, emitLength);
     buffers[field] = sanitized.slice(emitLength);
+    if (isDetailLane(String(index))) budget.account(previousLength, buffers[field].length);
     return toEmit;
   };
 
@@ -273,10 +300,13 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     // 2. OpenAI Chat Completions
     if (lastJson.choices && Array.isArray(lastJson.choices)) {
-      return flushOpenAiTextBuffers(
+      const finalJson = flushOpenAiTextBuffers(
         { get: getBuffers, takeAll: () => Array.from(choiceBuffers) },
         lastJson
       );
+      // The detail tails have been drained. Retire only their retained-text charges.
+      budget.clearText();
+      return finalJson;
     }
 
     // 3. Responses API

@@ -9,6 +9,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "gapgpt",
   "hooshyar",
   "modal",
+  "infomaniak",
   "reka",
   "empower",
   "nous-research",
@@ -44,7 +45,6 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "inference-net",
   "hetzner",
   "grokified",
-  "moonshot",
   // provider-model-sweep (2026-06-19) cont.: GPU-cloud / aggregator marketplaces
   // hosting large, volatile OSS catalogs. The sweep confirmed each exposes a live
   // `<baseUrl>/v1/models` endpoint (200 public or 401/403 = exists + keyed), so live
@@ -54,6 +54,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "ovhcloud",
   "sambanova",
   "orcarouter",
+  "nodecode",
   "unorouter",
   "uncloseai",
   "opencode-go",
@@ -156,6 +157,9 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // whose live /v1/models catalog is keyed; the registry seed stays as the offline
   // fallback.
   "xkiro",
+  // Pareto Inference serves its catalog from a public /v1/models; live discovery picks up
+  // new models without a release, and the registry seed stays as the offline fallback.
+  "pareto",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {

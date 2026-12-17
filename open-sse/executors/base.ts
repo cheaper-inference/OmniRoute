@@ -5,6 +5,7 @@ import {
   type HttpAttemptSelection,
 } from "../utils/providerHttpAttempts.ts";
 import { HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
@@ -236,6 +237,13 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
+  /** Set when the provider declares an account queue: the queued send rechecks its account. */
+  accountQueue?: {
+    deadline: number;
+    maxQueueSize: number;
+    canDispatch: () => Promise<boolean>;
+    onDispatch: () => void;
+  };
   model: string;
   body: unknown;
   stream: boolean;
@@ -272,6 +280,8 @@ export type ExecuteInput = {
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
   contextEditing?: { enabled: boolean } | null;
+  /** Request-scoped owner & privacy context for Persistent background lifecycle. */
+  persistentContext?: { ownerKeyId?: string | null; noLog?: boolean } | null;
 };
 
 export type CountTokensInput = {
@@ -1698,6 +1708,8 @@ export class BaseExecutor {
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          // A followed 307/308 would re-send the chat body, even to an http:// target.
+          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2024,6 +2036,7 @@ export class BaseExecutor {
             });
           }
         }
+        recordDroppedRequestFields(response, strippedFields);
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),

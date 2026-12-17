@@ -50,6 +50,10 @@ import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
 import { buildResponsesPii, RESPONSES_PII_BUNDLE } from "../dev/responses-pii.mjs";
+import {
+  isAntigravityGoTlsBinaryForHost,
+  resolveAntigravityGoTlsPaths,
+} from "./build-antigravity-go-tls.mjs";
 import { writePublicOpenApi } from "./publicOpenApi.mjs";
 import { colocateLlmlinguaOptionals, SEED_PACKAGES } from "./colocateOptionals.mjs";
 import { WREQ_JS_NATIVE_BINDINGS } from "./wreqJsNative.mjs";
@@ -1244,7 +1248,14 @@ export function assembleStandalone({
   // 1. Copy <distDir>/standalone -> outDir (skip when outDir IS the standalone dir — in-place mode)
   fsSync.mkdirSync(resolvedOutDir, { recursive: true });
   if (resolvedOutDir !== standaloneDir) {
-    fsSync.cpSync(standaloneDir, resolvedOutDir, { recursive: true });
+    const sidecar = resolveAntigravityGoTlsPaths(standaloneDir).outputPath;
+    const sidecarBuildDir = path.dirname(sidecar);
+    fsSync.cpSync(standaloneDir, resolvedOutDir, {
+      recursive: true,
+      filter: (source) =>
+        path.dirname(source) !== sidecarBuildDir ||
+        (source === sidecar && isAntigravityGoTlsBinaryForHost(source)),
+    });
   }
 
   // 1.5. Standalone server.js is CJS — strip "type":"module" from the copied package.json.

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
-import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { PROVIDERS } from "../config/constants.ts";
 import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
@@ -20,8 +20,13 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
+import { preparePublicPersistentExecution } from "./codex/persistentMode.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -179,6 +184,7 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
+  fireworks: ["reasoning"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
@@ -357,8 +363,13 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
-      case "siliconflow": {
+      case "siliconflow":
+      case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);
+        // The Bearer key goes to this URL, so Infomaniak never runs over plain http.
+        if (this.provider === "infomaniak" && !/^https:\/\//i.test(baseUrl.trim())) {
+          throw new Error("Infomaniak requires an https:// Base URL");
+        }
         return normalizeOpenAIChatUrl(baseUrl);
       }
       case "ollama-local":
@@ -421,6 +432,11 @@ export class DefaultExecutor extends BaseExecutor {
           messagesUrl: this.config.messagesUrl,
           defaultChatUrl: this.config.baseUrl,
         });
+      }
+      case "anthropic": {
+        const entry = getRegistryEntry("anthropic");
+        const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
       }
       case "claude":
       case "glm":
@@ -1182,22 +1198,35 @@ export class DefaultExecutor extends BaseExecutor {
     );
   }
 
+  private async resolveOpenRouterExecuteInput(
+    input: ExecuteInput
+  ): Promise<{ input: ExecuteInput } | { errorResponse: Response }> {
+    const body = input.body as Record<string, unknown>;
+    const preset =
+      body.preset === undefined
+        ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+        : body.preset;
+    const routing = await applyOpenRouterRouting(
+      { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+      "completion"
+    );
+    if ("error" in routing) {
+      return { errorResponse: errorResponse(routing.status, routing.error) };
+    }
+    return { input: { ...input, body: routing.body } };
+  }
+
   async execute(input: ExecuteInput) {
+    const persistent = preparePublicPersistentExecution(input, this.provider);
+    if (persistent.errorResponse) return { response: persistent.errorResponse };
+    input = persistent.input;
     if (!this.hasUpstreamUrl(input)) {
       return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
     }
     if (this.provider === "openrouter") {
-      const body = input.body as Record<string, unknown>;
-      const preset =
-        body.preset === undefined
-          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
-          : body.preset;
-      const routing = await applyOpenRouterRouting(
-        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
-        "completion"
-      );
-      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
-      input = { ...input, body: routing.body };
+      const resolved = await this.resolveOpenRouterExecuteInput(input);
+      if ("errorResponse" in resolved) return { response: resolved.errorResponse };
+      input = resolved.input;
     }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.

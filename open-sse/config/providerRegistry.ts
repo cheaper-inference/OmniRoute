@@ -5,6 +5,11 @@
 
 export * from "./providers/shared.ts";
 export {
+  canonicalAutoComboModelId,
+  canonicalAutoComboProviderId,
+  hasNativeAutoComboInventory,
+} from "./kimiProvider.ts";
+export {
   ALIBABA_MODEL_STUDIO_MODELS,
   ALIBABA_MODEL_STUDIO_MODELS as ALIBABA_DASHSCOPE_MODELS,
 } from "./providers/registry/alibaba/index.ts";
@@ -186,7 +191,7 @@ function ensureByAliasPopulated(): void {
 /** Get registry entry by provider ID or alias */
 export function getRegistryEntry(provider: string): RegistryEntry | null {
   ensureByAliasPopulated();
-  return REGISTRY[provider] || _byAlias.get(provider) || null;
+  return REGISTRY[provider === "moonshot" ? "kimi" : provider] || _byAlias.get(provider) || null;
 }
 
 /** Provider whose quota window thresholds `provider` inherits, or null (#22007). */

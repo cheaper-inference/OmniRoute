@@ -34,7 +34,10 @@ export function createDetokenizeSseTransform(
   vault: RequestTokenVault,
   options: { counters?: DetokenizeCounters; maxBufferedChoices?: number } = {}
 ): TransformStream {
-  const { processor, store, modeFor } = createDetokenizeProcessor(vault, options);
+  const { processor, store, modeFor } = createDetokenizeProcessor(vault, {
+    ...options,
+    separateDetailLanes: true,
+  });
 
   const onFlush = (lastJson: unknown, isJsonStream = false, lastContentJson: unknown = null) => {
     if (!hasHeldText(store)) return null;

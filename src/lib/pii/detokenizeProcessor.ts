@@ -11,6 +11,8 @@ import {
 // would pull the fetch stack into the PII bundle, and its ESM build cannot serve
 // the dynamic require("events") that undici performs at load.
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+const MAX_BUFFERED_DETAIL_LANES = 128;
+const CHAT_DETAIL_LANE = /^\d{1,16}_\d{1,16}:detail:\d{0,16}:(?:summary|content)$/;
 
 export type DetokenizeCounters = {
   /** Fields left as-is because the swap threw (the tokens stay literal). */
@@ -51,17 +53,33 @@ function createBufferStore(): ChoiceBufferStore {
   };
 }
 
+function createLaneAdmission(store: ChoiceBufferStore, maxChoices: number) {
+  let detailLanes = 0;
+  return (key: string) => {
+    if (store.buffers.has(key)) return true;
+    if (!CHAT_DETAIL_LANE.test(key)) return store.buffers.size - detailLanes < maxChoices;
+    // Reasoning records have bounded independent tails, not separate answer choices.
+    if (detailLanes >= MAX_BUFFERED_DETAIL_LANES) return false;
+    detailLanes++;
+    return true;
+  };
+}
+
 export function createDetokenizeProcessor(
   vault: Pick<RequestTokenVault, "replaceTokens">,
   options: {
     counters?: DetokenizeCounters;
     maxBufferedChoices?: number;
     pruneEmptyBuffers?: boolean;
+    separateDetailLanes?: boolean;
   } = {}
 ) {
   const counters = options.counters ?? createDetokenizeCounters();
   const maxChoices = Math.max(1, options.maxBufferedChoices ?? DEFAULT_MAX_BUFFERED_CHOICES);
   const store = createBufferStore();
+  const canBuffer = options.separateDetailLanes
+    ? createLaneAdmission(store, maxChoices)
+    : (key: string) => store.buffers.has(key) || store.buffers.size < maxChoices;
 
   const release = (
     text: string,
@@ -72,7 +90,7 @@ export function createDetokenizeProcessor(
   ): string => {
     const mode = modeFor(category);
     const key = String(index);
-    if (!store.buffers.has(key) && store.buffers.size >= maxChoices) {
+    if (!canBuffer(key)) {
       counters.unbufferedFields++;
       return vault.replaceTokens(text, mode);
     }
