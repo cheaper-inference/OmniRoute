@@ -201,3 +201,20 @@ test("a first-frame envelope status outside 400 to 599 is a 502 response, not a 
     assert.equal(result.status, 502, `status ${status}`);
   }
 });
+
+test("a later queue-throttle envelope carries its Retry-After into the error frame", async () => {
+  const result = await unwrapQoderEnvelope(sseResponse(okFrame + envelopeFrame(403, queueBody)));
+
+  const error = errorFrameOf(await result.text()) as { retry_after?: number; code?: string };
+  assert.equal(error.code, "upstream_busy");
+  assert.equal(error.retry_after, 30);
+});
+
+test("a later envelope without a retry hint adds no retry_after", async () => {
+  const result = await unwrapQoderEnvelope(sseResponse(okFrame + envelopeFrame(429, "slow down")));
+
+  assert.equal(
+    (errorFrameOf(await result.text()) as { retry_after?: number }).retry_after,
+    undefined
+  );
+});

@@ -225,7 +225,14 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
     if (hit.offset) controller.enqueue(complete.subarray(0, hit.offset));
     const failure = buildEnvelopeErrorResponse(hit.error);
     const { error } = (await failure.json()) as { error: Record<string, unknown> };
-    const frame = { error: { ...error, status: failure.status } };
+    const retryAfter = Number(failure.headers.get("Retry-After"));
+    const frame = {
+      error: {
+        ...error,
+        status: failure.status,
+        ...(retryAfter > 0 ? { retry_after: retryAfter } : {}),
+      },
+    };
     controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(frame)}\n\n`));
     reader.cancel();
     controller.close();
