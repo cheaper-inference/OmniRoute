@@ -74,6 +74,11 @@ export class InfCodeExecutor extends DefaultExecutor {
     super(provider);
   }
 
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Every request goes through the base recovery loop unchanged; only the response is rewritten afterwards, to drop the reasoning block the gateway duplicates into content.
+   * @executorRecoveryTest tests/unit/inf-code-thinking-executor.test.ts
+   */
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
     const result = await super.execute(input);
     const response = result instanceof Response ? result : result.response;

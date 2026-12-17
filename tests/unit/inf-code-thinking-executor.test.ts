@@ -15,6 +15,7 @@ const { InfCodeThinkingFilter, createInfCodeSseTransform, rewriteInfCodeNonStrea
 const { getExecutor, hasSpecializedExecutor } = await import("../../open-sse/executors/index.ts");
 const { InfCodeExecutor, rewriteInfCodeResponse } =
   await import("../../open-sse/executors/inf-code.ts");
+const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const { REGISTRY } = await import("../../open-sse/config/providers/index.ts");
 
 test.after(async () => {
@@ -324,4 +325,92 @@ test("registry wiring: inf-code resolves to the dedicated executor", async () =>
   assert.equal(hasSpecializedExecutor("inf-code"), true);
   const executor = await getExecutor("inf-code");
   assert.ok(executor instanceof InfCodeExecutor);
+});
+
+// The execute() override: the request is the base executor's, only the reply is rewritten.
+const EXECUTE_MODEL = "deepseek-v4-1-flash-261017";
+const EXECUTE_CREDENTIALS = {
+  accessToken: "inf-code-test-token",
+  expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+};
+
+function executeBody(): JsonRecord {
+  return { model: EXECUTE_MODEL, messages: [{ role: "user", content: "hi" }] };
+}
+
+function duplicatedThinkingReply(): Response {
+  return new Response(
+    JSON.stringify({
+      choices: [
+        {
+          index: 0,
+          message: {
+            role: "assistant",
+            content: "<thinking>x</thinking>answer",
+            reasoning_content: "x",
+          },
+          finish_reason: "stop",
+        },
+      ],
+    }),
+    { status: 200, headers: { "content-type": "application/json" } }
+  );
+}
+
+async function dispatchThrough(executor: { execute: (input: never) => Promise<unknown> }) {
+  const sent: Array<{ url: string; body: unknown }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+    sent.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+    return duplicatedThinkingReply();
+  }) as typeof fetch;
+  const body = executeBody();
+  try {
+    const result = await executor.execute({
+      model: EXECUTE_MODEL,
+      body,
+      stream: false,
+      credentials: EXECUTE_CREDENTIALS,
+    } as never);
+    return { result: result as { response: Response; transformedBody?: unknown }, sent, body };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("execute: the request is the base executor's and the reply comes back rewritten", async () => {
+  const base = await dispatchThrough(new DefaultExecutor("inf-code"));
+  const infCode = await dispatchThrough(new InfCodeExecutor());
+
+  assert.equal(infCode.sent.length, 1, "one upstream call through the mocked fetch");
+  assert.deepEqual(infCode.sent, base.sent);
+  assert.deepEqual(infCode.result.transformedBody, base.result.transformedBody);
+  assert.deepEqual(infCode.body, executeBody(), "the caller's body is not mutated");
+
+  const rewritten = (await infCode.result.response.json()) as {
+    choices: Array<{ message: JsonRecord }>;
+  };
+  assert.equal(rewritten.choices[0].message.content, "answer");
+  assert.equal(rewritten.choices[0].message.reasoning_content, "x");
+
+  const untouched = (await base.result.response.json()) as {
+    choices: Array<{ message: JsonRecord }>;
+  };
+  assert.equal(untouched.choices[0].message.content, "<thinking>x</thinking>answer");
+});
+
+test("execute: a bare Response from the base executor is rewritten and stays a Response", async (t) => {
+  t.mock.method(DefaultExecutor.prototype, "execute", async () => duplicatedThinkingReply());
+
+  const result = await new InfCodeExecutor().execute({
+    model: EXECUTE_MODEL,
+    body: executeBody(),
+    stream: false,
+    credentials: EXECUTE_CREDENTIALS,
+  } as never);
+
+  assert.ok(result instanceof Response);
+  const payload = (await result.json()) as { choices: Array<{ message: JsonRecord }> };
+  assert.equal(payload.choices[0].message.content, "answer");
+  assert.equal(payload.choices[0].message.reasoning_content, "x");
 });
