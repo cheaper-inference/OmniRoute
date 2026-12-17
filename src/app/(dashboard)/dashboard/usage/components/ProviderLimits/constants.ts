@@ -1,3 +1,9 @@
+import { resolveProviderName, type ProviderNodeEntry } from "@/lib/display/useProviderNodeMap";
+import {
+  isAnthropicCompatibleProvider,
+  isOpenAICompatibleProvider,
+} from "@/shared/constants/providers";
+
 export const PROVIDER_LABEL: Record<string, string> = {
   chatgpt: "ChatGPT",
   antigravity: "Antigravity",
@@ -26,7 +32,24 @@ export const PROVIDER_LABEL: Record<string, string> = {
   llmgateway: "LLM Gateway",
   lyceum: "Lyceum",
   clinepass: "ClinePass",
+  "inf-code": "InfCode",
 };
+
+export function buildQuotaProviderLabels(
+  providers: readonly string[],
+  nodeMap: Map<string, ProviderNodeEntry>
+): Record<string, string> {
+  const labels = { ...PROVIDER_LABEL };
+  for (const provider of providers) {
+    if (
+      !Object.hasOwn(labels, provider) &&
+      (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider))
+    ) {
+      labels[provider] = resolveProviderName(provider, nodeMap);
+    }
+  }
+  return labels;
+}
 
 export const PROVIDER_ORDER: Record<string, number> = {
   antigravity: 1,
@@ -49,6 +72,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   llmgateway: 18,
   lyceum: 19,
   clinepass: 20,
+  "inf-code": 21,
 };
 
 export const TIER_FILTERS = [
