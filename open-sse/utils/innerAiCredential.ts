@@ -7,8 +7,13 @@ export interface InnerAiCredential {
 const TOKEN_COOKIE_KEYS = new Set(["token", "user-token", "user_token"]);
 const EMAIL_COOKIE_KEYS = new Set(["email", "user-email", "user_email"]);
 
-function stripCookieHeaderPrefix(raw: string): string {
-  return raw.toLowerCase().startsWith("cookie:") ? raw.slice(7).trim() : raw;
+/** Header names a user may paste in front of the value, copied from DevTools. */
+const HEADER_NAME_PREFIXES = ["cookie:", "authorization:", "user-token:"];
+
+function stripHeaderNamePrefix(raw: string): string {
+  const lower = raw.toLowerCase();
+  const prefix = HEADER_NAME_PREFIXES.find((name) => lower.startsWith(name));
+  return prefix ? raw.slice(prefix.length).trim() : raw;
 }
 
 function stripBearerAndTrailingSemi(raw: string): string {
@@ -80,7 +85,7 @@ function extractInnerAiToken(head: string, cookieToken: string | null): string {
  *   "token=<jwt>; _ga=1; theme=dark user@x.com"  — cookie line plus an explicit email
  */
 export function parseInnerAiCredential(rawApiKey: string): InnerAiCredential {
-  const trimmed = stripCookieHeaderPrefix(rawApiKey.trim());
+  const trimmed = stripHeaderNamePrefix(rawApiKey.trim());
   if (!trimmed) return { token: "", credEmail: "" };
 
   const { head, credEmail: trailingEmail } = parseTrailingEmail(trimmed);

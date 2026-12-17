@@ -116,3 +116,28 @@ test("validateInnerAiProvider: rejects invalid, expired or unidentifiable tokens
   assert.equal(vNoIdentity.valid, false);
   assert.ok(vNoIdentity.error.includes("does not look like an Inner.ai session token"));
 });
+
+test("parseInnerAiCredential: strips a pasted Authorization: or USER-TOKEN: header name", async () => {
+  const sampleJwt = createMockJwt({
+    sub: "user-123",
+    device_id: "dev-456",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  });
+
+  for (const line of [
+    `Authorization: Bearer ${sampleJwt}`,
+    `authorization:Bearer ${sampleJwt}`,
+    `USER-TOKEN: ${sampleJwt}`,
+    `user-token:${sampleJwt}`,
+  ]) {
+    const parsed = parseInnerAiCredential(line);
+    assert.equal(parsed.token, sampleJwt, line.slice(0, 20));
+    assert.equal(parsed.credEmail, "");
+    const result = await validateInnerAiProvider({ apiKey: line } as never);
+    assert.equal(result.valid, true, JSON.stringify(result));
+  }
+
+  const withEmail = parseInnerAiCredential(`Authorization: Bearer ${sampleJwt} user@example.com`);
+  assert.equal(withEmail.token, sampleJwt);
+  assert.equal(withEmail.credEmail, "user@example.com");
+});
