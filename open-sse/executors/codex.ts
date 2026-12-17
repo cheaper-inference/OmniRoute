@@ -7,6 +7,7 @@ import {
   validateSharedPersistentInvariants,
   CODEX_APP_SERVER_MIN_PERSISTENT_VERSION,
 } from "./codex/persistentMode.ts";
+import { neutraliseHarmonyTokensInBody } from "../utils/harmonyTokens.ts";
 import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./opencodeMuseSpark.ts";
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
@@ -1645,6 +1646,7 @@ export class CodexExecutor extends BaseExecutor {
 
     const imageFiltered = replaceUnsupportedImages(body, "codex");
     if (imageFiltered !== body) body.input = imageFiltered.input;
+    neutraliseHarmonyTokensInBody(body);
 
     if (nativeCodexPassthrough) {
       return body;
