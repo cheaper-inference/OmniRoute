@@ -1,1 +1,1 @@
-- **fix(stream):** translated SSE call logs retain the final response text even when the upstream closes without a trailing blank line.
+- **fix(stream):** when a translated SSE stream ends without a final line break, its last frame now follows the same rules as the frames before it: an upstream failure is checked before the end marker, a replayed Responses frame is skipped, and Responses commentary is dropped.
