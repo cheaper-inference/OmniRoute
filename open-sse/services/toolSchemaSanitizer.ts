@@ -365,6 +365,18 @@ function collectLocalRefs(node: unknown, into: string[] = []): string[] {
   return into;
 }
 
+/** The `$defs` / `definitions` entry a local reference names, or null when it names none. */
+function definitionEntry(
+  ref: string,
+  buckets: JsonRecord
+): { bucket: string; name: string; value: unknown } | null {
+  const match = DEFINITION_POINTER.exec(ref);
+  const defs = match ? buckets[match[1]] : undefined;
+  if (!match || !isPlainObject(defs)) return null;
+  const name = decodePointerToken(match[2]);
+  return hasOwn(defs, name) ? { bucket: match[1], name, value: defs[name] } : null;
+}
+
 /**
  * Drop `$defs` / `definitions`, except the entries a `$ref` that is still in the schema points at
  * (and, in turn, the entries those entries need).
@@ -376,13 +388,10 @@ function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
   const pending: unknown[] = [out];
   while (pending.length > 0) {
     for (const ref of collectLocalRefs(pending.pop())) {
-      const match = DEFINITION_POINTER.exec(ref);
-      const bucket = match ? buckets[match[1]] : undefined;
-      const name = match ? decodePointerToken(match[2]) : "";
-      if (!match || !isPlainObject(bucket) || !hasOwn(bucket, name)) continue;
-      if (kept[match[1]] && hasOwn(kept[match[1]], name)) continue;
-      (kept[match[1]] ??= {})[name] = bucket[name];
-      pending.push(bucket[name]);
+      const entry = definitionEntry(ref, buckets);
+      if (!entry || hasOwn(kept[entry.bucket] ?? {}, entry.name)) continue;
+      (kept[entry.bucket] ??= {})[entry.name] = entry.value;
+      pending.push(entry.value);
     }
   }
   return { ...out, ...kept };
