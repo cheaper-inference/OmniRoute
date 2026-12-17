@@ -264,12 +264,19 @@ export function getQuotaWindowEntries(
   return entries;
 }
 
+function matchesResetWindowKey(key: string, windowName: ResetWindowName): boolean {
+  if (key === windowName || key.startsWith(`${windowName} `)) return true;
+  if (windowName === "session" && /^code_5h(?:_|$)/.test(key)) return true;
+  if (windowName === "weekly" && /^code_(?:7d|168h|1w)(?:_|$)/.test(key)) return true;
+  return false;
+}
+
 function getWindowsMapQuotaWindow(
   quota: unknown,
   windowName: ResetWindowName
 ): QuotaWindowSnapshot | null {
-  const candidates = getQuotaWindowEntries(quota).filter(
-    ({ key }) => key === windowName || key.startsWith(`${windowName} `)
+  const candidates = getQuotaWindowEntries(quota).filter(({ key }) =>
+    matchesResetWindowKey(key, windowName)
   );
 
   if (candidates.length === 0) return null;
@@ -462,6 +469,18 @@ type ExpiryMetrics = {
   burnFractionPerHourByWindow?: Record<string, number>;
 };
 
+function isSessionExpiryKey(key: string): boolean {
+  return key === "session" || key.startsWith("session ") || /^code_5h(?:_|$)/.test(key);
+}
+
+function collectRawExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
+  return getQuotaWindowEntries(quota).map(({ key, window }) => ({
+    key,
+    window,
+    session: isSessionExpiryKey(key),
+  }));
+}
+
 function collectExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
   const windows: ExpiryWindow[] = [];
   for (const windowName of RESET_WINDOW_NAMES) {
@@ -471,10 +490,12 @@ function collectExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
   if (windows.length === 0 || windows.some(({ window }) => window.fractionReported === false)) {
     // A canonical placeholder must not hide a reported scoped window such as
     // "weekly sonnet (7d)" or a provider-specific limit (#18552).
-    windows.length = 0;
-    for (const { key, window } of getQuotaWindowEntries(quota)) {
-      windows.push({ key, window, session: key === "session" || key.startsWith("session ") });
-    }
+    return collectRawExpiryWindows(quota);
+  }
+  if (!windows.some(({ session }) => !session)) {
+    // Preserve non-canonical longer windows (e.g. code_14d, code_24h) when only
+    // session/code_5h matched a canonical window name.
+    windows.push(...collectRawExpiryWindows(quota).filter(({ session }) => !session));
   }
   return windows;
 }
@@ -497,7 +518,13 @@ function msUntilWindowReset(window: QuotaWindowSnapshot, nowMs: number): number 
 /** Nominal length of a longer (non-session) window, read from its name; null when unknown. */
 function nominalLongerWindowMs(key: string): number | null {
   const name = key.toLowerCase();
-  if (name.startsWith("weekly") || name.includes("(7d)")) return RESET_AWARE_WEEKLY_WINDOW_MS;
+  if (
+    name.startsWith("weekly") ||
+    name.includes("(7d)") ||
+    /^code_(?:7d|168h|1w)(?:_|$)/.test(name)
+  ) {
+    return RESET_AWARE_WEEKLY_WINDOW_MS;
+  }
   if (name.startsWith("monthly") || name.includes("(30d)")) return RESET_AWARE_MONTHLY_WINDOW_MS;
   return null;
 }

@@ -96,6 +96,17 @@ test("shared set contains REGISTRY ids and aliases (tokenrouter + trk)", () => {
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trk"), true);
 });
 
+test("legacy Moonshot API prefix remains reserved after consolidation", () => {
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("moonshot"), true);
+  assert.equal(isReservedProviderPrefix("moonshot"), true);
+  assert.equal(
+    createProviderNodeSchema.safeParse({ name: "Shadow", prefix: "moonshot", apiType: "chat" })
+      .success,
+    false
+  );
+  assert.equal(updateProviderNodeSchema.safeParse({ prefix: "moonshot" }).success, false);
+});
+
 test("shared guard keeps retired Felo ids reserved after registry removal", () => {
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("felo-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("felo"), true);
@@ -261,7 +272,26 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
   // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
-  assert.equal(RESERVED_PREFIX_COUNT, 575);
+  // Rosebud registers id and alias "rosebud" (+1: 575 → 576).
+  // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
+  // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
+  // and BharatCode (#22528), each id == alias: +4 (579 → 583).
+  // The prov2 train registers Obscurify (#18463), Pareto (#19238), Lunomi (#22689) and
+  // Nodecode (#22917), each id == alias (+4), plus Infomaniak (#19770, alias imk) and
+  // IteraCompute (#21998, alias ic), id and alias each (+4): 583 → 591.
+  // The prov3 train registers ModAPI (#22970), TrustedRouter (#21364), AIGROW (#20851),
+  // Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523), each id == alias (+6),
+  // plus InfCode (#18820, id inf-code and alias infc, +2): 591 → 599.
+  assert.equal(RESERVED_PREFIX_COUNT, 599);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -278,6 +308,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   for (const id of ["merkium", "gonka-broker", "moark", "munito", "experiential-labs"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
@@ -300,6 +331,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
@@ -315,7 +347,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);
@@ -328,6 +360,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("infc"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cheapaimodel"), true);
 });
 
 test("notrack-web registry id and alias stay reserved", () => {

@@ -5,7 +5,7 @@
  * the Vercel-relay edge function does (`src/app/api/settings/proxy/vercel-deploy/route.ts`):
  *  - Accepts inbound requests carrying x-relay-target / x-relay-path /
  *    x-relay-auth headers.
- *  - Authorises with the embedded relayAuth secret (so a leaked workers.dev URL
+ *  - Authorises with a Worker secret binding (so a leaked workers.dev URL
  *    is not an open SSRF proxy).
  *  - Inlines an SSRF guard rejecting RFC1918 / loopback / link-local / IPv6 ULA
  *    targets — the Edge runtime cannot import Node helpers, the guard lives
@@ -19,7 +19,7 @@
  *  - Strips Host + relay control headers before forwarding upstream.
  *
  * The string template is fed to Cloudflare's PUT /accounts/{id}/workers/scripts/{name}
- * API with main_module=index.js (ESM Workers Modules format).
+ * API with body_part=index.js (classic Service Worker).
  *
  * The OmniRoute variant intentionally diverges from the upstream PR:
  *  - The upstream worker had NO auth check, leaving the deployed workers.dev URL
@@ -53,7 +53,7 @@ import { isPrivateRelayHostname } from "@/lib/proxyRelay/privateHostname";
 export function buildCloudflareWorkerUploadRequest(
   workerScript: string,
   metadata: Record<string, unknown>
-): { headers: Record<string, string>; body: Buffer } {
+): { headers: Record<string, string>; body: Buffer<ArrayBuffer> } {
   const boundary = `----OmniRouteCFWorker${randomUUID().replace(/-/g, "")}`;
   const CRLF = "\r\n";
   const parts: Buffer[] = [
@@ -78,10 +78,7 @@ export function buildCloudflareWorkerUploadRequest(
   };
 }
 
-export function buildCloudflareWorkerScript(relayAuth: string): string {
-  // relayAuth is generated server-side via randomBytes(24).toString("hex") — no
-  // user-controlled input ever reaches this template, so direct interpolation
-  // into the worker source string is safe.
+export function buildCloudflareWorkerScript(): string {
   return `// OmniRoute Cloudflare Worker proxy relay — generated at deploy time.
 const resolveRelayTarget = ${resolveRelayTarget.toString()};
 
@@ -89,9 +86,14 @@ const isPrivateHostname = ${isPrivateRelayHostname.toString()};
 
 async function handleRelay(request) {
   const auth = request.headers.get("x-relay-auth");
-  if (auth !== "${relayAuth}") {
-    return new Response("Unauthorized", { status: 401 });
+  const challenge = request.headers.get("x-omniroute-relay-check");
+  const checking = request.method === "GET" && !request.headers.has("x-relay-target") &&
+    challenge && /^[a-f0-9-]{36}$/.test(challenge);
+  const proof = checking ? { "x-omniroute-relay-check": challenge, "cache-control": "no-store" } : {};
+  if (!auth || typeof OMNIROUTE_RELAY_AUTH !== "string" || auth !== OMNIROUTE_RELAY_AUTH) {
+    return new Response("Unauthorized", { status: 401, headers: proof });
   }
+  if (checking) return new Response(null, { status: 204, headers: proof });
   const target = request.headers.get("x-relay-target");
   if (!target) {
     return new Response("missing x-relay-target", { status: 400 });
@@ -114,7 +116,9 @@ async function handleRelay(request) {
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach((h) => headers.delete(h));
+  headers.delete("x-omniroute-relay-check");
   const init = {
+    signal: request.signal,
     method: request.method,
     headers,
   };
@@ -128,12 +132,15 @@ async function handleRelay(request) {
   }
   try {
     const upstream = await fetch(resolved.url, init);
+    const forwarded = new Headers(upstream.headers);
+    forwarded.delete("x-omniroute-relay-check");
+    forwarded.delete("x-relay-auth");
     return new Response(upstream.body, {
       status: upstream.status,
-      headers: upstream.headers,
+      headers: forwarded,
     });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error && error.message ? error.message : "relay error" }), {
+  } catch {
+    return new Response(JSON.stringify({ error: "Relay request failed" }), {
       status: 502,
       headers: { "content-type": "application/json" },
     });

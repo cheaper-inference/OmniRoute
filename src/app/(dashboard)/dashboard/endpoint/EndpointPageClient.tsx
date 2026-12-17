@@ -1973,7 +1973,8 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                 iconBg="bg-chart-3/10"
                 title={t("messagesApi")}
                 path="/v1/messages"
-                models={null}
+                models={endpointData.chat}
+                modelsLoading={modelsLoading}
                 badge="Anthropic"
                 copy={copy}
                 copied={copied}

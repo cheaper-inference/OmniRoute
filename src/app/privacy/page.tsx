@@ -1,6 +1,7 @@
 import Icon from "@/shared/components/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
@@ -10,6 +11,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("privacyMetadataTitle"),
     description: t("privacyMetadataDescription"),
   };
+}
+
+function strongText(chunks: ReactNode) {
+  return <strong className="text-text-main">{chunks}</strong>;
+}
+
+function codeText(chunks: ReactNode) {
+  return <code className="font-mono text-sm text-text-main">{chunks}</code>;
 }
 
 export default function PrivacyPage() {
@@ -60,12 +69,16 @@ export default function PrivacyPage() {
                 <strong className="text-text-main">{t("applicationSettings")}</strong>{" "}
                 {t("listSeparator")} {t("privacyDataApplicationSettingsDesc")}
               </li>
+              <li>{t.rich("privacyDataRadarStar", { strong: strongText })}</li>
             </ul>
           </section>
 
           <section>
             <h2 className="ci-heading text-lg mb-3">{t("privacySection3Title")}</h2>
             <p>{t("privacySection3Text")}</p>
+            <ul className="list-disc pl-6 space-y-2 mt-3">
+              <li>{t.rich("privacyRadarStarSent", { strong: strongText })}</li>
+            </ul>
           </section>
 
           <section>
@@ -128,6 +141,7 @@ export default function PrivacyPage() {
               <code className="font-mono text-sm text-text-main">~/.omniroute/</code>{" "}
               {t("privacySection7TextEnd")}
             </p>
+            <p className="mt-3">{t.rich("privacyRadarStarForget", { code: codeText })}</p>
           </section>
         </div>
 
