@@ -20,6 +20,15 @@ export const KIRO_SOCIAL_PROFILE_ARN =
   "arn:aws:codewhisperer:us-east-1:699475941385:profile/EHGA3GRVQMUK";
 
 /**
+ * `provider` values that mark an `authMethod: "imported"` connection as a GitHub/Google login:
+ * the device flow (`/api/oauth/kiro/social-exchange`) stores `Github` or `Google`, and the
+ * manual token import (`/api/oauth/kiro/import`) stores `Imported`. The manual import keeps
+ * `authMethod: "imported"` only when its token passed the social refresh; Builder ID tokens are
+ * stored as `builder-id` and IdC tokens as `idc` (#23126).
+ */
+const KIRO_SOCIAL_IMPORT_PROVIDERS = new Set(["github", "google", "imported"]);
+
+/**
  * The fixed profileArn for a login that has none of its own, or null. Callers prefer a stored
  * profileArn (the IDE also prefers a social login's own).
  */
@@ -29,7 +38,7 @@ export function fixedKiroProfileArn(providerSpecificData: unknown): string | nul
   if (psd.authMethod === "builder-id") return KIRO_BUILDER_ID_PROFILE_ARN;
   if (psd.authMethod === "imported") {
     const provider = String(psd.provider ?? "").toLowerCase();
-    if (provider === "github" || provider === "google") return KIRO_SOCIAL_PROFILE_ARN;
+    if (KIRO_SOCIAL_IMPORT_PROVIDERS.has(provider)) return KIRO_SOCIAL_PROFILE_ARN;
   }
   return null;
 }
