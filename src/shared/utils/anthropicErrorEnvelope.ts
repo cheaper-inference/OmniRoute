@@ -88,9 +88,12 @@ export async function withAnthropicErrorType(response: Response): Promise<Respon
   if (record.type !== undefined || !record.error || typeof record.error !== "object") {
     return response;
   }
+  // The body grew: copy the headers and drop the original Content-Length.
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
   return new Response(JSON.stringify({ type: "error", ...record }), {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers,
+    headers,
   });
 }

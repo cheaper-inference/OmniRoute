@@ -90,6 +90,22 @@ test("withAnthropicErrorType keeps status, Retry-After and other headers, and th
   });
 });
 
+test("withAnthropicErrorType drops the original Content-Length of the smaller body", async () => {
+  const original = JSON.stringify({ error: { message: "cooling down" } });
+  const response = await withAnthropicErrorType(
+    json(JSON.parse(original), {
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": String(Buffer.byteLength(original)),
+        "Retry-After": "30",
+      },
+    })
+  );
+  assert.equal(response.headers.get("content-length"), null);
+  assert.equal(response.headers.get("retry-after"), "30");
+  assert.deepEqual(await response.json(), { type: "error", error: { message: "cooling down" } });
+});
+
 test("withAnthropicErrorType leaves every other response as it is", async () => {
   const ok = new Response(JSON.stringify({ id: "msg_1" }), { status: 200 });
   const anthropic = json({ type: "error", error: { type: "overloaded_error", message: "busy" } });
