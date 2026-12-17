@@ -157,7 +157,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
+import { executeProviderRequest as executeProviderRequestLeaf, prepareDispatchBody } from "./chatCore/executeProviderRequest.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
   supportsMaxTokens,
@@ -290,7 +290,7 @@ import { extractSessionAffinityKey } from "@/sse/services/auth";
 import { createManagedLeaseFence } from "./chatCore/managedLeaseFence.ts";
 
 import { getCacheControlSettings } from "@/lib/cacheControlSettings";
-import { guardrailRegistry } from "@/lib/guardrails";
+import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import {
   logClientRawRequestRedacted,
@@ -342,7 +342,9 @@ import {
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
-import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
+import { getActiveRequestTokenVault, hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
+import { attemptPiiCacheRead, isPiiExactCacheEnabled, discardPiiCacheWrite } from "./chatCore/piiExactCache.ts";
+import { isExclusiveLeaseManagedKey } from "@/sse/services/leaseContext";
 
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
 import {
@@ -617,6 +619,9 @@ async function handleChatCoreInner({
   // the idempotency / semantic cache writes are skipped. Read here, while the request scope is
   // live; the streaming tail runs after it.
   const piiTokensMinted = hasMintedPiiTokens();
+  // A rejected value becomes an irreversible placeholder even if no token was minted.
+  // Keep the execution lock, but never share responses for either kind of masked input.
+  const bypassSharedCache = piiTokensMinted || (getActiveRequestTokenVault()?.stats().rejected ?? 0) > 0;
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -788,7 +793,12 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
+  // Masked turns: skip the idempotency replay read (a cached masked response from another
+  // request's vault is unresolvable) but keep the key so the turn execution lock still works.
+  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
+    ...idempotencyContext,
+    skipReplay: bypassSharedCache,
+  });
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -814,7 +824,8 @@ async function handleChatCoreInner({
   // prettier-ignore
   try {
   // A previous turn may have cached its response while this request waited for the slot.
-  if (idempotencyKey) {
+  // Masked turns skip this replay too (the execution lock above is unaffected).
+  if (idempotencyKey && !bypassSharedCache) {
     const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
     if (replay) return replay;
   }
@@ -1326,8 +1337,13 @@ async function handleChatCoreInner({
   const modelRequestDefaultsById = indexModelRequestDefaults(getModelCompatOverrides(provider));
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
+  // Masked turns never enter the semantic/vector path: a cached masked response from another
+  // request's vault is unresolvable, and masked embeddings must not be computed. Eligible
+  // masked turns use the dedicated exact cache (attemptPiiCacheRead below) instead.
   const semanticCacheEnabled =
-    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
+    modelRequestDefaultsById.size === 0 &&
+    !bypassSharedCache &&
+    isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -2972,6 +2988,7 @@ async function handleChatCoreInner({
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
+    !bypassSharedCache &&
     modelRequestDefaultsById.size === 0 &&
     requestUpstreamStartTimeoutMs === undefined &&
     shouldDeduplicate(dedupRequestBody);
@@ -3049,12 +3066,26 @@ async function handleChatCoreInner({
     translatedBody = next as typeof translatedBody;
     executeProviderRequestDeps.translatedBody = next as Record<string, unknown>;
   };
+  let initialDispatch: {
+    prepared: Awaited<ReturnType<typeof prepareDispatchBody>>;
+    source: string;
+    connection: string;
+  } | undefined;
   const executeProviderRequest = (
     modelToCall: string = effectiveModel,
     allowDedup: boolean = false,
     _policy?: { allowAccountRotation?: boolean },
     rejection?: HttpAttemptRejectionSlot
-  ) => executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, allowDedup, rejection);
+  ) => {
+    const first = initialDispatch;
+    initialDispatch = undefined;
+    if (first && first.connection === getCurrentConnectionId() && modelToCall === effectiveModel &&
+        first.source === JSON.stringify(translatedBody)) {
+      return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, false, rejection, first.prepared);
+    }
+    if (piiTokensMinted) discardPiiCacheWrite();
+    return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, allowDedup, rejection);
+  };
 
   // Snapshot + message count helpers extracted to chatCore/providerRequestRegistration.ts
   // (chatCore slice 2).
@@ -3687,6 +3718,77 @@ async function handleChatCoreInner({
     );
   };
 
+  // Wait for memory, tool injection, translation and per-model limits. Only
+  // prepare a fixed text dispatch; retries must prepare their own payload.
+  if (piiTokensMinted) discardPiiCacheWrite();
+  const routeConnection = getCurrentConnectionId();
+  if (
+    piiTokensMinted && isPiiExactCacheEnabled() && cachePrincipalId && routeConnection &&
+    !stream && !upstreamStream && !isCombo && !comboName && !isModelScope() &&
+    sourceFormat === FORMATS.OPENAI && targetFormat === FORMATS.OPENAI &&
+    !isResponsesEndpoint && !previousResponseResumed && !explicitSessionIdHeader &&
+    !tokensCompressed &&
+    !injectionResult.memoryText && !injectionResult.builtinToolNames.length &&
+    !injectionResult.injectedCustomSkillNames.length && !webSearchFallbackPlan.enabled && !webFetchFallbackPlan.enabled &&
+    apiKeyInfo?.cacheDefaultMode !== "bypass" &&
+    getHeaderValueCaseInsensitive(clientRawRequest?.headers, "x-omniroute-no-cache") === null &&
+    getHeaderValueCaseInsensitive(clientRawRequest?.headers, "x-omniroute-lease-owner") === null &&
+    isExclusiveLeaseManagedKey(apiKeyInfo) === Boolean(managedLease) &&
+    (!managedLease || managedLease.apiKeyId === cachePrincipalId) &&
+    resolveDisabledGuardrails({ apiKeyInfo, body, headers: clientRawRequest?.headers }).length === 0
+  ) {
+    // Before the provider leg starts, this branch owns pending-request cleanup.
+    const abandonDispatch = () =>
+      trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingScope.owner ?? pendingRequestId);
+    try {
+      const prepared = await prepareDispatchBody(executeProviderRequestDeps, effectiveModel);
+      initialDispatch = { prepared, source: JSON.stringify(translatedBody), connection: routeConnection };
+      if (!prepared.tools && !prepared.functions && (prepared.n === undefined || prepared.n === 1)) {
+        try {
+          assertManagedLeaseFence(routeConnection);
+        } catch (error) {
+          const code = getManagedLeaseFenceErrorCode(isJsonRecord(error) && typeof error.code === "string" ? error.code : undefined);
+          if (!code) throw error;
+          abandonDispatch();
+          return managedLeaseFenceErrorResult(code);
+        }
+        const piiCacheHit = attemptPiiCacheRead({
+          stream: false,
+          piiTokensMinted,
+          maskedBody: prepared,
+          callerId: cachePrincipalId,
+          provider,
+          model: effectiveModel,
+          endpoint: endpointPath,
+          connectionId: routeConnection,
+          lease: managedLease?.context ?? null,
+        });
+        if (piiCacheHit) {
+          // Match the semantic-cache hit's finalization: log the converted response, persist the attempt
+          // log (cacheSource), and finalize the pending scope so a masked hit is not a ghost in-flight.
+          const piiResponseBody = (await piiCacheHit.response.clone().json()) as Record<string, unknown>;
+          reqLogger.logConvertedResponse(piiResponseBody);
+          persistAttemptLogs({
+            status: 200,
+            tokens: piiResponseBody.usage,
+            responseBody: piiResponseBody,
+            providerRequest: null,
+            providerResponse: null,
+            clientResponse: piiResponseBody,
+            // attemptLogging only knows "semantic" | "upstream"; the PII-exact hit type is surfaced via
+            // the X-OmniRoute-Pii-Exact-Cache response header instead of a dedicated cacheSource label.
+            cacheSource: "semantic",
+          });
+          finalizePendingScope(pendingScope, { status: 200, providerResponse: piiResponseBody, clientResponse: piiResponseBody });
+          return piiCacheHit;
+        }
+      }
+    } catch (error) {
+      abandonDispatch();
+      throw error;
+    }
+  }
+
   let pipelineRecovered = false;
   if (stream) {
     const streamingOutcome = await runStreamingResponse({
@@ -3831,7 +3933,7 @@ async function handleChatCoreInner({
       guardrailRegistry,
       handleCredentialsRefreshed,
       handleToolCallExecution,
-      idempotencyKey,
+      idempotencyKey: bypassSharedCache ? null : idempotencyKey,
       incrementTokenUsage,
       injectionResult,
       isClaudeCodeCompatible,

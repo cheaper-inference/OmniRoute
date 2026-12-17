@@ -42,9 +42,9 @@ import { inspect } from "node:util";
  * every request and the prefix stays byte-stable. Without a secret the vault keeps the old
  * random behaviour, so existing deployments are unchanged.
  *
- * `PII_TOKEN_SCOPE` is shared by every request in a deployment; it does not isolate
- * principals sharing that deployment. Distinct values require separate deployment
- * configurations. Use random mode if cross-request linkability is unacceptable.
+ * `PII_TOKEN_SCOPE` narrows who shares a surrogate: any stable string (session id, principal
+ * id, ...). Default "global" means instance-wide stability, which is what prompt caching
+ * needs; a session or principal scope trades hit rate for stronger unlinkability.
  */
 export function getPiiTokenMode(): "deterministic" | "random" {
   try {
@@ -78,6 +78,15 @@ function getPiiTokenSecret(): string | null {
 
 function getPiiTokenScope(): string {
   return (process.env.PII_TOKEN_SCOPE || "global").trim() || "global";
+}
+
+/**
+ * True only when deterministic surrogates are actually in effect for this deployment:
+ * the mode is opted in AND a usable secret is configured. A weak/missing secret degrades
+ * the vault to random mode, so masked turns must not be treated as replayable.
+ */
+export function isDeterministicPiiModeActive(): boolean {
+  return getPiiTokenMode() === "deterministic" && getPiiTokenSecret() !== null;
 }
 
 /**
@@ -189,6 +198,12 @@ export class RequestTokenVault {
     return this.#byToken.size;
   }
 
+  /** Cache eligibility follows the vault that actually minted the tokens. */
+  get matchesDeterministicPolicy(): boolean {
+    return !this.#explicitNonce && this.#mode === "deterministic" && this.#secret !== null &&
+      this.#secret === getPiiTokenSecret() && this.#scope === getPiiTokenScope();
+  }
+
   get disposed(): boolean {
     return this.#disposed;
   }
@@ -277,6 +292,16 @@ export class RequestTokenVault {
     return this.#mintedTotal;
   }
 
+  /**
+   * The tokens this vault has minted (token strings, not values). Read-only snapshot used
+   * by the PII exact response cache to freeze the inbound-minted set at inbound completion;
+   * the cache then requires every reversible token in a cached payload to belong to it.
+   * Values are never exposed here.
+   */
+  mintedTokens(): string[] {
+    return Array.from(this.#byToken.keys());
+  }
+
   stats(): TokenVaultStats {
     return {
       minted: this.#byToken.size,
@@ -339,5 +364,5 @@ export function getActiveRequestTokenVault(): RequestTokenVault | undefined {
 export function hasMintedPiiTokens(): boolean {
   // Use the lifetime count, not the live map size: dispose() clears the maps at response end,
   // and the flag must still mean "this request minted tokens" afterwards.
-  return (requestVaultStorage.getStore()?.mintedTotal ?? 0) > 0;
+  return (getActiveRequestTokenVault()?.mintedTotal ?? 0) > 0;
 }

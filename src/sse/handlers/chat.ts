@@ -133,6 +133,7 @@ import {
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
+import { capturePiiCacheInput } from "@omniroute/open-sse/handlers/chatCore/piiExactCache.ts";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
   resolveModelOrError,
@@ -897,6 +898,12 @@ async function handleAdmittedChat(
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
+  // Auto-generated tracking IDs do not imply session-dependent input. Explicit
+  // sessions do. Only fingerprint complete inputs, never the bounded log copy.
+  const clientSessionId = resolveClientSessionId(request.headers, body);
+  const sessionDependent = externalSessionId || clientSessionId ||
+    (sessionAffinityKey && !sessionAffinityKey.startsWith("input:sha256:"));
+  capturePiiCacheInput(sessionDependent ? null : body);
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
     disabledGuardrails: resolveDisabledGuardrails({

@@ -225,11 +225,33 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   return traceId;
 }
 
+export async function prepareDispatchBody(deps: ExecuteProviderRequestDeps, modelToCall: string) {
+  const { provider, targetFormat, isOpencodeClient } = deps;
+  const prepared = await prepareUpstreamBody({
+    translatedBody: deps.translatedBody,
+    modelToCall,
+    ...deps.trustedEffortContext,
+    provider,
+    targetFormat,
+    credentials: deps.getExecutionCredentials(),
+    log: deps.log,
+    bypassDefaultToolLimit: isOpencodeClient,
+    isOpencodeClient,
+    rawBody: deps.rawBody,
+    clientRawRequest: deps.clientRawRequest,
+    cachePrincipalId: deps.cachePrincipalId,
+    toolDisclosure: deps.toolDisclosure,
+  });
+  // Inject once, after translation and payload rules, including on a cache miss.
+  return injectSystemPromptPostTranslation(prepared, { targetFormat, provider });
+}
+
 export async function executeProviderRequest(
   deps: ExecuteProviderRequestDeps,
   modelToCall: string = deps.effectiveModel,
   allowDedup: boolean = false,
-  rejection?: HttpAttemptRejectionSlot
+  rejection?: HttpAttemptRejectionSlot,
+  initialBody?: Awaited<ReturnType<typeof prepareDispatchBody>>
 ): Promise<ChatCoreExecutorResult> {
   const {
     agentGoalPolicy,
@@ -248,7 +270,6 @@ export async function executeProviderRequest(
     getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
     log,
     model,
     onCredentialsRefreshed,
@@ -269,9 +290,6 @@ export async function executeProviderRequest(
     targetFormat,
     trace,
     traceId,
-    translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
     onUpstreamFirstOutput,
@@ -308,37 +326,7 @@ export async function executeProviderRequest(
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
-    // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
-    // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
-    // tool-limit truncation + prompt_cache_key injection).
-    let bodyToSend = await prepareUpstreamBody({
-      translatedBody,
-      modelToCall,
-      ...trustedEffortContext,
-      provider,
-      targetFormat,
-      credentials: getExecutionCredentials(),
-      log,
-      bypassDefaultToolLimit: isOpencodeClient,
-      isOpencodeClient,
-      rawBody: body,
-      clientRawRequest,
-      cachePrincipalId: deps.cachePrincipalId,
-      toolDisclosure,
-    });
-
-    // Global System Prompt — SINGLE injection point (post-translation) for
-    // carrier-ful targets. The old unconditional pre-translation pass
-    // (former chatCore injectSystemPrompt call) was removed: it chained
-    // with this pass to inject prefix/suffix 2-3x and dual-wrote
-    // body.system + messages[] on the claude path, which strict upstreams
-    // (HCP-Vision vLLM: "System message must be at the beginning") reject
-    // with 400. Format-aware via targetFormat: messages[] (openai/codex —
-    // prefix FIRST system, suffix LAST), claude `system` field, gemini
-    // `systemInstruction`, responses `instructions`. Carrier-less targets
-    // (kiro user-fold, antigravity Cloud Code envelope) are covered by the
-    // gated PRE-translation pass before translateRequest instead.
-    bodyToSend = injectSystemPromptPostTranslation(bodyToSend, { targetFormat, provider });
+    const bodyToSend = initialBody ?? (await prepareDispatchBody(deps, modelToCall));
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
