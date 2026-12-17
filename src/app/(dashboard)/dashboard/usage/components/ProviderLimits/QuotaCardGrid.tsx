@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { PROVIDER_ORDER } from "./constants";
+import { PROVIDER_ORDER, canonicalQuotaProviderGroup } from "./constants";
 import { useProviderOrder } from "./useProviderOrder";
 import { ProviderSortContext, SortableProviderBlock } from "./ProviderRowSort";
 import QuotaCard from "./QuotaCard";
@@ -134,9 +134,10 @@ function buildProviderGroups(
 ) {
   const groups = new Map<string, typeof connections>();
   for (const conn of connections) {
-    const list = groups.get(conn.provider) ?? [];
+    const groupKey = canonicalQuotaProviderGroup(conn.provider);
+    const list = groups.get(groupKey) ?? [];
     list.push(conn);
-    groups.set(conn.provider, list);
+    groups.set(groupKey, list);
   }
 
   return [...groups.entries()]
@@ -320,9 +321,13 @@ export default function QuotaCardGrid({
   summaryFailed,
 }: Props) {
   const t = useTranslations("usage");
-  const { order, custom, reset, reorder } = useProviderOrder(connections.map((c) => c.provider));
+  const { order, custom, reset, reorder } = useProviderOrder(
+    connections.map((c) => canonicalQuotaProviderGroup(c.provider))
+  );
   const orderedConnections = [...connections].sort(
-    (a, b) => order.indexOf(a.provider) - order.indexOf(b.provider)
+    (a, b) =>
+      order.indexOf(canonicalQuotaProviderGroup(a.provider)) -
+      order.indexOf(canonicalQuotaProviderGroup(b.provider))
   );
   if (connections.length === 0) return null;
 

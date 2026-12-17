@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   // returned to client. Same scheme as the Vercel relay so the deployed worker
   // is not an open SSRF proxy reachable from any third party with the workers.dev URL.
   const relayAuth = randomBytes(24).toString("hex");
-  const workerScript = buildCloudflareWorkerScript(relayAuth);
+  const workerScript = buildCloudflareWorkerScript();
 
   try {
     // 1. PUT the Worker script — Cloudflare requires multipart/form-data with
@@ -79,16 +79,17 @@ export async function POST(request: Request) {
         body_part: "index.js",
         compatibility_date: "2026-03-20",
         observability: { enabled: true },
+        bindings: [{ type: "secret_text", name: "OMNIROUTE_RELAY_AUTH", text: relayAuth }],
       }
     );
 
     const uploadRes = await fetch(workerScriptUrl, {
       method: "PUT",
       headers: { Authorization: `Bearer ${apiToken}`, ...uploadHeaders },
-      body: uploadBody,
+      body: new Uint8Array(uploadBody),
     });
 
-    if (!uploadRes.ok) {
+    if (uploadRes.ok === false) {
       // Surface only the canonical Cloudflare error message; never forward raw
       // response text (may carry internal IDs / token hints).
       let upstreamMessage = "Cloudflare API rejected the Worker upload";

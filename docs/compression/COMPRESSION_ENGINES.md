@@ -100,6 +100,14 @@ it cannot reach. Idempotency is enforced by scanning the message history for the
 before injecting, so multi-turn requests (which replay prior messages) do not stack the
 note once per turn.
 
+### Relevance
+
+The `compressToolResults` step setting is off by default. This lossy opt-in scores text-only
+OpenAI chat and Anthropic tool results of at least 1,000 characters against the latest user
+turn with text. It keeps results marked as errors and output that looks like source code intact.
+Blank lines, Markdown headings, inline code, fenced code blocks, and lines with numbers, paths,
+URLs, error prefixes, stack frames, or `key=value` pairs are retained outside the character budget.
+
 ## Caveman
 
 Caveman mode focuses on semantic condensation of normal prose:
