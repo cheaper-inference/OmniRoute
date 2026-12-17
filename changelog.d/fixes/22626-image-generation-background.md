@@ -1,0 +1,1 @@
+- **fix(images):** Forward explicit background options to custom OpenAI-compatible image generation endpoints without requiring an output format ([#22626](https://github.com/cheaper-inference/OmniRoute/pull/22626)) — thanks @fabioKoruja00

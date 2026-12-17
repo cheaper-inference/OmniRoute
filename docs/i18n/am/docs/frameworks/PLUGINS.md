@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## የፕለጊን አወቃቀር
+## ተሰኪ አናቶሚ
 
-ፕለጊን `omniroute-cmd-<name>` (ወይም `@scope/omniroute-cmd-<name>`) የተሰኘ npm ፓኬጅ ነው።
+ተሰኪ `omniroute-cmd-<name>` (ወይም `@scope/omniroute-cmd-<name>`) የሚባል የ npm ጥቅል ነው።
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # "type": "module" እና "main": "index.mjs" ሊኖሩት ይገባል
-├── index.mjs        # register(program, ctx) እና አማራጭ metaን ይልካል
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | የተወሰነው መሠረታዊ URL                                     |
 | `ctx.apiKey`                 | `string \| null` | ከቀረበ API key                                         |
 
-## ማግኘት
+## ግኝት
 
-ፕለጊኖች ከሚከተሉት ቦታዎች ይገኛሉ፦
+ተሰኪዎች የተገኙት ከ፡-
 
-1. `~/.omniroute/plugins/<name>/` — የተጠቃሚ-አካባቢያዊ ጭነቶች
-2. `OMNIROUTE_PLUGIN_PATH` env var — ብጁ ማውጫ
+1. `~/.omniroute/plugins/node_modules/<name>/` — `omniroute plugin install` ጥቅሎችን በሚያስቀምጥበት (በ npm `--prefix`፣ `npm -g` ሳይሆን)
+2. `~/.omniroute/plugins/<name>/` — በእጅ የተገለበጡ ተሰኪ ማውጫዎች
+3. `OMNIROUTE_PLUGIN_PATH` env var — ብጁ ማውጫ
 
-ሁለቱም **ለCLI ብቻ** ናቸው። የሰርቨር-ወገን ፕለጊን runtime (በproxy ውስጥ የሚሰሩት marketplace/`plugin.json`
-ፕለጊኖች) የራሱ መቃኛ እና የራሱ override የሆነው
-`OMNIROUTE_PLUGINS_DIR` አለው —
-[PLUGIN_MARKETPLACE.md → የፕለጊን ማውጫ](./PLUGIN_MARKETPLACE.md#plugin-directory)ን ይመልከቱ።
-አንዱን ማዋቀር በሌላው ላይ ተጽዕኖ አያሳድርም።
+ተዛማጅ ማውጫዎች (npm ለ `plugin install ./dir` የሚፈጥረው) ይከተላሉ።
 
-የመጫን ስህተቶች ተይዘው እንደ ማስጠንቀቂያዎች ይታተማሉ — የተበላሸ ፕለጊን CLI-ውን ፈጽሞ አያበላሽም።
+ሁለቱም ናቸው።** CLI-ብቻ** . የአገልጋይ-ጎን ፕለጊን አሂድ ጊዜ (በፕሮክሲው ውስጥ የሚሰራው የገበያ ቦታ/`plugin.json` ፕለጊኖች) የራሱ የሆነ ስካነር አለው፣ `OMNIROUTE_PLUGINS_DIR` — [PLUGIN_MARKETPLACE.md → Plugin directory ን](./PLUGIN_MARKETPLACE.md#plugin-directory) ይመልከቱ። አንዱን ማዋቀር ሌላውን አይነካም።
+
+የመጫኛ ስህተቶች ተይዘዋል እና እንደ ማስጠንቀቂያ ታትመዋል — የተሰበረ ተሰኪ CLI በጭራሽ አይበላሽም።
 
 ## ደህንነት
 

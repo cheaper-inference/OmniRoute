@@ -8,6 +8,11 @@ export interface AdjustMaxTokensOptions {
   honorExplicitCap?: boolean;
 }
 
+/** The client's own output limit as the Claude translator reads it: max_tokens first. */
+export function clientMaxTokens(body) {
+  return body.max_tokens ?? body.max_completion_tokens;
+}
+
 /**
  * Adjust max_tokens based on request context
  * @param {object} body - Request body
@@ -15,7 +20,7 @@ export interface AdjustMaxTokensOptions {
  * @returns {number} Adjusted max_tokens
  */
 export function adjustMaxTokens(body, options: AdjustMaxTokensOptions = {}) {
-  const requestedMaxTokens = body.max_tokens ?? body.max_completion_tokens;
+  const requestedMaxTokens = clientMaxTokens(body);
   let maxTokens = requestedMaxTokens || DEFAULT_MAX_TOKENS;
   const hasExplicitCap = typeof requestedMaxTokens === "number" && requestedMaxTokens > 0;
 

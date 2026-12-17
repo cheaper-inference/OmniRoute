@@ -91,7 +91,9 @@ async function resolveCredentials(
 ): Promise<CredentialsLookup> {
   try {
     const creds = withoutKeyScopeBlocked(
-      await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections)
+      await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections, null, {
+        serviceKind: "webFetch",
+      })
     );
     return (creds as CredentialsLookup) ?? null;
   } catch {
@@ -162,7 +164,7 @@ async function executeWithFallback(
     return { result, provider, poolExhausted: false, connectionId: credentials.connectionId };
   }
 
-  while (!result.success && isRetryableWebFetchStatus(provider, result.status)) {
+  while (result.success === false && isRetryableWebFetchStatus(provider, result.status)) {
     const next = await findNextFallbackProvider(triedProviders, allowedConnections);
     if (!next) {
       return { result, provider, poolExhausted: true, connectionId: credentials.connectionId };
@@ -348,7 +350,7 @@ async function executeWebFetchBody(
   const startTime = Date.now();
   // Resolve provider + credentials (explicit provider never falls back; #8297)
   const target = await resolveWebFetchTarget(body.provider, allowedConnections);
-  if (!target.ok) return target.response;
+  if (target.ok === false) return target.response;
 
   log.info("WEB_FETCH", `${target.provider} | ${body.url} | format=${body.format}`);
 
@@ -379,7 +381,7 @@ async function executeWebFetchBody(
     );
   }
 
-  if (!result.success) {
+  if (result.success === false) {
     return new Response(
       JSON.stringify({
         error: { message: result.error ?? "Web fetch failed", type: "web_fetch_error" },

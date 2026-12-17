@@ -6,15 +6,24 @@
 
 Ova stranica objašnjava ponašanje lokalne datoteke `.env` u projektu te način upravljanja datotekama okruženja i tajnama tijekom razvoja OmniRoutea.
 
-## Ponašanje `.env` tijekom postinstalacije
+## Postavljanje naplate
 
-Projekt tijekom `npm install` / `postinstall` može generirati lokalnu datoteku `.env` radi praktičnosti za razvojne programere. Ta je datoteka namijenjena isključivo lokalnom razvoju i testiranju te se nikada ne smije predati u sustav za upravljanje verzijama.
+Pokrenite ove naredbe u blagajni s vlastitim stablom ovisnosti.
 
-Ključne napomene:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Datoteka `.gitignore` u repozitoriju već ignorira datoteke `.env*` (pogledajte unos u `.gitignore`). Nemojte uklanjati ili mijenjati to pravilo, osim ako namjerno želite predati određenu oglednu datoteku i imate dokumentiran postupak za to.
-- Ako se stvarna tajna slučajno preda u repozitorij, odmah rotirajte/opozovite vjerodajnicu i uklonite je iz povijesti repozitorija (primjerice, koristeći `git filter-repo` ili odgovarajući postupak sanacije). Ako vam je potrebna pomoć, obratite se osobi zaduženoj za sigurnost/kontakt.
-- Za CI i produkciju koristite tajne sustava CI ili sustav za upravljanje tajnama (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault itd.) umjesto pohranjivanja tajni u datoteke.
+Skripta za postavljanje priprema `root-dev` profil, provjerava instalirane ovisnosti, sinkronizira `.env` iz `.env.example` i instalira Husky. Ponovno pokrenite `npm run env:sync` nakon povlačenja promjena u predlošku. Postojeće vrijednosti su očuvane.
+
+CI se instalira sa `npm ci --ignore-scripts` i koristi [pregledanu politiku](../config/quality/npm-install-scripts.json) za poslove koji trebaju Bun ili OpenCode. Pokreće izvorne provjere vremena izvođenja i sinkronizira `.env` i za svježe instalacije i za vraćene predmemorije ovisnosti. Da vidite koji hook profil odabire, pokrenite `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Ključne točke:
+
+- `.gitignore` repozitorija već zanemaruje `.env*` datoteke (pogledajte unos `.gitignore` ). Nemojte uklanjati ili mijenjati to pravilo osim ako namjerno ne namjeravate predati određenu datoteku primjera i imate dokumentirani postupak za to.
+- Ako se stvarna tajna slučajno unese u repo, rotate/revoke vjerodajnicu odmah i uklonite iz povijesti repozitorija (na primjer, pomoću `git filter-repo` ili ekvivalentnog tijeka rada za ispravljanje). Kontaktirajte vlasnika security/contact ako trebate pomoć.
+- Za CI i proizvodnju koristite CI tajne ili upravitelj tajnama (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, itd.) radije nego da tajne podatke uređujete datotekama.
 
 ## Preporučeni lokalni tijek rada
 

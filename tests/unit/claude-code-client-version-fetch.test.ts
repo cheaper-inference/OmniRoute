@@ -9,9 +9,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { minorAbove } from "../helpers/versionAbove.ts";
+
 const canonical = await import("../../src/shared/constants/claudeCodeClient.ts");
 
 const NPM_LATEST = "https://registry.npmjs.org/@anthropic-ai/claude-code/latest";
+const NEWER = minorAbove(canonical.CLAUDE_CODE_CLIENT_VERSION, 1);
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -54,15 +57,15 @@ test("a fetched version newer than the pin is returned", async () => {
   const urls: string[] = [];
   const fetchMock = async (url: string | URL | Request) => {
     urls.push(String(url));
-    return jsonResponse({ version: "2.1.291" });
+    return jsonResponse({ version: NEWER });
   };
 
   await withEnv({ CLAUDE_CODE_CLIENT_VERSION: undefined }, async () => {
     assert.equal(
       await canonical.refreshClaudeCodeClientVersion(fetchMock as typeof fetch),
-      "2.1.291"
+      NEWER
     );
-    assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.291");
+    assert.equal(canonical.getClaudeCodeClientVersion(), NEWER);
   });
   assert.equal(urls.length, 1);
   assert.equal(urls[0], NPM_LATEST);

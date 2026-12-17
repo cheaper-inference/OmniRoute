@@ -5,7 +5,12 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
+import {
+  decodeChatGptWebCodexSecrets,
+  encodeChatGptWebCodexSecrets,
+} from "@omniroute/open-sse/executors/chatgpt-web-codex/credentials.ts";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -268,13 +273,58 @@ function applyRefreshedExpiry(updates: Record<string, any>, newCredentials: any)
   }
 }
 
+/**
+ * ChatGPT Web (Codex): a cookie rotation carries the browser session only. Keep the
+ * runtime key stored on the connection, read inside the write transaction.
+ */
+function mergeChatGptWebCodexApiKey(currentApiKey: string | null, incomingApiKey: string): string {
+  const current = currentApiKey ? decodeChatGptWebCodexSecrets(currentApiKey) : {};
+  const incoming = decodeChatGptWebCodexSecrets(incomingApiKey);
+  return encodeChatGptWebCodexSecrets({
+    ...(incoming.cookie ? { cookie: incoming.cookie } : {}),
+    ...(incoming.storageState ? { storageState: incoming.storageState } : {}),
+    ...(current.runtimeKey ? { runtimeKey: current.runtimeKey } : {}),
+  });
+}
+
+function apiKeyMergeOpts(
+  newCredentials: { apiKey?: unknown },
+  provider: string | undefined
+): { mergeApiKey?: typeof mergeChatGptWebCodexApiKey } {
+  return newCredentials.apiKey && provider === "chatgpt-web-codex"
+    ? { mergeApiKey: mergeChatGptWebCodexApiKey }
+    : {};
+}
+
 // Local-specific: Update credentials in localDb
 export async function updateProviderCredentials(
   connectionId: string,
   newCredentials: any,
-  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void
+  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void,
+  provider?: string
 ) {
   try {
+    // An OAuth refresh must never silently switch a connection to another
+    // ChatGPT user. The ID token is not rotated by the Codex refresh endpoint;
+    // retain it as the stable identity reference for the new access token.
+    if (newCredentials.accessToken) {
+      const existing = await getProviderConnectionById(connectionId);
+      if (existing?.provider === "codex") {
+        const mismatch = codexCredentialBindingMismatch(
+          newCredentials.accessToken,
+          existing.providerSpecificData,
+          existing.idToken
+        );
+        if (mismatch) {
+          log.warn("TOKEN_REFRESH", "Rejected Codex OAuth identity change during token rotation", {
+            connectionId,
+            reason: mismatch,
+          });
+          return false;
+        }
+      }
+    }
+
     const updates: Record<string, any> = {};
 
     if (newCredentials.accessToken) {
@@ -330,6 +380,7 @@ export async function updateProviderCredentials(
     preserveNewerRefreshFailure(updates, fence);
     const result = await updateProviderConnection(connectionId, updates, {
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
+      ...apiKeyMergeOpts(newCredentials, provider),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),
     });
     log.info("TOKEN_REFRESH", "Credentials updated in localDb", {
@@ -359,14 +410,20 @@ function resolveExpiryWithoutAbsolute(newCredentials: any, currentExpiresAt: unk
 }
 
 // Local-specific: Check and refresh token proactively
-export async function checkAndRefreshToken(provider: string, credentials: any) {
+export async function checkAndRefreshToken(
+  provider: string,
+  credentials: any,
+  { force = false }: { force?: boolean } = {}
+) {
   const fence =
     provider === "codex"
       ? (passive.isPassiveCodex(provider)
           ? captureCodexConnectionOwnerFence
           : captureCodexConnectionFence)(credentials)
       : null;
-  return runWithCodexConnectionFence(fence, () => checkAndRefreshTokenInner(provider, credentials));
+  return runWithCodexConnectionFence(fence, () =>
+    checkAndRefreshTokenInner(provider, credentials, force)
+  );
 }
 function validateRefreshedCodexFence(
   fence: CodexConnectionFence | null,
@@ -476,7 +533,7 @@ async function refreshExpiringCopilotToken(
   }
 }
 
-async function checkAndRefreshTokenInner(provider: string, credentials: any) {
+async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
     const committed = adoptCommittedCodexRefresh(result, resultFence);
@@ -493,16 +550,20 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any) {
   // parseTokenExpiryMs accepts numeric epochs (s/ms, number or TEXT-column
   // string) as well as ISO; 0 means "no usable expiry" and never triggers.
   const expiresAt = parseTokenExpiryMs(updatedCredentials.expiresAt);
-  if (expiresAt > 0) {
+  if (force || expiresAt > 0) {
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (expiresAt - now < refreshLead) {
-      log.info("TOKEN_REFRESH", "Token expiring soon, refreshing proactively", {
-        provider,
-        expiresIn: Math.round((expiresAt - now) / 1000),
-        refreshLeadMs: refreshLead,
-      });
+    if (force || expiresAt - now < refreshLead) {
+      log.info(
+        "TOKEN_REFRESH",
+        force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",
+        {
+          provider,
+          expiresIn: Math.round((expiresAt - now) / 1000),
+          refreshLeadMs: refreshLead,
+        }
+      );
 
       const connectionId: string | undefined = updatedCredentials.connectionId;
 

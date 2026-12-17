@@ -1,3 +1,5 @@
+import { requireRosebudAccess } from "@/lib/rosebud/authorization";
+import { testRosebudAccount } from "./rosebudConnectionTest";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -40,7 +42,11 @@ import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolic
 import { shouldClearErrorStateOnValidProbe } from "@/lib/usage/providerLimits";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import * as apiKeyTestResult from "./apiKeyTestResult";
-import { classifyOAuthProbeInconclusive, OAUTH_TEST_CONFIG } from "./oauthTestConfig";
+import {
+  classifyOAuthProbeInconclusive,
+  getOAuthTestFetcher,
+  OAUTH_TEST_CONFIG,
+} from "./oauthTestConfig";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 import * as retirement from "@/lib/providers/chatgptWebRetirementResponse";
 import {
@@ -196,6 +202,12 @@ async function refreshOAuthToken(connection: any) {
     // update.
     const result = await getAccessToken(provider, credentials, console, null, async (refreshed) => {
       if (!refreshed?.accessToken) return;
+      // Some token endpoints send expires_in as a numeric string ("600"); normalize it so
+      // the real lifetime wins over the 30-minute fallback below.
+      const lifetimeSeconds =
+        typeof refreshed.expiresIn === "string" && refreshed.expiresIn.trim() !== ""
+          ? Number(refreshed.expiresIn)
+          : refreshed.expiresIn;
       const update: any = {
         accessToken: refreshed.accessToken,
       };
@@ -203,8 +215,8 @@ async function refreshOAuthToken(connection: any) {
       if (refreshed.expiresAt) {
         update.expiresAt = refreshed.expiresAt;
         update.tokenExpiresAt = refreshed.expiresAt;
-      } else if (refreshed.expiresIn) {
-        const expiresAt = new Date(Date.now() + refreshed.expiresIn * 1000).toISOString();
+      } else if (typeof lifetimeSeconds === "number" && Number.isFinite(lifetimeSeconds)) {
+        const expiresAt = new Date(Date.now() + lifetimeSeconds * 1000).toISOString();
         update.expiresAt = expiresAt;
         update.tokenExpiresAt = expiresAt;
       } else if (provider === "muse-code" && refreshed.expiresAt === null) {
@@ -220,7 +232,11 @@ async function refreshOAuthToken(connection: any) {
         update.expiresAt = expiresAt;
         update.tokenExpiresAt = expiresAt;
       }
-      if (refreshed.providerSpecificData) {
+      if (
+        refreshed.providerSpecificData &&
+        typeof refreshed.providerSpecificData === "object" &&
+        !Array.isArray(refreshed.providerSpecificData)
+      ) {
         update.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...refreshed.providerSpecificData,
@@ -385,6 +401,8 @@ export async function testOAuthConnection(
     };
   }
 
+  const fetchProbe = config.fetchProbe ?? getOAuthTestFetcher(connection);
+
   // Check if token exists
   if (!connection.accessToken) {
     // If the refresh token is also missing on a refreshable provider,
@@ -510,7 +528,7 @@ export async function testOAuthConnection(
     // upstream returns 400 (auth ok) instead of 405/415.
     if (config.body && !builtProbe) fetchInit.body = config.body;
     if (builtProbe?.body) fetchInit.body = builtProbe.body;
-    const res = await fetch(url, fetchInit);
+    const res = await fetchProbe(url, fetchInit);
 
     // Some providers (Antigravity family) reject a stale access token with 400
     // instead of 401/403. If the token has not been refreshed yet and the
@@ -559,7 +577,7 @@ export async function testOAuthConnection(
         else if (builtProbe?.body) retryInit.body = builtProbe.body;
         let retryRes: Response;
         try {
-          retryRes = await fetch(retryUrl, retryInit);
+          retryRes = await fetchProbe(retryUrl, retryInit);
         } catch {
           // Network failure on the retry: the refresh itself succeeded and
           // is persisted — report it as a (recoverable) upstream error with
@@ -736,7 +754,7 @@ export async function testOAuthConnection(
         };
         if (builtProbe?.body) retryInit.body = builtProbe.body;
         else if (config.body) retryInit.body = config.body;
-        const retryRes = await fetch(url, retryInit);
+        const retryRes = await fetchProbe(url, retryInit);
 
         const retryInconclusiveBody =
           Array.isArray(config.inconclusiveStatuses) &&
@@ -945,6 +963,7 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
       allowLocalSpawn,
       credentials: {
         accessToken: connection.accessToken,
+        projectId: connection.projectId,
         refreshToken: connection.refreshToken,
         expiresAt: connection.expiresAt,
       },
@@ -1011,6 +1030,18 @@ export async function testSingleConnection(
       latencyMs: 0,
     };
   }
+  if (provider === "rosebud" && options.allowLocalSpawn === false) {
+    // A refused remote test says nothing about the account, so it records no health state.
+    const error = "Local Rosebud access required";
+    return {
+      valid: false,
+      error,
+      diagnosis: makeDiagnosis("validation_error", "local", error, "local_access_required"),
+      latencyMs: 0,
+      statusCode: 403,
+      testedAt: null,
+    };
+  }
   retirement.assertProviderAvailable(provider);
 
   let proxyInfo: any = null;
@@ -1041,6 +1072,8 @@ export async function testSingleConnection(
       refreshed: false,
       diagnosis: (runtime as any).diagnosis,
     };
+  } else if (provider === "rosebud") {
+    result = await testRosebudAccount(connectionId);
   } else if (appServerResult) {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       Promise.resolve(appServerResult)
@@ -1214,6 +1247,11 @@ export async function testSingleConnection(
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    const target = await getCachedProviderConnectionById(id);
+    if (target?.provider === "rosebud") {
+      const denied = await requireRosebudAccess(request, id);
+      if (denied) return denied;
+    }
 
     let rawBody: unknown = {};
     try {
