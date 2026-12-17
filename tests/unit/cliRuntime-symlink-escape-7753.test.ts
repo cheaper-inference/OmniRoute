@@ -59,39 +59,43 @@ test("#7753: a CLI symlink located inside an expected parent dir is wrongly repo
   );
 });
 
-test("#7753: a trusted POSIX file symlink needs its original path to pass the trust check", async (t) => {
-  if (isWin) {
-    t.skip("The junction resolves to a trusted parent on Windows");
-    return;
-  }
+// Windows keeps the directory junction, which makes its target a trusted parent,
+// so this counterexample is registered on POSIX only.
+if (!isWin)
+  test("#7753: a trusted POSIX file symlink needs its original path to pass the trust check", async () => {
+    const realPath = await fsp.realpath(commandPath);
+    // Mirror getExpectedParentPaths() for the POSIX fixture's environment.
+    const expectedParentPaths = [
+      sandboxHome,
+      path.join(sandboxHome, "bin"),
+      installDir,
+      sandboxHome, // USERPROFILE
+      appData,
+      localAppData,
+      npmPrefix,
+    ];
+    const normalize = (value: string) => path.normalize(value).toLowerCase().replace(/\\/g, "/");
+    const isPathWithin = (childPath: string, parentPath: string) => {
+      const child = normalize(childPath);
+      const parent = normalize(parentPath);
+      return child === parent || child.startsWith(parent.endsWith("/") ? parent : `${parent}/`);
+    };
 
-  const realPath = await fsp.realpath(commandPath);
-  // Mirror getExpectedParentPaths() for the POSIX fixture's environment.
-  const expectedParentPaths = [
-    sandboxHome,
-    path.join(sandboxHome, "bin"),
-    installDir,
-    sandboxHome, // USERPROFILE
-    appData,
-    localAppData,
-    npmPrefix,
-  ];
-  const normalize = (value: string) => path.normalize(value).toLowerCase().replace(/\\/g, "/");
-  const isPathWithin = (childPath: string, parentPath: string) => {
-    const child = normalize(childPath);
-    const parent = normalize(parentPath);
-    return child === parent || child.startsWith(parent.endsWith("/") ? parent : `${parent}/`);
-  };
-
-  assert.equal(
-    await isLocationTrusted(realPath, realPath, expectedParentPaths, isPathWithin, fsp.realpath),
-    false
-  );
-  assert.equal(
-    await isLocationTrusted(commandPath, realPath, expectedParentPaths, isPathWithin, fsp.realpath),
-    true
-  );
-});
+    assert.equal(
+      await isLocationTrusted(realPath, realPath, expectedParentPaths, isPathWithin, fsp.realpath),
+      false
+    );
+    assert.equal(
+      await isLocationTrusted(
+        commandPath,
+        realPath,
+        expectedParentPaths,
+        isPathWithin,
+        fsp.realpath
+      ),
+      true
+    );
+  });
 
 test("#7753: a genuinely unsafe symlink whose ORIGINAL location is also untrusted must still be rejected", async (t) => {
   // Neither the path we check nor its resolved target is inside any
