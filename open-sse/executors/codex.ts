@@ -30,6 +30,7 @@ import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./code
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
 import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
+  applyCodexCacheSessionHeader,
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
   resolveCodexPromptCacheKey,
@@ -1037,6 +1038,7 @@ export class CodexExecutor extends BaseExecutor {
       true,
       nextInput.credentials
     )) as Record<string, unknown>;
+    applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
     transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
@@ -1315,6 +1317,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation_id). Never the account-wide workspaceId: that presented every
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
+    // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
