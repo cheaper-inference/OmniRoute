@@ -156,4 +156,102 @@ describe("useTrafficStream polling fallback", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("drops a poll reply that is still being read when the WebSocket snapshot arrives", async () => {
+    // The poll's response headers have arrived, but its JSON body is still being read when the
+    // socket opens and sends its snapshot. The old guard ran before this second await.
+    let releaseBody: (() => void) | null = null;
+    const fetchMock = vi.fn(async () => {
+      const response = Response.json({ requests: [REQ("old-1"), REQ("old-2")], total: 2 });
+      const original = response.json.bind(response);
+      response.json = () =>
+        new Promise((resolve) => {
+          releaseBody = () => resolve(original());
+        });
+      return response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const state = mountHook();
+    await advance(100); // the socket was refused: the poller started and its first body read is pending
+    expect(releaseBody).not.toBeNull();
+
+    // The next reconnect attempt succeeds and the socket sends its snapshot.
+    FakeWebSocket.prototype.refuse = function () {};
+    await advance(35_000);
+    const live = sockets[sockets.length - 1];
+    await act(async () => live.open());
+    await act(async () =>
+      live.onmessage?.({ data: JSON.stringify({ type: "snapshot", data: [REQ("live")] }) })
+    );
+    expect(state().requests.map((r) => r.id)).toEqual(["live"]);
+
+    // The late REST reply must not overwrite the snapshot that just arrived.
+    await act(async () => {
+      releaseBody?.();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["live"]);
+  });
+
+  it("drops the result of an older poll when a newer poll has already been applied", async () => {
+    let call = 0;
+    const releases: Array<() => void> = [];
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          const n = ++call;
+          releases.push(() =>
+            resolve(
+              Response.json({ requests: [REQ(n === 1 ? "first-poll" : "second-poll")], total: 1 })
+            )
+          );
+        })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const state = mountHook();
+    await advance(5000); // two polls are in flight: the immediate one and the one after the interval
+    expect(releases.length).toBeGreaterThanOrEqual(2);
+
+    // The newer poll answers first, then the older one arrives late.
+    await act(async () => {
+      releases[1]();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["second-poll"]);
+    await act(async () => {
+      releases[0]();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["second-poll"]);
+  });
+
+  it("does not update state when the hook unmounts while a poll reply is parsing", async () => {
+    let releaseJson: (() => void) | null = null;
+    const fetchMock = vi.fn(async () => {
+      const response = Response.json({ requests: [REQ("a")], total: 1 });
+      const original = response.json.bind(response);
+      response.json = () =>
+        new Promise((resolve) => {
+          releaseJson = () => resolve(original());
+        });
+      return response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const state = mountHook();
+    await advance(100);
+    expect(releaseJson).not.toBeNull();
+    const { root, el } = roots.pop()!;
+    act(() => root.unmount());
+    el.remove();
+    await act(async () => {
+      releaseJson?.();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests).toEqual([]);
+    errors.mockRestore();
+  });
 });

@@ -44,13 +44,22 @@ function createPoller({
   setRequests,
 }: PollerDeps) {
   let timer: ReturnType<typeof setInterval> | null = null;
+  // Each poll takes a number; only the newest started poll may apply its reply, so an older reply
+  // that arrives late (or after stop(), for example after the socket opened) is dropped.
+  let started = 0;
+  let applied = 0;
 
   const pollOnce = async () => {
+    const mine = ++started;
     try {
       const res = await fetch(POLL_PATH, { credentials: "same-origin" });
       if (!res.ok || !mountedRef.current || timer === null) return;
       const body = (await res.json()) as { requests?: InterceptedRequest[] };
+      // The reply body is read after an await: check again that the poller still runs, the hook is
+      // still mounted, and no newer poll has been applied.
+      if (!mountedRef.current || timer === null || mine < applied) return;
       if (!Array.isArray(body.requests)) return;
+      applied = mine;
       setConnected(true);
       if (pausedRef.current) return;
       // The list is oldest first; the socket path shows newest first.
