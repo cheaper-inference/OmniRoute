@@ -19,6 +19,7 @@ export const OMNIROUTE_RESPONSE_HEADERS = {
   latencyMs: "X-OmniRoute-Latency-Ms",
   model: "X-OmniRoute-Model",
   progress: "X-OmniRoute-Progress",
+  promptCompacted: "X-OmniRoute-Prompt-Compacted",
   provider: "X-OmniRoute-Provider",
   requestId: "X-OmniRoute-Request-Id",
   responseCost: "X-OmniRoute-Response-Cost",

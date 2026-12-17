@@ -68,6 +68,13 @@ export function buildNonStreamingResponseHeaders(
     strategy: args.comboStrategy ?? "single",
     ...(args.fallbackAttempts !== undefined ? { fallbackAttempts: args.fallbackAttempts } : {}),
   });
+  const { promptCompacted } = OMNIROUTE_RESPONSE_HEADERS;
+  if (
+    args.provider === "chatgpt-web" &&
+    args.providerHeaders?.[promptCompacted.toLowerCase()] === "true"
+  ) {
+    responseHeaders[promptCompacted] = "true";
+  }
   if (args.compressionResponseMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
   }
