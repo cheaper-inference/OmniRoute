@@ -176,3 +176,42 @@ for (const terminalType of [
     assert.equal(frames.slice(0, terminalAt).map(textOf).join(""), held);
   });
 }
+
+test("a held Responses header is released with the identity of the upstream text part", async () => {
+  const held = '[Tool call: terminal]\nArguments: {"command":';
+  const frames = await runResponses([
+    { type: "response.created", response: { id: "resp_1", status: "in_progress" } },
+    {
+      type: "response.output_text.delta",
+      item_id: "msg_7",
+      output_index: 3,
+      content_index: 1,
+      delta: held,
+    },
+    { type: "response.completed", response: { id: "resp_1", status: "completed", output: [] } },
+  ]);
+  const released = frames.find(
+    (frame) => frame.type === "response.output_text.delta" && frame.delta === held
+  );
+  assert.ok(released, "the held text is released as one output_text delta");
+  assert.equal(released.item_id, "msg_7");
+  assert.equal(released.output_index, 3);
+  assert.equal(released.content_index, 1);
+});
+
+test("a held Responses header without an upstream part identity is released with a full one", async () => {
+  const held = '[Tool call: terminal]\nArguments: {"command":';
+  const frames = await runResponses([
+    { type: "response.created", response: { id: "resp_1", status: "in_progress" } },
+    { type: "response.output_text.delta", delta: held },
+    { type: "response.completed", response: { id: "resp_1", status: "completed", output: [] } },
+  ]);
+  const released = frames.find(
+    (frame) => frame.type === "response.output_text.delta" && frame.delta === held
+  );
+  assert.ok(released, "the held text is released as one output_text delta");
+  assert.equal(typeof released.item_id, "string");
+  assert.ok((released.item_id as string).length > 0);
+  assert.equal(released.output_index, 0);
+  assert.equal(released.content_index, 0);
+});

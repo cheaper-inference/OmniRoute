@@ -1376,8 +1376,16 @@ export function createSSEStream(options: StreamOptions = {}) {
     const held = passthroughBufferedTextualToolCallContent;
     if (!held) return;
     passthroughBufferedTextualToolCallContent = "";
+    // Same frame as the flush path: strict Responses clients correlate the delta by part identity.
     const frame = clientExpectsResponsesStream
-      ? { type: "response.output_text.delta", delta: held }
+      ? {
+          type: "response.output_text.delta",
+          item_id: passthroughResponsesId ? `msg_${passthroughResponsesId}_0` : "msg_0",
+          output_index: 0,
+          content_index: 0,
+          ...passthroughBufferedTextPart,
+          delta: held,
+        }
       : buildSyntheticChatChunk(passthroughResponsesId, model, { content: held });
     const output = `data: ${JSON.stringify(frame)}\n\n`;
     reqLogger?.appendConvertedChunk?.(output);
