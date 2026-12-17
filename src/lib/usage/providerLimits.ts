@@ -1002,6 +1002,48 @@ async function getActiveSupportedUsageConnections(): Promise<ProviderConnectionL
   return connectionRows.filter(isSupportedUsageConnection);
 }
 
+function getEffectiveLastAttemptMs(
+  connectionId: string,
+  lastAttemptMap: Record<string, number>
+): number | undefined {
+  const persisted = lastAttemptMap[connectionId];
+  const volatile = volatileLastAttemptMap.get(connectionId);
+  const values: number[] = [];
+  if (typeof persisted === "number" && Number.isFinite(persisted)) values.push(persisted);
+  if (typeof volatile === "number" && Number.isFinite(volatile)) values.push(volatile);
+  if (values.length === 0) return undefined;
+  return Math.max(...values);
+}
+
+function buildNextLastAttemptMap(
+  connections: ProviderConnectionLike[],
+  attemptedIds: Set<string>,
+  currentMap: Record<string, number>,
+  nowMs: number
+): Record<string, number> {
+  const nextMap: Record<string, number> = {};
+  for (const connection of connections) {
+    if (attemptedIds.has(connection.id)) {
+      nextMap[connection.id] = nowMs;
+      continue;
+    }
+    const lastAttempt = getEffectiveLastAttemptMs(connection.id, currentMap);
+    if (lastAttempt !== undefined) {
+      nextMap[connection.id] = lastAttempt;
+    }
+  }
+  return nextMap;
+}
+
+function recordVolatileLastAttempts(attemptedIds: Set<string>, nowMs: number): void {
+  for (const id of attemptedIds) {
+    const previous = volatileLastAttemptMap.get(id);
+    if (previous === undefined || nowMs > previous) {
+      volatileLastAttemptMap.set(id, nowMs);
+    }
+  }
+}
+
 export async function getDueProviderLimitsConnectionIds(
   nowMs: number = Date.now()
 ): Promise<string[]> {
@@ -1020,13 +1062,8 @@ export async function getDueProviderLimitsConnectionIds(
   }
   return connections
     .filter((connection) => {
-      const persisted = lastAttemptMap[connection.id];
-      const volatile = volatileLastAttemptMap.get(connection.id);
-      const lastAttempt = Math.max(
-        typeof persisted === "number" && Number.isFinite(persisted) ? persisted : -Infinity,
-        typeof volatile === "number" && Number.isFinite(volatile) ? volatile : -Infinity
-      );
-      if (!Number.isFinite(lastAttempt)) return true;
+      const lastAttempt = getEffectiveLastAttemptMs(connection.id, lastAttemptMap);
+      if (lastAttempt === undefined) return true;
       return nowMs >= lastAttempt + getProviderLimitsConnectionSyncIntervalMs(connection);
     })
     .map((connection) => connection.id);
@@ -1041,22 +1078,7 @@ export async function markProviderLimitsSyncAttempted(
   const rawMap = settings[PROVIDER_LIMITS_AUTO_SYNC_LAST_ATTEMPT_SETTING_KEY];
   const currentMap = parseProviderLimitsAutoSyncLastAttemptMap(rawMap);
   const attemptedIds = new Set(connectionIds);
-  const nextMap: Record<string, number> = {};
-
-  for (const connection of connections) {
-    if (attemptedIds.has(connection.id)) {
-      nextMap[connection.id] = nowMs;
-    } else {
-      const persisted = currentMap[connection.id];
-      const volatile = volatileLastAttemptMap.get(connection.id);
-      const candidates = [persisted, volatile].filter(
-        (value): value is number => typeof value === "number" && Number.isFinite(value)
-      );
-      if (candidates.length > 0) {
-        nextMap[connection.id] = Math.max(...candidates);
-      }
-    }
-  }
+  const nextMap = buildNextLastAttemptMap(connections, attemptedIds, currentMap, nowMs);
 
   if (isRecord(rawMap) && JSON.stringify(nextMap) === JSON.stringify(rawMap)) {
     for (const id of attemptedIds) volatileLastAttemptMap.delete(id);
@@ -1069,13 +1091,7 @@ export async function markProviderLimitsSyncAttempted(
   } catch (error) {
     // Persisting failed: keep the attempt floor in memory so a connection whose
     // provider request already ran is not swept again on the very next tick.
-    for (const id of attemptedIds) {
-      const previous = volatileLastAttemptMap.get(id);
-      volatileLastAttemptMap.set(
-        id,
-        typeof previous === "number" ? Math.max(previous, nowMs) : nowMs
-      );
-    }
+    recordVolatileLastAttempts(attemptedIds, nowMs);
     throw error;
   }
 }
