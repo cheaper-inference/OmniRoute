@@ -3,58 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b471",
+    "batchId": "b472",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b471-6e1fb2acef2d",
-    "candidateSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
-    "baseSha": "58192a409e3c126fee21a19d6e2ae298772c594a",
-    "treeSha": "5cad851e21fd5cc4e81df8aa81e99bf462191978",
+    "candidateRef": "omni-queue/release-v3.8.56/b472-ffe470f7d812",
+    "candidateSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+    "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+    "treeSha": "91fc1ff9cfcf16d20d02fb2e2c1f2144305b3c77",
     "prs": [
       {
-        "n": 22839,
-        "head": "74b033d2326d73db341dbb3e2fc2490f3f523a66",
-        "title": "fix(proxy): preserve relay auth during edits and keep repair-relay read-only",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-17T21:18:31Z"
-      },
-      {
-        "n": 23209,
-        "head": "cb88088330032c3eb17bfda65fd8e7c82b6d9e8d",
-        "title": "fix(codex): keep client_metadata under the Responses size limit",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T21:20:58Z"
-      },
-      {
-        "n": 23212,
-        "head": "20a268c9db211c5074d233e971b303c7b3e33f84",
-        "title": "fix(codex): neutralise Harmony control tokens in Codex request text",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T21:23:22Z"
-      },
-      {
-        "n": 23214,
-        "head": "4e42573cc07c7b623fc1d44404a46ae375154624",
-        "title": "fix(streaming): fail a translated stream on a choice-less upstream error frame",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T21:25:58Z"
-      },
-      {
-        "n": 23215,
-        "head": "6e3d71a522e782c3d8a6155f994ac50ab9eae915",
-        "title": "fix(cache): give the azure-openai provider id the Azure prompt-cache handling",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T21:30:48Z"
-      },
-      {
-        "n": 23217,
-        "head": "e41a9967a39b835de4d529a0fa6821922915a1b4",
-        "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T21:34:00Z"
+        "n": 21858,
+        "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
+        "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-17T21:45:17Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T21:40:45.030Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T21:50:38.713Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d0944d7f5914d97a64f0da29dd83ff721db75553",
@@ -184,11 +149,59 @@
         "title": "fix(inner-ai): support direct JWT bearer token, cookie strings, and optional email",
         "author": "rafacpti23",
         "labeledAt": "2026-12-17T21:15:46Z"
+      },
+      {
+        "n": 22839,
+        "head": "74b033d2326d73db341dbb3e2fc2490f3f523a66",
+        "title": "fix(proxy): preserve relay auth during edits and keep repair-relay read-only",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T21:18:31Z"
+      },
+      {
+        "n": 23209,
+        "head": "cb88088330032c3eb17bfda65fd8e7c82b6d9e8d",
+        "title": "fix(codex): keep client_metadata under the Responses size limit",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:20:58Z"
+      },
+      {
+        "n": 23212,
+        "head": "20a268c9db211c5074d233e971b303c7b3e33f84",
+        "title": "fix(codex): neutralise Harmony control tokens in Codex request text",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:23:22Z"
+      },
+      {
+        "n": 23214,
+        "head": "4e42573cc07c7b623fc1d44404a46ae375154624",
+        "title": "fix(streaming): fail a translated stream on a choice-less upstream error frame",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:25:58Z"
+      },
+      {
+        "n": 23215,
+        "head": "6e3d71a522e782c3d8a6155f994ac50ab9eae915",
+        "title": "fix(cache): give the azure-openai provider id the Azure prompt-cache handling",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:30:48Z"
+      },
+      {
+        "n": 23217,
+        "head": "e41a9967a39b835de4d529a0fa6821922915a1b4",
+        "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:34:00Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "ref": "omni-queue/release-v3.8.56/b471-6e1fb2acef2d",
+      "status": "green",
+      "startedAt": "2026-12-17T21:40:45.030Z",
+      "signatures": []
+    },
     {
       "baseSha": "58192a409e3c126fee21a19d6e2ae298772c594a",
       "ref": "omni-queue/release-v3.8.56/b470-58192a409e3c",
@@ -251,67 +264,21 @@
       "status": "green",
       "startedAt": "2026-12-17T17:54:24.880Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-      "ref": "omni-queue/release-v3.8.56/b459-d8de729bc031",
-      "status": "green",
-      "startedAt": "2026-12-17T17:28:35.328Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 472,
-    "ciRuns": 351,
-    "landedPrs": 800,
-    "landedBatches": 317,
+    "batchSeq": 473,
+    "ciRuns": 352,
+    "landedPrs": 806,
+    "landedBatches": 318,
     "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T01:25:40.879Z",
-      "type": "batch-started",
-      "batchId": "b423",
-      "prs": [
-        21477
-      ],
-      "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
-      "detail": "1 PR(s) on 1280f7fbd92e; window 10; stacked on b422, compared with e790ea189cd3",
-      "labeledAt": {
-        "21477": "2026-12-17T01:23:14Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49950311722"
-    },
-    {
-      "at": "2026-12-17T01:44:37.428Z",
-      "type": "checks-green",
-      "batchId": "b422",
-      "prs": [
-        23111,
-        23135
-      ],
-      "sha": "1280f7fbd92e526f945da4008301104e45f5efd6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49953207100"
-    },
-    {
-      "at": "2026-12-17T01:44:59.068Z",
-      "type": "land-blessed",
-      "batchId": "b422",
-      "prs": [
-        23111,
-        23135
-      ],
-      "sha": "1280f7fbd92e526f945da4008301104e45f5efd6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49953207100"
-    },
     {
       "at": "2026-12-17T01:45:01.245Z",
       "type": "landed",
@@ -3093,9 +3060,58 @@
       ],
       "sha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50169175542"
+    },
+    {
+      "at": "2026-12-17T22:07:48.038Z",
+      "type": "land-blessed",
+      "batchId": "b471",
+      "prs": [
+        22839,
+        23209,
+        23212,
+        23214,
+        23215,
+        23217
+      ],
+      "sha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50169175542"
+    },
+    {
+      "at": "2026-12-17T22:07:52.045Z",
+      "type": "landed",
+      "batchId": "b471",
+      "prs": [
+        22839,
+        23209,
+        23212,
+        23214,
+        23215,
+        23217
+      ],
+      "sha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50169175542"
+    },
+    {
+      "at": "2026-12-17T22:08:44.529Z",
+      "type": "batch-started",
+      "batchId": "b473",
+      "prs": [
+        19751,
+        21302
+      ],
+      "sha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
+      "detail": "2 PR(s) on ffe470f7d812; window 8; stacked on b472, compared with d0944d7f5914",
+      "labeledAt": {
+        "19751": "2026-12-17T21:55:14Z",
+        "21302": "2026-12-17T22:07:51Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50169175542"
     }
   ],
-  "updatedAt": "2026-12-17T22:07:45.860Z",
+  "updatedAt": "2026-12-17T22:08:45.999Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3106,22 +3122,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T21:50:06.418Z",
+  "lastFullReadAt": "2026-12-17T22:08:11.692Z",
   "stack": [
     {
-      "batchId": "b472",
-      "candidateRef": "omni-queue/release-v3.8.56/b472-ffe470f7d812",
-      "candidateSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
-      "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "batchId": "b473",
+      "candidateRef": "omni-queue/release-v3.8.56/b473-23d1fb78a942",
+      "candidateSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
+      "baseSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
       "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "91fc1ff9cfcf16d20d02fb2e2c1f2144305b3c77",
+      "treeSha": "72facbe4f86d5b22e1ae797ab4b5cfebc8ec9427",
       "prs": [
         {
-          "n": 21858,
-          "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
-          "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-17T21:45:17Z"
+          "n": 19751,
+          "head": "2f8c641e01840877fd9f923fd251befa7db4145e",
+          "title": "fix(audio): route the Hugging Face TTS catalog models to a provider that serves them",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:55:14Z"
+        },
+        {
+          "n": 21302,
+          "head": "1c71e9fdd0790b49c4d1fd9b21b836184c77a5f3",
+          "title": "fix(api): list OpenRouter decisions models in the decision catalog",
+          "author": "PixmaNts",
+          "labeledAt": "2026-12-17T22:07:51Z"
         }
       ],
       "chainPrs": [
@@ -3292,14 +3315,17 @@
           "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
           "author": "serenity-X",
           "labeledAt": "2026-12-17T21:34:00Z"
+        },
+        {
+          "n": 21858,
+          "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
+          "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-17T21:45:17Z"
         }
       ],
-      "startedAt": "2026-12-17T21:50:38.713Z",
+      "startedAt": "2026-12-17T22:08:38.556Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T22:07:45.860Z"
-  }
+  ]
 }
