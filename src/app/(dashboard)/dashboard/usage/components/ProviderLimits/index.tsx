@@ -27,10 +27,7 @@ import {
   supportsProviderQuota,
   isProviderQuotaVisible,
 } from "@/shared/utils/providerQuotaVisibility";
-import {
-  isAnthropicCompatibleProvider,
-  isOpenAICompatibleProvider,
-} from "@/shared/constants/providers";
+import { useProviderNodeMap } from "@/lib/display/useProviderNodeMap";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 
@@ -57,7 +54,7 @@ import { useAutomaticQuotaRequests } from "./useAutomaticQuotaRequests";
 import CodexResetCreditsModal from "./CodexResetCreditsModal";
 import { useVisibleQuotaData } from "./useVisibleQuotaData";
 import { useCodexResetCreditRedemption } from "./useCodexResetCreditRedemption";
-import { providerLabelsWithNodes, PROVIDER_ORDER, TIER_FILTERS } from "./constants";
+import { buildQuotaProviderLabels, PROVIDER_ORDER, TIER_FILTERS } from "./constants";
 import { formatAutoRefreshCountdown } from "./formatters";
 import { translateUsageOrFallback, type UsageTranslationValues } from "./i18nFallback";
 import { compareTr } from "@/shared/utils/turkishText";
@@ -301,32 +298,15 @@ export default function ProviderLimits({
     Record<string, Record<string, number>>
   >({});
   const [globalThresholdDefault, setGlobalThresholdDefault] = useState<number>(98);
-  // Custom provider nodes are keyed by their generated id, which is absent from the
-  // static PROVIDER_LABEL table, so the quota page fell back to printing the raw id.
-  const [providerLabels, setNodeLabels] = useState<Record<string, string>>(
-    providerLabelsWithNodes([])
+  const nodeMap = useProviderNodeMap();
+  const providerLabels = useMemo(
+    () =>
+      buildQuotaProviderLabels(
+        connections.map(({ provider }) => provider),
+        nodeMap
+      ),
+    [connections, nodeMap]
   );
-
-  const hasCustomProvider = connections.some(
-    ({ provider }) =>
-      isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)
-  );
-  useEffect(() => {
-    if (!hasCustomProvider) return;
-    let alive = true;
-    fetch("/api/provider-nodes")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!alive || !data) return;
-        setNodeLabels(providerLabelsWithNodes(data.nodes));
-      })
-      .catch(() => {
-        /* the static table still covers built-in providers */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [hasCustomProvider]);
 
   useEffect(() => {
     let alive = true;
