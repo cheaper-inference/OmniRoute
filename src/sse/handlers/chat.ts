@@ -445,6 +445,18 @@ type ComboTargetSelectionFlags = {
   allowModelLockedConnection?: boolean;
 };
 
+/** The combo target fields the availability check reads. */
+type ComboAvailabilityTarget = {
+  allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
+  connectionId?: string | null;
+  expandedConnection?: boolean;
+  allowedConnectionIds?: string[] | null;
+  executionKey?: string | null;
+  providerId?: string | null;
+  trafficType?: "production" | "shadow";
+};
+
 /**
  * Credential-selection allowances a combo target may carry: a transiently
  * rate-limited provider, and the last target's same-model retry past the model
@@ -468,6 +480,11 @@ function comboTargetSelectionOptions(target?: ComboTargetSelectionFlags) {
     allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
     allowModelLockedConnection: target?.allowModelLockedConnection === true,
   };
+}
+
+/** The combo's bounded cached-quota recovery flag as a credential-selection option. */
+function cachedQuotaRecoveryOption(target?: { ignoreCachedQuotaExhaustion?: boolean }) {
+  return target?.ignoreCachedQuotaExhaustion ? { ignoreCachedQuotaExhaustion: true } : {};
 }
 
 function logBreakerStateChange(name: string, from: string, to: string): void {
@@ -1307,19 +1324,7 @@ async function handleAdmittedChat(
         headers: request?.headers ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
       });
-    const checkModelAvailable = async (
-      modelString: string,
-      target?: {
-        allowRateLimitedConnection?: boolean;
-        ignoreCachedQuotaExhaustion?: boolean;
-        connectionId?: string | null;
-        expandedConnection?: boolean;
-        allowedConnectionIds?: string[] | null;
-        executionKey?: string | null;
-        providerId?: string | null;
-        trafficType?: "production" | "shadow";
-      }
-    ) => {
+    const checkModelAvailable = async (modelString: string, target?: ComboAvailabilityTarget) => {
       const preflightDecision = await evaluateComboTargetPreflight({
         apiKey,
         apiKeyInfo,
@@ -1385,7 +1390,7 @@ async function handleAdmittedChat(
           affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
-          ...(target?.ignoreCachedQuotaExhaustion ? { ignoreCachedQuotaExhaustion: true } : {}),
+          ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
