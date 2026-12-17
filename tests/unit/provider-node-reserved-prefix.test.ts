@@ -299,7 +299,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
   // stale pins fail closed instead of falling back to a combo or a custom node.
   // Mistral Vibe (#21601) registers id "mistral-vibe" and alias "mvibe" (+2: 599 → 601).
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // Hopscotch registers id == alias "hopscotch" (+1: 601 → 602).
+  assert.equal(RESERVED_PREFIX_COUNT, 602);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
@@ -311,6 +312,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("hopscotch"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

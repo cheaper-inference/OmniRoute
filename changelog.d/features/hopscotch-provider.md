@@ -1,0 +1,1 @@
+- Add Hopscotch as an OpenAI-compatible API-key provider (`https://api.hopscotchlabs.ai/v1`), with live `/v1/models` discovery and `provider/model` ids such as `hopscotch/z-ai/glm-5.3`.
