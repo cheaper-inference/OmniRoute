@@ -301,7 +301,12 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
   if (topLevelRetry) return topLevelRetry;
   const thinkingRetry = await applyThinkingUnsupportedRecovery(params, record, errText);
   if (thinkingRetry) return thinkingRetry;
-  const strictToolsRetry = await applyStrictToolsRecovery(params, record, errText);
+  const strictToolsRetry = await applyStrictToolsRecovery(
+    params,
+    record,
+    errText,
+    urlForLog(params.url)
+  );
   if (strictToolsRetry) return strictToolsRetry;
   return (await applyAutoLearnRecovery(params, record, errText)) ?? response;
 }

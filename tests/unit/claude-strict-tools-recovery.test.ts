@@ -222,7 +222,8 @@ test("a re-run of the same execute() keeps strict removed", async () => {
       body: first,
     } as unknown as Parameters<typeof applyStrictToolsRecovery>[0],
     first,
-    TOO_MANY
+    TOO_MANY,
+    "https://upstream.test/v1/messages"
   );
   assert.equal(retry?.status, 200);
   assert.deepEqual([...stripped], [], "the removal is not a learnable stripped field");
@@ -260,4 +261,31 @@ test("a strict-tools refusal is never remembered: two in a row each resend once,
   }
   assert.equal(bodies.length, 1);
   assert.equal(toolsOf(bodies[0])[0].strict, true, "a compliant request keeps strict");
+});
+
+test("the strict-tools resend log drops the URL query string, like the other field-downgrade logs", async () => {
+  const debug: string[] = [];
+  const body = conversation([strictTool("a")]);
+  const retry = await fieldDowngrade.applyFieldDowngradeRecovery({
+    response: anthropic400(TOO_MANY)(),
+    url: "https://upstream.test/v1/messages?key=secret-in-query",
+    provider: "claude",
+    model: "claude-test",
+    body,
+    fetchOptions: {},
+    fetchFn: async () => ok(),
+    serializeBody: JSON.stringify,
+    strippedFields: new Set<string>(),
+    log: { debug: (_tag: string, message: string) => debug.push(message) },
+  });
+
+  assert.deepEqual(
+    { status: retry.status, logs: debug.filter((message) => message.includes("strict tools")) },
+    {
+      status: 200,
+      logs: [
+        "Upstream 400 refused strict tools on https://upstream.test/v1/messages — retrying without strict",
+      ],
+    }
+  );
 });

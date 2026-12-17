@@ -71,7 +71,12 @@ export function withoutStrictTools(tools: unknown): unknown[] | null {
 export async function applyStrictToolsRecovery(
   params: FieldDowngradeParams,
   record: Record<string, unknown>,
-  errText: string
+  errText: string,
+  /**
+   * The caller's `urlForLog(url)`: the query string can carry credentials. It comes from the
+   * caller so this module does not import fieldDowngradeRecovery.ts at runtime (it imports us).
+   */
+  logUrl: string
 ): Promise<Response | null> {
   const { url, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
   if (strictRemoved.has(strippedFields) || !isStrictToolsRefusal(errText)) return null;
@@ -81,7 +86,7 @@ export async function applyStrictToolsRecovery(
   record.tools = tools;
   log?.debug?.(
     "FIELD_400",
-    `Upstream 400 refused strict tools on ${url} — retrying without strict`
+    `Upstream 400 refused strict tools on ${logUrl} — retrying without strict`
   );
   return fetchFn(url, { ...fetchOptions, body: await serializeBody(params.body) });
 }
