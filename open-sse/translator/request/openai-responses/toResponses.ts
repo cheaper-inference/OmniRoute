@@ -408,8 +408,11 @@ export function openaiToOpenAIResponsesRequest(
                   if (file.file_id !== undefined) fileResult.file_id = file.file_id;
                   if (file.file_url !== undefined) fileResult.file_url = file.file_url;
                   else if (file.url !== undefined) fileResult.file_url = file.url;
-                  if (file.filename !== undefined) fileResult.filename = file.filename;
-                  else if (file.name !== undefined) fileResult.filename = file.name;
+                  // OpenAI Responses rejects `filename` next to `file_url`: send the URL alone.
+                  if (fileResult.file_url === undefined) {
+                    if (file.filename !== undefined) fileResult.filename = file.filename;
+                    else if (file.name !== undefined) fileResult.filename = file.name;
+                  }
                   return fileResult;
                 }
                 return contentValue;
