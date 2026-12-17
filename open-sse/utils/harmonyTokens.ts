@@ -22,6 +22,9 @@ const TEXT_KEYS = new Set([
   "instructions",
 ]);
 
+// Resource references inside content parts: rewriting them breaks the reference, not model text.
+const RESOURCE_KEYS = new Set(["file_url", "file_id", "file_data", "image_url", "filename", "url"]);
+
 export function neutraliseHarmonyTokens(text: string): string {
   if (!text.includes("|")) return text;
   return text.replace(TOKEN_RE, (m) => m.replace(/\p{Cf}/gu, "").replace(/\|/g, "\uFF5C"));
@@ -41,7 +44,7 @@ function walk(value: unknown, textual: boolean): unknown {
   if (value && typeof value === "object") {
     let out: Record<string, unknown> | null = null;
     for (const [key, item] of Object.entries(value)) {
-      const next = walk(item, textual || TEXT_KEYS.has(key));
+      const next = walk(item, TEXT_KEYS.has(key) || (textual && !RESOURCE_KEYS.has(key)));
       if (next !== item) (out ??= { ...(value as Record<string, unknown>) })[key] = next;
     }
     return out ?? value;

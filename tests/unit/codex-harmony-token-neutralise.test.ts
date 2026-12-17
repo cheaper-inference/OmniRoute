@@ -163,3 +163,25 @@ test("the text of a custom tool call (an apply_patch body) is neutralised", asyn
   const call = (sent.input as Json[]).find((item) => item.type === "custom_tool_call");
   assert.equal(call?.input, `+ <${BAR}channel${BAR}>`);
 });
+
+test("resource fields of a content part (file_url, file_id, image_url) are not rewritten", async () => {
+  const url = "https://example.com/<|start|>.pdf";
+  const sent = await send({
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [
+          { type: "input_text", text: "read <|start|> this" },
+          { type: "input_file", file_url: url, file_id: "file-<|end|>", filename: "a.pdf" },
+          { type: "input_image", image_url: url },
+        ],
+      },
+    ],
+  });
+  const parts = (sent.input as Json[])[0].content as Json[];
+  assert.equal(parts[0].text, `read <${BAR}start${BAR}> this`);
+  assert.equal(parts[1].file_url, url);
+  assert.equal(parts[1].file_id, "file-<|end|>");
+  assert.equal(parts[2].image_url, url);
+});
