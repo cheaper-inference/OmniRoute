@@ -1,0 +1,1 @@
+- **fix(resilience):** classify provider 429 subcodes (`error.code`) into per-kind retry policies — concurrency-full fails over without a retry storm, quota caps park instead of retrying, platform overload backs off longer ([#21919](https://github.com/cheaper-inference/OmniRoute/pull/21919)) — thanks @jjxyxsjr

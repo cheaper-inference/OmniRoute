@@ -202,3 +202,82 @@ test("imported Gemma window is stored and published, invalid show payloads stay 
   assert.equal(contextOf("no-info"), 128000);
   assert.equal(contextOf("invalid-info"), 128000);
 });
+
+test("Ollama Cloud imports take the /api/show window instead of the generic 128k (#22994)", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "ollama-cloud",
+    authType: "apikey",
+    name: "Ollama Cloud test",
+    apiKey: "cloud-key",
+    isActive: true,
+    testStatus: "active",
+    priority: 1,
+  });
+  if (typeof connection.id !== "string") throw new Error("connection id missing");
+  const connectionId = connection.id;
+
+  const shows: Record<string, unknown> = {
+    "deepseek-v4.1-flash:1214": {
+      capabilities: ["completion", "thinking", "tools"],
+      model_info: {
+        "general.architecture": "deepseek_v41",
+        "deepseek_v41.context_length": 1048576,
+      },
+    },
+    "no-info": { capabilities: ["completion"] },
+  };
+  const showRequests: Array<{ url: string; model?: string; auth?: string | null }> = [];
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === "https://ollama.com/api/tags") {
+      return Response.json({ models: Object.keys(shows).map((id) => ({ name: id, model: id })) });
+    }
+    if (url === "https://ollama.com/api/show") {
+      const rawBody = init?.body;
+      const body = JSON.parse(typeof rawBody === "string" ? rawBody : "{}") as { model?: string };
+      showRequests.push({
+        url,
+        model: body.model,
+        auth: new Headers(init?.headers).get("authorization"),
+      });
+      return Response.json(shows[body.model || ""] ?? { capabilities: [] });
+    }
+    return new Response("not found", { status: 404 });
+  };
+
+  const response = await providerModelsRoute.GET(
+    new Request(`http://localhost/api/providers/${connectionId}/models?refresh=true`),
+    { params: { id: connectionId } }
+  );
+  const body = (await response.json()) as { models: Array<{ id: string }> };
+  assert.equal(response.status, 200);
+  assert.deepEqual(showRequests.map((request) => request.model).sort(), Object.keys(shows).sort());
+  assert.ok(showRequests.every((request) => request.auth === "Bearer cloud-key"));
+
+  await importManagedModels({
+    providerId: "ollama-cloud",
+    connectionId,
+    mode: "sync",
+    fetchedModels: body.models,
+  });
+  const persisted = await modelsDb.getSyncedAvailableModelsForConnection(
+    "ollama-cloud",
+    connectionId
+  );
+  assert.equal(
+    persisted.find((model) => model.id === "deepseek-v4.1-flash:1214")?.inputTokenLimit,
+    1048576
+  );
+  assert.equal(persisted.find((model) => model.id === "no-info")?.inputTokenLimit, undefined);
+
+  const catalogResponse = await v1ModelsCatalog.getUnifiedModelsResponse(
+    new Request("http://localhost/v1/models")
+  );
+  const catalog = (await catalogResponse.json()) as {
+    data: Array<{ id: string; context_length?: number }>;
+  };
+  const contextOf = (id: string) =>
+    catalog.data.find((model) => model.id === `ollama-cloud/${id}`)?.context_length;
+  assert.equal(contextOf("deepseek-v4.1-flash:1214"), 1048576);
+});

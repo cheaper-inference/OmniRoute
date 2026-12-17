@@ -20,12 +20,13 @@ it. Commands that persist a tool-local environment file are noted below.
 
 The catalog and the automation commands cover different sets of tools:
 
-| Surface                        | Count | What it means                                                             |
-| ------------------------------ | ----- | ------------------------------------------------------------------------- |
-| Tool catalog                   | 39    | Documented coding tools and agents, including manual and IDE integrations |
-| `omniroute run <target>`       | 8     | Launch adapters that supply the target's endpoint, credentials and model  |
-| `omniroute configure <target>` | 12    | Interactive configuration recipes backed by `setup-*` commands            |
-| `setup-*` commands             | 16    | Registered setup commands, including guided/manual editor setup           |
+| Surface                        | Count            | What it means                                                                                                                        |
+| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Tool catalog                   | 39               | Documented coding tools and agents, including manual and IDE integrations                                                            |
+| `omniroute setup-omp`          | Oh My Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, key via env-var NAME) + optional `modelRoles` merge into `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Both |
+| `omniroute run <target>`       | 8                | Launch adapters that supply the target's endpoint, credentials and model                                                             |
+| `omniroute configure <target>` | 12               | Interactive configuration recipes backed by `setup-*` commands                                                                       |
+| `setup-*` commands             | 16               | Registered setup commands, including guided/manual editor setup                                                                      |
 
 Counts reflect the [tool manifest](../../config/cli-tools-manifest.json) and
 [command registry](../../bin/cli/commands/registry.mjs) on 2026-11-17. A catalog
@@ -33,11 +34,11 @@ entry does not imply a launch adapter. See the [CLI tool catalog](../reference/C
 for the full inventory.
 
 There is also a generic launcher — `omniroute run <target>` — that spawns
-`claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` or `whycodes` with the
+`claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` or `omp` with the
 right env injected, without writing any config at all. Targets and their
 aliases come from the canonical manifest `bin/cli/cli-manifest.mjs`
 (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`,
-`open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), and `omniroute completion` offers the
+`open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), and `omniroute completion` offers the
 same manifest-derived target words. `omniroute launch <tool>` starts a supported
 coding tool with a per-launch session token and a model list built from the providers you
 connected, and auto-starts a local gateway when none runs (see [LAUNCH.md](./LAUNCH.md)).
@@ -125,9 +126,13 @@ Notes on flags (verified in the command source):
   model auto-discovery: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Those tools
   also accept `--yes` for non-interactive runs (which then requires `--model`).
   `setup-opencode` takes `--model` to set the default top-level model.
+  `setup-omp` has model auto-discovery, so no flag is required: `--model`
+  pins the `default` role and `--role <name>=<id[:thinking]>` (repeatable, or
+  `--roles-all`) merges per-role pins into `modelRoles`; `@alias` values are
+  quoted in the written YAML.
 - `--model <id>` on `omniroute run` follows the manifest's per-target wiring
-  (`bin/cli/cli-manifest.mjs`): **aider** receives `--model openai/<id>` and
-  **opencode** `--model omniroute/<id>` (the prefix is added only when the id
+  (`bin/cli/cli-manifest.mjs`): **aider** receives `--model openai/<id>`, and
+  **opencode** and **omp** receive `--model omniroute/<id>` (the prefix is added only when the id
   does not already carry it); **qwen** and **gemini** receive the id verbatim;
   **claude** gets it via `ANTHROPIC_MODEL`, **goose** via `GOOSE_MODEL`,
   **whycodes** via `-P omniroute -m <id>`, and
@@ -154,11 +159,12 @@ omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
 omniroute configure gemini
 omniroute configure whycodes
+omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
 `configure` currently delegates to the tested recipes for `codex`, `claude`,
 `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`,
-and `whycodes`.
+`whycodes`, and `omp`.
 IDE-only,
 MITM, and guide-only catalog entries remain explicit `setup-*`/manual flows and
 are not presented as launchable targets.
@@ -199,6 +205,12 @@ omniroute setup-opencode
 export OMNIROUTE_API_KEY=sk-...  # referenced via {env:OMNIROUTE_API_KEY}, never on disk
 opencode -m omniroute/glm/glm-5.2 "..."
 
+# Oh My Pi: write providers.omniroute into ~/.omp/agent/models.yml (+ optional role pins)
+omniroute setup-omp --model glm/glm-5.2
+omp -p "..."                   # key read from $OMNIROUTE_API_KEY, never on disk
+# omp's /model picker mirrors /v1/models one-to-one (combos, image and free-tier
+# catalogs included) — narrow with `omp models find <pattern>` or pin roles.
+
 # Tools without auto-discovery need an explicit model:
 omniroute setup-aider --model glm/glm-5.2
 omniroute setup-qwen --model qwen/qwen3.8-max-preview
@@ -220,6 +232,7 @@ omniroute run goose --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp --model glm/glm-5.2 -- -p "reply OK"
 
 # Explicit command path: pass through whatever comes after --
 omniroute run claude -- --print-system-prompt "review this diff"
@@ -314,6 +327,7 @@ tool expects (verified in the command source):
 | `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | with `/v1`       | Yes                                         |
 | `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | with `/v1`       | Yes                                         |
+| `setup-omp` (`providers.omniroute.baseUrl` in `~/.omp/agent/models.yml`)   | with `/v1`       | Yes                                         |
 | `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | root             | No — the SDK appends `/v1beta/models/…`     |
 | `setup-5dive` (`ANTHROPIC_BASE_URL` in the auth profile)                   | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-whycodes` (`[providers.omniroute].base_url`)                        | with `/v1`       | Yes — WhyCodes posts `/chat/completions`    |
@@ -466,7 +480,7 @@ OMNIROUTE_SMOKE_API_KEY_ENV="OMNIROUTE_API_KEY" \
 node --import tsx/esm --test tests/integration/upstream-cli-smoke.int.test.ts
 ```
 
-Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` restricts the sweep;
+Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen,omp"` restricts the sweep;
 `OMNIROUTE_SMOKE_TIMEOUT_MS` overrides the 120s per-target timeout.
 
 ---
