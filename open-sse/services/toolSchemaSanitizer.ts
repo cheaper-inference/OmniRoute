@@ -340,21 +340,61 @@ const MAX_REF_DEPTH = 8;
 // Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
 // that refers five times to the next one still expands to 5^8 copies.
 const MAX_REF_EXPANSION_BYTES = 100_000;
+const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
+
+const decodePointerToken = (token: string) => token.replace(/~1/g, "/").replace(/~0/g, "~");
+
+/** The value a local JSON Pointer (`#`, `#/$defs/a`, `#/$defs/a/properties/b`) points at. */
+function resolveLocalPointer(root: JsonRecord, ref: string): unknown {
+  if (ref !== "#" && !ref.startsWith("#/")) return undefined;
+  let node: unknown = root;
+  for (const token of ref.split("/").slice(1).map(decodePointerToken)) {
+    if (Array.isArray(node)) node = node[Number(token)];
+    else if (isPlainObject(node) && hasOwn(node, token)) node = node[token];
+    else return undefined;
+  }
+  return node;
+}
+
+function collectLocalRefs(node: unknown, into: string[] = []): string[] {
+  if (Array.isArray(node)) node.forEach((n) => collectLocalRefs(n, into));
+  else if (isPlainObject(node)) {
+    if (typeof node.$ref === "string") into.push(node.$ref);
+    Object.values(node).forEach((v) => collectLocalRefs(v, into));
+  }
+  return into;
+}
+
+/**
+ * Drop `$defs` / `definitions`, except the entries a `$ref` that is still in the schema points at
+ * (and, in turn, the entries those entries need).
+ */
+function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
+  const { $defs, definitions, ...out } = resolved;
+  const buckets: JsonRecord = { $defs, definitions };
+  const kept: Record<string, JsonRecord> = {};
+  const pending: unknown[] = [out];
+  while (pending.length > 0) {
+    for (const ref of collectLocalRefs(pending.pop())) {
+      const match = DEFINITION_POINTER.exec(ref);
+      const bucket = match ? buckets[match[1]] : undefined;
+      const name = match ? decodePointerToken(match[2]) : "";
+      if (!match || !isPlainObject(bucket) || !hasOwn(bucket, name)) continue;
+      if (kept[match[1]] && hasOwn(kept[match[1]], name)) continue;
+      (kept[match[1]] ??= {})[name] = bucket[name];
+      pending.push(bucket[name]);
+    }
+  }
+  return { ...out, ...kept };
+}
 
 /**
  * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
- * expansion budget is cut to a bare type.
+ * expansion budget is cut to a bare type. A reference that cannot be inlined (its target is not an
+ * object schema) stays, together with the definition it points at.
  */
 function inlineLocalRefs(root: JsonRecord): JsonRecord {
   if (!JSON.stringify(root).includes('"$ref"')) return root;
-  const lookup = (ref: string): unknown => {
-    if (ref === "#") return root;
-    const m = /^#\/(\$defs|definitions)\/(.+)$/.exec(ref);
-    const bucket = m ? root[m[1]] : undefined;
-    return m && isPlainObject(bucket)
-      ? bucket[m[2].replace(/~1/g, "/").replace(/~0/g, "~")]
-      : undefined;
-  };
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
   let expandedBytes = 0;
   const resolve = (node: unknown, active: string[]): unknown => {
@@ -362,7 +402,7 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
     if (!isPlainObject(node)) return node;
     if (typeof node.$ref === "string") {
       const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
-      const target = lookup(ref);
+      const target = resolveLocalPointer(root, ref);
       if (!isPlainObject(target)) return node;
       const cost = JSON.stringify(target).length;
       if (
@@ -379,8 +419,7 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
       Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])
     );
   };
-  const { $defs: _defs, definitions: _definitions, ...out } = resolve(root, []) as JsonRecord;
-  return out;
+  return keepReferencedDefinitions(resolve(root, []) as JsonRecord);
 }
 
 const jsonTypeOf = (v: unknown): string =>

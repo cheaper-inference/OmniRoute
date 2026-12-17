@@ -286,6 +286,61 @@ test("a schema with a few shared references is expanded in full under the cap", 
   assert.equal(((props.c.items as Rec).properties as Rec).id !== undefined, true);
 });
 
+// Every local `$ref` of the output must still point at something that is in the output.
+function danglingRefs(schema: Rec): string[] {
+  const missing: string[] = [];
+  const resolves = (ref: string): boolean => {
+    let node: unknown = schema;
+    for (const raw of ref.slice(2).split("/")) {
+      const key = raw.replace(/~1/g, "/").replace(/~0/g, "~");
+      if (!isRec(node) && !Array.isArray(node)) return false;
+      node = (node as Rec)[key];
+      if (node === undefined) return false;
+    }
+    return true;
+  };
+  everyNode(schema, (node) => {
+    if (typeof node.$ref === "string" && node.$ref.startsWith("#/") && !resolves(node.$ref)) {
+      missing.push(node.$ref);
+    }
+  });
+  return missing;
+}
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a reference that points inside a definition is inlined, not left dangling`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { id: { $ref: "#/$defs/shape/properties/id" } },
+      $defs: {
+        shape: { type: "object", properties: { id: { type: "string", description: "the id" } } },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assert.deepEqual(danglingRefs(params), []);
+    const id = (params.properties as Record<string, Rec>).id;
+    assert.equal(id.type, "string");
+    assert.equal(id.description, "the id");
+  });
+
+  test(`${label}: a definition that a remaining reference still needs is kept`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { v: { $ref: "#/$defs/anything" }, w: { $ref: "#/definitions/also" } },
+      $defs: { anything: true, unused: { type: "string" } },
+      definitions: { also: true },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assert.deepEqual(danglingRefs(params), []);
+    assert.equal((params.$defs as Rec).anything, true);
+    assert.equal((params.definitions as Rec).also, true);
+    assert.equal("unused" in (params.$defs as Rec), false, "a definition nothing needs is dropped");
+  });
+}
+
 test("Kimi Coding over the Anthropic protocol normalizes input_schema the same way", () => {
   const out = new KimiExecutor("kimi-coding").transformRequest(
     "kimi-k2.6",
