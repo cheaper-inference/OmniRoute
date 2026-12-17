@@ -45,6 +45,7 @@ import {
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
+  formatQueueTimeoutMessage,
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
@@ -52,6 +53,7 @@ import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
 import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
 import { toNumber } from "../utils/numeric.ts";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
+import { isConnectionCoolingDisabled, onCoolingOptOutEnabled } from "./coolingOptOut.ts";
 import {
   getExecutorTimeoutMs,
   resolveConnectionTimeoutMs,
@@ -517,6 +519,15 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  resetConnectionLimiterState(connectionId);
+}
+
+/**
+ * Forget learned caps and live limiters (with their remembered upstream pause and
+ * drained reservoir) for one connection; the next request builds a fresh limiter.
+ * Also run when the connection opts out of cooling (#2997).
+ */
+function resetConnectionLimiterState(connectionId: string): void {
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
   // learned from a 429 body so a bad or stale one cannot outlive the change.
@@ -535,6 +546,26 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
       evictLimiter(key, limiter);
     }
   }
+}
+
+onCoolingOptOutEnabled(resetConnectionLimiterState);
+
+/**
+ * Upstream rate-limit hints pause only protected connections that did not opt out
+ * of cooling (#2997): an opted-out connection is never paused by them.
+ */
+function acceptsUpstreamPause(connectionId): boolean {
+  return enabledConnections.has(connectionId) && !isConnectionCoolingDisabled(connectionId);
+}
+
+/**
+ * Rate-limit headers are learned for every protected connection, opted-out ones included
+ * (#2997): 2xx x-ratelimit-* headers pace requests before a 429. Only a 429, which resets
+ * the limiter and drops its queue, is ignored for an opted-out connection.
+ */
+function acceptsHeaderSignal(connectionId, status): boolean {
+  if (!enabledConnections.has(connectionId)) return false;
+  return status !== 429 || !isConnectionCoolingDisabled(connectionId);
 }
 
 // Drop a limiter from the cache so the next request builds a fresh one. Do NOT
@@ -732,8 +763,11 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
+  // One snapshot of the load this request joins: the admission cap reads it,
+  // and a queue timeout reports it (#21184).
+  const queueCounts = limiter.counts();
   const admissionErr = checkQueueAdmission(
-    limiter.counts().QUEUED,
+    queueCounts.QUEUED,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -749,7 +783,14 @@ export async function withRateLimit(
   let delayId: ReturnType<typeof setTimeout> | null = null;
   const queueTimeoutErr = markLocalRateLimitError(
     new Error(
-      `Request exceeded queue budget maxWaitMs=${queueRemainingMs}ms for ${provider}/${model ?? ""} — queue budget does not bound execution (executionMaxWaitMs=${executionExpirationMs}ms)`
+      formatQueueTimeoutMessage({
+        target: model ? `${provider}/${model}` : provider,
+        maxWaitMs: queueBudgetMs,
+        queueWaitMs: queueRemainingMs,
+        queuedAhead: queueCounts.RECEIVED + queueCounts.QUEUED,
+        runningAhead: queueCounts.RUNNING + queueCounts.EXECUTING,
+        executionMaxWaitMs: executionExpirationMs,
+      })
     ),
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );
@@ -757,7 +798,9 @@ export async function withRateLimit(
   const pauseErr = queueWaitDisabled
     ? null
     : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
-  if (pauseErr) throw pauseErr;
+  // A remembered upstream pause never holds back an opted-out connection (#2997). The
+  // opt-out is read only when a pause exists, which keeps SQLite off the request path.
+  if (pauseErr && !isConnectionCoolingDisabled(connectionId)) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
     delayId = setTimeout(() => {
@@ -906,7 +949,7 @@ export async function withRateLimit(
  * @param {string} model - Model name
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsHeaderSignal(connectionId, status)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
@@ -1259,7 +1302,7 @@ export function updateFromResponseBody(
   model = null,
   requestedModel = null
 ) {
-  if (!enabledConnections.has(connectionId)) return;
+  if (!acceptsUpstreamPause(connectionId)) return;
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 

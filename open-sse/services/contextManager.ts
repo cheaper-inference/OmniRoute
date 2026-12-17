@@ -84,19 +84,41 @@ const CHARS_PER_TOKEN = 4;
 // ranges as the usage tracker's estimator (open-sse/utils/usageTracking.ts).
 const CJK_EXTRA_CHARS = CHARS_PER_TOKEN - 1;
 
+function isBmpCjkUnit(unit: number): boolean {
+  return (
+    (unit >= 0x3000 && unit <= 0x9fff) ||
+    (unit >= 0xac00 && unit <= 0xd7af) ||
+    (unit >= 0xf900 && unit <= 0xfaff)
+  );
+}
+
+/**
+ * Code point of the surrogate pair that starts at `index`, or -1 when the unit there is not a
+ * high surrogate followed by a low one. A lone surrogate then counts as itself, as it does when
+ * iterating by code point.
+ */
+function surrogatePairCodePointAt(value: string, index: number): number {
+  const high = value.charCodeAt(index);
+  if (high < 0xd800 || high > 0xdbff || index + 1 >= value.length) return -1;
+  const low = value.charCodeAt(index + 1);
+  if (low < 0xdc00 || low > 0xdfff) return -1;
+  return ((high - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+}
+
 function cjkExtraChars(value: string): number {
   let count = 0;
-  // Iterate by code point: a supplementary Han character is two UTF-16 units.
-  for (const char of value) {
-    const code = char.codePointAt(0) as number;
-    if (
-      (code >= 0x3000 && code <= 0x9fff) ||
-      (code >= 0xac00 && code <= 0xd7af) ||
-      (code >= 0xf900 && code <= 0xfaff) ||
-      (code >= 0x20000 && code <= 0x2fa1f)
-    ) {
-      count++;
+  // Walk UTF-16 units: everything below U+3000 is skipped at once, and a surrogate pair is
+  // decoded only where one starts, so a supplementary Han character (two units) counts once.
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit < 0x3000) continue;
+    const codePoint = surrogatePairCodePointAt(value, i);
+    if (codePoint === -1) {
+      if (isBmpCjkUnit(unit)) count++;
+      continue;
     }
+    i++;
+    if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) count++;
   }
   return count * CJK_EXTRA_CHARS;
 }
@@ -655,6 +677,159 @@ export function resolveTokenLimit(
 export { resolveComboContextLimit } from "./comboContextLimit.ts";
 export type { ComboContextLimitSource } from "./comboContextLimit.ts";
 
+type CachedMessage = Record<string, unknown>;
+type CachedUnit = { start: number; end: number };
+
+function isCachedToolCall(message: CachedMessage): boolean {
+  return (
+    message.role === "assistant" &&
+    ((Array.isArray(message.tool_calls) && message.tool_calls.length > 0) ||
+      (Array.isArray(message.content) &&
+        message.content.some((block: CachedMessage) => block?.type === "tool_use")))
+  );
+}
+
+function isCachedToolResult(message: CachedMessage): boolean {
+  return (
+    message.role === "tool" ||
+    (message.role === "user" &&
+      Array.isArray(message.content) &&
+      message.content.some((block: CachedMessage) => block?.type === "tool_result"))
+  );
+}
+
+function cachedPrefixEnd(messages: CachedMessage[], maxTokens: number): number {
+  // Leading instructions are mandatory, not optional history. Keep them even
+  // when a single instruction exceeds the optional cache-prefix budget.
+  let end = 0;
+  while (end < messages.length && ["system", "developer"].includes(String(messages[end].role))) {
+    end++;
+  }
+  const prefixBudget = Math.min(8192, Math.floor(maxTokens * 0.15));
+  let tokens = 0;
+  while (end < messages.length) {
+    const next = estimateTokens(messages[end]);
+    if (tokens + next > prefixBudget) break;
+    tokens += next;
+    end++;
+  }
+  // Never divide a call from any of its consecutive results.
+  if (end < messages.length && isCachedToolResult(messages[end])) {
+    let start = end - 1;
+    while (start >= 0 && isCachedToolResult(messages[start])) start--;
+    if (start >= 0 && isCachedToolCall(messages[start])) end = start;
+  }
+  // A trailing assistant call may receive results on the next request.
+  if (end === messages.length && end > 0 && isCachedToolCall(messages[end - 1])) end--;
+  return end;
+}
+
+function cachedHistoryUnits(messages: CachedMessage[], start: number): CachedUnit[] {
+  const units: CachedUnit[] = [];
+  for (let i = start; i < messages.length;) {
+    let end = i + 1;
+    if (isCachedToolCall(messages[i])) {
+      while (end < messages.length && isCachedToolResult(messages[end])) end++;
+    }
+    units.push({ start: i, end });
+    i = end;
+  }
+  return units;
+}
+
+function latestCachedUserRequest(messages: CachedMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role !== "user") continue;
+    if (
+      Array.isArray(message.content) &&
+      !message.content.some((block: CachedMessage) => block?.type !== "tool_result")
+    ) {
+      continue;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * Emergency compaction for cacheable requests. Unlike the general compressor,
+ * this never edits a retained message (including tool IDs, thinking signatures,
+ * and cache markers), and never inserts a notice ahead of the cacheable prefix.
+ * The leading prefix is chosen by a fixed forward token budget, so appending
+ * history cannot move its boundary. Only whole units in the middle are omitted.
+ */
+export function compactCachedContext(
+  body: Record<string, unknown>,
+  options: { maxTokens: number; fits: (candidate: Record<string, unknown>) => boolean }
+): {
+  body: Record<string, unknown>;
+  compressed: boolean;
+  stats: { original: number; final: number; prefix: number; omitted: number };
+} {
+  const messages = Array.isArray(body.messages) ? (body.messages as Record<string, unknown>[]) : [];
+  const original = estimateTokens(messages);
+  const unchanged = {
+    body,
+    compressed: false,
+    stats: { original, final: original, prefix: 0, omitted: 0 },
+  };
+  if (!messages.length || options.fits(body)) return unchanged;
+
+  const prefixEnd = cachedPrefixEnd(messages, options.maxTokens);
+  // A Claude user carrier can contain several parallel tool_result blocks, while
+  // OpenAI puts each result in a separate tool message.
+  const units = cachedHistoryUnits(messages, prefixEnd);
+  const anchor = latestCachedUserRequest(messages);
+  // When the current request is already pinned, its entire subsequent interaction
+  // is mandatory. It cannot be reduced to the final assistant/tool unit. A prefix
+  // that covers every message leaves no unit to drop — fail closed.
+  if (!units.length) return unchanged;
+  const mandatoryUnit =
+    anchor < prefixEnd ? 0 : units.findIndex((unit) => unit.start <= anchor && anchor < unit.end);
+  if (mandatoryUnit < 0) return unchanged;
+  // Instruction updates outside the leading run must survive every middle omission.
+  // Keep each at its original position relative to the retained suffix, so the
+  // latest policy is never silently replaced by an older conversation turn.
+  const mandatoryInstructions: number[] = [];
+  for (let i = prefixEnd; i < units[mandatoryUnit].start; i++) {
+    if (messages[i].role === "system" || messages[i].role === "developer") {
+      mandatoryInstructions.push(i);
+    }
+  }
+  const candidate = (from: number): Record<string, unknown> => ({
+    ...body,
+    messages: [
+      ...messages.slice(0, prefixEnd),
+      ...mandatoryInstructions
+        .filter((index) => index < units[from].start)
+        .map((index) => messages[index]),
+      ...messages.slice(units[from].start),
+    ],
+  });
+  if (!options.fits(candidate(mandatoryUnit))) return unchanged;
+
+  // Retaining a longer suffix cannot reduce its token cost. Binary search avoids
+  // a synchronous full-payload scan for every old turn in a long conversation.
+  let low = 0;
+  let high = mandatoryUnit;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (options.fits(candidate(mid))) high = mid;
+    else low = mid + 1;
+  }
+  const keepFrom = low;
+  const compacted = candidate(keepFrom);
+  const omitted = messages.length - (compacted.messages as CachedMessage[]).length;
+  if (omitted <= 0) return unchanged;
+  const final = estimateTokens(compacted.messages);
+  return {
+    body: compacted,
+    compressed: true,
+    stats: { original, final, prefix: prefixEnd, omitted },
+  };
+}
+
 /**
  * Apply context compression to request body.
  * Operates in layers of increasing aggressiveness:
@@ -826,7 +1001,90 @@ function compressThinking(messages: Record<string, unknown>[]) {
 
 // ─── Layer 3: Aggressive Purification ───────────────────────────────────────
 
-function purifyHistory(messages: Record<string, unknown>[], targetTokens: number) {
+function hasToolRepairCandidates(messages: Record<string, unknown>[]): boolean {
+  return messages.some((m) => {
+    if (m.role === "tool") return true;
+    if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) return true;
+    if (!Array.isArray(m.content)) return false;
+    return (m.content as Record<string, unknown>[]).some(
+      (b) => b?.type === "tool_use" || b?.type === "tool_result"
+    );
+  });
+}
+
+function applyDroppedNotice(result: Record<string, unknown>[]): Record<string, unknown>[] {
+  // Byte-stable: no interpolated drop count. A per-request count here
+  // changes messages[0] on nearly every request over a growing
+  // conversation, busting the upstream provider's prefix cache anchored
+  // at index 0 (issue #14600).
+  const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
+  const first = result[0];
+  if (first && (first.role === "system" || first.role === "developer")) {
+    if (typeof first.content === "string") {
+      result[0] = {
+        ...first,
+        content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
+      };
+    } else if (Array.isArray(first.content)) {
+      result[0] = {
+        ...first,
+        content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
+      };
+    } else {
+      result[0] = { ...first, content: droppedNotice };
+    }
+  } else {
+    result.unshift({ role: "system", content: droppedNotice });
+  }
+  return result;
+}
+
+function findMaxFittingTailCount(
+  totalCount: number,
+  targetTokens: number,
+  evaluate: (keep: number) => number,
+  nonMonotone = false
+): number {
+  if (totalCount <= 2 || evaluate(totalCount) <= targetTokens) {
+    return totalCount;
+  }
+  if (nonMonotone && totalCount <= 32) {
+    for (let k = totalCount - 1; k >= 2; k--) {
+      if (evaluate(k) <= targetTokens) return k;
+    }
+    return 2;
+  }
+  let lo = 2;
+  let hi = totalCount - 1;
+  let best = 2;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    // #8594: measure the candidate structure directly so image-bearing turns are not
+    // over-counted and pruned during the binary search.
+    if (evaluate(mid) <= targetTokens) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (nonMonotone) {
+    let probe = Math.floor(totalCount * 0.7);
+    while (probe > best) {
+      if (evaluate(probe) <= targetTokens) {
+        return probe;
+      }
+      probe = Math.floor(probe * 0.7);
+    }
+  }
+  return best;
+}
+
+export function purifyHistory(
+  messages: Record<string, unknown>[],
+  targetTokens: number,
+  options?: { onEvaluate?: (keep: number, tokens: number) => void }
+) {
   // Keep system message(s) and the last N message pairs
   const system = messages.filter((m) => m.role === "system" || m.role === "developer");
   const nonSystem = messages.filter((m) => m.role !== "system" && m.role !== "developer");
@@ -858,56 +1116,26 @@ function purifyHistory(messages: Record<string, unknown>[], targetTokens: number
     // orphan tool_results that Claude rejects ("tool_result without preceding tool_use",
     // discussion #2410 — orphan tool_result -> upstream 400).
     candidate = fixToolPairs(candidate);
-    return stripTrailingAssistantOrphanToolUse(candidate);
+    candidate = stripTrailingAssistantOrphanToolUse(candidate);
+    return k < nonSystem.length ? applyDroppedNotice(candidate) : candidate;
   };
 
-  // Binary search for how many messages to keep from the end
-  let keep = nonSystem.length;
-  while (keep > 2) {
-    // #8594: measure the candidate structure directly so image-bearing turns are not
-    // over-counted and pruned during the binary search.
-    const tokens = estimateTokens(build(keep));
-    if (tokens <= targetTokens) break;
-    keep = Math.max(2, Math.floor(keep * 0.7)); // Drop 30% each iteration
-  }
+  const evaluate = (k: number) => {
+    const tokens = estimateTokens(build(k));
+    options?.onEvaluate?.(k, tokens);
+    return tokens;
+  };
 
-  const result = build(keep);
+  // O(log2 N) binary search for monotone histories, with non-monotone-safe fallback
+  // when tool-pair repair can reduce token counts at larger tail sizes.
+  const keep = findMaxFittingTailCount(
+    nonSystem.length,
+    targetTokens,
+    evaluate,
+    hasToolRepairCandidates(nonSystem)
+  );
 
-  // Add summary of dropped messages. Merge the notice INTO the leading
-  // system/developer message instead of splicing a second system-role message
-  // mid-array: strict gateways (TokenRouter confirmed live 2026-08-22, see the
-  // PROVIDERS_SYSTEM_MUST_BE_FIRST list in src/lib/memory/injection.ts) reject
-  // any system message at index > 0 with HTTP 400 "System message must be at
-  // the beginning". When there is no leading system message, prepend one --
-  // index 0 is accepted by every provider (same slot the old splice used when
-  // system[] was empty).
-  if (keep < nonSystem.length) {
-    // Byte-stable: no interpolated drop count. A per-request count here
-    // changes messages[0] on nearly every request over a growing
-    // conversation, busting the upstream provider's prefix cache anchored
-    // at index 0 (issue #14600).
-    const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
-    const first = result[0];
-    if (first && (first.role === "system" || first.role === "developer")) {
-      if (typeof first.content === "string") {
-        result[0] = {
-          ...first,
-          content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
-        };
-      } else if (Array.isArray(first.content)) {
-        result[0] = {
-          ...first,
-          content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
-        };
-      } else {
-        result[0] = { ...first, content: droppedNotice };
-      }
-    } else {
-      result.unshift({ role: "system", content: droppedNotice });
-    }
-  }
-
-  return result;
+  return build(keep);
 }
 
 /**

@@ -12,6 +12,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
   buildUnifiedSource,
   buildPresetUnifiedSource,
@@ -128,7 +129,9 @@ async function computeAnalyticsResponse(
     // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
     // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
     const dbSettings = getUserDatabaseSettings();
-    const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+    const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+      dbSettings.retention?.usageHistory ?? 30
+    );
     const rawCutoff = new Date();
     rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
     const rawCutoffIso = rawCutoff.toISOString();
@@ -396,18 +399,20 @@ async function computeAnalyticsResponse(
       allModels.add(model);
     }
 
-    const dailyTrend = dailyRows.map((row) => ({
-      date: row.date,
-      requests: Number(row.requests),
-      promptTokens: Number(row.promptTokens),
-      completionTokens: Number(row.completionTokens),
-      totalTokens: Number(row.totalTokens),
-      cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
-    }));
+    const dailyTrend = dailyRows
+      .filter((row) => row.date)
+      .map((row) => ({
+        date: row.date,
+        requests: Number(row.requests),
+        promptTokens: Number(row.promptTokens),
+        completionTokens: Number(row.completionTokens),
+        totalTokens: Number(row.totalTokens),
+        cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
+      }));
 
     const activityMap: Record<string, number> = {};
     for (const row of heatmapRows) {
-      activityMap[row.date as string] = Number(row.totalTokens);
+      if (row.date) activityMap[row.date] = Number(row.totalTokens);
     }
     summary.streak = computeActivityStreak(activityMap, today);
 
@@ -642,6 +647,7 @@ async function computeAnalyticsResponse(
       totalTokens: 0,
     }));
     for (const row of weeklyRows) {
+      if (row.dayOfWeek == null) continue;
       const dayIdx = Number(row.dayOfWeek);
       if (dayIdx >= 0 && dayIdx <= 6) {
         const totalTokens = Number(row.totalTokens);

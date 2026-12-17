@@ -195,6 +195,16 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    baseUrl: "rosebud://assets",
+    authType: "cli",
+    authHeader: "none",
+    format: "rosebud-assets",
+    models: [],
+    supportedSizes: [],
+  },
   qoder: QODER_IMAGE_PROVIDER,
   zenmux: ZENMUX_IMAGE_PROVIDER,
   "muse-code": MUSE_CODE_IMAGE_PROVIDER,
@@ -411,6 +421,17 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "512x512"],
   },
 
+  // FlexAI answers with b64_json whatever response_format asks for.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "FLUX.1-schnell", name: "FLUX.1 schnell" }],
+    supportedSizes: ["1024x1024", "512x512"],
+  },
+
   antigravity: {
     id: "antigravity",
     baseUrl: "https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent",
@@ -582,6 +603,11 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
         name: "Nano Banana 2.1 (via OpenRouter)",
         inputModalities: ["text", "image"],
       },
+      {
+        id: "google/gemini-nano-banana-3",
+        name: "Nano Banana 3 (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
       {
         id: "krea/k3-edit",
@@ -596,6 +622,11 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
+      {
+        id: "openai/gpt-image-2.6-sunburst",
+        name: "GPT Image 2.6 Sunburst (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
       { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
     ],
@@ -733,6 +764,27 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       },
     ],
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+  },
+
+  // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
+  // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
+  // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-image",
+    models: [
+      {
+        id: "wavespeed-ai/z-image/turbo",
+        name: "Z-Image Turbo (WaveSpeedAI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+      },
+      { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
+      { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {
     id: "nanogpt",
