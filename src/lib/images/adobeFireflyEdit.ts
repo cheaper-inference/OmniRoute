@@ -117,6 +117,7 @@ export async function handleAdobeFireflyEditRequest(params: {
         provider: parsed.provider,
         model: parsed.model,
         providerConfig,
+        requireAllReferences: true,
         body: {
           prompt,
           size: size ?? undefined,

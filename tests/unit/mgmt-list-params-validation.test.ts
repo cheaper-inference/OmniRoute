@@ -103,6 +103,26 @@ const routes: Array<{
       { name: "offset", valid: "0" },
     ],
   },
+  {
+    name: "/api/quota/pools",
+    path: "/api/quota/pools",
+    load: () => import("../../src/app/api/quota/pools/route.ts"),
+    auth: "session",
+    params: [
+      { name: "limit", valid: "5" },
+      { name: "offset", valid: "0" },
+    ],
+  },
+  {
+    name: "/api/cache/reasoning",
+    path: "/api/cache/reasoning",
+    load: () => import("../../src/app/api/cache/reasoning/route.ts"),
+    auth: "session",
+    params: [
+      { name: "limit", valid: "5" },
+      { name: "offset", valid: "0" },
+    ],
+  },
 ];
 
 for (const route of routes) {

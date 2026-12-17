@@ -1074,8 +1074,19 @@ export class MuseSparkWebExecutor extends BaseExecutor {
       }
       log?.info?.("MUSE-SPARK-WEB", "Fetched fresh WS accessToken via browser");
     } else {
-      const freshError = (freshToken as Extract<AccessTokenResult, { ok: false }>).error;
+      const failed = freshToken as Extract<AccessTokenResult, { ok: false }>;
+      const freshError = failed.error;
       log?.warn?.("MUSE-SPARK-WEB", `Fresh token fetch failed: ${freshError}; using static token`);
+      if (!authorization && failed.status === 401) {
+        // Expired session: a 401 lets the account be rotated, a 400 would not.
+        return errorResult(
+          401,
+          `${freshError} — your meta.ai ecto_1_sess cookie may be expired; re-paste the ecto_1_sess value from DevTools.`,
+          "missing_authorization",
+          {},
+          body
+        );
+      }
       if (!authorization) {
         // No static token and fresh fetch failed — can't proceed
         return errorResult(

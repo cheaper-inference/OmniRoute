@@ -119,13 +119,19 @@ and passkeys, and by default keeps the image as a 3-day run artifact without pub
 
 ### DigitalOcean Marketplace image
 
-After a stable release, manually dispatch the
+Once the workflow reaches the default branch, the
 [DigitalOcean Marketplace image workflow](../../.github/workflows/digitalocean-marketplace.yml)
-with the release version. It proceeds only when `cheaperinference/omniroute:latest`
-has the same digest as that version's tag. The default `submit=false` rehearses the
-snapshot build and HTTPS smoke test. Set `submit=true` to send the tested snapshot
-to DigitalOcean for review. See the [image kit](../../deploy/digitalocean/README.md)
-for credentials and manual build instructions.
+can follow a successful **Publish to Docker Hub** run for a stable tag.
+The repository variable `DO_MARKETPLACE_AUTO` defaults to manual dispatch only
+when unset or `off`. Use `build` for the snapshot and HTTPS smoke test or `submit`
+to also send the tested snapshot for review. Automatic runs skip versions with
+an existing snapshot.
+
+Manually dispatch with the release version to rebuild. The default
+`submit=false` builds and smoke-tests; `submit=true` also submits. Both triggers
+require matching digests for the release tag and `cheaperinference/omniroute:latest`.
+See the [image kit](../../deploy/digitalocean/README.md) for credentials and
+listing verification.
 
 ## Hotfix Fast-Lane (label `hotfix`)
 
@@ -157,7 +163,7 @@ matrix automatically, without any label.
 - [ ] All open Linear/issue items for this version are closed or pushed to next milestone
 - [ ] CI green on `release/vX.Y.0` branch
 - [ ] No `TODO(release)` markers in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
+- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Version & Changelog
 
