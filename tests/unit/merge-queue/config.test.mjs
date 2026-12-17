@@ -737,6 +737,54 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
   }
 });
 
+test("build- and install-time surfaces are protected surfaces", () => {
+  // Files that run code during install, build, lint or test, outside the reviewed source: a PR
+  // that edits one of them can execute in CI before anyone reads it. Owner decision 2026-12-17.
+  // Dependency bumps in package.json stay unprotected: a content check, not a path rule, judges
+  // lifecycle scripts there.
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    ".npmrc",
+    "electron/.npmrc",
+    ".vscode/settings.json",
+    ".vscode/tasks.json",
+    "electron/.vscode/launch.json",
+    ".husky/pre-commit",
+    "config/quality/npm-install-scripts.json",
+    "postcss.config.mjs",
+    "next.config.mjs",
+    "@omniroute/opencode-plugin/vite.config.ts",
+    "vitest.config.ts",
+    "vitest.integration.config.ts",
+    "playwright.config.ts",
+    "tailwind.config.ts",
+    "@omniroute/opencode-plugin/tsup.config.ts",
+    "eslint.config.mjs",
+    "prettier.config.mjs",
+    "Dockerfile",
+    "Dockerfile.bun",
+    "deploy/digitalocean/Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.prod.yaml",
+    "bin/rollback.sh",
+    "bin/tools/restart.sh",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "package.json",
+    "package-lock.json",
+    "electron/package.json",
+    "src/app/page.tsx",
+    "bin/omniroute.mjs",
+    "docs/ops/DOCKER.md",
+    "config/quality/quality-baseline.json",
+    "tests/unit/postcss-config.test.ts",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
 test("the coverage gate's evidence scripts are protected surfaces", () => {
   // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
   // a PR that changed the selector or the shard packaging could print that marker on purpose and
