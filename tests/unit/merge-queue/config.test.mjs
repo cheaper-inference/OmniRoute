@@ -785,6 +785,28 @@ test("build- and install-time surfaces are protected surfaces", () => {
   }
 });
 
+test("agent skills and plugin manifests are protected wherever they sit", () => {
+  // An agent reads a SKILL.md or a .claude-plugin manifest as instructions, also inside a
+  // workspace package; "skills/**/SKILL.md" alone only covers the root skills/ tree.
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    "@omniroute/claude-code-orchestrator/skills/orchestrator/SKILL.md",
+    "@omniroute/claude-code-orchestrator/.claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    "SKILL.md",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "src/lib/skills/skillLoader.ts",
+    "docs/frameworks/SKILLS.md",
+    "@omniroute/claude-code-orchestrator/skills/orchestrator/README.md",
+    "tests/unit/skill-md-parser.test.ts",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
 test("the coverage gate's evidence scripts are protected surfaces", () => {
   // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
   // a PR that changed the selector or the shard packaging could print that marker on purpose and

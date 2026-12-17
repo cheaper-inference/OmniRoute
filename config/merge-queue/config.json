@@ -122,7 +122,9 @@
     "**/Dockerfile*",
     "**/docker-compose*.yml",
     "**/docker-compose*.yaml",
-    "bin/**/*.sh"
+    "bin/**/*.sh",
+    "**/SKILL.md",
+    "**/.claude-plugin/**"
   ],
   "protectedSurfaceFromBase": true,
   "landingProtectedCheck": true,
