@@ -679,8 +679,9 @@ const hasCacheMarker = (part: unknown): boolean =>
 const markerOf = (part: { cache_control?: unknown }): { cache_control?: unknown } =>
   hasCacheMarker(part) ? { cache_control: part.cache_control } : {};
 
-/** True when the client put a cache_control marker on a message part or a tool. */
+/** True when the client put a cache_control marker on `system`, a message part or a tool. */
 function carriesClientCacheMarker(body: Record<string, unknown> | null | undefined): boolean {
+  if (Array.isArray(body?.system) && body.system.some(hasCacheMarker)) return true;
   const tools = Array.isArray(body?.tools) ? (body.tools as Array<Record<string, unknown>>) : [];
   const messages = Array.isArray(body?.messages)
     ? (body.messages as Array<{ content?: unknown }>)

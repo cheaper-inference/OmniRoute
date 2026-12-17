@@ -56,7 +56,8 @@ async function upstreamBody(
   context: import("node:test").TestContext,
   mode: "auto" | "always" | "never",
   messages: Json[],
-  toolDefs: Json[] = tools()
+  toolDefs: Json[] = tools(),
+  userAgent = "pi-coding-agent/1.8.0"
 ): Promise<Json> {
   await updateSettings({ alwaysPreserveClientCache: mode });
   invalidateCacheControlSettingsCache();
@@ -81,7 +82,7 @@ async function upstreamBody(
       headers: new Headers({ "content-type": "application/json" }),
       body: structuredClone(body),
     },
-    userAgent: "pi-coding-agent/1.8.0",
+    userAgent,
     log: { debug() {}, info() {}, warn() {}, error() {} },
   } as Parameters<typeof handleChatCore>[0]);
   context.mock.restoreAll();
@@ -196,4 +197,48 @@ test("translator: _preserveCacheControl keeps system, assistant and user part ma
   assert.deepEqual(offFlag, off);
   assert.equal((off.system as Json[]).length, 1);
   assert.equal((off.system as Json[])[0].text, "A\nB");
+});
+
+test("auto with a Claude Code client: the client's markers reach the Claude upstream like in always", async (context) => {
+  const sent = await upstreamBody(
+    context,
+    "auto",
+    callN(),
+    tools(),
+    "claude-cli/2.1.0 (external, cli)"
+  );
+  assert.deepEqual(markerPositions(sent), ["system.0", "tools.1", "messages.2.0"]);
+  assert.equal((sent.system as Json[]).length, 1);
+  assert.deepEqual(blocks(sent, 2), [ephemeral]);
+});
+
+test("auto with another client: the markers are still re-derived (unchanged)", async (context) => {
+  const sent = await upstreamBody(context, "auto", callN(), tools(), "pi-coding-agent/1.8.0");
+  assert.ok(!markerPositions(sent).includes("messages.2.0"));
+});
+
+test("translator: a marker on body.system alone makes the request client-managed", () => {
+  const body = {
+    system: [{ type: "text", text: "Stable rules.", ...mark }],
+    messages: [
+      { role: "user", content: [{ type: "text", text: "u1" }] },
+      { role: "assistant", content: [{ type: "text", text: "a1" }] },
+      { role: "user", content: [{ type: "text", text: "u2" }] },
+    ],
+    tools: [fn("lookup"), fn("read_file")],
+  };
+  const on = openaiToClaudeRequest("claude-sonnet-4-5", structuredClone(body), false, {
+    _preserveCacheControl: true,
+  }) as { system: Json[]; messages: Json[]; tools: Json[] };
+  assert.deepEqual(on.system, [{ type: "text", text: "Stable rules.", cache_control: ephemeral }]);
+  // The client's one marker and nothing else: OmniRoute adds none on the tools or the last assistant turn.
+  assert.deepEqual(markerPositions(on as Json), ["system.0"]);
+
+  // A system array without a marker keeps the markers OmniRoute derives.
+  const plain = structuredClone(body);
+  delete (plain.system[0] as Json).cache_control;
+  const derived = openaiToClaudeRequest("claude-sonnet-4-5", plain, false, {
+    _preserveCacheControl: true,
+  }) as { system: Json[]; messages: Json[]; tools: Json[] };
+  assert.ok(markerPositions(derived as Json).length > 0);
 });
