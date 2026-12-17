@@ -3,12 +3,22 @@ import test, { mock } from "node:test";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+
+function bufferGeminiMessagesReplay(
+  stream: ReadableStream<Uint8Array>,
+  key: string | null,
+  signal: AbortSignal
+) {
+  return bufferReplay(stream, key, signal, getIdempotencyWindowMs);
+}
+
 const harness = await createChatPipelineHarness("gemini-web-messages-sse-replay");
+const { getIdempotencyWindowMs } = await import("../../src/lib/idempotencyLayer.ts");
 const { GeminiWebExecutor } = await import("../../open-sse/executors/gemini-web.ts");
 const { POST } = await import("../../src/app/api/v1/messages/route.ts");
 const { PATCH: patchSettings } = await import("../../src/app/api/settings/route.ts");
 const {
-  bufferGeminiMessagesReplay,
+  bufferGeminiMessagesReplay: bufferReplay,
   createGeminiMessagesReplayCapacityError,
   readGeminiMessagesReplay,
   reserveGeminiMessagesReplay,
@@ -464,7 +474,7 @@ function replayContext() {
     effectiveServiceTier: undefined,
     startTime: Date.now(),
     log: undefined,
-    geminiMessages: { disabled: false, forcedConnectionId: null },
+    geminiMessages: { disabled: false, forcedConnectionId: null, isPrivate: async () => false },
   };
 }
 

@@ -1,4 +1,3 @@
-import { getIdempotencyWindowMs } from "@/lib/idempotencyLayer";
 import { FORMATS } from "../../translator/formats.ts";
 import { createErrorResult } from "../../utils/error.ts";
 import { markLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
@@ -238,7 +237,8 @@ function combineChunks(chunks: Uint8Array[], length: number): Uint8Array<ArrayBu
 export function bufferGeminiMessagesReplay(
   stream: ReadableStream<Uint8Array>,
   key: string | null,
-  signal: AbortSignal
+  signal: AbortSignal,
+  getReplayWindowMs: () => Promise<number> = async () => 5000
 ): ReadableStream<Uint8Array> {
   if (!isGeminiMessagesReplayKey(key)) return stream;
   const pending = pendingReplays.get(key);
@@ -254,7 +254,7 @@ export function bufferGeminiMessagesReplay(
       },
     });
   }
-  const configuredWindow = getIdempotencyWindowMs();
+  const configuredWindow = getReplayWindowMs();
   const chunks: Uint8Array[] = [];
   let length = 0;
   return stream.pipeThrough(

@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { getIdempotencyKey, checkIdempotency } from "@/lib/idempotencyLayer";
-import { getCachedSettings } from "@/lib/db/readCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
@@ -17,7 +16,6 @@ import {
 import { FORMATS } from "../../translator/formats.ts";
 import { resolveExplicitStreamAlias, resolveStreamFlag } from "../../utils/aiSdkCompat.ts";
 import { wantsProgress } from "../../utils/progressTracker.ts";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 type HeadersLike = Headers | Record<string, unknown> | null | undefined;
 type IdempotencyRequest = { endpoint?: string; headers?: HeadersLike } | null | undefined;
@@ -163,19 +161,9 @@ const REPRESENTATION_HEADERS = [
 type GeminiMessagesScope = {
   disabled: boolean;
   forcedConnectionId: string | null;
+  isPrivate: () => Promise<boolean>;
   pendingReply?: ReturnType<typeof watchPendingGeminiMessagesReplay>;
 };
-
-async function messagesReplayIsPrivate(): Promise<boolean> {
-  try {
-    if (isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) return true;
-    if (process.env.CREDENTIAL_REDACTION_ENABLED === "true") return true;
-    const settings = await getCachedSettings();
-    return settings.credentialRedactionEnabled === true;
-  } catch {
-    return true;
-  }
-}
 
 function replayHeader(headers: HeadersLike, name: string): string {
   const value = headers instanceof Headers ? headers.get(name) : headers?.[name];
@@ -298,7 +286,9 @@ export async function checkIdempotencyCache({
     provider,
   });
   const messagesReplayKey =
-    messagesCandidate && !(await messagesReplayIsPrivate()) ? messagesCandidate : null;
+    messagesCandidate && geminiMessages && !(await geminiMessages.isPrivate())
+      ? messagesCandidate
+      : null;
   const idempotencyKey = composeIdempotencyKey({
     rawKey: rawIdempotencyKey,
     messagesReplayKey,
@@ -347,7 +337,7 @@ export async function readIdempotencyResponse(
   }: IdempotencyReplayContext
 ): Promise<IdempotencyReplay | null> {
   if (isGeminiMessagesReplayKey(idempotencyKey)) {
-    if (await messagesReplayIsPrivate()) return null;
+    if (!geminiMessages || (await geminiMessages.isPrivate())) return null;
     const pendingReply = geminiMessages?.pendingReply?.bytes;
     const response = pendingReply
       ? geminiMessagesReplayResponse(pendingReply)

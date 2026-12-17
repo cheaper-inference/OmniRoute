@@ -366,7 +366,10 @@ import {
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
-import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
+import {
+  getIdempotencyWindowMs,
+  saveIdempotencyWithConfiguredWindow,
+} from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
@@ -614,6 +617,18 @@ function adoptRefreshedCodexCredentials({
 }
 
 /** Process a chat request through admission, translation, dispatch, and response handling. */
+
+async function messagesReplayIsPrivate(): Promise<boolean> {
+  try {
+    if (isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) return true;
+    if (process.env.CREDENTIAL_REDACTION_ENABLED === "true") return true;
+    const settings = await getCachedSettings();
+    return settings.credentialRedactionEnabled === true;
+  } catch {
+    return true;
+  }
+}
+
 async function handleChatCoreInner({
   body,
   modelInfo,
@@ -858,6 +873,7 @@ async function handleChatCoreInner({
   const idempotencyContext = {
     clientRawRequest,
     geminiMessages: {
+      isPrivate: messagesReplayIsPrivate,
       disabled: Boolean(isCombo || noLogEnabled || piiTokensMinted || createPiiTransform),
       forcedConnectionId,
     },
@@ -4147,6 +4163,7 @@ async function handleChatCoreInner({
   }
 
   const streamingTailOutcome = await runStreamingTail({
+    getReplayWindowMs: getIdempotencyWindowMs,
     agentContext,
     idempotencyKey,
     upstreamHttpSelection,

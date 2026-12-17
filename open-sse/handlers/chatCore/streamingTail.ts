@@ -141,6 +141,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     geminiPromptCacheMode,
     getCurrentConnectionId,
     idempotencyKey,
+    getReplayWindowMs,
     forcedConnectionId,
     isCombo,
     isDroidCLI,
@@ -959,7 +960,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   const replayableStream = bufferGeminiMessagesReplay(
     finalStream,
     streamMaskingActive ? null : idempotencyKey,
-    streamController.signal
+    streamController.signal,
+    getReplayWindowMs
   );
   const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
 
