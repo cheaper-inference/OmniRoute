@@ -84,6 +84,59 @@ test("vibeAuthImport resolves VIBE_HOME, parses strict KEY=VALUE lines, and read
   }
 });
 
+// The page the official client opens, read in mistralai/mistral-vibe at c4b1c91aad74:
+// tests/browser_sign_in/stubs.py (fragment form) and
+// client-e2e/scenarios/onboarding/onboarding_browser_sign_in_copy.py (query form).
+const CONSOLE_SIGN_IN_PAGE = "https://console.mistral.ai/codestral/cli/authenticate";
+
+test("the browser sign-in accepts the console page the official client opens, and no other page", async () => {
+  const originalFetch = globalThis.fetch;
+  const pollUrl = "https://console.mistral.ai/api/vibe/sign-in/p-page";
+  const start = (signInUrl: string, poll = pollUrl) => {
+    globalThis.fetch = (async () =>
+      Response.json({
+        process_id: "p-page",
+        sign_in_url: signInUrl,
+        poll_url: poll,
+        expires_at: new Date(Date.now() + 300_000).toISOString(),
+      })) as typeof fetch;
+    return mistralVibe.requestDeviceCode(undefined, "challenge-page");
+  };
+  try {
+    for (const signInUrl of [
+      `${CONSOLE_SIGN_IN_PAGE}#process_id=p-page&state=s1`,
+      `${CONSOLE_SIGN_IN_PAGE}?process_id=p-page`,
+    ]) {
+      const started = await start(signInUrl);
+      assert.equal(started.verification_uri, signInUrl);
+      assert.equal(started.verification_uri_complete, signInUrl);
+    }
+
+    for (const signInUrl of [
+      "https://evil.test/codestral/cli/authenticate?process_id=p-page",
+      "https://console.mistral.ai.evil.test/codestral/cli/authenticate",
+      "https://console.mistral.ai@evil.test/codestral/cli/authenticate",
+      "https://user:pw@console.mistral.ai/codestral/cli/authenticate",
+      "https://console.mistral.ai:8443/codestral/cli/authenticate",
+      "http://console.mistral.ai/codestral/cli/authenticate",
+      "https://console.mistral.ai/",
+      "https://console.mistral.ai/codestral/cli/authenticate-other",
+      "https://console.mistral.ai/codestral/cli/authenticate/../../../logout",
+    ]) {
+      await assert.rejects(() => start(signInUrl), /outside console\.mistral\.ai/i, signInUrl);
+    }
+
+    // The server itself calls the poll URL, so that one stays below the console API.
+    await assert.rejects(
+      () => start(CONSOLE_SIGN_IN_PAGE, CONSOLE_SIGN_IN_PAGE),
+      /outside console\.mistral\.ai/i
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    forgetVibeSignIn("p-page");
+  }
+});
+
 test("mistral-vibe OAuth registration and PKCE requestDeviceCode / pollToken / importToken", async () => {
   assert.ok(OAUTH_PROVIDERS["mistral-vibe"]);
 
@@ -120,7 +173,8 @@ test("mistral-vibe OAuth registration and PKCE requestDeviceCode / pollToken / i
         return new Response(
           JSON.stringify({
             process_id: "proc-ok-1",
-            sign_in_url: "https://console.mistral.ai/api/vibe/sign-in/proc-ok-1",
+            sign_in_url:
+              "https://console.mistral.ai/codestral/cli/authenticate#process_id=proc-ok-1",
             poll_url: "https://console.mistral.ai/api/vibe/poll/proc-ok-1",
             expires_at: new Date(Date.now() + 300_000).toISOString(),
           }),
@@ -173,7 +227,10 @@ test("mistral-vibe OAuth registration and PKCE requestDeviceCode / pollToken / i
     const started = await mistralVibe.requestDeviceCode(undefined, "challenge-ok");
     assert.equal(started.device_code, "proc-ok-1");
     assert.equal(started.user_code, "proc-ok-1");
-    assert.equal(started.verification_uri, "https://console.mistral.ai/api/vibe/sign-in/proc-ok-1");
+    assert.equal(
+      started.verification_uri,
+      "https://console.mistral.ai/codestral/cli/authenticate#process_id=proc-ok-1"
+    );
 
     const pendingRes = await mistralVibe.pollToken(undefined, "proc-ok-1", "verifier-123");
     assert.equal(pendingRes.ok, false);

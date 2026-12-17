@@ -27,6 +27,14 @@ export const MISTRAL_VIBE_CONSOLE_API = "https://console.mistral.ai/api";
 /** Console origin — the only host a sign-in page may live on. */
 export const MISTRAL_VIBE_CONSOLE_ORIGIN = "https://console.mistral.ai";
 
+/**
+ * The console page the user signs in on. It is not below `/api`: see
+ * `tests/browser_sign_in/stubs.py` in mistralai/mistral-vibe, whose client checks
+ * this URL against the console origin and only the poll URL against `/api`
+ * (`vibe/setup/auth/http_browser_sign_in_gateway.py`).
+ */
+export const MISTRAL_VIBE_SIGN_IN_PAGE_PATH = "/codestral/cli/authenticate";
+
 /** Starts the browser PKCE hand-off: POST {code_challenge, code_challenge_method}. */
 export const MISTRAL_VIBE_SIGN_IN_URL = `${MISTRAL_VIBE_CONSOLE_API}/vibe/sign-in`;
 
@@ -148,7 +156,12 @@ export function isFixedVibeAcpLocation(candidate: string): boolean {
   return VIBE_ACP_FIXED_LOCATIONS.win32.some((location) => location.toLowerCase() === windowsPath);
 }
 
-/** A console sign-in/poll URL is only trusted on the console origin. */
+/** A URL the server calls (the poll) is only trusted below the console API. */
 export function isTrustedVibeConsoleUrl(candidate: unknown): boolean {
   return isUrlUnder(candidate, MISTRAL_VIBE_CONSOLE_ORIGIN, "/api");
+}
+
+/** The page the browser opens is only trusted on the console's own sign-in page. */
+export function isTrustedVibeSignInPage(candidate: unknown): boolean {
+  return isUrlUnder(candidate, MISTRAL_VIBE_CONSOLE_ORIGIN, MISTRAL_VIBE_SIGN_IN_PAGE_PATH);
 }

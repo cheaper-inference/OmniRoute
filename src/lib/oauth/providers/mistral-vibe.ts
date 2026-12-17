@@ -36,6 +36,7 @@ import {
   MISTRAL_VIBE_SIGN_IN_URL,
   MISTRAL_VIBE_WHOAMI_URL,
   isTrustedVibeConsoleUrl,
+  isTrustedVibeSignInPage,
   mistralVibeUserAgent,
   normalizeVibePlanType,
 } from "@omniroute/open-sse/config/mistralVibe.ts";
@@ -260,8 +261,10 @@ export const mistralVibe = {
     }
 
     // A reply can never send the browser or the poll to another host.
-    if (!isTrustedVibeConsoleUrl(signInUrl) || !isTrustedVibeConsoleUrl(pollUrl)) {
-      throw new Error("Mistral Vibe returned a sign-in URL outside console.mistral.ai.");
+    if (!isTrustedVibeSignInPage(signInUrl) || !isTrustedVibeConsoleUrl(pollUrl)) {
+      throw new Error(
+        "Mistral Vibe returned a sign-in URL outside console.mistral.ai's sign-in page."
+      );
     }
 
     const expiresIn = expiresInFrom(data.expires_at);
