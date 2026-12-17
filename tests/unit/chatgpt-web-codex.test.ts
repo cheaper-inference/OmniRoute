@@ -623,7 +623,10 @@ function testTunnelConfig(runtimeKey: string) {
   };
 }
 
-test("a valid saved tunnel configuration starts the client and reaches ready", async () => {
+test("a valid saved tunnel configuration starts the client and reaches ready", async (t) => {
+  // Simulated clock: the 100 ms startup timer and readiness deadline only move when the test
+  // ticks, so a busy runner cannot time the startup out before the mocked client exits.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const child = mockTunnelChild();
   let statusCalls = 0;
   const started = ensureTunnelRuntimeReady(testTunnelConfig("test-valid-runtime-key"), 100, {
