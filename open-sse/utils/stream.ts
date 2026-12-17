@@ -80,7 +80,7 @@ import {
   projectStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
-import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
+import { createStreamFailureAborter } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -1860,7 +1860,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      transform: clearIdleTimerOnError(clearIdleTimer, async (chunk, controller, final = false) => {
+      async transform(chunk, controller, final = false) {
         if (streamTimedOut || upstreamErrorForwarded) return;
         const now = Date.now();
         if (!final) {
@@ -3041,7 +3041,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           forwardPendingClaudeText(controller);
           abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
         }
-      }),
+      },
 
       async flush(controller) {
         flushing = true;
