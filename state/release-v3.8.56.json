@@ -2,51 +2,7 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b456",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b456-52bd01cd23ca",
-    "candidateSha": "52bd01cd23ca652894f2e0855374d23512f07d48",
-    "baseSha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
-    "treeSha": "432eafa86cfa695ded135c0efa9cfaa64372e8cf",
-    "prs": [
-      {
-        "n": 22481,
-        "head": "5638ee20d0597be614a699e62b45b8434542cd15",
-        "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-17T17:02:45Z"
-      },
-      {
-        "n": 22485,
-        "head": "ebff2d6036c59c577c4b65764fe3b3f88c3a7bb7",
-        "title": "fix(sse): exempt registered Antigravity image models from per-account inventory filtering",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-17T17:03:47Z"
-      },
-      {
-        "n": 22498,
-        "head": "eb134af753ad78d9984e03e124bf026cd81c8c97",
-        "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-17T17:05:11Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-17T17:06:30.107Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "c5a76655985320354c8d3b023bac9f7587e95865",
-    "chainPrs": [
-      {
-        "n": 20266,
-        "head": "89416860e6466cd63a090c809eabdd1674a99dd2",
-        "title": "fix(sse): rotate Codex ChatGPT-account unsupported models instead of stopping",
-        "author": "Junior-HJ",
-        "labeledAt": "2026-12-17T16:41:12Z"
-      }
-    ]
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
@@ -123,81 +79,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 457,
-    "ciRuns": 334,
+    "batchSeq": 459,
+    "ciRuns": 336,
     "landedPrs": 767,
     "landedBatches": 307,
-    "redBatches": 32,
-    "bisections": 6,
+    "redBatches": 33,
+    "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T19:46:06.427Z",
-      "type": "land-blessed",
-      "batchId": "b408",
-      "prs": [
-        22912
-      ],
-      "sha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
-    },
-    {
-      "at": "2026-12-16T19:46:09.786Z",
-      "type": "landed",
-      "batchId": "b408",
-      "prs": [
-        22912
-      ],
-      "sha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
-    },
-    {
-      "at": "2026-12-16T19:46:51.107Z",
-      "type": "batch-started",
-      "batchId": "b410",
-      "prs": [
-        23101,
-        23074,
-        23103,
-        23106
-      ],
-      "sha": "d181fa300f22bfd49e3124e5fc632a642cd76d9c",
-      "detail": "4 PR(s) on 2f198506bf4a; window 10; stacked on b409, compared with 9445ced969df",
-      "labeledAt": {
-        "23074": "2026-12-16T19:42:28Z",
-        "23101": "2026-12-16T19:37:59Z",
-        "23103": "2026-12-16T19:43:42Z",
-        "23106": "2026-12-16T19:44:08Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49888332062"
-    },
-    {
-      "at": "2026-12-16T20:00:58.809Z",
-      "type": "checks-green",
-      "batchId": "b409",
-      "prs": [
-        21642,
-        23071
-      ],
-      "sha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49891478997"
-    },
-    {
-      "at": "2026-12-16T20:01:21.630Z",
-      "type": "land-blessed",
-      "batchId": "b409",
-      "prs": [
-        21642,
-        23071
-      ],
-      "sha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49891478997"
-    },
     {
       "at": "2026-12-16T20:01:26.226Z",
       "type": "landed",
@@ -2863,10 +2753,100 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50109936069"
+    },
+    {
+      "at": "2026-12-17T17:27:51.573Z",
+      "type": "checks-red",
+      "batchId": "b456",
+      "prs": [
+        22481,
+        22485,
+        22498
+      ],
+      "sha": "52bd01cd23ca652894f2e0855374d23512f07d48",
+      "detail": "Unit Tests (12/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495",
+      "suspects": [
+        {
+          "job": "Unit Tests (12/16)",
+          "rule": "R2",
+          "prs": [
+            22498
+          ],
+          "evidence": "changes the test: tests/unit/antigravity-quota-groups-and-argon-scopes.test.ts"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-17T17:27:58.593Z",
+      "type": "bisect-split",
+      "batchId": "b456",
+      "prs": [
+        22481,
+        22485,
+        22498
+      ],
+      "sha": "52bd01cd23ca652894f2e0855374d23512f07d48",
+      "detail": "batch of 3 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495"
+    },
+    {
+      "at": "2026-12-17T17:28:17.727Z",
+      "type": "batch-started",
+      "batchId": "b458",
+      "prs": [
+        22481
+      ],
+      "sha": "e4710750aab7849ae1f58f060c927cfcab663408",
+      "detail": "bisect of b456: 1 PR(s) on 418a350aeb96; prefix 1 of 3 (parallel round)",
+      "labeledAt": {
+        "22481": "2026-12-17T17:02:45Z"
+      },
+      "kind": "segment",
+      "root": "b456",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495"
+    },
+    {
+      "at": "2026-12-17T17:28:39.384Z",
+      "type": "batch-started",
+      "batchId": "b459",
+      "prs": [
+        22481,
+        22485
+      ],
+      "sha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
+      "detail": "bisect of b456: 2 PR(s) on 418a350aeb96; prefix 2 of 3 (parallel round)",
+      "labeledAt": {
+        "22481": "2026-12-17T17:02:45Z",
+        "22485": "2026-12-17T17:03:47Z"
+      },
+      "kind": "segment",
+      "root": "b456",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495"
+    },
+    {
+      "at": "2026-12-17T17:28:39.384Z",
+      "type": "bisect-split",
+      "batchId": "b458",
+      "prs": [
+        22481,
+        22485,
+        22498
+      ],
+      "sha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
+      "detail": "round of 2 prefixes of 3 PRs (1, 2), all on 418a350aeb96",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495"
     }
   ],
-  "updatedAt": "2026-12-17T17:10:25.084Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-17T17:28:56.146Z",
+  "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -2876,63 +2856,128 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T17:09:39.948Z",
-  "stack": [
+  "round": {
+    "rootBatchId": "b456",
+    "segment": [
+      {
+        "n": 22481,
+        "head": "5638ee20d0597be614a699e62b45b8434542cd15",
+        "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T17:02:45Z"
+      },
+      {
+        "n": 22485,
+        "head": "ebff2d6036c59c577c4b65764fe3b3f88c3a7bb7",
+        "title": "fix(sse): exempt registered Antigravity image models from per-account inventory filtering",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T17:03:47Z"
+      },
+      {
+        "n": 22498,
+        "head": "eb134af753ad78d9984e03e124bf026cd81c8c97",
+        "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T17:05:11Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b456",
+      "segments": [
+        [
+          {
+            "n": 22481,
+            "head": "5638ee20d0597be614a699e62b45b8434542cd15",
+            "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:02:45Z"
+          },
+          {
+            "n": 22485,
+            "head": "ebff2d6036c59c577c4b65764fe3b3f88c3a7bb7",
+            "title": "fix(sse): exempt registered Antigravity image models from per-account inventory filtering",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:03:47Z"
+          },
+          {
+            "n": 22498,
+            "head": "eb134af753ad78d9984e03e124bf026cd81c8c97",
+            "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:05:11Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "knownRed": [
+        22481,
+        22485,
+        22498
+      ],
+      "rootRedChecks": [
+        "Unit Tests (12/16)"
+      ]
+    },
+    "onto": null,
+    "startedAt": "2026-12-17T17:28:39.384Z",
+    "probes": [
+      {
+        "batchId": "b458",
+        "candidateRef": "omni-queue/release-v3.8.56/b458-e4710750aab7",
+        "candidateSha": "e4710750aab7849ae1f58f060c927cfcab663408",
+        "baseSha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
+        "treeSha": "86faae3f6e6cd59b330cd592abe2173872477e11",
+        "prs": [
+          {
+            "n": 22481,
+            "head": "5638ee20d0597be614a699e62b45b8434542cd15",
+            "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:02:45Z"
+          }
+        ],
+        "size": 1,
+        "startedAt": "2026-12-17T17:28:13.281Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b459",
+        "candidateRef": "omni-queue/release-v3.8.56/b459-d8de729bc031",
+        "candidateSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
+        "baseSha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
+        "treeSha": "9f84d4ea6014d10aaa8ec6695dcaafde8455c3b2",
+        "prs": [
+          {
+            "n": 22481,
+            "head": "5638ee20d0597be614a699e62b45b8434542cd15",
+            "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:02:45Z"
+          },
+          {
+            "n": 22485,
+            "head": "ebff2d6036c59c577c4b65764fe3b3f88c3a7bb7",
+            "title": "fix(sse): exempt registered Antigravity image models from per-account inventory filtering",
+            "author": "Ardem2025",
+            "labeledAt": "2026-12-17T17:03:47Z"
+          }
+        ],
+        "size": 2,
+        "startedAt": "2026-12-17T17:28:35.328Z",
+        "status": "testing"
+      }
+    ]
+  },
+  "abandoned": [
     {
       "batchId": "b457",
       "candidateRef": "omni-queue/release-v3.8.56/b457-632e83a45a96",
       "candidateSha": "632e83a45a96101aef820c1ab8194fa4fd5eaf6a",
-      "baseSha": "52bd01cd23ca652894f2e0855374d23512f07d48",
-      "compareSha": "c5a76655985320354c8d3b023bac9f7587e95865",
-      "treeSha": "c0f55e99b2a2a48cb316d8452b4e0543d2e13577",
-      "prs": [
-        {
-          "n": 20876,
-          "head": "969a5e1886ffc281d0706246d57d2e75372d7678",
-          "title": "fix(db): make SQLite cleanup non-blocking and offload vacuum snapshot to worker",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:06:30Z"
-        },
-        {
-          "n": 20129,
-          "head": "66395f4c2cf3afcaf7afe1df05e07f59ebd5a7c0",
-          "title": "fix: keep a long Claude session from stopping mid-turn",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-17T17:07:47Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20266,
-          "head": "89416860e6466cd63a090c809eabdd1674a99dd2",
-          "title": "fix(sse): rotate Codex ChatGPT-account unsupported models instead of stopping",
-          "author": "Junior-HJ",
-          "labeledAt": "2026-12-17T16:41:12Z"
-        },
-        {
-          "n": 22481,
-          "head": "5638ee20d0597be614a699e62b45b8434542cd15",
-          "title": "fix(sse): pass targetFormat, sourceFormat, and maxTotalMs to early-pass reader",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:02:45Z"
-        },
-        {
-          "n": 22485,
-          "head": "ebff2d6036c59c577c4b65764fe3b3f88c3a7bb7",
-          "title": "fix(sse): exempt registered Antigravity image models from per-account inventory filtering",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:03:47Z"
-        },
-        {
-          "n": 22498,
-          "head": "eb134af753ad78d9984e03e124bf026cd81c8c97",
-          "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:05:11Z"
-        }
-      ],
-      "startedAt": "2026-12-17T17:10:17.832Z",
-      "status": "testing"
+      "at": "2026-12-17T17:28:41.025Z",
+      "why": "the link below left without landing"
     }
   ]
 }
