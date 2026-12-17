@@ -20,13 +20,16 @@ process.env.STORAGE_ENCRYPTION_KEY = "synthetic-kimi-stored-probe-storage-key-00
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
-const { resetAll } = await import("../../open-sse/services/accountSemaphore.ts");
+const { acquire, resetAll } = await import("../../open-sse/services/accountSemaphore.ts");
+const { kimiWireSlotKey } = await import("../../open-sse/services/kimiConcurrency.ts");
 
 test.after(() => {
   resetAll();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
+
+const KIMI_REPLY = { type: "message", role: "assistant", content: [{ type: "text", text: "ok" }] };
 
 function isSend(init?: RequestInit): boolean {
   return (init?.method ?? "GET") === "POST";
@@ -79,4 +82,49 @@ test("an unchanged key still records the stored Kimi probe's rejection", async (
   assert.equal(result.valid, false);
   assert.notEqual(result.skipped, true);
   assert.notEqual((await readRow(id)).testStatus, "active");
+});
+
+test("a stored Kimi probe keeps its wire slot when an unreachable proxy would fail fast", async (t) => {
+  const { setProxyForLevel } = await import("../../src/lib/db/settings.ts");
+  const { invalidateProxyHealth, isProxyReachable, __setProxyHealthTcpCheckForTesting } =
+    await import("../../src/lib/proxyHealth.ts");
+  const id = await createKimi("proxy fast-fail");
+  const proxyUrl = "http://127.0.0.1:18080/";
+  await setProxyForLevel("key", id, { type: "http", host: "127.0.0.1", port: "18080" });
+  __setProxyHealthTcpCheckForTesting(async () => false);
+  invalidateProxyHealth(proxyUrl);
+  t.after(async () => {
+    __setProxyHealthTcpCheckForTesting(null);
+    invalidateProxyHealth(proxyUrl);
+    await setProxyForLevel("key", id, null);
+  });
+  assert.equal(await isProxyReachable(proxyUrl), false);
+
+  const sending = Promise.withResolvers<void>();
+  const reply = Promise.withResolvers<void>();
+  t.mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) => {
+    if (!isSend(init)) return Response.json({ data: [] });
+    sending.resolve();
+    await reply.promise;
+    return Response.json(KIMI_REPLY);
+  });
+
+  const probe = testSingleConnection(id).then(
+    () => null,
+    (error: unknown) => error
+  );
+  await Promise.race([sending.promise, probe]);
+  let userSent = false;
+  const user = acquire(kimiWireSlotKey(id), { maxConcurrency: 1 }).then((release) => {
+    userSent = true;
+    release();
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  try {
+    assert.equal(userSent, false, "the user request must wait while the probe's send is in flight");
+  } finally {
+    reply.resolve();
+  }
+  assert.equal(await probe, null);
+  await user;
 });

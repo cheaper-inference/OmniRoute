@@ -1174,9 +1174,13 @@ async function runConnectionTest(
           },
         }
       : connection;
+    // A stored Kimi probe holds the account's wire slot. A proxy fast-fail would release the slot
+    // while the send is still in flight, so a user request could share the account with it.
     const validate = () =>
-      runWithProxyContext(proxyInfo?.proxy || null, () =>
-        testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
+      runWithProxyContext(
+        proxyInfo?.proxy || null,
+        () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
+        validateProbeState ? { noFastFail: true } : undefined
       );
     result = validateProbeState
       ? await withStoredConnectionValidationGuard(
