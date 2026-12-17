@@ -21,6 +21,7 @@ process.env.STORAGE_ENCRYPTION_KEY = "synthetic-key-change-mid-probe-storage-key
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
+const accountFallback = await import("../../open-sse/services/accountFallback.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -140,4 +141,36 @@ test("an unrelated edit during the probe still records its verdict", async (t) =
   const row = await readRow(id);
   assert.equal(row.name, "renamed");
   assert.equal(row.testStatus, "error");
+});
+
+test("a per-model 402 from a replaced key does not lock the model for the new key", async (t) => {
+  const provider = "openai-compatible-chat-key-change-402";
+  const model = "paid-upstream-model";
+  const created = await providersDb.createProviderConnection({
+    provider,
+    authType: "apikey",
+    name: "compatible key replaced mid-probe",
+    apiKey: "sk-synthetic-compatible-old",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {
+      baseUrl: "https://gateway.key-change.example.test/v1",
+      validationModelId: model,
+    },
+  });
+  const id = String(created.id);
+  t.mock.method(globalThis, "fetch", (async (input: unknown) => {
+    if (String(input).endsWith("/models")) {
+      return new Response(JSON.stringify({ error: "Not Found" }), { status: 404 });
+    }
+    await providersDb.updateProviderConnection(id, { apiKey: "sk-synthetic-compatible-new" });
+    return new Response(JSON.stringify({ error: "Add credits to continue" }), { status: 402 });
+  }) as typeof fetch);
+
+  const result = await testSingleConnection(id, model);
+
+  assert.equal(result.skipped, true);
+  assert.equal(result.diagnosis?.code, "connection_changed");
+  assert.equal(accountFallback.getModelLockoutInfo(provider, id, model), null);
+  assert.equal((await readRow(id)).lastTested ?? null, null);
 });
