@@ -1394,5 +1394,14 @@
     "verifyOk": "vsi nameščeni paketi so preverjeni",
     "verifyFailed": "{count} paket(ov) ni uspešno prestalo preverjanja",
     "noneInstalled": "nameščen ni noben neobvezni paket"
+  },
+  "uninstall": {
+    "description": "Odstranite OmniRoute: ustavite postopek PM2 in odstranite globalni paket npm",
+    "full": "Izbrišite tudi podatkovni imenik, potem ko ste iz njega kopirali varnostne kopije konfiguracije odjemalca",
+    "yes": "Brez vprašanja izbrišite podatkovni imenik z --full",
+    "needsYes": "--full izbriše {dataDir}. Znova zaženite ukaz z --yes za potrditev.",
+    "confirmFull": "Izbrisati podatkovni imenik {dataDir}? Varnostne kopije konfiguracije odjemalca se najprej prekopirajo.",
+    "cancelled": "Odstranitev preklicana. Nič se ni spremenilo.",
+    "failed": "Ni bilo mogoče zagnati programa za odstranjevanje: {reason}"
   }
 }

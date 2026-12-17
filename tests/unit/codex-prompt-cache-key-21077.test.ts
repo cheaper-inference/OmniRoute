@@ -214,6 +214,52 @@ test("WebSocket transport uses header session for prompt_cache_key instead of wo
   assert.equal(parsed.prompt_cache_key, sessionUuid);
 });
 
+test("WebSocket transport sends the derived key as session_id when the client has no session", async () => {
+  let sentPayload = "{}";
+  let handshakeHeaders = new Headers();
+  __setCodexWebSocketTransportForTesting(async (_url, options) => {
+    handshakeHeaders = new Headers((options as { headers: Record<string, string> }).headers);
+    return {
+      send(data: string) {
+        sentPayload = data;
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: JSON.stringify({ type: "response.completed", response: { status: "completed" } }),
+          });
+        });
+      },
+      close() {},
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+    };
+  });
+
+  try {
+    const result = await new CodexExecutor().execute({
+      model: "gpt-5.5",
+      body: {
+        model: "gpt-5.5",
+        instructions: "You are a repository agent.",
+        input: [{ role: "user", content: "hello ws" }],
+      },
+      stream: true,
+      credentials: {
+        accessToken: "synthetic-codex-token",
+        connectionId: "conn-ws",
+        providerSpecificData: { workspaceId: WORKSPACE_ID, codexTransport: "websocket" },
+      },
+    });
+    await result.response.text();
+    const key = JSON.parse(sentPayload).prompt_cache_key;
+    assert.match(String(key), UUID_V4_RE);
+    assert.equal(handshakeHeaders.get("session_id"), key);
+    assertNoCodexEnvelope(handshakeHeaders);
+  } finally {
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
 test("buildExecutorClientHeaders preserves Anthropic metadata.user_id.session_id for Codex without spoofing or fabricating identity headers", async () => {
   const claudeSession = "cc-sess-21077-uuid";
   const rawBody = {
@@ -520,10 +566,47 @@ test("non-header Chat Completions conversations get stable per-conversation UUID
     "derived cache key must be scoped per account"
   );
 
-  // Safety guard: no fabricated Codex CLI session/thread/turn headers for non-Codex clients
-  assert.equal(turn1.headers.get("session_id"), null);
-  assert.equal(turn1.headers.get("thread-id"), null);
-  assert.equal(turn1.headers.get("x-codex-turn-metadata"), null);
+  // The backend needs a stable session_id to hit its prompt cache: it repeats the derived key.
+  for (const { headers, body } of [turn1, turn2, convB, convAOtherAccount]) {
+    assert.equal(headers.get("session_id"), body.prompt_cache_key);
+  }
+  // Safety guard: no fabricated Codex CLI session/thread/turn envelope for non-Codex clients
+  assertNoCodexEnvelope(turn1.headers);
+});
+
+function assertNoCodexEnvelope(headers: Headers) {
+  for (const name of [
+    "session-id",
+    "thread-id",
+    "x-client-request-id",
+    "x-codex-window-id",
+    "x-codex-turn-metadata",
+  ]) {
+    assert.equal(headers.get(name), null, name);
+  }
+}
+
+test("a translated Responses body sends the derived key as session_id and nothing else of the Codex envelope", async () => {
+  // Chat system prompts arrive hoisted in `instructions` and move back to `input` on transform,
+  // so the key must be read from the outbound body, not derived from the inbound one.
+  const firstTurn = [{ role: "user", content: "Investigate cache misses in repo A" }];
+  for (const input of [
+    firstTurn,
+    [...firstTurn, { role: "assistant", content: "Done." }, { role: "user", content: "Next" }],
+  ]) {
+    const { headers, body } = await captureCodexHttp({
+      body: { model: "gpt-5.6-terra", instructions: "You are a repository agent.", input },
+    });
+    assert.match(String(body.prompt_cache_key), UUID_V4_RE);
+    assert.equal(headers.get("session_id"), body.prompt_cache_key);
+    assertNoCodexEnvelope(headers);
+  }
+});
+
+test("a stateless request never sends the account-wide workspaceId as session_id", async () => {
+  const { headers, body } = await captureCodexHttp({ body: { model: "gpt-5.6-terra", input: [] } });
+  assert.equal(body.prompt_cache_key, WORKSPACE_ID);
+  assert.equal(headers.get("session_id"), null);
 });
 
 test("empty/stateless bodies still fall back to workspaceId as a last resort", () => {
