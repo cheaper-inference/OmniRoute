@@ -1,1 +1,0 @@
-- **fix(executors):** GitHub Copilot and GHE Copilot Claude models no longer receive a top-level `context_management`, and Vertex Claude models no longer receive `context_management` or `output_config.effort`. The upstream refuses these fields with HTTP 400, so they are now removed before the first request instead of after a failed one.
