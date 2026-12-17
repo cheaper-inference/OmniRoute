@@ -1,0 +1,1 @@
+- **fix(chatgpt-web):** JSON and SSE responses now include `X-OmniRoute-Prompt-Compacted: true` when ChatGPT Web trims the prompt or omits earlier messages ([#23177](https://github.com/cheaper-inference/OmniRoute/pull/23177)).
