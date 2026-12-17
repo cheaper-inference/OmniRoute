@@ -30,6 +30,28 @@ export type KieTaskRecord = {
   state: KieTaskState;
 };
 
+/**
+ * One KIE status read. A fetch that fails because the client left becomes `aborted()` (the
+ * 499 the poll loop throws between reads) instead of an error without a status (a 502).
+ */
+async function fetchKieTaskStatus(
+  url: string,
+  token: string,
+  signal: AbortSignal | null | undefined,
+  aborted: () => Error
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      ...(signal ? { signal } : {}),
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (error) {
+    if (signal?.aborted) throw aborted();
+    throw error;
+  }
+}
+
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/$/, "");
 }
@@ -85,18 +107,7 @@ export class KieExecutor extends BaseExecutor {
       const pollUrl = new URL(statusUrl);
       pollUrl.searchParams.set("taskId", String(taskId));
 
-      let res: Response;
-      try {
-        res = await fetch(pollUrl.toString(), {
-          ...(signal ? { signal } : {}),
-          method: "GET",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (error) {
-        // The client left while this status read was in flight: same 499 as above.
-        if (signal?.aborted) throw aborted();
-        throw error;
-      }
+      const res = await fetchKieTaskStatus(pollUrl.toString(), token, signal, aborted);
 
       if (!res.ok) {
         const error = await res.text();
