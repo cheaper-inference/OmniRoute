@@ -10,6 +10,9 @@ export type RelayRepairMode = "noop" | "recovered" | "redeploy" | null;
 export interface RelayInfo {
   isRelay: boolean;
   authMissing: boolean;
+  authState?: "plaintext" | "encrypted" | "invalid" | "missing" | "undecryptable";
+  userNotes?: string;
+  deployment?: { projectName: string; pending: boolean };
   repairMode: RelayRepairMode;
 }
 

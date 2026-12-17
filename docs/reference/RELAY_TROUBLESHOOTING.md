@@ -64,6 +64,27 @@ key) and the row's `auth missing` badge clears.
 In the UI, the **Repair** button itself triggers the redeploy modal when the
 token is unrecoverable, so you never have to hunt for it manually.
 
+## Recovering a Cloudflare Worker in place
+
+For Cloudflare relays, click **Repair** or **Redeploy** on the selected row to
+open the Cloudflare modal bound to that `proxyId`:
+
+1. Keep `STORAGE_ENCRYPTION_KEY`, `JWT_SECRET`, and `API_KEY_SECRET` intact.
+2. Enter the same Cloudflare `accountId` and production Worker `projectName`, plus
+   a fresh `apiToken`.
+3. Leave **Replace credential** unchecked to retain an existing readable credential
+   (which also upgrades legacy plaintext `relayAuth` storage to `relayAuthEnc`
+   when storage encryption is enabled), or check it to rotate the secret.
+4. If upload or verification is interrupted, OmniRoute keeps the pending credential
+   in `proxy_relay_deployments` (claiming a 60-second lease per attempt). Retry with
+   the same row, account, and Worker name to resume using the same pending token.
+5. Delete on a row with an active pending deployment returns `409`
+   (`relay_deployment_pending`) until recovery completes.
+
+`POST /api/settings/proxy/cloudflare-deploy` accepts `{ accountId, apiToken,
+projectName, proxyId?, replaceAuth? }` and returns `{ success: true, verified: true,
+poolProxyId, relayUrl }` once promoted.
+
 ## Failure mode 3 — relay reachable but unhealthy
 
 **Symptom:** the proxy test (`speed` button) shows the relay up but requests
