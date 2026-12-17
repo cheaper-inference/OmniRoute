@@ -7,10 +7,10 @@ import { isFreeTestTarget, stripProviderQualifier } from "../../src/shared/utils
 // hidePaidModels gate compared that qualified string against bare catalog ids, so
 // catalogued free models were refused with "Paid model blocked while hidePaidModels is enabled".
 
-test("keyless AI Horde model passes the gate bare and qualified by id or alias", () => {
-  assert.equal(isFreeTestTarget("aihorde", "google/gemma-4-31b"), true);
-  assert.equal(isFreeTestTarget("aihorde", "aihorde/google/gemma-4-31b"), true);
-  assert.equal(isFreeTestTarget("aihorde", "horde/google/gemma-4-31b"), true);
+test("keyless DuckDuckGo model passes the gate bare and qualified by id or alias", () => {
+  assert.equal(isFreeTestTarget("duckduckgo-web", "tinfoil/gpt-oss-120b"), true);
+  assert.equal(isFreeTestTarget("duckduckgo-web", "duckduckgo-web/tinfoil/gpt-oss-120b"), true);
+  assert.equal(isFreeTestTarget("duckduckgo-web", "ddgw/tinfoil/gpt-oss-120b"), true);
 });
 
 test("a catalogued free model on another provider with a slash in its id passes when qualified", () => {
@@ -21,6 +21,12 @@ test("UncloseAI stays blocked: its free tier is catalogued as discontinued (#193
   // Upstream answers HTTP 401 "public_beta_closed"; qualifying the id must not reopen it.
   assert.equal(isFreeTestTarget("uncloseai", "turboderp/Qwen3.8-27B-exl3"), false);
   assert.equal(isFreeTestTarget("uncloseai", "unc/turboderp/Qwen3.8-27B-exl3"), false);
+});
+
+test("AI Horde Gemma stays blocked: it is catalogued as discontinued", () => {
+  assert.equal(isFreeTestTarget("aihorde", "google/gemma-4-31b"), false);
+  assert.equal(isFreeTestTarget("aihorde", "aihorde/google/gemma-4-31b"), false);
+  assert.equal(isFreeTestTarget("aihorde", "horde/google/gemma-4-31b"), false);
 });
 
 test("paid models stay blocked in every form", () => {
