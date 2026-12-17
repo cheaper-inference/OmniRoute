@@ -27,6 +27,10 @@ import {
   supportsProviderQuota,
   isProviderQuotaVisible,
 } from "@/shared/utils/providerQuotaVisibility";
+import {
+  isAnthropicCompatibleProvider,
+  isOpenAICompatibleProvider,
+} from "@/shared/constants/providers";
 import { useProviderNodeMap } from "@/lib/display/useProviderNodeMap";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -298,7 +302,12 @@ export default function ProviderLimits({
     Record<string, Record<string, number>>
   >({});
   const [globalThresholdDefault, setGlobalThresholdDefault] = useState<number>(98);
-  const nodeMap = useProviderNodeMap();
+  // Only a custom (compatible) provider needs a node name; skip the request otherwise.
+  const hasCustomProvider = connections.some(
+    ({ provider }) =>
+      isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)
+  );
+  const nodeMap = useProviderNodeMap(hasCustomProvider);
   const providerLabels = useMemo(
     () =>
       buildQuotaProviderLabels(
