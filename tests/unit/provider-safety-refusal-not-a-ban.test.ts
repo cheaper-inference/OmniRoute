@@ -17,6 +17,8 @@ const { classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { resolveTerminalConnectionStatus } =
   await import("../../src/sse/services/authTerminalStatus.ts");
+const { isProviderSafetyRefusalBody, isRequestScopedMisalignmentRefusal } =
+  await import("../../open-sse/utils/providerSafety.ts");
 
 const MESSAGE =
   "This request was blocked by our safety systems. Reason: Potentially unintended activity.";
@@ -74,4 +76,15 @@ test("regression guards: real account signals are unchanged; prose alone is not 
     ),
     "banned"
   );
+});
+
+test("codex 403 cyber_policy is a request-scoped safety refusal, not FORBIDDEN/banned", () => {
+  const cyberBlock = {
+    error: { message: "Blocked by cyber policy", type: "invalid_request_error", code: "cyber_policy" },
+  };
+  const type = classifyProviderError(403, cyberBlock, "codex");
+  assert.equal(type, PROVIDER_ERROR_TYPES.PROVIDER_SAFETY_REFUSAL);
+  assert.equal(resolveTerminalConnectionStatus(403, { permanent: true }, type, "codex"), null);
+  assert.equal(isProviderSafetyRefusalBody(403, cyberBlock), true);
+  assert.equal(isRequestScopedMisalignmentRefusal({ status: 403, code: "cyber_policy" }), true);
 });

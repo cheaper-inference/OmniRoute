@@ -195,6 +195,7 @@ import {
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "../utils/error.ts";
+import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import {
   reportMalformed200,
   detectMalformedNonStream,
@@ -3486,6 +3487,7 @@ async function handleChatCoreInner({
     if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+    if (isProviderSafetyRefusalBody(statusCode, upstreamErrorBody)) return;
 
     let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
     if (statusCode === 429 && isModelScope()) {

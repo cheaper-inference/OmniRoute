@@ -11,6 +11,7 @@ export const PROVIDER_SAFETY_ERROR_CODES: ReadonlySet<string> = new Set([
   "misalignment_policy_violation",
   "content_policy_violation",
   "provider_safety_rejection",
+  "cyber_policy",
 ]);
 
 export function isProviderSafetyStopsEnabled(): boolean {
@@ -32,7 +33,7 @@ export interface ProviderSafetyInput {
 /** Account-health handling must not depend on the public error-projection flag. */
 export function isRequestScopedMisalignmentRefusal(input: ProviderSafetyInput): boolean {
   return (
-    (input.status === 400 || input.status === 403) && input.code === "misalignment_policy_violation"
+    (input.status === 400 || input.status === 403) && matchProviderSafetyStop(input) !== null
   );
 }
 
@@ -61,7 +62,8 @@ export function matchProviderSafetyStop(
     // A bounded local label preserves a legacy stop without inventing its upstream code.
     code = "provider_safety_rejection";
   }
-  const status = input.status ?? (code === "misalignment_policy_violation" ? 403 : 400);
+  const status =
+    input.status ?? (code === "misalignment_policy_violation" || code === "cyber_policy" ? 403 : 400);
   if (status !== 400 && status !== 403) return null;
   return { status, code };
 }
