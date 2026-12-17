@@ -136,7 +136,7 @@ It writes to a private temporary file first, so a failed copy leaves an earlier
 umask 077
 tmp=$(mktemp ./omniroute-server.env.XXXXXX) &&
   docker run --rm -v omniroute_omniroute-data:/app/data:ro \
-    docker.io/library/redis:8.6.5-alpine cat /app/data/server.env >"$tmp" &&
+    docker.io/library/redis:8.8.5-alpine cat /app/data/server.env >"$tmp" &&
   test -s "$tmp" &&
   mv "$tmp" ./omniroute-server.env || rm -f "$tmp"
 ```
@@ -151,7 +151,7 @@ Otherwise, run the following as root. It overwrites the replacement's
 test -s ./omniroute-server.env &&
   /opt/stop-omniroute.sh &&
   docker run --rm -i -v omniroute_omniroute-data:/app/data \
-    docker.io/library/redis:8.6.5-alpine sh -c 'cat > /app/data/server.env' \
+    docker.io/library/redis:8.8.5-alpine sh -c 'cat > /app/data/server.env' \
     < ./omniroute-server.env &&
   /opt/start-omniroute.sh
 ```
@@ -175,7 +175,7 @@ umask 077
   docker inspect omniroute_omniroute-data >/dev/null &&
   cp /opt/omniroute/.env ./omniroute.env &&
   docker run --rm -v omniroute_omniroute-data:/app/data:ro \
-    docker.io/library/redis:8.6.5-alpine tar -C /app/data -czf - . > ./omniroute-data.tar.gz &&
+    docker.io/library/redis:8.8.5-alpine tar -C /app/data -czf - . > ./omniroute-data.tar.gz &&
   tar -tzf ./omniroute-data.tar.gz >/dev/null
 ```
 
@@ -214,7 +214,7 @@ tar -tzf ./omniroute-data.tar.gz >/dev/null &&
   cp ./omniroute.env /opt/omniroute/.env &&
   chmod 600 /opt/omniroute/.env &&
   docker run --rm -i -v omniroute_omniroute-data:/app/data \
-    docker.io/library/redis:8.6.5-alpine sh -c \
+    docker.io/library/redis:8.8.5-alpine sh -c \
     'find /app/data -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -C /app/data -xzf -' \
     < ./omniroute-data.tar.gz &&
   /opt/start-omniroute.sh

@@ -84,6 +84,7 @@ import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -634,7 +635,7 @@ export async function handleImageGeneration({
   }
 
   if (providerConfig.format === "gemini-image") {
-    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, log });
+    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, signal, log });
   }
 
   if (providerConfig.format === "gemini-ai-image") {
@@ -716,6 +717,18 @@ export async function handleImageGeneration({
 
   if (providerConfig.format === "renderhour-image") {
     return handleRenderhourImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "wavespeed-image") {
+    return handleWavespeedImageGeneration({
       model,
       provider,
       providerConfig,
@@ -1216,7 +1229,25 @@ async function handleKieImageGeneration({
  * Handle Gemini-format image generation (Antigravity / Nano Banana)
  * Uses Gemini's generateContent API with responseModalities: ["TEXT", "IMAGE"]
  */
-async function handleGeminiImageGeneration({ model, providerConfig, body, credentials, log }) {
+async function handleGeminiImageGeneration({
+  model,
+  providerConfig,
+  body,
+  credentials,
+  signal = null,
+  log,
+}: {
+  model: string;
+  providerConfig: { baseUrl: string };
+  body: Record<string, unknown>;
+  credentials: Record<string, unknown> | null | undefined;
+  signal?: AbortSignal | null;
+  log: {
+    info: (tag: string, message: string) => void;
+    warn?: (tag: string, message: string) => void;
+    error: (tag: string, message: string) => void;
+  } | null;
+}) {
   const startTime = Date.now();
   const url = providerConfig.baseUrl;
   const provider = "antigravity";
@@ -1318,6 +1349,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       method: "POST",
       headers,
       body: JSON.stringify(antigravityBody),
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok) {

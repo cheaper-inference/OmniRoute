@@ -1,5 +1,15 @@
 export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
+  // ashna (2026-09-21): OpenAI-compatible gateway whose real catalog (~88
+  // volatile ids) lives on the upstream /models list. Live fetch keeps it fresh;
+  // the seed stays as fallback.
+  "ashna",
+  // gapgpt / hooshyar (2026-09-21): Iranian regional gateways — same class:
+  // live upstream /models catalogs (gapgpt ~129 ids, hooshyar 10 ids), live
+  // fetch keeps them fresh, the small seed stays as offline fallback.
+  "gapgpt",
+  "hooshyar",
   "modal",
+  "infomaniak",
   "reka",
   "empower",
   "nous-research",
@@ -35,7 +45,6 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "inference-net",
   "hetzner",
   "grokified",
-  "moonshot",
   // provider-model-sweep (2026-06-19) cont.: GPU-cloud / aggregator marketplaces
   // hosting large, volatile OSS catalogs. The sweep confirmed each exposes a live
   // `<baseUrl>/v1/models` endpoint (200 public or 401/403 = exists + keyed), so live
@@ -45,6 +54,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "ovhcloud",
   "sambanova",
   "orcarouter",
+  "nodecode",
   "unorouter",
   "crowllm",
   "uncloseai",
@@ -141,9 +151,19 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // served from its key-gated /v1/models endpoint; the registry seed stays as the
   // offline fallback.
   "tokenharbor",
+  // AIGROW is an OpenAI-compatible API-key gateway whose live catalog is served
+  // from its /v1/models endpoint; the registry seed stays empty.
+  "aigrow",
   // ParalonCloud — GET https://paraloncloud.com/v1/models is key-gated; the registry
   // seed is only the offline fallback.
   "paraloncloud",
+  // xKiro is an OpenAI-compatible gateway on https://api.xkiro.com/v1/chat/completions
+  // whose live /v1/models catalog is keyed; the registry seed stays as the offline
+  // fallback.
+  "xkiro",
+  // Pareto Inference serves its catalog from a public /v1/models; live discovery picks up
+  // new models without a release, and the registry seed stays as the offline fallback.
+  "pareto",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {

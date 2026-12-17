@@ -1,5 +1,7 @@
 import { requireRosebudAccess } from "@/lib/rosebud/authorization";
 import { testRosebudAccount } from "./rosebudConnectionTest";
+import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -9,7 +11,11 @@ import { isCloudEnabled, resolveProxyForConnection } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateProviderApiKey } from "@/lib/providers/validation";
-import { projectProviderValidationResultForPublicResponse } from "@/lib/providers/validation/transport";
+import {
+  DeferredKimiValidation,
+  projectProviderValidationResultForPublicResponse,
+  withStoredConnectionValidationGuard,
+} from "@/lib/providers/validation/transport";
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { buildQoderCliNotFoundHint } from "@omniroute/open-sse/services/qoderCliResolve.ts";
 // Use the shared open-sse token refresh with built-in dedup/race-condition cache
@@ -42,7 +48,11 @@ import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolic
 import { shouldClearErrorStateOnValidProbe } from "@/lib/usage/providerLimits";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import * as apiKeyTestResult from "./apiKeyTestResult";
-import { classifyOAuthProbeInconclusive, OAUTH_TEST_CONFIG } from "./oauthTestConfig";
+import {
+  classifyOAuthProbeInconclusive,
+  getOAuthTestFetcher,
+  OAUTH_TEST_CONFIG,
+} from "./oauthTestConfig";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 import * as retirement from "@/lib/providers/chatgptWebRetirementResponse";
 import {
@@ -60,7 +70,9 @@ const OAUTH_TEST_TIMEOUT_MS = 30_000;
 
 import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap";
 import { testChatGptConnection } from "./chatgptTest";
-import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
+import { decrypt } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
 /** POST body is optional; when present, only known fields are validated. */
@@ -198,6 +210,12 @@ async function refreshOAuthToken(connection: any) {
     // update.
     const result = await getAccessToken(provider, credentials, console, null, async (refreshed) => {
       if (!refreshed?.accessToken) return;
+      // Some token endpoints send expires_in as a numeric string ("600"); normalize it so
+      // the real lifetime wins over the 30-minute fallback below.
+      const lifetimeSeconds =
+        typeof refreshed.expiresIn === "string" && refreshed.expiresIn.trim() !== ""
+          ? Number(refreshed.expiresIn)
+          : refreshed.expiresIn;
       const update: any = {
         accessToken: refreshed.accessToken,
       };
@@ -205,8 +223,8 @@ async function refreshOAuthToken(connection: any) {
       if (refreshed.expiresAt) {
         update.expiresAt = refreshed.expiresAt;
         update.tokenExpiresAt = refreshed.expiresAt;
-      } else if (refreshed.expiresIn) {
-        const expiresAt = new Date(Date.now() + refreshed.expiresIn * 1000).toISOString();
+      } else if (typeof lifetimeSeconds === "number" && Number.isFinite(lifetimeSeconds)) {
+        const expiresAt = new Date(Date.now() + lifetimeSeconds * 1000).toISOString();
         update.expiresAt = expiresAt;
         update.tokenExpiresAt = expiresAt;
       } else if (provider === "muse-code" && refreshed.expiresAt === null) {
@@ -222,7 +240,11 @@ async function refreshOAuthToken(connection: any) {
         update.expiresAt = expiresAt;
         update.tokenExpiresAt = expiresAt;
       }
-      if (refreshed.providerSpecificData) {
+      if (
+        refreshed.providerSpecificData &&
+        typeof refreshed.providerSpecificData === "object" &&
+        !Array.isArray(refreshed.providerSpecificData)
+      ) {
         update.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...refreshed.providerSpecificData,
@@ -387,7 +409,7 @@ export async function testOAuthConnection(
     };
   }
 
-  const fetchProbe = config.fetchProbe ?? fetch;
+  const fetchProbe = config.fetchProbe ?? getOAuthTestFetcher(connection);
 
   // Check if token exists
   if (!connection.accessToken) {
@@ -985,7 +1007,139 @@ export async function testSingleConnection(
   validationModelId?: string,
   options: ConnectionTestOptions = {}
 ) {
-  const connection = await getCachedProviderConnectionById(connectionId);
+  try {
+    return await runConnectionTest(connectionId, validationModelId, options);
+  } catch (error) {
+    if (!(error instanceof DeferredKimiValidation)) throw error;
+    const deferredMessage = sanitizeErrorMessage(error.message);
+    return {
+      valid: false,
+      skipped: true,
+      error: deferredMessage,
+      latencyMs: 0,
+      diagnosis: makeDiagnosis(
+        "inconclusive",
+        error.code === "provider_busy" ? "upstream" : "local",
+        deferredMessage,
+        error.code
+      ),
+    };
+  }
+}
+
+// Health writes read the raw row, where the key is encrypted; the other checks read it decrypted.
+function storedApiKey(row: Record<string, unknown>): unknown {
+  return typeof row.apiKey === "string"
+    ? decrypt(row.apiKey, { quiet: true })
+    : (row.apiKey ?? null);
+}
+
+// A verdict about the key the probe sent must not land on a key saved during the probe.
+function probedTargetChanged(
+  current: Record<string, unknown>,
+  expectedProvider: string,
+  testedApiKey: unknown
+): boolean {
+  return current.provider !== expectedProvider || storedApiKey(current) !== testedApiKey;
+}
+
+function assertKimiProbeAvailable(
+  connectionId: string,
+  expectedProvider: string,
+  testedApiKey: unknown,
+  current: Record<string, unknown> | null
+) {
+  if (
+    !current ||
+    probedTargetChanged(current, expectedProvider, testedApiKey) ||
+    isOperatorDisabled(current) ||
+    isBanDisabled(current) ||
+    ["banned", "deactivated"].includes(
+      String(current.testStatus ?? "")
+        .trim()
+        .toLowerCase()
+    ) ||
+    isExclusiveConnectionActivelyLeased(connectionId)
+  ) {
+    throw new DeferredKimiValidation("connection_changed");
+  }
+}
+
+function kimiProbeStateCheck(
+  connectionId: string,
+  provider: string,
+  connection: Record<string, unknown>
+) {
+  const testedApiKey = storedApiKey(connection);
+  return (row: Record<string, unknown> | null) =>
+    assertKimiProbeAvailable(connectionId, provider, testedApiKey, row);
+}
+
+/**
+ * Builds the health-write check for providers without a stored-probe guard (#23146): a verdict is
+ * written only while the row still holds the provider and key the probe sent. A deleted row is
+ * left to updateProviderConnection, which skips the write.
+ * @param provider Provider the probe ran against.
+ * @param connection Row the probe read its key from.
+ * @returns Check that throws a connection_changed deferral when the probed key was replaced.
+ */
+function probedKeyStateCheck(provider: string, connection: Record<string, unknown>) {
+  const testedApiKey = storedApiKey(connection);
+  return (row: Record<string, unknown> | null) => {
+    if (row && probedTargetChanged(row, provider, testedApiKey)) {
+      throw new DeferredKimiValidation("connection_changed");
+    }
+  };
+}
+
+function isNeverTestedInactive(row: Record<string, unknown> | null): boolean {
+  return (
+    !!row &&
+    row.isActive !== true &&
+    !isOperatorDisabled(row) &&
+    String(row.testStatus ?? "unknown") === "unknown" &&
+    !row.lastTested
+  );
+}
+
+/**
+ * A deferred Kimi probe says nothing about the credential, like an unsupported one. A connection
+ * that was never tested still switches on (new connections start isActive:false), unless the row
+ * changed, an operator switched it off or the caller passed activateUnverified:false.
+ */
+async function activateAfterDeferredProbe(
+  error: unknown,
+  connectionId: string,
+  options: ConnectionTestOptions,
+  persist: (id: string, update: Record<string, unknown>) => Promise<unknown>
+): Promise<never> {
+  if (!(error instanceof DeferredKimiValidation) || error.code === "connection_changed") {
+    throw error;
+  }
+  if (options.activateUnverified === false) throw error;
+  const latest = await getProviderConnectionById(connectionId);
+  if (!isNeverTestedInactive(latest as Record<string, unknown> | null)) throw error;
+  try {
+    await persist(connectionId, { isActive: true });
+  } catch (activateError) {
+    if (activateError instanceof DeferredKimiValidation) throw activateError;
+    console.log(
+      `[ConnectionTest] Failed to activate deferred connection ${connectionId}:`,
+      toSafeMessage(activateError, "Connection activation failed")
+    );
+  }
+  throw error;
+}
+
+async function runConnectionTest(
+  connectionId: string,
+  validationModelId: string | undefined,
+  options: ConnectionTestOptions
+) {
+  const cached = await getCachedProviderConnectionById(connectionId);
+  const connection = isKimiCoding(cached?.provider)
+    ? await getProviderConnectionById(connectionId)
+    : cached;
 
   if (!connection) {
     return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
@@ -1029,6 +1183,13 @@ export async function testSingleConnection(
     };
   }
   retirement.assertProviderAvailable(provider);
+  const kimiProbeState = isKimiCoding(provider)
+    ? kimiProbeStateCheck(connectionId, provider, connection)
+    : undefined;
+  kimiProbeState?.(connection);
+  const validateProbeState = kimiProbeState ?? probedKeyStateCheck(provider, connection);
+  const persist = (id: string, update: Record<string, unknown>) =>
+    updateProviderConnection(id, update, { validateProbeState });
 
   let proxyInfo: any = null;
   try {
@@ -1074,9 +1235,28 @@ export async function testSingleConnection(
           },
         }
       : connection;
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
-    );
+    // A stored Kimi probe holds the account's wire slot. A proxy fast-fail would release the slot
+    // while the send is still in flight, so a user request could share the account with it.
+    const validate = () =>
+      runWithProxyContext(
+        proxyInfo?.proxy || null,
+        () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
+        kimiProbeState ? { noFastFail: true } : undefined
+      );
+    result = kimiProbeState
+      ? await withStoredConnectionValidationGuard(
+          {
+            id: connectionId,
+            provider,
+            maxConcurrent:
+              typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
+          },
+          async () => kimiProbeState((await getProviderConnectionById(connectionId)) ?? null),
+          validate
+        ).catch((error: unknown) =>
+          activateAfterDeferredProbe(error, connectionId, options, persist)
+        )
+      : await validate();
   } else {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       testOAuthConnection(connection)
@@ -1091,17 +1271,6 @@ export async function testSingleConnection(
 
   const latencyMs = Date.now() - startTime;
 
-  // A representative-model 402 on an openai-compatible / per-model-quota
-  // gateway must lock only that model. The connection stays selectable for
-  // sibling upstreams that still return 200.
-  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
-  const configuredModelId =
-    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
-  const probedModelId = validationModelId || configuredModelId;
-  if (result.valid && result.statusCode === 402 && probedModelId) {
-    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
-  }
-
   // Activation/PSD writes use the row as it is NOW (uncached): an operator may have switched the
   // connection off during the probe, and the pre-probe snapshot would switch it back on.
   const latest = ((await getProviderConnectionById(connectionId)) ??
@@ -1114,8 +1283,9 @@ export async function testSingleConnection(
   if (result.skipped === true) {
     if (latest.isActive !== true && !operatorDisabled && options.activateUnverified !== false) {
       try {
-        await updateProviderConnection(connectionId, { isActive: true });
+        await persist(connectionId, { isActive: true });
       } catch (activateError) {
+        if (activateError instanceof DeferredKimiValidation) throw activateError;
         console.log(
           `[ConnectionTest] Failed to activate unverifiable connection ${connectionId}:`,
           toSafeMessage(activateError, "Connection activation failed")
@@ -1160,8 +1330,19 @@ export async function testSingleConnection(
     operatorDisabled,
     clearErrorState,
     now,
-    persist: updateProviderConnection,
+    persist,
   });
+  // A representative-model 402 on an openai-compatible / per-model-quota
+  // gateway must lock only that model. The connection stays selectable for
+  // sibling upstreams that still return 200. The lock waits for the health
+  // write above, which refuses a verdict about a key replaced mid-probe.
+  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
+  const configuredModelId =
+    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
+  const probedModelId = validationModelId || configuredModelId;
+  if (result.valid && result.statusCode === 402 && probedModelId) {
+    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
+  }
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
   // Clear the verification link and routing pause once a conclusive probe passes.

@@ -3185,6 +3185,7 @@
     "videoDescription": "Create videos with AnimateDiff, Stable Video Diffusion via ComfyUI or SD WebUI.",
     "musicDescription": "Compose music using Stable Audio Open or MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Embedding",
       "image": "Image",
       "imageToText": "Image to Text",
@@ -3479,6 +3480,8 @@
     "ccOnboardingCopied": "Copied",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code assumes a 200K context window for any model id it does not recognize. For a model with a different real window, add CLAUDE_CODE_AUTO_COMPACT_WINDOW just under it so auto-compaction does not fire too early.",
+    "ccOnboardingWindowLabel": "Auto-compact window (tokens, optional)",
+    "ccOnboardingWindowInvalid": "Enter a whole number above 0, or leave the field empty.",
     "failedSave": "Failed to save",
     "profileSyncTitle": "CLI profile auto-sync",
     "profileSyncDescription": "After provider models are synchronized, automatically regenerate CLI tool profiles from the live catalog. Off by default — only profile files are written; the active/default configuration is never changed.",
@@ -5713,7 +5716,11 @@
       "cleanupSuccess": "{count} point(s) removed",
       "cleanupFailed": "Cleanup failed",
       "hostLabel": "Host",
-      "collectionLabel": "Collection"
+      "collectionLabel": "Collection",
+      "searchTestRequired": "Run a successful search test before enabling. It validates the embedding model and the collection dimension.",
+      "collectionCompatible": "Collection is compatible with <strong>{vectorSize}</strong>-dimension vectors. The configured model must produce the same dimension.",
+      "collectionVectorName": "Vector name: {vectorName}.",
+      "collectionMissing": "The collection does not exist yet. It will be created on the first write using the validated model."
     },
     "rerank": {
       "enableLabel": "Enable Rerank",
@@ -6639,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model is} other {# models are}} no longer listed by the provider",
     "noNewModelsToImport": "No new models to import — all models are already in the registry or custom models list",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Not in live catalog",
+    "liveCatalogMissingHint": "The provider's live model list no longer includes this model, so requests to it are rejected.",
     "discoveryDegradedStatus": "Model discovery failed {time}",
     "skippingExistingModels": "Skipping {count} existing models",
     "autoSync": "Auto-Sync",
@@ -7682,6 +7691,9 @@
       "ant-ling": "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
       "api-airforce": "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
       "arcee-ai": "Get API key at arcee.ai",
+      "ashna": "Create an API key at https://app.ashna.ai (Account → API), then paste it here. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; the host also speaks Anthropic Messages and OpenAI Responses, and the live /models catalog (~88 ids) is discovered from upstream.",
+      "gapgpt": "Buy an API key at https://gapgpt.app (Persian storefront; keys in minutes), then paste it here. OmniRoute routes chat traffic to https://api.gapgpt.app/v1/chat/completions; the ~129-id live catalog is discovered from upstream. Iranian-hosted relay — usable from Iran where direct OpenAI/Anthropic access is blocked.",
+      "hooshyar": "Iranian-hosted OpenAI-compatible gateway. Keys are issued by the service operator (no public self-service signup documented at time of writing) and issued tokens expire, so renew when calls return 402. OmniRoute routes chat traffic to https://wqai.morvism.ir/v1/chat/completions; the 10-id live catalog is discovered from upstream.",
       "azure-ai": "Foundry uses the OpenAI v1 surface with deployment names as models. OmniRoute normalizes root resource URLs to the v1 chat and /models endpoints.",
       "azure-openai": "Use your Azure OpenAI API key. Base URL should be your resource endpoint, for example https://my-resource.openai.azure.com.",
       "bai": "Bearer API key for the b.ai OpenAI-compatible LLM gateway (distinct from TheB.AI). Create a key at https://docs.b.ai, then use https://api.b.ai/v1 as the OpenAI-compatible base URL.",
@@ -8647,7 +8659,7 @@
     "proxyDocumentationBulkDesc": "Pipe-delimited fields:",
     "proxyDocumentationSocks5DescBefore": "SOCKS5 proxies are disabled by default. Set",
     "proxyDocumentationFreePoolDesc": "The Free Pool tab aggregates proxies from 1proxy, Proxifly, and IPLocate. Use ⊕ to test and promote a proxy to your registry. Only proxies that pass the connectivity test are added.",
-    "proxyDocumentationVercelRelayDescBefore": "The Vercel Relay is an outbound edge relay — not an inbound tunnel. Deploying one sends LLM API calls through Vercel's dynamic IPs, bypassing datacenter geo-blocks and rate limits. The relay is protected by a generated secret header",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay forwards model requests through a Node.js function. OmniRoute protects the relay with a generated header",
     "proxyDocumentationVercelRelayDescAfter": "Your Vercel token is used only during deploy and is never stored.",
     "vercelRelayTokenRequired": "Token is required",
     "vercelRelayDeployFailed": "Deploy failed",
@@ -9930,6 +9942,13 @@
         "CLIENT_API": "Client API",
         "PUBLIC": "Public"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Loopback-only routes. Spawn child processes; exposing them to non-local traffic is a known CVE class (GHSA-fhh6-4qxv-rpqj). Some entries are opt-in bypassable via the manage scope (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth required unconditionally, even when requireLogin=false. Covers destructive / irreversible operations (shutdown, database settings).",
+        "MANAGEMENT": "Default tier for /api/* admin endpoints. Auth required unless requireLogin=false. PATCHes touching security-impacting keys require currentPassword re-auth.",
+        "CLIENT_API": "Client-facing inference APIs. Accept Bearer API keys; not gated by dashboard sessions.",
+        "PUBLIC": "Unauthenticated routes: health probes, public assets, onboarding bootstrap."
+      },
       "bypass": {
         "section": "Manage-scope bypass",
         "kill_switch": {
@@ -10052,7 +10071,7 @@
     "vercelRelayWarning": "Warning: A Vercel deployment token is required. This token will only be used to create the serverless relay and will never be stored by OmniRoute.",
     "vercelRelayTokenLabel": "Vercel Access Token",
     "vercelRelayProjectNameLabel": "Vercel Project Name",
-    "vercelRelayFreeTierNote": "Relays are lightweight proxy endpoints deployed on Vercel's free tier to bypass local network/region limitations.",
+    "vercelRelayFreeTierNote": "New relays use Node.js and Fluid compute. The time limit includes streaming and depends on your plan (300 seconds on Hobby, up to 800 on Pro and Enterprise). Redeploy existing Edge relays to switch.",
     "vercelRelayDeploying": "Deploying...",
     "vercelRelayDeploy": "Deploy",
     "deployRelayButton": "Deploy Relay",
@@ -10342,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Default URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensions)",
     "semanticCacheDimensions": "Dimensions: {count, number}",
+    "semanticCacheEmbeddingDimension": "Embedding Dimension",
+    "semanticCacheEmbeddingDimensionHint": "Vector size returned by your embedding model. It must match exactly; the connection test reports the real size.",
+    "semanticCacheDimensionEnvHint": "Overridden by OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: the runtime uses {count, number} dimensions. Change the environment variable to edit it.",
+    "semanticCacheDimensionDetected": "Using the {count, number} dimensions detected by the connection test.",
+    "semanticCacheDimensionMismatch": "The endpoint returned {detected, number} dimensions but {configured, number} is configured. The configured value was kept; set it to {detected, number} to avoid empty vector matches.",
     "semanticCacheMaxTokens": "Max tokens: {count, number}",
     "semanticCacheInputTypes": "Input: {types}",
     "semanticCacheHideAdvanced": "Hide Advanced Endpoint Overrides",
@@ -10932,6 +10956,8 @@
     "installing": "Installing…",
     "autoStart": "Auto-start",
     "autoStartDescription": "Launch {name} automatically when OmniRoute starts",
+    "autoRestartAdopted": "Auto-restart adopted process",
+    "autoRestartAdoptedDescription": "If this service is found already running (adopted instead of started fresh), kill and restart it automatically so logs can be captured. Off by default.",
     "apiKey": "API Key",
     "apiKeyDescription": "Key used by OmniRoute to authenticate with {name}",
     "keyRotated": "Key rotated — {name} restarted to apply the new key",
@@ -13373,6 +13399,10 @@
     "thinking": "Thinking",
     "effort": "Effort",
     "effortDefault": "Default",
+    "persistentMode": "Persistent mode (24h)",
+    "persistentModeHint": "Extended autonomous reasoning up to 24h; disables fixed effort and increases usage.",
+    "persistentModeStatus": "Persistent: {status}",
+    "persistentModeCancel": "Cancel task",
     "seedPlaceholder": "Random (leave empty)",
     "presetsLabel": "Presets",
     "loadPreset": "Load preset",
@@ -15971,6 +16001,10 @@
         "label": "Antigravity Account Lease",
         "description": "Reserve the selected Antigravity account for the streaming lifecycle of the request that picked it, so a concurrent retry or the credential handoff cannot re-pick an account already committed to an in-flight stream. The reservation is scoped to (connection, callable upstream model), so one account can still serve two different models at once. When every eligible account is already leased for that model, the request returns a structured 503 POOL_BUSY with a bounded Retry-After instead of piling onto a busy account. Off by default: account selection stays exactly as before, and no reservation is taken."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota Advisory",
+        "description": "Limit automatic Antigravity account exclusion to the requested model's quota. Family session and weekly totals become advisory, and upstream 429 responses still trigger cooldowns. Off by default. When disabled, an exhausted family window can exclude the account."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Auto-Prune Stale Combo Steps",
         "description": "After a successful model sync against an authoritative live catalog, remove combo steps pinned to models the catalog no longer lists, with one audit entry per removed step. Never prunes on a failed, degraded or free-only sync, and never empties a combo. Off by default: stale steps are only flagged."
@@ -16043,6 +16077,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Hold keyless (no-auth) providers whose transport needs a local browser (browserBacked) or a locally installed CLI (isLocalCli) out of the auto/* candidate pool, so a hung member cannot stall an auto request until the per-target timeout (#17036). Off by default: every no-auth provider with emulated tool calling stays in the pool exactly as before. Direct '<alias>'/'<model>' calls work either way."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Keep Upstream-Reset Lockouts After Success",
+        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Responses: Fail Turns That End With an Abort Finish Reason",
         "description": "End a Responses stream with response.failed (502 upstream_aborted) when the upstream turn ends with an abort finish reason such as Gemini FINISH_REASON_UNSPECIFIED or OTHER, instead of response.completed with partial text (#22154). A client may retry those turns. Off by default: such turns still end as completed, as before."
@@ -16066,6 +16104,10 @@
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Anthropic Account Headers on Non-Streaming Messages",
         "description": "Also forward the upstream anthropic-ratelimit-* and anthropic-organization-id headers on non-streaming /v1/messages responses, under the same per-key policy as streaming (forward, auto or strip). Off by default: non-streaming responses carry no upstream Anthropic account headers, as before."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh and Kimi Threshold Inheritance",
+        "description": "Refresh quota in the background for API-key connections whose provider reports quota, such as kimi-coding-apikey, instead of dropping them from the quota cache, and let kimi-coding-apikey inherit the kimi-coding per-window quota thresholds (its own thresholds win). Off by default: only OAuth connections are refreshed and kimi-coding-apikey uses only its own thresholds."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
@@ -16102,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
       }
-    }
+    },
+    "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."
   },
   "combo": {
     "sort": {
