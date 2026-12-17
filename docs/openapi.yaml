@@ -4151,9 +4151,41 @@ paths:
     post:
       tags: [Settings]
       summary: Test proxy connection
+      description: >-
+        Tests connectivity for a proxy or relay. When `proxyId` is provided,
+        resolves the saved host, type, and credentials from the registry instead
+        of letting caller fields override the persisted destination. For relays,
+        rejects unusable local tokens early and runs a direct target-free
+        challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
+        responses to surface `authStatus`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proxy]
+              properties:
+                proxyId:
+                  type: string
+                  description: Saved proxy registry ID to pin host, type, and credentials
+                proxy:
+                  type: object
+                  required: [host, port]
+                  properties:
+                    type:
+                      type: string
+                    host:
+                      type: string
+                    port:
+                      oneOf:
+                        - type: string
+                        - type: integer
       responses:
         "200":
-          description: Test result
+          description: Test result (includes `authStatus` on relay credential/access failures)
+        "404":
+          description: Saved proxyId not found
 
   /api/settings/require-login:
     post:
