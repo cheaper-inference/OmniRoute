@@ -142,3 +142,28 @@ test("a re-run keeps a schema removal for a Claude Code tool whose name is norma
   assert.deepEqual(sent[2].tools[read].input_schema, empty, "the next run drops it too");
   assert.deepEqual(sent[2].tools[1 - read].input_schema, schema, "the other tool keeps its schema");
 });
+
+test("a resend on a Claude Code request keeps the tool-name map on the reported body", async () => {
+  const body = {
+    model: "claude-sonnet-4-5",
+    max_tokens: 64,
+    messages: [{ role: "user", content: [{ type: "text", text: "go" }] }],
+    tools: [
+      { name: "read", description: "read", input_schema: schema },
+      { name: "plain", description: "plain", input_schema: schema },
+    ],
+  };
+  const { sent, result } = await run(
+    "claude",
+    body,
+    [err(400, "tools.1.custom.input_schema: regex pattern is not supported"), OK],
+    { accessToken: "sk-ant-oat01-synthetic", connectionId: "conn-resend-map" },
+    { "x-app": "cli", "user-agent": "claude-cli/2.1.0 (external, cli)" }
+  );
+  assert.equal(sent.length, 2);
+  const reported = result.transformedBody;
+  assert.equal(JSON.stringify(reported), JSON.stringify(sent[1]), "the last attempt's body");
+  const map = reported._toolNameMap;
+  assert.ok(map instanceof Map && map.get("Read") === "read", "Read maps back to read");
+  assert.equal(Object.keys(reported).includes("_toolNameMap"), false, "the map is not enumerable");
+});
