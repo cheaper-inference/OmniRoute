@@ -240,6 +240,15 @@ function appendContentMessages(contents: GeminiContent[], messages: InternalMess
   }
 }
 
+/** Gemini's `stopSequences` as OpenAI `stop`, without empty or non-string entries (#22681). */
+function filterStopSequences(stopSequences: readonly unknown[] | undefined): string[] | undefined {
+  if (!Array.isArray(stopSequences)) return undefined;
+  const stop = stopSequences.filter(
+    (value): value is string => typeof value === "string" && value !== ""
+  );
+  return stop.length > 0 ? stop : undefined;
+}
+
 type InternalGenerationOptions = Omit<
   InternalChatBody,
   "model" | "messages" | "stream" | "tools" | "tool_choice"
@@ -252,7 +261,6 @@ function mapGenerationConfig(
     max_tokens: config?.maxOutputTokens,
     temperature: config?.temperature,
     top_p: config?.topP,
-    stop: config?.stopSequences,
     n: config?.candidateCount,
     presence_penalty: config?.presencePenalty,
     frequency_penalty: config?.frequencyPenalty,
@@ -267,6 +275,10 @@ function mapGenerationConfig(
         }
       : { type: "json_object" };
   }
+
+  // generationConfig.stopSequences is Gemini's `stop`; an empty list sends no `stop`.
+  const stop = filterStopSequences(config?.stopSequences);
+  if (stop) options.stop = stop;
 
   return options;
 }
@@ -331,15 +343,6 @@ export function convertGeminiToInternal(
     stream,
     ...mapGenerationConfig(geminiBody.generationConfig),
   };
-
-  // generationConfig.stopSequences is Gemini's `stop`; drop empty and non-string entries.
-  const stopSequences = geminiBody.generationConfig?.stopSequences;
-  if (Array.isArray(stopSequences)) {
-    const stop = stopSequences.filter(
-      (value): value is string => typeof value === "string" && value !== ""
-    );
-    if (stop.length > 0) result.stop = stop;
-  }
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
