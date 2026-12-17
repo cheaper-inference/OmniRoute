@@ -62,6 +62,7 @@ import {
   buildEmptyComboTargetsPayload,
   buildRecoveryHint,
   formatPreDispatchExclusions,
+  quotaOnlyExclusionVerdict,
   type PreDispatchExclusion,
 } from "./pinRecovery.ts";
 import {
@@ -162,6 +163,11 @@ export interface ResolvedComboTargetPipeline {
    * compat-kept target was skipped without a single real attempt.
    */
   compatRejectedTargets: ResolvedComboTarget[];
+  /**
+   * #23108: true when spent quota is the only reason the ordering emptied the pool,
+   * so the host's empty-pool 404 is trusted quota exhaustion for a protected parent.
+   */
+  emptyPoolQuotaExhausted: true | null;
 }
 
 export type ResolveComboTargetPipelineResult =
@@ -1080,5 +1086,6 @@ export async function resolveComboTargetPipeline(
     quotaShareRelease,
     compatRejectedTargets: continuity.compatRejectedTargets,
     familyRecoveryBudget: ordering.familyRecoveryBudget,
+    emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),
   };
 }
