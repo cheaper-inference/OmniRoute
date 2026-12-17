@@ -3,30 +3,58 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b474",
+    "batchId": "b475",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b474-21e22a1b6981",
-    "candidateSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
-    "baseSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
-    "treeSha": "e086b9423af0447693c8fdeeb76c3d96d5de33cf",
+    "candidateRef": "omni-queue/release-v3.8.56/b475-97ce499d9416",
+    "candidateSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
+    "baseSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+    "treeSha": "90bdb19efaeca1450c09ab19cae3937b95f97e60",
     "prs": [
       {
-        "n": 21555,
-        "head": "6efc684e07d43a8f95dcafecf268f8e306374bd1",
-        "title": "fix(sse): protect reasoning streams across wire aliases and rolling window in throughputWatchdog (#21282)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-17T22:11:02Z"
+        "n": 21926,
+        "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
+        "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-17T22:37:00Z"
       },
       {
-        "n": 22752,
-        "head": "8aa4b79d53f604e10067b9eb1099d4d674eeea09",
-        "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
-        "author": "kambleakash0",
-        "labeledAt": "2026-12-17T22:13:30Z"
+        "n": 18677,
+        "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
+        "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
+        "author": "yourspraveen",
+        "labeledAt": "2026-12-17T22:37:05Z"
+      },
+      {
+        "n": 22826,
+        "head": "1f05494243704892ab14a59a38181346e28ccdf5",
+        "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T22:37:17Z"
+      },
+      {
+        "n": 22164,
+        "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
+        "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T22:37:23Z"
+      },
+      {
+        "n": 21266,
+        "head": "23303360028d637bee418162b4801c59dba95a7b",
+        "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
+        "author": "ywt-helloworld",
+        "labeledAt": "2026-12-17T22:37:28Z"
+      },
+      {
+        "n": 20613,
+        "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
+        "title": "feat(usage): allow configuring provider limits sync concurrency via env",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T22:37:37Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T22:16:55.437Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T22:39:23.934Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d0944d7f5914d97a64f0da29dd83ff721db75553",
@@ -219,11 +247,31 @@
         "title": "fix(api): list OpenRouter decisions models in the decision catalog",
         "author": "PixmaNts",
         "labeledAt": "2026-12-17T22:07:51Z"
+      },
+      {
+        "n": 21555,
+        "head": "6efc684e07d43a8f95dcafecf268f8e306374bd1",
+        "title": "fix(sse): protect reasoning streams across wire aliases and rolling window in throughputWatchdog (#21282)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T22:11:02Z"
+      },
+      {
+        "n": 22752,
+        "head": "8aa4b79d53f604e10067b9eb1099d4d674eeea09",
+        "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
+        "author": "kambleakash0",
+        "labeledAt": "2026-12-17T22:13:30Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "ref": "omni-queue/release-v3.8.56/b474-21e22a1b6981",
+      "status": "green",
+      "startedAt": "2026-12-17T22:16:55.437Z",
+      "signatures": []
+    },
     {
       "baseSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
       "ref": "omni-queue/release-v3.8.56/b473-23d1fb78a942",
@@ -286,71 +334,21 @@
       "status": "green",
       "startedAt": "2026-12-17T18:45:14.061Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-      "ref": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
-      "status": "green",
-      "startedAt": "2026-12-17T18:20:37.967Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 475,
-    "ciRuns": 354,
-    "landedPrs": 809,
-    "landedBatches": 320,
+    "batchSeq": 476,
+    "ciRuns": 355,
+    "landedPrs": 811,
+    "landedBatches": 321,
     "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T03:19:59.503Z",
-      "type": "batch-started",
-      "batchId": "b426",
-      "prs": [
-        19584,
-        23136,
-        22832,
-        23134
-      ],
-      "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "detail": "4 PR(s) on 561277f6a134; window 10; stacked on b425, compared with b9d35ae98e3f",
-      "labeledAt": {
-        "19584": "2026-12-17T03:15:44Z",
-        "22832": "2026-12-17T03:17:38Z",
-        "23134": "2026-12-17T03:19:06Z",
-        "23136": "2026-12-17T03:16:36Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49966594624"
-    },
-    {
-      "at": "2026-12-17T03:38:37.118Z",
-      "type": "checks-green",
-      "batchId": "b425",
-      "prs": [
-        23140
-      ],
-      "sha": "561277f6a13418576c50230b1fd8bca87b871397",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969277669"
-    },
-    {
-      "at": "2026-12-17T03:38:54.489Z",
-      "type": "land-blessed",
-      "batchId": "b425",
-      "prs": [
-        23140
-      ],
-      "sha": "561277f6a13418576c50230b1fd8bca87b871397",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969277669"
-    },
     {
       "at": "2026-12-17T03:38:57.631Z",
       "type": "landed",
@@ -3153,9 +3151,48 @@
       ],
       "sha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
+    },
+    {
+      "at": "2026-12-17T22:41:38.035Z",
+      "type": "land-blessed",
+      "batchId": "b474",
+      "prs": [
+        21555,
+        22752
+      ],
+      "sha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
+    },
+    {
+      "at": "2026-12-17T22:41:41.289Z",
+      "type": "landed",
+      "batchId": "b474",
+      "prs": [
+        21555,
+        22752
+      ],
+      "sha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
+    },
+    {
+      "at": "2026-12-17T22:42:31.572Z",
+      "type": "batch-started",
+      "batchId": "b476",
+      "prs": [
+        20168
+      ],
+      "sha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
+      "detail": "1 PR(s) on 97ce499d9416; window 8; stacked on b475, compared with d0944d7f5914",
+      "labeledAt": {
+        "20168": "2026-12-17T22:41:39Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
     }
   ],
-  "updatedAt": "2026-12-17T22:41:35.949Z",
+  "updatedAt": "2026-12-17T22:42:32.983Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3166,57 +3203,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T22:38:45.376Z",
+  "lastFullReadAt": "2026-12-17T22:41:49.627Z",
   "stack": [
     {
-      "batchId": "b475",
-      "candidateRef": "omni-queue/release-v3.8.56/b475-97ce499d9416",
-      "candidateSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-      "baseSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "batchId": "b476",
+      "candidateRef": "omni-queue/release-v3.8.56/b476-b5785f0735b6",
+      "candidateSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
+      "baseSha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
       "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "90bdb19efaeca1450c09ab19cae3937b95f97e60",
+      "treeSha": "e5bd1559192d6655eadee8a644c30fd1c33024d1",
       "prs": [
         {
-          "n": 21926,
-          "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
-          "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-17T22:37:00Z"
-        },
-        {
-          "n": 18677,
-          "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
-          "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
-          "author": "yourspraveen",
-          "labeledAt": "2026-12-17T22:37:05Z"
-        },
-        {
-          "n": 22826,
-          "head": "1f05494243704892ab14a59a38181346e28ccdf5",
-          "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T22:37:17Z"
-        },
-        {
-          "n": 22164,
-          "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
-          "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T22:37:23Z"
-        },
-        {
-          "n": 21266,
-          "head": "23303360028d637bee418162b4801c59dba95a7b",
-          "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-17T22:37:28Z"
-        },
-        {
-          "n": 20613,
-          "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
-          "title": "feat(usage): allow configuring provider limits sync concurrency via env",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T22:37:37Z"
+          "n": 20168,
+          "head": "5a41bcde2cda6ff0b8ec7185a49013686d92884d",
+          "title": "fix(usage): price per-key USD limit windows per request, not on summed tokens",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-17T22:41:39Z"
         }
       ],
       "chainPrs": [
@@ -3422,14 +3424,52 @@
           "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
           "author": "kambleakash0",
           "labeledAt": "2026-12-17T22:13:30Z"
+        },
+        {
+          "n": 21926,
+          "head": "ef3899f45dc9fe182f09d0f1f5d6d70a8651d1c9",
+          "title": "fix(admission): atomically hand off heavyweight slots to queued tenants",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-17T22:37:00Z"
+        },
+        {
+          "n": 18677,
+          "head": "aa293f649b51cb5a773a5468f2c7df4778a05aa9",
+          "title": "fix(api): price image edits and charge them to API-key budgets; price nested image model ids",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-17T22:37:05Z"
+        },
+        {
+          "n": 22826,
+          "head": "1f05494243704892ab14a59a38181346e28ccdf5",
+          "title": "fix(cli): OpenCode config dir env, MITM chat path match and five setup guides (7 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T22:37:17Z"
+        },
+        {
+          "n": 22164,
+          "head": "ebe5b409fe439567fb3d4c7385de3323e2b30a10",
+          "title": "fix(translator): send Chat custom tool calls and results to a Responses upstream",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T22:37:23Z"
+        },
+        {
+          "n": 21266,
+          "head": "23303360028d637bee418162b4801c59dba95a7b",
+          "title": "fix: translate PT/DE text in run-next.mjs and chatgpt-web-codex-mcp.mjs to English",
+          "author": "ywt-helloworld",
+          "labeledAt": "2026-12-17T22:37:28Z"
+        },
+        {
+          "n": 20613,
+          "head": "e240e647fb6bc575a85c8bccf6deaf1b8e138b5c",
+          "title": "feat(usage): allow configuring provider limits sync concurrency via env",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-17T22:37:37Z"
         }
       ],
-      "startedAt": "2026-12-17T22:39:23.934Z",
+      "startedAt": "2026-12-17T22:42:26.382Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T22:41:35.949Z"
-  }
+  ]
 }
