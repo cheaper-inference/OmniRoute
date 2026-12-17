@@ -885,8 +885,9 @@ async function handleChatCoreInner({
   let drainUnpersistedHttpAttempts = () => {};
   // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
   let releaseClientAbortListener = () => {};
-  // Set once the pending row is registered; a throw before a stream takes the row over calls it.
-  let releasePendingRowOnThrow: (() => void) | null = null;
+  // Set once the pending row is registered. Every place that finalizes the row calls it, and the
+  // row is released at most once: a throw after a release must not lower the counter again.
+  let finalizePendingRow: () => void = () => {};
 
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
@@ -1105,7 +1106,10 @@ async function handleChatCoreInner({
   const pendingRequestOwner = pendingConnId
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
-  releasePendingRowOnThrow = () =>
+  let pendingRowReleased = false;
+  finalizePendingRow = () => {
+    if (pendingRowReleased) return;
+    pendingRowReleased = true;
     trackPendingRequest(
       model,
       provider,
@@ -1114,6 +1118,7 @@ async function handleChatCoreInner({
       undefined,
       pendingRequestOwner ?? pendingRequestId
     );
+  };
 
   // Initialize rate limit settings from persisted DB (once, lazy)
   await initializeRateLimits();
@@ -1532,7 +1537,7 @@ async function handleChatCoreInner({
       headers: clientRawRequest?.headers ?? null,
     })
   ) {
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    finalizePendingRow();
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
       "Reasoning continuation is not compatible with the selected target"
@@ -2602,7 +2607,7 @@ async function handleChatCoreInner({
     log,
   });
   if (outputBudget.ok === false) {
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    finalizePendingRow();
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
       outputBudget.message,
@@ -2930,7 +2935,7 @@ async function handleChatCoreInner({
       headers: clientRawRequest?.headers,
       log,
     });
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    finalizePendingRow();
     return result;
   }
 
@@ -3003,7 +3008,7 @@ async function handleChatCoreInner({
   } catch (error) {
     // Final continuation policy can invalidate otherwise valid source history.
     // Release this request's owner before invoking fallible error/plugin handling.
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    finalizePendingRow();
     return await buildRequestTranslationErrorResult({
       error,
       traceId,
@@ -3040,7 +3045,7 @@ async function handleChatCoreInner({
     model
   );
   if (toolCallingCheck.blocked) {
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    finalizePendingRow();
     return createErrorResult(400, toolCallingCheck.message!, null, "tool_calling_not_supported");
   }
 
@@ -3078,8 +3083,7 @@ async function handleChatCoreInner({
     isCombo,
     comboStepId,
     comboExecutionKey,
-    finalizePendingRequest: () =>
-      trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId),
+    finalizePendingRequest: finalizePendingRow,
     log,
     signal: clientRawRequest?.signal,
   });
@@ -3096,14 +3100,14 @@ async function handleChatCoreInner({
     if (!fit.compatible) {
       const msg = buildCapabilityMismatchMessage(fit.terminalReason!, provider, effectiveModel);
       log?.warn?.("CAPABILITY", msg);
-      trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+      finalizePendingRow();
       return createErrorResult(400, msg, null, fit.terminalReason, "invalid_request_error");
     }
   }
   // Get the executor; a search-only provider gets the typed 400 on every chat route (#17858)
   const { executor, rejected } = await resolveChatExecutor(resolveExecutorWithProxy, provider, log);
   if (rejected) {
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestId);
+    finalizePendingRow();
     return rejected;
   }
   const getExecutionCredentials = () => {
@@ -3287,7 +3291,7 @@ async function handleChatCoreInner({
             : `${tokenBreach.scopeType} "${tokenBreach.scopeValue}"`;
         // FIX 6: clear the pending request marker before the early return so we do
         // not leak a phantom pending request (start was tracked at line ~1847).
-        trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+        finalizePendingRow();
         // FIX 5: tag this as a per-API-key token-limit breach (errorCode
         // TOKEN_LIMIT_EXCEEDED) so the combo loop can distinguish it from an
         // upstream 429 and NOT cool shared accounts / retry it transiently.
@@ -3312,7 +3316,7 @@ async function handleChatCoreInner({
   if (provider === "gemini") {
     try {
       if (isTpmExhausted(effectiveModel)) {
-        trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+        finalizePendingRow();
         const rejected = createErrorResult(
           HTTP_STATUS.RATE_LIMITED,
           `Gemini TPM rate limit reached for ${effectiveModel}. Please try again later.`,
@@ -3920,6 +3924,7 @@ async function handleChatCoreInner({
   let pipelineRecovered = false;
   if (stream) {
     const streamingOutcome = await runStreamingResponse({
+      finalizePendingRow,
       cachePrincipalId,
       reportSignatureFailure,
       apiKeyInfo,
@@ -4005,6 +4010,7 @@ async function handleChatCoreInner({
   // Non-streaming response
   if (!stream) {
     const nonStreamingOutcome = await runNonStreamingResponse({
+      finalizePendingRow,
       agentContext,
       reportSignatureFailure,
       geminiPromptCacheMode,
@@ -4153,6 +4159,7 @@ async function handleChatCoreInner({
   }
 
   const streamingTailOutcome = await runStreamingTail({
+    finalizePendingRow,
     agentContext,
     upstreamHttpSelection,
     geminiPromptCacheMode,
@@ -4246,7 +4253,7 @@ async function handleChatCoreInner({
     // until the age sweep. A stream that was handed off owns the row; release it only otherwise.
     if (!turnExecutionHandedOffToStream) {
       try {
-        releasePendingRowOnThrow?.();
+        finalizePendingRow();
       } catch {}
     }
     throw error;

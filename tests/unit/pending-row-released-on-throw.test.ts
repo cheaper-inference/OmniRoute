@@ -10,7 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
-const { getPendingRequests, getPendingById, clearPendingRequests } =
+const { getPendingRequests, getPendingById, clearPendingRequests, trackPendingRequest } =
   await import("../../src/lib/usage/usageHistory.ts");
 
 const noopLog = { debug() {}, info() {}, warn() {}, error() {} };
@@ -90,4 +90,61 @@ test("the original error is rethrown unchanged", async () => {
   }
   assert.equal(caught?.code, "PROVIDER_RETIRED");
   assert.equal(caught?.status, 410);
+});
+
+// Without a connection id there is no detail row to check: only the per-model counter moves, so a
+// second release for the same request takes a count that belongs to another request.
+test("a throw after the non-streaming leg already released the row releases it once", async (t) => {
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  let upstreamAnswered = false;
+  t.mock.method(DefaultExecutor.prototype, "execute", async () => {
+    upstreamAnswered = true;
+    return {
+      response: new Response(
+        JSON.stringify({
+          choices: [{ message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      ),
+      url: "https://example.invalid/chat",
+      headers: {},
+      transformedBody: {},
+    };
+  });
+  // Once the upstream answered, the next log call fails: the leg releases the row in its own catch
+  // and rethrows into handleChatCore, which must not release the same row a second time.
+  const failingLog = () => {
+    if (upstreamAnswered) throw new Error("log sink failed");
+  };
+  const body = {
+    model: "openai/gpt-4o",
+    stream: false,
+    messages: [{ role: "user", content: "hi" }],
+  };
+  const modelKey = "gpt-4o (openai)";
+  // Another request of the same model is still open and holds one count.
+  trackPendingRequest("gpt-4o", "openai", null, true);
+  assert.equal(getPendingRequests().byModel[modelKey], 1);
+  await assert.rejects(
+    () =>
+      handleChatCore({
+        body: structuredClone(body),
+        modelInfo: { provider: "openai", model: "gpt-4o", extendedContext: false },
+        credentials: { apiKey: "unit-test-key", providerSpecificData: {} },
+        log: { debug: failingLog, info: failingLog, warn: failingLog, error: failingLog },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: "application/json" }),
+        },
+        userAgent: "unit-test",
+      } as never),
+    /log sink failed/
+  );
+  assert.equal(
+    getPendingRequests().byModel[modelKey],
+    1,
+    "the failed request gives back its own count once and leaves the other request's count"
+  );
 });
