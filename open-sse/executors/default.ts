@@ -20,6 +20,10 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
@@ -179,6 +183,7 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
+  fireworks: ["reasoning"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
@@ -357,8 +362,13 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
-      case "siliconflow": {
+      case "siliconflow":
+      case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);
+        // The Bearer key goes to this URL, so Infomaniak never runs over plain http.
+        if (this.provider === "infomaniak" && !/^https:\/\//i.test(baseUrl.trim())) {
+          throw new Error("Infomaniak requires an https:// Base URL");
+        }
         return normalizeOpenAIChatUrl(baseUrl);
       }
       case "ollama-local":
@@ -422,6 +432,11 @@ export class DefaultExecutor extends BaseExecutor {
           messagesUrl: this.config.messagesUrl,
           defaultChatUrl: this.config.baseUrl,
         });
+      }
+      case "anthropic": {
+        const entry = getRegistryEntry("anthropic");
+        const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
       }
       case "claude":
       case "glm":

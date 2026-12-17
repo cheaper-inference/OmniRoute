@@ -683,6 +683,11 @@ export function isQuotaWindowBoundedParkEnabled(): boolean {
     return false;
   }
 }
+
+export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
+}
+
 /**
  * Image generation long jobs (#16260). Opt-in: off keeps the fixed image fetch budget, no
  * caller cancellation (499) and no Playground SSE wrapping.

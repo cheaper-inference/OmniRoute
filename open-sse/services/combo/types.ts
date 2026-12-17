@@ -118,6 +118,8 @@ export function modelAvailabilitySkipReason(
 }
 
 export type ComboRelayOptions = {
+  /** Request-scoped lookup for the account pin used by credential selection. */
+  lookupSessionAffinityConnectionId?: (provider: string) => Promise<string | null>;
   sessionId?: string | null;
   /** The existing OAuth reservation key, used only to score account occupancy on this request. */
   occupancySessionKey?: string | null;

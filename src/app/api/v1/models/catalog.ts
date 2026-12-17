@@ -1,3 +1,4 @@
+import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
@@ -1344,6 +1345,7 @@ async function prepareCatalogBuild(
     const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
 
     if (
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
       isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, alias) ||
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId)
@@ -1518,7 +1520,11 @@ async function prepareCatalogBuild(
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
       if (!Array.isArray(syncedModels) || syncedModels.length === 0) continue;
-      if (blockedProviders.has(providerId)) continue;
+      if (
+        blockedProviders.has(providerId) ||
+        isKimiApiProviderBlocked(providerId, blockedProviders)
+      )
+        continue;
       if (providerId === "reka") continue;
 
       const prefix = providerIdToPrefix[providerId];
@@ -1820,7 +1826,8 @@ async function prepareCatalogBuild(
     if (
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId) ||
-      blockedProviders.has(provider)
+      blockedProviders.has(provider) ||
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)
     ) {
       return false;
     }
@@ -2104,6 +2111,7 @@ async function prepareCatalogBuild(
       const prefix = providerIdToPrefix[providerId];
       const alias = prefix || providerIdToAlias[providerId] || providerId;
       const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
+      if (isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)) continue;
       // #12058: see the static loop — the alias row is the only row here.
       const selfAliased = canonicalProviderId === alias;
 
@@ -2354,6 +2362,7 @@ async function prepareCatalogBuild(
       if (
         blockedProviders.has(providerKey) ||
         blockedProviders.has(canonicalProviderId) ||
+        isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
         isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, providerKey)
       ) {
         continue;
@@ -2471,7 +2480,8 @@ async function prepareCatalogBuild(
   for (const conn of connections) {
     const providerId = typeof conn.provider === "string" ? conn.provider : null;
     if (!providerId) continue;
-    if (blockedProviders.has(providerId)) continue;
+    if (blockedProviders.has(providerId) || isKimiApiProviderBlocked(providerId, blockedProviders))
+      continue;
 
     const fallbackModels = getCompatibleFallbackModels(providerId);
     if (!Array.isArray(fallbackModels) || fallbackModels.length === 0) continue;

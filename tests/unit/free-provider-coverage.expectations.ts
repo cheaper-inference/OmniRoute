@@ -1281,15 +1281,21 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   nvidia: {
     ...w05([[["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"]], {
       live: [
-        {
-          modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b",
-          freeType: "recurring-uncapped",
-          monthlyTokens: 0,
-          poolKey: "nvidia",
-          tos: "caution",
-          trainsOnPrompts: true,
-        },
-      ],
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "poolside/laguna-xs-2.1",
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "moonshotai/kimi-k3.1-pro",
+        "stepfun-ai/step-5-preview",
+      ].map((modelId) => ({
+        modelId,
+        freeType: "recurring-uncapped",
+        monthlyTokens: 0,
+        poolKey: "nvidia",
+        tos: "caution" as const,
+        trainsOnPrompts: true,
+      })),
       hasFree: true,
       freeNote: /Developer Program.*prototyping/,
     }),

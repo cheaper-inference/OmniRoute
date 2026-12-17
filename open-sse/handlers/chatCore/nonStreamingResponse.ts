@@ -60,6 +60,7 @@ import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailCont
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { PIPELINE_ACCOUNT_BLOCK_MS } from "../../services/accountSemaphore.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
 import {
   createRequestFamilyFallback,
@@ -335,7 +336,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           lockModel,
           recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
           markAccountSemaphoreBlocked: (key) => {
-            markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+            markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
           },
           isolateProbeFailures: () => shouldIsolateProbeFailures(),
           onCodexScopeRateLimited: async (params) => {
@@ -625,6 +626,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -921,6 +923,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,

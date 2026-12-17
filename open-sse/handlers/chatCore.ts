@@ -47,7 +47,10 @@ import {
   buildDefaultAllowClaudeMessage,
   applyClaudeClassifierReasoningDefault,
 } from "./chatCore/claudeClassifierCompat.ts";
-import { enforceFinalOutputTokenBudget } from "./chatCore/finalOutputBudget.ts";
+import {
+  enforceFinalOutputTokenBudget,
+  requiredOutputHeadroom,
+} from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
@@ -116,6 +119,7 @@ import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
 import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
+import { hasUnsupportedRemoteVisionImages } from "./chatCore/nativeVisionTransport.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import {
@@ -202,6 +206,7 @@ import { COOLDOWN_MS, HTTP_STATUS } from "../config/constants.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { classifyProviderError, PROVIDER_ERROR_TYPES } from "../services/errorClassifier.ts";
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "../services/coolingOptOut.ts";
 
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
 import { shouldKeepConnectionActiveOnRateLimit } from "./chatCore/rateLimitConnectionGuard.ts";
@@ -339,9 +344,11 @@ import {
   updateFromResponseBody,
   initializeRateLimits,
 } from "../services/rateLimitManager.ts";
+import { isKimiCapacityObservation } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
   getCanonicalLockProvider,
+  hasPerModelQuota,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
@@ -354,6 +361,7 @@ import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
 import {
   compressContext,
+  compactCachedContext,
   estimateTokens,
   resolveTokenLimit,
   getComboTargetTokenLimit,
@@ -370,6 +378,7 @@ import type {
 } from "../services/compression/types.ts";
 import {
   mustKeepAutomaticPrefixHistoryVerbatim,
+  shouldPreserveCachedHistory,
   type CachingDetectionContext,
 } from "../services/compression/cachingAware.ts";
 import { runLiveZoneCompression } from "./chatCore/liveZoneCompression.ts";
@@ -602,6 +611,9 @@ async function handleChatCoreInner({
   onCredentialsRefreshed,
   onRequestSuccess,
   onStreamFailure,
+  // Told when the token endpoint rejects this account's refresh token (see deactivateOnRevokedRefresh).
+  // Optional: callers that do not track revocation (responses, model validation) leave it unset.
+  onCredentialRefreshRejected = undefined,
   onDisconnect,
   clientRawRequest,
   connectionId,
@@ -638,6 +650,7 @@ async function handleChatCoreInner({
   // applied to a CLONE of `body` at the persistAttemptLogs sink (surface 1) —
   // the model-bound `body` itself is never touched.
   videoBridgeLog = undefined,
+  checkVisionUrls = false,
   fallbackAttempts = undefined,
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null, // #14116: caller's pinned/requested connection, vs credentials.connectionId below
@@ -1043,6 +1056,15 @@ async function handleChatCoreInner({
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
   });
+  if (checkVisionUrls && hasUnsupportedRemoteVisionImages(provider, targetFormat, body)) {
+    return createErrorResult(
+      HTTP_STATUS.BAD_REQUEST,
+      "This target requires inline image data",
+      null,
+      "unsupported_media_input",
+      "invalid_request_error"
+    );
+  }
   const nativeResponsesPassthrough =
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
@@ -1571,6 +1593,9 @@ async function handleChatCoreInner({
   let reactiveContextCompactionEnabled = false;
   // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
+  // Cacheable upstream targets (shouldPreserveCachedHistory) set it too, independently of the
+  // prompt-compression mode: even mode=off still runs reactive compaction, and a cacheable
+  // upstream should let the client compact before the hard ceiling.
   let protectLiveZonePrefix = false;
   // Native Codex history stays out of reactive/last-resort compaction unless the default-off
   // NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED flag opts in (#16632; fails closed).
@@ -1631,6 +1656,13 @@ async function handleChatCoreInner({
     let promptCompressionEnabled =
       compressionSettingsResult.enabled && !compressionExcluded && apiKeyCompressionEnabled;
     reactiveContextCompactionEnabled = compressionSettingsResult.enabled && !compressionExcluded;
+    protectLiveZonePrefix = shouldPreserveCachedHistory(body, {
+      provider,
+      targetFormat,
+      model: effectiveModel,
+      geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
+      connectionCacheOverride,
+    });
     contextEditingEnabled = compressionSettingsResult.contextEditingEnabled;
     if (!apiKeyCompressionEnabled) {
       log?.debug?.("COMPRESSION", "Prompt compression disabled for this API key");
@@ -2082,8 +2114,10 @@ async function handleChatCoreInner({
             preserveRawPrefixOnMiss,
             runCompression,
           });
+          // An explicit compression budget takes precedence over keeping the prefix
+          // (Gemini/OpenCode lanes and cacheable targets alike).
           protectLiveZonePrefix =
-            preserveRawPrefixOnMiss &&
+            (protectLiveZonePrefix || preserveRawPrefixOnMiss) &&
             compressionConfig.targetTokens == null &&
             compressionConfig.targetRatio == null;
         } else {
@@ -2396,6 +2430,20 @@ async function handleChatCoreInner({
 
   const effectiveCompactionCeiling = getEffectiveCompactionCeiling(finalContextLimit);
 
+  // For cacheable Claude translations, reserve the same default output headroom
+  // as the final budget gate before deciding whether last-resort is necessary.
+  const requiredHeadroom =
+    protectLiveZonePrefix && contextLimitEnforced && !contextWindowChecksDisabled && body
+      ? requiredOutputHeadroom(
+          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider
+        )
+      : 0;
+  // Unsourced limits (contextLimitEnforced false) get no headroom, so the ceiling stays
+  // the same one the generic last-resort pass uses.
+  const lastResortCeiling =
+    requiredHeadroom > 0
+      ? Math.min(effectiveCompactionCeiling, finalContextLimit - requiredHeadroom)
+      : effectiveCompactionCeiling;
   // Last-resort compaction against the concrete input budget (not the 70% threshold).
   // Covers cases where the proactive pass was skipped or still left the request oversized (#8560).
   // One compressContext pass sizes messages to `ceiling - tools` and stops. System,
@@ -2407,10 +2455,43 @@ async function handleChatCoreInner({
   while (
     reactiveContextCompactionEnabled &&
     !skipNativeCodexReactiveCompaction &&
-    finalEstimatedInputTokens >= effectiveCompactionCeiling &&
+    finalEstimatedInputTokens >= lastResortCeiling &&
     body &&
     lastResortPasses < 3
   ) {
+    // A cacheable target never goes through compressContext: it would rewrite retained
+    // messages and move the cached prefix. compactCachedContext checks the fit itself
+    // and either omits whole middle units once, or fails closed for the final gate.
+    if (protectLiveZonePrefix) {
+      const cachedAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+      const restoreCached = (candidate: Record<string, unknown>) =>
+        cachedAdapter.adapted
+          ? cachedAdapter.restore(candidate, { dropMissingMappedItems: true })
+          : candidate;
+      const cachedResult = compactCachedContext(cachedAdapter.body as Record<string, unknown>, {
+        maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
+        fits: (candidate) =>
+          estimateCalibratedFinalInputTokens(restoreCached(candidate), provider, effectiveModel) <
+          lastResortCeiling,
+      });
+      lastResortPasses += 1;
+      if (!cachedResult.compressed) break;
+      body = restoreCached(cachedResult.body);
+      finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+      finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
+        body,
+        provider,
+        effectiveModel,
+        finalInputBreakdown
+      );
+      log?.info?.(
+        "CONTEXT",
+        `Last-resort context compaction: ${cachedResult.stats.original} → ${cachedResult.stats.final} message tokens ` +
+          `(cache-stable prefix, ${cachedResult.stats.omitted} middle messages omitted; ` +
+          `final input ${finalInputBreakdown.total}; limit ${finalContextLimit})`
+      );
+      break;
+    }
     const messageBudget = resolveLastResortMessageBudget({
       ceiling: effectiveCompactionCeiling,
       calibratedTokens: finalEstimatedInputTokens,
@@ -3306,6 +3387,12 @@ async function handleChatCoreInner({
     return null;
   };
 
+  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
+  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
+  const reportRefreshRejected = (code: string) => {
+    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
+  };
+
   // The pipeline path drops a non-token refresh result, so a revoked refresh token
   // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
   // "park as expired" branch: the connection stayed active and every short cooldown
@@ -3327,6 +3414,9 @@ async function handleChatCoreInner({
       const latest = await readLatestRefreshToken(targetConnectionId);
       if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
       const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
+      // The pipeline returns the original upstream failure (often a plain 401), which says
+      // nothing about revocation: let the caller know this account's credential is dead.
+      reportRefreshRejected(code);
       await writeTerminalStatus(
         targetConnectionId,
         {
@@ -3391,6 +3481,7 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
 
@@ -3556,7 +3647,9 @@ async function handleChatCoreInner({
               connectionId: errorConnectionId,
               credentials,
             });
-            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller) {
+            // #2997: an opted-out connection is never blocked on the account semaphore.
+            const semaphoreBlockAllowed = !isConnectionCoolingDisabled(errorConnectionId);
+            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller && semaphoreBlockAllowed) {
               markAccountSemaphoreBlocked(accountSemaphoreKey, quotaCooldownMs);
             }
             if (deferAntigravityQuotaStateToCaller) {
@@ -3617,6 +3710,20 @@ async function handleChatCoreInner({
               const quotaScope = getQuotaScopeLabelForProvider(provider, targetModel);
               console.warn(
                 `[provider] Node ${errorConnectionId} ${quotaScope}-only quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (cooldown_scope=${quotaScope}, ttl_source=${retryAfterMs ? "upstream" : "inferred"}, connection stays active)`
+              );
+            } else if (
+              // #2997: lockModelIfPerModelQuota reports false for an opted-out connection,
+              // but a per-model quota refusal is still no account verdict: record it only.
+              hasPerModelQuota(provider, model) &&
+              isConnectionCoolingDisabled(errorConnectionId)
+            ) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
               );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys

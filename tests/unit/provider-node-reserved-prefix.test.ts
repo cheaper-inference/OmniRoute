@@ -96,6 +96,17 @@ test("shared set contains REGISTRY ids and aliases (tokenrouter + trk)", () => {
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trk"), true);
 });
 
+test("legacy Moonshot API prefix remains reserved after consolidation", () => {
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("moonshot"), true);
+  assert.equal(isReservedProviderPrefix("moonshot"), true);
+  assert.equal(
+    createProviderNodeSchema.safeParse({ name: "Shadow", prefix: "moonshot", apiType: "chat" })
+      .success,
+    false
+  );
+  assert.equal(updateProviderNodeSchema.safeParse({ prefix: "moonshot" }).success, false);
+});
+
 test("shared guard keeps retired Felo ids reserved after registry removal", () => {
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("felo-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("felo"), true);
@@ -265,10 +276,18 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
   // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
   // and BharatCode (#22528), each id == alias: +4 (579 → 583).
-  assert.equal(RESERVED_PREFIX_COUNT, 583);
+  // The prov2 train registers Obscurify (#18463), Pareto (#19238), Lunomi (#22689) and
+  // Nodecode (#22917), each id == alias (+4), plus Infomaniak (#19770, alias imk) and
+  // IteraCompute (#21998, alias ic), id and alias each (+4): 583 → 591.
+  assert.equal(RESERVED_PREFIX_COUNT, 591);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -322,7 +341,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);
