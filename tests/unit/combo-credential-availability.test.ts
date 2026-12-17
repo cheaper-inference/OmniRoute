@@ -59,3 +59,14 @@ test("healthy credentials remain available and legacy availability reasons remai
   assert.equal(modelAvailabilitySkipReason(false), "availability");
   assert.equal(modelAvailabilitySkipReason("model_not_in_catalog"), "model_not_in_catalog");
 });
+
+test("only a verified preflight quota verdict is marked exhausted", () => {
+  assert.deepEqual(
+    getComboCredentialAvailability({ allRateLimited: true, quotaExhausted: true }, NOW),
+    { available: false, reason: "quota_exhausted" }
+  );
+  assert.deepEqual(
+    getComboCredentialAvailability({ allRateLimited: true, lastErrorCode: 429, retryAfter: FUTURE }, NOW),
+    { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
+  );
+});

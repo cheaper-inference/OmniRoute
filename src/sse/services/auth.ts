@@ -1006,6 +1006,8 @@ function quotaRejection<T extends object>(
   } else {
     invalidateManagedLease(options, "QUOTA_UNAVAILABLE");
   }
+  // Non-enumerable so direct selection's enumerable rejection shape stays unchanged (#20407).
+  Object.defineProperty(result, "quotaExhausted", { value: true });
   return result;
 }
 

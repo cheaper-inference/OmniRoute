@@ -73,7 +73,7 @@ async function run(
     connectionId?: string;
     config?: Record<string, unknown>;
     settings?: Record<string, unknown> | null;
-    available?: (modelStr: string) => Promise<boolean> | boolean;
+    available?: import("../../open-sse/services/combo/types.ts").IsModelAvailable;
   } = {}
 ) {
   const calls: string[] = [];
@@ -778,3 +778,24 @@ for (const [metric, advances] of [
     );
   });
 }
+
+test("the protected Codex target advances from preflight only on confirmed quota exhaustion", async () => {
+  const primary = "codex/primary";
+  const quota = { available: false, reason: "quota_exhausted" } as const;
+  const { result, calls } = await run(response(503, "unreachable"), {
+    enabled: true,
+    primary,
+    available: (modelStr) => modelStr === primary ? quota : true,
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["anthropic/backup"]);
+
+  const cooldown = { available: false, reason: "connection_cooldown", retryAfterMs: 60000 } as const;
+  const blocked = await run(response(503, "unreachable"), {
+    enabled: true,
+    primary,
+    available: (modelStr) => modelStr === primary ? cooldown : true,
+  });
+  assert.equal(blocked.result.status, 503);
+  assert.deepEqual(blocked.calls, []);
+});

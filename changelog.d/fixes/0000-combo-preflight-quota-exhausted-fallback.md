@@ -1,0 +1,1 @@
+- **fix(combo):** propagate confirmed preflight `quotaExhausted` verdicts from `getProviderCredentials` through `getComboCredentialAvailability` so `fallbackOnlyOnQuotaExhaustion` priority targets advance on verified quota exhaustion without bypassing ordinary connection cooldowns

@@ -13,6 +13,9 @@ export function getComboCredentialAvailability(
     return false;
   }
   if (!("allRateLimited" in credentials) || !credentials.allRateLimited) return true;
+  if ("quotaExhausted" in credentials && credentials.quotaExhausted === true) {
+    return { available: false, reason: "quota_exhausted" };
+  }
 
   // Auth returns an ISO deadline, not Retry-After header seconds. Missing,
   // malformed or expired hints must not fabricate a new cooldown deadline.

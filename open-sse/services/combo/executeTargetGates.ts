@@ -375,6 +375,23 @@ export async function evaluateExecuteTargetGates(opts: {
       return skipAgentGuardRefusal(deps, target, bumpFallback);
     const skipReason = modelAvailabilitySkipReason(available);
     if (skipReason) {
+      if (
+        protectedPriorityTarget &&
+        typeof available === "object" &&
+        available.reason === "quota_exhausted"
+      ) {
+        state.observeFailure(true, target.executionKey);
+        if (state.targetFailureTrust.get(target.executionKey)?.allObservedFailuresQuota) {
+          recordComboDecision(deps.traceInvocationId, {
+            step: target.executionKey,
+            target: modelStr,
+            decision: "skipped_before_dispatch",
+            reason: "quota_cutoff",
+          });
+          bumpFallback();
+          return { kind: "skip", result: null };
+        }
+      }
       recordSkippedConnectionCooldown(state, available);
       deps.log.debug?.(
         "COMBO",
