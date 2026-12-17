@@ -17,10 +17,11 @@ function allowedToolsSpec(choice: unknown): ToolRecord | null {
     : record;
 }
 
-/** `mode` of an OpenAI `allowed_tools` choice (nested or flat), or null for any other choice. */
-export function allowedToolsMode(choice: unknown): string | null {
+/** Reduce an OpenAI `allowed_tools` choice to its mode; any other choice is returned as is. */
+export function resolveAllowedToolsChoice(choice: unknown): unknown {
   const spec = allowedToolsSpec(choice);
-  return spec ? String(spec.mode ?? "auto") : null;
+  if (!spec) return choice;
+  return spec.mode === "required" ? "required" : "auto";
 }
 
 /**

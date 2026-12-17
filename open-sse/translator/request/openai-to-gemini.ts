@@ -33,7 +33,7 @@ import {
   cleanJSONSchemaForAntigravity,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
-import { allowedToolsMode, filterAllowedTools } from "../helpers/geminiAllowedTools.ts";
+import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   isAntigravityEffortTierSelectionEnabled,
@@ -145,7 +145,6 @@ function convertOpenAIToolChoiceToGemini(choice: unknown): GeminiFunctionCalling
     }
     if (c.type === "none") return { mode: "NONE" };
     if (c.type === "required" || c.type === "any") return { mode: "ANY" };
-    if (allowedToolsMode(choice) === "required") return { mode: "ANY" };
   }
   return { mode: "VALIDATED" };
 }
@@ -870,7 +869,9 @@ function openaiToGeminiBase(
       result.tools.push({ googleSearch: {} });
     }
     if (result.tools.some((tool) => (tool.functionDeclarations?.length ?? 0) > 0)) {
-      const functionCallingConfig = convertOpenAIToolChoiceToGemini(body.tool_choice);
+      const functionCallingConfig = convertOpenAIToolChoiceToGemini(
+        resolveAllowedToolsChoice(body.tool_choice)
+      );
       // The forced name must match the DECLARED (sanitized) name or Gemini rejects
       // the config, so map it through the table buildGeminiTools filled above. A
       // name that matches no declared tool is left as the client sent it.
