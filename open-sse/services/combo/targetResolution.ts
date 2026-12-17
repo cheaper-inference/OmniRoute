@@ -222,7 +222,13 @@ async function describeWeightedExclusion(
   }
   if (isModelAvailable) {
     const availability = await isModelAvailable(target.modelStr, target);
-    if (typeof availability === "object" && availability?.reason === "connection_cooldown") {
+    if (
+      typeof availability === "object" &&
+      (availability?.reason === "connection_cooldown" ||
+        (availability?.reason === "quota_exhausted" &&
+          typeof availability.retryAfterMs === "number" &&
+          availability.retryAfterMs > 0))
+    ) {
       return exclude("connection_cooldown", availability.retryAfterMs);
     }
     if (availability !== true) return exclude("unavailable");

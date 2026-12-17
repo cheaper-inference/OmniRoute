@@ -73,7 +73,7 @@ async function run(
     connectionId?: string;
     config?: Record<string, unknown>;
     settings?: Record<string, unknown> | null;
-    available?: (modelStr: string) => Promise<boolean> | boolean;
+    available?: import("../../open-sse/services/combo/types.ts").IsModelAvailable;
   } = {}
 ) {
   const calls: string[] = [];
@@ -778,3 +778,77 @@ for (const [metric, advances] of [
     );
   });
 }
+
+test("the protected Codex target advances from preflight only on confirmed quota exhaustion", async () => {
+  const primary = "codex/primary";
+  const quota = { available: false, reason: "quota_exhausted" } as const;
+  const { result, calls } = await run(response(503, "unreachable"), {
+    enabled: true,
+    primary,
+    available: (modelStr) => modelStr === primary ? quota : true,
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, ["anthropic/backup"]);
+
+  const cooldown = { available: false, reason: "connection_cooldown", retryAfterMs: 60000 } as const;
+  const blocked = await run(response(503, "unreachable"), {
+    enabled: true,
+    primary,
+    available: (modelStr) => modelStr === primary ? cooldown : true,
+  });
+  assert.equal(blocked.result.status, 503);
+  assert.deepEqual(blocked.calls, []);
+});
+
+test("weighted combo preserves 503 Retry-After for timed quota_exhausted availability", async () => {
+  const timedQuota = {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 45_000,
+  } as const;
+  const combo = {
+    name: `weighted-quota-${Math.random()}`,
+    strategy: "weighted",
+    models: [
+      { kind: "model" as const, model: "codex/primary", providerId: "codex", weight: 50 },
+      { kind: "model" as const, model: "anthropic/backup", providerId: "anthropic", weight: 50 },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log: log(),
+    isModelAvailable: async () => timedQuota,
+    handleSingleModel: async () => ok("unexpected"),
+  });
+  assert.equal(result.status, 503);
+  assert.ok(result.headers.get("retry-after"));
+});
+
+test("priority combo retains timed quota_exhausted retryAfter when backup returns 402", async () => {
+  const timedQuota = {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 45_000,
+  } as const;
+  const combo = {
+    name: `priority-timed-quota-${Math.random()}`,
+    strategy: "priority",
+    models: [model("codex/primary"), model("anthropic/backup")],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log: log(),
+    isModelAvailable: async (modelStr) => (modelStr === "codex/primary" ? timedQuota : true),
+    handleSingleModel: async () => response(402, "payment required"),
+  });
+  assert.equal(result.status, 429);
+  assert.ok(result.headers.get("retry-after"));
+});

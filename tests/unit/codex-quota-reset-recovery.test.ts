@@ -348,3 +348,40 @@ test("active recovery cooldown suppressing recovery still invalidates held lease
   assert.equal(calls, 1);
   assert.equal(leases.getActiveExclusiveConnectionLease(owner), null);
 });
+test("mixed pool with non-quota cooldown sibling does not mark quotaExhausted", async () => {
+  const exhausted = await seed(99);
+  cache.getQuotaCache(exhausted.id)!.quotas.weekly.observedAt = Date.now();
+  const cooling = await seed(5);
+  await providers.updateProviderConnection(cooling.id, {
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+    errorCode: "503",
+  });
+  const selected = await select([exhausted.id, cooling.id]);
+  assert.equal(selected?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (selected ?? {}), false);
+});
+test("live preflight propagates confirmed exhaustion without marking quota_unavailable", async () => {
+  await settings.updateSettings({
+    resilienceSettings: { quotaPreflight: { enabled: true, minRemainingPercent: 5 } },
+  });
+  const confirmed = await seed(5);
+  preflight.registerQuotaFetcher("codex", async () => ({
+    percentUsed: 0.99,
+    windows: { weekly: { percentUsed: 0.99, resetAt: resetAt() } },
+  }));
+  const confirmedResult = await select([confirmed.id]);
+  assert.equal(confirmedResult?.allRateLimited, true);
+  assert.equal((confirmedResult as { quotaExhausted?: boolean })?.quotaExhausted, true);
+
+  const unavailable = await seed(5);
+  await providers.updateProviderConnection(unavailable.id, {
+    providerSpecificData: {
+      ...unavailable.providerSpecificData,
+      allowPaidCredits: true,
+    },
+  });
+  preflight.registerQuotaFetcher("codex", async () => null);
+  const unavailableResult = await select([unavailable.id]);
+  assert.equal(unavailableResult?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (unavailableResult ?? {}), false);
+});

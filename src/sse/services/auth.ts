@@ -850,7 +850,9 @@ function buildQuotaPreflightRateLimitedResult(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
-  }>
+    confirmedQuotaExhausted?: boolean;
+  }>,
+  markQuotaExhausted = false
 ) {
   const retryAfter =
     getEarliestFutureDate(blockedByPreflight.map((entry) => entry.resetAt ?? null)) ||
@@ -866,13 +868,17 @@ function buildQuotaPreflightRateLimitedResult(
 
   log.info("AUTH", `${provider} | quota preflight filtered account(s): ${blockedSummary}`);
 
-  return {
+  const result = {
     allRateLimited: true,
     retryAfter,
     retryAfterHuman: formatRetryAfter(retryAfter),
     lastError: `All ${provider} accounts blocked by quota preflight`,
     lastErrorCode: 429,
   };
+  if (markQuotaExhausted) {
+    Object.defineProperty(result, "quotaExhausted", { value: true });
+  }
+  return result;
 }
 
 // Provider-scoped mutexes prevent race conditions during account selection without
@@ -995,16 +1001,38 @@ function quotaRecoveryBlocker(
       ),
   };
 }
+function hasNonQuotaCooldownSibling(
+  connections: ProviderConnectionView[],
+  connectionFilterStatus: Map<string, string>,
+  provider: string,
+  requestedModel?: string | null
+): boolean {
+  return connections.some((c) => {
+    const status = connectionFilterStatus.get(c.id);
+    if (status === "modelLocked" || status === "verificationRequired") return true;
+    if (status !== "rateLimited") return false;
+    return (
+      isTransportCooldownErrorCode(c.errorCode) ||
+      !isQuotaExhaustedForRequest(c.id, provider, requestedModel, c.providerSpecificData)
+    );
+  });
+}
+
 function quotaRejection<T extends object>(
   result: T,
   provider: string,
   options: CredentialSelectionOptions,
-  meta: QuotaRejectionMeta
+  meta: QuotaRejectionMeta,
+  markQuotaExhausted = true
 ): T {
   if (provider === "codex" && options._deferQuotaLeaseInvalidation) {
     Object.defineProperty(result, QUOTA_REJECTION_META, { value: meta });
   } else {
     invalidateManagedLease(options, "QUOTA_UNAVAILABLE");
+  }
+  if (markQuotaExhausted) {
+    // Non-enumerable so direct selection's enumerable rejection shape stays unchanged (#20407).
+    Object.defineProperty(result, "quotaExhausted", { value: true });
   }
   return result;
 }
@@ -2111,7 +2139,8 @@ export async function getProviderCredentials(
           blockers: peakHourEligibleConnections.map((connection) =>
             quotaRecoveryBlocker(connection, requestedModel, "policy")
           ),
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
@@ -2239,7 +2268,8 @@ export async function getProviderCredentials(
               quotaRecoveryBlocker(connection, requestedModel, "exhausted")
             ),
           ],
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
@@ -2693,6 +2723,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
+    confirmedQuotaExhausted?: boolean;
   }> = [];
   const excludedConnectionIds = normalizeExcludedConnectionIds(
     excludeConnectionId,
@@ -2721,7 +2752,14 @@ export async function getProviderCredentialsWithQuotaPreflight(
     if (!credentials) {
       if (blockedByPreflight.length > 0) {
         finalQuotaRejection();
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const allPreflightConfirmed = blockedByPreflight.every(
+          (entry) => entry.confirmedQuotaExhausted !== false
+        );
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return null;
     }
@@ -2762,7 +2800,20 @@ export async function getProviderCredentialsWithQuotaPreflight(
         credentials.allRateLimited &&
         blockedByPreflight.length > 0
       ) {
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const credErrCode =
+          "lastErrorCode" in credentials ? (credentials.lastErrorCode as number | null | undefined) : null;
+        const poolBlockedByQuota =
+          "quotaExhausted" in credentials
+            ? credentials.quotaExhausted === true
+            : credErrCode == null || credErrCode === 429;
+        const allPreflightConfirmed =
+          poolBlockedByQuota &&
+          blockedByPreflight.every((entry) => entry.confirmedQuotaExhausted !== false);
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return credentials;
     }
@@ -2859,6 +2910,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
       id: connectionId,
       quotaPercent: preflight.quotaPercent,
       resetAt: unavailableUntil,
+      confirmedQuotaExhausted: preflight.reason !== "quota_unavailable",
     });
     excludedConnectionIds.add(connectionId);
     pendingCredentialSelection = await selectedCredentials.selectNextLeaseCandidate?.(connectionId);
