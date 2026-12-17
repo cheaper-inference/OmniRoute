@@ -137,6 +137,7 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "deepai",
   "deapi",
   "yir",
+  "wavespeed",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
@@ -234,6 +235,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
@@ -268,6 +270,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "tokenmarket",
   "tokenharbor",
   "jembatanai",
+  "aigrow",
+  "dagon",
   "demonroute",
   "daoxe",
   "gisoo",
@@ -276,6 +280,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "martllm",
   "cheapaimodel",
   "iteracompute",
+  "modapi",
+  "trustedrouter",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -309,6 +315,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "novita",
   "deapi",
   "yir",
+  "wavespeed",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).

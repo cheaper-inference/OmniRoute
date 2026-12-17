@@ -1002,6 +1002,10 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') }}
     runs-on: ubuntu-latest
+    # issues: read lets the sensitive-content step read the PR's labels for its waiver.
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1044,12 +1048,43 @@ jobs:
         run: npm run check:pr-evidence
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+      # Content that runs at install, build or test time, or hides what it does, read commit by
+      # commit: a later commit can take out what an earlier one already ran in CI. The script is
+      # taken from the base branch, or from the default branch when the base is older than the
+      # script, so a pull request cannot change the check that judges it. Only while neither
+      # branch has the script (the PR that adds it) does the PR's own copy run. The owner's
+      # protected-approved label waives the findings; the script reads the labels from the API,
+      # so a re-run after labelling sees it.
+      - name: Sensitive content, commit by commit
+        if: ${{ !cancelled() }}
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gate="scripts/check/check-pr-sensitive-content.mjs"
+          copy="$RUNNER_TEMP/check-pr-sensitive-content.mjs"
+          git fetch --no-tags origin "${DEFAULT_BRANCH}"
+          if git cat-file -e "origin/${GITHUB_BASE_REF}:${gate}" 2>/dev/null; then
+            echo "Running the copy from origin/${GITHUB_BASE_REF}."
+            git show "origin/${GITHUB_BASE_REF}:${gate}" > "$copy"
+          elif git cat-file -e "origin/${DEFAULT_BRANCH}:${gate}" 2>/dev/null; then
+            echo "The base has no copy; running the one from origin/${DEFAULT_BRANCH}."
+            git show "origin/${DEFAULT_BRANCH}:${gate}" > "$copy"
+          else
+            echo "Neither the base nor the default branch has the check yet; running this PR's copy."
+            cp "$gate" "$copy"
+          fi
+          node "$copy" --base="origin/${GITHUB_BASE_REF}" --summary-file=.artifacts/pr-sensitive-content.md
       - name: Publish PR test policy summary
         if: always()
         run: |
-          if [ -f .artifacts/pr-test-policy.md ]; then
-            cat .artifacts/pr-test-policy.md >> "$GITHUB_STEP_SUMMARY"
-          fi
+          for summary in .artifacts/pr-test-policy.md .artifacts/pr-sensitive-content.md; do
+            if [ -f "$summary" ]; then
+              cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
   build:
     name: Build

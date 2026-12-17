@@ -24,6 +24,16 @@ import {
   parseRetryAfterMs,
 } from "./pollRetry.ts";
 import { abortedVideoResult } from "./abort.ts";
+import {
+  WAVESPEED_BASE_URL,
+  WAVESPEED_FAILED_STATUSES,
+  WAVESPEED_RESULT_PATH,
+  WAVESPEED_SUBMIT_PATH,
+  encodeWavespeedModelPath,
+  isRetryableWavespeedPollStatus,
+  pickWavespeedModelInput,
+  readWavespeedFailure,
+} from "../mediaGeneration/wavespeed.ts";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -90,6 +100,12 @@ export type VideoJobPreset = {
     method: "POST";
     /** may contain {model} — substituted before POST */
     path: string;
+    /**
+     * Encodes the model id for the submit path. Defaults to `encodeURIComponent`, which
+     * turns a slash-separated id into one path segment; a provider whose model id IS the
+     * path (WaveSpeedAI: /api/v3/<owner>/<model>/<task>) supplies a per-segment encoder.
+     */
+    encodeModel?: (model: string) => string;
     buildBody: (params: {
       model?: string;
       prompt?: string;
@@ -126,8 +142,30 @@ export type VideoJobPreset = {
    * shape, which combo failover depends on.
    */
   resultNeedsAuth?: boolean;
+  /**
+   * Dot path to a base64 clip in the finished poll response, for providers that
+   * return the video inline instead of at a URL (FlexAI: `data.0.b64_json`). The
+   * bytes are decoded and stored through the media sink, then reported as a URL on
+   * this gateway, so the result has the same { url, format } shape as every other
+   * provider.
+   */
+  resultBase64Path?: string;
   /** format reported alongside the downloaded artifact */
   resultFormat?: string;
+  /**
+   * Reads a failure out of a submit or poll response that arrived with HTTP 2xx (an error
+   * envelope, or a failed job's reason). A returned failure ends the job with its status and
+   * message instead of the generic "Video job failed"; null means the response reports no
+   * failure. A `transient` failure on a poll is retried like a retryable HTTP status.
+   */
+  readFailure?: (
+    payload: unknown
+  ) => { status: number; message: string; transient?: boolean } | null;
+  /**
+   * Which failed status reads are retried (network errors arrive as 502/504). Defaults to
+   * 429/503. The submit request is never retried.
+   */
+  isRetryablePollStatus?: (status: number) => boolean;
   maxPolls: number;
   pollIntervalMs: number;
 };
@@ -353,6 +391,64 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 180,
     pollIntervalMs: 5000,
   },
+  // WaveSpeedAI prediction API (https://wavespeed.ai/docs). POST /api/v3/<model id> takes the
+  // model's own input and answers { code, message, data: { id, status } }; GET
+  // /api/v3/predictions/{id}/result moves data.status through created → processing →
+  // completed | failed, with public file URLs in data.outputs or the reason in data.error.
+  // Some failures arrive as HTTP 200 with a non-200 envelope `code`, hence readFailure.
+  "wavespeed-video-job": {
+    id: "wavespeed-video-job",
+    displayName: "WaveSpeedAI",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: WAVESPEED_BASE_URL,
+    submit: {
+      method: "POST",
+      path: WAVESPEED_SUBMIT_PATH,
+      encodeModel: encodeWavespeedModelPath,
+      buildBody: ({ prompt, duration, extras }) => ({
+        ...pickWavespeedModelInput(extras),
+        ...(prompt !== undefined ? { prompt } : {}),
+        ...(typeof duration === "number" ? { duration } : {}),
+      }),
+    },
+    taskIdPath: "data.id",
+    poll: { pathTemplate: WAVESPEED_RESULT_PATH },
+    statusPath: "data.status",
+    statusDone: ["completed"],
+    statusFailed: WAVESPEED_FAILED_STATUSES,
+    resultPath: "data.outputs",
+    readFailure: readWavespeedFailure,
+    isRetryablePollStatus: isRetryableWavespeedPollStatus,
+    maxPolls: 600,
+    pollIntervalMs: 1000,
+  },
+  // FlexAI (https://docs.flex.ai/inference-api/guides/video): POST /v1/videos/generations
+  // answers 202 with { id }; GET /v1/videos/generations/{id} moves through processing →
+  // completed | failed, and the completed response carries the clip inline as
+  // data[0].b64_json (served once). A 5 s MiniMax-H3 clip takes about 80 s.
+  "flexai-video-job": {
+    id: "flexai-video-job",
+    displayName: "FlexAI Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://api.flex.ai/v1",
+    submit: {
+      method: "POST",
+      path: "/videos/generations",
+      buildBody: ({ model, prompt, extras }) => ({ model, prompt, ...extras }),
+    },
+    taskIdPath: "id",
+    poll: { pathTemplate: "/videos/generations/{taskId}" },
+    statusPath: "status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "data",
+    resultBase64Path: "data.0.b64_json",
+    resultFormat: "mp4",
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
 };
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
@@ -514,7 +610,17 @@ async function runVideoJobGeneration({
     ),
   });
 
-  const submitPath = preset.submit.path.replace("{model}", encodeURIComponent(model));
+  const encodeModel = preset.submit.encodeModel ?? encodeURIComponent;
+  let submitPath: string;
+  try {
+    submitPath = preset.submit.path.replace("{model}", encodeModel(model));
+  } catch (err: unknown) {
+    return {
+      success: false,
+      status: 400,
+      error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)),
+    };
+  }
   const submitUrl = `${baseUrl}${submitPath}`; // baseUrl never ends with "/"
   const submitResult = await fetchJson(submitUrl, {
     method: preset.submit.method,
@@ -526,6 +632,14 @@ async function runVideoJobGeneration({
   if (signal?.aborted) return abortedVideoResult();
   if (submitResult.ok === false) {
     return { success: false, status: submitResult.status, error: submitResult.error };
+  }
+  const submitFailure = preset.readFailure?.(submitResult.data);
+  if (submitFailure) {
+    return {
+      success: false,
+      status: submitFailure.status,
+      error: sanitizeErrorMessage(submitFailure.message),
+    };
   }
 
   // preset.taskIdPath comes first; the rest only run when a provider omits the
@@ -559,6 +673,7 @@ async function runVideoJobGeneration({
     Math.max(1, Math.floor(windowCeilingMs / pollInterval))
   );
 
+  const isRetryable = preset.isRetryablePollStatus ?? isRetryablePollStatus;
   let consecutiveRetries = 0;
   let nextDelay = pollInterval;
   for (let attempt = 1; attempt <= maxPolls; attempt += 1) {
@@ -575,10 +690,7 @@ async function runVideoJobGeneration({
     if (signal?.aborted) return abortedVideoResult();
     if (pollResult.ok === false) {
       // #15536: 429/503 on a status query is transient - back off and keep polling.
-      if (
-        isRetryablePollStatus(pollResult.status) &&
-        consecutiveRetries < MAX_CONSECUTIVE_POLL_RETRIES
-      ) {
+      if (isRetryable(pollResult.status) && consecutiveRetries < MAX_CONSECUTIVE_POLL_RETRIES) {
         consecutiveRetries += 1;
         nextDelay = computePollRetryDelayMs(
           pollInterval,
@@ -590,7 +702,21 @@ async function runVideoJobGeneration({
       }
       return { success: false, status: pollResult.status, error: pollResult.error };
     }
+    const pollFailure = preset.readFailure?.(pollResult.data);
+    if (pollFailure?.transient && consecutiveRetries < MAX_CONSECUTIVE_POLL_RETRIES) {
+      consecutiveRetries += 1;
+      nextDelay = computePollRetryDelayMs(pollInterval, consecutiveRetries);
+      attempt -= 1;
+      continue;
+    }
     consecutiveRetries = 0;
+    if (pollFailure) {
+      return {
+        success: false,
+        status: pollFailure.status,
+        error: sanitizeErrorMessage(pollFailure.message),
+      };
+    }
 
     const status =
       readPath(pollResult.data, preset.statusPath) ??
@@ -599,6 +725,14 @@ async function runVideoJobGeneration({
       readPath(pollResult.data, "state");
     const jobState = isDoneStatus(status, preset.statusDone, preset.statusFailed);
     if (jobState === "done") {
+      if (preset.resultBase64Path) {
+        return storeInlineResult({
+          encoded: readPath(pollResult.data, preset.resultBase64Path),
+          preset,
+          presetName,
+          mediaSink,
+        });
+      }
       const url = preset.resultUrlTemplate
         ? `${baseUrl}${fillJobPathTemplate(preset.resultUrlTemplate, taskId, model)}`
         : readResultUrl(pollResult.data, preset.resultPath);
@@ -706,6 +840,55 @@ function sameOrigin(a: string, b: string): boolean {
  * The credential is only ever sent to the provider's own origin: a result URL on any other
  * host is rejected rather than fetched with the key attached.
  */
+/** Decode an inline base64 clip and serve it from this gateway (`resultBase64Path`). */
+function storeInlineResult({
+  encoded,
+  preset,
+  presetName,
+  mediaSink,
+}: {
+  encoded: unknown;
+  preset: VideoJobPreset;
+  presetName: string;
+  mediaSink?: VideoMediaSink;
+}): VideoJobResult {
+  if (typeof encoded !== "string" || !encoded) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job completed but no inline result found (${presetName})`,
+    };
+  }
+  if (!mediaSink) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job result could not be stored for serving (${presetName})`,
+    };
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length === 0) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job produced an empty artifact (${presetName})`,
+    };
+  }
+  const format = preset.resultFormat ?? "mp4";
+  const servedUrl = mediaSink.store(bytes, format);
+  if (!servedUrl) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job result could not be stored for serving (${presetName})`,
+    };
+  }
+  return {
+    success: true,
+    data: { created: Math.floor(Date.now() / 1000), data: [{ url: servedUrl, format }] },
+  };
+}
+
 async function storeAuthGatedResult({
   url,
   baseUrl,

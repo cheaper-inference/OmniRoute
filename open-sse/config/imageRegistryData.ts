@@ -421,6 +421,17 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "512x512"],
   },
 
+  // FlexAI answers with b64_json whatever response_format asks for.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "FLUX.1-schnell", name: "FLUX.1 schnell" }],
+    supportedSizes: ["1024x1024", "512x512"],
+  },
+
   antigravity: {
     id: "antigravity",
     baseUrl: "https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent",
@@ -783,6 +794,27 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "midjourney/midjourney-v8.2", name: "Midjourney V8.2 (Yir)" },
     ],
     supportedSizes: ["auto", "1024x1024", "1536x1024", "1024x1536"],
+  },
+
+  // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
+  // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
+  // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-image",
+    models: [
+      {
+        id: "wavespeed-ai/z-image/turbo",
+        name: "Z-Image Turbo (WaveSpeedAI)",
+        supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
+      },
+      { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
+      { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {
     id: "nanogpt",
