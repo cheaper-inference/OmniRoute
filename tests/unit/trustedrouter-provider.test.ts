@@ -274,7 +274,10 @@ test("trustedrouter marks a bad key invalid via /v1/key even though /v1/models i
     assert.equal(result.valid, false);
     assert.equal(result.error, "Invalid API key");
     assert.deepEqual(stub.calls, [KEY_CHECK_URL]);
-    assert.ok(lookups.includes("api.trustedrouter.com"), "the DNS check must hit the mock");
+    assert.ok(
+      lookups.some((hostname) => hostname === "api.trustedrouter.com"),
+      "the DNS check must hit the mock"
+    );
   } finally {
     stub.restore();
   }
@@ -288,7 +291,10 @@ test("trustedrouter marks a good key valid via /v1/key", async (t) => {
     assert.equal(result.valid, true);
     assert.equal(result.error, null);
     assert.deepEqual(stub.calls, [KEY_CHECK_URL]);
-    assert.ok(lookups.includes("api.trustedrouter.com"), "the DNS check must hit the mock");
+    assert.ok(
+      lookups.some((hostname) => hostname === "api.trustedrouter.com"),
+      "the DNS check must hit the mock"
+    );
   } finally {
     stub.restore();
   }
