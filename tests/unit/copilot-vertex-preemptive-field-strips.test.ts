@@ -15,6 +15,12 @@ const realFetch = globalThis.fetch;
 test.afterEach(() => {
   globalThis.fetch = realFetch;
 });
+// The executors open the SQLite singleton on first use; close it so the file leaves no open handle.
+test.after(async () => {
+  const core = await import("../../src/lib/db/core.ts");
+  core.resetDbInstance();
+  assert.equal((globalThis as { __omnirouteDb?: unknown }).__omnirouteDb, undefined);
+});
 
 const CONTEXT_MANAGEMENT = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
 
