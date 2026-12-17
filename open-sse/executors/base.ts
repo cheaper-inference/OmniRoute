@@ -1639,6 +1639,12 @@ export class BaseExecutor {
           connectionOptedIn: ccRequestDefaults.redactThinking === true,
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
+        // A schema removal names the tool as it was sent; the tool-name normalisation above has
+        // just renamed the fresh body's tools, so the removals are replayed once more.
+        transformedBody = reapplyDroppedClaudeFeatures(
+          transformedBody,
+          droppedClaudeFeatures
+        ) as typeof transformedBody;
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);

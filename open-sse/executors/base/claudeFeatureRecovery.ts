@@ -113,9 +113,21 @@ function strip(body: Body, key: string): Body | null {
 
 /** Keep a freshly built body (re-run of the same URL, fallback URL) free of what an earlier 400 refused. */
 export function reapplyDroppedClaudeFeatures(body: unknown, dropped: Set<string>): unknown {
-  let next = asRecord(body);
-  if (!next || dropped.size === 0) return body;
+  const record = asRecord(body);
+  if (!record || dropped.size === 0) return body;
+  let next = record;
   for (const key of dropped) next = strip(next, key) ?? next;
+  if (next === record) return body;
+  // The reverse tool-name map is non-enumerable: a spread copy drops it unless it is carried over.
+  const toolNameMap = record._toolNameMap;
+  if (toolNameMap instanceof Map && !(next._toolNameMap instanceof Map)) {
+    Object.defineProperty(next, "_toolNameMap", {
+      value: toolNameMap,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+  }
   return next;
 }
 
