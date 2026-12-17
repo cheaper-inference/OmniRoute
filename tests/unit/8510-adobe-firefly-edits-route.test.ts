@@ -18,6 +18,7 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "adobe-firefly-edits-
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const combosDb = await import("../../src/lib/db/combos.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const v1ModelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
@@ -226,4 +227,169 @@ test("#8510 v1 image edit POST surfaces Adobe Firefly rate-limit sentinel", asyn
   assert.equal(response.status, 429);
   assert.match(body.error.message, /All accounts rate limited/);
   assert.ok(!body.error.message.includes("at /"));
+});
+
+test("Firefly edit rejects a target that would silently drop a supplied reference", async () => {
+  await seedAdobeFireflyConnection();
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url) === ADOBE_FIREFLY_IMAGE_UPLOAD_URL) {
+      return Response.json({ images: [{ id: "wrong-partial-reference" }] });
+    }
+    if (String(url) === ADOBE_FIREFLY_IMAGE_SUBMIT_URL) {
+      return Response.json({ links: { result: "https://poll.example/job/partial" } });
+    }
+    assert.equal(String(url), "https://poll.example/job/partial");
+    return Response.json({
+      status: "COMPLETED",
+      outputs: [{ image: { presignedUrl: "https://cdn.example/partial.png" } }],
+    });
+  };
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "adobe-firefly/seedream-seedream-v4",
+        prompt: "combine both references",
+        images: [REF_A, REF_B],
+      }),
+    })
+  );
+  const body = (await response.json()) as ErrorResponseBody;
+  assert.equal(response.status, 422, JSON.stringify(body));
+  assert.equal(body.error.code, "unsupported_reference_count");
+  assert.equal(
+    body.error.message,
+    "Selected Adobe Firefly model cannot use all supplied edit images"
+  );
+  assert.deepEqual(urls, []);
+});
+
+test("Firefly edit gives the seedream-4 alias the same one-reference limit as its canonical variant", async () => {
+  await seedAdobeFireflyConnection();
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url) === ADOBE_FIREFLY_IMAGE_UPLOAD_URL) {
+      return Response.json({ images: [{ id: `alias-reference-${urls.length}` }] });
+    }
+    if (String(url) === ADOBE_FIREFLY_IMAGE_SUBMIT_URL) {
+      return Response.json({ links: { result: "https://poll.example/job/alias" } });
+    }
+    assert.equal(String(url), "https://poll.example/job/alias");
+    return Response.json({
+      status: "COMPLETED",
+      outputs: [{ image: { presignedUrl: "https://cdn.example/alias.png" } }],
+    });
+  };
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "adobe-firefly/seedream-4",
+        prompt: "combine both references",
+        images: [REF_A, REF_B],
+      }),
+    })
+  );
+  const body = (await response.json()) as ErrorResponseBody;
+  assert.equal(response.status, 422, JSON.stringify(body));
+  assert.equal(body.error.code, "unsupported_reference_count");
+  assert.equal(
+    body.error.message,
+    "Selected Adobe Firefly model cannot use all supplied edit images"
+  );
+  assert.deepEqual(urls, []);
+});
+
+test("Firefly edit never turns a reference into text-only generation", async () => {
+  await seedAdobeFireflyConnection();
+  const paths: string[] = [];
+  globalThis.fetch = async (url) => {
+    const pathname = new URL(String(url)).pathname;
+    paths.push(pathname);
+    assert.equal(pathname, "/v2/models/discovery");
+    return Response.json({
+      models: [
+        {
+          modelId: "gemini-flash",
+          modelVersions: {
+            "nano-banana-edit-zero": {
+              outputModality: ["image"],
+              requestSchema: {
+                properties: {
+                  prompt: { type: "string" },
+                  referenceBlobs: { maxItems: 0 },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+  };
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "adobe-firefly/gemini-flash-nano-banana-edit-zero",
+        prompt: "edit the image",
+        images: [REF_A],
+      }),
+    })
+  );
+  assert.equal(response.status, 422);
+  const body = (await response.json()) as ErrorResponseBody;
+  assert.equal(body.error.code, "unsupported_reference_count");
+  assert.deepEqual(paths, ["/v2/models/discovery"]);
+});
+
+test("Firefly edit combo skips a variant that would drop references on the same account", async () => {
+  await seedAdobeFireflyConnection();
+  await combosDb.createCombo({
+    name: "firefly-edit-refs",
+    models: ["adobe-firefly/seedream-seedream-v4", "adobe-firefly/gemini-flash-nano-banana-2"],
+    strategy: "priority",
+  });
+  let uploads = 0;
+  const submissions: Array<{ modelVersion: string; referenceBlobs: Array<unknown> }> = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === ADOBE_FIREFLY_IMAGE_UPLOAD_URL) {
+      uploads += 1;
+      return Response.json({ images: [{ id: `reference-${uploads}` }] });
+    }
+    if (String(url) === ADOBE_FIREFLY_IMAGE_SUBMIT_URL) {
+      submissions.push(JSON.parse(String(init?.body)));
+      return Response.json({ links: { result: "https://poll.example/job/combo" } });
+    }
+    assert.equal(String(url), "https://poll.example/job/combo");
+    return Response.json({
+      status: "COMPLETED",
+      outputs: [{ image: { presignedUrl: "https://cdn.example/combo.png" } }],
+    });
+  };
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "firefly-edit-refs",
+        prompt: "combine both references",
+        images: [REF_A, REF_B],
+      }),
+    })
+  );
+  assert.equal(response.status, 200, JSON.stringify(await response.json()));
+  assert.equal(uploads, 2);
+  assert.equal(submissions.length, 1);
+  assert.equal(submissions[0].modelVersion, "nano-banana-2");
+  assert.equal(submissions[0].referenceBlobs.length, 2);
 });

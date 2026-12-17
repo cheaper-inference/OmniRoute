@@ -12,7 +12,8 @@ export type RefreshableCredentials = {
 
 export type CredentialRefresher = <T extends RefreshableCredentials>(
   provider: string,
-  credentials: T
+  credentials: T,
+  options?: { force?: boolean }
 ) => Promise<T>;
 
 export function registerCredentialRefresher(refresher: CredentialRefresher | null): void {

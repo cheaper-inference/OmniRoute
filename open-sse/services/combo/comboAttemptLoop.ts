@@ -1,3 +1,5 @@
+import { waitForAccountQueueTurn } from "./accountQueue.ts";
+import { dispatchWithAccountQueueTurn } from "./accountQueueTurn.ts";
 /**
  * Set-try + speculative dispatch loop for handleComboChatInner.
  * Extracted from combo.ts dispatchWithCooldownRetry (#11804 finally lives here).
@@ -64,6 +66,7 @@ import {
 } from "./comboPredicates.ts";
 import { collectCircuitOpenExclusions, evaluateExecuteTargetGates } from "./executeTargetGates.ts";
 import { executeTargetAttempt } from "./executeTargetAttempt.ts";
+import { wrapComboAttemptForResume } from "./streamCheckpointAttempt.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 import { buildComboDiag } from "./executeTargetClassify.ts";
 import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
@@ -267,6 +270,8 @@ export async function dispatchWithCooldownRetry(opts: {
       state.skippedForCircuitOpen = false;
       state.earliestCircuitOpenRetryMs = 0;
       state.skippedConnectionCooldownUntil = undefined;
+      state.accountQueueSkips?.clear();
+      state.accountQueueCapacityStop = undefined;
       if (setTry > 0) {
         deps.log.info(
           "COMBO",
@@ -277,6 +282,10 @@ export async function dispatchWithCooldownRetry(opts: {
         if (deps.signal?.aborted) {
           deps.log.info("COMBO", "Client disconnected during set retry delay — aborting");
           return errorResponse(499, "Client disconnected");
+        }
+        // The delay can run past the combo deadline; do not start a set nobody waits for.
+        if (extra.comboTimeoutMs > 0 && Date.now() - extra.comboStartTime >= extra.comboTimeoutMs) {
+          state.comboExpired = true;
         }
       }
 
@@ -289,6 +298,7 @@ export async function dispatchWithCooldownRetry(opts: {
       state.deadlineFailures = 0;
       state.recordedAttempts = 0;
       state.comboErrors = [];
+      state.reasoningCheckpoint = null;
 
       // QA P0: the sanitized diagnostic trace (pool size + this set-try's exhausted
       // providers/connections + attempt order + terminal reason + recovery hint) is
@@ -309,8 +319,14 @@ export async function dispatchWithCooldownRetry(opts: {
       // actionable 504 instead of dying silently. `state.comboExpired` is flipped so the
       // target loop stops launching new work; the existing state.comboExpired branch
       // returns the aggregated 504.
+      // comboTimeoutMs is a wall-clock budget from comboStartTime, like every other deadline
+      // check here, so a set retry or cooldown re-dispatch only gets what is left of it.
       const loopSafetyMs =
         extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
+      const loopSafetyDelayMs =
+        extra.comboTimeoutMs > 0
+          ? Math.max(1, extra.comboStartTime + extra.comboTimeoutMs - Date.now())
+          : COMBO_LOOP_SAFETY_TIMEOUT_MS;
       let loopSafetyFired = false;
       let loopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
       const loopSafetyPromise = new Promise<Response>((resolve) => {
@@ -328,7 +344,7 @@ export async function dispatchWithCooldownRetry(opts: {
               { code: "COMBO_TIMEOUT", type: "server_error" }
             )
           );
-        }, loopSafetyMs);
+        }, loopSafetyDelayMs);
         loopSafetyTimer.unref?.();
         activeLoopSafetyTimer = loopSafetyTimer;
       });
@@ -387,6 +403,12 @@ export async function dispatchWithCooldownRetry(opts: {
         }
       }
 
+      if (state.accountQueueTurn) {
+        const selected = dispatchIndices.findIndex(
+          (index) => state.orderedTargets[index].executionKey === state.accountQueueTurn!.target
+        );
+        if (selected > 0) dispatchIndices.unshift(...dispatchIndices.splice(selected, 1));
+      }
       // Cached-quota recovery: when the ordered pass made zero upstream attempts and
       // nothing is in flight, the targets skipped only by a cached quota-exhaustion
       // snapshot are re-run through the same gates in the same order. The first one
@@ -403,23 +425,38 @@ export async function dispatchWithCooldownRetry(opts: {
         });
         if (gate.kind === "skip") return gate.result;
         if (recovery) state.cachedQuotaFallbackUsed = true;
-        return extra.executeAttempt({
+        const attempted = await dispatchWithAccountQueueTurn(
+          state.accountQueueTurn,
+          state.orderedTargets[i].executionKey,
+          () =>
+            extra.executeAttempt({
+              index: i,
+              state,
+              deps: {
+                ...deps,
+                ...(recovery ? { maxRetries: 0 } : {}),
+                retryCooldownWait: {
+                  attempt: extra.comboCooldownAttempt,
+                  budgetLeftMs: extra.comboCooldownBudgetLeftMs,
+                  deadline:
+                    extra.comboStartTime +
+                    (extra.comboTimeoutMs > 0
+                      ? extra.comboTimeoutMs
+                      : COMBO_LOOP_SAFETY_TIMEOUT_MS),
+                },
+              },
+              targetForAttempt: gate.targetForAttempt,
+              profile: gate.profile,
+              protectedPriorityTarget: gate.protectedPriorityTarget,
+            })
+        );
+        return wrapComboAttemptForResume(attempted, {
           index: i,
           state,
-          deps: {
-            ...deps,
-            ...(recovery ? { maxRetries: 0 } : {}),
-            retryCooldownWait: {
-              attempt: extra.comboCooldownAttempt,
-              budgetLeftMs: extra.comboCooldownBudgetLeftMs,
-              deadline:
-                extra.comboStartTime +
-                (extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS),
-            },
-          },
+          deps,
           targetForAttempt: gate.targetForAttempt,
-          profile: gate.profile,
           protectedPriorityTarget: gate.protectedPriorityTarget,
+          evaluateGates: extra.evaluateGates,
         });
       };
 
@@ -629,12 +666,48 @@ export async function dispatchWithCooldownRetry(opts: {
         );
       }
 
+      const settledResponse = anySuccess ? await globalPromise : null;
+      if (state.accountQueueSkips?.size && !state.accountQueueTarget && !state.globalAttempts) {
+        const queue = deps.resilienceSettings.requestQueue;
+        const deadline =
+          extra.comboStartTime +
+          Math.min(
+            queue.maxWaitMs || Infinity,
+            extra.comboTimeoutMs || COMBO_LOOP_SAFETY_TIMEOUT_MS
+          );
+        const granted = await waitForAccountQueueTurn(
+          state,
+          settledResponse,
+          queue.maxQueueDepth,
+          deadline,
+          deps.signal
+        );
+        if (deps.signal?.aborted) {
+          granted?.dispose();
+          return errorResponse(499, "Client disconnected");
+        }
+        if (granted) {
+          state.accountQueueTurn = granted;
+          state.accountQueueTarget = granted.target;
+          // Repeat eligibility checks for the same undelivered request. No upstream attempt is replayed.
+          setTry--;
+          continue;
+        }
+        if (
+          (settledResponse && settledResponse === state.accountQueueCapacityStop) ||
+          (!settledResponse && state.accountQueueSkips.size > 0)
+        ) {
+          finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
+          return errorResponse(429, "Account capacity is temporarily unavailable.", {
+            code: "concurrency_limited",
+            type: "rate_limit_error",
+            retryAfter: 1,
+          });
+        }
+      }
       // A resolved fatal response also sets anySuccess to stop dispatching.
       finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-      if (anySuccess) {
-        const response = await globalPromise;
-        return response;
-      }
+      if (settledResponse) return settledResponse;
 
       // Global combo timeout: return aggregated error immediately, skipping set retries.
       if (state.comboExpired) {
@@ -1019,6 +1092,7 @@ export async function dispatchWithCooldownRetry(opts: {
       buildNoUpstreamResponseDiagnostics(state.orderedTargets.length)
     );
   } finally {
+    state.accountQueueTurn?.dispose();
     // #11804: always release the loop-safety timer. Covering every exit path by
     // construction here means a future `return` added to this function cannot
     // silently reintroduce the leak.
