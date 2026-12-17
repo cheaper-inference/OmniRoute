@@ -329,10 +329,17 @@ test("DefaultExecutor.buildUrl uses the new GigaChat host and honors configured 
   );
 });
 
-test("DefaultExecutor.buildUrl falls back to OpenAI config for unknown providers", () => {
+test("DefaultExecutor does not borrow the OpenAI URL for unknown providers", async () => {
   const executor = new DefaultExecutor("unknown-provider");
-  assert.equal(executor.config.baseUrl, PROVIDERS.openai.baseUrl);
-  assert.equal(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  assert.equal(executor.config.baseUrl, undefined);
+  assert.notEqual(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  const { response } = await executor.execute({
+    model: "gpt-4.1",
+    body: { model: "gpt-4.1", messages: [] },
+    stream: false,
+    credentials: { apiKey: "test-key" },
+  } as never);
+  assert.equal(response.status, 400);
 });
 
 test("DefaultExecutor.buildUrl applies urlSuffix for zai and glm-coding-apikey", () => {
@@ -353,9 +360,14 @@ test("DefaultExecutor.buildUrl applies urlSuffix for zai and glm-coding-apikey",
   assert.equal(zai.buildUrl("glm-5", true), "https://api.z.ai/api/anthropic/v1/messages?beta=true");
 });
 
-test("DefaultExecutor.buildUrl applies urlSuffix from registry for unknown providers with suffix", () => {
+test("DefaultExecutor uses the connection URL for providers without their own config", () => {
   const executor = new DefaultExecutor("unknown-provider");
-  assert.equal(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  assert.equal(
+    executor.buildUrl("gpt-4.1", true, 0, {
+      providerSpecificData: { baseUrl: "https://gateway.example/v1/chat/completions" },
+    }),
+    "https://gateway.example/v1/chat/completions"
+  );
 });
 
 test("DefaultExecutor.buildHeaders uses x-api-key for zai and glm-coding-apikey", () => {
@@ -1664,8 +1676,8 @@ test("DefaultExecutor.execute does not produce duplicate anthropic-version heade
   );
   assert.equal(versionKeys.length, 1, "Duplicate anthropic-version header keys found");
   assert.equal(capturedHeaders[versionKeys[0]], "2023-06-01");
-  assert.equal(capturedHeaders["X-Stainless-Runtime-Version"], "v26.3.0");
-  assert.equal(capturedHeaders["X-Stainless-Package-Version"], "0.112.1");
+  assert.equal(capturedHeaders["X-Stainless-Runtime-Version"], "v26.12.1");
+  assert.equal(capturedHeaders["X-Stainless-Package-Version"], "0.128.0");
 
   const sentBody = JSON.parse(capturedBody) as { system?: Array<{ text?: string }> };
   const cc = `x-anthropic-billing-header: cc_version=${CLAUDE_CODE_CLIENT_BILLING_VERSION}; `;

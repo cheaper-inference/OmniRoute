@@ -1,5 +1,5 @@
 import { getEmptyTurnDiagnostics, hasTrustedEmptyTurn } from "./emptyTurnPolicy.ts";
-import { formatStreamStatus } from "./streamStatusColor.ts";
+import { formatStreamLogLine } from "./streamStatusColor.ts";
 import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
@@ -13,6 +13,7 @@ import { createStreamContentWatcher, type StreamContentWatcher } from "./streamR
 import { createClaudeOpenBlockTracker } from "./streamClaudeOpenBlocks.ts";
 import { hasOpenReasoning } from "./emptyTurnRetry.ts";
 import { createStallWatchdog } from "./streamStallWatchdog.ts";
+import { LATE_STREAM_VERDICT } from "./streamFailureFinalization.ts";
 import {
   buildSyntheticResponsesFailureId,
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
@@ -266,7 +267,10 @@ export function createStreamController({
     const duration = Date.now() - startTime;
     const p = provider?.toUpperCase() || "UNKNOWN";
     console.log(
-      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${formatStreamStatus(status)}`
+      formatStreamLogLine(
+        `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | `,
+        status
+      )
     );
   };
 
@@ -452,6 +456,16 @@ export function createStreamController({
       abortController.abort();
       releaseRequestCallbacks();
     },
+
+    // Drop the client-abort listener without ending the stream. A request that never hands a
+    // body to a stream (non-streamed answer, early error) gets no complete/error/disconnect call
+    // to do it. On a combo target the client signal is an AbortSignal.any composite, which Node
+    // keeps in gcPersistentSignals while it has a listener; this listener reaches the request
+    // (body, translated body, wire string) and the request reaches the composite's sources, so
+    // the composite never unpins and every such request stays on the heap.
+    releaseClientAbortListener: () => {
+      cleanupClientAbortListener();
+    },
     clientResponseFormat,
     clientDisconnectGracePeriodMs,
   };
@@ -480,6 +494,32 @@ export function createStreamController({
   }
 
   return controller;
+}
+
+/** Google SSE error frame for Cloud Code clients, without the OpenAI [DONE]. */
+/** Google RPC status names for the HTTP codes a Cloud Code client distinguishes. */
+const ANTIGRAVITY_RPC_STATUS_BY_HTTP: Record<number, string> = {
+  400: "INVALID_ARGUMENT",
+  401: "UNAUTHENTICATED",
+  403: "PERMISSION_DENIED",
+  429: "RESOURCE_EXHAUSTED",
+  502: "UNAVAILABLE",
+  503: "UNAVAILABLE",
+  504: "DEADLINE_EXCEEDED",
+};
+
+function buildAntigravityStreamErrorChunks(
+  statusCode: number,
+  publicErrorMessage: string
+): Uint8Array[] {
+  const rpcStatus = ANTIGRAVITY_RPC_STATUS_BY_HTTP[statusCode] ?? "INTERNAL";
+  return encodeSseEvent({
+    error: {
+      code: statusCode,
+      message: publicErrorMessage,
+      status: rpcStatus,
+    },
+  });
 }
 
 export function buildStreamErrorChunks(
@@ -536,6 +576,15 @@ export function buildStreamErrorChunks(
       ...encodeSseEvent(errorEvent, { event: "error" }),
       ...encodeSseEvent({ type: "message_stop" }, { event: "message_stop" }),
     ];
+  }
+
+  // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
+  // the turn on its own last candidate. The OpenAI fallback below is
+  // unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
+  // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
+  // surfacing the real error. Frame it the way Google's own SSE does.
+  if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
+    return buildAntigravityStreamErrorChunks(statusCode, publicErrorMessage);
   }
 
   const errorEvent = {
@@ -922,7 +971,11 @@ export function createDisconnectAwareStream(
                 )}`
               );
               streamController.handleError(
-                Object.assign(new Error(silentClose.reason), { statusCode: 502 })
+                Object.assign(new Error(silentClose.reason), {
+                  statusCode: 502,
+                  // The flush already recorded a completion; see onPipelineStreamError.
+                  [LATE_STREAM_VERDICT]: silentClose.reason !== "Provider returned empty content",
+                })
               );
               try {
                 // Isolate generated failure from any unfinished provider data.

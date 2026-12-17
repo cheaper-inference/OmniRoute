@@ -84,11 +84,15 @@ const MIGRATED_FILES = [
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
   "src/lib/db/apiKeys.ts",
+  // Legacy dashboard cookies without a jti are revoked under a fingerprint of the cookie.
+  "src/lib/db/dashboardSessions.ts",
   "src/lib/db/registeredKeys.ts",
   "src/lib/db/jsonMigration/apiKeysImport.ts",
   "src/sse/services/credentialSelectionDiagnostics.ts",
   "open-sse/services/tokenRefresh/passiveCodex.ts",
   "src/sse/services/museSessionOwnership.ts",
+  // Session-affinity account identity: a fingerprint of the connection's account key.
+  "src/lib/db/sessionAffinity/accountIdentity.ts",
   "src/server/authz/entra/evaluate.ts",
   "open-sse/executors/m365ImageGeneration.ts",
   "open-sse/services/combo/handoffSessionScope.ts",
@@ -96,6 +100,11 @@ const MIGRATED_FILES = [
   "src/app/api/oauth/chatgpt/session/route.ts",
   "src/lib/db/agentSessions.ts",
   "src/lib/db/proxyTraffic.ts",
+  // Rosebud caller scope and binding file names, the Kiro catalog cache key and the sticky
+  // session id: the same sha256 fingerprints, moved to the helper.
+  "open-sse/services/rosebud/imageBinding.ts",
+  "open-sse/services/kiroModels.ts",
+  "open-sse/services/sessionManager.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -124,6 +133,15 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
 });
 
+test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/services/rosebud/runtime.ts"), "utf8");
+  assert.ok(source.includes("opaqueTokenFingerprint(text)"));
+  const sinks = source.match(/createHash\(/g) ?? [];
+  assert.equal(sinks.length, 1, "only the artifact content checksum hashes inline");
+  assert.ok(source.includes('sha256: createHash("sha256").update(data).digest("hex")'));
+});
+
 test("the Z Code per-key state map is keyed through the helper", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const source = readFileSync(
@@ -133,4 +151,14 @@ test("the Z Code per-key state map is keyed through the helper", () => {
   // The file keeps createHash for the upstream proof-of-work; only the key fingerprint moves.
   assert.ok(source.includes("opaqueTokenFingerprint(apiKey)"));
   assert.ok(!/createHash\("sha256"\)\.update\(apiKey\)/.test(source));
+});
+
+test("the Codex trace tags are derived through the helper", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/config/codexIdentity.ts"), "utf8");
+  // The file keeps createHash for its other digests; only the diagnostic trace tag moves.
+  assert.ok(source.includes("opaqueTokenFingerprint(value, { length: 12 })"));
+  assert.ok(
+    !/createHash\("sha256"\)\.update\(value\)\.digest\("hex"\)\.slice\(0, 12\)/.test(source)
+  );
 });
