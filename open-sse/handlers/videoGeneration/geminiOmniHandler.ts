@@ -5,7 +5,6 @@
  * (`previous_interaction_id`), and first/last-frame interpolation using `x-goog-api-key`.
  */
 
-import { resolveImageSource } from "../imageGeneration.ts";
 import { sniffImageMime } from "../imageUpscale/shared.ts";
 import type { RecordVideoJobCall, VideoJobResult } from "./job.ts";
 import { sleep } from "../../utils/sleep.ts";
@@ -19,6 +18,11 @@ import {
 import { abortedVideoResult } from "./abort.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
+import { fetchUntrustedRemoteImage } from "../../utils/remoteMediaFetch.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 
 type Body = Record<string, unknown>;
 type LoggerLike = {
@@ -146,28 +150,62 @@ function resolveInteractionsImageMime(img: {
   return img.buffer ? sniffImageMime(img.buffer) : "image/png";
 }
 
+async function resolveGeminiImageInput(
+  source: string,
+  signal: AbortSignal | null
+): Promise<{ base64: string; mimeType: string }> {
+  if (signal?.aborted) {
+    throw signal.reason ?? new DOMException("Aborted", "AbortError");
+  }
+  const trimmed = typeof source === "string" ? source.trim() : "";
+  if (!trimmed) throw new Error("Invalid image source");
+
+  const parsed = parseBase64DataUrl(trimmed, { caseInsensitive: true });
+  if (parsed) {
+    const buffer = Buffer.from(parsed.data, "base64");
+    return {
+      base64: parsed.data,
+      mimeType: resolveInteractionsImageMime({ buffer, contentType: parsed.mediaType }),
+    };
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    const remote = await fetchUntrustedRemoteImage(trimmed, { signal: signal ?? undefined });
+    return {
+      base64: remote.buffer.toString("base64"),
+      mimeType: resolveInteractionsImageMime({
+        buffer: remote.buffer,
+        contentType: remote.contentType,
+      }),
+    };
+  }
+  const buffer = Buffer.from(trimmed, "base64");
+  return { base64: trimmed, mimeType: sniffImageMime(buffer) };
+}
+
 async function pushResolvedImage(
   input: Array<Record<string, unknown>>,
-  src: string
+  src: string,
+  signal: AbortSignal | null
 ): Promise<void> {
-  const img = await resolveImageSource(src);
+  const img = await resolveGeminiImageInput(src, signal);
   input.push({
     type: "image",
     data: img.base64,
-    mime_type: resolveInteractionsImageMime(img),
+    mime_type: img.mimeType,
   });
 }
 
 async function appendReferenceImages(
   input: Array<Record<string, unknown>>,
-  rawRefs: unknown[]
+  rawRefs: unknown[],
+  signal: AbortSignal | null
 ): Promise<number> {
   let refCount = 0;
   for (const item of rawRefs.slice(0, MAX_REFERENCE_IMAGES)) {
     const { src, label } = extractRefEntry(item);
     if (!src) continue;
     if (label) input.push({ type: "text", text: label });
-    await pushResolvedImage(input, src);
+    await pushResolvedImage(input, src, signal);
     refCount += 1;
   }
   return refCount;
@@ -175,26 +213,30 @@ async function appendReferenceImages(
 
 async function appendStartEndFrames(
   input: Array<Record<string, unknown>>,
-  body: Body
+  body: Body,
+  signal: AbortSignal | null
 ): Promise<boolean> {
   const startImage = firstString(body, START_IMAGE_KEYS);
-  if (startImage) await pushResolvedImage(input, startImage);
+  if (startImage) await pushResolvedImage(input, startImage, signal);
   const endImage = firstString(body, END_IMAGE_KEYS);
   if (!endImage) return false;
-  await pushResolvedImage(input, endImage);
+  await pushResolvedImage(input, endImage, signal);
   return Boolean(startImage);
 }
 
-async function buildGeminiOmniInput(body: Body): Promise<{
+async function buildGeminiOmniInput(
+  body: Body,
+  signal: AbortSignal | null
+): Promise<{
   input: Array<Record<string, unknown>>;
   refCount: number;
   isTwoFrameInterpolation: boolean;
 }> {
   const input: Array<Record<string, unknown>> = [];
   const rawRefs = Array.isArray(body.reference_images) ? body.reference_images : [];
-  const refCount = rawRefs.length > 0 ? await appendReferenceImages(input, rawRefs) : 0;
+  const refCount = rawRefs.length > 0 ? await appendReferenceImages(input, rawRefs, signal) : 0;
   const isTwoFrameInterpolation =
-    rawRefs.length === 0 ? await appendStartEndFrames(input, body) : false;
+    rawRefs.length === 0 ? await appendStartEndFrames(input, body, signal) : false;
 
   const videoSrc = firstString(body, VIDEO_KEYS);
   const parsedVid = videoSrc ? parseVideoDataUri(videoSrc) : null;
@@ -311,12 +353,14 @@ async function submitGeminiOmniInteraction({
   payload: Record<string, unknown>;
   signal: AbortSignal | null;
 }): Promise<{ interactionId: string } | { result: VideoJobResult }> {
-  const submitRes = await fetch(`${baseUrl}/interactions`, {
+  const reqInit: FetchWithDispatcherOptions = {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(payload),
     signal: signal ?? undefined,
-  });
+    [PROXY_FETCH_NO_REPLAY]: true,
+  };
+  const submitRes = await fetch(`${baseUrl}/interactions`, reqInit);
   if (!submitRes.ok) {
     const errText = await submitRes.text().catch(() => "");
     return {
@@ -534,16 +578,18 @@ async function runGeminiOmni({
   if (!apiKey) return { success: false, status: 401, error: "Gemini API key is missing" };
 
   const baseUrl = (providerConfig.baseUrl || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, "");
-  const { input, refCount, isTwoFrameInterpolation } = await buildGeminiOmniInput(body);
-  const payload = buildInteractionsPayload(model, body, input, isTwoFrameInterpolation);
-  const rf = payload.response_format as Record<string, string>;
-  log?.info?.(
-    "VIDEO",
-    `gemini/${model} | submitting interactions (${rf.aspect_ratio}, ${rf.resolution}, ${rf.duration}, refs=${refCount})`
-  );
-
   const scope = createDeadlineScope(clampPollTimeoutMs(body.timeout_ms, 360_000), signal);
   try {
+    const { input, refCount, isTwoFrameInterpolation } = await buildGeminiOmniInput(
+      body,
+      scope.signal
+    );
+    const payload = buildInteractionsPayload(model, body, input, isTwoFrameInterpolation);
+    const rf = payload.response_format as Record<string, string>;
+    log?.info?.(
+      "VIDEO",
+      `gemini/${model} | submitting interactions (${rf.aspect_ratio}, ${rf.resolution}, ${rf.duration}, refs=${refCount})`
+    );
     const submitted = await submitGeminiOmniInteraction({
       baseUrl,
       apiKey,

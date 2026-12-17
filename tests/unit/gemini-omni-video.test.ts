@@ -404,4 +404,68 @@ test("handleGeminiOmniVideoGeneration handles large video URIs, bare PNG MIME sn
   } finally {
     globalThis.fetch = origFetch;
   }
+
+  // Large inline image data URI (15 MB) + PROXY_FETCH_NO_REPLAY on POST /interactions
+  const { PROXY_FETCH_NO_REPLAY } = await import(
+    "../../open-sse/utils/proxyFetchTransportSupport.ts"
+  );
+  const largeImageDataUri = `data:image/png;base64,${"AAAA".repeat(4_000_000)}`;
+  let postNoReplay = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/interactions") && init?.method === "POST") {
+      postNoReplay = Boolean((init as Record<symbol, unknown>)[PROXY_FETCH_NO_REPLAY]);
+      return new Response(JSON.stringify({ id: "v1_img15mb", status: "in_progress" }), { status: 200 });
+    }
+    if (url.endsWith("/interactions/v1_img15mb")) {
+      return new Response(
+        JSON.stringify({
+          id: "v1_img15mb",
+          status: "completed",
+          outputs: [{ type: "video", data: FAKE_MP4.toString("base64") }],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const largeImgRes = await handleGeminiOmniVideoGeneration({
+      model: "gemini-omni-1.2-flash",
+      provider: "gemini",
+      providerConfig: { baseUrl: "https://generativelanguage.googleapis.com/v1beta" },
+      body: { prompt: "i2v", image: largeImageDataUri, poll_interval_ms: 1 },
+      credentials: { apiKey: "gem-test" },
+      log: null,
+    });
+    assert.equal(largeImgRes.success, true);
+    assert.equal(postNoReplay, true);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // Caller abort before/during remote image preprocessing returns 499 without hitting /interactions
+  const preAbort = new AbortController();
+  preAbort.abort();
+  let calledSubmit = false;
+  globalThis.fetch = (async () => {
+    calledSubmit = true;
+    return new Response("unexpected", { status: 500 });
+  }) as typeof fetch;
+  try {
+    const abortedPre = await handleGeminiOmniVideoGeneration({
+      model: "gemini-omni-1.2-flash",
+      provider: "gemini",
+      providerConfig: { baseUrl: "https://generativelanguage.googleapis.com/v1beta" },
+      body: { prompt: "i2v", image: "https://example.com/ref.png" },
+      credentials: { apiKey: "gem-test" },
+      log: null,
+      signal: preAbort.signal,
+    });
+    assert.equal(abortedPre.success, false);
+    assert.equal(abortedPre.status, 499);
+    assert.equal(calledSubmit, false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
