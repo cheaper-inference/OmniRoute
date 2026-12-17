@@ -17,6 +17,7 @@ process.env.DATA_DIR = testDataDir;
 const { updateSettingsSchema } = await import("../../src/shared/validation/settingsSchemas.ts");
 const coreDb = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
+const stopHeadroomRoute = await import("../../src/app/api/headroom/stop/route.ts");
 
 after(() => {
   coreDb.resetDbInstance();
@@ -98,9 +99,18 @@ test("updateSettings round-trips an empty headroomUrl without dropping the key",
   assert.equal(stored.headroomUrl, "");
 });
 
+test("Headroom stop rejects a configured external proxy", async () => {
+  await settingsDb.updateSettings({ headroomUrl: "http://headroom.internal:9090" });
+  const response = await stopHeadroomRoute.POST();
+  assert.equal(response.status, 400);
+});
+
 test("advanced settings page mounts the Headroom proxy card", async () => {
   const src = fs.readFileSync(
-    path.join(import.meta.dirname, "../../src/app/(dashboard)/dashboard/settings/advanced/page.tsx"),
+    path.join(
+      import.meta.dirname,
+      "../../src/app/(dashboard)/dashboard/settings/advanced/page.tsx"
+    ),
     "utf8"
   );
   assert.match(src, /HeadroomProxyCard/);
@@ -122,7 +132,8 @@ test("save reads PATCH validation details instead of a generic HTTP status", () 
   );
   assert.match(src, /throw new Error\(settingsErrorText\(body, `HTTP \$\{res\.status\}`\)\)/);
   assert.equal(
-    (src.match(/throw new Error\(settingsErrorText\(body, `HTTP \$\{res\.status\}`\)\)/g) || []).length,
+    (src.match(/throw new Error\(settingsErrorText\(body, `HTTP \$\{res\.status\}`\)\)/g) || [])
+      .length,
     2
   );
   assert.match(src, /body\.error\?\.details/);
@@ -149,5 +160,5 @@ test("save reads PATCH validation details instead of a generic HTTP status", () 
   assert.match(src, /const busy = saving \|\| acting;/);
   assert.match(src, /disabled=\{busy\}/);
   assert.match(src, /disabled=\{busy \|\| !canStart\}/);
-  assert.match(src, /disabled=\{busy \|\| !running\}/);
+  assert.match(src, /disabled=\{busy \|\| !canStop\}/);
 });

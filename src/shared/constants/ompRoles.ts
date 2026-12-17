@@ -13,7 +13,7 @@ export const OMP_ROLE_IDS = [
   "slow",
   "vision",
   "plan",
-  "designer",
+  "memory",
   "commit",
   "tiny",
   "task",

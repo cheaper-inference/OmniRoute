@@ -1,0 +1,1 @@
+- **fix(providers):** Kiro connections added through the manual token import send the Kiro IDE's social profileArn when they store none, instead of failing every chat request with 400 "profileArn is required for this request." ([#23136](https://github.com/cheaper-inference/OmniRoute/pull/23136)) — thanks @gaurav0107

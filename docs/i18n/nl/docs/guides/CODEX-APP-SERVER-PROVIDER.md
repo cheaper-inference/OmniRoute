@@ -4,42 +4,35 @@
 
 ---
 
-OmniRoute biedt **twee** manieren om OpenAI Codex te gebruiken:
+OmniRoute blootlegt** twee** manieren om OpenAI Codex te gebruiken:
 
-| Provider               | Hoe deze met OpenAI communiceert                                                                                                                                                                          | Gebruiksbeperking                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **`codex`**            | Stuurt je ChatGPT/OpenAI OAuth-token rechtstreeks door naar de Responses API                                                                                                                              | **Ja** — de officiële sessie is niet geautoriseerd voor gebruik met een proxy/router |
-| **`codex-app-server`** | Stuurt de **eigen `codex app-server` van de Codex CLI** aan via JSON-RPC/WebSocket; de CLI beheert en vernieuwt zijn OAuth (`~/.codex/auth.json`) zelf, precies zoals bij een interactieve `codex`-sessie | **Nee** — OmniRoute stuurt nooit een token door naar de API                          |
+| Aanbieder              | Hoe het met OpenAI praat                                                                                                                                                                | Gebruikswaarschuwing                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **`codex`**            | Speelt uw ChatGPT/OpenAI OAuth token rechtstreeks af op de Responses API                                                                                                                | **Ja** — de officiële sessie is niet geautoriseerd voor proxy/router gebruik |
+| **`codex-app-server`** | Rijdt de**Codex CLI's eigen `codex app-server`** meer dan JSON-RPC/WebSocket; de CLI bezit en vernieuwt zijn OAuth (`~/.codex/auth.json`) precies zoals een interactieve `codex` sessie | **Nee** — OmniRoute speelt nooit een token af voor de API                    |
 
-Omdat `codex-app-server` nooit een token doorstuurt, geldt de
-gebruiksbeperking voor het doorsturen van sessies niet. Hiervoor moet wel een
-**Codex CLI bereikbaar zijn via de geconfigureerde app-server-URL**, en die CLI
-moet **aangemeld zijn**.
+Omdat `codex-app-server` een token nooit opnieuw afspeelt, geldt niet het gebruiksvoorbehoud voor sessie-herhaling. Het vereist wel een**Codex CLI bereikbaar op de geconfigureerde app-server URL** , en dat CLI moet zijn** aangemeld** .
 
 ---
 
 ## 1. Architectuur
 
 ```
-┌─ OmniRoute-app ─────────────────┐        ┌─ codex-app-server-sidecar ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ capaciteitstoken)            │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  beheert OpenAI OAuth zelf          │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, autovernieuwing)│
-        │ gedeeld (compose-volumes)          └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → het WS-capaciteitstoken (beide koppelen dit)
-  codex-appserver-home    → ~/.codex (auth.json wordt door het dashboard geschreven
-                             en door de codex app-server van de sidecar gelezen)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- De sidecar luistert **alleen** op het interne compose-netwerk
-  (`ws://codex-app-server:1456`), beveiligd met een capaciteitstoken. Deze wordt
-  **nooit** op de host of het internet gepubliceerd.
-- De Codex CLI is ingebouwd in `omniroute:base`, zodat Codex niet op de host of
-  de machine van de gebruiker hoeft te worden geïnstalleerd wanneer je de
-  sidecar uitvoert.
+- Het zijspan luistert** alleen** op het interne compose-netwerk (`ws://codex-app-server:1456`) achter een capaciteitstoken. Het is** nooit** gepubliceerd op de host of op internet.
+- Het zijspan maakt gebruik van `omniroute:cli-no-docker`, opgebouwd uit het `runner-cli-no-docker` doel, dat de Codex CLI omvat.
 
 ## 2. Opstarten
 
@@ -54,25 +47,13 @@ gedeelde volume `codex-appserver-token`) en de app leest hetzelfde token via
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Handmatige configuratie van het token
 is niet nodig.
 
-## 3. Verbinden en aanmelden
+## 3. Sluit + inloggen aan
 
-1. Voeg in het dashboard een verbinding toe voor **OpenAI Codex (App-Server)**.
-   Er is geen API-sleutel of token vereist (dit is een provider zonder
-   authenticatie — de sidecar beheert de authenticatie).
-2. Als de Codex CLI van de sidecar **nog niet is aangemeld**, meldt de
-   statuscontrole van de verbinding _"actief, maar niet aangemeld"_ (geen rode
-   authenticatiefout). Gebruik **Aanmelden met ChatGPT**: hiermee wordt de
-   standaard Codex-device-OAuth in je browser uitgevoerd, waarna
-   `~/.codex/auth.json` via **Authenticatie toepassen** naar het gedeelde volume
-   wordt geschreven (dezelfde aanmelding bedient zowel de provider `codex` als
-   `codex-app-server`).
-3. Na het aanmelden wordt de statuscontrole groen (deze controleert zowel
-   `/readyz` **als** `account/read` — dus actief _en_ geauthenticeerd) en begint
-   alles te werken.
+1. Voeg in het dashboard een verbinding toe voor**OpenAI Codex (app-server)** . Er is geen API sleutel of token vereist (het is een no-auth-provider — de zijspan is eigenaar van auth).
+2. Als de zijspan Codex CLI is** nog niet aangemeld** , meldt de statuscontrole van de verbinding _"actief maar niet aangemeld"_ (geen rode auth-fout). Gebruik** Meld u aan met ChatGPT** : dit voert de standaard Codex device-OAuth uit in uw browser en schrijft vervolgens `~/.codex/auth.json` naar het gedeelde volume via** Autorisatie toepassen** (dezelfde login bedient zowel de `codex` als `codex-app-server` providers).
+3. Eenmaal ingelogd, wordt de statuscheck groen (deze verifieert zowel `/readyz`** En** `account/read` — dwz omhoog _en_ geverifieerd) en werkt.
 
-Het dashboard overschrijft nooit een gezond bestaand `~/.codex/auth.json` — het
-schrijft alleen wanneer het bestand ontbreekt of het token verouderd is (er wordt
-altijd een back-up gemaakt).
+Het dashboard ondermijnt nooit een gezonde bestaande `~/.codex/auth.json` — het schrijft alleen als het bestand afwezig is of als het token verouderd is (er wordt altijd een back-up gemaakt).
 
 ## 4. Implementatiescenario's
 
