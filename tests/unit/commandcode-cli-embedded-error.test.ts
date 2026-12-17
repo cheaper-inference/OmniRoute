@@ -36,7 +36,7 @@ function chunkedBody(chunks: Chunk[]): ReadableStream<Uint8Array> {
   });
 }
 
-/** 403 on the provider endpoint, then the given NDJSON chunks on /alpha/generate. */
+/** 403 on the provider endpoint, then the given NDJSON chunks on /v1/generate. */
 function mockCliFallback(chunks: Chunk[]): { cliCalls: number } {
   const counter = { cliCalls: 0 };
   globalThis.fetch = async (url) => {
@@ -47,7 +47,7 @@ function mockCliFallback(chunks: Chunk[]): { cliCalls: number } {
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (urlStr.includes("/alpha/generate")) {
+    if (urlStr.includes("/v1/generate")) {
       counter.cliCalls++;
       return new Response(chunkedBody(chunks), {
         status: 200,

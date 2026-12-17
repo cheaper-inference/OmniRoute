@@ -2193,7 +2193,7 @@ test("validateCommandCodeProvider sends Command Code probe URL, headers, and fla
   assert.deepEqual(result, { valid: true, error: null });
   assert.equal(calls.length, 1);
   // Probe targets the documented /provider/v1/chat/completions endpoint, not
-  // the CLI-only /alpha/generate (#10265).
+  // the CLI-only /v1/generate (#10265).
   assert.equal(calls[0].url, "https://api.commandcode.ai/provider/v1/chat/completions");
   assert.equal(calls[0].method, "POST");
   assert.equal(calls[0].headers.Authorization, "Bearer cc_test_key");
@@ -2233,7 +2233,7 @@ test("validateCommandCodeProvider rejects auth failures and provider outages", a
   });
 });
 
-test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v1 returns 403 (Go plan)", async () => {
+test("validateCommandCodeProvider falls back to /v1/generate when /provider/v1 returns 403 (Go plan)", async () => {
   const calls: Array<{
     url: string;
     headers: Record<string, string>;
@@ -2260,7 +2260,7 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
       );
     }
 
-    if (urlStr.includes("/alpha/generate")) {
+    if (urlStr.includes("/v1/generate")) {
       return new Response("ok", { status: 200 });
     }
 
@@ -2273,10 +2273,22 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
   assert.equal(result.error, null);
   assert.equal(calls.length, 2);
   assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
-  assert.ok(calls[1].url.includes("/alpha/generate"));
+  assert.ok(calls[1].url.includes("/v1/generate"));
   assert.equal(calls[1].headers["x-cli-environment"], "production");
   assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
-  assert.equal(calls[1].body.config.environment, "external");
+  const config = calls[1].body.config as Record<string, unknown>;
+  assert.equal(config.environment, "external");
+  // /v1/generate validates the complete config envelope; a partial config is a 400.
+  assert.equal(typeof config.workingDir, "string");
+  assert.equal(typeof config.date, "string");
+  assert.ok(Array.isArray(config.structure));
+  assert.equal(typeof config.isGitRepo, "boolean");
+  assert.equal(typeof config.currentBranch, "string");
+  assert.equal(typeof config.mainBranch, "string");
+  assert.equal(typeof config.gitStatus, "string");
+  assert.ok(Array.isArray(config.recentCommits));
+  assert.equal(typeof calls[1].body.permissionMode, "string");
+  assert.equal(typeof calls[1].body.threadId, "string");
 });
 
 // ─── claude-web validator ────────────────────────────────────────────────────

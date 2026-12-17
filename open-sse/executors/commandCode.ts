@@ -37,7 +37,7 @@ export function normalizeCommandCodeApiKey(apiKey: unknown): string {
 }
 
 /**
- * CLI-mimic headers for the /alpha/generate fallback and the API-key probe,
+ * CLI-mimic headers for the /v1/generate fallback and the API-key probe,
  * aligned with the official CLI wire format (`x-cli-environment: production`,
  * `x-cli-surface: cli`), which is unchanged from 1.88.0 to 1.96.2. The chat path sends
  * none of these.
@@ -49,6 +49,7 @@ export function buildCommandCodeCliHeaders(
   return {
     "Content-Type": "application/json",
     Authorization: `Bearer ${normalizeCommandCodeApiKey(apiKey)}`,
+    "User-Agent": "cli",
     "x-command-code-version": COMMAND_CODE_VERSION,
     "x-cli-environment": "production",
     "x-cli-surface": "cli",
@@ -205,7 +206,7 @@ function buildOpenAiBody(model: string, body: unknown, stream: boolean): { body:
   return { body: out };
 }
 
-// ── CLI Body Builder & Converters (/alpha/generate fallback) ─────────────────
+// ── CLI Body Builder & Converters (/v1/generate fallback) ────────────────────
 
 function toolCallArgumentsString(value: unknown): string {
   if (isRecord(value)) return JSON.stringify(value);
@@ -1058,13 +1059,13 @@ export class CommandCodeExecutor extends BaseExecutor {
 
   buildCliUrl() {
     const baseUrl = (this.config.baseUrl || "https://api.commandcode.ai").replace(/\/$/, "");
-    return `${baseUrl}/alpha/generate`;
+    return `${baseUrl}/v1/generate`;
   }
 
   /**
    * Fallback path when the flat provider endpoint rejects with 403/404 (e.g. a Go
    * plan without Provider API access, or a model only served on the CLI endpoint).
-   * Rebuilds the body in Command Code's CLI shape and posts to /alpha/generate.
+   * Rebuilds the body in Command Code's CLI shape and posts to /v1/generate.
    */
   private async executeCliFallback(input: {
     model: string;
@@ -1231,9 +1232,9 @@ export class CommandCodeExecutor extends BaseExecutor {
     }
 
     // Fallback: If /provider/v1/chat/completions returns 403 (e.g. Go plan without Provider
-    // API access) or 404, fallback to /alpha/generate (CLI endpoint).
+    // API access) or 404, fallback to /v1/generate (CLI endpoint).
     if (upstream.status === 403 || upstream.status === 404) {
-      // /alpha/generate is Chat-shaped, so a Responses request must be projected
+      // /v1/generate is Chat-shaped, so a Responses request must be projected
       // onto `messages` first. When it has no faithful CLI form, skip the fallback
       // and surface the upstream error rather than replaying a mangled body.
       const cliShaped = isResponsesShapedBody(sanitizedBody)

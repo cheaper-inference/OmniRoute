@@ -1,4 +1,4 @@
-// Responses -> Chat projection for the /alpha/generate CLI fallback.
+// Responses -> Chat projection for the /v1/generate CLI fallback.
 //
 // Split out of commandCode.ts to keep that file under the 1200-line file-size
 // gate; the logic is self-contained and only two symbols are needed by callers.
@@ -101,7 +101,7 @@ function projectResponsesItems(items: unknown[], messages: JsonRecord[]): boolea
 }
 
 /**
- * Project a Responses-shaped body onto the Chat shape `/alpha/generate` speaks.
+ * Project a Responses-shaped body onto the Chat shape `/v1/generate` speaks.
  *
  * The CLI fallback is `messages`-based (`buildCommandCodeCliBody` reads
  * `input.messages` and `input.max_tokens`), but a Responses request carries

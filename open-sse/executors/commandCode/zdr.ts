@@ -2,7 +2,7 @@
  * Command Code per-connection Zero Data Retention (ZDR).
  *
  * When a Command Code API-key connection opts in (`providerSpecificData.zdrEnabled === true`),
- * every upstream call — the flat provider endpoint, the /alpha/generate CLI fallback and the
+ * every upstream call — the flat provider endpoint, the /v1/generate CLI fallback and the
  * key-validation probe — carries `x-cmd-zdr: 1`. Off by default; only a strict boolean `true`
  * enables it (a string "true" does not).
  */

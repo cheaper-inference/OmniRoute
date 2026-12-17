@@ -30,4 +30,5 @@ test("CLI fallback headers announce production, the cli surface and no taste lea
   assert.equal(headers["x-session-id"], "session-1");
   assert.equal(headers.Authorization, `Bearer ${key}`);
   assert.equal(headers["Content-Type"], "application/json");
+  assert.equal(headers["User-Agent"], "cli");
 });

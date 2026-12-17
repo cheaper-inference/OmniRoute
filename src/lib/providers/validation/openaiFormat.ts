@@ -239,17 +239,30 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
   }
 
   // Fallback: Accounts on the Go plan receive 403 on /provider/v1/chat/completions
-  // because API access is restricted to Provider tier. Fallback to probing /alpha/generate.
+  // because API access is restricted to Provider tier. Fallback to probing /v1/generate.
   try {
-    const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
-    applyCustomUserAgent(alphaHeaders, providerSpecificData);
-    applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
+    const generateUrl = `${baseUrl}/v1/generate`;
+    const generateHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
+    applyCustomUserAgent(generateHeaders, providerSpecificData);
+    applyCommandCodeZdrHeader(generateHeaders, providerSpecificData);
 
-    const alphaBody = {
-      config: { environment: "external" },
-      permissionMode: "standard",
+    const generateBody = {
+      config: {
+        workingDir: "/workspace",
+        date: new Date().toISOString().slice(0, 10),
+        environment: "external",
+        structure: [],
+        isGitRepo: false,
+        currentBranch: "",
+        mainBranch: "",
+        gitStatus: "",
+        recentCommits: [],
+      },
+      memory: "",
+      taste: "",
       skills: "",
+      permissionMode: "standard",
+      threadId: randomUUID(),
       params: {
         model: validationModelId,
         stream: true,
@@ -258,27 +271,27 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
       },
     };
 
-    const alphaRes = await validationWrite(alphaUrl, {
+    const generateRes = await validationWrite(generateUrl, {
       method: "POST",
-      headers: alphaHeaders,
-      body: JSON.stringify(alphaBody),
+      headers: generateHeaders,
+      body: JSON.stringify(generateBody),
     });
 
-    if (alphaRes.ok) {
-      return { valid: true, error: null, method: "command_code_alpha" };
+    if (generateRes.ok) {
+      return { valid: true, error: null, method: "command_code_generate" };
     }
 
-    if (alphaRes.status === 401 || alphaRes.status === 403) {
+    if (generateRes.status === 401 || generateRes.status === 403) {
       return { valid: false, error: "Invalid API key" };
     }
 
     // 400 (e.g. insufficient credits), 422, 429 indicates key is authentic and recognized
-    if (alphaRes.status === 400 || alphaRes.status === 422 || alphaRes.status === 429) {
-      return { valid: true, error: null, method: "command_code_alpha" };
+    if (generateRes.status === 400 || generateRes.status === 422 || generateRes.status === 429) {
+      return { valid: true, error: null, method: "command_code_generate" };
     }
 
-    if (alphaRes.status >= 500) {
-      return { valid: false, error: `Provider unavailable (${alphaRes.status})` };
+    if (generateRes.status >= 500) {
+      return { valid: false, error: `Provider unavailable (${generateRes.status})` };
     }
   } catch (error: any) {
     return toValidationErrorResult(error);
