@@ -267,6 +267,18 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   return traceId;
 }
 
+function resolvePreparedAttemptBody(
+  deps: ExecuteProviderRequestDeps,
+  modelToCall: string,
+  preparedAttempt: ExecuteProviderRequestDeps["preparedAttempt"],
+  translatedBody: Record<string, unknown>
+) {
+  if (preparedAttempt?.model === modelToCall && preparedAttempt.translatedBody === translatedBody) {
+    return preparedAttempt.body;
+  }
+  return prepareProviderAttemptBody(deps, modelToCall);
+}
+
 export async function executeProviderRequest(
   deps: ExecuteProviderRequestDeps,
   modelToCall: string = deps.effectiveModel,
@@ -349,10 +361,12 @@ export async function executeProviderRequest(
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
-    let bodyToSend =
-      preparedAttempt?.model === modelToCall && preparedAttempt.translatedBody === translatedBody
-        ? preparedAttempt.body
-        : await prepareProviderAttemptBody(deps, modelToCall);
+    let bodyToSend = await resolvePreparedAttemptBody(
+      deps,
+      modelToCall,
+      preparedAttempt,
+      translatedBody
+    );
 
     // Global System Prompt — SINGLE injection point (post-translation) for
     // carrier-ful targets. The old unconditional pre-translation pass
