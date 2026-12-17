@@ -62,9 +62,14 @@ async function modelsFor(provider: string, synced: Array<{ id: string; name: str
 }
 
 const { getModelsByProviderId } = await import("../../src/shared/constants/models.ts");
+const { filterSelectableModels } = await import("../../open-sse/services/modelLifecycle.ts");
 
+// The route drops retired ids (filterModelsForRoute), so only the selectable
+// registry ids are expected in the answer.
 const registryIds = (provider: string) =>
-  (getModelsByProviderId(provider) || []).map((m: { id: string }) => m.id);
+  filterSelectableModels(provider, getModelsByProviderId(provider) || []).map(
+    (m: { id: string }) => m.id
+  );
 
 for (const provider of ["gemini-web", "claude-web"]) {
   test(`${provider}: a stale synced list no longer hides models in the registry`, async () => {
