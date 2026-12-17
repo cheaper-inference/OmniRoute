@@ -14,7 +14,7 @@ function response(ok: boolean, body: unknown): Response {
   return { ok, json: async () => body } as Response;
 }
 
-function renderApiKeySaveHook(): {
+function renderApiKeySaveHook(providerId = "huge-catalog-openai-compatible"): {
   hookResult: () => ReturnType<typeof useApiKeySave>;
   root: ReturnType<typeof createRoot>;
   container: HTMLDivElement;
@@ -24,7 +24,7 @@ function renderApiKeySaveHook(): {
   let hookResult: ReturnType<typeof useApiKeySave> | null = null;
   function Wrapper() {
     const result = useApiKeySave({
-      providerId: "huge-catalog-openai-compatible",
+      providerId,
       fetchConnections: vi.fn().mockResolvedValue(undefined),
       fetchProviderModelMeta: vi.fn().mockResolvedValue(undefined),
       setImportProgress: vi.fn(),
@@ -159,5 +159,63 @@ describe("useApiKeySave.handleSaveApiKey — full-sync opt-out (#11324)", () => 
     expect(new Headers((providersCall?.[1] as RequestInit).headers).get("x-skip-model-sync")).toBe(
       "true"
     );
+  });
+
+  it("uses mode=import only for cheaperinference", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/providers") return response(true, { connection: { id: "conn-1" } });
+      if (url.includes("/sync-models")) {
+        return response(true, { syncedModels: 1, availableModelsCount: 1, models: [] });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { hookResult, root, container } = renderApiKeySaveHook("cheaperinference");
+    roots.push(root);
+    containers.push(container);
+
+    await act(async () => {
+      await hookResult().handleSaveApiKey({
+        apiKey: "sk-test",
+        providerSpecificData: { autoFetchModels: true },
+      });
+    });
+
+    const syncCalls = fetchMock.mock.calls.filter(([input]) =>
+      String(input).includes("/sync-models")
+    );
+    expect(syncCalls).toHaveLength(1);
+    expect(String(syncCalls[0][0])).toContain("/sync-models?mode=import");
+  });
+
+  it("keeps default chat-only sync for non-cheaperinference providers", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/providers") return response(true, { connection: { id: "conn-1" } });
+      if (url.includes("/sync-models")) {
+        return response(true, { syncedModels: 1, availableModelsCount: 1, models: [] });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { hookResult, root, container } = renderApiKeySaveHook("openrouter");
+    roots.push(root);
+    containers.push(container);
+
+    await act(async () => {
+      await hookResult().handleSaveApiKey({
+        apiKey: "sk-test",
+        providerSpecificData: { autoFetchModels: true },
+      });
+    });
+
+    const syncCalls = fetchMock.mock.calls.filter(([input]) =>
+      String(input).includes("/sync-models")
+    );
+    expect(syncCalls).toHaveLength(1);
+    expect(String(syncCalls[0][0])).toBe("/api/providers/conn-1/sync-models");
   });
 });

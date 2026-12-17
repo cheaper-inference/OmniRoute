@@ -226,6 +226,29 @@ const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
   "/v1/decisions",
   "/v1/realtime",
 ]);
+const CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES: Record<string, string> = {
+  "/v1/chat/completions": "chat",
+  "/v1/messages": "messages",
+  "/v1/responses": "responses",
+  "/v1/completions": "completions",
+  "/v1/embeddings": "embeddings",
+  "/v1/images/generations": "images-generations",
+  "/v1/images/edits": "images-generations",
+  "/v1/rerank": "rerank",
+  "/v1/audio/speech": "audio-speech",
+  "/v1/audio/transcriptions": "audio-transcriptions",
+  "/v1/audio/translations": "audio-transcriptions",
+  "/v1/videos": "videos",
+  "/v1/moderations": "moderations",
+  "/v1/decisions": "decisions",
+  "/v1/realtime": "realtime",
+};
+
+function cheaperInferenceEndpointToShortName(endpoint: string): string | null {
+  const path = endpoint.trim().replace(/^[A-Za-z]+\s+/, "");
+  return CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES[path] ?? null;
+}
+
 const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
 });
@@ -253,13 +276,26 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
     // row arrives with no endpoints, is classified chat-selectable and is filed
     // in the chat list instead of the non-chat imports. Chat endpoints are kept
     // as-is so existing chat rows stay selectable.
+    // The gateway declares its surface in snake_case (`supported_endpoints`)
+    // and as full paths (e.g. "/v1/chat/completions"). Catalog filters and the
+    // VS Code chat selector compare against short names ("chat", "audio-speech",
+    // ...), so we map each path to its short name and drop unknown ones.
     const declaredEndpoints = row.supported_endpoints
-      ? row.supported_endpoints.filter((endpoint): endpoint is string => typeof endpoint === "string")
+      ? row.supported_endpoints.filter(
+          (endpoint): endpoint is string => typeof endpoint === "string"
+        )
       : typeof (row as Record<string, unknown>).endpoint === "string"
         ? [(row as Record<string, unknown>).endpoint as string]
         : [];
+    const mappedEndpoints = Array.from(
+      new Set(
+        declaredEndpoints
+          .map(cheaperInferenceEndpointToShortName)
+          .filter((endpoint): endpoint is string => endpoint !== null)
+      )
+    );
     const withEndpoints =
-      declaredEndpoints.length > 0 ? { ...model, supportedEndpoints: declaredEndpoints } : model;
+      mappedEndpoints.length > 0 ? { ...model, supportedEndpoints: mappedEndpoints } : model;
     return id && isCheaperInferenceBatchVariant("cheaperinference", id)
       ? [{ ...withEndpoints, supportedInApi: true }]
       : [withEndpoints];

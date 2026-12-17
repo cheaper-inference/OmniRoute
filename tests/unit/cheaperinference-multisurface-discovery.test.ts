@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { parseCheaperInferenceModels } from "../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts";
 
 const row = (id: string, type: string, endpoints: string[]) => ({
-  id, type, object: "model", capabilities: {},
-  endpoint: endpoints[0], supported_endpoints: endpoints,
+  id,
+  type,
+  object: "model",
+  capabilities: {},
+  endpoint: endpoints[0],
+  supported_endpoints: endpoints,
 });
 
 test("keeps every advertised surface, not just chat", () => {
@@ -20,9 +24,17 @@ test("keeps every advertised surface, not just chat", () => {
       row("some-realtime", "realtime", ["/v1/realtime"]),
     ],
   };
-  const ids = (parseCheaperInferenceModels(payload) as Array<{ id: string }>).map((m) => m.id).sort();
+  const ids = (parseCheaperInferenceModels(payload) as Array<{ id: string }>)
+    .map((m) => m.id)
+    .sort();
   assert.deepEqual(ids, [
-    "bge-m3", "chat-model", "s3-pro", "some-image", "some-realtime", "some-rerank", "transcribe-2-pro",
+    "bge-m3",
+    "chat-model",
+    "s3-pro",
+    "some-image",
+    "some-realtime",
+    "some-rerank",
+    "transcribe-2-pro",
   ]);
 });
 
@@ -35,7 +47,19 @@ test("carries declared endpoints through as supportedEndpoints", () => {
     id: string;
     supportedEndpoints?: string[];
   }>;
-  assert.deepEqual(first.supportedEndpoints, ["/v1/audio/speech"]);
+  assert.deepEqual(first.supportedEndpoints, ["audio-speech"]);
+});
+
+test("maps chat endpoint paths to the short chat name", () => {
+  const payload = {
+    object: "list",
+    data: [row("chat-model", "text", ["/v1/chat/completions", "/v1/responses"])],
+  };
+  const [first] = parseCheaperInferenceModels(payload) as Array<{
+    id: string;
+    supportedEndpoints?: string[];
+  }>;
+  assert.deepEqual(first.supportedEndpoints, ["chat", "responses"]);
 });
 
 test("still drops surfaces OmniRoute does not serve (batch API)", () => {

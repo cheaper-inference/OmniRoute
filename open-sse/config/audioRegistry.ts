@@ -56,7 +56,6 @@ export interface AudioProvider {
 }
 
 export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
-
   "grok-cli": {
     id: "grok-cli",
     baseUrl: "https://api.x.ai/v1/stt",
@@ -401,7 +400,10 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "mai-transcribe-2-streaming", name: "mai-transcribe-2-streaming" },
       { id: "mai-transcribe-2.5", name: "mai-transcribe-2.5" },
       { id: "nemotron-3-diarization", name: "nemotron-3-diarization" },
-      { id: "nemotron-3.5-asr-streaming-multilingual-0.6b", name: "nemotron-3.5-asr-streaming-multilingual-0.6b" },
+      {
+        id: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+        name: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+      },
       { id: "qwen3-asr-0.6b", name: "qwen3-asr-0.6b" },
       { id: "qwen3-asr-1.7b", name: "qwen3-asr-1.7b" },
       { id: "scribe-v2", name: "scribe-v2" },
@@ -418,7 +420,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "voxtral-small-transcribe-3", name: "voxtral-small-transcribe-3" },
       { id: "whisper-1", name: "whisper-1" },
       { id: "whisper-large-v3", name: "whisper-large-v3" },
-      { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo" }
+      { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo" },
     ],
   },
 };
@@ -448,7 +450,6 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 };
 
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
-
   "grok-cli": {
     id: "grok-cli",
     baseUrl: "https://api.x.ai/v1/tts",
@@ -893,7 +894,7 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "tts-qwen3-0-6b", name: "tts-qwen3-0-6b" },
       { id: "tts-qwen3-1-7b", name: "tts-qwen3-1-7b" },
       { id: "venice-tts-1", name: "venice-tts-1" },
-      { id: "voxtral-mini-tts-3", name: "voxtral-mini-tts-3" }
+      { id: "voxtral-mini-tts-3", name: "voxtral-mini-tts-3" },
     ],
   },
 };

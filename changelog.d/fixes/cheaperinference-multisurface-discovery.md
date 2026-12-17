@@ -1,0 +1,1 @@
+- **fix(providers):** cheaperinference discovery imports every advertised surface, maps gateway endpoint paths to short endpoint names, and limits post-save import-mode sync to cheaperinference connections.

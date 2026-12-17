@@ -64,12 +64,8 @@ export function useApiKeySave({
       // payload and relay it only through the non-persisted request header below.
       const { skipModelSync, ...connectionFormData } = formData;
       const autoFetchModels =
-        (
-          connectionFormData.providerSpecificData as
-            | Record<string, unknown>
-            | null
-            | undefined
-        )?.autoFetchModels === true;
+        (connectionFormData.providerSpecificData as Record<string, unknown> | null | undefined)
+          ?.autoFetchModels === true;
       try {
         const res = await fetch("/api/providers", {
           method: "POST",
@@ -110,10 +106,14 @@ export function useApiKeySave({
             });
 
             try {
-              const syncRes = await fetch(`/api/providers/${newConnection.id}/sync-models?mode=import`, {
-                method: "POST",
-                signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
-              });
+              const syncMode = providerId === "cheaperinference" ? "?mode=import" : "";
+              const syncRes = await fetch(
+                `/api/providers/${newConnection.id}/sync-models${syncMode}`,
+                {
+                  method: "POST",
+                  signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
+                }
+              );
               const syncData = await syncRes.json();
 
               if (!syncRes.ok || syncData.error) {
