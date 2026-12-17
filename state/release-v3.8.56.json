@@ -141,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 467,
-    "ciRuns": 345,
+    "batchSeq": 468,
+    "ciRuns": 346,
     "landedPrs": 782,
     "landedBatches": 314,
     "redBatches": 37,
@@ -150,28 +150,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T23:28:03.633Z",
-      "type": "checks-red",
-      "batchId": "b418",
-      "prs": [
-        23129
-      ],
-      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-      "detail": "Gate / CI, Integration Tests (1/2)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Integration Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49931722307"
-    },
     {
       "at": "2026-12-16T23:28:03.634Z",
       "type": "flaky-rerun",
@@ -2888,9 +2866,25 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
+    },
+    {
+      "at": "2026-12-17T20:47:49.771Z",
+      "type": "batch-started",
+      "batchId": "b468",
+      "prs": [
+        22909
+      ],
+      "sha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
+      "detail": "1 PR(s) on 3a2c9f152c4e; window 7; stacked on b467, compared with d0944d7f5914",
+      "labeledAt": {
+        "22909": "2026-12-17T20:46:24Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50153815392"
     }
   ],
-  "updatedAt": "2026-12-17T20:41:42.584Z",
+  "updatedAt": "2026-12-17T20:47:51.457Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2900,5 +2894,78 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T20:47:08.211Z",
+  "stack": [
+    {
+      "batchId": "b468",
+      "candidateRef": "omni-queue/release-v3.8.56/b468-db8bfd558e6b",
+      "candidateSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
+      "baseSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+      "treeSha": "55fbff09e104a7982814af77e41ac5f869a90791",
+      "prs": [
+        {
+          "n": 22909,
+          "head": "7f0640b72faea875ca1430289a7b90866ed89795",
+          "title": "fix(translator): keep Responses text in output order when message items interleave",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T20:46:24Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23194,
+          "head": "465e443ed91e465c4eebce222d15f8324fcb8d6c",
+          "title": "fix(gemini): drop JSON mode next to function tools on Gemini 1.x and 2.x",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T18:52:43Z"
+        },
+        {
+          "n": 23200,
+          "head": "242e617d5fc912581fec6e2ecaa9024efe04faaa",
+          "title": "fix(qoder): surface an error envelope that arrives after the first stream frame",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T18:53:55Z"
+        },
+        {
+          "n": 22929,
+          "head": "14930f7ee41c2d478daffd09f52bf147d43079d3",
+          "title": "fix(sse): admit Grok Build and Kimi Code OAuth to subscription routing (#20061)",
+          "author": "DevEstacion",
+          "labeledAt": "2026-12-17T18:55:11Z"
+        },
+        {
+          "n": 23202,
+          "head": "30b339264656033cb92df41e6fe47a0ed190d640",
+          "title": "fix(guardrails): mask tool-call fields and Responses instructions in request PII masking",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T18:56:26Z"
+        },
+        {
+          "n": 23195,
+          "head": "21ade988d78dcb6edd73e2df87b7d1178bc35cd7",
+          "title": "fix(sse): refresh Notion AI model catalog and parse final text parts",
+          "author": "backryun",
+          "labeledAt": "2026-12-17T18:57:40Z"
+        },
+        {
+          "n": 20172,
+          "head": "a74ed2330d1b378fee22ecbdf197f91764fe48d5",
+          "title": "fix(sse): preserve completed function_call status in Responses passthrough backfill (#20066)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-17T18:59:35Z"
+        },
+        {
+          "n": 22358,
+          "head": "3eef615f19ef62a4b224ea638b0e023424d4e5b6",
+          "title": "fix: ignore fallback home Git metadata in the updater",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-17T19:01:59Z"
+        }
+      ],
+      "startedAt": "2026-12-17T20:47:44.827Z",
+      "status": "testing"
+    }
+  ]
 }
