@@ -238,6 +238,17 @@ describe("featureFlagDefinitions", () => {
     );
   });
 
+  it("defines the Antigravity Go TLS transport as a default-off network boolean", () => {
+    const def = FEATURE_FLAG_DEFINITIONS.find(
+      (flag) => flag.key === "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED"
+    );
+    assert.ok(def);
+    assert.equal(def.category, "network");
+    assert.equal(def.type, "boolean");
+    assert.equal(def.defaultValue, "false");
+    assert.equal(def.requiresRestart, true);
+  });
+
   it("defines control-plane proxy direct fallback as a network boolean flag disabled by default", () => {
     const def = FEATURE_FLAG_DEFINITIONS.find(
       (d) => d.key === "OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK"

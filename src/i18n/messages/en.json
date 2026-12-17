@@ -9937,6 +9937,13 @@
         "CLIENT_API": "Client API",
         "PUBLIC": "Public"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Loopback-only routes. Spawn child processes; exposing them to non-local traffic is a known CVE class (GHSA-fhh6-4qxv-rpqj). Some entries are opt-in bypassable via the manage scope (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth required unconditionally, even when requireLogin=false. Covers destructive / irreversible operations (shutdown, database settings).",
+        "MANAGEMENT": "Default tier for /api/* admin endpoints. Auth required unless requireLogin=false. PATCHes touching security-impacting keys require currentPassword re-auth.",
+        "CLIENT_API": "Client-facing inference APIs. Accept Bearer API keys; not gated by dashboard sessions.",
+        "PUBLIC": "Unauthenticated routes: health probes, public assets, onboarding bootstrap."
+      },
       "bypass": {
         "section": "Manage-scope bypass",
         "kill_switch": {
@@ -10944,6 +10951,8 @@
     "installing": "Installing…",
     "autoStart": "Auto-start",
     "autoStartDescription": "Launch {name} automatically when OmniRoute starts",
+    "autoRestartAdopted": "Auto-restart adopted process",
+    "autoRestartAdoptedDescription": "If this service is found already running (adopted instead of started fresh), kill and restart it automatically so logs can be captured. Off by default.",
     "apiKey": "API Key",
     "apiKeyDescription": "Key used by OmniRoute to authenticate with {name}",
     "keyRotated": "Key rotated — {name} restarted to apply the new key",
@@ -13385,6 +13394,10 @@
     "thinking": "Thinking",
     "effort": "Effort",
     "effortDefault": "Default",
+    "persistentMode": "Persistent mode (24h)",
+    "persistentModeHint": "Extended autonomous reasoning up to 24h; disables fixed effort and increases usage.",
+    "persistentModeStatus": "Persistent: {status}",
+    "persistentModeCancel": "Cancel task",
     "seedPlaceholder": "Random (leave empty)",
     "presetsLabel": "Presets",
     "loadPreset": "Load preset",
@@ -16126,6 +16139,10 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
       }
     }
   },

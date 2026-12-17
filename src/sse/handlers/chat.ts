@@ -82,6 +82,7 @@ import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
 import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
+import { isVisionCategoryAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
   isVerifiedNativeCodexRequest,
   projectCodexRequestTraceMetadata,
@@ -2747,7 +2748,7 @@ async function handleSingleModelChat(
       if (transportRejection) return transportRejection;
       const checkVisionUrls =
         runtimeOptions.requireNativeVision ||
-        (runtimeOptions.isVirtualAutoCombo && comboName === "auto/vision");
+        (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
