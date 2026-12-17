@@ -12,6 +12,12 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-poll-clamp-full-"))
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
 const { handleVideoGeneration } = await import("../../open-sse/handlers/videoGeneration.ts");
 const { handleMusicGeneration } = await import("../../open-sse/handlers/musicGeneration.ts");
+const dbCore = await import("../../src/lib/db/core.ts");
+
+// Release the DB singleton so the runner can exit.
+test.after(() => {
+  dbCore.resetDbInstance();
+});
 
 const originalFetch = globalThis.fetch;
 test.afterEach(() => {
@@ -47,6 +53,18 @@ test("clampPollBody floors the interval, caps the timeout and leaves everything 
   const original = { poll_interval_ms: 1 };
   clampPollBody(original);
   assert.equal(original.poll_interval_ms, 1);
+});
+
+test("clampPollBody leaves a poll value that is neither a number nor a string as sent", async () => {
+  const { clampPollBody } = await import("../../open-sse/utils/pollOptions.ts");
+  // Number() on this object throws a TypeError.
+  const hostile = { toString: null, valueOf: null };
+  const body = { poll_interval_ms: hostile, timeout_ms: hostile, poll_timeout_ms: hostile };
+  assert.equal(clampPollBody(body), body);
+  // Number([1]) and Number(true) are 1: neither is a poll interval.
+  for (const notMs of [[1], true]) {
+    assert.deepEqual(clampPollBody({ poll_interval_ms: notMs }), { poll_interval_ms: notMs });
+  }
 });
 
 type Site = {
@@ -158,6 +176,34 @@ for (const site of sites) {
     assert.notEqual(result, "still polling", "the poll loop kept running after the client aborted");
     assert.equal((result as { status?: number }).status, 499, JSON.stringify(result));
     assert.equal(counter.polls, atAbort, "no polls after the abort");
+  });
+}
+
+// The client leaves while a KIE status read is in flight: the aborted fetch has no status, and
+// it must still end as the same 499 as an abort between polls, not as a 502.
+for (const site of sites.filter((entry) => entry.name.startsWith("kie "))) {
+  test(`${site.name}: an abort during a status read answers 499`, async () => {
+    let polls = 0;
+    globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
+      if (init.method === "POST") return Response.json(site.created);
+      polls += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        const fail = () =>
+          reject(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }));
+        if (init.signal?.aborted) fail();
+        init.signal?.addEventListener("abort", fail, { once: true });
+      });
+    }) as typeof fetch;
+    const controller = new AbortController();
+    const pending = site.run({ poll_interval_ms: 600, timeout_ms: 3_600_000 }, controller.signal);
+    const deadline = Date.now() + 2000;
+    while (polls === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.equal(polls, 1, "the status read started");
+    controller.abort();
+    const result = await settle(pending, 1500);
+    assert.equal((result as { status?: number }).status, 499, JSON.stringify(result));
   });
 }
 

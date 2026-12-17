@@ -11,6 +11,8 @@ export const MAX_POLL_TIMEOUT_MS = 600_000;
 export const MAX_VIDEO_POLL_TIMEOUT_MS = 1_800_000;
 
 function wholeMs(value: unknown): number | null {
+  // Only numbers and numeric strings: Number() on an arbitrary JSON object can throw.
+  if (typeof value !== "number" && typeof value !== "string") return null;
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }

@@ -10,6 +10,12 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-image-n-clamp-"));
 
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
 const { IMAGE_FANOUT_MAX_N } = await import("../../open-sse/handlers/imageGeneration/fanOut.ts");
+const dbCore = await import("../../src/lib/db/core.ts");
+
+// Release the DB singleton so the runner can exit.
+test.after(() => {
+  dbCore.resetDbInstance();
+});
 
 const originalFetch = globalThis.fetch;
 const originalSetTimeout = globalThis.setTimeout;

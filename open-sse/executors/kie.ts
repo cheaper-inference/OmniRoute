@@ -85,11 +85,18 @@ export class KieExecutor extends BaseExecutor {
       const pollUrl = new URL(statusUrl);
       pollUrl.searchParams.set("taskId", String(taskId));
 
-      const res = await fetch(pollUrl.toString(), {
-        ...(signal ? { signal } : {}),
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      let res: Response;
+      try {
+        res = await fetch(pollUrl.toString(), {
+          ...(signal ? { signal } : {}),
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (error) {
+        // The client left while this status read was in flight: same 499 as above.
+        if (signal?.aborted) throw aborted();
+        throw error;
+      }
 
       if (!res.ok) {
         const error = await res.text();
