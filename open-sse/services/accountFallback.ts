@@ -21,6 +21,7 @@ import {
 import {
   getCodeBuddyBadRequestMatch,
   getOpencodeModelUnavailableMatch,
+  getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
   honorsRuleLockScope,
@@ -159,6 +160,7 @@ export function isAuthoritativeRetryHintSource(
 }
 import {
   isSubscriptionQuotaText,
+  isTypedAccountCap,
   buildSubscriptionQuotaFallback,
   buildWeeklyQuotaFallback,
   buildSessionQuotaFallback,
@@ -2540,6 +2542,33 @@ export function checkFallbackError(
       ruleScope: m365Scope,
       skipProviderBreaker: true,
     };
+  }
+  // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
+  // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
+  // subscription-quota window.
+  function typedAccountCapResult() {
+    const operatorMatch = getOperatorErrorRuleMatch(
+      provider,
+      status,
+      resolveRuleMatchBody(provider, structuredError ?? null, errorStr)
+    );
+    if (operatorMatch) return ruleScopedResult(operatorMatch);
+    const hint = getUpstreamRetryHint();
+    const weekly = hint ? null : buildWeeklyQuotaFallback(errorStr, undefined, provider);
+    if (weekly) return weekly;
+    const cooldownMs = hint?.retryAfterMs ?? SUBSCRIPTION_QUOTA_COOLDOWN_MS;
+    return {
+      shouldFallback: true,
+      cooldownMs,
+      baseCooldownMs: cooldownMs,
+      newBackoffLevel: 0,
+      usedUpstreamRetryHint: Boolean(hint),
+      retryHintSource: hint?.provenance,
+      reason: RateLimitReason.QUOTA_EXHAUSTED,
+    };
+  }
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+    return typedAccountCapResult();
   }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
