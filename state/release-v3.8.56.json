@@ -129,7 +129,19 @@
         "author": "Prajeeth-12",
         "labeledAt": "2026-12-17T11:06:37Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b441-ee42e571ef8d",
+      "requestedAt": "2026-12-17T11:55:18.951Z",
+      "afterMs": 1797508496000,
+      "runIds": [
+        50042847439
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Package Artifact"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -211,51 +223,11 @@
     "ciRuns": 318,
     "landedPrs": 739,
     "landedBatches": 293,
-    "redBatches": 31,
+    "redBatches": 32,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T15:29:44.407Z",
-      "type": "batch-started",
-      "batchId": "b395",
-      "prs": [
-        23075,
-        22554,
-        22458,
-        23028,
-        22456,
-        22191,
-        20758,
-        23076
-      ],
-      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-      "detail": "8 PR(s) on bf664f6e9952; window 10; stacked on b394, compared with 53b37cf257bf",
-      "labeledAt": {
-        "20758": "2026-12-16T15:25:05Z",
-        "22191": "2026-12-16T15:23:58Z",
-        "22456": "2026-12-16T15:22:14Z",
-        "22458": "2026-12-16T15:19:38Z",
-        "22554": "2026-12-16T15:18:29Z",
-        "23028": "2026-12-16T15:20:59Z",
-        "23075": "2026-12-16T15:15:24Z",
-        "23076": "2026-12-16T15:26:10Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
-    },
-    {
-      "at": "2026-12-16T15:35:37.576Z",
-      "type": "checks-green",
-      "batchId": "b394",
-      "prs": [
-        23045
-      ],
-      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
-    },
     {
       "at": "2026-12-16T15:36:07.368Z",
       "type": "land-blessed",
@@ -3064,9 +3036,42 @@
       ],
       "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
+    },
+    {
+      "at": "2026-12-17T11:55:18.952Z",
+      "type": "checks-red",
+      "batchId": "b441",
+      "prs": [
+        20756
+      ],
+      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
+      "detail": "Gate / CI, Package Artifact",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Package Artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50046878111"
+    },
+    {
+      "at": "2026-12-17T11:55:18.952Z",
+      "type": "flaky-rerun",
+      "batchId": "b441",
+      "prs": [
+        20756
+      ],
+      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
+      "detail": "re-running the failed jobs of b441 once (Gate / CI, Package Artifact) before dequeuing #20756",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50046878111"
     }
   ],
-  "updatedAt": "2026-12-17T11:46:09.107Z",
+  "updatedAt": "2026-12-17T11:55:27.663Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3077,5 +3082,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T11:46:04.827Z"
+  "lastFullReadAt": "2026-12-17T11:55:22.719Z"
 }
