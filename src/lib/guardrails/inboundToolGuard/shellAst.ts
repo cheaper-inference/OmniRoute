@@ -223,21 +223,61 @@ function utf8Of(codePoint: number): string {
   );
 }
 
+const SIMPLE_ANSI_ESCAPE: Record<string, string> = {
+  n: "\n",
+  t: "\t",
+  r: "\r",
+  a: "\x07",
+  b: "\b",
+  e: "\x1b",
+  v: "\x0b",
+  f: "\x0c",
+  "\\": "\\",
+  "'": "'",
+  '"': '"',
+};
+
+type DecodedEscape = { text: string; consumed: number };
+
+function ansiHexEscape(body: string, index: number, next: string): DecodedEscape | null {
+  const width = next === "x" ? 2 : next === "u" ? 4 : 8;
+  const hex = body.slice(index + 2).match(new RegExp(`^[0-9a-fA-F]{1,${width}}`));
+  if (!hex) return null;
+  const codePoint = Number.parseInt(hex[0], 16);
+  return {
+    text:
+      codePoint >= 0x80000000
+        ? ""
+        : codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint)
+          : utf8Of(codePoint),
+    consumed: 1 + hex[0].length,
+  };
+}
+
+function ansiEscape(body: string, index: number): DecodedEscape {
+  const next = body[index + 1];
+  if (next === undefined) return { text: "\\", consumed: 0 };
+  if (next === "x" || next === "u" || next === "U") {
+    const hex = ansiHexEscape(body, index, next);
+    if (hex) return hex;
+  }
+  const octal = body.slice(index + 1, index + 4).match(/^[0-7]{1,3}/);
+  if (octal)
+    return {
+      text: String.fromCharCode(Number.parseInt(octal[0], 8) & 0xff),
+      consumed: octal[0].length,
+    };
+  const control = body[index + 2];
+  if (next === "c" && control !== undefined) {
+    const code = control === "?" ? 0x7f : control.toUpperCase().charCodeAt(0) & 0x1f;
+    return { text: String.fromCharCode(code), consumed: 2 };
+  }
+  return { text: SIMPLE_ANSI_ESCAPE[next] ?? next, consumed: 1 };
+}
+
 function decodeAnsiC(raw: string): string {
   const body = raw.startsWith("$'") ? raw.slice(2, -1) : raw;
-  const SIMPLE: Record<string, string> = {
-    n: "\n",
-    t: "\t",
-    r: "\r",
-    a: "\x07",
-    b: "\b",
-    e: "\x1b",
-    v: "\x0b",
-    f: "\x0c",
-    "\\": "\\",
-    "'": "'",
-    '"': '"',
-  };
   let out = "";
   for (let index = 0; index < body.length; index += 1) {
     const char = body[index];
@@ -245,51 +285,9 @@ function decodeAnsiC(raw: string): string {
       out += char;
       continue;
     }
-    const next = body[index + 1];
-    if (next === undefined) {
-      out += "\\";
-      continue;
-    }
-    if (next === "x" || next === "u" || next === "U") {
-      // Bash accepts a short form too: `$'\u2e'` is `.` just as `$'\u002e'` is.
-      const width = next === "x" ? 2 : next === "u" ? 4 : 8;
-      const hex = body.slice(index + 2).match(new RegExp(`^[0-9a-fA-F]{1,${width}}`));
-      if (hex) {
-        const codePoint = Number.parseInt(hex[0], 16);
-        // Bash only drops a code point at or above 0x80000000: `printf '%s' $'\x2e\U80000000env'`
-        // prints `.env`. Below that it still emits UTF-8 bytes even past 0x10ffff, so encode them
-        // rather than folding the word into a different name.
-        if (codePoint < 0x80000000)
-          out += codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : utf8Of(codePoint);
-        index += 1 + hex[0].length;
-        continue;
-      }
-    }
-    if (/[0-7]/.test(next)) {
-      const octal = body.slice(index + 1, index + 4).match(/^[0-7]{1,3}/);
-      if (octal) {
-        out += String.fromCharCode(Number.parseInt(octal[0], 8) & 0xff);
-        index += octal[0].length;
-        continue;
-      }
-    }
-    if (next === "c") {
-      // ANSI-C `\cX` is a control character: `\c@` is NUL, `\c?` is DEL. Measured against bash.
-      const control = body[index + 2];
-      if (control !== undefined) {
-        const code = control === "?" ? 0x7f : control.toUpperCase().charCodeAt(0) & 0x1f;
-        out += String.fromCharCode(code);
-        index += 2;
-        continue;
-      }
-    }
-    if (SIMPLE[next] !== undefined) {
-      out += SIMPLE[next];
-      index += 1;
-      continue;
-    }
-    out += next;
-    index += 1;
+    const escape = ansiEscape(body, index);
+    out += escape.text;
+    index += escape.consumed;
   }
   // `printf '%s' $'\x2e\c@env'` prints just `.`: a NUL ends the word for the client too.
   return out.split("\0", 1)[0];
@@ -355,69 +353,65 @@ function isRedirect(node: Node): boolean {
   return ["file_redirect", "heredoc_redirect", "herestring_redirect"].includes(node.type);
 }
 
-function collectSimpleCommands(node: Node, state: WalkState): void {
-  if (state.reason) return;
-  if (node.type === "redirected_statement") {
-    const body = node.childForFieldName("body");
-    // Bind the redirect to the body's own slot, not to whatever was collected last: a substitution
-    // inside the body appends its own commands after the body.
-    // A redirect belongs to the statement, and is attached to the first command the body produced:
-    // that slot is stable even when the body or the destination adds commands of its own. Every
-    // command's targets are judged, so this affects presentation, never what is inspected.
-    const bodyIndex = state.commands.length;
-    if (body) collectSimpleCommands(body, state);
-    // Bind before collecting anything from the destination: its substitutions append commands too.
-    const targetIndex = bodyIndex;
-    for (const child of node.children) {
-      if (!isRedirect(child)) continue;
-      const destinations = redirectDestinations(child, state);
+function appendRedirectToCommand(state: WalkState, index: number, destinations: string[]): void {
+  if (!destinations.length) return;
+  const command = state.commands[index];
+  if (command)
+    state.commands[index] = {
+      ...command,
+      redirections: [...command.redirections, ...destinations],
+    };
+  else state.commands.push({ argv: [], redirections: destinations });
+}
+
+function collectRedirectedStatement(node: Node, state: WalkState): void {
+  const body = node.childForFieldName("body");
+  // Bind the redirect to the body's own slot, not to whatever was collected last: a substitution
+  // inside the body appends its own commands after the body.
+  // A redirect belongs to the statement, and is attached to the first command the body produced:
+  // that slot is stable even when the body or the destination adds commands of its own. Every
+  // command's targets are judged, so this affects presentation, never what is inspected.
+  const bodyIndex = state.commands.length;
+  if (body) collectSimpleCommands(body, state);
+  // Bind before collecting anything from the destination: its substitutions append commands too.
+  const targetIndex = bodyIndex;
+  for (const child of node.children) {
+    if (!isRedirect(child)) continue;
+    const destinations = redirectDestinations(child, state);
+    if (state.reason) return;
+    // Walk the whole redirect, not only its destination: `$(<file)` and a here-string carry no
+    // destination field at all, and both still evaluate a substitution.
+    for (const substitution of substitutionsOf(child)) collectSimpleCommands(substitution, state);
+    appendRedirectToCommand(state, targetIndex, destinations);
+  }
+}
+
+function collectCommandArguments(node: Node, state: WalkState): void {
+  const argv: string[] = [];
+  const redirections: string[] = [];
+  // A redirect's substitutions are collected after this command takes its slot, so a leading
+  // redirect cannot move the statement's target onto the substituted command.
+  const redirectSubstitutions: Node[] = [];
+  for (const child of node.children) {
+    if (child.type === "comment") continue;
+    // A redirect may sit before the command name; it is not an argument, but its target is judged.
+    if (isRedirect(child)) {
+      redirections.push(...redirectDestinations(child, state));
       if (state.reason) return;
-      // Walk the whole redirect, not only its destination: `$(<file)` and a here-string carry no
-      // destination field at all, and both still evaluate a substitution.
-      for (const substitution of substitutionsOf(child)) collectSimpleCommands(substitution, state);
-      const target = state.commands[targetIndex];
-      if (target && destinations.length > 0) {
-        state.commands[targetIndex] = {
-          ...target,
-          redirections: [...target.redirections, ...destinations],
-        };
-      } else if (!target && destinations.length > 0) {
-        // `>file` with no command at all still names a file to judge.
-        state.commands.push({ argv: [], redirections: destinations });
-      }
+      redirectSubstitutions.push(...substitutionsOf(child));
+      continue;
     }
-    return;
+    argv.push(argumentText(child, state.source));
   }
-  if (node.type === "test_command") {
-    state.commands.push({ argv: leafWords(node, state.source), redirections: [] });
-    for (const substitution of substitutionsOf(node)) collectSimpleCommands(substitution, state);
-    return;
+  state.commands.push({ argv, redirections });
+  for (const substitution of redirectSubstitutions) collectSimpleCommands(substitution, state);
+  for (const child of node.children) {
+    if (isRedirect(child)) continue;
+    for (const substitution of substitutionsOf(child)) collectSimpleCommands(substitution, state);
   }
-  if (["command", "declaration_command", "unset_command"].includes(node.type)) {
-    const argv: string[] = [];
-    const redirections: string[] = [];
-    // A redirect's substitutions are collected after this command takes its slot, so a leading
-    // redirect cannot move the statement's target onto the substituted command.
-    const redirectSubstitutions: Node[] = [];
-    for (const child of node.children) {
-      if (child.type === "comment") continue;
-      // A redirect may sit before the command name; it is not an argument, but its target is judged.
-      if (isRedirect(child)) {
-        redirections.push(...redirectDestinations(child, state));
-        if (state.reason) return;
-        redirectSubstitutions.push(...substitutionsOf(child));
-        continue;
-      }
-      argv.push(argumentText(child, state.source));
-    }
-    state.commands.push({ argv, redirections });
-    for (const substitution of redirectSubstitutions) collectSimpleCommands(substitution, state);
-    for (const child of node.children) {
-      if (isRedirect(child)) continue;
-      for (const substitution of substitutionsOf(child)) collectSimpleCommands(substitution, state);
-    }
-    return;
-  }
+}
+
+function collectCommandChildren(node: Node, state: WalkState): void {
   for (const child of node.children) {
     if (isRedirect(child)) {
       const destinations = redirectDestinations(child, state);
@@ -428,6 +422,20 @@ function collectSimpleCommands(node: Node, state: WalkState): void {
     }
     collectSimpleCommands(child, state);
   }
+}
+
+function collectSimpleCommands(node: Node, state: WalkState): void {
+  if (state.reason) return;
+  if (node.type === "redirected_statement") return collectRedirectedStatement(node, state);
+  if (node.type === "test_command") {
+    state.commands.push({ argv: leafWords(node, state.source), redirections: [] });
+    for (const substitution of substitutionsOf(node)) collectSimpleCommands(substitution, state);
+    return;
+  }
+  if (["command", "declaration_command", "unset_command"].includes(node.type)) {
+    return collectCommandArguments(node, state);
+  }
+  collectCommandChildren(node, state);
 }
 
 /**

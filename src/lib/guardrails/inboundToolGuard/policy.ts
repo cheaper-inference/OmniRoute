@@ -107,6 +107,10 @@ export function evaluatePathTarget(target: string, root: string | null): readonl
   if (value.includes("\0")) return ["PATH_TRAVERSAL"];
   if (unresolvedTraversalEncoding.test(value)) return ["PATH_TRAVERSAL"];
 
+  return evaluateDecodedPath(value, root);
+}
+
+function evaluateDecodedPath(value: string, root: string | null): readonly RuleId[] {
   const rules = new Set<RuleId>();
   if (isSensitive(value)) rules.add("SENSITIVE_FILE_ACCESS");
 
@@ -189,25 +193,29 @@ export function collectToolTargets(input: unknown): { targets: string[]; exceede
       }
       return;
     }
+    walkObject(value as Record<string, unknown>, depth);
+  };
+  const addTarget = (value: string, depth: number) => {
+    walk(value, depth);
+    if (!exceeded) targets.push(value);
+  };
+  const walkList = (items: unknown[], depth: number) => {
+    for (const element of items) {
+      if (typeof element === "string") addTarget(element, depth);
+      else walk(element, depth);
+      if (exceeded) break;
+    }
+  };
+  const walkObject = (value: Record<string, unknown>, depth: number) => {
     for (const key in value) {
       if (exceeded) break;
       if (!Object.hasOwn(value, key)) continue;
-      const item = (value as Record<string, unknown>)[key];
+      const item = value[key];
       const name = key.toLowerCase();
-      if (typeof item === "string" && pathKeys.has(name)) {
-        walk(item, depth + 1);
-        if (!exceeded) targets.push(item);
-        continue;
-      }
-      if (Array.isArray(item) && (pathKeys.has(name) || pathListKeys.has(name))) {
-        for (const element of item) {
-          walk(element, depth + 1);
-          if (exceeded) break;
-          if (typeof element === "string") targets.push(element);
-        }
-        continue;
-      }
-      walk(item, depth + 1);
+      if (typeof item === "string" && pathKeys.has(name)) addTarget(item, depth + 1);
+      else if (Array.isArray(item) && (pathKeys.has(name) || pathListKeys.has(name))) {
+        walkList(item, depth + 1);
+      } else walk(item, depth + 1);
     }
   };
   walk(input, 0);
@@ -409,72 +417,83 @@ export function evaluateCommandText(command: string): readonly RuleId[] {
  * `/dev/null` is a sentinel, never a client file, and patch body lines are content, not targets.
  * Unrecognized grammar and a truncated supported patch report themselves instead of being guessed at.
  */
-export function collectPatchTargets(patch: string): {
-  targets: string[];
-  unsupported: boolean;
-  malformed: boolean;
-} {
-  if (typeof patch !== "string" || patch.length === 0) {
-    return { targets: [], unsupported: true, malformed: false };
-  }
-  if (/^\*\*\* Begin Patch[ \t]*$/m.test(patch)) {
-    if (!/^\*\*\* End Patch[ \t]*$/m.test(patch)) {
-      return { targets: [], unsupported: false, malformed: true };
-    }
-    const targets: string[] = [];
-    for (const line of patch.split("\n")) {
-      const declared = /^\*\*\* (?:Add|Update|Delete) File:[ \t]*(.+)$/.exec(line);
-      if (declared) {
-        targets.push(declared[1].trim());
-        continue;
-      }
-      const moved = /^\*\*\* Move to:[ \t]*(.+)$/.exec(line);
-      if (moved) targets.push(moved[1].trim());
-    }
-    return targets.length === 0
-      ? { targets: [], unsupported: false, malformed: true }
-      : { targets, unsupported: false, malformed: false };
-  }
+type PatchTargets = { targets: string[]; unsupported: boolean; malformed: boolean };
+
+function malformedPatch(): PatchTargets {
+  return { targets: [], unsupported: false, malformed: true };
+}
+
+function codexPatchTargets(patch: string): PatchTargets {
+  if (!/^\*\*\* End Patch[ \t]*$/m.test(patch)) return malformedPatch();
   const targets: string[] = [];
-  let oldLeft = 0;
-  let newLeft = 0;
   for (const line of patch.split("\n")) {
-    if (oldLeft || newLeft) {
-      switch (line[0]) {
-        case " ":
-          oldLeft--;
-          newLeft--;
-          break;
-        case "-":
-          oldLeft--;
-          break;
-        case "+":
-          newLeft--;
-          break;
-        default:
-          if (line === "\\ No newline at end of file") continue;
-          return { targets: [], unsupported: false, malformed: true };
-      }
-      if (oldLeft < 0 || newLeft < 0) return { targets: [], unsupported: false, malformed: true };
+    const target = /^\*\*\* (?:Add File:|Update File:|Delete File:|Move to:)[ \t]*(.+)$/.exec(line);
+    if (target) targets.push(target[1].trim());
+  }
+  return targets.length ? { targets, unsupported: false, malformed: false } : malformedPatch();
+}
+
+type HunkRemainder = { old: number; next: number };
+
+function consumeHunkLine(line: string, remaining: HunkRemainder): boolean {
+  switch (line[0]) {
+    case " ":
+      remaining.old--;
+      remaining.next--;
+      break;
+    case "-":
+      remaining.old--;
+      break;
+    case "+":
+      remaining.next--;
+      break;
+    default:
+      return line === "\\ No newline at end of file";
+  }
+  return remaining.old >= 0 && remaining.next >= 0;
+}
+
+function readHunkHeader(line: string): HunkRemainder | null {
+  const match = /^@@ -[0-9]+(?:,([0-9]+))? \+[0-9]+(?:,([0-9]+))? @@(?: |$)/.exec(line);
+  if (!match) return null;
+  const old = Number(match[1] ?? 1);
+  const next = Number(match[2] ?? 1);
+  return Number.isSafeInteger(old) && Number.isSafeInteger(next) ? { old, next } : null;
+}
+
+function unifiedHeaderTarget(line: string): string | null {
+  const header = /^(?:---|\+\+\+)[ \t]+(.+)$/.exec(line);
+  if (!header) return null;
+  const value = header[1].trim().replace(/^[ab]\//, "");
+  return value === "/dev/null" ? null : value;
+}
+
+function unifiedPatchTargets(patch: string): PatchTargets {
+  const targets: string[] = [];
+  let remaining = { old: 0, next: 0 };
+  for (const line of patch.split("\n")) {
+    if (remaining.old || remaining.next) {
+      if (!consumeHunkLine(line, remaining)) return malformedPatch();
       continue;
     }
     if (line.startsWith("@@ ")) {
-      const hunk = /^@@ -[0-9]+(?:,([0-9]+))? \+[0-9]+(?:,([0-9]+))? @@(?: |$)/.exec(line);
-      if (!hunk) return { targets: [], unsupported: false, malformed: true };
-      oldLeft = Number(hunk[1] ?? 1);
-      newLeft = Number(hunk[2] ?? 1);
-      if (!Number.isSafeInteger(oldLeft) || !Number.isSafeInteger(newLeft)) {
-        return { targets: [], unsupported: false, malformed: true };
-      }
+      const hunk = readHunkHeader(line);
+      if (!hunk) return malformedPatch();
+      remaining = hunk;
       continue;
     }
-    const header = /^(?:---|\+\+\+)[ \t]+(.+)$/.exec(line);
-    if (!header) continue;
-    const value = header[1].trim().replace(/^[ab]\//, "");
-    if (value === "/dev/null") continue;
-    targets.push(value);
+    const target = unifiedHeaderTarget(line);
+    if (target !== null) targets.push(target);
   }
-  if (oldLeft || newLeft) return { targets: [], unsupported: false, malformed: true };
-  if (targets.length > 0) return { targets, unsupported: false, malformed: false };
-  return { targets: [], unsupported: true, malformed: false };
+  if (remaining.old || remaining.next) return malformedPatch();
+  return { targets, unsupported: targets.length === 0, malformed: false };
+}
+
+export function collectPatchTargets(patch: string): PatchTargets {
+  if (typeof patch !== "string" || patch.length === 0) {
+    return { targets: [], unsupported: true, malformed: false };
+  }
+  return /^\*\*\* Begin Patch[ \t]*$/m.test(patch)
+    ? codexPatchTargets(patch)
+    : unifiedPatchTargets(patch);
 }

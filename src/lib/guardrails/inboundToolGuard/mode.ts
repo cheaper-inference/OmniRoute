@@ -96,7 +96,7 @@ export function sealInboundScope(
 
 export function currentInboundScope(): InboundScope | undefined {
   const request = requestStore().getStore();
-  return request && request !== "off" ? request.sealed ?? undefined : undefined;
+  return request && request !== "off" ? (request.sealed ?? undefined) : undefined;
 }
 
 export function scopedInboundMode(): InboundGuardMode | undefined {

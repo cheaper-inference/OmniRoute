@@ -96,6 +96,16 @@ function takesValueOption(word: string, valueOptions: ReadonlySet<string>): bool
   return false;
 }
 
+function isEnvSplitOperand(word: string, table: ReadonlySet<string>): boolean {
+  if (["-S", "--split-string"].includes(word) || /^--split-string=/.test(word)) return true;
+  if (!/^-[a-zA-Z]*S/.test(word)) return false;
+  return ![...word.slice(1, word.indexOf("S"))].some((ch) => takesValueOption(`-${ch}`, table));
+}
+
+function isWrapperValue(word: string, acceptsNumber: boolean): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(word) || (acceptsNumber && numericOperand.test(word));
+}
+
 /** Consume one wrapper's operands and return the index of the command it introduces. */
 function consumeOperands(elements: readonly string[], start: number, wrapper: string): number {
   const table = valueOptionsByWrapper[wrapper] ?? new Set<string>();
@@ -105,34 +115,14 @@ function consumeOperands(elements: readonly string[], start: number, wrapper: st
     const word = elements[cursor];
     // `env --help` prints help and exits: nothing after it is a command.
     if (/^(?:--help|-h|--version|-V)$/.test(word)) return elements.length;
-    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) {
+    if (isWrapperValue(word, takesNumber)) {
       cursor += 1;
       continue;
     }
+    // A split-string operand carries its own command line, not another command slot.
+    if (wrapper === "env" && isEnvSplitOperand(word, table)) return elements.length;
     if (word.startsWith("-")) {
-      // `-S`/`--split-string` carries the command line itself: everything after it is an extra operand,
-      // not a command position, so `env -S "printf %s" crontab -` does not make crontab a command.
-      if (
-        wrapper === "env" &&
-        (["-S", "--split-string"].includes(word) || /^--split-string=/.test(word))
-      )
-        return elements.length;
-      if (wrapper === "env" && /^-[a-zA-Z]*S/.test(word)) {
-        // `-uS` is -u's attached value (the variable named S), not a split-string cluster.
-        let attachedValue = false;
-        for (const ch of word.slice(1, word.indexOf("S"))) {
-          if (takesValueOption(`-${ch}`, table)) {
-            attachedValue = true;
-            break;
-          }
-        }
-        if (!attachedValue) return elements.length;
-      }
       cursor += takesValueOption(word, table) ? 2 : 1;
-      continue;
-    }
-    if (takesNumber && numericOperand.test(word)) {
-      cursor += 1;
       continue;
     }
     break;
@@ -167,62 +157,43 @@ function addAll(into: Set<RuleId>, rules: readonly RuleId[]): void {
   for (const rule of rules) into.add(rule);
 }
 
-/**
- * A real argv: each element is one argument, not a command line. Sensitive words are judged on their
- * own; the joined form is only judged lexically when a governed verb sits in command position.
- */
-async function inspectArgv(elements: readonly string[], into: Set<RuleId>): Promise<void> {
-  judgeTokens(elements, into);
-  // `env -S "crontab -"` splits its value and runs it as a command: the value must be parsed,
-  // not skipped as an ordinary option operand. Only env's own option region counts: in
-  // `env printf -S "crontab -"` the -S belongs to printf, not to env, so it stays data.
-  for (let index = 0; index < elements.length; index += 1) {
-    if (basenameOf(elements[index]) !== "env" || !isCommandSlot(elements, index)) continue;
-    const end = consumeOperands(elements, index + 1, "env");
-    const envOptions = valueOptionsByWrapper.env ?? new Set<string>();
-    for (let cursor = index + 1; cursor < end; cursor += 1) {
-      const element = elements[cursor];
-      // env --help does not run a command: anything after it is not env's own option.
-      if (["--help", "-h", "--version", "-V"].includes(element)) break;
-      const isSplitString = (() => {
-        if (["-S", "--split-string"].includes(element)) return true;
-        if (!/^-[a-zA-Z]*S/.test(element)) return false;
-        // `-uS` is -u's attached value (the variable named S), not a split-string cluster.
-        for (const ch of element.slice(1, -1)) {
-          if (takesValueOption(`-${ch}`, envOptions)) return false;
-        }
-        return true;
-      })();
-      // Another option's value is not env's own -S: in `env -u -S crontab -`, -S is the name to unset.
-      if (!isSplitString && takesValueOption(element, envOptions)) {
-        cursor += 1;
-        continue;
-      }
-      const attached =
-        element.match(/^--split-string=(.*)$/) ??
-        (() => {
-          // `-iScrontab` attaches the split-string body to a cluster; `-uS...` is -u's own value instead.
-          const m = element.match(/^-([a-zA-Z]*?)S(.+)$/);
-          if (!m) return null;
-          for (const ch of m[1]) {
-            if (takesValueOption(`-${ch}`, envOptions)) return null;
-          }
-          return [m[0], m[2]] as [string, string];
-        })();
-      if (attached) {
-        // env joins the split body with the remaining operands into one command line (lexical judge).
-        const body = [attached[1], ...elements.slice(cursor + 1)].join(" ");
-        for (const rule of await evaluateCommandText(body)) into.add(rule);
-        judgeTokens(elements.slice(cursor + 1), into);
-        continue;
-      }
-      if (isSplitString && cursor + 1 < end) {
-        const body = elements.slice(cursor + 1).join(" ");
-        for (const rule of await evaluateCommandText(body)) into.add(rule);
-        judgeTokens(elements.slice(cursor + 2), into);
-      }
+function isSplitStringFlag(element: string, options: ReadonlySet<string>): boolean {
+  if (["-S", "--split-string"].includes(element)) return true;
+  if (!/^-[a-zA-Z]*S/.test(element)) return false;
+  return ![...element.slice(1, -1)].some((ch) => takesValueOption(`-${ch}`, options));
+}
+
+function attachedSplitString(element: string, options: ReadonlySet<string>): string | null {
+  const long = element.match(/^--split-string=(.*)$/);
+  if (long) return long[1];
+  const short = element.match(/^-([a-zA-Z]*?)S(.+)$/);
+  if (!short || [...short[1]].some((ch) => takesValueOption(`-${ch}`, options))) return null;
+  return short[2];
+}
+
+function inspectEnvOptions(elements: readonly string[], index: number, into: Set<RuleId>): void {
+  const end = consumeOperands(elements, index + 1, "env");
+  const options = valueOptionsByWrapper.env ?? new Set<string>();
+  for (let cursor = index + 1; cursor < end; cursor++) {
+    const element = elements[cursor];
+    if (["--help", "-h", "--version", "-V"].includes(element)) break;
+    const split = isSplitStringFlag(element, options);
+    if (!split && takesValueOption(element, options)) {
+      cursor++;
+      continue;
+    }
+    const attached = attachedSplitString(element, options);
+    if (attached !== null) {
+      addAll(into, evaluateCommandText([attached, ...elements.slice(cursor + 1)].join(" ")));
+      judgeTokens(elements.slice(cursor + 1), into);
+    } else if (split && cursor + 1 < end) {
+      addAll(into, evaluateCommandText(elements.slice(cursor + 1).join(" ")));
+      judgeTokens(elements.slice(cursor + 2), into);
     }
   }
+}
+
+function inspectArgvTargets(elements: readonly string[], into: Set<RuleId>): void {
   // An element may embed a path inside a larger string (`python3 -c "print(open('client.key').strip())"`).
   // judgeTokens matches whole path segments and cannot see those. Split each element on the same
   // separators the command judge uses, so a real path token is caught while a quote that merely
@@ -243,6 +214,9 @@ async function inspectArgv(elements: readonly string[], into: Set<RuleId>): Prom
   if (elements.length > 0 && hasCommandSlotInstance(elements)) {
     addAll(into, evaluateCommandText(elements.join(" ")));
   }
+}
+
+async function inspectShellBodies(elements: readonly string[], into: Set<RuleId>): Promise<void> {
   for (let index = 0; index + 2 < elements.length; index += 1) {
     if (!isCommandSlot(elements, index)) continue;
     // `/bin/bash -c` and `bash -lc` carry the same body as a bare `bash -c`.
@@ -255,6 +229,33 @@ async function inspectArgv(elements: readonly string[], into: Set<RuleId>): Prom
   }
 }
 
+async function inspectArgv(elements: readonly string[], into: Set<RuleId>): Promise<void> {
+  judgeTokens(elements, into);
+  for (let index = 0; index < elements.length; index++) {
+    if (basenameOf(elements[index]) === "env" && isCommandSlot(elements, index)) {
+      inspectEnvOptions(elements, index, into);
+    }
+  }
+  inspectArgvTargets(elements, into);
+  await inspectShellBodies(elements, into);
+}
+
+async function inspectCommandField(value: unknown, into: Set<RuleId>): Promise<void> {
+  if (typeof value === "string") addAll(into, await evaluateCommandDeep(value));
+  else if (Array.isArray(value)) {
+    await inspectArgv(
+      value.filter((entry): entry is string => typeof entry === "string"),
+      into
+    );
+  }
+}
+
+async function inspectCommandList(value: unknown, into: Set<RuleId>): Promise<void> {
+  for (const entry of Array.isArray(value) ? value : [value]) {
+    if (typeof entry === "string") addAll(into, await evaluateCommandDeep(entry));
+  }
+}
+
 async function inspectCommands(input: unknown, into: Set<RuleId>): Promise<void> {
   if (Array.isArray(input)) {
     for (const element of input) await inspectCommands(element, into);
@@ -263,37 +264,28 @@ async function inspectCommands(input: unknown, into: Set<RuleId>): Promise<void>
   if (!isPlainObject(input)) return;
   for (const [key, value] of Object.entries(input)) {
     const field = key.toLowerCase();
-    if (commandTextKeys.has(field)) {
-      if (typeof value === "string") addAll(into, await evaluateCommandDeep(value));
-      else if (Array.isArray(value)) {
-        // Some converters emit a command as an array; each entry is one argument.
-        await inspectArgv(
-          value.filter((element): element is string => typeof element === "string"),
-          into
-        );
-      }
-      continue;
-    }
-    if (commandListKeys.has(field)) {
-      // Each element is a command line in its own right, not an argument of the previous one.
-      const elements = Array.isArray(value) ? value : [value];
-      for (const element of elements) {
-        if (typeof element === "string") addAll(into, await evaluateCommandDeep(element));
-      }
-      continue;
-    }
-    if (argvKeys.has(field)) {
-      if (typeof value === "string") addAll(into, await evaluateCommandDeep(value));
-      else if (Array.isArray(value)) {
-        await inspectArgv(
-          value.filter((element): element is string => typeof element === "string"),
-          into
-        );
-      }
-      continue;
-    }
-    await inspectCommands(value, into);
+    if (commandTextKeys.has(field) || argvKeys.has(field)) await inspectCommandField(value, into);
+    else if (commandListKeys.has(field)) await inspectCommandList(value, into);
+    else await inspectCommands(value, into);
   }
+}
+
+function inspectPatchText(value: string, into: Set<RuleId>, root: string | null): void {
+  const patch = collectPatchTargets(value);
+  if (patch.malformed || patch.unsupported) {
+    into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
+    return;
+  }
+  for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
+}
+
+function inspectPatchOperation(
+  value: Record<string, unknown>,
+  into: Set<RuleId>,
+  root: string | null
+): void {
+  if (typeof value.path === "string") addAll(into, evaluatePathTarget(value.path, root));
+  if (typeof value.diff === "string") inspectPatchText(value.diff, into, root);
 }
 
 function inspectPatches(input: unknown, into: Set<RuleId>, root: string | null): void {
@@ -304,29 +296,12 @@ function inspectPatches(input: unknown, into: Set<RuleId>, root: string | null):
   if (!isPlainObject(input)) return;
   for (const [key, value] of Object.entries(input)) {
     if (typeof value === "string" && /^(patch|diff)$/i.test(key)) {
-      const patch = collectPatchTargets(value);
-      if (patch.malformed || patch.unsupported) {
-        into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
-        continue;
-      }
-      for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
-      continue;
+      inspectPatchText(value, into, root);
+    } else if (key === "operation" && isPlainObject(value)) {
+      inspectPatchOperation(value, into, root);
+    } else {
+      inspectPatches(value, into, root);
     }
-    if (key === "operation" && isPlainObject(value)) {
-      const diff = (value as { diff?: unknown }).diff;
-      const path = (value as { path?: unknown }).path;
-      if (typeof path === "string") addAll(into, evaluatePathTarget(path, root));
-      if (typeof diff === "string") {
-        const patch = collectPatchTargets(diff);
-        if (patch.malformed || patch.unsupported) {
-          into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
-        } else {
-          for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
-        }
-      }
-      continue;
-    }
-    inspectPatches(value, into, root);
   }
 }
 

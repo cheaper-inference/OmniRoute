@@ -100,6 +100,28 @@ function collectContent(
  * environment hint. Assistant history is never scanned, and no model-generated hint is chosen over
  * another. A request whose hints disagree yields null rather than a guess.
  */
+function collectItemHints(
+  body: Record<string, unknown>,
+  found: Set<string>,
+  budget: { left: number; blocks: number }
+): void {
+  const items = Array.isArray(body.input)
+    ? body.input
+    : Array.isArray(body.messages)
+      ? body.messages
+      : [];
+  for (const item of items.slice(0, 6)) {
+    if (budget.left <= 0 || budget.blocks < 0) return;
+    if (!item || typeof item !== "object") continue;
+    const role = (item as { role?: unknown }).role;
+    // Only the caller's own declarations set the scope. Model output and tool results are
+    // untrusted history, so a forged tool result must not become the workspace root.
+    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer")
+      continue;
+    collectContent((item as { content?: unknown }).content, found, budget);
+  }
+}
+
 export function extractWorkspaceRootFromPayload(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const body = payload as Record<string, unknown>;
@@ -110,21 +132,7 @@ export function extractWorkspaceRootFromPayload(payload: unknown): string | null
   collectSystem(body.developer, found, budget);
   // A Responses request may carry its whole prompt as a string input.
   if (typeof body.input === "string") collectText(body.input, found, budget);
-  const items = Array.isArray(body.input)
-    ? body.input
-    : Array.isArray(body.messages)
-      ? body.messages
-      : [];
-  for (const item of items.slice(0, 6)) {
-    if (budget.left <= 0 || budget.blocks < 0) return null;
-    if (!item || typeof item !== "object") continue;
-    const role = (item as { role?: unknown }).role;
-    // Only the caller's own declarations set the scope. Model output and tool results are
-    // untrusted history, so a forged tool result must not become the workspace root.
-    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer")
-      continue;
-    collectContent((item as { content?: unknown }).content, found, budget);
-  }
+  collectItemHints(body, found, budget);
   if (budget.left <= 0 || budget.blocks < 0) return null;
   const roots = new Set<string>();
   for (const hint of found) if (isAbsolutePathLike(hint)) roots.add(normalizeLexicalPath(hint));

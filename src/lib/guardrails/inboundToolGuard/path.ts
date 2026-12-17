@@ -23,19 +23,17 @@ export function segmentsOf(value: string): string[] {
  * trailing dots/spaces dropped per component (8.3 and Win32 both ignore them). An enclosing `..`
  * that would leave a relative path is kept as a segment so callers still see the traversal.
  */
+function lexicalRoot(value: string): { prefix: string; rest: string } {
+  const drive = /^([A-Za-z]:)(?:\/|$)/.exec(value);
+  if (drive) return { prefix: `${drive[1].toLowerCase()}/`, rest: value.slice(drive[1].length) };
+  if (value.startsWith("//")) return { prefix: "//", rest: value.slice(2) };
+  if (value.startsWith("/")) return { prefix: "/", rest: value.slice(1) };
+  return { prefix: "", rest: value };
+}
+
 export function normalizeLexicalPath(value: string): string {
   const unified = value.replace(/\\/g, "/");
-  const drive = /^([A-Za-z]:)(?:\/|$)/.exec(unified);
-  const unc = !drive && unified.startsWith("//");
-  const absolute = !drive && !unc && unified.startsWith("/");
-  const prefix = drive ? `${drive[1].toLowerCase()}/` : unc ? "//" : absolute ? "/" : "";
-  const rest = drive
-    ? unified.slice(drive[1].length)
-    : unc
-      ? unified.slice(2)
-      : absolute
-        ? unified.slice(1)
-        : unified;
+  const { prefix, rest } = lexicalRoot(unified);
   const out: string[] = [];
   for (const raw of rest.split("/")) {
     // Win32 trims trailing spaces before deciding what a component is, then strips trailing dots
