@@ -23,6 +23,7 @@ import {
   pidAlive,
   reaperPids,
   removeDir,
+  reportForcedKills,
   sleep,
   snapshotPids,
   spawnFakeGateway,
@@ -48,7 +49,7 @@ async function setup(t: TestContext) {
     for (const h of handles) await h.release().catch(() => {});
     snapshotPids(dir, tracker);
     for (const pid of reaperPids(dir)) tracker.track(pid);
-    tracker.killAll();
+    reportForcedKills(`gateway.test: ${t.name}`, await tracker.stopAll());
     for (const fn of extraKill) fn();
     for (const pid of tracker.seen) allPids.track(pid);
     await waitFor(() => tracker.alive().length === 0, { timeoutMs: 5000 });

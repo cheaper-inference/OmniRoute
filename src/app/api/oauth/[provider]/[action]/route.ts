@@ -14,6 +14,7 @@ import {
   buildOAuthConnectionCreatePayload,
   buildOAuthTokenUpdate,
   findExistingOAuthConnectionMatch,
+  OAUTH_RELOGIN_UPDATE_OPTS,
 } from "@/lib/oauth/connectionPersistence";
 import { createDeviceFlowTicket, getDeviceFlowTicketStatus } from "@/lib/oauth/deviceFlowTickets";
 import {
@@ -65,6 +66,7 @@ const PKCE_CALLBACK_PROVIDERS = new Set([
   "grok-cli",
   "openference",
   "devin-desktop",
+  "inf-code",
 ]);
 
 /**
@@ -107,19 +109,6 @@ const IMPORT_TOKEN_PROVIDERS = new Set([
   "antigravity",
   "agy",
 ]);
-
-/**
- * #10143: re-importing a token onto an existing connection must keep its persisted
- * device identity, or the account presents to the upstream as a new device.
- */
-function keepDeviceIdentity<T extends { providerSpecificData?: Record<string, unknown> }>(
-  tokenData: T,
-  existing: { providerSpecificData?: Record<string, unknown> | null } | undefined
-): T {
-  const cliUserID = existing?.providerSpecificData?.cliUserID;
-  if (typeof cliUserID !== "string" || !tokenData.providerSpecificData) return tokenData;
-  return { ...tokenData, providerSpecificData: { ...tokenData.providerSpecificData, cliUserID } };
-}
 
 /**
  * Constant-time string comparison to prevent timing-oracle attacks (CWE-208).
@@ -607,11 +596,15 @@ export async function POST(
         const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
-            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-            isActive: true,
-          });
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
       }
       if (!connection) {
@@ -702,11 +695,15 @@ export async function POST(
           );
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(result.tokens, expiresAt, match),
-              testStatus: "active",
-              isActive: true,
-            });
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(result.tokens, expiresAt, match),
+                testStatus: "active",
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
@@ -843,11 +840,15 @@ export async function POST(
           );
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
-              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-              isActive: true,
-            });
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+                ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
@@ -931,11 +932,15 @@ export async function POST(
         });
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokenData, match), expiresAt, match),
-            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-            isActive: true,
-          });
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
         if (!connection) {
           connection = await createProviderConnection(

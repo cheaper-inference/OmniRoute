@@ -41,6 +41,8 @@ import * as anysearchSearch from "./search/anysearchSearch.ts";
 import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as desearchSearch from "./search/desearchSearch.ts";
+import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -803,6 +805,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "anysearch-search": anysearchSearch.buildAnysearchSearchRequest,
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
 
@@ -1352,6 +1355,7 @@ async function tryZaiMCPProvider(
 
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: config.costPerQuery };
 
     saveCallLog({
       method: config.method,
@@ -1361,6 +1365,7 @@ async function tryZaiMCPProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
       responseBody: { results_count: results.length, cached: false },
@@ -1375,7 +1380,7 @@ async function tryZaiMCPProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: config.costPerQuery },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
@@ -1442,6 +1447,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 
@@ -1719,6 +1726,7 @@ async function tryDuckDuckGoFreeProvider(
         makeResult(config.id, { title: r.title, url: r.url, snippet: r.snippet }, idx, now)
       );
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: 0 };
 
     saveCallLog({
       method: config.method,
@@ -1728,6 +1736,7 @@ async function tryDuckDuckGoFreeProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody,
       responseBody: { results_count: results.length, cached: false },
@@ -1742,7 +1751,7 @@ async function tryDuckDuckGoFreeProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: 0 },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
