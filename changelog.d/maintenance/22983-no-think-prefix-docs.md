@@ -1,0 +1,1 @@
+- **docs(api):** the API reference names `no-think/` as the no-thinking variant prefix, the one `/v1/models` lists and the router accepts, instead of the `claude-3-omniroute-no-thinking/` prefix retired in v3.8.34 (KEA-10838) ([#22983](https://github.com/cheaper-inference/OmniRoute/pull/22983))

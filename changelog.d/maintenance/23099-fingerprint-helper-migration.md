@@ -1,0 +1,1 @@
+- **fix(quality):** route the Rosebud caller scope, binding names and job ids, the Kiro catalog cache key and the sticky session id through the shared fingerprint helper, with byte-identical output ([#23099](https://github.com/cheaper-inference/OmniRoute/pull/23099))
