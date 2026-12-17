@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CodexExecutor } from "../../open-sse/executors/codex.ts";
+import {
+  CodexExecutor,
+  __setCodexWebSocketTransportForTesting,
+} from "../../open-sse/executors/codex.ts";
 
 const SESSION = "019a0000-1111-4222-8333-444444444444";
 const WORKSPACE_ID = "f8bcab59-0000-4000-8000-000000000001";
@@ -128,4 +131,47 @@ test("two calls of one conversation send the same session-id; another conversati
   assert.equal(turn2.headers.get("session-id"), turn1.headers.get("session-id"));
   assert.equal(turn2.body.prompt_cache_key, turn1.body.prompt_cache_key);
   assert.notEqual(other.headers.get("session-id"), turn1.headers.get("session-id"));
+});
+
+test("the Responses WebSocket handshake carries session-id and session_id too", async () => {
+  let handshake: Record<string, string> = {};
+  __setCodexWebSocketTransportForTesting((async (_url: string, opts?: Record<string, unknown>) => {
+    handshake = { ...(opts?.headers as Record<string, string>) };
+    return {
+      send() {
+        queueMicrotask(() =>
+          this.onmessage?.({
+            data: JSON.stringify({ type: "response.completed", response: { status: "completed" } }),
+          })
+        );
+      },
+      close() {},
+      onmessage: null as null | ((event: { data: string }) => void),
+      onerror: null,
+      onclose: null,
+    };
+  }) as never);
+  try {
+    const result = await new CodexExecutor().execute({
+      model: "gpt-5.6-terra",
+      body: { model: "gpt-5.6-terra", input: [{ role: "user", content: "hi" }] },
+      stream: true,
+      clientHeaders: { "x-session-id": SESSION },
+      credentials: {
+        accessToken: "synthetic-codex-token",
+        connectionId: "conn-session-id-ws",
+        providerSpecificData: {
+          workspaceId: WORKSPACE_ID,
+          codexTransport: "websocket",
+          codexFingerprintMode: "off",
+        },
+      },
+    });
+    await result.response.text();
+  } finally {
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+  const lower = Object.fromEntries(Object.entries(handshake).map(([k, v]) => [k.toLowerCase(), v]));
+  assert.equal(lower["session-id"], SESSION);
+  assert.equal(lower["session_id"], SESSION);
 });
