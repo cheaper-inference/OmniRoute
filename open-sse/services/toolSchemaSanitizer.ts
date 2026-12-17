@@ -502,6 +502,8 @@ function normalizeOpenAINode(node: JsonRecord): JsonRecord {
   if (!isPlainObject(only) || Object.keys(only).length !== 1 || typeof only.$ref !== "string") {
     return rest;
   }
+  // A node that already has its own $ref keeps it: promoting the allOf entry would replace it.
+  if (hasOwn(rest, "$ref")) return rest;
   const { allOf: _allOf, ...withoutAllOf } = rest;
   return { ...withoutAllOf, $ref: only.$ref };
 }

@@ -359,12 +359,7 @@ for (const [label, run] of [
       { type: "object", enum: [{ k: 1 }] },
     ]);
   });
-}
 
-for (const [label, run] of [
-  ["Kimi Coding", kimiChat],
-  ["Moonshot", moonshot],
-] as const) {
   test(`${label}: a mixed enum beside a type array is split after the type split`, () => {
     const schema: Rec = {
       type: "object",
@@ -458,6 +453,36 @@ test("Codex Responses tools: propertyNames is dropped and a singleton allOf $ref
   };
   normalizeCodexTools(body);
   assertOpenAiSafe(paramsOf((body.tools as unknown[])[0]));
+});
+
+test("a singleton allOf $ref is not promoted over a $ref the node already has", () => {
+  const schema: Rec = {
+    type: "object",
+    properties: { n: { $ref: "#/$defs/a", allOf: [{ $ref: "#/$defs/b" }] } },
+    $defs: { a: { type: "object" }, b: { type: "object" } },
+  };
+  const out = new DefaultExecutor("openai").transformRequest(
+    "gpt-4.1",
+    {
+      model: "gpt-4.1",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [chatTool("t", schema)],
+    },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+  const n = (paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>).n;
+  assert.equal(n.$ref, "#/$defs/a");
+  assert.deepEqual(n.allOf, [{ $ref: "#/$defs/b" }]);
+
+  const body: Rec = {
+    input: [],
+    tools: [{ type: "function", name: "t", description: "d", parameters: structuredClone(schema) }],
+  };
+  normalizeCodexTools(body);
+  const codexN = (paramsOf((body.tools as unknown[])[0]).properties as Record<string, Rec>).n;
+  assert.equal(codexN.$ref, "#/$defs/a");
+  assert.deepEqual(codexN.allOf, [{ $ref: "#/$defs/b" }]);
 });
 
 test("an allOf with several entries is a real intersection and stays", () => {
