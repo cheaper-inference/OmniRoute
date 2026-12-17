@@ -66,6 +66,83 @@ function buildQoderCliSseStream(model: string, text: string): ReadableStream<Uin
   });
 }
 
+const NEWLINE = 0x0a;
+/** An unfinished line longer than this is forwarded as it arrives: an envelope line is short. */
+const MAX_PENDING_LINE_BYTES = 64 * 1024;
+
+type EnvelopeError = { status: number; message: string };
+
+/** The embedded upstream error when `jsonStr` is a Qoder envelope with a non-200 statusCodeValue. */
+function parseEnvelopeError(jsonStr: string): EnvelopeError | null {
+  try {
+    const envelope = JSON.parse(jsonStr) as Record<string, unknown>;
+    const statusVal = typeof envelope.statusCodeValue === "number" ? envelope.statusCodeValue : 200;
+    if (statusVal === 200) return null;
+    return {
+      // Response() throws on a status outside 200..599, so anything but a whole 4xx/5xx is a 502.
+      status: Number.isInteger(statusVal) && statusVal >= 400 && statusVal <= 599 ? statusVal : 502,
+      message: typeof envelope.body === "string" ? envelope.body : `upstream status ${statusVal}`,
+    };
+  } catch {
+    // Malformed JSON — treat as non-error; downstream handling parses it.
+    return null;
+  }
+}
+
+/** HTTP error response for an envelope error, keeping the billing and queue classifications. */
+function buildEnvelopeErrorResponse({ status: errorStatus, message: errorMsg }: EnvelopeError) {
+  // Nested envelope codes 110/112: the account spent its daily credits.
+  // 429 (not the outer 403) keeps the healthy PAT routable on other accounts.
+  // Checked before the busy heuristic: the inner payload can carry `isQueued`.
+  if (isQoderBillingBlock(errorMsg)) {
+    return createQoderErrorResponse({
+      status: 429,
+      message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
+      code: "qoder_billing_block",
+    });
+  }
+  // #3510: a 403 envelope carrying the nested code 10605 is Qoder's temporary
+  // queue throttle, not an auth failure. Surface it as 503 upstream_busy (same
+  // classification as the CLI path) so healthy accounts are not parked on the
+  // auth cooldown.
+  if (isQoderUpstreamBusy(errorMsg)) {
+    return createQoderErrorResponse({
+      status: 503,
+      message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
+      code: "upstream_busy",
+      retryAfterSeconds: parseQoderRetryAfterSeconds(errorMsg),
+    });
+  }
+  const errType =
+    errorStatus === 401 || errorStatus === 403 ? "authentication_error" : "provider_error";
+  return new Response(
+    JSON.stringify({
+      error: {
+        message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
+        type: errType,
+      },
+    }),
+    { status: errorStatus, headers: { "Content-Type": "application/json" } }
+  );
+}
+
+/** The first line in `bytes` that is a Qoder error envelope, with its byte offset. */
+function findEnvelopeError(bytes: Uint8Array): { offset: number; error: EnvelopeError } | null {
+  const decoder = new TextDecoder();
+  if (!decoder.decode(bytes).includes("statusCodeValue")) return null;
+  for (let start = 0; start < bytes.length;) {
+    const end = bytes.indexOf(NEWLINE, start);
+    const lineEnd = end < 0 ? bytes.length : end;
+    const line = decoder.decode(bytes.subarray(start, lineEnd)).trim();
+    if (line.startsWith("data:")) {
+      const error = parseEnvelopeError(line.slice(5).trim());
+      if (error) return { offset: start, error };
+    }
+    start = lineEnd + 1;
+  }
+  return null;
+}
+
 /**
  * Peek at the first SSE event from a Qoder response to detect upstream errors
  * that Qoder wraps inside an HTTP 200 SSE envelope ({statusCodeValue, body}).
@@ -111,81 +188,99 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
     );
   }
 
-  let errorStatus: number | null = null;
-  let errorMsg = "";
+  let envelopeError: EnvelopeError | null = null;
   for (const line of peekedText.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed.startsWith("data:")) continue;
     const jsonStr = trimmed.slice(5).trim();
     if (jsonStr === "[DONE]") break;
-    try {
-      const envelope = JSON.parse(jsonStr) as Record<string, unknown>;
-      const statusVal =
-        typeof envelope.statusCodeValue === "number" ? envelope.statusCodeValue : 200;
-      if (statusVal !== 200) {
-        errorStatus = statusVal >= 400 ? statusVal : 502;
-        errorMsg =
-          typeof envelope.body === "string" ? envelope.body : `upstream status ${statusVal}`;
-      }
-    } catch {
-      // Malformed JSON — treat as non-error; downstream handling parses it.
-    }
+    envelopeError = parseEnvelopeError(jsonStr);
     break;
   }
 
-  if (errorStatus) {
+  if (envelopeError) {
     reader.cancel();
-    // Nested envelope codes 110/112: the account spent its daily credits.
-    // 429 (not the outer 403) keeps the healthy PAT routable on other accounts.
-    // Checked before the busy heuristic: the inner payload can carry `isQueued`.
-    if (isQoderBillingBlock(errorMsg)) {
-      return createQoderErrorResponse({
-        status: 429,
-        message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
-        code: "qoder_billing_block",
-      });
-    }
-    // #3510: a 403 envelope carrying the nested code 10605 is Qoder's temporary
-    // queue throttle, not an auth failure. Surface it as 503 upstream_busy (same
-    // classification as the CLI path) so healthy accounts are not parked on the
-    // auth cooldown.
-    if (isQoderUpstreamBusy(errorMsg)) {
-      return createQoderErrorResponse({
-        status: 503,
-        message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
-        code: "upstream_busy",
-        retryAfterSeconds: parseQoderRetryAfterSeconds(errorMsg),
-      });
-    }
-    const errType =
-      errorStatus === 401 || errorStatus === 403 ? "authentication_error" : "provider_error";
-    return new Response(
-      JSON.stringify({
-        error: {
-          message: `[qoder error ${errorStatus}: ${sanitizeErrorMessage(truncate(errorMsg, 200))}]`,
-          type: errType,
-        },
-      }),
-      { status: errorStatus, headers: { "Content-Type": "application/json" } }
-    );
+    return buildEnvelopeErrorResponse(envelopeError);
   }
 
-  // Re-create the stream with every peeked chunk prepended so the success body
-  // passes through byte-for-byte unchanged.
+  // The HTTP status is committed once the first frame is clean, so an envelope
+  // error in a later frame becomes one in-band error frame (the stream pipeline
+  // turns it into the error terminal and the account fallback signal). Every
+  // clean line is forwarded byte for byte; only an unfinished line is held back.
+  let pending = new Uint8Array(0);
+  let emitted = 0;
+  let inOverlongLine = false;
+  const forward = async (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    input: Uint8Array,
+    final = false
+  ): Promise<boolean> => {
+    let bytes = input;
+    if (inOverlongLine) {
+      // The rest of a line that was already forwarded: pass it on up to its newline, then check lines again.
+      const end = bytes.indexOf(NEWLINE);
+      const upTo = end < 0 ? bytes.length : end + 1;
+      if (upTo) {
+        controller.enqueue(bytes.subarray(0, upTo));
+        emitted += 1;
+      }
+      if (end < 0) return false;
+      bytes = bytes.subarray(upTo);
+      inOverlongLine = false;
+    }
+    const buf = new Uint8Array(pending.length + bytes.length);
+    buf.set(pending);
+    buf.set(bytes, pending.length);
+    let cut = final ? buf.length : buf.lastIndexOf(NEWLINE) + 1;
+    if (!final && buf.length - cut > MAX_PENDING_LINE_BYTES) {
+      cut = buf.length;
+      inOverlongLine = true;
+    }
+    const complete = buf.subarray(0, cut);
+    pending = buf.slice(cut);
+    const hit = findEnvelopeError(complete);
+    if (!hit) {
+      if (complete.length) {
+        controller.enqueue(complete);
+        emitted += 1;
+      }
+      return false;
+    }
+    if (hit.offset) controller.enqueue(complete.subarray(0, hit.offset));
+    const failure = buildEnvelopeErrorResponse(hit.error);
+    const { error } = (await failure.json()) as { error: Record<string, unknown> };
+    const retryAfter = Number(failure.headers.get("Retry-After"));
+    const frame = {
+      error: {
+        ...error,
+        status: failure.status,
+        ...(retryAfter > 0 ? { retry_after: retryAfter } : {}),
+      },
+    };
+    controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(frame)}\n\n`));
+    reader.cancel();
+    controller.close();
+    return true;
+  };
+
   const restStream = new ReadableStream<Uint8Array>({
-    start(controller) {
+    async start(controller) {
       for (const chunk of peekedChunks) {
-        controller.enqueue(chunk);
+        if (await forward(controller, chunk)) return;
       }
     },
-    pull(controller) {
-      return reader.read().then(({ done, value }) => {
+    async pull(controller) {
+      // A pull that enqueues nothing is not repeated by the stream: keep reading until a line
+      // completes (or the stream ends), or a line split over several chunks would stall.
+      const before = emitted;
+      while (emitted === before) {
+        const { done, value } = await reader.read();
         if (done) {
-          controller.close();
+          if (!(await forward(controller, new Uint8Array(0), true))) controller.close();
           return;
         }
-        controller.enqueue(value);
-      });
+        if (await forward(controller, value)) return;
+      }
     },
     cancel() {
       reader.cancel();
