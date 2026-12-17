@@ -365,6 +365,35 @@ function readUsageCounters(usage) {
   };
 }
 
+function resolveStreamCacheCreation(
+  previousUsage: Record<string, unknown> | undefined,
+  incomingUsage: unknown,
+  remainingPrompt: number,
+  reportedCacheCreation: number | null,
+  writeInPrompt: boolean
+) {
+  const creationFields = mergeCacheCreationFields(previousUsage, incomingUsage);
+  // #2215 reports cache creation outside prompt_tokens. Only clip inclusive writes.
+  const cacheCreationTokens =
+    writeInPrompt && reportedCacheCreation !== null
+      ? Math.min(remainingPrompt, reportedCacheCreation)
+      : reportedCacheCreation;
+  const clippedCreation = cacheCreationTokens !== reportedCacheCreation;
+  if (clippedCreation) {
+    // The provider's tier split does not describe the clipped total.
+    delete creationFields.cache_creation;
+    delete creationFields.cache_creation_input_tokens;
+  }
+  // An omitted follow-up count is not zero. Keep an earlier plain total
+  // even when it did not come with cache-creation tier buckets.
+  const previousCreation =
+    typeof previousUsage?.cache_creation_input_tokens === "number"
+      ? previousUsage.cache_creation_input_tokens
+      : 0;
+  const creationTokens = cacheCreationTokens ?? previousCreation;
+  return { creationFields, cacheCreationTokens, clippedCreation, creationTokens };
+}
+
 // Harvest the upstream usage block from any chunk, including trailing
 // usage-only chunks that carry `choices: []` (#11817).
 function trackUsageFromChunk(chunk, state) {
@@ -380,25 +409,14 @@ function trackUsageFromChunk(chunk, state) {
 
   const cacheReadTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
   const remainingPrompt = Math.max(0, promptTokens - cacheReadTokens);
-  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
-  // #2215 reports cache creation outside prompt_tokens. Only clip inclusive writes.
-  const cacheCreationTokens =
-    writeInPrompt && reportedCacheCreation !== null
-      ? Math.min(remainingPrompt, reportedCacheCreation)
-      : reportedCacheCreation;
-  const clippedCreation = cacheCreationTokens !== reportedCacheCreation;
-  if (clippedCreation) {
-    // The provider's tier split does not describe the clipped total.
-    delete creationFields.cache_creation;
-    delete creationFields.cache_creation_input_tokens;
-  }
-  // An omitted follow-up count is not zero. Keep an earlier plain total
-  // even when it did not come with cache-creation tier buckets.
-  const previousCreation =
-    typeof state.usage?.cache_creation_input_tokens === "number"
-      ? state.usage.cache_creation_input_tokens
-      : 0;
-  const creationTokens = cacheCreationTokens ?? previousCreation;
+  const { creationFields, cacheCreationTokens, clippedCreation, creationTokens } =
+    resolveStreamCacheCreation(
+      state.usage,
+      chunk.usage,
+      remainingPrompt,
+      reportedCacheCreation,
+      writeInPrompt
+    );
   const inputTokens = remainingPrompt - (writeInPrompt ? (cacheCreationTokens ?? 0) : 0);
   // Claude's wire input excludes both cache counters; the call log keeps the full total.
   const fullPromptTokens = inputTokens + cacheReadTokens + creationTokens;
