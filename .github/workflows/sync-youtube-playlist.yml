@@ -1,0 +1,38 @@
+name: Sync YouTube Playlist to README
+
+on:
+  schedule:
+    # Run once per day at 12:00 UTC
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-youtube-playlist:
+    if: github.event_name != 'schedule' || github.repository == 'cheaper-inference/OmniRoute'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync YouTube playlist cards into README.md
+        run: node scripts/docs/sync-youtube-playlist.mjs
+
+      - name: Commit and push if README.md changed
+        run: |
+          if git diff --quiet README.md; then
+            echo "No changes to README.md"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: sync official YouTube playlist videos in README.md"
+          git push

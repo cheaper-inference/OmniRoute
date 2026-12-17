@@ -38,6 +38,9 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
   <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
 </p>
 
+<!-- YOUTUBE_PLAYLIST:START -->
+<!-- YOUTUBE_PLAYLIST:END -->
+
 <br/>
 
 </div>
