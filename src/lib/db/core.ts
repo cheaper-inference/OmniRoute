@@ -61,7 +61,11 @@ import {
   getWalMaintenanceState,
   logCheckpointOutcome,
 } from "./walMaintenance";
-import { isNativeSqliteLoadError, isSqliteDriverUnavailableError } from "./sqliteLoadError";
+import {
+  createSqliteDriverUnavailableError,
+  isNativeSqliteLoadError,
+  isSqliteDriverUnavailableError,
+} from "./sqliteLoadError";
 // Re-exported so existing call sites that pull these helpers off the core module keep working.
 export { toSnakeCase, toCamelCase, objToSnake, rowToCamel, cleanNulls } from "./caseMapping";
 export { isNativeSqliteLoadError, isSqliteDriverUnavailableError };
@@ -198,14 +202,14 @@ function openSqliteDatabase(sqliteFile: string, options?: Record<string, unknown
     ? "bun:sqlite (failed)"
     : "better-sqlite3 (failed), node:sqlite (unavailable)";
   if (preInitError) {
-    throw new Error(
+    throw createSqliteDriverUnavailableError(
       `[DB] No SQLite driver available for '${sqliteFile}'. ` +
         `Drivers tried: ${syncDrivers}, ` +
         `sql.js (failed: ${preInitError}).`
     );
   }
 
-  throw new Error(
+  throw createSqliteDriverUnavailableError(
     `[DB] No SQLite driver available for '${sqliteFile}'. ` +
       "Call ensureDbInitialized() at startup. " +
       `Drivers tried: ${syncDrivers}. ` +
