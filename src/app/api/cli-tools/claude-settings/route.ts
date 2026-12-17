@@ -17,9 +17,13 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
+
+// CLAUDE_SETTINGS_EXTRA_ENV_ENABLED: the one extra key the card writes, as `omniroute launch claude --private` does.
+const EXTRA_ENV_KEY = "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -160,6 +164,9 @@ export async function POST(request: Request) {
       ...currentSettings,
       env: {
         ...(currentSettings.env || {}),
+        ...(isFeatureFlagEnabled("CLAUDE_SETTINGS_EXTRA_ENV_ENABLED")
+          ? { [EXTRA_ENV_KEY]: "1" }
+          : {}),
         ...env,
       },
     };
@@ -220,6 +227,9 @@ export async function DELETE(request: Request) {
       CLAUDE_GATEWAY_ENV_KEYS.forEach((key) => {
         delete currentSettings.env[key];
       });
+      if (isFeatureFlagEnabled("CLAUDE_SETTINGS_EXTRA_ENV_ENABLED")) {
+        delete currentSettings.env[EXTRA_ENV_KEY];
+      }
 
       // Clean up empty env object
       if (Object.keys(currentSettings.env).length === 0) {
