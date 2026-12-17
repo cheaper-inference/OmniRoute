@@ -66,7 +66,6 @@ import {
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
-  jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
 
 export {
@@ -899,9 +898,7 @@ function openaiToGeminiBase(
         json_schema?: { schema?: unknown; [key: string]: unknown };
       }
     | undefined;
-  // On a pre-Gemini-3 model the tools win and JSON mode is dropped, as Gemini would reject both.
-  const jsonModeBlockedByTools = jsonModeBlockedByFunctionTools(model, result.tools);
-  if (responseFormat && !(jsonModeBlockedByTools && responseFormat.type !== "text")) {
+  if (responseFormat) {
     if (responseFormat.type === "json_schema" && responseFormat.json_schema) {
       result.generationConfig.responseMimeType = "application/json";
       // Extract the schema (may be nested under .schema key)
