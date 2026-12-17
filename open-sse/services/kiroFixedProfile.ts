@@ -1,3 +1,5 @@
+import { resolveKiroRuntimeRegion } from "./kiroRegion.ts";
+
 /**
  * Kiro-owned Q Developer profiles that the Kiro IDE (1.4.178, `getFixedProfileArn`) uses for
  * Builder ID and GitHub/Google logins, which have no profile of their own. Copied from the IDE
@@ -20,13 +22,19 @@ export const KIRO_SOCIAL_PROFILE_ARN =
   "arn:aws:codewhisperer:us-east-1:699475941385:profile/EHGA3GRVQMUK";
 
 /**
- * `provider` values that mark an `authMethod: "imported"` connection as a GitHub/Google login:
- * the device flow (`/api/oauth/kiro/social-exchange`) stores `Github` or `Google`, and the
- * manual token import (`/api/oauth/kiro/import`) stores `Imported`. The manual import keeps
- * `authMethod: "imported"` only when its token passed the social refresh; Builder ID tokens are
- * stored as `builder-id` and IdC tokens as `idc` (#23126).
+ * Is this `authMethod: "imported"` connection a GitHub/Google login that may use the social
+ * profile? The device flow (`/api/oauth/kiro/social-exchange`) stores provider `Github` or
+ * `Google`. The manual token import (`/api/oauth/kiro/import`) stores `Imported`, and keeps
+ * `authMethod: "imported"` only when its token passed the social refresh (Builder ID tokens are
+ * stored as `builder-id`, IdC tokens as `idc`). The social profile lives in us-east-1, so a
+ * manual import is matched only when its runtime region is us-east-1 too: the catalog and the
+ * executor then target the same region as the profileArn (#23126).
  */
-const KIRO_SOCIAL_IMPORT_PROVIDERS = new Set(["github", "google", "imported"]);
+function isSocialKiroLogin(psd: Record<string, unknown>): boolean {
+  const provider = String(psd.provider ?? "").toLowerCase();
+  if (provider === "github" || provider === "google") return true;
+  return provider === "imported" && resolveKiroRuntimeRegion(psd) === "us-east-1";
+}
 
 /**
  * The fixed profileArn for a login that has none of its own, or null. Callers prefer a stored
@@ -36,9 +44,6 @@ export function fixedKiroProfileArn(providerSpecificData: unknown): string | nul
   if (!providerSpecificData || typeof providerSpecificData !== "object") return null;
   const psd = providerSpecificData as Record<string, unknown>;
   if (psd.authMethod === "builder-id") return KIRO_BUILDER_ID_PROFILE_ARN;
-  if (psd.authMethod === "imported") {
-    const provider = String(psd.provider ?? "").toLowerCase();
-    if (KIRO_SOCIAL_IMPORT_PROVIDERS.has(provider)) return KIRO_SOCIAL_PROFILE_ARN;
-  }
+  if (psd.authMethod === "imported" && isSocialKiroLogin(psd)) return KIRO_SOCIAL_PROFILE_ARN;
   return null;
 }

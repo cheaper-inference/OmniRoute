@@ -23,6 +23,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const route = await import("../../src/app/api/oauth/kiro/import/route.ts");
 const { KiroService } = await import("../../src/lib/oauth/services/kiro.ts");
 const { buildKiroPayload } = await import("../../open-sse/translator/request/openai-to-kiro.ts");
+const { resolveKiroRegion } = await import("../../open-sse/executors/kiro.ts");
 const { fixedKiroProfileArn, KIRO_BUILDER_ID_PROFILE_ARN, KIRO_SOCIAL_PROFILE_ARN } =
   await import("../../open-sse/services/kiroFixedProfile.ts");
 
@@ -87,6 +88,9 @@ test("a manually imported social login without a profileArn sends the social one
       profileArn: undefined,
       expiresIn: 3600,
       authMethod: "imported",
+      // validateImportToken registers an isolated OIDC client for social imports (#2328).
+      clientId: "registered-client",
+      clientSecret: "registered-secret",
     },
     () => importAndLoad("aorAAAAAG-social-refresh")
   );
@@ -94,6 +98,7 @@ test("a manually imported social login without a profileArn sends the social one
   assert.equal(psd.authMethod, "imported");
   assert.equal(psd.provider, "Imported");
   assert.equal(psd.profileArn, null);
+  assert.equal(psd.region, "us-east-1");
   assert.equal(inferenceProfileArn(psd), KIRO_SOCIAL_PROFILE_ARN);
 });
 
@@ -121,6 +126,17 @@ test("fixedKiroProfileArn reads the manual-import marker and leaves other logins
     { psd: { authMethod: "imported", provider: "imported" }, expected: KIRO_SOCIAL_PROFILE_ARN },
     { psd: { authMethod: "imported", provider: "Github" }, expected: KIRO_SOCIAL_PROFILE_ARN },
     { psd: { authMethod: "imported", provider: "Google" }, expected: KIRO_SOCIAL_PROFILE_ARN },
+    // The manual import stores region "us-east-1" by default; the social profile lives there.
+    {
+      psd: { authMethod: "imported", provider: "Imported", region: "us-east-1" },
+      expected: KIRO_SOCIAL_PROFILE_ARN,
+    },
+    // A manual import pinned to another runtime region keeps its previous behavior, so the
+    // catalog and the executor never pair the us-east-1 profile with an eu-central-1 host.
+    {
+      psd: { authMethod: "imported", provider: "Imported", region: "eu-central-1" },
+      expected: null,
+    },
     // The AWS SSO cache auto-import is not known to be a social login: unchanged.
     { psd: { authMethod: "imported", provider: "AWS SSO Cache" }, expected: null },
     { psd: { authMethod: "imported" }, expected: null },
@@ -133,6 +149,17 @@ test("fixedKiroProfileArn reads the manual-import marker and leaves other logins
   ];
   for (const { psd, expected } of cases) {
     assert.equal(fixedKiroProfileArn(psd), expected, JSON.stringify(psd));
+  }
+});
+
+test("when a manual import gets the social profileArn, inference targets the profile's region", () => {
+  for (const region of [undefined, "us-east-1", "eu-central-1", "eu-north-1"]) {
+    const psd = { authMethod: "imported", provider: "Imported", profileArn: null, region };
+    const arn = fixedKiroProfileArn(psd);
+    if (!arn) continue;
+    // The executor resolves its host from the stored data; it must match the fixed profile.
+    assert.equal(resolveKiroRegion({ providerSpecificData: psd }), "us-east-1", String(region));
+    assert.equal(arn.split(":")[3], "us-east-1");
   }
 });
 
