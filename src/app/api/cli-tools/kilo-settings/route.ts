@@ -13,6 +13,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
   configClobberRefusalResponse,
   parseJsoncObject,
@@ -211,35 +212,7 @@ export async function POST(request) {
     if (auth["openai-compatible"]?.type === "api-key") delete auth["openai-compatible"];
     auth[PROVIDER_ID] = { type: "api", key: apiKey || "sk_omniroute" };
 
-    await fs.writeFile(AUTH_PATH, JSON.stringify(auth, null, 2));
-
-    // Also try to update VS Code extension settings if available
-    try {
-      const vscodeSettingsPath = path.join(
-        os.homedir(),
-        ".config",
-        "Code",
-        "User",
-        "settings.json"
-      );
-      // VS Code settings.json is user-owned JSONC. If it cannot be parsed, the
-      // refusal lands in the catch below and the (optional) extension write is
-      // skipped — never replace the user's whole settings file.
-      const vscodeSettings: Record<string, any> =
-        (await readExistingConfig(vscodeSettingsPath, parseJsoncObject)) ?? {};
-
-      // Set custom provider config for the extension
-      vscodeSettings["kilocode.customProvider"] = {
-        name: "OmniRoute",
-        baseURL: normalizedBaseUrl,
-        apiKey: apiKey || "sk_omniroute",
-      };
-      vscodeSettings["kilocode.defaultModel"] = model;
-
-      await fs.writeFile(vscodeSettingsPath, JSON.stringify(vscodeSettings, null, 2));
-    } catch {
-      // VS Code settings not writable — not a problem for CLI
-    }
+    await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -303,9 +276,9 @@ export async function DELETE(request: Request) {
     delete auth["openai-compatible"];
     delete auth["omniroute"];
 
-    await fs.writeFile(AUTH_PATH, JSON.stringify(auth, null, 2));
+    await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
-    // Also clean up VS Code extension settings
+    // Older versions also copied the key into the VS Code user settings.json; remove it there.
     try {
       const vscodeSettingsPath = path.join(
         os.homedir(),
