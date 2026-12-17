@@ -1002,6 +1002,10 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') }}
     runs-on: ubuntu-latest
+    # issues: read lets the sensitive-content step read the PR's labels for its waiver.
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1044,12 +1048,34 @@ jobs:
         run: npm run check:pr-evidence
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+      # Content that runs at install, build or test time, or hides what it does, read commit by
+      # commit: a later commit can take out what an earlier one already ran in CI. The script is
+      # taken from the base branch, so a pull request cannot change the check that judges it (the
+      # PR that adds the script runs its own copy). The owner's protected-approved label waives
+      # the findings; the script reads the labels from the API, so a re-run after labelling sees it.
+      - name: Sensitive content, commit by commit
+        if: ${{ !cancelled() }}
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gate="scripts/check/check-pr-sensitive-content.mjs"
+          copy="$RUNNER_TEMP/check-pr-sensitive-content.mjs"
+          if git cat-file -e "origin/${GITHUB_BASE_REF}:${gate}" 2>/dev/null; then
+            git show "origin/${GITHUB_BASE_REF}:${gate}" > "$copy"
+          else
+            cp "$gate" "$copy"
+          fi
+          node "$copy" --base="origin/${GITHUB_BASE_REF}" --summary-file=.artifacts/pr-sensitive-content.md
       - name: Publish PR test policy summary
         if: always()
         run: |
-          if [ -f .artifacts/pr-test-policy.md ]; then
-            cat .artifacts/pr-test-policy.md >> "$GITHUB_STEP_SUMMARY"
-          fi
+          for summary in .artifacts/pr-test-policy.md .artifacts/pr-sensitive-content.md; do
+            if [ -f "$summary" ]; then
+              cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
   build:
     name: Build

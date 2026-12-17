@@ -1,0 +1,543 @@
+#!/usr/bin/env node
+// Read every commit of a pull request for content that runs at install, build or test time, or
+// that hides what it does, and turn the PR red until someone has read it.
+//
+// WHY: a PR is reviewed as one net diff, but CI and every reviewer's machine run each commit's
+// files. A commit can add an install hook, an extensionless executable or a loader in a build
+// config and a later commit can take most of it out again, so the net diff looks harmless. This
+// gate reads the commits one by one and the net diff once.
+//
+// Rules (each finding names the commit, the file and the line):
+//   lifecycle-script   an npm lifecycle script (preinstall, install, postinstall, prepare, ...) or
+//                      a "bin" entry added or changed in any package.json, or a package turned on
+//                      in "allowScripts". A literal copy of a lifecycle script that a package.json
+//                      of the base branch has, or once had, is accepted; a bin or allowScripts
+//                      entry is accepted only when a package.json of the base has it today.
+//   extensionless-file a new file with no extension (outside the usual LICENSE, Dockerfile, ...),
+//                      or a new executable file outside scripts/, bin/ and .husky/.
+//   obfuscated-line    a base64 or hex run of 200+ characters (data: URIs aside), 32+ \x / \u
+//                      escapes in one line, or a 1,000+ character JavaScript or TypeScript line
+//                      with almost no spaces.
+//   config-code        eval, new Function, createRequire, child_process, spawn/exec, fetch or a
+//                      raw socket in a build, lint or test config file.
+//   fetch-and-run      curl or wget piped to a shell, irm piped to iex, reads of SSH keys or of
+//                      the user's npm credentials file, the whole process.env serialized or
+//                      (outside tests/) handed to a child process. Markdown, docs/ and the UI catalogs are skipped by this rule;
+//                      Markdown and docs/ by obfuscated-line too.
+//   copied-commit      a commit whose subject is the subject of another author's commit on the
+//                      base branch, or that copies a base commit's subject and author date.
+//
+// The workflow runs the copy of this file from the base branch, so a pull request cannot change
+// the check that judges it. The script imports nothing from the repository for that reason.
+//
+// Waiver: when the PR carries the owner's protected-approved label, findings are reported and the
+// gate passes. The label is read live from the API (a re-run after the label sees it).
+//
+// Usage (CI, in a pull_request job with full history and the base branch fetched):
+//   PR_HEAD_SHA=<sha> PR_NUMBER=<n> GITHUB_REPOSITORY=<owner/repo> GH_TOKEN=<token> \
+//     node check-pr-sensitive-content.mjs --base=origin/<base> --summary-file=<path>
+//   node check-pr-sensitive-content.mjs --base=<ref> --head=<ref> [--no-waiver] [--json]
+// Exit: 1 when a finding is not waived (or git cannot read the range), 0 otherwise.
+
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+const TAG = "[pr-sensitive-content]";
+const MAX_COMMITS = 250;
+const MAX_REPORTED = 40;
+const WAIVER_LABEL = "protected-approved";
+
+export const LIFECYCLE_KEYS = Object.freeze([
+  "preinstall",
+  "install",
+  "postinstall",
+  "preuninstall",
+  "uninstall",
+  "postuninstall",
+  "prepublish",
+  "preprepare",
+  "prepare",
+  "postprepare",
+  "prepublishOnly",
+  "prepack",
+  "postpack",
+  "dependencies",
+]);
+
+const EXTENSIONLESS_OK = new Set([
+  "LICENSE",
+  "LICENCE",
+  "COPYING",
+  "NOTICE",
+  "AUTHORS",
+  "CODEOWNERS",
+  "README",
+  "CHANGELOG",
+  "VERSION",
+  "Dockerfile",
+  "Makefile",
+  "Procfile",
+  "Caddyfile",
+  "Jenkinsfile",
+  "Vagrantfile",
+  "Gemfile",
+  "Brewfile",
+]);
+const EXECUTABLE_DIRS = ["scripts/", "bin/", ".husky/"];
+const NO_SCAN_FILES =
+  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$|\.(svg|snap|map|png|jpe?g|gif|webp|ico|woff2?|ttf|pdf)$/i;
+const DOC_FILES = /\.(md|mdx)$|^docs\//i;
+const CATALOG_FILES = /^src\/i18n\//;
+const TEST_FILES = /^tests\/|\.test\.[cm]?[jt]sx?$/;
+const DATA_URI_RE = /data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g;
+const JS_FILES = /\.(m?js|cjs|jsx|m?ts|cts|tsx)$/i;
+const CONFIG_FILE =
+  /^(postcss|next|vite|vitest|playwright|tailwind|tsup|eslint|prettier|babel|webpack|rollup|jest|svelte|astro|nuxt|stylelint|commitlint)(\.[\w-]+)*\.config\.[cm]?[jt]s$|^\.(babelrc|eslintrc|prettierrc|stylelintrc|lintstagedrc)\.[cm]?js$|^lint-staged\.config\.[cm]?js$/;
+
+const BLOB_RE = /[A-Za-z0-9+/=_-]{200,}/;
+const ESCAPE_RE = /\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}/g;
+const CONFIG_CODE_RE =
+  /\beval\s*\(|\bnew\s+Function\s*\(|\bcreateRequire\b|\bchild_process\b|\b(?:execSync|execFileSync|spawnSync|execFile|spawn|fork|exec)\s*\(|\bfetch\s*\(|\bhttps?\.(?:get|request)\s*\(|\bnet\.(?:connect|createConnection)\s*\(|\bdgram\b/;
+const FETCH_AND_RUN = [
+  [
+    /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/,
+    "downloads a script and pipes it to a shell",
+  ],
+  [
+    /\b(?:irm|iwr|Invoke-RestMethod|Invoke-WebRequest)\b[^\n|]*\|\s*(?:iex|Invoke-Expression)\b/i,
+    "downloads a script and pipes it to Invoke-Expression",
+  ],
+  [
+    /\.ssh\/(?:id_|authorized_keys|known_hosts)|["'\x60]~\/\.ssh\b/,
+    "reads SSH keys or SSH configuration",
+  ],
+  [
+    /~\/\.npmrc\b|\b(?:readFileSync|readFile|createReadStream)\s*\([^)\n]*\.npmrc/,
+    "reads an npm credentials file",
+  ],
+  [/JSON\.stringify\(\s*process\.env\s*\)/, "serializes the whole process environment"],
+];
+const ENV_TO_CHILD_RE = /\benv\s*:\s*process\.env\s*[,}]/;
+
+function git(args, cwd) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 512 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+function tryGit(args, cwd) {
+  try {
+    return git(args, cwd);
+  } catch {
+    return null;
+  }
+}
+
+function readJsonAt(rev, file, cwd) {
+  const text = tryGit(["show", `${rev}:${file}`], cwd);
+  if (text === null) return null;
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the package.json files of the base tree already carry: lifecycle scripts, bin values and
+ * allowScripts entries, plus a lookup of the base history for entries an older version had.
+ */
+export function baseManifestEntries(base, cwd) {
+  const scripts = new Set();
+  const bins = new Set();
+  const allow = new Set();
+  const files = git(["ls-tree", "-r", "--name-only", base], cwd)
+    .split("\n")
+    .filter((f) => f && path.posix.basename(f) === "package.json" && !f.includes("node_modules/"));
+  for (const file of files) {
+    const pkg = readJsonAt(base, file, cwd);
+    if (!pkg) continue;
+    const pkgScripts = pkg.scripts && typeof pkg.scripts === "object" ? pkg.scripts : {};
+    for (const key of LIFECYCLE_KEYS) {
+      if (typeof pkgScripts[key] === "string") scripts.add(`${key}\0${pkgScripts[key]}`);
+    }
+    if (pkg.bin !== undefined) bins.add(JSON.stringify(pkg.bin));
+    const pkgAllow =
+      pkg.allowScripts && typeof pkg.allowScripts === "object" ? pkg.allowScripts : {};
+    for (const [name, value] of Object.entries(pkgAllow))
+      allow.add(`${name}\0${JSON.stringify(value)}`);
+  }
+  const seen = new Map();
+  /** True when the base history once added this exact lifecycle script to a package.json. */
+  const inHistory = (key, value) => {
+    const needle = `${JSON.stringify(key)}: ${JSON.stringify(value)}`;
+    if (!seen.has(needle)) {
+      const hit = tryGit(
+        ["log", "-1", "--format=%h", "-S", needle, base, "--", ":(glob)**/package.json"],
+        cwd
+      );
+      seen.set(needle, Boolean(hit && hit.trim()));
+    }
+    return seen.get(needle);
+  };
+  return { scripts, bins, allow, inHistory };
+}
+
+/** Subject → author date, author email and sha of every non-merge commit on the base branch. */
+export function baseSubjects(base, cwd) {
+  const map = new Map();
+  const log = git(["log", "--no-merges", "--format=%s%x1f%aI%x1f%ae%x1f%h", base], cwd);
+  for (const line of log.split("\n")) {
+    const [subject, date, email, sha] = line.split("\x1f");
+    if (!subject || subject.length < 25 || /^(Merge|Revert)\b/.test(subject)) continue;
+    if (!map.has(subject)) map.set(subject, { date, email, sha });
+  }
+  return map;
+}
+
+/** Files changed between two revisions: [{status, oldMode, newMode, file}]. */
+function changedFiles(from, to, cwd) {
+  const raw = git(["diff", "--raw", "-z", "--no-renames", from, to], cwd);
+  const parts = raw.split("\0");
+  const files = [];
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const meta = parts[i].trim();
+    if (!meta.startsWith(":")) continue;
+    const [oldMode, newMode, , , status] = meta.slice(1).split(/\s+/);
+    files.push({ status: status[0], oldMode, newMode, file: parts[i + 1] });
+  }
+  return files;
+}
+
+/** Added lines between two revisions: Map file → [{line, text}]. */
+function addedLines(from, to, cwd) {
+  const patch = git(
+    ["diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", from, to],
+    cwd
+  );
+  const out = new Map();
+  let file = null;
+  let lineNo = 0;
+  for (const line of patch.split("\n")) {
+    if (line.startsWith("+++ ")) {
+      file = line.startsWith("+++ b/") ? line.slice(6) : null;
+      if (file && !out.has(file)) out.set(file, []);
+      continue;
+    }
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      lineNo = Number(hunk[1]);
+      continue;
+    }
+    if (file && line.startsWith("+")) {
+      out.get(file).push({ line: lineNo, text: line.slice(1) });
+      lineNo++;
+    }
+  }
+  return out;
+}
+
+function packageFindings(from, to, file, known, cwd) {
+  const findings = [];
+  const before = readJsonAt(from, file, cwd) ?? {};
+  const after = readJsonAt(to, file, cwd);
+  if (!after) return findings;
+  const oldScripts = before.scripts && typeof before.scripts === "object" ? before.scripts : {};
+  const newScripts = after.scripts && typeof after.scripts === "object" ? after.scripts : {};
+  for (const key of LIFECYCLE_KEYS) {
+    const value = newScripts[key];
+    if (typeof value !== "string" || value === oldScripts[key]) continue;
+    if (known.scripts.has(`${key}\0${value}`) || known.inHistory(key, value)) continue;
+    findings.push({
+      rule: "lifecycle-script",
+      file,
+      detail: `scripts.${key} = ${JSON.stringify(value).slice(0, 160)}`,
+    });
+  }
+  if (
+    after.bin !== undefined &&
+    JSON.stringify(after.bin) !== JSON.stringify(before.bin) &&
+    !known.bins.has(JSON.stringify(after.bin))
+  ) {
+    findings.push({
+      rule: "lifecycle-script",
+      file,
+      detail: `bin = ${JSON.stringify(after.bin).slice(0, 160)}`,
+    });
+  }
+  const oldAllow =
+    before.allowScripts && typeof before.allowScripts === "object" ? before.allowScripts : {};
+  const newAllow =
+    after.allowScripts && typeof after.allowScripts === "object" ? after.allowScripts : {};
+  for (const [name, value] of Object.entries(newAllow)) {
+    // Only today's entries count: an install script the base turned off stays off.
+    const copied = known.allow.has(`${name}\0${JSON.stringify(value)}`);
+    if (value && !oldAllow[name] && !copied) {
+      findings.push({ rule: "lifecycle-script", file, detail: `allowScripts turns on ${name}` });
+    }
+  }
+  return findings;
+}
+
+function lineFindings(file, lines) {
+  const findings = [];
+  if (NO_SCAN_FILES.test(file)) return findings;
+  const base = path.posix.basename(file);
+  const isConfig = CONFIG_FILE.test(base);
+  const isDoc = DOC_FILES.test(file);
+  const isCatalog = CATALOG_FILES.test(file);
+  const isTest = TEST_FILES.test(file);
+  const isJs = JS_FILES.test(file);
+  for (const { line, text } of lines) {
+    if (isDoc) {
+      // Markdown is not executed; long encoded runs there are badges and data URIs.
+    } else if (BLOB_RE.test(text.replace(DATA_URI_RE, ""))) {
+      findings.push({
+        rule: "obfuscated-line",
+        file,
+        line,
+        detail: "a base64 or hex run of 200+ characters",
+      });
+    } else if ((text.match(ESCAPE_RE) || []).length >= 32) {
+      findings.push({
+        rule: "obfuscated-line",
+        file,
+        line,
+        detail: "32+ \\x or \\u escapes in one line",
+      });
+    } else if (isJs && text.length >= 1000 && (text.match(/\s/g) || []).length < text.length / 50) {
+      findings.push({
+        rule: "obfuscated-line",
+        file,
+        line,
+        detail: `a ${text.length}-character line`,
+      });
+    }
+    if (isConfig && CONFIG_CODE_RE.test(text)) {
+      findings.push({ rule: "config-code", file, line, detail: text.trim().slice(0, 160) });
+    }
+    if (!isDoc && !isCatalog) {
+      for (const [re, what] of FETCH_AND_RUN) {
+        if (re.test(text)) findings.push({ rule: "fetch-and-run", file, line, detail: what });
+      }
+      if (!isTest && ENV_TO_CHILD_RE.test(text)) {
+        findings.push({
+          rule: "fetch-and-run",
+          file,
+          line,
+          detail: "hands the whole process environment to a child process",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+function fileFindings(entry) {
+  const { status, newMode, file } = entry;
+  if (status !== "A") return [];
+  const base = path.posix.basename(file);
+  const findings = [];
+  if (!base.startsWith(".") && !base.includes(".") && !EXTENSIONLESS_OK.has(base)) {
+    findings.push({ rule: "extensionless-file", file, detail: "new file with no extension" });
+  } else if (newMode === "100755" && !EXECUTABLE_DIRS.some((dir) => file.startsWith(dir))) {
+    findings.push({
+      rule: "extensionless-file",
+      file,
+      detail: "new executable file outside scripts/, bin/ and .husky/",
+    });
+  }
+  return findings;
+}
+
+/** Findings for the change from one revision to another. */
+export function analyzeChange(from, to, { cwd, known }) {
+  const findings = [];
+  for (const entry of changedFiles(from, to, cwd)) {
+    findings.push(...fileFindings(entry));
+    if (entry.status !== "D" && path.posix.basename(entry.file) === "package.json") {
+      findings.push(...packageFindings(from, to, entry.file, known, cwd));
+    }
+  }
+  for (const [file, lines] of addedLines(from, to, cwd))
+    findings.push(...lineFindings(file, lines));
+  return findings;
+}
+
+/** Every finding of a pull request: each non-merge commit, then the net diff. */
+export function analyzePullRequest({ base, head, cwd = process.cwd(), subjects, manifests }) {
+  const mergeBase = git(["merge-base", base, head], cwd).trim();
+  const commits = git(["rev-list", "--reverse", "--no-merges", `${base}..${head}`], cwd)
+    .split("\n")
+    .filter(Boolean);
+  const checked = commits.slice(-MAX_COMMITS);
+  const entries = manifests ?? baseManifestEntries(base, cwd);
+  const known = subjects ?? baseSubjects(base, cwd);
+  const findings = [];
+  for (const sha of checked) {
+    const short = sha.slice(0, 12);
+    const parent = tryGit(["rev-parse", "--verify", "-q", `${sha}^`], cwd)?.trim();
+    if (!parent) continue;
+    for (const f of analyzeChange(parent, sha, { cwd, known: entries }))
+      findings.push({ ...f, commit: short });
+    const [subject, date, email] = git(["show", "-s", "--format=%s%x1f%aI%x1f%ae", sha], cwd)
+      .trim()
+      .split("\x1f");
+    const copied = known.get(subject);
+    const sameDate = copied?.date === date;
+    // The same author reusing a subject (a batch of identical maintenance commits) is not a copy.
+    if (copied && (sameDate || copied.email !== email)) {
+      findings.push({
+        rule: "copied-commit",
+        commit: short,
+        file: "",
+        detail: `subject copies base commit ${copied.sha}${sameDate ? " and its author date" : ""}`,
+      });
+    }
+  }
+  for (const f of analyzeChange(mergeBase, head, { cwd, known: entries }))
+    findings.push({ ...f, commit: "net" });
+  return { commits: commits.length, checked: checked.length, findings: dedupe(findings) };
+}
+
+function dedupe(findings) {
+  const seen = new Set();
+  const out = [];
+  for (const f of findings) {
+    const key = `${f.rule}\0${f.file}\0${f.line ?? ""}\0${f.detail}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(f);
+  }
+  return out;
+}
+
+/** Escape the data part of a workflow command, so a path cannot start a new command line. */
+export function escapeCommandData(value) {
+  return String(value).replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
+function escapeProperty(value) {
+  return escapeCommandData(value).replaceAll(":", "%3A").replaceAll(",", "%2C");
+}
+
+async function prLabels() {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const repo = process.env.GITHUB_REPOSITORY;
+  const number = process.env.PR_NUMBER;
+  if (!token || !repo || !/^\d+$/.test(String(number ?? ""))) return null;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/issues/${number}/labels?per_page=100`,
+      {
+        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },
+      }
+    );
+    if (!res.ok) return null;
+    const body = await res.json();
+    return Array.isArray(body) ? body.map((label) => label?.name).filter(Boolean) : null;
+  } catch {
+    return null;
+  }
+}
+
+function summaryMarkdown(result, waived) {
+  const lines = ["## Sensitive content, commit by commit", ""];
+  lines.push(
+    `Read ${result.checked} of ${result.commits} commit(s) one by one, then the net diff.`
+  );
+  if (!result.findings.length) {
+    lines.push("", "No finding.");
+    return lines.join("\n") + "\n";
+  }
+  lines.push(
+    "",
+    waived
+      ? `Findings waived by the \`${WAIVER_LABEL}\` label.`
+      : "Someone has to read these lines before this PR lands.",
+    ""
+  );
+  lines.push("| Rule | Commit | File | Line | What |", "| --- | --- | --- | --- | --- |");
+  for (const f of result.findings.slice(0, MAX_REPORTED)) {
+    const cell = (v) =>
+      String(v ?? "")
+        .replaceAll("|", "\\|")
+        .replaceAll("\n", " ");
+    lines.push(
+      `| ${f.rule} | ${f.commit} | ${cell(f.file)} | ${f.line ?? ""} | ${cell(f.detail)} |`
+    );
+  }
+  if (result.findings.length > MAX_REPORTED)
+    lines.push("", `… and ${result.findings.length - MAX_REPORTED} more.`);
+  return lines.join("\n") + "\n";
+}
+
+function parseArgs(argv) {
+  const args = { base: null, head: null, summaryFile: null, waiver: true, json: false };
+  for (const arg of argv) {
+    if (arg.startsWith("--base=")) args.base = arg.slice(7);
+    else if (arg.startsWith("--head=")) args.head = arg.slice(7);
+    else if (arg.startsWith("--summary-file=")) args.summaryFile = arg.slice(15);
+    else if (arg === "--no-waiver") args.waiver = false;
+    else if (arg === "--json") args.json = true;
+  }
+  args.base ??= process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null;
+  args.head ??= process.env.PR_HEAD_SHA || "HEAD";
+  return args;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (!args.base) {
+    console.log(`${TAG} SKIP: no base ref (pass --base or run in a pull_request job)`);
+    return 0;
+  }
+  let result;
+  try {
+    result = analyzePullRequest({ base: args.base, head: args.head });
+  } catch (error) {
+    console.error(
+      `${TAG} FAIL: cannot read ${args.base}..${args.head}: ${error?.message ?? error}`
+    );
+    return 1;
+  }
+  const labels = result.findings.length && args.waiver ? await prLabels() : null;
+  const waived = Boolean(labels?.includes(WAIVER_LABEL));
+  if (args.summaryFile) {
+    fs.mkdirSync(path.dirname(args.summaryFile), { recursive: true });
+    fs.writeFileSync(args.summaryFile, summaryMarkdown(result, waived));
+  }
+  if (args.json) console.log(JSON.stringify({ ...result, waived }, null, 2));
+  for (const f of result.findings.slice(0, MAX_REPORTED)) {
+    const where = f.file ? `file=${escapeProperty(f.file)}${f.line ? `,line=${f.line}` : ""},` : "";
+    const level = waived ? "warning" : "error";
+    console.log(
+      `::${level} ${where}title=${escapeProperty(`${TAG} ${f.rule}`)}::${escapeCommandData(`${f.commit}: ${f.detail}`)}`
+    );
+  }
+  if (!result.findings.length) {
+    console.log(`${TAG} OK: ${result.checked} commit(s) and the net diff read, no finding.`);
+    return 0;
+  }
+  if (waived) {
+    console.log(`${TAG} OK: ${result.findings.length} finding(s) waived by ${WAIVER_LABEL}.`);
+    return 0;
+  }
+  console.log(
+    `${TAG} FAIL: ${result.findings.length} finding(s). Read them; the owner's ${WAIVER_LABEL} label waives them.`
+  );
+  return 1;
+}
+
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  process.exitCode = await main();
+}
