@@ -88,3 +88,75 @@ test("codex 403 cyber_policy is a request-scoped safety refusal, not FORBIDDEN/b
   assert.equal(isProviderSafetyRefusalBody(403, cyberBlock), true);
   assert.equal(isRequestScopedMisalignmentRefusal({ status: 403, code: "cyber_policy" }), true);
 });
+
+test("nested response.error cyber_policy keeps connection active and preserves rate-limit header learning", async () => {
+  const originalFetch = globalThis.fetch;
+  const providers = await import("../../src/lib/db/providers.ts");
+  const rl = await import("../../open-sse/services/rateLimitManager.ts");
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+
+  const nestedBody = {
+    response: {
+      error: {
+        message: "Blocked by cyber policy",
+        type: "invalid_request_error",
+        code: "cyber_policy",
+      },
+    },
+  };
+  assert.equal(isProviderSafetyRefusalBody(403, nestedBody), true);
+
+  let connId = "";
+  try {
+    const conn = (await providers.createProviderConnection({
+      provider: "openai",
+      authType: "apikey",
+      apiKey: "sk-safety-test-synthetic",
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    })) as { id: string };
+    connId = conn.id;
+    rl.enableRateLimitProtection(connId);
+
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify(nestedBody), {
+        status: 403,
+        headers: {
+          "content-type": "application/json",
+          "x-ratelimit-limit-requests": "10",
+          "x-ratelimit-remaining-requests": "0",
+          "x-ratelimit-reset-requests": "60s",
+        },
+      });
+
+    const reqBody = {
+      model: "openai/gpt-4.1",
+      messages: [{ role: "user", content: "hi" }],
+      stream: false,
+    };
+    const result = await handleChatCore({
+      body: structuredClone(reqBody),
+      modelInfo: { provider: "openai", model: "gpt-4.1", extendedContext: false },
+      credentials: { apiKey: "sk-safety-test-synthetic", connectionId: connId, providerSpecificData: {} },
+      log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+      clientRawRequest: {
+        endpoint: "/v1/chat/completions",
+        body: structuredClone(reqBody),
+        headers: new Headers({ accept: "application/json" }),
+      },
+      userAgent: "test-client/1.0",
+    });
+
+    assert.equal(result.success, false);
+    const updated = await providers.getProviderConnectionById(connId);
+    assert.equal(updated?.isActive, true);
+    assert.notEqual(updated?.testStatus, "banned");
+
+    const limiterState = await rl.__getLimiterStateForTests("openai", connId, "gpt-4.1");
+    assert.equal(limiterState?.reservoir, 0, "rate-limit headers must still be learned on safety stops");
+  } finally {
+    if (connId) rl.disableRateLimitProtection(connId);
+    globalThis.fetch = originalFetch;
+  }
+});

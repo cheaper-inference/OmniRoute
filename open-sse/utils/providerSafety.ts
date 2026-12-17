@@ -91,8 +91,15 @@ function parseErrorBody(body: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const error = record.error;
-  return error && typeof error === "object" && !Array.isArray(error)
-    ? (error as Record<string, unknown>)
+  if (error && typeof error === "object" && !Array.isArray(error)) {
+    return error as Record<string, unknown>;
+  }
+  const nested =
+    record.response && typeof record.response === "object" && !Array.isArray(record.response)
+      ? (record.response as Record<string, unknown>).error
+      : undefined;
+  return nested && typeof nested === "object" && !Array.isArray(nested)
+    ? (nested as Record<string, unknown>)
     : record;
 }
 
