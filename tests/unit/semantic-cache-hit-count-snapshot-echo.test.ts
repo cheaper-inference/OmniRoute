@@ -211,3 +211,69 @@ test("the row counter on a memory hit goes through the db module, not raw SQL in
   );
   assert.match(memoryBranch, /incrementSemanticCacheEntryHitCount\(signature\)/);
 });
+
+test("the write snapshot is a top-level copy: nested values are not walked", () => {
+  let nestedReads = 0;
+  const body: Record<string, unknown> = {
+    messages: [
+      {
+        role: "user",
+        get content() {
+          nestedReads++;
+          return "hello";
+        },
+      },
+    ],
+    temperature: 0,
+    max_output_tokens: 50,
+  };
+  const snapshot = snapshotBodyForCacheWrite(body);
+  assert.notEqual(snapshot, body);
+  assert.equal(nestedReads, 0, "a request that may not be cached must not pay for a deep copy");
+  sanitizeChatRequestBody(body, "openai", "openai");
+  assert.equal(snapshot.max_output_tokens, 50, "the snapshot keeps the field sanitize renamed");
+  assert.equal(snapshot.max_tokens, undefined);
+});
+
+test("a body with a value that cannot be structured-cloned still gets its own snapshot", () => {
+  const body: Record<string, unknown> = {
+    messages: [{ role: "user", content: "hi" }],
+    temperature: 0,
+    max_output_tokens: 50,
+    metadata: { notify() {} },
+  };
+  const snapshot = snapshotBodyForCacheWrite(body);
+  assert.notEqual(snapshot, body);
+  sanitizeChatRequestBody(body, "openai", "openai");
+  assert.equal(snapshot.max_output_tokens, 50);
+});
+
+test("a model echoed into a nested response does not change the manager's cached copy", async () => {
+  const { SemanticCacheManager, resetSemanticCacheManager } =
+    await import("../../open-sse/services/cache/semanticCacheManager.ts");
+  const { MemoryVectorStore } = await import("../../open-sse/services/cache/memoryVectorStore.ts");
+  const manager = new SemanticCacheManager(
+    { enabled: true, backend: "memory", requireZeroTemperature: false },
+    new MemoryVectorStore({ maxEntries: 10 })
+  );
+  resetSemanticCacheManager(manager);
+  try {
+    sem.clearCache();
+    const body = { messages: [{ role: "user", content: "nested echo probe" }], temperature: 0 };
+    const answer = { id: "r1", response: { model: "upstream-model", output: [] } };
+    store(body, answer);
+    await new Promise((resolve) => setImmediate(resolve));
+    echoModelInObject(answer, "alias-requested-by-caller-A");
+    const result = await manager.lookup({
+      body,
+      model: "gpt-4o",
+      provider: "openai",
+      apiKeyId: "k1",
+    });
+    assert.equal(result.hit, true, "expected a manager hit");
+    const cached = result.entry!.response as { response: { model: string } };
+    assert.equal(cached.response.model, "upstream-model");
+  } finally {
+    resetSemanticCacheManager(null);
+  }
+});

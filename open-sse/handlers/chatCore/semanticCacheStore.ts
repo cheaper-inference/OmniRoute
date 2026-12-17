@@ -52,16 +52,25 @@ const DEFAULT_DEPS: SemanticCacheStoreDeps = {
 };
 
 /**
- * Copy of the request body that the cache write keys on. handleChatCore edits `body` in place
- * afterwards (sanitizing renames token fields, fills empty tool schemas, strips empty names),
- * so an alias made the write key differ from the read key and the entry was never found again.
- * Only the signature fields are copied; a body that cannot be copied is used as is.
+ * Copy of the request body that the cache write keys on. handleChatCore edits `body` afterwards
+ * (sanitizing renames token fields, fills empty tool schemas, strips empty names), so an alias made
+ * the write key differ from the read key and the entry was never found again. Those edits replace
+ * top-level keys and never write into a nested value, so a top-level copy is enough.
  */
 export function snapshotBodyForCacheWrite<T>(body: T): T {
+  return body && typeof body === "object" && !Array.isArray(body) ? { ...body } : body;
+}
+
+/**
+ * Private copy of an answer for the cache manager. The caller echoes the requested model into the
+ * answer after the store, also inside a nested `response`, so this copy is deep. A value that
+ * cannot be cloned is used as it is.
+ */
+function copyAnswerForCache<T>(answer: T): T {
   try {
-    return structuredClone(body);
+    return structuredClone(answer);
   } catch {
-    return body;
+    return answer;
   }
 }
 
@@ -130,7 +139,7 @@ export function storeSemanticCacheResponse(
         headers: args.headers,
         // The manager keeps what it gets, and the caller echoes the model into the answer after
         // this store; a copy keeps that edit out of the cached entry.
-        response: snapshotBodyForCacheWrite(args.translatedResponse) as Record<string, unknown>,
+        response: copyAnswerForCache(args.translatedResponse) as Record<string, unknown>,
         model: args.model,
         provider:
           args.provider ||

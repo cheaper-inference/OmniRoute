@@ -1483,7 +1483,7 @@ async function handleChatCoreInner({
   // one, producing 0% hit rate. (#cache-signature-asymmetry)
   // sanitizeChatRequestBody edits its argument in place (renames token fields, replaces
   // messages/tools), so a plain alias would drift away from what the cache read just hashed.
-  // A deep snapshot, taken only when the cache is on, also covers nested edits.
+  // The snapshot is a top-level copy, as those edits replace top-level keys; taken only when the cache is on.
   const bodyForCacheWrite = semanticCacheEnabled ? snapshotBodyForCacheWrite(body) : body;
 
   // ── Phase 9.1: Semantic cache check (temp=0, any streaming mode) ──
