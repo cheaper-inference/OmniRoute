@@ -3,37 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b463",
+    "batchId": "b464",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b463-a5a79936214d",
-    "candidateSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-    "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-    "treeSha": "3e48b118271957e2a5ed70166d52375f21a62a4d",
+    "candidateRef": "omni-queue/release-v3.8.56/b464-d684bbf8d514",
+    "candidateSha": "d684bbf8d51413f0900612478d8513c96c7189cc",
+    "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+    "treeSha": "bf5b877d343b5245d9f81acc8f4f90e445154517",
     "prs": [
       {
-        "n": 22596,
-        "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
-        "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
+        "n": 20230,
+        "head": "80a93b1d90c9f0e3849be7bda4183fdb8da7f436",
+        "title": "fix(codex): drop reasoning ciphertext when a request rotates to another account",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T18:24:20Z"
+        "labeledAt": "2026-12-17T18:48:00Z"
       },
       {
-        "n": 22840,
-        "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
-        "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
+        "n": 23193,
+        "head": "e51836eb4127d80f9d15c3fcb4a82bc8588cc500",
+        "title": "fix(executors): keep Azure OpenAI tool-call ids within 40 characters",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T18:26:15Z"
-      },
-      {
-        "n": 23142,
-        "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T18:43:10Z"
+        "labeledAt": "2026-12-17T18:51:29Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T18:45:14.061Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T18:52:46.002Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8de729bc0317132f27f7c577d5be02590ba50cc",
@@ -93,23 +86,38 @@
         "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
         "author": "serenity-X",
         "labeledAt": "2026-12-17T18:05:28Z"
+      },
+      {
+        "n": 22596,
+        "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
+        "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:24:20Z"
+      },
+      {
+        "n": 22840,
+        "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
+        "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:26:15Z"
+      },
+      {
+        "n": 23142,
+        "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T18:43:10Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b463-a5a79936214d",
-      "requestedAt": "2026-12-17T19:10:02.542Z",
-      "afterMs": 1797534575000,
-      "runIds": [
-        50129810319
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (7/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "ref": "omni-queue/release-v3.8.56/b463-a5a79936214d",
+      "status": "green",
+      "startedAt": "2026-12-17T18:45:14.061Z",
+      "signatures": []
+    },
     {
       "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
       "ref": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
@@ -172,13 +180,6 @@
       "status": "green",
       "startedAt": "2026-12-17T15:19:09.881Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f824da42d8001569b55403128d0133dad27265cb",
-      "ref": "omni-queue/release-v3.8.56/b450-f824da42d800",
-      "status": "green",
-      "startedAt": "2026-12-17T15:12:25.475Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -187,46 +188,13 @@
   "counters": {
     "batchSeq": 464,
     "ciRuns": 341,
-    "landedPrs": 777,
-    "landedBatches": 311,
+    "landedPrs": 780,
+    "landedBatches": 312,
     "redBatches": 35,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T22:17:08.171Z",
-      "type": "land-blessed",
-      "batchId": "b414",
-      "prs": [
-        23112,
-        23016,
-        21499,
-        23115,
-        20607,
-        23117,
-        20112
-      ],
-      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
-    },
-    {
-      "at": "2026-12-16T22:17:12.151Z",
-      "type": "landed",
-      "batchId": "b414",
-      "prs": [
-        23112,
-        23016,
-        21499,
-        23115,
-        20607,
-        23117,
-        20112
-      ],
-      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
-    },
     {
       "at": "2026-12-16T22:24:00.714Z",
       "type": "batch-started",
@@ -2937,9 +2905,34 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
+    },
+    {
+      "at": "2026-12-17T19:25:18.094Z",
+      "type": "land-blessed",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
+    },
+    {
+      "at": "2026-12-17T19:25:20.854Z",
+      "type": "landed",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
     }
   ],
-  "updatedAt": "2026-12-17T19:25:15.681Z",
+  "updatedAt": "2026-12-17T19:25:37.259Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2950,116 +2943,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T18:52:05.754Z",
-  "stack": [
-    {
-      "batchId": "b464",
-      "candidateRef": "omni-queue/release-v3.8.56/b464-d684bbf8d514",
-      "candidateSha": "d684bbf8d51413f0900612478d8513c96c7189cc",
-      "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "compareSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-      "treeSha": "bf5b877d343b5245d9f81acc8f4f90e445154517",
-      "prs": [
-        {
-          "n": 20230,
-          "head": "80a93b1d90c9f0e3849be7bda4183fdb8da7f436",
-          "title": "fix(codex): drop reasoning ciphertext when a request rotates to another account",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:48:00Z"
-        },
-        {
-          "n": 23193,
-          "head": "e51836eb4127d80f9d15c3fcb4a82bc8588cc500",
-          "title": "fix(executors): keep Azure OpenAI tool-call ids within 40 characters",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:51:29Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20876,
-          "head": "969a5e1886ffc281d0706246d57d2e75372d7678",
-          "title": "fix(db): make SQLite cleanup non-blocking and offload vacuum snapshot to worker",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-17T17:06:30Z"
-        },
-        {
-          "n": 20129,
-          "head": "66395f4c2cf3afcaf7afe1df05e07f59ebd5a7c0",
-          "title": "fix: keep a long Claude session from stopping mid-turn",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-17T17:07:47Z"
-        },
-        {
-          "n": 20087,
-          "head": "68e9363cbf6830e81f16c1f3924e3d7bb6c3019a",
-          "title": "fix(discovery): keep declared Mistral endpoints and drop retired model cards",
-          "author": "RayJW",
-          "labeledAt": "2026-12-17T17:10:03Z"
-        },
-        {
-          "n": 22576,
-          "head": "9bdbde0c4a0c50b4fbf3dcc8048730f3a64c10f0",
-          "title": "fix(sse): yield the event loop during long passthrough streams (#22389)",
-          "author": "phamgialinhlx",
-          "labeledAt": "2026-12-17T17:11:20Z"
-        },
-        {
-          "n": 23192,
-          "head": "0348b5bb01de23f7cc97321d810229be596cfca4",
-          "title": "fix(api): redact proxy credentials in GET /api/settings/proxy answers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T17:13:44Z"
-        },
-        {
-          "n": 19753,
-          "head": "1a20f2493b64ae1ae879267af10865ed6af3c60b",
-          "title": "feat(usage): split the analytics cost into billed and estimated parts",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-17T17:38:25Z"
-        },
-        {
-          "n": 20756,
-          "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
-          "title": "fix(api): translate Portuguese and German service errors to English",
-          "author": "chirag127",
-          "labeledAt": "2026-12-17T17:58:05Z"
-        },
-        {
-          "n": 22597,
-          "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
-          "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:05:28Z"
-        },
-        {
-          "n": 22596,
-          "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
-          "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:24:20Z"
-        },
-        {
-          "n": 22840,
-          "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
-          "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:26:15Z"
-        },
-        {
-          "n": 23142,
-          "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T18:43:10Z"
-        }
-      ],
-      "startedAt": "2026-12-17T18:52:46.002Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T19:25:15.681Z"
-  }
+  "lastFullReadAt": "2026-12-17T18:52:05.754Z"
 }
