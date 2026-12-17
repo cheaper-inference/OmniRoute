@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { FormatId, TranslateMode, TranslateNarratedResult } from "../types";
+import type { FormatId, TranslatedRequest, TranslateMode, TranslateNarratedResult } from "../types";
 
 export interface UseTranslateSessionInput {
   source: FormatId;
@@ -35,6 +35,7 @@ const initialResult = (target: FormatId): TranslateNarratedResult => ({
   intermediateJson: null,
   errorMessage: null,
   latencyMs: null,
+  request: null,
 });
 
 export function useTranslateSession(): UseTranslateSessionReturn {
@@ -52,6 +53,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
         } catch {
           parsed = { messages: [{ role: "user", content: inputText }] };
         }
+        // KEA-10222: kept with the result, so "see translated JSON" shows what this run translated.
+        const request: TranslatedRequest = { source, json: JSON.stringify(parsed, null, 2) };
 
         // 2. Detect format.
         let detected: FormatId | null = null;
@@ -152,6 +155,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
             translatedJson,
             intermediateJson,
             pipelinePath,
+            request,
             status: "sending",
           }));
           const sendRes = await fetch("/api/translator/send", {
@@ -209,6 +213,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
           intermediateJson,
           errorMessage: null,
           latencyMs,
+          request,
         });
       } catch (err) {
         const latencyMs = Math.round(performance.now() - start);

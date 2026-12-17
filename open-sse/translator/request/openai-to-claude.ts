@@ -10,6 +10,7 @@ import {
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
+import { getThinkingReplayOverride } from "../helpers/thinkingReplayMode.ts";
 import {
   dropTrailingHistoricalThinking,
   restoreClaudeThinkingBlocks,
@@ -23,6 +24,7 @@ import {
   openAiImagePartToClaudeBlock,
   normalizeToolResultImages,
 } from "./openai-to-claude/imageBlocks.ts";
+import { parseBase64DataUrl, stripBase64Whitespace } from "../../utils/dataUrl.ts";
 
 // Prefix for Claude OAuth tool names to avoid conflicts
 // Can be disabled per-request via body._disableToolPrefix = true
@@ -425,7 +427,11 @@ export function openaiToClaudeRequest(
     flushCurrentMessage();
 
     // Anthropic 400s on a past assistant turn that ends in thinking; an emptied turn goes below.
-    result.messages = dropTrailingHistoricalThinking(result.messages);
+    // A "none" node declared that it does not validate thinking: drop nothing (same as
+    // prepareClaudeRequest on the Claude-to-Claude path).
+    if (getThinkingReplayOverride(routedProvider, model) !== "none") {
+      result.messages = dropTrailingHistoricalThinking(result.messages);
+    }
 
     // Remove assistant messages with empty content (can happen when all tool_use blocks were skipped)
     result.messages = result.messages.filter((msg) => {
@@ -749,17 +755,16 @@ function getContentBlocksFromMessage(
           // attachment reaches the model instead of being silently dropped. Claude has no
           // native video input, so non-pdf/non-image files are skipped here.
           const fileData = part.file.file_data || part.file.data;
-          const fmatch =
-            typeof fileData === "string" ? fileData.match(/^data:([^;]+);base64,([\s\S]+)$/) : null;
-          if (fmatch) {
-            const mediaType = fmatch[1];
+          const parsedFile = typeof fileData === "string" ? parseBase64DataUrl(fileData) : null;
+          if (parsedFile) {
+            const mediaType = parsedFile.mediaType;
             if (mediaType === "application/pdf") {
               blocks.push({
                 type: "document",
                 source: {
                   type: "base64",
                   media_type: mediaType,
-                  data: fmatch[2].replace(/\s+/g, ""),
+                  data: stripBase64Whitespace(parsedFile.data),
                 },
                 ...(part.file.filename ? { title: part.file.filename } : {}),
               });
@@ -769,7 +774,7 @@ function getContentBlocksFromMessage(
                 source: {
                   type: "base64",
                   media_type: mediaType,
-                  data: fmatch[2].replace(/\s+/g, ""),
+                  data: stripBase64Whitespace(parsedFile.data),
                 },
               });
             }

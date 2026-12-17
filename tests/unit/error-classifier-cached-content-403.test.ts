@@ -50,3 +50,13 @@ test("only 403 is matched: the same words on a 404 do not change that verdict", 
     classifyProviderError(404, "Not found", "agy")
   );
 });
+
+test("the exception is scoped to Gemini routes: a non-Gemini OAuth 403 with that text still bans", () => {
+  const type = classifyProviderError(403, CACHE_MISS, "codex");
+  assert.equal(type, PROVIDER_ERROR_TYPES.FORBIDDEN);
+});
+
+test("a terminal Cloudflare Sentinel block keeps priority over the cache-miss text", () => {
+  const body = `SENTINEL_BLOCKED: ${CACHE_MISS}`;
+  assert.equal(classifyProviderError(403, body, "agy"), PROVIDER_ERROR_TYPES.FORBIDDEN);
+});
