@@ -578,9 +578,10 @@ export async function createHyperAgentThread(
  * Apply model + execution settings on a thread (live SPA does this before chat).
  *
  * - modelId: wire id (e.g. fable-latest — NOT bare "fable")
- * - defaultSubagentModel: short family (fable|opus|sonnet|haiku) matching selected model
+ * - defaultSubagentModel: short family (fable|opus|sonnet|haiku) matching selected model,
+ *   or null for models without a subagent (OpenAI)
  * - executionMode: "auto" (only non-null value accepted live)
- * - runtimeId: claude-agents-sdk for Claude family
+ * - runtimeId: claude-agents-sdk for Claude family, pi-durable for OpenAI
  *
  * Chat body must NOT carry modelId (API returns model_unknown for bare pricing keys).
  */
@@ -589,7 +590,7 @@ export async function configureHyperAgentThread(
   threadId: string,
   opts: {
     modelId: string;
-    subagentModelId: string;
+    subagentModelId: string | null;
     runtimeId?: string;
     executionMode?: "auto" | null;
   },

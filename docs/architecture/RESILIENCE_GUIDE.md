@@ -117,6 +117,21 @@ first: upstream retry hint, then per-connection `providerSpecificData.rotationOv
 then the per-provider retry delay, then env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, then the
 scaled backoff. Auto removes the field. It only affects the rate-limit reason, never terminal states.
 
+**Internal `Retry-After` ceiling per provider.** An optional
+`resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer,
+1–2592000, `PATCH /api/resilience`, empty by default) bounds a NEW internal wait that comes from
+the upstream `Retry-After` header: the connection/model cooldown in `checkFallbackError()`, the
+internal wait read by the streaming and non-streaming error paths (`internalRetryAfterMs`), the
+key-health pause and the Codex rotation cooldown.
+It resolves into the effective profile as `retryAfterHeaderMaxMs`
+(`open-sse/services/upstreamRetryAfter.ts`). Rules:
+
+- Only waits created after the setting is saved are capped; cooldowns already stored expire at their original time.
+- With the ceiling set, `Retry-After` is read strictly: positive whole seconds or a future HTTP date. `60junk`, `-1`, `0`, `1.5` and expired dates are discarded, and a valid `X-RateLimit-Reset` then still applies with its original duration (it is never capped).
+- Explicit rule cooldowns, the daily (TPD), weekly and session quota paths, body/`RetryInfo` hints and the synthetic gateway restatement keep their own deadlines.
+- The `Retry-After` sent back to clients is not capped by this setting, with or without a value, in streaming and non-streaming errors alike: it stays as upstream sent it, subject only to `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- A provider with no value keeps the previous behavior exactly. There is no feature flag.
+
 **Anti-thundering-herd guard:** prevents concurrent failures from over-extending cooldown or double-incrementing `backoffLevel`.
 
 **Concurrency-limit 429s do not climb the backoff ladder.** A `429` whose body reports a
@@ -146,9 +161,15 @@ rolling window: the last 20 samples within 15 minutes
 up to `weight` points to each candidate of the pair. Half of that comes from latency as a ratio to
 the faster candidate (twice as slow takes the full half) and half from the rolling error rate.
 The term applies only when both candidates have at least 3 samples, so new accounts are not
-penalized, and its ceiling stays below the quota-blocked and quota-exhausted penalties. It
+penalized, and its ceiling stays below the quota-blocked and quota-exhausted penalties. That
+rule means a slow account keeps winning ties against one that has never been tried, so the
+untried one never gets its first samples. `p2cLatency.oneSidedFloorMs` (range 0-600000, default
+`0` = off) opts into a one-sided comparison: when only one candidate has 3 samples, it takes the
+latency penalty if its average TTFB is above the floor, measured against the floor (twice the
+floor takes the full half), plus its error-rate half. The untried candidate is never penalized. It
 adds no circuit of its own: failing accounts are still handled by the cooldown, lockout and
-breaker layers. Set it with `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+breaker layers. Set it with `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, or
+`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` to add the one-sided floor.
 
 **Reasoning frames restart the content-stall budget.** A reasoning model can think for
 minutes before its first visible token: Claude streams `thinking_delta` frames whose
@@ -174,6 +195,30 @@ apply (`open-sse/executors/kiro/reasoning.ts`).
 These persist until credentials change or an operator resets them. Do not overwrite terminal states with transient cooldown state.
 
 **Lazy recovery:** when `rateLimitedUntil` is past, connection becomes eligible again. On successful use, `clearAccountError()` clears all error fields.
+
+### Per-connection cooling opt-out (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` keeps a connection routable through
+every transient failure. The error is still recorded (`lastError`, `errorCode`), but:
+
+- persisted cooling never sticks: `buildMergedConnectionUpdate()` in
+  `src/lib/db/providers.ts` drops a future `rateLimitedUntil`, a transient
+  `testStatus` (`unavailable` / `rate_limited`) and `backoffLevel` through
+  `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`),
+  whichever writer produced them; `setConnectionRateLimitUntil()` is a no-op;
+- enabling the flag clears what was already persisted, and
+  `clearCoolingForOptedOutConnections()` sweeps such rows at startup;
+- model lockouts (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`,
+  `isModelLocked`), Codex child (codex/spark) cooldowns, the connection-scoped
+  circuit breaker, the combo per-connection cooldown tracker, the account
+  semaphore block and the rate-limit manager's upstream pauses all read
+  `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Terminal states (`banned`, `expired`, `credits_exhausted`, `deactivated`) still take
+the connection out, and so does the Claude "block extra usage" spend guard
+(`lastErrorSource: "extra_usage"`), which is operator policy rather than cooling.
+Provider-wide mechanisms (provider circuit breaker, provider cooldown window) are
+unaffected.
 
 ### Claude OAuth usage wall: lower-priority lane + session-limit reset
 
@@ -308,6 +353,7 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
@@ -315,6 +361,18 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 Before #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` for every provider except `codex`, so the TTL setting (and the session headers) had no effect anywhere else even though the pinning mechanism and header extraction were already provider-agnostic. The fix removed that early-return; the TTL now applies uniformly to every provider once set globally above `0`.
 
 The three session-affinity headers are never forwarded upstream — executors build their own upstream headers from scratch rather than passing client headers through, so this stays an internal correlation id only.
+
+### Failover after a revoked credential (`revokedCredentialFailover`)
+
+**Scope:** one client request (every target of a combo request shares it). Opt-in; absent or `any-account` keeps the default failover.
+
+**Purpose:** when an account answers with a revocation-class 401 (`token_invalidated`, `token_revoked`, a rejected refresh token, a deactivated account), the default router replays the request on the next account. For OAuth seats that share one upstream workspace (for example several ChatGPT Business/Team seats), that replays a conversation that started on the revoked seat on a sibling seat of the same workspace. Operators who would rather surface the 401 can limit or turn off that failover.
+
+- Setting: `revokedCredentialFailover: { mode, providers }` — `mode` is `any-account` (default), `other-workspace` (skip accounts with the same `providerSpecificData.workspaceId`, the value Codex sends as `chatgpt-account-id`) or `none` (no other account of the provider; the client gets the 401). `providers` overrides `mode` per provider id. Schema: `src/shared/validation/settingsSchemas.ts`; resolution: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Enforcement: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier and request-scoped guard), wired into `handleSingleModelChat` in `src/sse/handlers/chat.ts`. A combo target the guard blocks is answered locally with `revoked_credential_failover_blocked`, a request-scoped code, so the account it never dialed is not cooled down.
+- Only the in-request failover changes. The revoked account is still marked by `markAccountUnavailable` and the refresh path as before, and a later request is routed normally. Accounts without a workspace id are never treated as sharing one; use `none` when that is too permissive.
+
+Regression guard: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Exclusive managed session connection leases
 
@@ -452,6 +510,44 @@ entry is deleted entirely. The counterpart `recordModelLockoutFailure()`
 increments the count (and escalates the cooldown) on failures within the
 escalation window. This success-decay is in addition to plain timer expiry —
 either path can re-enable a model.
+
+### Cross-Key Model Cooldown (opt-in, off by default)
+
+**Scope:** provider + model, across every connection/key of that provider.
+
+**Purpose:** stop a single transient upstream outage from being multiplied by the
+size of the key pool. When several distinct keys of a provider answer the same
+model with a transient server error, rotating through the remaining keys just
+burns every attempt on the same failure. Once the guard trips it cools the model
+on ALL keys for a short period so routing advances to a sibling model or target
+immediately; other models on the same provider stay eligible.
+
+**Implementation:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts`
+(state/pruning/config), recorded from `markAccountUnavailable()` in
+`src/sse/services/auth.ts`, consulted by `isModelLocked()` /
+`getModelLockoutInfo()` / `scanTransientModelLock()` in
+`open-sse/services/accountFallback.ts`, and cleared by `clearModelLock()`,
+`decayModelFailureCount()` (healthy response) and `clearAllModelLockouts()`.
+`scanTransientModelLock()` and the combo cooldown helper classify the reason
+`cross_key_model_cooldown` as transient for short combo retry waits.
+
+**Invariants:**
+
+- Off unless `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (default `false`).
+- Trips only after >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (default `2`)
+  **distinct** `connectionId`s fail the same `(provider, model)` with a qualifying
+  status within `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (default `120000`).
+- One key failing repeatedly never trips it; the failure window resets when the
+  cooldown trips.
+- `429` is never counted, even if listed; only transient 5xx codes are accepted
+  (default `502,503,504`).
+- Cooldown duration is `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (default `45000`);
+  expiry is lazy and stale failures/entries are pruned on read and write, with a
+  bounded map so state cannot leak memory.
+- Optional provider filter: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS`
+  (comma-separated canonical ids, unset = all providers).
+
+Regression guard: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **State:** lockouts are held **in-memory** (per-process `Map`s of
 `ModelLockoutEntry` keyed by `provider:connectionId:model`, exact-scope locks by
@@ -808,8 +904,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   (`credits_exhausted`/`banned`/`expired`) — so the connection self-recovers
   once the cooldown lapses instead of requiring a manual credential reset.
   Skipped for connections with `disableCooling: true` (#2997): that opt-out
-  falls through to the per-model lockout instead (a documented trade-off —
-  see the code comment above the branch).
+  also skips the per-model lockout, so the connection stays routable (see
+  "Per-connection cooling opt-out" below).
 - **Same-request combo routing** (`applyComboTargetExhaustion()`,
   `open-sse/services/combo/targetExhaustion.ts`): the same guard marks the
   connection into the in-memory `exhaustedConnections` set, keyed
@@ -1031,8 +1127,16 @@ The provider circuit breaker, connection cooldown, and model lockout all run ins
 gateway. If the client cannot reach the gateway, it gets a connection error. OmniRoute cannot
 intercept that failure. The client decides whether to retry and what message to show.
 
-OmniRoute currently provides no client-side fallback and defines no policy for it. Configure
-any alternate route in the client or in front of the gateway.
+OmniRoute fails fast and ships no automatic client-side fallback. Sending requests straight to a
+provider while the gateway is down would skip budgets, key policies, guardrails and request
+logs, and would bill the user's own provider account without notice. To use a client without
+OmniRoute, switch it explicitly:
+
+- `omniroute config disconnect claude` (or `codex`) points the client back to its own provider.
+  It works with the gateway stopped: it edits only the client's configuration file and reuses
+  the backups in `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (or `codex`) points the client back to OmniRoute with the
+  settings saved while it was connected.
 
 - `GET /api/health` checks liveness without authentication.
 - `GET /api/health/ping` checks readiness, including whether the database responds.
@@ -1055,6 +1159,22 @@ To disconnect a client from OmniRoute, follow [Revert client configuration](../g
 - State should self-recover but doesn't → check for future timestamp + read path that refreshes expired state. Permanent statuses require manual changes.
 
 ---
+
+## Confirmed model unavailability
+
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` is off by default and can be enabled without a restart.
+It applies to persisted, single-key OpenAI connections and compatible connections with a
+verifiable upstream chat-completions or Responses endpoint. An explicit HTTP 404 must identify
+the exact model sent to the upstream. Two independent requests within 24 hours confirm absence
+for that connection, revision, endpoint and model. Confirmation expires 30 days after the
+second observation. A successful response accepted for the same scope clears it, and credential
+or endpoint changes give the updated connection a fresh revision. Probes can still check the
+model, and their failures do not contribute to confirmation.
+
+Routing skips confirmed targets and can still select another connection or combo target.
+If no target remains eligible because of confirmed absence, direct chat returns
+`404 model_not_found`. The expiry never supplies a client-facing `Retry-After`.
+Catalog visibility and ordinary cooldowns are managed separately.
 
 ## Runtime state — agent quick reference
 

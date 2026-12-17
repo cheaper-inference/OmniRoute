@@ -9,6 +9,7 @@
 
 import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
+import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
@@ -31,6 +32,12 @@ export interface AudioProvider {
    * id already is the credential key.
    */
   credentialProviderId?: string;
+  /**
+   * Models are reached only as `provider/model` (or the provider alias). A gateway whose
+   * catalog ids look like `creator/model` sets this so a bare id never matches it before
+   * a custom provider node with that prefix.
+   */
+  requireProviderPrefix?: boolean;
   alias?: string;
   baseUrl: string;
   authType: string;
@@ -49,6 +56,8 @@ export interface AudioProvider {
    * endpoint. Endpoint-adapter evidence (#16929) is then scoped per model.
    */
   modelScoped?: boolean;
+  /** False when the audio bridge must require an explicitly configured model. */
+  autoSelect?: boolean;
   models: AudioModel[];
 }
 
@@ -277,7 +286,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     id: "gladia",
     // POST https://api.gladia.io/v2/pre-recorded — async workflow: upload → submit → poll
     // Auth: x-gladia-key: <API_KEY> (custom header, not a standard Bearer/Token scheme)
-    // Free tier: 10 hours/month, no credit card required
+    // One-time €50 signup credit, valid for one year. No card required.
     baseUrl: "https://api.gladia.io/v2/pre-recorded",
     authType: "apikey",
     authHeader: "x-gladia-key",
@@ -308,7 +317,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     // POST https://asr.api.speechmatics.com/v2/jobs — async batch workflow:
     // submit multipart job (audio + JSON config) → poll → fetch transcript.
     // Auth: Authorization: Bearer <api-key>
-    // Free tier: 8 hours/month, no credit card required.
+    // One-time $100 signup credit. No card required.
     // Streaming (WebSocket real-time) mode is out of scope for v1 — batch only.
     baseUrl: "https://asr.api.speechmatics.com/v2/jobs",
     authType: "apikey",
@@ -367,6 +376,16 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     modelScoped: true,
     models: [{ id: "asr-1.0", name: "MiniMax ASR 1.0 (China)" }],
   },
+  codex: {
+    id: "codex",
+    baseUrl: "https://chatgpt.com/backend-api/transcribe",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "codex-stt",
+    modelScoped: true,
+    autoSelect: false,
+    models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
+  },
 };
 
 /**
@@ -394,6 +413,15 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 };
 
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
+  "azure-speech": {
+    id: "azure-speech",
+    baseUrl: "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",
+    authType: "apikey",
+    authHeader: "ocp-apim-subscription-key",
+    format: "azure-speech-tts",
+    defaultVoice: "en-US-AvaMultilingualNeural",
+    models: [{ id: "neural", name: "Azure Neural Text to Speech" }],
+  },
   "grok-cli": {
     id: "grok-cli",
     baseUrl: "https://api.x.ai/v1/tts",
@@ -442,6 +470,17 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "tts-1", name: "TTS 1" },
       { id: "gpt-4o-mini-tts", name: "GPT-4o Mini TTS" },
     ],
+  },
+
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["mp3"],
+    defaultVoice: "cixingnansheng",
+    models: [{ id: "stepaudio-2.5-tts", name: "StepAudio 2.5 TTS" }],
   },
 
   // Mistral is deliberately absent. Its /v1/audio/speech takes `voice_id` and answers
@@ -540,6 +579,20 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "none",
     format: "tortoise",
     models: [{ id: "tortoise-v2", name: "Tortoise v2" }],
+  },
+
+  // Ollama 0.40.9+ speech (docs.ollama.com/capabilities/speech): OpenAI-compatible
+  // /v1/audio/speech, keyless on the default host. Only wav and pcm, and only the default
+  // voice unless /api/show lists more, so the handler sends a minimal body (no speed).
+  "ollama-local": {
+    id: "ollama-local",
+    baseUrl: "http://localhost:11434/v1/audio/speech",
+    authType: "none",
+    authHeader: "none",
+    format: "ollama-tts",
+    defaultVoice: "default",
+    supportedFormats: ["wav", "pcm"],
+    models: [{ id: "phonon", name: "Phonon" }],
   },
 
   qwen: {
@@ -680,6 +733,17 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     format: "minimax-tts",
     models: [{ id: "speech-2.8-hd", name: "Speech 2.8 HD" }],
   },
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimaxi.com/v1/t2a_v2",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "minimax-tts",
+    models: [
+      { id: "speech-2.8-turbo", name: "Speech 2.8 Turbo" },
+      { id: "speech-2.8-hd", name: "Speech 2.8 HD" },
+    ],
+  },
 
   // deAPI maps the OpenAI stock voices (alloy, nova, ...) onto each model's own
   // voices, so the default "alloy" works on every model; native ids (af_bella,
@@ -709,6 +773,39 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "cartesia/sonic-2", name: "Cartesia Sonic 2" },
       { id: "hexgrad/Kokoro-82M", name: "Kokoro 82M" },
       { id: "canopylabs/orpheus-3b-0.1-ft", name: "Orpheus 3B" },
+    ],
+  },
+
+  // Vercel AI Gateway speaks speech on its own protocol, not OpenAI's
+  // (POST /v4/ai/speech-model, model in the `ai-model-id` header, base64 JSON
+  // reply); executors/vercelGatewayTts.ts translates it. Speech reuses the
+  // provider's existing API key connections. Any gateway speech model passes
+  // through as vercel-ai-gateway/<creator>/<model> (or vag/…); the list is the
+  // current generation of the gateway catalog's speech models (GET /v1/models,
+  // type "speech", without music and sound effects).
+  "vercel-ai-gateway": {
+    id: "vercel-ai-gateway",
+    baseUrl: "https://ai-gateway.vercel.sh/v4/ai/speech-model",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "vercel-ai-gateway-speech",
+    requireProviderPrefix: true,
+    supportedFormats: ["mp3", "wav", "opus", "aac", "flac", "pcm"],
+    models: [
+      { id: "spacexai/grok-tts", name: "Grok TTS" },
+      { id: "openai/tts-1", name: "TTS-1" },
+      { id: "openai/tts-1-hd", name: "TTS-1 HD" },
+      { id: "google/gemini-3.8-flash-tts", name: "Gemini 3.8 Flash TTS" },
+      { id: "google/gemini-3.8-flash-lite-tts", name: "Gemini 3.8 Flash-Lite TTS" },
+      { id: "elevenlabs/eleven-v4", name: "Eleven v4" },
+      { id: "elevenlabs/eleven-v4-turbo", name: "Eleven v4 Turbo" },
+      { id: "elevenlabs/eleven-v3", name: "Eleven v3" },
+      { id: "elevenlabs/eleven-multilingual-v2", name: "Eleven Multilingual v2" },
+      { id: "elevenlabs/eleven-flash-v2.5", name: "Eleven Flash v2.5" },
+      { id: "fish-audio/s2.1-pro", name: "Fish Audio S2.1 Pro" },
+      { id: "microsoft/mai-voice-2.1", name: "MAI-Voice-2.1" },
+      { id: "microsoft/mai-voice-2.1-flash", name: "MAI-Voice-2.1-Flash" },
+      { id: "mistral/voxtral-mini-tts-3", name: "Voxtral TTS 3" },
     ],
   },
 
@@ -808,6 +905,12 @@ export function getSpeechProvider(providerId: string): AudioProvider | null {
   return AUDIO_SPEECH_PROVIDERS[providerId] || null;
 }
 
+export function getSpeechProviderForConnection(providerId: string): AudioProvider | undefined {
+  return Object.values(AUDIO_SPEECH_PROVIDERS).find(
+    (provider) => (provider.credentialProviderId ?? provider.id) === providerId
+  );
+}
+
 export interface ProviderNodeRow {
   /** provider_node row id — the key its connections (and credentials) are stored under. */
   id?: string;
@@ -877,6 +980,7 @@ function parseAudioModel(
 
   // Phase 2: bare model lookup in hardcoded registry
   for (const [providerId, config] of Object.entries(registry)) {
+    if (config.requireProviderPrefix) continue;
     if (config.models.some((m) => m.id === modelStr)) {
       return { provider: providerId, model: modelStr };
     }
@@ -988,16 +1092,42 @@ export function missingAudioProviderCredentialsMessage(
   return `${base}. The catalog also lists this model as ${alternateIds.join(", ")}`;
 }
 
+interface AudioCatalogModel {
+  id: string;
+  name: string;
+  provider: string;
+  subtype: "transcription" | "speech";
+  credentialProviderId?: string;
+  custom?: true;
+}
+
+function getRegisteredSpeechModels(config: AudioProvider, stored: unknown): AudioCatalogModel[] {
+  if (config.modelScoped || !Array.isArray(stored)) return [];
+  const prefix = `${config.id}/`;
+  const builtInIds = new Set(
+    config.models.map(({ id }) => (id.startsWith(prefix) ? id : prefix + id))
+  );
+  return stored.filter(isCustomSpeechModel).flatMap((model) => {
+    const id = prefix + model.id;
+    if (builtInIds.has(id) || hasUnsafeModelIdSyntax(id)) return [];
+    return [
+      {
+        id,
+        name: typeof model.name === "string" ? model.name : model.id,
+        provider: config.id,
+        subtype: "speech",
+        credentialProviderId: config.credentialProviderId,
+        custom: true,
+      },
+    ];
+  });
+}
+
 /**
  * Get all audio models as a flat list
  */
-export function getAllAudioModels() {
-  const models: Array<{
-    id: string;
-    name: string;
-    provider: string;
-    subtype: "transcription" | "speech";
-  }> = [];
+export function getAllAudioModels(customModelsByProvider: Record<string, unknown> = {}) {
+  const models: AudioCatalogModel[] = [];
 
   for (const [providerId, config] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
     for (const model of config.models) {
@@ -1011,14 +1141,18 @@ export function getAllAudioModels() {
   }
 
   for (const [providerId, config] of Object.entries(AUDIO_SPEECH_PROVIDERS)) {
+    const credentialProviderId = config.credentialProviderId ?? providerId;
     for (const model of config.models) {
       models.push({
         id: model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`,
         name: model.name,
         provider: providerId,
         subtype: "speech",
+        ...(config.credentialProviderId ? { credentialProviderId } : {}),
       });
     }
+
+    models.push(...getRegisteredSpeechModels(config, customModelsByProvider[credentialProviderId]));
   }
 
   return models;
