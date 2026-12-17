@@ -141,7 +141,20 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W05b: 57 → 56 rendered provider rows after removing Liquid.
   // W06: 56 → 58 after adding the Meldport and Lucidity pools.
   // W07 adds four providers with uncapped access: 58 → 62.
-  assert.equal(providerLines.length, 62);
+  // W08 adds two uncapped offers and two signup-credit offers: 62 → 66.
+  // W08z adds the uncapped Z.AI offer: 66 → 67.
+  // W09 adds six offers, three with a numeric pool: 67 → 73.
+  // W10 adds the Inferbase pool: 73 → 74.
+  // W11 adds the JamAI Base pool: 74 → 75.
+  // Plan 09 W01 adds the DreamPrompting and Rewind pools and the Crazyrouter and SiliconFlow CN
+  // offers: 75 → 79. W12 adds five gated offers and retires two providers' old offers: 79 → 82.
+  // W16 adds the GonkaRouter signup offer: 82 → 83.
+  // W18 adds Hanzo's daily request quota: 83 → 84. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // 2026-12-10: OVHcloud's anonymous tier is one request per model, IP and year, so its row leaves: 84 → 83.
+  // W15 adds the Nabh Cloud row: 83 → 84.
+  // W23 adds the Merkium and Gonka Broker rows: 84 → 86.
+  // #22966 adds the kilocode provider row: 86 → 87.
+  assert.equal(providerLines.length, 87);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

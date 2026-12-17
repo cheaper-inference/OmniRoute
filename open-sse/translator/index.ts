@@ -11,6 +11,8 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
+import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -109,24 +111,15 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
 
+  flattenRequestToolsInPlace(normalized);
+
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
   if (normalized.input == null && Array.isArray(normalized.messages)) {
     normalized.input = normalized.messages;
     delete normalized.messages;
   }
-  if (normalized.max_output_tokens == null) {
-    if (normalized.max_completion_tokens != null) {
-      normalized.max_output_tokens = normalized.max_completion_tokens;
-      delete normalized.max_completion_tokens;
-    } else if (normalized.max_tokens != null) {
-      normalized.max_output_tokens = normalized.max_tokens;
-      delete normalized.max_tokens;
-    }
-  } else {
-    delete normalized.max_tokens;
-    delete normalized.max_completion_tokens;
-  }
+  foldResponsesOutputLimit(normalized);
   if (normalized.response_format != null && normalized.text == null) {
     normalized.text = { format: normalized.response_format };
     delete normalized.response_format;
@@ -1060,13 +1053,13 @@ function mergeResponsesWebSearchCall(evidence, call) {
 // merges instead of duplicating the call.
 function accumulateResponsesWebSearchEvidence(state, chunk) {
   if (!state || typeof state !== "object") return;
-  const { call, citations, revokeCallId } = extractResponsesWebSearchEvidence(chunk);
-  if (!call && citations.length === 0 && !revokeCallId) return;
+  const { call, citations, revokeCallId, revokeCallIds } = extractResponsesWebSearchEvidence(chunk);
+  const revokedCallIds = revokeCallIds ?? (revokeCallId ? [revokeCallId] : []);
+  if (!call && citations.length === 0 && revokedCallIds.length === 0) return;
   const evidence = getResponsesWebSearchEvidence(state);
-  // A call whose `done` reported a non-completed status never ran: drop the entry
-  // the `added` event recorded, so no (empty) search pair is emitted for it.
-  if (revokeCallId) {
-    evidence.calls = evidence.calls.filter((entry) => entry.id !== revokeCallId);
+  // Drop placeholders resolved as unfinished calls or non-search actions before emitting.
+  if (revokedCallIds.length > 0) {
+    evidence.calls = evidence.calls.filter((entry) => !revokedCallIds.includes(entry.id));
   }
   if (call) mergeResponsesWebSearchCall(evidence, call);
   for (const citation of citations) evidence.citations.push(citation);

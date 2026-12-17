@@ -28,6 +28,7 @@ import {
   PARAM_VALIDATION_PATTERNS,
   RATE_LIMIT_TEXT_PATTERNS,
   AUTH_CREDENTIAL_ERROR_PATTERNS,
+  isModelPermanentlyUnavailable,
   isProviderModelUnsupported400,
   cooldownUntilMs,
 } from "../accountFallback.ts";
@@ -198,6 +199,8 @@ export function hasIdenticalModelErrorStreak(
   const tail = comboErrors.slice(-streak);
   const [first, ...rest] = tail;
   if (first.kind !== "model" || first.status !== 400) return false;
+  // Media support varies by selected transport, even when several targets decline it.
+  if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -372,6 +375,8 @@ export function shouldRecordProviderBreakerFailure(args: {
 const CREDENTIAL_AUTH_ERROR_CODES = new Set([
   "token_expired",
   "expired_token",
+  "token_invalidated",
+  "token_revoked",
   "invalid_token",
   "invalid_api_key",
   "authentication_error",
@@ -422,6 +427,11 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // markAccountUnavailable, the provider breaker, or the #1731/#1731v2 combo
   // skip-marking — in a combo it only skips this one target.
   quota_share_blocked: true,
+  // OUR OWN refusal (src/sse/handlers/chat/revokedCredentialFailover.ts): the opt-in
+  // revokedCredentialFailover setting blocked this account after a sibling was revoked
+  // earlier in the same request. The blocked account was never dialed, so it is not a
+  // connection, model or provider health signal; in a combo it only skips this target.
+  revoked_credential_failover_blocked: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
@@ -444,9 +454,31 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
 export function isRequestScopedUpstreamFailure(error?: {
   code?: string | null;
   type?: string | null;
+  status?: number | null;
 }): boolean {
   const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
   const type = typeof error?.type === "string" ? error.type.toLowerCase() : "";
+
+  // Explicit request-scoped codes/types keep their meaning even when a provider
+  // wraps them in an HTTP 401. The 401 fallback below is for credential failures
+  // only; a 401 carrying a context-length/queue-capacity code is still a
+  // request-shape problem, not a dead account (#20814 review).
+  const explicitRequestScoped =
+    REQUEST_SCOPED_UPSTREAM_ERROR_CODES[code] === true ||
+    isContentPolicyRefusal(error) ||
+    type === "context_length_exceeded" ||
+    type === "local_queue_capacity" ||
+    type === "account_semaphore_capacity" ||
+    // #14313: OpenCode free-tier refusal (FreeTierError) — same verdict on every
+    // account for the same request; never a connection/model health signal.
+    type === "freetiererror" ||
+    code === "freetiererror";
+  if (explicitRequestScoped) return true;
+
+  // A 401 is a credential failure even when OpenAI/Codex wraps it in the generic
+  // `invalid_request_error` type. Treating it as request-scoped stops account
+  // rotation and leaves the revoked connection in the pool (#20814).
+  if (error?.status === 401) return false;
 
   // OpenAI/Codex wraps some credential failures in the generic
   // `invalid_request_error` type (notably `code=token_expired`). Those are
@@ -455,18 +487,7 @@ export function isRequestScopedUpstreamFailure(error?: {
   // stops rotation after the first such account and leaks its 401 to the client.
   if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
 
-  return (
-    REQUEST_SCOPED_UPSTREAM_ERROR_CODES[code] === true ||
-    isContentPolicyRefusal(error) ||
-    type === "invalid_request_error" ||
-    type === "context_length_exceeded" ||
-    type === "local_queue_capacity" ||
-    type === "account_semaphore_capacity" ||
-    // #14313: OpenCode free-tier refusal (FreeTierError) — same verdict on every
-    // account for the same request; never a connection/model health signal.
-    type === "freetiererror" ||
-    code === "freetiererror"
-  );
+  return type === "invalid_request_error";
 }
 
 /**
@@ -554,7 +575,7 @@ export function isComboRequestScopedFailure(
   return (
     isLocalModelPolicyResponse(response) ||
     getTrustedLocalRateLimitResponse(response) !== null ||
-    isRequestScopedUpstreamFailure(error) ||
+    isRequestScopedUpstreamFailure({ ...error, status: response.status }) ||
     (response.status === 404 && isResourceNotFoundResponse(errorText)) ||
     // #14313: body-only free-tier refusals (relayed sentence, no error.type kept).
     isOpencodeFreeTierRefusal(response.status, errorText) ||
@@ -664,11 +685,20 @@ export function shouldSkipConnDisable(
     // #14815: translation fails locally on the client's body — no account is at fault.
     result.errorCode === TRANSLATION_FAILURE_CODE ||
     (is401 && hasExtraKeys) ||
-    // Cursor's typed model-unavailable 404 is not a malformed request. Reuse
-    // the same model attribution predicate as failure persistence; ordinary
+    // Cursor's typed model-unavailable 404 and retired-model 410 / permanent-404
+    // responses (#21882) are model-scoped lockouts, not malformed requests: let them
+    // reach markAccountUnavailable so only the dead model is locked while ordinary
     // invalid_request_error (including 400) remains request-scoped.
-    (isRequestScopedUpstreamFailure({ code: result.errorCode, type: result.errorType }) &&
-      !(provider === "cursor" && isModelNotFound404(result.status, errorText))) ||
+    (isRequestScopedUpstreamFailure({
+      code: result.errorCode,
+      type: result.errorType,
+      status: result.status,
+    }) &&
+      !(provider === "cursor" && isModelNotFound404(result.status, errorText)) &&
+      !(
+        result.status === 410 ||
+        (result.status === 404 && isModelPermanentlyUnavailable(errorText))
+      )) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||

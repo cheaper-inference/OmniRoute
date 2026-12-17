@@ -756,6 +756,19 @@ Notes:
 - OpenRouter and OpenAI/Anthropic-compatible providers are managed from **Available Models** only. Manual add, import, and auto-sync all land in the same available-model list, so there is no separate Custom Models section for those providers.
 - The **Custom Models** section is intended for providers that do not expose managed available-model imports.
 
+### Built-in Anthropic with a custom Messages endpoint
+
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection,
+choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for
+example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests
+and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and
+leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse,
+or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
+keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
+[Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Custom OpenAI-Compatible Providers
 
 Any gateway that speaks the OpenAI API (a self-hosted proxy, vLLM, a third-party aggregator)
@@ -1284,15 +1297,15 @@ Access via **Dashboard → Health**. Real-time system health overview with 6 car
 
 OmniRoute ships with a **score-driven auto-router** that picks the best model for each request across every connected provider — no combo to maintain. Just send the request with one of the `auto/*` prefixes and OmniRoute will assemble a virtual combo on the fly, scoring candidates on latency, cost, success rate, context fit, model fitness for the task, recent failures, quota, and circuit-breaker state.
 
-| Prefix         | Optimizes for                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| `auto`         | Balanced default (latency × cost × success rate)                                            |
-| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                 |
-| `auto/cheap`   | Lowest $/token, accepts higher latency                                                      |
-| `auto/fast`    | Lowest latency, ignores cost                                                                |
-| `auto/offline` | Local-only providers (Ollama, vLLM, llama.cpp) — useful for air-gapped setups               |
-| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                          |
-| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules |
+| Prefix         | Optimizes for                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanced default (latency × cost × success rate)                                                                              |
+| `auto/coding`  | Coding tasks: prefers Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                   |
+| `auto/cheap`   | Lowest $/token, accepts higher latency                                                                                        |
+| `auto/fast`    | Lowest latency, ignores cost                                                                                                  |
+| `auto/offline` | Favors quota and rate-limit headroom (`offline-friendly` pack). Not local-only: requests still go to your connected providers |
+| `auto/smart`   | Reasoning quality first (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                            |
+| `auto/lkgp`    | "Last Known Good Provider" — pins to the last successful provider, then falls back to rules                                   |
 
 Example:
 

@@ -49,6 +49,7 @@ import {
   type AntigravityQuotaGroup,
 } from "./antigravityWeeklyQuota.ts";
 import { getAntigravityQuotaFamily } from "../antigravityQuotaFamily.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SubscriptionCacheEntry = {
@@ -211,12 +212,13 @@ async function fetchAntigravityAvailableModelsCached(
   if (inflight) return inflight;
 
   const promise = (async () => {
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     let response: Response | null = null;
     let lastError: Error | null = null;
 
     for (const quotaApiUrl of ANTIGRAVITY_CONFIG.quotaApiUrls) {
       try {
-        response = await fetch(quotaApiUrl, {
+        response = await cliFetch(quotaApiUrl, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
@@ -277,8 +279,9 @@ async function fetchAntigravityUserQuotaCached(
 
   const promise = (async () => {
     try {
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
       for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
-        const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
+        const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify({ project: projectId }),
@@ -466,6 +469,29 @@ async function probeAntigravityCreditBalance(
   return promise;
 }
 
+function readAntigravityProbeBalance(sse: string): number | null {
+  for (const line of sse.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    const payload = trimmed.slice(5).trim();
+    if (payload === "[DONE]") break;
+
+    try {
+      const parsed = JSON.parse(payload);
+      if (!Array.isArray(parsed?.remainingCredits)) continue;
+      const credit = parsed.remainingCredits.find(
+        (entry: { creditType?: string }) => entry?.creditType === "GOOGLE_ONE_AI"
+      );
+      if (!credit) continue;
+      const balance = parseInt(credit.creditAmount, 10);
+      if (!isNaN(balance)) return balance;
+    } catch {
+      // Skip malformed SSE lines.
+    }
+  }
+  return null;
+}
+
 async function probeAntigravityCreditBalanceUncached(
   accessToken: string,
   accountId: string,
@@ -498,16 +524,16 @@ async function probeAntigravityCreditBalanceUncached(
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
-        Accept: "text/event-stream",
       };
-      applyAntigravityClientProfileHeaders(
-        headers,
-        { connectionId: accountId, projectId, providerSpecificData },
-        body
-      );
+      const clientProfile = applyAntigravityClientProfileHeaders(headers, {
+        connectionId: accountId,
+        projectId,
+        providerSpecificData,
+      });
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
       try {
-        const res = await fetch(url, {
+        const res = await cliFetch(url, {
           method: "POST",
           headers,
           body: JSON.stringify(body),
@@ -516,32 +542,10 @@ async function probeAntigravityCreditBalanceUncached(
 
         if (!res.ok) continue;
 
-        // Read the full SSE response and scan for remainingCredits
-        const rawSSE = await res.text();
-        const lines = rawSSE.split("\n");
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const payload = trimmed.slice(5).trim();
-          if (payload === "[DONE]") break;
-          try {
-            const parsed = JSON.parse(payload);
-            if (Array.isArray(parsed?.remainingCredits)) {
-              const googleCredit = parsed.remainingCredits.find(
-                (c: { creditType?: string }) => c?.creditType === "GOOGLE_ONE_AI"
-              );
-              if (googleCredit) {
-                const balance = parseInt(googleCredit.creditAmount, 10);
-                if (!isNaN(balance)) {
-                  updateAntigravityRemainingCredits(accountId, balance);
-                  return balance;
-                }
-              }
-            }
-          } catch {
-            // Skip malformed SSE lines
-          }
+        const balance = readAntigravityProbeBalance(await res.text());
+        if (balance !== null) {
+          updateAntigravityRemainingCredits(accountId, balance);
+          return balance;
         }
       } catch {
         // Individual endpoint failure; try next
@@ -837,7 +841,8 @@ async function getAntigravitySubscriptionInfo(
 ): Promise<unknown | null> {
   try {
     const profile = getAntigravityClientProfile({ providerSpecificData });
-    const response = await fetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
+    const cliFetch = createAntigravityCliFetch(profile, { provider: "antigravity" });
+    const response = await cliFetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
       method: "POST",
       headers: getAntigravityContentHeaders(profile, accessToken),
       body: JSON.stringify({ metadata: getAntigravityLoadCodeAssistMetadata(profile) }),

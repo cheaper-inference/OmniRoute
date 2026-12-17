@@ -4,7 +4,7 @@
 # trusts the compromised eMudhra intermediates (https://emudhra.we-have-a-problem.com/).
 # 26.12.1 is the first 26.x that rejects them; tests/unit/build/docker-ca-baseline.test.mjs
 # keeps it from going below that.
-FROM node:26.13.0-trixie-slim AS base
+FROM node:26.15.0-trixie-slim AS base
 WORKDIR /app
 
 # Mirrors for builders whose network cannot reach the default sources
@@ -271,7 +271,7 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,targ
 # entrypoint script, child_process.exec() and the npm-based installers need; unlike Alpine it
 # is glibc, which onnxruntime-node requires. Pinned by digest (Dependabot docker bumps it);
 # `apk add` then pulls the current, patched package set at build time.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS runtime-os
 WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
@@ -282,9 +282,18 @@ WORKDIR /app
 # glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
 # with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
 # (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+# apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
+# denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
+# the upgrade and the install retry up to three times before the build fails.
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
@@ -381,7 +390,11 @@ USER node
 COPY --chmod=755 scripts/check-permissions.sh /app/check-permissions.sh
 ENTRYPOINT ["/app/check-permissions.sh"]
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# The first boot runs every database migration before the app answers: measured
+# 64 s (Node) and 103 s (Bun) on a busy host. Probe failures inside the start
+# period are not counted, and the first passing probe marks the container healthy
+# at once, so a long period only delays the unhealthy verdict of a failed boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "dev/run-standalone.mjs"]
@@ -483,11 +496,11 @@ RUN apk add --no-cache git openssh-client \
 # Install the platform optionals with lifecycle scripts disabled. Claude needs
 # its launcher materialized and OpenClaw finalizes its packaged dist offline.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
-  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
+  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.177.4 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.347 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.63
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.12.3 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.112
 
 RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
 RUN --network=none node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"

@@ -64,15 +64,33 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
     // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
     // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
+    // W08 adds nine uncapped and signup identities: 660 → 669.
+    // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
+    // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33. The four Gemini 4
+    // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 679 → 683.
+    // W11 adds the JamAI Base model and monthly pool: 683 → 684.
+    // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools: 684 → 689.
+    // W12 adds 17 gated identities: 689 → 706. Retirements keep their catalog identities.
+    // W16 adds three GonkaRouter signup identities: 706 → 709.
+    // W18 adds one Hanzo identity and one recurring pool: 709 → 710. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    // 2026-12-10: AI Horde swaps koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M for koboldcpp/Llama-3.2-3B-Instruct
+    // (7 workers against 2 at https://aihorde.net/api/v2/status/models?type=text): 710 → 710.
+    // W15 adds the Nabh Cloud identity and recurring pool: 710 → 711 identities.
+    // W23 adds seven Merkium and three Gonka Broker identities: 711 → 721.
+    // #23022 adds twelve Kilo Code and six NVIDIA identities: 721 → 739.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 660);
+    assert.equal(new Set(identities).size, 739);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d9afb7d48b95cb8e3018e3e82529a26c460dd99a3ef4ee75945f28f862b385f2"
+      "32dccd3412d112d876ed331e7a5d4532cbdd90813537478323d55ed3c22dc3fc"
     );
-    assert.equal(totals.modelCount, 660);
-    assert.equal(totals.poolCount, 29);
+    assert.equal(totals.modelCount, 739);
+    // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
+    // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
+    // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.
+    // W15 adds the Nabh Cloud pool with zero monthly tokens: 35 → 36.
+    assert.equal(totals.poolCount, 36);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

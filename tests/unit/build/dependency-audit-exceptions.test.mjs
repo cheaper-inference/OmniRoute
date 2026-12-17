@@ -236,3 +236,23 @@ test("osv findings: listed non-critical ids (or aliases) are removed, the rest s
   );
   assert.equal(pkg.groups.length, 2);
 });
+
+test("osv findings: the removed ids come back in the default sort order", () => {
+  const ids = ["GHSA-xxxx-xxxx-xxxx", "GHSA-2222-3333-4444", "GHSA-cccc-ffff-gggg"];
+  const osv = {
+    results: [
+      {
+        packages: [
+          {
+            package: { name: "tar", version: "7.5.21", ecosystem: "npm" },
+            vulnerabilities: ids.map((id) => ({ id, database_specific: { severity: "HIGH" } })),
+          },
+        ],
+      },
+    ],
+  };
+  const { applicable } = applicableFor(devLock(), WITHIN, exception({ advisories: ids }));
+  const { removed } = applyExceptionsToOsv(osv, applicable);
+  assert.deepEqual(removed, [...ids].sort());
+  assert.notDeepEqual(removed, ids);
+});

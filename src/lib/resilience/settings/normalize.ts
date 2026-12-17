@@ -423,7 +423,13 @@ export function normalizeP2CLatencySettings(
   fallback: P2CLatencySettings
 ): P2CLatencySettings {
   const record = asRecord(next);
-  return { weight: toInteger(record.weight, fallback.weight, { min: 0, max: 20 }) };
+  return {
+    weight: toInteger(record.weight, fallback.weight, { min: 0, max: 20 }),
+    oneSidedFloorMs: toInteger(record.oneSidedFloorMs, fallback.oneSidedFloorMs ?? 0, {
+      min: 0,
+      max: 600_000,
+    }),
+  };
 }
 
 export function normalizeProviderCooldownSettings(
