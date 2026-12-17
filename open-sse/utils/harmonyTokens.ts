@@ -12,7 +12,15 @@ const TOKEN_RE = new RegExp(
   "gu"
 );
 // Only fields that carry model-visible text; ids, names, types and opaque blobs are left alone.
-const TEXT_KEYS = new Set(["text", "arguments", "output", "content", "refusal", "instructions"]);
+const TEXT_KEYS = new Set([
+  "text",
+  "arguments",
+  "input",
+  "output",
+  "content",
+  "refusal",
+  "instructions",
+]);
 
 export function neutraliseHarmonyTokens(text: string): string {
   if (!text.includes("|")) return text;

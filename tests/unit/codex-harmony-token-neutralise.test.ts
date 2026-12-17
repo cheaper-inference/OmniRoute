@@ -150,3 +150,16 @@ test("two calls: the neutralised history prefix of call N is byte-identical in c
   assert.equal(turn2.prompt_cache_key, turn1.prompt_cache_key);
   assert.equal(turn2.instructions, turn1.instructions);
 });
+
+test("the text of a custom tool call (an apply_patch body) is neutralised", async () => {
+  const sent = await send({
+    input: [
+      user("patch it"),
+      { type: "custom_tool_call", call_id: "call_1", name: "apply_patch", input: "+ <|channel|>" },
+      { type: "custom_tool_call_output", call_id: "call_1", output: "ok" },
+    ],
+  });
+  assert.doesNotMatch(JSON.stringify(sent), RAW);
+  const call = (sent.input as Json[]).find((item) => item.type === "custom_tool_call");
+  assert.equal(call?.input, `+ <${BAR}channel${BAR}>`);
+});
