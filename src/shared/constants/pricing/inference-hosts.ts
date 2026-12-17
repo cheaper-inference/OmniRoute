@@ -337,6 +337,20 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  fastrun: {
+    // fastrun's USD/1M rates (consumption tax included), verified 2026-12-23 at
+    // https://fastrun.si/api/models. Input is prompt_tokens minus cached_tokens; thinking
+    // tokens are billed as output. Prompt caching is automatic and has no cache-write price,
+    // so `reasoning` and `cache_creation` keep the calculator's output and input defaults.
+    "deepseek/deepseek-v4.1-flash": { input: 0.3, output: 1.2, cached: 0.006 },
+    "deepseek/deepseek-v4.1-flash-1017": { input: 0.3, output: 1.2, cached: 0.006 },
+    "google/gemma-4-31b-it": { input: 0.5, output: 0.9, cached: 0.1 },
+    "z-ai/glm-5.3": { input: 1.5, output: 5, cached: 0.28 },
+    "z-ai/glm-5.3-flash": { input: 0.15, output: 0.5, cached: 0.03 },
+    "z-ai/glm-5.4": { input: 1.75, output: 5.5, cached: 0.325 },
+    "moonshotai/kimi-k3.1-pro": { input: 2.5, output: 12.5, cached: 0.25 },
+    "qwen/qwen4-35b-a3b": { input: 0.075, output: 0.45, cached: 0.004 },
+  },
 
   synthetic: {
     "hf:openai/gpt-oss-120b": {

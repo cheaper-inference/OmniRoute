@@ -1908,6 +1908,14 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "fastrun",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+      "checkedAt": "2026-12-18",
+      "checkedExcerpt": "The fastrun API follows OpenAI's API. Requests and responses have the same shape, so OpenAI SDKs and tools work with only the base URL, key and model changed."
     }
   ],
   "contributorPending": [
@@ -12420,6 +12428,438 @@
           "source": "listing-api",
           "sourceUrl": "https://gw.lunaroute.com/v1/models",
           "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "fastrun": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/authentication",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
         }
       ],
       "historicalGaps": []
