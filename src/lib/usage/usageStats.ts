@@ -111,6 +111,19 @@ const RAW_COST_COLUMNS = `
         CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_reasoning, 0) ELSE 0 END as cost_tokens_reasoning,
         COALESCE(provider_cost_usd, calculated_cost_usd, 0.0) as stored_cost`;
 
+/**
+ * Indexed lower bound of the raw leg: the day before the cutoff. `timestamp >= ?` lets SQLite
+ * range-search an index led by timestamp, but it compares text, and a timestamp stored with an
+ * offset (the JSON import and a caller-supplied timestamp keep it as given, e.g.
+ * `2026-04-30T23:30:00-02:00`) sorts under its local date, up to a day before its UTC date.
+ * DATE(timestamp) then keeps the UTC-day cutoff exact on the rows the index returns.
+ */
+function rawUsageIndexFloor(cutoffDate: string): string {
+  const day = new Date(`${cutoffDate}T00:00:00.000Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
 function buildUsageSourceSql(aggregationEnabled: boolean) {
   if (!aggregationEnabled) {
     return `
@@ -156,7 +169,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
         ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
         1 as request_count
     FROM usage_history
-    WHERE timestamp >= ?
+    WHERE timestamp >= ? AND DATE(timestamp) >= ?
 
     UNION ALL
 
@@ -358,7 +371,10 @@ export async function getUsageStats() {
   const aggregationEnabled = await isAggregationEnabled();
   const cutoffDate = aggregationEnabled ? await getRawDataCutoffDate() : null;
   const sourceSql = buildUsageSourceSql(aggregationEnabled);
-  const sourceParams = aggregationEnabled && cutoffDate ? [cutoffDate, cutoffDate] : [];
+  const sourceParams =
+    aggregationEnabled && cutoffDate
+      ? [rawUsageIndexFloor(cutoffDate), cutoffDate, cutoffDate]
+      : [];
   // Daily archives do not retain account/key identity; their absence limits those breakdowns.
   const archivedIdentityMissing =
     aggregationEnabled && cutoffDate

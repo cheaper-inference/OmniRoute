@@ -55,3 +55,16 @@ test("with aggregation on, raw usage counts the start of the cutoff day and not 
   assert.equal(stats.totalRequests, 1);
   assert.equal(stats.totalPromptTokens, 10);
 });
+
+test("with aggregation on, a timestamp stored with an offset is cut by its UTC date", async () => {
+  const cutoff = await getRawDataCutoffDate();
+  // 23:30 at -02:00 on the day before is 01:30 UTC on the cutoff day: counted.
+  await saveRawRow(`${previousDay(cutoff)}T23:30:00-02:00`, 10);
+  // 01:00 at +02:00 on the cutoff day is 23:00 UTC on the day before: not counted.
+  await saveRawRow(`${cutoff}T01:00:00+02:00`, 1000);
+
+  const stats = await usageStats.getUsageStats();
+
+  assert.equal(stats.totalRequests, 1);
+  assert.equal(stats.totalPromptTokens, 10);
+});
