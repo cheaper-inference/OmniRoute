@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b427",
+    "batchId": "b428",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b427-13d8a2e7b87b",
-    "candidateSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
-    "baseSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-    "treeSha": "64056051919db0e9f7c38c4999165565b581c4fe",
+    "candidateRef": "omni-queue/release-v3.8.56/b428-6b8e55787382",
+    "candidateSha": "6b8e557873826f5481421230a44a59b146be985c",
+    "baseSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+    "treeSha": "d98aa809717bc0819c246f34a20f8627d31979ae",
     "prs": [
+      {
+        "n": 23119,
+        "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
+        "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T04:03:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T04:05:01.352Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+    "chainPrs": [
       {
         "n": 20362,
         "head": "df2422ee22adc5b579ca1460fe3e3804389776bb",
@@ -17,14 +31,16 @@
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-17T03:41:58Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T03:44:06.162Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "ref": "omni-queue/release-v3.8.56/b427-13d8a2e7b87b",
+      "status": "green",
+      "startedAt": "2026-12-17T03:44:06.162Z",
+      "signatures": []
+    },
     {
       "baseSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
       "ref": "omni-queue/release-v3.8.56/b426-a113cb131d91",
@@ -87,71 +103,21 @@
       "status": "green",
       "startedAt": "2026-12-16T23:04:30.467Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-      "ref": "omni-queue/release-v3.8.56/b417-1a46cc73db81",
-      "status": "green",
-      "startedAt": "2026-12-16T22:38:03.115Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 428,
-    "ciRuns": 305,
-    "landedPrs": 705,
-    "landedBatches": 279,
+    "batchSeq": 429,
+    "ciRuns": 306,
+    "landedPrs": 706,
+    "landedBatches": 280,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T12:18:10.309Z",
-      "type": "batch-started",
-      "batchId": "b382",
-      "prs": [
-        20352
-      ],
-      "sha": "01785efae658112c07a04670ff636fc263976578",
-      "detail": "1 PR(s) on b97aab00f60d; window 9; stacked on b381, compared with 593d25106f20",
-      "labeledAt": {
-        "20352": "2026-12-16T12:05:01Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
-    },
-    {
-      "at": "2026-12-16T12:33:31.059Z",
-      "type": "checks-green",
-      "batchId": "b381",
-      "prs": [
-        22392,
-        22954,
-        21846,
-        20165
-      ],
-      "sha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49797513771"
-    },
-    {
-      "at": "2026-12-16T12:34:04.470Z",
-      "type": "land-blessed",
-      "batchId": "b381",
-      "prs": [
-        22392,
-        22954,
-        21846,
-        20165
-      ],
-      "sha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49797513771"
-    },
     {
       "at": "2026-12-16T12:34:08.357Z",
       "type": "landed",
@@ -3096,9 +3062,46 @@
       ],
       "sha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49973262446"
+    },
+    {
+      "at": "2026-12-17T04:09:02.260Z",
+      "type": "land-blessed",
+      "batchId": "b427",
+      "prs": [
+        20362
+      ],
+      "sha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49973262446"
+    },
+    {
+      "at": "2026-12-17T04:09:06.279Z",
+      "type": "landed",
+      "batchId": "b427",
+      "prs": [
+        20362
+      ],
+      "sha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49973262446"
+    },
+    {
+      "at": "2026-12-17T04:09:46.505Z",
+      "type": "batch-started",
+      "batchId": "b429",
+      "prs": [
+        21431
+      ],
+      "sha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "detail": "1 PR(s) on 6b8e55787382; window 10; stacked on b428, compared with a113cb131d91",
+      "labeledAt": {
+        "21431": "2026-12-17T04:04:18Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49973262446"
     }
   ],
-  "updatedAt": "2026-12-17T04:08:59.925Z",
+  "updatedAt": "2026-12-17T04:09:47.967Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3109,22 +3112,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T04:04:24.499Z",
+  "lastFullReadAt": "2026-12-17T04:09:13.453Z",
   "stack": [
     {
-      "batchId": "b428",
-      "candidateRef": "omni-queue/release-v3.8.56/b428-6b8e55787382",
-      "candidateSha": "6b8e557873826f5481421230a44a59b146be985c",
-      "baseSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "batchId": "b429",
+      "candidateRef": "omni-queue/release-v3.8.56/b429-afe08d8eb978",
+      "candidateSha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "baseSha": "6b8e557873826f5481421230a44a59b146be985c",
       "compareSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "treeSha": "d98aa809717bc0819c246f34a20f8627d31979ae",
+      "treeSha": "9703a42f93b641313cadb6065401bd5790fadcfe",
       "prs": [
         {
-          "n": 23119,
-          "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
-          "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T04:03:37Z"
+          "n": 21431,
+          "head": "fe7eed5c995d0ff2a5686a8a2783c8cbbfbc1544",
+          "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-17T04:04:18Z"
         }
       ],
       "chainPrs": [
@@ -3134,14 +3137,17 @@
           "title": "fix(codex): sync models for imported Codex accounts",
           "author": "xiaoyaner0201",
           "labeledAt": "2026-12-17T03:41:58Z"
+        },
+        {
+          "n": 23119,
+          "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
+          "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T04:03:37Z"
         }
       ],
-      "startedAt": "2026-12-17T04:05:01.352Z",
+      "startedAt": "2026-12-17T04:09:42.236Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T04:08:59.925Z"
-  }
+  ]
 }
