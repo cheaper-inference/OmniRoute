@@ -162,3 +162,25 @@ test("an empty repeat never replaces an empty placeholder or a real result", () 
   });
   assert.deepEqual(toolPairs(withPlaceholder.messages as Msg[]), ["c1="]);
 });
+
+// The cleanup only looks at OpenAI `role: "tool"` messages. A Claude `tool_result` block that repeats
+// an id is left alone (the Claude translator reconciles those), and the changelog says so.
+test("Claude tool_result blocks that repeat an id are not deduplicated by this cleanup", () => {
+  const messages = [
+    {
+      role: "assistant",
+      content: [{ type: "tool_use", id: "c1", name: "read_file", input: {} }],
+    },
+    {
+      role: "user",
+      content: [
+        { type: "tool_result", tool_use_id: "c1", content: "first" },
+        { type: "tool_result", tool_use_id: "c1", content: "replayed" },
+      ],
+    },
+  ];
+  const body = { messages };
+  const out = stripOrphanedToolResults(body);
+  assert.equal(out, body);
+  assert.equal(((out.messages as Msg[])[1].content as unknown[]).length, 2);
+});
