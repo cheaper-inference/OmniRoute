@@ -16148,7 +16148,8 @@
         "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
         "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
       }
-    }
+    },
+    "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."
   },
   "combo": {
     "sort": {
