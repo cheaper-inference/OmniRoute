@@ -28,7 +28,7 @@ import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
 import { resetAllDbModuleState } from "./stateReset";
-import { parseStoredPayload } from "../logPayloads";
+import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
   applyDatabaseOptimizationSettingsForDb,
@@ -47,11 +47,13 @@ import {
 import { migrateLegacyEncryptedString } from "./encryption";
 import { serializeJsonField } from "./providers/columns";
 import { invalidateDbCache } from "./readCache";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { rowToCamel } from "./caseMapping";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { isDbHealthcheckStartupDeferredEnabled } from "@/shared/utils/featureFlags";
 import { parseModelAccessMode } from "./apiKeys/modelAccessMode";
 import { getExistingDbInstance as getDb, setDbInstance as setDb } from "./singleton";
+import { getServerLifecyclePhase } from "../serverLifecycle";
 import type { WalCheckpointMode } from "./walMaintenance";
 import {
   startWalMaintenance,
@@ -1036,6 +1038,11 @@ export function getDbInstance(): SqliteDatabase {
   const existing = getDb();
   if (existing) return existing;
 
+  // Late callbacks must not restart SQLite initialization after shutdown closes the handle.
+  if (getServerLifecyclePhase() === "stopping") {
+    throw new Error("Database is closed during shutdown");
+  }
+
   if (isCloud || isBuildPhase) {
     if (isBuildPhase) {
       console.log("[DB] Build phase detected — using no-op SQLite stub (never queried)");
@@ -1575,6 +1582,8 @@ export function resetDbInstance() {
   // database, so retaining cached rows can leak the previous database's
   // connections/settings into the newly opened instance (tests and restore).
   invalidateDbCache();
+  // Budget plans are built from the old database's rules and group memberships.
+  invalidateBudgetPlans();
 }
 
 // ──────────────── Runtime Driver Info ────────────────

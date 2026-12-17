@@ -1,3 +1,4 @@
+import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
@@ -33,6 +34,10 @@ import {
   SUBQ_SYSTEMONE_MODEL,
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
+import {
+  TYPESAFE_SYSTEMONE_MODELS,
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
@@ -959,7 +964,7 @@ async function prepareCatalogBuild(
         ? synced.attachment
         : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
           ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
-              // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+              // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
               entry.toLowerCase().includes("image")
             )
           : undefined;
@@ -1365,6 +1370,7 @@ async function prepareCatalogBuild(
     const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
 
     if (
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
       isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, alias) ||
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId)
@@ -1539,7 +1545,11 @@ async function prepareCatalogBuild(
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
       if (!Array.isArray(syncedModels) || syncedModels.length === 0) continue;
-      if (blockedProviders.has(providerId)) continue;
+      if (
+        blockedProviders.has(providerId) ||
+        isKimiApiProviderBlocked(providerId, blockedProviders)
+      )
+        continue;
       if (providerId === "reka") continue;
 
       const prefix = providerIdToPrefix[providerId];
@@ -1841,7 +1851,8 @@ async function prepareCatalogBuild(
     if (
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId) ||
-      blockedProviders.has(provider)
+      blockedProviders.has(provider) ||
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)
     ) {
       return false;
     }
@@ -2068,6 +2079,11 @@ async function prepareCatalogBuild(
   const nativeDecisionsModels = [
     { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
     ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
+    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
+      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
+      ...model,
+    })),
   ];
   for (const { provider, id: model, name } of nativeDecisionsModels) {
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
@@ -2120,6 +2136,7 @@ async function prepareCatalogBuild(
       const prefix = providerIdToPrefix[providerId];
       const alias = prefix || providerIdToAlias[providerId] || providerId;
       const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
+      if (isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)) continue;
       // #12058: see the static loop — the alias row is the only row here.
       const selfAliased = canonicalProviderId === alias;
 
@@ -2304,6 +2321,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
             ...(apiFormat !== "chat-completions" ? { api_format: apiFormat } : {}),
@@ -2335,6 +2353,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"
               ? { context_length: model.inputTokenLimit }
@@ -2368,6 +2387,7 @@ async function prepareCatalogBuild(
       if (
         blockedProviders.has(providerKey) ||
         blockedProviders.has(canonicalProviderId) ||
+        isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
         isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, providerKey)
       ) {
         continue;
@@ -2485,7 +2505,8 @@ async function prepareCatalogBuild(
   for (const conn of connections) {
     const providerId = typeof conn.provider === "string" ? conn.provider : null;
     if (!providerId) continue;
-    if (blockedProviders.has(providerId)) continue;
+    if (blockedProviders.has(providerId) || isKimiApiProviderBlocked(providerId, blockedProviders))
+      continue;
 
     const fallbackModels = getCompatibleFallbackModels(providerId);
     if (!Array.isArray(fallbackModels) || fallbackModels.length === 0) continue;

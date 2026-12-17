@@ -1394,5 +1394,14 @@
     "verifyOk": "semua pek yang dipasang telah disahkan",
     "verifyFailed": "{count} pek gagal disahkan",
     "noneInstalled": "tiada pek pilihan dipasang"
+  },
+  "uninstall": {
+    "description": "Nyahpasang OmniRoute: hentikan proses PM2 dan alih keluar pakej npm global",
+    "full": "Juga padamkan direktori data, selepas menyalin sandaran konfigurasi klien daripadanya",
+    "yes": "Padam direktori data dengan --full tanpa bertanya",
+    "needsYes": "--full memadam {dataDir}. Jalankan arahan sekali lagi dengan --yes untuk mengesahkan.",
+    "confirmFull": "Padamkan direktori data {dataDir}? Sandaran konfigurasi pelanggan disalin dahulu.",
+    "cancelled": "Nyahpasang dibatalkan. Tiada apa yang diubah.",
+    "failed": "Tidak dapat menjalankan penyahpasang: {reason}"
   }
 }
