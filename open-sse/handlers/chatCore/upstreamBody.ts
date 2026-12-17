@@ -368,7 +368,10 @@ async function injectPromptCacheKey(
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  const isResponses = targetFormat === FORMATS.OPENAI_RESPONSES && provider === "mistral";
+  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+  const isResponses =
+    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
