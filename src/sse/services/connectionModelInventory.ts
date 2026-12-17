@@ -1,6 +1,6 @@
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
-import { isRegisteredImageModel } from "@omniroute/open-sse/config/imageRegistry";
+import { isRegisteredImageModel, parseImageModel } from "@omniroute/open-sse/config/imageRegistry";
 import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
@@ -27,6 +27,27 @@ function isCodexImageModel(requestedModel: string): boolean {
 }
 
 /**
+ * Antigravity/agy per-account synced catalogs may omit registered image
+ * models (e.g. `gemini-3.1-flash-image` / `gemini-3.1-flash-image-preview`) on some
+ * accounts while another account lists them. Exempt registered Antigravity/agy image
+ * models from `modelNotAdvertised` filtering so image generation/edits never drop
+ * eligible accounts.
+ */
+function isAntigravityImageModel(requestedModel: string): boolean {
+  const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
+  if (isRegisteredImageModel("antigravity", rawModel) || isRegisteredImageModel("agy", rawModel)) {
+    return true;
+  }
+  const parsed = parseImageModel(rawModel);
+  return (
+    (parsed.provider === "antigravity" || parsed.provider === "agy") &&
+    Boolean(parsed.model) &&
+    (isRegisteredImageModel("antigravity", parsed.model!) ||
+      isRegisteredImageModel("agy", parsed.model!))
+  );
+}
+
+/**
  * Does this connection's synced inventory advertise the requested model?
  *
  * Codex reasoning-effort aliases (`gpt-6-sol-high`, `-max`, `-ultra`, ...) reach
@@ -40,6 +61,9 @@ export function isRequestedModelAdvertised(
   advertised: ReadonlySet<string> | undefined
 ): boolean {
   if (isAzureOpenAIProvider(provider)) return advertised?.has(requestedModel) ?? true;
+  if (isPerAccountCatalogProvider(provider) && isAntigravityImageModel(requestedModel)) {
+    return true;
+  }
   if (isModelAdvertisedByConnection(requestedModel, advertised)) return true;
   if (isPerAccountCatalogProvider(provider)) {
     // A bare Antigravity alias (gemini-4-carbon) is served at a tier id the inventory lists.
@@ -164,8 +188,10 @@ function collectInventoryProviders(
   for (const { provider } of connections) {
     if (isRowInventoryProvider(provider, requestedModel)) providers.add(provider);
   }
-  for (const { provider } of [...connections, ...poolConnections]) {
-    if (isPerAccountCatalogProvider(provider)) providers.add(provider as string);
+  if (!isAntigravityImageModel(requestedModel)) {
+    for (const { provider } of [...connections, ...poolConnections]) {
+      if (isPerAccountCatalogProvider(provider)) providers.add(provider as string);
+    }
   }
   return providers;
 }
