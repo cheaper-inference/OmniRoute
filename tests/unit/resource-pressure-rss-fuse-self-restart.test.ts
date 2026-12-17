@@ -24,12 +24,21 @@ function signals(observedAtMs: number, rssMb: number, heapMb = 100): ResourceSig
       constrainedBytes: null,
     },
     // cgroup working set well under its cap: only the absolute fuse is over.
-    cgroup: { currentBytes: 1_000 * MiB, maxBytes: 4_000 * MiB, highBytes: null, fileBytes: 0, events: null },
+    cgroup: {
+      currentBytes: 1_000 * MiB,
+      maxBytes: 4_000 * MiB,
+      highBytes: null,
+      fileBytes: 0,
+      events: null,
+    },
     psi: null,
   };
 }
 
-function harness(rssMbAt: (clock: number) => number, opts: { heapThresholdMb?: number | null; heapMbAt?: (c: number) => number } = {}) {
+function harness(
+  rssMbAt: (clock: number) => number,
+  opts: { heapThresholdMb?: number | null; heapMbAt?: (c: number) => number } = {}
+) {
   let clock = 0;
   let scheduled: (() => void) | null = null;
   const exits: number[] = [];
@@ -104,7 +113,7 @@ describe("rss_absolute fuse arms the self-restart circuit", () => {
   });
 
   it("also holds the immediate heap fuse when the tracker has no absolute heap threshold", async () => {
-    const h = harness(() => 1_500, { heapThresholdMb: 1_361, heapMbAt: () => 1_370 });
+    const h = harness(() => 1_500, { heapThresholdMb: 900, heapMbAt: () => 1_000 });
     try {
       for (let i = 0; i < 65; i++) await h.refreshOnly(1_000);
       assert.deepEqual(h.exits, [1]);
