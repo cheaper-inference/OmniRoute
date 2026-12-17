@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b434",
+    "batchId": "b435",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b434-6373f893c959",
-    "candidateSha": "6373f893c959685a076a38af26548c1b0a827970",
-    "baseSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-    "treeSha": "457b3d92be618a57faaf83bf69257e2c5540d0d3",
+    "candidateRef": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
+    "candidateSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+    "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
+    "treeSha": "b83561380346b849e10e0f2328a3c4f881396c97",
     "prs": [
+      {
+        "n": 20800,
+        "head": "aac2f8474282f47ba23fe333f1ebfcf29f4b127f",
+        "title": "fix(resilience): keep absolute pressure fuse critical across samples",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-17T05:58:46Z"
+      },
+      {
+        "n": 22782,
+        "head": "9e8a4552d1d9aecf4fab9b52e66f17050758b277",
+        "title": "fix(providers): resolve agy/antigravity alias in synced input modalities",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T05:59:46Z"
+      },
+      {
+        "n": 22982,
+        "head": "92f115c611d3b34b862311dbe8090d80d404dc84",
+        "title": "fix(usage): use indexed timestamp >= ? instead of DATE(timestamp) >= ? in usageStats",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T06:01:34Z"
+      },
+      {
+        "n": 20063,
+        "head": "e8ca315e95b9f2f76447184de35c1ce2c1cef173",
+        "title": "fix(sse): escalate thinking-signature recovery on foreign-signed tool cycles",
+        "author": "markberlinos-code",
+        "labeledAt": "2026-12-17T06:03:46Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T06:04:54.461Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+    "chainPrs": [
       {
         "n": 23147,
         "head": "a1a1c58019ef034306b8e45568981215fe10877b",
@@ -17,14 +52,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-17T05:57:31Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T05:58:27.775Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
+      "ref": "omni-queue/release-v3.8.56/b434-6373f893c959",
+      "status": "green",
+      "startedAt": "2026-12-17T05:58:27.775Z",
+      "signatures": []
+    },
     {
       "baseSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
       "ref": "omni-queue/release-v3.8.56/b433-79003f4d4261",
@@ -87,77 +124,21 @@
       "status": "green",
       "startedAt": "2026-12-17T03:13:48.955Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-      "ref": "omni-queue/release-v3.8.56/b424-b9d35ae98e3f",
-      "status": "green",
-      "startedAt": "2026-12-17T01:45:49.446Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 435,
-    "ciRuns": 312,
-    "landedPrs": 714,
-    "landedBatches": 286,
+    "batchSeq": 436,
+    "ciRuns": 313,
+    "landedPrs": 715,
+    "landedBatches": 287,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T13:51:06.438Z",
-      "type": "batch-started",
-      "batchId": "b389",
-      "prs": [
-        23043,
-        21889
-      ],
-      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "detail": "2 PR(s) on 8276c86b58b5; window 9; stacked on b388, compared with 593d25106f20",
-      "labeledAt": {
-        "21889": "2026-12-16T13:38:40Z",
-        "23043": "2026-12-16T13:37:17Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
-    },
-    {
-      "at": "2026-12-16T14:02:05.828Z",
-      "type": "checks-green",
-      "batchId": "b388",
-      "prs": [
-        21427,
-        23039,
-        23040,
-        23041,
-        21553,
-        19626
-      ],
-      "sha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49814318963"
-    },
-    {
-      "at": "2026-12-16T14:03:14.468Z",
-      "type": "land-blessed",
-      "batchId": "b388",
-      "prs": [
-        21427,
-        23039,
-        23040,
-        23041,
-        21553,
-        19626
-      ],
-      "sha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49814318963"
-    },
     {
       "at": "2026-12-16T14:03:18.528Z",
       "type": "landed",
@@ -3018,9 +2999,52 @@
       ],
       "sha": "6373f893c959685a076a38af26548c1b0a827970",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
+    },
+    {
+      "at": "2026-12-17T06:24:09.681Z",
+      "type": "land-blessed",
+      "batchId": "b434",
+      "prs": [
+        23147
+      ],
+      "sha": "6373f893c959685a076a38af26548c1b0a827970",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
+    },
+    {
+      "at": "2026-12-17T06:24:13.215Z",
+      "type": "landed",
+      "batchId": "b434",
+      "prs": [
+        23147
+      ],
+      "sha": "6373f893c959685a076a38af26548c1b0a827970",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
+    },
+    {
+      "at": "2026-12-17T06:25:03.749Z",
+      "type": "batch-started",
+      "batchId": "b436",
+      "prs": [
+        21943,
+        21398,
+        22771,
+        21327
+      ],
+      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+      "detail": "4 PR(s) on 7a7118e9b0c2; window 10; stacked on b435, compared with 79003f4d4261",
+      "labeledAt": {
+        "21327": "2026-12-17T06:09:50Z",
+        "21398": "2026-12-17T06:07:45Z",
+        "21943": "2026-12-17T06:06:37Z",
+        "22771": "2026-12-17T06:08:50Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
     }
   ],
-  "updatedAt": "2026-12-17T06:24:07.398Z",
+  "updatedAt": "2026-12-17T06:25:05.306Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3031,16 +3055,53 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T06:04:22.790Z",
+  "lastFullReadAt": "2026-12-17T06:24:20.055Z",
   "stack": [
     {
-      "batchId": "b435",
-      "candidateRef": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
-      "candidateSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
-      "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
+      "batchId": "b436",
+      "candidateRef": "omni-queue/release-v3.8.56/b436-7cfdd0c53da6",
+      "candidateSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+      "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
       "compareSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-      "treeSha": "b83561380346b849e10e0f2328a3c4f881396c97",
+      "treeSha": "7443ccef9ebba67b0f947cebe2512d57bbe20363",
       "prs": [
+        {
+          "n": 21943,
+          "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
+          "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
+          "author": "alltomatos",
+          "labeledAt": "2026-12-17T06:06:37Z"
+        },
+        {
+          "n": 21398,
+          "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
+          "title": "fix(models): accept provider-qualified ids in the model-test free gate",
+          "author": "amibamae",
+          "labeledAt": "2026-12-17T06:07:45Z"
+        },
+        {
+          "n": 22771,
+          "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
+          "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T06:08:50Z"
+        },
+        {
+          "n": 21327,
+          "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
+          "title": "fix(images): keep dedicated Codex call history metadata-only",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-17T06:09:50Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23147,
+          "head": "a1a1c58019ef034306b8e45568981215fe10877b",
+          "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T05:57:31Z"
+        },
         {
           "n": 20800,
           "head": "aac2f8474282f47ba23fe333f1ebfcf29f4b127f",
@@ -3070,21 +3131,8 @@
           "labeledAt": "2026-12-17T06:03:46Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 23147,
-          "head": "a1a1c58019ef034306b8e45568981215fe10877b",
-          "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T05:57:31Z"
-        }
-      ],
-      "startedAt": "2026-12-17T06:04:54.461Z",
+      "startedAt": "2026-12-17T06:24:57.670Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T06:24:07.398Z"
-  }
+  ]
 }
