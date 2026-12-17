@@ -563,6 +563,12 @@ export function repairDisplacedToolResults<T extends ToolCallBody>(body: T): T {
   return body;
 }
 
+// A tool message with no output: the placeholder fixMissingToolResponses inserts for a call
+// that has no result next to it.
+function isEmptyToolResult(msg: ToolMessage): boolean {
+  return msg.content === "" || msg.content === null || msg.content === undefined;
+}
+
 // One answer slot per tool call seen so far, counted per id: a later call that reuses an id
 // opens a new slot, so only a repeated answer finds the slot already taken.
 function createAnswerSlots() {
@@ -594,7 +600,9 @@ function createAnswerSlots() {
 // user message entirely if stripping empties its content array. Also drops a
 // role:"tool" message that repeats an answer: strict upstreams (DeepSeek: "Duplicate
 // value for 'tool_call_id'") reject two results for one call, so the first result
-// stays. A later call that reuses the id opens a new answer slot. Returns the
+// stays, unless it is an empty placeholder and the repeat carries real output: that
+// output takes the placeholder's place. A later call that reuses the id opens a new
+// answer slot. Returns the
 // same body reference when nothing needs to change (no-op fast path).
 export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
   if (!body.messages || !Array.isArray(body.messages)) return body;
@@ -607,6 +615,8 @@ export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
   }
 
   const answers = createAnswerSlots();
+  // Where the last kept result of each call id sits in filteredMessages.
+  const keptAt = new Map<string, number>();
 
   let changed = false;
   const filteredMessages: ToolMessage[] = [];
@@ -617,9 +627,16 @@ export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
     if (msg.role === "tool" && msg.tool_call_id) {
       const id = String(msg.tool_call_id);
       if (knownCallIds.has(id) && answers.take(id)) {
+        keptAt.set(id, filteredMessages.length);
         filteredMessages.push(msg);
       } else {
         changed = true;
+        // A late real result takes the place of the empty one fixMissingToolResponses put next
+        // to the call; two results for one call never go upstream.
+        const placeholderAt = keptAt.get(id);
+        if (placeholderAt !== undefined && isEmptyToolResult(filteredMessages[placeholderAt])) {
+          if (!isEmptyToolResult(msg)) filteredMessages[placeholderAt] = msg;
+        }
       }
       continue;
     }

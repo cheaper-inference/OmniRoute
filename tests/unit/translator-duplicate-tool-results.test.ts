@@ -115,3 +115,50 @@ test("running the cleanup twice gives the same messages as running it once", () 
   const snapshot = JSON.stringify(once.messages);
   assert.equal(JSON.stringify(stripOrphanedToolResults(once).messages), snapshot);
 });
+
+// A result that arrives after the next assistant turn is not hoisted, so the missing-result fix
+// has already put an empty placeholder next to the call. The real result must win over it.
+test("a delayed real result replaces the empty placeholder next to its call", () => {
+  const out = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    "deepseek-chat",
+    {
+      model: "deepseek-chat",
+      messages: [
+        user("go"),
+        asst("c1"),
+        { role: "assistant", content: "meanwhile" },
+        tool("c1", "the real output"),
+        user("next"),
+      ],
+    },
+    false,
+    null,
+    "deepseek"
+  ) as { messages: Msg[] };
+  assert.deepEqual(toolPairs(out.messages), ["c1=the real output"]);
+  const callAt = out.messages.findIndex((m) => Array.isArray(m.tool_calls));
+  assert.equal(out.messages[callAt + 1].role, "tool", "the result stays next to its call");
+  assert.equal(out.messages[callAt + 1].content, "the real output");
+});
+
+test("a delayed real result replaces a placeholder only; a real first result still wins", () => {
+  const out = stripOrphanedToolResults({
+    messages: [
+      user("go"),
+      asst("c1"),
+      tool("c1", "first"),
+      { role: "assistant", content: "meanwhile" },
+      tool("c1", "replayed"),
+    ],
+  });
+  assert.deepEqual(toolPairs(out.messages as Msg[]), ["c1=first"]);
+});
+
+test("an empty repeat never replaces an empty placeholder or a real result", () => {
+  const withPlaceholder = stripOrphanedToolResults({
+    messages: [user("go"), asst("c1"), tool("c1", ""), tool("c1", "")],
+  });
+  assert.deepEqual(toolPairs(withPlaceholder.messages as Msg[]), ["c1="]);
+});
