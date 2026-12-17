@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b423",
+    "batchId": "b424",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b423-0bd011e07444",
-    "candidateSha": "0bd011e07444b942014068918ddc151fa8dc6925",
-    "baseSha": "1280f7fbd92e526f945da4008301104e45f5efd6",
-    "treeSha": "f48616fa9cffda29c51f76e954249fa03244e7a5",
+    "candidateRef": "omni-queue/release-v3.8.56/b424-b9d35ae98e3f",
+    "candidateSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
+    "baseSha": "0bd011e07444b942014068918ddc151fa8dc6925",
+    "treeSha": "8c90d0b029b315e60acd927a4e6d13f418b2b662",
     "prs": [
       {
-        "n": 21477,
-        "head": "90779a514e60e41db2c10e720e050da6c67ff492",
-        "title": "feat(sse): add opt-in Go crypto/tls HTTP/1.1 sidecar transport for antigravity cli",
-        "author": "Junior-HJ",
-        "labeledAt": "2026-12-17T01:23:14Z"
+        "n": 23118,
+        "head": "ef73ea9a3ba54c1b36dd34e0bdb940369d35fbe1",
+        "title": "feat(codex): add opt-in Persistent mode for app-server and Responses API",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T01:29:09Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T01:25:38.507Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T01:45:49.446Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e790ea189cd306e655cb04044a79f05e840cfd6f",
@@ -44,11 +44,24 @@
         "title": "fix(sse): normalize Mistral chat request fields",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-17T01:19:49Z"
+      },
+      {
+        "n": 21477,
+        "head": "90779a514e60e41db2c10e720e050da6c67ff492",
+        "title": "feat(sse): add opt-in Go crypto/tls HTTP/1.1 sidecar transport for antigravity cli",
+        "author": "Junior-HJ",
+        "labeledAt": "2026-12-17T01:23:14Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0bd011e07444b942014068918ddc151fa8dc6925",
+      "ref": "omni-queue/release-v3.8.56/b423-0bd011e07444",
+      "status": "green",
+      "startedAt": "2026-12-17T01:25:38.507Z",
+      "signatures": []
+    },
     {
       "baseSha": "1280f7fbd92e526f945da4008301104e45f5efd6",
       "ref": "omni-queue/release-v3.8.56/b422-1280f7fbd92e",
@@ -111,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-16T21:51:22.821Z",
       "signatures": []
-    },
-    {
-      "baseSha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-      "ref": "omni-queue/release-v3.8.56/b413-407c1db199b5",
-      "status": "green",
-      "startedAt": "2026-12-16T20:27:04.351Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,39 +132,13 @@
   "counters": {
     "batchSeq": 424,
     "ciRuns": 301,
-    "landedPrs": 698,
-    "landedBatches": 275,
+    "landedPrs": 699,
+    "landedBatches": 276,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T11:21:50.857Z",
-      "type": "batch-started",
-      "batchId": "b378",
-      "prs": [
-        21836
-      ],
-      "sha": "893ec2b387f12410c3d9d574053716560c08706b",
-      "detail": "1 PR(s) on 4bd4cf4ac6f9; window 9; stacked on b377, compared with 593d25106f20",
-      "labeledAt": {
-        "21836": "2026-12-16T11:20:29Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49784639261"
-    },
-    {
-      "at": "2026-12-16T11:37:12.392Z",
-      "type": "checks-green",
-      "batchId": "b377",
-      "prs": [
-        23027
-      ],
-      "sha": "4bd4cf4ac6f9e1e02d47f69c62e0e69a95d054a4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49787438812"
-    },
     {
       "at": "2026-12-16T11:37:28.768Z",
       "type": "land-blessed",
@@ -3156,9 +3136,30 @@
       ],
       "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49954012827"
+    },
+    {
+      "at": "2026-12-17T01:50:23.760Z",
+      "type": "land-blessed",
+      "batchId": "b423",
+      "prs": [
+        21477
+      ],
+      "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49954012827"
+    },
+    {
+      "at": "2026-12-17T01:50:26.295Z",
+      "type": "landed",
+      "batchId": "b423",
+      "prs": [
+        21477
+      ],
+      "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49954012827"
     }
   ],
-  "updatedAt": "2026-12-17T01:50:21.579Z",
+  "updatedAt": "2026-12-17T01:50:37.520Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3169,60 +3170,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T01:45:10.946Z",
-  "stack": [
-    {
-      "batchId": "b424",
-      "candidateRef": "omni-queue/release-v3.8.56/b424-b9d35ae98e3f",
-      "candidateSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-      "baseSha": "0bd011e07444b942014068918ddc151fa8dc6925",
-      "compareSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-      "treeSha": "8c90d0b029b315e60acd927a4e6d13f418b2b662",
-      "prs": [
-        {
-          "n": 23118,
-          "head": "ef73ea9a3ba54c1b36dd34e0bdb940369d35fbe1",
-          "title": "feat(codex): add opt-in Persistent mode for app-server and Responses API",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-17T01:29:09Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23116,
-          "head": "e05bcbd9c7d7753082192c289d81f21d502876fa",
-          "title": "fix(devin-desktop): tell capped models their per-turn output budget",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T01:00:05Z"
-        },
-        {
-          "n": 23111,
-          "head": "7f005e8a8d2c2c955234d84c166c76635e67a5ee",
-          "title": "fix(electron): keep the window on IPv4 loopback and check IPC senders",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T01:17:22Z"
-        },
-        {
-          "n": 23135,
-          "head": "e5d71c1bd9f1479344fc20276e842900007f49e8",
-          "title": "fix(sse): normalize Mistral chat request fields",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T01:19:49Z"
-        },
-        {
-          "n": 21477,
-          "head": "90779a514e60e41db2c10e720e050da6c67ff492",
-          "title": "feat(sse): add opt-in Go crypto/tls HTTP/1.1 sidecar transport for antigravity cli",
-          "author": "Junior-HJ",
-          "labeledAt": "2026-12-17T01:23:14Z"
-        }
-      ],
-      "startedAt": "2026-12-17T01:45:49.446Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T01:50:21.579Z"
-  }
+  "lastFullReadAt": "2026-12-17T01:50:33.211Z"
 }
