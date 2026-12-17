@@ -830,6 +830,13 @@ export function compactCachedContext(
   };
 }
 
+/** Tokens the request spends outside of `messages`. */
+function estimateOverheadTokens(body: Record<string, unknown>): number {
+  return (
+    estimateTokens(body.system) + estimateTokens(body.tools) + estimateTokens(body.instructions)
+  );
+}
+
 /**
  * Apply context compression to request body.
  * Operates in layers of increasing aggressiveness:
@@ -876,12 +883,7 @@ export function compressContext(
   let messages = [...(body.messages as Record<string, unknown>[])];
   // Claude bills `system` and `tools` outside messages[]. A messages-only check
   // reports "fits" and the upstream answers 400 prompt-too-long.
-  const overheadTokens =
-    options.countOverhead === false
-      ? 0
-      : estimateTokens(body.system) +
-        estimateTokens(body.tools) +
-        estimateTokens(body.instructions);
+  const overheadTokens = options.countOverhead === false ? 0 : estimateOverheadTokens(body);
   // The image and history steps measure messages only.
   const messageTarget = Math.max(0, targetTokens - overheadTokens);
   // #8594: pass the structured messages array directly — estimateTokens walks it for
