@@ -2,12 +2,15 @@
  * `extractRemainingAllowance` treats an all-unlimited quota as proven-safe headroom
  * only for providers with a documented free tier; anything else stays unknown.
  *
- * `extractOverageState` (#20061) is the fail-closed overage tri-state: only a
- * positively-read "off" proves hard-stop; unavailable/missing shapes stay unknown.
+ * `extractOverageState` (#20061) requires positive proof of a hard stop:
+ * Grok needs both a verified "off" setting and an explicit zero prepaid balance.
  */
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { __testing } from "../../open-sse/services/autoCombo/freeAccessQuota.ts";
+
+after(() => resetDbInstance());
 
 describe("extractRemainingAllowance unlimited gate", () => {
   it("reports full headroom for an all-unlimited free-tier quota", () => {
@@ -27,40 +30,44 @@ describe("extractRemainingAllowance unlimited gate", () => {
 });
 
 describe("extractOverageState fail-closed tri-state (#20061)", () => {
-  const grok = (autoTopUp: unknown) => ({ billing: { autoTopUp } });
+  const grok = (autoTopUp: unknown, extraCreditsMinorUnits: unknown) => ({
+    billing: { autoTopUp, extraCreditsMinorUnits },
+  });
   const kimi = (extraUsageStatus: unknown) => ({ billing: { extraUsageStatus } });
 
-  it("Grok: available + disabled proves hard-stop, available + enabled meters", () => {
+  it("Grok: with zero prepaid, disabled proves hard-stop and enabled meters", () => {
     assert.equal(
-      __testing.extractOverageState("grok-cli", grok({ available: true, enabled: false })),
+      __testing.extractOverageState("grok-cli", grok({ available: true, enabled: false }, 0)),
       "hard-stop"
     );
     assert.equal(
-      __testing.extractOverageState("grok-cli", grok({ available: true, enabled: true })),
+      __testing.extractOverageState("grok-cli", grok({ available: true, enabled: true }, 0)),
       "meters-to-paid"
     );
   });
 
-  it("Grok: unavailable (failed read) is unknown, never read as off", () => {
-    assert.equal(__testing.extractOverageState("grok-cli", grok({ available: false })), "unknown");
-    assert.equal(__testing.extractOverageState("grok-cli", grok({ available: true })), "unknown");
-    assert.equal(__testing.extractOverageState("grok-cli", grok(null)), "unknown");
+  it("Grok: even with zero prepaid, an unreadable switch stays unknown", () => {
+    for (const autoTopUp of [null, { available: false, enabled: false }, { available: true }]) {
+      assert.equal(__testing.extractOverageState("grok-cli", grok(autoTopUp, 0)), "unknown");
+    }
   });
 
-  it("Grok: a positive prepaid balance stays unknown even with auto top-up disabled", () => {
-    const prepaid = (extraCreditsMinorUnits: unknown) => ({
-      billing: { autoTopUp: { available: true, enabled: false }, extraCreditsMinorUnits },
+  for (const enabled of [false, true]) {
+    it(`Grok: missing, unreadable, or nonzero prepaid stays unknown with enabled=${enabled}`, () => {
+      const autoTopUp = { available: true, enabled };
+      assert.equal(
+        __testing.extractOverageState("grok-cli", { billing: { autoTopUp } }),
+        "unknown"
+      );
+      for (const balance of ["0", NaN, -1, 500]) {
+        assert.equal(
+          __testing.extractOverageState("grok-cli", grok(autoTopUp, balance)),
+          "unknown",
+          `balance: ${String(balance)} (${typeof balance})`
+        );
+      }
     });
-    assert.equal(__testing.extractOverageState("grok-cli", prepaid(500)), "unknown");
-    // Zero or absent balance keeps the hard-stop reading.
-    assert.equal(__testing.extractOverageState("grok-cli", prepaid(0)), "hard-stop");
-    assert.equal(
-      __testing.extractOverageState("grok-cli", {
-        billing: { autoTopUp: { available: true, enabled: false } },
-      }),
-      "hard-stop"
-    );
-  });
+  }
 
   it("Kimi: disabled proves hard-stop, enabled meters, frozen/unavailable stay unknown", () => {
     assert.equal(__testing.extractOverageState("kimi-coding", kimi("disabled")), "hard-stop");
@@ -77,7 +84,7 @@ describe("extractOverageState fail-closed tri-state (#20061)", () => {
     }
     // A shape from the other provider must not cross-apply.
     assert.equal(
-      __testing.extractOverageState("kimi-coding", grok({ available: true, enabled: false })),
+      __testing.extractOverageState("kimi-coding", grok({ available: true, enabled: false }, 0)),
       "unknown"
     );
     assert.equal(__testing.extractOverageState("grok-cli", kimi("enabled")), "unknown");

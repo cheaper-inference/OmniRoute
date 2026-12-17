@@ -149,11 +149,10 @@ function toRecord(value: unknown): Record<string, unknown> | null {
  * carries no provider literals, the same catalog indirection
  * `connectionBilling.ts` uses:
  *
- * - `autoTopUp`: `billing.autoTopUp` — `available + enabled=false` proves
- *   auto top-up is OFF (hard-stop); `available + enabled=true` meters.
- *   `available=false` means the rule read failed, NOT off → unknown. A
- *   positive `billing.extraCreditsMinorUnits` (prepaid balance) also stays
- *   unknown: prepaid credit pays for overage spend even with top-up off.
+ * - `autoTopUp`: with an available rule and an explicit zero prepaid balance
+ *   (`billing.extraCreditsMinorUnits`), `enabled=false` proves hard-stop and
+ *   `enabled=true` meters. A failed rule read or missing, unreadable, or
+ *   nonzero prepaid balance leaves overage unknown.
  * - `extraUsageStatus`: `billing.extraUsageStatus` — `"disabled"` proves
  *   Extra Usage is OFF (hard-stop); `"enabled"` meters. `"frozen"` /
  *   `"unavailable"` (incl. the no-wallet-evidence default in `kimi.ts`)
@@ -170,26 +169,34 @@ const LIVE_OVERAGE_SWITCH_BY_PROVIDER = new Map<string, LiveOverageSwitch>(
   )
 );
 
+function overageFromAutoTopUp(billing: Record<string, unknown>): FreeAccessOverage {
+  const autoTopUp = toRecord(billing.autoTopUp);
+  if (autoTopUp?.available !== true) return "unknown";
+  if (billing.extraCreditsMinorUnits !== 0) return "unknown";
+  return autoTopUp.enabled === false
+    ? "hard-stop"
+    : autoTopUp.enabled === true
+      ? "meters-to-paid"
+      : "unknown";
+}
+
+function overageFromExtraUsageStatus(billing: Record<string, unknown>): FreeAccessOverage {
+  if (billing.extraUsageStatus === "disabled") return "hard-stop";
+  if (billing.extraUsageStatus === "enabled") return "meters-to-paid";
+  return "unknown";
+}
+
 export function extractOverageState(provider: string, usage: unknown): FreeAccessOverage {
   const billing = toRecord(toRecord(usage)?.billing);
   if (!billing) return "unknown";
-  if (LIVE_OVERAGE_SWITCH_BY_PROVIDER.get(provider) === "autoTopUp") {
-    const autoTopUp = toRecord(billing.autoTopUp);
-    if (!autoTopUp || autoTopUp.available !== true) return "unknown";
-    const prepaid = billing.extraCreditsMinorUnits;
-    if (typeof prepaid === "number" && prepaid > 0) return "unknown";
-    return autoTopUp.enabled === false
-      ? "hard-stop"
-      : autoTopUp.enabled === true
-        ? "meters-to-paid"
-        : "unknown";
+  switch (LIVE_OVERAGE_SWITCH_BY_PROVIDER.get(provider)) {
+    case "autoTopUp":
+      return overageFromAutoTopUp(billing);
+    case "extraUsageStatus":
+      return overageFromExtraUsageStatus(billing);
+    default:
+      return "unknown";
   }
-  if (LIVE_OVERAGE_SWITCH_BY_PROVIDER.get(provider) === "extraUsageStatus") {
-    if (billing.extraUsageStatus === "disabled") return "hard-stop";
-    if (billing.extraUsageStatus === "enabled") return "meters-to-paid";
-    return "unknown";
-  }
-  return "unknown";
 }
 
 async function refresh(provider: string, connectionId: string): Promise<void> {
