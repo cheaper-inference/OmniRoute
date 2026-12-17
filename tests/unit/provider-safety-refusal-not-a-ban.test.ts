@@ -92,8 +92,13 @@ test("codex 403 cyber_policy is a request-scoped safety refusal, not FORBIDDEN/b
 test("nested response.error cyber_policy keeps connection active and preserves rate-limit header learning", async () => {
   const originalFetch = globalThis.fetch;
   const providers = await import("../../src/lib/db/providers.ts");
+  const core = await import("../../src/lib/db/core.ts");
   const rl = await import("../../open-sse/services/rateLimitManager.ts");
   const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+
+  test.after(() => {
+    core.resetDbInstance();
+  });
 
   const nestedBody = {
     response: {
@@ -158,5 +163,6 @@ test("nested response.error cyber_policy keeps connection active and preserves r
   } finally {
     if (connId) rl.disableRateLimitProtection(connId);
     globalThis.fetch = originalFetch;
+    core.resetDbInstance();
   }
 });
