@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "OmniRoute AI Gateway",
     short_name: "OmniRoute",
     description:
-      "OmniRoute is an AI gateway for multi-provider LLMs. One endpoint connects all your AI providers.",
+      "OmniRoute is an AI gateway for multi-provider LLMs. One endpoint for all your AI providers.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

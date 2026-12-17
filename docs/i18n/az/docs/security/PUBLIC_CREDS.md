@@ -4,28 +4,24 @@
 
 ---
 
-> **Əsas mənbə:** `open-sse/utils/publicCreds.ts`
-> **Testlər:** `tests/unit/publicCreds.test.ts`
-> **Son yenilənmə:** 2026-08-07 — v3.8.50
-> **Auditoriya:** İctimai CLI-lərində açıq OAuth client_id / client_secret / Firebase Web API açarları təqdim edən provayderləri inteqrasiya edən mühəndislər.
-> **Status:** Yuxarı axın identifikatorlarını daxil edən bütün yeni kodlar üçün **MƏCBURİDİR**.
+> **Həqiqətin mənbəyi:** `open-sse/utils/publicCreds.ts`** Testlər:** `tests/unit/publicCreds.test.ts`** Tamaşaçılar:** Mühəndislər ictimai OAuth client_id / client_secret / Firebase Web API açarlarını öz ictimai CLIs lərində göndərən provayderləri birləşdirir.** Vəziyyət:****MANDATORY** yuxarı identifikatorları daxil edən bütün yeni kodlar üçün.
 
 ## Bu niyə mövcuddur
 
-- [Doğma tətbiqlər üçün OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — Quraşdırılmış tətbiqlər üçün OAuth client_id / client_secret açıqdır; faktiki təhlükəsizliyi PKCE təmin edir.
-- [Firebase API açarları](https://firebase.google.com/docs/projects/api-keys) — Veb-klient identifikatorları dizayn etibarilə açıqdır.
+- [yerli proqramlar üçün OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / quraşdırılmış proqramlar üçün client_secret açıqdır; PKCE faktiki təhlükəsizliyi təmin edir.
+- [Firebase API açarları](https://firebase.google.com/docs/projects/api-keys) — Veb müştəri identifikatorları dizaynla açıqdır.
 
-OmniRoute bu dəyərləri daxil etməlidir ki, `.env` konfiqurasiya etməyən istifadəçilər də heç bir əlavə sazlama olmadan işlək OAuth axını əldə etsinlər. Daxil edilmiş ehtiyat dəyər olmadıqda, Gemini / Antigravity provayderləri "sadəcə klonla və işə sal" yolunu izləyən bütün istifadəçilər üçün işləməyi dayandırır.
+OmniRoute bu dəyərləri daxil etməlidir ki, `.env` konfiqurasiya etməyən istifadəçilər hələ də qutudan işləyən OAuth axını əldə etsinlər. Daxil edilmiş geri dönüş olmadan, Gemini / Antigravity provayderləri "sadəcə klonla və işlət" yolunu izləyən istənilən istifadəçi üçün fəaliyyətini dayandırır.
 
-Lakin `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` kimi hərfi dəyərlər **GitHub Secret Scanning**, **Semgrep** və oxşar nümunə skanerləri tərəfindən aşkarlanır. Hər buraxılış səs-küylü yanlış müsbət nəticələr axınına çevrilir, push qoruması legitim commit-ləri bloklayır və operatorlar xəbərdarlıq lentinə etibar etməyi dayandırırlar.
+Bununla belə, `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` kimi hərfi dəyərlər uyğun gəlir**GitHub Gizli Tarama** ,** Semgrep** , və oxşar naxış skanerləri. Hər buraxılış səs-küylü yalan pozitivlər axınına çevrilir, təkan qorunması qanuni öhdəlikləri bloklayır və operatorlar xəbərdarlıq lentinə etibar etməyi dayandırır.
 
-`open-sse/utils/publicCreds.ts` köməkçisi hər iki məhdudiyyəti eyni anda həll edir:
+`open-sse/utils/publicCreds.ts` köməkçisi hər iki məhdudiyyəti bir anda həll edir:
 
-- Açıq identifikatoru **XOR ilə maskalanmış bayt ardıcıllığı** kimi daxil edir (mənbədə skaner nümunəsi olmur).
-- İcra zamanı `decodePublicCred` / `resolvePublicCred` vasitəsilə deşifrə edir.
-- Artıq geniş tanınan prefikslərə (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) uyğun olan xam dəyərləri aşkarlayır və dəyişdirmədən ötürür; beləliklə, mövcud `.env` fayllarında xam dəyərlər olan istifadəçilər **heç bir miqrasiya olmadan** işləməyə davam edirlər.
+- İctimai identifikatoru a kimi yerləşdirir** XOR maskalı bayt ardıcıllığı** (mənbədə skaner nümunəsi yoxdur).
+- `decodePublicCred` / `resolvePublicCred` vasitəsilə iş vaxtında deşifrə edilir.
+- Artıq tanınmış prefikslərə (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) əməl edən xam dəyərləri aşkar edir və onları dəyişmədən keçir, beləliklə, mövcud `.env` xam dəyərləri olan istifadəçilər onlarla işləməyə davam edir.** sıfır miqrasiya** .
 
-Bu, **şifrələmə deyil, obfuskasiyadır.** Mənbəni oxuyan hər kəs dəyəri bərpa edə bilər — bu, normaldır, çünki dəyər dizayn etibarilə açıqdır. Yeganə məqsəd skanerlərin regex uyğunluqlarından yayınmaqdır.
+bu** şifrələmə deyil, qarışıqlıq.** Mənbəni oxuyan hər kəs — dəyərini bərpa edə bilər, bu yaxşıdır, çünki dəyər dizaynla açıqdır. Yeganə məqsəd skaner regex uyğunluqlarının qarşısını almaqdır.
 
 ## Məcburi nümunə
 

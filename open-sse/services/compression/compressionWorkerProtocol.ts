@@ -7,6 +7,8 @@ import type {
 } from "./engines/types.ts";
 
 export interface CompressionWorkerOptions {
+  engineStep?: "ultra";
+  stepConfig?: Record<string, unknown>;
   model?: string;
   supportsVision?: boolean | null;
   providerTransport?: "direct" | "aggregator";
@@ -16,6 +18,8 @@ export interface CompressionWorkerOptions {
   targetFormat?: CompressionWireFormat;
   compressionStage?: CompressionStage;
   config?: CompressionConfig;
+  /** Structural-renderer decision made on the main thread; workers have no flag resolver. */
+  rtkStructuralRenderersEnabled?: boolean;
 }
 export interface CompressionWorkerJob {
   id: number;

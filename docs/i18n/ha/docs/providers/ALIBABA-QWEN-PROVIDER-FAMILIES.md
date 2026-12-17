@@ -4,9 +4,7 @@
 
 ---
 
-Wannan takarda tana rubuta shawarar aiwatarwa don
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Ana wakiltar samfuran da ake samarwa ga jama'a
-a matsayin iyalan masu samarwa guda huɗu. Yanki bayanan haɗi ne, ba wani samfuri na daban ba.
+Wannan daftarin aiki ya rubuta hukuncin aiwatarwa game da [batun #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Ana wakilta samfuran jama'a azaman iyalai huɗu masu bayarwa. Yankin bayanan haɗin kai ne, ba samfuri daban ba.
 
 ## Shawara
 
@@ -26,17 +24,16 @@ iri ɗaya, amma sun ci gaba da kasancewa keɓaɓɓun shaidun masu samarwa saboda
 asusunansu ta hanyoyin samfura daban-daban. Samfuran Alibaba da Qwen Cloud Token Plan suna amfani da
 iyalan endpoint daban-daban, don haka dukkan samfuran guda huɗu suna ci gaba da kasancewa ID na masu samarwa daban-daban.
 
-## Jadawalin endpoint
+## Ƙarshen matrix
 
-| Iyalin mai samarwa      | `global-sg`                                                              | `china-beijing`                                                      | Tsarin bayanan sadarwa |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                 |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic              |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                 |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                 |
+| Iyalin mai bayarwa      | `global-sg`                                                              | `china-beijing`                                                      | Tsarin waya |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-Dole ne maɓallin API da endpoint su kasance na samfuri da yanki iri ɗaya. Zaɓin yanki yana canza
-endpoint da aka riga aka saita wanda tabbatarwa da buƙatu na yau da kullum ke amfani da shi.
+Maɓallin API da ƙarshen ƙarshen dole ne su kasance na samfur da yanki ɗaya. Zaɓin yanki yana canza saiti na ƙarshe da aka yi amfani da shi ta ingantaccen aiki da buƙatun al'ada.
 
 ## Yarjejeniyar haɗi
 

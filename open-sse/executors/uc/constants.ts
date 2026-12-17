@@ -14,7 +14,7 @@
 export const UC_CLERK_FAPI = "https://clerk.uncensored.com";
 
 /** Clerk JS version echoed as `?_clerk_js_version` on every Clerk call. */
-export const UC_CLERK_JS_VERSION = "5.127.1";
+export const UC_CLERK_JS_VERSION = "5.128.3";
 
 /** Clerk API version echoed as `?__clerk_api_version` on sign-in calls. */
 export const UC_CLERK_API_VERSION = "2025-11-10";

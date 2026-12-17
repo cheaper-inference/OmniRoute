@@ -4,9 +4,7 @@
 
 ---
 
-এই নথিতে
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)-এর বাস্তবায়নসংক্রান্ত সিদ্ধান্ত লিপিবদ্ধ করা হয়েছে। সর্বজনীন পণ্যগুলোকে
-চারটি প্রোভাইডার পরিবার হিসেবে উপস্থাপন করা হয়েছে। অঞ্চল হলো সংযোগের ডেটা, আলাদা কোনো পণ্য নয়।
+এই নথিটি [ইস্যু #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) এর বাস্তবায়নের সিদ্ধান্ত রেকর্ড করে। পাবলিক পণ্য চার প্রদানকারী পরিবার হিসাবে প্রতিনিধিত্ব করা হয়. অঞ্চল হল সংযোগ ডেটা, একটি পৃথক পণ্য নয়।
 
 ## সিদ্ধান্ত
 
@@ -28,15 +26,14 @@ Qwen Cloud-এর ব্যবহার অনুযায়ী মূল্য
 
 ## এন্ডপয়েন্ট ম্যাট্রিক্স
 
-| প্রোভাইডার পরিবার       | `global-sg`                                                              | `china-beijing`                                                      | ওয়্যার ফরম্যাট |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| প্রদানকারী পরিবার       | `global-sg`                                                              | `china-beijing`                                                      | তারের বিন্যাস |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
 
-API কী এবং এন্ডপয়েন্ট অবশ্যই একই পণ্য ও অঞ্চলের হতে হবে। কোনো অঞ্চল নির্বাচন করলে
-যাচাইকরণ এবং স্বাভাবিক অনুরোধের জন্য ব্যবহৃত পূর্বনির্ধারিত এন্ডপয়েন্ট পরিবর্তিত হয়।
+API কী এবং এন্ডপয়েন্ট অবশ্যই একই পণ্য এবং অঞ্চলের অন্তর্গত। একটি অঞ্চল নির্বাচন করা বৈধতা এবং স্বাভাবিক অনুরোধ দ্বারা ব্যবহৃত প্রিসেট এন্ডপয়েন্ট পরিবর্তন করে।
 
 ## সংযোগ চুক্তি
 

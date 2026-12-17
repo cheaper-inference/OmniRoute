@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** ń fi gbogbo model tí OmniRoute rẹ ń pèsè sínú olùyan model GitHub Copilot Chat
-_abínibí_. Kò sí sidebar kejì, kò sí UI ìfọ̀rọ̀wérọ̀ ọ̀tọ̀ — mode aṣojú Copilot, pípè irinṣẹ́,
-àwọn olupin MCP àti àwọn ìtọ́nisọ́nà àdáni yóò máa ṣiṣẹ́ bí ti tẹ́lẹ̀, ṣùgbọ́n lórí model tí o yàn.
+**OmniCopilot** ṣe afikun awọn awoṣe iwiregbe OmniRoute rẹ ati awọn combos si abinibi Copilot Chat oluyan awoṣe. Lo iwiregbe ti olootu ti o wa tẹlẹ ati ṣiṣan iṣẹ aṣoju, pẹlu pipe irinṣẹ ati iran nigba atilẹyin nipasẹ awoṣe ti o yan.
 
-|                               |                                                                                                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fi sílẹ̀ (VS Code)**         | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Fi sílẹ̀ (àwọn fork)**       | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Kóòdù orísun / àwọn ìṣòro** | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Ohun tí ó nílò**            | VS Code 1.104+                                                                                                                                  |
+|                             |                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Fi sori ẹrọ (koodu VS )** | [Ibi ọja → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)    |
+| **Fi sori ẹrọ (Ṣi VSX)**    | [Ṣii VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — nbeere olupese awoṣe ede-ibaramu ati iwiregbe APIs |
+| **Orisun / oran**           | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                      |
+| **Nbeere**                  | koodu VS 1.104 + (1.122 + lati lo laisi iwọle GitHub tabi ero Copilot )                                                 |
+| **Itusilẹ lọwọlọwọ**        | OmniCopilot v1.5.3 lori awọn ile itaja mejeeji (ti a tu silẹ 2026-11-29)                                                |
 
-> **Kò nílò ìforúkọsílẹ̀ Copilot.** Láti VS Code 1.122, olùpèsè model èdè kan ń ṣiṣẹ́
-> láì wọlé sí GitHub àti láìní ètò Copilot kankan. Àwọn ìparí inline àti
-> àwọn ẹ̀yà tó dá lórí embeddings kò sí lábẹ́ API olùpèsè, wọ́n sì ṣì nílò Copilot.
+Fi aworan pamọ sori** 2026-12-02 (13:25 UTC)** , itusilẹ lọwọlọwọ:** 54.469 Ibi ọja fifi sori ẹrọ** ati** 23.856 Ṣii awọn igbasilẹ VSX** . Iwọnyi jẹ awọn metiriki itaja ti o yatọ, kii ṣe iṣiro olumulo apapọ. Awọn orisun: [Ibi ọja](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ati [Ṣii VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
----
+Ṣii wiwa VSX ko ṣe funrara rẹ fi idi ibamu pẹlu gbogbo olootu nipa lilo iforukọsilẹ yẹn. Ṣayẹwo iwiregbe olootu ati awoṣe-ede API atilẹyin.
 
-## Ìṣètò
-
-1. **Ṣiṣẹ́ OmniRoute** — `npm install -g omniroute && omniroute` (dashboard wà ní `http://localhost:20128`).
-2. **Fi extension náà sílẹ̀** — wá "OmniRoute" nínú ojú-ìwòye Extensions.
-3. **Yan model kan** — Copilot Chat → olùyan model → **Ṣàkóso Àwọn Model…** → **OmniRoute**, lẹ́yìn náà yan
-   àwọn tí o fẹ́.
-
-Kò sí ohun tí o nílò láti ṣètò nígbà tí OmniRoute bá ń ṣiṣẹ́ lórí port àìyípadà. Fún instance tó wà ní ọ̀nà jíjìn, ṣí
-**àmì OmniRoute nínú Activity Bar** (tàbí ṣiṣẹ́ `OmniRoute: Manage Connection`) kí o sì ṣètò:
-
-- **URL olupin** — root olupin náà, fún àpẹẹrẹ `http://192.168.0.15:20128`. Extension náà yóò
-  fi suffix `/v1` kún un; má ṣe fi í sínú rẹ.
-- **Kọ́kọ́rọ́ API** — nígbà tí olupin bá ṣètò `REQUIRE_API_KEY` nìkan. A máa tọ́jú rẹ̀ sínú keychain OS nípasẹ̀ VS
-  Code SecretStorage, kì í ṣe nínú `settings.json` láé.
+> **Ko si ṣiṣe alabapin Copilot ti o nilo fun iwiregbe BYOK ni koodu VS 1.122 +.** Microsoft ṣe atilẹyin iwiregbe, awọn irinṣẹ ati MCP laisi iwọle GitHub nigbati o ti tunto olupese kan. Lori koodu VS 1.104–1.121 itẹsiwaju naa ṣi ṣiṣẹ, ṣugbọn koodu VS nilo ero Copilot ti a wọle. Awọn aba inu ila ati awọn ẹya ti o da lori awọn ifibọ duro ni ita olupese API ati pe o tun nilo Copilot; Copilot Business/Enterprise admins le mu awọn olupese awoṣe ẹni-kẹta ṣiṣẹ nipasẹ eto imulo; orita kan fihan awọn awoṣe nikan ti o ba ṣe imuse olupese iwiregbe API. Lilo olupese ti oke le tun fa awọn idiyele. Wo [koodu VS 1.122 awọn akọsilẹ idasilẹ](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ati [itọsọna awoṣe ede](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
-## Ohun tí olùyan náà yóò fi hàn
+## Ṣeto
 
-Extension náà kì í fi payload `GET /v1/models` tí kò tíì ṣe àtúnṣe hàn — ó ń ṣe àtò rẹ̀, iye tí o sì
-rí kéré ju iye catalog lọ fún ìdí méjì tí a mọ̀ọ́mọ̀ yàn.
+1. **Ṣiṣe OmniRoute** — `npm install -g omniroute && omniroute` (dasibodu lori `http://localhost:20128`).
+2. **Fi itẹsiwaju sii** — search "OmniRoute" ni wiwo awọn amugbooro.
+3. **Sopọ** — tọju `http://localhost:20128` aiyipada tabi ṣeto URL olupin rẹ ati bọtini API nipasẹ**OmniRoute: Ṣakoso awọn Asopọmọra** .
+4. **Yan awoṣe kan** — Copilot Awo → awoṣe picker →** Ṣakoso Awọn awoṣe…** →**OmniRoute** , lẹhinna fi ami si ohun ti o fẹ.
 
-### Ó ń béèrè id kan fún model kọ̀ọ̀kan
+Fun awọn eto asopọ, ṣii**OmniRoute aami ninu awọn aṣayan iṣẹ-ṣiṣe Pẹpẹ** (tabi ṣiṣe `OmniRoute: Manage Connection`) ati ṣeto:
 
-`MODELS_CATALOG_PREFIX_MODE` máa ń lo **`dual`** gẹ́gẹ́ bí àìyípadà, èyí tó ń polówó model kọ̀ọ̀kan lẹ́ẹ̀mejì — lẹ́ẹ̀kan
-lábẹ́ prefix alias kúkúrú àti lẹ́ẹ̀kan lábẹ́ prefix canonical ti olùpèsè — kí àwọn config client àtijọ́
-lè máa rí fọ́ọ̀mù méjèèjì:
+- **URL** — root olupin, fun apẹẹrẹ `http://omniroute.example.com:20128`. Suffix `/v1` jẹ afikun nipasẹ itẹsiwaju; maṣe pẹlu rẹ.
+- **bọtini API** — nilo nigbati eto imulo ijẹrisi olupin nilo ọkan. Ti a fipamọ nipasẹ koodu SecretStorageVS, rara ni `settings.json`; awọn bọtini aaye-iṣẹ kan wa. Lo bọtini ti a fun ni aṣẹ fun awọn awoṣe ti o fẹ fi han.
 
-```
-cc/claude-sonnet-4-6        ← prefix alias
-claude/claude-sonnet-4-6    ← prefix canonical, model kan náà
-```
-
-Extension náà ń béèrè **`GET /v1/models?prefix=alias`** kí id kan ṣoṣo lè dé fún model kọ̀ọ̀kan, láì
-yí ìṣètò gbogbo olupin padà fún àwọn client rẹ mìíràn. Lórí instance àpẹẹrẹ kan, èyí dín
-**àwọn entry 2345 kù sí 1396 — duplicate 949, kò sí model kankan tó sọnù.**
-
-Tí o bá fẹ́ ṣe àtúnṣe rẹ̀ fún gbogbo olupin fún _gbogbo_ client, ṣètò feature flag
-`MODELS_CATALOG_PREFIX_MODE` sí `alias` nínú dashboard. Wo
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) fún
-query parameter àti tábìlì mode kọ̀ọ̀kan.
-
-### Ó ń fi àwọn model tí kò lè ṣe ìfọ̀rọ̀wérọ̀ pamọ́
-
-Catalog náà tún ṣe àkójọ àwọn model àwòrán, fídíò, ohun, rerank, embedding àti moderation. A máa
-kọ àwọn wọ̀nyẹn sílẹ̀ lórí ìbéèrè ìfọ̀rọ̀wérọ̀ lọ́nàkọnà:
-
-```
-HTTP 400 — Model '<id>' jẹ́ model ìṣẹ̀dá-àwòrán, a kò sì lè lò ó lórí
-/v1/chat/completions. Lo POST /v1/images/generations dípò rẹ̀.
-```
-
-nítorí náà, a máa yọ wọ́n kúrò nípasẹ̀ field `type` wọn kí wọ́n tó dé ọ̀dọ̀ olùyan. **Àwọn model Responses-API
-ni a ń pa mọ́** — gbogbo entry Codex / GPT-5.x ń polówó `supported_endpoints: ["responses"]`,
-OmniRoute sì ń túmọ̀ àwọn wọ̀nyẹn fún `/v1/chat/completions`, nítorí náà wọ́n ṣeé lò dáadáa.
-
-### Àwọn olùpèsè tí o kò ṣètò rí
-
-Catalog náà ń ṣe àkójọ àwọn model láti ọ̀dọ̀ àwọn olùpèsè tó ní **àsopọ tó ń ṣiṣẹ́** _pẹ̀lú_ gbogbo olùpèsè **noAuth**
-— àwọn tí kò nílò kọ́kọ́rọ́, tí wọ́n sì jẹ́ apá púpọ̀ nínú tier ọ̀fẹ́. Èyí jẹ́ àmọ̀ọ́mọ̀. Láti fi
-wọ́n pamọ́, fi wọ́n kún `blockedProviders` nínú àwọn ìṣètò dashboard; kò sí ohun tó yí padà nínú
-extension náà.
+Ifaagun naa tun pese atọka asopọ, isọdọtun awoṣe, ipo awoṣe ati awọn metadata idiyele (awọn akojọpọ pẹlu), ero ṣiṣanwọle pẹlu kan** Igbiyanju ironu** akojọ aṣayan lori koodu VS 1.120 +, ipo-ọpa ipo ojoojumọ-itọkasi ati nronu lilo (OmniRoute 3.8.50 +), iṣeto CLI ati taabu dasibodu yiyan. Awoṣe ti a yan ati eto imulo olupin pinnu awọn agbara ti o le lo.
 
 ---
 
-## Pátákó ìṣàkóso inú táàbù VS Code
+## Ohun ti awọn picker yoo fihan
 
-`omnicopilot.dashboardOpen: "editor"` máa ń ṣàfihàn pátákó ìṣàkóso OmniRoute nínú táàbù olóòtú nípasẹ̀
-Simple Browser dípò aṣàwákiri òde. Ìfìmọ́ra jẹ́ **ohun tí a gbọ́dọ̀ yàn láti mú ṣiṣẹ́ lórí apèsè** nípasẹ̀
-`DASHBOARD_ALLOW_EMBED=vscode`, èyí tí ó ń fi àwọn ojú-ewé HTML ránṣẹ́ pẹ̀lú
-`frame-ancestors 'self' vscode-webview:` dípò `frame-ancestors 'none'` +
-`X-Frame-Options: DENY` àìyípadà. Ojú API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) ṣì ń pa
-àwọn àkọlé tó le koko mọ́ lọ́nà méjèèjì.
+Ifaagun naa ko ṣe afihan aise `GET /v1/models` payload — o ṣe apẹrẹ rẹ, ati pe kika ti o rii kere ju iwọn katalogi fun awọn idi mimọ meji.
 
-> ⚠️ **Àmì àsìkò ìkọ́ ni, kì í ṣe ti àsìkò ìṣiṣẹ́.** Next.js máa ń ṣàkójọ `headers()` sínú àkọsílẹ̀ ipa-ọ̀nà,
-> nítorí náà `next.config.mjs` máa ń ka oníyípadà náà nígbà tí a bá ń kọ́ àkójọpọ̀ náà
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Fífi í jáde níwájú apèsè tí a ti kọ́ tán kò ní yí ohunkóhun padà — àwọn àkọlé náà ti di apá kan àkójọpọ̀ náà.
+### O beere fun id kan fun awoṣe
+
+`MODELS_CATALOG_PREFIX_MODE` aiyipada si**`dual`** , eyiti o ṣe ipolowo gbogbo awoṣe lẹẹmeji — lẹẹkan labẹ ọrọ aliasi kukuru ati ni ẹẹkan labẹ iṣaaju olupese ti canonical — nitorina awọn atunto alabara agbalagba tẹsiwaju lati yanju boya fọọmu:
+
+```
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
+```
+
+Awọn ibeere itẹsiwaju**`GET /v1/models?prefix=alias`** nitorina id kan de fun awoṣe, laisi iyipada eto jakejado olupin fun awọn alabara miiran rẹ. Nọmba awọn titẹ sii da lori awọn olupese ti a tunto rẹ ati awọn igbanilaaye bọtini.
+
+Ti o ba fẹ lati ṣatunṣe rẹ jakejado olupin fun alabara _every_, ṣeto asia ẹya `MODELS_CATALOG_PREFIX_MODE` si `alias` ninu dasibodu naa. Wo [ìpele API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) fun paramita ibeere ati tabili ipo-kọọkan.
+
+### O tọju awọn awoṣe ti ko le iwiregbe
+
+Katalogi naa tun ṣe atokọ aworan, fidio, ohun, isọdọtun, ifibọ ati awọn awoṣe iwọntunwọnsi. Wọn kọ lori ibeere iwiregbe lonakona:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+nitori naa a fi aaye `type` wọn yọ wọn jade ki wọn to de ọdọ olugbẹ. Awọn idahun ti o ni agbara iwiregbe awọn awoṣe API le wa ninu oluyan: OmniRoute tumọ awọn ibeere ibaramu fun aaye ipari iwiregbe rẹ.
+
+### Awọn olupese ti o ko tunto
+
+Katalogi ti o han tẹle awọn isopọ atunto olupin rẹ, awọn olupese ti ko ni bọtini ti o yẹ ati awọn eto imulo bọtini API. Akọsilẹ katalogi ti ko ni bọtini ko ṣe iṣeduro pe iṣẹ oke rẹ wa lọwọlọwọ. Ṣakoso awọn ifihan lori olupin; itẹsiwaju naa nlo katalogi pada fun asopọ rẹ. Wo [itọsọna ifihan awoṣe](../routing/MODEL_EXPOSURE_LIST.md) ati [itọsọna ipele ọfẹ](../getting-started/FREE-TIERS-GUIDE.md).
+
+---
+
+## Dasibodu inu taabu koodu VS kan
+
+`omnicopilot.dashboardOpen: "editor"` ṣe dasibodu OmniRoute ni taabu olootu nipasẹ Ẹrọ aṣawakiri Rọrun dipo aṣawakiri ita. Ifibọ jẹ** jáde-ni lori olupin** nipasẹ `DASHBOARD_ALLOW_EMBED=vscode`, eyiti o nṣe iranṣẹ awọn oju-iwe HTML pẹlu `frame-ancestors 'self' vscode-webview:` dipo `frame-ancestors 'none'` + `X-Frame-Options: DENY` aiyipada. Ilẹ API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) tọju awọn akọle ti o muna ni ọna boya.
+
+> **Ifibọ nilo asia akoko-kiko.** Next.js ṣe akopọ `headers()` sinu ifihan ipa ọna, nitorinaa `next.config.mjs` ka oniyipada lakoko ti a ti kọ lapapo (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Gbigbe okeere ni iwaju olupin ti a ti kọ tẹlẹ ko yipada ohunkohun — awọn akọle ti wa ni ndin.
 
 ```bash
-# oníyípadà náà gbọ́dọ̀ wà lórí àṣẹ BUILD
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # tàbí npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Bí o ṣe fi í sí ẹrọ        | Ṣé o lè mú ìfìmọ́ra ṣiṣẹ́?                                                                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Láti inú kóòdù orísun      | ✅ ṣètò oníyípadà náà lórí àṣẹ ìkọ́, gẹ́gẹ́ bí ó ṣe wà lókè                                                                                            |
-| `npm install -g omniroute` | ❌ àpò tí a tẹ̀ jáde ní àkójọpọ̀ tí a ti kọ́ tẹ́lẹ̀ nínú — kọ́ ọ láti inú kóòdù orísun dípò rẹ̀                                                            |
-| Àwòrán Docker              | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — àwòrán tí a ti kọ́ tẹ́lẹ̀ lórí Docker Hub kò ní ìfìmọ́ra tí a mú ṣiṣẹ́ |
+| Bii o ti fi sori ẹrọ       | Ṣe o le mu ifibọ ṣiṣẹ?                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Lati orisun                | Ṣeto oniyipada lori aṣẹ kikọ, bi loke                                                                                                  |
+| `npm install -g omniroute` | Apopọ ti a tẹjade n gbe lapapo — ti a ti kọ tẹlẹ lati orisun dipo                                                                      |
+| aworan Docker              | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — aworan ti a ti kọ tẹlẹ lori Docker Hub ko ṣiṣẹ ni ifibọ |
 
-Láìsí àkójọpọ̀ tí a mú ìfìmọ́ra ṣiṣẹ́ fún, ojú-ewé náà máa kọ̀ láti wọ inú férémù, àfikún náà máa ṣàwárí èyí láti inú
-àwọn àkọlé ìdáhùn, yóò sì padà sí aṣàwákiri òde — kò sí ohun tí yóò bàjẹ́, yóò sì sọ èyí lẹ́ẹ̀kan.
-Wo [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) àti ọ̀ràn
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Laisi ifibọ-ṣiṣẹ kikọ oju-iwe naa kọ lati ṣe fireemu, ifaagun ṣe iwari pe lati awọn akọle idahun ati ṣubu pada si aṣawakiri ita — ko si ohun ti o fọ, ati pe o sọ bẹ lẹẹkan. Wo [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ati atejade [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Ṣíṣètò àwọn irinṣẹ́ rẹ mìíràn láti inú VS Code
+## Ṣiṣeto awọn irinṣẹ miiran lati inu koodu VS
 
-**`OmniRoute: Configure Coding CLI`** máa ń darí CLI `omniroute` láti kọ àwọn prófáìlì tí ó ti ṣetán fún lílò
-fún Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo àti Roo — àwọn ìṣètò kan náà tí a ṣàpèjúwe nínú
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). A máa ń fi kọ́kọ́rọ́ API náà fún CLI nípasẹ̀
-oníyípadà àyíká `OMNIROUTE_API_KEY`, kì í ṣe lórí ìlà àṣẹ láé.
+**`OmniRoute: Configure Coding CLI`** wakọ `omniroute` CLI lati kọ awọn profaili imurasilẹ-lati-lo fun awọn irinṣẹ 16: Codex CLI, koodu Claude, Cline, Tẹsiwaju, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes ati 5dive. Ifaagun naa n pe awọn aṣẹ `setup-*` ni ebute iṣọpọ; fi ẹya OmniRoute CLI sori ẹrọ ti o pẹlu aṣẹ ti o yan. Wo [itọsọna iṣọpọ CLI](CLI-INTEGRATIONS.md) fun awọn faili ati awọn asia ti ohunelo kọọkan nlo ati [iforukọsilẹ irinṣẹ itẹsiwaju](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Bọtini API ni a fi si CLI nipasẹ `OMNIROUTE_API_KEY`, kii ṣe lori laini aṣẹ. Awọn ilana iṣeto le tẹsiwaju awọn iwe-ẹri ni iṣeto ni ọpa ibi-afẹde. Nigbati o ba n pin bọtini aaye-iṣẹ kan pato pẹlu iṣeto ni ipele olumulo ọpa kan, ifaagun naa beere fun ijẹrisi ni akọkọ.
 
 ---
 
-## Yíyanjú àwọn ìṣòro
+## Laasigbotitusita
 
-| Àmì ìṣòro                                                    | Okùnfà / àtúnṣe                                                                                                                                                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kò sí àwọn módẹ́ẹ̀lì OmniRoute nínú ohun àṣàyàn                | A kò lè dé ọ̀dọ̀ apèsè. Dọ́ọ̀tì ọ̀pá-ipò máa di ewú; ṣiṣẹ́ `OmniRoute: Check Connection`. A ṣe àwárí láìfi ìkìlọ̀ hàn ní ìmọ̀ọ́mọ̀, kò sì ní fi módẹ́ẹ̀lì kankan kún dípò fífi ìbéèrè hàn.                                                              |
-| Módẹ́ẹ̀lì kọ̀ọ̀kan hàn lẹ́ẹ̀mejì                                   | O ń lo OmniCopilot tí ó dàgbà ju 1.0.1 lọ — ṣe ìmúdójúìwọ̀n. Àfikún náà ń béèrè `?prefix=alias` báyìí.                                                                                                                                       |
-| Módẹ́ẹ̀lì àwòrán/ohùn kan tí ó máa ń wà lórí àtòjọ ti pòórá    | Èyí jẹ́ ìmọ̀ọ́mọ̀ láti 1.0.1 — kò lè dáhùn ìbéèrè ìbánisọ̀rọ̀ láé.                                                                                                                                                                                |
-| Pánẹ́ẹ̀lì kò sí ní Ọ̀pá Ìṣe                                     | VS Code máa ń gbé àwọn àpótí ìwòran àfikún sínú àkúnwọ́sílẹ̀ **"…"** ní ìsàlẹ̀ Ọ̀pá Ìṣe, àpótí tí a sì fi pamọ́ nípasẹ̀ títẹ̀-ọ̀tún yóò ṣì wà ní fífarapamọ́. Tẹ Ọ̀pá Ìṣe ní ọ̀tún → yan **OmniRoute**, tàbí ṣí i pẹ̀lú `OmniRoute: Manage Connection`. |
-| Pátákó ìṣàkóso ṣí nínú aṣàwákiri láìka módù `editor` sí      | A kò **kọ́** apèsè náà pẹ̀lú `DASHBOARD_ALLOW_EMBED=vscode` (wo òkè) — ṣíṣètò rẹ̀ nígbà ìbẹ̀rẹ̀ lórí ìfisílẹ̀ tí a ti kọ́ tẹ́lẹ̀ kò ní ṣe ohunkóhun. Ìpadà sí aṣàwákiri jẹ́ ìmọ̀ọ́mọ̀.                                                                   |
-| Àtòjọ àwọn módẹ́ẹ̀lì kò jẹ́ tuntun lẹ́yìn yíyí àwọn olùpèsè padà | `OmniRoute: Refresh Models`, tàbí ìjápọ̀ ↻ nínú pánẹ́ẹ̀lì.                                                                                                                                                                                     |
+| Aisan                                                  | Idi / ṣatunṣe                                                                                                                                                                                                                                                |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ko si awọn awoṣe OmniRoute ninu oluka                  | A ko le de ọdọ olupin. Aami ipo-ọpa lọ grẹy; ṣiṣe `OmniRoute: Check Connection`. Awari wa ni ipalọlọ nipasẹ apẹrẹ ati pe ko ṣe alabapin si awọn awoṣe kuku ju titọ.                                                                                          |
+| Gbogbo awoṣe han lemeji                                | O wa lori OmniCopilot ti o dagba ju 1.0.1 — imudojuiwọn. Ifaagun naa n beere `?prefix=alias` bayi.                                                                                                                                                           |
+| Awoṣe image/audio ti a lo lati ṣe atokọ ati pe o ti lọ | Momọ lati 1.0.1 — ko le dahun ibeere iwiregbe kan rara.                                                                                                                                                                                                      |
+| Panel sonu lati Pẹpẹ aṣayan iṣẹ-ṣiṣe                   | VS Code gbe awọn apoti wiwo afikun sinu** "..."** aponsedanu ni isalẹ Pẹpẹ Iṣẹ-ṣiṣe, ati apoti ti o farapamọ nipasẹ titẹ-ọtun awọn iduro ti o farapamọ. Tẹ-ọtun Pẹpẹ aṣayan iṣẹ-ṣiṣe → ami**OmniRoute** , tabi ṣi i pẹlu `OmniRoute: Manage Connection`.     |
+| Dasibodu ṣii ni ẹrọ aṣawakiri laibikita ipo `editor`   | Awọn olupin je ko** itumọ ti** pẹlu `DASHBOARD_ALLOW_EMBED=vscode` (wo loke) — ṣeto rẹ ni ibẹrẹ lori fifi sori ẹrọ ti a ti kọ tẹlẹ ko ṣe nkankan. Ipadabọ naa jẹ mọọmọ.                                                                                      |
+| Akojọ awọn awoṣe jẹ stale lẹhin iyipada awọn olupese   | `OmniRoute: Refresh Models`, tabi ọna asopọ ↻ ninu nronu.                                                                                                                                                                                                    |
+| Igbimọ sọ _Online (awọn awoṣe dina mọ) _, oluyanju ofo | Olupin naa kọ bọtini naa. Fi bọtini ọtun pamọ pẹlu** Fipamọ & Idanwo** . Ti bọtini naa ba wa titi lori olupin dipo (ṣiṣẹ, tabi fifun iwọle si awọn awoṣe), itẹsiwaju naa ko ṣe akiyesi funrararẹ: ṣiṣe `OmniRoute: Refresh Models` tabi ṣii nronu OmniRoute. |
 
 ---
 
-## Tún wo
+## Wo tun
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — gbogbo irinṣẹ́ kíkọ kóòdù mìíràn
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — ṣíṣàkóso OmniRoute láti ọ̀nà jíjìn
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — àdéhùn `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — àwọn àkọsílẹ̀ katalọ́ọ̀gù ti ẹ̀kúnrẹ́rẹ́ náà fúnra rẹ̀
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — gbogbo ohun elo ifaminsi miiran
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — wiwakọ a latọna OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — adehun `/v1/models`
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — awọn akọsilẹ katalogi ti ara rẹ itẹsiwaju
