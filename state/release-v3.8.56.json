@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b452",
+    "batchId": "b453",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b452-c2dd0e3a94ba",
-    "candidateSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
-    "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
-    "treeSha": "9d79a7679947e4c8e06ca9145f9a0acfbac27cd9",
+    "candidateRef": "omni-queue/release-v3.8.56/b453-0a1894c7aaf5",
+    "candidateSha": "0a1894c7aaf5d8a77b55067d61d8cb9c8b799921",
+    "baseSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+    "treeSha": "062ddc925fa4d1d77789cad65994c31c466bdef4",
     "prs": [
       {
-        "n": 23186,
-        "head": "79263f1b3ede913f85df5a6ca2ca574bae6a0143",
-        "title": "fix(ci): require write access to trigger the Claude workflow",
+        "n": 23189,
+        "head": "f07bdbdd5c6d14e1eee7b22813d0f48d828beadd",
+        "title": "fix(ci): waive sensitive-content findings only on the head the queue approved",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T15:22:59Z"
+        "labeledAt": "2026-12-17T15:38:40Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T15:37:19.667Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T15:45:27.150Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b788034ecdbeefcbc608dfb75b184b337c85db48",
@@ -51,11 +51,24 @@
         "title": "fix(translator): keep a requested max effort for muse-code/muse-ember models",
         "author": "shafqatevo",
         "labeledAt": "2026-12-17T15:16:36Z"
+      },
+      {
+        "n": 23186,
+        "head": "79263f1b3ede913f85df5a6ca2ca574bae6a0143",
+        "title": "fix(ci): require write access to trigger the Claude workflow",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T15:22:59Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+      "ref": "omni-queue/release-v3.8.56/b452-c2dd0e3a94ba",
+      "status": "green",
+      "startedAt": "2026-12-17T15:37:19.667Z",
+      "signatures": []
+    },
     {
       "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
       "ref": "omni-queue/release-v3.8.56/b451-5e9c2e49c8e4",
@@ -118,77 +131,21 @@
       "status": "green",
       "startedAt": "2026-12-17T12:23:39.791Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1bf6021155adc87041e1335c779fb5b8b5277a64",
-      "ref": "omni-queue/release-v3.8.56/b442-1bf6021155ad",
-      "status": "green",
-      "startedAt": "2026-12-17T12:18:04.072Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 453,
-    "ciRuns": 330,
-    "landedPrs": 763,
-    "landedBatches": 303,
+    "batchSeq": 454,
+    "ciRuns": 331,
+    "landedPrs": 764,
+    "landedBatches": 304,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T18:23:53.712Z",
-      "type": "checks-red",
-      "batchId": "b405",
-      "prs": [
-        23096
-      ],
-      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
-      "detail": "Gate / CI, Unit Tests (10/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49871129056"
-    },
-    {
-      "at": "2026-12-16T18:23:53.712Z",
-      "type": "flaky-rerun",
-      "batchId": "b405",
-      "prs": [
-        23096
-      ],
-      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
-      "detail": "re-running the failed jobs of b405 once (Gate / CI, Unit Tests (10/16)) before dequeuing #23096",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49871129056"
-    },
-    {
-      "at": "2026-12-16T18:43:03.028Z",
-      "type": "checks-green",
-      "batchId": "b405",
-      "prs": [
-        23096
-      ],
-      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
-      "detail": "green after re-running Gate / CI, Unit Tests (10/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49875132798"
-    },
     {
       "at": "2026-12-16T18:43:28.009Z",
       "type": "land-blessed",
@@ -2916,9 +2873,46 @@
       ],
       "sha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
+    },
+    {
+      "at": "2026-12-17T16:07:41.395Z",
+      "type": "land-blessed",
+      "batchId": "b452",
+      "prs": [
+        23186
+      ],
+      "sha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
+    },
+    {
+      "at": "2026-12-17T16:07:43.924Z",
+      "type": "landed",
+      "batchId": "b452",
+      "prs": [
+        23186
+      ],
+      "sha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
+    },
+    {
+      "at": "2026-12-17T16:08:27.441Z",
+      "type": "batch-started",
+      "batchId": "b454",
+      "prs": [
+        23185
+      ],
+      "sha": "c5a76655985320354c8d3b023bac9f7587e95865",
+      "detail": "1 PR(s) on 0a1894c7aaf5; window 9; stacked on b453, compared with b788034ecdbe",
+      "labeledAt": {
+        "23185": "2026-12-17T16:02:48Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
     }
   ],
-  "updatedAt": "2026-12-17T16:07:38.630Z",
+  "updatedAt": "2026-12-17T16:08:29.012Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2929,22 +2923,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T15:44:57.002Z",
+  "lastFullReadAt": "2026-12-17T16:07:52.767Z",
   "stack": [
     {
-      "batchId": "b453",
-      "candidateRef": "omni-queue/release-v3.8.56/b453-0a1894c7aaf5",
-      "candidateSha": "0a1894c7aaf5d8a77b55067d61d8cb9c8b799921",
-      "baseSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+      "batchId": "b454",
+      "candidateRef": "omni-queue/release-v3.8.56/b454-c5a766559853",
+      "candidateSha": "c5a76655985320354c8d3b023bac9f7587e95865",
+      "baseSha": "0a1894c7aaf5d8a77b55067d61d8cb9c8b799921",
       "compareSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-      "treeSha": "062ddc925fa4d1d77789cad65994c31c466bdef4",
+      "treeSha": "ce7ab5746fec6d635c8e50767d6f30958cca3ff5",
       "prs": [
         {
-          "n": 23189,
-          "head": "f07bdbdd5c6d14e1eee7b22813d0f48d828beadd",
-          "title": "fix(ci): waive sensitive-content findings only on the head the queue approved",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T15:38:40Z"
+          "n": 23185,
+          "head": "400b233c32dc44ad79de6c16e276fd6de376b7be",
+          "title": "fix(executors): send the derived Codex cache key as session_id for clients without a session",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-17T16:02:48Z"
         }
       ],
       "chainPrs": [
@@ -2982,14 +2976,17 @@
           "title": "fix(ci): require write access to trigger the Claude workflow",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-17T15:22:59Z"
+        },
+        {
+          "n": 23189,
+          "head": "f07bdbdd5c6d14e1eee7b22813d0f48d828beadd",
+          "title": "fix(ci): waive sensitive-content findings only on the head the queue approved",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T15:38:40Z"
         }
       ],
-      "startedAt": "2026-12-17T15:45:27.150Z",
+      "startedAt": "2026-12-17T16:08:23.777Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T16:07:38.630Z"
-  }
+  ]
 }
