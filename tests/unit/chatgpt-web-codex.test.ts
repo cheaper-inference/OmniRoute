@@ -658,7 +658,10 @@ test("a valid saved tunnel configuration starts the client and reaches ready", a
   assert.equal(statusCalls, 2);
 });
 
-test("rotating a runtime key cannot reuse the readiness result for the previous key", async () => {
+test("rotating a runtime key cannot reuse the readiness result for the previous key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let startCalls = 0;
   const dependencies = {
     start: async () => {
