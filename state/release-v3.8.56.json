@@ -144,8 +144,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 432,
-    "ciRuns": 309,
+    "batchSeq": 433,
+    "ciRuns": 310,
     "landedPrs": 710,
     "landedBatches": 284,
     "redBatches": 31,
@@ -153,17 +153,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T13:24:01.356Z",
-      "type": "land-blessed",
-      "batchId": "b385",
-      "prs": [
-        21987
-      ],
-      "sha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49806865090"
-    },
     {
       "at": "2026-12-16T13:24:03.787Z",
       "type": "landed",
@@ -3089,9 +3078,27 @@
       ],
       "sha": "246cc7d8f0b0b1d55ad446f2a5f92657142daabc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49979754963"
+    },
+    {
+      "at": "2026-12-17T05:13:15.880Z",
+      "type": "batch-started",
+      "batchId": "b433",
+      "prs": [
+        23144,
+        23145
+      ],
+      "sha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "detail": "2 PR(s) on 21d54b0d09e6; window 10; stacked on b432, compared with a113cb131d91",
+      "labeledAt": {
+        "23144": "2026-12-17T05:01:30Z",
+        "23145": "2026-12-17T05:02:02Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49981754838"
     }
   ],
-  "updatedAt": "2026-12-17T04:58:26.802Z",
+  "updatedAt": "2026-12-17T05:13:17.443Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3102,5 +3109,84 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T04:58:22.570Z"
+  "lastFullReadAt": "2026-12-17T05:12:39.316Z",
+  "stack": [
+    {
+      "batchId": "b433",
+      "candidateRef": "omni-queue/release-v3.8.56/b433-79003f4d4261",
+      "candidateSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "baseSha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
+      "compareSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+      "treeSha": "f82a39a5b2f5f0fdae85e395653c4bed2181f34b",
+      "prs": [
+        {
+          "n": 23144,
+          "head": "eaf85713cce49a944967371e42a6b538765bc393",
+          "title": "fix(sse): handle non-text content and non-user roles in Ollama image translation",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-17T05:01:30Z"
+        },
+        {
+          "n": 23145,
+          "head": "f6fa3a24588e552d3ab36ed3470a447af4727a88",
+          "title": "ci: read every PR commit for install-time and hidden content",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T05:02:02Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20362,
+          "head": "df2422ee22adc5b579ca1460fe3e3804389776bb",
+          "title": "fix(codex): sync models for imported Codex accounts",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-17T03:41:58Z"
+        },
+        {
+          "n": 23119,
+          "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
+          "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T04:03:37Z"
+        },
+        {
+          "n": 21431,
+          "head": "fe7eed5c995d0ff2a5686a8a2783c8cbbfbc1544",
+          "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-17T04:04:18Z"
+        },
+        {
+          "n": 23133,
+          "head": "a67caa28349dbf149d9460cc80aaf3c77f256e02",
+          "title": "deps: bump the development group across 1 directory with 28 updates",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-17T04:11:32Z"
+        },
+        {
+          "n": 21866,
+          "head": "84eddb64e1610218bd1092b53a26e8771fdb18ad",
+          "title": "fix(translator): reject over-deep JSON schemas instead of overflowing the stack",
+          "author": "adevwithpurpose",
+          "labeledAt": "2026-12-17T04:31:39Z"
+        },
+        {
+          "n": 21899,
+          "head": "347290a213d01131a236db902b8a127894bbba09",
+          "title": "fix(sse): warn on Mistral Medium 3.5 before its 2027-04-30 retirement and offer Voxtral Transcribe 3",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-17T04:34:12Z"
+        },
+        {
+          "n": 23143,
+          "head": "275266fe8de0a9d7fb0ea4856a09c88c8dd3fc5c",
+          "title": "fix(queue): protect install-, build- and test-time files",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T04:36:26Z"
+        }
+      ],
+      "startedAt": "2026-12-17T05:13:12.447Z",
+      "status": "testing"
+    }
+  ]
 }
