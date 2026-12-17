@@ -195,11 +195,13 @@ async function testConnection(
 
     // Deliberate skips never rewrite credential health or failure state.
     // Unsupported validation capability is stable enough to honor the
-    // connection's configured interval; an exclusive-lease skip intentionally
-    // remains due on the next global sweep so recovery is not delayed.
+    // connection's configured interval, and so is a Kimi probe the provider
+    // received and declined (provider_busy): it already spent an upstream
+    // attempt. An exclusive-lease skip intentionally remains due on the next
+    // global sweep so recovery is not delayed.
     if (result.skipped === true) {
       const diagnosis = result.diagnosis as { code?: string } | undefined;
-      if (diagnosis?.code === "unsupported") {
+      if (diagnosis?.code === "unsupported" || diagnosis?.code === "provider_busy") {
         getSchedulerState().perConnTiming.set(connectionId, {
           lastAttemptAt: startTime,
           nextAttemptAt: startTime + intervalMs,

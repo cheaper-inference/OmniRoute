@@ -15,6 +15,7 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const readCacheDb = await import("../../src/lib/db/readCache.ts");
+const modelsDb = await import("../../src/lib/db/models.ts");
 const { getLatestCallLog, getResponsesCallLogs } = await import("./_chatPipelineCallLogs.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { invalidateMemorySettingsCache } = await import("../../src/lib/memory/settings.ts");
@@ -1251,12 +1252,22 @@ test("auto/vision sends remote image URLs only to compatible transports", async 
     source: { type: "base64", media_type: "image/png", data },
   });
 
-  // The previous success primes Last Known Good to try OpenCode Go first.
   const anthropic = await seedConnection("anthropic", { apiKey: "test-anthropic-key" });
   await apiKeysDb.updateApiKeyPermissions(apiKey.id, {
     allowedConnections: [connection.id, anthropic.id],
     allowedModels: [`opencode-go/${miniMaxModel}`, `anthropic/${anthropicModel}`],
   });
+  // Pin the fallback order instead of leaving it to the in-process latency and health
+  // scores, which flipped Anthropic ahead of OpenCode Go on a slow runner (omni-queue
+  // batch b418): each connection syncs only the allowed model, so the auto/vision pool
+  // holds exactly these two, and Last Known Good puts OpenCode Go first.
+  await modelsDb.replaceSyncedAvailableModelsForConnection("opencode-go", connection.id, [
+    { id: miniMaxModel, name: miniMaxModel },
+  ]);
+  await modelsDb.replaceSyncedAvailableModelsForConnection("anthropic", anthropic.id, [
+    { id: anthropicModel, name: anthropicModel },
+  ]);
+  await settingsDb.setLKGP(model, model, "opencode-go");
   const fallbackResponse = await send(null, [{ type: "image", image: imageUrl }]);
   const fallbackReply = await fallbackResponse.json();
   assert.equal(fallbackResponse.status, 200, JSON.stringify(fallbackReply));

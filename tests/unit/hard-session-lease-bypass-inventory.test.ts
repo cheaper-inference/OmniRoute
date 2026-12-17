@@ -252,10 +252,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
-    // #15130: the connection test re-reads the row uncached right before its write so an
-    // operator disable that landed mid-probe is honored — a state re-read of the connection
-    // under test, never a connection selection (class C).
-    "src/app/api/providers/[id]/test/route.ts": 1,
+    // #15130 / #21499: the connection test re-reads the row uncached before/during/after
+    // the probe so an operator disable, ban, or active exclusive lease is honored — state
+    // re-reads of the connection under test, never a connection selection (class C).
+    // #23119: one more re-read decides whether a deferred Kimi probe may switch on a
+    // never-tested connection, the same row under test.
+    "src/app/api/providers/[id]/test/route.ts": 4,
     "src/app/api/providers/bulk/route.ts": 1,
     "src/app/api/providers/client/route.ts": 1,
     "src/app/api/providers/free-onboarding/route.ts": 2,
@@ -362,6 +364,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
+    // #23090: Persistent background lifecycle GET/cancel re-reads the exact bound
+    // connection_id recorded for an owned response_id; it never selects across accounts
+    // or runs inference fallback dispatch (class C).
+    "src/lib/responses/persistentLifecycle.ts": 1,
     // #18577: reads a Rosebud connection's profile, activation and cached catalog. It selects nothing
     // for dispatch: paid image requests run only on the connection the route's fenced lookup returned,
     // so this is a state read (class C).

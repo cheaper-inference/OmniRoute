@@ -4,8 +4,9 @@
  * The Connect GetChatMessage request has no output-token field, so the account
  * plan caps the reply server-side (measured: exactly 1024 completion tokens for
  * `swe-2-flash-medium`, 40 times across 10 accounts, never above). These tests
- * pin that a reply reaching the ceiling is reported as `finish_reason: "length"`
- * and that the system prompt is forwarded unchanged.
+ * pin the two behaviours that keep that ceiling from silently eating answers:
+ *   - the system prompt carries the budget so the model ends on purpose;
+ *   - a reply that reaches the ceiling is reported as `finish_reason: "length"`.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { test } from "node:test";
@@ -13,6 +14,7 @@ import assert from "node:assert/strict";
 
 import {
   DevinDesktopExecutor,
+  applyDevinDesktopOutputBudgetGuidance,
   resolveDevinDesktopOutputCeiling,
 } from "../../open-sse/executors/devin-desktop.ts";
 
@@ -148,6 +150,22 @@ test("output ceiling is resolved per model and ignores the provider prefix", () 
   assert.equal(resolveDevinDesktopOutputCeiling(""), null);
 });
 
+test("system prompt gains the per-turn budget for capped models only", () => {
+  const capped = applyDevinDesktopOutputBudgetGuidance(
+    "You are a coding agent.",
+    "swe-2-flash-medium"
+  );
+  assert.ok(capped.startsWith("You are a coding agent."));
+  assert.match(capped, /1024 tokens/);
+  assert.match(capped, /tool calls/);
+
+  assert.equal(
+    applyDevinDesktopOutputBudgetGuidance("You are a coding agent.", "swe-1-7"),
+    "You are a coding agent."
+  );
+  assert.match(applyDevinDesktopOutputBudgetGuidance("", "swe-2-flash-medium"), /1024 tokens/);
+});
+
 async function runStreamingTurn(
   model: string,
   usageOutputTokens: number
@@ -203,7 +221,10 @@ async function runStreamingTurn(
 
 test("a reply that reaches the ceiling is reported as finish_reason=length", async () => {
   const { sse, upstreamSystemPrompt } = await runStreamingTurn("swe-2-flash-medium", 1024);
-  assert.equal(upstreamSystemPrompt, "You are a coding agent.");
+  assert.match(
+    upstreamSystemPrompt,
+    /Output budget: this deployment truncates any single response at 1024 tokens/
+  );
   assert.equal(finalChunk(sse).finish_reason, "length");
 });
 

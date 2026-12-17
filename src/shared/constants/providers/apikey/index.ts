@@ -7,7 +7,10 @@
 import { APIKEY_PROVIDERS_GATEWAYS } from "./gateways";
 import { APIKEY_PROVIDERS_BEATAPI } from "./beatapi";
 import { APIKEY_PROVIDERS_BHARATCODE } from "./bharatcode";
+import { APIKEY_PROVIDERS_BF16 } from "./bf16";
 import { APIKEY_PROVIDERS_EMPIRIOLABS } from "./empiriolabs";
+import { APIKEY_PROVIDERS_TRUSTEDROUTER } from "./trustedrouter";
+import { APIKEY_PROVIDERS_FLEXAI } from "./flexai";
 import { APIKEY_PROVIDERS_FRONTIER } from "./frontier-labs";
 import { APIKEY_PROVIDERS_INFERENCE } from "./inference-hosts";
 import { APIKEY_PROVIDERS_ENTERPRISE } from "./enterprise-cloud";
@@ -37,7 +40,10 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
   ...APIKEY_PROVIDERS_BEATAPI,
   ...APIKEY_PROVIDERS_BHARATCODE,
+  ...APIKEY_PROVIDERS_BF16,
   ...APIKEY_PROVIDERS_EMPIRIOLABS,
+  ...APIKEY_PROVIDERS_TRUSTEDROUTER,
+  ...APIKEY_PROVIDERS_FLEXAI,
   ...APIKEY_PROVIDERS_FRONTIER,
   ...APIKEY_PROVIDERS_INFERENCE,
   ...APIKEY_PROVIDERS_ENTERPRISE,
