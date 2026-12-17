@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-kimi-stored-probe-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -164,4 +164,38 @@ test("a stored Kimi probe with an older, larger cap cannot release queued sends"
     live();
     (await queued)();
   }
+});
+
+function declineKimiSends(t: TestContext) {
+  t.mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) =>
+    isSend(init)
+      ? Response.json({ error: { type: "rate_limit_error" } }, { status: 429 })
+      : Response.json({ data: [] })
+  );
+}
+
+test("a never-tested Kimi connection whose stored probe is deferred still switches on", async (t) => {
+  const id = await createKimi("first probe deferred", { isActive: false, testStatus: "unknown" });
+  declineKimiSends(t);
+
+  const result = await testSingleConnection(id);
+
+  assert.equal(result.skipped, true);
+  assert.equal(result.diagnosis?.code, "provider_busy");
+  const row = await readRow(id);
+  assert.equal(row.isActive, true);
+  assert.equal(row.testStatus, "unknown");
+  assert.equal(row.lastTested ?? null, null);
+});
+
+test("a deferred stored Kimi probe leaves a tested, inactive connection off", async (t) => {
+  const id = await createKimi("tested and off", { isActive: false, testStatus: "expired" });
+  declineKimiSends(t);
+
+  const result = await testSingleConnection(id);
+
+  assert.equal(result.skipped, true);
+  const row = await readRow(id);
+  assert.equal(row.isActive, false);
+  assert.equal(row.testStatus, "expired");
 });

@@ -1071,6 +1071,45 @@ function kimiProbeStateCheck(
     assertKimiProbeAvailable(connectionId, provider, testedApiKey, row);
 }
 
+function isNeverTestedInactive(row: Record<string, unknown> | null): boolean {
+  return (
+    !!row &&
+    row.isActive !== true &&
+    !isOperatorDisabled(row) &&
+    String(row.testStatus ?? "unknown") === "unknown" &&
+    !row.lastTested
+  );
+}
+
+/**
+ * A deferred Kimi probe says nothing about the credential, like an unsupported one. A connection
+ * that was never tested still switches on (new connections start isActive:false), unless the row
+ * changed, an operator switched it off or the caller passed activateUnverified:false.
+ */
+async function activateAfterDeferredProbe(
+  error: unknown,
+  connectionId: string,
+  options: ConnectionTestOptions,
+  persist: (id: string, update: Record<string, unknown>) => Promise<unknown>
+): Promise<never> {
+  if (!(error instanceof DeferredKimiValidation) || error.code === "connection_changed") {
+    throw error;
+  }
+  if (options.activateUnverified === false) throw error;
+  const latest = await getProviderConnectionById(connectionId);
+  if (!isNeverTestedInactive(latest as Record<string, unknown> | null)) throw error;
+  try {
+    await persist(connectionId, { isActive: true });
+  } catch (activateError) {
+    if (activateError instanceof DeferredKimiValidation) throw activateError;
+    console.log(
+      `[ConnectionTest] Failed to activate deferred connection ${connectionId}:`,
+      toSafeMessage(activateError, "Connection activation failed")
+    );
+  }
+  throw error;
+}
+
 async function runConnectionTest(
   connectionId: string,
   validationModelId: string | undefined,
@@ -1192,6 +1231,8 @@ async function runConnectionTest(
           },
           async () => validateProbeState((await getProviderConnectionById(connectionId)) ?? null),
           validate
+        ).catch((error: unknown) =>
+          activateAfterDeferredProbe(error, connectionId, options, persist)
         )
       : await validate();
   } else {
