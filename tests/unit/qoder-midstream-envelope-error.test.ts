@@ -184,3 +184,20 @@ test("QoderExecutor: a later envelope error on an HTTP stream reaches the caller
     globalThis.fetch = originalFetch;
   }
 });
+
+test("a later envelope status outside 400 to 599 becomes a valid error status", async () => {
+  for (const status of [700, 99999, 429.5, 302]) {
+    const result = await unwrapQoderEnvelope(sseResponse(okFrame + envelopeFrame(status, "odd")));
+    assert.equal(errorFrameOf(await result.text())?.status, 502, `status ${status}`);
+  }
+  // A status in range is kept.
+  const kept = await unwrapQoderEnvelope(sseResponse(okFrame + envelopeFrame(599, "edge")));
+  assert.equal(errorFrameOf(await kept.text())?.status, 599);
+});
+
+test("a first-frame envelope status outside 400 to 599 is a 502 response, not a thrown error", async () => {
+  for (const status of [700, 429.5]) {
+    const result = await unwrapQoderEnvelope(sseResponse(envelopeFrame(status, "odd")));
+    assert.equal(result.status, 502, `status ${status}`);
+  }
+});

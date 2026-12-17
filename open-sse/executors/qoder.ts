@@ -77,7 +77,8 @@ function parseEnvelopeError(jsonStr: string): EnvelopeError | null {
     const statusVal = typeof envelope.statusCodeValue === "number" ? envelope.statusCodeValue : 200;
     if (statusVal === 200) return null;
     return {
-      status: statusVal >= 400 ? statusVal : 502,
+      // Response() throws on a status outside 200..599, so anything but a whole 4xx/5xx is a 502.
+      status: Number.isInteger(statusVal) && statusVal >= 400 && statusVal <= 599 ? statusVal : 502,
       message: typeof envelope.body === "string" ? envelope.body : `upstream status ${statusVal}`,
     };
   } catch {
