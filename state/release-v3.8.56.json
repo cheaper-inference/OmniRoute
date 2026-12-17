@@ -3,157 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b448",
+    "batchId": "b449",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b448-42c31637221c",
-    "candidateSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
-    "baseSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-    "treeSha": "f5dcd9ef9b026cefa7f5d5e495e5452a39d701b4",
+    "candidateRef": "omni-queue/release-v3.8.56/b449-b788034ecdbe",
+    "candidateSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+    "baseSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+    "treeSha": "6a4e956f171a3b02c9a0d6a90164810918431d0b",
     "prs": [
       {
-        "n": 23155,
-        "head": "6668c417e88a59836a2893c16fb3820cf5635b93",
-        "title": "fix(resilience): treat cyber_policy 403 as a request-scoped safety refusal",
-        "author": "dakaribeckerer-art",
-        "labeledAt": "2026-12-17T13:21:10Z"
-      },
-      {
-        "n": 23174,
-        "head": "43b48164070f5881ccd226be3d685b2b0bd7a7fa",
-        "title": "fix(mcp): answer a GET subscription at once",
-        "author": "RaviTharuma",
-        "labeledAt": "2026-12-17T13:23:18Z"
+        "n": 23176,
+        "head": "0c4064e54e333be4323f178e62451cfcf0c5246a",
+        "title": "test(i18n): find the cache embedding label in whichever catalog provides it",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T13:55:13Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T13:33:25.867Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T13:59:04.865Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-    "chainPrs": [
-      {
-        "n": 22681,
-        "head": "269348ec410eb42b897b53747ddeb71f0b86dca8",
-        "title": "fix(translator): forward Gemini stopSequences as stop on the /v1beta and Gemini -> OpenAI request paths",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-17T12:17:04Z"
-      },
-      {
-        "n": 21121,
-        "head": "71e7bcdd6eb9af3211992d46b45eeb64e5497d45",
-        "title": "fix(models): let registry additions reach providers without discovery config",
-        "author": "rodrigoedu94",
-        "labeledAt": "2026-12-17T12:17:40Z"
-      },
-      {
-        "n": 21236,
-        "head": "7b2f2d2b67b7c7ad71dfb51b1e072a5594954134",
-        "title": "fix(chatgpt-web-codex): let the dashboard test message run",
-        "author": "Kizuno18",
-        "labeledAt": "2026-12-17T12:18:18Z"
-      },
-      {
-        "n": 20307,
-        "head": "1d418fae7bd6ec82c456c203bdb9c168a6fb0878",
-        "title": "fix(routing): refresh expired OpenAI client version caches",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-17T12:19:01Z"
-      },
-      {
-        "n": 21120,
-        "head": "4dad434ec8a0c842907fa565778258f3f20e9801",
-        "title": "fix(claude-web): post conversations to the chat organization",
-        "author": "rodrigoedu94",
-        "labeledAt": "2026-12-17T12:19:42Z"
-      },
-      {
-        "n": 20754,
-        "head": "d49abd1bede6611099beff861475774bf52da8e1",
-        "title": "fix(i18n): translate hardcoded non-English dashboard strings",
-        "author": "chirag127",
-        "labeledAt": "2026-12-17T12:21:57Z"
-      },
-      {
-        "n": 23151,
-        "head": "eadbdff80cef9da3c0b00ae8367236acfbd887a1",
-        "title": "fix(api): keep a connection test's verdict off a key saved mid-probe",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-17T12:22:23Z"
-      },
-      {
-        "n": 23154,
-        "head": "bc90b51f9c9a98fffb6f0d2bf460e7da46cc2880",
-        "title": "fix(translator): honor allowed_tools tool_choice for Gemini targets",
-        "author": "SanderYaz",
-        "labeledAt": "2026-12-17T12:23:04Z"
-      },
-      {
-        "n": 23162,
-        "head": "2a972ba46942b248d35d14f4292ac1253185a4e9",
-        "title": "fix(sse): normalize original image detail for Chat Completions",
-        "author": "megamen32",
-        "labeledAt": "2026-12-17T12:23:40Z"
-      },
-      {
-        "n": 23165,
-        "head": "788f4314b5e4a9d0d622b5dad1d3f8cf2de14cdd",
-        "title": "fix(resilience): log why Wait for Cooldown declines a wait and lift the 5 minute budget cap",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-17T12:26:10Z"
-      },
-      {
-        "n": 23160,
-        "head": "8c7d53fcab40b9c5f217810813953f166e53edd4",
-        "title": "fix(db): keep SQLite closed during graceful shutdown",
-        "author": "megamen32",
-        "labeledAt": "2026-12-17T12:26:47Z"
-      },
-      {
-        "n": 22882,
-        "head": "342b84e27ba3edee569e423b4e55cb3ef885531e",
-        "title": "fix(cli): recognize only OmniRoute's own Claude Code base URL (#22815)",
-        "author": "desticreation",
-        "labeledAt": "2026-12-17T12:27:27Z"
-      },
-      {
-        "n": 21216,
-        "head": "f77f1c5366b1bdd881d3c8ad6e90075eb21cd596",
-        "title": "fix(resilience): give cached-quota-exhausted combos one bounded attempt",
-        "author": "hazem3500",
-        "labeledAt": "2026-12-17T12:28:40Z"
-      },
-      {
-        "n": 23156,
-        "head": "ffbff5c06b5a9007dd0b3203f130e278f5c8b226",
-        "title": "fix(resilience): exclude stream_idle_timeout and post-commit socket cuts from cooldown/breaker",
-        "author": "dakaribeckerer-art",
-        "labeledAt": "2026-12-17T12:29:36Z"
-      },
-      {
-        "n": 23141,
-        "head": "42cc192aafda230df6c87373117680341d347c16",
-        "title": "chore(release): prov3 train of 8 PRs for v3.8.56 (2026-12-16)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T12:43:59Z"
-      },
-      {
-        "n": 22893,
-        "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
-        "title": "chore(deps): refresh project dependencies to current minor and patch releases",
-        "author": "backryun",
-        "labeledAt": "2026-12-17T12:51:13Z"
-      },
-      {
-        "n": 23149,
-        "head": "90d38f7de47dca9c921009c1a20451b479eebda8",
-        "title": "fix(dashboard): only call a setup connection test successful when the key was verified",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T13:09:57Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+      "ref": "omni-queue/release-v3.8.56/b448-42c31637221c",
+      "status": "green",
+      "startedAt": "2026-12-17T13:33:25.867Z",
+      "signatures": []
+    },
     {
       "baseSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
       "ref": "omni-queue/release-v3.8.56/b447-161aa25f3663",
@@ -216,71 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-17T10:57:27.688Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
-      "ref": "omni-queue/release-v3.8.56/b437-a6f1a4d648d8",
-      "status": "green",
-      "startedAt": "2026-12-17T06:29:27.474Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 448,
-    "ciRuns": 325,
-    "landedPrs": 756,
-    "landedBatches": 299,
+    "batchSeq": 449,
+    "ciRuns": 326,
+    "landedPrs": 758,
+    "landedBatches": 300,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T17:28:53.502Z",
-      "type": "batch-started",
-      "batchId": "b402",
-      "prs": [
-        23077,
-        23008
-      ],
-      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-      "detail": "2 PR(s) on 960c5f6722e2; window 10; stacked on b401, compared with b4991eaa5676",
-      "labeledAt": {
-        "23008": "2026-12-16T17:27:14Z",
-        "23077": "2026-12-16T17:25:06Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49859130703"
-    },
-    {
-      "at": "2026-12-16T17:34:34.673Z",
-      "type": "checks-green",
-      "batchId": "b401",
-      "prs": [
-        23014,
-        18054,
-        23019
-      ],
-      "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
-    },
-    {
-      "at": "2026-12-16T17:35:02.483Z",
-      "type": "land-blessed",
-      "batchId": "b401",
-      "prs": [
-        23014,
-        18054,
-        23019
-      ],
-      "sha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
-    },
     {
       "at": "2026-12-16T17:35:05.998Z",
       "type": "landed",
@@ -3041,9 +2868,48 @@
       ],
       "sha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50069678420"
+    },
+    {
+      "at": "2026-12-17T13:58:35.615Z",
+      "type": "land-blessed",
+      "batchId": "b448",
+      "prs": [
+        23155,
+        23174
+      ],
+      "sha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50069678420"
+    },
+    {
+      "at": "2026-12-17T13:58:39.478Z",
+      "type": "landed",
+      "batchId": "b448",
+      "prs": [
+        23155,
+        23174
+      ],
+      "sha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50069678420"
+    },
+    {
+      "at": "2026-12-17T13:59:08.804Z",
+      "type": "batch-started",
+      "batchId": "b449",
+      "prs": [
+        23176
+      ],
+      "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+      "detail": "1 PR(s) on 42c31637221c; window 9",
+      "labeledAt": {
+        "23176": "2026-12-17T13:55:13Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50069678420"
     }
   ],
-  "updatedAt": "2026-12-17T13:58:33.080Z",
+  "updatedAt": "2026-12-17T13:59:10.401Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3053,10 +2919,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T13:55:16.686Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T13:58:33.080Z"
   }
 }
