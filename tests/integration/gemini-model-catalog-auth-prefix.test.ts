@@ -73,18 +73,21 @@ async function getCatalog(
 ) {
   return new Promise<{ status: number; body: CatalogBody }>((resolve, reject) => {
     http
-      .request({ host: "127.0.0.1", port, path: url, headers, method }, (response) => {
-        let body = "";
-        response.setEncoding("utf8");
-        response.on("data", (chunk: string) => (body += chunk));
-        response.on("end", () => {
-          try {
-            resolve({ status: response.statusCode ?? 0, body: body ? JSON.parse(body) : {} });
-          } catch (error) {
-            reject(error);
-          }
-        });
-      })
+      .request(
+        { host: "127.0.0.1", port, path: url, headers, method, agent: false },
+        (response) => {
+          let body = "";
+          response.setEncoding("utf8");
+          response.on("data", (chunk: string) => (body += chunk));
+          response.on("end", () => {
+            try {
+              resolve({ status: response.statusCode ?? 0, body: body ? JSON.parse(body) : {} });
+            } catch (error) {
+              reject(error);
+            }
+          });
+        }
+      )
       .on("error", reject)
       .end();
   });
