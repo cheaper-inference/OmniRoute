@@ -392,6 +392,20 @@ export default function UsageAnalytics() {
               integer={false}
             />
           }
+          subValue={
+            Number(s.costUnknown) > 0
+              ? t("costSplitUnverified", {
+                  reported: fmtCost(Number(s.costReported) || 0, locale),
+                  estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+                  unknown: fmtCost(Number(s.costUnknown) || 0, locale),
+                })
+              : Number(s.costEstimated) > 0
+                ? t("costSplit", {
+                    reported: fmtCost(Number(s.costReported) || 0, locale),
+                    estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+                  })
+                : undefined
+          }
           tooltip={
             s.totalCost !== undefined && s.totalCost !== null
               ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`

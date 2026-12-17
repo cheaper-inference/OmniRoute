@@ -1,5 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
@@ -154,6 +155,12 @@ interface ProviderConnectionLike {
   is_active?: unknown;
 }
 
+export function isConnectionDefaultPlaceholder(
+  model: string | null | undefined
+): model is null | undefined | "" | "auto" {
+  return model == null || model === "" || model === "auto";
+}
+
 /**
  * #474 — Resolve a bare model name to the selected connection's `defaultModel`.
  *
@@ -188,7 +195,7 @@ export function resolveBareModelToConnectionDefault(
   if (typeof connectionDefaultModel !== "string" || connectionDefaultModel.length === 0) {
     return fallback;
   }
-  if (fallback === null || fallback === "" || fallback === "auto") {
+  if (isConnectionDefaultPlaceholder(fallback)) {
     return connectionDefaultModel;
   }
   if (fallback === connectionDefaultModel) return fallback;
@@ -284,7 +291,9 @@ function normalizeProviderScopedModelId(provider: string | null, modelId: string
 }
 
 function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
-  return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
+  return Array.from(
+    new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
+  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
 }
 
 /** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */

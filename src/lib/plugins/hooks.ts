@@ -366,6 +366,22 @@ function ensurePluginsLoaded(): Promise<void> {
   return pluginBoot;
 }
 
+// onRequest metadata, kept for the same client request's onResponse / onError. Keyed on the
+// headers snapshot chat.ts builds once per client request: a failover attempt gets a new
+// requestId and skips onRequest, but shares that object. Entries are collected with it.
+// shortcut: a caller with no headers snapshot gets no carry-over; upgrade if one needs it.
+const carriedMetadata = new WeakMap<object, Record<string, unknown>>();
+
+function rememberMetadata(ctx: PluginContext, metadata: PluginResult["metadata"]): void {
+  if (!ctx.headers || !metadata || Object.keys(metadata).length === 0) return;
+  carriedMetadata.set(ctx.headers, { ...carriedMetadata.get(ctx.headers), ...metadata });
+}
+
+function withCarriedMetadata(ctx: PluginContext): PluginContext {
+  const carried = ctx.headers && carriedMetadata.get(ctx.headers);
+  return carried ? { ...ctx, metadata: { ...carried, ...ctx.metadata } } : ctx;
+}
+
 /**
  * Run onRequest hooks — blocking. Plugins can modify body/metadata or block with 403.
  */
@@ -374,7 +390,9 @@ export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
   // When no plugins exist, avoid lazy loading arbitrary plugin code in this request.
   if (!canInitializeRequestPlugins()) return {};
   await ensurePluginsLoaded();
-  return emitHookBlocking("onRequest", redactPluginContext(ctx));
+  const result = await emitHookBlocking("onRequest", redactPluginContext(ctx));
+  rememberMetadata(ctx, result.metadata);
+  return result;
 }
 
 /**
@@ -383,7 +401,7 @@ export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
 export async function runOnResponse(ctx: PluginContext, response: unknown): Promise<unknown> {
   let currentResponse = response;
   const list = hooks.get("onResponse") || [];
-  const hookCtx = redactPluginContext(ctx);
+  const hookCtx = redactPluginContext(withCarriedMetadata(ctx));
   for (const reg of list) {
     assertPluginHandlerAllowed();
     try {
@@ -408,7 +426,7 @@ export async function runOnResponse(ctx: PluginContext, response: unknown): Prom
  * Run onError hooks — fire-and-forget notification.
  */
 export async function runOnError(ctx: PluginContext, error: Error): Promise<void> {
-  await emitHook("onError", { ...redactPluginContext(ctx), error });
+  await emitHook("onError", { ...redactPluginContext(withCarriedMetadata(ctx)), error });
 }
 
 /**

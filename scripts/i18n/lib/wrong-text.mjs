@@ -56,6 +56,32 @@ export function isSentenceLength(value) {
   return bare.length >= 15 && bare.split(/\s+/).length >= 3;
 }
 
+/** The value's words, lower-cased, without punctuation. */
+function lowerWords(value) {
+  return value
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/**
+ * True when the value has exactly today's English words in another order: "URL GitHub
+ * Enterprise" for "GitHub Enterprise URL" is how French, Polish or Russian order the same proper
+ * names, a translation that many locales share. The same words in the same order (only recased or
+ * repunctuated) are still English.
+ */
+function rearrangesEnglish(value, enValue) {
+  const words = lowerWords(value);
+  const enWords = lowerWords(enValue);
+  if (words.length !== enWords.length || words.join(" ") === enWords.join(" ")) return false;
+  return sortedWords(words) === sortedWords(enWords);
+}
+
+/** The words in code-unit order, joined: equal for two lists with the same words. */
+function sortedWords(words) {
+  return [...words].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" ");
+}
+
 /**
  * What a placeholder generator could have written for a key: its humanized form (keys of two or
  * more words) and its raw form (identifier-like segments). Computed once per key.
@@ -90,12 +116,29 @@ export function classifyWrongText({
   }
   if (value === shape.humanized) return "humanized-key";
   if (value === shape.raw) return "raw-key";
-  if (sharedLocales >= minSharedLocales && isSentenceLength(value)) return "stale-english";
+  if (
+    sharedLocales >= minSharedLocales &&
+    isSentenceLength(value) &&
+    !rearrangesEnglish(value, enValue)
+  ) {
+    return "stale-english";
+  }
   return null;
 }
 
 function emptyCounts() {
   return { "humanized-key": 0, "raw-key": 0, "stale-english": 0, total: 0 };
+}
+
+/** Totals over a set of locale slots, as findWrongText reports them. */
+function sumTotals(locales, keyCount) {
+  const totals = { ...emptyCounts(), locales: 0, keys: keyCount };
+  for (const { counts } of Object.values(locales)) {
+    if (counts.total > 0) totals.locales += 1;
+    for (const kind of WRONG_TEXT_KINDS) totals[kind] += counts[kind];
+    totals.total += counts.total;
+  }
+  return totals;
 }
 
 /**
@@ -120,7 +163,6 @@ export function findWrongText(enFlat, localeFlats, options = {}) {
     codes.map((code) => [code, { counts: emptyCounts(), entries: [] }])
   );
   const keys = {};
-  const totals = { ...emptyCounts(), locales: 0, keys: 0 };
 
   // Key by key: the shape is computed once, and the shared-value count only spans one key.
   for (const [key, enValue] of enFlat) {
@@ -153,13 +195,38 @@ export function findWrongText(enFlat, localeFlats, options = {}) {
     });
   }
 
-  for (const { counts } of Object.values(locales)) {
-    if (counts.total > 0) totals.locales += 1;
-    for (const kind of WRONG_TEXT_KINDS) totals[kind] += counts[kind];
-    totals.total += counts.total;
+  return { locales, keys, totals: sumTotals(locales, Object.keys(keys).length) };
+}
+
+/**
+ * The result narrowed to the selected locales: their slots, the keys they carry (with only the
+ * kinds found in them) and their totals. The classification itself always runs over every locale
+ * (stale English is told apart by how many locales share a value); this only shapes a report.
+ *
+ * @param {ReturnType<typeof findWrongText>} result
+ * @param {string[] | null} [only] locale codes; null keeps the whole result
+ * @returns {ReturnType<typeof findWrongText>}
+ */
+export function selectLocales(result, only = null) {
+  if (!only) return result;
+  const locales = Object.fromEntries(
+    Object.entries(result.locales).filter(([code]) => only.includes(code))
+  );
+  const found = {};
+  for (const [code, slot] of Object.entries(locales)) {
+    for (const { key, kind } of slot.entries) {
+      const keySlot = (found[key] ??= { kinds: [], locales: [] });
+      if (!keySlot.kinds.includes(kind)) keySlot.kinds.push(kind);
+      keySlot.locales.push(code);
+    }
   }
-  totals.keys = Object.keys(keys).length;
-  return { locales, keys, totals };
+  // Same key order as the full result (en.json order).
+  const keys = Object.fromEntries(
+    Object.keys(result.keys)
+      .filter((key) => found[key])
+      .map((key) => [key, found[key]])
+  );
+  return { locales, keys, totals: sumTotals(locales, Object.keys(keys).length) };
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
