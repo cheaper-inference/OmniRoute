@@ -678,6 +678,96 @@ function flushEmptyStream(
   return remaining;
 }
 
+const DRAINABLE_CHANNELS: readonly BufferedField[] = [
+  "reasoning",
+  "reasoning_content",
+  "content",
+  "toolArgs",
+  "partialJson",
+];
+
+const CHANNEL_GROUP: Record<string, string> = {
+  reasoning: "reasoning",
+  reasoning_content: "reasoning",
+  content: "content",
+  toolArgs: "tool",
+  partialJson: "tool",
+};
+
+function computeSafeChannelDrainLength(raw: string): number {
+  const unclosedBegin = findUnclosedBeginIndex(raw) ?? raw.length;
+  const partial = findCredentialPartialTailIndex(raw) ?? raw.length;
+  return backOffSurrogate(raw, Math.min(raw.length, unclosedBegin, partial));
+}
+
+function drainInactiveChannelBuffer(
+  state: DrainState,
+  buffers: TextBuffers,
+  field: BufferedField
+): string {
+  const raw = buffers[field];
+  if (!raw) return "";
+  const emitLength = computeSafeChannelDrainLength(raw);
+  if (emitLength >= raw.length) {
+    state.replace(buffers, field, "");
+    return markUnclosedBeginHead(redactOutsideDataUrls(raw));
+  }
+  state.replace(buffers, field, raw.slice(emitLength));
+  return redactOutsideDataUrls(raw.slice(0, emitLength));
+}
+
+function buildDrainedDelta(
+  field: BufferedField,
+  toEmit: string,
+  toolIdx: number
+): Record<string, unknown> {
+  if (field === "toolArgs") {
+    return { tool_calls: [{ index: toolIdx, function: { arguments: toEmit } }] };
+  }
+  if (field === "partialJson") {
+    return { partial_json: toEmit };
+  }
+  return { [field]: toEmit };
+}
+
+function buildDrainedFrame(
+  templateJson: unknown,
+  choiceIndex: number,
+  delta: Record<string, unknown>
+): Record<string, unknown> {
+  const frame = JSON.parse(JSON.stringify(templateJson)) as Record<string, unknown>;
+  delete frame.usage;
+  frame.choices = [{ index: choiceIndex, delta }];
+  return frame;
+}
+
+function drainInactiveChoiceChannels(
+  state: DrainState,
+  store: ChoiceBufferStore,
+  choiceIndex: number,
+  activeField: string,
+  templateJson: unknown
+): Array<Record<string, unknown>> {
+  const frames: Array<Record<string, unknown>> = [];
+  const prefix = `${choiceIndex}_`;
+  const activeGroup = CHANNEL_GROUP[activeField] ?? activeField;
+
+  for (const [key, buffers] of store.takeAll()) {
+    if (!key.startsWith(prefix)) continue;
+    const toolIdx = parseInt(key.slice(prefix.length), 10) || 0;
+    for (const field of DRAINABLE_CHANNELS) {
+      if ((CHANNEL_GROUP[field] ?? field) === activeGroup) continue;
+      const toEmit = drainInactiveChannelBuffer(state, buffers, field);
+      if (toEmit) {
+        frames.push(
+          buildDrainedFrame(templateJson, choiceIndex, buildDrainedDelta(field, toEmit, toolIdx))
+        );
+      }
+    }
+  }
+  return frames;
+}
+
 /**
  * Mask credentials across SSE fragments with bounded per-lane buffers and fail-closed limits,
  * retaining independent bounded tails for each streamed block. Snapshots are masked directly;
@@ -754,5 +844,16 @@ export function createCredentialSseTransform(
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.
     releaseResponsesLane: (index) => store.buffers.delete(index),
+    drainInactiveChannels: (choiceIndex, activeField, templateJson) => {
+      const frames = drainInactiveChoiceChannels(
+        state,
+        store,
+        choiceIndex,
+        activeField,
+        templateJson
+      );
+      bufferedBytes = countBufferedBytes(store);
+      return frames;
+    },
   });
 }
