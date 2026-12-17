@@ -800,10 +800,13 @@ export function createResponsesApiTransformStream(
             // Some upstreams put zeros (or {}) on every chunk. That is a placeholder: keep the
             // earlier value, or none, so the real trailing usage chunk is still awaited.
             const next = normalizeResponsesUsage(state.usage, parsed.usage);
-            if (
-              next &&
-              (usageNumber(next.input_tokens) ?? 0) + (usageNumber(next.output_tokens) ?? 0) > 0
-            ) {
+            // Judge the usage the client will see: cache writes kept out of input_tokens
+            // (cache_creation_in_prompt: false) are folded back in at the Responses boundary.
+            const visible = next ? normalizeResponsesContextUsage(next) : null;
+            const visibleTokens = visible
+              ? (usageNumber(visible.input_tokens) ?? 0) + (usageNumber(visible.output_tokens) ?? 0)
+              : 0;
+            if (visibleTokens > 0) {
               state.usage = next;
             }
           }
