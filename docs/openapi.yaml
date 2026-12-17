@@ -11870,13 +11870,30 @@ paths:
         "200":
           description: OK
   /api/combos/reorder:
+    get:
+      tags:
+        - Combos
+      summary: "GET combos › reorder"
+      description: >-
+        Returns the revision of the stored combo order. Send it back as revision
+        on the POST request that saves a new order.
+      responses:
+        "200":
+          description: OK
     post:
       tags:
         - Combos
       summary: "POST combos › reorder"
+      description: >-
+        Saves a new combo order and returns it with its revision. When the request
+        carries the revision it last read and the stored order has changed since,
+        the route answers 409 with the current revision and saves nothing. Omitting
+        the revision keeps the old behaviour.
       responses:
         "200":
           description: OK
+        "409":
+          description: The combo order changed since the revision the client sent
   /api/compression/compare:
     post:
       tags:
