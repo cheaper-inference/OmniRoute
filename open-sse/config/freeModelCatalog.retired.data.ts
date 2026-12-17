@@ -76,6 +76,22 @@ function retireUnmetered(
 }
 
 export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
+  ...retireUnmetered(
+    "baichuan",
+    "baichuan",
+    ["Baichuan4"],
+    "paid-only",
+    "public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4: 0.1元/千tokens",
+    "2026-12-07"
+  ),
+  ...retireUnmetered(
+    "glm",
+    "zhipu-flash-free",
+    ["glm-4.7-flash", "glm-4.5-flash"],
+    "unverifiable",
+    "public-page https://docs.z.ai/devpack/overview (2026-12-07) — the Coding Plan is a subscription separate from the standard API prices at https://docs.z.ai/guides/overview/pricing.md",
+    "2026-12-07"
+  ),
   ...block(
     "mistral",
     "mistral",
@@ -579,5 +595,27 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "id-retired",
     "public-page https://platform.publicai.co/models (2026-12-04) — The model ID is absent from the gateway catalog",
     "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "ovhcloud",
+    "ovhcloud-anon",
+    [
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "Qwen3.6-27B",
+      "Mistral-Small-3.2-24B-Instruct-2506",
+      "Qwen2.5-VL-72B-Instruct",
+    ],
+    "ended",
+    "api-public https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions (2026-12-10) — Anonymous POST returned x-ratelimit-limit-year: 1 for Qwen3.6-27B and 429 with retry-after: 1819893 for the exhausted gpt-oss-20b. Anonymous access is capped at one request per model, IP and year.",
+    "2026-12-10"
+  ),
+  ...retireUnmetered(
+    "aihorde",
+    "aihorde-anon",
+    ["Qwen/Qwen3.8-Flash-Next"],
+    "no-models",
+    "api-public https://aihorde.net/api/v2/status/models?type=text (2026-12-10) — The worker feed does not list this model.",
+    "2026-12-10"
   ),
 ];

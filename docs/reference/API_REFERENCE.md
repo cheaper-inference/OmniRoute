@@ -85,6 +85,7 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `Idempotency-Key`        | Request   | Dedup key (5s window)                                                                                                                                                                                                                                                                                                                              |
 | `X-Request-Id`           | Request   | Alternative dedup key                                                                                                                                                                                                                                                                                                                              |
 | `x-omniroute-connection` | Request   | Pin a single-model request to one provider connection (account) by its id — see [Account pinning per request](#account-pinning-per-request)                                                                                                                                                                                                        |
+| `x-omniroute-priority`   | Request   | Set to `background` (case-insensitive) for work that can be deferred under local resource pressure. An omitted header or any other value uses interactive priority.                                                                                                                                                                                |
 | `X-OmniRoute-Cache`      | Response  | `HIT` or `MISS` (non-streaming)                                                                                                                                                                                                                                                                                                                    |
 | `X-OmniRoute-Idempotent` | Response  | `true` if deduplicated                                                                                                                                                                                                                                                                                                                             |
 | `X-OmniRoute-Progress`   | Response  | `enabled` if progress tracking on                                                                                                                                                                                                                                                                                                                  |
@@ -95,6 +96,12 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request) — always present on completion responses                                                                                                                                                                  |
 
 > Nginx note: if you rely on underscore headers (for example `x_session_id`), enable `underscores_in_headers on;`.
+
+Under high resource pressure, the gateway sheds background requests and interactive
+requests follow the usual admission rules. Under critical pressure, background
+requests are rejected without waiting for capacity. Background pressure responses
+return HTTP `503` with `error.code` set to `resource_pressure`, `error.reason` set to
+`background_shed`, and a `Retry-After` header.
 
 #### Account pinning per request
 
@@ -142,6 +149,8 @@ account per project:
 
 Source: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` and
 `src/sse/services/sessionAffinityPin.ts` (pin release and the missing-from-pool check).
+
+> **Dropped request fields:** when an upstream 400/422 rejects request fields and OmniRoute retries without them, the response carries `X-OmniRoute-Dropped-Fields` with the dropped field names, comma-separated and sorted (for example `seed, service_tier`; per-message fields read `messages.*.<name>`). It lists names only, never values, and is absent when nothing was dropped. Streaming and non-streaming responses both carry it.
 
 > **Cost telemetry headers:** non-streaming success responses also carry the `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimals; `0.0000000000` for free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, and `X-OmniRoute-Fallback-Attempts` (only when > 0), plus `X-OmniRoute-Request-Id` and `X-OmniRoute-Version`. These are emitted by chat completions, `/v1/responses`, `/v1/messages`, **and the media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, and `/v1/moderations` (always cost `0`). Media cost is computed per modality (per-image, per-second, per-character, per search-unit) when pricing is available, otherwise `0` (fail-open).
 
@@ -565,7 +574,10 @@ GET /v1/models?prefix=canonical    # only the full provider-id prefix
 | `canonical` | `claude/claude-sonnet-4-6`                                | One entry per model under the full provider-id prefix. Providers without a distinct alias (e.g. `antigravity/…`, `agy/…`) emit their single id here too, so nothing is lost. |
 
 A `dual`-mode mirror can also be recognised without the query parameter: it carries a `parent`
-field pointing at the primary id.
+field pointing at the primary id. Operator-defined metadata on an existing model (for example, its
+display name or token limits) applies to both rows when both forms are advertised. It does not
+change the published ids or the catalog's visibility rules. The response can still prefix duplicate
+display names to tell the rows apart.
 
 Clients that render a model picker should request `?prefix=alias` — this is what the
 [OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) does.
@@ -631,10 +643,10 @@ permissions continue to apply independently. The default catalog prefix mode rem
 
 ### No-thinking model variants
 
-For thinking-capable Claude models, `/v1/models` also advertises a **no-thinking** variant whose id is prefixed with `claude-3-omniroute-no-thinking/`:
+For thinking-capable Claude models, `/v1/models` also advertises a **no-thinking** variant whose id is prefixed with `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
 Selecting this id (e.g. in a Claude Code config that always attaches a `thinking` block) resolves back to the real `<provider>/<model>` with reasoning suppressed — `thinking:{type:"disabled"}` on the `/v1/messages` path, or the `reasoning`/`reasoning_effort` fields dropped on the `/v1/chat/completions` path. The variant is only listed for Claude-family models that support thinking **and** honor `disabled` (so e.g. adaptive-only models that reject `disabled` are excluded). Operators can force the variant on or off per model via `ModelSpec.noThinkingAlias`.
@@ -1047,6 +1059,8 @@ when any other field is set. For lite, `additionalQueries`, `systemPrompt` and e
 `contents` key except `text` and `highlights` are dropped before the call. The deprecated
 `subpages`, `subpageTarget`, `highlights.numSentences` and `highlights.highlightsPerUrl` are no
 longer forwarded.
+
+Keenable reads one optional field, `objective`, from `provider_options.keenable` or `provider_options["keenable-search"]`. It is trimmed, and dropped when empty or longer than 1,000 characters; when the field is absent the request body is unchanged. See the [Keenable Search API docs](https://docs.keenable.ai/api-reference/search) for how to write it.
 
 Cost accounting is the flat registry `costPerQuery`, except for Exa, which follows Exa's
 own pricing: $0.007 per call for `auto` (and the legacy `fast`) or $0.004 for `lite` (and the
@@ -1629,6 +1643,9 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | Strict trusted-loopback check before management auth/probe; sanitized FFmpeg/ffprobe availability and versions (no-store)                                                                                                                                                                                                                                                                    |
 | `/api/modality-bridge/video/extract` | POST       | Internal authenticated trusted-loopback byte broker; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; not a public upload API                                                                                                                                                                                                                    |
 
+The management health response includes `resourcePressure` with the guard's severity and reason,
+the latest sampled memory ratios and PSI `avg10` values, sustained-sample counts, and effective thresholds.
+
 ### Video frame drill-down
 
 `GET /api/v1/video-bridge/drilldown` reads a tenant-bound opaque handle returned in
@@ -1769,7 +1786,7 @@ These endpoints mirror Gemini's API format for clients that expect native Gemini
 | Endpoint                 | Method | Description                                            |
 | ------------------------ | ------ | ------------------------------------------------------ |
 | `/api/init`              | GET    | Start background sync services (management auth)       |
-| `/api/tags`              | GET    | Ollama-compatible model tags (for Ollama clients)      |
+| `/api/tags`              | GET    | Legacy fixed Ollama tags list; use `/v1/api/tags`      |
 | `/api/restart`           | POST   | Trigger graceful server restart                        |
 | `/api/shutdown`          | POST   | Trigger graceful server shutdown                       |
 | `/api/system/env/repair` | POST   | Repair OAuth provider environment variables            |
@@ -1922,9 +1939,17 @@ For clients that use Ollama's API format:
 # Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Model listing (Ollama format)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+`GET /api/tags` at the root is legacy. It returns a fixed sample list (`open-sse/config/ollamaModels.ts`), not the model catalog, and it sits in the management route tier, so an inference API key does not authorize it. Ollama clients should use `/v1/api/tags`.
+
+Set the Ollama base URL to `https://your-host.example/v1` and send
+`Authorization: Bearer YOUR_API_KEY` to list models from the same catalog as `/v1/models`.
 
 Requests are automatically translated between Ollama and internal formats.
 
@@ -1957,7 +1982,7 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 Notes:
 
-- The tokenized aliases reuse the same handlers as `/v1/*` and `/api/tags`; response shapes stay identical.
+- The tokenized Ollama tags alias and `/v1/api/tags` use the same model catalog.
 - Prefer `Authorization: Bearer ...` whenever the client supports custom headers.
 - URL-based tokens may appear in reverse-proxy logs, browser history, and telemetry outside OmniRoute. Treat them as a compatibility option, not the default authentication mode.
 

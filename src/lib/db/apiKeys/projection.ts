@@ -38,6 +38,7 @@ import { SYSTEM_API_KEY_SOURCE } from "./systemKey";
 import type { AccessSchedule, RateLimitRule } from "./types";
 
 interface ApiKeyView extends Record<string, unknown> {
+  key?: string | null;
   id?: string;
   modelAccessMode: ModelAccessMode;
   allowedModels: string[];
