@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b446",
+    "batchId": "b447",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b446-0950c92df528",
-    "candidateSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
-    "baseSha": "2e563b26a930812b555295691073d2feac4d1a99",
-    "treeSha": "0491edda7c1748d2c5529a34a4247a1e6ff05a07",
+    "candidateRef": "omni-queue/release-v3.8.56/b447-161aa25f3663",
+    "candidateSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
+    "baseSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+    "treeSha": "4397a0a616d17204c8bb68658f86b86b5f0c52b2",
     "prs": [
       {
-        "n": 22893,
-        "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
-        "title": "chore(deps): refresh project dependencies to current minor and patch releases",
-        "author": "backryun",
-        "labeledAt": "2026-12-17T12:51:13Z"
+        "n": 23149,
+        "head": "90d38f7de47dca9c921009c1a20451b479eebda8",
+        "title": "fix(dashboard): only call a setup connection test successful when the key was verified",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T13:09:57Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T13:07:45.203Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T13:13:27.610Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
@@ -128,11 +128,24 @@
         "title": "chore(release): prov3 train of 8 PRs for v3.8.56 (2026-12-16)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-17T12:43:59Z"
+      },
+      {
+        "n": 22893,
+        "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
+        "title": "chore(deps): refresh project dependencies to current minor and patch releases",
+        "author": "backryun",
+        "labeledAt": "2026-12-17T12:51:13Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+      "ref": "omni-queue/release-v3.8.56/b446-0950c92df528",
+      "status": "green",
+      "startedAt": "2026-12-17T13:07:45.203Z",
+      "signatures": []
+    },
     {
       "baseSha": "2e563b26a930812b555295691073d2feac4d1a99",
       "ref": "omni-queue/release-v3.8.56/b445-2e563b26a930",
@@ -195,75 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-17T06:24:57.670Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
-      "ref": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
-      "status": "green",
-      "startedAt": "2026-12-17T06:04:54.461Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 447,
-    "ciRuns": 324,
-    "landedPrs": 754,
-    "landedBatches": 297,
+    "batchSeq": 448,
+    "ciRuns": 325,
+    "landedPrs": 755,
+    "landedBatches": 298,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T17:02:43.465Z",
-      "type": "land-blessed",
-      "batchId": "b399",
-      "prs": [
-        23073
-      ],
-      "sha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49853621236"
-    },
-    {
-      "at": "2026-12-16T17:02:47.190Z",
-      "type": "landed",
-      "batchId": "b399",
-      "prs": [
-        23073
-      ],
-      "sha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49853621236"
-    },
-    {
-      "at": "2026-12-16T17:03:31.465Z",
-      "type": "batch-started",
-      "batchId": "b400",
-      "prs": [
-        22512,
-        21399,
-        23092,
-        23015,
-        22894,
-        21057
-      ],
-      "sha": "d1179a7c4389808dcaea3a795396cfb78679c729",
-      "detail": "6 PR(s) on b4991eaa5676; window 10",
-      "labeledAt": {
-        "21057": "2026-12-16T16:59:29Z",
-        "21399": "2026-12-16T16:48:09Z",
-        "22512": "2026-12-16T16:39:38Z",
-        "22894": "2026-12-16T16:55:26Z",
-        "23015": "2026-12-16T16:54:13Z",
-        "23092": "2026-12-16T16:51:26Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49853621236"
-    },
     {
       "at": "2026-12-16T17:10:35.098Z",
       "type": "batch-started",
@@ -3052,9 +3011,48 @@
       ],
       "sha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50064643674"
+    },
+    {
+      "at": "2026-12-17T13:32:38.391Z",
+      "type": "land-blessed",
+      "batchId": "b446",
+      "prs": [
+        22893
+      ],
+      "sha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50064643674"
+    },
+    {
+      "at": "2026-12-17T13:32:41.425Z",
+      "type": "landed",
+      "batchId": "b446",
+      "prs": [
+        22893
+      ],
+      "sha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50064643674"
+    },
+    {
+      "at": "2026-12-17T13:33:30.339Z",
+      "type": "batch-started",
+      "batchId": "b448",
+      "prs": [
+        23155,
+        23174
+      ],
+      "sha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+      "detail": "2 PR(s) on 161aa25f3663; window 9; stacked on b447, compared with 1810f2bf5738",
+      "labeledAt": {
+        "23155": "2026-12-17T13:21:10Z",
+        "23174": "2026-12-17T13:23:18Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50064643674"
     }
   ],
-  "updatedAt": "2026-12-17T13:32:35.895Z",
+  "updatedAt": "2026-12-17T13:33:31.979Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3065,22 +3063,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T13:12:51.861Z",
+  "lastFullReadAt": "2026-12-17T13:32:49.710Z",
   "stack": [
     {
-      "batchId": "b447",
-      "candidateRef": "omni-queue/release-v3.8.56/b447-161aa25f3663",
-      "candidateSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-      "baseSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+      "batchId": "b448",
+      "candidateRef": "omni-queue/release-v3.8.56/b448-42c31637221c",
+      "candidateSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
+      "baseSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
       "compareSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "treeSha": "4397a0a616d17204c8bb68658f86b86b5f0c52b2",
+      "treeSha": "f5dcd9ef9b026cefa7f5d5e495e5452a39d701b4",
       "prs": [
         {
-          "n": 23149,
-          "head": "90d38f7de47dca9c921009c1a20451b479eebda8",
-          "title": "fix(dashboard): only call a setup connection test successful when the key was verified",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T13:09:57Z"
+          "n": 23155,
+          "head": "6668c417e88a59836a2893c16fb3820cf5635b93",
+          "title": "fix(resilience): treat cyber_policy 403 as a request-scoped safety refusal",
+          "author": "dakaribeckerer-art",
+          "labeledAt": "2026-12-17T13:21:10Z"
+        },
+        {
+          "n": 23174,
+          "head": "43b48164070f5881ccd226be3d685b2b0bd7a7fa",
+          "title": "fix(mcp): answer a GET subscription at once",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-17T13:23:18Z"
         }
       ],
       "chainPrs": [
@@ -3195,14 +3200,17 @@
           "title": "chore(deps): refresh project dependencies to current minor and patch releases",
           "author": "backryun",
           "labeledAt": "2026-12-17T12:51:13Z"
+        },
+        {
+          "n": 23149,
+          "head": "90d38f7de47dca9c921009c1a20451b479eebda8",
+          "title": "fix(dashboard): only call a setup connection test successful when the key was verified",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T13:09:57Z"
         }
       ],
-      "startedAt": "2026-12-17T13:13:27.610Z",
+      "startedAt": "2026-12-17T13:33:25.867Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T13:32:35.895Z"
-  }
+  ]
 }
