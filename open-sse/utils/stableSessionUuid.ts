@@ -13,6 +13,30 @@ import { createHash } from "node:crypto";
 import { generateSessionId } from "../services/sessionManager.ts";
 import { resolveOpencodeSessionIdentity } from "./opencodeSessionIdentity.ts";
 
+type FingerprintBody = Record<string, unknown>;
+
+/**
+ * The body the conversation fingerprint reads. The shared fingerprint knows `messages` and a
+ * list `input`; a Responses body can also carry a plain string `input` (one user turn) and
+ * `instructions` (its system prompt), and without them two different conversations would share
+ * one fingerprint. Both are folded into the shape the fingerprint reads.
+ */
+function fingerprintBody(body: unknown): FingerprintBody {
+  const source = (body && typeof body === "object" ? body : {}) as FingerprintBody;
+  const next: FingerprintBody = { ...source, model: undefined };
+  if (typeof source.input === "string" && source.input.trim()) {
+    next.input = [{ role: "user", content: source.input }];
+  }
+  if (
+    typeof source.instructions === "string" &&
+    source.instructions.trim() &&
+    next.system === undefined
+  ) {
+    next.system = source.instructions;
+  }
+  return next;
+}
+
 export function stableSessionUuid(
   scope: string,
   body: unknown,
@@ -20,9 +44,7 @@ export function stableSessionUuid(
 ): string | null {
   const explicit = resolveOpencodeSessionIdentity(clientHeaders, body);
   // The model is left out: a fallback to another model must not start a new session.
-  const fingerprint = explicit
-    ? null
-    : generateSessionId({ ...(body as Record<string, unknown>), model: undefined });
+  const fingerprint = explicit ? null : generateSessionId(fingerprintBody(body));
   const identity = explicit
     ? `session:${explicit}`
     : fingerprint

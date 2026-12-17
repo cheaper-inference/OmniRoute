@@ -85,6 +85,24 @@ export function preserveOpencodeSessionIdentity(
   if (sessionId) headers["x-opencode-session"] = sessionId;
 }
 
+/** The xAI executors read the conversation key from the translated Responses body, which has no `metadata`. */
+const GROK_CONVERSATION_PROVIDERS = new Set(["xai", "xai-oauth", "grok-cli"]);
+
+/**
+ * Carry a client session id from the original body (`metadata.session_id`, `metadata.user_id`)
+ * into the executor client headers for the Grok executors. The Chat to Responses translation
+ * drops `metadata`, so without this the executors fall back to the conversation fingerprint and
+ * two requests of one client session get different keys.
+ */
+export function preserveGrokSessionIdentity(
+  headers: Record<string, string>,
+  request?: { provider?: string; body?: unknown }
+): void {
+  if (!request?.provider || !GROK_CONVERSATION_PROVIDERS.has(request.provider)) return;
+  const sessionId = resolveOpencodeSessionIdentity(headers, request.body);
+  if (sessionId) headers["x-session-id"] = sessionId;
+}
+
 export interface OpencodeSessionBody {
   model?: string;
   system?: unknown;
