@@ -55,7 +55,6 @@ import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFilteri
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
-  activeClaudeResetMs,
   claudeQuotaMatchesModel,
   isActiveClaudeExhaustion,
   isBlockingClaudeQuota,
@@ -73,8 +72,6 @@ import {
   MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT,
   decisionForLatestClaudeReset,
   hasProvenClaudeAccountHeadroom,
-  isActiveClaudeExhaustion,
-  isBlockingClaudeQuota,
   isOverageOnlyClaudeRejection,
   type ClaudeQuotaScopeDecision,
   type ClaudeResponseHeaders,
