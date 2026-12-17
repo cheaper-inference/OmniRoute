@@ -22,6 +22,24 @@ import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.
 import { getCodexBackendIdentityHeaders } from "@omniroute/open-sse/config/codexClient.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { resolveConnectionUpstreamOverrides } from "@omniroute/open-sse/handlers/chatCore/connectionUpstreamOverrides.ts";
+import {
+  createAntigravityCliFetch,
+  type AntigravityFetchLike,
+} from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
+
+export function getOAuthTestFetcher(connection: {
+  provider?: unknown;
+  providerSpecificData?: unknown;
+}): AntigravityFetchLike {
+  const provider =
+    typeof connection?.provider === "string" ? connection.provider.toLowerCase() : "";
+  if (provider === "antigravity" || provider === "agy") {
+    return createAntigravityCliFetch(getAntigravityClientProfile(connection as never), {
+      provider,
+    });
+  }
+  return fetch;
+}
 
 // Real model-surface probe for antigravity/agy. The previous probe only hit the
 // OAuth userinfo endpoint, which is NOT geo-restricted — so "Test Connection"
@@ -56,7 +74,7 @@ async function buildAntigravityProbe(
     try {
       const discoveredProjectId = await ensureAntigravityProjectAssigned(
         accessToken,
-        fetch,
+        createAntigravityCliFetch(profile, { provider: "antigravity" }),
         profile,
         AbortSignal.timeout(8000),
         async (upstreamErrorBody) => {
@@ -86,7 +104,7 @@ async function buildAntigravityProbe(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
-      Accept: "text/event-stream",
+      ...(profile !== "cli" ? { Accept: "text/event-stream" } : {}),
       ...getAntigravityContentHeaders(profile, accessToken),
     },
     body: JSON.stringify({
