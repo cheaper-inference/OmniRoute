@@ -102,7 +102,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Consolidating the duplicate Moonshot API entry under Kimi (#20090) leaves 383.
 // The prov2 train adds Obscurify (#18463), Pareto (#19238), Infomaniak (#19770),
 // IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
-const APIKEY_PROVIDER_COUNT = 389;
+// The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
+// AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
+const APIKEY_PROVIDER_COUNT = 396;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -138,7 +140,10 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
     ["bharatcode", "APIKEY_PROVIDERS_BHARATCODE"],
+    ["bf16", "APIKEY_PROVIDERS_BF16"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
+    ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
@@ -184,8 +189,10 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
-test("OAuth catalog includes 34 providers, including both QwenWork editions and Hermes Ultra", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+// InfCode (#18820, prov3 train) adds "inf-code" (33 → 34) and Hermes Ultra adds one (34 → 35).
+test("OAuth catalog includes 35 providers, including both QwenWork editions and Hermes Ultra", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 35);
+  assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
 });

@@ -1551,6 +1551,39 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
       "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
   },
+  aigrow: {
+    id: "aigrow",
+    serviceKinds: ["llm"],
+    alias: "aigrow",
+    name: "AIGROW",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "AG",
+    passthroughModels: true,
+    website: "https://aigrow.gg/ai-api",
+    authHint:
+      "Sign in at https://aigrow.gg/dashboard, open API access, create a key and paste it here as a Bearer token.",
+    apiHint:
+      "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
+  },
+  dagon: {
+    id: "dagon",
+    serviceKinds: ["llm"],
+    alias: "dagon",
+    name: "Dagon Inference",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "DG",
+    passthroughModels: true,
+    website: "https://inference.dagon.so",
+    authHint:
+      "Use a prepaid Dagon Inference API key (it starts with gk_); see https://inference.dagon.so/docs.",
+    apiHint:
+      "OpenAI-compatible API at https://inference.dagon.so/v1 (Chat Completions and Responses) with Bearer authentication; " +
+      "the Anthropic-compatible messages endpoint at https://inference.dagon.so/v1/messages accepts x-api-key. " +
+      "The public /v1/models catalog lists each model's context window and maximum output tokens; " +
+      "server-side web search is not supported.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
@@ -1860,5 +1893,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://iteracompute.com/api-keys",
     serviceKinds: ["llm"],
     passthroughModels: true,
+  },
+  // ModAPI (https://modapi.ai) — pay-as-you-go API gateway. OpenAI-compatible /v1;
+  // /v1/models needs the key, so models are discovered live after the key is saved.
+  modapi: {
+    id: "modapi",
+    serviceKinds: ["llm"],
+    alias: "modapi",
+    name: "ModAPI",
+    icon: "hub",
+    color: "#111827",
+    textIcon: "MA",
+    passthroughModels: true,
+    website: "https://modapi.ai",
+    apiKeyUrl: "https://modapi.ai/keys",
+    apiHint:
+      "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
 };

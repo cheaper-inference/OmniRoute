@@ -88,6 +88,11 @@ function toolOutputContentToString(output: unknown): string {
  * can carry them to the downstream model — the `tool` message itself is
  * text-only on Chat Completions, which is why the placeholder exists (#8459).
  */
+// "original" is a Responses detail level, not a Chat Completions detail level.
+function toChatImageDetail(detail: unknown): unknown {
+  return detail === "original" ? "high" : detail;
+}
+
 function toolOutputImagesToChatParts(
   output: unknown,
   droppedImages: Set<unknown>,
@@ -110,7 +115,7 @@ function toolOutputImagesToChatParts(
     }
     const part: JsonRecord = { type: "image_url", image_url: { url } };
     if (rec.detail !== undefined) {
-      (part.image_url as JsonRecord).detail = rec.detail;
+      (part.image_url as JsonRecord).detail = toChatImageDetail(rec.detail);
     }
     images.push(part);
   }
@@ -467,7 +472,7 @@ export function openaiResponsesToOpenAIRequest(
                 image_url: { url: requireInputImageUrl(contentItem) },
               };
               if (contentItem.detail !== undefined) {
-                (imgResult.image_url as JsonRecord).detail = contentItem.detail;
+                (imgResult.image_url as JsonRecord).detail = toChatImageDetail(contentItem.detail);
               }
               return imgResult;
             }
