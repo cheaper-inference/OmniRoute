@@ -205,6 +205,16 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
 
 > **Note:** Credentials are preserved unless you explicitly send non-empty replacements. Sending empty strings for `username`/`password` will keep the stored values.
 
+### Recovering a Cloudflare Relay
+
+For a Cloudflare Worker, use **Repair** or **Redeploy** on the existing row.
+OmniRoute verifies the account, Worker name and production endpoint, then
+verifies the Worker before saving the result back to that row. This preserves
+custom domains, assignments, and pool position, and upgrades legacy plaintext
+credentials to `relayAuthEnc` when `STORAGE_ENCRYPTION_KEY` is active. See
+[Relay Troubleshooting](../reference/RELAY_TROUBLESHOOTING.md) for the backup,
+retry, and verification procedure.
+
 ### Deleting a Proxy
 
 ```bash

@@ -15384,10 +15384,60 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxy › cloudflare deploy"
+      summary: Deploy a new Cloudflare relay or recover the selected Worker in place
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, apiToken]
+              properties:
+                accountId:
+                  type: string
+                apiToken:
+                  type: string
+                  writeOnly: true
+                projectName:
+                  type: string
+                  description: Production Worker name
+                proxyId:
+                  type: string
+                  description: Existing Cloudflare registry entry selected for recovery
+                replaceAuth:
+                  type: boolean
+                  default: false
+                  description: Request a new credential. An existing pending operation always resumes.
       responses:
         "200":
-          description: OK
+          description: Worker verified. The response identifies the saved registry row.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, verified, poolProxyId, relayUrl]
+                properties:
+                  success:
+                    type: boolean
+                  verified:
+                    type: boolean
+                  poolProxyId:
+                    type: string
+                  relayUrl:
+                    type: string
+                    format: uri
+        "400":
+          description: Invalid deployment or metadata
+        "404":
+          description: Selected proxy not found
+        "409":
+          description: Verify the Worker identity, existing deployment or replacement confirmation.
+        "500":
+          description: Could not persist local state. Check error.details.pending before retrying.
+        "502":
+          description: Cloudflare operation or endpoint verification incomplete
+        "504":
+          description: Operation interrupted. Resume with the same account, Worker and selection.
   /api/settings/proxy/deno-deploy:
     post:
       tags:

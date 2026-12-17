@@ -64,6 +64,96 @@ import {
 } from "./proxyRegistryData";
 import Notice from "@/shared/components/Notice";
 
+function RelayRecoveryActions({
+  info,
+  canRedeploy,
+  rejected,
+  busy,
+  error,
+  onRepair,
+}: {
+  info: NonNullable<ProxyItem["relayInfo"]>;
+  canRedeploy: boolean;
+  rejected: boolean;
+  busy: boolean;
+  error?: string;
+  onRepair: () => void;
+}) {
+  const t = useTranslations("proxyRegistry");
+  const pending = Boolean(info.deployment?.pending);
+  const needsRepair = info.authMissing || pending || rejected;
+  return (
+    <>
+      {(needsRepair || info.repairMode === "redeploy" || canRedeploy) && (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="build"
+          onClick={onRepair}
+          loading={busy}
+          title={t("relayRepairTooltip")}
+        >
+          {needsRepair ? t("repair") : t("relayRedeploy")}
+        </Button>
+      )}
+      {pending && (
+        <Badge variant="warning" size="sm" className="ml-1">
+          {t("relayDeploymentPending")}
+        </Badge>
+      )}
+      {info.authMissing && (
+        <Badge variant="warning" size="sm" className="ml-1">
+          {info.authState === "undecryptable" ? t("relayAuthUnreadable") : t("relayAuthMissing")}
+        </Badge>
+      )}
+      {error && (
+        <span className="ml-1 text-3xs text-error" title={error}>
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+function isRelayDeployEnabled(
+  type: string,
+  flags: { showCloudflareRelay: boolean; showVercelRelay: boolean; showDenoRelay: boolean }
+) {
+  return (
+    (type === "cloudflare" && flags.showCloudflareRelay) ||
+    (type === "vercel" && flags.showVercelRelay) ||
+    (type === "deno" && flags.showDenoRelay)
+  );
+}
+
+function resolvedRelayNotesField(
+  formNotes: string,
+  editingRelay: ProxyItem["relayInfo"] | undefined
+): Record<string, string | null> {
+  if (editingRelay?.isRelay && formNotes === (editingRelay.userNotes ?? "")) {
+    return {};
+  }
+  return { notes: formNotes.trim() || null };
+}
+
+async function requestRelayRepair(
+  item: ProxyItem,
+  t: ReturnType<typeof useTranslations>
+): Promise<{ status: "repaired" | "noop" | "redeploy" } | { status: "error"; message: string }> {
+  const res = await fetch(`/api/settings/proxies/${item.id}/repair-relay`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: item.id }),
+  });
+  const parsed = repairRelayResponseSchema.safeParse(await res.json());
+  const data = parsed.success ? parsed.data : {};
+  if (!res.ok) {
+    if (res.status === 409) return { status: "redeploy" };
+    return { status: "error", message: data.error?.message || t("relayRepairFailed") };
+  }
+  return { status: data.repaired ? "repaired" : "noop" };
+}
+
 export default function ProxyRegistryManager({
   onRedeployRelay,
   showVercelRelay = false,
@@ -131,6 +221,7 @@ export default function ProxyRegistryManager({
   const bulkImportDescId = useId();
 
   const editingId = useMemo(() => form.id || "", [form.id]);
+  const editingRelay = items.find((item) => item.id === editingId)?.relayInfo;
 
   const activeLoad = useRef<AbortController | null>(null);
   const loadFailure = t("errorLoadFailed");
@@ -198,7 +289,25 @@ export default function ProxyRegistryManager({
       setError,
       t(action === "delete" ? "batchDeleteFailed" : "batchStatusFailed")
     );
-  const handleAutoTestAll = () => hookHandleAutoTestAll(setError, setTestById);
+  const singleProbe = useRef<{ id: string; controller: AbortController } | null>(null);
+  const batchRecoveries = useRef<Set<string> | null>(null);
+  const handleAutoTestAll = async () => {
+    const recovered = new Set<string>();
+    batchRecoveries.current = recovered;
+    try {
+      await hookHandleAutoTestAll(setError, (update) => {
+        setTestById((previous) => {
+          const results = typeof update === "function" ? update(previous) : update;
+          if (!recovered.size) return results;
+          const next = { ...results };
+          for (const id of recovered) next[id] = previous[id] ?? null;
+          return next;
+        });
+      });
+    } finally {
+      if (batchRecoveries.current === recovered) batchRecoveries.current = null;
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -226,7 +335,7 @@ export default function ProxyRegistryManager({
       username: "",
       password: "",
       region: item.region || "",
-      notes: item.notes || "",
+      notes: item.relayInfo?.isRelay ? (item.relayInfo.userNotes ?? "") : item.notes || "",
       status: item.status || "active",
       family: item.family || "auto",
     });
@@ -240,9 +349,12 @@ export default function ProxyRegistryManager({
     if (testingId) return;
     setTestingId(item.id);
     setTestById((prev) => ({ ...prev, [item.id]: null }));
+    const controller = new AbortController();
+    singleProbe.current = { id: item.id, controller };
     try {
       const res = await fetch("/api/settings/proxy/test", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           proxyId: item.id,
@@ -254,6 +366,7 @@ export default function ProxyRegistryManager({
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         setTestById((prev) => ({
           ...prev,
@@ -262,15 +375,48 @@ export default function ProxyRegistryManager({
         return;
       }
       setTestById((prev) => ({ ...prev, [item.id]: { success: true, ...data } }));
-    } catch (e: any) {
-      setTestById((prev) => ({ ...prev, [item.id]: { success: false, error: e?.message } }));
+    } catch (e: unknown) {
+      if (controller.signal.aborted) return;
+      setTestById((prev) => ({
+        ...prev,
+        [item.id]: {
+          success: false,
+          error: e instanceof Error ? e.message : t("failed"),
+        },
+      }));
     } finally {
+      if (singleProbe.current?.controller === controller) {
+        singleProbe.current = null;
+        setTestingId(null);
+      }
+    }
+  };
+
+  const refreshRecovered = (id: string) => {
+    batchRecoveries.current?.add(id);
+    if (singleProbe.current?.id === id) {
+      singleProbe.current.controller.abort();
+      singleProbe.current = null;
       setTestingId(null);
     }
+    setTestById((prev) => ({ ...prev, [id]: null }));
+    void load();
   };
 
   const handleRepairRelay = async (item: ProxyItem) => {
     if (repairingId || !item.relayInfo?.isRelay) return;
+    if (
+      onRedeployRelay &&
+      !isRelayDeployEnabled(item.type, { showCloudflareRelay, showVercelRelay, showDenoRelay })
+    ) {
+      setRepairErrorById((prev) => ({ ...prev, [item.id]: t("relayDeploymentDisabled") }));
+      return;
+    }
+    const onRecovered = () => refreshRecovered(item.id);
+    if (item.type === "cloudflare" && onRedeployRelay) {
+      onRedeployRelay(item, onRecovered);
+      return;
+    }
     setRepairingId(item.id);
     setRepairErrorById((prev) => {
       const next = { ...prev };
@@ -278,27 +424,15 @@ export default function ProxyRegistryManager({
       return next;
     });
     try {
-      const res = await fetch(`/api/settings/proxies/${item.id}/repair-relay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: item.id }),
-      });
-      const parsed = repairRelayResponseSchema.safeParse(await res.json());
-      const data = parsed.success ? parsed.data : {};
-      if (!res.ok) {
-        if (res.status === 409 && onRedeployRelay) {
-          onRedeployRelay(item);
-          return;
-        }
-        const message =
-          res.status === 409
-            ? t("relayRepairRedeployRequired")
-            : data.error?.message || t("relayRepairFailed");
-        setRepairErrorById((prev) => ({ ...prev, [item.id]: message }));
-        return;
-      }
-      if (data.repaired) {
-        await load();
+      const outcome = await requestRelayRepair(item, t);
+      if (outcome.status === "redeploy") {
+        if (onRedeployRelay) onRedeployRelay(item, onRecovered);
+        else
+          setRepairErrorById((prev) => ({ ...prev, [item.id]: t("relayRepairRedeployRequired") }));
+      } else if (outcome.status === "error") {
+        setRepairErrorById((prev) => ({ ...prev, [item.id]: outcome.message }));
+      } else if (outcome.status === "repaired") {
+        onRecovered();
       }
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : t("relayRepairFailed");
@@ -328,7 +462,7 @@ export default function ProxyRegistryManager({
       host: (form.host || "").trim(),
       port: Number(form.port || 8080),
       region: (form.region || "").trim() || null,
-      notes: (form.notes || "").trim() || null,
+      ...resolvedRelayNotesField(form.notes || "", editingRelay),
       status: form.status,
       family: form.family || "auto",
     };
@@ -860,32 +994,17 @@ export default function ProxyRegistryManager({
                         >
                           {t("test")}
                         </Button>
-                        {item.relayInfo?.isRelay &&
-                          (item.relayInfo.repairMode === "redeploy" ||
-                            item.relayInfo.repairMode === "recovered") && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              icon="build"
-                              onClick={() => void handleRepairRelay(item)}
-                              loading={repairingId === item.id}
-                              title={t("relayRepairTooltip")}
-                            >
-                              {t("repair")}
-                            </Button>
-                          )}
-                        {item.relayInfo?.isRelay && item.relayInfo.authMissing && (
-                          <Badge variant="warning" size="sm" className="ml-1">
-                            {t("relayAuthMissing")}
-                          </Badge>
-                        )}
-                        {repairErrorById[item.id] && (
-                          <span
-                            className="ml-1 text-3xs text-error"
-                            title={repairErrorById[item.id]}
-                          >
-                            {t("relayRepairError")}
-                          </span>
+                        {item.relayInfo?.isRelay && (
+                          <RelayRecoveryActions
+                            info={item.relayInfo}
+                            canRedeploy={Boolean(
+                              item.type === "cloudflare" && showCloudflareRelay && onRedeployRelay
+                            )}
+                            rejected={testById[item.id]?.authStatus === "rejected"}
+                            busy={repairingId === item.id}
+                            error={repairErrorById[item.id]}
+                            onRepair={() => void handleRepairRelay(item)}
+                          />
                         )}
                         <Button
                           size="sm"
@@ -939,9 +1058,11 @@ export default function ProxyRegistryManager({
             />
             <Select
               label={t("labelType")}
+              disabled={editingRelay?.isRelay}
               value={form.type}
               onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}
             >
+              {editingRelay?.isRelay && <option value={form.type}>{form.type}</option>}
               <option value="http">HTTP</option>
               <option value="https">HTTPS</option>
               <option value="socks5">SOCKS5</option>
@@ -969,6 +1090,7 @@ export default function ProxyRegistryManager({
             />
             <Input
               label={t("labelUsername")}
+              disabled={editingRelay?.isRelay}
               value={form.username}
               autoComplete="off"
               data-1p-ignore="true"
@@ -979,6 +1101,7 @@ export default function ProxyRegistryManager({
             <Input
               type="password"
               label={t("labelPassword")}
+              disabled={editingRelay?.isRelay}
               value={form.password}
               autoComplete="new-password"
               data-1p-ignore="true"

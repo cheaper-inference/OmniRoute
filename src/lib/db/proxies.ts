@@ -144,7 +144,7 @@ function clearLegacyProxyForAssignment(
   return "cleared";
 }
 
-function insertProxyRow(
+export function insertProxyRow(
   db: ReturnType<typeof getDbInstance>,
   id: string,
   payload: ProxyPayload,
@@ -449,18 +449,22 @@ export async function updateProxy(
   // No status filtering here: callers own the status they send. Writes that must
   // preserve the stored status filter it in upsertProxy before calling this.
   const db = getDbInstance();
-  const existing = await getProxyById(id, { includeSecrets: true });
-  if (!existing) return null;
-
-  if (
-    !options?.skipSubscriptionCheck &&
-    payload.subscriptionId !== undefined &&
-    payload.subscriptionId !== null
-  ) {
-    assertSubscriptionExists(db, payload.subscriptionId);
-  }
-
-  updateProxyRow(db, id, existing, payload, new Date().toISOString());
+  // Read and merge in the same transaction so a concurrent relay promotion
+  // cannot be lost to a metadata write based on an older credential.
+  const updated = db.transaction(() => {
+    const existing = getProxyRowById(db, id, { includeSecrets: true });
+    if (!existing) return false;
+    if (
+      !options?.skipSubscriptionCheck &&
+      payload.subscriptionId !== undefined &&
+      payload.subscriptionId !== null
+    ) {
+      assertSubscriptionExists(db, payload.subscriptionId);
+    }
+    updateProxyRow(db, id, existing, payload, new Date().toISOString());
+    return true;
+  })();
+  if (!updated) return null;
 
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
@@ -827,14 +831,31 @@ export async function deleteProxyById(id: string, options?: { force?: boolean })
     throw err;
   }
 
-  if (force && usage.count > 0) {
-    // Account proxyId references intentionally remain as unresolved required bindings.
-    // Only an explicit account edit may unbind them; clearing them here would make
-    // the next request silently fall back to direct egress.
-    db.prepare("DELETE FROM proxy_assignments WHERE proxy_id = ?").run(id);
-  }
-
-  const result = db.prepare("DELETE FROM proxy_registry WHERE id = ?").run(id);
+  const result = db.transaction(() => {
+    const pending = db
+      .prepare(
+        "SELECT 1 FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NOT NULL"
+      )
+      .get(id);
+    if (pending) {
+      throw Object.assign(new Error("Resume the pending deployment before deleting this relay."), {
+        status: 409,
+        code: "relay_deployment_pending",
+      });
+    }
+    if (force && usage.count > 0) {
+      // Account proxyId references intentionally remain as unresolved required bindings.
+      // Only an explicit account edit may unbind them; clearing them here would make
+      // the next request silently fall back to direct egress.
+      db.prepare("DELETE FROM proxy_assignments WHERE proxy_id = ?").run(id);
+    }
+    // Some SQLite connections run without foreign key cascades. Release
+    // the completed Worker identity in the same transaction as its proxy.
+    db.prepare("DELETE FROM proxy_relay_deployments WHERE proxy_id=? AND operation_id IS NULL").run(
+      id
+    );
+    return db.prepare("DELETE FROM proxy_registry WHERE id = ?").run(id);
+  })();
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   return result.changes > 0;
