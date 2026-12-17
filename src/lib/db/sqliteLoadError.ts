@@ -49,7 +49,7 @@ export function isSqliteDriverUnavailableError(error: unknown): boolean {
     message.includes("Nenhum driver SQLite disponível") ||
     message.includes("Chame ensureDbInitialized() no startup") ||
     message.includes("sql.js WASM ainda não foi pré-inicializado") ||
-    message.includes("No SQLite driver available") ||
+    message.includes("[DB] No SQLite driver available") ||
     message.includes("Call ensureDbInitialized() at startup") ||
     message.includes("sql.js WASM has not been pre-initialized yet")
   );

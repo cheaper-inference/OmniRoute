@@ -83,6 +83,13 @@ test("isSqliteDriverUnavailableError returns false for unrelated errors", () => 
     isSqliteDriverUnavailableError(Object.assign(new Error(), { code: "SQLITE_BUSY" })),
     false
   );
+  // Another module throws a similar sentence without the core.ts "[DB]" prefix.
+  assert.equal(
+    isSqliteDriverUnavailableError(
+      new Error("No SQLite driver available for assessment migration")
+    ),
+    false
+  );
 });
 
 test("isSqliteDriverUnavailableError recognizes an error with only the driver code", () => {
@@ -92,7 +99,7 @@ test("isSqliteDriverUnavailableError recognizes an error with only the driver co
 
 test("isSqliteDriverUnavailableError recognizes English messages without a code", () => {
   for (const message of [
-    "No SQLite driver available",
+    "[DB] No SQLite driver available",
     "Call ensureDbInitialized() at startup",
     "sql.js WASM has not been pre-initialized yet",
   ]) {
