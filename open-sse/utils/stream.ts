@@ -1800,7 +1800,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     controller: TransformStreamDefaultController<Uint8Array>,
     payload: unknown
   ): boolean => {
-    const failure = prepareTranslatedStreamFailure(payload);
+    const failure = prepareTranslatedStreamFailure(payload, targetFormat === FORMATS.OPENAI);
     if (!failure) return false;
     observeBuyerCostMicro(payload);
     failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
