@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 427,
-    "ciRuns": 304,
+    "batchSeq": 428,
+    "ciRuns": 305,
     "landedPrs": 705,
     "landedBatches": 279,
     "redBatches": 31,
@@ -108,19 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T12:17:10.925Z",
-      "type": "land-blessed",
-      "batchId": "b380",
-      "prs": [
-        22774,
-        21159,
-        22365
-      ],
-      "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
-    },
     {
       "at": "2026-12-16T12:17:14.812Z",
       "type": "landed",
@@ -3094,9 +3081,25 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
+    },
+    {
+      "at": "2026-12-17T04:05:06.800Z",
+      "type": "batch-started",
+      "batchId": "b428",
+      "prs": [
+        23119
+      ],
+      "sha": "6b8e557873826f5481421230a44a59b146be985c",
+      "detail": "1 PR(s) on 13d8a2e7b87b; window 10; stacked on b427, compared with a113cb131d91",
+      "labeledAt": {
+        "23119": "2026-12-17T04:03:37Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49972606022"
     }
   ],
-  "updatedAt": "2026-12-17T03:57:38.067Z",
+  "updatedAt": "2026-12-17T04:05:08.628Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3107,5 +3110,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T03:57:34.310Z"
+  "lastFullReadAt": "2026-12-17T04:04:24.499Z",
+  "stack": [
+    {
+      "batchId": "b428",
+      "candidateRef": "omni-queue/release-v3.8.56/b428-6b8e55787382",
+      "candidateSha": "6b8e557873826f5481421230a44a59b146be985c",
+      "baseSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "compareSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+      "treeSha": "d98aa809717bc0819c246f34a20f8627d31979ae",
+      "prs": [
+        {
+          "n": 23119,
+          "head": "290f9015bc6cf6146fbd4fbed97bfdd76de5a08b",
+          "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T04:03:37Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20362,
+          "head": "df2422ee22adc5b579ca1460fe3e3804389776bb",
+          "title": "fix(codex): sync models for imported Codex accounts",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-17T03:41:58Z"
+        }
+      ],
+      "startedAt": "2026-12-17T04:05:01.352Z",
+      "status": "testing"
+    }
+  ]
 }
