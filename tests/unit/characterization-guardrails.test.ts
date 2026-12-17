@@ -74,6 +74,7 @@ test("guardrails barrel (src/lib/guardrails/index.ts) exports exactly this surfa
     "detectWithPatterns",
     "evaluatePromptInjection",
     "guardrailRegistry",
+    "nativeInboundMode",
     "normalizePatternEntry",
     "redactCredentials",
     "registerDefaultGuardrails",
