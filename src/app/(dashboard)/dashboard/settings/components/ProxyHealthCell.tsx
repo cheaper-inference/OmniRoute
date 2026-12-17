@@ -4,12 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import type { BlockedHistoryEntry } from "@/lib/proxyHealth/blockedHistory";
 import type { SweepVerdict } from "@/lib/proxyHealth/sweepVerdict";
 
-interface TestResult {
-  success: boolean;
-  publicIp?: string;
-  latencyMs?: number | null;
-  error?: string;
-}
+import ProxyExitLocation from "@/shared/components/ProxyExitLocation";
+import type { TestResult } from "./proxyRegistryConstants";
 
 interface HealthInfo {
   successRate?: number | null;
@@ -63,6 +59,11 @@ export function ProxyHealthCell({ testResult, health }: ProxyHealthCellProps) {
       return (
         <div className="flex flex-col gap-0.5">
           <span className="text-success">{t("testPassed")}</span>
+          <ProxyExitLocation
+            publicIp={testResult.publicIp}
+            country={testResult.country}
+            observedAt={testResult.observedAt}
+          />
           {testResult.latencyMs != null && (
             <span
               className={

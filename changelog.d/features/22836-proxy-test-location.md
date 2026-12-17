@@ -1,0 +1,1 @@
+- **feat(dashboard):** Show the observed exit IP, local country flag, estimated country and observation time when testing proxies. Test All leaves Cloudflare, Vercel and Deno relays unchanged after a redirect or denial unless a separate check confirms forwarding. ([#22836](https://github.com/cheaper-inference/OmniRoute/pull/22836)) — thanks @KiaroSama

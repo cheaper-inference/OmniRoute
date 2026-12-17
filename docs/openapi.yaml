@@ -4151,9 +4151,24 @@ paths:
     post:
       tags: [Settings]
       summary: Test proxy connection
+      description: >-
+        Use the saved destination and credentials when proxyId identifies a registry entry.
+        A successful connection may have no usable address. Country is an estimate from
+        the echo response or a local IP registration lookup.
       responses:
         "200":
-          description: Test result
+          description: Connectivity and optional exit observation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
 
   /api/settings/require-login:
     post:
@@ -15217,7 +15232,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
 import Icon from "./Icon";
+import ProxyExitLocation from "./ProxyExitLocation";
 import Modal from "./Modal";
 import Button from "./Button";
 import Input from "./Input";
@@ -148,6 +149,14 @@ export default function ProxyConfigModal({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const testRequest = useRef<AbortController | null>(null);
+  // A response belongs only to the proxy that was tested.
+  useEffect(() => {
+    return () => {
+      testRequest.current?.abort();
+      setTestResult(null);
+    };
+  }, [isOpen, mode, selectedProxyId, proxyType, host, port, username, password]);
   const [loading, setLoading] = useState(true);
   const [inheritedFrom, setInheritedFrom] = useState(null);
   const [hasOwnProxy, setHasOwnProxy] = useState(false);
@@ -506,6 +515,8 @@ export default function ProxyConfigModal({
   };
 
   const handleTest = async () => {
+    const controller = new AbortController();
+    testRequest.current = controller;
     setFormError(null);
     setTesting(true);
     setTestResult(null);
@@ -552,11 +563,13 @@ export default function ProxyConfigModal({
       }
 
       const res = await fetch("/api/settings/proxy/test", {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(testProxyId ? { proxy, proxyId: testProxyId } : { proxy }),
       });
       const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         const message = data?.error?.message || t("connectionFailed");
         setTestResult({ success: false, error: message });
@@ -565,9 +578,11 @@ export default function ProxyConfigModal({
       }
       setTestResult(data);
     } catch (error) {
+      if (controller.signal.aborted) return;
       setTestResult({ success: false, error: error.message });
       setFormError(error.message || t("connectionFailed"));
     } finally {
+      testRequest.current = null;
       setTesting(false);
     }
   };
@@ -713,15 +728,18 @@ export default function ProxyConfigModal({
                 size={20}
                 className={testResult.success ? "text-success" : "text-error"}
               />
-              <div className="flex-1">
+              <div className="min-w-0 flex-1" role="status">
                 {testResult.success ? (
                   <div>
                     <span className="text-sm font-medium text-success">{t("connected")}</span>
-                    <span className="text-text-muted text-xs ml-2">
-                      {t("ip")}{" "}
-                      <span className="font-mono text-success">{testResult.publicIp}</span>
-                      {testResult.latencyMs && ` · ${testResult.latencyMs}ms`}
-                    </span>
+                    {testResult.latencyMs != null && (
+                      <span className="text-text-muted text-xs ms-2">{testResult.latencyMs}ms</span>
+                    )}
+                    <ProxyExitLocation
+                      publicIp={testResult.publicIp}
+                      country={testResult.country}
+                      observedAt={testResult.observedAt}
+                    />
                   </div>
                 ) : (
                   <div className="text-sm text-error">

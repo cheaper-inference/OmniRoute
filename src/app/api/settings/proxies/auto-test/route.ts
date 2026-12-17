@@ -1,9 +1,19 @@
 import { z } from "zod";
-import { deleteProxyById, listProxies, updateProxy } from "@/lib/db/proxies";
+import { deleteProxyById, extractRelayAuth, listProxies, updateProxy } from "@/lib/db/proxies";
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { createProxyDispatcher, proxyConfigToUrl } from "@omniroute/open-sse/utils/proxyDispatcher";
+import {
+  createProxyDispatcher,
+  isRelayType,
+  proxyConfigToUrl,
+} from "@omniroute/open-sse/utils/proxyDispatcher";
 import { fetch as undiciFetch } from "undici";
+import {
+  probeDestination,
+  probeTestLocation,
+  type ProxyTestLocation,
+} from "@/lib/proxyTestLocation";
+import { RELAY_TEST_TIMEOUT_MS } from "../../proxy/test/relayTestResult";
 import { classifyProbeStatus } from "@/lib/proxyHealth/decision";
 import { resolveHealthCheckStatusWrite } from "@/lib/proxyHealth/statusPolicy";
 import {
@@ -27,7 +37,7 @@ const autoTestSchema = z.object({
   autoRemove: z.boolean().optional().default(false),
 });
 
-interface TestResult {
+interface TestResult extends Partial<ProxyTestLocation> {
   proxyId: string;
   host: string;
   port: number;
@@ -39,11 +49,12 @@ interface TestResult {
    * status write (`PROXY_HEALTH_AUTO_DEACTIVATE`) deactivates.
    */
   blockedByTarget?: boolean;
+  inconclusive?: boolean;
   latencyMs: number | null;
   error?: string;
 }
 
-async function testSingleProxy(proxy: {
+interface ProbeProxy {
   id: string;
   type: string;
   host: string;
@@ -51,7 +62,76 @@ async function testSingleProxy(proxy: {
   username?: string;
   password?: string;
   family?: string;
-}): Promise<TestResult> {
+  notes?: string | null;
+}
+
+function unresolved(proxy: ProbeProxy, latencyMs: number, error: string): TestResult {
+  return {
+    proxyId: proxy.id,
+    host: proxy.host,
+    port: proxy.port,
+    latencyMs,
+    error,
+    publicIp: null,
+    alive: false,
+    inconclusive: true,
+  };
+}
+
+async function recordStatus(proxyId: string, alive: boolean) {
+  // Manual probes only change status when the operator opts in.
+  const status = resolveHealthCheckStatusWrite(alive);
+  if (status) await updateProxy(proxyId, { status }).catch(() => {});
+}
+
+async function checkTarget(
+  proxy: ProbeProxy,
+  transport: Parameters<typeof probeDestination>[0],
+  target: string,
+  method: string,
+  signal: AbortSignal,
+  start: number
+): Promise<TestResult> {
+  const destination = probeDestination(transport, target);
+  const resp = await undiciFetch(destination.url, {
+    method,
+    signal,
+    dispatcher: destination.dispatcher,
+    redirect: "relayUrl" in transport ? "manual" : "follow",
+    headers: { "User-Agent": "OmniRoute/1.0", ...destination.headers },
+  });
+  const latencyMs = Date.now() - start;
+  await resp.body?.cancel().catch(() => {});
+  const outcome = classifyProbeStatus(resp.status);
+  const alive = outcome === "ok" || outcome === "blocked";
+  const observation = alive
+    ? await probeTestLocation(transport, TEST_TIMEOUT_MS).catch(() => null)
+    : null;
+
+  // The relay host can deny or redirect a request before it reaches the target.
+  // In either case, require an observed IP through the same relay before writing status.
+  const needsForwardingConfirmation =
+    outcome === "blocked" || (resp.status >= 300 && resp.status < 400);
+  if ("relayUrl" in transport && needsForwardingConfirmation && !observation?.location.publicIp)
+    return unresolved(
+      proxy,
+      latencyMs,
+      `HTTP ${resp.status}. Relay forwarding could not be confirmed.`
+    );
+
+  await recordStatus(proxy.id, alive);
+  return {
+    proxyId: proxy.id,
+    host: proxy.host,
+    port: proxy.port,
+    alive,
+    ...observation?.location,
+    ...(outcome === "blocked" ? { blockedByTarget: true } : {}),
+    latencyMs,
+  };
+}
+
+async function testSingleProxy(proxy: ProbeProxy): Promise<TestResult> {
   let proxyUrl: string | null;
   try {
     proxyUrl = proxyConfigToUrl(proxy);
@@ -75,39 +155,23 @@ async function testSingleProxy(proxy: {
   const target = providerTarget ?? TEST_URL;
   const method = providerTarget ? "GET" : "HEAD";
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS);
+  const relay = isRelayType(proxy.type);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    relay ? RELAY_TEST_TIMEOUT_MS : TEST_TIMEOUT_MS
+  );
 
   try {
-    const dispatcher = createProxyDispatcher(proxyUrl);
-    const resp = await undiciFetch(target, {
-      method,
-      signal: controller.signal,
-      dispatcher,
-      headers: { "User-Agent": "OmniRoute/1.0" },
-    });
-    const latencyMs = Date.now() - start;
-    const outcome = classifyProbeStatus(resp.status);
-    // Same shared classifier the sweep uses. `alive` keeps its exact prior meaning
-    // (any status under 500): "blocked" covers 401/403/429, which were — and stay —
-    // alive here, so no proxy changes state because of this field.
-    const alive = outcome === "ok" || outcome === "blocked";
-    // #6246: "Test All" is a test, not test-and-set. By default an automated probe
-    // never mutates a proxy's status (only the operator does). Opt back into the
-    // legacy write with PROXY_HEALTH_AUTO_DEACTIVATE=true.
-    const statusWrite = resolveHealthCheckStatusWrite(alive);
-    if (statusWrite) await updateProxy(proxy.id, { status: statusWrite }).catch(() => {});
-    return {
-      proxyId: proxy.id,
-      host: proxy.host,
-      port: proxy.port,
-      alive,
-      ...(outcome === "blocked" ? { blockedByTarget: true } : {}),
-      latencyMs,
-    };
+    const relayAuth = relay ? extractRelayAuth(proxy.notes) : undefined;
+    if (relay && !relayAuth)
+      return unresolved(proxy, 0, "Missing relay credential. Check the selected relay.");
+    const transport = relayAuth
+      ? { relayUrl: proxyUrl, relayAuth }
+      : { dispatcher: createProxyDispatcher(proxyUrl) };
+    return await checkTarget(proxy, transport, target, method, controller.signal, start);
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const statusWrite = resolveHealthCheckStatusWrite(false);
-    if (statusWrite) await updateProxy(proxy.id, { status: statusWrite }).catch(() => {});
+    await recordStatus(proxy.id, false);
     return {
       proxyId: proxy.id,
       host: proxy.host,
@@ -174,15 +238,14 @@ export async function POST(request: Request) {
       }
     }
 
+    const dead = results.filter((r) => !r.alive && !r.inconclusive);
     const removed: string[] = [];
     if (autoRemove) {
-      for (const r of results) {
-        if (!r.alive) {
-          try {
-            if (await deleteProxyById(r.proxyId, { force: true })) removed.push(r.proxyId);
-          } catch {
-            /* skip */
-          }
+      for (const r of dead) {
+        try {
+          if (await deleteProxyById(r.proxyId, { force: true })) removed.push(r.proxyId);
+        } catch {
+          // Keep reporting the test result if a concurrent change prevents removal.
         }
       }
     }
@@ -190,7 +253,8 @@ export async function POST(request: Request) {
     return Response.json({
       tested: results.length,
       alive: results.filter((r) => r.alive).length,
-      dead: results.filter((r) => !r.alive).length,
+      dead: dead.length,
+      inconclusive: results.filter((r) => r.inconclusive).length,
       removed: removed.length,
       results,
     });
