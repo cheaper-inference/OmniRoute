@@ -337,8 +337,14 @@ export function sanitizeXaiToolSchemas(tools: unknown): unknown {
 }
 
 const MAX_REF_DEPTH = 8;
+// Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
+// that refers five times to the next one still expands to 5^8 copies.
+const MAX_REF_EXPANSION_BYTES = 100_000;
 
-/** Inline local `$ref`s. A cycle, or a chain longer than MAX_REF_DEPTH, is cut to a bare type. */
+/**
+ * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
+ * expansion budget is cut to a bare type.
+ */
 function inlineLocalRefs(root: JsonRecord): JsonRecord {
   if (!JSON.stringify(root).includes('"$ref"')) return root;
   const lookup = (ref: string): unknown => {
@@ -350,6 +356,7 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
       : undefined;
   };
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
+  let expandedBytes = 0;
   const resolve = (node: unknown, active: string[]): unknown => {
     if (Array.isArray(node)) return node.map((n) => resolve(n, active));
     if (!isPlainObject(node)) return node;
@@ -357,9 +364,15 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
       const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
       const target = lookup(ref);
       if (!isPlainObject(target)) return node;
-      if (active.includes(ref) || active.length >= MAX_REF_DEPTH) {
+      const cost = JSON.stringify(target).length;
+      if (
+        active.includes(ref) ||
+        active.length >= MAX_REF_DEPTH ||
+        expandedBytes + cost > MAX_REF_EXPANSION_BYTES
+      ) {
         return { type: typeof target.type === "string" ? target.type : "object", ...siblings };
       }
+      expandedBytes += cost;
       return { ...(resolve(target, [...active, ref]) as JsonRecord), ...siblings };
     }
     return Object.fromEntries(

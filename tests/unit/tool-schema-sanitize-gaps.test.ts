@@ -241,6 +241,51 @@ test("a Kimi schema that is already valid is left as it was", () => {
   assert.deepEqual(paramsOf((out.tools as unknown[])[0]), valid);
 });
 
+// A schema where every definition points five times at the next one: the depth cap alone still allows
+// 5^8 inlined copies. The total number of expansions is capped as well.
+function fanOutSchema(width: number, levels: number): Rec {
+  const defs: Record<string, Rec> = {};
+  for (let i = 0; i < levels; i++) {
+    const props: Record<string, Rec> = {};
+    for (let w = 0; w < width; w++) props[`p${w}`] = { $ref: `#/$defs/d${i + 1}` };
+    defs[`d${i}`] = { type: "object", properties: props };
+  }
+  defs[`d${levels}`] = { type: "string" };
+  return { type: "object", properties: { root: { $ref: "#/$defs/d0" } }, $defs: defs };
+}
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: reference expansion is capped in total, not only in depth`, () => {
+    const out = run([chatTool("t", fanOutSchema(5, 10))]);
+    const params = paramsOf((out.tools as unknown[])[0]);
+    const size = JSON.stringify(params).length;
+    assert.ok(size < 150_000, `the expanded schema is ${size} bytes`);
+    assertKimiSafe(params);
+    const root = (params.properties as Record<string, Rec>).root;
+    assert.equal(root.type, "object", "the first level is still expanded");
+  });
+}
+
+test("a schema with a few shared references is expanded in full under the cap", () => {
+  const schema: Rec = {
+    type: "object",
+    properties: {
+      a: { $ref: "#/$defs/leaf" },
+      b: { $ref: "#/$defs/leaf" },
+      c: { type: "array", items: { $ref: "#/$defs/leaf" } },
+    },
+    $defs: { leaf: { type: "object", properties: { id: { type: "string" } } } },
+  };
+  const params = paramsOf((kimiChat([chatTool("t", schema)]).tools as unknown[])[0]);
+  const props = params.properties as Record<string, Rec>;
+  assert.equal((props.a.properties as Rec).id !== undefined, true);
+  assert.equal((props.b.properties as Rec).id !== undefined, true);
+  assert.equal(((props.c.items as Rec).properties as Rec).id !== undefined, true);
+});
+
 test("Kimi Coding over the Anthropic protocol normalizes input_schema the same way", () => {
   const out = new KimiExecutor("kimi-coding").transformRequest(
     "kimi-k2.6",
