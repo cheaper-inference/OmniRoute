@@ -27,27 +27,33 @@ const asRecord = (value: unknown): Body | null =>
 
 const IMAGE_TYPES = new Set(["image", "image_url", "input_image"]);
 
-/** Every array of content parts in the body, in document order (messages, tool results, input). */
-function partArrays(body: Body): unknown[][] {
-  const arrays: unknown[][] = [];
-  for (const list of [body.messages, body.input]) {
-    for (const entry of Array.isArray(list) ? list : []) {
-      const content = asRecord(entry)?.content;
-      if (!Array.isArray(content)) continue;
-      arrays.push(content);
-      for (const part of content) {
-        const nested = asRecord(part)?.content;
-        if (Array.isArray(nested)) arrays.push(nested);
-      }
-    }
+type PartSlot = { parts: unknown[]; index: number };
+
+/**
+ * Every content part of the body in document order (messages, then `input`): a part's own
+ * nested content (a tool_result's images) comes right after the part, before the parts that
+ * follow it.
+ */
+function* walkParts(content: unknown): Generator<PartSlot> {
+  if (!Array.isArray(content)) return;
+  for (let index = 0; index < content.length; index++) {
+    yield { parts: content, index };
+    yield* walkParts(asRecord(content[index])?.content);
   }
-  return arrays;
+}
+
+function* walkBodyParts(body: Body): Generator<PartSlot> {
+  for (const list of [body.messages, body.input]) {
+    for (const entry of Array.isArray(list) ? list : []) yield* walkParts(asRecord(entry)?.content);
+  }
 }
 
 const isImage = (part: unknown) => IMAGE_TYPES.has(String(asRecord(part)?.type));
 
 function countImages(body: Body): number {
-  return partArrays(body).reduce((sum, parts) => sum + parts.filter(isImage).length, 0);
+  let total = 0;
+  for (const { parts, index } of walkBodyParts(body)) if (isImage(parts[index])) total++;
+  return total;
 }
 
 /** A copy of the body whose oldest images beyond the newest `keep` are text. Null when none go. */
@@ -56,16 +62,15 @@ function keepNewestImages(body: Body, keep: number): Body | null {
   if (total <= keep) return null;
   const next = structuredClone(body);
   let toRemove = total - keep;
-  for (const parts of partArrays(next)) {
-    for (let index = 0; index < parts.length && toRemove > 0; index++) {
-      const part = asRecord(parts[index]);
-      if (!part || !isImage(part)) continue;
-      parts[index] = {
-        type: part.type === "input_image" ? "input_text" : "text",
-        text: IMAGE_PLACEHOLDER,
-      };
-      toRemove--;
-    }
+  for (const { parts, index } of walkBodyParts(next)) {
+    if (toRemove <= 0) break;
+    const part = asRecord(parts[index]);
+    if (!part || !isImage(part)) continue;
+    parts[index] = {
+      type: part.type === "input_image" ? "input_text" : "text",
+      text: IMAGE_PLACEHOLDER,
+    };
+    toRemove--;
   }
   return next;
 }
