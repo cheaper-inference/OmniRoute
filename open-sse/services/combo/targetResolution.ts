@@ -62,6 +62,7 @@ import {
   buildEmptyComboTargetsPayload,
   buildRecoveryHint,
   formatPreDispatchExclusions,
+  quotaOnlyExclusionVerdict,
   type PreDispatchExclusion,
 } from "./pinRecovery.ts";
 import {
@@ -77,6 +78,7 @@ import {
 } from "./providerWildcard.ts";
 import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
 import { reserveInflight } from "./quotaShareInflight.ts";
+import { preferSessionAccountTarget } from "./sessionAccountContinuity.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
 import {
   MAX_RR_COUNTERS,
@@ -105,6 +107,7 @@ import type {
   HiddenModelsByProvider,
   ResolvedComboTarget,
 } from "./types.ts";
+import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
 
 export interface ResolveComboTargetPipelineDeps {
@@ -136,6 +139,7 @@ export interface ResolveComboTargetPipelineDeps {
 }
 
 export interface ResolvedComboTargetPipeline {
+  familyRecoveryBudget?: ComboFamilyBudget;
   orderedTargets: ResolvedComboTarget[];
   /** Sticky-weighted target limit — the attempt loop records sticky success with it. */
   stickyWeightedLimit: number;
@@ -159,6 +163,11 @@ export interface ResolvedComboTargetPipeline {
    * compat-kept target was skipped without a single real attempt.
    */
   compatRejectedTargets: ResolvedComboTarget[];
+  /**
+   * #23108: true when spent quota is the only reason the ordering emptied the pool,
+   * so the host's empty-pool 404 is trusted quota exhaustion for a protected parent.
+   */
+  emptyPoolQuotaExhausted: true | null;
 }
 
 export type ResolveComboTargetPipelineResult =
@@ -487,6 +496,8 @@ async function orderByStrategy(
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
+      familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
     }
@@ -513,8 +524,7 @@ async function orderByStrategy(
     });
     if ("earlyResponse" in autoResult) return { earlyResponse: autoResult.earlyResponse };
     return {
-      orderedTargets: autoResult.orderedTargets,
-      autoUsedExplicitRouter: autoResult.autoUsedExplicitRouter,
+      ...autoResult,
       quotaShareRelease: null,
     };
   }
@@ -1045,6 +1055,11 @@ export async function resolveComboTargetPipeline(
       parseAutoConfig(combo, orderedTargets).accountPreferences,
       continuity.sticky.stuck
     );
+    orderedTargets = await preferSessionAccountTarget(
+      orderedTargets,
+      ordering.primaryTierKeys,
+      deps.relayOptions?.lookupSessionAffinityConnectionId
+    );
   }
 
   quotaShareRelease = transferInflightReservation(
@@ -1070,5 +1085,7 @@ export async function resolveComboTargetPipeline(
     preScreenMap,
     quotaShareRelease,
     compatRejectedTargets: continuity.compatRejectedTargets,
+    familyRecoveryBudget: ordering.familyRecoveryBudget,
+    emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),
   };
 }

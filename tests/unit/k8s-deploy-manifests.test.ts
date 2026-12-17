@@ -39,7 +39,13 @@ interface Probe {
 }
 
 interface Container {
+  image?: string;
+  imagePullPolicy?: string;
   ports?: { containerPort?: number; name?: string }[];
+  securityContext?: {
+    allowPrivilegeEscalation?: boolean;
+    capabilities?: { drop?: string[] };
+  };
   resources?: { limits?: { memory?: string }; requests?: { memory?: string } };
   lifecycle?: { preStop?: { exec?: { command?: string[] } } };
   livenessProbe?: Probe;
@@ -49,7 +55,11 @@ interface Container {
 
 interface K8sDoc {
   kind?: string;
-  metadata?: { name?: string; annotations?: Record<string, string> };
+  metadata?: {
+    name?: string;
+    annotations?: Record<string, string>;
+    labels?: Record<string, string>;
+  };
   spec?: {
     replicas?: number;
     strategy?: { type?: string };
@@ -57,7 +67,12 @@ interface K8sDoc {
     storageClassName?: string;
     ingressClassName?: string;
     template?: {
-      spec?: { containers?: Container[]; terminationGracePeriodSeconds?: number };
+      spec?: {
+        containers?: Container[];
+        terminationGracePeriodSeconds?: number;
+        automountServiceAccountToken?: boolean;
+        securityContext?: { runAsNonRoot?: boolean; seccompProfile?: { type?: string } };
+      };
     };
   };
   data?: Record<string, string>;
@@ -576,4 +591,83 @@ test("the chart refuses to render more than one replica", () => {
 test("the chart keeps the SQLite volume on uninstall", () => {
   const pvcTpl = fs.readFileSync(path.join(HELM_DIR, "templates/pvc.yaml"), "utf8");
   assert.match(pvcTpl, /helm\.sh\/resource-policy: keep/);
+});
+
+// ── A mutable image tag must not be cached (#21311) ──────────────────────────
+
+/**
+ * Tags that move. A digest reference never does.
+ *
+ * Split on the last path segment, not the whole string: a registry host can
+ * carry a port (`registry.local:5000/omniroute`), and an image with no tag at
+ * all resolves to `latest`, so it is mutable too — reading that as "pinned"
+ * would make the tests below skip exactly the case they exist for.
+ */
+function isMutableImageRef(image: string): boolean {
+  if (image.includes("@sha256:")) return false;
+  const lastSegment = image.split("/").pop() ?? "";
+  const [, tag] = lastSegment.split(":");
+  if (tag === undefined || tag === "") return true; // untagged == :latest
+  return ["latest", "main", "edge", "nightly"].includes(tag);
+}
+
+test("the base does not cache a mutable image tag", () => {
+  // IfNotPresent on a moving tag means a node that already cached `latest`
+  // keeps serving it after the tag moves, so what is running stops matching
+  // the release you deployed — and differs between nodes.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  const container = required(dep.spec?.template?.spec?.containers?.[0], "omniroute container");
+  const image = required(container.image, "container image");
+  if (!isMutableImageRef(image)) return; // pinned: IfNotPresent is correct again
+  assert.equal(
+    container.imagePullPolicy,
+    "Always",
+    `${image} is a moving reference, so it must not be served from the node cache`
+  );
+});
+
+test("the chart does not cache a mutable image tag either", () => {
+  // #21311 said the chart was already digest-pinned. It is not: values.yaml
+  // ships tag "latest", exactly like the base.
+  const values = loadYaml<{ image?: { tag?: string; pullPolicy?: string } }>(
+    "deploy/helm/omniroute/values.yaml"
+  )[0];
+  const image = required(values.image, "values.image");
+  if (!isMutableImageRef(`repo:${image.tag ?? ""}`)) return;
+  assert.equal(image.pullPolicy, "Always", "a moving chart tag must not be cached");
+});
+
+// ── Pod Security Admission and the ServiceAccount token (#21312) ─────────────
+
+test("the base namespace enforces restricted Pod Security Admission", () => {
+  const ns = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/namespace.yaml"), "Namespace");
+  const labels = required(ns.metadata?.labels, "namespace labels");
+  for (const mode of ["enforce", "audit", "warn"]) {
+    assert.equal(
+      labels[`pod-security.kubernetes.io/${mode}`],
+      "restricted",
+      `${mode} must match the others, or a rejection shows up only as a ReplicaSet event`
+    );
+  }
+});
+
+test("the pod still satisfies restricted PSA", () => {
+  // Enforcing restricted on the namespace turns each of these into a hard
+  // admission failure rather than a review comment. If a change here is
+  // deliberate, the namespace label has to move with it.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  const pod = required(dep.spec?.template?.spec, "pod spec");
+  assert.equal(pod.securityContext?.runAsNonRoot, true);
+  assert.equal(pod.securityContext?.seccompProfile?.type, "RuntimeDefault");
+  const container = required(pod.containers?.[0], "omniroute container");
+  assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+  assert.deepEqual(container.securityContext?.capabilities?.drop, ["ALL"]);
+});
+
+test("the base pod does not mount a ServiceAccount token", () => {
+  // OmniRoute never calls the Kubernetes API. The base defines no
+  // ServiceAccount, so this has to be set on the pod — the Helm chart sets it
+  // on its own ServiceAccount instead.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  assert.equal(dep.spec?.template?.spec?.automountServiceAccountToken, false);
 });
