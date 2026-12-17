@@ -570,7 +570,9 @@
     "onnxruntime-node": false,
     "opencode-ai": true,
     "protobufjs": false,
-    "unrs-resolver": false
+    "tree-sitter-bash": false,
+    "unrs-resolver": false,
+    "web-tree-sitter": false
   },
   "overrides": {
     "browserslist": "^4.28.8",
