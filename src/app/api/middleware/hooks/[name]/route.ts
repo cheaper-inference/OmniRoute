@@ -7,6 +7,7 @@ import {
   getHookLogs,
 } from "@/lib/db/middleware";
 import {
+  initPreRequestRegistry,
   registerHook,
   unregisterHook,
   updateHook,
@@ -95,6 +96,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
     if (body.enabled !== undefined) updates.enabled = body.enabled;
     if (body.code !== undefined) updates.code = body.code;
 
+    // Hydrate persisted hooks before mutating runtime registry
+    initPreRequestRegistry();
+
     // Persist to DB
     const saved = updateMiddlewareHook(name, updates);
     if (!saved) {
@@ -105,6 +109,8 @@ export async function PUT(request: Request, { params }: RouteParams) {
     if (body.code !== undefined) {
       // Re-register with new code
       unregisterHook(name);
+      registerHook(saved);
+    } else if (!updateHook(name, updates)) {
       registerHook(saved);
     }
 
@@ -140,6 +146,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     }
 
     // Remove from runtime registry
+    initPreRequestRegistry();
     unregisterHook(name);
 
     return NextResponse.json({ success: true, message: `Hook "${name}" deleted` });

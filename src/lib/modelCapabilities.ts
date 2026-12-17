@@ -49,6 +49,7 @@ import {
   type ModelLimitSources,
 } from "@/lib/modelCapabilityLimits";
 import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSiblings";
+import { getObservedOutputCeiling } from "@omniroute/open-sse/config/observedOutputCeilings.ts";
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
@@ -292,6 +293,15 @@ function stripOwnProviderPrefix(provider: string, model: string | null): string 
     isCustomNodePrefix(provider, model.slice(0, slash));
   if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, model)) return model;
   return scopedModel;
+}
+
+/** Output ceiling measured on the live upstream for the resolved model (variant id first). */
+function observedOutputCeilingFor(resolved: {
+  provider: string | null;
+  model: string | null;
+  rawModel: string | null;
+}): number | null {
+  return getObservedOutputCeiling(resolved.provider, resolved.model ?? resolved.rawModel);
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -957,6 +967,12 @@ export function getExplicitModelOutputCap(
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
 
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
+
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
     resolved.model,
@@ -1102,6 +1118,7 @@ export function getResolvedModelCapabilities(
     registryModel,
     spec,
     authoritativeContextWindow,
+    observedMaxOutputTokens: observedOutputCeilingFor(resolved),
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

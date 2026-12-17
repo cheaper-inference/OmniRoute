@@ -1,0 +1,1 @@
+- **fix(sse):** the field-downgrade retries log the upstream URL without its query string ([#23121](https://github.com/cheaper-inference/OmniRoute/pull/23121))

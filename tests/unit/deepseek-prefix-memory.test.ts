@@ -178,7 +178,7 @@ for (const provider of ["deepseek", compatible]) {
           const system = wire.system ?? wire.messages[0].content;
           const text =
             typeof system === "string" ? system : system.map((part) => part.text).join("\n");
-          const memory = "Memory context: The preferred color is " + color;
+          const memory = "Memory context:\nKey: color\nValue: The preferred color is " + color;
           const expected = append ? [prefix, memory] : [memory, prefix];
           assert.ok(
             text === expected.join("\n"),
