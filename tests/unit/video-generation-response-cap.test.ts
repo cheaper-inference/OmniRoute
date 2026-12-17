@@ -107,3 +107,46 @@ test("an abort while a Runway poll error body is read is a 499", async () => {
   );
   assert.deepEqual(result, { success: false, status: 499, error: "Request aborted" });
 });
+
+// An error body over the cap cannot be read, and the capped reader answers with its fallback.
+// Every error read gives a fixed text, so the caller never sees an empty error.
+const VIDEO_ERROR_FALLBACK = "Video provider error";
+const oversizedError = () =>
+  new Response("E".repeat(64 * 1024), { status: 500, headers: { "content-type": "text/plain" } });
+
+for (const [name, model, apiKey] of [
+  ["SD WebUI", "sdwebui/animatediff-webui", undefined],
+  ["Runway submit", "runwayml/gen4.5", "r-key"],
+  ["Haiper", "haiper/gen2", "h-key"],
+] as const) {
+  test(`an over-cap ${name} error body gives the fixed fallback text, not an empty error`, async () => {
+    const stub = (async () => oversizedError()) as typeof fetch;
+    const result = await withStubbedFetch(stub, () =>
+      handleVideoGeneration({
+        body: { model, prompt: "synthetic" },
+        credentials: apiKey ? { apiKey } : null,
+        log: null,
+      })
+    );
+    assert.equal(result.success, false);
+    assert.equal(result.status, 500);
+    assert.equal(result.error, VIDEO_ERROR_FALLBACK);
+  });
+}
+
+test("an over-cap Runway poll error body gives the fixed fallback text, not an empty error", async () => {
+  const stub = (async (_input: string | URL | Request, init: RequestInit = {}) =>
+    (init.method || "GET") === "POST"
+      ? jsonResponse({ id: "rt-poll" })
+      : oversizedError()) as typeof fetch;
+  const result = await withStubbedFetch(stub, () =>
+    handleVideoGeneration({
+      body: { model: "runwayml/gen4.5", prompt: "synthetic" },
+      credentials: { apiKey: "r-key" },
+      log: null,
+    })
+  );
+  assert.equal(result.success, false);
+  assert.equal(result.status, 500);
+  assert.equal(result.error, VIDEO_ERROR_FALLBACK);
+});

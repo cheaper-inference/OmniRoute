@@ -76,8 +76,10 @@ async function readJsonWithinCap(res: Response) {
   return JSON.parse(await readResponseTextWithinCap(res));
 }
 
-/** A provider error body under the same cap; an unreadable or over-cap body reads as empty. */
-function readErrorTextWithinCap(res: Response, fallback = "") {
+const VIDEO_PROVIDER_ERROR_FALLBACK = "Video provider error";
+
+/** A provider error body under the same cap; an unreadable or over-cap body reads as a fixed text. */
+function readErrorTextWithinCap(res: Response, fallback = VIDEO_PROVIDER_ERROR_FALLBACK) {
   return readResponseTextWithinCap(res).catch(() => fallback);
 }
 
@@ -627,7 +629,7 @@ async function handleVeoAiFreeVideoGeneration({ model, provider, body, credentia
     return {
       success: false,
       status: upstreamResponse.status || 502,
-      error: await readErrorTextWithinCap(upstreamResponse, "Video provider error"),
+      error: await readErrorTextWithinCap(upstreamResponse),
     };
   }
 
