@@ -62,7 +62,9 @@ async function saveTask(task: CodexWakeupTaskInput, id: string | null) {
   if (task.enabled) {
     const previous = id === null ? null : getCodexWakeupTask(id);
     nextRunAt =
-      previous?.enabled && JSON.stringify(previous.schedule) === JSON.stringify(task.schedule)
+      previous?.enabled &&
+      previous.nextRunAt !== null &&
+      JSON.stringify(previous.schedule) === JSON.stringify(task.schedule)
         ? previous.nextRunAt
         : nextWakeupAt(task.schedule, nowMs);
   }
