@@ -274,7 +274,7 @@ export default function QdrantConfigCard() {
             onClick={() => setTutorialOpen(true)}
             className="mt-1 h-auto px-0 text-xs text-success hover:underline"
           >
-            Como configurar o Qdrant corretamente
+            {t("qdrantTutorialTitle")}
           </Button>
         </div>
         <span
@@ -343,10 +343,7 @@ export default function QdrantConfigCard() {
       </Card.Section>
 
       {!qdrant.enabled && !searchValidated && !health?.ok && (
-        <p className="-mt-2 mb-4 text-xs text-warning">
-          Run a successful search test before enabling. It validates the embedding model and the
-          collection dimension.
-        </p>
+        <p className="-mt-2 mb-4 text-xs text-warning">{t("qdrant.searchTestRequired")}</p>
       )}
 
       {health && (
@@ -363,16 +360,16 @@ export default function QdrantConfigCard() {
         <Card.Section className="mb-4 text-xs text-text-muted">
           {health.collection.exists ? (
             <>
-              Collection compatible with vectors of dimension{" "}
-              <strong>{health.collection.vectorSize}</strong>
-              {health.collection.vectorName ? ` (vector: ${health.collection.vectorName})` : ""}.
-              The configured model must produce the same dimension.
+              {t.rich("qdrant.collectionCompatible", {
+                vectorSize: health.collection.vectorSize ?? "?",
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
+              {health.collection.vectorName
+                ? ` ${t("qdrant.collectionVectorName", { vectorName: health.collection.vectorName })}`
+                : ""}
             </>
           ) : (
-            <>
-              The collection does not exist yet. It will be created on the first write with the
-              validated model.
-            </>
+            <>{t("qdrant.collectionMissing")}</>
           )}
         </Card.Section>
       )}
