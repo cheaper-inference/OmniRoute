@@ -102,7 +102,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Consolidating the duplicate Moonshot API entry under Kimi (#20090) leaves 383.
 // The prov2 train adds Obscurify (#18463), Pareto (#19238), Infomaniak (#19770),
 // IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
-const APIKEY_PROVIDER_COUNT = 389;
+// Atlara adds one apikey/gateways entry (389 → 390).
+const APIKEY_PROVIDER_COUNT = 390;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

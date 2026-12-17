@@ -1,0 +1,1 @@
+- **feat(providers):** Atlara is available as an API-key gateway provider (local-first, OpenAI-compatible API).
