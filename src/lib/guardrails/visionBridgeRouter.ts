@@ -486,6 +486,86 @@ async function resolveCachedSelection(
   return null;
 }
 
+function getVisionSelectionCacheKey(config: VisionBridgeRouterConfig): string {
+  // Check selection cache — key includes excluded models to prevent cache pollution
+  // across different configurations
+  const baseCacheKey =
+    config.excludedModels.length > 0
+      ? `excl:${[...config.excludedModels].sort().join(",")}`
+      : "default";
+  return config.cacheScope ? `scope:${config.cacheScope}|${baseCacheKey}` : baseCacheKey;
+}
+
+function hasRecentNoCandidate(cacheKey: string, negative: Map<string, number>): boolean {
+  // A recent scan already proved nothing here is usable. Re-running it costs a
+  // full PROVIDER_MODELS walk plus a credential lookup per candidate, all on
+  // the request path, and it cannot succeed until credentials or provider
+  // blocks change.
+  const noCandidateUntil = negative.get(cacheKey);
+  if (noCandidateUntil === undefined) return false;
+  if (noCandidateUntil > Date.now()) return true;
+  negative.delete(cacheKey);
+  return false;
+}
+
+function getVisionSelectionFlightKey(config: VisionBridgeRouterConfig): string | null {
+  // A zero negative TTL explicitly asks to rescan on every call.
+  const numbers = [
+    config.noCandidateCacheTtlMs,
+    config.selectionCacheTtlMs,
+    config.minLatencySamples,
+    config.maxFallbackAttempts,
+  ];
+  if (config.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite)) return null;
+  return JSON.stringify([
+    config.cacheScope ?? null,
+    config.fixedModel ?? null,
+    [...config.excludedModels].sort(),
+    ...numbers,
+  ]);
+}
+
+function joinOrStartVisionSelection(
+  flights: Map<string, Set<SelectionFlight>>,
+  key: string,
+  deps: VisionBridgeRouterDeps,
+  scan: () => Promise<string | null>
+): { flight: SelectionFlight; release?: () => void } {
+  let group = flights.get(key);
+  const existing = group && [...group].find((flight) => sameSelectionChecks(flight.deps, deps));
+  if (existing) return { flight: existing };
+
+  if (!group) flights.set(key, (group = new Set()));
+  const flight = { deps, result: Promise.resolve().then(scan) };
+  group.add(flight);
+  return {
+    flight,
+    release: () => {
+      group.delete(flight);
+      if (group.size === 0) flights.delete(key);
+    },
+  };
+}
+
+function getVisionSelectionCredentialCheck(
+  deps: VisionBridgeRouterDeps
+): NonNullable<VisionBridgeRouterDeps["hasUsableCredentials"]> {
+  return deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
+}
+
+function finishVisionSelection(
+  member: string | null,
+  virtualCombo: string | undefined,
+  flights: Map<string, Set<SelectionFlight>>,
+  config: Partial<VisionBridgeRouterConfig>,
+  deps: VisionBridgeRouterDeps,
+  onNoMember?: () => Promise<string | null>
+): string | null | Promise<string | null> {
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+  if (member !== null) return virtualCombo ?? member;
+  return onNoMember ? onNoMember() : null;
+}
+
 /**
  * Get the best vision model for image description.
  * Respects fixed model override if configured, but validates it has usable
@@ -517,25 +597,16 @@ export async function getBestVisionModel(
   // (#12237) A virtual combo is exempt here and goes through the pool
   // selection below instead; see `resolveVirtualCombo`.
   if (fullConfig.fixedModel && !virtualCombo) {
-    const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
+    const checkCreds = getVisionSelectionCredentialCheck(deps);
     const usable = await checkCreds(fullConfig.fixedModel);
     // Only skip credential validation when the check is indeterminate (null).
     // A confirmed `false` means fall through to auto-selection.
     if (await isFixedModelSelectable(fullConfig.fixedModel, usable, deps)) {
-      if (flights !== pendingSelections) return getBestVisionModel(config, deps);
-      return fullConfig.fixedModel;
+      return finishVisionSelection(fullConfig.fixedModel, undefined, flights, config, deps);
     }
   }
 
-  // Check selection cache — key includes excluded models to prevent cache pollution
-  // across different configurations
-  const baseCacheKey =
-    fullConfig.excludedModels.length > 0
-      ? `excl:${[...fullConfig.excludedModels].sort().join(",")}`
-      : "default";
-  const cacheKey = fullConfig.cacheScope
-    ? `scope:${fullConfig.cacheScope}|${baseCacheKey}`
-    : baseCacheKey;
+  const cacheKey = getVisionSelectionCacheKey(fullConfig);
   const cachedPick = await resolveCachedSelection(
     cacheKey,
     virtualCombo,
@@ -546,62 +617,37 @@ export async function getBestVisionModel(
   if (flights !== pendingSelections) return getBestVisionModel(config, deps);
   if (cachedPick) return cachedPick;
 
-  // A recent scan already proved nothing here is usable. Re-running it costs a
-  // full PROVIDER_MODELS walk plus a credential lookup per candidate, all on
-  // the request path, and it cannot succeed until credentials or provider
-  // blocks change.
-  const noCandidateUntil = negative.get(cacheKey);
-  if (noCandidateUntil !== undefined) {
-    if (noCandidateUntil > Date.now()) return null;
-    negative.delete(cacheKey);
-  }
+  if (hasRecentNoCandidate(cacheKey, negative)) return null;
 
   // Return the concrete member of a virtual combo so a follower rechecks exactly
   // its own choice even if a different flight finishes under the same cache key.
   const scan = () => selectAndCacheVisionModel(fullConfig, deps, cacheKey, positive, negative);
   const finish = async (result: Promise<string | null>): Promise<string | null> => {
     const member = await result;
-    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
-    return member === null ? null : (virtualCombo ?? member);
+    return finishVisionSelection(member, virtualCombo, flights, config, deps);
   };
-  // A zero negative TTL explicitly asks to rescan on every call.
-  const numbers = [
-    fullConfig.noCandidateCacheTtlMs,
-    fullConfig.selectionCacheTtlMs,
-    fullConfig.minLatencySamples,
-    fullConfig.maxFallbackAttempts,
-  ];
-  if (fullConfig.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite))
-    return finish(scan());
-  const key = JSON.stringify([
-    fullConfig.cacheScope ?? null,
-    fullConfig.fixedModel ?? null,
-    [...fullConfig.excludedModels].sort(),
-    ...numbers,
-  ]);
-  let group = flights.get(key);
-  const existing = group && [...group].find((flight) => sameSelectionChecks(flight.deps, deps));
-  if (existing) {
-    const shared = await existing.result;
-    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
-    if (shared === null) return null;
-    // A follower never inherits a permission to a model solely from the leader.
-    const check = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
-    const available = await cachedModelRemainsAvailable(shared, deps);
-    const permitted = available && (await check(shared)) !== false;
-    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
-    if (permitted) return virtualCombo ?? shared;
-    return finish(scan());
+
+  const key = getVisionSelectionFlightKey(fullConfig);
+  if (key === null) return finish(scan());
+  const { flight, release } = joinOrStartVisionSelection(flights, key, deps, scan);
+  if (release) {
+    try {
+      return await finish(flight.result);
+    } finally {
+      release();
+    }
   }
-  if (!group) flights.set(key, (group = new Set()));
-  const flight = { deps, result: Promise.resolve().then(scan) };
-  group.add(flight);
-  try {
-    return await finish(flight.result);
-  } finally {
-    group.delete(flight);
-    if (group.size === 0) flights.delete(key);
-  }
+
+  const shared = await flight.result;
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+  if (shared === null) return null;
+  // A follower never inherits a permission to a model solely from the leader.
+  const check = getVisionSelectionCredentialCheck(deps);
+  const available = await cachedModelRemainsAvailable(shared, deps);
+  const permitted = available && (await check(shared)) !== false;
+  return finishVisionSelection(permitted ? shared : null, virtualCombo, flights, config, deps, () =>
+    finish(scan())
+  );
 }
 
 async function selectAndCacheVisionModel(
