@@ -60,7 +60,8 @@ test("#7753: a CLI symlink located inside an expected parent dir is wrongly repo
 });
 
 // Windows keeps the directory junction, which makes its target a trusted parent,
-// so this counterexample is registered on POSIX only.
+// so this counterexample is registered on POSIX only (a file symlink needs
+// privilege there). The positive #7753 case above still runs on both platforms.
 if (!isWin)
   test("#7753: a trusted POSIX file symlink needs its original path to pass the trust check", async () => {
     const realPath = await fsp.realpath(commandPath);
