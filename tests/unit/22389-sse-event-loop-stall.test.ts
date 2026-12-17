@@ -12,6 +12,7 @@ import { describe, it, after } from "node:test";
 import assert from "node:assert";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 import { createStructuredSSECollector } from "../../open-sse/utils/streamPayloadCollector.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
 import {
   trackPendingRequest,
   updatePendingRequestStreamChunksById,
@@ -129,32 +130,139 @@ describe("stream transform yields the event loop", () => {
   });
 });
 
+type StreamMode = "passthrough" | "translate";
+
+function openStream(mode: StreamMode) {
+  const stream =
+    mode === "passthrough"
+      ? createSSEStream({
+          mode: "passthrough",
+          clientResponseFormat: "openai",
+          provider: "t",
+          model: "t",
+          body: { model: "t", messages: [{ role: "user", content: "hi" }] },
+        })
+      : createSSEStream({
+          mode: "translate",
+          targetFormat: FORMATS.OPENAI,
+          sourceFormat: FORMATS.OPENAI_RESPONSES,
+          provider: "openai",
+          model: "t",
+          body: { input: "hi" },
+        });
+  return { writer: stream.writable.getWriter(), reader: stream.readable.getReader() };
+}
+
+const contentFrame = (s: string) =>
+  new TextEncoder().encode(
+    `data: ${JSON.stringify({
+      id: "chatcmpl-t",
+      object: "chat.completion.chunk",
+      created: 1_700_000_000,
+      model: "t",
+      choices: [{ index: 0, delta: { content: s }, finish_reason: null }],
+    })}\n\n`
+  );
+
+// Captured before any test mocks timers, so it can bound a pending promise
+// while the stream's own setTimeout/setImmediate are on the fake clock.
+const realSetTimeout = globalThis.setTimeout;
+const PENDING = Symbol("pending");
+function settledWithin<T>(p: Promise<T>, ms: number): Promise<T | typeof PENDING> {
+  return Promise.race([
+    p,
+    new Promise<typeof PENDING>((r) => realSetTimeout(() => r(PENDING), ms)),
+  ]);
+}
+const FAKE_TIMERS = {
+  apis: ["Date", "setTimeout", "setImmediate"],
+  now: 1_800_000_000_000,
+} as const;
+
+for (const mode of ["passthrough", "translate"] as const) {
+  describe(`stream yield window (${mode})`, () => {
+    it("forwards the first frame without yielding", async (t) => {
+      // Frozen clock far past 0 with every yield primitive faked: if the window
+      // started at 0, the first chunk would yield and never be released.
+      t.mock.timers.enable({ ...FAKE_TIMERS, apis: [...FAKE_TIMERS.apis] });
+      const { writer, reader } = openStream(mode);
+      try {
+        const write = writer.write(contentFrame("first"));
+        const first = await settledWithin(reader.read(), 1000);
+        assert.notStrictEqual(first, PENDING, "first frame must not wait on a yield");
+        assert.notStrictEqual(await settledWithin(write, 1000), PENDING);
+      } finally {
+        t.mock.timers.reset();
+        await reader.cancel().catch(() => {});
+      }
+    });
+
+    it("yields on a fake-clock-drivable macrotask once the window has passed", async (t) => {
+      t.mock.timers.enable({ ...FAKE_TIMERS, apis: [...FAKE_TIMERS.apis] });
+      const { writer, reader } = openStream(mode);
+      try {
+        await writer.write(contentFrame("first"));
+        await reader.read();
+        // Drain anything else the first chunk produced (e.g. translate preamble).
+        while ((await settledWithin(reader.read(), 20)) !== PENDING);
+
+        t.mock.timers.tick(10); // past the 4 ms window
+        const write = writer.write(contentFrame("second"));
+        assert.strictEqual(
+          await settledWithin(write, 50),
+          PENDING,
+          "transform must wait on the yield"
+        );
+        t.mock.timers.tick(1); // the fake clock releases the yield
+        assert.notStrictEqual(
+          await settledWithin(write, 1000),
+          PENDING,
+          "tick must release the yield"
+        );
+      } finally {
+        t.mock.timers.reset();
+        await reader.cancel().catch(() => {});
+      }
+    });
+  });
+}
+
 describe("collector skips jsonLength past the cap", () => {
-  it("keeps counting drops without walking capped payloads and keeps the summary live", () => {
+  it("drops post-cap events without walking them and still summarizes their deltas", () => {
     const collector = createStructuredSSECollector({
-      maxBytes: 4096,
-      maxEvents: 2000,
+      maxEvents: 3,
       format: "openai",
       fallbackModel: "t",
     });
-    // Push enough to blow past the 4 KB cap, then keep pushing — the post-cap
-    // pushes must be O(1) drops, and getSummary() must still reflect them.
     const chunk = (s: string) => ({
       id: "x",
       object: "chat.completion.chunk",
       choices: [{ index: 0, delta: { content: s }, finish_reason: null }],
     });
-    for (let i = 0; i < 200; i++) collector.push(chunk("y".repeat(64)));
+    for (let i = 0; i < 3; i++) collector.push(chunk(`pre-${i};`));
+
+    // Only jsonLength walks this extra field; the reducer never reads it. A
+    // read means the capped push fell through to the O(payload) size walk.
+    let probeReads = 0;
+    const postCap = chunk("UNIQUE-AFTER-CAP");
+    Object.defineProperty(postCap, "probe", {
+      enumerable: true,
+      get() {
+        probeReads += 1;
+        return "x".repeat(64);
+      },
+    });
+    collector.push(postCap);
+
+    assert.strictEqual(probeReads, 0, "capped push must take the early return");
     const built = collector.build(collector.getSummary()) as Record<string, unknown>;
     assert.strictEqual(built._truncated, true, "cap must mark the payload truncated");
-    assert.ok(
-      typeof built._droppedEvents === "number" && built._droppedEvents > 0,
-      "dropped events must still be counted after the cap"
-    );
+    assert.strictEqual(built._droppedEvents, 1, "the post-cap event must be counted as dropped");
     const summary = built.summary as { choices?: [{ message?: { content?: string } }] };
-    assert.ok(
-      summary?.choices?.[0]?.message?.content?.includes("yyy"),
-      "live reducer summary must include post-cap chunks"
+    assert.strictEqual(
+      summary?.choices?.[0]?.message?.content,
+      "pre-0;pre-1;pre-2;UNIQUE-AFTER-CAP",
+      "the post-cap delta must still reach the summary"
     );
   });
 });

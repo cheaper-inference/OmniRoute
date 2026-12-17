@@ -1038,8 +1038,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   let buffer = "";
   /** UTF-8 bytes of the unfinished line held in `buffer`, counted per chunk. */
   let pendingLineBytes = 0;
-  /** Last macrotask yield time. */
-  let lastStreamYieldMs = 0;
+  /** Start of the current yield window; null until the first chunk opens it. */
+  let lastStreamYieldMs: number | null = null;
   let usage: UsageLike | null = null;
   const mergePassthroughCacheCreationUsage = (value: unknown) => {
     if (!value) return;
@@ -1874,10 +1874,17 @@ export function createSSEStream(options: StreamOptions = {}) {
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
 
         // Yield one macrotask per window so a fast upstream can't starve
-        // timers and /healthz behind one unbroken burst.
-        if (!final && now - lastStreamYieldMs >= STREAM_YIELD_INTERVAL_MS) {
-          lastStreamYieldMs = now;
-          await new Promise((resolve) => setTimeout(resolve, 0));
+        // timers and /healthz behind one unbroken burst. The first chunk only
+        // opens the window, so a stream's first frame is never delayed.
+        // setImmediate (not setTimeout) so fake-clock tests that mock
+        // setTimeout don't hang on the yield.
+        if (!final) {
+          if (lastStreamYieldMs === null) {
+            lastStreamYieldMs = now;
+          } else if (now - lastStreamYieldMs >= STREAM_YIELD_INTERVAL_MS) {
+            lastStreamYieldMs = now;
+            await new Promise<void>((resolve) => setImmediate(resolve));
+          }
         }
         // SSE ends a line at CR, LF or CRLF. A CR that ends a chunk is a line end now; an LF that
         // opens the next chunk is the second half of that CRLF and is dropped.
