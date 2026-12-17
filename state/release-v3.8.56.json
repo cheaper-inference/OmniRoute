@@ -3,59 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b426",
+    "batchId": "b427",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b426-a113cb131d91",
-    "candidateSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-    "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
-    "treeSha": "f43350b445f458aa8eea471a74e918e4539d670e",
+    "candidateRef": "omni-queue/release-v3.8.56/b427-13d8a2e7b87b",
+    "candidateSha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+    "baseSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+    "treeSha": "64056051919db0e9f7c38c4999165565b581c4fe",
     "prs": [
       {
-        "n": 19584,
-        "head": "f69dc1a02e51ab9d6ca8c09598b85ae73863bd83",
-        "title": "fix(usage): request Cortecs reranking costs directly in USD",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-17T03:15:44Z"
-      },
-      {
-        "n": 23136,
-        "head": "d277140565fc663e7e9b5d271bb3b188952dbc79",
-        "title": "fix(providers): send the social profileArn for manually imported Kiro logins",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-17T03:16:36Z"
-      },
-      {
-        "n": 22832,
-        "head": "4cdda0b90566cf74f7908de0b4aa9bdd71f26905",
-        "title": "fix(sse): stream Vercel relay responses on Node.js with plan-aware timeouts",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-17T03:17:38Z"
-      },
-      {
-        "n": 23134,
-        "head": "1d14b71c8ccd862aeb0598ba62fd8c92c3bebef9",
-        "title": "feat(sse): report dropped request fields in X-OmniRoute-Dropped-Fields",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T03:19:06Z"
+        "n": 20362,
+        "head": "df2422ee22adc5b579ca1460fe3e3804389776bb",
+        "title": "fix(codex): sync models for imported Codex accounts",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-17T03:41:58Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T03:19:54.442Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T03:44:06.162Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-    "chainPrs": [
-      {
-        "n": 23140,
-        "head": "ef0e69087a0d7298188ee801f0a1620c1bf1aabb",
-        "title": "test(routing): pin the auto/vision fallback order in the remote-image transport test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T03:13:01Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+      "ref": "omni-queue/release-v3.8.56/b426-a113cb131d91",
+      "status": "green",
+      "startedAt": "2026-12-17T03:19:54.442Z",
+      "signatures": []
+    },
     {
       "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
       "ref": "omni-queue/release-v3.8.56/b425-561277f6a134",
@@ -118,79 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-16T22:38:03.115Z",
       "signatures": []
-    },
-    {
-      "baseSha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
-      "ref": "omni-queue/release-v3.8.56/b416-edd239e3823f",
-      "status": "green",
-      "startedAt": "2026-12-16T22:23:56.254Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 426,
-    "ciRuns": 303,
-    "landedPrs": 701,
-    "landedBatches": 278,
+    "batchSeq": 427,
+    "ciRuns": 304,
+    "landedPrs": 705,
+    "landedBatches": 279,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T12:03:30.923Z",
-      "type": "landed",
-      "batchId": "b379",
-      "prs": [
-        23044,
-        12816,
-        20444,
-        21557,
-        20239,
-        20798,
-        22947,
-        22587
-      ],
-      "sha": "54b797e9a89bce0dda6423f88d37140427df3538",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
-    },
-    {
-      "at": "2026-12-16T12:04:43.940Z",
-      "type": "batch-started",
-      "batchId": "b381",
-      "prs": [
-        22392,
-        22954,
-        21846,
-        20165
-      ],
-      "sha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
-      "detail": "4 PR(s) on 2629dbb36377; window 9; stacked on b380, compared with 593d25106f20",
-      "labeledAt": {
-        "20165": "2026-12-16T12:00:39Z",
-        "21846": "2026-12-16T11:57:37Z",
-        "22392": "2026-12-16T11:54:10Z",
-        "22954": "2026-12-16T11:55:49Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
-    },
-    {
-      "at": "2026-12-16T12:16:37.207Z",
-      "type": "checks-green",
-      "batchId": "b380",
-      "prs": [
-        22774,
-        21159,
-        22365
-      ],
-      "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
-    },
     {
       "at": "2026-12-16T12:17:10.925Z",
       "type": "land-blessed",
@@ -3134,9 +3051,52 @@
       ],
       "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
+    },
+    {
+      "at": "2026-12-17T03:43:30.015Z",
+      "type": "land-blessed",
+      "batchId": "b426",
+      "prs": [
+        19584,
+        23136,
+        22832,
+        23134
+      ],
+      "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
+    },
+    {
+      "at": "2026-12-17T03:43:33.379Z",
+      "type": "landed",
+      "batchId": "b426",
+      "prs": [
+        19584,
+        23136,
+        22832,
+        23134
+      ],
+      "sha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
+    },
+    {
+      "at": "2026-12-17T03:44:09.734Z",
+      "type": "batch-started",
+      "batchId": "b427",
+      "prs": [
+        20362
+      ],
+      "sha": "13d8a2e7b87bd5dc8a730a5b6f72748caee369ee",
+      "detail": "1 PR(s) on a113cb131d91; window 10",
+      "labeledAt": {
+        "20362": "2026-12-17T03:41:58Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969862566"
     }
   ],
-  "updatedAt": "2026-12-17T03:43:27.666Z",
+  "updatedAt": "2026-12-17T03:44:11.137Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3146,10 +3106,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T03:39:03.778Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T03:43:27.665Z"
   }
 }
