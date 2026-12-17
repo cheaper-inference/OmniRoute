@@ -341,6 +341,26 @@ for (const [label, run] of [
   });
 }
 
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: an array enum value counts as an array, not an object`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { v: { enum: ["a", ["x", "y"], { k: 1 }] } },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    const v = (params.properties as Record<string, Rec>).v;
+    assert.equal("enum" in v, false);
+    assert.deepEqual(v.anyOf, [
+      { type: "string", enum: ["a"] },
+      { type: "array", enum: [["x", "y"]] },
+      { type: "object", enum: [{ k: 1 }] },
+    ]);
+  });
+}
+
 test("Kimi Coding over the Anthropic protocol normalizes input_schema the same way", () => {
   const out = new KimiExecutor("kimi-coding").transformRequest(
     "kimi-k2.6",

@@ -423,7 +423,13 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
 }
 
 const jsonTypeOf = (v: unknown): string =>
-  v === null ? "null" : typeof v === "number" && Number.isInteger(v) ? "integer" : typeof v;
+  v === null
+    ? "null"
+    : Array.isArray(v)
+      ? "array"
+      : typeof v === "number" && Number.isInteger(v)
+        ? "integer"
+        : typeof v;
 
 /** Nullable type arrays: drop "null"; several types left become a union of single types. */
 function splitTypeArray(out: JsonRecord): void {
