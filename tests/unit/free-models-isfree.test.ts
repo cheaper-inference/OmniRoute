@@ -36,6 +36,24 @@ describe("isFreeModel isFree opt-in", () => {
     );
     assert.equal(isFreeModel("any", { id: "foo", pricing: { prompt: 0, completion: 1 } }), false);
   });
+  it("new kilocode/nvidia catalog rows still honor the paid veto and non-catalog rows stay out", () => {
+    assert.equal(
+      isFreeModel("kilocode", {
+        id: "recursive/flint-v1.1:free",
+        pricing: { prompt: "0.001", completion: "0.002" },
+      }),
+      false
+    );
+    assert.equal(isFreeModel("kilocode", { id: "paid/not-in-catalog" }), false);
+    assert.equal(
+      isFreeModel("nvidia", {
+        id: "nvidia/nemotron-3.5-lightning-30b-a3b",
+        pricing: { prompt: "0.001", completion: "0.002" },
+      }),
+      false
+    );
+    assert.equal(isFreeModel("nvidia", { id: "paid/not-in-catalog" }), false);
+  });
   it("selectModelsForImport matches isFreeForProvider on every catalogued free model", async () => {
     // FREE_MODEL_IDS_BY_PROVIDER is module-private, so rebuild (provider, id) pairs from the
     // exported FREE_MODEL_BUDGETS: every budgeted provider has a documented free tier.
