@@ -55,6 +55,7 @@ import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFilteri
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
+  activeClaudeResetMs,
   claudeQuotaMatchesModel,
   isActiveClaudeExhaustion,
   isBlockingClaudeQuota,
@@ -62,22 +63,12 @@ import {
   isClaudeQuotaMetadata,
 } from "@omniroute/open-sse/services/usage/claudeQuota.ts";
 import { readClaudeUsageLimitConfig } from "@omniroute/open-sse/services/claudeLowPriority.ts";
-import { isClaudeModelCreditEntitlementText } from "@omniroute/open-sse/services/quotaTextCooldowns.ts";
+import {
+  isClaudeModelCreditEntitlementText,
+  SUBSCRIPTION_QUOTA_COOLDOWN_MS,
+} from "@omniroute/open-sse/services/quotaTextCooldowns.ts";
 import type { ClaudeQuotaMetadata } from "@omniroute/open-sse/services/usage/quota.ts";
 import { getRequestQuotaCacheState as getState } from "./quotaCacheReadView";
-import {
-  BLOCKING_CONNECTION_SCOPED_CLAUDE_QUOTA,
-  CONNECTION_SCOPED_CLAUDE_QUOTA,
-  HEADROOM_MODEL_SCOPED_CLAUDE_QUOTA,
-  MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT,
-  decisionForLatestClaudeReset,
-  hasProvenClaudeAccountHeadroom,
-  isOverageOnlyClaudeRejection,
-  type ClaudeQuotaScopeDecision,
-  type ClaudeResponseHeaders,
-} from "./quotaCacheClaudeScope";
-// Cooldown helper lives in ./quotaCacheClaudeScope; keep the public path.
-export { resolveClaudeQuotaCooldownMs } from "./quotaCacheClaudeScope";
 import {
   ACTIVE_TTL_MS,
   EXHAUSTED_MAX_PARK_MS,
@@ -538,14 +529,95 @@ function isClaudeQuotaExhaustedForRequest(
   );
 }
 
+export type ClaudeQuotaScopeDecision = {
+  scope: "model" | "connection";
+  // "headroom": fresh telemetry proves every account-wide window has quota left (#18296).
+  evidence: "none" | "blocking" | "headroom";
+  resetAt: string | null;
+  cooldownMs: number | null;
+};
+
+export function resolveClaudeQuotaCooldownMs(
+  decision: ClaudeQuotaScopeDecision,
+  cachedQuotaCooldownMs: number | null,
+  fallbackCooldownMs: number
+): number {
+  if (decision.cooldownMs !== null) return decision.cooldownMs;
+  if (decision.evidence === "blocking") return fallbackCooldownMs;
+  return cachedQuotaCooldownMs ?? fallbackCooldownMs;
+}
+
+const CONNECTION_SCOPED_CLAUDE_QUOTA: ClaudeQuotaScopeDecision = {
+  scope: "connection",
+  evidence: "none",
+  resetAt: null,
+  cooldownMs: null,
+};
+
+const BLOCKING_CONNECTION_SCOPED_CLAUDE_QUOTA: ClaudeQuotaScopeDecision = {
+  scope: "connection",
+  evidence: "blocking",
+  resetAt: null,
+  cooldownMs: null,
+};
+
+const HEADROOM_MODEL_SCOPED_CLAUDE_QUOTA: ClaudeQuotaScopeDecision = {
+  scope: "model",
+  evidence: "headroom",
+  resetAt: null,
+  cooldownMs: null,
+};
+
+// #18296 — Anthropic does not always report a per-model weekly window (e.g. Fable). When the
+// account-wide session AND weekly windows are both reported with quota left, an explicit quota
+// 429 can only be about the requested model, so it must not take the whole connection out.
+function hasProvenClaudeAccountHeadroom(globalWindows: QuotaInfo[]): boolean {
+  const kinds = new Set<string>();
+  for (const quota of globalWindows) {
+    if (quota.fractionReported === false || quota.remainingPercentage <= 0) return false;
+    kinds.add(quota.claudeQuota?.kind ?? "");
+  }
+  return kinds.has("session") && kinds.has("weekly_all");
+}
+
+// An explicit Claude model-credit entitlement failure is model scoped even
+// without a usable quota snapshot; never park unrelated sibling models.
+const MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT: ClaudeQuotaScopeDecision = {
+  scope: "model",
+  evidence: "blocking",
+  resetAt: null,
+  cooldownMs: SUBSCRIPTION_QUOTA_COOLDOWN_MS,
+};
+
+function decisionForLatestClaudeReset(
+  quotas: QuotaInfo[],
+  scope: ClaudeQuotaScopeDecision["scope"],
+  now: number
+): ClaudeQuotaScopeDecision | null {
+  let selected: { resetAt: string; resetMs: number } | null = null;
+  for (const quota of quotas) {
+    const resetMs = activeClaudeResetMs(quota, now);
+    if (resetMs === null || !quota.resetAt) continue;
+    if (!selected || resetMs > selected.resetMs) {
+      selected = { resetAt: quota.resetAt, resetMs };
+    }
+  }
+  return selected
+    ? {
+        scope,
+        evidence: "blocking",
+        resetAt: selected.resetAt,
+        cooldownMs: selected.resetMs - now,
+      }
+    : null;
+}
+
 export function getCachedClaudeQuotaScopeDecision(input: {
   connectionId: string | null | undefined;
   provider: string | null | undefined;
   status: number;
   errorText: string;
   model: string | null | undefined;
-  /** Headers of the 429 itself: they stand in for usage windows that are missing or stale. */
-  headers?: ClaudeResponseHeaders | null;
   nowMs?: number;
 }): ClaudeQuotaScopeDecision {
   const canonicalProvider = input.provider ? resolveProviderId(input.provider) : input.provider;
@@ -568,9 +640,8 @@ export function getCachedClaudeQuotaScopeDecision(input: {
     resolveProviderId(entry.provider) !== canonicalProvider ||
     now - entry.fetchedAt >= ACTIVE_TTL_MS
   ) {
-    if (modelCreditEntitlement) return MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT;
-    return isOverageOnlyClaudeRejection(input.headers)
-      ? HEADROOM_MODEL_SCOPED_CLAUDE_QUOTA
+    return modelCreditEntitlement
+      ? MODEL_SCOPED_CLAUDE_CREDIT_ENTITLEMENT
       : CONNECTION_SCOPED_CLAUDE_QUOTA;
   }
 
@@ -613,12 +684,7 @@ export function getCachedClaudeQuotaScopeDecision(input: {
     );
   }
 
-  if (
-    hasProvenClaudeAccountHeadroom(globalWindows) ||
-    isOverageOnlyClaudeRejection(input.headers)
-  ) {
-    return HEADROOM_MODEL_SCOPED_CLAUDE_QUOTA;
-  }
+  if (hasProvenClaudeAccountHeadroom(globalWindows)) return HEADROOM_MODEL_SCOPED_CLAUDE_QUOTA;
 
   return CONNECTION_SCOPED_CLAUDE_QUOTA;
 }
@@ -906,15 +972,6 @@ export function getQuotaCacheOrSnapshot(connectionId: string): QuotaCacheEntry |
   return hydrateQuotaCacheFromSnapshots(connectionId);
 }
 
-// Connections whose last lookup found no snapshot rows, mapped to the time that verdict expires.
-// Credential selection asks about every candidate on every request; without this a pool with no
-// snapshots repeats the same empty query per candidate. setQuotaCache drops the verdict when it
-// records a reading. shortcut: module state, so a second bundle chunk (#8065) keeps its own copy
-// for at most NO_SNAPSHOT_TTL_MS; the shared cache entry is checked first and covers fresh writes.
-const NO_SNAPSHOT_TTL_MS = 30_000;
-const NO_SNAPSHOT_MAX_ENTRIES = 5_000;
-const noSnapshotUntil = new Map<string, number>();
-
 function codexSnapshotMatchesOwner(
   snapshot: ReturnType<typeof getLatestQuotaSnapshotsForConnection>[number],
   owner: NonNullable<ReturnType<typeof readCodexQuotaOwner>>
@@ -954,6 +1011,15 @@ function parseSnapshotMetadata(rawData: unknown): {
   }
 }
 
+// Connections whose last lookup found no snapshot rows, mapped to the time that verdict expires.
+// Credential selection asks about every candidate on every request; without this a pool with no
+// snapshots repeats the same empty query per candidate. setQuotaCache drops the verdict when it
+// records a reading. shortcut: module state, so a second bundle chunk (#8065) keeps its own copy
+// for at most NO_SNAPSHOT_TTL_MS; the shared cache entry is checked first and covers fresh writes.
+const NO_SNAPSHOT_TTL_MS = 30_000;
+const NO_SNAPSHOT_MAX_ENTRIES = 5_000;
+const noSnapshotUntil = new Map<string, number>();
+
 function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry | null {
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
@@ -967,7 +1033,7 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   } catch {
     return null;
   }
-  // Only a connection with no rows at all is remembered; rows that all belong to a replaced Codex owner are not.
+  // Remember only a query that found no rows at all, not a Codex owner filter that emptied the list.
   if (!snapshots.length) {
     if (noSnapshotUntil.size >= NO_SNAPSHOT_MAX_ENTRIES) noSnapshotUntil.clear();
     noSnapshotUntil.set(connectionId, Date.now() + NO_SNAPSHOT_TTL_MS);

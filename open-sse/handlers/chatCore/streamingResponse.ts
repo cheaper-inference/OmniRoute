@@ -1368,15 +1368,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     } else {
       // Emergency budget fallback is handled by the routing layer, which selects
       // credentials for the target provider before dispatching to it.
-      const failure = await finishHttpFailure(`upstream_${statusCode}`);
-      return {
-        ...failure,
-        response: {
-          ...failure.response,
-          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts).
-          upstreamHeaders: providerResponse.headers,
-        },
-      };
+      return finishHttpFailure(`upstream_${statusCode}`);
     }
     // ── End T5 ───────────────────────────────────────────────────────────────
   }
