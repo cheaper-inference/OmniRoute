@@ -1038,9 +1038,21 @@ export function prepareClaudeRequest(
                 if (!text) {
                   const pairedToolUseId = toolUseIds[thinkingBlockIdx];
                   if (pairedToolUseId) {
-                    const cached = lookupReasoning(
-                      buildToolCallCacheKey(opts.reasoningCacheScope, pairedToolUseId)
+                    const toolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId,
+                      provider,
+                      model
                     );
+                    const legacyToolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId
+                    );
+                    const cached =
+                      lookupReasoning(toolCacheKey, provider, model) ??
+                      (legacyToolCacheKey !== toolCacheKey
+                        ? lookupReasoning(legacyToolCacheKey, provider, model)
+                        : null);
                     if (cached) {
                       text = cached;
                       recordReplay();
@@ -1081,9 +1093,21 @@ export function prepareClaudeRequest(
             let text = "";
             const firstToolUseId = toolUseIds[0];
             if (firstToolUseId) {
-              const cached = lookupReasoning(
-                buildToolCallCacheKey(opts.reasoningCacheScope, firstToolUseId)
+              const toolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId,
+                provider,
+                model
               );
+              const legacyToolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId
+              );
+              const cached =
+                lookupReasoning(toolCacheKey, provider, model) ??
+                (legacyToolCacheKey !== toolCacheKey
+                  ? lookupReasoning(legacyToolCacheKey, provider, model)
+                  : null);
               if (cached) {
                 text = cached;
                 recordReplay();

@@ -222,6 +222,67 @@ type OpenAIReplayOptions = {
   videoTranscriptSensitive?: boolean;
 };
 
+function replayCacheKeyForMessage(
+  messages: Array<Record<string, unknown>>,
+  messageIndex: number,
+  options: OpenAIReplayOptions,
+  toolCalls: unknown[],
+  hasToolCalls: boolean,
+  scoped: boolean
+): string {
+  if (hasToolCalls) {
+    const first = toolCalls[0];
+    const id =
+      first && typeof first === "object" && !Array.isArray(first)
+        ? (first as Record<string, unknown>).id
+        : undefined;
+    if (typeof id !== "string") return "";
+    return scoped
+      ? buildToolCallCacheKey(options.reasoningCacheScope, id, options.provider, options.model)
+      : buildToolCallCacheKey(options.reasoningCacheScope, id);
+  }
+  return scoped
+    ? buildAssistantMessageCacheKey(
+        options.reasoningCacheScope,
+        messages,
+        messageIndex,
+        options.provider,
+        options.model
+      )
+    : buildAssistantMessageCacheKey(options.reasoningCacheScope, messages, messageIndex);
+}
+
+function lookupOpenAIReplayReasoning(
+  messages: Array<Record<string, unknown>>,
+  messageIndex: number,
+  options: OpenAIReplayOptions,
+  toolCalls: unknown[]
+): string | null {
+  if (options.videoTranscriptSensitive) return null;
+  const hasToolCalls = toolCalls.length > 0;
+  const cacheKey = replayCacheKeyForMessage(
+    messages,
+    messageIndex,
+    options,
+    toolCalls,
+    hasToolCalls,
+    true
+  );
+  if (!cacheKey) return null;
+  const cached = lookupReasoning(cacheKey, options.provider, options.model);
+  if (cached) return cached;
+  const legacyKey = replayCacheKeyForMessage(
+    messages,
+    messageIndex,
+    options,
+    toolCalls,
+    hasToolCalls,
+    false
+  );
+  if (!legacyKey || legacyKey === cacheKey) return null;
+  return lookupReasoning(legacyKey, options.provider, options.model);
+}
+
 function replayOpenAIReasoningMessage(
   messages: Array<Record<string, unknown>>,
   messageIndex: number,
@@ -271,22 +332,11 @@ function replayOpenAIReasoningMessage(
     delete message.reasoning_content;
   }
 
-  const firstToolCall =
-    toolCalls[0] && typeof toolCalls[0] === "object" && !Array.isArray(toolCalls[0])
-      ? (toolCalls[0] as Record<string, unknown>)
-      : null;
-  const cacheKey = hasToolCalls
-    ? typeof firstToolCall?.id === "string"
-      ? buildToolCallCacheKey(options.reasoningCacheScope, firstToolCall.id)
-      : ""
-    : buildAssistantMessageCacheKey(options.reasoningCacheScope, messages, messageIndex);
-  if (cacheKey && !options.videoTranscriptSensitive) {
-    const cached = lookupReasoning(cacheKey);
-    if (cached) {
-      message.reasoning_content = cached;
-      recordReplay();
-      return;
-    }
+  const cached = lookupOpenAIReplayReasoning(messages, messageIndex, options, toolCalls);
+  if (cached) {
+    message.reasoning_content = cached;
+    recordReplay();
+    return;
   }
 
   if (options.requiresExplicitReasoningReplay) {
@@ -931,9 +981,21 @@ export function translateRequest(
         // Client reasoning wins above. Otherwise try authentic replay before
         // retaining Kimi Code's empty protocol marker as the final fallback.
         if (firstToolUseId && !options?.videoTranscriptSensitive) {
-          const cached = lookupReasoning(
-            buildToolCallCacheKey(options?.reasoningCacheScope, firstToolUseId)
+          const toolCacheKey = buildToolCallCacheKey(
+            options?.reasoningCacheScope,
+            firstToolUseId,
+            normalizedProvider,
+            normalizedModel
           );
+          const legacyToolCacheKey = buildToolCallCacheKey(
+            options?.reasoningCacheScope,
+            firstToolUseId
+          );
+          const cached =
+            lookupReasoning(toolCacheKey, normalizedProvider, normalizedModel) ??
+            (legacyToolCacheKey !== toolCacheKey
+              ? lookupReasoning(legacyToolCacheKey, normalizedProvider, normalizedModel)
+              : null);
           if (cached) {
             if (thinkingBlock) {
               thinkingBlock.type = "thinking";
