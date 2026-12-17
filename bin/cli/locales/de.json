@@ -1394,5 +1394,14 @@
     "verifyOk": "Alle installierten Pakete wurden verifiziert",
     "verifyFailed": "Bei {count} Paket(en) ist die Verifizierung fehlgeschlagen",
     "noneInstalled": "Keine optionalen Pakete installiert"
+  },
+  "uninstall": {
+    "description": "Deinstallieren Sie OmniRoute: Stoppen Sie den PM2 -Prozess und entfernen Sie das globale npm-Paket",
+    "full": "Löschen Sie auch das Datenverzeichnis, nachdem Sie die Client-Konfigurationssicherungen daraus kopiert haben",
+    "yes": "Löschen Sie das Datenverzeichnis mit --full, ohne zu fragen",
+    "needsYes": "--full löscht {dataDir}. Führen Sie den Befehl zur Bestätigung erneut mit --yes aus.",
+    "confirmFull": "Datenverzeichnis {dataDir} löschen? Die Backups der Client-Konfiguration werden zuerst kopiert.",
+    "cancelled": "Deinstallation abgebrochen. Es wurde nichts geändert.",
+    "failed": "Das Deinstallationsprogramm konnte nicht ausgeführt werden: {reason}"
   }
 }

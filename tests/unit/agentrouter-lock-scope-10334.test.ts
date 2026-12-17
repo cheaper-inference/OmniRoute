@@ -322,12 +322,11 @@ test("position guard: an existing live cooldown is not shortened by the connecti
   );
 });
 
-// Minor finding: disableCooling=true skips the connection-scope branch (the
-// `!disableCooling` condition), so the #10334 bug survives for connections
-// with that opt-out — they fall into the ~30min per-model lockout instead of
-// the shorter connection cooldown. Documented in the block comment above the
-// branch; pin the behavior so a future change to the guard is deliberate.
-test("disableCooling=true skips the connection-scope branch and falls back to per-model lockout", async () => {
+// disableCooling=true skips the connection-scope branch (the `!disableCooling`
+// condition). Since the #2997 follow-up the opt-out also covers model lockouts,
+// so the connection is neither cooled nor model-locked: it stays routable, which
+// is what the operator opted into (tests/unit/disable-cooling-full-optout-2997.test.ts).
+test("disableCooling=true keeps an exhausted agentrouter connection routable (no cooldown, no model lock)", async () => {
   await resetStorage();
   const connId = await seedConnection("agentrouter", {
     providerSpecificData: { disableCooling: true },
@@ -344,17 +343,12 @@ test("disableCooling=true skips the connection-scope branch and falls back to pe
   assert.equal(result.shouldFallback, true);
 
   const after = await providersDb.getProviderConnectionById(connId);
-  // Connection is NOT cooled down — disableCooling's documented CONNECTION-
-  // level opt-out (#2997) is honored.
   assert.equal(after.testStatus, "active");
   assert.ok(!after.rateLimitedUntil, "disableCooling must keep the connection selectable");
-
-  // But the model IS locked out instead (the #10334 bug's exact symptom for
-  // disableCooling connections — a deliberate, documented trade-off).
-  const lockout = accountFallback.getModelLockoutInfo("agentrouter", connId, "claude-opus-5");
-  assert.ok(
-    lockout,
-    "expected a per-model lockout when disableCooling bypasses the connection branch"
+  assert.equal(
+    accountFallback.getModelLockoutInfo("agentrouter", connId, "claude-opus-5"),
+    null,
+    "disableCooling now covers the per-model lockout too"
   );
 });
 

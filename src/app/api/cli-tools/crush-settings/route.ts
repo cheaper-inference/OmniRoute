@@ -10,7 +10,9 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { cliModelLabel } from "../_lib/modelLabel";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -123,7 +125,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
+      config: maskCliConfigSecrets(config),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getCrushConfigPath(),
     });
@@ -196,7 +198,7 @@ export async function POST(request: Request) {
       },
     };
 
-    await fs.writeFile(configPath, JSON.stringify(updated, null, 2), "utf-8");
+    await writeOwnerOnlyFile(configPath, JSON.stringify(updated, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -259,7 +261,7 @@ export async function DELETE(request: Request) {
     if (Object.keys(existing).length === 0) {
       await fs.rm(configPath, { force: true });
     } else {
-      await fs.writeFile(configPath, JSON.stringify(existing, null, 2), "utf-8");
+      await writeOwnerOnlyFile(configPath, JSON.stringify(existing, null, 2));
     }
 
     // Clear last-configured timestamp

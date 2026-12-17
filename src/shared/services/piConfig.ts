@@ -22,6 +22,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import process from "process";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 
 /** Tool id used for backups + last-configured bookkeeping. */
 export const PI_TOOL_ID = "pi";
@@ -349,10 +350,7 @@ export async function applyOmniRoutePiProvider(
   };
 
   await fs.mkdir(path.dirname(modelsPath), { recursive: true });
-  await fs.writeFile(modelsPath, JSON.stringify(nextConfig, null, 2), {
-    encoding: "utf-8",
-    mode: 0o600,
-  });
+  await writeOwnerOnlyFile(modelsPath, JSON.stringify(nextConfig, null, 2));
   return modelsPath;
 }
 
@@ -388,10 +386,7 @@ export async function removeOmniRoutePiProvider(
   if (Object.keys(remainder).length === 0) {
     await fs.rm(modelsPath, { force: true });
   } else {
-    await fs.writeFile(modelsPath, JSON.stringify(remainder, null, 2), {
-      encoding: "utf-8",
-      mode: 0o600,
-    });
+    await writeOwnerOnlyFile(modelsPath, JSON.stringify(remainder, null, 2));
   }
 
   return { removed: true, modelsPath };

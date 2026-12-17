@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createRecoverableStream } from "../../open-sse/services/streamRecovery.ts";
 import { createThroughputWatchdog } from "../../open-sse/services/throughputWatchdog.ts";
 import { wrapLengthContinuation } from "../../open-sse/services/streamLengthContinuation.ts";
+import { notifyStreamHoldRelease } from "../../open-sse/services/streamHoldSignal.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -103,4 +104,46 @@ test("a healthy extension with a slow start is not aborted when the held frames 
     "the suffix reached the client"
   );
   assert.ok(client.includes('"finish_reason":"stop"'));
+});
+
+test("a reopened stream can restart the watchdog when it releases held frames", async () => {
+  let clock = 0;
+  let aborts = 0;
+  let sentPrefix = false;
+  const retry = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (!sentPrefix) {
+          sentPrefix = true;
+          controller.enqueue(encoder.encode(delta("Prefix.")));
+          return;
+        }
+        clock += 40_000;
+        notifyStreamHoldRelease(retry);
+        controller.enqueue(encoder.encode(delta("Suffix.") + terminal("stop") + DONE));
+        controller.close();
+      },
+    },
+    { highWaterMark: 0 }
+  );
+  const recovered = createRecoverableStream(streamOf(), async () => retry, {
+    finalize: () => {},
+    maxEarlyRetries: 1,
+    now: () => clock,
+    throughputWatchdog: {
+      enabled: true,
+      warmupMs: 0,
+      windowMs: 30_000,
+      minUsefulBytesPerSecond: 4,
+      minUsefulBytes: 1,
+      now: () => clock,
+    },
+    onWatchdogAbort: () => {
+      aborts += 1;
+    },
+  });
+
+  const client = await readAll(recovered);
+  assert.equal(aborts, 0);
+  assert.ok(client.includes("Suffix."));
 });

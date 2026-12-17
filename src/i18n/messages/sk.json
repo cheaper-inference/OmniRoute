@@ -11549,6 +11549,7 @@
     "editCutoffs": "Upraviť limity",
     "forceRefresh": "Obnovte teraz",
     "resetCreditsLabel": "Resetovacie kredity",
+    "resetCreditsAwaitingRefresh": "Čaká sa na obnovenie",
     "redeemResetCredit": "Uplatniť resetovanie",
     "manageResetCredits": "Zobraziť kredity",
     "viewResetCredits": "Zobraziť resetovacie kredity",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "zašifrované a uložené lokálne na overenie u poskytovateľov AI",
     "privacyDataUsageLogsDesc": "počet žiadostí, použitie tokenov, názvy modelov, časové pečiatky a časy odozvy",
     "privacyDataApplicationSettingsDesc": "preferencie tém, stratégia smerovania a konfigurácie komb",
+    "privacyDataRadarStar": "<strong>Odomknutie radarovej hviezdy</strong>, iba ak ste odomkli: svoje používateľské meno GitHub, preukaz a autorizáciu GitHub, takže OmniRoute môže obnoviť preukaz približne 7 dní pred vypršaním jeho platnosti bez toho, aby sa vás znova pýtala. Preukaz a autorizácia sú zašifrované rovnakým spôsobom ako poverenia poskytovateľa.",
     "privacySection3Title": "3. Žiadna telemetria",
     "privacySection3Text": "OmniRoute nezhromažďuje telemetriu, analýzy ani správy o zlyhaní. Nám ani žiadnej tretej strane sa neposielajú žiadne údaje. Vaše vzory používania, volania API a konfigurácie zostanú úplne súkromné.",
+    "privacyRadarStarSent": "<strong>Odomknutie hviezdou radaru (iba ak sa rozhodnete odomknúť).</strong> Radar môže požiadať o hviezdu GitHub v úložisku OmniRoute pred odoslaním živých kanálov. Ak sa rozhodnete odomknúť, OmniRoute vás požiada o autorizáciu na github.com; nepožaduje žiadne ďalšie povolenia (žiadne rozsahy OAuth ), takže autorizácia poskytuje iba prístup na čítanie k verejným informáciám. OmniRoute raz pošle toto oprávnenie na radar.omniroute.online, aby skontroloval vašu hviezdu. Náš server ho používa na to, aby požiadal GitHub o váš účet ID, vaše používateľské meno a to, či ste úložisko označili hviezdičkou, a potom ho zahodí: náš softvér ho neukladá ani nezaznamenáva. Ak ste označili hviezdičkou, náš server vráti podpísaný preukaz, ktorý obsahuje váš účet GitHub ID a používateľské meno, úložisko a časy jeho vydania a vypršania platnosti. Platnosť preukazu je 30 dní. Náš server neuchováva žiadnu jeho kópiu. Váš OmniRoute posiela priepustku v hlavičke požiadavky s každou žiadosťou o radarový informačný kanál a náš softvér to nezaznamená. Náš poskytovateľ hostingu, Vercel, uchováva štandardné protokoly požiadaviek (metóda požiadavky, cesta, parametre dotazu, stavový kód, čas, používateľský agent a región) až 1 deň; ani autorizácia, ani povolenie nie sú súčasťou týchto protokolov. Vercel môže tiež spracovať vašu adresu IP na doručovanie a ochranu služby v rámci svojich vlastných zásad ochrany osobných údajov. GitHub spracováva autorizáciu na základe vlastného vyhlásenia o ochrane osobných údajov.",
     "privacySection4Title": "4. Poskytovatelia umelej inteligencie tretích strán",
     "privacySection4Text": "Keď uskutočňujete volania API cez OmniRoute, vaše požiadavky sa preposielajú poskytovateľom AI, ktorých ste nakonfigurovali (napríklad: OpenAI, Anthropic, Google). Títo poskytovatelia majú svoje vlastné zásady ochrany osobných údajov, ktoré upravujú, ako nakladajú s vašimi údajmi. Skontrolujte:",
     "privacyOpenAiPolicy": "Zásady ochrany osobných údajov OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Vaše práva",
     "privacySection7TextStart": "Keďže všetky údaje sú uložené lokálne, máte plnú kontrolu. Svoje údaje môžete kedykoľvek vymazať odstránením",
     "privacySection7TextEnd": "alebo pomocou funkcií zálohovania a obnovy databázy v dashboarde.",
+    "privacyRadarStarForget": "Vypnutím Radaru alebo spustením <code>omniroute radar star --forget</code> sa z vášho počítača odstráni používateľské meno, heslo a autorizácia GitHub. Ak chcete zrušiť autorizáciu aj na GitHub, odstráňte ju v nastaveniach GitHub v časti Aplikácie.",
     "termsSection1Title": "1. Prehľad",
     "termsSection1Text": "OmniRoute je prvý lokálny proxy router AI API, ktorý funguje výlučne na vašom počítači. Smeruje požiadavky k viacerým poskytovateľom AI pomocou vyrovnávania záťaže, prepnutia pri zlyhaní a sledovania používania.",
     "termsSection2Title": "2. Zodpovednosti užívateľa",
@@ -15926,6 +15930,10 @@
         "label": "Vylepšenia zrkadla katalógu",
         "description": "Vylepšenie zisťovania claude/ a zrkadiel funkčnej brány na /v1/models. Štandardne je vypnuté: obe prechody zrkadla sa správajú presne tak, ako doteraz. Zapnuté: zisťovanie claude/ zrkadlí aj uvedené varianty reasoning-effort (-low/-medium/-high/-xhigh), preskakuje vestavé automatické identifikátory (*), ktoré nie je možné materializovať v ceste požiadavky, a preskakuje alias už uvedený v zozname; zrkadlá funkčnej brány preskakujú kombinácie a identifikátory syntetizované OmniRoute (claude/, no-think/), berú vlastníka z owned_by, nikdy nepoužívajú vlastníka ako svoju vlastnú bránu, preskakujú brány zakázané v blockedProviders a modely mimo autoritatívny živý katalóg brány."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Pri požiadavkách MiniMax-M3.1-Flash vynútite iba adaptívne myslenie modelu: zrušte myslenie.typ „disabled“, aby sa použilo predvolené adaptívne nastavenie modelu, prepíšte „enabled“ na „adaptive“, vynechajte budget_tokens a max_tokens z myslenia a zvýšte žiadne, vypnuté alebo minimálne na nízku hodnotu. Požiadavka potom produkuje odôvodnenie, aj keď klient nepožiadal o žiadne, čo pridáva výstupné tokeny, latenciu a náklady. Predvolene vypnuté: požiadavka dosiahne MiniMax s myšlienkou a snahou o uvažovanie, ktoré klient poslal (ultra je stále upnutý na maximum v oboch smeroch)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Zdravie proxy: Zamietnutie resetuje sériu zlyhaní",
         "description": "Pri kontrolnom prehľade zdravia proxy nechajte sondu, ktorú cieľ zamietol (401/403/429: proxy ju prenášala, cieľ zamietol tento výstupný IP), resetuje sériu po sebe idúcich zlyhaní proxy, ako by to urobila obslúžená sonda. Štandardne je vypnuté: zamietnutie zostáva neutrálnym a udržiava sériu (#10654). Chyba 5xx zostáva v oboch prípadoch nerozhodnuta, a zamietnutie nikdy proxy nemaže, nezakáže alebo nepreaktivoval."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Brána prenosu bez kľúča",
         "description": "Vynechať bezkľúčové (bez autentifikácie) poskytovateľov, ktorých prenos vyžaduje lokálny prehliadač (browserBacked) alebo lokálne nainštalovanú CLI (isLocalCli) z kandidátskeho poolu auto/*, aby zavešaný člen nemožal zastaviť automatickú požiadavku až do času vypršania pre cieľ (#17036). Vypnuté v predvolenom nastavení: každý bezautentifikovaný poskytovateľ s emulovaným volaním nástrojov zostáva v pooli presne ako predtým. Priame volania '<alias>'/'<model>' fungujú tak či tak."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odpovede: Neúspech sa zmení na koniec s dôvodom ukončenia prerušenia",
+        "description": "Ukončite tok odpovedí s response.failed (502 upstream_aborted), keď sa upstream turn skončí dôvodom prerušenia ukončenia, ako je Gemini FINISH_REASON_UNSPECIFIED alebo OTHER, namiesto response.completed s čiastočným textom (#22154). Klient môže tieto ťahy zopakovať. V predvolenom nastavení vypnuté: takéto odbočky stále končia ako dokončené, ako predtým."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Reset Codex App Server uvoľňuje cooldown",
+        "description": "Nechajte potvrdené obnovenie Codex App Server-uplatnenie kreditu vymazať lokálne ochladenie kvóty Codex pripojenia a uzamknutie jeho modelu rodiny kvóty skôr, keď nové čítanie z rovnakého démona a účtu povie, že bežné používanie je opäť povolené. Vypnuté: zobrazenie používania a vyplatenie stále fungujú a cooldown vyprší sám."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web prísne viazanie nástrojov",
+        "description": "Prijmite volanie nástroja Gemini Web iba ako obálku nástroja na svojom vlastnom riadku, mimo blokov kódu, nesúcu väzbu aktuálneho ťahu, pomenovanie požadovaného nástroja a s argumentmi, ktoré vyhovujú deklarovanej schéme JSON nástroja. Všetko ostatné sa vráti ako obyčajný text. Vypnuté: použije sa predchádzajúci analyzátor volania nástroja. Opravy ID hovoru a textu platia v oboch smeroch."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Odpovede Vystrihnuté pred posledným rámom",
+        "description": "S odpoveďou SYNTX, ktorá skončí pred rámcom use_final alebo [DONE], zaobchádzajte ako so zlyhaným čítaním smerom nahor: nestreamová požiadavka odpovedá 502 a chybami požiadavky toku, takže prerušené pripojenie sa môže opakovať alebo môže prejsť na ďalší kombinovaný cieľ (#22162). Predvolene vypnuté: vystrihnutá odpoveď sa vráti ako hotová odpoveď, ako predtým."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Obnova súhrnného zdôvodnenia",

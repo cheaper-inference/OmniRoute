@@ -47,7 +47,7 @@ class SkillRegistry {
     return `${skill.name}@${skill.version}`;
   }
 
-  private isGlobalOwner(apiKeyId: string): boolean {
+  isGlobalOwner(apiKeyId: string): boolean {
     return GLOBAL_SKILL_OWNER_ID_SET.has(apiKeyId);
   }
 
