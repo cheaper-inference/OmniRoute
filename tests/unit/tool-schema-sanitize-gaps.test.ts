@@ -361,6 +361,34 @@ for (const [label, run] of [
   });
 }
 
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a mixed enum beside a type array is split after the type split`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        v: { type: ["string", "number"], enum: ["a", 1, 2], description: "d" },
+        w: { type: ["string", "number"], enum: ["a", true] },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assertKimiSafe(params);
+    const props = params.properties as Record<string, Rec>;
+    assert.equal("enum" in props.v, false);
+    assert.deepEqual(props.v.anyOf, [
+      { type: "string", enum: ["a"] },
+      { type: "number", enum: [1, 2] },
+    ]);
+    assert.equal(props.v.description, "d");
+    // `true` is not a string or a number, so it could never validate and is dropped.
+    assert.equal(props.w.type, "string");
+    assert.deepEqual(props.w.enum, ["a"]);
+    assert.equal("anyOf" in props.w, false);
+  });
+}
+
 test("Kimi Coding over the Anthropic protocol normalizes input_schema the same way", () => {
   const out = new KimiExecutor("kimi-coding").transformRequest(
     "kimi-k2.6",

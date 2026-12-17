@@ -440,15 +440,32 @@ function splitTypeArray(out: JsonRecord): void {
   else if (types.length > 1 && !hasOwn(out, "anyOf")) out.anyOf = types.map((type) => ({ type }));
 }
 
-/** Mixed-type enums: one enum branch per value type. */
-function splitMixedEnum(out: JsonRecord): void {
+/**
+ * Mixed-type enums: one enum branch per value type. Beside a type array, a branch takes the type the
+ * array lists for its values (an integer fits "number") and a value no listed type admits is dropped,
+ * since it could never validate.
+ */
+function splitMixedEnum(out: JsonRecord, listedTypes: string[] | null): void {
   const values = Array.isArray(out.enum) ? out.enum : [];
-  const kinds = [...new Set(values.map(jsonTypeOf))];
-  if (kinds.length < 2 || hasOwn(out, "anyOf")) return;
-  out.anyOf = kinds.map((kind) => ({
-    type: kind,
-    enum: values.filter((v) => jsonTypeOf(v) === kind),
-  }));
+  if (hasOwn(out, "anyOf") || new Set(values.map(jsonTypeOf)).size < 2) return;
+  const branches = new Map<string, unknown[]>();
+  for (const value of values) {
+    const kind = jsonTypeOf(value);
+    const type =
+      !listedTypes || listedTypes.includes(kind)
+        ? kind
+        : kind === "integer" && listedTypes.includes("number")
+          ? "number"
+          : null;
+    if (type) branches.set(type, [...(branches.get(type) ?? []), value]);
+  }
+  if (branches.size === 0) return;
+  if (branches.size === 1) {
+    const [[type, only]] = [...branches];
+    Object.assign(out, { type, enum: only });
+    return;
+  }
+  out.anyOf = [...branches].map(([type, enumValues]) => ({ type, enum: enumValues }));
   delete out.enum;
   delete out.type;
 }
@@ -459,8 +476,11 @@ function normalizeKimiNode(node: JsonRecord): JsonRecord {
   if (Array.isArray(out.items)) out.items = out.items.find(isPlainObject) ?? {};
   delete out.prefixItems;
   delete out.additionalItems;
+  const listedTypes = Array.isArray(out.type)
+    ? out.type.filter((t): t is string => typeof t === "string" && t !== "null")
+    : null;
+  splitMixedEnum(out, listedTypes);
   splitTypeArray(out);
-  splitMixedEnum(out);
   return out;
 }
 
