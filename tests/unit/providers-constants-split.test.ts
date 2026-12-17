@@ -108,7 +108,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
 // Telnyx Inference adds one API-key inference host (396 → 397).
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
-const APIKEY_PROVIDER_COUNT = 398;
+// Hopscotch adds one apikey/gateways entry (398 → 399).
+const APIKEY_PROVIDER_COUNT = 399;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
