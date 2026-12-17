@@ -131,6 +131,25 @@ function resolvePipelineStreamStatus(
 
 export type ClientDisconnectEvent = { reason: string; duration: number };
 
+/**
+ * Transport-level cut of an already-committed upstream stream. undici surfaces it as
+ * `TypeError: terminated` (cause UND_ERR_SOCKET / ECONNRESET), or as a bare socket error.
+ *
+ * Used only by the account-cooldown guard in src/sse/handlers/chatHelpers.ts; the public
+ * error code keeps the upstream classification below (#14582).
+ *
+ * The anchoring is deliberate: a bare "terminated" substring also matches provider prose
+ * such as antigravity's "Agent execution terminated due to error"
+ * (open-sse/executors/antigravity.ts) — that IS a genuine provider fault and must keep
+ * cooling the connection.
+ */
+const UPSTREAM_TRANSPORT_CUT_RE =
+  /(?:^|[\s:\]])terminated(?:\s*$|\s*\(cause:)|\bsocket hang up\b|\bECONNRESET\b|\bUND_ERR_SOCKET\b/i;
+
+export function isUpstreamTransportCutMessage(text: unknown): boolean {
+  return typeof text === "string" && UPSTREAM_TRANSPORT_CUT_RE.test(text);
+}
+
 function classifyPipelineStreamCode(text: string): string {
   const lower = text.toLowerCase();
   if (lower.includes("stream content stall")) return "stream_content_stall";

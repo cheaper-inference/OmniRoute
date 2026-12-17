@@ -401,6 +401,15 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   upstream_request_cancelled: true,
   // Local combo per-target timer (targetTimeoutRunner) — not a connection health signal.
   combo_target_timeout: true,
+  // OmniRoute's own SSE idle-timeout guard (open-sse/utils/stream.ts, STREAM_IDLE_TIMEOUT_MS)
+  // closes the response and surfaces HTTP 504 with this code when the UPSTREAM has gone
+  // quiet longer than the configured idle window. That is a duration cut we impose on
+  // ourselves, not a signal that the provider connection is unhealthy — a long-but-alive
+  // reasoning stream (e.g. Codex effort=max) that simply exceeds the window must not
+  // degrade the whole-provider circuit breaker. See RESILIENCE_GUIDE.md's provider
+  // circuit breaker trip codes (408/500/502/503/504) — 504 is in that set, so without this
+  // exclusion every idle-timeout cut on a 504-tripping provider counts as a real failure.
+  stream_idle_timeout: true,
   // A hedge loser superseded by a sibling target (streamingResponse sentinel) —
   // no failure of the provider or the connection.
   hedge_cancelled: true,
