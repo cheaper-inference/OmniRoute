@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b472",
+    "batchId": "b473",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b472-ffe470f7d812",
-    "candidateSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
-    "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
-    "treeSha": "91fc1ff9cfcf16d20d02fb2e2c1f2144305b3c77",
+    "candidateRef": "omni-queue/release-v3.8.56/b473-23d1fb78a942",
+    "candidateSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
+    "baseSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+    "treeSha": "72facbe4f86d5b22e1ae797ab4b5cfebc8ec9427",
     "prs": [
       {
-        "n": 21858,
-        "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
-        "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-17T21:45:17Z"
+        "n": 19751,
+        "head": "2f8c641e01840877fd9f923fd251befa7db4145e",
+        "title": "fix(audio): route the Hugging Face TTS catalog models to a provider that serves them",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T21:55:14Z"
+      },
+      {
+        "n": 21302,
+        "head": "1c71e9fdd0790b49c4d1fd9b21b836184c77a5f3",
+        "title": "fix(api): list OpenRouter decisions models in the decision catalog",
+        "author": "PixmaNts",
+        "labeledAt": "2026-12-17T22:07:51Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T21:50:38.713Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T22:08:38.556Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d0944d7f5914d97a64f0da29dd83ff721db75553",
@@ -191,11 +198,24 @@
         "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
         "author": "serenity-X",
         "labeledAt": "2026-12-17T21:34:00Z"
+      },
+      {
+        "n": 21858,
+        "head": "1c014a12936c7f6a0fd0ba2b1187026b009354da",
+        "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-17T21:45:17Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+      "ref": "omni-queue/release-v3.8.56/b472-ffe470f7d812",
+      "status": "green",
+      "startedAt": "2026-12-17T21:50:38.713Z",
+      "signatures": []
+    },
     {
       "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
       "ref": "omni-queue/release-v3.8.56/b471-6e1fb2acef2d",
@@ -258,65 +278,21 @@
       "status": "green",
       "startedAt": "2026-12-17T18:02:38.306Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
-      "ref": "omni-queue/release-v3.8.56/b460-2d6252489868",
-      "status": "green",
-      "startedAt": "2026-12-17T17:54:24.880Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 473,
-    "ciRuns": 352,
-    "landedPrs": 806,
-    "landedBatches": 318,
+    "batchSeq": 474,
+    "ciRuns": 353,
+    "landedPrs": 807,
+    "landedBatches": 319,
     "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T01:45:53.071Z",
-      "type": "batch-started",
-      "batchId": "b424",
-      "prs": [
-        23118
-      ],
-      "sha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-      "detail": "1 PR(s) on 0bd011e07444; window 10; stacked on b423, compared with e790ea189cd3",
-      "labeledAt": {
-        "23118": "2026-12-17T01:29:09Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49953207100"
-    },
-    {
-      "at": "2026-12-17T01:50:01.209Z",
-      "type": "checks-green",
-      "batchId": "b423",
-      "prs": [
-        21477
-      ],
-      "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49954012827"
-    },
-    {
-      "at": "2026-12-17T01:50:23.760Z",
-      "type": "land-blessed",
-      "batchId": "b423",
-      "prs": [
-        21477
-      ],
-      "sha": "0bd011e07444b942014068918ddc151fa8dc6925",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49954012827"
-    },
     {
       "at": "2026-12-17T01:50:26.295Z",
       "type": "landed",
@@ -3109,9 +3085,48 @@
       ],
       "sha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50170817688"
+    },
+    {
+      "at": "2026-12-17T22:16:19.835Z",
+      "type": "land-blessed",
+      "batchId": "b472",
+      "prs": [
+        21858
+      ],
+      "sha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50170817688"
+    },
+    {
+      "at": "2026-12-17T22:16:23.217Z",
+      "type": "landed",
+      "batchId": "b472",
+      "prs": [
+        21858
+      ],
+      "sha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50170817688"
+    },
+    {
+      "at": "2026-12-17T22:16:59.650Z",
+      "type": "batch-started",
+      "batchId": "b474",
+      "prs": [
+        21555,
+        22752
+      ],
+      "sha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "detail": "2 PR(s) on 23d1fb78a942; window 8; stacked on b473, compared with d0944d7f5914",
+      "labeledAt": {
+        "21555": "2026-12-17T22:11:02Z",
+        "22752": "2026-12-17T22:13:30Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50170817688"
     }
   ],
-  "updatedAt": "2026-12-17T22:16:17.528Z",
+  "updatedAt": "2026-12-17T22:17:01.486Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3122,29 +3137,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T22:08:11.692Z",
+  "lastFullReadAt": "2026-12-17T22:16:29.413Z",
   "stack": [
     {
-      "batchId": "b473",
-      "candidateRef": "omni-queue/release-v3.8.56/b473-23d1fb78a942",
-      "candidateSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
-      "baseSha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
+      "batchId": "b474",
+      "candidateRef": "omni-queue/release-v3.8.56/b474-21e22a1b6981",
+      "candidateSha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
+      "baseSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
       "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "72facbe4f86d5b22e1ae797ab4b5cfebc8ec9427",
+      "treeSha": "e086b9423af0447693c8fdeeb76c3d96d5de33cf",
       "prs": [
         {
-          "n": 19751,
-          "head": "2f8c641e01840877fd9f923fd251befa7db4145e",
-          "title": "fix(audio): route the Hugging Face TTS catalog models to a provider that serves them",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T21:55:14Z"
+          "n": 21555,
+          "head": "6efc684e07d43a8f95dcafecf268f8e306374bd1",
+          "title": "fix(sse): protect reasoning streams across wire aliases and rolling window in throughputWatchdog (#21282)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T22:11:02Z"
         },
         {
-          "n": 21302,
-          "head": "1c71e9fdd0790b49c4d1fd9b21b836184c77a5f3",
-          "title": "fix(api): list OpenRouter decisions models in the decision catalog",
-          "author": "PixmaNts",
-          "labeledAt": "2026-12-17T22:07:51Z"
+          "n": 22752,
+          "head": "8aa4b79d53f604e10067b9eb1099d4d674eeea09",
+          "title": "fix(db): roll up and delete the expired usage_history backlog one day at a time at boot",
+          "author": "kambleakash0",
+          "labeledAt": "2026-12-17T22:13:30Z"
         }
       ],
       "chainPrs": [
@@ -3322,14 +3337,24 @@
           "title": "fix(combo): let round-robin retries wait out the cooldown their own failure persisted",
           "author": "MikeTuev",
           "labeledAt": "2026-12-17T21:45:17Z"
+        },
+        {
+          "n": 19751,
+          "head": "2f8c641e01840877fd9f923fd251befa7db4145e",
+          "title": "fix(audio): route the Hugging Face TTS catalog models to a provider that serves them",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:55:14Z"
+        },
+        {
+          "n": 21302,
+          "head": "1c71e9fdd0790b49c4d1fd9b21b836184c77a5f3",
+          "title": "fix(api): list OpenRouter decisions models in the decision catalog",
+          "author": "PixmaNts",
+          "labeledAt": "2026-12-17T22:07:51Z"
         }
       ],
-      "startedAt": "2026-12-17T22:08:38.556Z",
+      "startedAt": "2026-12-17T22:16:55.437Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T22:16:17.528Z"
-  }
+  ]
 }
