@@ -71,7 +71,7 @@ test("ReplicateExecutor does not auto-follow a redirect with the Bearer token", 
   const executor = new ReplicateExecutor();
   const seen: Array<{ url: string; authorization: string | null }> = [];
 
-  await withFetch(
+  const result = await withFetch(
     (url, init) => {
       seen.push({ url, authorization: new Headers(init.headers).get("Authorization") });
       if (seen.length === 1) {
@@ -83,19 +83,18 @@ test("ReplicateExecutor does not auto-follow a redirect with the Bearer token", 
       return jsonResponse({ status: "succeeded", output: "ok" });
     },
     () =>
-      executor
-        .execute({
-          model: MODEL,
-          body: { messages: [{ role: "user", content: "hi" }] },
-          stream: false,
-          credentials,
-        })
-        .catch(() => {})
+      executor.execute({
+        model: MODEL,
+        body: { messages: [{ role: "user", content: "hi" }] },
+        stream: false,
+        credentials,
+      })
   );
 
   // A cross-origin 307 would re-send the prompt, so the hop is refused outright.
   assert.equal(seen[0].authorization, "Bearer r8_test");
   assert.equal(seen.length, 1, "the redirect target must never be called");
+  assert.equal(result.response.status, 502);
 });
 
 test("ReplicateExecutor posts to the official-model predictions URL and wraps array output", async () => {

@@ -1,32 +1,17 @@
-import { isLocalProvider, isSelfHostedChatProvider } from "@/shared/constants/providers";
-import {
-  parseAndValidateNonMetadataUrl,
-  parseAndValidatePublicUrl,
-} from "@/shared/network/outboundUrlGuard";
-import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
-
 export const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|cookie)$|key|token|secret/i;
 const BODY_HEADERS = ["content-type", "content-length", "content-encoding", "content-language"];
 
+type RedirectUrlGuard = (provider: string, url: string) => void;
+let redirectUrlGuard: RedirectUrlGuard | null = null;
+
 /**
- * String-level SSRF guard for the runtime dispatch path (GHSA-4f49-hj64-448x) and for every
- * redirect hop, direct or through an edge relay. Local / self-hosted providers are exempt;
- * `public-only` blocks private + metadata, the default mode blocks the cloud-metadata IMDS
- * pivot. Throws on a blocked URL.
+ * Registers the SSRF guard every redirect hop must pass. dispatchPin.ts registers
+ * `assertDispatchUrlAllowed` when it loads; the guard is injected so this engine module does
+ * not import from src/. Without a registered guard every hop is refused (fail closed).
  */
-export function assertDispatchUrlAllowed(provider: string, url: string): void {
-  if (!url) return;
-  if (isLocalProvider(provider) || isSelfHostedChatProvider(provider)) {
-    // Exempt from public-host checks, never from the cloud-metadata block.
-    parseAndValidateNonMetadataUrl(url);
-    return;
-  }
-  if (getProviderValidationGuard() === "public-only") {
-    parseAndValidatePublicUrl(url);
-    return;
-  }
-  parseAndValidateNonMetadataUrl(url);
+export function setRedirectUrlGuard(guard: RedirectUrlGuard): void {
+  redirectUrlGuard = guard;
 }
 
 /** Request options for the next hop: drops credentials across origins, applies Fetch method rules. */
@@ -69,7 +54,8 @@ export function nextRedirectHop<T extends RequestInit>(
   const from = new URL(fromUrl);
   const to = new URL(location, from);
   const url = to.toString();
-  assertDispatchUrlAllowed(provider, url);
+  if (!redirectUrlGuard) throw new TypeError("fetch failed: no redirect URL guard registered");
+  redirectUrlGuard(provider, url);
   if (from.protocol === "https:" && to.protocol === "http:") {
     throw new TypeError("fetch failed: redirect from https to http refused");
   }

@@ -1,11 +1,11 @@
 import { isLocalProvider, isSelfHostedChatProvider } from "@/shared/constants/providers";
+import {
+  parseAndValidateNonMetadataUrl,
+  parseAndValidatePublicUrl,
+} from "@/shared/network/outboundUrlGuard";
 import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { fetchWithConnectGuard } from "../utils/connectGuardDispatcher.ts";
-import {
-  REDIRECT_STATUSES,
-  assertDispatchUrlAllowed,
-  nextRedirectHop,
-} from "../utils/redirectHop.ts";
+import { REDIRECT_STATUSES, nextRedirectHop, setRedirectUrlGuard } from "../utils/redirectHop.ts";
 import {
   hasAmbientProxyContext,
   isDirectFetchContext,
@@ -13,8 +13,29 @@ import {
   resolveProxyForRequest,
 } from "../utils/proxyFetch.ts";
 
-// Moved to redirectHop.ts so the relay redirect loop can share it; re-exported for base.ts.
-export { assertDispatchUrlAllowed };
+/**
+ * String-level SSRF guard for the runtime dispatch path (GHSA-4f49-hj64-448x) — moved verbatim
+ * from `BaseExecutor.assertOutboundUrlAllowed()` (which now delegates here) so the guard and the
+ * connect-time guard below live together and `base.ts` stays within its file-size ceiling.
+ * Local / self-hosted providers are exempt; `public-only` blocks private + metadata, the default
+ * mode blocks the cloud-metadata IMDS pivot. Throws on a blocked URL.
+ */
+export function assertDispatchUrlAllowed(provider: string, url: string): void {
+  if (!url) return;
+  if (isLocalProvider(provider) || isSelfHostedChatProvider(provider)) {
+    // Exempt from public-host checks, never from the cloud-metadata block.
+    parseAndValidateNonMetadataUrl(url);
+    return;
+  }
+  if (getProviderValidationGuard() === "public-only") {
+    parseAndValidatePublicUrl(url);
+    return;
+  }
+  parseAndValidateNonMetadataUrl(url);
+}
+
+// Every redirect hop, direct or through an edge relay, passes this guard (redirectHop.ts).
+setRedirectUrlGuard(assertDispatchUrlAllowed);
 
 /**
  * True when a request to `url`, issued from the current async scope, would take the ordinary

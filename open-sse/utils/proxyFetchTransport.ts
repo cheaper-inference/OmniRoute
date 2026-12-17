@@ -101,7 +101,7 @@ export async function dispatchProxyFetch(
     return dispatchDirectFetch(input, options, deps, runtime, target, source, connectGuard);
   const trafficProxy = source === "context" ? context : proxyUrl;
   if (context && typeof context === "object" && isRelayType((context as { type?: string }).type)) {
-    const provider = runtime.tlsFingerprintContext.getStore()?.provider ?? "";
+    const provider = relayProvider(runtime);
     return sendRelay(input, options, deps, context as RelayConfig, trafficProxy, target, provider);
   }
   const store = runtime.tlsFingerprintContext.getStore();
@@ -110,6 +110,11 @@ export async function dispatchProxyFetch(
     if (response) return response;
   }
   return sendProxy(input, options, deps, proxyUrl, trafficProxy, target, source);
+}
+
+/** Provider of the current dispatch, for the SSRF guard on relay redirect hops. */
+function relayProvider(runtime: ProxyTransportRuntime): string {
+  return runtime.tlsFingerprintContext.getStore()?.provider ?? "";
 }
 
 type RelayConfig = { type?: string; host?: string; relayAuth?: string };

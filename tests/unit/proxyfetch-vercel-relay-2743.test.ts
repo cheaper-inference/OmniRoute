@@ -37,6 +37,8 @@ const proxyDispatcher = await import("../../open-sse/utils/proxyDispatcher.ts");
 const { buildVercelRelayHeaders } = proxyDispatcher;
 const proxyFetchMod = await import("../../open-sse/utils/proxyFetch.ts");
 const { proxyFetch, runWithProxyContext } = proxyFetchMod;
+// Registers the redirect hop guard, as the executors do when they load.
+await import("../../open-sse/executors/dispatchPin.ts");
 
 test.after(() => {
   // Restore whatever the module installed (or the real native fetch) so we never
