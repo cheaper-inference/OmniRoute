@@ -3,6 +3,11 @@ type JsonRecord = Record<string, unknown>;
 // OpenAI accepts at most 4 stop sequences; Gemini accepts 5.
 const OPENAI_MAX_STOP = 4;
 
+/** The stop list a Gemini-format translator already filtered, cut to what OpenAI accepts. */
+export function capOpenAiStop(stop: string[]): string[] {
+  return stop.slice(0, OPENAI_MAX_STOP);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
 }
@@ -20,19 +25,11 @@ function geminiToolChoice(toolConfig: unknown): unknown {
     : "required";
 }
 
-/**
- * Forward `generationConfig.stopSequences` as `stop` and `toolConfig` as `tool_choice` onto an
- * OpenAI request. `tool_choice` is only set when the request has tools.
- */
-export function applyGeminiStopAndToolChoice(
+/** Forward `toolConfig` as `tool_choice` onto an OpenAI request. Only set when the request has tools. */
+export function applyGeminiToolChoice(
   result: JsonRecord & { tools?: unknown[] },
-  generationConfig: unknown,
   toolConfig: unknown
 ): void {
-  const sequences = asRecord(generationConfig)?.stopSequences;
-  if (Array.isArray(sequences) && sequences.length > 0) {
-    result.stop = sequences.slice(0, OPENAI_MAX_STOP);
-  }
   const choice = result.tools?.length ? geminiToolChoice(toolConfig) : undefined;
   if (choice !== undefined) result.tool_choice = choice;
 }

@@ -7,7 +7,7 @@ import {
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
-import { applyGeminiStopAndToolChoice } from "../helpers/geminiRequestParams.ts";
+import { applyGeminiToolChoice, capOpenAiStop } from "../helpers/geminiRequestParams.ts";
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -45,7 +45,7 @@ export function geminiToOpenAIRequest(model, body, stream) {
       const stop = config.stopSequences.filter(
         (value) => typeof value === "string" && value !== ""
       );
-      if (stop.length > 0) result.stop = stop;
+      if (stop.length > 0) result.stop = capOpenAiStop(stop);
     }
   }
 
@@ -93,7 +93,7 @@ export function geminiToOpenAIRequest(model, body, stream) {
     }
   }
 
-  applyGeminiStopAndToolChoice(result, body.generationConfig, body.toolConfig);
+  applyGeminiToolChoice(result, body.toolConfig);
 
   return result;
 }

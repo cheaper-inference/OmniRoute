@@ -8,7 +8,7 @@ import {
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
-import { applyGeminiStopAndToolChoice } from "../helpers/geminiRequestParams.ts";
+import { applyGeminiToolChoice, capOpenAiStop } from "../helpers/geminiRequestParams.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
@@ -63,7 +63,7 @@ export function antigravityToOpenAIRequest(model, body, stream) {
       const stop = config.stopSequences.filter(
         (value) => typeof value === "string" && value !== ""
       );
-      if (stop.length > 0) result.stop = stop;
+      if (stop.length > 0) result.stop = capOpenAiStop(stop);
     }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
@@ -127,7 +127,7 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     }
   }
 
-  applyGeminiStopAndToolChoice(result, req.generationConfig, req.toolConfig);
+  applyGeminiToolChoice(result, req.toolConfig);
 
   // Guard against orphan tool_result/tool_use pairs (#6026). Antigravity IDE can ship a
   // truncated history whose first turn is a `functionResponse` with no preceding

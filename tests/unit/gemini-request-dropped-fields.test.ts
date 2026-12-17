@@ -19,15 +19,18 @@ const withMode = (functionCallingConfig: Body): Body => ({
 });
 
 for (const [name, translate] of translators) {
-  test(`${name}: generationConfig.stopSequences becomes stop, capped at the 4 OpenAI allows`, () => {
+  test(`${name}: the stop list keeps the filtered entries and is capped at the 4 OpenAI allows`, () => {
     const body = {
       contents: [user],
-      generationConfig: { stopSequences: ["A", "B", "C", "D", "E"] },
+      generationConfig: { stopSequences: ["A", "", "B", null, "C", "D", "E"] },
     };
     assert.deepEqual(translate(body).stop, ["A", "B", "C", "D"]);
     assert.equal(
-      translate({ contents: [user], generationConfig: { stopSequences: [] } }).stop,
-      undefined
+      Object.hasOwn(
+        translate({ contents: [user], generationConfig: { stopSequences: [] } }),
+        "stop"
+      ),
+      false
     );
   });
 
