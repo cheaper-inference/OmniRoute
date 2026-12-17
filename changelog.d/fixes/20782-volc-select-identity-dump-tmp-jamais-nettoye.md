@@ -1,1 +1,1 @@
-- **fix(sse):** the temporary identity-page dump written on console-login timeout is now created with owner-only permissions and removed after diagnostics ([#20782](https://github.com/cheaper-inference/OmniRoute/pull/20782)) — thanks @maxmad64bis
+- **fix(sse):** a Volcengine console-login timeout on the identity-selection page no longer writes the page HTML to the temporary directory; the timeout message reports the identity-selection stage instead ([#20782](https://github.com/cheaper-inference/OmniRoute/pull/20782)) — thanks @maxmad64bis
