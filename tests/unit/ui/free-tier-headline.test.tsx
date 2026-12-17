@@ -29,8 +29,8 @@ it("shows the asterisk headline, the star invite, and the real figure in its not
     "* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count.";
   expectOrder(container, [
     big,
-    "Everything here is free. No paywall.",
-    "Like it? Star us on GitHub",
+    "Everything here is free. The live catalog asks for one GitHub star.",
+    "Unlock with GitHub",
     note,
     real,
     "How we count",
@@ -41,9 +41,9 @@ it("shows the asterisk headline, the star invite, and the real figure in its not
       .getByText(new RegExp(`reaches about ${real} a month today`))
       .closest("strong, [data-value-format]")
   ).toBeNull();
-  expect(
-    screen.getByRole("link", { name: "Like it? Star us on GitHub" }).getAttribute("href")
-  ).toBe("https://github.com/cheaper-inference/OmniRoute");
+  expect(screen.getByRole("link", { name: "Unlock with GitHub" }).getAttribute("href")).toBe(
+    "https://github.com/cheaper-inference/OmniRoute"
+  );
   expect(screen.getByRole("link", { name: "How we count →" }).getAttribute("href")).toBe(
     "https://github.com/cheaper-inference/OmniRoute/blob/main/docs/reference/FREE_TIERS.md#how-we-count"
   );
@@ -81,10 +81,10 @@ it.each([
     const data = { ...summary, priceReference, socialGatedTokens: 120_000_000 };
     const { container } = render(<Headline data={data} />);
     expectOrder(container, [
-      "Everything here is free. No paywall.",
-      `Other catalogs charge from US$ ${priceReference.yearlyUsd} a year to US$ ${priceReference.lifetimeUsd} for lifetime access to live data. Here everything is free.`,
+      "Everything here is free. The live catalog asks for one GitHub star.",
+      `Other catalogs charge from US$ ${priceReference.yearlyUsd} a year to US$ ${priceReference.lifetimeUsd} for lifetime access to live data. Here it costs one GitHub star.`,
       `Prices checked on ${date}.`,
-      "Like it? Star us on GitHub",
+      "Unlock with GitHub",
     ]);
     expect(container.textContent).toContain(`+${formatTokenHeadline(data.socialGatedTokens)}/mo`);
   }

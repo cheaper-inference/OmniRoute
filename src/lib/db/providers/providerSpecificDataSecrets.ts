@@ -34,6 +34,11 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   "ollamaCloudUsageCookie",
   "ollamaCloudCookie",
   "usageCookie",
+  // SenseNova's quota endpoint only accepts a console session, so the rotating
+  // refresh token and its short-lived access token ride on the connection. They
+  // are account credentials exactly like the console cookies above.
+  "sensenovaRefreshToken",
+  "sensenovaAccessToken",
   // Some connectors store a second credential or session token inside the
   // metadata object. These fields are already redacted from dashboard/audit
   // responses, but without declaring them here their SQLite values leak in
@@ -122,11 +127,13 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
  * Not credentials at rest, but never echoed to a client or written to an audit record:
  * the transient ChatGPT Web (Codex) handles, the system-managed Codex fingerprint seed
  * (mirrors sub2api stripping `codex_fingerprint_seed`) and the runtime-only Codex
- * identity carriers (in-memory per request, never persisted) and connection-level
- * custom header origins. The server-side
+ * identity carriers (in-memory per request, never persisted), connection-level
+ * custom header origins, and `rawAuthJson`, the whole Grok Build auth.json that imports
+ * before this change kept (no longer written; a migration removes it). The server-side
  * partial-update merge keeps them alive without the client round-tripping them.
  */
 export const PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS = [
+  "rawAuthJson",
   "runtimeKey",
   "validationId",
   "codexFingerprintSeed",

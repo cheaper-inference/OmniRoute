@@ -390,10 +390,8 @@ test("Claude stream: zero-parameter tool followed by a parameterized tool closes
   assert.equal(state.toolCalls.get(0).function.arguments, "{}");
   assert.equal(state.toolCalls.get(1).function.arguments, '{"fmt":"iso"}');
 
-  const msgDelta = claudeToOpenAIResponse(
-    { type: "message_delta", delta: { stop_reason: "tool_use" } },
-    state
-  );
+  claudeToOpenAIResponse({ type: "message_delta", delta: { stop_reason: "tool_use" } }, state);
+  const msgDelta = claudeToOpenAIResponse({ type: "message_stop" }, state);
   assert.equal(msgDelta[0].choices[0].finish_reason, "tool_calls");
 });
 
@@ -404,7 +402,7 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "tool_use" },
@@ -417,6 +415,7 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].choices[0].finish_reason, "tool_calls");
   // #2215: prompt_tokens = input + cache_read (excludes cache_creation overhead)
@@ -436,7 +435,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -448,6 +447,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.completion_tokens, 267);
   assert.equal(result[0].usage.reasoning_tokens, 85);
@@ -467,7 +467,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
   //   cache_creation_input_tokens: 2000 (system prompt being cached)
   //   cache_read_input_tokens: 0 (first turn, no cache hit yet)
   // Before the fix: prompt_tokens = 2008 (8 + 0 + 2000). Now: prompt_tokens = 8.
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -480,6 +480,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 8);
   assert.equal(result[0].usage.completion_tokens, 11);
@@ -501,7 +502,7 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
   // cache (cache_read=2000), and only "hi" is fresh input (input=8).
   // prompt_tokens should reflect everything the user effectively paid for: 8 + 2000 = 2008.
   // cached_tokens reports how many were a hit.
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -514,6 +515,7 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 2008);
   assert.equal(result[0].usage.prompt_tokens_details.cached_tokens, 2000);
@@ -527,7 +529,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details", 
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -538,6 +540,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details", 
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 50);
   assert.equal(result[0].usage.completion_tokens, 20);

@@ -90,6 +90,12 @@ enforces its own authentication:
 | `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>` | Validates the key, mints a 1h HS256 JWT (signed with `JWT_SECRET`) and returns it                                                                                  |
 | every other path (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Verifies issuer/audience/expiry, picks an active `cursor-api` connection, swaps the Authorization header for the exchanged Cursor token and streams the reply back |
 
+Only `/aiserver.v1.*`, `/agent.v1.*` and `/v1/traces` are forwarded. Any other
+path answers 404 and is never sent to Cursor. The connection is picked from the
+`cursor-api` connections the OmniRoute API key is allowed to use (its
+`allowedConnections` list, as for chat); a key without that list may use any of
+them.
+
 The CLI decodes `exp` from whatever token it receives, so handing it an opaque
 token makes it re-exchange before almost every request; the minted JWT avoids
 that. A 401 from OmniRoute makes the CLI exchange again.
@@ -130,6 +136,8 @@ connection that served it.
 | Expired / foreign / tampered session JWT         | 401, the CLI re-exchanges                     |
 | OmniRoute API key revoked after exchange         | 401 on the next RPC                           |
 | No active `cursor-api` connection                | 503 `unavailable`                             |
+| Key allowed only other connections               | 403 `permission_denied`                       |
+| Path outside the forwarded prefixes              | 404 `unimplemented`                           |
 | Cursor rejects the connection's key              | 401 `unauthenticated`, cached session dropped |
 | Upstream unreachable                             | 502 `unavailable` (sanitized message)         |
 | `JWT_SECRET` unset                               | 503 on exchange                               |

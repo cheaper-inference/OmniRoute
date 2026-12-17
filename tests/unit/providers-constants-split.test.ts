@@ -85,7 +85,26 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W16 adds nine API-key providers (298 → 307).
 // Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
 // Plan 05 W17 adds nine API-key providers (315 → 324).
-const APIKEY_PROVIDER_COUNT = 324;
+// Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
+// Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
+// Plan 05 W20b adds Nace (337 → 338).
+// Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
+// W15 (C2) adds six API-key providers (339 → 345).
+// Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
+// Radar v2 plan 09 W03 and W04 add four API-key providers (351 → 355).
+// Radar v2 plan 08 D1 adds five OCR providers in apikey/coverage-d1.ts (355 → 360).
+// Plan 05 W20 adds five registry-only API-key providers in apikey/coverage-c5.ts (360 → 365).
+// Plan 05 W22 adds six registry-only API-key providers in apikey/coverage-c6.ts (365 → 371).
+// Plan 05 W23 adds five API-key providers in apikey/coverage-n4.ts (371 → 376).
+// #14308 adds three apikey/regional entries (Ashna, GapGPT, Hooshyar) (376 → 379).
+// The prov1b train adds EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877),
+// AssetFeed (#22281) and BharatCode (#22528) (379 → 384).
+// Consolidating the duplicate Moonshot API entry under Kimi (#20090) leaves 383.
+// The prov2 train adds Obscurify (#18463), Pareto (#19238), Infomaniak (#19770),
+// IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
+// The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
+// AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
+const APIKEY_PROVIDER_COUNT = 396;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -115,11 +134,16 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
+  assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
+    ["bharatcode", "APIKEY_PROVIDERS_BHARATCODE"],
+    ["bf16", "APIKEY_PROVIDERS_BF16"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
+    ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
@@ -127,13 +151,23 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
     ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
     ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
+    ["coverage-c2", "APIKEY_PROVIDERS_COVERAGE_C2"],
     ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
     ["coverage-n3", "APIKEY_PROVIDERS_COVERAGE_N3"],
     ["coverage-c3", "APIKEY_PROVIDERS_COVERAGE_C3"],
+    ["coverage-n5", "APIKEY_PROVIDERS_COVERAGE_N5"],
     ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
     ["coverage-jamaibase", "APIKEY_PROVIDERS_COVERAGE_JAMAIBASE"],
+    ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
+    ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
+    ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
+    ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
+    ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
+    ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
+    ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();
@@ -152,10 +186,13 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
   );
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
+  assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
-test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 33);
+// InfCode (#18820, prov3 train) adds one OAuth provider, "inf-code" (33 → 34).
+test("OAuth catalog includes 34 providers, including both QwenWork editions", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+  assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
 });
