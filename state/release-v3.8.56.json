@@ -3,44 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b436",
+    "batchId": "b437",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b436-7cfdd0c53da6",
-    "candidateSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-    "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
-    "treeSha": "7443ccef9ebba67b0f947cebe2512d57bbe20363",
+    "candidateRef": "omni-queue/release-v3.8.56/b437-a6f1a4d648d8",
+    "candidateSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
+    "baseSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+    "treeSha": "2ef0d87fdca2f7884a094f5cb8d2856a2ae19ce4",
     "prs": [
       {
-        "n": 21943,
-        "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
-        "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
-        "author": "alltomatos",
-        "labeledAt": "2026-12-17T06:06:37Z"
-      },
-      {
-        "n": 21398,
-        "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
-        "title": "fix(models): accept provider-qualified ids in the model-test free gate",
-        "author": "amibamae",
-        "labeledAt": "2026-12-17T06:07:45Z"
-      },
-      {
-        "n": 22771,
-        "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
-        "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-17T06:08:50Z"
-      },
-      {
-        "n": 21327,
-        "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
-        "title": "fix(images): keep dedicated Codex call history metadata-only",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-17T06:09:50Z"
+        "n": 20874,
+        "head": "410fa60891bc5ff7b13b7b75babc0a40c93c237d",
+        "title": "fix(settings): mark environment-only feature flags and render them read-only",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-17T06:27:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T06:24:57.670Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T06:29:27.474Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "79003f4d426109d644f27f4aef11ffb99db00c2b",
@@ -79,11 +58,45 @@
         "title": "fix(sse): escalate thinking-signature recovery on foreign-signed tool cycles",
         "author": "markberlinos-code",
         "labeledAt": "2026-12-17T06:03:46Z"
+      },
+      {
+        "n": 21943,
+        "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
+        "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
+        "author": "alltomatos",
+        "labeledAt": "2026-12-17T06:06:37Z"
+      },
+      {
+        "n": 21398,
+        "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
+        "title": "fix(models): accept provider-qualified ids in the model-test free gate",
+        "author": "amibamae",
+        "labeledAt": "2026-12-17T06:07:45Z"
+      },
+      {
+        "n": 22771,
+        "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
+        "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T06:08:50Z"
+      },
+      {
+        "n": 21327,
+        "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
+        "title": "fix(images): keep dedicated Codex call history metadata-only",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T06:09:50Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+      "ref": "omni-queue/release-v3.8.56/b436-7cfdd0c53da6",
+      "status": "green",
+      "startedAt": "2026-12-17T06:24:57.670Z",
+      "signatures": []
+    },
     {
       "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
       "ref": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
@@ -146,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-17T03:44:06.162Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "ref": "omni-queue/release-v3.8.56/b426-a113cb131d91",
-      "status": "green",
-      "startedAt": "2026-12-17T03:19:54.442Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,46 +167,13 @@
   "counters": {
     "batchSeq": 437,
     "ciRuns": 314,
-    "landedPrs": 719,
-    "landedBatches": 288,
+    "landedPrs": 723,
+    "landedBatches": 289,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T14:24:50.525Z",
-      "type": "batch-started",
-      "batchId": "b391",
-      "prs": [
-        22995,
-        23013
-      ],
-      "sha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
-      "detail": "2 PR(s) on 9d1702b38eaf; window 9; stacked on b390, compared with 53b37cf257bf",
-      "labeledAt": {
-        "22995": "2026-12-16T14:19:41Z",
-        "23013": "2026-12-16T14:20:38Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49818941441"
-    },
-    {
-      "at": "2026-12-16T14:39:42.723Z",
-      "type": "checks-green",
-      "batchId": "b390",
-      "prs": [
-        23046,
-        23048,
-        23059,
-        22007,
-        21919,
-        19758
-      ],
-      "sha": "9d1702b38eaf31bc91f97db360f7b64853aa2e51",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49822283684"
-    },
     {
       "at": "2026-12-16T14:40:35.808Z",
       "type": "land-blessed",
@@ -3065,9 +3038,36 @@
       ],
       "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
+    },
+    {
+      "at": "2026-12-17T06:49:27.921Z",
+      "type": "land-blessed",
+      "batchId": "b436",
+      "prs": [
+        21943,
+        21398,
+        22771,
+        21327
+      ],
+      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
+    },
+    {
+      "at": "2026-12-17T06:49:30.170Z",
+      "type": "landed",
+      "batchId": "b436",
+      "prs": [
+        21943,
+        21398,
+        22771,
+        21327
+      ],
+      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
     }
   ],
-  "updatedAt": "2026-12-17T06:49:25.758Z",
+  "updatedAt": "2026-12-17T06:49:47.561Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3078,95 +3078,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T06:29:00.777Z",
-  "stack": [
-    {
-      "batchId": "b437",
-      "candidateRef": "omni-queue/release-v3.8.56/b437-a6f1a4d648d8",
-      "candidateSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
-      "baseSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-      "compareSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-      "treeSha": "2ef0d87fdca2f7884a094f5cb8d2856a2ae19ce4",
-      "prs": [
-        {
-          "n": 20874,
-          "head": "410fa60891bc5ff7b13b7b75babc0a40c93c237d",
-          "title": "fix(settings): mark environment-only feature flags and render them read-only",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-17T06:27:01Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23147,
-          "head": "a1a1c58019ef034306b8e45568981215fe10877b",
-          "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T05:57:31Z"
-        },
-        {
-          "n": 20800,
-          "head": "aac2f8474282f47ba23fe333f1ebfcf29f4b127f",
-          "title": "fix(resilience): keep absolute pressure fuse critical across samples",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-17T05:58:46Z"
-        },
-        {
-          "n": 22782,
-          "head": "9e8a4552d1d9aecf4fab9b52e66f17050758b277",
-          "title": "fix(providers): resolve agy/antigravity alias in synced input modalities",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T05:59:46Z"
-        },
-        {
-          "n": 22982,
-          "head": "92f115c611d3b34b862311dbe8090d80d404dc84",
-          "title": "fix(usage): use indexed timestamp >= ? instead of DATE(timestamp) >= ? in usageStats",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T06:01:34Z"
-        },
-        {
-          "n": 20063,
-          "head": "e8ca315e95b9f2f76447184de35c1ce2c1cef173",
-          "title": "fix(sse): escalate thinking-signature recovery on foreign-signed tool cycles",
-          "author": "markberlinos-code",
-          "labeledAt": "2026-12-17T06:03:46Z"
-        },
-        {
-          "n": 21943,
-          "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
-          "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
-          "author": "alltomatos",
-          "labeledAt": "2026-12-17T06:06:37Z"
-        },
-        {
-          "n": 21398,
-          "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
-          "title": "fix(models): accept provider-qualified ids in the model-test free gate",
-          "author": "amibamae",
-          "labeledAt": "2026-12-17T06:07:45Z"
-        },
-        {
-          "n": 22771,
-          "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
-          "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T06:08:50Z"
-        },
-        {
-          "n": 21327,
-          "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
-          "title": "fix(images): keep dedicated Codex call history metadata-only",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-17T06:09:50Z"
-        }
-      ],
-      "startedAt": "2026-12-17T06:29:27.474Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T06:49:25.758Z"
-  }
+  "lastFullReadAt": "2026-12-17T06:49:43.182Z"
 }
