@@ -63,6 +63,7 @@ function TokenBreakdownCard({
                   <AnimatedNumber
                     value={value}
                     format={displayMode === "exact" ? fmtFull : fmtCompact}
+                    decorative
                   />
                 )}
                 {suffix && <span className="text-xs font-normal">{suffix}</span>}
@@ -123,6 +124,7 @@ export default function TokenBreakdownCards({
       label: t("inputTokens"),
       icon: "input",
       value: tokens.inputTokens,
+      suffix: tokens.inputTokensPartial ? partial : "",
       hint: tokens.inputTokens === null ? t("inputSplitUnavailable") : t("inputTokensHint"),
     },
     {

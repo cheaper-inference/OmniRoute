@@ -4,7 +4,7 @@
 
 ---
 
-> **Gerçeğin kaynağı:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute düşünme modu modelleri tarafından üretilen yardımcı `reasoning_content` yakalar ve yukarı akış sağlayıcısı ihtiyaç duyduğunda bunu çok dönüşlü isteklerde şeffaf bir şekilde yeniden oynatır. Bu, bir müşterinin konuşma geçmişinde önceki sıranın gerekçesi eksik olduğunda katı sağlayıcıların ortaya çıkardığı HTTP 400 hatalarını ortadan kaldırır.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`), arayana bağlı opak akıl yürütmeyi (`encrypted_content`)
 - Tüm `muse-code` istekleri, akış yazmaları da dahil olmak üzere semantik önbellek okuma ve yazma işlemlerini atlar, böylece önbelleğe alınmış opak çıktı farklı bir oturum sahibi edinemez.
 
 Regresyon korumaları: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` ve `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Bir Sonraki Hedefte Kesinti Akışını Sürdürme (katılma)
+
+Bir kombo, çıktı ürettiği anda bir akış hedefini işler, dolayısıyla daha sonra gelen bir kesme, istemciye başarısızlık olarak ulaşmak için kullanılır. Katılmayı seçen kombinasyonlar için, kombinasyonun kendisi bir sonraki hedefte yanıta devam edebilir. Bu, yukarıdaki akıl yürütme önbelleğinden (hiçbir zaman yazmaz) ve `open-sse/services/streamRecovery.ts` aynı hedef kurtarma işleminden farklıdır.
+
+- **Olanak vermek:** özellik bayrağı `COMBO_STREAM_CHECKPOINT_ENABLED` (varsayılan** kapalı** ) ve kombinasyonlarda** sahip olmak** config, `resumeStreamFromCheckpoint: true` artı boş olmayan bir `reasoningCheckpointProviders`. Ayarlar → Birleşik varsayılanlar hiçbir zaman ikisini de vermez.
+- **Kapsam:** düz metin geçmişi olan (araç, araç sonuçları veya medya yok), bağlı oturum veya sabitlenmiş model olmayan, sıralı gönderim (korunma yok, korumalı öncelikli hedef yok) ve sağlayıcısı listelenen daha sonraki bir hedefe sahip akışlı, tek seçenekli Sohbet Tamamlama isteği. Diğer her şey bugünkü davranışı korur. Yanıtlar, Mesajlar ve Gemini yerel akışları sürdürülmez.
+- **Kontrol noktası:** akış devam ederken, her tamamlanmış olay değişmeden iletilir ve metni ve açık gerekçesi bellekte tutulur (en fazla** 64 KiB** , hiç giriş yapılmadı). İmzalı, şifreli veya gizli muhakeme, kontrol noktasını eksik olarak işaretler ve tamamlanmamış bir kontrol noktası asla iletilmez.
+- **Kesim:** ağ geçidinin `stream_error` çerçevesi, bir aktarım hatası veya terminal olmadan biten bir gövde. Bu başarısızlık, kombo yeniden başlamanın işe yarayıp yaramayacağını anlayana kadar ertelenir. Bir araç çağrısı, bir ret, birkaç seçenek, meşru bir terminal, istemci bağlantısının kesilmesi veya birleşimin tanımadığı herhangi bir çerçeve, iddiayı sona erdirir: akış dokunulmadan devam eder.
+- **Değiştirme:** kombonun normal kapılarının kabul ettiği bir sonraki listelenen hedefe, paylaşılan girişim bütçesinin bir yuvasını kullanarak ve kombo, aile veya ulaşım yeniden denemesi olmadan bir sevkıyat. Teslim edilen metni ve gerekçeyi, önde gelen bir sistem mesajında (kimlik bilgisi şeklindeki dizeler düzeltilmiş) alıntılanan güvenilmeyen veriler olarak ve tam olarak alır.** çapa** : teslim edilen metnin son 64 kod noktası. Hiçbir metin teslim edilmemişse, yerine geçen kişi yalnızca gerekçeye göre yanıt verir.
+- **Dikiş:** önce değiştirilen metnin tamamı okunur (en fazla** 64 KiB** Ve** 30 saniye** kesimden itibaren) ve bilinen bir terminale (`stop` veya `length`) sahip olmalı, alet çağrısı yapılmamalı ve tek bir seçeneğe sahip olmalıdır. Metin iletildiğinde, ilk karakterleri tam olarak bağlantıya eşit olmalıdır (Unicode veya boşluk normalleştirmesi yoktur); yankı bir kez kaldırılır. Müşteri daha sonra yalnızca çapadan sonra, zaten okumakta olduğu akışın kimliğindeki (`id`, `model`, `created`) sözcükleri, bir terminal öbeği, göndermişse yenisinin kullanım fragmanını ve tek bir `[DONE]` alır. Değiştirilen kişinin kendi gerekçesi iletilmez.
+- **Çalışmadığında:** listelenmiş bir hedef yok, eksik bir bağlantı, başarısız veya büyük boyutlu bir değiştirme veya tamamlanmamış bir kontrol noktası. İstemci zaten sahip olduğu öneki korur ve orijinal, zaten temizlenmiş hatayı alır.
+- **Öncelik:** aynı hedefli kurtarma zaten kesintiyi çözmüşse kombo kesinti görmez ve hiçbir şey yapmaz. Bir kesim için kombo devam edebilir, kombonun devamı aynı hedef orta akış devamlılığına (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) göre önceliklidir: kombo, gönderimi yukarı akış isteğinden önce çıkarılmış bir dahili gövde alanıyla işaretler ve yukarı akış işleyicisi bu devamı atlar (herhangi bir çıktı etkilenmeden önce yeniden deneme).
+- **Muhasebe:** istemci için hiçbir sonuç sağlamayan değiştirme de dahil olmak üzere her gerçek deneme, normal tek model yolu üzerinden gönderilir ve birleşik istek olarak kaydedilir.
+
+Regresyon koruması: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Ayrıca Bakınız
 

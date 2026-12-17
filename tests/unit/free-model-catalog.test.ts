@@ -4,6 +4,8 @@ import {
   FREE_MODEL_BUDGETS,
   FREE_TIER_BOOSTS,
   computeFreeModelTotals,
+  computePublicFreeHeadline,
+  freeTypesInBucket,
 } from "../../open-sse/config/freeModelCatalog.ts";
 
 const FREE_TYPES = [
@@ -29,11 +31,22 @@ test("FREE_MODEL_BUDGETS is a non-empty array of well-formed per-model records",
 
 test("computeFreeModelTotals dedupes shared pools AND per-account credits, tiers honestly", () => {
   const t = computeFreeModelTotals();
-  // pool-deduped steady recurring should be in a defensible band (NOT the inflated per-model sum)
-  assert.ok(
-    t.steadyRecurringTokens >= 1_000_000_000 && t.steadyRecurringTokens <= 3_000_000_000,
-    `steady=${t.steadyRecurringTokens}`
+  // Pool-deduped steady recurring (NOT the inflated per-model sum). The value itself is pinned in
+  // free-catalog-reaudit-2026-11.test.ts (re-audit 2026-11-23, ~90M); here: the public figure plus
+  // the ToS-avoid pools, and far below the per-row sum.
+  const avoidOnly = computeFreeModelTotals({
+    entries: FREE_MODEL_BUDGETS.filter((m) => m.tos === "avoid"),
+  });
+  assert.equal(
+    t.steadyRecurringTokens,
+    computePublicFreeHeadline().steadyRecurringTokens + avoidOnly.steadyRecurringTokens
   );
+  const steadyBucket = freeTypesInBucket("steady-monthly");
+  const perRowSum = FREE_MODEL_BUDGETS.filter((m) => steadyBucket.has(m.freeType)).reduce(
+    (sum, m) => sum + m.monthlyTokens,
+    0
+  );
+  assert.ok(t.steadyRecurringTokens < perRowSum, `steady=${t.steadyRecurringTokens}`);
   assert.ok(t.steadyWithRecurringCreditsTokens >= t.steadyRecurringTokens);
   assert.ok(t.firstMonthRealisticTokens >= t.steadyWithRecurringCreditsTokens);
   // one-time credits must be pool-deduped: a multi-model provider's signup credit counts once.
@@ -63,11 +76,11 @@ test("recurring-uncapped models are surfaced but NEVER summed into the steady he
     if (m.freeType === "recurring-uncapped")
       assert.equal(m.monthlyTokens, 0, `${m.provider}/${m.modelId} uncapped but counted`);
   }
-  // uncappedProviders is the de-duped provider list and is non-empty (glm-cn, kilo…)
+  // uncappedProviders is the de-duped provider list and is non-empty.
   assert.ok(Array.isArray(t.uncappedProviders) && t.uncappedProviders.length >= 3);
-  for (const p of ["glm-cn", "kilo-gateway"]) {
-    assert.ok(t.uncappedProviders.includes(p), `expected ${p} among uncapped providers`);
-  }
+  assert.ok(t.uncappedProviders.includes("kilo-gateway"));
+  // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27).
+  assert.ok(!t.uncappedProviders.includes("glm-cn"), "the China Coding Plan is subscription-only");
   assert.ok(!t.uncappedProviders.includes("tencent"), "retired Hunyuan must not be uncapped");
   // #17028: SiliconFlow's flagship models are priced per token — no recurring free grant.
   assert.ok(!t.uncappedProviders.includes("siliconflow"), "siliconflow must not be uncapped");
@@ -85,14 +98,15 @@ test("deposit-unlock boost is reported separately, not folded into steady", () =
 test("2026-06-17 refresh: discontinued providers dropped, new free providers added", () => {
   const providers = new Set(FREE_MODEL_BUDGETS.map((m) => m.provider));
   // dead in 2026 — must be gone from the budget catalog
-  for (const dead of ["chutes", "phind", "kluster", "gitlawb", "aimlapi"]) {
+  for (const dead of ["chutes", "phind", "kluster", "aimlapi"]) {
     assert.ok(!providers.has(dead), `${dead} should be removed (discontinued)`);
   }
   assert.equal(providers.has("qwen-web"), false, "retired qwen-web must stay out of routing");
   // discovered in the refresh — must be present
   // opencode-zen's free rows were dropped with the OpenCode Free removal
   // (docs/reference/REMOVED_PROVIDERS.md): the free models only work from the OpenCode client.
-  for (const fresh of ["kilo-gateway", "glm-cn"]) {
+  // https://twigpine.com/opengateway/docs (2026-11-27): the MiMo allowance puts Gitlawb back.
+  for (const fresh of ["kilo-gateway", "glm-cn", "gitlawb"]) {
     assert.ok(providers.has(fresh), `${fresh} should be added`);
   }
 });

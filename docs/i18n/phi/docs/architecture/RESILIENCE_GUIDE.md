@@ -12,58 +12,53 @@ OmniRoute ay may tatlong natatanging ngunit magkakaugnay na mekanismo ng resilie
 
 > **Env-vs-dashboard precedence para sa resilience toggles.** Ang opt-in resilience ay nag-toggle ng seeded mula sa kapaligiran — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ang nagbibigay lang ng _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Nagpatuloy ang isang boolean sa `resilienceSettings` (Dashboard →** Mga Setting → Resilience** / `PATCH /api/resilience`, na nakaimbak sa `key_value`) ay nanalo sa halaga ng env: pinapanatili ng normalisasyon (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) ang nakaimbak na boolean sa tuwing mayroon. Ang pagtatakda ng naturang env var sa `true` sa isang deployment kung saan na-save na ng dashboard `false` samakatuwid ay walang binabago — i-flip ang toggle in** Mga Setting → Resilience** (o i-clear ang nakaimbak na field) sa halip.
 
-## 1. Circuit Breaker ng Provider
+## 1. Tagapagbigay ng Circuit Breaker
 
 **Saklaw:** buong provider (hal., `glm`, `openai`, `anthropic`).
 
-**Layunin:** ihinto ang pagpapadala ng traffic sa isang provider na paulit-ulit na nabibigo sa antas ng upstream/serbisyo.
+**Layunin:** ihinto ang pagpapadala ng trapiko sa isang provider na paulit-ulit na nabigo sa antas upstream/service.
 
-**Implementasyon:**
+**Pagpapatupad:**
 
 - Pangunahing klase: `src/shared/utils/circuitBreaker.ts`
-- Wiring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Mga kable: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
 - Status API: `GET /api/monitoring/health`
-- Reset API: `POST /api/resilience/reset`
-- Mga wrapper: `open-sse/services/accountFallback.ts`
-- Talahanayan sa DB: `domain_circuit_breakers`
+- I-reset API: `POST /api/resilience/reset`
+- Mga balot: `open-sse/services/accountFallback.ts`
+- DB talahanayan: `domain_circuit_breakers`
 
-**Mga estado:**
+**Estado:**
 
-- `CLOSED` — pinapayagan ang normal na traffic
-- `DEGRADED` — pinapayagan pa rin ang traffic, ngunit sinusubaybayan ang mga tumataas na kabiguan ng provider; bumabalik sa `CLOSED` kapag may sapat na tagumpay, sa isang wastong connection test, o matapos ang pinakamahabang pagka-`OPEN` para sa huling uri ng kabiguan (ang halagang `cooldownByKind` nito, kung wala ay `resetTimeout`, × `maxBackoffMultiplier`, hindi bababa sa isang cooldown) nang walang bagong kabiguan
-- `OPEN` — pansamantalang naka-block ang provider; nilalaktawan ito ng combo routing
-- `HALF_OPEN` — lumipas na ang reset timeout; pinapayagan ang kahilingang probe
+- `CLOSED` — pinapayagan ang normal na trapiko
+- pinapayagan pa rin ang trapiko `DEGRADED` —, ngunit sinusubaybayan ang mga nakataas na pagkabigo ng provider; babalik sa `CLOSED` sa sapat na mga tagumpay, sa isang wastong pagsubok sa koneksyon, o pagkatapos ng pinakamahabang `OPEN` hold para sa huling uri ng pagkabigo ( `cooldownByKind` value nito, kung hindi `resetTimeout`, × `maxBackoffMultiplier`, kahit isang cooldown) nang walang bagong pagkabigo
+- `OPEN` — provider pansamantalang hinarangan; Nilaktawan ito ng combo routing
+- `HALF_OPEN` — reset timeout lumipas; pinapayagan ang kahilingan sa pagsisiyasat
 
 **Mga nako-configure na default (`open-sse/config/constants.ts`, nakalantad sa Dashboard → Settings → Resilience):**
 
-| Klase   | Nag-degrade sa | Nagbubukas sa | Reset timeout |
-| ------- | -------------- | ------------- | ------------- |
-| OAuth   | 5 kabiguan     | 8 kabiguan    | 60s           |
-| API-key | 7 kabiguan     | 12 kabiguan   | 30s           |
-| Lokal   | hinango        | 2 kabiguan    | 15s           |
+| Klase   | Nanghina sa | Nagbubukas sa | I-reset ang timeout |
+| ------- | ----------- | ------------- | ------------------- |
+| OAuth   | 5 kabiguan  | 8 pagkabigo   | 60s                 |
+| API-key | 7 kabiguan  | 12 kabiguan   | 30s                 |
 
-Kinokontrol ng `degradationThreshold` kung kailan pumapasok ang isang provider sa `DEGRADED`; kinokontrol ng `failureThreshold` kung kailan ito nagbubukas at nilalaktawan. Ang mga profile ng lokal na provider ay hindi pa nakalantad sa pahina ng Resilience settings.
+Kinokontrol ng `degradationThreshold` kapag pumasok ang isang provider `DEGRADED`; Kinokontrol ng `failureThreshold` kapag bumukas ito at nilaktawan. `PROVIDER_PROFILES.local` (2 pagkabigo / 15s) ay tinukoy sa `open-sse/config/constants.ts` ngunit** hindi pa naka-wire** : `getProviderCategory()` ay nagbabalik lamang `oauth` o `apikey`, kaya ginagamit ng mga lokal na provider ang OAuth o API-key na profile.
 
-**Mga trip code:** mga status sa antas-provider lamang na `[408, 500, 502, 503, 504]`. HINDI magti-trip para sa mga error sa antas-account (karamihan ng 401/403/429 — ang mga iyon ay kabilang sa cooldown o lockout).
+**Mga code ng biyahe:** tanging mga katayuan sa antas ng provider `[408, 500, 502, 503, 504]`. Mag NOT trip para sa mga error sa antas ng account (karamihan sa mga 401/403/429 — ay nabibilang sa cooldown o lockout).
 
-**Lazy recovery:** kapag nag-expire ang `OPEN`, ang `getStatus()`, `canExecute()`, `getRetryAfterMs()` ay nagre-refresh ng estado patungong `HALF_OPEN`. Ang mga parehong pagbasa (at ang susunod na kabiguan) ay nagbabalik ng lipas nang `DEGRADED` pabalik sa `CLOSED`. Hindi kailangan ng background timer.
+**Tamad na pagbawi:** kapag nag-expire `OPEN`, `getStatus()`, `canExecute()`, `getRetryAfterMs()` refresh state to `HALF_OPEN`. Ang parehong nabasa (at ang susunod na kabiguan) ay nabubulok ng isang lipas na `DEGRADED` pabalik sa `CLOSED`. Walang background timer na kailangan.
 
 ---
 
-### Opt-in na global na Provider Cooldown (window gate)
+### Mag-opt-in sa pandaigdigang Provider Cooldown (window gate)
 
-Ang ikaapat, **opt-in** na layer (`PROVIDER_COOLDOWN_ENABLED`, default na **off**) ay nagpapanatili ng memorya sa pagitan ng mga request ng mga nabibigong provider sa
-`open-sse/services/providerCooldownTracker.ts`, na kinokonsulta ng combo target
-resolution upang ang magkakasunod na combo request ay huminto na sa muling pagdaan sa isang provider na kabibigo lamang. Ang mga entry sa antas-provider ay sumusunod sa window gate ng `PROVIDER_PROFILES`:
+Ang ikaapat,** mag-opt-in** layer (`PROVIDER_COOLDOWN_ENABLED`, default** off** ) nagpapanatili ng cross-request memory ng mga nabigong provider sa `open-sse/services/providerCooldownTracker.ts`, na kinonsulta ng combo target resolution kaya ang magkakasunod na combo request ay huminto sa muling paglalakad sa isang provider na nabigo lang. Pinarangalan ng mga entry sa antas ng provider ang `PROVIDER_PROFILES` window gate:
 
-| Profile | nagti-trip pagkatapos ng (`providerFailureThreshold`) | sa loob ng (`providerFailureWindowMs`) | nagko-cooldown nang (`providerCooldownMs`) |
-| ------- | ----------------------------------------------------: | -------------------------------------: | -----------------------------------------: |
-| OAuth   |                                                  `10` |                                `15min` |                                     `5min` |
-| API key |                                                  `15` |                                `30min` |                                    `10min` |
+| Profile | mga biyahe pagkatapos (`providerFailureThreshold`) | sa loob (`providerFailureWindowMs`) | cool para kay (`providerCooldownMs`) |
+| ------- | -------------------------------------------------: | ----------------------------------: | -----------------------------------: |
+| OAuth   |                                               `10` |                             `15min` |                               `5min` |
+| API key |                                               `15` |                             `30min` |                              `10min` |
 
-Sa ibaba ng threshold, ang provider ay **hindi** itinuturing na nagko-cooldown; ang isang tagumpay ay nag-aalis ng window. Ang mga entry sa antas-connection (`provider:connectionId`) ay nagpapanatili ng exponential na `minRetryCooldownMs → maxRetryCooldownMs` backoff sa halip. Mga override:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Pananggalang sa regression: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Nasa ibaba ng threshold ang provider** hindi** itinuturing na paglamig; isang tagumpay ang naglilinis sa bintana. Ang mga entry sa antas ng koneksyon (`provider:connectionId`) ay pinapanatili sa halip ang exponential `minRetryCooldownMs → maxRetryCooldownMs` backoff. Mga override: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regression guard: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Cooldown ng Koneksyon
 
@@ -93,6 +88,14 @@ Pananggalang sa regression: `tests/unit/provider-cooldown-window-gate.test.ts`.
 - Backoff: `baseCooldownMs * 2 ** failureIndex`
 
 **Pagkaantala sa muling pagsubok ng bawat provider.** Ang pahina ng detalye ng provider ay may a** Subukan muli ang pagkaantala** piliin (Auto, 15s hanggang 1h). Nakakatipid ito `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, hanggang `PATCH /api/resilience`). Kapag ang error sa rate-limit ay hindi nagdadala ng upstream retry hint, pinapalitan ng value na iyon ang scaled backoff para sa provider at ni-reset `backoffLevel` sa 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Pangunahin para sa isang error na limitado sa rate, una ang pinakamataas: pahiwatig sa upstream na muling subukan, pagkatapos ay `providerSpecificData.rotationOverrides.rateLimitResetSeconds` sa bawat koneksyon, pagkatapos ay ang pagkaantala sa muling pagsubok ng bawat provider, pagkatapos ay env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, pagkatapos ay ang naka-scale na backoff. Awtomatikong inaalis ang field. Naaapektuhan lamang nito ang dahilan ng limitasyon sa rate, hindi kailanman ang mga estado ng terminal.
+
+**Panloob `Retry-After` ceiling bawat provider.** Ang isang opsyonal `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer, 1–2592000, `PATCH /api/resilience`, walang laman bilang default) ay nililimitahan ang isang NEW internal na paghihintay na nagmumula sa upstream `Retry-After` header: ang connection/model cooldown sa `checkFallbackError()`, ang internal na paghihintay na binabasa ng streaming at non-streaming na mga error path (`internalRetryAfterMs`), ang key-health pause at ang Codex rotation. Ito ay lumulutas sa epektibong profile bilang `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Mga Panuntunan:
+
+- Ang mga paghihintay lamang na ginawa pagkatapos ma-save ang setting ay nililimitahan; Ang mga cooldown na nakaimbak na ay mawawalan ng bisa sa kanilang orihinal na oras.
+- Gamit ang set ng kisame, mahigpit na binabasa `Retry-After` : positibong buong segundo o isang petsa HTTP sa hinaharap. `60junk`, `-1`, `0`, `1.5` at mga nag-expire na petsa ay itinatapon, at ang isang wastong `X-RateLimit-Reset` pagkatapos ay nalalapat pa rin sa orihinal na tagal nito (ito ay hindi kailanman nalimitahan).
+- Ang mga tahasang cooldown ng panuntunan, ang pang-araw-araw (TPD), lingguhan at mga path ng quota ng session, body/`RetryInfo` na mga pahiwatig at ang synthetic na muling pagsasabi ng gateway ay nagpapanatili ng sarili nilang mga deadline.
+- Ang `Retry-After` na ipinadala pabalik sa mga kliyente ay hindi nililimitahan ng setting na ito, mayroon man o walang value, sa mga error sa streaming at non-streaming: nananatili ito bilang upstream na ipinadala, napapailalim lamang sa `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Ang isang provider na walang halaga ay nagpapanatili sa dating gawi nang eksakto. Walang feature flag.
 
 **Anti-kulog-herd guard:** pinipigilan ang mga kasabay na pagkabigo mula sa labis na pagpapahaba ng cooldown o dobleng pagtaas `backoffLevel`.
 
@@ -127,20 +130,20 @@ Magpapatuloy ang mga ito hanggang sa magbago ang mga kredensyal o i-reset ng ope
 - Executor hook (header injection + same-account retry): `open-sse/executors/base.ts::execute()`
 - Pagtitiyaga sa pag-opt-in: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Trigger:** ang 5 oras na paggamit ng wall — a `429` na ang mga header ay may `anthropic-ratelimit-unified-status: rejected` at, kapag ang account ay karapat-dapat, `anthropic-ratelimit-unified-slow-offer: treatment`. Walang ipinadala bago ang unang pader na iyon 429; isang burst 429 na walang pinag-isang header ay dumadaan sa normal na cooldown path.
+**Trigger:** ang 5 oras na paggamit ng wall — a `429` na ang mga header ay may `anthropic-ratelimit-unified-status: rejected` at, kapag ang account ay karapat-dapat, `anthropic-ratelimit-unified-slow-offer: treatment`. Walang ipinadala bago ang unang pader na 429; isang burst 429 na walang pinag-isang header ay dumadaan sa normal na cooldown path.
 
-**Lower-priority lane** (`lowPriorityMode`):
+**Mas mababang priority na lane** (`lowPriorityMode`):
 
 - Sa dingding 429 tinatanggap ng tagapagpatupad ang alok at agad na muling sinubukan ang** pareho** account sa `anthropic-usage-limit: slow`; mananatiling aktibo ang lane hanggang sa inihayag na `anthropic-ratelimit-unified-reset` (+ 60s grace) at bawat kahilingan sa window na iyon ay nagdadala ng header. Ang naharang na 429 ay hindi umabot `handleChatCore`, kaya ang koneksyon ay** hindi** ilagay sa cooldown at hindi iniikot palayo.
 - `anthropic-ratelimit-unified-slow-status` sa mga susunod na tugon: `active` / `not_needed` panatilihin ang lane; `slot_busy` (429) o isang `529` wait ang `anthropic-ratelimit-unified-slow-retry-after` ng server (default na 20s, clamp 5–600s, ± 30% jitter) at subukang muli, na nililimitahan ng `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — lampas sa dulo ng lane at isang 10 minutong re-cool-accept block. Ang paghihintay ay nililimitahan din ng kung ano ang natitira sa sariling upstream-start timeout ng kahilingan (`resolveFetchStartTimeout`, 10 min bilang default) minus 5 s margin: kung wala ang cap na iyon, ang 20-minutong default na max-wait ay matatapos sa kahilingan at ang tulog ay maa-abort sa kalagitnaan ng paghihintay, na lalabas ng `TimeoutError` sa halip na ang magandang `max_wait` na pagtatapos +.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, isang 5h-window rollover, o `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (na nagtatapos dito bilang `extra_usage` sa anumang status, dahil sumasakop na ngayon sa dingding ang bayad na overage) tapusin ang lane; ang tugon ay dumadaloy sa normal na cooldown path. `budget_exhausted` ay naaalala hanggang sa inihayag na pag-reset ng badyet (≤ 8 araw).
 - Gumagana ang wall check pagkatapos ng sariling 400-driven na intra-attempt retries ng executor (pag-edit ng konteksto, thinking/effort clamp, param auto-learn), kaya ang isang wall 429 na lumalabas lamang sa isa sa mga muling pagsubok na iyon ay naharang pa rin sa halip na maabot ang cooldown path.
-- Ang estado ay nasa memorya bawat koneksyon (ang pag-restart ay nagkakahalaga ng isang karagdagang pader 429 upang muling tanggapin).
+- Nasa memorya ang estado sa bawat koneksyon (ang pag-restart ay nagkakahalaga ng isang karagdagang pader 429 upang muling tanggapin).
 
 **Pag-reset ng limitasyon sa session** (`autoLimitReset`, sinubukan bago ang lane kapag pareho silang nasa):
 
 - `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` block; kapag `arm: "reset"` at `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` na may `{ "program": "juniper_tide" }` (organisasyon UUID mula sa `providerSpecificData.organizationUUID`, bootstrap fallback).
-- `result: reset|not_limited` → ang kahilingan ay muling sinubukan sa buong bilis (walang mabagal na header). `already_used` / `not_offered` memoise `next_available_at` (default isang linggo); anumang kabiguan ay aatras ng 15 minuto. Ang pag-reset ay isang beses sa isang linggo at binibilang pa rin sa lingguhang limitasyon.
+- `result: reset|not_limited` → ang kahilingan ay muling sinubukan sa buong bilis (walang mabagal na header). `already_used` / `not_offered` memoise `next_available_at` (default isang linggo); anumang pagkabigo ay aatras ng 15 minuto. Ang pag-reset ay isang beses sa isang linggo at binibilang pa rin sa lingguhang limitasyon.
 
 Mga bantay ng regression: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
@@ -148,7 +151,7 @@ Mga bantay ng regression: `tests/unit/claude-low-priority-mode.test.ts`, `tests/
 
 **Saklaw:** Codex at Claude subscription (OAuth) na koneksyon.** Mag-opt-in** : naka-off ang setting `bankedResetAutoApply` at nasa `dry-run` mode bilang default (Mga Setting → AI → Auto-apply banked resets).
 
-**Layunin:** gumastos ng mga naka-banked na pag-reset sa kanilang sarili kapag ang isang account ay tumama sa isang pader ng paggamit, sa halip na maghintay para sa isang operator na pindutin ang "Redeem" sa pahina ng Mga Limitasyon ng Provider.
+**Layunin:** gumastos ng mga naka-banked na pag-reset nang mag-isa kapag ang isang account ay tumama sa isang pader ng paggamit, sa halip na maghintay para sa isang operator na pindutin ang "Redeem" sa pahina ng Mga Limitasyon ng Provider.
 
 | Uri ng kredito (`creditTypes`) | Ano ang natubos                                  | Kung saan ito tumatakbo                                                                 |
 | ------------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -162,12 +165,12 @@ Mga bantay ng regression: `tests/unit/claude-low-priority-mode.test.ts`, `tests/
 - Trabaho sa background: `src/lib/services/bankedResetAutoApply.ts` (nagsimula sa `src/instrumentation-node.ts`)
 - Claude request-path gate: `src/lib/usage/claudeSessionResetPolicy.ts`, nakarehistro sa pamamagitan ng `setClaudeLimitResetPolicy()` sa `open-sse/services/claudeLimitReset.ts`
 - History, caps at webhook: `src/lib/usage/bankedResetAudit.ts`
-- History API: `GET /api/settings/banked-reset-auto/history?limit=50` (patotoo ng pamamahala)
+- History API: `GET /api/settings/banked-reset-auto/history?limit=50` (pamamahala ng auth)
 
 **Order ng desisyon** (ang unang bagsak na panuntunan ay ang naitala na dahilan):
 
 1. I-feature off, credit type off, o account out of scope (`accountScope` `all` / `selected` kasama ang per-account `connections` map).
-2. Sa labas ng opsyonal na iskedyul UTC (`startHourUtc` > `endHourUtc` tumatawid ng hatinggabi).
+2. Sa labas ng opsyonal UTC schedule (`startHourUtc` > `endHourUtc` crosses midnight).
 3. Mga cap sa nakalipas na 24 na oras: `maxPerAccountPerDay` (1), `maxPerDay` (3), at `minSpacingMinutes` (30) sa pagitan ng alinmang dalawang redemption.
 4. Trigger: isang naka-wall `session` o `weekly` window (basahin mula sa `getQuotaWindowStatus().reachedThreshold`, hindi `isAccountQuotaExhausted()`, na nag-uulat lang ng account sa bawat window na ginastos), o isang credit na mag-e-expire sa loob ng `expiringCreditHours` (24) sa isang account na gumamit ng hindi bababa sa `expiringCreditMinUsedPercent` (50).
 5. Natural-reset guard: laktawan kapag ang naka-wall na 5-oras na window ay nag-reset sa loob ng `sessionResetGuardMinutes` (90), o ang naka-wall na lingguhang window sa loob ng `weeklyResetGuardHours` (12).
@@ -193,9 +196,10 @@ Mga bantay ng regression: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Mga bagong pin: `fill-first`, `priority` at `cost-optimized` pin ng bagong session sa unang karapat-dapat na account sa priority order (laktawan ang mga account sa kanilang concurrency cap), kaya ang mas mababang priyoridad ay mananatiling failover-only. Ang iba pang mga diskarte sa account ay pinin ito sa pinakakamakailang ginamit na account (`startsNewSessionsOnLru()`).
 - Pagkuha ng header (generic, anumang provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Setting: `sessionAffinityTtlMs` (global TTL sa ms, hindi pinapagana `0` ) — `src/lib/db/settings.ts`. Pinalitan ng pangalan mula sa Codex-only `codexSessionAffinityTtlMs` sa pamamagitan ng migration `124_generic_session_affinity_ttl.sql`, na nagdadala sa anumang dating na-configure Codex TTL bilang bagong default.
+- Setting: `sessionAffinityTtlMs` (global TTL sa ms, hindi pinapagana `0` ) — `src/lib/db/settings.ts`. Pinalitan ang pangalan mula sa Codex-only `codexSessionAffinityTtlMs` sa pamamagitan ng migration `124_generic_session_affinity_ttl.sql`, na nagdadala sa anumang dating na-configure Codex TTL bilang bagong default.
 
 Bago #7274, nag-hard-bailed `resolveSessionAffinityTtlMs()` sa `0` para sa bawat provider maliban `codex`, kaya walang epekto ang setting TTL (at ang mga header ng session) kahit saan pa kahit na provider-agnostic na ang mekanismo ng pag-pin at pagkuha ng header. Inalis ng pag-aayos ang maagang pagbabalik na iyon; pantay na nalalapat na ngayon ang TTL sa bawat provider kapag naitakda na sa buong mundo sa itaas ng `0`.
 
@@ -717,6 +721,21 @@ Mga tapat na limitasyon:
 
 ---
 
+## Kapag OmniRoute mismo ay hindi maabot
+
+Ang circuit breaker ng provider, cooldown ng koneksyon, at lockout ng modelo ay tumatakbo lahat sa loob ng gateway. Kung hindi maabot ng kliyente ang gateway, nakakakuha ito ng error sa koneksyon. hindi maharang OmniRoute ang kabiguan na iyon. Nagpasya ang kliyente kung susubukang muli at kung anong mensahe ang ipapakita.
+
+OmniRoute ay kasalukuyang nagbibigay ng walang client-side fallback at walang tinukoy na patakaran para dito. I-configure ang anumang kahaliling ruta sa kliyente o sa harap ng gateway.
+
+- sinusuri ng `GET /api/health` ang kasiglahan nang walang pagpapatunay.
+- sinusuri ng `GET /api/health/ping` ang kahandaan, kabilang ang kung tumugon ang database.
+- Binibigyan ng `GET /api/monitoring/health` ang mga authenticated na tumatawag ng mas malalim na pangkalahatang-ideya sa kalusugan.
+- sinusuri ng `omniroute launch <tool>` `/api/monitoring/health` bago simulan ang kliyente. Maaari itong awtomatikong magsimula ng isang lokal na gateway. Sa `--no-start`, ang hindi maabot na gateway ay nagreresulta sa `GatewayUnreachable` at exit code `69`.
+
+Upang idiskonekta ang isang client mula sa OmniRoute, sundin [ang Revert client configuration](../guides/UNINSTALL.md#revert-client-configuration).
+
+---
+
 ## Pag-debug
 
 - Ang weighted combo ay sumasagot ng `503 all_targets_cooling_down` (nakatakda ang `Retry-After`, inililista ng `diagnostics.excluded` ang bawat target na may `model_lockout` / `circuit_open` / `provider_cooldown` / `unavailable`) → naka-configure at nakakonekta ang pool, ang bawat target ay na-exclude lamang ng isang resilience timer; ang babalang `[COMBO] Weighted selection: every target excluded before dispatch — …` ang nagpapangalan ng mga dahilan at natitirang segundo. Ang `404 no_executable_targets` mula sa parehong combo ay nangangahulugang walang resilience timer na kasangkot (walang mapapatakbo, o bawat account ay nabigo sa availability probe). Ginawa sa `open-sse/services/combo/pinRecovery.ts` mula sa mga exclusion na nakolekta sa `targetResolution.ts`.
@@ -728,96 +747,74 @@ Mga tapat na limitasyon:
 
 ---
 
-## Runtime state — mabilisang sanggunian ng agent
+## Kumpirmadong hindi available ang modelo
 
-> Inilipat nang verbatim mula sa `AGENTS.md` → "Resilience Runtime State" (PR #12743) upang
-> manatili ang gabay ng agent sa ilalim ng 40k context budget. Ito ang pinaikli, nakaharap-sa-agent
-> na view ng mga seksyon sa itaas; ang mga naka-numero na seksyon ang nananatiling buong sanggunian.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` ay naka-off bilang default at maaaring paganahin nang walang pag-restart. Nalalapat ito sa mga persisted, single-key OpenAI na koneksyon at mga katugmang koneksyon na may nabe-verify na upstream chat-completion o Responses endpoint. Dapat tukuyin ng isang tahasang HTTP 404 ang eksaktong modelong ipinadala sa upstream. Dalawang independiyenteng kahilingan sa loob ng 24 na oras ang nagkukumpirma ng kawalan para sa koneksyon, rebisyon, endpoint at modelong iyon. Mag-e-expire ang kumpirmasyon 30 araw pagkatapos ng pangalawang pagmamasid. Ang isang matagumpay na tugon na tinanggap para sa parehong saklaw ay nililinis ito, at ang mga pagbabago sa kredensyal o endpoint ay nagbibigay sa na-update na koneksyon ng isang bagong rebisyon. Maaari pa ring suriin ng mga probe ang modelo, at ang kanilang mga pagkabigo ay hindi nakakatulong sa pagkumpirma.
 
-May tatlong magkakaugnay ngunit magkakaibang mekanismo ng pansamantalang kabiguan ang OmniRoute.
-Panatilihing hiwalay ang kanilang saklaw kapag nagde-debug ng pag-uugali ng pagruruta. Tingnan ang
-[3-layer resilience diagram](../diagrams/exported/resilience-3layers.svg)
-(pinagmulan: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-para sa map na madaling tingnan sa isang sulyap.
+Nilalaktawan ng pagruruta ang mga nakumpirmang target at maaari pa ring pumili ng isa pang koneksyon o combo target. Kung walang target na nananatiling karapat-dapat dahil sa kumpirmadong kawalan, direktang chat ang magbabalik `404 model_not_found`. Ang pag-expire ay hindi kailanman nagbibigay ng `Retry-After` na nakaharap sa kliyente. Hiwalay na pinamamahalaan ang visibility ng catalog at mga ordinaryong cooldown.
 
-### Provider Circuit Breaker
+## Mabilis na sanggunian ng ahente — ng estado ng runtime
 
-**Saklaw**: buong provider, hal. `glm`, `openai`, `anthropic`.
+> Inilipat ang verbatim mula `AGENTS.md` → "Resilience Runtime State" (PR #12743) upang ang gabay ng ahente ay mananatili sa ilalim ng 40k na badyet ng konteksto. Ito ay ang condensed, agent-facing view ng mga seksyon sa itaas; ang mga may bilang na seksyon ay nananatiling buong sanggunian.
 
-**Layunin**: ihinto ang pagpapadala ng traffic sa isang provider na paulit-ulit na bumabagsak sa
-antas ng upstream/serbisyo, upang ang isang hindi malusog na provider ay hindi magpapabagal sa bawat
-kahilingan.
+OmniRoute ay may tatlong magkakaugnay ngunit natatanging mekanismo ng pansamantalang pagkabigo. Panatilihing hiwalay ang kanilang saklaw kapag nagde-debug ng gawi sa pagruruta. Tingnan ang [3-layer na resilience diagram](../diagrams/exported/resilience-3layers.svg) (source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) para sa isang at-a-glance na mapa.
 
-**Implementasyon**:
+### Tagapagbigay ng Circuit Breaker
+
+**Saklaw** : buong provider, hal `glm`, `openai`, `anthropic`.
+
+**Layunin** : ihinto ang pagpapadala ng trapiko sa isang provider na paulit-ulit na nabigo sa antas upstream/service, kaya hindi pinapabagal ng isang hindi malusog na provider ang bawat kahilingan.
+
+**Pagpapatupad** :
 
 - Pangunahing klase: `src/shared/utils/circuitBreaker.ts`
-- Pagkakakonekta ng chat gate/execution: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Runtime status API: `src/app/api/monitoring/health/route.ts`
-- Mga shared wrapper: `open-sse/services/accountFallback.ts`
-- Naka-persist na talahanayan ng estado: `domain_circuit_breakers`
+- Chat gate/execution wiring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Katayuan ng runtime API: `src/app/api/monitoring/health/route.ts`
+- Mga nakabahaging wrapper: `open-sse/services/accountFallback.ts`
+- Persisted state table: `domain_circuit_breakers`
 
-**Mga estado** (4 — `src/shared/utils/circuitBreaker.ts`):
+**Estado** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: pinapayagan ang normal na traffic.
-- `DEGRADED`: bandang maagang-babala — lumampas ang mga kabiguan sa degradation threshold ngunit
-  hindi pa umaabot sa breaker threshold; umaagos pa rin ang traffic, ipinapakita ng mga dashboard ang
-  babala. Ang isang balidong connection test o isang tahimik na window na walang bagong kabiguan ay
-  nagbabalik dito sa `CLOSED`
-  (nasa `docs/architecture/RESILIENCE_GUIDE.md` ang window).
-- `OPEN`: pansamantalang naka-block ang provider; ang mga caller ay nakakatanggap ng
-  provider-circuit-open na tugon o nilalaktawan ng combo routing patungo sa ibang target.
-- `HALF_OPEN`: lumipas na ang reset timeout; payagan ang isang probe request. Isinasara ng tagumpay
-  ang breaker, binubuksan muli ito ng kabiguan.
+- `CLOSED`: pinapayagan ang normal na trapiko.
+- `DEGRADED`: ang mga pagkabigo — band ng maagang babala ay lumampas sa threshold ng degradasyon ngunit hindi pa sa breaker threshold; dumadaloy pa rin ang trapiko, ipinapakita ng mga dashboard ang babala. Ang isang wastong pagsubok sa koneksyon o isang tahimik na window na walang bagong pagkabigo ay ibabalik ito sa `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` ang may window).
+- `OPEN`: pansamantalang naka-block ang provider; ang mga tumatawag ay nakakakuha ng provider-circuit-open na tugon o combo routing na lumaktaw sa isa pang target.
+- `HALF_OPEN`: reset timeout ay lumipas na; payagan ang isang kahilingan sa pagsisiyasat. Isinasara ng tagumpay ang breaker, binubuksan muli ito ng kabiguan.
 
-**Mga default** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, ginagamit sa pamamagitan ng
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` sa `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` sa `src/sse/handlers/chatHelpers.ts`). Ang buong-provider na
-breaker ay tumatakbo sa `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Mga Default** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, natupok sa pamamagitan ng `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` sa `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` sa `src/sse/handlers/chatHelpers.ts`). Ang breaker ng buong provider ay tumatakbo sa `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Profile | nagde-degrade sa | nagbubukas sa (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
-| ------- | ---------------: | ----------------------------------------: | ----------------------------: |
-| OAuth   |              `5` |                                       `8` |                         `60s` |
-| API key |              `7` |                                      `12` |                         `30s` |
-| Local   |        (hinango) |                                       `2` |                         `15s` |
+| Profile | nagpapababa sa | bubukas sa (`circuitBreakerThreshold`) | i-reset (`circuitBreakerReset`) |
+| ------- | -------------: | -------------------------------------: | ------------------------------: |
+| OAuth   |            `5` |                                    `8` |                           `60s` |
+| API key |            `7` |                                   `12` |                           `30s` |
 
-Tinutukoy din ng `PROVIDER_PROFILES` ang `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) at `providerCooldownMs` (5/10/1 min): ang mga ito ang
-nagpapatakbo sa **window gate ng opt-in na pandaigdigang Provider Cooldown**
-(`PROVIDER_COOLDOWN_ENABLED`, naka-off bilang default) — ang isang provider-level na entry sa
-`open-sse/services/providerCooldownTracker.ts` ay mabibilang lamang na nagko-cooldown matapos ang
-`providerFailureThreshold` na mga kabiguan sa loob ng `providerFailureWindowMs`, at pagkatapos ay
-nagko-cooldown nang `providerCooldownMs`. Ang mga ito ay HINDI ang mga threshold ng live na breaker —
-huwag itong i-tune na inaasahan ang pag-uugali ng breaker. Ang bawat default ay maaaring i-override sa
-pamamagitan ng mga env var na `OMNIROUTE_PROVIDER_BREAKER_*` at `OMNIROUTE_CIRCUIT_BREAKER_*`; ang
-runtime-accurate na reference table ay nasa `docs/architecture/RESILIENCE_GUIDE.md`.
+Umiiral din ang `local` profile (`2` failures / `15s`) sa `PROVIDER_PROFILES`, ngunit hindi ito naka-wire sa breaker: tumatanggap lang `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) `oauth` o `apikey`, at ibinabalik ng `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) ang isa sa dalawang iyon (nakakakuha `apikey` ang mga hindi rehistradong provider).
 
-Tanging mga provider-level na failure status ang dapat mag-trip sa provider breaker:
+Tinutukoy din ng `PROVIDER_PROFILES` `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) at `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, kung saan ang mga lokal na halaga ay inert para sa parehong dahilan tulad ng nasa itaas: pinapagana ng mga ito ang** window gate ng opt-in global Provider Cooldown** (`PROVIDER_COOLDOWN_ENABLED`, naka-off ang default) — ang isang entry sa antas ng provider sa `open-sse/services/providerCooldownTracker.ts` ay binibilang lamang bilang paglamig pagkatapos ng mga pagkabigo `providerFailureThreshold` sa loob `providerFailureWindowMs`, at pagkatapos ay lumalamig para sa `providerCooldownMs`. Ang mga ito ay NOT ang mga threshold ng live na breaker — huwag tune sa kanila na umaasa sa pag-uugali ng breaker. Ang bawat default ay overridable sa pamamagitan ng `OMNIROUTE_PROVIDER_BREAKER_*` at `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; ang runtime-accurate na reference table ay nakatira sa `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Tanging ang mga katayuan ng pagkabigo sa antas ng provider ang dapat mag-trip sa breaker ng provider:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Huwag i-trip ang buong-provider na breaker para sa mga normal na error ng account/key/model tulad ng
-karamihan ng mga kaso ng `401`, `403`, o `429`. Ang mga iyon ay karaniwang kabilang sa connection
-cooldown o model lockout. Ang isang generic na API-key provider `403` ay dapat na mababawi maliban
-kung ito ay ikinaklasipika bilang isang terminal na error ng provider/account.
+Huwag tripin ang buong provider na breaker para sa mga normal account/key/model error tulad ng karamihan `401`, `403`, o `429` case. Karaniwang nabibilang ang mga iyon sa cooldown ng koneksyon o lockout ng modelo. Ang isang generic na API-key provider `403` ay dapat na mabawi maliban kung ito ay nauuri bilang isang terminal provider/account error.
 
-Gumagamit ang breaker ng lazy recovery, hindi ng background timer. Kapag nag-expire ang `OPEN`, ang mga read tulad ng `getStatus()`, `canExecute()`, at `getRetryAfterMs()` ay nagre-refresh ng state papunta sa `HALF_OPEN`, kaya ang mga dashboard at combo candidate builder ay hindi magpakailanmang patuloy na nag-e-exclude ng expired na provider.
+Gumagamit ang breaker ng tamad na pagbawi, hindi isang timer sa background. Kapag nag-expire `OPEN`, ang mga nabasa tulad ng `getStatus()`, `canExecute()`, at `getRetryAfterMs()` ay nagre-refresh ng estado sa `HALF_OPEN`, kaya ang mga dashboard at combo na tagabuo ng kandidato ay hindi patuloy na nagbubukod ng isang nag-expire na provider nang tuluyan.
 
 ### Cooldown ng Koneksyon
 
-**Saklaw**: isang provider connection/account/key.
+**Saklaw** : isang provider connection/account/key.
 
-**Layunin**: pansamantalang laktawan ang isang sirang key/account habang pinapayagan ang iba pang koneksyon para sa parehong provider na magpatuloy sa pag-serve ng mga request.
+**Layunin** : pansamantalang laktawan ang isang masamang key/account habang pinapayagan ang iba pang mga koneksyon para sa parehong provider na magpatuloy sa paghahatid ng mga kahilingan.
 
-**Implementasyon**:
+**Pagpapatupad** :
 
-- Path ng pag-write/update: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Pagpili/pag-filter ng account: `src/sse/services/auth.ts::getProviderCredentials...`
-- Kalkulasyon ng cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
-- Mga setting: `src/lib/resilience/settings.ts`
+- Write/update landas: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Account selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Pagkalkula ng cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Mga Setting: `src/lib/resilience/settings.ts`
 
-Mga mahalagang field sa mga koneksyon ng provider:
+Mahahalagang field sa mga koneksyon ng provider:
 
 ```ts
 rateLimitedUntil;
@@ -828,50 +825,50 @@ errorCode;
 backoffLevel;
 ```
 
-Habang nagse-select ng account, nilalaktawan ang isang koneksyon kapag:
+Sa panahon ng pagpili ng account, nilaktawan ang isang koneksyon habang:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Lazy din ang mga cooldown: kapag ang `rateLimitedUntil` ay nasa nakaraan na, nagiging eligible muli ang koneksyon. Sa matagumpay na paggamit, nililinis ng `clearAccountError()` ang `testStatus`, `rateLimitedUntil`, mga error field, at `backoffLevel`.
+Tamad din ang mga cooldown: kapag nakaraan na `rateLimitedUntil`, magiging kwalipikadong muli ang koneksyon. Sa matagumpay na paggamit, ki-clear ng `clearAccountError()` `testStatus`, `rateLimitedUntil`, mga field ng error, at `backoffLevel`.
 
-Default na behavior ng connection cooldown:
+Default na pagkilos ng cooldown ng koneksyon:
 
-- Base cooldown ng OAuth: `5s`.
-- Base cooldown ng API-key: `3s`.
-- Ang API-key `429` ay dapat unahin ang mga upstream retry hint (`Retry-After`, mga reset header, o parseable na reset text) kapag available.
-- Ang mga paulit-ulit na recoverable failure ay gumagamit ng exponential backoff:
+- OAuth base cooldown: `5s`.
+- API-key base cooldown: `3s`.
+- Mas gusto ng API-key `429` ang mga upstream na muling pagsubok na pahiwatig (`Retry-After`, reset header, o parseable reset text) kapag available.
+- Ang mga paulit-ulit na nare-recover na mga pagkabigo ay gumagamit ng exponential backoff:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Ang anti-thundering-herd guard ay pumipigil sa mga sabay-sabay na failure sa parehong koneksyon mula sa paulit-ulit na pagpapahaba ng cooldown o dobleng pag-increment ng `backoffLevel`.
+Pinipigilan ng anti-thundering-herd guard ang magkasabay na pagkabigo sa parehong koneksyon mula sa paulit-ulit na pagpapahaba ng cooldown o dobleng pagtaas `backoffLevel`.
 
-Ang mga terminal state ay hindi mga cooldown. Ang `banned`, `expired` (na nagiging terminal lamang pagkatapos ng N bounded retries gamit ang `EXPIRED_RETRY_MAX`), at `credits_exhausted` ay inilaan na manatiling unavailable hanggang sa magbago ang mga kredensyal/setting o i-reset ng isang operator ang mga ito. Huwag i-overwrite ang mga terminal state ng transient cooldown state.
+Ang mga estado ng terminal ay hindi mga cooldown. `banned`, `expired` (na nagiging terminal lamang pagkatapos ng N bounded retries sa pamamagitan ng `EXPIRED_RETRY_MAX`), at `credits_exhausted` ay nilalayong manatiling hindi available hanggang credentials/settings change o i-reset ng operator ang mga ito. Huwag i-overwrite ang mga terminal state na may transient cooldown state.
 
-### Lockout ng Modelo
+### Model Lockout
 
-**Saklaw**: provider + koneksyon + modelo.
+**Saklaw** : provider + connection + model.
 
-**Layunin**: iwasang i-disable ang buong koneksyon kapag isang modelo lang ang unavailable o quota-limited para sa koneksyong iyon.
+**Layunin** : iwasang i-disable ang buong koneksyon kapag isang modelo lang ang hindi available o limitado ang quota para sa koneksyon na iyon.
 
 Mga halimbawa:
 
-- Mga provider ng per-model quota na nagbabalik ng `429`.
-- Mga lokal na provider na nagbabalik ng `404` para sa isang nawawalang modelo.
-- Mga provider-specific na mode/model permission failure tulad ng mga napiling Grok mode.
+- Ang bawat modelong quota provider ay nagbabalik `429`.
+- Ibinabalik ng mga lokal na provider `404` para sa isang nawawalang modelo.
+- Mga pagkabigo sa pahintulot ng mode/model na partikular sa provider gaya ng mga napiling Grok mode.
 
-Ang model lockout ay matatagpuan sa `open-sse/services/accountFallback.ts` at hinahayaan ang parehong koneksyon na magpatuloy sa pag-serve ng ibang mga modelo.
+Ang lockout ng modelo ay nakatira sa `open-sse/services/accountFallback.ts` at hinahayaan ang parehong koneksyon na magpatuloy sa paghahatid ng iba pang mga modelo.
 
 ### Gabay sa Pag-debug
 
-- Kung lahat ng key para sa isang provider ay nilalaktawan, suriin ang parehong provider breaker state at ang `rateLimitedUntil`/`testStatus` ng bawat koneksyon.
-- Kung ang isang provider ay tila permanenteng naka-exclude pagkatapos ng reset window, tingnan kung ang code ay nagbabasa ng raw na `state` sa halip na gumamit ng `getStatus()`/`canExecute()`.
-- Kung ang isang provider key ay nag-fail ngunit dapat gumagana ang iba, mas piliin ang connection cooldown kaysa sa provider breaker.
-- Kung isang modelo lang ang nag-fail, mas piliin ang model lockout kaysa sa connection cooldown.
-- Kung ang isang state ay dapat mag-self-recover, dapat itong magkaroon ng future timestamp/reset timeout at isang read path na nagre-refresh ng expired na state. Ang mga permanenteng status ay nangangailangan ng manu-manong pagbabago sa kredensyal o config.
+- Kung nilaktawan ang lahat ng key para sa isang provider, suriin ang parehong estado ng breaker ng provider at `rateLimitedUntil`/`testStatus` ng bawat koneksyon.
+- Kung lumilitaw na permanenteng ibinukod ang isang provider pagkatapos ng reset window, tingnan kung ang code ay nagbabasa ng raw `state` sa halip na gumamit ng `getStatus()`/`canExecute()`.
+- Kung nabigo ang isang key ng provider ngunit dapat gumana ang iba, mas gusto ang cooldown ng koneksyon kaysa sa breaker ng provider.
+- Kung isang modelo lang ang nabigo, mas gusto ang lockout ng modelo kaysa sa cooldown ng koneksyon.
+- Kung ang isang estado ay dapat mag-self-recover, dapat itong magkaroon ng hinaharap timestamp/reset timeout at isang read path na nagre-refresh ng expired na estado. Ang mga permanenteng katayuan ay nangangailangan ng manu-manong kredensyal o mga pagbabago sa config.
 
 ---
 
