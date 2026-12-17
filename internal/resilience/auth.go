@@ -5,18 +5,23 @@ package resilience
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"omniroute/internal/store"
 )
+
+type authContextKey struct{}
 
 // AuthConfig holds configuration for authentication.
 type AuthConfig struct {
@@ -78,8 +83,8 @@ func VerifyAPIKey(key, keyHash, secret string) bool {
 func ExtractAPIKey(r *http.Request) string {
 	// Authorization: Bearer <key>
 	auth := r.Header.Get("Authorization")
-	if strings.HasPrefix(auth, "Bearer ") {
-		return strings.TrimPrefix(auth, "Bearer ")
+	if after, ok := strings.CutPrefix(auth, "Bearer "); ok {
+		return after
 	}
 
 	// x-api-key
@@ -101,8 +106,8 @@ func IsLoopbackRequest(r *http.Request) bool {
 	forwarded := r.Header.Get("X-Forwarded-For")
 	if forwarded != "" {
 		// Take the first IP in the chain
-		ips := strings.Split(forwarded, ",")
-		clientIP := strings.TrimSpace(ips[0])
+		firstIP, _, _ := strings.Cut(forwarded, ",")
+		clientIP := strings.TrimSpace(firstIP)
 		return clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost"
 	}
 
@@ -303,8 +308,8 @@ type APIKeyPolicy struct {
 	AllowedConnections []string // Connection IDs this key can use
 	AllowedModels      []string // Model IDs this key can use
 	RateLimitRules     []RateLimitRule
-	QuotaLimit         int64    // Monthly token quota
-	QuotaUsed          int64    // Tokens used this month
+	QuotaLimit         int64 // Monthly token quota
+	QuotaUsed          int64 // Tokens used this month
 	ExpiresAt          *time.Time
 }
 
@@ -316,28 +321,14 @@ func CheckAPIKeyPolicy(policy *APIKeyPolicy, connectionID, modelID string) error
 
 	// Check allowed connections
 	if len(policy.AllowedConnections) > 0 {
-		allowed := false
-		for _, conn := range policy.AllowedConnections {
-			if conn == connectionID || conn == "*" {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
+		if !slices.Contains(policy.AllowedConnections, connectionID) && !slices.Contains(policy.AllowedConnections, "*") {
 			return errors.New("connection not allowed for this API key")
 		}
 	}
 
 	// Check allowed models
 	if len(policy.AllowedModels) > 0 {
-		allowed := false
-		for _, model := range policy.AllowedModels {
-			if model == modelID || model == "*" {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
+		if !slices.Contains(policy.AllowedModels, modelID) && !slices.Contains(policy.AllowedModels, "*") {
 			return errors.New("model not allowed for this API key")
 		}
 	}
@@ -401,12 +392,12 @@ func (a *Authenticator) RequireAPIKeyMiddleware(next http.Handler) http.Handler 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		result := a.AuthenticateRequest(r)
 		if !result.Authenticated {
-			http.Error(w, result.Error.Error(), http.StatusUnauthorized)
+			http.Error(w, "Authentication error", http.StatusUnauthorized)
 			return
 		}
 
 		// Add auth info to request context
-		ctx := context.WithValue(r.Context(), "auth", result)
+		ctx := WithAuthContext(r.Context(), result)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -416,18 +407,26 @@ func (a *Authenticator) RequireMutationAuthMiddleware(next http.Handler) http.Ha
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		result := a.AuthenticateMutationRequest(r)
 		if !result.Authenticated {
-			http.Error(w, result.Error.Error(), http.StatusUnauthorized)
+			http.Error(w, "Authentication error", http.StatusUnauthorized)
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), "auth", result)
+		ctx := WithAuthContext(r.Context(), result)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
+// WithAuthContext returns a copy of ctx carrying the AuthResult under the unexported key.
+func WithAuthContext(ctx context.Context, auth AuthResult) context.Context {
+	return context.WithValue(ctx, authContextKey{}, auth)
+}
+
 // GetAuthFromContext retrieves the AuthResult from request context.
 func GetAuthFromContext(ctx context.Context) (AuthResult, bool) {
-	auth, ok := ctx.Value("auth").(AuthResult)
+	if ctx == nil {
+		return AuthResult{}, false
+	}
+	auth, ok := ctx.Value(authContextKey{}).(AuthResult)
 	return auth, ok
 }
 
@@ -455,39 +454,49 @@ func ValidateAPIKeyFormat(key string) error {
 	return nil
 }
 
-// GenerateAPIKey generates a new API key with the given prefix.
+// GenerateAPIKey generates a new API key with the given prefix using crypto/rand.
 func GenerateAPIKey(prefix string) string {
-	// In production, use crypto/rand
-	// For now, use a simple timestamp-based approach
-	return fmt.Sprintf("%s%d", prefix, time.Now().UnixNano())
+	var buf [16]byte
+	_, _ = rand.Read(buf[:])
+	return prefix + hex.EncodeToString(buf[:])
 }
 
 // StoreAPIKey stores a new API key hash in the database.
 func StoreAPIKey(db *store.DB, key, ownerID string, secret string) (string, error) {
 	keyHash := HashAPIKey(key, secret)
-	
-	// Generate key ID
-	keyID := fmt.Sprintf("key_%x", time.Now().UnixNano())
-	
+
+	var idBuf [8]byte
+	_, _ = rand.Read(idBuf[:])
+	keyID := "key_" + hex.EncodeToString(idBuf[:])
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
 	// Insert into database
-	_, err := db.ExecContext(context.Background(), `
+	_, err := db.ExecContext(ctx, `
 		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
 		VALUES (?, ?, ?, 1, datetime('now'))
 	`, keyID, keyHash, ownerID)
-	
+
 	if err != nil {
 		return "", fmt.Errorf("failed to store API key: %w", err)
 	}
-	
+
 	return keyID, nil
 }
 
 // RevokeAPIKey revokes an API key by setting is_active to false.
 func RevokeAPIKey(db *store.DB, keyID string) error {
-	_, err := db.ExecContext(context.Background(), `
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	_, err := db.ExecContext(ctx, `
 		UPDATE api_keys SET is_active = 0 WHERE id = ?
 	`, keyID)
-	return err
+	if err != nil {
+		return fmt.Errorf("failed to revoke API key: %w", err)
+	}
+	return nil
 }
 
 // RotateAPIKey rotates an API key: revokes old, creates new.

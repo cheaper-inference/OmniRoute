@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	json "github.com/goccy/go-json"
 
 	"omniroute/internal/sse"
 	"omniroute/internal/store"
@@ -145,9 +144,12 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 		return emitEvents(outEvents)
 	}
 
+	var streamErr error
+streamLoop:
 	for {
-		if r.Context().Err() != nil {
-			return nil
+		if ctxErr := r.Context().Err(); ctxErr != nil {
+			streamErr = ctxErr
+			break
 		}
 		line, readErr := reader.ReadBytes('\n')
 		if len(line) > 0 {
@@ -157,7 +159,8 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 			case len(bytes.TrimSpace(line)) == 0:
 				if len(eventData) > 0 {
 					if err := emitSSEPayload(eventData); err != nil {
-						return nil
+						streamErr = err
+						break streamLoop
 					}
 					eventData = eventData[:0]
 				}
@@ -180,12 +183,29 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 			}
 		}
 		if readErr != nil {
-			if len(eventData) > 0 {
-				_ = emitSSEPayload(eventData)
+			if !errors.Is(readErr, io.EOF) {
+				streamErr = readErr
+				break
 			}
-			_ = flushTrailing()
+			if ctxErr := r.Context().Err(); ctxErr != nil {
+				streamErr = ctxErr
+				break
+			}
+			if len(eventData) > 0 {
+				if err := emitSSEPayload(eventData); err != nil {
+					streamErr = err
+					break
+				}
+			}
+			if err := flushTrailing(); err != nil {
+				streamErr = err
+			}
 			break
 		}
+	}
+
+	if streamErr != nil || r.Context().Err() != nil {
+		return nil
 	}
 
 	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
@@ -380,8 +400,8 @@ func (g *Gateway) recordUsageAsync(
 }
 
 func (g *Gateway) writeDispatchError(w http.ResponseWriter, reqCtx *chatRequestContext, err error) {
-	var dErr *httpDispatchError
-	if !errors.As(err, &dErr) {
+	dErr, ok := errors.AsType[*httpDispatchError](err)
+	if !ok {
 		writeJSONError(w, http.StatusBadGateway, "Upstream execution failed", nil)
 		return
 	}
@@ -495,7 +515,7 @@ func translateNonStreamResponse(body map[string]any, fromFmt, toFmt, fallbackMod
 			msg, _ = c0["message"].(map[string]any)
 			finishReason, _ = c0["finish_reason"].(string)
 		}
-		var content []any
+		content := make([]any, 0)
 		if rc, _ := msg["reasoning_content"].(string); rc != "" {
 			content = append(content, map[string]any{"type": "thinking", "thinking": rc})
 		}

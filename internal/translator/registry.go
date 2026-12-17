@@ -7,16 +7,16 @@ import (
 // RequestTranslator is a function that translates a request from one format to another.
 type RequestTranslator func(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error)
+	credentials map[string]any,
+) (map[string]any, error)
 
 // ResponseTranslator is a function that translates a response chunk from one format to another.
 type ResponseTranslator func(
-	chunk map[string]interface{},
-	state map[string]interface{},
-) (map[string]interface{}, error)
+	chunk map[string]any,
+	state map[string]any,
+) (map[string]any, error)
 
 var (
 	requestRegistry  = make(map[string]RequestTranslator)

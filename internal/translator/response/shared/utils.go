@@ -2,18 +2,19 @@ package shared
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 )
 
 // GetString safely gets a string from a map.
-func GetString(m map[string]interface{}, key, defaultVal string) string {
+func GetString(m map[string]any, key, defaultVal string) string {
 	if v, ok := m[key].(string); ok {
 		return v
 	}
 	return defaultVal
 }
 
-func GeminiExtraCount(extra map[string]interface{}, key string) int {
+func GeminiExtraCount(extra map[string]any, key string) int {
 	if count, ok := extra[key].(int); ok {
 		return count
 	}
@@ -21,7 +22,7 @@ func GeminiExtraCount(extra map[string]interface{}, key string) int {
 }
 
 // GetInt safely gets an int from a map.
-func GetInt(m map[string]interface{}, key string, defaultVal int) int {
+func GetInt(m map[string]any, key string, defaultVal int) int {
 	if v, ok := m[key].(float64); ok {
 		return int(v)
 	}
@@ -32,7 +33,7 @@ func GetInt(m map[string]interface{}, key string, defaultVal int) int {
 }
 
 // GetBool safely gets a bool from a map.
-func GetBool(m map[string]interface{}, key string, defaultVal bool) bool {
+func GetBool(m map[string]any, key string, defaultVal bool) bool {
 	if v, ok := m[key].(bool); ok {
 		return v
 	}
@@ -40,9 +41,9 @@ func GetBool(m map[string]interface{}, key string, defaultVal bool) bool {
 }
 
 // GetFirstChoice gets the first choice from a chunk.
-func GetFirstChoice(chunk map[string]interface{}) map[string]interface{} {
-	if choices, ok := chunk["choices"].([]interface{}); ok && len(choices) > 0 {
-		if choice, ok := choices[0].(map[string]interface{}); ok {
+func GetFirstChoice(chunk map[string]any) map[string]any {
+	if choices, ok := chunk["choices"].([]any); ok && len(choices) > 0 {
+		if choice, ok := choices[0].(map[string]any); ok {
 			return choice
 		}
 	}
@@ -50,9 +51,9 @@ func GetFirstChoice(chunk map[string]interface{}) map[string]interface{} {
 }
 
 // GetFirstCandidate gets the first candidate from a response.
-func GetFirstCandidate(response map[string]interface{}) map[string]interface{} {
-	if candidates, ok := response["candidates"].([]interface{}); ok && len(candidates) > 0 {
-		if candidate, ok := candidates[0].(map[string]interface{}); ok {
+func GetFirstCandidate(response map[string]any) map[string]any {
+	if candidates, ok := response["candidates"].([]any); ok && len(candidates) > 0 {
+		if candidate, ok := candidates[0].(map[string]any); ok {
 			return candidate
 		}
 	}
@@ -60,7 +61,7 @@ func GetFirstCandidate(response map[string]interface{}) map[string]interface{} {
 }
 
 // NormalizeToolCallArgs normalizes tool call arguments to JSON string.
-func NormalizeToolCallArgs(args interface{}) string {
+func NormalizeToolCallArgs(args any) string {
 	if args == nil {
 		return "{}"
 	}
@@ -69,7 +70,7 @@ func NormalizeToolCallArgs(args interface{}) string {
 		if trimmed == "" || (!strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[")) {
 			return s
 		}
-		var parsed interface{}
+		var parsed any
 		if err := json.Unmarshal([]byte(trimmed), &parsed); err == nil {
 			if data, err := json.Marshal(parsed); err == nil {
 				return string(data)
@@ -84,7 +85,7 @@ func NormalizeToolCallArgs(args interface{}) string {
 }
 
 // GeminiCount extracts a non-negative int from a value.
-func GeminiCount(value interface{}) int {
+func GeminiCount(value any) int {
 	if f, ok := value.(float64); ok && f >= 0 {
 		return int(f)
 	}
@@ -95,25 +96,25 @@ func GeminiCount(value interface{}) int {
 }
 
 // ResolveToolCallIndex resolves the tool call index for accumulation.
-func ResolveToolCallIndex(accum map[int]map[string]string, tc map[string]interface{}) int {
+func ResolveToolCallIndex(accum map[int]map[string]string, tc map[string]any) int {
 	if idx, ok := tc["index"].(float64); ok {
 		return int(idx)
 	}
 	if idx, ok := tc["index"].(int); ok {
 		return idx
 	}
-	keys := make([]int, 0, len(accum))
-	for k := range accum {
-		keys = append(keys, k)
-	}
-	if len(keys) == 0 {
+	if len(accum) == 0 {
 		return 0
 	}
-	latest := keys[0]
-	for _, k := range keys {
-		if k > latest {
+	latest := 0
+	first := true
+	for k := range accum {
+		if first {
 			latest = k
+			first = false
+			continue
 		}
+		latest = max(latest, k)
 	}
 	if id, ok := tc["id"].(string); ok && id != "" {
 		if entry, ok := accum[latest]; ok && entry["id"] != "" && entry["id"] != id {
@@ -124,7 +125,7 @@ func ResolveToolCallIndex(accum map[int]map[string]string, tc map[string]interfa
 }
 
 // OpenAIErrorToGeminiError converts OpenAI error to Gemini error format.
-func OpenAIErrorToGeminiError(error map[string]interface{}) map[string]interface{} {
+func OpenAIErrorToGeminiError(error map[string]any) map[string]any {
 	httpCode := 502 // Simplified
 	rpcStatus := map[int]string{
 		400: "INVALID_ARGUMENT",
@@ -143,8 +144,8 @@ func OpenAIErrorToGeminiError(error map[string]interface{}) map[string]interface
 			rpcStatus = "UNKNOWN"
 		}
 	}
-	return map[string]interface{}{
-		"error": map[string]interface{}{
+	return map[string]any{
+		"error": map[string]any{
 			"code":    httpCode,
 			"message": GetString(error, "message", "Upstream failure"),
 			"status":  rpcStatus,
@@ -153,7 +154,7 @@ func OpenAIErrorToGeminiError(error map[string]interface{}) map[string]interface
 }
 
 // BuildGeminiUsageMetadata builds Gemini usage metadata from OpenAI usage.
-func BuildGeminiUsageMetadata(usage map[string]interface{}) map[string]interface{} {
+func BuildGeminiUsageMetadata(usage map[string]any) map[string]any {
 	extra := GeminiExtraUsageCounts(usage)
 	promptTokenCount := NormalizeTokenCount(usage["prompt_tokens"])
 	if promptTokenCount == 0 {
@@ -164,7 +165,7 @@ func BuildGeminiUsageMetadata(usage map[string]interface{}) map[string]interface
 		completionTokens = NormalizeTokenCount(usage["output_tokens"])
 	}
 
-	return map[string]interface{}{
+	return map[string]any{
 		"promptTokenCount":        promptTokenCount,
 		"candidatesTokenCount":    GeminiCandidatesTokenCount(completionTokens, GeminiExtraCount(extra, "thoughtsTokenCount")),
 		"totalTokenCount":         NormalizeTokenCount(usage["total_tokens"]),
@@ -173,21 +174,21 @@ func BuildGeminiUsageMetadata(usage map[string]interface{}) map[string]interface
 	}
 }
 
-func GeminiExtraUsageCounts(usage map[string]interface{}) map[string]interface{} {
-	out := map[string]interface{}{}
-	completionDetails, _ := usage["completion_tokens_details"].(map[string]interface{})
+func GeminiExtraUsageCounts(usage map[string]any) map[string]any {
+	out := map[string]any{}
+	completionDetails, _ := usage["completion_tokens_details"].(map[string]any)
 	reasoningTokens := GetInt(completionDetails, "reasoning_tokens", 0)
 	if reasoningTokens == 0 {
-		outputDetails, _ := usage["output_tokens_details"].(map[string]interface{})
+		outputDetails, _ := usage["output_tokens_details"].(map[string]any)
 		reasoningTokens = GetInt(outputDetails, "reasoning_tokens", 0)
 	}
 	if reasoningTokens > 0 {
 		out["thoughtsTokenCount"] = reasoningTokens
 	}
-	promptDetails, _ := usage["prompt_tokens_details"].(map[string]interface{})
+	promptDetails, _ := usage["prompt_tokens_details"].(map[string]any)
 	cachedTokens := GetInt(promptDetails, "cached_tokens", 0)
 	if cachedTokens == 0 {
-		inputDetails, _ := usage["input_tokens_details"].(map[string]interface{})
+		inputDetails, _ := usage["input_tokens_details"].(map[string]any)
 		cachedTokens = GetInt(inputDetails, "cached_tokens", 0)
 	}
 	if cachedTokens > 0 {
@@ -204,7 +205,7 @@ func GeminiCandidatesTokenCount(completionTokens, thoughtsTokenCount int) int {
 	return result
 }
 
-func NormalizeTokenCount(value interface{}) int {
+func NormalizeTokenCount(value any) int {
 	if f, ok := value.(float64); ok && f >= 0 {
 		return int(f)
 	}
@@ -259,18 +260,14 @@ func ConvertStopReason(reason string) string {
 }
 
 // ToClaudeClientUsage converts usage to Claude client format.
-func ToClaudeClientUsage(usage map[string]interface{}) map[string]interface{} {
+func ToClaudeClientUsage(usage map[string]any) map[string]any {
 	if usage == nil {
-		return map[string]interface{}{"input_tokens": 0, "output_tokens": 0}
+		return map[string]any{"input_tokens": 0, "output_tokens": 0}
 	}
 	if usage["reasoning_tokens"] == nil {
 		return usage
 	}
-	clientUsage := map[string]interface{}{}
-	for k, v := range usage {
-		if k != "reasoning_tokens" {
-			clientUsage[k] = v
-		}
-	}
+	clientUsage := maps.Clone(usage)
+	delete(clientUsage, "reasoning_tokens")
 	return clientUsage
 }

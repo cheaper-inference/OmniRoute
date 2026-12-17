@@ -19,12 +19,12 @@ func TestBuildErrorBody(t *testing.T) {
 		wantRetryAfter *int
 	}{
 		{
-			name:       "basic 400 error",
-			statusCode: 400,
-			message:    "Invalid request",
+			name:        "basic 400 error",
+			statusCode:  400,
+			message:     "Invalid request",
 			wantMessage: "Invalid request",
-			wantType:   "invalid_request_error",
-			wantCode:   "invalid_request",
+			wantType:    "invalid_request_error",
+			wantCode:    "invalid_request",
 		},
 		{
 			name:       "401 with classification override",
@@ -48,15 +48,15 @@ func TestBuildErrorBody(t *testing.T) {
 			wantMessage:    "Rate limited",
 			wantType:       "rate_limit_error",
 			wantCode:       "rate_limit_exceeded",
-			wantRetryAfter: intPtr(60),
+			wantRetryAfter: new(60),
 		},
 		{
-			name:       "500 with upstream details",
-			statusCode: 500,
-			message:    "Internal error",
+			name:        "500 with upstream details",
+			statusCode:  500,
+			message:     "Internal error",
 			wantMessage: "Internal error",
-			wantType:   "server_error",
-			wantCode:   "internal_error",
+			wantType:    "server_error",
+			wantCode:    "internal_error",
 		},
 	}
 
@@ -114,11 +114,11 @@ func TestProviderCircuitOpenResponse(t *testing.T) {
 		t.Errorf("X-OmniRoute-Provider-Breaker = %q, want open", resp.Header.Get(HeaderProviderBreaker))
 	}
 
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("Failed to decode body: %v", err)
 	}
-	errObj := body["error"].(map[string]interface{})
+	errObj := body["error"].(map[string]any)
 	if errObj["code"] != "provider_circuit_open" {
 		t.Errorf("code = %v, want provider_circuit_open", errObj["code"])
 	}
@@ -142,11 +142,11 @@ func TestModelCooldownResponse(t *testing.T) {
 		t.Errorf("X-OmniRoute-Local-Cooldown = %q, want model", resp.Header.Get(HeaderLocalCooldown))
 	}
 
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("Failed to decode body: %v", err)
 	}
-	errObj := body["error"].(map[string]interface{})
+	errObj := body["error"].(map[string]any)
 	if errObj["code"] != "model_cooldown" {
 		t.Errorf("code = %v, want model_cooldown", errObj["code"])
 	}
@@ -170,11 +170,11 @@ func TestUnavailableResponse(t *testing.T) {
 		t.Errorf("StatusCode = %d, want 503", resp.StatusCode)
 	}
 
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("Failed to decode body: %v", err)
 	}
-	errObj := body["error"].(map[string]interface{})
+	errObj := body["error"].(map[string]any)
 	if errObj["message"] != "No providers available (reset after 60s)" {
 		t.Errorf("message = %v, want 'No providers available (reset after 60s)'", errObj["message"])
 	}
@@ -185,8 +185,8 @@ func TestUnavailableResponse(t *testing.T) {
 
 func TestErrorResponseWithComboDiagnostics(t *testing.T) {
 	diagnostics := &ComboDiagnostics{
-		PoolSize:   5,
-		Attempted:  3,
+		PoolSize:  5,
+		Attempted: 3,
 		Excluded: []ComboExclusion{
 			{Provider: "openai", Model: "gpt-4o", Reason: "quota_exhausted"},
 			{Provider: "anthropic", Model: "claude-3-5-sonnet", Reason: "rate_limit"},
@@ -199,12 +199,12 @@ func TestErrorResponseWithComboDiagnostics(t *testing.T) {
 		TerminalReason: "ALL_ACCOUNTS_INACTIVE",
 		Recovery: &ComboRecoveryHint{
 			Action:            RecoveryActionTryAuto,
-			RetryAfterSeconds: intPtr(30),
+			RetryAfterSeconds: new(30),
 			NextStep:          "Try auto-combo with different providers",
 		},
 	}
 
-	resp := ErrorResponseWithComboDiagnostics(503, "All providers exhausted", diagnostics, map[string]interface{}{
+	resp := ErrorResponseWithComboDiagnostics(503, "All providers exhausted", diagnostics, map[string]any{
 		"code": "ALL_ACCOUNTS_INACTIVE",
 	})
 
@@ -282,6 +282,31 @@ func TestSanitizeErrorMessage(t *testing.T) {
 			input:    string(make([]byte, 5000)),
 			expected: string(make([]byte, 4096)),
 		},
+		{
+			name:     "redacts x-api-key header and assignment",
+			input:    `upstream rejected x-api-key: secret-hdr-val and x-api-key="quoted-secret"`,
+			expected: `upstream rejected x-api-key: [REDACTED] and x-api-key="[REDACTED]"`,
+		},
+		{
+			name:     "redacts api_key and key query params",
+			input:    "request failed at https://api.example.com/v1/chat?api_key=qsecret123&key=ksecret456&model=gpt-4",
+			expected: "request failed at https://api.example.com/v1/chat?api_key=[REDACTED]&key=[REDACTED]&model=gpt-4",
+		},
+		{
+			name:     "redacts standalone api_key param",
+			input:    "form failure api_key=formsecret999&retry=1",
+			expected: "form failure api_key=[REDACTED]&retry=1",
+		},
+		{
+			name:     "redacts scheme userinfo credentials",
+			input:    "dial failed https://alice:superpass123@proxy.internal:8443/v1",
+			expected: "dial failed https://[REDACTED]:[REDACTED]@proxy.internal:8443/v1",
+		},
+		{
+			name:     "redacts bearer and sk tokens",
+			input:    "auth failed Bearer tok.abc_123 and sk-abcdefgh12345678",
+			expected: "auth failed Bearer [REDACTED] and [REDACTED]",
+		},
 	}
 
 	for _, tt := range tests {
@@ -295,13 +320,13 @@ func TestSanitizeErrorMessage(t *testing.T) {
 }
 
 func TestSanitizeUpstreamDetails(t *testing.T) {
-	input := map[string]interface{}{
-		"code":           "invalid_request",
-		"message":        "Invalid request",
-		"stack":          "Error at line 10",
-		"password":       "secret123",
-		"api_key":        "sk-12345",
-		"nested": map[string]interface{}{
+	input := map[string]any{
+		"code":     "invalid_request",
+		"message":  "Invalid request",
+		"stack":    "Error at line 10",
+		"password": "secret123",
+		"api_key":  "sk-12345",
+		"nested": map[string]any{
 			"token": "nested-token",
 			"valid": "data",
 		},
@@ -324,7 +349,7 @@ func TestSanitizeUpstreamDetails(t *testing.T) {
 	if result["message"] != "Invalid request" {
 		t.Errorf("message should be preserved, got %v", result["message"])
 	}
-	nested := result["nested"].(map[string]interface{})
+	nested := result["nested"].(map[string]any)
 	if _, ok := nested["token"]; ok {
 		t.Error("nested token should be removed")
 	}
@@ -364,7 +389,7 @@ func TestNormalizeRetryAfterSeconds(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		input    interface{}
+		input    any
 		expected int
 	}{
 		{"int seconds", 30, 30},
@@ -411,8 +436,9 @@ func TestProjectPublicContextLabel(t *testing.T) {
 	}
 }
 
+//go:fix inline
 func intPtr(i int) *int {
-	return &i
+	return new(i)
 }
 
 func contains(s, substr string) bool {

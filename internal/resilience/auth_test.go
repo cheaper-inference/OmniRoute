@@ -77,9 +77,9 @@ func TestExtractAPIKey(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name       string
-		headers    map[string]string
-		expected   string
+		name     string
+		headers  map[string]string
+		expected string
 	}{
 		{
 			name: "Authorization Bearer",
@@ -111,8 +111,8 @@ func TestExtractAPIKey(t *testing.T) {
 			expected: "sk-auth",
 		},
 		{
-			name: "No key",
-			headers: map[string]string{},
+			name:     "No key",
+			headers:  map[string]string{},
 			expected: "",
 		},
 	}
@@ -200,29 +200,255 @@ func TestIsLoopbackRequest(t *testing.T) {
 func TestAuthenticator_AuthenticateRequest(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	// This test requires a real *store.DB which needs SQLite.
-	// The core logic is tested in other tests (TestHashAPIKey, TestExtractAPIKey, etc.)
-	// This test is skipped as it requires integration with the store package.
-	t.Skip("Requires integration with store.DB - tested in integration tests")
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/auth.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			key_hash TEXT NOT NULL,
+			owner_id TEXT,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		);
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+	`)
+	if err != nil {
+		t.Fatalf("Failed to create auth tables: %v", err)
+	}
+
+	secret := "test-secret"
+	clientKey := "sk-client-valid"
+	inactiveKey := "sk-client-inactive"
+	mgmtKey := "sk-mgmt-valid"
+	ssoShadow := "sso-shadow-secret"
+
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at) VALUES
+		('key-active', ?, 'owner1', 1, datetime('now')),
+		('key-inactive', ?, 'owner2', 0, datetime('now'))
+	`, HashAPIKey(clientKey, secret), HashAPIKey(inactiveKey, secret)); err != nil {
+		t.Fatalf("Failed to insert api_keys: %v", err)
+	}
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
+		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', ?, datetime('now'), datetime('now'))
+	`, ssoShadow); err != nil {
+		t.Fatalf("Failed to insert sso_identities: %v", err)
+	}
+
+	cfg := AuthConfig{
+		RequireAPIKey:     true,
+		APIKeyPrefix:      "sk-",
+		ManagementKeyHash: HashAPIKey(mgmtKey, secret),
+		LoopbackOnly:      true,
+		Secret:            secret,
+	}
+	auth := NewAuthenticator(cfg, db)
+
+	tests := []struct {
+		name        string
+		cfg         *AuthConfig
+		headers     map[string]string
+		remoteAddr  string
+		wantAuth    bool
+		wantKeyID   string
+		wantKeyType string
+	}{
+		{
+			name:        "management key",
+			headers:     map[string]string{"Authorization": "Bearer " + mgmtKey},
+			wantAuth:    true,
+			wantKeyID:   "management",
+			wantKeyType: "management",
+		},
+		{
+			name:        "active client key via Bearer",
+			headers:     map[string]string{"Authorization": "Bearer " + clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:        "active client key via x-api-key",
+			headers:     map[string]string{"x-api-key": clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:        "active client key via x-goog-api-key",
+			headers:     map[string]string{"x-goog-api-key": clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:     "inactive client key rejected",
+			headers:  map[string]string{"Authorization": "Bearer " + inactiveKey},
+			wantAuth: false,
+		},
+		{
+			name:     "unknown client key rejected",
+			headers:  map[string]string{"Authorization": "Bearer sk-unknown"},
+			wantAuth: false,
+		},
+		{
+			name:     "unknown client key rejected even with SSO subject header",
+			headers:  map[string]string{"X-Auth-Subject-ID": "sso-user-1", "Authorization": "Bearer " + ssoShadow},
+			wantAuth: false,
+		},
+		{
+			name:     "SSO subject header without Bearer key falls through and is rejected when RequireAPIKey=true",
+			headers:  map[string]string{"X-Auth-Subject-ID": "sso-user-1"},
+			wantAuth: false,
+		},
+		{
+			name:     "missing key rejected when RequireAPIKey=true",
+			wantAuth: false,
+		},
+		{
+			name:        "loopback allowed when RequireAPIKey=false and LoopbackOnly=true",
+			cfg:         &AuthConfig{RequireAPIKey: false, LoopbackOnly: true, Secret: secret},
+			remoteAddr:  "127.0.0.1:4321",
+			wantAuth:    true,
+			wantKeyID:   "loopback",
+			wantKeyType: "loopback",
+		},
+		{
+			name:       "non-loopback rejected when RequireAPIKey=false and LoopbackOnly=true",
+			cfg:        &AuthConfig{RequireAPIKey: false, LoopbackOnly: true, Secret: secret},
+			remoteAddr: "192.168.1.50:4321",
+			wantAuth:   false,
+		},
+		{
+			name:        "anonymous allowed when RequireAPIKey=false and LoopbackOnly=false",
+			cfg:         &AuthConfig{RequireAPIKey: false, LoopbackOnly: false, Secret: secret},
+			remoteAddr:  "192.168.1.50:4321",
+			wantAuth:    true,
+			wantKeyID:   "anonymous",
+			wantKeyType: "anonymous",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := auth
+			if tt.cfg != nil {
+				a = NewAuthenticator(*tt.cfg, db)
+			}
+			req := httptest.NewRequest("GET", "/v1/chat/completions", nil)
+			if tt.remoteAddr != "" {
+				req.RemoteAddr = tt.remoteAddr
+			}
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+
+			got := a.AuthenticateRequest(req)
+			if got.Authenticated != tt.wantAuth {
+				t.Fatalf("Authenticated = %v, want %v (err=%v)", got.Authenticated, tt.wantAuth, got.Error)
+			}
+			if got.APIKeyID != tt.wantKeyID {
+				t.Errorf("APIKeyID = %q, want %q", got.APIKeyID, tt.wantKeyID)
+			}
+			if got.KeyType != tt.wantKeyType {
+				t.Errorf("KeyType = %q, want %q", got.KeyType, tt.wantKeyType)
+			}
+		})
+	}
 }
 
 func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	mockDB := NewMockDB()
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/mutation.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			key_hash TEXT NOT NULL,
+			owner_id TEXT,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		);
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+	`)
+	if err != nil {
+		t.Fatalf("Failed to create tables: %v", err)
+	}
+
 	secret := "test-secret"
 	key := "sk-valid-key"
-	keyHash := HashAPIKey(key, secret)
-	mockDB.AddKey(keyHash, "key1", "owner1", true)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
+		VALUES ('key1', ?, 'owner1', 1, datetime('now'))
+	`, HashAPIKey(key, secret)); err != nil {
+		t.Fatalf("Failed to insert key: %v", err)
+	}
 
-	config := DefaultAuthConfig()
-	config.RequireAPIKey = true
+	cfg := DefaultAuthConfig()
+	cfg.RequireAPIKey = true
+	cfg.Secret = secret
+	auth := NewAuthenticator(cfg, db)
 
-	// Test that invalid key always returns error for mutations
-	req := httptest.NewRequest("POST", "/", nil)
-	req.Header.Set("Authorization", "Bearer sk-invalid")
+	// Invalid key must fail even from loopback.
+	reqInvalid := httptest.NewRequest("POST", "/", nil)
+	reqInvalid.RemoteAddr = "127.0.0.1:1234"
+	reqInvalid.Header.Set("Authorization", "Bearer sk-invalid")
+	if res := auth.AuthenticateMutationRequest(reqInvalid); res.Authenticated || res.Error == nil {
+		t.Fatalf("invalid key should fail mutation auth, got %+v", res)
+	}
 
-	// Test with mock - we'll test the policy logic separately
+	// Valid key succeeds.
+	reqValid := httptest.NewRequest("POST", "/", nil)
+	reqValid.Header.Set("Authorization", "Bearer "+key)
+	if res := auth.AuthenticateMutationRequest(reqValid); !res.Authenticated || res.APIKeyID != "key1" {
+		t.Fatalf("valid key should pass mutation auth, got %+v", res)
+	}
+
+	// Dashboard session cookie succeeds.
+	reqDash := httptest.NewRequest("POST", "/", nil)
+	reqDash.AddCookie(&http.Cookie{Name: "session", Value: "valid-session-token-12345"})
+	if res := auth.AuthenticateMutationRequest(reqDash); !res.Authenticated || res.KeyType != "dashboard" {
+		t.Fatalf("dashboard session should pass mutation auth, got %+v", res)
+	}
+
+	// Non-loopback without credentials is rejected even when RequireAPIKey=false.
+	cfgOpen := DefaultAuthConfig()
+	cfgOpen.RequireAPIKey = false
+	cfgOpen.LoopbackOnly = false
+	authNoAnon := NewAuthenticator(cfgOpen, db)
+	reqRemote := httptest.NewRequest("POST", "/", nil)
+	reqRemote.RemoteAddr = "10.0.0.2:9999"
+	if res := authNoAnon.AuthenticateMutationRequest(reqRemote); res.Authenticated {
+		t.Fatalf("mutation auth must never allow anonymous remote access, got %+v", res)
+	}
 }
 
 func TestCheckAPIKeyPolicy(t *testing.T) {
@@ -310,7 +536,7 @@ func TestCheckAPIKeyPolicy(t *testing.T) {
 		{
 			name: "Expired key",
 			policy: &APIKeyPolicy{
-				ExpiresAt: timePtr(time.Now().Add(-time.Hour)),
+				ExpiresAt: new(time.Now().Add(-time.Hour)),
 			},
 			connection:  "conn1",
 			model:       "model1",
@@ -319,7 +545,7 @@ func TestCheckAPIKeyPolicy(t *testing.T) {
 		{
 			name: "Valid key not expired",
 			policy: &APIKeyPolicy{
-				ExpiresAt: timePtr(time.Now().Add(time.Hour)),
+				ExpiresAt: new(time.Now().Add(time.Hour)),
 			},
 			connection:  "conn1",
 			model:       "model1",
@@ -419,9 +645,9 @@ func TestValidateAPIKeyFormat(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name       string
-		key        string
-		expectErr  bool
+		name      string
+		key       string
+		expectErr bool
 	}{
 		{
 			name:      "Valid sk- prefix",
@@ -475,7 +701,6 @@ func TestGenerateAPIKey(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	key1 := GenerateAPIKey("sk-")
-	time.Sleep(1 * time.Millisecond) // Ensure different timestamps
 	key2 := GenerateAPIKey("sk-")
 
 	if !strings.HasPrefix(key1, "sk-") {
@@ -500,7 +725,7 @@ func TestAuthMiddleware(t *testing.T) {
 	defer db.Close()
 
 	// Create the api_keys table
-	_, err = db.ExecContext(context.Background(), `
+	_, err = db.ExecContext(t.Context(), `
 		CREATE TABLE api_keys (
 			id TEXT PRIMARY KEY,
 			key_hash TEXT NOT NULL,
@@ -518,7 +743,7 @@ func TestAuthMiddleware(t *testing.T) {
 	keyHash := HashAPIKey(key, secret)
 
 	// Insert test key
-	_, err = db.ExecContext(context.Background(), `
+	_, err = db.ExecContext(t.Context(), `
 		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
 		VALUES (?, ?, ?, 1, datetime('now'))
 	`, "key1", keyHash, "owner1")
@@ -528,7 +753,7 @@ func TestAuthMiddleware(t *testing.T) {
 
 	config := DefaultAuthConfig()
 	config.RequireAPIKey = true
-		config.Secret = secret
+	config.Secret = secret
 	auth := NewAuthenticator(config, db)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -564,8 +789,8 @@ func TestAuthMiddleware(t *testing.T) {
 			expectCode: http.StatusUnauthorized,
 		},
 		{
-			name: "No key",
-			headers: map[string]string{},
+			name:       "No key",
+			headers:    map[string]string{},
 			expectCode: http.StatusUnauthorized,
 		},
 	}
@@ -590,12 +815,56 @@ func TestAuthMiddleware(t *testing.T) {
 	}
 }
 
+func TestAuthMiddleware_SanitizesDBErrors(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// Open SQLite DB without api_keys table so GetAPIKeyByHash returns a raw SQLite error.
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/missing_table.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	cfg := DefaultAuthConfig()
+	cfg.RequireAPIKey = true
+	auth := NewAuthenticator(cfg, db)
+
+	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	for name, mw := range map[string]http.Handler{
+		"RequireAPIKeyMiddleware":       auth.RequireAPIKeyMiddleware(okHandler),
+		"RequireMutationAuthMiddleware": auth.RequireMutationAuthMiddleware(okHandler),
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := httptest.NewRequest("POST", "/", nil)
+			req.Header.Set("Authorization", "Bearer sk-trigger-db-error")
+			w := httptest.NewRecorder()
+			mw.ServeHTTP(w, req)
+
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want %d", w.Code, http.StatusUnauthorized)
+			}
+			body := w.Body.String()
+			if strings.TrimSpace(body) != "Authentication error" {
+				t.Fatalf("body = %q, want %q", body, "Authentication error")
+			}
+			lower := strings.ToLower(body)
+			if strings.Contains(lower, "sqlite") || strings.Contains(lower, "no such table") || strings.Contains(lower, "database error") {
+				t.Fatalf("raw SQLite error leaked in response body: %q", body)
+			}
+		})
+	}
+}
+
 func TestGetAuthFromContext(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	authResult := AuthResult{Authenticated: true, APIKeyID: "key1", KeyType: "client"}
-	ctx = context.WithValue(ctx, "auth", authResult)
+	ctx = WithAuthContext(ctx, authResult)
 
 	result, ok := GetAuthFromContext(ctx)
 	if !ok {
@@ -605,8 +874,14 @@ func TestGetAuthFromContext(t *testing.T) {
 		t.Errorf("Wrong API key ID: %s", result.APIKeyID)
 	}
 
+	// Raw string key "auth" must not be recognized.
+	rawCtx := context.WithValue(t.Context(), "auth", authResult) //nolint:staticcheck // intentionally testing raw key rejection
+	if _, ok := GetAuthFromContext(rawCtx); ok {
+		t.Error("Should not find auth from raw string context key")
+	}
+
 	// Test missing context
-	ctx2 := context.Background()
+	ctx2 := t.Context()
 	_, ok = GetAuthFromContext(ctx2)
 	if ok {
 		t.Error("Should not find auth in empty context")
@@ -694,16 +969,54 @@ func TestConstantTimeCompare(t *testing.T) {
 func TestAuthenticator_SSO(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	// Test SSO authentication logic
-	// This would require a more complete mock setup
-	// For now, test the helper functions
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/sso.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	if _, err := db.ExecContext(t.Context(), `
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
+		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', 'sso-shadow-secret', datetime('now'), datetime('now'));
+	`); err != nil {
+		t.Fatalf("Failed to seed sso_identities: %v", err)
+	}
+
+	cfg := DefaultAuthConfig()
+	cfg.Secret = "test-secret"
+	auth := NewAuthenticator(cfg, db)
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("X-Auth-Subject-ID", "sso-user-1")
+	req.Header.Set("Authorization", "Bearer sso-shadow-secret")
+	res := auth.authenticateSSO(req)
+	if !res.Authenticated || res.APIKeyID != "sso-user-1" || res.KeyType != "sso" {
+		t.Fatalf("authenticateSSO valid = %+v, want authenticated sso-user-1", res)
+	}
+
+	reqBad := httptest.NewRequest("GET", "/", nil)
+	reqBad.Header.Set("X-Auth-Subject-ID", "sso-user-1")
+	reqBad.Header.Set("Authorization", "Bearer wrong-secret")
+	if bad := auth.authenticateSSO(reqBad); bad.Authenticated {
+		t.Fatalf("authenticateSSO invalid secret should fail, got %+v", bad)
+	}
 }
 
 func TestAuthenticator_DashboardSession(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	req := httptest.NewRequest("GET", "/", nil)
-	
+
 	// No cookie
 	if authenticateDashboardSession(req) {
 		t.Error("Should not authenticate without cookie")
@@ -732,6 +1045,7 @@ func authenticateDashboardSession(r *http.Request) bool {
 	return cookie.Value != "" && len(cookie.Value) > 10
 }
 
+//go:fix inline
 func timePtr(t time.Time) *time.Time {
-	return &t
+	return new(t)
 }

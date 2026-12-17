@@ -11,13 +11,13 @@ import (
 // claudeToOpenAIRequest translates a Claude-format request to OpenAI format.
 func claudeToOpenAIRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
-	result := map[string]interface{}{
+	credentials map[string]any,
+) (map[string]any, error) {
+	result := map[string]any{
 		"model":    model,
-		"messages": []interface{}{},
+		"messages": []any{},
 		"stream":   stream,
 	}
 
@@ -41,7 +41,7 @@ func claudeToOpenAIRequest(
 	}
 
 	// Stop sequences
-	if stopSeq, ok := body["stop_sequences"].([]interface{}); ok {
+	if stopSeq, ok := body["stop_sequences"].([]any); ok {
 		stops := []string{}
 		for _, s := range stopSeq {
 			if str, ok := s.(string); ok {
@@ -58,10 +58,10 @@ func claudeToOpenAIRequest(
 	// System prompt
 	systemContent := ""
 	if sys, ok := body["system"]; ok {
-		if sysArr, ok := sys.([]interface{}); ok {
+		if sysArr, ok := sys.([]any); ok {
 			texts := []string{}
 			for _, block := range sysArr {
-				if blockMap, ok := block.(map[string]interface{}); ok {
+				if blockMap, ok := block.(map[string]any); ok {
 					if blockMap["type"] == "text" {
 						if text, ok := blockMap["text"].(string); ok {
 							texts = append(texts, text)
@@ -76,10 +76,10 @@ func claudeToOpenAIRequest(
 	}
 
 	// Process messages
-	messages := []interface{}{}
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	messages := []any{}
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -92,18 +92,18 @@ func claudeToOpenAIRequest(
 					}
 					if s, ok := content.(string); ok {
 						if s != "" {
-							messages = append(messages, map[string]interface{}{
+							messages = append(messages, map[string]any{
 								"role":    "user",
 								"content": s,
 							})
 						}
-					} else if arr, ok := content.([]interface{}); ok {
+					} else if arr, ok := content.([]any); ok {
 						// Check if it's a single text block - if so, extract as string for OpenAI
 						if len(arr) == 1 {
-							if partMap, ok := arr[0].(map[string]interface{}); ok {
+							if partMap, ok := arr[0].(map[string]any); ok {
 								if partMap["type"] == "text" {
 									if text, ok := partMap["text"].(string); ok && text != "" {
-										messages = append(messages, map[string]interface{}{
+										messages = append(messages, map[string]any{
 											"role":    "user",
 											"content": text,
 										})
@@ -112,16 +112,16 @@ func claudeToOpenAIRequest(
 								}
 							}
 						}
-						openAIContent := []interface{}{}
+						openAIContent := []any{}
 						for _, part := range arr {
-							if partMap, ok := part.(map[string]interface{}); ok {
+							if partMap, ok := part.(map[string]any); ok {
 								partType := ""
 								if t, ok := partMap["type"].(string); ok {
 									partType = t
 								}
 								if partType == "text" {
 									if text, ok := partMap["text"].(string); ok && text != "" {
-										openAIContent = append(openAIContent, map[string]interface{}{
+										openAIContent = append(openAIContent, map[string]any{
 											"type": "text",
 											"text": text,
 										})
@@ -135,10 +135,10 @@ func claudeToOpenAIRequest(
 									resultText := ""
 									if s, ok := resultContent.(string); ok {
 										resultText = s
-									} else if arr, ok := resultContent.([]interface{}); ok {
+									} else if arr, ok := resultContent.([]any); ok {
 										texts := []string{}
 										for _, c := range arr {
-											if cm, ok := c.(map[string]interface{}); ok {
+											if cm, ok := c.(map[string]any); ok {
 												if cm["type"] == "text" {
 													if t, ok := cm["text"].(string); ok {
 														texts = append(texts, t)
@@ -149,14 +149,14 @@ func claudeToOpenAIRequest(
 										resultText = strings.Join(texts, "\n")
 									}
 									if resultText != "" {
-										openAIContent = append(openAIContent, map[string]interface{}{
+										openAIContent = append(openAIContent, map[string]any{
 											"type":         "tool_result",
 											"tool_call_id": toolUseID,
 											"content":      resultText,
 										})
 									}
 								} else if partType == "image" {
-									if source, ok := partMap["source"].(map[string]interface{}); ok {
+									if source, ok := partMap["source"].(map[string]any); ok {
 										if source["type"] == "base64" {
 											mediaType := ""
 											if mt, ok := source["media_type"].(string); ok {
@@ -168,9 +168,9 @@ func claudeToOpenAIRequest(
 											if d, ok := source["data"].(string); ok {
 												data = d
 											}
-											openAIContent = append(openAIContent, map[string]interface{}{
+											openAIContent = append(openAIContent, map[string]any{
 												"type": "image_url",
-												"image_url": map[string]interface{}{
+												"image_url": map[string]any{
 													"url": "data:" + mediaType + ";base64," + data,
 												},
 											})
@@ -178,15 +178,15 @@ func claudeToOpenAIRequest(
 									}
 								} else if partType == "document" {
 									// Convert document to text description
-									if source, ok := partMap["source"].(map[string]interface{}); ok {
+									if source, ok := partMap["source"].(map[string]any); ok {
 										if source["type"] == "base64" {
-											openAIContent = append(openAIContent, map[string]interface{}{
+											openAIContent = append(openAIContent, map[string]any{
 												"type": "text",
 												"text": "[Document: base64 encoded]",
 											})
 										} else if source["type"] == "url" {
 											if url, ok := source["url"].(string); ok {
-												openAIContent = append(openAIContent, map[string]interface{}{
+												openAIContent = append(openAIContent, map[string]any{
 													"type": "text",
 													"text": "[Document: " + url + "]",
 												})
@@ -197,7 +197,7 @@ func claudeToOpenAIRequest(
 							}
 						}
 						if len(openAIContent) > 0 {
-							messages = append(messages, map[string]interface{}{
+							messages = append(messages, map[string]any{
 								"role":    "user",
 								"content": openAIContent,
 							})
@@ -205,16 +205,16 @@ func claudeToOpenAIRequest(
 					}
 				} else if role == "assistant" {
 					content := msgMap["content"]
-					openAIMsg := map[string]interface{}{
+					openAIMsg := map[string]any{
 						"role": "assistant",
 					}
-					toolCalls := []interface{}{}
+					toolCalls := []any{}
 					hasText := false
 
-					if arr, ok := content.([]interface{}); ok {
+					if arr, ok := content.([]any); ok {
 						textParts := []string{}
 						for _, part := range arr {
-							if partMap, ok := part.(map[string]interface{}); ok {
+							if partMap, ok := part.(map[string]any); ok {
 								partType := ""
 								if t, ok := partMap["type"].(string); ok {
 									partType = t
@@ -241,10 +241,10 @@ func claudeToOpenAIRequest(
 									if i, ok := partMap["id"].(string); ok {
 										id = i
 									}
-									toolCalls = append(toolCalls, map[string]interface{}{
+									toolCalls = append(toolCalls, map[string]any{
 										"id":   id,
 										"type": "function",
-										"function": map[string]interface{}{
+										"function": map[string]any{
 											"name":      name,
 											"arguments": inputStr,
 										},
@@ -281,7 +281,7 @@ func claudeToOpenAIRequest(
 
 	// Prepend system message if present
 	if systemContent != "" {
-		messages = append([]interface{}{map[string]interface{}{
+		messages = append([]any{map[string]any{
 			"role":    "system",
 			"content": systemContent,
 		}}, messages...)
@@ -290,10 +290,10 @@ func claudeToOpenAIRequest(
 	result["messages"] = messages
 
 	// Tools
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		openAITools := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		openAITools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				name := ""
 				if n, ok := toolMap["name"].(string); ok {
 					name = n
@@ -304,12 +304,12 @@ func claudeToOpenAIRequest(
 				}
 				inputSchema := toolMap["input_schema"]
 				if inputSchema == nil {
-					inputSchema = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+					inputSchema = map[string]any{"type": "object", "properties": map[string]any{}}
 				}
 
-				openAITools = append(openAITools, map[string]interface{}{
+				openAITools = append(openAITools, map[string]any{
 					"type": "function",
-					"function": map[string]interface{}{
+					"function": map[string]any{
 						"name":        name,
 						"description": description,
 						"parameters":  inputSchema,
@@ -322,12 +322,12 @@ func claudeToOpenAIRequest(
 
 	// Tool choice
 	if toolChoice, ok := body["tool_choice"]; ok {
-		if tcMap, ok := toolChoice.(map[string]interface{}); ok {
+		if tcMap, ok := toolChoice.(map[string]any); ok {
 			if tcMap["type"] == "tool" {
 				if name, ok := tcMap["name"].(string); ok {
-					result["tool_choice"] = map[string]interface{}{
+					result["tool_choice"] = map[string]any{
 						"type": "function",
-						"function": map[string]interface{}{
+						"function": map[string]any{
 							"name": name,
 						},
 					}

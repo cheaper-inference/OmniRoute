@@ -1,15 +1,21 @@
 package resilience
 
 import (
+	"bufio"
 	"context"
+	"fmt"
+	"io"
+	"net"
 	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"golang.org/x/sync/errgroup"
 	"go.uber.org/goleak"
+	"golang.org/x/sync/errgroup"
 )
 
 func TestInMemoryRateLimiter_Basic(t *testing.T) {
@@ -18,11 +24,11 @@ func TestInMemoryRateLimiter_Basic(t *testing.T) {
 	rl := NewInMemoryRateLimiter(10, 10) // 10 req/s, burst 10
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	rules := []RateLimitRule{{Limit: 5, Window: time.Second}}
 
 	// First 5 requests should be allowed
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		result, err := rl.Check(ctx, "key1", rules)
 		if err != nil {
 			t.Fatalf("Check error: %v", err)
@@ -54,7 +60,7 @@ func TestInMemoryRateLimiter_DifferentKeys(t *testing.T) {
 	rl := NewInMemoryRateLimiter(10, 10)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	rules := []RateLimitRule{{Limit: 2, Window: time.Second}}
 
 	// Key1: 2 requests allowed
@@ -92,7 +98,7 @@ func TestInMemoryRateLimiter_MultipleRules(t *testing.T) {
 	rl := NewInMemoryRateLimiter(100, 100)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	// 5 req/s and 10 req/10s
 	rules := []RateLimitRule{
 		{Limit: 5, Window: time.Second},
@@ -100,7 +106,7 @@ func TestInMemoryRateLimiter_MultipleRules(t *testing.T) {
 	}
 
 	// First 5 requests allowed (limited by 5/s rule)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		result, _ := rl.Check(ctx, "key1", rules)
 		if !result.Allowed {
 			t.Errorf("Request %d should be allowed", i+1)
@@ -123,7 +129,7 @@ func TestInMemoryRateLimiter_WindowReset(t *testing.T) {
 	rl := NewInMemoryRateLimiter(10, 10)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	rules := []RateLimitRule{{Limit: 2, Window: 100 * time.Millisecond}}
 
 	// Use up the limit
@@ -150,7 +156,7 @@ func TestInMemoryRateLimiter_Concurrent(t *testing.T) {
 	rl := NewInMemoryRateLimiter(1000, 1000)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	rules := []RateLimitRule{{Limit: 100, Window: time.Second}}
 
 	var wg sync.WaitGroup
@@ -158,11 +164,9 @@ func TestInMemoryRateLimiter_Concurrent(t *testing.T) {
 	denied := 0
 	var mu sync.Mutex
 
-	for i := 0; i < 10; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < 20; j++ {
+	for range 10 {
+		wg.Go(func() {
+			for range 20 {
 				result, _ := rl.Check(ctx, "concurrent-key", rules)
 				mu.Lock()
 				if result.Allowed {
@@ -172,7 +176,7 @@ func TestInMemoryRateLimiter_Concurrent(t *testing.T) {
 				}
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
@@ -189,7 +193,7 @@ func TestInMemoryRateLimiter_EmptyRules(t *testing.T) {
 	rl := NewInMemoryRateLimiter(10, 10)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	result, err := rl.Check(ctx, "key1", nil)
 	if err != nil {
 		t.Fatalf("Check error: %v", err)
@@ -202,7 +206,7 @@ func TestInMemoryRateLimiter_EmptyRules(t *testing.T) {
 func TestCompositeRateLimiter_InMemoryOnly(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	// No REDIS_URL set, should use in-memory only
 	rl, err := NewCompositeRateLimiter(ctx)
 	if err != nil {
@@ -212,7 +216,7 @@ func TestCompositeRateLimiter_InMemoryOnly(t *testing.T) {
 
 	rules := []RateLimitRule{{Limit: 3, Window: time.Second}}
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		result, err := rl.Check(ctx, "composite-key", rules)
 		if err != nil {
 			t.Fatalf("Check error: %v", err)
@@ -235,11 +239,12 @@ func TestSemaphore_Basic(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	sem := NewSemaphore(3)
-	ctx := context.Background()
+	defer sem.Close()
+	ctx := t.Context()
 
 	// Acquire 3 slots
 	releases := make([]func(), 3)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		release, err := sem.Acquire(ctx)
 		if err != nil {
 			t.Fatalf("Acquire %d error: %v", i, err)
@@ -278,7 +283,8 @@ func TestSemaphore_ContextCancellation(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	sem := NewSemaphore(1)
-	ctx, cancel := context.WithCancel(context.Background())
+	defer sem.Close()
+	ctx, cancel := context.WithCancel(t.Context())
 
 	// Acquire the only slot
 	release, err := sem.Acquire(ctx)
@@ -313,25 +319,24 @@ func TestSemaphore_CancelledQueuedWaiterDoesNotLeakPermit(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	sem := NewSemaphore(1)
-	rel1, err := sem.Acquire(context.Background())
+	defer sem.Close()
+	rel1, err := sem.Acquire(t.Context())
 	if err != nil {
 		t.Fatalf("initial Acquire error: %v", err)
 	}
 
 	const waiters = 5
-	waitCtx, cancelWaiters := context.WithCancel(context.Background())
+	waitCtx, cancelWaiters := context.WithCancel(t.Context())
 	errs := make(chan error, waiters)
 	var wg sync.WaitGroup
-	for i := 0; i < waiters; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range waiters {
+		wg.Go(func() {
 			rel, aErr := sem.Acquire(waitCtx)
 			if aErr == nil && rel != nil {
 				rel()
 			}
 			errs <- aErr
-		}()
+		})
 	}
 
 	// Wait until all 5 waiters are queued
@@ -369,7 +374,7 @@ func TestSemaphore_CancelledQueuedWaiterDoesNotLeakPermit(t *testing.T) {
 	}
 
 	// Subsequent Acquire must succeed immediately without blocking
-	immCtx, immCancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	immCtx, immCancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer immCancel()
 	rel2, err := sem.Acquire(immCtx)
 	if err != nil {
@@ -387,11 +392,12 @@ func TestSemaphore_MarkRateLimited(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	sem := NewSemaphore(3)
-	ctx := context.Background()
+	defer sem.Close()
+	ctx := t.Context()
 
 	// Acquire all slots
 	releases := make([]func(), 3)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		release, err := sem.Acquire(ctx)
 		if err != nil {
 			t.Fatalf("Acquire %d error: %v", i, err)
@@ -426,9 +432,10 @@ func TestSemaphoreManager_Basic(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	mgr := NewSemaphoreManager(2)
+	defer mgr.Close()
 
 	sem1 := mgr.GetSemaphore("model1", 3)
-		_ = mgr.GetSemaphore("model2", 2)
+	_ = mgr.GetSemaphore("model2", 2)
 
 	// Same model should return same semaphore
 	sem1Again := mgr.GetSemaphore("model1", 5)
@@ -451,12 +458,13 @@ func TestSemaphoreManager_MarkRateLimited(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	mgr := NewSemaphoreManager(3)
-	ctx := context.Background()
+	defer mgr.Close()
+	ctx := t.Context()
 
 	sem := mgr.GetSemaphore("model1", 3)
-	
+
 	// Acquire all slots
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		release, _ := sem.Acquire(ctx)
 		release()
 	}
@@ -485,7 +493,8 @@ func TestSemaphoreManager_ResetAll(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	mgr := NewSemaphoreManager(3)
-	ctx := context.Background()
+	defer mgr.Close()
+	ctx := t.Context()
 
 	sem := mgr.GetSemaphore("model1", 3)
 	release, _ := sem.Acquire(ctx)
@@ -536,14 +545,171 @@ func TestParseRateLimitRules(t *testing.T) {
 	}
 }
 
-// Integration test with Redis (skipped if no Redis available)
+type fakeRedisServer struct {
+	addr     string
+	listener net.Listener
+	mu       sync.Mutex
+	conns    map[net.Conn]struct{}
+	counts   map[string]int64
+	closed   bool
+	wg       sync.WaitGroup
+}
+
+func startFakeRedisServer(t *testing.T) *fakeRedisServer {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("net.Listen: %v", err)
+	}
+	s := &fakeRedisServer{
+		addr:     ln.Addr().String(),
+		listener: ln,
+		conns:    make(map[net.Conn]struct{}),
+		counts:   make(map[string]int64),
+	}
+	s.wg.Go(func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			s.mu.Lock()
+			if s.closed {
+				s.mu.Unlock()
+				_ = conn.Close()
+				return
+			}
+			s.conns[conn] = struct{}{}
+			s.mu.Unlock()
+
+			s.wg.Go(func() {
+				s.serveConn(conn)
+			})
+		}
+	})
+	t.Cleanup(s.Close)
+	return s
+}
+
+func (s *fakeRedisServer) Close() {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		s.wg.Wait()
+		return
+	}
+	s.closed = true
+	_ = s.listener.Close()
+	for c := range s.conns {
+		_ = c.Close()
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
+}
+
+func readRESPCommand(r *bufio.Reader) ([]string, error) {
+	line, err := r.ReadString('\n')
+	if err != nil {
+		return nil, err
+	}
+	line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	if !strings.HasPrefix(line, "*") {
+		return strings.Fields(line), nil
+	}
+	n, err := strconv.Atoi(line[1:])
+	if err != nil || n <= 0 {
+		return nil, fmt.Errorf("invalid resp array count %q", line)
+	}
+	args := make([]string, 0, n)
+	for range n {
+		hdr, err := r.ReadString('\n')
+		if err != nil {
+			return nil, err
+		}
+		hdr = strings.TrimSuffix(strings.TrimSuffix(hdr, "\n"), "\r")
+		if !strings.HasPrefix(hdr, "$") {
+			return nil, fmt.Errorf("expected bulk string, got %q", hdr)
+		}
+		sz, err := strconv.Atoi(hdr[1:])
+		if err != nil || sz < 0 {
+			return nil, fmt.Errorf("invalid bulk size %q", hdr)
+		}
+		buf := make([]byte, sz+2)
+		if _, err := io.ReadFull(r, buf); err != nil {
+			return nil, err
+		}
+		args = append(args, string(buf[:sz]))
+	}
+	return args, nil
+}
+
+func (s *fakeRedisServer) serveConn(conn net.Conn) {
+	defer func() {
+		s.mu.Lock()
+		delete(s.conns, conn)
+		s.mu.Unlock()
+		_ = conn.Close()
+	}()
+
+	r := bufio.NewReader(conn)
+	for {
+		args, err := readRESPCommand(r)
+		if err != nil {
+			return
+		}
+		if len(args) == 0 {
+			continue
+		}
+		cmd := strings.ToUpper(args[0])
+		var resp string
+		switch cmd {
+		case "HELLO":
+			resp = "-ERR unknown command 'HELLO'\r\n"
+		case "CLIENT", "AUTH", "SELECT":
+			resp = "+OK\r\n"
+		case "PING":
+			resp = "+PONG\r\n"
+		case "EVALSHA":
+			resp = "-NOSCRIPT No matching script. Please use EVAL.\r\n"
+		case "EVAL":
+			// EVAL <script> <numkeys> <key> <now> <limit1> <window1> ...
+			if len(args) >= 7 {
+				keyPrefix := args[3]
+				limit, _ := strconv.ParseInt(args[5], 10, 64)
+				windowSec, _ := strconv.ParseInt(args[6], 10, 64)
+				s.mu.Lock()
+				s.counts[keyPrefix]++
+				count := s.counts[keyPrefix]
+				s.mu.Unlock()
+				if count > limit {
+					resetMs := (time.Now().Unix() + windowSec) * 1000
+					resp = fmt.Sprintf("*3\r\n:0\r\n:%d\r\n:%d\r\n", windowSec, resetMs)
+				} else {
+					resp = "*2\r\n:1\r\n:0\r\n"
+				}
+			} else {
+				resp = "*2\r\n:1\r\n:0\r\n"
+			}
+		default:
+			resp = "-ERR unsupported command\r\n"
+		}
+		if _, err := io.WriteString(conn, resp); err != nil {
+			return
+		}
+	}
+}
+
+// TestRedisRateLimiter_Integration tests RedisRateLimiter against REDIS_ADDR if configured,
+// or an in-process loopback RESP2 server otherwise.
 func TestRedisRateLimiter_Integration(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	redisAddr := os.Getenv("REDIS_ADDR")
 	if redisAddr == "" {
-		t.Skip("REDIS_ADDR not set, skipping Redis integration test")
+		srv := startFakeRedisServer(t)
+		defer srv.Close()
+		redisAddr = srv.addr
 	}
 
 	rl, err := NewRedisRateLimiter(ctx, redisAddr, "test:")
@@ -554,7 +720,7 @@ func TestRedisRateLimiter_Integration(t *testing.T) {
 
 	rules := []RateLimitRule{{Limit: 5, Window: time.Second}}
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		result, err := rl.Check(ctx, "redis-key", rules)
 		if err != nil {
 			t.Fatalf("Check error: %v", err)
@@ -574,13 +740,72 @@ func TestRedisRateLimiter_Integration(t *testing.T) {
 }
 
 func TestCompositeRateLimiter_Fallback(t *testing.T) {
-	defer goleak.VerifyNone(t)
+	t.Run("unreachable loopback falls back to in-memory without goroutine leaks", func(t *testing.T) {
+		defer goleak.VerifyNone(t)
 
-	// This test is skipped because testing Redis fallback on Windows
-	// causes goroutine leaks from DNS resolution timeouts.
-	// The fallback behavior is verified by TestCompositeRateLimiter_InMemoryOnly
-	// which tests the composite limiter without Redis configured.
-	t.Skip("Skipped on Windows due to DNS resolver goroutine leaks")
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("net.Listen: %v", err)
+		}
+		closedAddr := ln.Addr().String()
+		_ = ln.Close()
+
+		t.Setenv("REDIS_URL", closedAddr)
+		rl, err := NewCompositeRateLimiter(t.Context())
+		if err != nil {
+			t.Fatalf("NewCompositeRateLimiter error: %v", err)
+		}
+		defer rl.Close()
+
+		if rl.useRedis.Load() {
+			t.Fatal("expected useRedis=false when loopback Redis port is closed")
+		}
+
+		rules := []RateLimitRule{{Limit: 2, Window: time.Second}}
+		for i := range 2 {
+			res, err := rl.Check(t.Context(), "fallback-key", rules)
+			if err != nil || !res.Allowed {
+				t.Fatalf("request %d = (%+v, %v), want allowed", i+1, res, err)
+			}
+		}
+		res, err := rl.Check(t.Context(), "fallback-key", rules)
+		if err != nil || res.Allowed {
+			t.Fatalf("3rd request = (%+v, %v), want denied", res, err)
+		}
+	})
+
+	t.Run("runtime redis failure falls back to in-memory", func(t *testing.T) {
+		defer goleak.VerifyNone(t)
+
+		srv := startFakeRedisServer(t)
+		t.Setenv("REDIS_URL", srv.addr)
+
+		rl, err := NewCompositeRateLimiter(t.Context())
+		if err != nil {
+			t.Fatalf("NewCompositeRateLimiter error: %v", err)
+		}
+		defer rl.Close()
+
+		if !rl.useRedis.Load() {
+			t.Fatal("expected useRedis=true when fake Redis server is reachable")
+		}
+
+		rules := []RateLimitRule{{Limit: 2, Window: time.Second}}
+		res, err := rl.Check(t.Context(), "runtime-fallback", rules)
+		if err != nil || !res.Allowed {
+			t.Fatalf("initial Redis Check = (%+v, %v), want allowed", res, err)
+		}
+
+		// Shut down Redis mid-flight to trigger runtime fallback on next Check.
+		srv.Close()
+		res, err = rl.Check(t.Context(), "runtime-fallback", rules)
+		if err != nil || !res.Allowed {
+			t.Fatalf("fallback Check after Redis shutdown = (%+v, %v), want allowed via in-memory", res, err)
+		}
+		if rl.useRedis.Load() {
+			t.Fatal("expected useRedis=false after Redis check failed")
+		}
+	})
 }
 
 func TestRateLimiter_ConcurrentStress(t *testing.T) {
@@ -590,16 +815,16 @@ func TestRateLimiter_ConcurrentStress(t *testing.T) {
 	rl := NewInMemoryRateLimiter(1000, 1000)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := t.Context()
 	rules := []RateLimitRule{{Limit: 1000, Window: time.Second}}
 
 	var g errgroup.Group
 	allowed := int64(0)
 	denied := int64(0)
 
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		g.Go(func() error {
-			for j := 0; j < 50; j++ {
+			for range 50 {
 				result, err := rl.Check(ctx, "stress-key", rules)
 				if err != nil {
 					return err

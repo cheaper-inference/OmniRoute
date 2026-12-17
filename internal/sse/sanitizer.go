@@ -1,12 +1,15 @@
 package sse
 
 import (
-	json "github.com/goccy/go-json"
-	"github.com/tidwall/gjson"
-	"github.com/tidwall/sjson"
+	"crypto/rand"
+	"encoding/json"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 var (
@@ -36,7 +39,7 @@ func NewSanitizer() *Sanitizer {
 // SanitizeStreamingChunk sanitizes a streaming SSE chunk for passthrough mode.
 // Strips problematic extra fields, handles thinking/reasoning blocks.
 // Fast-path: returns original when no mutations are needed.
-func (s *Sanitizer) SanitizeStreamingChunk(parsed map[string]interface{}) map[string]interface{} {
+func (s *Sanitizer) SanitizeStreamingChunk(parsed map[string]any) map[string]any {
 	if parsed == nil {
 		return parsed
 	}
@@ -91,7 +94,7 @@ func (s *Sanitizer) SanitizeStreamingChunk(parsed map[string]interface{}) map[st
 	}
 
 	// Build sanitized chunk
-	sanitized := make(map[string]interface{}, 7)
+	sanitized := make(map[string]any, 7)
 
 	// Keep only standard fields — normalize id to string
 	if id != nil && id != "" {
@@ -107,15 +110,15 @@ func (s *Sanitizer) SanitizeStreamingChunk(parsed map[string]interface{}) map[st
 
 	// Sanitize choices with delta
 	if len(choices) > 0 {
-		sanitizedChoices := make([]map[string]interface{}, len(choices))
+		sanitizedChoices := make([]map[string]any, len(choices))
 		for i, choice := range choices {
 			choiceMap := getMap(choice)
 			if choiceMap == nil {
-				sanitizedChoices[i] = map[string]interface{}{"index": 0}
+				sanitizedChoices[i] = map[string]any{"index": 0}
 				continue
 			}
 
-			c := make(map[string]interface{}, 4)
+			c := make(map[string]any, 4)
 			c["index"] = getIntOrDefault(choiceMap["index"], 0)
 
 			deltaRaw, hasDelta := choiceMap["delta"]
@@ -163,7 +166,7 @@ func (s *Sanitizer) SanitizeStreamingChunkJSON(raw []byte) ([]byte, error) {
 		}
 	}
 
-	var parsed map[string]interface{}
+	var parsed map[string]any
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return nil, err
 	}
@@ -384,7 +387,7 @@ func readSanitizerDeltaFields(value gjson.Result) (sanitizerDeltaFields, bool) {
 	return fields, valid && count == 1
 }
 
-func sanitizeSimpleChatChunk(parsed map[string]interface{}, objectValue interface{}) (map[string]interface{}, bool) {
+func sanitizeSimpleChatChunk(parsed map[string]any, objectValue any) (map[string]any, bool) {
 	if objectValue != "chat.completion.chunk" || parsed["usage"] != nil || parsed["system_fingerprint"] != nil {
 		return nil, false
 	}
@@ -417,8 +420,8 @@ func sanitizeSimpleChatChunk(parsed map[string]interface{}, objectValue interfac
 
 	text := delta[textKey].(string)
 	sanitizedText := stripZeroWidthText(text)
-	sanitizedDelta := map[string]interface{}{textKey: sanitizedText}
-	sanitizedChoice := map[string]interface{}{
+	sanitizedDelta := map[string]any{textKey: sanitizedText}
+	sanitizedChoice := map[string]any{
 		"index": getIntOrDefault(choice["index"], 0),
 		"delta": sanitizedDelta,
 	}
@@ -433,7 +436,7 @@ func sanitizeSimpleChatChunk(parsed map[string]interface{}, objectValue interfac
 		sanitizedChoice["logprobs"] = logprobs
 	}
 
-	sanitized := make(map[string]interface{}, 5)
+	sanitized := make(map[string]any, 5)
 	if id := parsed["id"]; id != nil && id != "" {
 		sanitized["id"] = normalizeResponseID(id)
 	}
@@ -444,13 +447,13 @@ func sanitizeSimpleChatChunk(parsed map[string]interface{}, objectValue interfac
 	if model := parsed["model"]; model != nil {
 		sanitized["model"] = model
 	}
-	sanitized["choices"] = []map[string]interface{}{sanitizedChoice}
+	sanitized["choices"] = []map[string]any{sanitizedChoice}
 	return sanitized, true
 }
 
 // SanitizeOpenAIResponse sanitizes a non-streaming OpenAI ChatCompletion response.
 // Strips non-standard fields and normalizes required fields.
-func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options SanitizeOptions) map[string]interface{} {
+func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]any, options SanitizeOptions) map[string]any {
 	if body == nil {
 		return body
 	}
@@ -459,7 +462,7 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options 
 	parseTextualReasoningTags := options.ParseTextualReasoningTags
 
 	// Build sanitized response with only allowed top-level fields
-	sanitized := make(map[string]interface{})
+	sanitized := make(map[string]any)
 
 	// Ensure required fields exist
 	sanitized["id"] = normalizeResponseID(body["id"])
@@ -471,8 +474,8 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options 
 	sanitized["model"] = getStringOrDefault(body["model"], "unknown")
 
 	// Sanitize choices
-	if choicesRaw, ok := body["choices"].([]interface{}); ok {
-		sanitizedChoices := make([]map[string]interface{}, len(choicesRaw))
+	if choicesRaw, ok := body["choices"].([]any); ok {
+		sanitizedChoices := make([]map[string]any, len(choicesRaw))
 		for i, choice := range choicesRaw {
 			sanitizedChoices[i] = s.sanitizeChoice(choice, i, SanitizeOptions{
 				ParseTextualReasoningTags: parseTextualReasoningTags,
@@ -484,7 +487,7 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options 
 		for _, choice := range sanitizedChoices {
 			msg := getMap(choice["message"])
 			if msg != nil {
-				if toolCalls, ok := msg["tool_calls"].([]interface{}); ok && len(toolCalls) > 0 {
+				if toolCalls, ok := msg["tool_calls"].([]any); ok && len(toolCalls) > 0 {
 					finishReason := getString(choice["finish_reason"])
 					if finishReason != "tool_calls" && !isIncompleteFinishReason(finishReason) {
 						choice["finish_reason"] = "tool_calls"
@@ -498,7 +501,7 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options 
 			}
 		}
 	} else {
-		sanitized["choices"] = []map[string]interface{}{}
+		sanitized["choices"] = []map[string]any{}
 	}
 
 	// Sanitize usage
@@ -515,27 +518,27 @@ func (s *Sanitizer) SanitizeOpenAIResponse(body map[string]interface{}, options 
 }
 
 // SanitizeResponsesAPIResponse sanitizes an OpenAI Responses API response
-func (s *Sanitizer) SanitizeResponsesAPIResponse(body map[string]interface{}) map[string]interface{} {
+func (s *Sanitizer) SanitizeResponsesAPIResponse(body map[string]any) map[string]any {
 	if body == nil {
 		return body
 	}
 
 	// If it has choices, it's an OpenAI response that needs conversion
-	if choices, ok := body["choices"].([]interface{}); ok && len(choices) > 0 {
+	if choices, ok := body["choices"].([]any); ok && len(choices) > 0 {
 		return s.convertOpenAIResponseToResponses(body)
 	}
 
 	// Get the response root
-	var responseRoot map[string]interface{}
+	var responseRoot map[string]any
 	if body["object"] == "response" {
 		responseRoot = body
-	} else if resp, ok := body["response"].(map[string]interface{}); ok {
+	} else if resp, ok := body["response"].(map[string]any); ok {
 		responseRoot = resp
 	} else {
 		responseRoot = body
 	}
 
-	sanitized := map[string]interface{}{
+	sanitized := map[string]any{
 		"id":         normalizeResponsesID(responseRoot["id"]),
 		"object":     "response",
 		"created_at": getIntOrDefault(responseRoot["created_at"], getIntOrDefault(responseRoot["created"], 1700000000)),
@@ -551,11 +554,11 @@ func (s *Sanitizer) SanitizeResponsesAPIResponse(body map[string]interface{}) ma
 	// Synthesize message item if output_text exists but output is empty
 	if len(output) == 0 {
 		if outputText, ok := responseRoot["output_text"].(string); ok && strings.TrimSpace(outputText) != "" {
-			output = append(output, map[string]interface{}{
+			output = append(output, map[string]any{
 				"id":      "msg_0",
 				"type":    "message",
 				"role":    "assistant",
-				"content": []map[string]interface{}{{"type": "output_text", "text": strings.TrimSpace(outputText), "annotations": []interface{}{}}},
+				"content": []map[string]any{{"type": "output_text", "text": strings.TrimSpace(outputText), "annotations": []any{}}},
 			})
 		}
 	}
@@ -587,9 +590,9 @@ func (s *Sanitizer) SanitizeResponsesAPIResponse(body map[string]interface{}) ma
 	return sanitized
 }
 
-func (s *Sanitizer) sanitizeChoice(choice interface{}, defaultIndex int, options SanitizeOptions) map[string]interface{} {
+func (s *Sanitizer) sanitizeChoice(choice any, defaultIndex int, options SanitizeOptions) map[string]any {
 	choiceMap := getMap(choice)
-	sanitized := map[string]interface{}{
+	sanitized := map[string]any{
 		"index":         defaultIndex,
 		"finish_reason": nil,
 	}
@@ -615,13 +618,13 @@ func (s *Sanitizer) sanitizeChoice(choice interface{}, defaultIndex int, options
 	return sanitized
 }
 
-func (s *Sanitizer) sanitizeMessage(msg interface{}, options SanitizeOptions) map[string]interface{} {
+func (s *Sanitizer) sanitizeMessage(msg any, options SanitizeOptions) map[string]any {
 	msgMap := getMap(msg)
 	if msgMap == nil {
 		return msgMap
 	}
 
-	sanitized := make(map[string]interface{})
+	sanitized := make(map[string]any)
 
 	if msgMap["role"] != nil {
 		sanitized["role"] = msgMap["role"]
@@ -632,9 +635,7 @@ func (s *Sanitizer) sanitizeMessage(msg interface{}, options SanitizeOptions) ma
 
 	// Sanitize content
 	contentSanitized := s.sanitizeMessageContent(msgMap, options)
-	for k, v := range contentSanitized {
-		sanitized[k] = v
-	}
+	maps.Copy(sanitized, contentSanitized)
 
 	// Apply Dots tool call sanitization
 	applyDotsToolCallSanitization(sanitized, msgMap)
@@ -653,8 +654,8 @@ func (s *Sanitizer) sanitizeMessage(msg interface{}, options SanitizeOptions) ma
 
 	// Tool calls
 	if msgMap["tool_calls"] != nil {
-		if toolCalls, ok := msgMap["tool_calls"].([]interface{}); ok {
-			sanitizedToolCalls := make([]map[string]interface{}, len(toolCalls))
+		if toolCalls, ok := msgMap["tool_calls"].([]any); ok {
+			sanitizedToolCalls := make([]map[string]any, len(toolCalls))
 			for i, tc := range toolCalls {
 				sanitizedToolCalls[i] = stripZeroWidthToolCallArguments(getMap(tc))
 			}
@@ -672,7 +673,7 @@ func (s *Sanitizer) sanitizeMessage(msg interface{}, options SanitizeOptions) ma
 	return sanitized
 }
 
-func (s *Sanitizer) sanitizeMessageContent(msgMap map[string]interface{}, options SanitizeOptions) map[string]interface{} {
+func (s *Sanitizer) sanitizeMessageContent(msgMap map[string]any, options SanitizeOptions) map[string]any {
 	content := msgMap["content"]
 	if contentStr, ok := content.(string); ok {
 		stripped := stripInternalToolEnvelopeText(stripInternalReasoningPlaceholder(contentStr))
@@ -686,7 +687,7 @@ func (s *Sanitizer) sanitizeMessageContent(msgMap map[string]interface{}, option
 			thinking = ""
 		}
 
-		result := map[string]interface{}{"content": finalContent}
+		result := map[string]any{"content": finalContent}
 		if thinking != "" {
 			result["reasoning_content"] = thinking
 		}
@@ -694,22 +695,22 @@ func (s *Sanitizer) sanitizeMessageContent(msgMap map[string]interface{}, option
 	}
 
 	if content != nil {
-		return map[string]interface{}{"content": content}
+		return map[string]any{"content": content}
 	}
-	return map[string]interface{}{}
+	return map[string]any{}
 }
 
-func (s *Sanitizer) sanitizeResponsesOutput(output interface{}) []map[string]interface{} {
+func (s *Sanitizer) sanitizeResponsesOutput(output any) []map[string]any {
 	if output == nil {
-		return []map[string]interface{}{}
+		return []map[string]any{}
 	}
 
-	outputArray, ok := output.([]interface{})
+	outputArray, ok := output.([]any)
 	if !ok {
-		return []map[string]interface{}{}
+		return []map[string]any{}
 	}
 
-	result := make([]map[string]interface{}, 0, len(outputArray))
+	result := make([]map[string]any, 0, len(outputArray))
 	for i, item := range outputArray {
 		if sanitized := s.sanitizeResponsesOutputItem(item, i); sanitized != nil {
 			result = append(result, sanitized)
@@ -718,7 +719,7 @@ func (s *Sanitizer) sanitizeResponsesOutput(output interface{}) []map[string]int
 	return result
 }
 
-func (s *Sanitizer) sanitizeResponsesOutputItem(item interface{}, index int) map[string]interface{} {
+func (s *Sanitizer) sanitizeResponsesOutputItem(item any, index int) map[string]any {
 	itemMap := getMap(item)
 	if itemMap == nil {
 		return nil
@@ -729,8 +730,8 @@ func (s *Sanitizer) sanitizeResponsesOutputItem(item interface{}, index int) map
 	switch itemType {
 	case "message":
 		content := s.sanitizeResponsesMessageContent(itemMap["content"])
-		sanitized := map[string]interface{}{
-			"id":      getStringOrDefault(itemMap["id"], "msg_"+string(rune(index+'0'))),
+		sanitized := map[string]any{
+			"id":      getStringOrDefault(itemMap["id"], "msg_"+strconv.Itoa(index)),
 			"type":    "message",
 			"role":    getStringOrDefault(itemMap["role"], "assistant"),
 			"content": content,
@@ -741,8 +742,8 @@ func (s *Sanitizer) sanitizeResponsesOutputItem(item interface{}, index int) map
 		return sanitized
 
 	case "reasoning":
-		summary := make([]map[string]interface{}, 0)
-		if summaryRaw, ok := itemMap["summary"].([]interface{}); ok {
+		summary := make([]map[string]any, 0)
+		if summaryRaw, ok := itemMap["summary"].([]any); ok {
 			for _, part := range summaryRaw {
 				partMap := getMap(part)
 				if partMap == nil {
@@ -750,22 +751,22 @@ func (s *Sanitizer) sanitizeResponsesOutputItem(item interface{}, index int) map
 				}
 				partType := getStringOrDefault(partMap["type"], "summary_text")
 				text := collapseExcessiveNewlines(stripZeroWidthText(getStringOrDefault(partMap["text"], "")))
-				summary = append(summary, map[string]interface{}{
+				summary = append(summary, map[string]any{
 					"type": partType,
 					"text": text,
 				})
 			}
 		}
-		return map[string]interface{}{
-			"id":      getStringOrDefault(itemMap["id"], "rs_"+string(rune(index+'0'))),
+		return map[string]any{
+			"id":      getStringOrDefault(itemMap["id"], "rs_"+strconv.Itoa(index)),
 			"type":    "reasoning",
 			"summary": summary,
 		}
 
 	case "function_call":
-		callID := getStringOrDefault(itemMap["call_id"], getStringOrDefault(itemMap["id"], "call_"+string(rune(index+'0'))))
+		callID := getStringOrDefault(itemMap["call_id"], getStringOrDefault(itemMap["id"], "call_"+strconv.Itoa(index)))
 		namespace := getString(itemMap["namespace"])
-		sanitized := map[string]interface{}{
+		sanitized := map[string]any{
 			"id":        getStringOrDefault(itemMap["id"], "fc_"+callID),
 			"type":      "function_call",
 			"call_id":   callID,
@@ -784,40 +785,40 @@ func (s *Sanitizer) sanitizeResponsesOutputItem(item interface{}, index int) map
 		return sanitized
 
 	case "function_call_output":
-		return map[string]interface{}{
-			"id":      getStringOrDefault(itemMap["id"], "fco_"+getStringOrDefault(itemMap["call_id"], string(rune(index+'0')))),
+		return map[string]any{
+			"id":      getStringOrDefault(itemMap["id"], "fco_"+getStringOrDefault(itemMap["call_id"], strconv.Itoa(index))),
 			"type":    "function_call_output",
 			"call_id": getStringOrDefault(itemMap["call_id"], ""),
 			"output":  itemMap["output"],
 		}
 
 	default:
-		return map[string]interface{}{"type": itemType}
+		return map[string]any{"type": itemType}
 	}
 }
 
-func (s *Sanitizer) sanitizeResponsesMessageContent(content interface{}) []map[string]interface{} {
+func (s *Sanitizer) sanitizeResponsesMessageContent(content any) []map[string]any {
 	if contentStr, ok := content.(string); ok {
 		if contentStr == "" {
-			return []map[string]interface{}{}
+			return []map[string]any{}
 		}
-		return []map[string]interface{}{{
+		return []map[string]any{{
 			"type":        "output_text",
 			"text":        collapseExcessiveNewlines(stripInternalToolEnvelopeText(stripInternalReasoningPlaceholder(contentStr))),
-			"annotations": []interface{}{},
+			"annotations": []any{},
 		}}
 	}
 
-	if contentArray, ok := content.([]interface{}); ok {
-		result := make([]map[string]interface{}, 0, len(contentArray))
+	if contentArray, ok := content.([]any); ok {
+		result := make([]map[string]any, 0, len(contentArray))
 		for _, part := range contentArray {
 			partMap := getMap(part)
 			if partMap == nil {
 				if partStr, ok := part.(string); ok {
-					result = append(result, map[string]interface{}{
+					result = append(result, map[string]any{
 						"type":        "output_text",
 						"text":        collapseExcessiveNewlines(stripInternalToolEnvelopeText(stripInternalReasoningPlaceholder(partStr))),
-						"annotations": []interface{}{},
+						"annotations": []any{},
 					})
 				}
 				continue
@@ -825,7 +826,7 @@ func (s *Sanitizer) sanitizeResponsesMessageContent(content interface{}) []map[s
 
 			partType := getString(partMap["type"])
 			if partType == "output_text" || partType == "text" || (partType == "" && partMap["text"] != nil) {
-				result = append(result, map[string]interface{}{
+				result = append(result, map[string]any{
 					"type":        "output_text",
 					"text":        collapseExcessiveNewlines(stripInternalToolEnvelopeText(stripInternalReasoningPlaceholder(getStringOrDefault(partMap["text"], "")))),
 					"annotations": getArrayOrEmpty(partMap["annotations"]),
@@ -837,14 +838,12 @@ func (s *Sanitizer) sanitizeResponsesMessageContent(content interface{}) []map[s
 		return result
 	}
 
-	return []map[string]interface{}{}
+	return []map[string]any{}
 }
 
-func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]interface{}) map[string]interface{} {
-	sanitized := make(map[string]interface{})
-	for k, v := range parsed {
-		sanitized[k] = v
-	}
+func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]any) map[string]any {
+	sanitized := make(map[string]any)
+	maps.Copy(sanitized, parsed)
 
 	eventType := getString(parsed["type"])
 
@@ -895,7 +894,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]interface{
 	}
 
 	// Sanitize output array
-	if outputRaw, ok := parsed["output"].([]interface{}); ok {
+	if outputRaw, ok := parsed["output"].([]any); ok {
 		output := s.sanitizeResponsesStreamingOutput(outputRaw)
 		sanitized["output"] = output
 		if outputText := extractResponsesOutputText(output); outputText != "" {
@@ -906,15 +905,13 @@ func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]interface{
 	}
 
 	// Sanitize response object
-	if respRaw, ok := parsed["response"].(map[string]interface{}); ok {
-		respOutput := make([]map[string]interface{}, 0)
-		if outRaw, ok := respRaw["output"].([]interface{}); ok {
+	if respRaw, ok := parsed["response"].(map[string]any); ok {
+		respOutput := make([]map[string]any, 0)
+		if outRaw, ok := respRaw["output"].([]any); ok {
 			respOutput = s.sanitizeResponsesStreamingOutput(outRaw)
 		}
-		sanitizedResp := map[string]interface{}{}
-		for k, v := range respRaw {
-			sanitizedResp[k] = v
-		}
+		sanitizedResp := map[string]any{}
+		maps.Copy(sanitizedResp, respRaw)
 		if len(respOutput) > 0 {
 			sanitizedResp["output"] = respOutput
 		}
@@ -923,7 +920,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]interface{
 		} else {
 			delete(sanitizedResp, "output_text")
 		}
-		if usageRaw, ok := respRaw["usage"].(map[string]interface{}); ok {
+		if usageRaw, ok := respRaw["usage"].(map[string]any); ok {
 			sanitizedResp["usage"] = normalizeResponsesContextUsage(usageRaw)
 		}
 		sanitized["response"] = sanitizedResp
@@ -932,8 +929,8 @@ func (s *Sanitizer) sanitizeResponsesStreamingEvent(parsed map[string]interface{
 	return sanitized
 }
 
-func (s *Sanitizer) sanitizeResponsesStreamingOutput(output []interface{}) []map[string]interface{} {
-	result := make([]map[string]interface{}, 0, len(output))
+func (s *Sanitizer) sanitizeResponsesStreamingOutput(output []any) []map[string]any {
+	result := make([]map[string]any, 0, len(output))
 	for _, item := range output {
 		if sanitized := s.sanitizeResponsesStreamingOutputItem(item); sanitized != nil {
 			result = append(result, sanitized)
@@ -942,7 +939,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutput(output []interface{}) []map
 	return result
 }
 
-func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[string]interface{} {
+func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item any) map[string]any {
 	itemMap := getMap(item)
 	if itemMap == nil {
 		return nil
@@ -957,7 +954,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 		}
 
 		content := s.sanitizeResponsesStreamingMessageContent(itemMap["content"])
-		filteredContent := make([]map[string]interface{}, 0, len(content))
+		filteredContent := make([]map[string]any, 0, len(content))
 		for _, part := range content {
 			partMap := getMap(part)
 			if partMap != nil {
@@ -971,7 +968,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 			return nil
 		}
 
-		return map[string]interface{}{
+		return map[string]any{
 			"id":      itemMap["id"],
 			"type":    "message",
 			"role":    role,
@@ -980,8 +977,8 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 	}
 
 	if itemType == "reasoning" {
-		summary := make([]map[string]interface{}, 0)
-		if summaryRaw, ok := itemMap["summary"].([]interface{}); ok {
+		summary := make([]map[string]any, 0)
+		if summaryRaw, ok := itemMap["summary"].([]any); ok {
 			for _, part := range summaryRaw {
 				partMap := getMap(part)
 				if partMap == nil {
@@ -989,13 +986,13 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 				}
 				partType := getStringOrDefault(partMap["type"], "summary_text")
 				text := collapseExcessiveNewlines(stripZeroWidthText(getStringOrDefault(partMap["text"], "")))
-				summary = append(summary, map[string]interface{}{
+				summary = append(summary, map[string]any{
 					"type": partType,
 					"text": text,
 				})
 			}
 		}
-		return map[string]interface{}{
+		return map[string]any{
 			"id":      itemMap["id"],
 			"type":    "reasoning",
 			"summary": summary,
@@ -1003,7 +1000,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 	}
 
 	if itemType == "function_call" {
-		return map[string]interface{}{
+		return map[string]any{
 			"id":        itemMap["id"],
 			"type":      "function_call",
 			"arguments": stripZeroWidthToolArgumentJson(itemMap["arguments"]),
@@ -1018,7 +1015,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 			outputBytes, _ := json.Marshal(output)
 			output = string(outputBytes)
 		}
-		return map[string]interface{}{
+		return map[string]any{
 			"id":      itemMap["id"],
 			"type":    "function_call_output",
 			"call_id": getStringOrDefault(itemMap["call_id"], ""),
@@ -1029,28 +1026,28 @@ func (s *Sanitizer) sanitizeResponsesStreamingOutputItem(item interface{}) map[s
 	return itemMap
 }
 
-func (s *Sanitizer) sanitizeResponsesStreamingMessageContent(content interface{}) []map[string]interface{} {
+func (s *Sanitizer) sanitizeResponsesStreamingMessageContent(content any) []map[string]any {
 	if contentStr, ok := content.(string); ok {
 		if contentStr == "" {
-			return []map[string]interface{}{}
+			return []map[string]any{}
 		}
-		return []map[string]interface{}{{
+		return []map[string]any{{
 			"type":        "output_text",
 			"text":        collapseExcessiveNewlines(stripInternalReasoningPlaceholder(stripInternalToolEnvelopeText(contentStr))),
-			"annotations": []interface{}{},
+			"annotations": []any{},
 		}}
 	}
 
-	if contentArray, ok := content.([]interface{}); ok {
-		result := make([]map[string]interface{}, 0, len(contentArray))
+	if contentArray, ok := content.([]any); ok {
+		result := make([]map[string]any, 0, len(contentArray))
 		for _, part := range contentArray {
 			partMap := getMap(part)
 			if partMap == nil {
 				if partStr, ok := part.(string); ok {
-					result = append(result, map[string]interface{}{
+					result = append(result, map[string]any{
 						"type":        "output_text",
 						"text":        collapseExcessiveNewlines(stripInternalReasoningPlaceholder(stripInternalToolEnvelopeText(partStr))),
-						"annotations": []interface{}{},
+						"annotations": []any{},
 					})
 				}
 				continue
@@ -1058,7 +1055,7 @@ func (s *Sanitizer) sanitizeResponsesStreamingMessageContent(content interface{}
 
 			partType := getString(partMap["type"])
 			if partType == "output_text" || partType == "text" || (partType == "" && partMap["text"] != nil) {
-				result = append(result, map[string]interface{}{
+				result = append(result, map[string]any{
 					"type":        "output_text",
 					"text":        collapseExcessiveNewlines(stripInternalReasoningPlaceholder(stripInternalToolEnvelopeText(getStringOrDefault(partMap["text"], "")))),
 					"annotations": getArrayOrEmpty(partMap["annotations"]),
@@ -1070,23 +1067,23 @@ func (s *Sanitizer) sanitizeResponsesStreamingMessageContent(content interface{}
 		return result
 	}
 
-	return []map[string]interface{}{}
+	return []map[string]any{}
 }
 
-func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]interface{}) map[string]interface{} {
+func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]any) map[string]any {
 	responseID := normalizeResponsesID(openaiResponse["id"])
 	createdAt := getIntOrDefault(openaiResponse["created"], 1700000000)
 	model := getStringOrDefault(openaiResponse["model"], "unknown")
 
 	choices := getArray(openaiResponse["choices"])
-	var choice map[string]interface{}
+	var choice map[string]any
 	if len(choices) > 0 {
 		choice = getMap(choices[0])
 	}
 	message := getMap(choice["message"])
 
 	incompleteReason := incompleteReasonForFinish(choice["finish_reason"])
-	output := make([]map[string]interface{}, 0)
+	output := make([]map[string]any, 0)
 
 	// Reasoning content
 	reasoningContent := getString(message["reasoning_content"])
@@ -1096,16 +1093,16 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 		}
 	}
 	if reasoningContent != "" {
-		output = append(output, map[string]interface{}{
+		output = append(output, map[string]any{
 			"id":      "rs_" + responseID + "_0",
 			"type":    "reasoning",
-			"summary": []map[string]interface{}{{"type": "summary_text", "text": reasoningContent}},
+			"summary": []map[string]any{{"type": "summary_text", "text": reasoningContent}},
 		})
 	}
 
 	// Message content
 	hasToolCalls := false
-	if toolCalls, ok := message["tool_calls"].([]interface{}); ok {
+	if toolCalls, ok := message["tool_calls"].([]any); ok {
 		hasToolCalls = len(toolCalls) > 0
 	}
 	messageContent := s.sanitizeResponsesMessageContent(message["content"])
@@ -1114,7 +1111,7 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 		if incompleteReason != "" {
 			status = "incomplete"
 		}
-		msg := map[string]interface{}{
+		msg := map[string]any{
 			"id":      "msg_" + responseID + "_0",
 			"type":    "message",
 			"role":    getStringOrDefault(message["role"], "assistant"),
@@ -1123,17 +1120,17 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 		}
 		output = append(output, msg)
 		if len(messageContent) == 0 {
-			msg["content"] = []map[string]interface{}{{"type": "output_text", "text": "", "annotations": []interface{}{}}}
+			msg["content"] = []map[string]any{{"type": "output_text", "text": "", "annotations": []any{}}}
 		}
 	}
 
 	// Function calls
-	if toolCalls, ok := message["tool_calls"].([]interface{}); ok {
+	if toolCalls, ok := message["tool_calls"].([]any); ok {
 		for i, tc := range toolCalls {
 			tcMap := getMap(tc)
 			fn := getMap(tcMap["function"])
-			callID := getStringOrDefault(tcMap["id"], "call_"+string(rune(i+'0')))
-			output = append(output, map[string]interface{}{
+			callID := getStringOrDefault(tcMap["id"], "call_"+strconv.Itoa(i))
+			output = append(output, map[string]any{
 				"id":        "fc_" + callID,
 				"type":      "function_call",
 				"call_id":   callID,
@@ -1144,7 +1141,7 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 	} else if message["function_call"] != nil {
 		fc := getMap(message["function_call"])
 		callID := getStringOrDefault(choice["id"], "call_0")
-		output = append(output, map[string]interface{}{
+		output = append(output, map[string]any{
 			"id":        "fc_" + callID,
 			"type":      "function_call",
 			"call_id":   callID,
@@ -1153,7 +1150,7 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 		})
 	}
 
-	sanitized := map[string]interface{}{
+	sanitized := map[string]any{
 		"id":         responseID,
 		"object":     "response",
 		"created_at": createdAt,
@@ -1166,7 +1163,7 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 
 	if incompleteReason != "" {
 		sanitized["status"] = "incomplete"
-		sanitized["incomplete_details"] = map[string]interface{}{"reason": incompleteReason}
+		sanitized["incomplete_details"] = map[string]any{"reason": incompleteReason}
 	}
 
 	if outputText := extractResponsesOutputText(output); outputText != "" {
@@ -1182,7 +1179,7 @@ func (s *Sanitizer) convertOpenAIResponseToResponses(openaiResponse map[string]i
 
 // Helper functions
 
-func getString(v interface{}) string {
+func getString(v any) string {
 	if v == nil {
 		return ""
 	}
@@ -1192,7 +1189,7 @@ func getString(v interface{}) string {
 	return ""
 }
 
-func getStringOrDefault(v interface{}, defaultVal string) string {
+func getStringOrDefault(v any, defaultVal string) string {
 	s := getString(v)
 	if s == "" {
 		return defaultVal
@@ -1200,7 +1197,7 @@ func getStringOrDefault(v interface{}, defaultVal string) string {
 	return s
 }
 
-func getIntOrDefault(v interface{}, defaultVal int) int {
+func getIntOrDefault(v any, defaultVal int) int {
 	if v == nil {
 		return defaultVal
 	}
@@ -1216,7 +1213,7 @@ func getIntOrDefault(v interface{}, defaultVal int) int {
 	}
 }
 
-func getBoolOrDefault(v interface{}, defaultVal bool) bool {
+func getBoolOrDefault(v any, defaultVal bool) bool {
 	if v == nil {
 		return defaultVal
 	}
@@ -1226,36 +1223,36 @@ func getBoolOrDefault(v interface{}, defaultVal bool) bool {
 	return defaultVal
 }
 
-func getMap(v interface{}) map[string]interface{} {
+func getMap(v any) map[string]any {
 	if v == nil {
 		return nil
 	}
-	if m, ok := v.(map[string]interface{}); ok {
+	if m, ok := v.(map[string]any); ok {
 		return m
 	}
 	return nil
 }
 
-func getArray(v interface{}) []interface{} {
+func getArray(v any) []any {
 	if v == nil {
 		return nil
 	}
-	if a, ok := v.([]interface{}); ok {
+	if a, ok := v.([]any); ok {
 		return a
 	}
 	return nil
 }
 
-func getArrayOrEmpty(v interface{}) []interface{} {
+func getArrayOrEmpty(v any) []any {
 	arr := getArray(v)
 	if arr == nil {
-		return []interface{}{}
+		return []any{}
 	}
 	return arr
 }
 
 // mapsEqual compares two maps for equality (shallow comparison)
-func mapsEqual(a, b map[string]interface{}) bool {
+func mapsEqual(a, b map[string]any) bool {
 	if a == nil && b == nil {
 		return true
 	}
@@ -1275,8 +1272,8 @@ func mapsEqual(a, b map[string]interface{}) bool {
 	return true
 }
 
-// interfaceEqual compares two interface{} values for equality
-func interfaceEqual(a, b interface{}) bool {
+// interfaceEqual compares two any values for equality
+func interfaceEqual(a, b any) bool {
 	if a == nil && b == nil {
 		return true
 	}
@@ -1296,11 +1293,11 @@ func interfaceEqual(a, b interface{}) bool {
 	case bool:
 		bv, ok := b.(bool)
 		return ok && av == bv
-	case map[string]interface{}:
-		bv, ok := b.(map[string]interface{})
+	case map[string]any:
+		bv, ok := b.(map[string]any)
 		return ok && mapsEqual(av, bv)
-	case []interface{}:
-		bv, ok := b.([]interface{})
+	case []any:
+		bv, ok := b.([]any)
 		if !ok || len(av) != len(bv) {
 			return false
 		}
@@ -1316,19 +1313,19 @@ func interfaceEqual(a, b interface{}) bool {
 	}
 }
 
-func isString(v interface{}) bool {
+func isString(v any) bool {
 	_, ok := v.(string)
 	return ok
 }
 
-func toString(v interface{}) string {
+func toString(v any) string {
 	if v == nil {
 		return ""
 	}
 	return toStringValue(v)
 }
 
-func toStringValue(v interface{}) string {
+func toStringValue(v any) string {
 	switch val := v.(type) {
 	case string:
 		return val
@@ -1347,7 +1344,7 @@ func toStringValue(v interface{}) string {
 	}
 }
 
-func normalizeResponseID(id interface{}) string {
+func normalizeResponseID(id any) string {
 	if id == nil {
 		return "chatcmpl-" + randomID(29)
 	}
@@ -1358,7 +1355,7 @@ func normalizeResponseID(id interface{}) string {
 	return str
 }
 
-func normalizeResponsesID(id interface{}) string {
+func normalizeResponsesID(id any) string {
 	if id == nil {
 		return "resp_" + randomID(24)
 	}
@@ -1373,23 +1370,26 @@ func normalizeResponsesID(id interface{}) string {
 }
 
 func randomID(length int) string {
-	// Simplified - in production use crypto/rand
-	const chars = "abcdefghijklmnopqrstuvwxyz0123456789"
-	result := make([]byte, length)
-	for i := range result {
-		result[i] = chars[i%len(chars)]
+	if length <= 0 {
+		return ""
 	}
-	return string(result)
+	const chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+	buf := make([]byte, length)
+	_, _ = rand.Read(buf)
+	for i, b := range buf {
+		buf[i] = chars[int(b)%len(chars)]
+	}
+	return string(buf)
 }
 
-func deleteOpenAICompatibleReasoningFields(record map[string]interface{}) {
+func deleteOpenAICompatibleReasoningFields(record map[string]any) {
 	delete(record, "reasoning_content")
 	delete(record, "reasoning")
 	delete(record, "reasoning_text")
 	delete(record, "reasoning_details")
 }
 
-func copyOpenAICompatibleReasoningFields(src, dst map[string]interface{}) {
+func copyOpenAICompatibleReasoningFields(src, dst map[string]any) {
 	for _, key := range []string{"reasoning_content", "reasoning", "reasoning_text", "reasoning_details"} {
 		if src[key] != nil {
 			dst[key] = src[key]
@@ -1397,8 +1397,8 @@ func copyOpenAICompatibleReasoningFields(src, dst map[string]interface{}) {
 	}
 }
 
-func sanitizeStreamingDelta(src map[string]interface{}) map[string]interface{} {
-	dst := make(map[string]interface{}, 8)
+func sanitizeStreamingDelta(src map[string]any) map[string]any {
+	dst := make(map[string]any, 8)
 	for key, value := range src {
 		switch key {
 		case "role":
@@ -1428,11 +1428,11 @@ func sanitizeStreamingDelta(src map[string]interface{}) map[string]interface{} {
 				dst[key] = value
 			}
 		case "tool_calls":
-			toolCalls, ok := value.([]interface{})
+			toolCalls, ok := value.([]any)
 			if !ok {
 				continue
 			}
-			filtered := make([]map[string]interface{}, 0, len(toolCalls))
+			filtered := make([]map[string]any, 0, len(toolCalls))
 			for _, toolCall := range toolCalls {
 				if !isNonEmptyToolCallDelta(toolCall) {
 					continue
@@ -1455,7 +1455,7 @@ func sanitizeStreamingDelta(src map[string]interface{}) map[string]interface{} {
 				dst[key] = stripZeroWidthFunctionArguments(value)
 			}
 		case "images":
-			if images, ok := value.([]interface{}); ok {
+			if images, ok := value.([]any); ok {
 				dst[key] = images
 			}
 		case "url_citation_annotations", "citations":
@@ -1467,7 +1467,7 @@ func sanitizeStreamingDelta(src map[string]interface{}) map[string]interface{} {
 	return dst
 }
 
-func getReadableReasoningValue(msgMap map[string]interface{}) string {
+func getReadableReasoningValue(msgMap map[string]any) string {
 	for _, key := range []string{"reasoning_content", "reasoning", "reasoning_text"} {
 		if val, ok := msgMap[key].(string); ok && val != "" {
 			return val
@@ -1555,7 +1555,7 @@ func isASCIIWordByte(value byte) bool {
 		(value >= '0' && value <= '9')
 }
 
-func stripZeroWidthToolArgumentJson(args interface{}) string {
+func stripZeroWidthToolArgumentJson(args any) string {
 	if argsStr, ok := args.(string); ok {
 		return stripZeroWidthText(argsStr)
 	}
@@ -1564,7 +1564,7 @@ func stripZeroWidthToolArgumentJson(args interface{}) string {
 	return stripZeroWidthText(string(bytes))
 }
 
-func stripZeroWidthFunctionArguments(fnCall interface{}) map[string]interface{} {
+func stripZeroWidthFunctionArguments(fnCall any) map[string]any {
 	fn := getMap(fnCall)
 	if fn == nil {
 		return nil
@@ -1574,10 +1574,8 @@ func stripZeroWidthFunctionArguments(fnCall interface{}) map[string]interface{} 
 		if stripped == args {
 			return fn
 		}
-		newFn := make(map[string]interface{})
-		for k, v := range fn {
-			newFn[k] = v
-		}
+		newFn := make(map[string]any)
+		maps.Copy(newFn, fn)
 		newFn["arguments"] = stripped
 		return newFn
 	}
@@ -1587,20 +1585,18 @@ func stripZeroWidthFunctionArguments(fnCall interface{}) map[string]interface{} 
 	// Serialize object arguments
 	bytes, _ := json.Marshal(fn["arguments"])
 	stripped := stripZeroWidthText(string(bytes))
-	newFn := make(map[string]interface{})
-	for k, v := range fn {
-		newFn[k] = v
-	}
+	newFn := make(map[string]any)
+	maps.Copy(newFn, fn)
 	newFn["arguments"] = stripped
 	return newFn
 }
 
-func isMap(v interface{}) bool {
-	_, ok := v.(map[string]interface{})
+func isMap(v any) bool {
+	_, ok := v.(map[string]any)
 	return ok
 }
 
-func stripZeroWidthToolCallArguments(toolCall map[string]interface{}) map[string]interface{} {
+func stripZeroWidthToolCallArguments(toolCall map[string]any) map[string]any {
 	fn := getMap(toolCall["function"])
 	if fn == nil {
 		return toolCall
@@ -1609,27 +1605,25 @@ func stripZeroWidthToolCallArguments(toolCall map[string]interface{}) map[string
 	if strippedFn == nil || mapsEqual(strippedFn, fn) {
 		return toolCall
 	}
-	newTC := make(map[string]interface{})
-	for k, v := range toolCall {
-		newTC[k] = v
-	}
+	newTC := make(map[string]any)
+	maps.Copy(newTC, toolCall)
 	newTC["function"] = strippedFn
 	return newTC
 }
 
-func stripZeroWidthValue(value interface{}) interface{} {
+func stripZeroWidthValue(value any) any {
 	if str, ok := value.(string); ok {
 		return stripZeroWidthText(str)
 	}
-	if arr, ok := value.([]interface{}); ok {
-		result := make([]interface{}, len(arr))
+	if arr, ok := value.([]any); ok {
+		result := make([]any, len(arr))
 		for i, item := range arr {
 			result[i] = stripZeroWidthValue(item)
 		}
 		return result
 	}
-	if m, ok := value.(map[string]interface{}); ok {
-		result := make(map[string]interface{})
+	if m, ok := value.(map[string]any); ok {
+		result := make(map[string]any)
 		for k, v := range m {
 			result[k] = stripZeroWidthValue(v)
 		}
@@ -1738,7 +1732,7 @@ func isIncompleteFinishReason(finishReason string) bool {
 	return finishReason == "length" || finishReason == "content_filter" || finishReason == "incomplete"
 }
 
-func normalizeOpenAICompatibleFinishReason(finishReason interface{}) string {
+func normalizeOpenAICompatibleFinishReason(finishReason any) string {
 	str := getString(finishReason)
 	switch str {
 	case "stop", "length", "tool_calls", "content_filter", "function_call":
@@ -1748,7 +1742,7 @@ func normalizeOpenAICompatibleFinishReason(finishReason interface{}) string {
 	}
 }
 
-func incompleteReasonForFinish(finishReason interface{}) string {
+func incompleteReasonForFinish(finishReason any) string {
 	str := getString(finishReason)
 	if str == "length" {
 		return "max_output_tokens"
@@ -1759,7 +1753,7 @@ func incompleteReasonForFinish(finishReason interface{}) string {
 	return ""
 }
 
-func isNonEmptyToolCallDelta(tc interface{}) bool {
+func isNonEmptyToolCallDelta(tc any) bool {
 	t := getMap(tc)
 	if t == nil {
 		return true
@@ -1789,7 +1783,7 @@ func isNonEmptyToolCallDelta(tc interface{}) bool {
 	return false
 }
 
-func isResponsesCommentaryMessageItem(item map[string]interface{}) bool {
+func isResponsesCommentaryMessageItem(item map[string]any) bool {
 	itemType := getStringOrDefault(item["type"], "message")
 	if itemType != "message" {
 		return false
@@ -1799,7 +1793,7 @@ func isResponsesCommentaryMessageItem(item map[string]interface{}) bool {
 	return role == "assistant" && phase == "commentary"
 }
 
-func applyDotsToolCallSanitization(sanitized, msgMap map[string]interface{}) {
+func applyDotsToolCallSanitization(sanitized, msgMap map[string]any) {
 	content := getString(sanitized["content"])
 	if content == "" {
 		return
@@ -1811,7 +1805,7 @@ func applyDotsToolCallSanitization(sanitized, msgMap map[string]interface{}) {
 	// Parse would go here - simplified for now
 }
 
-func scrubDotsFromReasoning(sanitized map[string]interface{}) {
+func scrubDotsFromReasoning(sanitized map[string]any) {
 	for _, key := range []string{"reasoning_content", "reasoning"} {
 		if val, ok := sanitized[key].(string); ok {
 			sanitized[key] = stripDotsToolCallBlocks(val)
@@ -1824,7 +1818,7 @@ func stripDotsToolCallBlocks(text string) string {
 	return dotsFunctionCallPattern.ReplaceAllString(text, "")
 }
 
-func copyURLCitationAnnotations(src, dst map[string]interface{}) {
+func copyURLCitationAnnotations(src, dst map[string]any) {
 	if src["url_citation_annotations"] != nil {
 		dst["url_citation_annotations"] = src["url_citation_annotations"]
 	}
@@ -1833,7 +1827,7 @@ func copyURLCitationAnnotations(src, dst map[string]interface{}) {
 	}
 }
 
-func applyTextualToolCallSanitization(sanitized, msgMap map[string]interface{}) {
+func applyTextualToolCallSanitization(sanitized, msgMap map[string]any) {
 	content := getString(sanitized["content"])
 	if content == "" {
 		return
@@ -1845,7 +1839,7 @@ func applyTextualToolCallSanitization(sanitized, msgMap map[string]interface{}) 
 	// Parse would go here - simplified
 }
 
-func parseTextualToolCallContent(content string) (string, interface{}) {
+func parseTextualToolCallContent(content string) (string, any) {
 	// Simplified
 	return "", nil
 }
@@ -1854,7 +1848,7 @@ func containsTextualToolCallContent(content string) bool {
 	return strings.Contains(content, "[Tool call:") && strings.Contains(content, "Arguments:")
 }
 
-func sanitizeUsage(usage interface{}) interface{} {
+func sanitizeUsage(usage any) any {
 	usageMap := getMap(usage)
 	if usageMap == nil {
 		return usage
@@ -1868,7 +1862,7 @@ func sanitizeUsage(usage interface{}) interface{} {
 		usageMap["completion_tokens"] = usageMap["output_tokens"]
 	}
 
-	sanitized := make(map[string]interface{})
+	sanitized := make(map[string]any)
 
 	allowedFields := []string{
 		"prompt_tokens", "completion_tokens", "total_tokens",
@@ -1902,16 +1896,14 @@ func sanitizeUsage(usage interface{}) interface{} {
 	return sanitized
 }
 
-func sanitizeResponsesUsage(usage interface{}) interface{} {
+func sanitizeResponsesUsage(usage any) any {
 	usageMap := getMap(usage)
 	if usageMap == nil {
 		return usage
 	}
 
-	normalized := make(map[string]interface{})
-	for k, v := range usageMap {
-		normalized[k] = v
-	}
+	normalized := make(map[string]any)
+	maps.Copy(normalized, usageMap)
 
 	// Cross-map
 	if normalized["prompt_tokens"] != nil && normalized["input_tokens"] == nil {
@@ -1932,7 +1924,7 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 		inputDetails := getMap(normalized["input_tokens_details"])
 		if inputDetails == nil || inputDetails["cached_tokens"] == nil {
 			if inputDetails == nil {
-				inputDetails = make(map[string]interface{})
+				inputDetails = make(map[string]any)
 			}
 			inputDetails["cached_tokens"] = normalized["prompt_cache_hit_tokens"]
 			normalized["input_tokens_details"] = inputDetails
@@ -1946,7 +1938,7 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 			inputDetails := getMap(normalized["input_tokens_details"])
 			if inputDetails == nil || inputDetails["cached_tokens"] == nil {
 				if inputDetails == nil {
-					inputDetails = make(map[string]interface{})
+					inputDetails = make(map[string]any)
 				}
 				inputDetails["cached_tokens"] = val
 				normalized["input_tokens_details"] = inputDetails
@@ -1956,7 +1948,7 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 
 	inputDetails := getMap(normalized["input_tokens_details"])
 	if inputDetails == nil {
-		inputDetails = make(map[string]interface{})
+		inputDetails = make(map[string]any)
 	}
 	if cachedTokens := normalized["cached_tokens"]; cachedTokens != nil {
 		if inputDetails["cached_tokens"] == nil {
@@ -1979,7 +1971,7 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 
 	outputDetails := getMap(normalized["output_tokens_details"])
 	if outputDetails == nil {
-		outputDetails = make(map[string]interface{})
+		outputDetails = make(map[string]any)
 	}
 	if reasoningTokens := normalized["reasoning_tokens"]; reasoningTokens != nil {
 		if outputDetails["reasoning_tokens"] == nil {
@@ -1990,7 +1982,7 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 		normalized["output_tokens_details"] = outputDetails
 	}
 
-	sanitized := make(map[string]interface{})
+	sanitized := make(map[string]any)
 	allowedResponsesFields := []string{
 		"input_tokens", "output_tokens", "total_tokens",
 		"input_tokens_details", "output_tokens_details",
@@ -2015,14 +2007,14 @@ func sanitizeResponsesUsage(usage interface{}) interface{} {
 	return normalizeResponsesContextUsage(sanitized)
 }
 
-func applyCacheHitTokensToUsage(usageMap, sanitized map[string]interface{}) {
+func applyCacheHitTokensToUsage(usageMap, sanitized map[string]any) {
 	// DeepSeek/MiniMax/Bedrock cache-hit passthrough
 	if usageMap["cache_read_input_tokens"] != nil {
 		sanitized["cache_read_input_tokens"] = usageMap["cache_read_input_tokens"]
 	}
 }
 
-func applyCacheCreatedAliasToUsage(usageMap, sanitized map[string]interface{}) {
+func applyCacheCreatedAliasToUsage(usageMap, sanitized map[string]any) {
 	// DigitalOcean's cache-write alias
 	if cacheCreated, ok := usageMap["cache_created_input_tokens"].(float64); ok && cacheCreated >= 0 {
 		if sanitized["cache_creation_input_tokens"] == nil {
@@ -2031,7 +2023,7 @@ func applyCacheCreatedAliasToUsage(usageMap, sanitized map[string]interface{}) {
 	}
 }
 
-func assignAliasCacheWrite(normalized map[string]interface{}, inputDetails map[string]interface{}) {
+func assignAliasCacheWrite(normalized map[string]any, inputDetails map[string]any) {
 	// Check for cache_write_tokens alias
 	if cacheWrite, ok := normalized["cache_write_tokens"].(float64); ok && cacheWrite >= 0 {
 		if inputDetails["cache_creation_tokens"] == nil {
@@ -2040,12 +2032,12 @@ func assignAliasCacheWrite(normalized map[string]interface{}, inputDetails map[s
 	}
 }
 
-func normalizeResponsesContextUsage(usage map[string]interface{}) map[string]interface{} {
+func normalizeResponsesContextUsage(usage map[string]any) map[string]any {
 	// Normalize context usage for Responses API
 	return usage
 }
 
-func extractResponsesOutputText(output []map[string]interface{}) string {
+func extractResponsesOutputText(output []map[string]any) string {
 	var parts []string
 	for _, item := range output {
 		if item["type"] != "message" {
@@ -2068,14 +2060,7 @@ func extractResponsesOutputText(output []map[string]interface{}) string {
 	return strings.Join(parts, "")
 }
 
-func normalizeArrayContentChunk(chunk map[string]interface{}) {
+func normalizeArrayContentChunk(chunk map[string]any) {
 	// Fold typed content-part arrays (Mistral thinking chunks) into string content/reasoning_content
 	// Simplified implementation
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

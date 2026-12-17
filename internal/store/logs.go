@@ -26,7 +26,11 @@ func InsertCallLog(db *DB, log *CallLog) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("logs: insert: %w", err)
 	}
-	return result.LastInsertId()
+	id, err := result.LastInsertId()
+	if err != nil {
+		return 0, fmt.Errorf("logs: last insert id: %w", err)
+	}
+	return id, nil
 }
 
 // GetCallLogsByProvider returns call logs for a given provider, ordered by timestamp desc.
@@ -40,7 +44,7 @@ func GetCallLogsByProvider(db *DB, provider string, limit int) ([]*CallLog, erro
 	}
 	defer rows.Close()
 
-	var logs []*CallLog
+	logs := make([]*CallLog, 0)
 	for rows.Next() {
 		var l CallLog
 		if err := rows.Scan(&l.ID, &l.Timestamp, &l.Provider, &l.Model, &l.TokensIn, &l.TokensOut, &l.CostMicro, &l.StatusCode, &l.LatencyMs); err != nil {
@@ -48,5 +52,8 @@ func GetCallLogsByProvider(db *DB, provider string, limit int) ([]*CallLog, erro
 		}
 		logs = append(logs, &l)
 	}
-	return logs, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("logs: iterate: %w", err)
+	}
+	return logs, nil
 }

@@ -6,7 +6,7 @@ import (
 )
 
 // toJSON converts a value to its JSON string representation.
-func toJSON(v interface{}) string {
+func toJSON(v any) string {
 	if v == nil {
 		return ""
 	}
@@ -17,8 +17,8 @@ func toJSON(v interface{}) string {
 	return string(data)
 }
 
-// getStringOrDefault gets a string value from an interface{}, returning a default if not found or not a string.
-func getStringOrDefault(v interface{}, defaultVal string) string {
+// getStringOrDefault gets a string value from an any, returning a default if not found or not a string.
+func getStringOrDefault(v any, defaultVal string) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
@@ -26,16 +26,16 @@ func getStringOrDefault(v interface{}, defaultVal string) string {
 }
 
 // toString converts a value to string, returning empty string if not a string.
-func toString(v interface{}) string {
+func toString(v any) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
 	return ""
 }
 
-// getOrDefaultMap gets a map[string]interface{} from an interface{}, returning a default if not found or not a map.
-func getOrDefaultMap(v interface{}, defaultVal map[string]interface{}) map[string]interface{} {
-	if m, ok := v.(map[string]interface{}); ok {
+// getOrDefaultMap gets a map[string]any from an any, returning a default if not found or not a map.
+func getOrDefaultMap(v any, defaultVal map[string]any) map[string]any {
+	if m, ok := v.(map[string]any); ok {
 		return m
 	}
 	return defaultVal

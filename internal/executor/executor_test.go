@@ -15,6 +15,13 @@ import (
 )
 
 func TestExecuteBuildsJSONRequestAndFiltersClientHeaders(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/chat/completions" {
 			t.Errorf("path = %q", r.URL.Path)
@@ -56,7 +63,7 @@ func TestExecuteBuildsJSONRequestAndFiltersClientHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := executor.Execute(context.Background(), ExecuteInput{
+	response, err := executor.Execute(t.Context(), ExecuteInput{
 		Model: "test-model",
 		Body:  []byte(`{"model":"test-model","messages":[]}`),
 		Credentials: Credentials{
@@ -82,6 +89,13 @@ func TestExecuteBuildsJSONRequestAndFiltersClientHeaders(t *testing.T) {
 }
 
 func TestExecuteStreamsSSEWithoutBuffering(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
+
 	started := make(chan struct{})
 	release := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +113,7 @@ func TestExecuteStreamsSSEWithoutBuffering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := executor.Execute(context.Background(), ExecuteInput{
+	response, err := executor.Execute(t.Context(), ExecuteInput{
 		Model:  "test-model",
 		Body:   []byte(`{"messages":[]}`),
 		Stream: true,
@@ -124,6 +138,13 @@ func TestExecuteStreamsSSEWithoutBuffering(t *testing.T) {
 func TestExecutePassesThroughRateLimitAndServerErrors(t *testing.T) {
 	for _, status := range []int{http.StatusTooManyRequests, http.StatusBadGateway} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
+			defer goleak.VerifyNone(t)
+			defer func() {
+				if sharedClient != nil {
+					sharedClient.CloseIdleConnections()
+				}
+			}()
+
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(status)
 				_, _ = io.WriteString(w, "upstream error")
@@ -134,7 +155,7 @@ func TestExecutePassesThroughRateLimitAndServerErrors(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			response, err := executor.Execute(context.Background(), ExecuteInput{
+			response, err := executor.Execute(t.Context(), ExecuteInput{
 				Model: "test-model",
 				Body:  []byte(`{"messages":[]}`),
 				Credentials: Credentials{
@@ -158,7 +179,11 @@ func TestExecutePassesThroughRateLimitAndServerErrors(t *testing.T) {
 
 func TestExecuteRequestContextCancelsStreamingRead(t *testing.T) {
 	defer goleak.VerifyNone(t)
-	defer sharedClient.CloseIdleConnections()
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
 
 	started := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -174,7 +199,7 @@ func TestExecuteRequestContextCancelsStreamingRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	response, err := executor.Execute(ctx, ExecuteInput{
 		Model:  "test-model",
 		Body:   []byte(`{"messages":[]}`),
@@ -320,6 +345,13 @@ func TestOllamaNativeRouteRejectsUnsupportedMultimodalMessages(t *testing.T) {
 }
 
 func TestExecuteUsesPerRequestTimeout(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(100 * time.Millisecond)
 		_, _ = io.WriteString(w, "late")
@@ -331,7 +363,7 @@ func TestExecuteUsesPerRequestTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	_, err = executor.Execute(context.Background(), ExecuteInput{
+	_, err = executor.Execute(t.Context(), ExecuteInput{
 		Model:   "test-model",
 		Body:    []byte(`{"messages":[]}`),
 		Timeout: 20 * time.Millisecond,
@@ -352,7 +384,7 @@ func TestExecuteBlocksCloudMetadataTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = executor.Execute(context.Background(), ExecuteInput{
+	_, err = executor.Execute(t.Context(), ExecuteInput{
 		Model:   "test-model",
 		Body:    []byte(`{"messages":[]}`),
 		Timeout: 100 * time.Millisecond,
@@ -407,6 +439,13 @@ func TestTransformBodyAppliesBaseExecutorCleanup(t *testing.T) {
 }
 
 func TestExecuteDoesNotForwardCredentialsAcrossRedirect(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
+
 	destinationReceived := make(chan struct{}, 1)
 	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		destinationReceived <- struct{}{}
@@ -425,7 +464,7 @@ func TestExecuteDoesNotForwardCredentialsAcrossRedirect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := executor.Execute(context.Background(), ExecuteInput{
+	response, err := executor.Execute(t.Context(), ExecuteInput{
 		Model: "test-model",
 		Body:  []byte(`{"messages":[]}`),
 		Credentials: Credentials{

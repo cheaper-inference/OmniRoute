@@ -1,18 +1,18 @@
 package gateway
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
-
-	json "github.com/goccy/go-json"
 
 	"omniroute/internal/resilience"
 	"omniroute/internal/store"
@@ -105,8 +105,7 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 	defer r.Body.Close()
 	rawBody, err := io.ReadAll(r.Body)
 	if err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeJSONError(w, http.StatusRequestEntityTooLarge, "Request body too large", nil)
 			return
 		}
@@ -253,8 +252,8 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 			hash, hashErr := resilience.ComputeRequestHash(canonicalBytes, tenantID)
 			if hashErr == nil && hash != "" {
 				var leaderPayload *nonStreamDispatchPayload
-				dedupRes, dedupErr := gw.deduplicator.Deduplicate(r.Context(), hash, func() ([]byte, int, error) {
-					payload, dErr := gw.dispatchNonStreamBuffered(r, reqCtx)
+				dedupRes, dedupErr := gw.deduplicator.DeduplicateContext(r.Context(), hash, func(leaderCtx context.Context) ([]byte, int, error) {
+					payload, dErr := gw.dispatchNonStreamBuffered(r.WithContext(leaderCtx), reqCtx)
 					if dErr != nil {
 						return nil, 0, dErr
 					}
@@ -430,8 +429,8 @@ func (g *Gateway) resolveIncomingModel(
 	}
 
 	// no-think/<provider>/<model>
-	if strings.HasPrefix(modelStr, "no-think/") {
-		modelStr = strings.TrimPrefix(modelStr, "no-think/")
+	if after, ok := strings.CutPrefix(modelStr, "no-think/"); ok {
+		modelStr = after
 		if isClaudeFormat {
 			body["thinking"] = map[string]any{"type": "disabled"}
 		} else {
@@ -442,10 +441,10 @@ func (g *Gateway) resolveIncomingModel(
 	}
 
 	// claude/<provider>/<model> or claude/combo/<name>
-	if strings.HasPrefix(modelStr, "claude/") {
-		rest := strings.TrimPrefix(modelStr, "claude/")
-		if strings.HasPrefix(rest, "combo/") {
-			modelStr = strings.TrimPrefix(rest, "combo/")
+	if after, ok := strings.CutPrefix(modelStr, "claude/"); ok {
+		rest := after
+		if after, ok := strings.CutPrefix(rest, "combo/"); ok {
+			modelStr = after
 		} else if strings.Contains(rest, "/") {
 			modelStr = rest
 		}
@@ -491,7 +490,7 @@ func stableSerializeValue(v any) string {
 		for k := range val {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		slices.Sort(keys)
 		var sb strings.Builder
 		sb.WriteByte('{')
 		for i, k := range keys {

@@ -2,11 +2,13 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"math"
-	"math/rand"
+	"math/rand/v2"
+	"slices"
 	"sync"
 	"time"
 )
@@ -16,28 +18,28 @@ type RoutingStrategy string
 
 const (
 	// Public routing strategies
-	StrategyPriority          RoutingStrategy = "priority"
-	StrategyWeighted          RoutingStrategy = "weighted"
-	StrategyRoundRobin        RoutingStrategy = "round-robin"
-	StrategyContextRelay      RoutingStrategy = "context-relay"
-	StrategyFillFirst         RoutingStrategy = "fill-first"
-	StrategyP2C               RoutingStrategy = "p2c"
-	StrategyRandom            RoutingStrategy = "random"
-	StrategyLeastUsed         RoutingStrategy = "least-used"
-	StrategyCostOptimized     RoutingStrategy = "cost-optimized"
-	StrategyResetAware        RoutingStrategy = "reset-aware"
-	StrategyResetWindow       RoutingStrategy = "reset-window"
-	StrategyExpiryFirst       RoutingStrategy = "expiry-first"
-	StrategyHeadroom          RoutingStrategy = "headroom"
-	StrategyQuotaWeighted     RoutingStrategy = "quota-weighted"
-	StrategyStrictRandom      RoutingStrategy = "strict-random"
-	StrategyAuto              RoutingStrategy = "auto"
-	StrategyLKGP              RoutingStrategy = "lkgp"
-	StrategyContextOptimized  RoutingStrategy = "context-optimized"
-	StrategyCacheOptimized    RoutingStrategy = "cache-optimized"
-	StrategyFusion            RoutingStrategy = "fusion"
-	StrategyPipeline          RoutingStrategy = "pipeline"
-	StrategyJEV               RoutingStrategy = "jev"
+	StrategyPriority         RoutingStrategy = "priority"
+	StrategyWeighted         RoutingStrategy = "weighted"
+	StrategyRoundRobin       RoutingStrategy = "round-robin"
+	StrategyContextRelay     RoutingStrategy = "context-relay"
+	StrategyFillFirst        RoutingStrategy = "fill-first"
+	StrategyP2C              RoutingStrategy = "p2c"
+	StrategyRandom           RoutingStrategy = "random"
+	StrategyLeastUsed        RoutingStrategy = "least-used"
+	StrategyCostOptimized    RoutingStrategy = "cost-optimized"
+	StrategyResetAware       RoutingStrategy = "reset-aware"
+	StrategyResetWindow      RoutingStrategy = "reset-window"
+	StrategyExpiryFirst      RoutingStrategy = "expiry-first"
+	StrategyHeadroom         RoutingStrategy = "headroom"
+	StrategyQuotaWeighted    RoutingStrategy = "quota-weighted"
+	StrategyStrictRandom     RoutingStrategy = "strict-random"
+	StrategyAuto             RoutingStrategy = "auto"
+	StrategyLKGP             RoutingStrategy = "lkgp"
+	StrategyContextOptimized RoutingStrategy = "context-optimized"
+	StrategyCacheOptimized   RoutingStrategy = "cache-optimized"
+	StrategyFusion           RoutingStrategy = "fusion"
+	StrategyPipeline         RoutingStrategy = "pipeline"
+	StrategyJEV              RoutingStrategy = "jev"
 
 	// Internal routing strategies (not exposed to users)
 	StrategyQuotaShare RoutingStrategy = "quota-share"
@@ -47,17 +49,17 @@ const (
 type AutoRoutingStrategy string
 
 const (
-	AutoStrategyRules       AutoRoutingStrategy = "rules"
-	AutoStrategyScore       AutoRoutingStrategy = "score"
-	AutoStrategyCost        AutoRoutingStrategy = "cost"
-	AutoStrategyEco         AutoRoutingStrategy = "eco"
-	AutoStrategyLatency     AutoRoutingStrategy = "latency"
-	AutoStrategyFast        AutoRoutingStrategy = "fast"
-	AutoStrategySLAAware    AutoRoutingStrategy = "sla-aware"
-	AutoStrategySLA         AutoRoutingStrategy = "sla"
-	AutoStrategyLKGP        AutoRoutingStrategy = "lkgp"
-	AutoStrategyNadir       AutoRoutingStrategy = "nadir"
-	AutoStrategyDecision    AutoRoutingStrategy = "decision"
+	AutoStrategyRules    AutoRoutingStrategy = "rules"
+	AutoStrategyScore    AutoRoutingStrategy = "score"
+	AutoStrategyCost     AutoRoutingStrategy = "cost"
+	AutoStrategyEco      AutoRoutingStrategy = "eco"
+	AutoStrategyLatency  AutoRoutingStrategy = "latency"
+	AutoStrategyFast     AutoRoutingStrategy = "fast"
+	AutoStrategySLAAware AutoRoutingStrategy = "sla-aware"
+	AutoStrategySLA      AutoRoutingStrategy = "sla"
+	AutoStrategyLKGP     AutoRoutingStrategy = "lkgp"
+	AutoStrategyNadir    AutoRoutingStrategy = "nadir"
+	AutoStrategyDecision AutoRoutingStrategy = "decision"
 )
 
 // AccountFallbackStrategy represents the account fallback strategy.
@@ -149,41 +151,41 @@ func NormalizeAccountFallbackStrategy(value string) AccountFallbackStrategy {
 
 // ComboTarget represents a single target in a combo.
 type ComboTarget struct {
-	Provider           string
-	Model              string
-	ConnectionID       string
-	Weight             float64
-	Priority           int
-	ExecutionKey       string
-	ProviderSpecificData map[string]any
-	QuotaRemaining     float64
-	QuotaTotal         float64
-	CircuitBreakerState string
-	CostPer1MTokens    float64
-	P95LatencyMs       int64
-	LatencyStdDev      float64
-	ErrorRate          float64
-	AccountTier        string
+	Provider               string
+	Model                  string
+	ConnectionID           string
+	Weight                 float64
+	Priority               int
+	ExecutionKey           string
+	ProviderSpecificData   map[string]any
+	QuotaRemaining         float64
+	QuotaTotal             float64
+	CircuitBreakerState    string
+	CostPer1MTokens        float64
+	P95LatencyMs           int64
+	LatencyStdDev          float64
+	ErrorRate              float64
+	AccountTier            string
 	QuotaResetIntervalSecs int64
-	ContextAffinity    float64
-	CacheAffinity      float64
-	SessionAvailability float64
-	ResetWindowAffinity float64
-	ConnectionPoolSize int
-	Quality            float64
+	ContextAffinity        float64
+	CacheAffinity          float64
+	SessionAvailability    float64
+	ResetWindowAffinity    float64
+	ConnectionPoolSize     int
+	Quality                float64
 }
 
 // ComboConfig holds configuration for a combo.
 type ComboConfig struct {
-	Strategy              RoutingStrategy
-	AutoStrategy          AutoRoutingStrategy
+	Strategy                RoutingStrategy
+	AutoStrategy            AutoRoutingStrategy
 	AccountFallbackStrategy AccountFallbackStrategy
-	Targets               []ComboTarget
-	Weights               map[string]float64
-	FusionTuning          *FusionTuning
-	MaxAttempts           int
-	TargetTimeoutMs       int64
-	GlobalTimeoutMs       int64
+	Targets                 []ComboTarget
+	Weights                 map[string]float64
+	FusionTuning            *FusionTuning
+	MaxAttempts             int
+	TargetTimeoutMs         int64
+	GlobalTimeoutMs         int64
 }
 
 // FusionTuning holds fusion-specific configuration.
@@ -210,7 +212,6 @@ type HandleSingleModelFunc func(ctx context.Context, target *ComboTarget, body [
 // ComboRouter routes requests to combo targets based on strategy.
 type ComboRouter struct {
 	config *ComboConfig
-	rand   *rand.Rand
 	mu     sync.Mutex
 	// Round-robin state
 	rrIndex int
@@ -239,7 +240,6 @@ func NewComboRouter(config *ComboConfig) *ComboRouter {
 	}
 	return &ComboRouter{
 		config:      config,
-		rand:        rand.New(rand.NewSource(time.Now().UnixNano())),
 		usageCounts: make(map[string]int64),
 	}
 }
@@ -433,10 +433,8 @@ func (r *ComboRouter) orderP2C(targets []ComboTarget) []ComboTarget {
 		return out
 	}
 
-	r.mu.Lock()
-	idx1 := r.rand.Intn(len(targets))
-	idx2 := r.rand.Intn(len(targets) - 1)
-	r.mu.Unlock()
+	idx1 := rand.IntN(len(targets))
+	idx2 := rand.IntN(len(targets) - 1)
 	if idx2 >= idx1 {
 		idx2++
 	}
@@ -564,10 +562,7 @@ func (r *ComboRouter) routeQuotaShare(ctx context.Context, body []byte, handleSi
 func (r *ComboRouter) tryTargets(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc, targets []ComboTarget) ([]byte, error) {
 	var lastErr error
 	attempts := 0
-	maxAttempts := r.config.MaxAttempts
-	if maxAttempts > len(targets) {
-		maxAttempts = len(targets)
-	}
+	maxAttempts := min(r.config.MaxAttempts, len(targets))
 
 	for _, target := range targets {
 		if attempts >= maxAttempts {
@@ -606,10 +601,7 @@ func (r *ComboRouter) tryTargets(ctx context.Context, body []byte, handleSingle 
 func (r *ComboRouter) tryTargetsWithUsageTracking(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc, targets []ComboTarget) ([]byte, error) {
 	var lastErr error
 	attempts := 0
-	maxAttempts := r.config.MaxAttempts
-	if maxAttempts > len(targets) {
-		maxAttempts = len(targets)
-	}
+	maxAttempts := min(r.config.MaxAttempts, len(targets))
 
 	for _, target := range targets {
 		if attempts >= maxAttempts {
@@ -660,8 +652,7 @@ func (r *ComboRouter) trySingleTarget(ctx context.Context, body []byte, handleSi
 func (r *ComboRouter) shouldRetry(err error) bool {
 	// Retry on network errors, timeouts, 5xx, 429
 	// Don't retry on 4xx (except 429), context cancellation
-	var targetErr *TargetError
-	if errors.As(err, &targetErr) {
+	if targetErr, ok := errors.AsType[*TargetError](err); ok {
 		switch targetErr.Code {
 		case "rate_limited", "timeout", "network_error", "server_error":
 			return true
@@ -687,100 +678,67 @@ func (e *TargetError) Error() string {
 // Sorting helper functions
 
 func (r *ComboRouter) sortByPriority(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
+	result := slices.Clone(targets)
 	// Sort by priority (higher first), then by weight (higher first)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].Priority < result[j].Priority ||
-				(result[i].Priority == result[j].Priority && result[i].Weight < result[j].Weight) {
-				result[i], result[j] = result[j], result[i]
-			}
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		if c := cmp.Compare(b.Priority, a.Priority); c != 0 {
+			return c
 		}
-	}
+		return cmp.Compare(b.Weight, a.Weight)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByWeight(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
+	result := slices.Clone(targets)
 	// Weighted random selection based on weights
 	// For simplicity, sort by weight descending
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].Weight < result[j].Weight {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(b.Weight, a.Weight)
+	})
 	return result
 }
 
 func (r *ComboRouter) shuffleTargets(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	r.mu.Lock()
-	r.rand.Shuffle(len(result), func(i, j int) {
+	result := slices.Clone(targets)
+	rand.Shuffle(len(result), func(i, j int) {
 		result[i], result[j] = result[j], result[i]
 	})
-	r.mu.Unlock()
 	return result
 }
 
 func (r *ComboRouter) sortByUsage(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			keyI := result[i].Provider + ":" + result[i].Model + ":" + result[i].ConnectionID
-			keyJ := result[j].Provider + ":" + result[j].Model + ":" + result[j].ConnectionID
-			usageI := r.usageCounts[keyI]
-			usageJ := r.usageCounts[keyJ]
-			if usageI > usageJ {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		keyA := a.Provider + ":" + a.Model + ":" + a.ConnectionID
+		keyB := b.Provider + ":" + b.Model + ":" + b.ConnectionID
+		return cmp.Compare(r.usageCounts[keyA], r.usageCounts[keyB])
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByQuotaRemaining(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].QuotaRemaining < result[j].QuotaRemaining {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(b.QuotaRemaining, a.QuotaRemaining)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByCost(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].CostPer1MTokens > result[j].CostPer1MTokens {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(a.CostPer1MTokens, b.CostPer1MTokens)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByExpiry(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
+	result := slices.Clone(targets)
 	// Sort by quota reset interval (shorter first = expires sooner)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].QuotaResetIntervalSecs > result[j].QuotaResetIntervalSecs {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(a.QuotaResetIntervalSecs, b.QuotaResetIntervalSecs)
+	})
 	return result
 }
 
@@ -789,17 +747,10 @@ func (r *ComboRouter) sortByResetWindow(targets []ComboTarget) []ComboTarget {
 }
 
 func (r *ComboRouter) sortByHeadroom(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			headroomI := r.headroom(result[i])
-			headroomJ := r.headroom(result[j])
-			if headroomI < headroomJ {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(r.headroom(b), r.headroom(a))
+	})
 	return result
 }
 
@@ -811,62 +762,37 @@ func (r *ComboRouter) headroom(t ComboTarget) float64 {
 }
 
 func (r *ComboRouter) sortByQuotaWeight(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			weightI := r.headroom(result[i]) * result[i].Weight
-			weightJ := r.headroom(result[j]) * result[j].Weight
-			if weightI < weightJ {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(r.headroom(b)*b.Weight, r.headroom(a)*a.Weight)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByContextAffinity(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].ContextAffinity < result[j].ContextAffinity {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(b.ContextAffinity, a.ContextAffinity)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByCacheAffinity(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if result[i].CacheAffinity < result[j].CacheAffinity {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(b.CacheAffinity, a.CacheAffinity)
+	})
 	return result
 }
 
 func (r *ComboRouter) sortByHealthAndPriority(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			healthI := r.healthScore(result[i])
-			healthJ := r.healthScore(result[j])
-			if healthI != healthJ {
-				if healthI < healthJ {
-					result[i], result[j] = result[j], result[i]
-				}
-			} else if result[i].Priority < result[j].Priority {
-				result[i], result[j] = result[j], result[i]
-			}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		if c := cmp.Compare(r.healthScore(b), r.healthScore(a)); c != 0 {
+			return c
 		}
-	}
+		return cmp.Compare(b.Priority, a.Priority)
+	})
 	return result
 }
 
@@ -940,15 +866,10 @@ func (r *ComboRouter) sortByScorePool(targets []ComboTarget) []ComboTarget {
 }
 
 func (r *ComboRouter) sortByScore(targets []ComboTarget) []ComboTarget {
-	result := make([]ComboTarget, len(targets))
-	copy(result, targets)
-	for i := 0; i < len(result)-1; i++ {
-		for j := i + 1; j < len(result); j++ {
-			if r.scoreTarget(result[i]) < r.scoreTarget(result[j]) {
-				result[i], result[j] = result[j], result[i]
-			}
-		}
-	}
+	result := slices.Clone(targets)
+	slices.SortFunc(result, func(a, b ComboTarget) int {
+		return cmp.Compare(r.scoreTarget(b), r.scoreTarget(a))
+	})
 	return result
 }
 
@@ -969,7 +890,6 @@ type AccountFallback struct {
 	strategy AccountFallbackStrategy
 	targets  []ComboTarget
 	router   *ComboRouter
-	rand     *rand.Rand
 	mu       sync.Mutex
 	rrIndex  int
 	usage    map[string]int64
@@ -980,7 +900,6 @@ func NewAccountFallback(strategy AccountFallbackStrategy, targets []ComboTarget)
 	return &AccountFallback{
 		strategy: strategy,
 		targets:  targets,
-		rand:     rand.New(rand.NewSource(time.Now().UnixNano())),
 		usage:    make(map[string]int64),
 	}
 }
@@ -1062,8 +981,8 @@ func (af *AccountFallback) selectP2C(targets []ComboTarget) *ComboTarget {
 	if len(targets) == 1 {
 		return &targets[0]
 	}
-	idx1 := af.rand.Intn(len(targets))
-	idx2 := af.rand.Intn(len(targets) - 1)
+	idx1 := rand.IntN(len(targets))
+	idx2 := rand.IntN(len(targets) - 1)
 	if idx2 >= idx1 {
 		idx2++
 	}
@@ -1076,7 +995,7 @@ func (af *AccountFallback) selectP2C(targets []ComboTarget) *ComboTarget {
 }
 
 func (af *AccountFallback) selectRandom(targets []ComboTarget) *ComboTarget {
-	return &targets[af.rand.Intn(len(targets))]
+	return &targets[rand.IntN(len(targets))]
 }
 
 func (af *AccountFallback) selectStrictRandom(targets []ComboTarget) *ComboTarget {

@@ -1,6 +1,8 @@
 package helpers
 
 import (
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -59,17 +61,15 @@ type FilterToOpenAIFormatOptions struct {
 }
 
 // FilterToOpenAIFormat filters messages to OpenAI standard format.
-func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormatOptions) map[string]interface{} {
+func FilterToOpenAIFormat(body map[string]any, opts FilterToOpenAIFormatOptions) map[string]any {
 	if body == nil {
 		return body
 	}
 
-	result := make(map[string]interface{}, len(body))
-	for k, v := range body {
-		result[k] = v
-	}
+	result := make(map[string]any, len(body))
+	maps.Copy(result, body)
 
-	messages, ok := result["messages"].([]interface{})
+	messages, ok := result["messages"].([]any)
 	if !ok {
 		return result
 	}
@@ -81,18 +81,16 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 	preserveDeveloperRole := opts.PreserveDeveloperRole
 	normalizeFileUrls := opts.NormalizeFileUrls
 
-	filteredMessages := make([]interface{}, 0, len(messages))
+	filteredMessages := make([]any, 0, len(messages))
 
 	for _, msg := range messages {
-		msgMap, ok := msg.(map[string]interface{})
+		msgMap, ok := msg.(map[string]any)
 		if !ok {
 			continue
 		}
 
-		newMsg := make(map[string]interface{}, len(msgMap))
-		for k, v := range msgMap {
-			newMsg[k] = v
-		}
+		newMsg := make(map[string]any, len(msgMap))
+		maps.Copy(newMsg, msgMap)
 
 		role, _ := newMsg["role"].(string)
 
@@ -102,18 +100,18 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 		}
 
 		if role == "tool" {
-			if content, ok := newMsg["content"].([]interface{}); ok {
-				var hoisted interface{}
+			if content, ok := newMsg["content"].([]any); ok {
+				var hoisted any
 				found := false
-				newContent := make([]interface{}, 0, len(content))
+				newContent := make([]any, 0, len(content))
 				for _, block := range content {
-					if blockMap, ok := block.(map[string]interface{}); ok {
+					if blockMap, ok := block.(map[string]any); ok {
 						if _, hasCacheControl := blockMap["cache_control"]; hasCacheControl {
 							found = true
 							if hoisted == nil {
 								hoisted = blockMap["cache_control"]
 							}
-							newBlock := make(map[string]interface{}, len(blockMap))
+							newBlock := make(map[string]any, len(blockMap))
 							for k, v := range blockMap {
 								if k != "cache_control" {
 									newBlock[k] = v
@@ -135,25 +133,25 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 		}
 
 		if role == "assistant" {
-			if toolCalls, ok := newMsg["tool_calls"].([]interface{}); ok && len(toolCalls) == 0 {
+			if toolCalls, ok := newMsg["tool_calls"].([]any); ok && len(toolCalls) == 0 {
 				delete(newMsg, "tool_calls")
 			}
 		}
 
 		if role == "assistant" {
-			if toolCalls, ok := newMsg["tool_calls"].([]interface{}); ok && len(toolCalls) > 0 {
+			if toolCalls, ok := newMsg["tool_calls"].([]any); ok && len(toolCalls) > 0 {
 				if !preserveReasoningContent {
 					delete(newMsg, "reasoning_content")
 				}
 			}
 		}
 
-		if content, ok := newMsg["content"].([]interface{}); ok {
-			filteredContent := make([]interface{}, 0, len(content))
+		if content, ok := newMsg["content"].([]any); ok {
+			filteredContent := make([]any, 0, len(content))
 			var thinkingText string
 
 			for _, block := range content {
-				blockMap, ok := block.(map[string]interface{})
+				blockMap, ok := block.(map[string]any)
 				if !ok {
 					continue
 				}
@@ -165,14 +163,14 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 					url := ""
 					if s, ok := raw.(string); ok {
 						url = s
-					} else if m, ok := raw.(map[string]interface{}); ok {
+					} else if m, ok := raw.(map[string]any); ok {
 						if u, ok := m["url"].(string); ok {
 							url = u
 						}
 					}
-					filteredContent = append(filteredContent, map[string]interface{}{
+					filteredContent = append(filteredContent, map[string]any{
 						"type": "file",
-						"file": map[string]interface{}{
+						"file": map[string]any{
 							"file_data": url,
 							"filename":  getStringOrDefault(blockMap["filename"], "attachment.pdf"),
 						},
@@ -181,15 +179,13 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 				}
 
 				if normalizeFileUrls && blockType == "file" {
-					if file, ok := blockMap["file"].(map[string]interface{}); ok {
+					if file, ok := blockMap["file"].(map[string]any); ok {
 						if _, hasFileData := file["file_data"]; !hasFileData {
 							if fileUrl, ok := file["file_url"].(string); ok {
-								newFile := make(map[string]interface{}, len(file))
-								for k, v := range file {
-									newFile[k] = v
-								}
+								newFile := make(map[string]any, len(file))
+								maps.Copy(newFile, file)
 								newFile["file_data"] = fileUrl
-								filteredContent = append(filteredContent, map[string]interface{}{
+								filteredContent = append(filteredContent, map[string]any{
 									"type": "file",
 									"file": newFile,
 								})
@@ -210,14 +206,14 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 					url := ""
 					if s, ok := raw.(string); ok {
 						url = s
-					} else if m, ok := raw.(map[string]interface{}); ok {
+					} else if m, ok := raw.(map[string]any); ok {
 						if u, ok := m["url"].(string); ok {
 							url = u
 						}
 					}
-					filteredContent = append(filteredContent, map[string]interface{}{
+					filteredContent = append(filteredContent, map[string]any{
 						"type":      "video_url",
-						"video_url": map[string]interface{}{"url": url},
+						"video_url": map[string]any{"url": url},
 					})
 					continue
 				}
@@ -235,13 +231,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 					continue
 				}
 
-				isValidType := false
-				for _, t := range ValidOpenAIContentTypes {
-					if t == blockType {
-						isValidType = true
-						break
-					}
-				}
+				isValidType := slices.Contains(ValidOpenAIContentTypes, blockType)
 				if preserveVideoUrl && blockType == "video_url" {
 					isValidType = true
 				}
@@ -253,7 +243,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 					}
 
 					cacheControl := blockMap["cache_control"]
-					cleanBlock := map[string]interface{}{"type": blockType}
+					cleanBlock := map[string]any{"type": blockType}
 
 					if preserveCacheControl && cacheControl != nil {
 						cleanBlock["cache_control"] = cacheControl
@@ -284,7 +274,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 						if fileData == nil {
 							fileData = cleanBlock["document"]
 						}
-						if fileMap, ok := fileData.(map[string]interface{}); ok {
+						if fileMap, ok := fileData.(map[string]any); ok {
 							if _, hasURL := fileMap["url"]; !hasURL {
 								if _, hasData := fileMap["data"]; !hasData {
 									file := fileMap
@@ -305,7 +295,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 										fileName = n
 									}
 									if fileContent != "" {
-										filteredContent = append(filteredContent, map[string]interface{}{
+										filteredContent = append(filteredContent, map[string]any{
 											"type": "text",
 											"text": "[" + fileName + "]\n" + fileContent,
 										})
@@ -331,10 +321,10 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 					resultText := ""
 					if s, ok := resultContent.(string); ok {
 						resultText = s
-					} else if arr, ok := resultContent.([]interface{}); ok {
+					} else if arr, ok := resultContent.([]any); ok {
 						var texts []string
 						for _, c := range arr {
-							if cm, ok := c.(map[string]interface{}); ok {
+							if cm, ok := c.(map[string]any); ok {
 								if t, ok := cm["text"].(string); ok {
 									texts = append(texts, t)
 								}
@@ -352,7 +342,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 						} else if id, ok := blockMap["id"].(string); ok {
 							toolUseID = id
 						}
-						filteredContent = append(filteredContent, map[string]interface{}{
+						filteredContent = append(filteredContent, map[string]any{
 							"type": "text",
 							"text": "[Tool Result: " + toolUseID + "]\n" + resultText,
 						})
@@ -361,7 +351,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 			}
 
 			if len(filteredContent) == 0 {
-				filteredContent = append(filteredContent, map[string]interface{}{
+				filteredContent = append(filteredContent, map[string]any{
 					"type": "text",
 					"text": "",
 				})
@@ -377,16 +367,16 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 		shouldKeep := true
 		if role != "tool" {
 			if role == "assistant" {
-				if toolCalls, ok := newMsg["tool_calls"].([]interface{}); ok && len(toolCalls) > 0 {
+				if toolCalls, ok := newMsg["tool_calls"].([]any); ok && len(toolCalls) > 0 {
 					shouldKeep = true
 				} else if partial, ok := newMsg["partial"].(bool); ok && partial {
 					shouldKeep = true
 				} else if content, ok := newMsg["content"].(string); ok && strings.TrimSpace(content) == "" {
 					shouldKeep = false
-				} else if contentArr, ok := newMsg["content"].([]interface{}); ok {
+				} else if contentArr, ok := newMsg["content"].([]any); ok {
 					hasContent := false
 					for _, c := range contentArr {
-						if cm, ok := c.(map[string]interface{}); ok {
+						if cm, ok := c.(map[string]any); ok {
 							if t, ok := cm["type"].(string); ok {
 								if t == "text" {
 									if text, ok := cm["text"].(string); ok && strings.TrimSpace(text) != "" {
@@ -412,7 +402,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 
 	result["messages"] = filteredMessages
 
-	if tools, ok := result["tools"].([]interface{}); ok && len(tools) == 0 {
+	if tools, ok := result["tools"].([]any); ok && len(tools) == 0 {
 		delete(result, "tools")
 	}
 
@@ -428,10 +418,10 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 		delete(result, "max_output_tokens")
 	}
 
-	if tools, ok := result["tools"].([]interface{}); ok && len(tools) > 0 {
-		newTools := make([]interface{}, 0, len(tools))
+	if tools, ok := result["tools"].([]any); ok && len(tools) > 0 {
+		newTools := make([]any, 0, len(tools))
 		for _, tool := range tools {
-			toolMap, ok := tool.(map[string]interface{})
+			toolMap, ok := tool.(map[string]any)
 			if !ok {
 				newTools = append(newTools, tool)
 				continue
@@ -443,26 +433,26 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 			}
 
 			if name, ok := toolMap["name"].(string); ok && (toolMap["input_schema"] != nil || toolMap["description"] != nil) {
-				newTools = append(newTools, map[string]interface{}{
+				newTools = append(newTools, map[string]any{
 					"type": "function",
-					"function": map[string]interface{}{
+					"function": map[string]any{
 						"name":        name,
 						"description": toString(toolMap["description"]),
-						"parameters":  getOrDefaultMap(toolMap["input_schema"], map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}),
+						"parameters":  getOrDefaultMap(toolMap["input_schema"], map[string]any{"type": "object", "properties": map[string]any{}}),
 					},
 				})
 				continue
 			}
 
-			if decls, ok := toolMap["functionDeclarations"].([]interface{}); ok {
+			if decls, ok := toolMap["functionDeclarations"].([]any); ok {
 				for _, decl := range decls {
-					if declMap, ok := decl.(map[string]interface{}); ok {
-						newTools = append(newTools, map[string]interface{}{
+					if declMap, ok := decl.(map[string]any); ok {
+						newTools = append(newTools, map[string]any{
 							"type": "function",
-							"function": map[string]interface{}{
+							"function": map[string]any{
 								"name":        getStringOrDefault(declMap["name"], ""),
 								"description": toString(declMap["description"]),
-								"parameters":  getOrDefaultMap(declMap["parameters"], map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}),
+								"parameters":  getOrDefaultMap(declMap["parameters"], map[string]any{"type": "object", "properties": map[string]any{}}),
 							},
 						})
 					}
@@ -475,7 +465,7 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 		result["tools"] = newTools
 	}
 
-	if toolChoice, ok := result["tool_choice"].(map[string]interface{}); ok {
+	if toolChoice, ok := result["tool_choice"].(map[string]any); ok {
 		if choiceType, ok := toolChoice["type"].(string); ok {
 			if choiceType == "auto" {
 				result["tool_choice"] = "auto"
@@ -483,9 +473,9 @@ func FilterToOpenAIFormat(body map[string]interface{}, opts FilterToOpenAIFormat
 				result["tool_choice"] = "required"
 			} else if choiceType == "tool" {
 				if name, ok := toolChoice["name"].(string); ok {
-					result["tool_choice"] = map[string]interface{}{
+					result["tool_choice"] = map[string]any{
 						"type":     "function",
-						"function": map[string]interface{}{"name": name},
+						"function": map[string]any{"name": name},
 					}
 				}
 			}

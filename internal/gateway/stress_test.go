@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,7 +16,6 @@ import (
 	"testing"
 	"time"
 
-	json "github.com/goccy/go-json"
 	"go.uber.org/goleak"
 
 	"omniroute/internal/store"
@@ -242,6 +242,10 @@ func TestStress_200ConcurrentSlowStreamsWithRandomAborts(t *testing.T) {
 	defer upstream.Close()
 
 	gw, db, writer, gwSrv := newStressGatewayServer(t, upstream.URL, true)
+	defer db.Close()
+	defer gwSrv.Close()
+	defer gw.Close()
+	defer writer.Close()
 
 	client := &http.Client{
 		Timeout: 20 * time.Second,
@@ -250,6 +254,7 @@ func TestStress_200ConcurrentSlowStreamsWithRandomAborts(t *testing.T) {
 			MaxIdleConnsPerHost: 256,
 		},
 	}
+	defer client.CloseIdleConnections()
 
 	baselineGoroutines := runtime.NumGoroutine()
 

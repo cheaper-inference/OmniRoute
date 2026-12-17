@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -48,9 +49,8 @@ func TestFusionHandler_BasicPanel(t *testing.T) {
 		{ModelString: "model-3", Target: &ComboTarget{Model: "model-3"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	result, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	result, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestFusionHandler_SingleModel(t *testing.T) {
 		callCount++
 		resp := map[string]any{
 			"choices": []any{
-					map[string]any{"message": map[string]any{"content": "Single model answer"}},
+				map[string]any{"message": map[string]any{"content": "Single model answer"}},
 			},
 		}
 		data, _ := json.Marshal(resp)
@@ -90,9 +90,8 @@ func TestFusionHandler_SingleModel(t *testing.T) {
 		{ModelString: "model-1", Target: &ComboTarget{Model: "model-1"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	result, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	result, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -125,13 +124,12 @@ func TestFusionHandler_MaxPanelLimit(t *testing.T) {
 
 	// Create 5 models (exceeds maxPanel=2)
 	models := make([]FusionModel, 5)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		models[i] = FusionModel{ModelString: "model-" + string(rune('1'+i)), Target: &ComboTarget{Model: "model-" + string(rune('1'+i))}}
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err == nil {
 		t.Fatal("expected error for oversized panel")
 	}
@@ -164,8 +162,7 @@ func TestFusionHandler_ToolBearingRequest(t *testing.T) {
 	// Request with tools and tool_choice not "none"
 	body := []byte(`{"messages":[{"role":"user","content":"test"}],"tools":[{"type":"function","function":{"name":"test"}}],"tool_choice":"auto"}`)
 
-	ctx := context.Background()
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "judge-model", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "judge-model", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -199,8 +196,7 @@ func TestFusionHandler_ToolChoiceNone(t *testing.T) {
 	// Request with tools but tool_choice: "none" - should NOT be tool-bearing
 	body := []byte(`{"messages":[{"role":"user","content":"test"}],"tools":[{"type":"function","function":{"name":"test"}}],"tool_choice":"none"}`)
 
-	ctx := context.Background()
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -237,9 +233,8 @@ func TestFusionHandler_PanelTimeout(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err == nil {
 		t.Fatal("expected error due to timeout")
 	}
@@ -278,7 +273,7 @@ func TestFusionHandler_QuorumGrace(t *testing.T) {
 	}
 
 	config := &FusionConfig{
-		MinPanel:           1, // Quorum of 1
+		MinPanel:           1,  // Quorum of 1
 		StragglerGraceMs:   50, // 50ms grace
 		PanelHardTimeoutMs: 5000,
 		MaxPanel:           40,
@@ -291,9 +286,8 @@ func TestFusionHandler_QuorumGrace(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	result, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	result, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -339,9 +333,8 @@ func TestFusionHandler_AllPanelFail(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, nil)
 	if err == nil {
 		t.Fatal("expected error when all panel models fail")
 	}
@@ -374,9 +367,8 @@ func TestFusionHandler_ExplicitJudge(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "explicit-judge", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "explicit-judge", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -420,9 +412,8 @@ func TestFusionHandler_SingleSurvivorWithExplicitJudge(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "explicit-judge", nil, nil)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "explicit-judge", nil, nil)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -465,9 +456,8 @@ func TestFusionHandler_AdmissionCheck(t *testing.T) {
 		return target.ConnectionID != "c2", nil
 	}
 
-	ctx := context.Background()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
-	_, err := handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, admissionCheck)
+	_, err := handler.HandleFusionChat(t.Context(), body, models, "test-combo", "", nil, admissionCheck)
 	if err != nil {
 		t.Fatalf("HandleFusionChat failed: %v", err)
 	}
@@ -475,19 +465,12 @@ func TestFusionHandler_AdmissionCheck(t *testing.T) {
 	// Should only call model-1, model-3 (panel) + judge = 3 calls
 	// model-2 should be skipped
 	callOrderMu.Lock()
-	foundModel2 := false
-	for _, m := range callOrder {
-		if m == "model-2" {
-			foundModel2 = true
-			break
-		}
-	}
+	foundModel2 := slices.Contains(callOrder, "model-2")
 	callOrderMu.Unlock()
 	if foundModel2 {
 		t.Errorf("model-2 should have been skipped by admission check, but was called: %v", callOrder)
 	}
 }
-
 
 func TestFusionHandler_ConcurrentAccess(t *testing.T) {
 	defer goleak.VerifyNone(t)
@@ -495,7 +478,6 @@ func TestFusionHandler_ConcurrentAccess(t *testing.T) {
 	callCount := atomic.Int32{}
 	handleSingle := func(ctx context.Context, target *ComboTarget, body []byte) ([]byte, error) {
 		callCount.Add(1)
-		time.Sleep(10 * time.Millisecond)
 		resp := map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": "Answer"}}}}
 		data, _ := json.Marshal(resp)
 		return data, nil
@@ -510,17 +492,18 @@ func TestFusionHandler_ConcurrentAccess(t *testing.T) {
 		{ModelString: "model-2", Target: &ComboTarget{Model: "model-2"}},
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	body := []byte(`{"messages":[{"role":"user","content":"test"}]}`)
 
+	start := make(chan struct{})
 	var wg sync.WaitGroup
-	for i := 0; i < 10; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range 10 {
+		wg.Go(func() {
+			<-start
 			_, _ = handler.HandleFusionChat(ctx, body, models, "test-combo", "", nil, nil)
-		}()
+		})
 	}
+	close(start)
 
 	wg.Wait()
 	// 10 concurrent requests * 3 calls each (2 panel + 1 judge) = 30
@@ -578,27 +561,27 @@ func TestFusionHandler_ExtractPanelText(t *testing.T) {
 		expected string
 	}{
 		{
-			name: "OpenAI chat completion",
+			name:     "OpenAI chat completion",
 			response: []byte(`{"choices":[{"message":{"content":"Hello world"}}]}`),
 			expected: "Hello world",
 		},
 		{
-			name: "OpenAI chat completion with delta",
+			name:     "OpenAI chat completion with delta",
 			response: []byte(`{"choices":[{"delta":{"content":"Streaming content"}}]}`),
 			expected: "Streaming content",
 		},
 		{
-			name: "Claude messages",
+			name:     "Claude messages",
 			response: []byte(`{"content":[{"type":"text","text":"Claude response"}]}`),
 			expected: "Claude response",
 		},
 		{
-			name: "Gemini",
+			name:     "Gemini",
 			response: []byte(`{"candidates":[{"content":{"parts":[{"text":"Gemini answer"}]}}]}`),
 			expected: "Gemini answer",
 		},
 		{
-			name: "OpenAI Responses API",
+			name:     "OpenAI Responses API",
 			response: []byte(`{"output":[{"content":[{"text":"Responses API answer"}]}]}`),
 			expected: "Responses API answer",
 		},
@@ -670,28 +653,28 @@ func TestFusionHandler_AppendUserTurn(t *testing.T) {
 		expected int // expected number of messages/turns after append
 	}{
 		{
-			name: "messages array",
-			body: map[string]any{"messages": []any{map[string]any{"role": "user", "content": "Hello"}}},
+			name:     "messages array",
+			body:     map[string]any{"messages": []any{map[string]any{"role": "user", "content": "Hello"}}},
 			expected: 2,
 		},
 		{
-			name: "input array",
-			body: map[string]any{"input": []any{map[string]any{"role": "user", "content": "Hello"}}},
+			name:     "input array",
+			body:     map[string]any{"input": []any{map[string]any{"role": "user", "content": "Hello"}}},
 			expected: 2,
 		},
 		{
-			name: "contents array",
-			body: map[string]any{"contents": []any{map[string]any{"role": "user", "parts": []any{map[string]any{"text": "Hello"}}}}},
+			name:     "contents array",
+			body:     map[string]any{"contents": []any{map[string]any{"role": "user", "parts": []any{map[string]any{"text": "Hello"}}}}},
 			expected: 2,
 		},
 		{
-			name: "input string",
-			body: map[string]any{"input": "Hello"},
+			name:     "input string",
+			body:     map[string]any{"input": "Hello"},
 			expected: 2,
 		},
 		{
-			name: "empty body",
-			body: map[string]any{},
+			name:     "empty body",
+			body:     map[string]any{},
 			expected: 1,
 		},
 	}
@@ -715,6 +698,6 @@ func TestFusionHandler_AppendUserTurn(t *testing.T) {
 // mockFusionLogger implements FusionLogger for testing.
 type mockFusionLogger struct{}
 
-func (mockFusionLogger) Info(category, message string, fields map[string]any) {}
+func (mockFusionLogger) Info(category, message string, fields map[string]any)  {}
 func (mockFusionLogger) Warn(category, message string, fields map[string]any)  {}
 func (mockFusionLogger) Error(category, message string, fields map[string]any) {}

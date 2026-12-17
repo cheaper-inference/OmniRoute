@@ -1,16 +1,17 @@
 package translator
 
 import (
+	"slices"
 	"testing"
 )
 
 func TestRegistryRegisterAndGet(t *testing.T) {
 	// Register a test translator.
-	requestFn := func(model string, body map[string]interface{}, stream bool, credentials map[string]interface{}) (map[string]interface{}, error) {
-		return map[string]interface{}{"translated": true}, nil
+	requestFn := func(model string, body map[string]any, stream bool, credentials map[string]any) (map[string]any, error) {
+		return map[string]any{"translated": true}, nil
 	}
-	responseFn := func(chunk map[string]interface{}, state map[string]interface{}) (map[string]interface{}, error) {
-		return map[string]interface{}{"translated": true}, nil
+	responseFn := func(chunk map[string]any, state map[string]any) (map[string]any, error) {
+		return map[string]any{"translated": true}, nil
 	}
 
 	Register("test-from", "test-to", requestFn, responseFn)
@@ -27,7 +28,7 @@ func TestRegistryRegisterAndGet(t *testing.T) {
 	}
 
 	// Test calling the translators.
-	reqResult, err := reqTranslator("test-model", map[string]interface{}{}, false, nil)
+	reqResult, err := reqTranslator("test-model", map[string]any{}, false, nil)
 	if err != nil {
 		t.Fatalf("Request translator error: %v", err)
 	}
@@ -35,7 +36,7 @@ func TestRegistryRegisterAndGet(t *testing.T) {
 		t.Errorf("Request translator result = %v, want translated=true", reqResult)
 	}
 
-	respResult, err := respTranslator(map[string]interface{}{}, map[string]interface{}{})
+	respResult, err := respTranslator(map[string]any{}, map[string]any{})
 	if err != nil {
 		t.Fatalf("Response translator error: %v", err)
 	}
@@ -73,35 +74,23 @@ func TestRegistrySameFormat(t *testing.T) {
 }
 
 func TestRegisteredPairs(t *testing.T) {
-	Register("from1", "to1", func(model string, body map[string]interface{}, stream bool, credentials map[string]interface{}) (map[string]interface{}, error) {
+	Register("from1", "to1", func(model string, body map[string]any, stream bool, credentials map[string]any) (map[string]any, error) {
 		return nil, nil
 	}, nil)
 
-	Register("from2", "to2", nil, func(chunk map[string]interface{}, state map[string]interface{}) (map[string]interface{}, error) {
+	Register("from2", "to2", nil, func(chunk map[string]any, state map[string]any) (map[string]any, error) {
 		return nil, nil
 	})
 
 	reqPairs := RegisteredRequestPairs()
 	respPairs := RegisteredResponsePairs()
 
-	foundReq := false
-	for _, p := range reqPairs {
-		if p == "from1:to1" {
-			foundReq = true
-			break
-		}
-	}
+	foundReq := slices.Contains(reqPairs, "from1:to1")
 	if !foundReq {
 		t.Errorf("RegisteredRequestPairs missing from1:to1, got %v", reqPairs)
 	}
 
-	foundResp := false
-	for _, p := range respPairs {
-		if p == "from2:to2" {
-			foundResp = true
-			break
-		}
-	}
+	foundResp := slices.Contains(respPairs, "from2:to2")
 	if !foundResp {
 		t.Errorf("RegisteredResponsePairs missing from2:to2, got %v", respPairs)
 	}
@@ -112,10 +101,10 @@ func TestConcurrentRegistryAccess(t *testing.T) {
 	done := make(chan bool, 100)
 
 	// Concurrent writers.
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		go func(n int) {
 			Register("from"+string(rune('0'+n%10)), "to"+string(rune('0'+n%10)),
-				func(model string, body map[string]interface{}, stream bool, credentials map[string]interface{}) (map[string]interface{}, error) {
+				func(model string, body map[string]any, stream bool, credentials map[string]any) (map[string]any, error) {
 					return nil, nil
 				}, nil)
 			done <- true
@@ -123,7 +112,7 @@ func TestConcurrentRegistryAccess(t *testing.T) {
 	}
 
 	// Concurrent readers.
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		go func() {
 			GetRequestTranslator("from0", "to0")
 			GetResponseTranslator("from0", "to0")
@@ -132,7 +121,7 @@ func TestConcurrentRegistryAccess(t *testing.T) {
 	}
 
 	// Wait for all goroutines.
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		<-done
 	}
 }
@@ -140,9 +129,9 @@ func TestConcurrentRegistryAccess(t *testing.T) {
 // BenchmarkGetRequestTranslator benchmarks request translator lookup (T2.1 microbenchmark).
 func BenchmarkGetRequestTranslator(b *testing.B) {
 	// Pre-register some translators.
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		Register("from"+string(rune('0'+i%10)), "to"+string(rune('0'+i%10)),
-			func(model string, body map[string]interface{}, stream bool, credentials map[string]interface{}) (map[string]interface{}, error) {
+			func(model string, body map[string]any, stream bool, credentials map[string]any) (map[string]any, error) {
 				return nil, nil
 			}, nil)
 	}
@@ -156,10 +145,10 @@ func BenchmarkGetRequestTranslator(b *testing.B) {
 // BenchmarkGetResponseTranslator benchmarks response translator lookup (T2.1 microbenchmark).
 func BenchmarkGetResponseTranslator(b *testing.B) {
 	// Pre-register some translators.
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		Register("from"+string(rune('0'+i%10)), "to"+string(rune('0'+i%10)),
 			nil,
-			func(chunk map[string]interface{}, state map[string]interface{}) (map[string]interface{}, error) {
+			func(chunk map[string]any, state map[string]any) (map[string]any, error) {
 				return nil, nil
 			})
 	}
@@ -173,12 +162,12 @@ func BenchmarkGetResponseTranslator(b *testing.B) {
 // BenchmarkRegistryConcurrentRead benchmarks concurrent registry reads (T2.1 microbenchmark).
 func BenchmarkRegistryConcurrentRead(b *testing.B) {
 	// Pre-register translators.
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		Register("from"+string(rune('0'+i%10)), "to"+string(rune('0'+i%10)),
-			func(model string, body map[string]interface{}, stream bool, credentials map[string]interface{}) (map[string]interface{}, error) {
+			func(model string, body map[string]any, stream bool, credentials map[string]any) (map[string]any, error) {
 				return nil, nil
 			},
-			func(chunk map[string]interface{}, state map[string]interface{}) (map[string]interface{}, error) {
+			func(chunk map[string]any, state map[string]any) (map[string]any, error) {
 				return nil, nil
 			})
 	}

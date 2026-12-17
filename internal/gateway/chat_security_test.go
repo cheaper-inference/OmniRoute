@@ -1,10 +1,12 @@
 package gateway
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"go.uber.org/goleak"
@@ -94,4 +96,73 @@ func TestGateway_BifrostNonJSON4xxUsesDefaultErrorMessage(t *testing.T) {
 	if !strings.Contains(body, `"Invalid request"`) {
 		t.Fatalf("expected default 400 message, got: %s", body)
 	}
+}
+
+func TestGateway_BifrostAndFallbackProxyBoundedDrain(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	oversized := bytes.Repeat([]byte("X"), (1<<20)+2048)
+
+	t.Run("Bifrost 5xx and oversized 4xx drain boundedly", func(t *testing.T) {
+		var returnStatus atomic.Int32
+		returnStatus.Store(http.StatusInternalServerError)
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(int(returnStatus.Load()))
+			_, _ = w.Write(oversized)
+		}))
+		defer srv.Close()
+
+		bc := NewBifrostClient(BifrostConfig{
+			BaseURL: srv.URL,
+			Enabled: true,
+			Backend: "auto",
+		})
+		defer bc.client.CloseIdleConnections()
+
+		// 5xx falls back cleanly after draining up to 64KiB.
+		req500 := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{}`))
+		rec500 := httptest.NewRecorder()
+		handled, _, reason := bc.TryForward(rec500, req500, []byte(`{}`), "/v1/chat/completions", "corr-500", false)
+		if handled || reason != "bifrost-error" {
+			t.Fatalf("5xx TryForward = (handled=%v, reason=%q), want (false, bifrost-error)", handled, reason)
+		}
+
+		// Clear cooldown and test oversized non-JSON 4xx.
+		bc.clearFailure(bc.cooldownKey("/v1/chat/completions"))
+		returnStatus.Store(http.StatusBadRequest)
+
+		req400 := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{}`))
+		rec400 := httptest.NewRecorder()
+		handled, _, _ = bc.TryForward(rec400, req400, []byte(`{}`), "/v1/chat/completions", "corr-400", false)
+		if !handled || rec400.Code != http.StatusBadRequest {
+			t.Fatalf("4xx TryForward = (handled=%v, code=%d), want (true, 400)", handled, rec400.Code)
+		}
+		if !strings.Contains(rec400.Body.String(), `"Invalid request"`) {
+			t.Fatalf("expected sanitized default 400 envelope, got %s", rec400.Body.String())
+		}
+	})
+
+	t.Run("FallbackProxy HEAD drains boundedly with empty body", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(oversized)
+		}))
+		defer srv.Close()
+
+		fp := NewFallbackProxyWithBaseURL(srv.URL)
+		defer fp.client.CloseIdleConnections()
+
+		req := httptest.NewRequest(http.MethodHead, "/api/v1/models", nil)
+		rec := httptest.NewRecorder()
+		fp.ProxyRequest(rec, req, "models", nil, "corr-head")
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("HEAD status = %d, want 200", rec.Code)
+		}
+		if rec.Body.Len() != 0 {
+			t.Fatalf("HEAD body len = %d, want 0", rec.Body.Len())
+		}
+	})
 }

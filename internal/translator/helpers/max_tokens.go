@@ -19,7 +19,7 @@ type AdjustMaxTokensOptions struct {
 
 // AdjustMaxTokens adjusts max_tokens based on request context.
 // Kept in sync with open-sse/translator/helpers/maxTokensHelper.ts adjustMaxTokens.
-func AdjustMaxTokens(body map[string]interface{}, options AdjustMaxTokensOptions) int {
+func AdjustMaxTokens(body map[string]any, options AdjustMaxTokensOptions) int {
 	requestedMaxTokens := getIntOrZero(body["max_tokens"])
 	if requestedMaxTokens == 0 {
 		requestedMaxTokens = getIntOrZero(body["max_completion_tokens"])
@@ -35,7 +35,7 @@ func AdjustMaxTokens(body map[string]interface{}, options AdjustMaxTokensOptions
 	// Auto-increase for tool calling to prevent truncated arguments.
 	// Tool calls with large content (like writing files) need more tokens.
 	if !(options.HonorExplicitCap && hasExplicitCap) {
-		if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
+		if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
 			if maxTokens < DefaultMinTokens {
 				maxTokens = DefaultMinTokens
 			}
@@ -48,7 +48,7 @@ func AdjustMaxTokens(body map[string]interface{}, options AdjustMaxTokensOptions
 	return maxTokens
 }
 
-func getIntOrZero(v interface{}) int {
+func getIntOrZero(v any) int {
 	switch val := v.(type) {
 	case int:
 		return val

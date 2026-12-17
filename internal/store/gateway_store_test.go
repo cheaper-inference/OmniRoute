@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -995,5 +996,50 @@ func TestGatewayUsageWriterWithTTFTAndOwnedDB(t *testing.T) {
 	}
 	if !gotTTFT.Valid || gotTTFT.V != 37 {
 		t.Errorf("ttft_ms = %+v, want 37", gotTTFT)
+	}
+}
+
+func TestGatewayStoreSchemaOnceNotPoisonedByCanceledContext(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "storage.sqlite")
+	db := openSnapshotGatewayDB(t, dbPath)
+	defer db.Close()
+
+	if _, err := db.ExecContext(t.Context(), "ALTER TABLE api_keys ADD COLUMN key_hash TEXT"); err != nil {
+		t.Fatalf("ALTER TABLE api_keys: %v", err)
+	}
+	if _, err := db.ExecContext(t.Context(), "ALTER TABLE call_logs ADD COLUMN ttft_ms INTEGER DEFAULT NULL"); err != nil {
+		t.Fatalf("ALTER TABLE call_logs: %v", err)
+	}
+
+	canceledCtx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	gs := NewGatewayStore(db)
+	cols := gs.inspectAPIKeyColumns(canceledCtx)
+	if !cols["key_hash"] {
+		t.Fatalf("inspectAPIKeyColumns with pre-canceled ctx poisoned sync.Once: cols=%v", cols)
+	}
+
+	sum := sha256.Sum256([]byte("sk-once-test"))
+	hashHex := hex.EncodeToString(sum[:])
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, name, key, key_hash, created_at)
+		VALUES ('ak-once', 'Once Key', 'sk-prefix', ?, '2026-01-01T00:00:00Z')
+	`, hashHex); err != nil {
+		t.Fatalf("insert api_key: %v", err)
+	}
+	ak, err := gs.GetGatewayAPIKeyByHashOrRaw(t.Context(), hashHex, "")
+	if err != nil || ak == nil || ak.ID != "ak-once" {
+		t.Fatalf("GetGatewayAPIKeyByHashOrRaw after pre-canceled probe = (%+v, %v), want ak-once", ak, err)
+	}
+
+	writer := NewGatewayUsageWriter(db, WithFlushSize(1), WithFlushInterval(time.Second))
+	defer writer.Close()
+
+	if !writer.detectCallLogsTTFT(canceledCtx) {
+		t.Fatal("detectCallLogsTTFT with pre-canceled ctx poisoned sync.Once (returned false)")
 	}
 }

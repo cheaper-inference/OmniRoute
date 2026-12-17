@@ -114,7 +114,7 @@ func TestCooldownTracker_ProviderWindowGate(t *testing.T) {
 	// Need 5 failures within 5 minutes to trigger provider cooldown
 
 	// 4 failures should NOT trigger cooldown
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		ct.RecordProviderCooldown("openai", "", nil)
 	}
 	if ct.IsProviderInCooldown("openai", "", nil) {
@@ -141,7 +141,7 @@ func TestCooldownTracker_ProviderWindowExpiry(t *testing.T) {
 	defer ct.Stop()
 
 	// Record 5 failures quickly
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		ct.RecordProviderCooldown("openai", "", nil)
 	}
 	if !ct.IsProviderInCooldown("openai", "", nil) {
@@ -234,13 +234,13 @@ func TestCooldownTracker_Concurrent(t *testing.T) {
 	const goroutines = 100
 	const iterations = 100
 
-	for i := 0; i < goroutines; i++ {
+	for i := range goroutines {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
 			provider := "provider-" + string(rune('a'+id%26))
 			conn := "conn-" + string(rune('a'+id%10))
-			for j := 0; j < iterations; j++ {
+			for range iterations {
 				ct.RecordProviderCooldown(provider, conn, nil)
 				_ = ct.IsProviderInCooldown(provider, conn, nil)
 				_ = ct.GetRemainingCooldownMs(provider, conn, nil)
@@ -300,7 +300,7 @@ func TestCooldownTracker_ProviderCategories(t *testing.T) {
 	}
 
 	// anthropic (apikey) threshold=5
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		ct.RecordProviderCooldown("anthropic", "", nil)
 	}
 	if ct.IsProviderInCooldown("anthropic", "", nil) {
@@ -347,7 +347,7 @@ func TestCooldownTracker_MaxExponentCap(t *testing.T) {
 	}
 
 	// Record many failures to hit exponent cap
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		ct.RecordProviderCooldown("openai", "conn-1", settings)
 	}
 
@@ -356,4 +356,34 @@ func TestCooldownTracker_MaxExponentCap(t *testing.T) {
 	if remaining > 101000 {
 		t.Errorf("cooldown should be capped at maxCooldownMs, got %d", remaining)
 	}
+}
+
+func TestCooldownTracker_ConcurrentProviderAndConnectionReads(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	ct := NewCooldownTracker(nil, nil)
+	defer ct.Stop()
+
+	var wg sync.WaitGroup
+	for i := range 32 {
+		wg.Go(func() {
+			provider := "provider-" + string(rune('a'+i%4))
+			conn := ""
+			if i%2 == 0 {
+				conn = "conn-" + string(rune('a'+i%3))
+			}
+			for j := range 50 {
+				ct.RecordProviderCooldown(provider, conn, nil)
+				_ = ct.IsProviderInCooldown(provider, conn, nil)
+				_ = ct.GetRemainingCooldownMs(provider, conn, nil)
+				if j%10 == 0 {
+					ct.RecordProviderSuccess(provider, conn)
+				}
+				if j%25 == 0 {
+					_ = ct.GetCooldownEntryCount()
+				}
+			}
+		})
+	}
+	wg.Wait()
 }

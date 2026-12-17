@@ -9,7 +9,7 @@ import (
 	"omniroute/internal/translator/response/shared"
 )
 
-func geminiToClaudeResponse(chunk map[string]interface{}, state map[string]interface{}) (map[string]interface{}, error) {
+func geminiToClaudeResponse(chunk map[string]any, state map[string]any) (map[string]any, error) {
 	events, err := geminiToClaudeResponseEvents(chunk, state)
 	if err != nil || len(events) == 0 {
 		return nil, err
@@ -17,27 +17,27 @@ func geminiToClaudeResponse(chunk map[string]interface{}, state map[string]inter
 	return events[0], nil
 }
 
-func geminiToClaudeResponseEvents(chunk, state map[string]interface{}) ([]map[string]interface{}, error) {
+func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any, error) {
 	if chunk == nil {
 		return nil, nil
 	}
 	if state == nil {
-		state = make(map[string]interface{})
+		state = make(map[string]any)
 	}
 	response := chunk
-	if wrapped, ok := chunk["response"].(map[string]interface{}); ok {
+	if wrapped, ok := chunk["response"].(map[string]any); ok {
 		response = wrapped
 	}
-	candidates, _ := response["candidates"].([]interface{})
+	candidates, _ := response["candidates"].([]any)
 	if len(candidates) == 0 || state["claudeFinished"] == true {
 		return nil, nil
 	}
-	candidate, _ := candidates[0].(map[string]interface{})
+	candidate, _ := candidates[0].(map[string]any)
 	if candidate == nil {
 		return nil, nil
 	}
 
-	events := make([]map[string]interface{}, 0, 8)
+	events := make([]map[string]any, 0, 8)
 	if state["messageId"] == nil {
 		messageID := shared.GetString(response, "responseId", "msg_"+helpers.CurrentTimestampString())
 		model := shared.GetString(response, "modelVersion", "gemini")
@@ -45,42 +45,42 @@ func geminiToClaudeResponseEvents(chunk, state map[string]interface{}) ([]map[st
 		state["model"] = model
 		state["nextBlockIndex"] = 0
 		state["openTextBlock"] = false
-		events = append(events, map[string]interface{}{
+		events = append(events, map[string]any{
 			"type": "message_start",
-			"message": map[string]interface{}{
+			"message": map[string]any{
 				"id": messageID, "type": "message", "role": "assistant", "model": model,
-				"content": []interface{}{}, "stop_reason": nil, "stop_sequence": nil,
-				"usage": map[string]interface{}{"input_tokens": 0, "output_tokens": 0},
+				"content": []any{}, "stop_reason": nil, "stop_sequence": nil,
+				"usage": map[string]any{"input_tokens": 0, "output_tokens": 0},
 			},
 		})
 	}
 
-	content, _ := candidate["content"].(map[string]interface{})
-	if parts, ok := content["parts"].([]interface{}); ok {
+	content, _ := candidate["content"].(map[string]any)
+	if parts, ok := content["parts"].([]any); ok {
 		for _, raw := range parts {
-			part, ok := raw.(map[string]interface{})
+			part, ok := raw.(map[string]any)
 			if !ok {
 				continue
 			}
 			if text, ok := part["text"].(string); ok && text != "" {
 				if part["thought"] == true {
 					if state["openTextBlock"] == true {
-						events = append(events, map[string]interface{}{
+						events = append(events, map[string]any{
 							"type": "content_block_stop", "index": state["textBlockIndex"],
 						})
 						state["openTextBlock"] = false
 					}
 					index := nextGeminiClaudeBlockIndex(state)
 					events = append(events,
-						map[string]interface{}{
+						map[string]any{
 							"type": "content_block_start", "index": index,
-							"content_block": map[string]interface{}{"type": "thinking", "thinking": "", "signature": ""},
+							"content_block": map[string]any{"type": "thinking", "thinking": "", "signature": ""},
 						},
-						map[string]interface{}{
+						map[string]any{
 							"type": "content_block_delta", "index": index,
-							"delta": map[string]interface{}{"type": "thinking_delta", "thinking": text},
+							"delta": map[string]any{"type": "thinking_delta", "thinking": text},
 						},
-						map[string]interface{}{"type": "content_block_stop", "index": index},
+						map[string]any{"type": "content_block_stop", "index": index},
 					)
 					continue
 				}
@@ -89,25 +89,25 @@ func geminiToClaudeResponseEvents(chunk, state map[string]interface{}) ([]map[st
 					index = nextGeminiClaudeBlockIndex(state)
 					state["openTextBlock"] = true
 					state["textBlockIndex"] = index
-					events = append(events, map[string]interface{}{
+					events = append(events, map[string]any{
 						"type": "content_block_start", "index": index,
-						"content_block": map[string]interface{}{"type": "text", "text": ""},
+						"content_block": map[string]any{"type": "text", "text": ""},
 					})
 				} else {
 					index = shared.GetInt(state, "textBlockIndex", 0)
 				}
-				events = append(events, map[string]interface{}{
+				events = append(events, map[string]any{
 					"type": "content_block_delta", "index": index,
-					"delta": map[string]interface{}{"type": "text_delta", "text": text},
+					"delta": map[string]any{"type": "text_delta", "text": text},
 				})
 				continue
 			}
-			call, ok := part["functionCall"].(map[string]interface{})
+			call, ok := part["functionCall"].(map[string]any)
 			if !ok {
 				continue
 			}
 			if state["openTextBlock"] == true {
-				events = append(events, map[string]interface{}{
+				events = append(events, map[string]any{
 					"type": "content_block_stop", "index": state["textBlockIndex"],
 				})
 				state["openTextBlock"] = false
@@ -119,32 +119,32 @@ func geminiToClaudeResponseEvents(chunk, state map[string]interface{}) ([]map[st
 			}
 			args := call["args"]
 			if args == nil {
-				args = map[string]interface{}{}
+				args = map[string]any{}
 			}
 			encoded, err := json.Marshal(args)
 			if err != nil {
 				return nil, err
 			}
 			events = append(events,
-				map[string]interface{}{
+				map[string]any{
 					"type": "content_block_start", "index": index,
-					"content_block": map[string]interface{}{
+					"content_block": map[string]any{
 						"type": "tool_use", "id": toolID,
-						"name": shared.GetString(call, "name", ""), "input": map[string]interface{}{},
+						"name": shared.GetString(call, "name", ""), "input": map[string]any{},
 					},
 				},
-				map[string]interface{}{
+				map[string]any{
 					"type": "content_block_delta", "index": index,
-					"delta": map[string]interface{}{"type": "input_json_delta", "partial_json": string(encoded)},
+					"delta": map[string]any{"type": "input_json_delta", "partial_json": string(encoded)},
 				},
-				map[string]interface{}{"type": "content_block_stop", "index": index},
+				map[string]any{"type": "content_block_stop", "index": index},
 			)
 		}
 	}
 
 	if finish, ok := candidate["finishReason"].(string); ok && finish != "" {
 		if state["openTextBlock"] == true {
-			events = append(events, map[string]interface{}{
+			events = append(events, map[string]any{
 				"type": "content_block_stop", "index": state["textBlockIndex"],
 			})
 			state["openTextBlock"] = false
@@ -156,23 +156,23 @@ func geminiToClaudeResponseEvents(chunk, state map[string]interface{}) ([]map[st
 		case "SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
 			stopReason = "refusal"
 		}
-		usage := map[string]interface{}{"input_tokens": 0, "output_tokens": 0}
-		if raw, ok := response["usageMetadata"].(map[string]interface{}); ok {
+		usage := map[string]any{"input_tokens": 0, "output_tokens": 0}
+		if raw, ok := response["usageMetadata"].(map[string]any); ok {
 			usage["input_tokens"] = shared.NormalizeTokenCount(raw["promptTokenCount"])
 			usage["output_tokens"] = shared.NormalizeTokenCount(raw["candidatesTokenCount"])
 		}
 		events = append(events,
-			map[string]interface{}{
-				"type": "message_delta", "delta": map[string]interface{}{"stop_reason": stopReason}, "usage": usage,
+			map[string]any{
+				"type": "message_delta", "delta": map[string]any{"stop_reason": stopReason}, "usage": usage,
 			},
-			map[string]interface{}{"type": "message_stop"},
+			map[string]any{"type": "message_stop"},
 		)
 		state["claudeFinished"] = true
 	}
 	return events, nil
 }
 
-func nextGeminiClaudeBlockIndex(state map[string]interface{}) int {
+func nextGeminiClaudeBlockIndex(state map[string]any) int {
 	index := shared.GetInt(state, "nextBlockIndex", 0)
 	state["nextBlockIndex"] = index + 1
 	return index

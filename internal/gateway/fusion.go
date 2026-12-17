@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -33,21 +35,21 @@ func DefaultFusionConfig() *FusionConfig {
 
 // FusionModel represents a model in the fusion panel.
 type FusionModel struct {
-	Target        *ComboTarget
-	ModelString   string
+	Target          *ComboTarget
+	ModelString     string
 	IsExplicitJudge bool
 }
 
 // FusionPanelResult represents the result from a panel member.
 type FusionPanelResult struct {
-	Model        string
-	Target       *ComboTarget
-	Text         string
-	Error        error
-	TimedOut     bool
-	StatusCode   int
-	Response     []byte
-	Reason       string
+	Model      string
+	Target     *ComboTarget
+	Text       string
+	Error      error
+	TimedOut   bool
+	StatusCode int
+	Response   []byte
+	Reason     string
 }
 
 // FusionJudgeResult represents the result from the judge model.
@@ -73,7 +75,7 @@ type FusionLogger interface {
 // noopFusionLogger is a no-op logger implementation.
 type noopFusionLogger struct{}
 
-func (noopFusionLogger) Info(category, message string, fields map[string]any) {}
+func (noopFusionLogger) Info(category, message string, fields map[string]any)  {}
 func (noopFusionLogger) Warn(category, message string, fields map[string]any)  {}
 func (noopFusionLogger) Error(category, message string, fields map[string]any) {}
 
@@ -125,9 +127,9 @@ func (fh *FusionHandler) HandleFusionChat(
 	panelToDispatch := panel
 	if perTargetAdmission != nil {
 		admissionResults := make(chan struct {
-			model     FusionModel
-			admitted  bool
-			err       error
+			model    FusionModel
+			admitted bool
+			err      error
 		}, len(panel))
 
 		var wg sync.WaitGroup
@@ -137,9 +139,9 @@ func (fh *FusionHandler) HandleFusionChat(
 				defer wg.Done()
 				admitted, err := perTargetAdmission(ctx, m.Target, body)
 				admissionResults <- struct {
-					model     FusionModel
-					admitted  bool
-					err       error
+					model    FusionModel
+					admitted bool
+					err      error
 				}{m, admitted, err}
 			}(model)
 		}
@@ -175,13 +177,7 @@ func (fh *FusionHandler) HandleFusionChat(
 	}
 
 	// Determine minPanel (at least 1, at most panel size)
-	minPanel := fh.config.MinPanel
-	if minPanel < 1 {
-		minPanel = 1
-	}
-	if minPanel > len(panelToDispatch) {
-		minPanel = len(panelToDispatch)
-	}
+	minPanel := min(max(fh.config.MinPanel, 1), len(panelToDispatch))
 
 	// Determine judge model
 	hasExplicitJudge := judgeModel != "" && judgeModel != "auto"
@@ -334,22 +330,24 @@ func (fh *FusionHandler) collectPanel(
 	body []byte,
 	minPanel int,
 ) []FusionPanelResult {
+	if len(panel) == 0 {
+		return nil
+	}
 	results := make([]FusionPanelResult, len(panel))
 	var mu sync.Mutex
-	var settled int32
-	var okCount int32
+	var settled atomic.Int32
+	var okCount atomic.Int32
 	finished := false
 	var graceTimer *time.Timer
 	var hardTimer *time.Timer
 
+	panelCtx, cancelPanel := context.WithCancel(ctx)
+	defer cancelPanel()
+
 	// Use a done channel to signal completion
 	done := make(chan struct{})
 
-	// Create hardTimer with a wrapper that uses the mutex
-	mu.Lock()
-	hardTimer = time.AfterFunc(time.Duration(fh.config.PanelHardTimeoutMs)*time.Millisecond, func() {
-		mu.Lock()
-		defer mu.Unlock()
+	finishLocked := func() {
 		if finished {
 			return
 		}
@@ -361,12 +359,20 @@ func (fh *FusionHandler) collectPanel(
 			graceTimer.Stop()
 		}
 		close(done)
+		cancelPanel()
+	}
+
+	// Create hardTimer with a wrapper that uses the mutex
+	mu.Lock()
+	hardTimer = time.AfterFunc(time.Duration(fh.config.PanelHardTimeoutMs)*time.Millisecond, func() {
+		mu.Lock()
+		defer mu.Unlock()
+		finishLocked()
 	})
 	mu.Unlock()
 
-	eg, egCtx := errgroup.WithContext(ctx)
+	eg, egCtx := errgroup.WithContext(panelCtx)
 	for i, model := range panel {
-		i, model := i, model // capture loop variables
 		eg.Go(func() error {
 			// Dispatch with timeout
 			resp, err := fh.dispatchModelWithTimeout(egCtx, body, model, time.Duration(fh.config.PanelHardTimeoutMs)*time.Millisecond)
@@ -377,62 +383,37 @@ func (fh *FusionHandler) collectPanel(
 				Target:   model.Target,
 				Response: resp,
 			}
-			atomic.AddInt32(&settled, 1)
+			settledCount := int(settled.Add(1))
 			if err != nil {
 				results[i].Error = err
 				if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 					results[i].TimedOut = true
 				}
 			} else {
-				atomic.AddInt32(&okCount, 1)
+				okCount.Add(1)
 			}
 
 			// Check inside mutex to avoid race on graceTimer
-			shouldStartGrace := int(atomic.LoadInt32(&okCount)) >= minPanel && graceTimer == nil && !finished
-			allSettled := int(atomic.LoadInt32(&settled)) == len(panel)
-			mu.Unlock()
-
+			shouldStartGrace := int(okCount.Load()) >= minPanel && graceTimer == nil && !finished
+			allSettled := settledCount == len(panel)
 			if shouldStartGrace {
-				mu.Lock()
-				if graceTimer == nil && !finished {
-					graceTimer = time.AfterFunc(time.Duration(fh.config.StragglerGraceMs)*time.Millisecond, func() {
-						mu.Lock()
-						defer mu.Unlock()
-						if finished {
-							return
-						}
-						finished = true
-						if hardTimer != nil {
-							hardTimer.Stop()
-						}
-						if graceTimer != nil {
-							graceTimer.Stop()
-						}
-						close(done)
-					})
-				}
-				mu.Unlock()
+				graceTimer = time.AfterFunc(time.Duration(fh.config.StragglerGraceMs)*time.Millisecond, func() {
+					mu.Lock()
+					defer mu.Unlock()
+					finishLocked()
+				})
 			}
-
 			if allSettled {
-				mu.Lock()
-				if !finished {
-					finished = true
-						if hardTimer != nil {
-							hardTimer.Stop()
-						}
-						if graceTimer != nil {
-							graceTimer.Stop()
-						}
-						close(done)
-					}
-					mu.Unlock()
+				finishLocked()
 			}
+			mu.Unlock()
 			return nil
 		})
 	}
-	_ = eg.Wait() // Wait for all goroutines (finish() will be called)
-		<-done // Wait for completion signal
+	<-done // Wait for completion/quorum-grace/hard-timeout signal first
+	if err := eg.Wait(); err != nil {
+		fh.logger.Warn("FUSION", fmt.Sprintf("Panel errgroup returned error: %v", err), nil)
+	}
 
 	return results
 }
@@ -550,16 +531,16 @@ func (fh *FusionHandler) extractPanelText(response []byte) string {
 		if cand, ok := candidates[0].(map[string]any); ok {
 			if content, ok := cand["content"].(map[string]any); ok {
 				if parts, ok := content["parts"].([]any); ok {
-					var text string
+					var text strings.Builder
 					for _, part := range parts {
 						if p, ok := part.(map[string]any); ok {
 							if t, ok := p["text"].(string); ok {
-								text += t
+								text.WriteString(t)
 							}
 						}
 					}
-					if text != "" {
-						return text
+					if text.String() != "" {
+						return text.String()
 					}
 				}
 			}
@@ -568,22 +549,22 @@ func (fh *FusionHandler) extractPanelText(response []byte) string {
 
 	// OpenAI Responses API
 	if output, ok := jsonResp["output"].([]any); ok {
-		var text string
+		var text strings.Builder
 		for _, o := range output {
 			if obj, ok := o.(map[string]any); ok {
 				if content, ok := obj["content"].([]any); ok {
 					for _, c := range content {
 						if cObj, ok := c.(map[string]any); ok {
 							if t, ok := cObj["text"].(string); ok {
-								text += t
+								text.WriteString(t)
 							}
 						}
 					}
 				}
 			}
 		}
-		if text != "" {
-			return text
+		if text.String() != "" {
+			return text.String()
 		}
 	}
 
@@ -596,17 +577,17 @@ func (fh *FusionHandler) extractTextContent(content any) string {
 	case string:
 		return c
 	case []any:
-		var text string
+		var text strings.Builder
 		for _, item := range c {
 			if m, ok := item.(map[string]any); ok {
 				if m["type"] == "text" {
 					if t, ok := m["text"].(string); ok {
-						text += t
+						text.WriteString(t)
 					}
 				}
 			}
 		}
-		return text
+		return text.String()
 	default:
 		return ""
 	}
@@ -632,9 +613,7 @@ func (fh *FusionHandler) buildJudgeRequest(originalBody []byte, answers []Fusion
 // appendUserTurn appends a user turn to the request.
 func (fh *FusionHandler) appendUserTurn(body map[string]any, text string) map[string]any {
 	next := make(map[string]any)
-	for k, v := range body {
-		next[k] = v
-	}
+	maps.Copy(next, body)
 
 	if messages, ok := body["messages"].([]any); ok {
 		newMessages := make([]any, len(messages)+1)
@@ -665,9 +644,9 @@ func (fh *FusionHandler) appendUserTurn(body map[string]any, text string) map[st
 
 // buildJudgePrompt builds the judge synthesis prompt.
 func (fh *FusionHandler) buildJudgePrompt(answers []FusionPanelResult) string {
-	panel := ""
+	var panel strings.Builder
 	for i, ans := range answers {
-		panel += fmt.Sprintf("[Source %d]\n%s\n\n", i+1, ans.Text)
+		panel.WriteString(fmt.Sprintf("[Source %d]\n%s\n\n", i+1, ans.Text))
 	}
 
 	return fmt.Sprintf(`You are the JUDGE in a model-fusion panel. %d expert models independently answered the user's most recent request. Their responses are below, anonymized by source.
@@ -683,7 +662,7 @@ Then write the best possible final answer — more complete and correct than any
 === PANEL RESPONSES ===
 %s=== END PANEL RESPONSES ===
 
-Now write the final answer to the user's original request.`, len(answers), panel)
+Now write the final answer to the user's original request.`, len(answers), panel.String())
 }
 
 // formatFailures formats failures for error messages.

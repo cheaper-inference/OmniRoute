@@ -1,9 +1,12 @@
 package helpers
 
 import (
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,15 +22,15 @@ func CurrentTimestampString() string {
 
 // ChargeRetained charges the retained budget for a stream.
 // Returns true if the charge was successful, false if budget exceeded.
-func ChargeRetained(state interface{}, cost int) bool {
+func ChargeRetained(state any, cost int) bool {
 	// Simplified implementation - in real code would check budget
 	return true
 }
 
 // MergeCacheCreationFields merges cache creation fields from source to target.
-func MergeCacheCreationFields(target, source map[string]interface{}) map[string]interface{} {
+func MergeCacheCreationFields(target, source map[string]any) map[string]any {
 	if target == nil {
-		target = map[string]interface{}{}
+		target = map[string]any{}
 	}
 	if source == nil {
 		return target
@@ -42,8 +45,8 @@ func MergeCacheCreationFields(target, source map[string]interface{}) map[string]
 }
 
 // CacheCreationFields returns cache creation fields from usage.
-func CacheCreationFields(usage map[string]interface{}) map[string]interface{} {
-	result := map[string]interface{}{}
+func CacheCreationFields(usage map[string]any) map[string]any {
+	result := map[string]any{}
 	for _, key := range []string{"cache_creation_input_tokens", "cache_creation_tokens", "cache_creation_in_prompt"} {
 		if v, ok := usage[key]; ok {
 			result[key] = v
@@ -53,8 +56,8 @@ func CacheCreationFields(usage map[string]interface{}) map[string]interface{} {
 }
 
 // ResolveResponsesCacheUsageDetails resolves cache usage details for Responses API.
-func ResolveResponsesCacheUsageDetails(usage map[string]interface{}) map[string]interface{} {
-	result := map[string]interface{}{}
+func ResolveResponsesCacheUsageDetails(usage map[string]any) map[string]any {
+	result := map[string]any{}
 	if v, ok := usage["cached_tokens"].(float64); ok && v > 0 {
 		result["cached_tokens"] = int(v)
 	}
@@ -62,12 +65,12 @@ func ResolveResponsesCacheUsageDetails(usage map[string]interface{}) map[string]
 }
 
 // NormalizeResponsesContextUsage normalizes usage for Responses API context.
-func NormalizeResponsesContextUsage(usage map[string]interface{}) map[string]interface{} {
+func NormalizeResponsesContextUsage(usage map[string]any) map[string]any {
 	return usage
 }
 
 // ReadChatCacheReadCounter reads cache read counter from usage.
-func ReadChatCacheReadCounter(usage map[string]interface{}) int {
+func ReadChatCacheReadCounter(usage map[string]any) int {
 	if v, ok := usage["cache_read_input_tokens"].(float64); ok {
 		return int(v)
 	}
@@ -78,7 +81,7 @@ func ReadChatCacheReadCounter(usage map[string]interface{}) int {
 }
 
 // ReadCacheWriteUsage reads cache write usage from usage.
-func ReadCacheWriteUsage(usage map[string]interface{}) struct{ Total int } {
+func ReadCacheWriteUsage(usage map[string]any) struct{ Total int } {
 	total := 0
 	if v, ok := usage["cache_creation_input_tokens"].(float64); ok {
 		total += int(v)
@@ -90,18 +93,18 @@ func ReadCacheWriteUsage(usage map[string]interface{}) struct{ Total int } {
 }
 
 // IsTopLevelCacheWriteOnly checks if usage is top-level cache write only.
-func IsTopLevelCacheWriteOnly(usage map[string]interface{}) bool {
+func IsTopLevelCacheWriteOnly(usage map[string]any) bool {
 	return false
 }
 
 // ResolveCacheCreationInPrompt resolves cache_creation_in_prompt flag.
-func ResolveCacheCreationInPrompt(usage map[string]interface{}) bool {
-	if v, ok := usage["prompt_tokens_details"].(map[string]interface{}); ok {
+func ResolveCacheCreationInPrompt(usage map[string]any) bool {
+	if v, ok := usage["prompt_tokens_details"].(map[string]any); ok {
 		if b, ok := v["cache_creation_in_prompt"].(bool); ok {
 			return b
 		}
 	}
-	if v, ok := usage["input_tokens_details"].(map[string]interface{}); ok {
+	if v, ok := usage["input_tokens_details"].(map[string]any); ok {
 		if b, ok := v["cache_creation_in_prompt"].(bool); ok {
 			return b
 		}
@@ -110,17 +113,17 @@ func ResolveCacheCreationInPrompt(usage map[string]interface{}) bool {
 }
 
 // GetReadableReasoningValue extracts reasoning from delta.
-func GetReadableReasoningValue(delta map[string]interface{}) string {
+func GetReadableReasoningValue(delta map[string]any) string {
 	if v, ok := delta["reasoning_content"].(string); ok && v != "" {
 		return v
 	}
 	if v, ok := delta["reasoning"].(string); ok && v != "" {
 		return v
 	}
-	if details, ok := delta["reasoning_details"].([]interface{}); ok {
+	if details, ok := delta["reasoning_details"].([]any); ok {
 		parts := []string{}
 		for _, detail := range details {
-			if detailMap, ok := detail.(map[string]interface{}); ok {
+			if detailMap, ok := detail.(map[string]any); ok {
 				if text, ok := detailMap["text"].(string); ok && text != "" {
 					parts = append(parts, text)
 				}
@@ -147,7 +150,7 @@ func StripInternalReasoningPlaceholder(content string) string {
 }
 
 // SanitizeErrorMessage sanitizes an error message.
-func SanitizeErrorMessage(msg interface{}) string {
+func SanitizeErrorMessage(msg any) string {
 	if s, ok := msg.(string); ok {
 		return s
 	}
@@ -155,7 +158,7 @@ func SanitizeErrorMessage(msg interface{}) string {
 }
 
 // ResolveStreamErrorFrameStatus resolves HTTP status from error frame.
-func ResolveStreamErrorFrameStatus(err map[string]interface{}) int {
+func ResolveStreamErrorFrameStatus(err map[string]any) int {
 	if code, ok := err["code"].(float64); ok {
 		c := int(code)
 		if c >= 400 && c <= 599 {
@@ -185,24 +188,22 @@ func ResolveStreamErrorFrameStatus(err map[string]interface{}) int {
 }
 
 // BuildErrorBody builds an error response body.
-func BuildErrorBody(status int, message string, meta interface{}, extra map[string]interface{}) map[string]interface{} {
-	body := map[string]interface{}{
-		"error": map[string]interface{}{
+func BuildErrorBody(status int, message string, meta any, extra map[string]any) map[string]any {
+	body := map[string]any{
+		"error": map[string]any{
 			"message": message,
 			"code":    status,
 		},
 	}
 	if meta != nil {
-		body["error"].(map[string]interface{})["meta"] = meta
+		body["error"].(map[string]any)["meta"] = meta
 	}
-	for k, v := range extra {
-		body["error"].(map[string]interface{})[k] = v
-	}
+	maps.Copy(body["error"].(map[string]any), extra)
 	return body
 }
 
 // FinalizeResponsesTerminalStatus finalizes the terminal status for Responses API.
-func FinalizeResponsesTerminalStatus(finishReason string, upstreamError map[string]interface{}) string {
+func FinalizeResponsesTerminalStatus(finishReason string, upstreamError map[string]any) string {
 	if upstreamError != nil {
 		return "failed"
 	}
@@ -221,7 +222,7 @@ func FinalizeResponsesTerminalStatus(finishReason string, upstreamError map[stri
 }
 
 // NormalizeOutputIndex normalizes output index to non-negative integer.
-func NormalizeOutputIndex(idx interface{}) int {
+func NormalizeOutputIndex(idx any) int {
 	if f, ok := idx.(float64); ok {
 		if f >= 0 {
 			return int(f)
@@ -252,7 +253,7 @@ func CaseInsensitiveToolNameLookup(name string, toolNameMap map[string]string) s
 }
 
 // StripGeminiPlaceholderArgs strips placeholder args for Gemini.
-func StripGeminiPlaceholderArgs(name string, args string, clientTools interface{}) string {
+func StripGeminiPlaceholderArgs(name string, args string, clientTools any) string {
 	// Simplified - in real implementation would check clientTools for "reason" parameter
 	return args
 }
@@ -303,7 +304,7 @@ func ResolveLocalToolCallIndex(index int) int {
 }
 
 // FirstReportedCounter gets first reported counter.
-func FirstReportedCounter(values ...interface{}) int {
+func FirstReportedCounter(values ...any) int {
 	for _, v := range values {
 		if f, ok := v.(float64); ok && f >= 0 {
 			return int(f)
@@ -316,7 +317,7 @@ func FirstReportedCounter(values ...interface{}) int {
 }
 
 // PositiveReportedTotal gets positive reported total.
-func PositiveReportedTotal(values ...interface{}) int {
+func PositiveReportedTotal(values ...any) int {
 	for _, v := range values {
 		if f, ok := v.(float64); ok && f > 0 {
 			return int(f)
@@ -334,15 +335,15 @@ func DrainOpenToolCallArgs(args string) string {
 }
 
 // SynthesizeCompletedToolItem synthesizes completed tool item.
-func SynthesizeCompletedToolItem(name, args string) map[string]interface{} {
-	return map[string]interface{}{
+func SynthesizeCompletedToolItem(name, args string) map[string]any {
+	return map[string]any{
 		"name":      name,
 		"arguments": args,
 	}
 }
 
 // BuildFinalChunk builds final chunk.
-func BuildFinalChunk(item map[string]interface{}) map[string]interface{} {
+func BuildFinalChunk(item map[string]any) map[string]any {
 	return item
 }
 
@@ -352,22 +353,22 @@ func ComputeFinishReason(reason string) string {
 }
 
 // WithAssistantRoleOnFirstDelta adds assistant role on first delta.
-func WithAssistantRoleOnFirstDelta(delta map[string]interface{}) map[string]interface{} {
+func WithAssistantRoleOnFirstDelta(delta map[string]any) map[string]any {
 	if delta == nil {
-		delta = map[string]interface{}{}
+		delta = map[string]any{}
 	}
 	delta["role"] = "assistant"
 	return delta
 }
 
 // BindResponsesTextItem binds responses text item.
-func BindResponsesTextItem(item map[string]interface{}) map[string]interface{} {
+func BindResponsesTextItem(item map[string]any) map[string]any {
 	return item
 }
 
 // BuildTextSnapshotChunk builds text snapshot chunk.
-func BuildTextSnapshotChunk(text string) map[string]interface{} {
-	return map[string]interface{}{"text": text}
+func BuildTextSnapshotChunk(text string) map[string]any {
+	return map[string]any{"text": text}
 }
 
 // CloseResponsesTextSnapshots closes responses text snapshots.
@@ -380,13 +381,13 @@ func RecordResponsesTextDelta(delta string) {}
 func ReconcileResponsesTextDone() {}
 
 // SynthesizeTextItemSnapshot synthesizes text item snapshot.
-func SynthesizeTextItemSnapshot(text string) map[string]interface{} {
-	return map[string]interface{}{"text": text}
+func SynthesizeTextItemSnapshot(text string) map[string]any {
+	return map[string]any{"text": text}
 }
 
 // RecoverTextSnapshotsByOutputIndex recovers text snapshots by output index.
-func RecoverTextSnapshotsByOutputIndex(index int) []map[string]interface{} {
-	return []map[string]interface{}{}
+func RecoverTextSnapshotsByOutputIndex(index int) []map[string]any {
+	return []map[string]any{}
 }
 
 // JsonStringEscapeState holds state for JSON string escaping.
@@ -402,7 +403,7 @@ func CreateJsonStringEscapeState() *JsonStringEscapeState {
 
 // EscapeJsonStringValues escapes control characters in JSON string values.
 func EscapeJsonStringValues(jsonStr string, state *JsonStringEscapeState) string {
-	result := ""
+	var result strings.Builder
 	inString := state.InString
 	pendingEscape := state.PendingEscape
 
@@ -410,40 +411,40 @@ func EscapeJsonStringValues(jsonStr string, state *JsonStringEscapeState) string
 		ch := jsonStr[i]
 
 		if pendingEscape {
-			result += string(ch)
+			result.WriteString(string(ch))
 			pendingEscape = false
 			continue
 		}
 
 		if inString && ch == '\\' {
-			result += string(ch)
+			result.WriteString(string(ch))
 			pendingEscape = true
 			continue
 		}
 
 		if ch == '"' {
-			result += string(ch)
+			result.WriteString(string(ch))
 			inString = !inString
 			continue
 		}
 
 		if inString && (ch == '\n' || ch == '\r' || ch == '\t') {
 			if ch == '\n' {
-				result += "\\n"
+				result.WriteString("\\n")
 			} else if ch == '\r' {
-				result += "\\r"
+				result.WriteString("\\r")
 			} else {
-				result += "\\t"
+				result.WriteString("\\t")
 			}
 			continue
 		}
 
-		result += string(ch)
+		result.WriteString(string(ch))
 	}
 
 	state.InString = inString
 	state.PendingEscape = pendingEscape
-	return result
+	return result.String()
 }
 
 // DoubleEscapedTabState holds state for double-escaped tab fixing.
@@ -457,7 +458,7 @@ var DoubleEscapedTabModelRe = regexp.MustCompile(`(?i)gpt-5\.6-luna`)
 
 // FixDoubleEscapedTabs fixes double-escaped tabs in JSON string values.
 func FixDoubleEscapedTabs(jsonStr string, state *DoubleEscapedTabState) string {
-	result := ""
+	var result strings.Builder
 	inString := state.InString
 	held := state.Held
 
@@ -467,18 +468,18 @@ func FixDoubleEscapedTabs(jsonStr string, state *DoubleEscapedTabState) string {
 		if held != "" {
 			if held == "\\\\" {
 				if chStr == "t" {
-					result += "\\t"
+					result.WriteString("\\t")
 					held = ""
 					continue
 				}
-				result += "\\\\"
+				result.WriteString("\\\\")
 				held = ""
 			} else if held == "\\" {
 				if chStr == "\\" {
 					held = "\\\\"
 					continue
 				}
-				result += "\\" + chStr
+				result.WriteString("\\" + chStr)
 				held = ""
 				continue
 			}
@@ -493,12 +494,12 @@ func FixDoubleEscapedTabs(jsonStr string, state *DoubleEscapedTabState) string {
 			inString = !inString
 		}
 
-		result += chStr
+		result.WriteString(chStr)
 	}
 
 	state.InString = inString
 	state.Held = held
-	return result
+	return result.String()
 }
 
 // ThinkTagState holds state for think tag parsing.
@@ -562,10 +563,23 @@ func ShouldParseTextualReasoningTags(provider, model string) bool {
 	return false
 }
 
+var (
+	sanitizeToolIDCounter         atomic.Int64
+	ignorableReasoningTagPrefixRe = regexp.MustCompile(`^(?:\s|§\d+§)*$`)
+	ansiCodeRegex                 = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	reasoningCloseTagRegexCache   sync.Map
+	defaultReasoningCloseTags     = map[string]*regexp.Regexp{
+		"think":            regexp.MustCompile(`(?i)</think>`),
+		"thinking":         regexp.MustCompile(`(?i)</thinking>`),
+		"thought":          regexp.MustCompile(`(?i)</thought>`),
+		"internal_thought": regexp.MustCompile(`(?i)</internal_thought>`),
+	}
+)
+
 // SanitizeToolID sanitizes a tool ID.
 func SanitizeToolID(id string) string {
 	if id == "" {
-		return "call_" + string(rune(time.Now().UnixNano()))
+		return "call_" + strconv.FormatInt(sanitizeToolIDCounter.Add(1), 16)
 	}
 	return id
 }
@@ -583,7 +597,7 @@ func AppendToolCallArgumentDelta(args, delta string) string {
 type GeminiPlanningLeakFilter struct{}
 
 // BuildGeminiThoughtSignatureKey builds Gemini thought signature key.
-func BuildGeminiThoughtSignatureKey(namespace string, toolCallID interface{}) string {
+func BuildGeminiThoughtSignatureKey(namespace string, toolCallID any) string {
 	return namespace + ":" + toString(toolCallID)
 }
 
@@ -596,19 +610,26 @@ var ReasoningTagOpenRegex = regexp.MustCompile(`(?i)<(think|thinking|thought|int
 
 // IsIgnorableReasoningTagPrefix checks if reasoning tag prefix is ignorable.
 func IsIgnorableReasoningTagPrefix(value string) bool {
-	matched, _ := regexp.MatchString(`^(?:\s|§\d+§)*$`, value)
-	return matched
+	return ignorableReasoningTagPrefixRe.MatchString(value)
 }
 
 // GetReasoningCloseTagRegex gets reasoning close tag regex.
 func GetReasoningCloseTagRegex(tagName string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)</` + regexp.QuoteMeta(tagName) + `>`)
+	key := strings.ToLower(tagName)
+	if re, ok := defaultReasoningCloseTags[key]; ok {
+		return re
+	}
+	if cached, ok := reasoningCloseTagRegexCache.Load(key); ok {
+		return cached.(*regexp.Regexp)
+	}
+	compiled := regexp.MustCompile(`(?i)</` + regexp.QuoteMeta(tagName) + `>`)
+	actual, _ := reasoningCloseTagRegexCache.LoadOrStore(key, compiled)
+	return actual.(*regexp.Regexp)
 }
 
 // StripAnsiCodes strips ANSI escape codes.
 func StripAnsiCodes(text string) string {
-	ansiRegex := regexp.MustCompile(`\x1b\[[0-9;]*m`)
-	return ansiRegex.ReplaceAllString(text, "")
+	return ansiCodeRegex.ReplaceAllString(text, "")
 }
 
 // toString is declared in util.go

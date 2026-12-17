@@ -3,14 +3,15 @@ package helpers
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
-	"time"
+	"sync/atomic"
 )
 
 type XmlToolCall struct {
 	ID   string
 	Name string
-	Args map[string]interface{}
+	Args map[string]any
 }
 
 type ToolCallCandidate struct {
@@ -27,6 +28,18 @@ type Consumed struct {
 
 type XmlInvokeState struct {
 	XmlInvokeBuffer string
+}
+
+var (
+	xmlInvokeEndPattern   = regexp.MustCompile(`</invoke>`)
+	xmlParamPattern       = regexp.MustCompile(`<parameter\s+name="([^"]*)"[^>]*>([\s\S]*?)<\/parameter>`)
+	xmlToolCallEndPattern = regexp.MustCompile(`</tool_call>`)
+	xmlToolCallCounter    atomic.Int64
+)
+
+func nextXMLToolCallID(prefix string, callIndex int) string {
+	seq := xmlToolCallCounter.Add(1)
+	return prefix + strconv.FormatInt(seq, 10) + "_" + strconv.Itoa(callIndex)
 }
 
 var CANDIDATE_PATTERNS = []struct {
@@ -62,8 +75,7 @@ func findEarliestCandidate(text string) *ToolCallCandidate {
 }
 
 func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed {
-	endPattern := regexp.MustCompile(`</invoke>`)
-	endMatch := endPattern.FindStringSubmatchIndex(rest)
+	endMatch := xmlInvokeEndPattern.FindStringSubmatchIndex(rest)
 	if endMatch == nil {
 		return nil
 	}
@@ -71,8 +83,7 @@ func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed
 	innerXml := rest[len(startMatch[0]):endMatch[0]]
 	args := make(map[string]string)
 
-	paramRegex := regexp.MustCompile(`<parameter\s+name="([^"]*)"[^>]*>([\s\S]*?)<\/parameter>`)
-	matches := paramRegex.FindAllStringSubmatch(innerXml, -1)
+	matches := xmlParamPattern.FindAllStringSubmatch(innerXml, -1)
 	for _, m := range matches {
 		if len(m) >= 3 {
 			args[m[1]] = strings.TrimSpace(m[2])
@@ -82,7 +93,7 @@ func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed
 	return &Consumed{
 		Length: endMatch[0] + endMatch[1],
 		ToolCall: &XmlToolCall{
-			ID:   "toolu_xml_" + time.Now().Format("20060102150405") + "_" + string(rune('0'+callIndex%10)),
+			ID:   nextXMLToolCallID("toolu_xml_", callIndex),
 			Name: startMatch[1],
 			Args: toInterfaceMap(args),
 		},
@@ -90,8 +101,7 @@ func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed
 }
 
 func parseToolCallTag(rest string, callIndex int) *Consumed {
-	endPattern := regexp.MustCompile(`</tool_call>`)
-	endMatch := endPattern.FindStringSubmatchIndex(rest)
+	endMatch := xmlToolCallEndPattern.FindStringSubmatchIndex(rest)
 	if endMatch == nil {
 		return nil
 	}
@@ -99,7 +109,7 @@ func parseToolCallTag(rest string, callIndex int) *Consumed {
 	innerJson := strings.TrimSpace(rest[len("<tool_call>"):endMatch[0]])
 	length := endMatch[0] + len("</tool_call>")
 
-	var parsed map[string]interface{}
+	var parsed map[string]any
 	if err := json.Unmarshal([]byte(innerJson), &parsed); err != nil {
 		return &Consumed{Length: length, Passthrough: rest[:length]}
 	}
@@ -119,13 +129,13 @@ func parseToolCallTag(rest string, callIndex int) *Consumed {
 		rawArgs = parsed["parameters"]
 	}
 
-	var args map[string]interface{}
+	var args map[string]any
 	if s, ok := rawArgs.(string); ok {
-		json.Unmarshal([]byte(s), &args)
-	} else if m, ok := rawArgs.(map[string]interface{}); ok {
+		_ = json.Unmarshal([]byte(s), &args)
+	} else if m, ok := rawArgs.(map[string]any); ok {
 		args = m
 	} else {
-		args = make(map[string]interface{})
+		args = make(map[string]any)
 	}
 
 	if name == "" {
@@ -135,7 +145,7 @@ func parseToolCallTag(rest string, callIndex int) *Consumed {
 	return &Consumed{
 		Length: length,
 		ToolCall: &XmlToolCall{
-			ID:   "toolu_txt_" + time.Now().Format("20060102150405") + "_" + string(rune('0'+callIndex%10)),
+			ID:   nextXMLToolCallID("toolu_txt_", callIndex),
 			Name: name,
 			Args: args,
 		},
@@ -175,7 +185,7 @@ func parseToolCallText(rest string, startMatch []string, callIndex int) *Consume
 	length := len(startMatch[0]) + jsonEnd
 
 	argsStr := afterPrefix[:jsonEnd]
-	var args map[string]interface{}
+	var args map[string]any
 	if err := json.Unmarshal([]byte(argsStr), &args); err != nil {
 		return &Consumed{Length: length, Passthrough: rest[:length]}
 	}
@@ -183,7 +193,7 @@ func parseToolCallText(rest string, startMatch []string, callIndex int) *Consume
 	return &Consumed{
 		Length: length,
 		ToolCall: &XmlToolCall{
-			ID:   "toolu_txt_" + time.Now().Format("20060102150405") + "_" + string(rune('0'+callIndex%10)),
+			ID:   nextXMLToolCallID("toolu_txt_", callIndex),
 			Name: startMatch[1],
 			Args: args,
 		},
@@ -233,8 +243,8 @@ func ExtractXmlInvokeBlocks(text string, state *XmlInvokeState) (cleaned string,
 	return cleaned, toolCalls
 }
 
-func toInterfaceMap(m map[string]string) map[string]interface{} {
-	result := make(map[string]interface{}, len(m))
+func toInterfaceMap(m map[string]string) map[string]any {
+	result := make(map[string]any, len(m))
 	for k, v := range m {
 		result[k] = v
 	}

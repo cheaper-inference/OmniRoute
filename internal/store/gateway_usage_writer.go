@@ -347,8 +347,8 @@ func (w *GatewayUsageWriter) Close() error {
 func (w *GatewayUsageWriter) run() {
 	defer close(w.done)
 
-	ticker := time.NewTicker(w.flushInterval)
-	defer ticker.Stop()
+	timer := time.NewTimer(w.flushInterval)
+	defer timer.Stop()
 
 	usageBatch := make([]GatewayUsageRecord, 0, w.flushSize)
 	callLogBatch := make([]GatewayCallLogRecord, 0, w.flushSize)
@@ -385,10 +385,11 @@ func (w *GatewayUsageWriter) run() {
 		select {
 		case item := <-w.ch:
 			handleItem(item)
-		case <-ticker.C:
+		case <-timer.C:
 			if err := flush(); err != nil {
 				fmt.Fprintf(os.Stderr, "gateway_usage_writer: interval flush error: %v\n", err)
 			}
+			timer.Reset(w.flushInterval)
 		case <-w.stopCh:
 			for {
 				select {
@@ -405,12 +406,14 @@ func (w *GatewayUsageWriter) run() {
 	}
 }
 
-func (w *GatewayUsageWriter) detectCallLogsTTFT(ctx context.Context) bool {
+func (w *GatewayUsageWriter) detectCallLogsTTFT(_ context.Context) bool {
 	w.callLogsColsOnce.Do(func() {
 		if w.db == nil || w.db.DB == nil {
 			return
 		}
-		rows, err := w.db.QueryContext(ctx, "PRAGMA table_info(call_logs)")
+		probeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		rows, err := w.db.QueryContext(probeCtx, "PRAGMA table_info(call_logs)")
 		if err != nil {
 			return
 		}
@@ -426,8 +429,11 @@ func (w *GatewayUsageWriter) detectCallLogsTTFT(ctx context.Context) bool {
 			)
 			if rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk) == nil && name == "ttft_ms" {
 				w.callLogsHasTTFT = true
-				return
+				break
 			}
+		}
+		if err := rows.Err(); err != nil {
+			fmt.Fprintf(os.Stderr, "gateway_usage_writer: inspect call_logs: %v\n", err)
 		}
 	})
 	return w.callLogsHasTTFT

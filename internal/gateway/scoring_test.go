@@ -61,9 +61,9 @@ func TestReliabilityFactor(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name           string
-		candidate      ProviderCandidate
-		expected       float64
+		name      string
+		candidate ProviderCandidate
+		expected  float64
 	}{
 		{
 			name: "no failure rate",
@@ -127,20 +127,20 @@ func TestCalculateTierScore(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-	name           string
-	tier           string
-	resetInterval  float64
-	expectedMin    float64
-	expectedMax    float64
+		name          string
+		tier          string
+		resetInterval float64
+		expectedMin   float64
+		expectedMax   float64
 	}{
 		{"ultra tier", "ultra", 0, 0.8, 1.0},
-		{"pro tier", "pro", 0, 0.53, 0.54}, // 0.67 * 0.8 = 0.536
+		{"pro tier", "pro", 0, 0.53, 0.54},           // 0.67 * 0.8 = 0.536
 		{"standard tier", "standard", 0, 0.26, 0.27}, // 0.33 * 0.8 = 0.264
 		{"free tier", "free", 0, 0.0, 0.0},
-				{"unknown tier", "unknown", 0, 0.26, 0.33}, // defaults to 0.33 * 0.8
-				{"empty tier", "", 0, 0.26, 0.33},
-				{"ultra with reset bonus", "ultra", 86400, 0.8, 1.0}, // 1 day reset, bonus can add up to 0.2
-				{"pro with reset bonus", "pro", 86400, 0.53, 0.73}, // 0.67 * 0.8 = 0.536, bonus adds up to 0.2, so max 0.736
+		{"unknown tier", "unknown", 0, 0.26, 0.33}, // defaults to 0.33 * 0.8
+		{"empty tier", "", 0, 0.26, 0.33},
+		{"ultra with reset bonus", "ultra", 86400, 0.8, 1.0}, // 1 day reset, bonus can add up to 0.2
+		{"pro with reset bonus", "pro", 86400, 0.53, 0.73},   // 0.67 * 0.8 = 0.536, bonus adds up to 0.2, so max 0.736
 	}
 
 	for _, tc := range tests {
@@ -155,34 +155,34 @@ func TestCalculateTierAffinity(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name       string
-		candidate  ProviderCandidate
-		hint       *RoutingHint
-		expected   float64
+		name      string
+		candidate ProviderCandidate
+		hint      *RoutingHint
+		expected  float64
 	}{
 		{
-			name: "matching tier",
+			name:      "matching tier",
 			candidate: ProviderCandidate{Provider: "openai", Model: "gpt-4"},
-			hint: &RoutingHint{RecommendedMinTier: "premium"},
-			expected: 1.0,
+			hint:      &RoutingHint{RecommendedMinTier: "premium"},
+			expected:  1.0,
 		},
 		{
-			name: "adjacent tier",
+			name:      "adjacent tier",
 			candidate: ProviderCandidate{Provider: "groq", Model: "llama-3"},
-			hint: &RoutingHint{RecommendedMinTier: "premium"},
-			expected: 0.7,
+			hint:      &RoutingHint{RecommendedMinTier: "premium"},
+			expected:  0.7,
 		},
 		{
-			name: "distant tier",
+			name:      "distant tier",
 			candidate: ProviderCandidate{Provider: "unknown", Model: "model"},
-			hint: &RoutingHint{RecommendedMinTier: "premium"},
-			expected: 0.3,
+			hint:      &RoutingHint{RecommendedMinTier: "premium"},
+			expected:  0.3,
 		},
 		{
-			name: "no hint",
+			name:      "no hint",
 			candidate: ProviderCandidate{Provider: "openai", Model: "gpt-4"},
-			hint: nil,
-			expected: 0.5,
+			hint:      nil,
+			expected:  0.5,
 		},
 	}
 
@@ -198,52 +198,52 @@ func TestCalculateSpecificityMatch(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name       string
-		candidate  ProviderCandidate
-		hint       *RoutingHint
-		expected   float64
+		name      string
+		candidate ProviderCandidate
+		hint      *RoutingHint
+		expected  float64
 	}{
 		{
-			name: "free tier low specificity",
+			name:      "free tier low specificity",
 			candidate: ProviderCandidate{Provider: "unknown", Model: "model"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 10}},
-			expected: 0.9,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 10}},
+			expected:  0.9,
 		},
 		{
-			name: "free tier high specificity",
+			name:      "free tier high specificity",
 			candidate: ProviderCandidate{Provider: "unknown", Model: "model"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 60}},
-			expected: 0.2,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 60}},
+			expected:  0.2,
 		},
 		{
-			name: "cheap tier medium specificity",
+			name:      "cheap tier medium specificity",
 			candidate: ProviderCandidate{Provider: "groq", Model: "llama-3"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 30}},
-			expected: 0.9,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 30}},
+			expected:  0.9,
 		},
 		{
-			name: "cheap tier low specificity",
+			name:      "cheap tier low specificity",
 			candidate: ProviderCandidate{Provider: "groq", Model: "llama-3"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 10}},
-			expected: 0.4,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 10}},
+			expected:  0.4,
 		},
 		{
-			name: "premium tier high specificity",
+			name:      "premium tier high specificity",
 			candidate: ProviderCandidate{Provider: "openai", Model: "gpt-4"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 60}},
-			expected: 0.9,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 60}},
+			expected:  0.9,
 		},
 		{
-			name: "premium tier low specificity",
+			name:      "premium tier low specificity",
 			candidate: ProviderCandidate{Provider: "openai", Model: "gpt-4"},
-			hint: &RoutingHint{Specificity: SpecificityHint{Score: 10}},
-			expected: 0.3,
+			hint:      &RoutingHint{Specificity: SpecificityHint{Score: 10}},
+			expected:  0.3,
 		},
 		{
-			name: "no hint",
+			name:      "no hint",
 			candidate: ProviderCandidate{Provider: "openai", Model: "gpt-4"},
-			hint: nil,
-			expected: 0.5,
+			hint:      nil,
+			expected:  0.5,
 		},
 	}
 
@@ -282,44 +282,44 @@ func TestCalculateFactors(t *testing.T) {
 
 	pool := []ProviderCandidate{
 		{
-			Provider:            "p1",
-			Model:               "m1",
-			QuotaRemaining:      50,
-			QuotaTotal:          1000,
-			CircuitBreakerState: "CLOSED",
-			CostPer1MTokens:     10,
-			P95LatencyMs:        100,
-			LatencyStdDev:       10,
-			ErrorRate:           0.01,
-			AccountTier:         "pro",
+			Provider:               "p1",
+			Model:                  "m1",
+			QuotaRemaining:         50,
+			QuotaTotal:             1000,
+			CircuitBreakerState:    "CLOSED",
+			CostPer1MTokens:        10,
+			P95LatencyMs:           100,
+			LatencyStdDev:          10,
+			ErrorRate:              0.01,
+			AccountTier:            "pro",
 			QuotaResetIntervalSecs: 86400,
-			ContextAffinity:     0.8,
-			CacheAffinity:       0.5,
-			SessionAvailability: 1.0,
-			ResetWindowAffinity: 0.5,
-			ConnectionPoolSize:  3,
-			Quality:             0.7,
-			FailureRate:         0.05,
+			ContextAffinity:        0.8,
+			CacheAffinity:          0.5,
+			SessionAvailability:    1.0,
+			ResetWindowAffinity:    0.5,
+			ConnectionPoolSize:     3,
+			Quality:                0.7,
+			FailureRate:            0.05,
 		},
 		{
-			Provider:            "p2",
-			Model:               "m2",
-			QuotaRemaining:      80,
-			QuotaTotal:          1000,
-			CircuitBreakerState: "CLOSED",
-			CostPer1MTokens:     20,
-			P95LatencyMs:        200,
-			LatencyStdDev:       20,
-			ErrorRate:           0.02,
-			AccountTier:         "standard",
+			Provider:               "p2",
+			Model:                  "m2",
+			QuotaRemaining:         80,
+			QuotaTotal:             1000,
+			CircuitBreakerState:    "CLOSED",
+			CostPer1MTokens:        20,
+			P95LatencyMs:           200,
+			LatencyStdDev:          20,
+			ErrorRate:              0.02,
+			AccountTier:            "standard",
 			QuotaResetIntervalSecs: 604800,
-			ContextAffinity:     0.5,
-			CacheAffinity:       0.3,
-			SessionAvailability: 1.0,
-			ResetWindowAffinity: 0.5,
-			ConnectionPoolSize:  2,
-			Quality:             0.6,
-			FailureRate:         0.03,
+			ContextAffinity:        0.5,
+			CacheAffinity:          0.3,
+			SessionAvailability:    1.0,
+			ResetWindowAffinity:    0.5,
+			ConnectionPoolSize:     2,
+			Quality:                0.6,
+			FailureRate:            0.03,
 		},
 	}
 
@@ -442,8 +442,8 @@ func TestNormalizeScoringWeights(t *testing.T) {
 			checkSum: true,
 		},
 		{
-			name: "all zero weights",
-			input: &ScoringWeights{},
+			name:     "all zero weights",
+			input:    &ScoringWeights{},
 			checkSum: false, // should return defaults
 		},
 	}
@@ -538,67 +538,67 @@ func TestScorePool(t *testing.T) {
 
 	pool := []ProviderCandidate{
 		{
-			Provider:            "p1",
-			Model:               "m1",
-			QuotaRemaining:      50,
-			QuotaTotal:          1000,
-			CircuitBreakerState: "CLOSED",
-			CostPer1MTokens:     10,
-			P95LatencyMs:        100,
-			LatencyStdDev:       10,
-			ErrorRate:           0.01,
-			AccountTier:         "pro",
+			Provider:               "p1",
+			Model:                  "m1",
+			QuotaRemaining:         50,
+			QuotaTotal:             1000,
+			CircuitBreakerState:    "CLOSED",
+			CostPer1MTokens:        10,
+			P95LatencyMs:           100,
+			LatencyStdDev:          10,
+			ErrorRate:              0.01,
+			AccountTier:            "pro",
 			QuotaResetIntervalSecs: 86400,
-			ContextAffinity:     0.8,
-			CacheAffinity:       0.5,
-			SessionAvailability: 1.0,
-			ResetWindowAffinity: 0.5,
-			ConnectionPoolSize:  3,
-			Quality:             0.7,
-			FailureRate:         0.05,
-			ConnectionID:        "c1",
+			ContextAffinity:        0.8,
+			CacheAffinity:          0.5,
+			SessionAvailability:    1.0,
+			ResetWindowAffinity:    0.5,
+			ConnectionPoolSize:     3,
+			Quality:                0.7,
+			FailureRate:            0.05,
+			ConnectionID:           "c1",
 		},
 		{
-			Provider:            "p2",
-			Model:               "m2",
-			QuotaRemaining:      80,
-			QuotaTotal:          1000,
-			CircuitBreakerState: "CLOSED",
-			CostPer1MTokens:     20,
-			P95LatencyMs:        200,
-			LatencyStdDev:       20,
-			ErrorRate:           0.02,
-			AccountTier:         "standard",
+			Provider:               "p2",
+			Model:                  "m2",
+			QuotaRemaining:         80,
+			QuotaTotal:             1000,
+			CircuitBreakerState:    "CLOSED",
+			CostPer1MTokens:        20,
+			P95LatencyMs:           200,
+			LatencyStdDev:          20,
+			ErrorRate:              0.02,
+			AccountTier:            "standard",
 			QuotaResetIntervalSecs: 604800,
-			ContextAffinity:     0.5,
-			CacheAffinity:       0.3,
-			SessionAvailability: 1.0,
-			ResetWindowAffinity: 0.5,
-			ConnectionPoolSize:  2,
-			Quality:             0.6,
-			FailureRate:         0.03,
-			ConnectionID:        "c2",
+			ContextAffinity:        0.5,
+			CacheAffinity:          0.3,
+			SessionAvailability:    1.0,
+			ResetWindowAffinity:    0.5,
+			ConnectionPoolSize:     2,
+			Quality:                0.6,
+			FailureRate:            0.03,
+			ConnectionID:           "c2",
 		},
 		{
-			Provider:            "p3",
-			Model:               "m3",
-			QuotaRemaining:      10,
-			QuotaTotal:          1000,
-			CircuitBreakerState: "OPEN",
-			CostPer1MTokens:     5,
-			P95LatencyMs:        50,
-			LatencyStdDev:       5,
-			ErrorRate:           0.0,
-			AccountTier:         "free",
+			Provider:               "p3",
+			Model:                  "m3",
+			QuotaRemaining:         10,
+			QuotaTotal:             1000,
+			CircuitBreakerState:    "OPEN",
+			CostPer1MTokens:        5,
+			P95LatencyMs:           50,
+			LatencyStdDev:          5,
+			ErrorRate:              0.0,
+			AccountTier:            "free",
 			QuotaResetIntervalSecs: 86400,
-			ContextAffinity:     0.3,
-			CacheAffinity:       0.1,
-			SessionAvailability: 1.0,
-			ResetWindowAffinity: 0.5,
-			ConnectionPoolSize:  1,
-			Quality:             0.5,
-			FailureRate:         0.0,
-			ConnectionID:        "c3",
+			ContextAffinity:        0.3,
+			CacheAffinity:          0.1,
+			SessionAvailability:    1.0,
+			ResetWindowAffinity:    0.5,
+			ConnectionPoolSize:     1,
+			Quality:                0.5,
+			FailureRate:            0.0,
+			ConnectionID:           "c3",
 		},
 	}
 
@@ -671,40 +671,40 @@ func TestProjectAccountTier(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name                string
+		name                 string
 		providerSpecificData map[string]any
-		accountTier         any
-		expected            string
+		accountTier          any
+		expected             string
 	}{
 		{
-			name:                "explicit accountTier",
+			name:                 "explicit accountTier",
 			providerSpecificData: nil,
-			accountTier:         "pro",
-			expected:            "pro",
+			accountTier:          "pro",
+			expected:             "pro",
 		},
 		{
-			name: "accountTier in providerSpecificData",
+			name:                 "accountTier in providerSpecificData",
 			providerSpecificData: map[string]any{"accountTier": "ultra"},
-			accountTier:         nil,
-			expected:            "ultra",
+			accountTier:          nil,
+			expected:             "ultra",
 		},
 		{
-			name: "explicit takes precedence",
+			name:                 "explicit takes precedence",
 			providerSpecificData: map[string]any{"accountTier": "free"},
-			accountTier:         "pro",
-			expected:            "pro",
+			accountTier:          "pro",
+			expected:             "pro",
 		},
 		{
-			name: "invalid tier returns empty",
+			name:                 "invalid tier returns empty",
 			providerSpecificData: map[string]any{"accountTier": "invalid"},
-			accountTier:         "invalid",
-			expected:            "",
+			accountTier:          "invalid",
+			expected:             "",
 		},
 		{
-			name: "no tier info",
+			name:                 "no tier info",
 			providerSpecificData: nil,
-			accountTier:         nil,
-			expected:            "",
+			accountTier:          nil,
+			expected:             "",
 		},
 	}
 
@@ -720,8 +720,8 @@ func TestHealthFactor(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		state     string
-		expected  float64
+		state    string
+		expected float64
 	}{
 		{"CLOSED", 1.0},
 		{"HALF_OPEN", 0.5},

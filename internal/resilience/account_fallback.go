@@ -13,29 +13,29 @@ import (
 
 // Constants
 const (
-	DefaultBaseCooldownMs            = 1000
-	DefaultMaxCooldownMs             = 30 * 60 * 1000 // 30 minutes
-	DefaultMaxBackoffSteps           = 10
-	DefaultFailureThreshold          = 5
-	DefaultResetTimeoutMs            = 30 * 1000
-	DefaultTransientCooldown         = 1000
-	DefaultRateLimitCooldown         = 5 * 1000
-	DefaultMaxBackoffLevel           = 10
-	DefaultCircuitBreakerThreshold   = 5
-	DefaultCircuitBreakerReset       = 30 * 1000
-	DefaultDegradationThreshold      = 3
-	DefaultProviderFailureThreshold  = 5
-	DefaultProviderFailureWindowMs   = 5 * 60 * 1000
-	DefaultMaxBackoffMultiplier      = 16
-	DefaultBackoffEscalationCount    = 3
-	DefaultProviderCooldownMs        = 30 * 1000
-	DefaultRetryAfterHeaderMaxMs     = 5 * 60 * 1000
+	DefaultBaseCooldownMs           = 1000
+	DefaultMaxCooldownMs            = 30 * 60 * 1000 // 30 minutes
+	DefaultMaxBackoffSteps          = 10
+	DefaultFailureThreshold         = 5
+	DefaultResetTimeoutMs           = 30 * 1000
+	DefaultTransientCooldown        = 1000
+	DefaultRateLimitCooldown        = 5 * 1000
+	DefaultMaxBackoffLevel          = 10
+	DefaultCircuitBreakerThreshold  = 5
+	DefaultCircuitBreakerReset      = 30 * 1000
+	DefaultDegradationThreshold     = 3
+	DefaultProviderFailureThreshold = 5
+	DefaultProviderFailureWindowMs  = 5 * 60 * 1000
+	DefaultMaxBackoffMultiplier     = 16
+	DefaultBackoffEscalationCount   = 3
+	DefaultProviderCooldownMs       = 30 * 1000
+	DefaultRetryAfterHeaderMaxMs    = 5 * 60 * 1000
 
-	MaxShortRetryHintMs              = 5 * 60 * 1000 // 5 minutes
-	CanonicalProviderCacheLimit      = 512
-	ModelLockoutCleanupInterval      = 15 * time.Second
-	ErrorTextCap                     = 2000
-	ErrorJsonCap                     = 16000
+	MaxShortRetryHintMs         = 5 * 60 * 1000 // 5 minutes
+	CanonicalProviderCacheLimit = 512
+	ModelLockoutCleanupInterval = 15 * time.Second
+	ErrorTextCap                = 2000
+	ErrorJsonCap                = 16000
 )
 
 // Error patterns
@@ -121,8 +121,8 @@ var (
 	}
 
 	modelAccessDeniedCodes = map[string]bool{
-		"model_not_found":       true,
-		"deployment_not_found":  true,
+		"model_not_found":      true,
+		"deployment_not_found": true,
 	}
 
 	modelAccessDeniedTypes = map[string]bool{
@@ -191,13 +191,13 @@ var (
 	}
 
 	// Retry-after parsing patterns
-	retryAfterRe        = regexp.MustCompile(`(?i)retry\s+after\s+(\d+)\s*s`)
-	pleaseRetryRe       = regexp.MustCompile(`(?i)please retry in\s+([\d.]+\s*s)`)
-	resetsAfterRe       = regexp.MustCompile(`(?i)resets? after (\d+h)?(\d+m)?(\d+s)?`)
-	willResetAfterRe    = regexp.MustCompile(`(?i)will reset after (\d+h)?(\d+m)?(\d+s)?`)
-	resetsInRe          = regexp.MustCompile(`(?i)resets? in (\d+h)?(\d+m)?(\d+s)?`)
-	retryInSecRe        = regexp.MustCompile(`(?i)please retry in (\d+(?:\.\d+)?)\s*s`)
-	cooldownNumericRe  = regexp.MustCompile(`^\d+(\.\d+)?$`)
+	retryAfterRe      = regexp.MustCompile(`(?i)retry\s+after\s+(\d+)\s*s`)
+	pleaseRetryRe     = regexp.MustCompile(`(?i)please retry in\s+([\d.]+\s*s)`)
+	resetsAfterRe     = regexp.MustCompile(`(?i)resets? after (\d+h)?(\d+m)?(\d+s)?`)
+	willResetAfterRe  = regexp.MustCompile(`(?i)will reset after (\d+h)?(\d+m)?(\d+s)?`)
+	resetsInRe        = regexp.MustCompile(`(?i)resets? in (\d+h)?(\d+m)?(\d+s)?`)
+	retryInSecRe      = regexp.MustCompile(`(?i)please retry in (\d+(?:\.\d+)?)\s*s`)
+	cooldownNumericRe = regexp.MustCompile(`^\d+(\.\d+)?$`)
 
 	// Google quota patterns
 	googleDailyQuotaViolationRe = regexp.MustCompile(`(?i)dailyLimitExceeded`)
@@ -216,6 +216,17 @@ var (
 		regexp.MustCompile(`(?i)high concurrency usage`),
 		regexp.MustCompile(`并发数?过高`),
 	}
+
+	// Context overflow exclusion patterns
+	invalidValueTypeRe    = regexp.MustCompile(`(?i)\b(?:invalid_value|invalid_type)\b`)
+	maxTokensParamRe      = regexp.MustCompile(`(?i)\b(?:max_tokens|max_completion_tokens|max_output_tokens)\b`)
+	paramValidationWordRe = regexp.MustCompile(`(?i)\b(?:invalid|illegal|param(?:eter)?|expected|must be|range)\b`)
+
+	// Delay string unit patterns (shared with classify429.go)
+	delayMsRe  = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*ms$`)
+	delaySecRe = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*s$`)
+	delayMinRe = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*m$`)
+	delayHrRe  = regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*h$`)
 )
 
 // Backoff configuration
@@ -239,17 +250,17 @@ var (
 
 // AccountFallback manages model lockouts and account fallback logic.
 type AccountFallback struct {
-	mu                   sync.RWMutex
-	modelLockouts        map[string]*ModelLockoutEntry
-	modelFailureState    map[string]*ModelFailureState
+	mu                     sync.RWMutex
+	modelLockouts          map[string]*ModelLockoutEntry
+	modelFailureState      map[string]*ModelFailureState
 	canonicalProviderCache *lruCache
 }
 
 // NewAccountFallback creates a new account fallback manager.
 func NewAccountFallback() *AccountFallback {
 	af := &AccountFallback{
-		modelLockouts:         make(map[string]*ModelLockoutEntry),
-		modelFailureState:     make(map[string]*ModelFailureState),
+		modelLockouts:          make(map[string]*ModelLockoutEntry),
+		modelFailureState:      make(map[string]*ModelFailureState),
 		canonicalProviderCache: newLRUCache(CanonicalProviderCacheLimit),
 	}
 	return af
@@ -333,26 +344,20 @@ func getScaledCooldown(baseCooldownMs int64, failureCount, maxBackoffLevel int) 
 	if baseCooldownMs <= 0 {
 		baseCooldownMs = 1000
 	}
-	exponent := failureCount - 1
-	if exponent < 0 {
-		exponent = 0
-	}
-	if exponent > maxBackoffLevel {
-		exponent = maxBackoffLevel
-	}
+	exponent := min(max(failureCount-1, 0), maxBackoffLevel)
 	return baseCooldownMs * (1 << exponent) // 2^exponent
 }
 
 // capErrorText caps error text to prevent ReDoS.
 func capErrorText(text string) string {
-	cap := ErrorTextCap
+	limit := ErrorTextCap
 	if len(text) > 0 && (text[0] == '{' || text[0] == '[') {
-		cap = ErrorJsonCap
+		limit = ErrorJsonCap
 	}
-	if len(text) <= cap {
+	if len(text) <= limit {
 		return text
 	}
-	half := cap / 2
+	half := limit / 2
 	return text[:half] + "\n" + text[len(text)-half:]
 }
 
@@ -370,11 +375,11 @@ func isContextOverflowText(text string) bool {
 		return false
 	}
 	if !strongContextOverflowRe.MatchString(text) {
-		if regexp.MustCompile(`(?i)\b(?:invalid_value|invalid_type)\b`).MatchString(text) {
+		if invalidValueTypeRe.MatchString(text) {
 			return false
 		}
-		if regexp.MustCompile(`(?i)\b(?:max_tokens|max_completion_tokens|max_output_tokens)\b`).MatchString(text) &&
-			regexp.MustCompile(`(?i)\b(?:invalid|illegal|param(?:eter)?|expected|must be|range)\b`).MatchString(text) {
+		if maxTokensParamRe.MatchString(text) &&
+			paramValidationWordRe.MatchString(text) {
 			return false
 		}
 	}
@@ -465,7 +470,11 @@ func getMsUntilTomorrow() int64 {
 func (af *AccountFallback) cleanupModelLockKey(key string, now int64) {
 	af.mu.Lock()
 	defer af.mu.Unlock()
+	af.cleanupModelLockKeyLocked(key, now)
+}
 
+// cleanupModelLockKeyLocked cleans up expired lock keys (caller must hold af.mu.Lock()).
+func (af *AccountFallback) cleanupModelLockKeyLocked(key string, now int64) {
 	if entry, ok := af.modelLockouts[key]; ok {
 		if now > entry.Until {
 			delete(af.modelLockouts, key)
@@ -539,12 +548,20 @@ func (af *AccountFallback) LockModel(provider, connectionId, model, reason strin
 	}
 	af.ensureCleanupTimer()
 	key := af.getModelLockKey(provider, connectionId, model, reason, 0)
-	af.cleanupModelLockKey(key, time.Now().UnixMilli())
-
-	newUntil := time.Now().UnixMilli() + cooldownMs
 
 	af.mu.Lock()
 	defer af.mu.Unlock()
+	af.lockModelLocked(key, reason, cooldownMs, metadata, authoritativeReset)
+}
+
+func (af *AccountFallback) lockModelLocked(key, reason string, cooldownMs int64, metadata map[string]any, authoritativeReset bool) {
+	if af.modelLockouts == nil {
+		af.modelLockouts = make(map[string]*ModelLockoutEntry)
+	}
+	now := time.Now().UnixMilli()
+	af.cleanupModelLockKeyLocked(key, now)
+
+	newUntil := now + cooldownMs
 
 	if existing, ok := af.modelLockouts[key]; ok {
 		if existing.Until > newUntil {
@@ -552,7 +569,7 @@ func (af *AccountFallback) LockModel(provider, connectionId, model, reason strin
 				af.modelLockouts[key] = &ModelLockoutEntry{
 					Reason:        reason,
 					Until:         newUntil,
-					LockedAt:      time.Now().UnixMilli(),
+					LockedAt:      now,
 					FailureCount:  getInt(metadata, "failureCount", existing.FailureCount),
 					LastFailureAt: getInt64(metadata, "lastFailureAt", existing.LastFailureAt),
 					ResetAfterMs:  getInt64(metadata, "resetAfterMs", existing.ResetAfterMs),
@@ -571,7 +588,6 @@ func (af *AccountFallback) LockModel(provider, connectionId, model, reason strin
 		}
 	}
 
-	now := time.Now().UnixMilli()
 	af.modelLockouts[key] = &ModelLockoutEntry{
 		Reason:        reason,
 		Until:         newUntil,
@@ -591,49 +607,14 @@ func (af *AccountFallback) LockExactModel(provider, connectionId, model, reason 
 	}
 	af.ensureCleanupTimer()
 	key := buildExactModelLockKey(af.getCanonicalLockProvider(provider), connectionId, model)
-	af.cleanupModelLockKey(key, time.Now().UnixMilli())
-
-	newUntil := time.Now().UnixMilli() + cooldownMs
 
 	af.mu.Lock()
 	defer af.mu.Unlock()
+	af.lockExactModelLocked(key, reason, cooldownMs, metadata, authoritativeReset)
+}
 
-	if existing, ok := af.modelLockouts[key]; ok {
-		if existing.Until > newUntil {
-			if authoritativeReset {
-				af.modelLockouts[key] = &ModelLockoutEntry{
-					Reason:        reason,
-					Until:         newUntil,
-					LockedAt:      time.Now().UnixMilli(),
-					FailureCount:  getInt(metadata, "failureCount", existing.FailureCount),
-					LastFailureAt: getInt64(metadata, "lastFailureAt", existing.LastFailureAt),
-					ResetAfterMs:  getInt64(metadata, "resetAfterMs", existing.ResetAfterMs),
-					LastError:     getString(metadata, "lastError", ""),
-					ErrorCode:     getInt(metadata, "errorCode", 0),
-				}
-				return
-			}
-			if fc := getInt(metadata, "failureCount", 0); fc > existing.FailureCount {
-				existing.FailureCount = fc
-				existing.LastFailureAt = getInt64(metadata, "lastFailureAt", existing.LastFailureAt)
-				existing.ResetAfterMs = getInt64(metadata, "resetAfterMs", existing.ResetAfterMs)
-				af.modelLockouts[key] = existing
-			}
-			return
-		}
-	}
-
-	now := time.Now().UnixMilli()
-	af.modelLockouts[key] = &ModelLockoutEntry{
-		Reason:        reason,
-		Until:         newUntil,
-		LockedAt:      now,
-		FailureCount:  getInt(metadata, "failureCount", 1),
-		LastFailureAt: getInt64(metadata, "lastFailureAt", now),
-		ResetAfterMs:  getInt64(metadata, "resetAfterMs", 0),
-		LastError:     getString(metadata, "lastError", ""),
-		ErrorCode:     getInt(metadata, "errorCode", 0),
-	}
+func (af *AccountFallback) lockExactModelLocked(key, reason string, cooldownMs int64, metadata map[string]any, authoritativeReset bool) {
+	af.lockModelLocked(key, reason, cooldownMs, metadata, authoritativeReset)
 }
 
 func (af *AccountFallback) ensureCleanupTimer() {
@@ -644,19 +625,6 @@ func (af *AccountFallback) ensureCleanupTimer() {
 func (af *AccountFallback) RecordModelLockoutFailure(provider, connectionId, model, reason string, status int, fallbackCooldownMs int64, profile *ProviderProfile, options map[string]any) (int64, int) {
 	af.ensureCleanupTimer()
 
-	// Force initialization
-	if af.modelFailureState == nil {
-		af.modelFailureState = make(map[string]*ModelFailureState)
-	}
-	if af.modelLockouts == nil {
-		af.modelLockouts = make(map[string]*ModelLockoutEntry)
-	}
-
-	// Initialize options if nil to avoid nil map assignment panic
-	if options == nil {
-		options = make(map[string]any)
-	}
-
 	scope := resolveLockoutScope(status, getString(options, "scope", ""))
 	var key string
 	if scope == LockoutScopeExact {
@@ -666,15 +634,29 @@ func (af *AccountFallback) RecordModelLockoutFailure(provider, connectionId, mod
 	}
 
 	now := time.Now().UnixMilli()
-	// Skip cleanupModelLockKey for now
-	// af.cleanupModelLockKey(key, now)
 
-	// For quota_exhausted, set cooldown until tomorrow
-	if reason == "quota_exhausted" && getInt64(options, "exactCooldownMs", 0) == 0 {
-		options["exactCooldownMs"] = getMsUntilTomorrow()
+	// Read exactCooldownMs locally without mutating caller's options map
+	exactCooldownMs := getInt64(options, "exactCooldownMs", 0)
+	if reason == "quota_exhausted" && exactCooldownMs == 0 {
+		exactCooldownMs = getMsUntilTomorrow()
 	}
 
 	resetAfterMs := getFailureWindowMs(profile, 30*60*1000)
+	baseCooldownMs := getModelLockBaseCooldown(status, fallbackCooldownMs, profile)
+	maxCooldownMs := getInt64(options, "maxCooldownMs", 0)
+	exactCooldownIsUpstreamReset := getBool(options, "exactCooldownIsUpstreamReset", false)
+	authoritativeBodyReset := getBool(options, "authoritativeBodyReset", false)
+
+	af.mu.Lock()
+	defer af.mu.Unlock()
+
+	if af.modelFailureState == nil {
+		af.modelFailureState = make(map[string]*ModelFailureState)
+	}
+	if af.modelLockouts == nil {
+		af.modelLockouts = make(map[string]*ModelLockoutEntry)
+	}
+
 	previous := af.modelFailureState[key]
 	withinWindow := previous != nil && now-previous.LastFailureAt <= previous.ResetAfterMs+previous.LastCooldownMs
 	failureCount := 1
@@ -682,18 +664,10 @@ func (af *AccountFallback) RecordModelLockoutFailure(provider, connectionId, mod
 		failureCount = previous.FailureCount + 1
 	}
 
-	baseCooldownMs := getModelLockBaseCooldown(status, fallbackCooldownMs, profile)
-	maxCooldownMs := getInt64(options, "maxCooldownMs", 0)
-	exactCooldownIsUpstreamReset := getBool(options, "exactCooldownIsUpstreamReset", false)
-
 	var cooldownMs int64
-	if exactCooldownMs := getInt64(options, "exactCooldownMs", 0); exactCooldownMs > 0 {
+	if exactCooldownMs > 0 {
 		if maxCooldownMs > 0 && !exactCooldownIsUpstreamReset {
-			if exactCooldownMs < maxCooldownMs {
-				cooldownMs = exactCooldownMs
-			} else {
-				cooldownMs = maxCooldownMs
-			}
+			cooldownMs = min(exactCooldownMs, maxCooldownMs)
 		} else {
 			cooldownMs = exactCooldownMs
 		}
@@ -723,11 +697,10 @@ func (af *AccountFallback) RecordModelLockoutFailure(provider, connectionId, mod
 		"resetAfterMs":  resetAfterMs,
 	}
 
-	authoritativeBodyReset := getBool(options, "authoritativeBodyReset", false)
 	if scope == LockoutScopeExact {
-		af.LockExactModel(provider, connectionId, model, reason, cooldownMs, metadata, authoritativeBodyReset)
+		af.lockExactModelLocked(key, reason, cooldownMs, metadata, authoritativeBodyReset)
 	} else {
-		af.LockModel(provider, connectionId, model, reason, cooldownMs, metadata, authoritativeBodyReset)
+		af.lockModelLocked(key, reason, cooldownMs, metadata, authoritativeBodyReset)
 	}
 
 	return cooldownMs, failureCount
@@ -781,6 +754,8 @@ func (af *AccountFallback) IsModelLocked(provider, connectionId, model string) b
 	if model == "" {
 		return false
 	}
+	keys := af.getModelLockKeys(provider, connectionId, model)
+
 	af.mu.RLock()
 	defer af.mu.RUnlock()
 
@@ -788,7 +763,6 @@ func (af *AccountFallback) IsModelLocked(provider, connectionId, model string) b
 		return false
 	}
 
-	keys := af.getModelLockKeys(provider, connectionId, model)
 	now := time.Now().UnixMilli()
 	for _, key := range keys {
 		if entry, ok := af.modelLockouts[key]; ok {
@@ -805,6 +779,8 @@ func (af *AccountFallback) GetModelLockoutInfo(provider, connectionId, model str
 	if model == "" {
 		return nil
 	}
+	keys := af.getModelLockKeys(provider, connectionId, model)
+
 	af.mu.RLock()
 	defer af.mu.RUnlock()
 
@@ -812,23 +788,24 @@ func (af *AccountFallback) GetModelLockoutInfo(provider, connectionId, model str
 		return nil
 	}
 
-	keys := af.getModelLockKeys(provider, connectionId, model)
 	now := time.Now().UnixMilli()
 
-	var latest *ModelLockoutEntry
+	var latest ModelLockoutEntry
 	var latestKey string
+	found := false
 	for _, key := range keys {
 		if entry, ok := af.modelLockouts[key]; ok {
 			if entry.Until > now {
-				if latest == nil || entry.Until > latest.Until {
-					latest = entry
+				if !found || entry.Until > latest.Until {
+					latest = *entry
 					latestKey = key
+					found = true
 				}
 			}
 		}
 	}
 
-	if latest == nil {
+	if !found {
 		return nil
 	}
 
@@ -1068,7 +1045,6 @@ func getBool(m map[string]any, key string, def bool) bool {
 	return def
 }
 
-
 // resolveLockoutScope resolves the lockout scope based on status.
 func resolveLockoutScope(status int, scopeStr string) LockoutScope {
 	if scopeStr == "exact" {
@@ -1203,25 +1179,25 @@ func parseDelayString(value string) int64 {
 	}
 
 	// ms
-	if match := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*ms$`).FindStringSubmatch(value); match != nil {
+	if match := delayMsRe.FindStringSubmatch(value); match != nil {
 		if f, err := strconv.ParseFloat(match[1], 64); err == nil {
 			return int64(f)
 		}
 	}
 	// seconds
-	if match := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*s$`).FindStringSubmatch(value); match != nil {
+	if match := delaySecRe.FindStringSubmatch(value); match != nil {
 		if f, err := strconv.ParseFloat(match[1], 64); err == nil {
 			return int64(f * 1000)
 		}
 	}
 	// minutes
-	if match := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*m$`).FindStringSubmatch(value); match != nil {
+	if match := delayMinRe.FindStringSubmatch(value); match != nil {
 		if f, err := strconv.ParseFloat(match[1], 64); err == nil {
 			return int64(f * 60 * 1000)
 		}
 	}
 	// hours
-	if match := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*h$`).FindStringSubmatch(value); match != nil {
+	if match := delayHrRe.FindStringSubmatch(value); match != nil {
 		if f, err := strconv.ParseFloat(match[1], 64); err == nil {
 			return int64(f * 3600 * 1000)
 		}

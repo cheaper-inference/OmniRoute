@@ -3,12 +3,16 @@
 package resilience
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,27 +21,27 @@ import (
 
 // CircuitBreaker implements the circuit breaker pattern.
 type CircuitBreaker struct {
-	name                   string
-	failureThreshold       int
-	resetTimeout           int64
-	halfOpenRequests       int
-	onStateChange          func(name string, oldState, newState CircuitState)
-	isFailure              func(error) bool
-	state                  CircuitState
-	failureCount           int
-	successCount           int
-	halfOpenSuccesses      int
-	lastFailureTime        int64
-	halfOpenAllowed        int
-	halfOpenProbeStartedAt int64
+	name                    string
+	failureThreshold        int
+	resetTimeout            int64
+	halfOpenRequests        int
+	onStateChange           func(name string, oldState, newState CircuitState)
+	isFailure               func(error) bool
+	state                   CircuitState
+	failureCount            int
+	successCount            int
+	halfOpenSuccesses       int
+	lastFailureTime         int64
+	halfOpenAllowed         int
+	halfOpenProbeStartedAt  int64
 	halfOpenProbeGeneration int
-	cooldownByKind         map[FailureKind]int64
-	classifyError          func(error) (FailureKind, bool)
-	lastFailureKind        FailureKind
-	kindThresholds         map[FailureKind]KindThresholdConfig
-	degradationThreshold   int
-	maxBackoffMultiplier   int
-	backoffEscalationCount int
+	cooldownByKind          map[FailureKind]int64
+	classifyError           func(error) (FailureKind, bool)
+	lastFailureKind         FailureKind
+	kindThresholds          map[FailureKind]KindThresholdConfig
+	degradationThreshold    int
+	maxBackoffMultiplier    int
+	backoffEscalationCount  int
 
 	kindFailureCounts    map[FailureKind]int
 	openCycleCount       int
@@ -71,32 +75,32 @@ type cbStateChange struct {
 // NewCircuitBreaker creates a new circuit breaker.
 func NewCircuitBreaker(name string, options CircuitBreakerOptions, db *sql.DB) *CircuitBreaker {
 	cb := &CircuitBreaker{
-		name:                   name,
-		failureThreshold:       options.FailureThreshold,
-		resetTimeout:           options.ResetTimeout,
-		halfOpenRequests:       options.HalfOpenRequests,
-		onStateChange:          options.OnStateChange,
-		isFailure:              options.IsFailure,
-		state:                  StateClosed,
-		failureCount:           0,
-		successCount:           0,
-		lastFailureTime:        0,
-		halfOpenAllowed:        0,
-		halfOpenProbeStartedAt: 0,
+		name:                    name,
+		failureThreshold:        options.FailureThreshold,
+		resetTimeout:            options.ResetTimeout,
+		halfOpenRequests:        options.HalfOpenRequests,
+		onStateChange:           options.OnStateChange,
+		isFailure:               options.IsFailure,
+		state:                   StateClosed,
+		failureCount:            0,
+		successCount:            0,
+		lastFailureTime:         0,
+		halfOpenAllowed:         0,
+		halfOpenProbeStartedAt:  0,
 		halfOpenProbeGeneration: 0,
-		cooldownByKind:         options.CooldownByKind,
-		classifyError:          options.ClassifyError,
-		lastFailureKind:        "",
-		kindThresholds:         options.KindThresholds,
-		degradationThreshold:   options.DegradationThreshold,
-		maxBackoffMultiplier:   options.MaxBackoffMultiplier,
-		backoffEscalationCount: options.BackoffEscalationCount,
-		kindFailureCounts:      make(map[FailureKind]int),
-		openCycleCount:         0,
-		transitionHistory:      make([]TransitionRecord, 0, 20),
-		maxTransitionHistory:   20,
-		db:                     db,
-		persistEnabled:         db != nil,
+		cooldownByKind:          options.CooldownByKind,
+		classifyError:           options.ClassifyError,
+		lastFailureKind:         "",
+		kindThresholds:          options.KindThresholds,
+		degradationThreshold:    options.DegradationThreshold,
+		maxBackoffMultiplier:    options.MaxBackoffMultiplier,
+		backoffEscalationCount:  options.BackoffEscalationCount,
+		kindFailureCounts:       make(map[FailureKind]int),
+		openCycleCount:          0,
+		transitionHistory:       make([]TransitionRecord, 0, 20),
+		maxTransitionHistory:    20,
+		db:                      db,
+		persistEnabled:          db != nil,
 	}
 
 	// Set defaults
@@ -145,8 +149,8 @@ func (cb *CircuitBreaker) restoreFromDB() {
 
 	err := row.Scan(&stateStr, &failureCount, &lastFailureTime, &optionsJSON)
 	if err != nil {
-			if err != sql.ErrNoRows {
-			// Log error but continue
+		if !errors.Is(err, sql.ErrNoRows) {
+			slog.Warn("circuit breaker: failed to restore state", "name", cb.name, "error", err)
 		}
 		return
 	}
@@ -414,9 +418,7 @@ func (cb *CircuitBreaker) GetStatus() CircuitBreakerStatus {
 	defer cb.mu.RUnlock()
 
 	kindFailureCounts := make(map[FailureKind]int)
-	for k, v := range cb.kindFailureCounts {
-		kindFailureCounts[k] = v
-	}
+	maps.Copy(kindFailureCounts, cb.kindFailureCounts)
 
 	transitionHistory := make([]TransitionRecord, len(cb.transitionHistory))
 	copy(transitionHistory, cb.transitionHistory)
@@ -861,19 +863,19 @@ func (cb *CircuitBreaker) recordResolvedResult(outcome CircuitBreakerResultOutco
 
 // CircuitBreakerRegistry manages a registry of circuit breakers.
 type CircuitBreakerRegistry struct {
-	mu           sync.RWMutex
-	breakers     map[string]*CircuitBreaker
-	maxSize      int
+	mu               sync.RWMutex
+	breakers         map[string]*CircuitBreaker
+	maxSize          int
 	evictionLowWater int
-	db           *sql.DB
+	db               *sql.DB
 }
 
 // Default registry constants
 const (
-	MaxRegistrySize     = 500
-	EvictionLowWaterPct = 0.9
+	MaxRegistrySize         = 500
+	EvictionLowWaterPct     = 0.9
 	RegistryCleanupInterval = 5 * time.Minute
-	RegistryIdleTimeout = 30 * time.Minute
+	RegistryIdleTimeout     = 30 * time.Minute
 )
 
 var (
@@ -892,12 +894,24 @@ func DefaultRegistry() *CircuitBreakerRegistry {
 // NewCircuitBreakerRegistry creates a new circuit breaker registry.
 func NewCircuitBreakerRegistry(db *sql.DB) *CircuitBreakerRegistry {
 	r := &CircuitBreakerRegistry{
-		breakers:        make(map[string]*CircuitBreaker),
-		maxSize:         MaxRegistrySize,
+		breakers:         make(map[string]*CircuitBreaker),
+		maxSize:          MaxRegistrySize,
 		evictionLowWater: int(float64(MaxRegistrySize) * EvictionLowWaterPct),
-		db:              db,
+		db:               db,
 	}
 	return r
+}
+
+type registryNamedBreaker struct {
+	name string
+	cb   *CircuitBreaker
+}
+
+func hasCircuitBreakerOptionOverrides(options CircuitBreakerOptions) bool {
+	return options.FailureThreshold != 0 || options.ResetTimeout != 0 || options.HalfOpenRequests != 0 ||
+		options.OnStateChange != nil || options.IsFailure != nil || options.CooldownByKind != nil ||
+		options.ClassifyError != nil || options.KindThresholds != nil || options.DegradationThreshold != 0 ||
+		options.MaxBackoffMultiplier != 0 || options.BackoffEscalationCount != 0
 }
 
 // GetOrCreate gets an existing circuit breaker or creates a new one.
@@ -905,34 +919,95 @@ func (r *CircuitBreakerRegistry) GetOrCreate(name string, options CircuitBreaker
 	r.mu.RLock()
 	if cb, ok := r.breakers[name]; ok {
 		r.mu.RUnlock()
-		// Update options if provided
-		if options.FailureThreshold != 0 || options.ResetTimeout != 0 || options.HalfOpenRequests != 0 ||
-			options.OnStateChange != nil || options.IsFailure != nil || options.CooldownByKind != nil ||
-			options.ClassifyError != nil || options.KindThresholds != nil || options.DegradationThreshold != 0 ||
-			options.MaxBackoffMultiplier != 0 || options.BackoffEscalationCount != 0 {
+		if hasCircuitBreakerOptionOverrides(options) {
 			cb.updateOptions(options)
 		}
 		return cb
 	}
 	r.mu.RUnlock()
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	// Restore from DB outside r.mu so SQLite I/O never runs under registry lock.
+	newCB := NewCircuitBreaker(name, options, r.db)
 
-	// Double-check after acquiring write lock
+	type evictionCandidate struct {
+		name            string
+		cb              *CircuitBreaker
+		lastFailureTime int64
+	}
+
+	var candidates []evictionCandidate
+	r.mu.RLock()
 	if cb, ok := r.breakers[name]; ok {
-		if options.FailureThreshold != 0 || options.ResetTimeout != 0 || options.HalfOpenRequests != 0 ||
-			options.OnStateChange != nil || options.IsFailure != nil || options.CooldownByKind != nil ||
-			options.ClassifyError != nil || options.KindThresholds != nil || options.DegradationThreshold != 0 ||
-			options.MaxBackoffMultiplier != 0 || options.BackoffEscalationCount != 0 {
+		r.mu.RUnlock()
+		if hasCircuitBreakerOptionOverrides(options) {
+			cb.updateOptions(options)
+		}
+		return cb
+	}
+	var snapshot []registryNamedBreaker
+	if len(r.breakers) >= r.maxSize {
+		snapshot = make([]registryNamedBreaker, 0, len(r.breakers))
+		for k, v := range r.breakers {
+			snapshot = append(snapshot, registryNamedBreaker{name: k, cb: v})
+		}
+	}
+	r.mu.RUnlock()
+
+	if len(snapshot) > 0 {
+		candidates = make([]evictionCandidate, 0, len(snapshot))
+		for _, item := range snapshot {
+			status := item.cb.GetStatus()
+			if status.State == StateClosed && status.FailureCount == 0 {
+				candidates = append(candidates, evictionCandidate{
+					name:            item.name,
+					cb:              item.cb,
+					lastFailureTime: status.LastFailureTime,
+				})
+			}
+		}
+		slices.SortFunc(candidates, func(a, b evictionCandidate) int {
+			return cmp.Compare(a.lastFailureTime, b.lastFailureTime)
+		})
+	}
+
+	var evictedNames []string
+	r.mu.Lock()
+	if cb, ok := r.breakers[name]; ok {
+		r.mu.Unlock()
+		if hasCircuitBreakerOptionOverrides(options) {
 			cb.updateOptions(options)
 		}
 		return cb
 	}
 
-	r.evictColdBreakersLocked()
-	r.breakers[name] = NewCircuitBreaker(name, options, r.db)
-	return r.breakers[name]
+	if len(r.breakers) >= r.maxSize && len(candidates) > 0 {
+		target := len(r.breakers) - r.evictionLowWater + 1
+		for _, c := range candidates {
+			if len(evictedNames) >= target {
+				break
+			}
+			if r.breakers[c.name] == c.cb {
+				delete(r.breakers, c.name)
+				evictedNames = append(evictedNames, c.name)
+			}
+		}
+	}
+
+	r.breakers[name] = newCB
+	db := r.db
+	r.mu.Unlock()
+
+	if db != nil && len(evictedNames) > 0 {
+		for _, evictedName := range evictedNames {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			if _, err := db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, evictedName); err != nil {
+				slog.Warn("circuit breaker registry: failed to delete evicted breaker", "name", evictedName, "error", err)
+			}
+			cancel()
+		}
+	}
+
+	return newCB
 }
 
 // Get gets a circuit breaker by name (returns nil if not found).
@@ -968,9 +1043,7 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 		if cb.cooldownByKind == nil {
 			cb.cooldownByKind = make(map[FailureKind]int64, len(options.CooldownByKind))
 		}
-		for k, v := range options.CooldownByKind {
-			cb.cooldownByKind[k] = v
-		}
+		maps.Copy(cb.cooldownByKind, options.CooldownByKind)
 	}
 	if options.ClassifyError != nil {
 		cb.classifyError = options.ClassifyError
@@ -979,9 +1052,7 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 		if cb.kindThresholds == nil {
 			cb.kindThresholds = make(map[FailureKind]KindThresholdConfig, len(options.KindThresholds))
 		}
-		for k, v := range options.KindThresholds {
-			cb.kindThresholds[k] = v
-		}
+		maps.Copy(cb.kindThresholds, options.KindThresholds)
 	}
 	if options.DegradationThreshold != 0 {
 		cb.degradationThreshold = options.DegradationThreshold
@@ -1000,52 +1071,17 @@ func (cb *CircuitBreaker) updateOptions(options CircuitBreakerOptions) {
 	}
 }
 
-// evictColdBreakersLocked evicts idle CLOSED breakers to make room.
-func (r *CircuitBreakerRegistry) evictColdBreakersLocked() {
-	if len(r.breakers) < r.maxSize {
-		return
-	}
-
-	type candidate struct {
-		name           string
-		lastFailureTime int64
-	}
-
-	candidates := make([]candidate, 0)
-	for name, cb := range r.breakers {
-		status := cb.GetStatus()
-		if status.State == StateClosed && status.FailureCount == 0 {
-			candidates = append(candidates, candidate{name, status.LastFailureTime})
-		}
-	}
-
-	// Sort by lastFailureTime ascending (oldest first)
-	for i := 0; i < len(candidates)-1; i++ {
-		for j := i + 1; j < len(candidates); j++ {
-			if candidates[i].lastFailureTime > candidates[j].lastFailureTime {
-				candidates[i], candidates[j] = candidates[j], candidates[i]
-			}
-		}
-	}
-
-	target := len(r.breakers) - r.evictionLowWater + 1
-	for i := 0; i < len(candidates) && i < target; i++ {
-		delete(r.breakers, candidates[i].name)
-		if r.db != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, candidates[i].name)
-			cancel()
-		}
-	}
-}
-
 // GetAllStatuses returns status of all circuit breakers.
 func (r *CircuitBreakerRegistry) GetAllStatuses() []CircuitBreakerStatus {
 	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	statuses := make([]CircuitBreakerStatus, 0, len(r.breakers))
+	breakers := make([]*CircuitBreaker, 0, len(r.breakers))
 	for _, cb := range r.breakers {
+		breakers = append(breakers, cb)
+	}
+	r.mu.RUnlock()
+
+	statuses := make([]CircuitBreakerStatus, 0, len(breakers))
+	for _, cb := range breakers {
 		statuses = append(statuses, cb.GetStatus())
 	}
 	return statuses
@@ -1054,17 +1090,24 @@ func (r *CircuitBreakerRegistry) GetAllStatuses() []CircuitBreakerStatus {
 // ResetAll resets all circuit breakers.
 func (r *CircuitBreakerRegistry) ResetAll() {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
+	breakers := make([]*CircuitBreaker, 0, len(r.breakers))
 	for _, cb := range r.breakers {
-		cb.Reset()
+		breakers = append(breakers, cb)
 	}
 	r.breakers = make(map[string]*CircuitBreaker)
+	db := r.db
+	r.mu.Unlock()
 
-	if r.db != nil {
+	for _, cb := range breakers {
+		cb.Reset()
+	}
+
+	if db != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers`)
-		cancel()
+		defer cancel()
+		if _, err := db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers`); err != nil {
+			slog.Warn("circuit breaker registry: failed to clear persisted breakers", "error", err)
+		}
 	}
 }
 
@@ -1078,23 +1121,48 @@ func (r *CircuitBreakerRegistry) startCleanup() {
 // cleanupLocked removes idle CLOSED breakers.
 // Call this explicitly when you want to trigger cleanup (e.g., on GetOrCreate, GetAllStatuses).
 func (r *CircuitBreakerRegistry) cleanupLocked() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	snapshot := make([]registryNamedBreaker, 0, len(r.breakers))
+	for name, cb := range r.breakers {
+		snapshot = append(snapshot, registryNamedBreaker{name: name, cb: cb})
+	}
+	r.mu.RUnlock()
 
 	now := time.Now().UnixMilli()
 	idleTimeout := RegistryIdleTimeout.Milliseconds()
 
-	for name, cb := range r.breakers {
-		status := cb.GetStatus()
+	var idleCandidates []registryNamedBreaker
+	for _, item := range snapshot {
+		status := item.cb.GetStatus()
 		if status.State == StateClosed && status.FailureCount == 0 {
 			if status.LastFailureTime == 0 || now-status.LastFailureTime > idleTimeout {
-				delete(r.breakers, name)
-				if r.db != nil {
-					ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-					r.db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, name)
-					cancel()
-				}
+				idleCandidates = append(idleCandidates, item)
 			}
+		}
+	}
+
+	if len(idleCandidates) == 0 {
+		return
+	}
+
+	var deletedNames []string
+	r.mu.Lock()
+	for _, item := range idleCandidates {
+		if r.breakers[item.name] == item.cb {
+			delete(r.breakers, item.name)
+			deletedNames = append(deletedNames, item.name)
+		}
+	}
+	db := r.db
+	r.mu.Unlock()
+
+	if db != nil {
+		for _, name := range deletedNames {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			if _, err := db.ExecContext(ctx, `DELETE FROM domain_circuit_breakers WHERE name = ?`, name); err != nil {
+				slog.Warn("circuit breaker registry: failed to delete idle breaker", "name", name, "error", err)
+			}
+			cancel()
 		}
 	}
 }
@@ -1160,9 +1228,9 @@ func IsLocalExecutionError(err error) bool {
 		return false
 	}
 	codes := map[string]bool{
-		"ENOENT": true,
-		"EACCES": true,
-		"EPIPE":  true,
+		"ENOENT":                            true,
+		"EACCES":                            true,
+		"EPIPE":                             true,
 		"ERR_CHILD_PROCESS_STDIO_MAXBUFFER": true,
 	}
 	// Check for error code in message
@@ -1211,49 +1279,10 @@ func IsModelCapacityOverloadError(err any) bool {
 
 // Helper functions
 func containsIgnoreCase(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
-		(indexOfIgnoreCase(s, substr) >= 0))
-}
-
-func indexOfIgnoreCase(s, substr string) int {
-	sLower := toLower(s)
-	subLower := toLower(substr)
-	for i := 0; i <= len(sLower)-len(subLower); i++ {
-		if sLower[i:i+len(subLower)] == subLower {
-			return i
-		}
-	}
-	return -1
-}
-
-func toLower(s string) string {
-	result := make([]byte, len(s))
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'A' && c <= 'Z' {
-			result[i] = c + ('a' - 'A')
-		} else {
-			result[i] = c
-		}
-	}
-	return string(result)
+	return strings.Contains(strings.ToLower(s), strings.ToLower(substr))
 }
 
 func matchPattern(s, pattern string) bool {
 	// Simple pattern matching for now
 	return containsIgnoreCase(s, pattern)
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

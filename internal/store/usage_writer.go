@@ -1,6 +1,8 @@
 package store
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -30,9 +32,15 @@ type UsageRow struct {
 type UsageWriter struct {
 	db     *DB
 	ch     chan UsageRow
+	stopCh chan struct{}
+	done   chan struct{}
 	wg     sync.WaitGroup
-	mu     sync.Mutex
-	closed bool
+	sendWG sync.WaitGroup
+
+	mu        sync.RWMutex
+	closed    bool
+	closeOnce sync.Once
+	closeErr  error
 
 	flushSize     int
 	flushInterval time.Duration
@@ -48,24 +56,23 @@ func NewUsageWriter(db *DB, flushSize int, flushInterval time.Duration) *UsageWr
 	w := &UsageWriter{
 		db:            db,
 		ch:            make(chan UsageRow, flushSize*2),
+		stopCh:        make(chan struct{}),
+		done:          make(chan struct{}),
 		flushSize:     flushSize,
 		flushInterval: flushInterval,
 	}
-	w.wg.Add(1)
-	go w.run()
+	w.wg.Go(w.run)
 	return w
 }
 
 // run is the background flush loop. It batches rows and writes them in
 // transactions.
 func (w *UsageWriter) run() {
-	defer w.wg.Done()
-
 	batch := make([]UsageRow, 0, w.flushSize)
-	ticker := time.NewTicker(w.flushInterval)
-	defer ticker.Stop()
+	timer := time.NewTimer(w.flushInterval)
+	defer timer.Stop()
 
-	flush := func() error {
+	flush := func() (err error) {
 		if len(batch) == 0 {
 			return nil
 		}
@@ -73,12 +80,16 @@ func (w *UsageWriter) run() {
 		if err != nil {
 			return fmt.Errorf("usage_writer: begin tx: %w", err)
 		}
+		defer func() {
+			if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
+				err = errors.Join(err, fmt.Errorf("usage_writer: rollback: %w", rbErr))
+			}
+		}()
 		stmt, err := tx.Prepare(`
 			INSERT INTO call_logs (timestamp, provider, model, tokens_in, tokens_out, cost_micro, status_code, latency_ms, connection_id)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`)
 		if err != nil {
-			tx.Rollback()
 			return fmt.Errorf("usage_writer: prepare: %w", err)
 		}
 		for _, row := range batch {
@@ -86,12 +97,12 @@ func (w *UsageWriter) run() {
 				row.Timestamp, row.Provider, row.Model, row.TokensIn,
 				row.TokensOut, row.CostMicro, row.StatusCode, row.LatencyMs, row.ConnectionID,
 			); err != nil {
-				stmt.Close()
-				tx.Rollback()
-				return fmt.Errorf("usage_writer: exec: %w", err)
+				return errors.Join(fmt.Errorf("usage_writer: exec: %w", err), stmt.Close())
 			}
 		}
-		stmt.Close()
+		if err := stmt.Close(); err != nil {
+			return fmt.Errorf("usage_writer: close stmt: %w", err)
+		}
 		if err := tx.Commit(); err != nil {
 			return fmt.Errorf("usage_writer: commit: %w", err)
 		}
@@ -103,7 +114,6 @@ func (w *UsageWriter) run() {
 		select {
 		case row, ok := <-w.ch:
 			if !ok {
-				// Channel closed: flush remaining and exit.
 				if err := flush(); err != nil {
 					fmt.Fprintf(os.Stderr, "usage_writer: final flush error: %v\n", err)
 				}
@@ -115,10 +125,11 @@ func (w *UsageWriter) run() {
 					fmt.Fprintf(os.Stderr, "usage_writer: batch flush error: %v\n", err)
 				}
 			}
-		case <-ticker.C:
+		case <-timer.C:
 			if err := flush(); err != nil {
 				fmt.Fprintf(os.Stderr, "usage_writer: interval flush error: %v\n", err)
 			}
+			timer.Reset(w.flushInterval)
 		}
 	}
 }
@@ -126,28 +137,38 @@ func (w *UsageWriter) run() {
 // Write enqueues a row for async writing. Returns an error if the writer is
 // closed.
 func (w *UsageWriter) Write(row UsageRow) error {
-	w.mu.Lock()
+	w.mu.RLock()
 	if w.closed {
-		w.mu.Unlock()
+		w.mu.RUnlock()
 		return fmt.Errorf("usage_writer: closed")
 	}
-	w.mu.Unlock()
-	w.ch <- row
-	return nil
+	w.sendWG.Add(1)
+	w.mu.RUnlock()
+	defer w.sendWG.Done()
+
+	select {
+	case <-w.stopCh:
+		return fmt.Errorf("usage_writer: closed")
+	case w.ch <- row:
+		return nil
+	}
 }
 
 // Close stops the writer, drains the buffer, and closes the database
 // connection. It blocks until all pending rows are written.
 func (w *UsageWriter) Close() error {
-	w.mu.Lock()
-	if w.closed {
+	w.closeOnce.Do(func() {
+		w.mu.Lock()
+		w.closed = true
+		close(w.stopCh)
 		w.mu.Unlock()
-		return nil
-	}
-	w.closed = true
-	w.mu.Unlock()
 
-	close(w.ch)
-	w.wg.Wait()
-	return w.db.Close()
+		w.sendWG.Wait()
+		close(w.ch)
+		w.wg.Wait()
+		w.closeErr = w.db.Close()
+		close(w.done)
+	})
+	<-w.done
+	return w.closeErr
 }

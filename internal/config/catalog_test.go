@@ -50,7 +50,7 @@ func TestCatalogProviderModelsNonEmpty(t *testing.T) {
 		t.Fatal("ProviderModels is empty")
 	}
 	// Verify it's valid JSON.
-	var models map[string]interface{}
+	var models map[string]any
 	if err := json.Unmarshal(c.ProviderModels, &models); err != nil {
 		t.Fatalf("ProviderModels is not valid JSON: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestCatalogProviderRegistryNonEmpty(t *testing.T) {
 	if len(c.ProviderRegistry) == 0 {
 		t.Fatal("ProviderRegistry is empty")
 	}
-	var registry map[string]interface{}
+	var registry map[string]any
 	if err := json.Unmarshal(c.ProviderRegistry, &registry); err != nil {
 		t.Fatalf("ProviderRegistry is not valid JSON: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestCatalogProviderCatalogNonEmpty(t *testing.T) {
 	if len(c.ProviderCatalog) == 0 {
 		t.Fatal("ProviderCatalog is empty")
 	}
-	var catalog map[string]interface{}
+	var catalog map[string]any
 	if err := json.Unmarshal(c.ProviderCatalog, &catalog); err != nil {
 		t.Fatalf("ProviderCatalog is not valid JSON: %v", err)
 	}
@@ -100,7 +100,7 @@ func TestCatalogPricingNonEmpty(t *testing.T) {
 	if len(c.Pricing) == 0 {
 		t.Fatal("Pricing is empty")
 	}
-	var pricing map[string]interface{}
+	var pricing map[string]any
 	if err := json.Unmarshal(c.Pricing, &pricing); err != nil {
 		t.Fatalf("Pricing is not valid JSON: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestCatalogZeroConfigNonEmpty(t *testing.T) {
 	if len(c.ZeroConfig) == 0 {
 		t.Fatal("ZeroConfig is empty")
 	}
-	var zeroConfig map[string]interface{}
+	var zeroConfig map[string]any
 	if err := json.Unmarshal(c.ZeroConfig, &zeroConfig); err != nil {
 		t.Fatalf("ZeroConfig is not valid JSON: %v", err)
 	}

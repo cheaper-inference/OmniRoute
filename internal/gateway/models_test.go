@@ -1,13 +1,13 @@
 package gateway
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	json "github.com/goccy/go-json"
 	"go.uber.org/goleak"
 
 	"omniroute/internal/store"

@@ -2,18 +2,17 @@ package gateway
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	json "github.com/goccy/go-json"
+	"github.com/google/uuid"
 
 	"omniroute/internal/config"
 	"omniroute/internal/executor"
@@ -109,9 +108,9 @@ type Gateway struct {
 	catalog         *config.Catalog
 	httpClient      *http.Client
 	logger          *slog.Logger
-	auth           *GatewayAuth
-	sanitizer      *sse.Sanitizer
-	usageExtractor *sse.UsageExtractor
+	auth            *GatewayAuth
+	sanitizer       *sse.Sanitizer
+	usageExtractor  *sse.UsageExtractor
 
 	comboRoutersMu sync.Mutex
 	comboRouters   map[string]*ComboRouter
@@ -202,11 +201,13 @@ func NewGateway(deps GatewayDeps) *Gateway {
 
 	client := deps.HTTPClient
 	if client == nil {
-		tr := http.DefaultTransport.(*http.Transport).Clone()
-		tr.MaxIdleConns = 100
-		tr.MaxIdleConnsPerHost = 20
-		tr.IdleConnTimeout = 90 * time.Second
-		tr.ResponseHeaderTimeout = 60 * time.Second
+		tr := executor.NewHTTPTransport(executor.HTTPTransportConfig{
+			MaxIdleConns:          100,
+			MaxIdleConnsPerHost:   20,
+			IdleConnTimeout:       90 * time.Second,
+			ResponseHeaderTimeout: 60 * time.Second,
+			AllowPrivateIPs:       false,
+		})
 		client = &http.Client{
 			Transport: tr,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
@@ -231,22 +232,22 @@ func NewGateway(deps GatewayDeps) *Gateway {
 	}
 
 	gw := &Gateway{
-		db:              deps.DB,
-		store:           gwStore,
-		usageWriter:     deps.UsageWriter,
-		circuitBreakers: cb,
-		cooldowns:       cooldowns,
-		accountFallback: acctFallback,
-		deduplicator:    dedup,
-		idempotency:     idemp,
-		rateLimiter:     rl,
-		semaphores:      sems,
-		oauthManager:    oauthMgr,
-		fallbackProxy:   fbProxy,
-		bifrost:         bifrost,
-		catalog:         cat,
-		httpClient:      client,
-		logger:          logger,
+		db:                  deps.DB,
+		store:               gwStore,
+		usageWriter:         deps.UsageWriter,
+		circuitBreakers:     cb,
+		cooldowns:           cooldowns,
+		accountFallback:     acctFallback,
+		deduplicator:        dedup,
+		idempotency:         idemp,
+		rateLimiter:         rl,
+		semaphores:          sems,
+		oauthManager:        oauthMgr,
+		fallbackProxy:       fbProxy,
+		bifrost:             bifrost,
+		catalog:             cat,
+		httpClient:          client,
+		logger:              logger,
 		sanitizer:           sse.NewSanitizer(),
 		usageExtractor:      sse.NewUsageExtractor(),
 		comboRouters:        make(map[string]*ComboRouter),
@@ -447,7 +448,7 @@ func (g *Gateway) lookupBareModelProvider(modelID string, settings *store.Gatewa
 		for k := range settings.CustomModels {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		slices.Sort(keys)
 		for _, provKey := range keys {
 			for _, cm := range settings.CustomModels[provKey] {
 				if cm.ID == modelID && !cm.IsHidden && !isModelHiddenInSettings(settings, provKey, cm.ID) {
@@ -464,7 +465,7 @@ func (g *Gateway) lookupBareModelProvider(modelID string, settings *store.Gatewa
 	for k := range g.providerRegistry {
 		regKeys = append(regKeys, k)
 	}
-	sort.Strings(regKeys)
+	slices.Sort(regKeys)
 
 	var fallbackMatch string
 	for _, provID := range regKeys {
@@ -490,7 +491,7 @@ func (g *Gateway) lookupBareModelProvider(modelID string, settings *store.Gatewa
 	for k := range g.providerModels {
 		pmKeys = append(pmKeys, k)
 	}
-	sort.Strings(pmKeys)
+	slices.Sort(pmKeys)
 
 	for _, provKey := range pmKeys {
 		canonical := g.resolveCanonicalProvider(provKey)
@@ -529,15 +530,5 @@ func isRateLimitAutoEnabled(settings *store.GatewaySettings) bool {
 }
 
 func newCorrelationID() string {
-	var buf [16]byte
-	if _, err := rand.Read(buf[:]); err != nil {
-		return "req-" + hex.EncodeToString([]byte(time.Now().Format("20060102150405.000")))
-	}
-	buf[6] = (buf[6] & 0x0f) | 0x40
-	buf[8] = (buf[8] & 0x3f) | 0x80
-	return hex.EncodeToString(buf[0:4]) + "-" +
-		hex.EncodeToString(buf[4:6]) + "-" +
-		hex.EncodeToString(buf[6:8]) + "-" +
-		hex.EncodeToString(buf[8:10]) + "-" +
-		hex.EncodeToString(buf[10:16])
+	return uuid.NewString()
 }

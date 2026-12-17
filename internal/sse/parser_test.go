@@ -14,8 +14,8 @@ import (
 )
 
 type parserFixture struct {
-	Input  string                 `json:"input"`
-	Output map[string]interface{} `json:"output"`
+	Input  string         `json:"input"`
+	Output map[string]any `json:"output"`
 }
 
 func loadParserFixtures(t *testing.T) map[string]parserFixture {
@@ -74,26 +74,26 @@ func TestParseSSEReturnsAfterClientDisconnect(t *testing.T) {
 }
 
 func TestDeepFixtureEqualityCoversNestedToolCalls(t *testing.T) {
-	expected := map[string]interface{}{
-		"choices": []interface{}{
-			map[string]interface{}{
-				"message": map[string]interface{}{
-					"tool_calls": []interface{}{
-						map[string]interface{}{
-							"function": map[string]interface{}{"arguments": `{"ok":true}`},
+	expected := map[string]any{
+		"choices": []any{
+			map[string]any{
+				"message": map[string]any{
+					"tool_calls": []any{
+						map[string]any{
+							"function": map[string]any{"arguments": `{"ok":true}`},
 						},
 					},
 				},
 			},
 		},
 	}
-	actual := map[string]interface{}{
-		"choices": []map[string]interface{}{
+	actual := map[string]any{
+		"choices": []map[string]any{
 			{
-				"message": map[string]interface{}{
-					"tool_calls": []map[string]interface{}{
+				"message": map[string]any{
+					"tool_calls": []map[string]any{
 						{
-							"function": map[string]interface{}{"arguments": `{"ok":true}`},
+							"function": map[string]any{"arguments": `{"ok":true}`},
 						},
 					},
 				},
@@ -104,10 +104,10 @@ func TestDeepFixtureEqualityCoversNestedToolCalls(t *testing.T) {
 		t.Fatal("equal nested outputs using different slice representations should compare equal")
 	}
 
-	actualChoices := actual["choices"].([]map[string]interface{})
-	actualMessage := actualChoices[0]["message"].(map[string]interface{})
-	actualCalls := actualMessage["tool_calls"].([]map[string]interface{})
-	actualFunction := actualCalls[0]["function"].(map[string]interface{})
+	actualChoices := actual["choices"].([]map[string]any)
+	actualMessage := actualChoices[0]["message"].(map[string]any)
+	actualCalls := actualMessage["tool_calls"].([]map[string]any)
+	actualFunction := actualCalls[0]["function"].(map[string]any)
 	actualFunction["arguments"] = `{"ok":false}`
 	if testInterfaceEqual(expected, actual) {
 		t.Fatal("a nested tool-call argument mismatch should be detected")
@@ -128,10 +128,10 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]interface{})
-	message := choices[0]["message"].(map[string]interface{})
-	toolCalls := message["tool_calls"].([]map[string]interface{})
-	function := toolCalls[0]["function"].(map[string]interface{})
+	choices := result["choices"].([]map[string]any)
+	message := choices[0]["message"].(map[string]any)
+	toolCalls := message["tool_calls"].([]map[string]any)
+	function := toolCalls[0]["function"].(map[string]any)
 	if function["name"] != "lookup" || function["arguments"] != `{"q":"x"}` {
 		t.Fatalf("tool call was not accumulated: %v", toolCalls[0])
 	}
@@ -147,12 +147,12 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]interface{})
+	choices := result["choices"].([]map[string]any)
 	if len(choices) != 2 {
 		t.Fatalf("choice count = %d, want 2", len(choices))
 	}
 	for index, want := range []string{"first", "second"} {
-		message := choices[index]["message"].(map[string]interface{})
+		message := choices[index]["message"].(map[string]any)
 		if message["content"] != want {
 			t.Errorf("choice %d content = %q, want %q", index, message["content"], want)
 		}
@@ -169,8 +169,8 @@ data: [DONE]
 	if err != nil {
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
-	choices := result["choices"].([]map[string]interface{})
-	message := choices[0]["message"].(map[string]interface{})
+	choices := result["choices"].([]map[string]any)
+	message := choices[0]["message"].(map[string]any)
 	if got, want := message["content"], `quoted: "text" and \\path ☃`; got != want {
 		t.Fatalf("content = %q, want %q", got, want)
 	}
@@ -187,15 +187,15 @@ data: [DONE]
 		t.Fatalf("ParseSSEToOpenAIResponse failed: %v", err)
 	}
 
-	want := map[string]interface{}{
+	want := map[string]any{
 		"id":      "reordered",
 		"object":  "chat.completion",
 		"created": float64(7),
 		"model":   "gpt-4o-mini",
-		"choices": []interface{}{
-			map[string]interface{}{
+		"choices": []any{
+			map[string]any{
 				"index": 0,
-				"message": map[string]interface{}{
+				"message": map[string]any{
 					"role":    "assistant",
 					"content": "line\nquote \"",
 				},
@@ -221,11 +221,11 @@ data: [DONE]
 	if result["id"] != "chatcmpl-fallback" || result["created"] != 1700000000 || result["model"] != "fallback" {
 		t.Fatalf("duplicate metadata was not resolved using the last values: %#v", result)
 	}
-	choices := result["choices"].([]map[string]interface{})
+	choices := result["choices"].([]map[string]any)
 	if len(choices) != 1 {
 		t.Fatalf("duplicate choices produced %d entries, want 1", len(choices))
 	}
-	message := choices[0]["message"].(map[string]interface{})
+	message := choices[0]["message"].(map[string]any)
 	if message["content"] != "fresh" {
 		t.Fatalf("duplicate choices retained stale content: %#v", message)
 	}
@@ -297,15 +297,15 @@ func TestParseSSELargeLine(t *testing.T) {
 	if len(events) != 2 {
 		t.Fatalf("Expected 2 events, got %d", len(events))
 	}
-	choices, ok := events[0]["choices"].([]interface{})
+	choices, ok := events[0]["choices"].([]any)
 	if !ok || len(choices) != 1 {
 		t.Fatalf("Unexpected choices: %v", events[0]["choices"])
 	}
-	choice, ok := choices[0].(map[string]interface{})
+	choice, ok := choices[0].(map[string]any)
 	if !ok {
 		t.Fatalf("Unexpected choice value: %v", choices[0])
 	}
-	delta, ok := choice["delta"].(map[string]interface{})
+	delta, ok := choice["delta"].(map[string]any)
 	if !ok {
 		t.Fatalf("Unexpected delta value: %v", choice["delta"])
 	}
@@ -333,8 +333,8 @@ func TestParseSSEMultipleLargeDataLines(t *testing.T) {
 	}
 }
 
-// testInterfaceEqual compares two interface{} values for equality
-func testInterfaceEqual(a, b interface{}) bool {
+// testInterfaceEqual compares two any values for equality
+func testInterfaceEqual(a, b any) bool {
 	if a == nil && b == nil {
 		return true
 	}
@@ -352,10 +352,10 @@ func testInterfaceEqual(a, b interface{}) bool {
 	case bool:
 		bv, ok := b.(bool)
 		return ok && av == bv
-	case map[string]interface{}:
-		bv, ok := b.(map[string]interface{})
+	case map[string]any:
+		bv, ok := b.(map[string]any)
 		return ok && testMapsEqual(av, bv)
-	case []interface{}:
+	case []any:
 		bv := reflect.ValueOf(b)
 		if !bv.IsValid() || bv.Kind() != reflect.Slice || bv.IsNil() || len(av) != bv.Len() {
 			return false
@@ -371,14 +371,14 @@ func testInterfaceEqual(a, b interface{}) bool {
 	}
 }
 
-func jsonDiff(t *testing.T, expected, actual interface{}) string {
+func jsonDiff(t *testing.T, expected, actual any) string {
 	t.Helper()
-	normalize := func(value interface{}) interface{} {
+	normalize := func(value any) any {
 		data, err := json.Marshal(value)
 		if err != nil {
 			t.Fatalf("marshal comparison value: %v", err)
 		}
-		var normalized interface{}
+		var normalized any
 		if err := json.Unmarshal(data, &normalized); err != nil {
 			t.Fatalf("normalize comparison value: %v", err)
 		}
@@ -387,7 +387,7 @@ func jsonDiff(t *testing.T, expected, actual interface{}) string {
 	return cmp.Diff(normalize(expected), normalize(actual))
 }
 
-func isNumeric(v interface{}) bool {
+func isNumeric(v any) bool {
 	switch v.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
 		return true
@@ -395,7 +395,7 @@ func isNumeric(v interface{}) bool {
 	return false
 }
 
-func toFloat64(v interface{}) float64 {
+func toFloat64(v any) float64 {
 	switch nv := v.(type) {
 	case int:
 		return float64(nv)
@@ -426,7 +426,7 @@ func toFloat64(v interface{}) float64 {
 	}
 }
 
-func testMapsEqual(a, b map[string]interface{}) bool {
+func testMapsEqual(a, b map[string]any) bool {
 	if a == nil && b == nil {
 		return true
 	}

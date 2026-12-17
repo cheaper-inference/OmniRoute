@@ -11,16 +11,16 @@ import (
 type fixtureCase struct {
 	Name     string
 	Input    translateRequestInput
-	Expected map[string]interface{}
+	Expected map[string]any
 }
 
 type translateRequestInput struct {
 	SourceFormat string
 	TargetFormat string
 	Model        string
-	Body         map[string]interface{}
+	Body         map[string]any
 	Stream       bool
-	Credentials  map[string]interface{}
+	Credentials  map[string]any
 	Provider     string
 }
 
@@ -40,15 +40,15 @@ func loadFixtures(t *testing.T) map[string]fixtureCase {
 	for name, rawCase := range raw {
 		var tc struct {
 			Input struct {
-				SourceFormat string                 `json:"sourceFormat"`
-				TargetFormat string                 `json:"targetFormat"`
-				Model        string                 `json:"model"`
-				Body         map[string]interface{} `json:"body"`
-				Stream       bool                   `json:"stream"`
-				Credentials  map[string]interface{} `json:"credentials"`
-				Provider     string                 `json:"provider"`
+				SourceFormat string         `json:"sourceFormat"`
+				TargetFormat string         `json:"targetFormat"`
+				Model        string         `json:"model"`
+				Body         map[string]any `json:"body"`
+				Stream       bool           `json:"stream"`
+				Credentials  map[string]any `json:"credentials"`
+				Provider     string         `json:"provider"`
 			} `json:"input"`
-			Output map[string]interface{} `json:"output"`
+			Output map[string]any `json:"output"`
 		}
 		if err := json.Unmarshal(rawCase, &tc); err != nil {
 			t.Fatalf("Failed to unmarshal fixture %s: %v", name, err)
@@ -94,7 +94,7 @@ func TestRequestTranslators(t *testing.T) {
 			resultJSON, _ := json.Marshal(result)
 			expectedJSON, _ := json.Marshal(tc.Expected)
 
-			var resultNorm, expectedNorm interface{}
+			var resultNorm, expectedNorm any
 			json.Unmarshal(resultJSON, &resultNorm)
 			json.Unmarshal(expectedJSON, &expectedNorm)
 
@@ -105,37 +105,37 @@ func TestRequestTranslators(t *testing.T) {
 	}
 }
 
-func filterInternalFields(obj map[string]interface{}) {
+func filterInternalFields(obj map[string]any) {
 	delete(obj, "_toolNameMap")
-	if messages, ok := obj["messages"].([]interface{}); ok {
+	if messages, ok := obj["messages"].([]any); ok {
 		for _, msg := range messages {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				delete(msgMap, "_toolNameMap")
 			}
 		}
 	}
-	if tools, ok := obj["tools"].([]interface{}); ok {
+	if tools, ok := obj["tools"].([]any); ok {
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				delete(toolMap, "_toolNameMap")
 			}
 		}
 	}
 }
 
-func jsonEqual(a, b interface{}) bool {
+func jsonEqual(a, b any) bool {
 	aBytes, _ := json.Marshal(a)
 	bBytes, _ := json.Marshal(b)
-	var aNorm, bNorm interface{}
+	var aNorm, bNorm any
 	json.Unmarshal(aBytes, &aNorm)
 	json.Unmarshal(bBytes, &bNorm)
 	return compareJSON(aNorm, bNorm)
 }
 
-func compareJSON(a, b interface{}) bool {
+func compareJSON(a, b any) bool {
 	switch aVal := a.(type) {
-	case map[string]interface{}:
-		bVal, ok := b.(map[string]interface{})
+	case map[string]any:
+		bVal, ok := b.(map[string]any)
 		if !ok {
 			return false
 		}
@@ -148,8 +148,8 @@ func compareJSON(a, b interface{}) bool {
 			}
 		}
 		return true
-	case []interface{}:
-		bVal, ok := b.([]interface{})
+	case []any:
+		bVal, ok := b.([]any)
 		if !ok || len(aVal) != len(bVal) {
 			return false
 		}
@@ -167,25 +167,25 @@ func compareJSON(a, b interface{}) bool {
 }
 
 func TestOpenAIToClaudeMergesAdjacentUserToolResults(t *testing.T) {
-	body := map[string]interface{}{
-		"messages": []interface{}{
-			map[string]interface{}{"role": "user", "content": "first"},
-			map[string]interface{}{
+	body := map[string]any{
+		"messages": []any{
+			map[string]any{"role": "user", "content": "first"},
+			map[string]any{
 				"role":    "assistant",
 				"content": nil,
-				"tool_calls": []interface{}{
-					map[string]interface{}{
+				"tool_calls": []any{
+					map[string]any{
 						"id":   "call_1",
 						"type": "function",
-						"function": map[string]interface{}{
+						"function": map[string]any{
 							"name":      "lookup",
 							"arguments": `{"query":"x"}`,
 						},
 					},
 				},
 			},
-			map[string]interface{}{"role": "tool", "tool_call_id": "call_1", "content": "result"},
-			map[string]interface{}{"role": "user", "content": "next"},
+			map[string]any{"role": "tool", "tool_call_id": "call_1", "content": "result"},
+			map[string]any{"role": "user", "content": "next"},
 		},
 	}
 
@@ -193,42 +193,42 @@ func TestOpenAIToClaudeMergesAdjacentUserToolResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	messages := got["messages"].([]interface{})
+	messages := got["messages"].([]any)
 	if len(messages) != 3 {
 		t.Fatalf("messages length = %d, want 3", len(messages))
 	}
-	last := messages[2].(map[string]interface{})
-	content := last["content"].([]interface{})
-	if len(content) != 2 || content[0].(map[string]interface{})["type"] != "tool_result" || content[1].(map[string]interface{})["text"] != "next" {
+	last := messages[2].(map[string]any)
+	content := last["content"].([]any)
+	if len(content) != 2 || content[0].(map[string]any)["type"] != "tool_result" || content[1].(map[string]any)["text"] != "next" {
 		t.Fatalf("merged tool-result/user content = %#v", content)
 	}
 }
 
 func TestOpenAIToGeminiHistoricalToolCallsBecomeMergedContext(t *testing.T) {
-	body := map[string]interface{}{
+	body := map[string]any{
 		"max_tokens": 2048,
-		"messages": []interface{}{
-			map[string]interface{}{"role": "user", "content": "first"},
-			map[string]interface{}{
+		"messages": []any{
+			map[string]any{"role": "user", "content": "first"},
+			map[string]any{
 				"role":    "assistant",
 				"content": nil,
-				"tool_calls": []interface{}{
-					map[string]interface{}{
+				"tool_calls": []any{
+					map[string]any{
 						"id":   "call_1",
 						"type": "function",
-						"function": map[string]interface{}{
+						"function": map[string]any{
 							"name":      "lookup",
 							"arguments": `{"query":"x"}`,
 						},
 					},
 				},
 			},
-			map[string]interface{}{"role": "tool", "tool_call_id": "call_1", "content": `{"ok":true}`},
-			map[string]interface{}{"role": "user", "content": "next"},
+			map[string]any{"role": "tool", "tool_call_id": "call_1", "content": `{"ok":true}`},
+			map[string]any{"role": "user", "content": "next"},
 		},
-		"tools": []interface{}{
-			map[string]interface{}{"type": "function", "function": map[string]interface{}{"name": "lookup", "parameters": map[string]interface{}{"type": "object"}}},
-			map[string]interface{}{"type": "function", "function": map[string]interface{}{"name": "save", "parameters": map[string]interface{}{"type": "object"}}},
+		"tools": []any{
+			map[string]any{"type": "function", "function": map[string]any{"name": "lookup", "parameters": map[string]any{"type": "object"}}},
+			map[string]any{"type": "function", "function": map[string]any{"name": "save", "parameters": map[string]any{"type": "object"}}},
 		},
 	}
 
@@ -236,44 +236,44 @@ func TestOpenAIToGeminiHistoricalToolCallsBecomeMergedContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contents := got["contents"].([]interface{})
+	contents := got["contents"].([]any)
 	if len(contents) != 1 {
 		t.Fatalf("contents length = %d, want 1", len(contents))
 	}
-	parts := contents[0].(map[string]interface{})["parts"].([]interface{})
-	if len(parts) != 3 || parts[1].(map[string]interface{})["text"] != "<previous_tool_result_context source=\"lookup\">\n{\"ok\":true}\n</previous_tool_result_context>" {
+	parts := contents[0].(map[string]any)["parts"].([]any)
+	if len(parts) != 3 || parts[1].(map[string]any)["text"] != "<previous_tool_result_context source=\"lookup\">\n{\"ok\":true}\n</previous_tool_result_context>" {
 		t.Fatalf("merged history parts = %#v", parts)
 	}
-	generationConfig := got["generationConfig"].(map[string]interface{})
-	thinkingConfig := generationConfig["thinkingConfig"].(map[string]interface{})
+	generationConfig := got["generationConfig"].(map[string]any)
+	thinkingConfig := generationConfig["thinkingConfig"].(map[string]any)
 	if thinkingConfig["thinkingBudget"] != 1024 {
 		t.Fatalf("thinkingBudget = %v, want 1024", thinkingConfig["thinkingBudget"])
 	}
-	tools := got["tools"].([]interface{})
+	tools := got["tools"].([]any)
 	if len(tools) != 1 {
 		t.Fatalf("Gemini tools length = %d, want 1", len(tools))
 	}
-	declarations := tools[0].(map[string]interface{})["functionDeclarations"].([]interface{})
+	declarations := tools[0].(map[string]any)["functionDeclarations"].([]any)
 	if len(declarations) != 2 {
 		t.Fatalf("Gemini tools = %#v, want one declaration group with two functions", tools)
 	}
-	toolConfig := got["toolConfig"].(map[string]interface{})["functionCallingConfig"].(map[string]interface{})
+	toolConfig := got["toolConfig"].(map[string]any)["functionCallingConfig"].(map[string]any)
 	if toolConfig["mode"] != "VALIDATED" {
 		t.Fatalf("function-calling mode = %v, want VALIDATED", toolConfig["mode"])
 	}
 }
 
 func TestOpenAIToResponsesNullContentToolCallsBecomeFunctionCallItems(t *testing.T) {
-	body := map[string]interface{}{
-		"messages": []interface{}{
-			map[string]interface{}{
+	body := map[string]any{
+		"messages": []any{
+			map[string]any{
 				"role":    "assistant",
 				"content": nil,
-				"tool_calls": []interface{}{
-					map[string]interface{}{
+				"tool_calls": []any{
+					map[string]any{
 						"id":   "call_1",
 						"type": "function",
-						"function": map[string]interface{}{
+						"function": map[string]any{
 							"name":      "lookup",
 							"arguments": `{"query":"x"}`,
 						},
@@ -281,20 +281,20 @@ func TestOpenAIToResponsesNullContentToolCallsBecomeFunctionCallItems(t *testing
 				},
 			},
 		},
-		"tools": []interface{}{
-			map[string]interface{}{
+		"tools": []any{
+			map[string]any{
 				"type": "function",
-				"function": map[string]interface{}{
+				"function": map[string]any{
 					"name": "lookup",
-					"parameters": map[string]interface{}{
+					"parameters": map[string]any{
 						"type": "object",
-						"properties": map[string]interface{}{
-							"scope": map[string]interface{}{
+						"properties": map[string]any{
+							"scope": map[string]any{
 								"type":        "string",
 								"description": "Search scope.",
 							},
 						},
-						"required": []interface{}{},
+						"required": []any{},
 					},
 				},
 			},
@@ -305,21 +305,21 @@ func TestOpenAIToResponsesNullContentToolCallsBecomeFunctionCallItems(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := got["input"].([]interface{})
+	input := got["input"].([]any)
 	if len(input) != 1 {
 		t.Fatalf("input length = %d, want 1", len(input))
 	}
-	call := input[0].(map[string]interface{})
+	call := input[0].(map[string]any)
 	if call["type"] != "function_call" || call["call_id"] != "call_1" || call["name"] != "lookup" || call["arguments"] != `{"query":"x"}` || call["status"] != "completed" {
 		t.Fatalf("function call item = %#v", call)
 	}
-	tool := got["tools"].([]interface{})[0].(map[string]interface{})
+	tool := got["tools"].([]any)[0].(map[string]any)
 	if tool["strict"] != false {
 		t.Fatalf("tool strict = %v, want false", tool["strict"])
 	}
-	parameters := tool["parameters"].(map[string]interface{})
-	scope := parameters["properties"].(map[string]interface{})["scope"].(map[string]interface{})
-	if !jsonEqual(scope["type"], []interface{}{"string", "null"}) || scope["description"] != "Search scope. (null = omit this parameter)" {
+	parameters := tool["parameters"].(map[string]any)
+	scope := parameters["properties"].(map[string]any)["scope"].(map[string]any)
+	if !jsonEqual(scope["type"], []any{"string", "null"}) || scope["description"] != "Search scope. (null = omit this parameter)" {
 		t.Fatalf("optional string tool property = %#v", scope)
 	}
 }

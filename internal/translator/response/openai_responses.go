@@ -7,7 +7,7 @@ import (
 	"omniroute/internal/translator/response/shared"
 )
 
-func openaiToOpenAIResponsesResponse(chunk map[string]interface{}, stateMap map[string]interface{}) (map[string]interface{}, error) {
+func openaiToOpenAIResponsesResponse(chunk map[string]any, stateMap map[string]any) (map[string]any, error) {
 	events, err := openaiToOpenAIResponsesEvents(chunk, stateMap)
 	if err != nil || len(events) == 0 {
 		return nil, err
@@ -15,9 +15,9 @@ func openaiToOpenAIResponsesResponse(chunk map[string]interface{}, stateMap map[
 	return events[0], nil
 }
 
-func openaiToOpenAIResponsesEvents(chunk, state map[string]interface{}) ([]map[string]interface{}, error) {
+func openaiToOpenAIResponsesEvents(chunk, state map[string]any) ([]map[string]any, error) {
 	if state == nil {
-		state = make(map[string]interface{})
+		state = make(map[string]any)
 	}
 	state["preserveLeadingWhitespace"] = true
 	events, err := responsesTransformerEvents(chunk, state)
@@ -35,7 +35,7 @@ func openaiToOpenAIResponsesEvents(chunk, state map[string]interface{}) ([]map[s
 	if model != "" {
 		state["model"] = model
 		for _, event := range events {
-			if response, ok := event["response"].(map[string]interface{}); ok {
+			if response, ok := event["response"].(map[string]any); ok {
 				response["model"] = model
 			}
 		}

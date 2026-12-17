@@ -2,39 +2,41 @@ package helpers
 
 import (
 	"encoding/json"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 // ToolSchema represents a tool's JSON schema.
-type ToolSchema map[string]interface{}
+type ToolSchema map[string]any
 
 // ShimFn is a function that transforms tool input based on its schema.
-type ShimFn func(input interface{}, schema ToolSchema) interface{}
+type ShimFn func(input any, schema ToolSchema) any
 
 // coerceToArray converts a value to an array, handling various input types.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts coerceToArray.
-func coerceToArray(v interface{}) []interface{} {
-	if arr, ok := v.([]interface{}); ok {
+func coerceToArray(v any) []any {
+	if arr, ok := v.([]any); ok {
 		return arr
 	}
 	if v == nil {
-		return []interface{}{}
+		return []any{}
 	}
 	if s, ok := v.(string); ok {
 		if s == "" {
-			return []interface{}{}
+			return []any{}
 		}
-		var parsed interface{}
+		var parsed any
 		if err := json.Unmarshal([]byte(s), &parsed); err == nil {
-			if arr, ok := parsed.([]interface{}); ok {
+			if arr, ok := parsed.([]any); ok {
 				return arr
 			}
 		}
-		return []interface{}{}
+		return []any{}
 	}
 	// Plain object or other non-array → empty
-	return []interface{}{}
+	return []any{}
 }
 
 // READ_MAX_LIMIT is the maximum limit for Claude Code's Read tool.
@@ -49,7 +51,7 @@ var READ_PATH_KEYS = []string{"file_path", "filePath", "path"}
 
 // isValidPdfPagesArg checks if a pages argument is valid for a PDF file.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts isValidPdfPagesArg.
-func isValidPdfPagesArg(filePath interface{}, pages interface{}) bool {
+func isValidPdfPagesArg(filePath any, pages any) bool {
 	filePathStr, ok := filePath.(string)
 	if !ok {
 		return false
@@ -86,9 +88,9 @@ func FindToolCallSchema(name string, schemas map[string]ToolSchema) (ToolSchema,
 
 // sanitizeFilePathArg normalizes file path arguments.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts sanitizeFilePathArg.
-func sanitizeFilePathArg(args map[string]interface{}, schema ToolSchema) {
+func sanitizeFilePathArg(args map[string]any, schema ToolSchema) {
 	var declared []string
-	if props, ok := schema["properties"].(map[string]interface{}); ok {
+	if props, ok := schema["properties"].(map[string]any); ok {
 		for _, key := range READ_PATH_KEYS {
 			if _, ok := props[key]; ok {
 				declared = append(declared, key)
@@ -96,7 +98,7 @@ func sanitizeFilePathArg(args map[string]interface{}, schema ToolSchema) {
 		}
 	}
 
-	isPath := func(value interface{}) (string, bool) {
+	isPath := func(value any) (string, bool) {
 		if s, ok := value.(string); ok && len(s) > 0 {
 			return s, true
 		}
@@ -139,17 +141,12 @@ func sanitizeFilePathArg(args map[string]interface{}, schema ToolSchema) {
 
 // containsString checks if a slice contains a string.
 func containsString(slice []string, s string) bool {
-	for _, item := range slice {
-		if item == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(slice, s)
 }
 
 // sanitizeReadArgs sanitizes Read tool arguments.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts sanitizeReadArgs.
-func sanitizeReadArgs(args map[string]interface{}, schema ToolSchema) {
+func sanitizeReadArgs(args map[string]any, schema ToolSchema) {
 	sanitizeFilePathArg(args, schema)
 
 	// Coerce numeric-string limit/offset
@@ -212,14 +209,14 @@ func parseIntOrZero(s string) float64 {
 }
 
 // asRecord converts a value to a map if possible.
-func asRecord(v interface{}) (map[string]interface{}, bool) {
+func asRecord(v any) (map[string]any, bool) {
 	if v == nil {
 		return nil, false
 	}
 	if m, ok := v.(ToolSchema); ok {
-		return map[string]interface{}(m), true
+		return map[string]any(m), true
 	}
-	if m, ok := v.(map[string]interface{}); ok {
+	if m, ok := v.(map[string]any); ok {
 		return m, true
 	}
 	return nil, false
@@ -227,7 +224,7 @@ func asRecord(v interface{}) (map[string]interface{}, bool) {
 
 // declaredTypes extracts type declarations from a schema.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts declaredTypes.
-func declaredTypes(schema interface{}) []string {
+func declaredTypes(schema any) []string {
 	rec, ok := asRecord(schema)
 	if !ok {
 		return nil
@@ -239,7 +236,7 @@ func declaredTypes(schema interface{}) []string {
 	if s, ok := typeVal.(string); ok {
 		return []string{s}
 	}
-	if arr, ok := typeVal.([]interface{}); ok {
+	if arr, ok := typeVal.([]any); ok {
 		result := make([]string, 0, len(arr))
 		for _, v := range arr {
 			if s, ok := v.(string); ok {
@@ -260,13 +257,7 @@ func declaresStructuredProperty(schema ToolSchema) bool {
 	}
 	for _, prop := range props {
 		types := declaredTypes(prop)
-		hasString := false
-		for _, t := range types {
-			if t == "string" {
-				hasString = true
-				break
-			}
-		}
+		hasString := slices.Contains(types, "string")
 		if !hasString {
 			for _, t := range types {
 				if t == "array" || t == "object" {
@@ -280,7 +271,7 @@ func declaresStructuredProperty(schema ToolSchema) bool {
 
 // decodeStructuredString decodes a JSON string if the schema expects array/object.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts decodeStructuredString.
-func decodeStructuredString(value string, types []string) (interface{}, bool) {
+func decodeStructuredString(value string, types []string) (any, bool) {
 	wantArray := false
 	wantObject := false
 	hasString := false
@@ -297,18 +288,18 @@ func decodeStructuredString(value string, types []string) (interface{}, bool) {
 		return nil, false
 	}
 
-	var parsed interface{}
+	var parsed any
 	if err := json.Unmarshal([]byte(value), &parsed); err != nil {
 		return nil, false
 	}
 
 	if wantArray {
-		if _, ok := parsed.([]interface{}); ok {
+		if _, ok := parsed.([]any); ok {
 			return parsed, true
 		}
 	}
 	if wantObject {
-		if _, ok := parsed.(map[string]interface{}); ok {
+		if _, ok := parsed.(map[string]any); ok {
 			return parsed, true
 		}
 	}
@@ -317,7 +308,7 @@ func decodeStructuredString(value string, types []string) (interface{}, bool) {
 
 // repairValue recursively repairs a value against its schema.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts repairValue.
-func repairValue(value interface{}, schema interface{}, changed *bool) interface{} {
+func repairValue(value any, schema any, changed *bool) any {
 	if s, ok := value.(string); ok {
 		parsed, ok := decodeStructuredString(s, declaredTypes(schema))
 		if !ok {
@@ -327,7 +318,7 @@ func repairValue(value interface{}, schema interface{}, changed *bool) interface
 		return repairValue(parsed, schema, changed)
 	}
 
-	if arr, ok := value.([]interface{}); ok {
+	if arr, ok := value.([]any); ok {
 		schemaRec, ok := asRecord(schema)
 		if !ok {
 			return value
@@ -336,7 +327,7 @@ func repairValue(value interface{}, schema interface{}, changed *bool) interface
 		if !ok {
 			return value
 		}
-		result := make([]interface{}, len(arr))
+		result := make([]any, len(arr))
 		for i, v := range arr {
 			result[i] = repairValue(v, items, changed)
 		}
@@ -356,10 +347,8 @@ func repairValue(value interface{}, schema interface{}, changed *bool) interface
 		return value
 	}
 
-	out := make(map[string]interface{}, len(obj))
-	for k, v := range obj {
-		out[k] = v
-	}
+	out := make(map[string]any, len(obj))
+	maps.Copy(out, obj)
 	for key := range props {
 		if _, ok := out[key]; ok {
 			out[key] = repairValue(out[key], props[key], changed)
@@ -376,7 +365,7 @@ func RepairToolArguments(raw string, schema ToolSchema) string {
 	}
 
 	changed := false
-	var value interface{}
+	var value any
 	// Try parsing as JSON
 	if err := json.Unmarshal([]byte(raw), &value); err != nil {
 		return raw
@@ -384,9 +373,9 @@ func RepairToolArguments(raw string, schema ToolSchema) string {
 
 	// If it's a string, try parsing again (double-encoded)
 	if s, ok := value.(string); ok {
-		var parsed interface{}
+		var parsed any
 		if err := json.Unmarshal([]byte(s), &parsed); err == nil {
-			if _, ok := parsed.(map[string]interface{}); ok {
+			if _, ok := parsed.(map[string]any); ok {
 				value = parsed
 				changed = true
 			}
@@ -408,33 +397,29 @@ func RepairToolArguments(raw string, schema ToolSchema) string {
 // TOOL_SHIMS maps tool names to their shim functions.
 // Kept in sync with open-sse/translator/helpers/toolCallShim.ts TOOL_SHIMS.
 var TOOL_SHIMS = map[string]ShimFn{
-	"Read": func(input interface{}, schema ToolSchema) interface{} {
+	"Read": func(input any, schema ToolSchema) any {
 		if input == nil {
 			return input
 		}
-		obj, ok := input.(map[string]interface{})
+		obj, ok := input.(map[string]any)
 		if !ok {
 			return input
 		}
-		patched := make(map[string]interface{}, len(obj))
-		for k, v := range obj {
-			patched[k] = v
-		}
+		patched := make(map[string]any, len(obj))
+		maps.Copy(patched, obj)
 		sanitizeReadArgs(patched, schema)
 		return patched
 	},
-	"submit_pr_review": func(input interface{}, schema ToolSchema) interface{} {
+	"submit_pr_review": func(input any, schema ToolSchema) any {
 		if input == nil {
 			return input
 		}
-		obj, ok := input.(map[string]interface{})
+		obj, ok := input.(map[string]any)
 		if !ok {
 			return input
 		}
-		patched := make(map[string]interface{}, len(obj))
-		for k, v := range obj {
-			patched[k] = v
-		}
+		patched := make(map[string]any, len(obj))
+		maps.Copy(patched, obj)
 		for _, key := range []string{"functionalChanges", "findings"} {
 			patched[key] = coerceToArray(patched[key])
 		}
@@ -480,13 +465,13 @@ func ApplyToolCallShimToBuffer(name, raw string, schema ToolSchema) string {
 	// Repair double-encoded arguments first
 	raw = RepairToolArguments(raw, schema)
 
-	var parsed interface{}
+	var parsed any
 	if raw != "" {
 		if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
-			parsed = map[string]interface{}{}
+			parsed = map[string]any{}
 		}
 	} else {
-		parsed = map[string]interface{}{}
+		parsed = map[string]any{}
 	}
 
 	patched := shim(parsed, schema)

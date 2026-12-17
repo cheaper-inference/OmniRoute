@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -24,7 +25,7 @@ func GetAPIKeyByHash(db *DB, keyHash string) (*APIKey, error) {
 	var ownerID sql.NullString
 	var isActive int
 	if err := row.Scan(&k.ID, &k.KeyHash, &ownerID, &isActive, &k.CreatedAt); err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("apikeys: get by hash: %w", err)
@@ -36,13 +37,13 @@ func GetAPIKeyByHash(db *DB, keyHash string) (*APIKey, error) {
 
 // SSOIdentity represents an SSO identity row.
 type SSOIdentity struct {
-	ID         string
-	Provider   string
-	Subject    string
-	Email      sql.NullString
-	ShadowKey  sql.NullString
-	CreatedAt  string
-	UpdatedAt  string
+	ID        string
+	Provider  string
+	Subject   string
+	Email     sql.NullString
+	ShadowKey sql.NullString
+	CreatedAt string
+	UpdatedAt string
 }
 
 // GetSSOShadowSecret fetches the shadow secret for an SSO identity.
@@ -52,7 +53,7 @@ func GetSSOShadowSecret(db *DB, subjectID string) (string, error) {
 	`, subjectID)
 	var shadowKey sql.NullString
 	if err := row.Scan(&shadowKey); err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return "", nil
 		}
 		return "", fmt.Errorf("sso: get shadow secret: %w", err)

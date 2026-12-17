@@ -1,8 +1,10 @@
 package resilience
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -13,9 +15,9 @@ import (
 func TestComputeRequestHash_Basic(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	body := map[string]interface{}{
+	body := map[string]any{
 		"model":       "gpt-4",
-		"messages":    []interface{}{map[string]string{"role": "user", "content": "hello"}},
+		"messages":    []any{map[string]string{"role": "user", "content": "hello"}},
 		"temperature": 0.7,
 	}
 	bodyBytes, _ := json.Marshal(body)
@@ -47,13 +49,13 @@ func TestComputeRequestHash_Basic(t *testing.T) {
 func TestComputeRequestHash_DifferentBodies(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	body1 := map[string]interface{}{
+	body1 := map[string]any{
 		"model":    "gpt-4",
-		"messages": []interface{}{map[string]string{"role": "user", "content": "hello"}},
+		"messages": []any{map[string]string{"role": "user", "content": "hello"}},
 	}
-	body2 := map[string]interface{}{
+	body2 := map[string]any{
 		"model":    "gpt-4",
-		"messages": []interface{}{map[string]string{"role": "user", "content": "world"}},
+		"messages": []any{map[string]string{"role": "user", "content": "world"}},
 	}
 
 	body1Bytes, _ := json.Marshal(body1)
@@ -72,49 +74,49 @@ func TestComputeRequestHash_VariousFormats(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		body     map[string]interface{}
+		body     map[string]any
 		expected string // content field that should be extracted
 	}{
 		{
 			name: "OpenAI format",
-			body: map[string]interface{}{
-				"messages": []interface{}{map[string]string{"role": "user", "content": "hello"}},
+			body: map[string]any{
+				"messages": []any{map[string]string{"role": "user", "content": "hello"}},
 			},
 			expected: "messages",
 		},
 		{
 			name: "Gemini format",
-			body: map[string]interface{}{
-				"contents": []interface{}{map[string]interface{}{"role": "user", "parts": []string{"hello"}}},
+			body: map[string]any{
+				"contents": []any{map[string]any{"role": "user", "parts": []string{"hello"}}},
 			},
 			expected: "contents",
 		},
 		{
 			name: "Responses API format",
-			body: map[string]interface{}{
+			body: map[string]any{
 				"input": "hello",
 			},
 			expected: "input",
 		},
 		{
 			name: "Antigravity format",
-			body: map[string]interface{}{
-				"request": map[string]interface{}{
-					"contents": []interface{}{map[string]interface{}{"role": "user", "parts": []string{"hello"}}},
+			body: map[string]any{
+				"request": map[string]any{
+					"contents": []any{map[string]any{"role": "user", "parts": []string{"hello"}}},
 				},
 			},
 			expected: "request.contents",
 		},
 		{
 			name: "Kiro format",
-			body: map[string]interface{}{
-				"conversationState": map[string]interface{}{
-					"currentMessage": map[string]interface{}{
-						"userInputMessage": map[string]interface{}{
+			body: map[string]any{
+				"conversationState": map[string]any{
+					"currentMessage": map[string]any{
+						"userInputMessage": map[string]any{
 							"content": "hello",
 						},
 					},
-					"history": []interface{}{},
+					"history": []any{},
 				},
 			},
 			expected: "conversationState",
@@ -141,14 +143,14 @@ func TestComputeRequestHash_VariousFormats(t *testing.T) {
 func TestComputeRequestHash_SystemContent(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	body1 := map[string]interface{}{
+	body1 := map[string]any{
 		"model":    "gpt-4",
-		"messages": []interface{}{map[string]string{"role": "user", "content": "hello"}},
+		"messages": []any{map[string]string{"role": "user", "content": "hello"}},
 		"system":   "You are a helpful assistant",
 	}
-	body2 := map[string]interface{}{
+	body2 := map[string]any{
 		"model":    "gpt-4",
-		"messages": []interface{}{map[string]string{"role": "user", "content": "hello"}},
+		"messages": []any{map[string]string{"role": "user", "content": "hello"}},
 		"system":   "You are a rude assistant",
 	}
 
@@ -166,19 +168,19 @@ func TestComputeRequestHash_SystemContent(t *testing.T) {
 func TestComputeRequestHash_OutputTokens(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	body1 := map[string]interface{}{
-		"model":         "gpt-4",
-		"messages":      []interface{}{map[string]string{"role": "user", "content": "hello"}},
-		"max_tokens":    100,
+	body1 := map[string]any{
+		"model":      "gpt-4",
+		"messages":   []any{map[string]string{"role": "user", "content": "hello"}},
+		"max_tokens": 100,
 	}
-	body2 := map[string]interface{}{
-		"model":              "gpt-4",
-		"messages":           []interface{}{map[string]string{"role": "user", "content": "hello"}},
+	body2 := map[string]any{
+		"model":                 "gpt-4",
+		"messages":              []any{map[string]string{"role": "user", "content": "hello"}},
 		"max_completion_tokens": 100,
 	}
-	body3 := map[string]interface{}{
-		"model":            "gpt-4",
-		"messages":         []interface{}{map[string]string{"role": "user", "content": "hello"}},
+	body3 := map[string]any{
+		"model":             "gpt-4",
+		"messages":          []any{map[string]string{"role": "user", "content": "hello"}},
 		"max_output_tokens": 100,
 	}
 
@@ -198,9 +200,9 @@ func TestShouldDeduplicate(t *testing.T) {
 	config := DefaultDedupConfig()
 
 	// Should deduplicate: non-streaming, low temperature
-	body1 := map[string]interface{}{
+	body1 := map[string]any{
 		"model":       "gpt-4",
-		"messages":    []interface{}{},
+		"messages":    []any{},
 		"temperature": 0.0,
 		"stream":      false,
 	}
@@ -213,9 +215,9 @@ func TestShouldDeduplicate(t *testing.T) {
 	}
 
 	// Should not deduplicate: streaming
-	body2 := map[string]interface{}{
+	body2 := map[string]any{
 		"model":    "gpt-4",
-		"messages": []interface{}{},
+		"messages": []any{},
 		"stream":   true,
 	}
 	should, err = ShouldDeduplicate(mustMarshal(body2), config)
@@ -227,9 +229,9 @@ func TestShouldDeduplicate(t *testing.T) {
 	}
 
 	// Should not deduplicate: high temperature
-	body3 := map[string]interface{}{
+	body3 := map[string]any{
 		"model":       "gpt-4",
-		"messages":    []interface{}{},
+		"messages":    []any{},
 		"temperature": 1.0,
 		"stream":      false,
 	}
@@ -261,7 +263,7 @@ func TestRequestDeduplicator_Basic(t *testing.T) {
 	config.ReplayCacheTTL = 100 * time.Millisecond
 
 	dedup := NewRequestDeduplicator(config)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func() ([]byte, int, error) {
@@ -313,7 +315,7 @@ func TestRequestDeduplicator_ReplayCache(t *testing.T) {
 	config.ReplayCacheTTL = 50 * time.Millisecond
 
 	dedup := NewRequestDeduplicator(config)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func() ([]byte, int, error) {
@@ -362,7 +364,7 @@ func TestRequestDeduplicator_Concurrent(t *testing.T) {
 	config.MaxInFlight = 1000
 
 	dedup := NewRequestDeduplicator(config)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	var mu sync.Mutex
@@ -377,7 +379,7 @@ func TestRequestDeduplicator_Concurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	results := make([]DedupResult[[]byte], 10)
 
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
@@ -423,7 +425,7 @@ func TestRequestDeduplicator_MaxInFlight(t *testing.T) {
 	config.ReplayCacheSize = 100
 
 	dedup := NewRequestDeduplicator(config)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func() ([]byte, int, error) {
 		time.Sleep(50 * time.Millisecond)
@@ -431,7 +433,7 @@ func TestRequestDeduplicator_MaxInFlight(t *testing.T) {
 	}
 
 	// Fill up in-flight
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		_, _ = dedup.Deduplicate(ctx, "hash"+string(rune('a'+i)), fn)
 	}
 
@@ -452,7 +454,7 @@ func TestRequestDeduplicator_Clear(t *testing.T) {
 
 	config := DefaultDedupConfig()
 	dedup := NewRequestDeduplicator(config)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func() ([]byte, int, error) {
 		return []byte(`{"result": "ok"}`), 200, nil
@@ -581,7 +583,7 @@ func TestIdempotencyLayer_Concurrent(t *testing.T) {
 	layer := NewIdempotencyLayer(1000, time.Second)
 
 	var wg sync.WaitGroup
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
@@ -601,7 +603,99 @@ func TestIdempotencyLayer_Concurrent(t *testing.T) {
 	}
 }
 
-func mustMarshal(v interface{}) []byte {
+func TestRequestDeduplicator_DeduplicateContext_LeaderCancelAndClonedBytes(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	cfg := DefaultDedupConfig()
+	cfg.Timeout = 2 * time.Second
+	cfg.ReplayCacheTTL = time.Second
+	dedup := NewRequestDeduplicator(cfg)
+
+	started := make(chan struct{})
+	proceed := make(chan struct{})
+	fnErrCh := make(chan error, 1)
+
+	leaderCtx, leaderCancel := context.WithCancel(t.Context())
+	defer leaderCancel()
+
+	type outcome struct {
+		res DedupResult[[]byte]
+		err error
+	}
+	leaderCh := make(chan outcome, 1)
+	followerCh := make(chan outcome, 1)
+
+	fn := func(execCtx context.Context) ([]byte, int, error) {
+		close(started)
+		<-proceed
+		fnErrCh <- execCtx.Err()
+		return []byte(`{"ok":true}`), 200, nil
+	}
+
+	go func() {
+		res, err := dedup.DeduplicateContext(leaderCtx, "shared-ctx-hash", fn)
+		leaderCh <- outcome{res: res, err: err}
+	}()
+
+	<-started
+
+	go func() {
+		res, err := dedup.DeduplicateContext(t.Context(), "shared-ctx-hash", fn)
+		followerCh <- outcome{res: res, err: err}
+	}()
+
+	// Give follower a brief moment to join singleflight, then cancel leader.
+	time.Sleep(15 * time.Millisecond)
+	leaderCancel()
+
+	leaderOut := <-leaderCh
+	if !errors.Is(leaderOut.err, context.Canceled) {
+		t.Fatalf("leader err = %v, want context.Canceled", leaderOut.err)
+	}
+
+	close(proceed)
+	if execErr := <-fnErrCh; execErr != nil {
+		t.Fatalf("detached leaderCtx was unexpectedly canceled: %v", execErr)
+	}
+
+	followerOut := <-followerCh
+	if followerOut.err != nil {
+		t.Fatalf("follower err = %v, want nil", followerOut.err)
+	}
+	if !followerOut.res.WasDeduplicated {
+		t.Error("follower should have WasDeduplicated=true")
+	}
+	if string(followerOut.res.Result) != `{"ok":true}` {
+		t.Fatalf("follower result = %q, want {\"ok\":true}", followerOut.res.Result)
+	}
+
+	// Mutate follower's slice and verify replay cache hit returns an isolated clone.
+	followerOut.res.Result[0] = 'X'
+	replayOut, err := dedup.DeduplicateContext(t.Context(), "shared-ctx-hash", fn)
+	if err != nil {
+		t.Fatalf("replay err = %v", err)
+	}
+	if !replayOut.WasDeduplicated || string(replayOut.Result) != `{"ok":true}` {
+		t.Fatalf("replay result mutated or unexpected: (%v, %q)", replayOut.WasDeduplicated, replayOut.Result)
+	}
+
+	// Verify IdempotencyLayer.Check returns isolated clones as well.
+	layer := NewIdempotencyLayer(10, time.Second)
+	src := []byte(`{"idem":1}`)
+	layer.Save("k1", src, 200, time.Second)
+	src[0] = 'Z'
+	got1, _, ok := layer.Check("k1")
+	if !ok || !bytes.Equal(got1, []byte(`{"idem":1}`)) {
+		t.Fatalf("IdempotencyLayer leaked input mutation: %q", got1)
+	}
+	got1[0] = 'Y'
+	got2, _, ok := layer.Check("k1")
+	if !ok || !bytes.Equal(got2, []byte(`{"idem":1}`)) {
+		t.Fatalf("IdempotencyLayer leaked output mutation: %q", got2)
+	}
+}
+
+func mustMarshal(v any) []byte {
 	data, _ := json.Marshal(v)
 	return data
 }

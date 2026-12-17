@@ -1,13 +1,12 @@
 package gateway
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
-
-	json "github.com/goccy/go-json"
 
 	"omniroute/internal/store"
 )
@@ -135,7 +134,7 @@ func parseModelsDiscoveryFilters(q url.Values) (modelCatalogFilters, bool, strin
 
 	if q.Has("capability") {
 		for _, raw := range q["capability"] {
-			for _, part := range strings.Split(raw, ",") {
+			for part := range strings.SplitSeq(raw, ",") {
 				capName := strings.TrimSpace(part)
 				if capName == "" {
 					continue

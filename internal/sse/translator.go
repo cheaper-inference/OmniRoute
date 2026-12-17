@@ -4,11 +4,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"time"
 
-	json "github.com/goccy/go-json"
 	"omniroute/internal/translator/response"
 )
 
@@ -27,10 +29,34 @@ func TranslateResponseSSE(
 		ctx = context.Background()
 	}
 	buffered := bufio.NewReaderSize(reader, 64*1024)
-	state := make(map[string]interface{})
+	state := make(map[string]any)
 	var eventType string
 	var eventData []byte
 	done := false
+
+	var rc *http.ResponseController
+	var flusher interface{ Flush() }
+	if rw, ok := writer.(http.ResponseWriter); ok {
+		rc = http.NewResponseController(rw)
+	} else if f, ok := writer.(interface{ Flush() }); ok {
+		flusher = f
+	}
+
+	flushWriter := func() error {
+		if rc != nil {
+			if err := rc.SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
+				return err
+			}
+			if err := rc.Flush(); err != nil && !errors.Is(err, http.ErrNotSupported) {
+				return err
+			}
+			return nil
+		}
+		if flusher != nil {
+			flusher.Flush()
+		}
+		return nil
+	}
 
 	flush := func() error {
 		payload := bytes.TrimSpace(eventData)
@@ -43,13 +69,13 @@ func TranslateResponseSSE(
 			if _, err := io.WriteString(writer, "data: [DONE]\n\n"); err != nil {
 				return err
 			}
-			if flusher, ok := writer.(interface{ Flush() }); ok {
-				flusher.Flush()
+			if err := flushWriter(); err != nil {
+				return err
 			}
 			done = true
 			return nil
 		}
-		var chunk map[string]interface{}
+		var chunk map[string]any
 		if err := json.Unmarshal(payload, &chunk); err != nil {
 			return fmt.Errorf("decode upstream response event: %w", err)
 		}
@@ -76,8 +102,8 @@ func TranslateResponseSSE(
 			if _, err := fmt.Fprintf(writer, "data: %s\n\n", encoded); err != nil {
 				return err
 			}
-			if flusher, ok := writer.(interface{ Flush() }); ok {
-				flusher.Flush()
+			if err := flushWriter(); err != nil {
+				return err
 			}
 		}
 		eventType = ""
@@ -126,6 +152,9 @@ func TranslateResponseSSE(
 		}
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
 				return err
 			}
 			if err := flush(); err != nil {
@@ -134,8 +163,8 @@ func TranslateResponseSSE(
 			if done {
 				return nil
 			}
-			if ctx.Err() != nil {
-				return ctx.Err()
+			if err := ctx.Err(); err != nil {
+				return err
 			}
 			return nil
 		}

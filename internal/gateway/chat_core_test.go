@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -19,13 +20,15 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/iotest"
 	"time"
 
-	json "github.com/goccy/go-json"
 	"go.uber.org/goleak"
 	"golang.org/x/crypto/scrypt"
 
+	"omniroute/internal/resilience"
 	"omniroute/internal/store"
+	"omniroute/internal/translator"
 )
 
 func openGatewayTestDB(t *testing.T) (*store.DB, string) {
@@ -1564,5 +1567,227 @@ func TestChatCore_PanicRecoveryMiddleware(t *testing.T) {
 	}
 	if errors.Is(context.Canceled, nil) {
 		t.Fatal("unreachable sanity guard")
+	}
+}
+
+func TestChatCore_StreamCanceledOrErrorDoesNotClearLockOrRecordSuccess(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	const (
+		providerID = "node-stream-lock"
+		connID     = "conn-stream-lock"
+		modelID    = "gpt-4o"
+	)
+
+	newFixture := func(t *testing.T) (*Gateway, *store.DB, *store.GatewayUsageWriter) {
+		t.Helper()
+		db, _ := openGatewayTestDB(t)
+		addCallLogsTTFTColumnForTest(t, db)
+		insertNodeWithBaseURL(t, db, providerID, "openai-compatible", "nsl", "chat", "https://mock.local/v1", connID, "sk-stream-lock", 1)
+		writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+		t.Cleanup(func() { _ = writer.Close() })
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			UsageWriter:          writer,
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		t.Cleanup(func() { _ = gw.Close() })
+		return gw, db, writer
+	}
+
+	assertCounts := func(t *testing.T, db *store.DB, writer *store.GatewayUsageWriter, wantUsage, wantLogs int) {
+		t.Helper()
+		if err := writer.Flush(t.Context()); err != nil {
+			t.Fatalf("writer.Flush: %v", err)
+		}
+		var usageRows, logRows int
+		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM usage_history").Scan(&usageRows); err != nil {
+			t.Fatalf("count usage_history: %v", err)
+		}
+		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM call_logs").Scan(&logRows); err != nil {
+			t.Fatalf("count call_logs: %v", err)
+		}
+		if usageRows != wantUsage || logRows != wantLogs {
+			t.Fatalf("DB counts (usage=%d, call_logs=%d), want (%d, %d)", usageRows, logRows, wantUsage, wantLogs)
+		}
+	}
+
+	t.Run("non-EOF upstream read error preserves lock and skips success recording", func(t *testing.T) {
+		gw, db, writer := newFixture(t)
+		gw.accountFallback.RecordModelLockoutFailure(providerID, connID, modelID, "rate_limit", 429, 30_000, nil, nil)
+		if !gw.accountFallback.IsModelLocked(providerID, connID, modelID) {
+			t.Fatal("expected model lock to be active before stream")
+		}
+
+		body := io.MultiReader(
+			strings.NewReader("data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}]}\n\n"),
+			iotest.ErrReader(errors.New("upstream reset")),
+		)
+		attempt := &upstreamAttempt{
+			target: resolvedTarget{providerID: providerID, model: modelID, format: translator.FormatOpenAI},
+			conn:   &store.GatewayProviderConnection{ID: connID},
+			resp: &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       io.NopCloser(body),
+			},
+		}
+		reqCtx := &chatRequestContext{
+			clientFormat: translator.FormatOpenAI,
+			modelStr:     "nsl/" + modelID,
+			stream:       true,
+			startTime:    time.Now(),
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		if err := gw.streamUpstreamAttempt(rec, req, reqCtx, attempt); err != nil {
+			t.Fatalf("streamUpstreamAttempt: %v", err)
+		}
+		if !gw.accountFallback.IsModelLocked(providerID, connID, modelID) {
+			t.Fatal("non-EOF stream must NOT clear model lock")
+		}
+		assertCounts(t, db, writer, 0, 0)
+	})
+
+	t.Run("canceled request context preserves lock and skips success recording", func(t *testing.T) {
+		gw, db, writer := newFixture(t)
+		gw.accountFallback.RecordModelLockoutFailure(providerID, connID, modelID, "rate_limit", 429, 30_000, nil, nil)
+
+		pr, pw := io.Pipe()
+		reqCtxCancel, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		attempt := &upstreamAttempt{
+			target: resolvedTarget{providerID: providerID, model: modelID, format: translator.FormatOpenAI},
+			conn:   &store.GatewayProviderConnection{ID: connID},
+			resp: &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       pr,
+			},
+		}
+		reqCtx := &chatRequestContext{
+			clientFormat: translator.FormatOpenAI,
+			modelStr:     "nsl/" + modelID,
+			stream:       true,
+			startTime:    time.Now(),
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil).WithContext(reqCtxCancel)
+		rec := httptest.NewRecorder()
+
+		done := make(chan error, 1)
+		go func() {
+			done <- gw.streamUpstreamAttempt(rec, req, reqCtx, attempt)
+		}()
+
+		_, _ = pw.Write([]byte("data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"part\"}}]}\n\n"))
+		cancel()
+		_ = pw.Close()
+
+		if err := <-done; err != nil {
+			t.Fatalf("streamUpstreamAttempt: %v", err)
+		}
+		if !gw.accountFallback.IsModelLocked(providerID, connID, modelID) {
+			t.Fatal("canceled stream must NOT clear model lock")
+		}
+		assertCounts(t, db, writer, 0, 0)
+	})
+
+	t.Run("clean EOF clears lock and records 200 success", func(t *testing.T) {
+		gw, db, writer := newFixture(t)
+		gw.accountFallback.RecordModelLockoutFailure(providerID, connID, modelID, "rate_limit", 429, 30_000, nil, nil)
+
+		sse := "data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":1}}\n\ndata: [DONE]\n\n"
+		attempt := &upstreamAttempt{
+			target: resolvedTarget{providerID: providerID, model: modelID, format: translator.FormatOpenAI},
+			conn:   &store.GatewayProviderConnection{ID: connID},
+			resp: &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       io.NopCloser(strings.NewReader(sse)),
+			},
+		}
+		reqCtx := &chatRequestContext{
+			clientFormat: translator.FormatOpenAI,
+			modelStr:     "nsl/" + modelID,
+			stream:       true,
+			startTime:    time.Now(),
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		if err := gw.streamUpstreamAttempt(rec, req, reqCtx, attempt); err != nil {
+			t.Fatalf("streamUpstreamAttempt: %v", err)
+		}
+		if gw.accountFallback.IsModelLocked(providerID, connID, modelID) {
+			t.Fatal("clean EOF stream should clear model lock")
+		}
+		assertCounts(t, db, writer, 1, 1)
+	})
+}
+
+func TestChatCore_ProviderSpecificDataCloneIsolation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	gw, _ := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+		return jsonHTTPResponse(200, map[string]any{
+			"id":      "cmpl-psd-iso",
+			"object":  "chat.completion",
+			"model":   "gpt-4o",
+			"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "ok"}, "finish_reason": "stop"}},
+		}), nil
+	}, nil)
+	defer gw.Close()
+
+	sharedPSD := map[string]any{"custom": "keep"}
+	conn := &store.GatewayProviderConnection{
+		ID:                   "conn-psd-iso",
+		APIKey:               "sk-psd-iso",
+		ProviderSpecificData: sharedPSD,
+	}
+	target := resolvedTarget{
+		providerID: "node-psd-iso",
+		model:      "gpt-4o",
+		execName:   "openai",
+		format:     translator.FormatOpenAI,
+		node: &store.GatewayProviderNode{
+			ID:      "node-psd-iso",
+			BaseURL: "https://mock.local/v1",
+		},
+	}
+	cb := gw.circuitBreakers.GetOrCreate("provider:node-psd-iso", resilience.CircuitBreakerOptions{FailureThreshold: 5})
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	var errs atomic.Int32
+	for range 16 {
+		wg.Go(func() {
+			<-start
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+			reqCtx := &chatRequestContext{
+				clientFormat: translator.FormatOpenAI,
+				body:         map[string]any{"model": "gpt-4o", "messages": []any{map[string]any{"role": "user", "content": "hi"}}},
+			}
+			resp, err := gw.executeSingleConnection(t.Context(), req, reqCtx, target, conn, cb)
+			if err != nil {
+				errs.Add(1)
+				return
+			}
+			_ = resp.Body.Close()
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	if errs.Load() != 0 {
+		t.Fatalf("executeSingleConnection failed %d times", errs.Load())
+	}
+	if _, mutated := sharedPSD["baseUrl"]; mutated {
+		t.Fatalf("conn.ProviderSpecificData was mutated with baseUrl: %+v", sharedPSD)
+	}
+	if sharedPSD["custom"] != "keep" || len(sharedPSD) != 1 {
+		t.Fatalf("conn.ProviderSpecificData unexpectedly modified: %+v", sharedPSD)
 	}
 }

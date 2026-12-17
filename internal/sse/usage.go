@@ -1,10 +1,11 @@
 package sse
 
 import (
+	"encoding/json"
+	"maps"
 	"math"
 	"strings"
 
-	json "github.com/goccy/go-json"
 	"github.com/tidwall/gjson"
 )
 
@@ -18,7 +19,7 @@ func NewUsageExtractor() *UsageExtractor {
 
 // ExtractUsageFromResponse extracts usage from a response body based on provider format.
 // Matches the behavior of extractUsageFromResponse in usageExtractor.ts
-func (e *UsageExtractor) ExtractUsageFromResponse(responseBody map[string]interface{}, provider string) map[string]interface{} {
+func (e *UsageExtractor) ExtractUsageFromResponse(responseBody map[string]any, provider string) map[string]any {
 	if responseBody == nil {
 		return nil
 	}
@@ -31,14 +32,14 @@ func (e *UsageExtractor) ExtractUsageFromResponse(responseBody map[string]interf
 		strings.HasPrefix(providerID, "anthropic-compatible")
 
 	// OpenAI format (has prompt_tokens / completion_tokens)
-	if usage, ok := responseBody["usage"].(map[string]interface{}); ok {
+	if usage, ok := responseBody["usage"].(map[string]any); ok {
 		if _, hasPromptTokens := usage["prompt_tokens"]; hasPromptTokens {
 			return e.extractOpenAIUsage(usage, responseBody, providerID)
 		}
 	}
 
 	// Claude format: known Anthropic provider ids, or any Anthropic Messages body
-	if usage, ok := responseBody["usage"].(map[string]interface{}); ok {
+	if usage, ok := responseBody["usage"].(map[string]any); ok {
 		hasInputTokens := usage["input_tokens"] != nil
 		hasOutputTokens := usage["output_tokens"] != nil
 
@@ -71,36 +72,36 @@ func (e *UsageExtractor) ExtractUsageFromResponse(responseBody map[string]interf
 	return nil
 }
 
-func (e *UsageExtractor) getResponsesUsage(responseBody map[string]interface{}) map[string]interface{} {
+func (e *UsageExtractor) getResponsesUsage(responseBody map[string]any) map[string]any {
 	// Check response.usage first (Responses API envelope)
-	if resp, ok := responseBody["response"].(map[string]interface{}); ok {
-		if usage, ok := resp["usage"].(map[string]interface{}); ok {
+	if resp, ok := responseBody["response"].(map[string]any); ok {
+		if usage, ok := resp["usage"].(map[string]any); ok {
 			return usage
 		}
 	}
 	// Check top-level usage
-	if usage, ok := responseBody["usage"].(map[string]interface{}); ok {
+	if usage, ok := responseBody["usage"].(map[string]any); ok {
 		return usage
 	}
 	return nil
 }
 
-func (e *UsageExtractor) getGeminiUsageMetadata(responseBody map[string]interface{}) map[string]interface{} {
+func (e *UsageExtractor) getGeminiUsageMetadata(responseBody map[string]any) map[string]any {
 	// Check top-level usageMetadata
-	if usage, ok := responseBody["usageMetadata"].(map[string]interface{}); ok {
+	if usage, ok := responseBody["usageMetadata"].(map[string]any); ok {
 		return usage
 	}
 	// Check response.usageMetadata (Antigravity/gemini-cli envelope)
-	if resp, ok := responseBody["response"].(map[string]interface{}); ok {
-		if usage, ok := resp["usageMetadata"].(map[string]interface{}); ok {
+	if resp, ok := responseBody["response"].(map[string]any); ok {
+		if usage, ok := resp["usageMetadata"].(map[string]any); ok {
 			return usage
 		}
 	}
 	return nil
 }
 
-func (e *UsageExtractor) extractOpenAIUsage(usage, responseBody map[string]interface{}, providerID string) map[string]interface{} {
-	result := make(map[string]interface{})
+func (e *UsageExtractor) extractOpenAIUsage(usage, responseBody map[string]any, providerID string) map[string]any {
+	result := make(map[string]any)
 	cacheCreation := e.readCacheWriteUsage(usage)
 
 	// Cache creation tokens
@@ -165,7 +166,7 @@ func (e *UsageExtractor) extractOpenAIUsage(usage, responseBody map[string]inter
 		result["estimated"] = true
 	}
 
-	result["usage_evidence"] = map[string]interface{}{
+	result["usage_evidence"] = map[string]any{
 		"input":         tokenEvidence(isUsableTokenCounter(usage["prompt_tokens"])),
 		"output":        tokenEvidence(isUsableTokenCounter(usage["completion_tokens"])),
 		"cacheRead":     tokenEvidence(isUsableTokenCounter(cachedTokens)),
@@ -175,8 +176,8 @@ func (e *UsageExtractor) extractOpenAIUsage(usage, responseBody map[string]inter
 	return result
 }
 
-func (e *UsageExtractor) extractClaudeUsage(usage map[string]interface{}, isClaudeProvider bool) map[string]interface{} {
-	result := make(map[string]interface{})
+func (e *UsageExtractor) extractClaudeUsage(usage map[string]any, isClaudeProvider bool) map[string]any {
+	result := make(map[string]any)
 
 	inputTokens := e.toInt(usage["input_tokens"])
 	cacheRead := e.toInt(usage["cache_read_input_tokens"])
@@ -225,14 +226,12 @@ func (e *UsageExtractor) extractClaudeUsage(usage map[string]interface{}, isClau
 	return result
 }
 
-func (e *UsageExtractor) extractResponsesUsage(usage map[string]interface{}) map[string]interface{} {
-	result := make(map[string]interface{})
+func (e *UsageExtractor) extractResponsesUsage(usage map[string]any) map[string]any {
+	result := make(map[string]any)
 
 	// Cache creation fields
 	if cacheCreation := e.readCacheWriteUsage(usage); cacheCreation != nil {
-		for k, v := range cacheCreation {
-			result[k] = v
-		}
+		maps.Copy(result, cacheCreation)
 	}
 
 	// Provider credits
@@ -284,8 +283,8 @@ func (e *UsageExtractor) extractResponsesUsage(usage map[string]interface{}) map
 	return result
 }
 
-func (e *UsageExtractor) extractGeminiUsage(usageMetadata map[string]interface{}) map[string]interface{} {
-	result := make(map[string]interface{})
+func (e *UsageExtractor) extractGeminiUsage(usageMetadata map[string]any) map[string]any {
+	result := make(map[string]any)
 
 	promptTokens := e.toInt(usageMetadata["promptTokenCount"])
 	candidatesTokens := e.toInt(usageMetadata["candidatesTokenCount"])
@@ -325,43 +324,43 @@ func (e *UsageExtractor) extractGeminiUsage(usageMetadata map[string]interface{}
 	return result
 }
 
-func (e *UsageExtractor) readCacheWriteUsage(usage map[string]interface{}) map[string]interface{} {
+func (e *UsageExtractor) readCacheWriteUsage(usage map[string]any) map[string]any {
 	// Check cache_creation_input_tokens (standard)
 	if val, ok := usage["cache_creation_input_tokens"].(float64); ok && val >= 0 {
-		return map[string]interface{}{"total": val}
+		return map[string]any{"total": val}
 	}
 
 	// Check prompt_tokens_details.cache_creation_tokens (OpenAI style cache write)
-	if details, ok := usage["prompt_tokens_details"].(map[string]interface{}); ok {
+	if details, ok := usage["prompt_tokens_details"].(map[string]any); ok {
 		if created, ok := details["cache_creation_tokens"].(float64); ok && created >= 0 {
-			return map[string]interface{}{"total": created}
+			return map[string]any{"total": created}
 		}
 	}
 
 	// Check input_tokens_details.cache_creation_tokens
-	if details, ok := usage["input_tokens_details"].(map[string]interface{}); ok {
+	if details, ok := usage["input_tokens_details"].(map[string]any); ok {
 		if created, ok := details["cache_creation_tokens"].(float64); ok && created >= 0 {
-			return map[string]interface{}{"total": created}
+			return map[string]any{"total": created}
 		}
 	}
 
 	// Check cache_write_tokens alias (OpenRouter/Devin/codex)
 	if val, ok := usage["cache_write_tokens"].(float64); ok && val >= 0 {
-		return map[string]interface{}{"total": val}
+		return map[string]any{"total": val}
 	}
 
 	return nil
 }
 
-func tokenEvidence(reported bool) map[string]interface{} {
+func tokenEvidence(reported bool) map[string]any {
 	source := "unknown"
 	if reported {
 		source = "reported"
 	}
-	return map[string]interface{}{"source": source}
+	return map[string]any{"source": source}
 }
 
-func isUsableTokenCounter(value interface{}) bool {
+func isUsableTokenCounter(value any) bool {
 	switch count := value.(type) {
 	case float64:
 		return count >= 0 && !math.IsNaN(count) && !math.IsInf(count, 0)
@@ -384,7 +383,7 @@ func isUsableTokenCounter(value interface{}) bool {
 	}
 }
 
-func (e *UsageExtractor) toInt(val interface{}) int {
+func (e *UsageExtractor) toInt(val any) int {
 	if val == nil {
 		return 0
 	}
@@ -400,7 +399,7 @@ func (e *UsageExtractor) toInt(val interface{}) int {
 	}
 }
 
-func (e *UsageExtractor) getFirstNonNil(values ...interface{}) interface{} {
+func (e *UsageExtractor) getFirstNonNil(values ...any) any {
 	for _, v := range values {
 		if v != nil {
 			return v
@@ -410,7 +409,7 @@ func (e *UsageExtractor) getFirstNonNil(values ...interface{}) interface{} {
 }
 
 // getNested safely retrieves a nested value from a map
-func (e *UsageExtractor) getNested(m map[string]interface{}, keys ...string) interface{} {
+func (e *UsageExtractor) getNested(m map[string]any, keys ...string) any {
 	current := m
 	for i, key := range keys {
 		if current == nil {
@@ -423,7 +422,7 @@ func (e *UsageExtractor) getNested(m map[string]interface{}, keys ...string) int
 		if i == len(keys)-1 {
 			return val
 		}
-		current, ok = val.(map[string]interface{})
+		current, ok = val.(map[string]any)
 		if !ok {
 			return nil
 		}
@@ -432,18 +431,18 @@ func (e *UsageExtractor) getNested(m map[string]interface{}, keys ...string) int
 }
 
 // ExtractUsageFromJSON extracts usage from a JSON byte slice
-func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map[string]interface{}, error) {
+func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map[string]any, error) {
 	if !json.Valid(data) || !gjson.GetBytes(data, "@this").IsObject() ||
 		hasDuplicateUsageKeys(data, "@keys", "type", "usage", "usageMetadata", "response") ||
 		hasDuplicateUsageKeys(data, "response.@keys", "usage", "usageMetadata") {
-		var body map[string]interface{}
+		var body map[string]any
 		if err := json.Unmarshal(data, &body); err != nil {
 			return nil, err
 		}
 		return e.ExtractUsageFromResponse(body, provider), nil
 	}
 
-	body := make(map[string]interface{}, 4)
+	body := make(map[string]any, 4)
 	for _, field := range []string{"type", "usage", "usageMetadata"} {
 		if value := gjson.GetBytes(data, field); value.Exists() {
 			body[field] = value.Value()
@@ -452,7 +451,7 @@ func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map
 	responseValue := gjson.GetBytes(data, "response")
 	if responseValue.Exists() {
 		if responseValue.IsObject() {
-			response := make(map[string]interface{}, 2)
+			response := make(map[string]any, 2)
 			for _, field := range []string{"usage", "usageMetadata"} {
 				if value := gjson.GetBytes(data, "response."+field); value.Exists() {
 					response[field] = value.Value()

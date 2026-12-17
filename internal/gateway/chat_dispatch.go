@@ -3,15 +3,15 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
-
-	json "github.com/goccy/go-json"
 
 	"omniroute/internal/executor"
 	"omniroute/internal/resilience"
@@ -201,8 +201,7 @@ func (g *Gateway) tryTargetConnections(
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			var openErr *resilience.CircuitBreakerOpenError
-			if errors.As(execErr, &openErr) {
+			if openErr, ok := errors.AsType[*resilience.CircuitBreakerOpenError](execErr); ok {
 				retrySec := max(1, int((openErr.RetryAfterMs+999)/1000))
 				return nil, &httpDispatchError{
 					resp: ProviderCircuitOpenResponse(target.providerID, retrySec, ""),
@@ -219,6 +218,9 @@ func (g *Gateway) tryTargetConnections(
 
 		// Handle non-2xx upstream status
 		errBodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		if len(errBodyBytes) == 1<<20 {
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		}
 		_ = resp.Body.Close()
 		if releaseSlot != nil {
 			releaseSlot()
@@ -307,10 +309,7 @@ func (g *Gateway) executeSingleConnection(
 
 	bodyForTx := cloneMap(reqCtx.body)
 	bodyForTx["model"] = target.model
-	var credMap map[string]any
-	if conn.ProviderSpecificData != nil {
-		credMap = conn.ProviderSpecificData
-	}
+	credMap := maps.Clone(conn.ProviderSpecificData)
 	translatedMap, err := translator.TranslateRequest(
 		reqCtx.clientFormat, target.format, target.model, bodyForTx, reqCtx.stream, credMap,
 	)
@@ -497,9 +496,7 @@ func isConnectionRateLimitedUntil(raw string) bool {
 
 func cloneMap(src map[string]any) map[string]any {
 	out := make(map[string]any, len(src))
-	for k, v := range src {
-		out[k] = v
-	}
+	maps.Copy(out, src)
 	return out
 }
 
@@ -508,9 +505,7 @@ func cloneStringAnyMap(src map[string]any) map[string]any {
 		return nil
 	}
 	out := make(map[string]any, len(src))
-	for k, v := range src {
-		out[k] = v
-	}
+	maps.Copy(out, src)
 	return out
 }
 

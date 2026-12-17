@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -75,25 +76,48 @@ var (
 	sharedClient     *http.Client
 )
 
-// New creates an executor backed by the embedded provider registry and shared HTTP client.
-func New(provider string) (*DefaultExecutor, error) {
-	rawProvider := gjson.GetBytes(config.GetCatalog().ProviderRegistry, provider)
-	if !rawProvider.Exists() {
-		return nil, fmt.Errorf("unknown provider %q", provider)
-	}
-	var cfg providerConfig
-	if err := json.Unmarshal([]byte(rawProvider.Raw), &cfg); err != nil {
-		return nil, fmt.Errorf("decode provider %q config: %w", provider, err)
-	}
-	if cfg.ID == "" {
-		cfg.ID = provider
-	}
-	sharedClientOnce.Do(func() {
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.ForceAttemptHTTP2 = true
+// HTTPTransportConfig configures a shared *http.Transport.
+type HTTPTransportConfig struct {
+	MaxIdleConns          int           // default: 100
+	MaxIdleConnsPerHost   int           // default: 20
+	IdleConnTimeout       time.Duration // default: 90s
+	ResponseHeaderTimeout time.Duration // 0 disables (executor SSE); callers set 60s/120s
+	TLSHandshakeTimeout   time.Duration // default: 10s
+	ExpectContinueTimeout time.Duration // default: 1s
+	AllowPrivateIPs       bool          // false: SSRF metadata-blocking DialContext; true: loopback/trusted sidecar
+}
+
+// NewHTTPTransport builds a tuned *http.Transport cloned from http.DefaultTransport.
+func NewHTTPTransport(cfg HTTPTransportConfig) *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ForceAttemptHTTP2 = true
+	if cfg.MaxIdleConns > 0 {
+		transport.MaxIdleConns = cfg.MaxIdleConns
+	} else {
 		transport.MaxIdleConns = 100
-		transport.MaxIdleConnsPerHost = 10
+	}
+	if cfg.MaxIdleConnsPerHost > 0 {
+		transport.MaxIdleConnsPerHost = cfg.MaxIdleConnsPerHost
+	} else {
+		transport.MaxIdleConnsPerHost = 20
+	}
+	if cfg.IdleConnTimeout > 0 {
+		transport.IdleConnTimeout = cfg.IdleConnTimeout
+	} else {
 		transport.IdleConnTimeout = 90 * time.Second
+	}
+	transport.ResponseHeaderTimeout = cfg.ResponseHeaderTimeout
+	if cfg.TLSHandshakeTimeout > 0 {
+		transport.TLSHandshakeTimeout = cfg.TLSHandshakeTimeout
+	} else {
+		transport.TLSHandshakeTimeout = 10 * time.Second
+	}
+	if cfg.ExpectContinueTimeout > 0 {
+		transport.ExpectContinueTimeout = cfg.ExpectContinueTimeout
+	} else {
+		transport.ExpectContinueTimeout = 1 * time.Second
+	}
+	if !cfg.AllowPrivateIPs {
 		dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
 		transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(address)
@@ -125,8 +149,30 @@ func New(provider string) (*DefaultExecutor, error) {
 			}
 			return nil, lastErr
 		}
+	}
+	return transport
+}
+
+// New creates an executor backed by the embedded provider registry and shared HTTP client.
+func New(provider string) (*DefaultExecutor, error) {
+	rawProvider := gjson.GetBytes(config.GetCatalog().ProviderRegistry, provider)
+	if !rawProvider.Exists() {
+		return nil, fmt.Errorf("unknown provider %q", provider)
+	}
+	var cfg providerConfig
+	if err := json.Unmarshal([]byte(rawProvider.Raw), &cfg); err != nil {
+		return nil, fmt.Errorf("decode provider %q config: %w", provider, err)
+	}
+	if cfg.ID == "" {
+		cfg.ID = provider
+	}
+	sharedClientOnce.Do(func() {
 		sharedClient = &http.Client{
-			Transport: transport,
+			Transport: NewHTTPTransport(HTTPTransportConfig{
+				MaxIdleConns:        100,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+			}),
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
@@ -186,8 +232,8 @@ func (e *DefaultExecutor) BuildURL(model string, body []byte, _ bool, credential
 func normalizeOpenAIEndpoint(base, endpoint string) string {
 	lower := strings.ToLower(base)
 	for _, suffix := range []string{"/chat/completions", "/responses", "/messages", "/chat"} {
-		if strings.HasSuffix(lower, suffix) {
-			base = strings.TrimSuffix(base, base[len(base)-len(suffix):])
+		if prefix, ok := strings.CutSuffix(lower, suffix); ok {
+			base = base[:len(prefix)]
 			break
 		}
 	}
@@ -456,9 +502,8 @@ func stripClaudeBillingLine(value map[string]any) {
 	if ok {
 		const billingPrefix = "x-anthropic-billing-header:"
 		if strings.HasPrefix(strings.ToLower(system), billingPrefix) {
-			parts := strings.SplitN(system, "\n", 2)
-			if len(parts) == 2 && strings.TrimSpace(parts[1]) != "" {
-				value["system"] = parts[1]
+			if _, rest, found := strings.Cut(system, "\n"); found && strings.TrimSpace(rest) != "" {
+				value["system"] = rest
 			} else {
 				delete(value, "system")
 			}
@@ -481,13 +526,10 @@ func stripClaudeBillingLine(value map[string]any) {
 			filtered = append(filtered, raw)
 			continue
 		}
-		parts := strings.SplitN(text, "\n", 2)
-		if len(parts) == 2 && strings.TrimSpace(parts[1]) != "" {
+		if _, rest, found := strings.Cut(text, "\n"); found && strings.TrimSpace(rest) != "" {
 			copyBlock := make(map[string]any, len(block))
-			for key, value := range block {
-				copyBlock[key] = value
-			}
-			copyBlock["text"] = parts[1]
+			maps.Copy(copyBlock, block)
+			copyBlock["text"] = rest
 			filtered = append(filtered, copyBlock)
 		}
 	}
@@ -747,7 +789,9 @@ func transformOllamaRequest(value map[string]any, model string, stream bool) ([]
 					fn := call["function"].(map[string]any)
 					arguments := map[string]any{}
 					if rawArgs, ok := fn["arguments"].(string); ok {
-						_ = json.Unmarshal([]byte(rawArgs), &arguments)
+						if err := json.Unmarshal([]byte(rawArgs), &arguments); err != nil {
+							return nil, fmt.Errorf("executor: decode tool arguments: %w", err)
+						}
 					}
 					nativeCalls = append(nativeCalls, map[string]any{
 						"type": "function",
@@ -810,7 +854,7 @@ func transformOllamaRequest(value map[string]any, model string, stream bool) ([]
 // response bodies are deliberately returned unchanged for the caller to handle.
 func (e *DefaultExecutor) Execute(ctx context.Context, input ExecuteInput) (*http.Response, error) {
 	if ctx == nil {
-		ctx = context.Background()
+		return nil, errors.New("executor: nil context")
 	}
 	timeout := input.Timeout
 	if timeout <= 0 {
@@ -847,7 +891,10 @@ func (e *DefaultExecutor) Execute(ctx context.Context, input ExecuteInput) (*htt
 	response.Body = &cancelOnCloseReadCloser{ReadCloser: response.Body, cancel: cancel}
 	if e.provider == "ollama-cloud" && url == ollamaNativeChatURL && isOllamaNativeResponse(response) {
 		if err := transformOllamaResponse(response, input.Model); err != nil {
-			_ = response.Body.Close()
+			_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
+			if closeErr := response.Body.Close(); closeErr != nil {
+				return nil, errors.Join(err, closeErr)
+			}
 			return nil, err
 		}
 	}

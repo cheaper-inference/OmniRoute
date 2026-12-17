@@ -61,85 +61,85 @@ var (
 // providerSpecificSecretFields mirrors PROVIDER_SPECIFIC_SECRET_FIELDS in
 // src/lib/db/providers/providerSpecificDataSecrets.ts.
 var providerSpecificSecretFields = map[string]struct{}{
-	"consoleApiKey":                   {},
-	"alibabaConsoleCookie":            {},
-	"alibabaConsoleSecToken":          {},
-	"xiaomiMimoConsoleCookie":         {},
-	"qwenCloudCookie":                 {},
-	"qwenCloudSecToken":               {},
-	"volcConsoleCookie":               {},
-	"volcCsrfToken":                   {},
-	"ollamaUsageCookie":               {},
-	"ollamaCloudUsageCookie":          {},
-	"ollamaCloudCookie":               {},
-	"usageCookie":                     {},
-	"sensenovaRefreshToken":           {},
-	"sensenovaAccessToken":            {},
-	"accessToken":                     {},
-	"refreshToken":                    {},
-	"idToken":                         {},
-	"apiKey":                          {},
-	"secretAccessKey":                 {},
-	"awsSecretAccessKey":              {},
-	"sessionToken":                    {},
-	"awsSessionToken":                 {},
-	"openCodeGoAuthCookie":            {},
-	"opencodeGoAuthCookie":            {},
-	"authCookie":                      {},
-	"extraApiKeys":                    {},
-	"billingPortalUrl":                {},
-	"copilotToken":                    {},
-	"dcaToken":                        {},
-	"clientSecret":                    {},
-	"recaptchaV3Token":                {},
-	"cookie":                          {},
-	"cookies":                         {},
-	"storageState":                    {},
-	"origins":                         {},
-	"token":                           {},
-	"token_v2":                        {},
-	"userToken":                       {},
-	"access_token":                    {},
-	"refresh_token":                   {},
-	"jwt":                             {},
-	"sso":                             {},
-	"sso-rw":                          {},
-	"session":                         {},
-	"session-token":                   {},
-	"sessionCookie":                   {},
-	"sessionKey":                      {},
-	"sessionid":                       {},
-	"__Secure-next-auth.session-token": {},
-	"__Secure-authjs.session-token":   {},
+	"consoleApiKey":                      {},
+	"alibabaConsoleCookie":               {},
+	"alibabaConsoleSecToken":             {},
+	"xiaomiMimoConsoleCookie":            {},
+	"qwenCloudCookie":                    {},
+	"qwenCloudSecToken":                  {},
+	"volcConsoleCookie":                  {},
+	"volcCsrfToken":                      {},
+	"ollamaUsageCookie":                  {},
+	"ollamaCloudUsageCookie":             {},
+	"ollamaCloudCookie":                  {},
+	"usageCookie":                        {},
+	"sensenovaRefreshToken":              {},
+	"sensenovaAccessToken":               {},
+	"accessToken":                        {},
+	"refreshToken":                       {},
+	"idToken":                            {},
+	"apiKey":                             {},
+	"secretAccessKey":                    {},
+	"awsSecretAccessKey":                 {},
+	"sessionToken":                       {},
+	"awsSessionToken":                    {},
+	"openCodeGoAuthCookie":               {},
+	"opencodeGoAuthCookie":               {},
+	"authCookie":                         {},
+	"extraApiKeys":                       {},
+	"billingPortalUrl":                   {},
+	"copilotToken":                       {},
+	"dcaToken":                           {},
+	"clientSecret":                       {},
+	"recaptchaV3Token":                   {},
+	"cookie":                             {},
+	"cookies":                            {},
+	"storageState":                       {},
+	"origins":                            {},
+	"token":                              {},
+	"token_v2":                           {},
+	"userToken":                          {},
+	"access_token":                       {},
+	"refresh_token":                      {},
+	"jwt":                                {},
+	"sso":                                {},
+	"sso-rw":                             {},
+	"session":                            {},
+	"session-token":                      {},
+	"sessionCookie":                      {},
+	"sessionKey":                         {},
+	"sessionid":                          {},
+	"__Secure-next-auth.session-token":   {},
+	"__Secure-authjs.session-token":      {},
 	"__Secure-better-auth.session_token": {},
-	"__Secure-1PSID":                  {},
-	"__Secure-1PSIDTS":                {},
-	"__client":                        {},
-	"__session":                       {},
-	"__vercel_session":                {},
-	"app-config-uuid":                 {},
-	"hy_token":                        {},
-	"hf-chat":                         {},
-	"p-b":                             {},
-	"kimi-auth":                       {},
-	"duckai":                          {},
-	"chatglm_session":                 {},
-	"manus_session":                   {},
-	"ecto_1_sess":                     {},
-	"abra_sess":                       {},
-	"convex-session-id":               {},
-	"convexSessionId":                 {},
-	"nt_session":                      {},
-	"si_ses_id":                       {},
-	"ttwid":                           {},
-	"arena-auth-prod-v1":              {},
-	"arena-auth-prod-v1.0":            {},
-	"arena-auth-prod-v1.1":            {},
-	"maxaiAccessToken":                {},
-	"ucCookies":                       {},
-	"ucClientCookie":                  {},
-	"clientCookie":                    {},
-	"wordpress_logged_in":             {},
+	"__Secure-1PSID":                     {},
+	"__Secure-1PSIDTS":                   {},
+	"__client":                           {},
+	"__session":                          {},
+	"__vercel_session":                   {},
+	"app-config-uuid":                    {},
+	"hy_token":                           {},
+	"hf-chat":                            {},
+	"p-b":                                {},
+	"kimi-auth":                          {},
+	"duckai":                             {},
+	"chatglm_session":                    {},
+	"manus_session":                      {},
+	"ecto_1_sess":                        {},
+	"abra_sess":                          {},
+	"convex-session-id":                  {},
+	"convexSessionId":                    {},
+	"nt_session":                         {},
+	"si_ses_id":                          {},
+	"ttwid":                              {},
+	"arena-auth-prod-v1":                 {},
+	"arena-auth-prod-v1.0":               {},
+	"arena-auth-prod-v1.1":               {},
+	"maxaiAccessToken":                   {},
+	"ucCookies":                          {},
+	"ucClientCookie":                     {},
+	"clientCookie":                       {},
+	"wordpress_logged_in":                {},
 }
 
 func isWordPressLoggedInKey(key string) bool {
@@ -292,11 +292,11 @@ func readValueBeforeFirstEqualsFix(trimmed string) string {
 	if !strings.HasPrefix(trimmed, "STORAGE_ENCRYPTION_KEY=") {
 		return ""
 	}
-	parts := strings.SplitN(trimmed, "=", 2)
-	if len(parts) < 2 {
+	_, after, ok := strings.Cut(trimmed, "=")
+	if !ok {
 		return ""
 	}
-	val := strings.TrimSpace(parts[1])
+	val := strings.TrimSpace(after)
 	if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
 		val = val[1 : len(val)-1]
 	}
@@ -323,7 +323,7 @@ func readDotEnvStorageKey(dataDir string) (current string, beforeFix string) {
 		if err != nil {
 			continue
 		}
-		for _, line := range strings.Split(string(data), "\n") {
+		for line := range strings.SplitSeq(string(data), "\n") {
 			trimmed := strings.TrimSpace(line)
 			if beforeFix == "" {
 				beforeFix = readValueBeforeFirstEqualsFix(trimmed)
@@ -415,18 +415,18 @@ func aesGCMDecrypt(key []byte, iv, ciphertext, tag []byte) (string, error) {
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("gateway_store: new cipher: %w", err)
 	}
 	aead, err := cipher.NewGCMWithNonceSize(block, len(iv))
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("gateway_store: new gcm: %w", err)
 	}
 	combined := make([]byte, len(ciphertext)+len(tag))
 	copy(combined, ciphertext)
 	copy(combined[len(ciphertext):], tag)
 	plain, err := aead.Open(nil, iv, combined, nil)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("gateway_store: gcm open: %w", err)
 	}
 	return string(plain), nil
 }
@@ -672,7 +672,7 @@ func (s *GatewayStore) ListActiveProviderConnections(ctx context.Context, provid
 	}
 	defer rows.Close()
 
-	var conns []*GatewayProviderConnection
+	conns := make([]*GatewayProviderConnection, 0)
 	for rows.Next() {
 		var (
 			id, prov                             string
@@ -823,7 +823,7 @@ func (s *GatewayStore) ListProviderNodes(ctx context.Context) ([]*GatewayProvide
 	}
 	defer rows.Close()
 
-	var nodes []*GatewayProviderNode
+	nodes := make([]*GatewayProviderNode, 0)
 	for rows.Next() {
 		node, err := scanProviderNode(rows)
 		if err != nil {
@@ -1024,7 +1024,7 @@ func (s *GatewayStore) ListCombos(ctx context.Context) ([]*GatewayCombo, error) 
 	}
 	defer rows.Close()
 
-	var combos []*GatewayCombo
+	combos := make([]*GatewayCombo, 0)
 	for rows.Next() {
 		var (
 			id, name, dataJSON string
@@ -1102,10 +1102,12 @@ type GatewayAPIKey struct {
 	RateLimits             []GatewayRateLimitRule
 }
 
-func (s *GatewayStore) inspectAPIKeyColumns(ctx context.Context) map[string]bool {
+func (s *GatewayStore) inspectAPIKeyColumns(_ context.Context) map[string]bool {
 	s.apiKeyColsOnce.Do(func() {
 		cols := make(map[string]bool)
-		rows, err := s.db.QueryContext(ctx, "PRAGMA table_info(api_keys)")
+		probeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		rows, err := s.db.QueryContext(probeCtx, "PRAGMA table_info(api_keys)")
 		if err != nil {
 			s.apiKeyCols = cols
 			return
@@ -1123,6 +1125,10 @@ func (s *GatewayStore) inspectAPIKeyColumns(ctx context.Context) map[string]bool
 			if scanErr := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); scanErr == nil {
 				cols[name] = true
 			}
+		}
+		if err := rows.Err(); err != nil {
+			s.apiKeyCols = make(map[string]bool)
+			return
 		}
 		s.apiKeyCols = cols
 	})
@@ -1184,16 +1190,16 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 
 	queryOne := func(whereClause, arg string) (*GatewayAPIKey, error) {
 		var (
-			id, name                                          sql.Null[string]
-			allowedModels, allowedCombos, allowedConnections  sql.Null[string]
-			modelAccessMode                                   sql.Null[string]
-			noLog, isActive, isBanned                         sql.Null[int64]
-			revokedAt, expiresAt, forcedModel                 sql.Null[string]
-			streamDefaultMode, cacheDefaultMode               sql.Null[string]
-			disableNonPublicModels                            sql.Null[int64]
-			scopes                                            sql.Null[string]
-			maxRPM, maxRPD                                    sql.Null[int64]
-			rateLimits                                        sql.Null[string]
+			id, name                                         sql.Null[string]
+			allowedModels, allowedCombos, allowedConnections sql.Null[string]
+			modelAccessMode                                  sql.Null[string]
+			noLog, isActive, isBanned                        sql.Null[int64]
+			revokedAt, expiresAt, forcedModel                sql.Null[string]
+			streamDefaultMode, cacheDefaultMode              sql.Null[string]
+			disableNonPublicModels                           sql.Null[int64]
+			scopes                                           sql.Null[string]
+			maxRPM, maxRPD                                   sql.Null[int64]
+			rateLimits                                       sql.Null[string]
 		)
 		err := s.db.QueryRowContext(ctx, baseSQL+whereClause+" LIMIT 1", arg).Scan(
 			&id, &name, &allowedModels, &allowedCombos, &allowedConnections,

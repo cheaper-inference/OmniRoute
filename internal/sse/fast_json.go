@@ -1,6 +1,6 @@
 package sse
 
-import json "github.com/goccy/go-json"
+import "encoding/json"
 
 type fastResponseEnvelope struct {
 	ID      *string              `json:"id"`

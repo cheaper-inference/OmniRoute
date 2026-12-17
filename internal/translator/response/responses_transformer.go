@@ -9,7 +9,7 @@ import (
 	"omniroute/internal/translator/response/shared"
 )
 
-func responsesTransformerResponse(chunk map[string]interface{}, stateMap map[string]interface{}) (map[string]interface{}, error) {
+func responsesTransformerResponse(chunk map[string]any, stateMap map[string]any) (map[string]any, error) {
 	events, err := responsesTransformerEvents(chunk, stateMap)
 	if err != nil || len(events) == 0 {
 		return nil, err
@@ -17,9 +17,9 @@ func responsesTransformerResponse(chunk map[string]interface{}, stateMap map[str
 	return events[0], nil
 }
 
-func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[string]interface{}, error) {
+func responsesTransformerEvents(chunk, state map[string]any) ([]map[string]any, error) {
 	if state == nil {
-		state = make(map[string]interface{})
+		state = make(map[string]any)
 	}
 	if chunk == nil {
 		return responsesTransformerComplete(state), nil
@@ -27,23 +27,23 @@ func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[stri
 	if state["created"] == nil {
 		state["created"] = helpers.CurrentUnixTimestamp()
 	}
-	if rawUsage, ok := chunk["usage"].(map[string]interface{}); ok {
+	if rawUsage, ok := chunk["usage"].(map[string]any); ok {
 		state["usage"] = responsesTransformerNormalizeUsage(rawUsage)
 	}
 
-	choices, _ := chunk["choices"].([]interface{})
+	choices, _ := chunk["choices"].([]any)
 	if len(choices) == 0 {
 		if state["awaitingTrailingUsage"] == true && state["completedSent"] != true {
 			return responsesTransformerComplete(state), nil
 		}
 		return nil, nil
 	}
-	choice, _ := choices[0].(map[string]interface{})
+	choice, _ := choices[0].(map[string]any)
 	if choice == nil || state["completedSent"] == true {
 		return nil, nil
 	}
 
-	events := make([]map[string]interface{}, 0, 10)
+	events := make([]map[string]any, 0, 10)
 	if state["started"] != true {
 		state["started"] = true
 		responseID := shared.GetString(chunk, "id", "")
@@ -54,18 +54,18 @@ func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[stri
 			state["responseId"] = "resp_" + helpers.CurrentTimestampString()
 		}
 		for _, eventType := range []string{"response.created", "response.in_progress"} {
-			events = append(events, responsesTransformerEvent(state, eventType, map[string]interface{}{
-				"response": responsesTransformerResponseState(state, "in_progress", []interface{}{}),
+			events = append(events, responsesTransformerEvent(state, eventType, map[string]any{
+				"response": responsesTransformerResponseState(state, "in_progress", []any{}),
 			}))
 		}
 	}
 
-	delta, _ := choice["delta"].(map[string]interface{})
+	delta, _ := choice["delta"].(map[string]any)
 	if content, ok := delta["content"].(string); ok && content != "" {
 		textState := responsesTransformerStringMap(state, "text")
 		outputIndex := 0
 		if index, ok := choice["index"]; ok {
-			outputIndex = shared.GetInt(map[string]interface{}{"index": index}, "index", 0)
+			outputIndex = shared.GetInt(map[string]any{"index": index}, "index", 0)
 		}
 		text := content
 		if textState["itemAdded"] != true &&
@@ -77,26 +77,26 @@ func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[stri
 			itemID := "msg_" + shared.GetString(state, "responseId", "") + "_" + strconv.Itoa(outputIndex)
 			if textState["itemAdded"] != true {
 				textState["itemAdded"] = true
-				events = append(events, responsesTransformerEvent(state, "response.output_item.added", map[string]interface{}{
+				events = append(events, responsesTransformerEvent(state, "response.output_item.added", map[string]any{
 					"output_index": outputIndex,
-					"item": map[string]interface{}{
-						"id": itemID, "type": "message", "content": []interface{}{},
+					"item": map[string]any{
+						"id": itemID, "type": "message", "content": []any{},
 						"role": "assistant", "status": "in_progress",
 					},
 				}))
 			}
 			if textState["contentAdded"] != true {
 				textState["contentAdded"] = true
-				events = append(events, responsesTransformerEvent(state, "response.content_part.added", map[string]interface{}{
+				events = append(events, responsesTransformerEvent(state, "response.content_part.added", map[string]any{
 					"item_id": itemID, "output_index": outputIndex, "content_index": 0,
-					"part": map[string]interface{}{
-						"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": "",
+					"part": map[string]any{
+						"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": "",
 					},
 				}))
 			}
-			events = append(events, responsesTransformerEvent(state, "response.output_text.delta", map[string]interface{}{
+			events = append(events, responsesTransformerEvent(state, "response.output_text.delta", map[string]any{
 				"item_id": itemID, "output_index": outputIndex, "content_index": 0,
-				"delta": text, "logprobs": []interface{}{},
+				"delta": text, "logprobs": []any{},
 			}))
 			textState["text"] = shared.GetString(textState, "text", "") + text
 			textState["outputIndex"] = outputIndex
@@ -106,7 +106,7 @@ func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[stri
 
 	if finishReason, ok := choice["finish_reason"].(string); ok && finishReason != "" {
 		state["finishReason"] = finishReason
-		if textState, ok := state["_responsesText"].(map[string]interface{}); ok && textState["itemAdded"] == true && textState["itemDone"] != true {
+		if textState, ok := state["_responsesText"].(map[string]any); ok && textState["itemAdded"] == true && textState["itemDone"] != true {
 			events = append(events, responsesTransformerCloseText(state, textState)...)
 		}
 		if state["usage"] != nil || state["upstreamError"] != nil {
@@ -118,7 +118,7 @@ func responsesTransformerEvents(chunk, state map[string]interface{}) ([]map[stri
 	return events, nil
 }
 
-func responsesTransformerEvent(state map[string]interface{}, eventType string, data map[string]interface{}) map[string]interface{} {
+func responsesTransformerEvent(state map[string]any, eventType string, data map[string]any) map[string]any {
 	data["type"] = eventType
 	sequence := shared.GetInt(state, "seq", 0) + 1
 	state["seq"] = sequence
@@ -126,74 +126,74 @@ func responsesTransformerEvent(state map[string]interface{}, eventType string, d
 	return data
 }
 
-func responsesTransformerResponseState(state map[string]interface{}, status string, output []interface{}) map[string]interface{} {
-	return map[string]interface{}{
+func responsesTransformerResponseState(state map[string]any, status string, output []any) map[string]any {
+	return map[string]any{
 		"id": shared.GetString(state, "responseId", ""), "object": "response",
 		"created_at": shared.GetInt(state, "created", 0), "status": status,
 		"background": false, "error": nil, "output": output,
 	}
 }
 
-func responsesTransformerStringMap(state map[string]interface{}, key string) map[string]interface{} {
-	if value, ok := state[key].(map[string]interface{}); ok {
+func responsesTransformerStringMap(state map[string]any, key string) map[string]any {
+	if value, ok := state[key].(map[string]any); ok {
 		return value
 	}
-	value := make(map[string]interface{})
+	value := make(map[string]any)
 	state[key] = value
 	return value
 }
 
-func responsesTransformerCloseText(state, textState map[string]interface{}) []map[string]interface{} {
+func responsesTransformerCloseText(state, textState map[string]any) []map[string]any {
 	outputIndex := shared.GetInt(textState, "outputIndex", 0)
 	text := shared.GetString(textState, "text", "")
 	itemID := "msg_" + shared.GetString(state, "responseId", "") + "_" + strconv.Itoa(outputIndex)
-	part := map[string]interface{}{
-		"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": text,
+	part := map[string]any{
+		"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": text,
 	}
-	item := map[string]interface{}{
-		"id": itemID, "type": "message", "content": []interface{}{part},
+	item := map[string]any{
+		"id": itemID, "type": "message", "content": []any{part},
 		"role": "assistant", "status": "completed",
 	}
 	textState["itemDone"] = true
-	return []map[string]interface{}{
-		responsesTransformerEvent(state, "response.output_text.done", map[string]interface{}{
-			"item_id": itemID, "output_index": outputIndex, "content_index": 0, "text": text, "logprobs": []interface{}{},
+	return []map[string]any{
+		responsesTransformerEvent(state, "response.output_text.done", map[string]any{
+			"item_id": itemID, "output_index": outputIndex, "content_index": 0, "text": text, "logprobs": []any{},
 		}),
-		responsesTransformerEvent(state, "response.content_part.done", map[string]interface{}{
+		responsesTransformerEvent(state, "response.content_part.done", map[string]any{
 			"item_id": itemID, "output_index": outputIndex, "content_index": 0, "part": part,
 		}),
-		responsesTransformerEvent(state, "response.output_item.done", map[string]interface{}{
+		responsesTransformerEvent(state, "response.output_item.done", map[string]any{
 			"output_index": outputIndex, "item": item,
 		}),
 	}
 }
 
-func responsesTransformerComplete(state map[string]interface{}) []map[string]interface{} {
+func responsesTransformerComplete(state map[string]any) []map[string]any {
 	if state["completedSent"] == true {
 		return nil
 	}
 	state["completedSent"] = true
-	output := []interface{}{}
-	if textState, ok := state["_responsesText"].(map[string]interface{}); ok && textState["itemDone"] == true {
+	output := []any{}
+	if textState, ok := state["_responsesText"].(map[string]any); ok && textState["itemDone"] == true {
 		outputIndex := shared.GetInt(textState, "outputIndex", 0)
 		itemID := "msg_" + shared.GetString(state, "responseId", "") + "_" + strconv.Itoa(outputIndex)
 		text := shared.GetString(textState, "text", "")
-		output = append(output, map[string]interface{}{
+		output = append(output, map[string]any{
 			"id": itemID, "type": "message",
-			"content": []interface{}{map[string]interface{}{
-				"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": text,
+			"content": []any{map[string]any{
+				"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": text,
 			}},
 			"role": "assistant", "status": "completed",
 		})
 	}
 	response := responsesTransformerResponseState(state, "completed", output)
 	response["usage"] = state["usage"]
-	return []map[string]interface{}{
-		responsesTransformerEvent(state, "response.completed", map[string]interface{}{"response": response}),
+	return []map[string]any{
+		responsesTransformerEvent(state, "response.completed", map[string]any{"response": response}),
 	}
 }
 
-func responsesTransformerNormalizeUsage(raw map[string]interface{}) map[string]interface{} {
+func responsesTransformerNormalizeUsage(raw map[string]any) map[string]any {
 	input := shared.NormalizeTokenCount(raw["input_tokens"])
 	if input == 0 {
 		input = shared.NormalizeTokenCount(raw["prompt_tokens"])
@@ -206,19 +206,19 @@ func responsesTransformerNormalizeUsage(raw map[string]interface{}) map[string]i
 	if total == 0 {
 		total = input + output
 	}
-	inputDetails := map[string]interface{}{"cached_tokens": 0}
-	if details, ok := raw["input_tokens_details"].(map[string]interface{}); ok {
+	inputDetails := map[string]any{"cached_tokens": 0}
+	if details, ok := raw["input_tokens_details"].(map[string]any); ok {
 		inputDetails["cached_tokens"] = shared.NormalizeTokenCount(details["cached_tokens"])
-	} else if details, ok := raw["prompt_tokens_details"].(map[string]interface{}); ok {
+	} else if details, ok := raw["prompt_tokens_details"].(map[string]any); ok {
 		inputDetails["cached_tokens"] = shared.NormalizeTokenCount(details["cached_tokens"])
 	}
-	outputDetails := map[string]interface{}{"reasoning_tokens": 0}
-	if details, ok := raw["output_tokens_details"].(map[string]interface{}); ok {
+	outputDetails := map[string]any{"reasoning_tokens": 0}
+	if details, ok := raw["output_tokens_details"].(map[string]any); ok {
 		outputDetails["reasoning_tokens"] = shared.NormalizeTokenCount(details["reasoning_tokens"])
-	} else if details, ok := raw["completion_tokens_details"].(map[string]interface{}); ok {
+	} else if details, ok := raw["completion_tokens_details"].(map[string]any); ok {
 		outputDetails["reasoning_tokens"] = shared.NormalizeTokenCount(details["reasoning_tokens"])
 	}
-	return map[string]interface{}{
+	return map[string]any{
 		"input_tokens": input, "input_tokens_details": inputDetails,
 		"output_tokens": output, "output_tokens_details": outputDetails, "total_tokens": total,
 	}

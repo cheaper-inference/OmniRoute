@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,7 +48,9 @@ func Open(path string) (*DB, error) {
 		"PRAGMA mmap_size=0",
 	} {
 		if _, err := db.Exec(stmt); err != nil {
-			db.Close()
+			if closeErr := db.Close(); closeErr != nil {
+				return nil, fmt.Errorf("sqlite: pragma %q: %w", stmt, errors.Join(err, closeErr))
+			}
 			return nil, fmt.Errorf("sqlite: pragma %q: %w", stmt, err)
 		}
 	}

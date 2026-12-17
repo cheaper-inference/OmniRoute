@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	json "github.com/goccy/go-json"
+	"omniroute/internal/executor"
 )
 
 const (
@@ -111,10 +112,12 @@ func NewBifrostClient(cfg BifrostConfig) *BifrostClient {
 			cfg.Backend = "ts"
 		}
 	}
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.MaxIdleConns = 64
-	tr.MaxIdleConnsPerHost = 16
-	tr.IdleConnTimeout = 90 * time.Second
+	tr := executor.NewHTTPTransport(executor.HTTPTransportConfig{
+		MaxIdleConns:        64,
+		MaxIdleConnsPerHost: 16,
+		IdleConnTimeout:     90 * time.Second,
+		AllowPrivateIPs:     true,
+	})
 	return &BifrostClient{
 		config: cfg,
 		client: &http.Client{
@@ -237,10 +240,12 @@ func (b *BifrostClient) TryForward(
 	if targetPath == bifrostAnthropicMessagesPath &&
 		(resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented) {
 		b.recordFailure(cdKey, fmt.Sprintf("http_%d", resp.StatusCode))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		return false, "bifrost-error", "bifrost-error"
 	}
 	if resp.StatusCode >= 500 {
 		b.recordFailure(cdKey, fmt.Sprintf("http_%d", resp.StatusCode))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		return false, "bifrost-error", "bifrost-error"
 	}
 
@@ -255,6 +260,9 @@ func (b *BifrostClient) TryForward(
 	// Sanitize 4xx bodies from third-party Bifrost sidecar (Hard Rule #12).
 	if resp.StatusCode >= 400 && resp.StatusCode < 500 {
 		rawErr, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		if len(rawErr) == 1<<20 {
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		}
 		msg := ""
 		var parsed map[string]any
 		if json.Unmarshal(rawErr, &parsed) == nil && parsed != nil {

@@ -2,6 +2,7 @@ package resilience
 
 import (
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -262,9 +263,9 @@ func TestParseRetryAfter(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	tests := []struct {
-		name   string
-		input  string
-		want   int64
+		name  string
+		input string
+		want  int64
 	}{
 		{"integer seconds", "60", 60},
 		{"integer seconds with spaces", "  120  ", 120},
@@ -495,22 +496,15 @@ func TestClassify429_Concurrency(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	// 100 goroutines hammering classify429
-	done := make(chan struct{})
-	for i := 0; i < 100; i++ {
-		go func() {
-			for {
-				select {
-				case <-done:
-					return
-				default:
-					Classify429(429, nil, "{\"error\": \"rate limit exceeded\"}")
-					Classify429(429, nil, "{\"error\": \"daily limit exceeded\"}")
-					Classify429(500, nil, "{\"error\": \"internal error\"}")
-				}
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() {
+			for range 100 {
+				Classify429(429, nil, "{\"error\": \"rate limit exceeded\"}")
+				Classify429(429, nil, "{\"error\": \"daily limit exceeded\"}")
+				Classify429(500, nil, "{\"error\": \"internal error\"}")
 			}
-		}()
+		})
 	}
-	time.Sleep(100 * time.Millisecond)
-	close(done)
-	time.Sleep(10 * time.Millisecond)
+	wg.Wait()
 }

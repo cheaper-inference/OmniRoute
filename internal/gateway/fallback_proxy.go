@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"omniroute/internal/executor"
 	"omniroute/internal/store"
 )
 
@@ -36,11 +37,13 @@ func NewFallbackProxy() *FallbackProxy {
 
 // NewFallbackProxyWithBaseURL creates a FallbackProxy targeting an explicit base URL.
 func NewFallbackProxyWithBaseURL(baseURL string) *FallbackProxy {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.MaxIdleConns = 64
-	tr.MaxIdleConnsPerHost = 32
-	tr.IdleConnTimeout = 90 * time.Second
-	tr.ResponseHeaderTimeout = 120 * time.Second
+	tr := executor.NewHTTPTransport(executor.HTTPTransportConfig{
+		MaxIdleConns:          64,
+		MaxIdleConnsPerHost:   32,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 120 * time.Second,
+		AllowPrivateIPs:       true,
+	})
 
 	return &FallbackProxy{
 		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
@@ -166,6 +169,7 @@ func (fp *FallbackProxy) ProxyRequest(w http.ResponseWriter, r *http.Request, su
 
 	w.WriteHeader(resp.StatusCode)
 	if r.Method == http.MethodHead {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		return
 	}
 	_, _ = io.Copy(w, io.LimitReader(resp.Body, defaultMaxResponseBytes))

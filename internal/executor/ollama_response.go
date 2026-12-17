@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -236,7 +237,9 @@ func transformOllamaResponse(response *http.Response, model string) error {
 		if err != nil {
 			return err
 		}
-		_ = response.Body.Close()
+		if err := response.Body.Close(); err != nil {
+			return err
+		}
 		converted, err := ollamaJSONToOpenAI(raw, model)
 		if err != nil {
 			return err
@@ -258,8 +261,10 @@ func transformOllamaResponse(response *http.Response, model string) error {
 	response.Header.Set("Content-Type", "text/event-stream")
 	go func() {
 		err := ollamaNDJSONToSSE(source, writer, model)
-		_ = source.Close()
-		_ = writer.CloseWithError(err)
+		if closeErr := source.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+		_ = writer.CloseWithError(err) // PipeWriter.CloseWithError always returns nil
 	}()
 	return nil
 }
@@ -272,8 +277,9 @@ type ollamaPipeBody struct {
 
 func (body *ollamaPipeBody) Close() error {
 	readerErr := body.PipeReader.Close()
-	body.once.Do(func() { _ = body.source.Close() })
-	return readerErr
+	var sourceErr error
+	body.once.Do(func() { sourceErr = body.source.Close() })
+	return errors.Join(readerErr, sourceErr)
 }
 
 func isOllamaNativeResponse(response *http.Response) bool {

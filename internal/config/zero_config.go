@@ -3,6 +3,7 @@ package config
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"sync"
 )
 
@@ -52,7 +53,7 @@ func GetZeroConfigData() *ZeroConfigData {
 
 // RecommendedAutoEnableIDs returns the provider IDs recommended for auto-enable.
 func RecommendedAutoEnableIDs() []string {
-	return GetZeroConfigData().RecommendedAutoEnableDefaultIds
+	return slices.Clone(GetZeroConfigData().RecommendedAutoEnableDefaultIds)
 }
 
 // ProviderByID returns the zero-config provider entry for the given ID, or nil.

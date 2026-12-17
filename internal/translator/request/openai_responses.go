@@ -2,6 +2,7 @@ package request
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 
 	"omniroute/internal/translator"
@@ -11,13 +12,13 @@ import (
 // openaiToResponsesRequest translates an OpenAI Chat Completions request to OpenAI Responses API format.
 func openaiToResponsesRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
-	result := map[string]interface{}{
+	credentials map[string]any,
+) (map[string]any, error) {
+	result := map[string]any{
 		"model":  model,
-		"input":  []interface{}{},
+		"input":  []any{},
 		"stream": stream,
 		"store":  false,
 	}
@@ -39,7 +40,7 @@ func openaiToResponsesRequest(
 
 	// Stop sequences
 	if stop, ok := body["stop"]; ok {
-		if arr, ok := stop.([]interface{}); ok {
+		if arr, ok := stop.([]any); ok {
 			stops := []string{}
 			for _, s := range arr {
 				if str, ok := s.(string); ok {
@@ -55,10 +56,10 @@ func openaiToResponsesRequest(
 	// System/instructions
 	instructions := ""
 	if sys, ok := body["system"]; ok {
-		if sysArr, ok := sys.([]interface{}); ok {
+		if sysArr, ok := sys.([]any); ok {
 			texts := []string{}
 			for _, block := range sysArr {
-				if blockMap, ok := block.(map[string]interface{}); ok {
+				if blockMap, ok := block.(map[string]any); ok {
 					if blockMap["type"] == "text" {
 						if text, ok := blockMap["text"].(string); ok {
 							texts = append(texts, text)
@@ -73,9 +74,9 @@ func openaiToResponsesRequest(
 	}
 
 	// Also check messages for system/developer role
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -98,9 +99,9 @@ func openaiToResponsesRequest(
 	}
 
 	// Process messages
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -114,12 +115,12 @@ func openaiToResponsesRequest(
 
 				// Handle assistant messages with null content but tool_calls
 				if content == nil && role == "assistant" {
-					if toolCallsArr, ok := msgMap["tool_calls"].([]interface{}); ok {
+					if toolCallsArr, ok := msgMap["tool_calls"].([]any); ok {
 						for _, tc := range toolCallsArr {
-							if tcMap, ok := tc.(map[string]interface{}); ok {
+							if tcMap, ok := tc.(map[string]any); ok {
 								if tcMap["type"] == "function" {
 									fn := tcMap["function"]
-									if fnMap, ok := fn.(map[string]interface{}); ok {
+									if fnMap, ok := fn.(map[string]any); ok {
 										name := ""
 										if n, ok := fnMap["name"].(string); ok {
 											name = strings.TrimSpace(n)
@@ -139,7 +140,7 @@ func openaiToResponsesRequest(
 										if i, ok := tcMap["id"].(string); ok {
 											id = i
 										}
-										result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+										result["input"] = append(result["input"].([]any), map[string]any{
 											"type":      "function_call",
 											"call_id":   id,
 											"name":      name,
@@ -161,11 +162,11 @@ func openaiToResponsesRequest(
 				if s, ok := content.(string); ok {
 					if s != "" {
 						if role == "user" {
-							result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+							result["input"] = append(result["input"].([]any), map[string]any{
 								"type": "message",
 								"role": "user",
-								"content": []interface{}{
-									map[string]interface{}{
+								"content": []any{
+									map[string]any{
 										"type": "input_text",
 										"text": s,
 									},
@@ -173,11 +174,11 @@ func openaiToResponsesRequest(
 								"status": "completed",
 							})
 						} else if role == "assistant" {
-							result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+							result["input"] = append(result["input"].([]any), map[string]any{
 								"type": "message",
 								"role": "assistant",
-								"content": []interface{}{
-									map[string]interface{}{
+								"content": []any{
+									map[string]any{
 										"type": "output_text",
 										"text": s,
 									},
@@ -189,7 +190,7 @@ func openaiToResponsesRequest(
 							if id, ok := msgMap["tool_call_id"].(string); ok {
 								toolCallID = id
 							}
-							result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+							result["input"] = append(result["input"].([]any), map[string]any{
 								"type":    "function_call_output",
 								"call_id": toolCallID,
 								"output":  s,
@@ -197,31 +198,31 @@ func openaiToResponsesRequest(
 							})
 						}
 					}
-				} else if arr, ok := content.([]interface{}); ok {
+				} else if arr, ok := content.([]any); ok {
 					if role == "user" {
-						inputParts := []interface{}{}
+						inputParts := []any{}
 						for _, part := range arr {
-							if partMap, ok := part.(map[string]interface{}); ok {
+							if partMap, ok := part.(map[string]any); ok {
 								partType := ""
 								if t, ok := partMap["type"].(string); ok {
 									partType = t
 								}
 								if partType == "text" {
 									if text, ok := partMap["text"].(string); ok && text != "" {
-										inputParts = append(inputParts, map[string]interface{}{
+										inputParts = append(inputParts, map[string]any{
 											"type": "input_text",
 											"text": text,
 										})
 									}
 								} else if partType == "image_url" {
 									imageURL := ""
-									if iu, ok := partMap["image_url"].(map[string]interface{}); ok {
+									if iu, ok := partMap["image_url"].(map[string]any); ok {
 										if url, ok := iu["url"].(string); ok {
 											imageURL = url
 										}
 									}
 									if imageURL != "" {
-										inputParts = append(inputParts, map[string]interface{}{
+										inputParts = append(inputParts, map[string]any{
 											"type":      "input_image",
 											"image_url": imageURL,
 										})
@@ -229,13 +230,13 @@ func openaiToResponsesRequest(
 								} else if partType == "file" {
 									// File handling
 									fileData := partMap["file"]
-									if fileMap, ok := fileData.(map[string]interface{}); ok {
+									if fileMap, ok := fileData.(map[string]any); ok {
 										fileDataStr := ""
 										if fd, ok := fileMap["file_data"].(string); ok {
 											fileDataStr = fd
 										}
 										if fileDataStr != "" {
-											inputParts = append(inputParts, map[string]interface{}{
+											inputParts = append(inputParts, map[string]any{
 												"type":      "input_file",
 												"file_data": fileDataStr,
 												"filename":  fileMap["filename"],
@@ -246,7 +247,7 @@ func openaiToResponsesRequest(
 							}
 						}
 						if len(inputParts) > 0 {
-							result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+							result["input"] = append(result["input"].([]any), map[string]any{
 								"type":    "message",
 								"role":    "user",
 								"content": inputParts,
@@ -259,7 +260,7 @@ func openaiToResponsesRequest(
 						textContent := ""
 
 						for _, part := range arr {
-							if partMap, ok := part.(map[string]interface{}); ok {
+							if partMap, ok := part.(map[string]any); ok {
 								partType := ""
 								if t, ok := partMap["type"].(string); ok {
 									partType = t
@@ -275,27 +276,27 @@ func openaiToResponsesRequest(
 
 						// First, add the assistant message with text content if present
 						if hasText {
-							assistantMsg := map[string]interface{}{
+							assistantMsg := map[string]any{
 								"type": "message",
 								"role": "assistant",
-								"content": []interface{}{
-									map[string]interface{}{
+								"content": []any{
+									map[string]any{
 										"type": "output_text",
 										"text": textContent,
 									},
 								},
 								"status": "completed",
 							}
-							result["input"] = append(result["input"].([]interface{}), assistantMsg)
+							result["input"] = append(result["input"].([]any), assistantMsg)
 						}
 
 						// Then, add each tool call as a separate function_call entry
-						if toolCallsArr, ok := msgMap["tool_calls"].([]interface{}); ok {
+						if toolCallsArr, ok := msgMap["tool_calls"].([]any); ok {
 							for _, tc := range toolCallsArr {
-								if tcMap, ok := tc.(map[string]interface{}); ok {
+								if tcMap, ok := tc.(map[string]any); ok {
 									if tcMap["type"] == "function" {
 										fn := tcMap["function"]
-										if fnMap, ok := fn.(map[string]interface{}); ok {
+										if fnMap, ok := fn.(map[string]any); ok {
 											name := ""
 											if n, ok := fnMap["name"].(string); ok {
 												name = n
@@ -312,7 +313,7 @@ func openaiToResponsesRequest(
 											if i, ok := tcMap["id"].(string); ok {
 												id = i
 											}
-											result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+											result["input"] = append(result["input"].([]any), map[string]any{
 												"type":      "function_call",
 												"call_id":   id,
 												"name":      name,
@@ -333,10 +334,10 @@ func openaiToResponsesRequest(
 						output := ""
 						if s, ok := content.(string); ok {
 							output = s
-						} else if arr, ok := content.([]interface{}); ok {
+						} else if arr, ok := content.([]any); ok {
 							texts := []string{}
 							for _, c := range arr {
-								if cm, ok := c.(map[string]interface{}); ok {
+								if cm, ok := c.(map[string]any); ok {
 									if cm["type"] == "text" {
 										if t, ok := cm["text"].(string); ok {
 											texts = append(texts, t)
@@ -346,7 +347,7 @@ func openaiToResponsesRequest(
 							}
 							output = strings.Join(texts, "\n")
 						}
-						result["input"] = append(result["input"].([]interface{}), map[string]interface{}{
+						result["input"] = append(result["input"].([]any), map[string]any{
 							"type":    "function_call_output",
 							"call_id": toolCallID,
 							"output":  output,
@@ -359,13 +360,13 @@ func openaiToResponsesRequest(
 	}
 
 	// Tools
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		responsesTools := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		responsesTools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				if toolMap["type"] == "function" {
 					fn := toolMap["function"]
-					if fnMap, ok := fn.(map[string]interface{}); ok {
+					if fnMap, ok := fn.(map[string]any); ok {
 						name := ""
 						if n, ok := fnMap["name"].(string); ok {
 							name = n
@@ -376,11 +377,11 @@ func openaiToResponsesRequest(
 						}
 						parameters := fnMap["parameters"]
 						if parameters == nil {
-							parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+							parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 						}
 						parameters = injectResponsesToolOmissionSentinels(helpers.CoerceSchemaNumericFields(parameters))
 						strict, _ := fnMap["strict"].(bool)
-						responsesTools = append(responsesTools, map[string]interface{}{
+						responsesTools = append(responsesTools, map[string]any{
 							"type":        "function",
 							"name":        name,
 							"description": description,
@@ -398,11 +399,11 @@ func openaiToResponsesRequest(
 
 	// Tool choice
 	if toolChoice, ok := body["tool_choice"]; ok {
-		if tcMap, ok := toolChoice.(map[string]interface{}); ok {
+		if tcMap, ok := toolChoice.(map[string]any); ok {
 			if tcMap["type"] == "function" {
-				if fn, ok := tcMap["function"].(map[string]interface{}); ok {
+				if fn, ok := tcMap["function"].(map[string]any); ok {
 					if name, ok := fn["name"].(string); ok {
-						result["tool_choice"] = map[string]interface{}{
+						result["tool_choice"] = map[string]any{
 							"type": "function",
 							"name": name,
 						}
@@ -433,18 +434,18 @@ func openaiToResponsesRequest(
 	return result, nil
 }
 
-func injectResponsesToolOmissionSentinels(value interface{}) interface{} {
-	schema, ok := value.(map[string]interface{})
+func injectResponsesToolOmissionSentinels(value any) any {
+	schema, ok := value.(map[string]any)
 	if !ok {
 		return value
 	}
-	properties, ok := schema["properties"].(map[string]interface{})
+	properties, ok := schema["properties"].(map[string]any)
 	if !ok {
 		return value
 	}
 
 	required := map[string]bool{}
-	if fields, ok := schema["required"].([]interface{}); ok {
+	if fields, ok := schema["required"].([]any); ok {
 		for _, field := range fields {
 			if name, ok := field.(string); ok {
 				required[name] = true
@@ -452,10 +453,10 @@ func injectResponsesToolOmissionSentinels(value interface{}) interface{} {
 		}
 	}
 
-	updatedProperties := make(map[string]interface{}, len(properties))
+	updatedProperties := make(map[string]any, len(properties))
 	changed := false
 	for name, value := range properties {
-		property, ok := value.(map[string]interface{})
+		property, ok := value.(map[string]any)
 		if !ok || required[name] {
 			updatedProperties[name] = value
 			continue
@@ -465,13 +466,11 @@ func injectResponsesToolOmissionSentinels(value interface{}) interface{} {
 			continue
 		}
 
-		updatedProperty := make(map[string]interface{}, len(property)+1)
-		for key, field := range property {
-			updatedProperty[key] = field
-		}
-		if values, isEnum := property["enum"].([]interface{}); isEnum {
+		updatedProperty := make(map[string]any, len(property)+1)
+		maps.Copy(updatedProperty, property)
+		if values, isEnum := property["enum"].([]any); isEnum {
 			if !containsNull(values) {
-				updatedProperty["enum"] = append(append([]interface{}{}, values...), nil)
+				updatedProperty["enum"] = append(append([]any{}, values...), nil)
 			}
 			updatedProperty["type"] = widenResponsesSchemaType(property["type"])
 			updatedProperty["description"] = appendNullOmissionNote(property["description"])
@@ -487,34 +486,32 @@ func injectResponsesToolOmissionSentinels(value interface{}) interface{} {
 		return value
 	}
 
-	updatedSchema := make(map[string]interface{}, len(schema))
-	for key, field := range schema {
-		updatedSchema[key] = field
-	}
+	updatedSchema := make(map[string]any, len(schema))
+	maps.Copy(updatedSchema, schema)
 	updatedSchema["properties"] = updatedProperties
 	return updatedSchema
 }
 
-func isOptionalStringSchema(value interface{}) bool {
+func isOptionalStringSchema(value any) bool {
 	if value == "string" {
 		return true
 	}
-	types, ok := value.([]interface{})
+	types, ok := value.([]any)
 	return ok && len(types) == 1 && types[0] == "string"
 }
 
-func widenResponsesSchemaType(value interface{}) interface{} {
+func widenResponsesSchemaType(value any) any {
 	if typeName, ok := value.(string); ok {
-		return []interface{}{typeName, "null"}
+		return []any{typeName, "null"}
 	}
-	types, ok := value.([]interface{})
+	types, ok := value.([]any)
 	if !ok || containsNull(types) {
 		return value
 	}
-	return append(append([]interface{}{}, types...), "null")
+	return append(append([]any{}, types...), "null")
 }
 
-func containsNull(values []interface{}) bool {
+func containsNull(values []any) bool {
 	for _, value := range values {
 		if value == nil || value == "null" {
 			return true
@@ -523,7 +520,7 @@ func containsNull(values []interface{}) bool {
 	return false
 }
 
-func appendNullOmissionNote(value interface{}) string {
+func appendNullOmissionNote(value any) string {
 	const note = "null = omit this parameter"
 	description, _ := value.(string)
 	if description == "" {

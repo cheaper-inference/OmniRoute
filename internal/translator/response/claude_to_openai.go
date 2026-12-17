@@ -2,6 +2,7 @@ package response
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -15,7 +16,7 @@ type claudeToOpenAIState struct {
 	MessageID             string
 	Model                 string
 	ToolCallIndex         int
-	ToolCalls             map[int]map[string]interface{}
+	ToolCalls             map[int]map[string]any
 	ClaudeThinkingBlocks  map[int]map[string]string
 	ClaudeThinkingFlushed bool
 	InThinkingBlock       bool
@@ -26,7 +27,7 @@ type claudeToOpenAIState struct {
 	SuppressThinkClose    bool
 	FinishReason          string
 	FinishReasonSent      bool
-	Usage                 map[string]interface{}
+	Usage                 map[string]any
 	Provider              string
 	ConnectionID          string
 	ThinkState            *helpers.ThinkTagState
@@ -36,40 +37,40 @@ type claudeToOpenAIState struct {
 // newClaudeToOpenAIState creates a new state for claude-to-openai translation.
 func newClaudeToOpenAIState() *claudeToOpenAIState {
 	return &claudeToOpenAIState{
-		ToolCalls:            make(map[int]map[string]interface{}),
+		ToolCalls:            make(map[int]map[string]any),
 		ClaudeThinkingBlocks: make(map[int]map[string]string),
 		ToolNameMap:          make(map[string]string),
 	}
 }
 
 // claudeToOpenAICreateChunk creates an OpenAI-format chunk.
-func claudeToOpenAICreateChunk(state *claudeToOpenAIState, delta map[string]interface{}, finishReason *string) map[string]interface{} {
+func claudeToOpenAICreateChunk(state *claudeToOpenAIState, delta map[string]any, finishReason *string) map[string]any {
 	msgID := state.MessageID
 	if msgID == "" {
 		msgID = "null"
 	}
-	chunk := map[string]interface{}{
+	chunk := map[string]any{
 		"id":      "chatcmpl-" + msgID,
 		"object":  "chat.completion.chunk",
 		"created": helpers.CurrentUnixTimestamp(),
 		"model":   state.Model,
-		"choices": []interface{}{
-			map[string]interface{}{
+		"choices": []any{
+			map[string]any{
 				"index": 0,
 				"delta": delta,
 			},
 		},
 	}
 	if finishReason != nil {
-		chunk["choices"].([]interface{})[0].(map[string]interface{})["finish_reason"] = *finishReason
+		chunk["choices"].([]any)[0].(map[string]any)["finish_reason"] = *finishReason
 	} else {
-		chunk["choices"].([]interface{})[0].(map[string]interface{})["finish_reason"] = nil
+		chunk["choices"].([]any)[0].(map[string]any)["finish_reason"] = nil
 	}
 	return chunk
 }
 
 // claudeToOpenAIResponse translates a Claude response chunk to OpenAI format.
-func claudeToOpenAIResponse(chunk map[string]interface{}, stateMap map[string]interface{}) (map[string]interface{}, error) {
+func claudeToOpenAIResponse(chunk map[string]any, stateMap map[string]any) (map[string]any, error) {
 	results, err := claudeToOpenAIResponseEvents(chunk, stateMap)
 	if err != nil || len(results) == 0 {
 		return nil, err
@@ -77,12 +78,12 @@ func claudeToOpenAIResponse(chunk map[string]interface{}, stateMap map[string]in
 	return results[0], nil
 }
 
-func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[string]interface{}) ([]map[string]interface{}, error) {
+func claudeToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any) ([]map[string]any, error) {
 	if chunk == nil {
 		return nil, nil
 	}
 	if stateMap == nil {
-		stateMap = make(map[string]interface{})
+		stateMap = make(map[string]any)
 	}
 
 	state := claudeToOpenAIStateFromMap(stateMap)
@@ -90,17 +91,15 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		state = newClaudeToOpenAIState()
 	}
 	defer func() {
-		for key, value := range claudeToOpenAIStateToMap(state) {
-			stateMap[key] = value
-		}
+		maps.Copy(stateMap, claudeToOpenAIStateToMap(state))
 	}()
 
-	results := []map[string]interface{}{}
+	results := []map[string]any{}
 	eventType, _ := chunk["type"].(string)
 
 	switch eventType {
 	case "message_start":
-		message, ok := chunk["message"].(map[string]interface{})
+		message, ok := chunk["message"].(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("Claude message_start event requires a message object")
 		}
@@ -113,7 +112,7 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 
 		usage := message["usage"]
 		if usage != nil {
-			if usageMap, ok := usage.(map[string]interface{}); ok {
+			if usageMap, ok := usage.(map[string]any); ok {
 				inputTokens := shared.GetInt(usageMap, "input_tokens", 0)
 				outputTokens := shared.GetInt(usageMap, "output_tokens", 0)
 				cacheRead := shared.GetInt(usageMap, "cache_read_input_tokens", 0)
@@ -137,10 +136,10 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		if state.MessageID == "" {
 			state.MessageID = "null"
 		}
-		results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"role": "assistant"}, nil))
+		results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"role": "assistant"}, nil))
 
 	case "content_block_start":
-		block, ok := chunk["content_block"].(map[string]interface{})
+		block, ok := chunk["content_block"].(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("Claude content_block_start event requires a content_block object")
 		}
@@ -157,7 +156,7 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			}
 			state.InThinkingBlock = true
 			state.CurrentBlockIndex = index
-			results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"reasoning_content": ""}, nil))
+			results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"reasoning_content": ""}, nil))
 		} else if blockType == "redacted_thinking" {
 			state.ClaudeThinkingBlocks[index] = map[string]string{
 				"type": "redacted_thinking",
@@ -170,23 +169,23 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			if mappedName, ok := state.ToolNameMap[toolName]; ok {
 				toolName = mappedName
 			}
-			toolCall := map[string]interface{}{
+			toolCall := map[string]any{
 				"index": toolCallIndex,
 				"id":    getString(block, "id", ""),
 				"type":  "function",
-				"function": map[string]interface{}{
+				"function": map[string]any{
 					"name":      toolName,
 					"arguments": "",
 				},
 			}
 			state.ToolCalls[index] = toolCall
-			results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{
-				"tool_calls": []interface{}{toolCall},
+			results = append(results, claudeToOpenAICreateChunk(state, map[string]any{
+				"tool_calls": []any{toolCall},
 			}, nil))
 		}
 
 	case "content_block_delta":
-		delta, ok := chunk["delta"].(map[string]interface{})
+		delta, ok := chunk["delta"].(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("Claude content_block_delta event requires a delta object")
 		}
@@ -198,12 +197,12 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			if text != "" {
 				if state.PendingThinkClose {
 					if !state.SuppressThinkClose {
-						results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"content": "</think>"}, nil))
+						results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"content": "</think>"}, nil))
 					}
 					state.PendingThinkClose = false
 				}
 
-				textDelta := map[string]interface{}{"content": text}
+				textDelta := map[string]any{"content": text}
 				if state.ThinkState != nil {
 					result := helpers.ProcessStreamingThinkDelta(text, state.ThinkState)
 					if result.ReasoningDelta != "" {
@@ -214,10 +213,10 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 					}
 				}
 				if reasoning, ok := textDelta["reasoning_content"].(string); ok && reasoning != "" {
-					results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"reasoning_content": reasoning}, nil))
+					results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"reasoning_content": reasoning}, nil))
 				}
 				if content, ok := textDelta["content"].(string); ok && content != "" {
-					results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"content": content}, nil))
+					results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"content": content}, nil))
 				}
 			}
 		} else if deltaType == "thinking_delta" {
@@ -228,7 +227,7 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 						tracked["thinking"] += thinking
 					}
 				}
-				results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"reasoning_content": thinking}, nil))
+				results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"reasoning_content": thinking}, nil))
 			}
 		} else if deltaType == "signature_delta" {
 			signature := getString(delta, "signature", "")
@@ -244,13 +243,13 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			if partialJSON != "" {
 				if toolCall, ok := state.ToolCalls[index]; ok {
 					if helpers.ChargeRetained(state, len(partialJSON)) {
-						existingArgs := getString(toolCall["function"].(map[string]interface{}), "arguments", "")
-						toolCall["function"].(map[string]interface{})["arguments"] = existingArgs + partialJSON
-						results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{
-							"tool_calls": []interface{}{
-								map[string]interface{}{
+						existingArgs := getString(toolCall["function"].(map[string]any), "arguments", "")
+						toolCall["function"].(map[string]any)["arguments"] = existingArgs + partialJSON
+						results = append(results, claudeToOpenAICreateChunk(state, map[string]any{
+							"tool_calls": []any{
+								map[string]any{
 									"index": toolCall["index"],
-									"function": map[string]interface{}{
+									"function": map[string]any{
 										"arguments": partialJSON,
 									},
 								},
@@ -267,10 +266,10 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		if state.ThinkState != nil && state.ThinkState.Active {
 			flushed := helpers.FlushThinkBuffer(state.ThinkState)
 			if flushed.ReasoningDelta != "" {
-				results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"reasoning_content": flushed.ReasoningDelta}, nil))
+				results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"reasoning_content": flushed.ReasoningDelta}, nil))
 			}
 			if flushed.ContentDelta != "" {
-				results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"content": flushed.ContentDelta}, nil))
+				results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"content": flushed.ContentDelta}, nil))
 			}
 		}
 
@@ -280,14 +279,14 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		}
 
 		if toolCall, ok := state.ToolCalls[index]; ok {
-			args := getString(toolCall["function"].(map[string]interface{}), "arguments", "")
+			args := getString(toolCall["function"].(map[string]any), "arguments", "")
 			if args == "" {
-				toolCall["function"].(map[string]interface{})["arguments"] = "{}"
-				results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{
-					"tool_calls": []interface{}{
-						map[string]interface{}{
+				toolCall["function"].(map[string]any)["arguments"] = "{}"
+				results = append(results, claudeToOpenAICreateChunk(state, map[string]any{
+					"tool_calls": []any{
+						map[string]any{
 							"index": toolCall["index"],
-							"function": map[string]interface{}{
+							"function": map[string]any{
 								"arguments": "{}",
 							},
 						},
@@ -300,23 +299,23 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		state.ThinkingBlockStarted = false
 
 	case "message_delta":
-		delta, ok := chunk["delta"].(map[string]interface{})
+		delta, ok := chunk["delta"].(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("Claude message_delta event requires a delta object")
 		}
 		usage := chunk["usage"]
 		if usage != nil {
-			if usageMap, ok := usage.(map[string]interface{}); ok {
+			if usageMap, ok := usage.(map[string]any); ok {
 				previousUsage := state.Usage
 				if previousUsage == nil {
-					previousUsage = map[string]interface{}{}
+					previousUsage = map[string]any{}
 				}
 
 				inputTokens := getInt(usageMap, "input_tokens", 0)
 				outputTokens := getInt(usageMap, "output_tokens", 0)
 				thinkingTokens := 0
 				if rawDetails, exists := usageMap["output_tokens_details"]; exists {
-					details, ok := rawDetails.(map[string]interface{})
+					details, ok := rawDetails.(map[string]any)
 					if !ok {
 						return nil, fmt.Errorf("Claude message_delta usage.output_tokens_details must be an object")
 					}
@@ -342,7 +341,7 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 
 				if thinkingTokens > 0 {
 					state.Usage["reasoning_tokens"] = thinkingTokens
-					state.Usage["completion_tokens_details"] = map[string]interface{}{
+					state.Usage["completion_tokens_details"] = map[string]any{
 						"reasoning_tokens": thinkingTokens,
 					}
 				}
@@ -370,21 +369,21 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			claudeToOpenAIFlushThinkingContinuity(state, &results)
 			if state.PendingThinkClose && len(state.ToolCalls) == 0 {
 				if !state.SuppressThinkClose {
-					results = append(results, claudeToOpenAICreateChunk(state, map[string]interface{}{"content": "</think>"}, nil))
+					results = append(results, claudeToOpenAICreateChunk(state, map[string]any{"content": "</think>"}, nil))
 				}
 				state.PendingThinkClose = false
 			}
 			state.FinishReason = claudeToOpenAIConvertStopReason(stopReason)
 
-			finalChunk := map[string]interface{}{
+			finalChunk := map[string]any{
 				"id":      "chatcmpl-" + state.MessageID,
 				"object":  "chat.completion.chunk",
 				"created": helpers.CurrentUnixTimestamp(),
 				"model":   state.Model,
-				"choices": []interface{}{
-					map[string]interface{}{
+				"choices": []any{
+					map[string]any{
 						"index":         0,
-						"delta":         map[string]interface{}{},
+						"delta":         map[string]any{},
 						"finish_reason": state.FinishReason,
 					},
 				},
@@ -407,7 +406,7 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 
 				if reasoningTokens, ok := state.Usage["reasoning_tokens"].(int); ok {
 					usageObj["reasoning_tokens"] = reasoningTokens
-					usageObj["completion_tokens_details"] = map[string]interface{}{
+					usageObj["completion_tokens_details"] = map[string]any{
 						"reasoning_tokens": reasoningTokens,
 					}
 				}
@@ -415,11 +414,11 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 				if cachedTokens > 0 || cacheCreationTokens > 0 {
 					usageObj["prompt_tokens_details"] = helpers.CacheCreationFields(state.Usage)
 					if cachedTokens > 0 {
-						usageObj["prompt_tokens_details"].(map[string]interface{})["cached_tokens"] = cachedTokens
+						usageObj["prompt_tokens_details"].(map[string]any)["cached_tokens"] = cachedTokens
 					}
 					if cacheCreationTokens > 0 {
-						usageObj["prompt_tokens_details"].(map[string]interface{})["cache_creation_tokens"] = cacheCreationTokens
-						usageObj["prompt_tokens_details"].(map[string]interface{})["cache_creation_in_prompt"] = false
+						usageObj["prompt_tokens_details"].(map[string]any)["cache_creation_tokens"] = cacheCreationTokens
+						usageObj["prompt_tokens_details"].(map[string]any)["cache_creation_in_prompt"] = false
 					}
 				}
 
@@ -445,57 +444,55 @@ func claudeToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 			cachedTokens := getInt(state.Usage, "cache_read_input_tokens", 0)
 			cacheCreationTokens := getInt(state.Usage, "cache_creation_input_tokens", 0)
 
-			var usageObj map[string]interface{}
+			var usageObj map[string]any
 			if state.Usage != nil {
 				inputTokens := getInt(state.Usage, "input_tokens", 0)
 				outputTokens := getInt(state.Usage, "output_tokens", 0)
 
-				usageObj = map[string]interface{}{
-					"usage": map[string]interface{}{
+				usageObj = map[string]any{
+					"usage": map[string]any{
 						"prompt_tokens":     inputTokens,
 						"completion_tokens": outputTokens,
 						"total_tokens":      inputTokens + outputTokens,
 					},
 				}
-				usageObj["usage"] = helpers.MergeCacheCreationFields(usageObj["usage"].(map[string]interface{}), state.Usage)
+				usageObj["usage"] = helpers.MergeCacheCreationFields(usageObj["usage"].(map[string]any), state.Usage)
 
 				if reasoningTokens, ok := state.Usage["reasoning_tokens"].(int); ok {
-					usageObj["usage"].(map[string]interface{})["reasoning_tokens"] = reasoningTokens
-					usageObj["usage"].(map[string]interface{})["completion_tokens_details"] = map[string]interface{}{
+					usageObj["usage"].(map[string]any)["reasoning_tokens"] = reasoningTokens
+					usageObj["usage"].(map[string]any)["completion_tokens_details"] = map[string]any{
 						"reasoning_tokens": reasoningTokens,
 					}
 				}
 
 				if cachedTokens > 0 || cacheCreationTokens > 0 {
-					usageObj["usage"].(map[string]interface{})["prompt_tokens_details"] = helpers.CacheCreationFields(state.Usage)
+					usageObj["usage"].(map[string]any)["prompt_tokens_details"] = helpers.CacheCreationFields(state.Usage)
 					if cachedTokens > 0 {
-						usageObj["usage"].(map[string]interface{})["prompt_tokens_details"].(map[string]interface{})["cached_tokens"] = cachedTokens
+						usageObj["usage"].(map[string]any)["prompt_tokens_details"].(map[string]any)["cached_tokens"] = cachedTokens
 					}
 					if cacheCreationTokens > 0 {
-						usageObj["usage"].(map[string]interface{})["prompt_tokens_details"].(map[string]interface{})["cache_creation_tokens"] = cacheCreationTokens
-						usageObj["usage"].(map[string]interface{})["prompt_tokens_details"].(map[string]interface{})["cache_creation_in_prompt"] = false
+						usageObj["usage"].(map[string]any)["prompt_tokens_details"].(map[string]any)["cache_creation_tokens"] = cacheCreationTokens
+						usageObj["usage"].(map[string]any)["prompt_tokens_details"].(map[string]any)["cache_creation_in_prompt"] = false
 					}
 				}
 			}
 
-			finalChunk := map[string]interface{}{
+			finalChunk := map[string]any{
 				"id":      "chatcmpl-" + state.MessageID,
 				"object":  "chat.completion.chunk",
 				"created": helpers.CurrentUnixTimestamp(),
 				"model":   state.Model,
-				"choices": []interface{}{
-					map[string]interface{}{
+				"choices": []any{
+					map[string]any{
 						"index":         0,
-						"delta":         map[string]interface{}{},
+						"delta":         map[string]any{},
 						"finish_reason": finishReason,
 					},
 				},
 			}
 
 			if usageObj != nil {
-				for k, v := range usageObj {
-					finalChunk[k] = v
-				}
+				maps.Copy(finalChunk, usageObj)
 			}
 
 			results = append(results, finalChunk)
@@ -529,7 +526,7 @@ func claudeToOpenAIConvertStopReason(reason string) string {
 	}
 }
 
-func claudeToOpenAIFlushThinkingContinuity(state *claudeToOpenAIState, results *[]map[string]interface{}) {
+func claudeToOpenAIFlushThinkingContinuity(state *claudeToOpenAIState, results *[]map[string]any) {
 	if state.ClaudeThinkingFlushed {
 		return
 	}
@@ -540,7 +537,7 @@ func claudeToOpenAIFlushThinkingContinuity(state *claudeToOpenAIState, results *
 	}
 }
 
-func claudeToOpenAIStateFromMap(stateMap map[string]interface{}) *claudeToOpenAIState {
+func claudeToOpenAIStateFromMap(stateMap map[string]any) *claudeToOpenAIState {
 	if stateMap == nil {
 		return nil
 	}
@@ -590,13 +587,14 @@ func claudeToOpenAIStateFromMap(stateMap map[string]interface{}) *claudeToOpenAI
 		state.ClaudeThinkingFlushed = v
 	}
 
-	if v, ok := stateMap["toolCalls"].(map[string]interface{}); ok {
+	if v, ok := stateMap["toolCalls"].(map[string]any); ok {
 		for k, tc := range v {
-			if tcMap, ok := tc.(map[string]interface{}); ok {
-				if !strings.HasPrefix(k, "idx_") {
+			if tcMap, ok := tc.(map[string]any); ok {
+				idxStr, ok := strings.CutPrefix(k, "idx_")
+				if !ok {
 					continue
 				}
-				idx, err := strconv.Atoi(strings.TrimPrefix(k, "idx_"))
+				idx, err := strconv.Atoi(idxStr)
 				if err != nil {
 					continue
 				}
@@ -605,11 +603,11 @@ func claudeToOpenAIStateFromMap(stateMap map[string]interface{}) *claudeToOpenAI
 		}
 	}
 
-	if v, ok := stateMap["usage"].(map[string]interface{}); ok {
+	if v, ok := stateMap["usage"].(map[string]any); ok {
 		state.Usage = v
 	}
 
-	if v, ok := stateMap["toolNameMap"].(map[string]interface{}); ok {
+	if v, ok := stateMap["toolNameMap"].(map[string]any); ok {
 		for k, val := range v {
 			if s, ok := val.(string); ok {
 				state.ToolNameMap[k] = s
@@ -620,11 +618,11 @@ func claudeToOpenAIStateFromMap(stateMap map[string]interface{}) *claudeToOpenAI
 	return state
 }
 
-func claudeToOpenAIStateToMap(state *claudeToOpenAIState) map[string]interface{} {
+func claudeToOpenAIStateToMap(state *claudeToOpenAIState) map[string]any {
 	if state == nil {
 		return nil
 	}
-	m := map[string]interface{}{
+	m := map[string]any{
 		"messageId":             state.MessageID,
 		"model":                 state.Model,
 		"toolCallIndex":         state.ToolCallIndex,
@@ -643,7 +641,7 @@ func claudeToOpenAIStateToMap(state *claudeToOpenAIState) map[string]interface{}
 		"toolNameMap":           state.ToolNameMap,
 	}
 
-	toolCallsMap := map[string]interface{}{}
+	toolCallsMap := map[string]any{}
 	for idx, tc := range state.ToolCalls {
 		toolCallsMap["idx_"+strconv.Itoa(idx)] = tc
 	}
@@ -656,14 +654,14 @@ func init() {
 	translator.Register(translator.FormatClaude, translator.FormatOpenAI, nil, claudeToOpenAIResponse)
 }
 
-func getString(m map[string]interface{}, key, defaultVal string) string {
+func getString(m map[string]any, key, defaultVal string) string {
 	if v, ok := m[key].(string); ok {
 		return v
 	}
 	return defaultVal
 }
 
-func getInt(m map[string]interface{}, key string, defaultVal int) int {
+func getInt(m map[string]any, key string, defaultVal int) int {
 	if v, ok := m[key].(float64); ok {
 		return int(v)
 	}

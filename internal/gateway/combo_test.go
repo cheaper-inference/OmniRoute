@@ -138,8 +138,7 @@ func TestComboRouter_PriorityStrategy(t *testing.T) {
 		return nil, &TargetError{Code: "server_error", Message: "failed"}
 	}
 
-	ctx := context.Background()
-	result, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	result, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("Route failed: %v", err)
 	}
@@ -172,24 +171,23 @@ func TestComboRouter_RoundRobinStrategy(t *testing.T) {
 		return []byte(`{"result": "success"}`), nil
 	}
 
-	ctx := context.Background()
 	// First call should use p1
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("first route failed: %v", err)
 	}
 	// Second call should use p2
-	_, err = router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err = router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("second route failed: %v", err)
 	}
 	// Third call should use p3
-	_, err = router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err = router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("third route failed: %v", err)
 	}
 	// Fourth call should wrap to p1
-	_, err = router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err = router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("fourth route failed: %v", err)
 	}
@@ -216,10 +214,9 @@ func TestComboRouter_LeastUsedStrategy(t *testing.T) {
 		return []byte(`{"result": "success"}`), nil
 	}
 
-	ctx := context.Background()
 	// Make several calls - should distribute to least used
-	for i := 0; i < 6; i++ {
-		_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	for i := range 6 {
+		_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 		if err != nil {
 			t.Fatalf("route %d failed: %v", i, err)
 		}
@@ -252,11 +249,10 @@ func TestComboRouter_P2CStrategy(t *testing.T) {
 		return []byte(`{"result": "success"}`), nil
 	}
 
-	ctx := context.Background()
 	// Run multiple times - should prefer healthier/cheaper targets
 	successCount := 0
-	for i := 0; i < 20; i++ {
-		_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	for range 20 {
+		_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 		if err == nil {
 			successCount++
 		}
@@ -290,8 +286,7 @@ func TestComboRouter_FillFirstStrategy(t *testing.T) {
 		return nil, &TargetError{Code: "server_error", Message: "failed"}
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("Route failed: %v", err)
 	}
@@ -325,8 +320,7 @@ func TestComboRouter_CostOptimizedStrategy(t *testing.T) {
 		return nil, &TargetError{Code: "server_error", Message: "failed"}
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("Route failed: %v", err)
 	}
@@ -356,8 +350,7 @@ func TestComboRouter_CircuitBreakerRespected(t *testing.T) {
 		return []byte(`{"result": "success"}`), nil
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("Route failed: %v", err)
 	}
@@ -391,8 +384,7 @@ func TestComboRouter_MaxAttempts(t *testing.T) {
 		return nil, &TargetError{Code: "server_error", Message: "failed"}
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -426,7 +418,7 @@ func TestComboRouter_ContextCancellation(t *testing.T) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
 	defer cancel()
 
 	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
@@ -447,8 +439,8 @@ func TestComboRouter_TargetTimeout(t *testing.T) {
 	}
 
 	config := &ComboConfig{
-		Strategy:       StrategyPriority,
-		Targets:        targets,
+		Strategy:        StrategyPriority,
+		Targets:         targets,
 		TargetTimeoutMs: 50, // 50ms timeout per target
 	}
 	router := NewComboRouter(config)
@@ -463,8 +455,7 @@ func TestComboRouter_TargetTimeout(t *testing.T) {
 		}
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -483,7 +474,7 @@ func TestAccountFallback_Priority(t *testing.T) {
 
 	fallback := NewAccountFallback(AccountFallbackPriority, targets)
 
-	selected := fallback.SelectNextAccount(context.Background(), map[string]bool{})
+	selected := fallback.SelectNextAccount(t.Context(), map[string]bool{})
 	if selected == nil {
 		t.Fatal("expected target")
 	}
@@ -503,7 +494,7 @@ func TestAccountFallback_FillFirst(t *testing.T) {
 
 	fallback := NewAccountFallback(AccountFallbackFillFirst, targets)
 
-	selected := fallback.SelectNextAccount(context.Background(), map[string]bool{})
+	selected := fallback.SelectNextAccount(t.Context(), map[string]bool{})
 	if selected == nil {
 		t.Fatal("expected target")
 	}
@@ -524,8 +515,8 @@ func TestAccountFallback_RoundRobin(t *testing.T) {
 	fallback := NewAccountFallback(AccountFallbackRoundRobin, targets)
 
 	seen := map[string]bool{}
-	for i := 0; i < 6; i++ {
-		selected := fallback.SelectNextAccount(context.Background(), map[string]bool{})
+	for range 6 {
+		selected := fallback.SelectNextAccount(t.Context(), map[string]bool{})
 		if selected == nil {
 			t.Fatal("expected target")
 		}
@@ -549,7 +540,7 @@ func TestAccountFallback_SkipsFailed(t *testing.T) {
 
 	// Mark c1 as failed
 	failed := map[string]bool{"p1:m1:c1": true}
-	selected := fallback.SelectNextAccount(context.Background(), failed)
+	selected := fallback.SelectNextAccount(t.Context(), failed)
 	if selected == nil {
 		t.Fatal("expected target")
 	}
@@ -568,7 +559,7 @@ func TestAccountFallback_SkipsOpenCircuitBreaker(t *testing.T) {
 
 	fallback := NewAccountFallback(AccountFallbackPriority, targets)
 
-	selected := fallback.SelectNextAccount(context.Background(), map[string]bool{})
+	selected := fallback.SelectNextAccount(t.Context(), map[string]bool{})
 	if selected == nil {
 		t.Fatal("expected target")
 	}
@@ -588,12 +579,12 @@ func TestAccountFallback_RecordSuccess(t *testing.T) {
 	fallback := NewAccountFallback(AccountFallbackLeastUsed, targets)
 
 	// Record success for c1 multiple times
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		fallback.RecordSuccess(&targets[0])
 	}
 
 	// c2 should now be least used
-	selected := fallback.SelectNextAccount(context.Background(), map[string]bool{})
+	selected := fallback.SelectNextAccount(t.Context(), map[string]bool{})
 	if selected == nil {
 		t.Fatal("expected target")
 	}
@@ -617,8 +608,8 @@ func TestComboRouter_ConcurrentAccess(t *testing.T) {
 	}
 	router := NewComboRouter(config)
 
+	start := make(chan struct{})
 	handleSingle := func(ctx context.Context, target *ComboTarget, body []byte) ([]byte, error) {
-		time.Sleep(1 * time.Millisecond)
 		return []byte(`{"result": "success"}`), nil
 	}
 
@@ -626,19 +617,19 @@ func TestComboRouter_ConcurrentAccess(t *testing.T) {
 	var successCount atomic.Int32
 	var errorCount atomic.Int32
 
-	ctx := context.Background()
-	for i := 0; i < 100; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	ctx := t.Context()
+	for range 100 {
+		wg.Go(func() {
+			<-start
 			_, err := router.Route(ctx, []byte(`{}`), handleSingle)
 			if err != nil {
 				errorCount.Add(1)
 			} else {
 				successCount.Add(1)
 			}
-		}()
+		})
 	}
+	close(start)
 
 	wg.Wait()
 	if successCount.Load() != 100 {
@@ -670,8 +661,7 @@ func TestComboRouter_AutoStrategy(t *testing.T) {
 		return nil, &TargetError{Code: "server_error", Message: "failed"}
 	}
 
-	ctx := context.Background()
-	_, err := router.Route(ctx, []byte(`{}`), handleSingle)
+	_, err := router.Route(t.Context(), []byte(`{}`), handleSingle)
 	if err != nil {
 		t.Fatalf("Route failed: %v", err)
 	}
@@ -679,5 +669,54 @@ func TestComboRouter_AutoStrategy(t *testing.T) {
 	// p1 has best score (healthy, low cost, low latency, high context affinity)
 	if len(callOrder) != 1 || callOrder[0] != "p1" {
 		t.Errorf("expected call order [p1], got %v", callOrder)
+	}
+}
+
+func TestAccountFallback_ConcurrentSelectionRace(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	targets := []ComboTarget{
+		{Provider: "p1", Model: "m1", ConnectionID: "c1", Priority: 1, Weight: 1.0, CostPer1MTokens: 10},
+		{Provider: "p1", Model: "m1", ConnectionID: "c2", Priority: 2, Weight: 2.0, CostPer1MTokens: 5},
+		{Provider: "p1", Model: "m1", ConnectionID: "c3", Priority: 3, Weight: 1.5, CostPer1MTokens: 20},
+	}
+
+	strategies := []AccountFallbackStrategy{
+		AccountFallbackRandom,
+		AccountFallbackStrictRandom,
+		AccountFallbackP2C,
+		AccountFallbackRoundRobin,
+		AccountFallbackLeastUsed,
+	}
+
+	for _, strat := range strategies {
+		t.Run(string(strat), func(t *testing.T) {
+			fallback := NewAccountFallback(strat, targets)
+			start := make(chan struct{})
+			var wg sync.WaitGroup
+			var nilCount atomic.Int32
+
+			for i := range 32 {
+				wg.Go(func() {
+					<-start
+					for j := range 25 {
+						sel := fallback.SelectNextAccount(t.Context(), map[string]bool{})
+						if sel == nil {
+							nilCount.Add(1)
+							continue
+						}
+						if (i+j)%3 == 0 {
+							fallback.RecordSuccess(sel)
+						}
+					}
+				})
+			}
+			close(start)
+			wg.Wait()
+
+			if got := nilCount.Load(); got != 0 {
+				t.Fatalf("strategy %s returned nil target %d times", strat, got)
+			}
+		})
 	}
 }

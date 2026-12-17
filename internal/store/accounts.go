@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -25,7 +26,7 @@ func GetAccountByID(db *DB, id string) (*Account, error) {
 	`, id)
 	var a Account
 	if err := row.Scan(&a.ID, &a.Provider, &a.AuthType, &a.APIKey, &a.AccessToken, &a.Priority, &a.IsActive, &a.Label); err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("accounts: get by id: %w", err)
@@ -44,7 +45,7 @@ func ListActiveAccounts(db *DB, provider string) ([]*Account, error) {
 	}
 	defer rows.Close()
 
-	var accounts []*Account
+	accounts := make([]*Account, 0)
 	for rows.Next() {
 		var a Account
 		if err := rows.Scan(&a.ID, &a.Provider, &a.AuthType, &a.APIKey, &a.AccessToken, &a.Priority, &a.IsActive, &a.Label); err != nil {
@@ -52,5 +53,8 @@ func ListActiveAccounts(db *DB, provider string) ([]*Account, error) {
 		}
 		accounts = append(accounts, &a)
 	}
-	return accounts, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("accounts: iterate: %w", err)
+	}
+	return accounts, nil
 }

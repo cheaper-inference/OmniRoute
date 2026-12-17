@@ -2,6 +2,7 @@ package request
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 
 	"omniroute/internal/translator"
@@ -11,23 +12,23 @@ import (
 // openaiToGeminiRequest translates an OpenAI-format request to Gemini format.
 func openaiToGeminiRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
-	result := map[string]interface{}{
+	credentials map[string]any,
+) (map[string]any, error) {
+	result := map[string]any{
 		"model":    model,
-		"contents": []interface{}{},
-		"safetySettings": []interface{}{
-			map[string]interface{}{"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF"},
+		"contents": []any{},
+		"safetySettings": []any{
+			map[string]any{"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF"},
 		},
 	}
 
 	// Generation config
-	genConfig := map[string]interface{}{}
+	genConfig := map[string]any{}
 	if temp, ok := body["temperature"]; ok {
 		genConfig["temperature"] = temp
 	}
@@ -47,22 +48,22 @@ func openaiToGeminiRequest(
 	result["generationConfig"] = genConfig
 
 	toolCallNames := map[string]string{}
-	toolResponses := map[string]interface{}{}
-	if messages, ok := body["messages"].([]interface{}); ok {
+	toolResponses := map[string]any{}
+	if messages, ok := body["messages"].([]any); ok {
 		for _, value := range messages {
-			msg, ok := value.(map[string]interface{})
+			msg, ok := value.(map[string]any)
 			if !ok {
 				continue
 			}
 			if msg["role"] == "assistant" {
-				if calls, ok := msg["tool_calls"].([]interface{}); ok {
+				if calls, ok := msg["tool_calls"].([]any); ok {
 					for _, value := range calls {
-						call, ok := value.(map[string]interface{})
+						call, ok := value.(map[string]any)
 						if !ok || call["type"] != "function" {
 							continue
 						}
 						id, _ := call["id"].(string)
-						function, _ := call["function"].(map[string]interface{})
+						function, _ := call["function"].(map[string]any)
 						name, _ := function["name"].(string)
 						if id != "" && name != "" {
 							toolCallNames[id] = name
@@ -79,9 +80,9 @@ func openaiToGeminiRequest(
 
 	// Extract system messages from messages array for systemInstruction
 	var systemTexts []string
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -90,9 +91,9 @@ func openaiToGeminiRequest(
 					content := msgMap["content"]
 					if s, ok := content.(string); ok && s != "" {
 						systemTexts = append(systemTexts, s)
-					} else if arr, ok := content.([]interface{}); ok {
+					} else if arr, ok := content.([]any); ok {
 						for _, part := range arr {
-							if partMap, ok := part.(map[string]interface{}); ok {
+							if partMap, ok := part.(map[string]any); ok {
 								if partMap["type"] == "text" {
 									if text, ok := partMap["text"].(string); ok && text != "" {
 										systemTexts = append(systemTexts, text)
@@ -107,18 +108,18 @@ func openaiToGeminiRequest(
 	}
 
 	if len(systemTexts) > 0 {
-		result["systemInstruction"] = map[string]interface{}{
+		result["systemInstruction"] = map[string]any{
 			"role": "system",
-			"parts": []interface{}{
-				map[string]interface{}{"text": strings.Join(systemTexts, "\n")},
+			"parts": []any{
+				map[string]any{"text": strings.Join(systemTexts, "\n")},
 			},
 		}
 	}
 
 	// Process messages
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -138,33 +139,33 @@ func openaiToGeminiRequest(
 				}
 
 				content := msgMap["content"]
-				parts := []interface{}{}
+				parts := []any{}
 
 				if content == nil {
 					// Empty content
 				} else if s, ok := content.(string); ok {
 					if s != "" {
-						parts = append(parts, map[string]interface{}{"text": s})
+						parts = append(parts, map[string]any{"text": s})
 					}
-				} else if arr, ok := content.([]interface{}); ok {
+				} else if arr, ok := content.([]any); ok {
 					for _, part := range arr {
-						if partMap, ok := part.(map[string]interface{}); ok {
+						if partMap, ok := part.(map[string]any); ok {
 							partType := ""
 							if t, ok := partMap["type"].(string); ok {
 								partType = t
 							}
 							if partType == "text" {
 								if text, ok := partMap["text"].(string); ok && text != "" {
-									parts = append(parts, map[string]interface{}{"text": text})
+									parts = append(parts, map[string]any{"text": text})
 								}
 							} else if partType == "image_url" || partType == "image" {
 								imageURL := ""
-								if iu, ok := partMap["image_url"].(map[string]interface{}); ok {
+								if iu, ok := partMap["image_url"].(map[string]any); ok {
 									if url, ok := iu["url"].(string); ok {
 										imageURL = url
 									}
 								} else if partType == "image" {
-									if source, ok := partMap["source"].(map[string]interface{}); ok {
+									if source, ok := partMap["source"].(map[string]any); ok {
 										if source["type"] == "base64" {
 											mediaType := ""
 											if mt, ok := source["media_type"].(string); ok {
@@ -186,8 +187,8 @@ func openaiToGeminiRequest(
 										if idx := strings.Index(imageURL, ";base64,"); idx > 0 {
 											mediaType := imageURL[5:idx]
 											data := imageURL[idx+8:]
-											parts = append(parts, map[string]interface{}{
-												"inlineData": map[string]interface{}{
+											parts = append(parts, map[string]any{
+												"inlineData": map[string]any{
 													"mimeType": mediaType,
 													"data":     data,
 												},
@@ -206,14 +207,14 @@ func openaiToGeminiRequest(
 									toolUseID = id
 								}
 								resultContent := partMap["content"]
-								resultData := map[string]interface{}{}
+								resultData := map[string]any{}
 								if s, ok := resultContent.(string); ok {
 									resultData["result"] = s
-								} else if m, ok := resultContent.(map[string]interface{}); ok {
+								} else if m, ok := resultContent.(map[string]any); ok {
 									resultData = m
 								}
-								parts = append(parts, map[string]interface{}{
-									"functionResponse": map[string]interface{}{
+								parts = append(parts, map[string]any{
+									"functionResponse": map[string]any{
 										"name":     toolUseID,
 										"response": resultData,
 									},
@@ -224,14 +225,14 @@ func openaiToGeminiRequest(
 				}
 
 				// Handle tool_calls from assistant
-				toolHistoryParts := []interface{}{}
+				toolHistoryParts := []any{}
 				if role == "assistant" {
-					if toolCalls, ok := msgMap["tool_calls"].([]interface{}); ok {
+					if toolCalls, ok := msgMap["tool_calls"].([]any); ok {
 						for _, tc := range toolCalls {
-							if tcMap, ok := tc.(map[string]interface{}); ok {
+							if tcMap, ok := tc.(map[string]any); ok {
 								if tcMap["type"] == "function" {
 									fn := tcMap["function"]
-									if fnMap, ok := fn.(map[string]interface{}); ok {
+									if fnMap, ok := fn.(map[string]any); ok {
 										name := ""
 										if n, ok := fnMap["name"].(string); ok {
 											name = n
@@ -239,24 +240,24 @@ func openaiToGeminiRequest(
 										id, _ := tcMap["id"].(string)
 										if response, hasResponse := toolResponses[id]; hasResponse && id != "" {
 											if responseText, ok := geminiToolResponseText(response); ok {
-												toolHistoryParts = append(toolHistoryParts, map[string]interface{}{
+												toolHistoryParts = append(toolHistoryParts, map[string]any{
 													"text": buildGeminiHistoricalToolResultContext(toolCallNames[id], responseText),
 												})
 											}
 											continue
 										}
 										args := fnMap["arguments"]
-										argsMap := map[string]interface{}{}
+										argsMap := map[string]any{}
 										if s, ok := args.(string); ok {
 											parsed := helpers.SafeParseJSON(s, argsMap)
-											if m, ok := parsed.(map[string]interface{}); ok {
+											if m, ok := parsed.(map[string]any); ok {
 												argsMap = m
 											}
-										} else if m, ok := args.(map[string]interface{}); ok {
+										} else if m, ok := args.(map[string]any); ok {
 											argsMap = m
 										}
-										parts = append(parts, map[string]interface{}{
-											"functionCall": map[string]interface{}{
+										parts = append(parts, map[string]any{
+											"functionCall": map[string]any{
 												"name": name,
 												"args": argsMap,
 											},
@@ -269,13 +270,13 @@ func openaiToGeminiRequest(
 				}
 
 				if len(parts) > 0 {
-					result["contents"] = append(result["contents"].([]interface{}), map[string]interface{}{
+					result["contents"] = append(result["contents"].([]any), map[string]any{
 						"role":  geminiRole,
 						"parts": parts,
 					})
 				}
 				if len(toolHistoryParts) > 0 {
-					result["contents"] = append(result["contents"].([]interface{}), map[string]interface{}{
+					result["contents"] = append(result["contents"].([]any), map[string]any{
 						"role":  "user",
 						"parts": toolHistoryParts,
 					})
@@ -284,16 +285,16 @@ func openaiToGeminiRequest(
 		}
 	}
 
-	result["contents"] = mergeGeminiContents(result["contents"].([]interface{}))
+	result["contents"] = mergeGeminiContents(result["contents"].([]any))
 
 	// Tools
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		declarations := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		declarations := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				if toolMap["type"] == "function" {
 					fn := toolMap["function"]
-					if fnMap, ok := fn.(map[string]interface{}); ok {
+					if fnMap, ok := fn.(map[string]any); ok {
 						name := ""
 						if n, ok := fnMap["name"].(string); ok {
 							name = n
@@ -304,9 +305,9 @@ func openaiToGeminiRequest(
 						}
 						parameters := fnMap["parameters"]
 						if parameters == nil {
-							parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+							parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 						}
-						declarations = append(declarations, map[string]interface{}{
+						declarations = append(declarations, map[string]any{
 							"name":        name,
 							"description": description,
 							"parameters":  parameters,
@@ -316,20 +317,20 @@ func openaiToGeminiRequest(
 			}
 		}
 		if len(declarations) > 0 {
-			result["tools"] = []interface{}{
-				map[string]interface{}{"functionDeclarations": declarations},
+			result["tools"] = []any{
+				map[string]any{"functionDeclarations": declarations},
 			}
 		}
 	}
 
 	// Tool choice
 	if toolChoice, ok := body["tool_choice"]; ok {
-		if tcMap, ok := toolChoice.(map[string]interface{}); ok {
+		if tcMap, ok := toolChoice.(map[string]any); ok {
 			if tcMap["type"] == "function" {
-				if fn, ok := tcMap["function"].(map[string]interface{}); ok {
+				if fn, ok := tcMap["function"].(map[string]any); ok {
 					if name, ok := fn["name"].(string); ok {
-						result["toolConfig"] = map[string]interface{}{
-							"functionCallingConfig": map[string]interface{}{
+						result["toolConfig"] = map[string]any{
+							"functionCallingConfig": map[string]any{
 								"mode":                 "ANY",
 								"allowedFunctionNames": []string{name},
 							},
@@ -337,49 +338,49 @@ func openaiToGeminiRequest(
 					}
 				}
 			} else if tcMap["type"] == "none" {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "NONE",
 					},
 				}
 			} else {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "VALIDATED",
 					},
 				}
 			}
 		} else if tcStr, ok := toolChoice.(string); ok {
 			if tcStr == "none" {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "NONE",
 					},
 				}
 			} else if tcStr == "required" || tcStr == "any" {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "ANY",
 					},
 				}
 			} else {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "VALIDATED",
 					},
 				}
 			}
 		}
 	} else if _, ok := result["tools"]; ok {
-		result["toolConfig"] = map[string]interface{}{
-			"functionCallingConfig": map[string]interface{}{"mode": "VALIDATED"},
+		result["toolConfig"] = map[string]any{
+			"functionCallingConfig": map[string]any{"mode": "VALIDATED"},
 		}
 	}
 
 	return result, nil
 }
 
-func defaultGeminiThinkingConfig(model string, maxOutputTokens interface{}) map[string]interface{} {
+func defaultGeminiThinkingConfig(model string, maxOutputTokens any) map[string]any {
 	modelLower := strings.ToLower(model)
 	if !strings.Contains(modelLower, "gemini") ||
 		strings.Contains(modelLower, "gemini-1") ||
@@ -403,17 +404,17 @@ func defaultGeminiThinkingConfig(model string, maxOutputTokens interface{}) map[
 			budget = 128
 		}
 	}
-	return map[string]interface{}{"thinkingBudget": budget, "includeThoughts": true}
+	return map[string]any{"thinkingBudget": budget, "includeThoughts": true}
 }
 
-func geminiToolResponseText(value interface{}) (string, bool) {
+func geminiToolResponseText(value any) (string, bool) {
 	if text, ok := value.(string); ok {
 		return text, true
 	}
-	if parts, ok := value.([]interface{}); ok {
+	if parts, ok := value.([]any); ok {
 		texts := make([]string, 0, len(parts))
 		for _, value := range parts {
-			part, ok := value.(map[string]interface{})
+			part, ok := value.(map[string]any)
 			if !ok || part["type"] != "text" {
 				return "", false
 			}
@@ -438,26 +439,24 @@ func buildGeminiHistoricalToolResultContext(name, response string) string {
 	return "<previous_tool_result_context source=\"" + name + "\">\n" + response + "\n</previous_tool_result_context>"
 }
 
-func mergeGeminiContents(contents []interface{}) []interface{} {
-	merged := make([]interface{}, 0, len(contents))
+func mergeGeminiContents(contents []any) []any {
+	merged := make([]any, 0, len(contents))
 	for _, value := range contents {
-		content, ok := value.(map[string]interface{})
+		content, ok := value.(map[string]any)
 		if !ok {
 			continue
 		}
 		if len(merged) > 0 {
-			last := merged[len(merged)-1].(map[string]interface{})
+			last := merged[len(merged)-1].(map[string]any)
 			if last["role"] == content["role"] {
-				lastParts, _ := last["parts"].([]interface{})
-				parts, _ := content["parts"].([]interface{})
+				lastParts, _ := last["parts"].([]any)
+				parts, _ := content["parts"].([]any)
 				last["parts"] = append(lastParts, parts...)
 				continue
 			}
 		}
-		copy := make(map[string]interface{}, len(content))
-		for key, value := range content {
-			copy[key] = value
-		}
+		copy := make(map[string]any, len(content))
+		maps.Copy(copy, content)
 		merged = append(merged, copy)
 	}
 	return merged

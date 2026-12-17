@@ -3,15 +3,17 @@ package helpers
 // ResponsesAPIHelper provides functions for converting Responses API format.
 // Kept in sync with open-sse/translator/helpers/responsesApiHelper.ts
 
+import "maps"
+
 // ConvertResponsesApiFormat converts a Responses API request to standard chat completions format.
 // This is a simplified version that delegates to the canonical translator.
 // Kept in sync with open-sse/translator/helpers/responsesApiHelper.ts convertResponsesApiFormat.
 func ConvertResponsesApiFormat(
-	body map[string]interface{},
-	credentials map[string]interface{},
-	provider interface{},
-	model interface{},
-) map[string]interface{} {
+	body map[string]any,
+	credentials map[string]any,
+	provider any,
+	model any,
+) map[string]any {
 	if body == nil {
 		return body
 	}
@@ -38,10 +40,8 @@ func ConvertResponsesApiFormat(
 	translationCredentials := credentials
 	if preserveReasoning && credentials != nil {
 		// Copy credentials and add _preserveReasoningContent flag
-		translationCredentials = make(map[string]interface{}, len(credentials)+1)
-		for k, v := range credentials {
-			translationCredentials[k] = v
-		}
+		translationCredentials = make(map[string]any, len(credentials)+1)
+		maps.Copy(translationCredentials, credentials)
 		translationCredentials["_preserveReasoningContent"] = true
 	}
 
@@ -57,7 +57,7 @@ func ConvertResponsesApiFormat(
 
 // openaiResponsesToOpenAIRequest is a placeholder for the actual translator.
 // The real implementation is in the request translators package.
-func openaiResponsesToOpenAIRequest(model string, body map[string]interface{}, credentials map[string]interface{}) map[string]interface{} {
+func openaiResponsesToOpenAIRequest(model string, body map[string]any, credentials map[string]any) map[string]any {
 	// This is a stub - the actual implementation is in internal/translator/request/
 	// We return the body as-is for now, the real translation happens elsewhere
 	return body
@@ -75,7 +75,7 @@ func containsSlash(s string) bool {
 
 // requiresAuthenticReasoningContent checks if the provider/model requires authentic reasoning content.
 // Kept in sync with open-sse/utils/reasoningContentInjector.ts requiresAuthenticReasoningContent.
-func requiresAuthenticReasoningContent(provider interface{}, model interface{}) bool {
+func requiresAuthenticReasoningContent(provider any, model any) bool {
 	// Placeholder - actual implementation would check provider/model capabilities
 	_ = provider
 	_ = model
@@ -84,7 +84,7 @@ func requiresAuthenticReasoningContent(provider interface{}, model interface{}) 
 
 // requiresReasoningReplay checks if reasoning replay is required for the provider/model.
 // Kept in sync with open-sse/services/reasoningCache.ts requiresReasoningReplay.
-func requiresReasoningReplay(provider interface{}, model interface{}) bool {
+func requiresReasoningReplay(provider any, model any) bool {
 	// Placeholder - actual implementation would check reasoning cache
 	_ = provider
 	_ = model

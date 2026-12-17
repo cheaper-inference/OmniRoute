@@ -47,35 +47,35 @@ const (
 type RateLimitReason string
 
 const (
-	RateLimitReasonUnknown              RateLimitReason = "unknown"
-	RateLimitReasonRateLimitExceeded    RateLimitReason = "rate_limit_exceeded"
-	RateLimitReasonQuotaExhausted       RateLimitReason = "quota_exhausted"
-	RateLimitReasonDailyQuotaExhausted  RateLimitReason = "daily_quota_exhausted"
-	RateLimitReasonCreditsExhausted     RateLimitReason = "credits_exhausted"
-	RateLimitReasonTransient            RateLimitReason = "transient"
+	RateLimitReasonUnknown             RateLimitReason = "unknown"
+	RateLimitReasonRateLimitExceeded   RateLimitReason = "rate_limit_exceeded"
+	RateLimitReasonQuotaExhausted      RateLimitReason = "quota_exhausted"
+	RateLimitReasonDailyQuotaExhausted RateLimitReason = "daily_quota_exhausted"
+	RateLimitReasonCreditsExhausted    RateLimitReason = "credits_exhausted"
+	RateLimitReasonTransient           RateLimitReason = "transient"
 )
 
 // ProviderProfile holds provider resilience configuration.
 type ProviderProfile struct {
-	BaseCooldownMs              int64
-	UseUpstreamRetryHints       bool
-	UseUpstream429BreakerHints  bool
-	MaxCooldownMs               int64
-	MaxBackoffSteps             int
-	FailureThreshold            int
-	ResetTimeoutMs              int64
-	TransientCooldown           int64
-	RateLimitCooldown           int64
-	MaxBackoffLevel             int
-	CircuitBreakerThreshold     int
-	CircuitBreakerReset         int64
-	DegradationThreshold        int
-	ProviderFailureThreshold    int
-	ProviderFailureWindowMs     int64
-	MaxBackoffMultiplier        int
-	BackoffEscalationCount      int
-	ProviderCooldownMs          int64
-	RetryAfterHeaderMaxMs       int64
+	BaseCooldownMs             int64
+	UseUpstreamRetryHints      bool
+	UseUpstream429BreakerHints bool
+	MaxCooldownMs              int64
+	MaxBackoffSteps            int
+	FailureThreshold           int
+	ResetTimeoutMs             int64
+	TransientCooldown          int64
+	RateLimitCooldown          int64
+	MaxBackoffLevel            int
+	CircuitBreakerThreshold    int
+	CircuitBreakerReset        int64
+	DegradationThreshold       int
+	ProviderFailureThreshold   int
+	ProviderFailureWindowMs    int64
+	MaxBackoffMultiplier       int
+	BackoffEscalationCount     int
+	ProviderCooldownMs         int64
+	RetryAfterHeaderMaxMs      int64
 }
 
 // CircuitBreakerOptions holds configuration for a circuit breaker.
@@ -111,17 +111,17 @@ type TransitionRecord struct {
 
 // CircuitBreakerStatus represents the current status of a circuit breaker.
 type CircuitBreakerStatus struct {
-	Name                   string
-	State                  CircuitState
-	FailureCount           int
-	LastFailureTime        int64
-	RetryAfterMs           int64
-	LastFailureKind        FailureKind
-	OpenCycleCount         int
-	KindFailureCounts      map[FailureKind]int
-	DegradationThreshold   int
-	EffectiveResetTimeout  int64
-	TransitionHistory      []TransitionRecord
+	Name                  string
+	State                 CircuitState
+	FailureCount          int
+	LastFailureTime       int64
+	RetryAfterMs          int64
+	LastFailureKind       FailureKind
+	OpenCycleCount        int
+	KindFailureCounts     map[FailureKind]int
+	DegradationThreshold  int
+	EffectiveResetTimeout int64
+	TransitionHistory     []TransitionRecord
 }
 
 // CircuitBreakerOpenError is returned when the circuit breaker is open.
@@ -177,15 +177,15 @@ type ModelFailureState struct {
 
 // ModelLockoutInfo represents lockout info for dashboard/debugging.
 type ModelLockoutInfo struct {
-	Provider       string
-	ConnectionId   string
-	Model          string
-	Reason         string
-	RemainingMs    int64
-	FailureCount   int
-	LockedAt       string
-	Until          int64
-	Scope          LockoutScope
+	Provider     string
+	ConnectionId string
+	Model        string
+	Reason       string
+	RemainingMs  int64
+	FailureCount int
+	LockedAt     string
+	Until        int64
+	Scope        LockoutScope
 }
 
 // CooldownEntry represents a cooldown entry for a provider or connection.

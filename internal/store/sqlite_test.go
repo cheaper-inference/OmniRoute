@@ -4,9 +4,13 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"go.uber.org/goleak"
 )
 
 func TestOpenAndClose(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.sqlite")
 
@@ -49,6 +53,8 @@ func TestOpenAndClose(t *testing.T) {
 }
 
 func TestCloseIsIdempotent(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.sqlite")
 
@@ -66,6 +72,8 @@ func TestCloseIsIdempotent(t *testing.T) {
 }
 
 func TestOpenCreatesDirectory(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "subdir", "test.sqlite")
 

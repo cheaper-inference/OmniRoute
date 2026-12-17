@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"maps"
 	"math"
 	"regexp"
 	"strconv"
@@ -38,7 +39,7 @@ var (
 
 	// Regex patterns that are not supported by OpenAI/Codex Responses API.
 	regexLookaroundPattern     = regexp.MustCompile(`\(\?<?[=!]`)
-	regexUnicodePropertyEscape = regexp.MustCompile(`(?:\\\\)*\[pP]\{`)
+	regexUnicodePropertyEscape = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*\\[pP]\{`)
 	unsupportedRegexSyntax     = []*regexp.Regexp{regexLookaroundPattern, regexUnicodePropertyEscape}
 
 	// Maximum pattern length we're willing to validate.
@@ -64,22 +65,22 @@ var (
 )
 
 // isPlainObject checks if a value is a plain object (map, not array/slice).
-func isPlainObject(v interface{}) bool {
+func isPlainObject(v any) bool {
 	if v == nil {
 		return false
 	}
-	_, ok := v.(map[string]interface{})
+	_, ok := v.(map[string]any)
 	return ok
 }
 
 // hasOwn checks if a map has a key.
-func hasOwn(m map[string]interface{}, key string) bool {
+func hasOwn(m map[string]any, key string) bool {
 	_, ok := m[key]
 	return ok
 }
 
 // coerceNumericString converts a numeric string to a number if possible.
-func coerceNumericString(field string, value interface{}) interface{} {
+func coerceNumericString(field string, value any) any {
 	s, ok := value.(string)
 	if !ok {
 		return value
@@ -107,7 +108,7 @@ func coerceNumericString(field string, value interface{}) interface{} {
 }
 
 // coerceNumericConstraints coerces numeric string fields in a schema to numbers.
-func coerceNumericConstraints(schema map[string]interface{}) {
+func coerceNumericConstraints(schema map[string]any) {
 	for _, field := range numericSchemaFields {
 		if v, ok := schema[field]; ok {
 			schema[field] = coerceNumericString(field, v)
@@ -118,14 +119,14 @@ func coerceNumericConstraints(schema map[string]interface{}) {
 // CoerceSchemaNumericFields recursively coerces numeric string fields in a schema to numbers.
 // Also strips unsupported regex patterns and 'default' properties.
 // Kept in sync with open-sse/translator/helpers/schemaCoercion.ts coerceSchemaNumericFields.
-func CoerceSchemaNumericFields(schema interface{}) interface{} {
+func CoerceSchemaNumericFields(schema any) any {
 	if schema == nil {
 		return schema
 	}
 
 	// Handle arrays.
-	if arr, ok := schema.([]interface{}); ok {
-		result := make([]interface{}, len(arr))
+	if arr, ok := schema.([]any); ok {
+		result := make([]any, len(arr))
 		for i, entry := range arr {
 			result[i] = CoerceSchemaNumericFields(entry)
 		}
@@ -133,16 +134,14 @@ func CoerceSchemaNumericFields(schema interface{}) interface{} {
 	}
 
 	// Handle plain objects.
-	schemaMap, ok := schema.(map[string]interface{})
+	schemaMap, ok := schema.(map[string]any)
 	if !ok {
 		return schema
 	}
 
 	// Create a copy to avoid mutating the input.
-	result := make(map[string]interface{}, len(schemaMap))
-	for k, v := range schemaMap {
-		result[k] = v
-	}
+	result := make(map[string]any, len(schemaMap))
+	maps.Copy(result, schemaMap)
 
 	// Fix: Strip 'default' property to prevent upstream models from eagerly injecting optional fields.
 	delete(result, "default")
@@ -156,8 +155,8 @@ func CoerceSchemaNumericFields(schema interface{}) interface{} {
 
 	// Recursively process sub-schema maps.
 	for _, field := range []string{"properties", "patternProperties", "definitions", "$defs", "dependentSchemas"} {
-		if v, ok := result[field].(map[string]interface{}); ok {
-			coerced := make(map[string]interface{}, len(v))
+		if v, ok := result[field].(map[string]any); ok {
+			coerced := make(map[string]any, len(v))
 			for key, subschema := range v {
 				coerced[key] = CoerceSchemaNumericFields(subschema)
 			}
@@ -167,8 +166,8 @@ func CoerceSchemaNumericFields(schema interface{}) interface{} {
 
 	// Recursively process array fields.
 	for _, field := range []string{"prefixItems", "anyOf", "oneOf", "allOf"} {
-		if arr, ok := result[field].([]interface{}); ok {
-			newArr := make([]interface{}, len(arr))
+		if arr, ok := result[field].([]any); ok {
+			newArr := make([]any, len(arr))
 			for i, entry := range arr {
 				newArr[i] = CoerceSchemaNumericFields(entry)
 			}
@@ -178,14 +177,14 @@ func CoerceSchemaNumericFields(schema interface{}) interface{} {
 
 	// Recursively process single sub-schemas.
 	for _, field := range []string{"items", "contains", "additionalProperties", "unevaluatedProperties", "not", "if", "then", "else"} {
-		if v, ok := result[field].(map[string]interface{}); ok {
+		if v, ok := result[field].(map[string]any); ok {
 			result[field] = CoerceSchemaNumericFields(v)
 		}
 	}
 
 	// Handle prefixItems array.
-	if arr, ok := result["prefixItems"].([]interface{}); ok {
-		newArr := make([]interface{}, len(arr))
+	if arr, ok := result["prefixItems"].([]any); ok {
+		newArr := make([]any, len(arr))
 		for i, entry := range arr {
 			newArr[i] = CoerceSchemaNumericFields(entry)
 		}
@@ -200,8 +199,8 @@ func CoerceSchemaNumericFields(schema interface{}) interface{} {
 
 // NormalizeClaudeToolInputSchema flattens root-level composition keywords into
 // an object schema, matching the shape accepted by Anthropic's tool API.
-func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
-	source, ok := schema.(map[string]interface{})
+func NormalizeClaudeToolInputSchema(schema any) any {
+	source, ok := schema.(map[string]any)
 	if !ok {
 		return schema
 	}
@@ -216,21 +215,17 @@ func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
 		return schema
 	}
 
-	result := make(map[string]interface{}, len(source)+2)
-	for key, value := range source {
-		result[key] = value
-	}
-	properties := map[string]interface{}{}
-	if current, ok := source["properties"].(map[string]interface{}); ok {
-		for name, property := range current {
-			properties[name] = property
-		}
+	result := make(map[string]any, len(source)+2)
+	maps.Copy(result, source)
+	properties := map[string]any{}
+	if current, ok := source["properties"].(map[string]any); ok {
+		maps.Copy(properties, current)
 	}
 
-	required := make([]interface{}, 0)
+	required := make([]any, 0)
 	requiredSeen := make(map[string]bool)
-	mergeRequired := func(value interface{}) {
-		items, ok := value.([]interface{})
+	mergeRequired := func(value any) {
+		items, ok := value.([]any)
 		if !ok {
 			return
 		}
@@ -246,13 +241,13 @@ func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
 	mergeRequired(source["required"])
 
 	for _, keyword := range []string{"anyOf", "oneOf", "allOf"} {
-		branches, isArray := source[keyword].([]interface{})
+		branches, isArray := source[keyword].([]any)
 		delete(result, keyword)
 		if !isArray {
 			continue
 		}
 		for _, branchValue := range branches {
-			branch, ok := branchValue.(map[string]interface{})
+			branch, ok := branchValue.(map[string]any)
 			if !ok {
 				continue
 			}
@@ -261,7 +256,7 @@ func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
 				if branchType != "object" {
 					continue
 				}
-			case []interface{}:
+			case []any:
 				objectType := false
 				for _, item := range branchType {
 					if item == "object" {
@@ -276,7 +271,7 @@ func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
 			default:
 				continue
 			}
-			if branchProperties, ok := branch["properties"].(map[string]interface{}); ok {
+			if branchProperties, ok := branch["properties"].(map[string]any); ok {
 				for name, property := range branchProperties {
 					if _, exists := properties[name]; !exists {
 						properties[name] = property
@@ -298,7 +293,7 @@ func NormalizeClaudeToolInputSchema(schema interface{}) interface{} {
 }
 
 // keepOpaqueObjectSchemasOpen ensures object schemas without additionalProperties get it set to true.
-func keepOpaqueObjectSchemasOpen(schema map[string]interface{}) {
+func keepOpaqueObjectSchemasOpen(schema map[string]any) {
 	if hasOwn(schema, "additionalProperties") {
 		return
 	}
@@ -310,15 +305,15 @@ func keepOpaqueObjectSchemasOpen(schema map[string]interface{}) {
 	}
 
 	if properties == nil {
-		schema["properties"] = map[string]interface{}{}
+		schema["properties"] = map[string]any{}
 		schema["additionalProperties"] = true
-	} else if propMap, ok := properties.(map[string]interface{}); ok && len(propMap) == 0 {
+	} else if propMap, ok := properties.(map[string]any); ok && len(propMap) == 0 {
 		schema["additionalProperties"] = true
 	}
 }
 
 // hasUnsupportedRegexSyntaxValue checks if a pattern contains unsupported regex syntax.
-func hasUnsupportedRegexSyntaxValue(pattern interface{}) bool {
+func hasUnsupportedRegexSyntaxValue(pattern any) bool {
 	s, ok := pattern.(string)
 	if !ok {
 		return false
@@ -333,12 +328,12 @@ func hasUnsupportedRegexSyntaxValue(pattern interface{}) bool {
 
 // StripUnsupportedRegexPatterns recursively strips unsupported regex patterns from a schema.
 // Kept in sync with open-sse/translator/helpers/schemaCoercion.ts stripUnsupportedRegexPatterns.
-func StripUnsupportedRegexPatterns(schema interface{}) interface{} {
+func StripUnsupportedRegexPatterns(schema any) any {
 	return stripRegexPatternsWhere(schema, hasUnsupportedRegexSyntaxValue)
 }
 
 // isMalformedRegex checks if a pattern is a malformed regex.
-func isMalformedRegex(pattern interface{}) bool {
+func isMalformedRegex(pattern any) bool {
 	s, ok := pattern.(string)
 	if !ok || len(s) > maxValidatedPatternLength {
 		return false
@@ -349,8 +344,8 @@ func isMalformedRegex(pattern interface{}) bool {
 
 // StripInvalidRegexPatterns recursively strips invalid regex patterns from a schema.
 // Kept in sync with open-sse/translator/helpers/schemaCoercion.ts stripInvalidRegexPatterns.
-func StripInvalidRegexPatterns(schema interface{}, stats *struct{ Removed int }) interface{} {
-	return stripRegexPatternsWhere(schema, func(pattern interface{}) bool {
+func StripInvalidRegexPatterns(schema any, stats *struct{ Removed int }) any {
+	return stripRegexPatternsWhere(schema, func(pattern any) bool {
 		if !isMalformedRegex(pattern) {
 			return false
 		}
@@ -361,38 +356,40 @@ func StripInvalidRegexPatterns(schema interface{}, stats *struct{ Removed int })
 	})
 }
 
-func stripRegexPatternsWhere(schema interface{}, shouldStrip func(interface{}) bool) interface{} {
-	if arr, ok := schema.([]interface{}); ok {
-		result := make([]interface{}, len(arr))
+func stripRegexPatternsWhere(schema any, shouldStrip func(any) bool) any {
+	if arr, ok := schema.([]any); ok {
+		result := make([]any, len(arr))
 		for i, entry := range arr {
 			result[i] = stripRegexPatternsWhere(entry, shouldStrip)
 		}
 		return result
 	}
 
-	schemaMap, ok := schema.(map[string]interface{})
+	schemaMap, ok := schema.(map[string]any)
 	if !ok {
 		return schema
 	}
 
-	result := make(map[string]interface{}, len(schemaMap))
-	for k, v := range schemaMap {
-		result[k] = v
-	}
+	result := make(map[string]any, len(schemaMap))
+	maps.Copy(result, schemaMap)
 
 	if shouldStrip(result["pattern"]) {
 		delete(result, "pattern")
 	}
 
 	for _, field := range regexStripObjectMapFields {
-		if m, ok := result[field].(map[string]interface{}); ok {
-			result[field] = stripRegexPatternsWhere(m, shouldStrip)
+		if m, ok := result[field].(map[string]any); ok {
+			newMap := make(map[string]any, len(m))
+			for k, v := range m {
+				newMap[k] = stripRegexPatternsWhere(v, shouldStrip)
+			}
+			result[field] = newMap
 		}
 	}
 
 	for _, field := range regexStripArrayMapFields {
-		if arr, ok := result[field].([]interface{}); ok {
-			newArr := make([]interface{}, len(arr))
+		if arr, ok := result[field].([]any); ok {
+			newArr := make([]any, len(arr))
 			for i, entry := range arr {
 				newArr[i] = stripRegexPatternsWhere(entry, shouldStrip)
 			}
@@ -401,7 +398,7 @@ func stripRegexPatternsWhere(schema interface{}, shouldStrip func(interface{}) b
 	}
 
 	for _, field := range []string{"items", "additionalProperties", "unevaluatedProperties", "not"} {
-		if m, ok := result[field].(map[string]interface{}); ok {
+		if m, ok := result[field].(map[string]any); ok {
 			result[field] = stripRegexPatternsWhere(m, shouldStrip)
 		}
 	}
@@ -411,24 +408,20 @@ func stripRegexPatternsWhere(schema interface{}, shouldStrip func(interface{}) b
 
 // SanitizeToolDescription sanitizes a tool's description field.
 // Kept in sync with open-sse/translator/helpers/schemaCoercion.ts sanitizeToolDescription.
-func SanitizeToolDescription(tool interface{}) interface{} {
+func SanitizeToolDescription(tool any) any {
 	if !isPlainObject(tool) {
 		return tool
 	}
 
-	toolMap := tool.(map[string]interface{})
-	result := make(map[string]interface{}, len(toolMap))
-	for k, v := range toolMap {
-		result[k] = v
-	}
+	toolMap := tool.(map[string]any)
+	result := make(map[string]any, len(toolMap))
+	maps.Copy(result, toolMap)
 
-	if fn, ok := result["function"].(map[string]interface{}); ok {
+	if fn, ok := result["function"].(map[string]any); ok {
 		if desc, ok := fn["description"]; ok {
 			if sanitized := sanitizeDescriptionValue(desc); sanitized != nil {
-				newFn := make(map[string]interface{}, len(fn))
-				for k, v := range fn {
-					newFn[k] = v
-				}
+				newFn := make(map[string]any, len(fn))
+				maps.Copy(newFn, fn)
 				newFn["description"] = sanitized
 				result["function"] = newFn
 			}
@@ -443,16 +436,14 @@ func SanitizeToolDescription(tool interface{}) interface{} {
 		}
 	}
 
-	if decls, ok := result["functionDeclarations"].([]interface{}); ok {
-		newDecls := make([]interface{}, len(decls))
+	if decls, ok := result["functionDeclarations"].([]any); ok {
+		newDecls := make([]any, len(decls))
 		for i, decl := range decls {
-			if declMap, ok := decl.(map[string]interface{}); ok {
+			if declMap, ok := decl.(map[string]any); ok {
 				if desc, ok := declMap["description"]; ok {
 					if sanitized := sanitizeDescriptionValue(desc); sanitized != nil {
-						newDecl := make(map[string]interface{}, len(declMap))
-						for k, v := range declMap {
-							newDecl[k] = v
-						}
+						newDecl := make(map[string]any, len(declMap))
+						maps.Copy(newDecl, declMap)
 						newDecl["description"] = sanitized
 						newDecls[i] = newDecl
 						continue
@@ -467,7 +458,7 @@ func SanitizeToolDescription(tool interface{}) interface{} {
 	return result
 }
 
-func sanitizeDescriptionValue(value interface{}) interface{} {
+func sanitizeDescriptionValue(value any) any {
 	if value == nil {
 		return ""
 	}
@@ -479,32 +470,28 @@ func sanitizeDescriptionValue(value interface{}) interface{} {
 
 // CoerceToolSchemas coerces numeric fields in tool schemas.
 // Kept in sync with open-sse/translator/helpers/schemaCoercion.ts coerceToolSchemas.
-func CoerceToolSchemas(tools interface{}) interface{} {
-	arr, ok := tools.([]interface{})
+func CoerceToolSchemas(tools any) any {
+	arr, ok := tools.([]any)
 	if !ok {
 		return tools
 	}
 
-	result := make([]interface{}, len(arr))
+	result := make([]any, len(arr))
 	for i, tool := range arr {
 		if !isPlainObject(tool) {
 			result[i] = tool
 			continue
 		}
 
-		toolMap := tool.(map[string]interface{})
-		resultTool := make(map[string]interface{}, len(toolMap))
-		for k, v := range toolMap {
-			resultTool[k] = v
-		}
+		toolMap := tool.(map[string]any)
+		resultTool := make(map[string]any, len(toolMap))
+		maps.Copy(resultTool, toolMap)
 
 		// Handle function.parameters
-		if fn, ok := resultTool["function"].(map[string]interface{}); ok {
+		if fn, ok := resultTool["function"].(map[string]any); ok {
 			if params, ok := fn["parameters"]; ok {
-				newFn := make(map[string]interface{}, len(fn))
-				for k, v := range fn {
-					newFn[k] = v
-				}
+				newFn := make(map[string]any, len(fn))
+				maps.Copy(newFn, fn)
 				newFn["parameters"] = CoerceSchemaNumericFields(params)
 				resultTool["function"] = newFn
 			}
@@ -521,15 +508,13 @@ func CoerceToolSchemas(tools interface{}) interface{} {
 		}
 
 		// Handle functionDeclarations (Gemini-style)
-		if decls, ok := resultTool["functionDeclarations"].([]interface{}); ok {
-			newDecls := make([]interface{}, len(decls))
+		if decls, ok := resultTool["functionDeclarations"].([]any); ok {
+			newDecls := make([]any, len(decls))
 			for j, decl := range decls {
-				if declMap, ok := decl.(map[string]interface{}); ok {
+				if declMap, ok := decl.(map[string]any); ok {
 					if params, ok := declMap["parameters"]; ok {
-						newDecl := make(map[string]interface{}, len(declMap))
-						for k, v := range declMap {
-							newDecl[k] = v
-						}
+						newDecl := make(map[string]any, len(declMap))
+						maps.Copy(newDecl, declMap)
 						newDecl["parameters"] = CoerceSchemaNumericFields(params)
 						newDecls[j] = newDecl
 						continue

@@ -4,6 +4,7 @@ package resilience
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -103,6 +104,8 @@ var (
 	longerWindowWords     = regexp.MustCompile(`(?i)\b(?:hour(?:ly)?|(?:to)?day|daily|week(?:ly)?|month(?:ly)?|[RT]P[DH])s?\b`)
 	spentBalanceWords     = regexp.MustCompile(`(?i)balance|credit|billing|recharge|top[\s-]?up|\bfunds?\b|payment`)
 	compoundDurationRe    = regexp.MustCompile(`^(?:(\d{1,9})h(\d{1,9})m(?:(\d{1,9}(?:\.\d{1,12})?)s)?|(\d{1,9})h(\d{1,9}(?:\.\d{1,12})?)s|(\d{1,9})m(\d{1,9}(?:\.\d{1,12})?)s)$`)
+	retryAfterRelRe       = regexp.MustCompile(`^(\d+)([smh])$`)
+	retryAfterIntRe       = regexp.MustCompile(`^\d+$`)
 )
 
 const quotaScaleRetryDelaySeconds = 3600 // 1 hour
@@ -146,16 +149,6 @@ func LooksLikeConcurrencyLimit(body any) bool {
 	if text == "" {
 		return false
 	}
-	concurrencyPatterns := []*regexp.Regexp{
-		regexp.MustCompile(`(?i)too many (?:concurrent|simultaneous|parallel) (?:requests?|connections?|sessions?|calls?)`),
-		regexp.MustCompile(`(?i)concurrent (?:requests?|connections?|sessions?) limit`),
-		regexp.MustCompile(`(?i)concurrency limit`),
-		regexp.MustCompile(`(?i)max(?:imum)? concurrency`),
-		regexp.MustCompile(`(?i)parallel requests? limit`),
-		regexp.MustCompile(`(?i)simultaneous requests? limit`),
-		regexp.MustCompile(`(?i)high concurrency usage`),
-		regexp.MustCompile(`并发数?过高`),
-	}
 	for _, pat := range concurrencyPatterns {
 		if pat.MatchString(text) {
 			return !looksLikeQuotaExhausted(text)
@@ -183,25 +176,25 @@ func parseDelaySeconds(value any) float64 {
 	}
 
 	// ms
-	if msMatch := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*ms$`).FindStringSubmatch(str); msMatch != nil {
+	if msMatch := delayMsRe.FindStringSubmatch(str); msMatch != nil {
 		if f, err := strconv.ParseFloat(msMatch[1], 64); err == nil {
 			return f / 1000
 		}
 	}
 	// seconds
-	if secMatch := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*s$`).FindStringSubmatch(str); secMatch != nil {
+	if secMatch := delaySecRe.FindStringSubmatch(str); secMatch != nil {
 		if f, err := strconv.ParseFloat(secMatch[1], 64); err == nil {
 			return f
 		}
 	}
 	// minutes
-	if minMatch := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*m$`).FindStringSubmatch(str); minMatch != nil {
+	if minMatch := delayMinRe.FindStringSubmatch(str); minMatch != nil {
 		if f, err := strconv.ParseFloat(minMatch[1], 64); err == nil {
 			return f * 60
 		}
 	}
 	// hours
-	if hrMatch := regexp.MustCompile(`^(\d+(?:\.\d+)?)\s*h$`).FindStringSubmatch(str); hrMatch != nil {
+	if hrMatch := delayHrRe.FindStringSubmatch(str); hrMatch != nil {
 		if f, err := strconv.ParseFloat(hrMatch[1], 64); err == nil {
 			return f * 3600
 		}
@@ -250,7 +243,7 @@ func upstreamRetryDelaySeconds(body any) float64 {
 	text := bodyToText(body)
 
 	// Check for "please retry in Xs" in raw text
-	if phrase := regexp.MustCompile(`(?i)please retry in (\d+(?:\.\d+)?)\s*s`).FindStringSubmatch(text); phrase != nil {
+	if phrase := retryInSecRe.FindStringSubmatch(text); phrase != nil {
 		if f, err := strconv.ParseFloat(phrase[1], 64); err == nil {
 			return f
 		}
@@ -286,7 +279,7 @@ func upstreamRetryDelaySeconds(body any) float64 {
 
 	// Check message field
 	if msg, ok := errorObj["message"].(string); ok {
-		if phrase := regexp.MustCompile(`(?i)please retry in (\d+(?:\.\d+)?)\s*s`).FindStringSubmatch(msg); phrase != nil {
+		if phrase := retryInSecRe.FindStringSubmatch(msg); phrase != nil {
 			if f, err := strconv.ParseFloat(phrase[1], 64); err == nil {
 				return f
 			}
@@ -340,7 +333,7 @@ func ParseRetryAfter(headerValue string) int64 {
 	}
 
 	// Groq-style relative: must check BEFORE plain int parse
-	if relMatch := regexp.MustCompile(`^(\d+)([smh])$`).FindStringSubmatch(headerValue); relMatch != nil {
+	if relMatch := retryAfterRelRe.FindStringSubmatch(headerValue); relMatch != nil {
 		n, err := strconv.ParseInt(relMatch[1], 10, 64)
 		if err != nil {
 			return -1
@@ -356,7 +349,7 @@ func ParseRetryAfter(headerValue string) int64 {
 	}
 
 	// Pure integer seconds
-	if regexp.MustCompile(`^\d+$`).MatchString(headerValue) {
+	if retryAfterIntRe.MatchString(headerValue) {
 		if n, err := strconv.ParseInt(headerValue, 10, 64); err == nil {
 			return n
 		}
@@ -402,18 +395,23 @@ func Classify429FromError(err error) (FailureKind, bool) {
 	}
 
 	type errorWithStatus interface {
+		error
 		Status() int
 	}
 	type errorWithStatusCode interface {
+		error
 		StatusCode() int
 	}
 	type errorWithResponse interface {
+		error
 		Response() *http.Response
 	}
 	type errorWithHeaders interface {
+		error
 		Headers() http.Header
 	}
 	type errorWithBody interface {
+		error
 		Body() any
 	}
 
@@ -423,16 +421,16 @@ func Classify429FromError(err error) (FailureKind, bool) {
 	hasStatus := false
 
 	// Check for status/statusCode
-	if e, ok := err.(errorWithStatus); ok {
+	if e, ok := errors.AsType[errorWithStatus](err); ok {
 		status = e.Status()
 		hasStatus = true
-	} else if e, ok := err.(errorWithStatusCode); ok {
+	} else if e, ok := errors.AsType[errorWithStatusCode](err); ok {
 		status = e.StatusCode()
 		hasStatus = true
 	}
 
 	// Check for response (axios-style)
-	if e, ok := err.(errorWithResponse); ok {
+	if e, ok := errors.AsType[errorWithResponse](err); ok {
 		resp := e.Response()
 		if resp != nil {
 			if !hasStatus {
@@ -446,13 +444,13 @@ func Classify429FromError(err error) (FailureKind, bool) {
 
 	// Check for headers directly
 	if headers == nil {
-		if e, ok := err.(errorWithHeaders); ok {
+		if e, ok := errors.AsType[errorWithHeaders](err); ok {
 			headers = e.Headers()
 		}
 	}
 
 	// Check for body directly
-	if e, ok := err.(errorWithBody); ok {
+	if e, ok := errors.AsType[errorWithBody](err); ok {
 		body = e.Body()
 	}
 

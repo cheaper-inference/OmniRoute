@@ -12,24 +12,24 @@ import (
 // antigravityToOpenAIRequest translates an Antigravity-format request to OpenAI format.
 func antigravityToOpenAIRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
+	credentials map[string]any,
+) (map[string]any, error) {
 	// Antigravity body can have the request nested under "request" key
 	req := body
-	if r, ok := body["request"].(map[string]interface{}); ok {
+	if r, ok := body["request"].(map[string]any); ok {
 		req = r
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"model":    model,
-		"messages": []interface{}{},
+		"messages": []any{},
 		"stream":   stream,
 	}
 
 	// Generation config
-	if genConfig, ok := req["generationConfig"].(map[string]interface{}); ok {
+	if genConfig, ok := req["generationConfig"].(map[string]any); ok {
 		if maxTokens, ok := genConfig["maxOutputTokens"]; ok {
 			if mt, ok := maxTokens.(float64); ok {
 				result["max_tokens"] = int(mt)
@@ -48,7 +48,7 @@ func antigravityToOpenAIRequest(
 		}
 
 		// Thinking config -> reasoning_effort
-		if thinkingConfig, ok := genConfig["thinkingConfig"].(map[string]interface{}); ok {
+		if thinkingConfig, ok := genConfig["thinkingConfig"].(map[string]any); ok {
 			if budget, ok := thinkingConfig["thinkingBudget"]; ok {
 				if b, ok := budget.(float64); ok {
 					if b > 0 {
@@ -78,11 +78,11 @@ func antigravityToOpenAIRequest(
 	// System instruction
 	if sysInstr, ok := req["systemInstruction"]; ok {
 		systemText := ""
-		if sysMap, ok := sysInstr.(map[string]interface{}); ok {
-			if parts, ok := sysMap["parts"].([]interface{}); ok {
+		if sysMap, ok := sysInstr.(map[string]any); ok {
+			if parts, ok := sysMap["parts"].([]any); ok {
 				texts := []string{}
 				for _, part := range parts {
-					if partMap, ok := part.(map[string]interface{}); ok {
+					if partMap, ok := part.(map[string]any); ok {
 						if text, ok := partMap["text"].(string); ok {
 							texts = append(texts, text)
 						}
@@ -94,7 +94,7 @@ func antigravityToOpenAIRequest(
 			systemText = sysStr
 		}
 		if systemText != "" {
-			result["messages"] = append(result["messages"].([]interface{}), map[string]interface{}{
+			result["messages"] = append(result["messages"].([]any), map[string]any{
 				"role":    "system",
 				"content": systemText,
 			})
@@ -102,9 +102,9 @@ func antigravityToOpenAIRequest(
 	}
 
 	// Process contents
-	if contents, ok := req["contents"].([]interface{}); ok {
+	if contents, ok := req["contents"].([]any); ok {
 		for _, content := range contents {
-			if contentMap, ok := content.(map[string]interface{}); ok {
+			if contentMap, ok := content.(map[string]any); ok {
 				role := "user"
 				if r, ok := contentMap["role"].(string); ok {
 					if r == "model" {
@@ -114,22 +114,22 @@ func antigravityToOpenAIRequest(
 					}
 				}
 
-				openAIMsg := map[string]interface{}{
+				openAIMsg := map[string]any{
 					"role": role,
 				}
 
-				if parts, ok := contentMap["parts"].([]interface{}); ok {
+				if parts, ok := contentMap["parts"].([]any); ok {
 					textParts := []string{}
-					toolCalls := []interface{}{}
-					toolResults := []interface{}{}
-					reasoningContent := ""
+					toolCalls := []any{}
+					toolResults := []any{}
+					var reasoningContent strings.Builder
 
 					for _, part := range parts {
-						if partMap, ok := part.(map[string]interface{}); ok {
+						if partMap, ok := part.(map[string]any); ok {
 							// Thinking content
 							if partMap["thought"] == true {
 								if text, ok := partMap["text"].(string); ok {
-									reasoningContent += text
+									reasoningContent.WriteString(text)
 								}
 								continue
 							}
@@ -148,7 +148,7 @@ func antigravityToOpenAIRequest(
 							}
 
 							// Inline data (images)
-							if inlineData, ok := partMap["inlineData"].(map[string]interface{}); ok {
+							if inlineData, ok := partMap["inlineData"].(map[string]any); ok {
 								mediaType := ""
 								if mt, ok := inlineData["mimeType"].(string); ok {
 									mediaType = mt
@@ -158,23 +158,23 @@ func antigravityToOpenAIRequest(
 							}
 
 							// Function call
-							if funcCall, ok := partMap["functionCall"].(map[string]interface{}); ok {
+							if funcCall, ok := partMap["functionCall"].(map[string]any); ok {
 								name := ""
 								if n, ok := funcCall["name"].(string); ok {
 									name = n
 								}
 								args := funcCall["args"]
 								argsStr := ""
-								if m, ok := args.(map[string]interface{}); ok {
+								if m, ok := args.(map[string]any); ok {
 									argsBytes, _ := json.Marshal(m)
 									argsStr = string(argsBytes)
 								} else if s, ok := args.(string); ok {
 									argsStr = s
 								}
-								toolCalls = append(toolCalls, map[string]interface{}{
+								toolCalls = append(toolCalls, map[string]any{
 									"id":   helpers.FallbackToolCallID(),
 									"type": "function",
-									"function": map[string]interface{}{
+									"function": map[string]any{
 										"name":      name,
 										"arguments": argsStr,
 									},
@@ -182,12 +182,12 @@ func antigravityToOpenAIRequest(
 							}
 
 							// Function response
-							if funcResp, ok := partMap["functionResponse"].(map[string]interface{}); ok {
+							if funcResp, ok := partMap["functionResponse"].(map[string]any); ok {
 								resp := funcResp["response"]
-								resultData := map[string]interface{}{}
-								if m, ok := resp.(map[string]interface{}); ok {
+								resultData := map[string]any{}
+								if m, ok := resp.(map[string]any); ok {
 									if result, ok := m["result"]; ok {
-										resultData = map[string]interface{}{"result": result}
+										resultData = map[string]any{"result": result}
 									} else {
 										resultData = m
 									}
@@ -199,7 +199,7 @@ func antigravityToOpenAIRequest(
 									resultBytes, _ := json.Marshal(resultData)
 									resultStr = string(resultBytes)
 								}
-								toolResults = append(toolResults, map[string]interface{}{
+								toolResults = append(toolResults, map[string]any{
 									"role":         "tool",
 									"tool_call_id": helpers.FallbackToolCallID(),
 									"content":      resultStr,
@@ -211,27 +211,27 @@ func antigravityToOpenAIRequest(
 					// Emit tool results first, then assistant message
 					if len(toolResults) > 0 {
 						for _, tr := range toolResults {
-							result["messages"] = append(result["messages"].([]interface{}), tr)
+							result["messages"] = append(result["messages"].([]any), tr)
 						}
 					}
 
-					if len(textParts) > 0 || len(toolCalls) > 0 || reasoningContent != "" {
+					if len(textParts) > 0 || len(toolCalls) > 0 || reasoningContent.String() != "" {
 						if len(textParts) == 1 {
 							openAIMsg["content"] = textParts[0]
 						} else if len(textParts) > 1 {
 							openAIMsg["content"] = textParts
 						}
-						if reasoningContent != "" {
-							openAIMsg["reasoning_content"] = reasoningContent
+						if reasoningContent.String() != "" {
+							openAIMsg["reasoning_content"] = reasoningContent.String()
 						}
 						if len(toolCalls) > 0 {
 							openAIMsg["tool_calls"] = toolCalls
 						}
-						result["messages"] = append(result["messages"].([]interface{}), openAIMsg)
+						result["messages"] = append(result["messages"].([]any), openAIMsg)
 					} else if len(toolResults) == 0 {
 						// No content at all
 						openAIMsg["content"] = ""
-						result["messages"] = append(result["messages"].([]interface{}), openAIMsg)
+						result["messages"] = append(result["messages"].([]any), openAIMsg)
 					}
 				}
 			}
@@ -239,13 +239,13 @@ func antigravityToOpenAIRequest(
 	}
 
 	// Tools
-	if tools, ok := req["tools"].([]interface{}); ok && len(tools) > 0 {
-		openAITools := []interface{}{}
+	if tools, ok := req["tools"].([]any); ok && len(tools) > 0 {
+		openAITools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
-				if funcDecls, ok := toolMap["functionDeclarations"].([]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
+				if funcDecls, ok := toolMap["functionDeclarations"].([]any); ok {
 					for _, decl := range funcDecls {
-						if declMap, ok := decl.(map[string]interface{}); ok {
+						if declMap, ok := decl.(map[string]any); ok {
 							name := ""
 							if n, ok := declMap["name"].(string); ok {
 								name = n
@@ -256,13 +256,13 @@ func antigravityToOpenAIRequest(
 							}
 							parameters := declMap["parameters"]
 							if parameters == nil {
-								parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+								parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 							}
 							// Clean schema for Antigravity
 							cleanParams := cleanSchemaPreservingRequired(parameters)
-							openAITools = append(openAITools, map[string]interface{}{
+							openAITools = append(openAITools, map[string]any{
 								"type": "function",
-								"function": map[string]interface{}{
+								"function": map[string]any{
 									"name":        name,
 									"description": description,
 									"parameters":  cleanParams,
@@ -279,21 +279,21 @@ func antigravityToOpenAIRequest(
 	}
 
 	// Fix tool pairs (remove orphan tool results)
-	if messages, ok := result["messages"].([]interface{}); ok {
+	if messages, ok := result["messages"].([]any); ok {
 		result["messages"] = fixToolPairs(messages)
 	}
 
 	return result, nil
 }
 
-func cleanSchemaPreservingRequired(schema interface{}) interface{} {
+func cleanSchemaPreservingRequired(schema any) any {
 	if schema == nil {
 		return schema
 	}
 
 	// Deep copy
 	schemaBytes, _ := json.Marshal(schema)
-	var normalized interface{}
+	var normalized any
 	json.Unmarshal(schemaBytes, &normalized)
 
 	normalizeSchema(normalized)
@@ -302,19 +302,19 @@ func cleanSchemaPreservingRequired(schema interface{}) interface{} {
 	return normalized
 }
 
-func normalizeSchema(obj interface{}) {
+func normalizeSchema(obj any) {
 	if obj == nil {
 		return
 	}
 
-	if arr, ok := obj.([]interface{}); ok {
+	if arr, ok := obj.([]any); ok {
 		for _, child := range arr {
 			normalizeSchema(child)
 		}
 		return
 	}
 
-	record, ok := obj.(map[string]interface{})
+	record, ok := obj.(map[string]any)
 	if !ok {
 		return
 	}
@@ -351,7 +351,7 @@ func normalizeSchema(obj interface{}) {
 
 	objectMapKeys := []string{"properties", "dependentSchemas", "dependencies"}
 	for _, key := range objectMapKeys {
-		if m, ok := record[key].(map[string]interface{}); ok {
+		if m, ok := record[key].(map[string]any); ok {
 			for _, child := range m {
 				normalizeSchema(child)
 			}
@@ -363,19 +363,19 @@ const (
 	draftMetaKeys = "$schema,$defs,definitions,$ref,$comment,const,additionalProperties,propertyNames,patternProperties,title"
 )
 
-func stripDraftMeta(obj interface{}) {
+func stripDraftMeta(obj any) {
 	if obj == nil {
 		return
 	}
 
-	if arr, ok := obj.([]interface{}); ok {
+	if arr, ok := obj.([]any); ok {
 		for _, item := range arr {
 			stripDraftMeta(item)
 		}
 		return
 	}
 
-	record, ok := obj.(map[string]interface{})
+	record, ok := obj.(map[string]any)
 	if !ok {
 		return
 	}
@@ -396,43 +396,43 @@ func stripDraftMeta(obj interface{}) {
 	}
 }
 
-func stripPropertiesMap(value interface{}) {
+func stripPropertiesMap(value any) {
 	if value == nil {
 		return
 	}
-	if arr, ok := value.([]interface{}); ok {
+	if arr, ok := value.([]any); ok {
 		for _, item := range arr {
 			stripDraftMeta(item)
 		}
 		return
 	}
-	if m, ok := value.(map[string]interface{}); ok {
+	if m, ok := value.(map[string]any); ok {
 		for _, child := range m {
 			stripDraftMeta(child)
 		}
 	}
 }
 
-func preserveRequired(obj interface{}) {
+func preserveRequired(obj any) {
 	if obj == nil {
 		return
 	}
 
-	if arr, ok := obj.([]interface{}); ok {
+	if arr, ok := obj.([]any); ok {
 		for _, item := range arr {
 			preserveRequired(item)
 		}
 		return
 	}
 
-	record, ok := obj.(map[string]interface{})
+	record, ok := obj.(map[string]any)
 	if !ok {
 		return
 	}
 
-	if required, ok := record["required"].([]interface{}); ok {
-		if props, ok := record["properties"].(map[string]interface{}); ok {
-			valid := []interface{}{}
+	if required, ok := record["required"].([]any); ok {
+		if props, ok := record["properties"].(map[string]any); ok {
+			valid := []any{}
 			for _, field := range required {
 				if fieldStr, ok := field.(string); ok {
 					if _, exists := props[fieldStr]; exists {
@@ -455,22 +455,22 @@ func preserveRequired(obj interface{}) {
 	}
 }
 
-func fixToolPairs(messages []interface{}) []interface{} {
+func fixToolPairs(messages []any) []any {
 	// Remove orphan tool results (tool messages without preceding tool calls)
 	seenToolCalls := make(map[string]bool)
-	result := []interface{}{}
+	result := []any{}
 
 	for _, msg := range messages {
-		if msgMap, ok := msg.(map[string]interface{}); ok {
+		if msgMap, ok := msg.(map[string]any); ok {
 			role := ""
 			if r, ok := msgMap["role"].(string); ok {
 				role = r
 			}
 
 			if role == "assistant" {
-				if toolCalls, ok := msgMap["tool_calls"].([]interface{}); ok {
+				if toolCalls, ok := msgMap["tool_calls"].([]any); ok {
 					for _, tc := range toolCalls {
-						if tcMap, ok := tc.(map[string]interface{}); ok {
+						if tcMap, ok := tc.(map[string]any); ok {
 							if id, ok := tcMap["id"].(string); ok {
 								seenToolCalls[id] = true
 							}

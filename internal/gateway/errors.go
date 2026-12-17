@@ -15,30 +15,30 @@ import (
 // See: open-sse/utils/error.ts ErrorResponseBody
 type ErrorResponseBody struct {
 	Error struct {
-		Message        string                 `json:"message"`
-		Type           string                 `json:"type,omitempty"`
-		Code           string                 `json:"code,omitempty"`
-		Reason         string                 `json:"reason,omitempty"`
-		RetryAfter     *int                   `json:"retry_after,omitempty"`
-		ResetAt        *string                `json:"reset_at,omitempty"`
-		Provider       string                 `json:"provider,omitempty"`
-		FailureKind    string                 `json:"failure_kind,omitempty"`
-		Model          string                 `json:"model,omitempty"`
-		ResetSeconds   *int                   `json:"reset_seconds,omitempty"`
-		CredentialsCooling *int               `json:"credentials_cooling,omitempty"`
-		RetryAfterProvenance string          `json:"retry_after_provenance,omitempty"`
+		Message              string  `json:"message"`
+		Type                 string  `json:"type,omitempty"`
+		Code                 string  `json:"code,omitempty"`
+		Reason               string  `json:"reason,omitempty"`
+		RetryAfter           *int    `json:"retry_after,omitempty"`
+		ResetAt              *string `json:"reset_at,omitempty"`
+		Provider             string  `json:"provider,omitempty"`
+		FailureKind          string  `json:"failure_kind,omitempty"`
+		Model                string  `json:"model,omitempty"`
+		ResetSeconds         *int    `json:"reset_seconds,omitempty"`
+		CredentialsCooling   *int    `json:"credentials_cooling,omitempty"`
+		RetryAfterProvenance string  `json:"retry_after_provenance,omitempty"`
 	} `json:"error"`
-	UpstreamDetails map[string]interface{} `json:"upstream_details,omitempty"`
-	Diagnostics     *ComboDiagnostics      `json:"diagnostics,omitempty"`
-	RecoveryHint    *ComboRecoveryHint     `json:"recovery_hint,omitempty"`
+	UpstreamDetails map[string]any     `json:"upstream_details,omitempty"`
+	Diagnostics     *ComboDiagnostics  `json:"diagnostics,omitempty"`
+	RecoveryHint    *ComboRecoveryHint `json:"recovery_hint,omitempty"`
 }
 
 // ErrorBodyClassification allows callers to override status-derived defaults.
 type ErrorBodyClassification struct {
-	Type     string
-	Code     string
-	Reason   string
-	RetryAfter interface{} // string | number | Date | null
+	Type       string
+	Code       string
+	Reason     string
+	RetryAfter any // string | number | Date | null
 }
 
 // ComboExclusion represents a provider/model excluded from combo routing.
@@ -58,9 +58,9 @@ type ComboSkippedTargetGroup struct {
 type ComboRecoveryAction string
 
 const (
-	RecoveryActionTryAuto    ComboRecoveryAction = "try-auto"
-	RecoveryActionWait       ComboRecoveryAction = "wait"
-	RecoveryActionRetry      ComboRecoveryAction = "retry"
+	RecoveryActionTryAuto     ComboRecoveryAction = "try-auto"
+	RecoveryActionWait        ComboRecoveryAction = "wait"
+	RecoveryActionRetry       ComboRecoveryAction = "retry"
 	RecoveryActionSwitchCombo ComboRecoveryAction = "switch-combo"
 )
 
@@ -79,12 +79,12 @@ type AttemptOrderEntry struct {
 
 // ComboDiagnostics contains sanitized combo diagnostic trace.
 type ComboDiagnostics struct {
-	PoolSize      int                     `json:"poolSize"`
-	Attempted     int                     `json:"attempted"`
-	Excluded      []ComboExclusion        `json:"excluded"`
-	AttemptOrder  []AttemptOrderEntry     `json:"attemptOrder"`
-	TerminalReason string                 `json:"terminalReason"`
-	Recovery       *ComboRecoveryHint     `json:"recovery,omitempty"`
+	PoolSize       int                       `json:"poolSize"`
+	Attempted      int                       `json:"attempted"`
+	Excluded       []ComboExclusion          `json:"excluded"`
+	AttemptOrder   []AttemptOrderEntry       `json:"attemptOrder"`
+	TerminalReason string                    `json:"terminalReason"`
+	Recovery       *ComboRecoveryHint        `json:"recovery,omitempty"`
 	SkippedTargets []ComboSkippedTargetGroup `json:"skippedTargets,omitempty"`
 }
 
@@ -116,34 +116,34 @@ func getErrorInfo(statusCode int) ErrorInfo {
 
 // Safe public error identifiers that can be exposed to clients.
 var safePublicErrorIdentifiers = map[string]bool{
-	"invalid_request":       true,
-	"invalid_api_key":       true,
-	"forbidden":             true,
-	"not_found":             true,
-	"timeout":               true,
-	"rate_limit_exceeded":   true,
-	"internal_error":        true,
-	"bad_gateway":           true,
-	"service_unavailable":   true,
-	"gateway_timeout":       true,
-	"provider_circuit_open": true,
-	"model_cooldown":        true,
-	"all_accounts_inactive": true,
-	"quota_exhausted":       true,
+	"invalid_request":         true,
+	"invalid_api_key":         true,
+	"forbidden":               true,
+	"not_found":               true,
+	"timeout":                 true,
+	"rate_limit_exceeded":     true,
+	"internal_error":          true,
+	"bad_gateway":             true,
+	"service_unavailable":     true,
+	"gateway_timeout":         true,
+	"provider_circuit_open":   true,
+	"model_cooldown":          true,
+	"all_accounts_inactive":   true,
+	"quota_exhausted":         true,
 	"context_length_exceeded": true,
-	"model_not_found":       true,
-	"insufficient_quota":    true,
-	"billing_error":         true,
-	"permission_error":      true,
-	"upstream_error":        true,
-	"upstream_timeout":      true,
-	"api_error":             true,
-	"auth_error":            true,
-	"authentication_error":  true,
-	"bad_request":           true,
-	"payment_required":      true,
-	"rate_limit_error":      true,
-	"server_error":          true,
+	"model_not_found":         true,
+	"insufficient_quota":      true,
+	"billing_error":           true,
+	"permission_error":        true,
+	"upstream_error":          true,
+	"upstream_timeout":        true,
+	"api_error":               true,
+	"auth_error":              true,
+	"authentication_error":    true,
+	"bad_request":             true,
+	"payment_required":        true,
+	"rate_limit_error":        true,
+	"server_error":            true,
 }
 
 // isSafePublicErrorIdentifier checks if an identifier is safe to expose.
@@ -168,6 +168,10 @@ func projectPublicErrorIdentifier(classificationValue, defaultValue string) stri
 var (
 	bearerTokenRedactionRe = regexp.MustCompile(`(?i)\bbearer\s+[a-z0-9._~+/=-]+`)
 	skTokenRedactionRe     = regexp.MustCompile(`sk-[A-Za-z0-9_-]{8,}`)
+	xAPIKeyRedactionRe     = regexp.MustCompile(`(?i)(\bx-api-key["']?\s*[:=]\s*["']?)[^\s"',;]+`)
+	queryKeyRedactionRe    = regexp.MustCompile(`(?i)([?&](?:api_key|key)=)[^&\s"'#]+`)
+	apiKeyParamRedactionRe = regexp.MustCompile(`(?i)(\bapi_key=)[^&\s"'#]+`)
+	urlUserinfoRedactionRe = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^\s/@:]+:[^\s/@]*@`)
 )
 
 // sanitizeErrorMessage sanitizes an error message (placeholder - full implementation in errorSanitization).
@@ -191,6 +195,10 @@ func sanitizeErrorMessage(message string) string {
 		cleanLines = append(cleanLines, line)
 	}
 	cleaned := strings.Join(cleanLines, "\n")
+	cleaned = urlUserinfoRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]:[REDACTED]@")
+	cleaned = queryKeyRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
+	cleaned = apiKeyParamRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
+	cleaned = xAPIKeyRedactionRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
 	cleaned = bearerTokenRedactionRe.ReplaceAllString(cleaned, "Bearer [REDACTED]")
 	cleaned = skTokenRedactionRe.ReplaceAllString(cleaned, "[REDACTED]")
 	return cleaned
@@ -225,7 +233,7 @@ func getDefaultErrorMessage(statusCode int) string {
 }
 
 // resolveRetryAfterInstant resolves a retry-after value to retry_after and reset_at fields.
-func resolveRetryAfterInstant(retryAfter interface{}) (retryAfterSec *int, resetAt *string) {
+func resolveRetryAfterInstant(retryAfter any) (retryAfterSec *int, resetAt *string) {
 	if retryAfter == nil {
 		return nil, nil
 	}
@@ -297,7 +305,7 @@ func parseInt(s string) (int, error) {
 
 // BuildErrorBody builds the canonical OpenAI-compatible error response body.
 // See: open-sse/utils/error.ts buildErrorBody()
-func BuildErrorBody(statusCode int, message string, upstreamDetails interface{}, classification *ErrorBodyClassification) ErrorResponseBody {
+func BuildErrorBody(statusCode int, message string, upstreamDetails any, classification *ErrorBodyClassification) ErrorResponseBody {
 	errorInfo := getErrorInfo(statusCode)
 	safeMessage := sanitizeErrorMessage(message)
 	if safeMessage == "" {
@@ -335,7 +343,7 @@ func BuildErrorBody(statusCode int, message string, upstreamDetails interface{},
 
 	if upstreamDetails != nil {
 		// Sanitize upstream details (simplified)
-		if m, ok := upstreamDetails.(map[string]interface{}); ok {
+		if m, ok := upstreamDetails.(map[string]any); ok {
 			body.UpstreamDetails = sanitizeUpstreamDetails(m)
 		}
 	}
@@ -345,7 +353,7 @@ func BuildErrorBody(statusCode int, message string, upstreamDetails interface{},
 
 // sanitizeUpstreamDetails sanitizes upstream provider error details.
 // See: open-sse/utils/errorSanitization.ts sanitizeUpstreamDetails()
-func sanitizeUpstreamDetails(value map[string]interface{}) map[string]interface{} {
+func sanitizeUpstreamDetails(value map[string]any) map[string]any {
 	blockedKeys := map[string]bool{
 		"stack": true, "trace": true, "path": true, "file": true,
 		"cwd": true, "dir": true, "password": true, "secret": true,
@@ -353,7 +361,7 @@ func sanitizeUpstreamDetails(value map[string]interface{}) map[string]interface{
 		"credential": true, "session": true,
 	}
 
-	result := make(map[string]interface{})
+	result := make(map[string]any)
 	for k, v := range value {
 		lowerK := strings.ToLower(k)
 		if blockedKeys[lowerK] {
@@ -372,7 +380,7 @@ func sanitizeUpstreamDetails(value map[string]interface{}) map[string]interface{
 	return result
 }
 
-func sanitizeValue(value interface{}, depth int) interface{} {
+func sanitizeValue(value any, depth int) any {
 	if depth > 4 {
 		return "[truncated]"
 	}
@@ -381,19 +389,20 @@ func sanitizeValue(value interface{}, depth int) interface{} {
 	}
 	switch v := value.(type) {
 	case string:
-		if len(v) > 4096 {
-			return v[:4096]
+		s := sanitizeErrorMessage(v)
+		if len(s) > 4096 {
+			return s[:4096]
 		}
-		return sanitizeErrorMessage(v)
+		return s
 	case int, int64, float64, bool:
 		return v
-	case map[string]interface{}:
+	case map[string]any:
 		return sanitizeUpstreamDetails(v)
-	case []interface{}:
+	case []any:
 		if len(v) > 32 {
 			v = v[:32]
 		}
-		result := make([]interface{}, len(v))
+		result := make([]any, len(v))
 		for i, item := range v {
 			result[i] = sanitizeValue(item, depth+1)
 		}
@@ -424,7 +433,7 @@ func ErrorResponse(statusCode int, message string, classification *ErrorBodyClas
 
 // ErrorResponseWithComboDiagnostics creates an error response with combo diagnostics.
 // See: open-sse/utils/error.ts errorResponseWithComboDiagnostics()
-func ErrorResponseWithComboDiagnostics(statusCode int, message string, diagnostics *ComboDiagnostics, opts map[string]interface{}) *http.Response {
+func ErrorResponseWithComboDiagnostics(statusCode int, message string, diagnostics *ComboDiagnostics, opts map[string]any) *http.Response {
 	safe := sanitizeComboDiagnostics(diagnostics)
 
 	classification := &ErrorBodyClassification{}
@@ -496,16 +505,19 @@ func ErrorResponseWithComboDiagnostics(statusCode int, message string, diagnosti
 // See: open-sse/utils/error.ts sanitizeComboDiagnostics()
 func sanitizeComboDiagnostics(d *ComboDiagnostics) *ComboDiagnostics {
 	if d == nil {
-		return &ComboDiagnostics{}
+		return &ComboDiagnostics{
+			Excluded:     make([]ComboExclusion, 0),
+			AttemptOrder: make([]AttemptOrderEntry, 0),
+		}
 	}
 
 	recovery := sanitizeRecoveryHint(d.Recovery)
 
 	out := &ComboDiagnostics{
-		PoolSize:      d.PoolSize,
-		Attempted:     d.Attempted,
-		Excluded:      make([]ComboExclusion, 0, min(64, len(d.Excluded))),
-		AttemptOrder:  make([]AttemptOrderEntry, 0, min(64, len(d.AttemptOrder))),
+		PoolSize:       d.PoolSize,
+		Attempted:      d.Attempted,
+		Excluded:       make([]ComboExclusion, 0, min(64, len(d.Excluded))),
+		AttemptOrder:   make([]AttemptOrderEntry, 0, min(64, len(d.AttemptOrder))),
 		TerminalReason: clampDiagStr(d.TerminalReason, 200),
 	}
 
@@ -564,13 +576,6 @@ func clampDiagStr(v string, max int) string {
 	return v
 }
 
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
 // sanitizeRecoveryHint sanitizes a recovery hint.
 // See: open-sse/utils/error.ts sanitizeRecoveryHint()
 func sanitizeRecoveryHint(r *ComboRecoveryHint) *ComboRecoveryHint {
@@ -617,7 +622,7 @@ func toHeaderSafeAscii(v string) string {
 
 // UnavailableResponse creates a bare error envelope for unavailable providers.
 // See: open-sse/utils/error.ts unavailableResponse()
-func UnavailableResponse(statusCode int, message string, retryAfter interface{}, retryAfterHuman string) *http.Response {
+func UnavailableResponse(statusCode int, message string, retryAfter any, retryAfterHuman string) *http.Response {
 	safeMessage := sanitizeErrorMessage(message)
 	if safeMessage == "" {
 		safeMessage = getDefaultErrorMessage(statusCode)
@@ -628,16 +633,16 @@ func UnavailableResponse(statusCode int, message string, retryAfter interface{},
 
 	retryAfterSec, resetAt := resolveRetryAfterInstant(retryAfter)
 
-	body := map[string]interface{}{
-		"error": map[string]interface{}{
+	body := map[string]any{
+		"error": map[string]any{
 			"message": safeMessage,
 		},
 	}
 	if retryAfterSec != nil {
-		body["error"].(map[string]interface{})["retry_after"] = *retryAfterSec
+		body["error"].(map[string]any)["retry_after"] = *retryAfterSec
 	}
 	if resetAt != nil {
-		body["error"].(map[string]interface{})["reset_at"] = *resetAt
+		body["error"].(map[string]any)["reset_at"] = *resetAt
 	}
 
 	jsonBody, _ := json.Marshal(body)
@@ -657,24 +662,24 @@ func UnavailableResponse(statusCode int, message string, retryAfter interface{},
 
 // ProviderCircuitOpenResponse creates a 503 response for provider circuit breaker open.
 // See: open-sse/utils/error.ts providerCircuitOpenResponse()
-func ProviderCircuitOpenResponse(provider string, retryAfter interface{}, failureKind string) *http.Response {
+func ProviderCircuitOpenResponse(provider string, retryAfter any, failureKind string) *http.Response {
 	retryAfterSec := normalizeRetryAfterSeconds(retryAfter)
 	safeProvider := projectPublicContextLabel(provider)
 	if safeProvider == "" {
 		safeProvider = "unknown"
 	}
 
-	body := map[string]interface{}{
-		"error": map[string]interface{}{
-			"message":       fmt.Sprintf("Provider %s circuit breaker is open", safeProvider),
-			"type":          "server_error",
-			"code":          "provider_circuit_open",
-			"provider":      safeProvider,
-			"retry_after":   retryAfterSec,
+	body := map[string]any{
+		"error": map[string]any{
+			"message":     fmt.Sprintf("Provider %s circuit breaker is open", safeProvider),
+			"type":        "server_error",
+			"code":        "provider_circuit_open",
+			"provider":    safeProvider,
+			"retry_after": retryAfterSec,
 		},
 	}
 	if failureKind != "" {
-		body["error"].(map[string]interface{})["failure_kind"] = failureKind
+		body["error"].(map[string]any)["failure_kind"] = failureKind
 	}
 
 	jsonBody, _ := json.Marshal(body)
@@ -693,7 +698,7 @@ func ProviderCircuitOpenResponse(provider string, retryAfter interface{}, failur
 
 // ModelCooldownResponse creates a 429 response for model cooldown.
 // See: open-sse/utils/error.ts modelCooldownResponse()
-func ModelCooldownResponse(model string, retryAfter interface{}, retryAfterAt string, credentialsCoolingCount int) *http.Response {
+func ModelCooldownResponse(model string, retryAfter any, retryAfterAt string, credentialsCoolingCount int) *http.Response {
 	retryAfterSec := normalizeRetryAfterSeconds(retryAfter)
 	resolvedRetryAfterAt := retryAfterAt
 	if resolvedRetryAfterAt == "" {
@@ -714,27 +719,27 @@ func ModelCooldownResponse(model string, retryAfter interface{}, retryAfterAt st
 		coolingCount = &credentialsCoolingCount
 	}
 
-	body := map[string]interface{}{
-		"error": map[string]interface{}{
+	body := map[string]any{
+		"error": map[string]any{
 			"message": func() string {
 				if resolvedModel != "" {
 					return fmt.Sprintf("All credentials for model %s are cooling down", resolvedModel)
 				}
 				return "All credentials for the requested model are cooling down"
 			}(),
-			"type":                "rate_limit_error",
-			"code":                "model_cooldown",
-			"reset_seconds":       resetSeconds,
+			"type":          "rate_limit_error",
+			"code":          "model_cooldown",
+			"reset_seconds": resetSeconds,
 		},
 	}
 	if resolvedModel != "" {
-		body["error"].(map[string]interface{})["model"] = resolvedModel
+		body["error"].(map[string]any)["model"] = resolvedModel
 	}
 	if resolvedRetryAfterAt != "" {
-		body["error"].(map[string]interface{})["retry_after"] = resolvedRetryAfterAt
+		body["error"].(map[string]any)["retry_after"] = resolvedRetryAfterAt
 	}
 	if coolingCount != nil {
-		body["error"].(map[string]interface{})["credentials_cooling"] = *coolingCount
+		body["error"].(map[string]any)["credentials_cooling"] = *coolingCount
 	}
 
 	jsonBody, _ := json.Marshal(body)
@@ -753,7 +758,7 @@ func ModelCooldownResponse(model string, retryAfter interface{}, retryAfterAt st
 
 // normalizeRetryAfterSeconds normalizes a retry-after value to seconds (>=1).
 // See: open-sse/utils/error.ts normalizeRetryAfterSeconds()
-func normalizeRetryAfterSeconds(retryAfter interface{}) int {
+func normalizeRetryAfterSeconds(retryAfter any) int {
 	if retryAfter == nil {
 		return 1
 	}
@@ -796,13 +801,6 @@ func normalizeRetryAfterSeconds(retryAfter interface{}) int {
 		}
 	}
 	return 1
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 // projectPublicContextLabel projects a context label for public exposure.

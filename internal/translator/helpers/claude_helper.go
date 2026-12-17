@@ -1,6 +1,8 @@
 package helpers
 
 import (
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -13,27 +15,27 @@ const (
 )
 
 // ClaudeContentBlock represents a content block in a Claude message.
-type ClaudeContentBlock map[string]interface{}
+type ClaudeContentBlock map[string]any
 
 // ClaudeMessage represents a message in a Claude request.
-type ClaudeMessage map[string]interface{}
+type ClaudeMessage map[string]any
 
 // ClaudeRequestBody represents a Claude request body.
-type ClaudeRequestBody map[string]interface{}
+type ClaudeRequestBody map[string]any
 
 const (
 	claudeToolChoiceRequired = "any"
 )
 
 // isReplayableValue checks if a value is a valid replayable thinking value.
-func isReplayableValue(value interface{}) bool {
+func isReplayableValue(value any) bool {
 	s, ok := value.(string)
 	return ok && len(s) > 0 && s != DefaultThinkingClaudeSignature
 }
 
 // isThinkingLike checks if a block is a thinking or redacted_thinking block.
-func isThinkingLike(block interface{}) bool {
-	if blockMap, ok := block.(map[string]interface{}); ok {
+func isThinkingLike(block any) bool {
+	if blockMap, ok := block.(map[string]any); ok {
 		if t, ok := blockMap["type"].(string); ok {
 			return t == "thinking" || t == "redacted_thinking"
 		}
@@ -42,8 +44,8 @@ func isThinkingLike(block interface{}) bool {
 }
 
 // isUnsignedAnthropicThinking checks if a thinking block is unsigned (not issued by Anthropic).
-func isUnsignedAnthropicThinking(block interface{}, historical bool) bool {
-	blockMap, ok := block.(map[string]interface{})
+func isUnsignedAnthropicThinking(block any, historical bool) bool {
+	blockMap, ok := block.(map[string]any)
 	if !ok {
 		return false
 	}
@@ -64,9 +66,9 @@ func isUnsignedAnthropicThinking(block interface{}, historical bool) bool {
 }
 
 // lastAssistantIndex finds the last assistant message index.
-func lastAssistantIndex(messages []interface{}) int {
-	for k := len(messages) - 1; k >= 0; k-- {
-		if msg, ok := messages[k].(map[string]interface{}); ok {
+func lastAssistantIndex(messages []any) int {
+	for k, message := range slices.Backward(messages) {
+		if msg, ok := message.(map[string]any); ok {
 			if role, ok := msg["role"].(string); ok && role == "assistant" {
 				return k
 			}
@@ -77,17 +79,17 @@ func lastAssistantIndex(messages []interface{}) int {
 
 // dropClearThinkingEdits removes clear_thinking edits from context_management.
 func dropClearThinkingEdits(body ClaudeRequestBody) {
-	cm, ok := body["context_management"].(map[string]interface{})
+	cm, ok := body["context_management"].(map[string]any)
 	if !ok {
 		return
 	}
-	edits, ok := cm["edits"].([]interface{})
+	edits, ok := cm["edits"].([]any)
 	if !ok {
 		return
 	}
-	filtered := make([]interface{}, 0, len(edits))
+	filtered := make([]any, 0, len(edits))
 	for _, e := range edits {
-		if editMap, ok := e.(map[string]interface{}); ok {
+		if editMap, ok := e.(map[string]any); ok {
 			if editType, ok := editMap["type"].(string); ok && strings.HasPrefix(editType, "clear_thinking") {
 				continue
 			}
@@ -104,18 +106,18 @@ func dropClearThinkingEdits(body ClaudeRequestBody) {
 
 // DisableManualThinkingWithoutFinalBlock disables manual thinking if the final assistant turn has no thinking block.
 func DisableManualThinkingWithoutFinalBlock(body ClaudeRequestBody) {
-	messages, ok := body["messages"].([]interface{})
+	messages, ok := body["messages"].([]any)
 	if !ok || body["thinking"] == nil {
 		return
 	}
-	thinking, ok := body["thinking"].(map[string]interface{})
+	thinking, ok := body["thinking"].(map[string]any)
 	if !ok || thinking["type"] != "enabled" {
 		return
 	}
 	if len(messages) == 0 {
 		return
 	}
-	if lastMsg, ok := messages[len(messages)-1].(map[string]interface{}); ok {
+	if lastMsg, ok := messages[len(messages)-1].(map[string]any); ok {
 		if role, ok := lastMsg["role"].(string); ok && role != "user" {
 			return
 		}
@@ -124,17 +126,17 @@ func DisableManualThinkingWithoutFinalBlock(body ClaudeRequestBody) {
 	if latest < 0 {
 		return
 	}
-	msg, ok := messages[latest].(map[string]interface{})
+	msg, ok := messages[latest].(map[string]any)
 	if !ok {
 		return
 	}
-	content, ok := msg["content"].([]interface{})
+	content, ok := msg["content"].([]any)
 	if !ok {
 		return
 	}
 	hasToolUse := false
 	for _, block := range content {
-		if blockMap, ok := block.(map[string]interface{}); ok {
+		if blockMap, ok := block.(map[string]any); ok {
 			if t, ok := blockMap["type"].(string); ok && t == "tool_use" {
 				hasToolUse = true
 				break
@@ -144,13 +146,7 @@ func DisableManualThinkingWithoutFinalBlock(body ClaudeRequestBody) {
 	if !hasToolUse {
 		return
 	}
-	hasThinking := false
-	for _, block := range content {
-		if isThinkingLike(block) {
-			hasThinking = true
-			break
-		}
-	}
+	hasThinking := slices.ContainsFunc(content, isThinkingLike)
 	if !hasThinking {
 		delete(body, "thinking")
 		dropClearThinkingEdits(body)
@@ -158,41 +154,35 @@ func DisableManualThinkingWithoutFinalBlock(body ClaudeRequestBody) {
 }
 
 // dropAssistantThinking drops thinking blocks from assistant messages based on a predicate.
-func dropAssistantThinking(body ClaudeRequestBody, shouldDrop func(interface{}, bool) bool) bool {
-	messages, ok := body["messages"].([]interface{})
+func dropAssistantThinking(body ClaudeRequestBody, shouldDrop func(any, bool) bool) bool {
+	messages, ok := body["messages"].([]any)
 	if !ok {
 		return false
 	}
 	latest := lastAssistantIndex(messages)
 	changed := false
-	for k := len(messages) - 1; k >= 0; k-- {
-		msg, ok := messages[k].(map[string]interface{})
+	for k, message := range slices.Backward(messages) {
+		msg, ok := message.(map[string]any)
 		if !ok {
 			continue
 		}
 		if role, ok := msg["role"].(string); !ok || role != "assistant" {
 			continue
 		}
-		content, ok := msg["content"].([]interface{})
+		content, ok := msg["content"].([]any)
 		if !ok {
 			continue
 		}
 		historical := k != latest
-		drop := func(block interface{}) bool {
+		drop := func(block any) bool {
 			return shouldDrop(block, historical)
 		}
-		hasDrop := false
-		for _, block := range content {
-			if drop(block) {
-				hasDrop = true
-				break
-			}
-		}
+		hasDrop := slices.ContainsFunc(content, drop)
 		if !hasDrop {
 			continue
 		}
 		changed = true
-		filtered := make([]interface{}, 0, len(content))
+		filtered := make([]any, 0, len(content))
 		for _, block := range content {
 			if !drop(block) {
 				filtered = append(filtered, block)
@@ -217,34 +207,30 @@ func DropUnsignedAnthropicThinking(body ClaudeRequestBody) {
 
 // PrepareClaudeRequest prepares a request for Claude format.
 // Kept in sync with open-sse/translator/helpers/claudeHelper.ts prepareClaudeRequest.
-func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
+func PrepareClaudeRequest(body map[string]any) map[string]any {
 	if body == nil {
 		return body
 	}
 
 	// Create a copy to avoid mutating the input.
-	result := make(map[string]interface{}, len(body))
-	for k, v := range body {
-		result[k] = v
-	}
+	result := make(map[string]any, len(body))
+	maps.Copy(result, body)
 
-	messages, ok := result["messages"].([]interface{})
+	messages, ok := result["messages"].([]any)
 	if !ok {
 		return result
 	}
 
 	// Process messages to convert OpenAI format to Claude format.
-	newMessages := make([]interface{}, 0, len(messages))
+	newMessages := make([]any, 0, len(messages))
 	for _, msg := range messages {
-		msgMap, ok := msg.(map[string]interface{})
+		msgMap, ok := msg.(map[string]any)
 		if !ok {
 			continue
 		}
 
-		newMsg := make(map[string]interface{}, len(msgMap))
-		for k, v := range msgMap {
-			newMsg[k] = v
-		}
+		newMsg := make(map[string]any, len(msgMap))
+		maps.Copy(newMsg, msgMap)
 
 		role, _ := newMsg["role"].(string)
 
@@ -263,8 +249,8 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 			}
 			content := newMsg["content"]
 			newMsg["role"] = "user"
-			newMsg["content"] = []interface{}{
-				map[string]interface{}{
+			newMsg["content"] = []any{
+				map[string]any{
 					"type":        "tool_result",
 					"tool_use_id": toolCallID,
 					"content":     content,
@@ -276,11 +262,11 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 
 		// Handle assistant messages with tool_calls.
 		if role == "assistant" {
-			if toolCalls, ok := newMsg["tool_calls"].([]interface{}); ok && len(toolCalls) > 0 {
+			if toolCalls, ok := newMsg["tool_calls"].([]any); ok && len(toolCalls) > 0 {
 				// Convert tool_calls to tool_use blocks.
-				toolUseBlocks := make([]interface{}, 0, len(toolCalls))
+				toolUseBlocks := make([]any, 0, len(toolCalls))
 				for _, tc := range toolCalls {
-					if tcMap, ok := tc.(map[string]interface{}); ok {
+					if tcMap, ok := tc.(map[string]any); ok {
 						id := ""
 						if idVal, ok := tcMap["id"].(string); ok {
 							id = idVal
@@ -288,7 +274,7 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 						fn := tcMap["function"]
 						name := ""
 						args := "{}"
-						if fnMap, ok := fn.(map[string]interface{}); ok {
+						if fnMap, ok := fn.(map[string]any); ok {
 							if n, ok := fnMap["name"].(string); ok {
 								name = n
 							}
@@ -300,20 +286,20 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 								}
 							}
 						}
-						toolUseBlocks = append(toolUseBlocks, map[string]interface{}{
+						toolUseBlocks = append(toolUseBlocks, map[string]any{
 							"type":  "tool_use",
 							"id":    id,
 							"name":  name,
-							"input": SafeParseJSON(args, map[string]interface{}{}),
+							"input": SafeParseJSON(args, map[string]any{}),
 						})
 					}
 				}
-				if content, ok := newMsg["content"].([]interface{}); ok && len(content) > 0 {
+				if content, ok := newMsg["content"].([]any); ok && len(content) > 0 {
 					// Keep text content as text blocks.
 					for _, c := range content {
-						if cMap, ok := c.(map[string]interface{}); ok {
+						if cMap, ok := c.(map[string]any); ok {
 							if t, ok := cMap["type"].(string); ok && t == "text" {
-								toolUseBlocks = append([]interface{}{c}, toolUseBlocks...)
+								toolUseBlocks = append([]any{c}, toolUseBlocks...)
 							}
 						}
 					}
@@ -326,28 +312,28 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 		}
 
 		// Convert content array to Claude format.
-		if content, ok := newMsg["content"].([]interface{}); ok {
-			newContent := make([]interface{}, 0, len(content))
+		if content, ok := newMsg["content"].([]any); ok {
+			newContent := make([]any, 0, len(content))
 			for _, block := range content {
-				if blockMap, ok := block.(map[string]interface{}); ok {
+				if blockMap, ok := block.(map[string]any); ok {
 					blockType, _ := blockMap["type"].(string)
 					switch blockType {
 					case "text":
-						newContent = append(newContent, map[string]interface{}{
+						newContent = append(newContent, map[string]any{
 							"type": "text",
 							"text": getStringOrDefault(blockMap["text"], ""),
 						})
 					case "image_url":
 						// Convert image_url to image block.
 						imageURL := ""
-						if iu, ok := blockMap["image_url"].(map[string]interface{}); ok {
+						if iu, ok := blockMap["image_url"].(map[string]any); ok {
 							if url, ok := iu["url"].(string); ok {
 								imageURL = url
 							}
 						}
-						newContent = append(newContent, map[string]interface{}{
+						newContent = append(newContent, map[string]any{
 							"type": "image",
-							"source": map[string]interface{}{
+							"source": map[string]any{
 								"type":       "base64",
 								"media_type": "image/jpeg",
 								"data":       imageURL, // Note: would need actual base64 conversion
@@ -356,7 +342,7 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 					case "file":
 						// Convert file to document block.
 						fileData := blockMap["file"]
-						newContent = append(newContent, map[string]interface{}{
+						newContent = append(newContent, map[string]any{
 							"type":   "document",
 							"source": fileData,
 						})
@@ -377,30 +363,30 @@ func PrepareClaudeRequest(body map[string]interface{}) map[string]interface{} {
 
 // EnforceCacheControlBlockLimit enforces the cache control block limit for Claude.
 // Kept in sync with open-sse/translator/helpers/claudeHelper.ts enforceCacheControlBlockLimit.
-func EnforceCacheControlBlockLimit(body map[string]interface{}, maxBlocks int) {
-	marked := make([]map[string]interface{}, 0)
-	addMarked := func(value interface{}) {
-		block, ok := value.(map[string]interface{})
+func EnforceCacheControlBlockLimit(body map[string]any, maxBlocks int) {
+	marked := make([]map[string]any, 0)
+	addMarked := func(value any) {
+		block, ok := value.(map[string]any)
 		if !ok || !isTruthy(block["cache_control"]) {
 			return
 		}
 		marked = append(marked, block)
 	}
 
-	if system, ok := body["system"].([]interface{}); ok {
+	if system, ok := body["system"].([]any); ok {
 		for _, block := range system {
 			addMarked(block)
 		}
 	}
-	if tools, ok := body["tools"].([]interface{}); ok {
+	if tools, ok := body["tools"].([]any); ok {
 		for _, block := range tools {
 			addMarked(block)
 		}
 	}
-	if messages, ok := body["messages"].([]interface{}); ok {
+	if messages, ok := body["messages"].([]any); ok {
 		for _, message := range messages {
-			if msg, ok := message.(map[string]interface{}); ok {
-				if content, ok := msg["content"].([]interface{}); ok {
+			if msg, ok := message.(map[string]any); ok {
+				if content, ok := msg["content"].([]any); ok {
 					for _, block := range content {
 						addMarked(block)
 					}
@@ -414,7 +400,7 @@ func EnforceCacheControlBlockLimit(body map[string]interface{}, maxBlocks int) {
 	}
 }
 
-func isTruthy(value interface{}) bool {
+func isTruthy(value any) bool {
 	if value == nil {
 		return false
 	}

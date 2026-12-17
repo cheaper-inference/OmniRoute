@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"omniroute/internal/translator"
@@ -18,13 +20,19 @@ const (
 	copilotReasoningSummaryMarker = "_omnirouteCopilotReasoningSummary"
 )
 
+var (
+	claudeStubToolNameRegex  = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
+	claudeToolNameRegex      = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
+	claudeBase64DataURLRegex = regexp.MustCompile(`^data:([^;]+);base64,([\s\S]+)$`)
+)
+
 // openaiToClaudeRequest translates an OpenAI-format request to Claude format.
 func openaiToClaudeRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
+	credentials map[string]any,
+) (map[string]any, error) {
 	// Check if tool prefix should be disabled
 	disableToolPrefix := false
 	if body["_disableToolPrefix"] == true {
@@ -42,11 +50,11 @@ func openaiToClaudeRequest(
 	// Tool name mapping for Claude OAuth
 	toolNameMap := make(map[string]string)
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"model":      model,
 		"max_tokens": helpers.AdjustMaxTokens(body, helpers.AdjustMaxTokensOptions{HonorExplicitCap: true}),
 		"stream":     stream,
-		"messages":   []interface{}{},
+		"messages":   []any{},
 	}
 
 	// Temperature
@@ -66,7 +74,7 @@ func openaiToClaudeRequest(
 	// Stop sequences
 	stopSequences := []string{}
 	if stop, ok := body["stop"]; ok {
-		if arr, ok := stop.([]interface{}); ok {
+		if arr, ok := stop.([]any); ok {
 			for _, v := range arr {
 				if s, ok := v.(string); ok && s != "" {
 					stopSequences = append(stopSequences, s)
@@ -82,7 +90,7 @@ func openaiToClaudeRequest(
 
 	// Tool choice handling
 	requestedToolChoice := extractAllowedTools(body["tool_choice"])
-	var thinkingToolChoiceMap map[string]interface{}
+	var thinkingToolChoiceMap map[string]any
 	if requestedToolChoice != nil {
 		thinkingToolChoiceMap = convertAllowedToolsChoice(requestedToolChoice)
 	} else {
@@ -101,12 +109,12 @@ func openaiToClaudeRequest(
 
 	// Process messages
 	systemParts := []string{}
-	messages := []interface{}{}
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	messages := []any{}
+	if msgs, ok := body["messages"].([]any); ok {
 		// Extract system messages
-		nonSystemMessages := []interface{}{}
+		nonSystemMessages := []any{}
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := msgMap["role"]
 				if role == "system" || role == "developer" {
 					text := normalizeContentToString(msgMap["content"])
@@ -122,10 +130,10 @@ func openaiToClaudeRequest(
 		// Count tool_use ids for ambiguity detection
 		toolUseIdCounts := make(map[string]int)
 		for _, m := range nonSystemMessages {
-			if msgMap, ok := m.(map[string]interface{}); ok {
-				if toolCalls, ok := msgMap["tool_calls"].([]interface{}); ok {
+			if msgMap, ok := m.(map[string]any); ok {
+				if toolCalls, ok := msgMap["tool_calls"].([]any); ok {
 					for _, tc := range toolCalls {
-						if tcMap, ok := tc.(map[string]interface{}); ok {
+						if tcMap, ok := tc.(map[string]any); ok {
 							if id, ok := tcMap["id"].(string); ok && id != "" {
 								toolUseIdCounts[id]++
 							}
@@ -143,12 +151,12 @@ func openaiToClaudeRequest(
 
 		// Process messages with merging logic
 		var currentRole string
-		var currentParts []interface{}
+		var currentParts []any
 		pendingToolUseIds := []string{}
 
 		flushCurrentMessage := func() {
 			if currentRole != "" && len(currentParts) > 0 {
-				messages = append(messages, map[string]interface{}{
+				messages = append(messages, map[string]any{
 					"role":    currentRole,
 					"content": currentParts,
 				})
@@ -157,7 +165,7 @@ func openaiToClaudeRequest(
 		}
 
 		for _, msg := range nonSystemMessages {
-			msgMap, ok := msg.(map[string]interface{})
+			msgMap, ok := msg.(map[string]any)
 			if !ok {
 				continue
 			}
@@ -177,7 +185,7 @@ func openaiToClaudeRequest(
 				disableToolPrefix,
 				false, // thinkingEnabledForRequest
 				isKimiCoding,
-				map[string]interface{}{
+				map[string]any{
 					"provider":            routedProvider,
 					"model":               model,
 					"disabled":            credentials != nil && credentials["_videoTranscriptSensitive"] == true,
@@ -191,7 +199,7 @@ func openaiToClaudeRequest(
 			if newRole == "assistant" {
 				pendingToolUseIds = nil
 				for _, b := range blocks {
-					if bMap, ok := b.(map[string]interface{}); ok {
+					if bMap, ok := b.(map[string]any); ok {
 						if bMap["type"] == "tool_use" {
 							if id, ok := bMap["id"].(string); ok {
 								pendingToolUseIds = append(pendingToolUseIds, id)
@@ -204,7 +212,7 @@ func openaiToClaudeRequest(
 			hasToolUse := false
 			hasToolResult := false
 			for _, b := range blocks {
-				if bMap, ok := b.(map[string]interface{}); ok {
+				if bMap, ok := b.(map[string]any); ok {
 					if bMap["type"] == "tool_use" {
 						hasToolUse = true
 					}
@@ -215,10 +223,10 @@ func openaiToClaudeRequest(
 			}
 
 			if hasToolResult {
-				toolResultBlocks := []interface{}{}
-				otherBlocks := []interface{}{}
+				toolResultBlocks := []any{}
+				otherBlocks := []any{}
 				for _, b := range blocks {
-					if bMap, ok := b.(map[string]interface{}); ok && bMap["type"] == "tool_result" {
+					if bMap, ok := b.(map[string]any); ok && bMap["type"] == "tool_result" {
 						toolResultBlocks = append(toolResultBlocks, b)
 					} else {
 						otherBlocks = append(otherBlocks, b)
@@ -228,7 +236,7 @@ func openaiToClaudeRequest(
 				flushCurrentMessage()
 
 				if len(toolResultBlocks) > 0 {
-					messages = append(messages, map[string]interface{}{
+					messages = append(messages, map[string]any{
 						"role":    "user",
 						"content": toolResultBlocks,
 					})
@@ -256,11 +264,11 @@ func openaiToClaudeRequest(
 		flushCurrentMessage()
 
 		// Remove assistant messages with empty content
-		filteredMessages := []interface{}{}
+		filteredMessages := []any{}
 		for _, msg := range messages {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				if msgMap["role"] == "assistant" {
-					if content, ok := msgMap["content"].([]interface{}); ok && len(content) == 0 {
+					if content, ok := msgMap["content"].([]any); ok && len(content) == 0 {
 						continue
 					}
 				}
@@ -270,12 +278,12 @@ func openaiToClaudeRequest(
 		messages = mergeAdjacentClaudeMessages(filteredMessages)
 
 		// Add cache_control to last assistant message
-		for i := len(messages) - 1; i >= 0; i-- {
-			if msgMap, ok := messages[i].(map[string]interface{}); ok {
+		for _, message := range slices.Backward(messages) {
+			if msgMap, ok := message.(map[string]any); ok {
 				if msgMap["role"] == "assistant" {
-					if content, ok := msgMap["content"].([]interface{}); ok && len(content) > 0 {
+					if content, ok := msgMap["content"].([]any); ok && len(content) > 0 {
 						lastBlock := content[len(content)-1]
-						if blockMap, ok := lastBlock.(map[string]interface{}); ok {
+						if blockMap, ok := lastBlock.(map[string]any); ok {
 							blockMap["cache_control"] = createClaudeTailCacheControl(routedProvider)
 						}
 						break
@@ -285,14 +293,14 @@ func openaiToClaudeRequest(
 
 			userTurns := make([]int, 0)
 			for i, value := range messages {
-				if message, ok := value.(map[string]interface{}); ok && message["role"] == "user" {
+				if message, ok := value.(map[string]any); ok && message["role"] == "user" {
 					userTurns = append(userTurns, i)
 				}
 			}
 			if len(userTurns) >= 2 {
-				if message, ok := messages[userTurns[len(userTurns)-2]].(map[string]interface{}); ok {
-					if content, ok := message["content"].([]interface{}); ok && len(content) > 0 {
-						if block, ok := content[len(content)-1].(map[string]interface{}); ok {
+				if message, ok := messages[userTurns[len(userTurns)-2]].(map[string]any); ok {
+					if content, ok := message["content"].([]any); ok && len(content) > 0 {
+						if block, ok := content[len(content)-1].(map[string]any); ok {
 							block["cache_control"] = createClaudeTailCacheControl(routedProvider)
 						}
 					}
@@ -305,10 +313,10 @@ func openaiToClaudeRequest(
 
 	// Tools
 	allowedTools := extractAllowedTools(body["tool_choice"])
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		translatedTools := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		translatedTools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				toolData := unwrapOpenAIToolDefinition(toolMap)
 				originalName := ""
 				if n, ok := toolData["name"].(string); ok {
@@ -328,22 +336,22 @@ func openaiToClaudeRequest(
 					rawSchema = toolData["input_schema"]
 				}
 				if rawSchema == nil {
-					rawSchema = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}, "required": []interface{}{}}
+					rawSchema = map[string]any{"type": "object", "properties": map[string]any{}, "required": []any{}}
 				}
 
-				schemaMap, ok := rawSchema.(map[string]interface{})
+				schemaMap, ok := rawSchema.(map[string]any)
 				if !ok {
-					schemaMap = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}, "required": []interface{}{}}
+					schemaMap = map[string]any{"type": "object", "properties": map[string]any{}, "required": []any{}}
 				}
 
 				// Ensure properties exists for object type
 				if schemaMap["type"] == "object" && schemaMap["properties"] == nil {
-					schemaMap["properties"] = map[string]interface{}{}
+					schemaMap["properties"] = map[string]any{}
 				}
 
 				normalizedSchema := normalizeClaudeToolInputSchema(schemaMap)
 
-				toolEntry := map[string]interface{}{
+				toolEntry := map[string]any{
 					"name":         toolName,
 					"description":  toolData["description"],
 					"input_schema": normalizedSchema,
@@ -357,9 +365,9 @@ func openaiToClaudeRequest(
 		}
 
 		// Filter out tools with empty names
-		filteredTools := []interface{}{}
+		filteredTools := []any{}
 		for _, tool := range translatedTools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				if name, ok := toolMap["name"].(string); ok && strings.TrimSpace(name) != "" {
 					filteredTools = append(filteredTools, tool)
 				}
@@ -369,7 +377,7 @@ func openaiToClaudeRequest(
 
 		// Filter by allowed_tools
 		if allowedTools != nil {
-			originalNameOf := func(tool map[string]interface{}) string {
+			originalNameOf := func(tool map[string]any) string {
 				if disableToolPrefix {
 					return tool["name"].(string)
 				}
@@ -378,10 +386,10 @@ func openaiToClaudeRequest(
 				}
 				return tool["name"].(string)
 			}
-			allowed := []interface{}{}
+			allowed := []any{}
 			kept := []string{}
 			for _, tool := range filteredTools {
-				if toolMap, ok := tool.(map[string]interface{}); ok {
+				if toolMap, ok := tool.(map[string]any); ok {
 					if allowedTools.Names[originalNameOf(toolMap)] {
 						allowed = append(allowed, tool)
 						kept = append(kept, originalNameOf(toolMap))
@@ -395,9 +403,9 @@ func openaiToClaudeRequest(
 		}
 
 		// Cache breakpoint on last non-defer-loading tool
-		if toolsArr, ok := result["tools"].([]interface{}); ok {
-			for i := len(toolsArr) - 1; i >= 0; i-- {
-				if toolMap, ok := toolsArr[i].(map[string]interface{}); ok {
+		if toolsArr, ok := result["tools"].([]any); ok {
+			for _, t := range slices.Backward(toolsArr) {
+				if toolMap, ok := t.(map[string]any); ok {
 					if toolMap["defer_loading"] != true {
 						toolMap["cache_control"] = createDefaultClaudeCacheControl(routedProvider)
 						break
@@ -415,7 +423,7 @@ func openaiToClaudeRequest(
 	}
 
 	// Use prefixed name for forced tool
-	if forced, ok := result["tool_choice"].(map[string]interface{}); ok {
+	if forced, ok := result["tool_choice"].(map[string]any); ok {
 		if forced["type"] == "tool" {
 			if name, ok := forced["name"].(string); ok {
 				prefixedForced := claudeToolName(name, false)
@@ -428,12 +436,12 @@ func openaiToClaudeRequest(
 
 	// parallel_tool_calls
 	if body["parallel_tool_calls"] == false {
-		if tools, ok := result["tools"].([]interface{}); ok && len(tools) > 0 {
+		if tools, ok := result["tools"].([]any); ok && len(tools) > 0 {
 			choice := result["tool_choice"]
 			if choice == nil {
-				choice = map[string]interface{}{"type": "auto"}
+				choice = map[string]any{"type": "auto"}
 			}
-			if choiceMap, ok := choice.(map[string]interface{}); ok {
+			if choiceMap, ok := choice.(map[string]any); ok {
 				if choiceMap["type"] != "none" {
 					choiceMap["disable_parallel_tool_use"] = true
 					result["tool_choice"] = choiceMap
@@ -443,16 +451,16 @@ func openaiToClaudeRequest(
 	}
 
 	// Stub tools for history with tool_use but no tools declared
-	if tools, ok := result["tools"].([]interface{}); ok && len(tools) == 0 {
+	if tools, ok := result["tools"].([]any); ok && len(tools) == 0 {
 		stubNames := make(map[string]bool)
 		for _, msg := range messages {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
-				if content, ok := msgMap["content"].([]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
+				if content, ok := msgMap["content"].([]any); ok {
 					for _, block := range content {
-						if blockMap, ok := block.(map[string]interface{}); ok {
+						if blockMap, ok := block.(map[string]any); ok {
 							if blockMap["type"] == "tool_use" {
 								if name, ok := blockMap["name"].(string); ok {
-									if matched, _ := regexp.MatchString(`^[a-zA-Z0-9_-]{1,128}$`, name); matched {
+									if claudeStubToolNameRegex.MatchString(name) {
 										stubNames[name] = true
 									}
 								}
@@ -463,24 +471,24 @@ func openaiToClaudeRequest(
 			}
 		}
 		if len(stubNames) > 0 {
-			stubTools := []interface{}{}
+			stubTools := []any{}
 			for name := range stubNames {
-				stubTools = append(stubTools, map[string]interface{}{
+				stubTools = append(stubTools, map[string]any{
 					"name":         name,
 					"description":  "Called earlier in this conversation; not available now.",
-					"input_schema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
+					"input_schema": map[string]any{"type": "object", "properties": map[string]any{}},
 				})
 			}
 			result["tools"] = stubTools
-			result["tool_choice"] = map[string]interface{}{"type": "none"}
+			result["tool_choice"] = map[string]any{"type": "none"}
 		}
 	}
 
 	// response_format
-	if rf, ok := body["response_format"].(map[string]interface{}); ok {
+	if rf, ok := body["response_format"].(map[string]any); ok {
 		if rf["type"] == "json_schema" {
-			if schema, ok := rf["json_schema"].(map[string]interface{}); ok {
-				if s, ok := schema["schema"].(map[string]interface{}); ok {
+			if schema, ok := rf["json_schema"].(map[string]any); ok {
+				if s, ok := schema["schema"].(map[string]any); ok {
 					schemaJSON, _ := json.MarshalIndent(s, "", "  ")
 					systemParts = append(systemParts,
 						"You must respond with valid JSON that strictly follows this JSON schema:\n```json\n"+string(schemaJSON)+"\n```\nRespond ONLY with the JSON object, no other text and no markdown code fences.")
@@ -495,30 +503,30 @@ func openaiToClaudeRequest(
 	// System messages
 	if len(systemParts) > 0 {
 		systemText := strings.Join(systemParts, "\n")
-		systemBlock := map[string]interface{}{
+		systemBlock := map[string]any{
 			"type":          "text",
 			"text":          systemText,
 			"cache_control": createDefaultClaudeCacheControl(routedProvider),
 		}
 		if bodySystem, ok := body["system"]; ok {
-			if sysArr, ok := bodySystem.([]interface{}); ok {
+			if sysArr, ok := bodySystem.([]any); ok {
 				result["system"] = append(sysArr, systemBlock)
 			} else if sysStr, ok := bodySystem.(string); ok && sysStr != "" {
-				result["system"] = []interface{}{
-					map[string]interface{}{"type": "text", "text": sysStr},
+				result["system"] = []any{
+					map[string]any{"type": "text", "text": sysStr},
 					systemBlock,
 				}
 			} else {
-				result["system"] = []interface{}{systemBlock}
+				result["system"] = []any{systemBlock}
 			}
 		} else {
-			result["system"] = []interface{}{systemBlock}
+			result["system"] = []any{systemBlock}
 		}
 	} else if body["system"] != nil {
-		if sysArr, ok := body["system"].([]interface{}); ok {
+		if sysArr, ok := body["system"].([]any); ok {
 			result["system"] = sysArr
 		} else if sysStr, ok := body["system"].(string); ok && sysStr != "" {
-			result["system"] = []interface{}{map[string]interface{}{"type": "text", "text": sysStr}}
+			result["system"] = []any{map[string]any{"type": "text", "text": sysStr}}
 		}
 	}
 
@@ -529,11 +537,11 @@ func openaiToClaudeRequest(
 
 	// Empty messages guard
 	if len(messages) == 0 {
-		result["messages"] = []interface{}{
-			map[string]interface{}{
+		result["messages"] = []any{
+			map[string]any{
 				"role": "user",
-				"content": []interface{}{
-					map[string]interface{}{"type": "text", "text": "."},
+				"content": []any{
+					map[string]any{"type": "text", "text": "."},
 				},
 			},
 		}
@@ -567,8 +575,7 @@ func claudeToolName(name string, disablePrefix bool) string {
 }
 
 func isValidClaudeToolName(name string) bool {
-	matched, _ := regexp.MatchString(`^[a-zA-Z0-9_-]+$`, name)
-	return matched
+	return claudeToolNameRegex.MatchString(name)
 }
 
 // extractAllowedTools extracts allowed tools from tool_choice.
@@ -578,11 +585,11 @@ type AllowedTools struct {
 	Kept     []string
 }
 
-func extractAllowedTools(choice interface{}) *AllowedTools {
+func extractAllowedTools(choice any) *AllowedTools {
 	if choice == nil {
 		return nil
 	}
-	choiceMap, ok := choice.(map[string]interface{})
+	choiceMap, ok := choice.(map[string]any)
 	if !ok {
 		return nil
 	}
@@ -593,16 +600,16 @@ func extractAllowedTools(choice interface{}) *AllowedTools {
 	if spec == nil {
 		spec = choiceMap
 	}
-	specMap, ok := spec.(map[string]interface{})
+	specMap, ok := spec.(map[string]any)
 	if !ok {
 		return nil
 	}
 	names := make(map[string]bool)
-	if tools, ok := specMap["tools"].([]interface{}); ok {
+	if tools, ok := specMap["tools"].([]any); ok {
 		for _, entry := range tools {
-			if entryMap, ok := entry.(map[string]interface{}); ok {
+			if entryMap, ok := entry.(map[string]any); ok {
 				var name string
-				if fn, ok := entryMap["function"].(map[string]interface{}); ok {
+				if fn, ok := entryMap["function"].(map[string]any); ok {
 					if n, ok := fn["name"].(string); ok {
 						name = strings.TrimSpace(n)
 					}
@@ -622,76 +629,76 @@ func extractAllowedTools(choice interface{}) *AllowedTools {
 	return &AllowedTools{Required: required, Names: names}
 }
 
-func convertAllowedToolsChoice(allowed *AllowedTools) map[string]interface{} {
+func convertAllowedToolsChoice(allowed *AllowedTools) map[string]any {
 	if !allowed.Required {
-		return map[string]interface{}{"type": "auto"}
+		return map[string]any{"type": "auto"}
 	}
 	if len(allowed.Kept) == 1 {
-		return map[string]interface{}{"type": "tool", "name": allowed.Kept[0]}
+		return map[string]any{"type": "tool", "name": allowed.Kept[0]}
 	}
-	return map[string]interface{}{"type": claudeToolChoiceRequired}
+	return map[string]any{"type": claudeToolChoiceRequired}
 }
 
-func convertOpenAIToolChoice(choice interface{}) map[string]interface{} {
+func convertOpenAIToolChoice(choice any) map[string]any {
 	if choice == nil {
-		return map[string]interface{}{"type": "auto"}
+		return map[string]any{"type": "auto"}
 	}
-	if choiceMap, ok := choice.(map[string]interface{}); ok {
+	if choiceMap, ok := choice.(map[string]any); ok {
 		if t, ok := choiceMap["type"].(string); ok {
 			if t == "function" {
-				if fn, ok := choiceMap["function"].(map[string]interface{}); ok {
+				if fn, ok := choiceMap["function"].(map[string]any); ok {
 					if name, ok := fn["name"].(string); ok {
-						return map[string]interface{}{"type": "tool", "name": name}
+						return map[string]any{"type": "tool", "name": name}
 					}
 				}
 			}
 			if t == "auto" {
-				return map[string]interface{}{"type": "auto"}
+				return map[string]any{"type": "auto"}
 			}
 			if t == "none" {
-				return map[string]interface{}{"type": "none"}
+				return map[string]any{"type": "none"}
 			}
 			if t == "required" || t == "any" {
-				return map[string]interface{}{"type": claudeToolChoiceRequired}
+				return map[string]any{"type": claudeToolChoiceRequired}
 			}
 			if t == "tool" {
 				if name, ok := choiceMap["name"].(string); ok {
-					return map[string]interface{}{"type": "tool", "name": name}
+					return map[string]any{"type": "tool", "name": name}
 				}
 			}
-			return map[string]interface{}{"type": "auto"}
+			return map[string]any{"type": "auto"}
 		}
 	}
 	if s, ok := choice.(string); ok {
 		if s == "auto" {
-			return map[string]interface{}{"type": "auto"}
+			return map[string]any{"type": "auto"}
 		}
 		if s == "none" {
-			return map[string]interface{}{"type": "none"}
+			return map[string]any{"type": "none"}
 		}
 		if s == "required" {
-			return map[string]interface{}{"type": claudeToolChoiceRequired}
+			return map[string]any{"type": claudeToolChoiceRequired}
 		}
 	}
-	if choiceMap, ok := choice.(map[string]interface{}); ok {
-		if fn, ok := choiceMap["function"].(map[string]interface{}); ok {
+	if choiceMap, ok := choice.(map[string]any); ok {
+		if fn, ok := choiceMap["function"].(map[string]any); ok {
 			if name, ok := fn["name"].(string); ok {
-				return map[string]interface{}{"type": "tool", "name": name}
+				return map[string]any{"type": "tool", "name": name}
 			}
 		}
 	}
-	return map[string]interface{}{"type": "auto"}
+	return map[string]any{"type": "auto"}
 }
 
 // unwrapOpenAIToolDefinition unwraps various tool definition formats.
-func unwrapOpenAIToolDefinition(tool map[string]interface{}) map[string]interface{} {
+func unwrapOpenAIToolDefinition(tool map[string]any) map[string]any {
 	// Check for function wrapper
-	if fn, ok := tool["function"].(map[string]interface{}); ok {
+	if fn, ok := tool["function"].(map[string]any); ok {
 		return fn
 	}
 	// Check for custom tool
 	if tool["type"] == "custom" {
-		if custom, ok := tool["custom"].(map[string]interface{}); ok {
+		if custom, ok := tool["custom"].(map[string]any); ok {
 			return custom
 		}
 	}
@@ -700,17 +707,17 @@ func unwrapOpenAIToolDefinition(tool map[string]interface{}) map[string]interfac
 }
 
 // normalizeContentToString converts content to string.
-func normalizeContentToString(content interface{}) string {
+func normalizeContentToString(content any) string {
 	if content == nil {
 		return ""
 	}
 	if s, ok := content.(string); ok {
 		return s
 	}
-	if arr, ok := content.([]interface{}); ok {
+	if arr, ok := content.([]any); ok {
 		texts := []string{}
 		for _, block := range arr {
-			if blockMap, ok := block.(map[string]interface{}); ok {
+			if blockMap, ok := block.(map[string]any); ok {
 				if blockMap["type"] == "text" {
 					if text, ok := blockMap["text"].(string); ok {
 						texts = append(texts, text)
@@ -725,16 +732,16 @@ func normalizeContentToString(content interface{}) string {
 
 // getContentBlocksFromMessage extracts content blocks from a message.
 func getContentBlocksFromMessage(
-	msg map[string]interface{},
+	msg map[string]any,
 	toolNameMap map[string]string,
 	disableToolPrefix bool,
 	thinkingEnabledForRequest bool,
 	isKimiCoding bool,
-	thinkingBinding map[string]interface{},
+	thinkingBinding map[string]any,
 	pendingToolUseIds []string,
 	thinkingTypeForRequest string,
-) []interface{} {
-	blocks := []interface{}{}
+) []any {
+	blocks := []any{}
 
 	role := ""
 	if r, ok := msg["role"].(string); ok {
@@ -752,7 +759,7 @@ func getContentBlocksFromMessage(
 		}
 
 		content := msg["content"]
-		if arr, ok := content.([]interface{}); ok {
+		if arr, ok := content.([]any); ok {
 			content = stripEmptyTextBlocks(arr)
 		}
 
@@ -763,7 +770,7 @@ func getContentBlocksFromMessage(
 			toolResultCacheControl = hoisted.CacheControl
 		}
 
-		block := map[string]interface{}{
+		block := map[string]any{
 			"type":        "tool_result",
 			"tool_use_id": sanitizedToolUseID,
 			"content":     hoisted.Content,
@@ -786,22 +793,20 @@ func getContentBlocksFromMessage(
 		}
 		if s, ok := content.(string); ok {
 			if s != "" {
-				blocks = append(blocks, map[string]interface{}{"type": "text", "text": s})
+				blocks = append(blocks, map[string]any{"type": "text", "text": s})
 			}
-		} else if arr, ok := content.([]interface{}); ok {
+		} else if arr, ok := content.([]any); ok {
 			for _, part := range arr {
-				if partMap, ok := part.(map[string]interface{}); ok {
+				if partMap, ok := part.(map[string]any); ok {
 					partType := ""
 					if t, ok := partMap["type"].(string); ok {
 						partType = t
 					}
 					if partType == "text" {
 						if text, ok := partMap["text"].(string); ok && text != "" {
-							block := map[string]interface{}{"type": "text", "text": text}
+							block := map[string]any{"type": "text", "text": text}
 							if cacheMarker := userTextCacheMarker(partMap, thinkingBinding); cacheMarker != nil {
-								for k, v := range cacheMarker {
-									block[k] = v
-								}
+								maps.Copy(block, cacheMarker)
 							}
 							blocks = append(blocks, block)
 						}
@@ -815,7 +820,7 @@ func getContentBlocksFromMessage(
 							continue
 						}
 						resultContent := partMap["content"]
-						if arr, ok := resultContent.([]interface{}); ok {
+						if arr, ok := resultContent.([]any); ok {
 							resultContent = stripEmptyTextBlocks(arr)
 						}
 
@@ -825,7 +830,7 @@ func getContentBlocksFromMessage(
 							partCacheControl = hoisted.CacheControl
 						}
 
-						block := map[string]interface{}{
+						block := map[string]any{
 							"type":        "tool_result",
 							"tool_use_id": sanitizedToolUseID,
 							"content":     hoisted.Content,
@@ -844,7 +849,7 @@ func getContentBlocksFromMessage(
 						}
 					} else if partType == "file" {
 						fileData := partMap["file"]
-						if fileMap, ok := fileData.(map[string]interface{}); ok {
+						if fileMap, ok := fileData.(map[string]any); ok {
 							fileDataStr := ""
 							if fd, ok := fileMap["file_data"].(string); ok {
 								fileDataStr = fd
@@ -852,14 +857,14 @@ func getContentBlocksFromMessage(
 								fileDataStr = fd
 							}
 							if fileDataStr != "" {
-								if match := regexp.MustCompile(`^data:([^;]+);base64,([\s\S]+)$`).FindStringSubmatch(fileDataStr); match != nil {
+								if match := claudeBase64DataURLRegex.FindStringSubmatch(fileDataStr); match != nil {
 									mediaType := match[1]
 									data := strings.ReplaceAll(match[2], "\n", "")
 									data = strings.ReplaceAll(data, " ", "")
 									if mediaType == "application/pdf" {
-										block := map[string]interface{}{
+										block := map[string]any{
 											"type": "document",
-											"source": map[string]interface{}{
+											"source": map[string]any{
 												"type":       "base64",
 												"media_type": mediaType,
 												"data":       data,
@@ -870,9 +875,9 @@ func getContentBlocksFromMessage(
 										}
 										blocks = append(blocks, block)
 									} else if strings.HasPrefix(mediaType, "image/") {
-										blocks = append(blocks, map[string]interface{}{
+										blocks = append(blocks, map[string]any{
 											"type": "image",
-											"source": map[string]interface{}{
+											"source": map[string]any{
 												"type":       "base64",
 												"media_type": mediaType,
 												"data":       data,
@@ -880,9 +885,9 @@ func getContentBlocksFromMessage(
 										})
 									}
 								} else if strings.HasPrefix(fileDataStr, "http://") || strings.HasPrefix(fileDataStr, "https://") {
-									block := map[string]interface{}{
+									block := map[string]any{
 										"type":   "document",
-										"source": map[string]interface{}{"type": "url", "url": fileDataStr},
+										"source": map[string]any{"type": "url", "url": fileDataStr},
 									}
 									if filename, ok := fileMap["filename"].(string); ok {
 										block["title"] = filename
@@ -899,16 +904,16 @@ func getContentBlocksFromMessage(
 	}
 
 	if role == "assistant" {
-		if content, ok := msg["content"].([]interface{}); ok {
+		if content, ok := msg["content"].([]any); ok {
 			for _, part := range content {
-				if partMap, ok := part.(map[string]interface{}); ok {
+				if partMap, ok := part.(map[string]any); ok {
 					partType := ""
 					if t, ok := partMap["type"].(string); ok {
 						partType = t
 					}
 					if partType == "text" {
 						if text, ok := partMap["text"].(string); ok && text != "" {
-							blocks = append(blocks, map[string]interface{}{"type": "text", "text": text})
+							blocks = append(blocks, map[string]any{"type": "text", "text": text})
 						}
 					} else if partType == "thinking" || partType == "redacted_thinking" {
 						// Drop unsigned thinking blocks
@@ -929,7 +934,7 @@ func getContentBlocksFromMessage(
 						blocks = append(blocks, partMap)
 					} else if partType == "tool_use" {
 						if name, ok := partMap["name"].(string); ok && strings.TrimSpace(name) != "" {
-							blocks = append(blocks, map[string]interface{}{
+							blocks = append(blocks, map[string]any{
 								"type":  "tool_use",
 								"id":    helpers.SanitizeToolId(getStringOrEmpty(partMap["id"])),
 								"name":  name,
@@ -943,9 +948,9 @@ func getContentBlocksFromMessage(
 			text := ""
 			if s, ok := msg["content"].(string); ok {
 				text = s
-			} else if arr, ok := msg["content"].([]interface{}); ok {
+			} else if arr, ok := msg["content"].([]any); ok {
 				for _, c := range arr {
-					if cm, ok := c.(map[string]interface{}); ok {
+					if cm, ok := c.(map[string]any); ok {
 						if cm["type"] == "text" {
 							if t, ok := cm["text"].(string); ok {
 								text += t + "\n"
@@ -956,16 +961,16 @@ func getContentBlocksFromMessage(
 				text = strings.TrimSpace(text)
 			}
 			if text != "" {
-				blocks = append(blocks, map[string]interface{}{"type": "text", "text": text})
+				blocks = append(blocks, map[string]any{"type": "text", "text": text})
 			}
 		}
 
-		if toolCalls, ok := msg["tool_calls"].([]interface{}); ok {
+		if toolCalls, ok := msg["tool_calls"].([]any); ok {
 			for _, tc := range toolCalls {
-				if tcMap, ok := tc.(map[string]interface{}); ok {
+				if tcMap, ok := tc.(map[string]any); ok {
 					if tcMap["type"] == "function" {
 						fn := tcMap["function"]
-						if fnMap, ok := fn.(map[string]interface{}); ok {
+						if fnMap, ok := fn.(map[string]any); ok {
 							fnName := ""
 							if n, ok := fnMap["name"].(string); ok {
 								fnName = strings.TrimSpace(n)
@@ -975,8 +980,8 @@ func getContentBlocksFromMessage(
 							}
 							toolName := claudeToolName(fnName, disableToolPrefix)
 							args := fnMap["arguments"]
-							input := helpers.SafeParseJSON(args, map[string]interface{}{})
-							blocks = append(blocks, map[string]interface{}{
+							input := helpers.SafeParseJSON(args, map[string]any{})
+							blocks = append(blocks, map[string]any{
 								"type":  "tool_use",
 								"id":    helpers.SanitizeToolId(getStringOrEmpty(tcMap["id"])),
 								"name":  toolName,
@@ -994,7 +999,7 @@ func getContentBlocksFromMessage(
 	return blocks
 }
 
-func getStringOrEmpty(v interface{}) string {
+func getStringOrEmpty(v any) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
@@ -1002,10 +1007,10 @@ func getStringOrEmpty(v interface{}) string {
 }
 
 // userTextCacheMarker returns cache_control marker for user text parts.
-func userTextCacheMarker(part map[string]interface{}, binding map[string]interface{}) map[string]interface{} {
+func userTextCacheMarker(part map[string]any, binding map[string]any) map[string]any {
 	if binding["provider"] == "digitalocean" {
 		if cc, ok := part["cache_control"]; ok {
-			return map[string]interface{}{"cache_control": cc}
+			return map[string]any{"cache_control": cc}
 		}
 	}
 	return nil
@@ -1013,23 +1018,23 @@ func userTextCacheMarker(part map[string]interface{}, binding map[string]interfa
 
 // hoistNestedToolResultCacheControl hoists cache_control from tool_result content.
 type hoistedResult struct {
-	Content      interface{}
-	CacheControl interface{}
+	Content      any
+	CacheControl any
 }
 
-func hoistNestedToolResultCacheControl(content interface{}) hoistedResult {
-	if arr, ok := content.([]interface{}); ok {
-		var cacheControl interface{}
+func hoistNestedToolResultCacheControl(content any) hoistedResult {
+	if arr, ok := content.([]any); ok {
+		var cacheControl any
 		found := false
-		cleaned := make([]interface{}, len(arr))
+		cleaned := make([]any, len(arr))
 		for i, block := range arr {
-			if blockMap, ok := block.(map[string]interface{}); ok {
+			if blockMap, ok := block.(map[string]any); ok {
 				if _, hasCC := blockMap["cache_control"]; hasCC {
 					found = true
 					if cacheControl == nil {
 						cacheControl = blockMap["cache_control"]
 					}
-					newBlock := make(map[string]interface{}, len(blockMap))
+					newBlock := make(map[string]any, len(blockMap))
 					for k, v := range blockMap {
 						if k != "cache_control" {
 							newBlock[k] = v
@@ -1050,10 +1055,10 @@ func hoistNestedToolResultCacheControl(content interface{}) hoistedResult {
 }
 
 // stripEmptyTextBlocks removes empty text blocks.
-func stripEmptyTextBlocks(content []interface{}) []interface{} {
-	result := []interface{}{}
+func stripEmptyTextBlocks(content []any) []any {
+	result := []any{}
 	for _, block := range content {
-		if blockMap, ok := block.(map[string]interface{}); ok {
+		if blockMap, ok := block.(map[string]any); ok {
 			if blockMap["type"] == "text" {
 				text := ""
 				if t, ok := blockMap["text"].(string); ok {
@@ -1064,7 +1069,7 @@ func stripEmptyTextBlocks(content []interface{}) []interface{} {
 				}
 			}
 			if blockMap["type"] == "tool_result" {
-				if nestedContent, ok := blockMap["content"].([]interface{}); ok {
+				if nestedContent, ok := blockMap["content"].([]any); ok {
 					blockMap["content"] = stripEmptyTextBlocks(nestedContent)
 				}
 			}
@@ -1074,30 +1079,28 @@ func stripEmptyTextBlocks(content []interface{}) []interface{} {
 	return result
 }
 
-func createClaudeTailCacheControl(provider string) map[string]interface{} {
-	return map[string]interface{}{"type": "ephemeral"}
+func createClaudeTailCacheControl(provider string) map[string]any {
+	return map[string]any{"type": "ephemeral"}
 }
 
-func createDefaultClaudeCacheControl(provider string) map[string]interface{} {
-	return map[string]interface{}{"type": "ephemeral", "ttl": "1h"}
+func createDefaultClaudeCacheControl(provider string) map[string]any {
+	return map[string]any{"type": "ephemeral", "ttl": "1h"}
 }
 
-func normalizeClaudeToolInputSchema(schema map[string]interface{}) map[string]interface{} {
+func normalizeClaudeToolInputSchema(schema map[string]any) map[string]any {
 	// Simplified normalization - remove unsupported keys
-	result := make(map[string]interface{}, len(schema))
-	for k, v := range schema {
-		result[k] = v
-	}
+	result := make(map[string]any, len(schema))
+	maps.Copy(result, schema)
 	// Ensure properties exists for object type
 	if result["type"] == "object" && result["properties"] == nil {
-		result["properties"] = map[string]interface{}{}
+		result["properties"] = map[string]any{}
 	}
 	return result
 }
 
-func openAIImagePartToClaudeBlock(part map[string]interface{}) map[string]interface{} {
+func openAIImagePartToClaudeBlock(part map[string]any) map[string]any {
 	imageURL := ""
-	if iu, ok := part["image_url"].(map[string]interface{}); ok {
+	if iu, ok := part["image_url"].(map[string]any); ok {
 		if url, ok := iu["url"].(string); ok {
 			imageURL = url
 		}
@@ -1107,13 +1110,13 @@ func openAIImagePartToClaudeBlock(part map[string]interface{}) map[string]interf
 	}
 	// Check if it's a data URL
 	if strings.HasPrefix(imageURL, "data:") {
-		if match := regexp.MustCompile(`^data:([^;]+);base64,([\s\S]+)$`).FindStringSubmatch(imageURL); match != nil {
+		if match := claudeBase64DataURLRegex.FindStringSubmatch(imageURL); match != nil {
 			mediaType := match[1]
 			data := strings.ReplaceAll(match[2], "\n", "")
 			data = strings.ReplaceAll(data, " ", "")
-			return map[string]interface{}{
+			return map[string]any{
 				"type": "image",
-				"source": map[string]interface{}{
+				"source": map[string]any{
 					"type":       "base64",
 					"media_type": mediaType,
 					"data":       data,
@@ -1122,9 +1125,9 @@ func openAIImagePartToClaudeBlock(part map[string]interface{}) map[string]interf
 		}
 	}
 	// URL-based image
-	return map[string]interface{}{
+	return map[string]any{
 		"type": "image",
-		"source": map[string]interface{}{
+		"source": map[string]any{
 			"type": "url",
 			"url":  imageURL,
 		},
@@ -1141,46 +1144,42 @@ func resolveToolResultId(toolCallID string, pendingToolUseIds []string) string {
 	return ""
 }
 
-func mergeAdjacentClaudeMessages(messages []interface{}) []interface{} {
-	merged := make([]interface{}, 0, len(messages))
+func mergeAdjacentClaudeMessages(messages []any) []any {
+	merged := make([]any, 0, len(messages))
 	for _, value := range messages {
-		message, ok := value.(map[string]interface{})
+		message, ok := value.(map[string]any)
 		if !ok {
 			continue
 		}
-		content, ok := message["content"].([]interface{})
+		content, ok := message["content"].([]any)
 		if !ok {
 			if text, ok := message["content"].(string); ok {
-				content = []interface{}{map[string]interface{}{"type": "text", "text": text}}
+				content = []any{map[string]any{"type": "text", "text": text}}
 			}
 		}
 
 		if len(merged) == 0 {
-			copy := make(map[string]interface{}, len(message))
-			for key, value := range message {
-				copy[key] = value
-			}
+			copy := make(map[string]any, len(message))
+			maps.Copy(copy, message)
 			copy["content"] = content
 			merged = append(merged, copy)
 			continue
 		}
 
-		last := merged[len(merged)-1].(map[string]interface{})
+		last := merged[len(merged)-1].(map[string]any)
 		if last["role"] != message["role"] {
-			copy := make(map[string]interface{}, len(message))
-			for key, value := range message {
-				copy[key] = value
-			}
+			copy := make(map[string]any, len(message))
+			maps.Copy(copy, message)
 			copy["content"] = content
 			merged = append(merged, copy)
 			continue
 		}
 
-		lastContent, _ := last["content"].([]interface{})
-		toolResults := make([]interface{}, 0, len(lastContent)+len(content))
-		otherContent := make([]interface{}, 0, len(lastContent)+len(content))
+		lastContent, _ := last["content"].([]any)
+		toolResults := make([]any, 0, len(lastContent)+len(content))
+		otherContent := make([]any, 0, len(lastContent)+len(content))
 		for _, block := range append(lastContent, content...) {
-			if blockMap, ok := block.(map[string]interface{}); ok && blockMap["type"] == "tool_result" {
+			if blockMap, ok := block.(map[string]any); ok && blockMap["type"] == "tool_result" {
 				toolResults = append(toolResults, block)
 			} else {
 				otherContent = append(otherContent, block)

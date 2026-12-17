@@ -3,6 +3,7 @@
 package resilience
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,12 +19,12 @@ import (
 
 // DedupConfig holds configuration for request deduplication.
 type DedupConfig struct {
-	Enabled            bool
-	MaxTemperature     float64
-	Timeout            time.Duration
-	MaxInFlight        int
-	ReplayCacheSize    int
-	ReplayCacheTTL     time.Duration
+	Enabled         bool
+	MaxTemperature  float64
+	Timeout         time.Duration
+	MaxInFlight     int
+	ReplayCacheSize int
+	ReplayCacheTTL  time.Duration
 }
 
 // DefaultDedupConfig returns the default deduplication configuration.
@@ -40,19 +41,19 @@ func DefaultDedupConfig() DedupConfig {
 
 // DedupResult represents the result of a deduplicated request.
 type DedupResult[T any] struct {
-	Result           T
-	WasDeduplicated  bool
-	Hash             string
+	Result          T
+	WasDeduplicated bool
+	Hash            string
 }
 
 // RequestDeduplicator handles request deduplication using singleflight and replay cache.
 type RequestDeduplicator struct {
-	config        DedupConfig
-	inflight      *singleflight.Group
-	replayCache   *lru.Cache[string, *cachedResponse]
+	config         DedupConfig
+	inflight       *singleflight.Group
+	replayCache    *lru.Cache[string, *cachedResponse]
 	replayCacheTTL time.Duration
-	mu            sync.Mutex
-	inflightKeys  map[string]bool // Track keys for size limiting
+	mu             sync.Mutex
+	inflightKeys   map[string]bool // Track keys for size limiting
 }
 
 // cachedResponse holds a cached response with expiration.
@@ -89,41 +90,34 @@ func NewRequestDeduplicator(config DedupConfig) *RequestDeduplicator {
 // response_format, top_p, frequency_penalty, presence_penalty, tenantId.
 // Excludes: stream, user, metadata.
 func ComputeRequestHash(requestBody []byte, tenantId string) (string, error) {
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.Unmarshal(requestBody, &body); err != nil {
 		return "", fmt.Errorf("failed to unmarshal request body: %w", err)
 	}
 
-	canonical := map[string]interface{}{
-		"model":               body["model"],
-		"messages":            extractPromptContent(body),
-		"system":              extractSystemContent(body),
-		"temperature":         getFloatOrDefault(body, "temperature", 1.0),
-		"tools":               body["tools"],
-		"tool_choice":         body["tool_choice"],
-		"max_tokens":          body["max_tokens"],
+	canonical := map[string]any{
+		"model":                 body["model"],
+		"messages":              extractPromptContent(body),
+		"system":                extractSystemContent(body),
+		"temperature":           getFloatOrDefault(body, "temperature", 1.0),
+		"tools":                 body["tools"],
+		"tool_choice":           body["tool_choice"],
+		"max_tokens":            body["max_tokens"],
 		"max_completion_tokens": body["max_completion_tokens"],
-		"max_output_tokens":   body["max_output_tokens"],
-		"response_format":     body["response_format"],
-		"top_p":               body["top_p"],
-		"frequency_penalty":   body["frequency_penalty"],
-		"presence_penalty":    body["presence_penalty"],
+		"max_output_tokens":     body["max_output_tokens"],
+		"response_format":       body["response_format"],
+		"top_p":                 body["top_p"],
+		"frequency_penalty":     body["frequency_penalty"],
+		"presence_penalty":      body["presence_penalty"],
 	}
 
-	// Add tenantId as prefix if provided
-	var canonicalBytes []byte
-	var err error
+	// Add tenantId if provided
 	if tenantId != "" {
 		canonical["tenant_id"] = tenantId
-		canonicalBytes, err = json.Marshal(canonical)
-		if err != nil {
-			return "", fmt.Errorf("failed to marshal canonical request: %w", err)
-		}
-	} else {
-		canonicalBytes, err = json.Marshal(canonical)
-		if err != nil {
-			return "", fmt.Errorf("failed to marshal canonical request: %w", err)
-		}
+	}
+	canonicalBytes, err := json.Marshal(canonical)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal canonical request: %w", err)
 	}
 
 	hash := sha256.Sum256(canonicalBytes)
@@ -131,7 +125,7 @@ func ComputeRequestHash(requestBody []byte, tenantId string) (string, error) {
 }
 
 // extractPromptContent extracts the prompt content from various request formats.
-func extractPromptContent(body map[string]interface{}) interface{} {
+func extractPromptContent(body map[string]any) any {
 	// OpenAI format
 	if messages, ok := body["messages"]; ok {
 		return messages
@@ -145,16 +139,16 @@ func extractPromptContent(body map[string]interface{}) interface{} {
 		return input
 	}
 	// Antigravity format: { request: { contents, ... } }
-	if request, ok := body["request"].(map[string]interface{}); ok {
+	if request, ok := body["request"].(map[string]any); ok {
 		if contents, ok := request["contents"]; ok {
 			return contents
 		}
 	}
 	// Kiro format: { conversationState: { currentMessage: { userInputMessage: { content } }, history } }
-	if convState, ok := body["conversationState"].(map[string]interface{}); ok {
-		result := map[string]interface{}{}
-		if currentMsg, ok := convState["currentMessage"].(map[string]interface{}); ok {
-			if userInput, ok := currentMsg["userInputMessage"].(map[string]interface{}); ok {
+	if convState, ok := body["conversationState"].(map[string]any); ok {
+		result := map[string]any{}
+		if currentMsg, ok := convState["currentMessage"].(map[string]any); ok {
+			if userInput, ok := currentMsg["userInputMessage"].(map[string]any); ok {
 				if content, ok := userInput["content"]; ok {
 					result["content"] = content
 				}
@@ -171,7 +165,7 @@ func extractPromptContent(body map[string]interface{}) interface{} {
 }
 
 // extractSystemContent extracts system/instruction content from various request formats.
-func extractSystemContent(body map[string]interface{}) interface{} {
+func extractSystemContent(body map[string]any) any {
 	// Claude format
 	if system, ok := body["system"]; ok {
 		return system
@@ -185,7 +179,7 @@ func extractSystemContent(body map[string]interface{}) interface{} {
 		return sysInstr
 	}
 	// Antigravity format: { request: { systemInstruction } }
-	if request, ok := body["request"].(map[string]interface{}); ok {
+	if request, ok := body["request"].(map[string]any); ok {
 		if sysInstr, ok := request["systemInstruction"]; ok {
 			return sysInstr
 		}
@@ -193,7 +187,7 @@ func extractSystemContent(body map[string]interface{}) interface{} {
 	return nil
 }
 
-func getFloatOrDefault(body map[string]interface{}, key string, defaultVal float64) float64 {
+func getFloatOrDefault(body map[string]any, key string, defaultVal float64) float64 {
 	if val, ok := body[key]; ok {
 		switch v := val.(type) {
 		case float64:
@@ -213,7 +207,7 @@ func ShouldDeduplicate(requestBody []byte, config DedupConfig) (bool, error) {
 		return false, nil
 	}
 
-	var body map[string]interface{}
+	var body map[string]any
 	if err := json.Unmarshal(requestBody, &body); err != nil {
 		return false, fmt.Errorf("failed to unmarshal request body: %w", err)
 	}
@@ -237,16 +231,36 @@ func ShouldDeduplicate(requestBody []byte, config DedupConfig) (bool, error) {
 // Returns cached response from replay cache if within TTL.
 // The leader (first caller) gets WasDeduplicated=false, followers get WasDeduplicated=true.
 func (d *RequestDeduplicator) Deduplicate(ctx context.Context, hash string, fn func() ([]byte, int, error)) (DedupResult[[]byte], error) {
+	return d.DeduplicateContext(ctx, hash, func(context.Context) ([]byte, int, error) {
+		return fn()
+	})
+}
+
+// DeduplicateContext executes a request with deduplication and a detached, bounded leader context.
+// The upstream callback receives a context derived via context.WithoutCancel(ctx) with d.config.Timeout,
+// so leader cancellation never aborts coalesced followers.
+// Returned byte slices are cloned via bytes.Clone so callers cannot mutate shared cache entries.
+func (d *RequestDeduplicator) DeduplicateContext(
+	ctx context.Context,
+	hash string,
+	fn func(context.Context) ([]byte, int, error),
+) (DedupResult[[]byte], error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return DedupResult[[]byte]{Hash: hash}, err
+	}
 	if !d.config.Enabled {
-		data, _, err := fn()
-		return DedupResult[[]byte]{Result: data, WasDeduplicated: false, Hash: hash}, err
+		data, _, err := fn(ctx)
+		return DedupResult[[]byte]{Result: bytes.Clone(data), WasDeduplicated: false, Hash: hash}, err
 	}
 
 	// Check replay cache first (check expiresAt on read, no background ticker)
 	if cached, ok := d.replayCache.Get(hash); ok {
 		if time.Now().UnixMilli() < cached.expiresAt {
 			return DedupResult[[]byte]{
-				Result:          cached.data,
+				Result:          bytes.Clone(cached.data),
 				WasDeduplicated: true,
 				Hash:            hash,
 			}, nil
@@ -255,11 +269,9 @@ func (d *RequestDeduplicator) Deduplicate(ctx context.Context, hash string, fn f
 		d.replayCache.Remove(hash)
 	}
 
-	// Use singleflight to deduplicate in-flight requests
+	// Register inflight key before DoChan; the executing leader removes it on completion.
 	d.mu.Lock()
-	// Enforce max in-flight limit
 	if len(d.inflightKeys) >= d.config.MaxInFlight {
-		// Remove oldest key (simple FIFO eviction)
 		for k := range d.inflightKeys {
 			delete(d.inflightKeys, k)
 			break
@@ -268,44 +280,68 @@ func (d *RequestDeduplicator) Deduplicate(ctx context.Context, hash string, fn f
 	d.inflightKeys[hash] = true
 	d.mu.Unlock()
 
-	// Use stack-local executed flag to distinguish leader (false) from followers (true)
-	// This is the race-safe pattern per go-skill/go-concurrency-patterns
+	// Use stack-local executed flag to distinguish leader (true) from followers (false).
 	executed := false
-	result, err, _ := d.inflight.Do(hash, func() (interface{}, error) {
+	ch := d.inflight.DoChan(hash, func() (any, error) {
 		executed = true // Only the leader executes this
-		data, status, err := fn()
+
+		d.mu.Lock()
+		if len(d.inflightKeys) >= d.config.MaxInFlight {
+			for k := range d.inflightKeys {
+				delete(d.inflightKeys, k)
+				break
+			}
+		}
+		d.inflightKeys[hash] = true
+		d.mu.Unlock()
+		defer func() {
+			d.mu.Lock()
+			delete(d.inflightKeys, hash)
+			d.mu.Unlock()
+		}()
+
+		leaderCtx := context.WithoutCancel(ctx)
+		var cancel context.CancelFunc
+		if d.config.Timeout > 0 {
+			leaderCtx, cancel = context.WithTimeout(leaderCtx, d.config.Timeout)
+		} else {
+			leaderCtx, cancel = context.WithCancel(leaderCtx)
+		}
+		defer cancel()
+
+		data, status, err := fn(leaderCtx)
 		if err != nil {
 			return nil, err
 		}
+		cloned := bytes.Clone(data)
 		// Cache successful response in replay cache
 		cached := &cachedResponse{
-			data:      data,
+			data:      cloned,
 			status:    status,
 			expiresAt: time.Now().Add(d.config.ReplayCacheTTL).UnixMilli(),
 		}
 		d.replayCache.Add(hash, cached)
-		return data, nil
+		return cloned, nil
 	})
 
-	d.mu.Lock()
-	delete(d.inflightKeys, hash)
-	d.mu.Unlock()
-
-	if err != nil {
-		return DedupResult[[]byte]{Hash: hash}, err
+	select {
+	case <-ctx.Done():
+		return DedupResult[[]byte]{Hash: hash}, ctx.Err()
+	case res := <-ch:
+		if res.Err != nil {
+			return DedupResult[[]byte]{Hash: hash}, res.Err
+		}
+		data, ok := res.Val.([]byte)
+		if !ok {
+			return DedupResult[[]byte]{Hash: hash}, errors.New("unexpected result type from singleflight")
+		}
+		// Leader (executed=true) gets WasDeduplicated=false, followers get true
+		return DedupResult[[]byte]{
+			Result:          bytes.Clone(data),
+			WasDeduplicated: !executed,
+			Hash:            hash,
+		}, nil
 	}
-
-	data, ok := result.([]byte)
-	if !ok {
-		return DedupResult[[]byte]{Hash: hash}, errors.New("unexpected result type from singleflight")
-	}
-
-	// Leader (executed=true) gets WasDeduplicated=false, followers get true
-	return DedupResult[[]byte]{
-		Result:          data,
-		WasDeduplicated: !executed,
-		Hash:            hash,
-	}, nil
 }
 
 // GetInflightCount returns the number of in-flight requests.
@@ -331,10 +367,10 @@ func (d *RequestDeduplicator) Clear() {
 // IdempotencyLayer provides idempotency key-based deduplication.
 // Uses SHA-256 of the idempotency key with 5s TTL replay cache.
 type IdempotencyLayer struct {
-	cache     *lru.Cache[string, *idempotencyEntry]
-	capacity  int
-	ttl       time.Duration
-	mu        sync.Mutex
+	cache    *lru.Cache[string, *idempotencyEntry]
+	capacity int
+	ttl      time.Duration
+	mu       sync.Mutex
 }
 
 type idempotencyEntry struct {
@@ -372,7 +408,7 @@ func (i *IdempotencyLayer) Check(key string) ([]byte, int, bool) {
 
 	if entry, ok := i.cache.Get(hashStr); ok {
 		if time.Now().UnixMilli() < entry.expiresAt {
-			return entry.response, entry.status, true
+			return bytes.Clone(entry.response), entry.status, true
 		}
 		// Expired - remove
 		i.cache.Remove(hashStr)
@@ -394,7 +430,7 @@ func (i *IdempotencyLayer) Save(key string, response []byte, status int, ttl tim
 	}
 
 	entry := &idempotencyEntry{
-		response:  response,
+		response:  bytes.Clone(response),
 		status:    status,
 		expiresAt: time.Now().Add(ttl).UnixMilli(),
 	}

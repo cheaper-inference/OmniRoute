@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -21,7 +22,7 @@ func GetComboByName(db *DB, name string) (*Combo, error) {
 	var c Combo
 	var enabled int
 	if err := row.Scan(&c.ID, &c.Name, &c.Models, &enabled); err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("combos: get by name: %w", err)
@@ -38,7 +39,7 @@ func ListCombos(db *DB) ([]*Combo, error) {
 	}
 	defer rows.Close()
 
-	var combos []*Combo
+	combos := make([]*Combo, 0)
 	for rows.Next() {
 		var c Combo
 		var enabled int
@@ -48,5 +49,8 @@ func ListCombos(db *DB) ([]*Combo, error) {
 		c.Enabled = enabled == 1
 		combos = append(combos, &c)
 	}
-	return combos, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("combos: iterate: %w", err)
+	}
+	return combos, nil
 }

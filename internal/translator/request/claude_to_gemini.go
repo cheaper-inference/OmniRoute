@@ -10,56 +10,56 @@ import (
 // claudeToGeminiRequest translates a Claude-format request to Gemini format.
 func claudeToGeminiRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
-	result := map[string]interface{}{
+	credentials map[string]any,
+) (map[string]any, error) {
+	result := map[string]any{
 		"model":    model,
-		"contents": []interface{}{},
+		"contents": []any{},
 		"stream":   stream,
-		"safetySettings": []interface{}{
-			map[string]interface{}{"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
-			map[string]interface{}{"category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF"},
+		"safetySettings": []any{
+			map[string]any{"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
+			map[string]any{"category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF"},
 		},
 	}
 
 	// Max tokens
 	if maxTokens, ok := body["max_tokens"]; ok {
 		if mt, ok := maxTokens.(float64); ok {
-			result["generationConfig"] = map[string]interface{}{"maxOutputTokens": int(mt)}
+			result["generationConfig"] = map[string]any{"maxOutputTokens": int(mt)}
 		} else if mt, ok := maxTokens.(int); ok {
-			result["generationConfig"] = map[string]interface{}{"maxOutputTokens": mt}
+			result["generationConfig"] = map[string]any{"maxOutputTokens": mt}
 		}
 	}
 
 	// Temperature
 	if temp, ok := body["temperature"]; ok {
-		if genConfig, ok := result["generationConfig"].(map[string]interface{}); ok {
+		if genConfig, ok := result["generationConfig"].(map[string]any); ok {
 			genConfig["temperature"] = temp
 		} else {
-			result["generationConfig"] = map[string]interface{}{"temperature": temp}
+			result["generationConfig"] = map[string]any{"temperature": temp}
 		}
 	}
 
 	// Top p
 	if topP, ok := body["top_p"]; ok {
-		if genConfig, ok := result["generationConfig"].(map[string]interface{}); ok {
+		if genConfig, ok := result["generationConfig"].(map[string]any); ok {
 			genConfig["topP"] = topP
 		} else {
-			result["generationConfig"] = map[string]interface{}{"topP": topP}
+			result["generationConfig"] = map[string]any{"topP": topP}
 		}
 	}
 
 	// System prompt
 	if sys, ok := body["system"]; ok {
 		systemText := ""
-		if sysArr, ok := sys.([]interface{}); ok {
+		if sysArr, ok := sys.([]any); ok {
 			texts := []string{}
 			for _, block := range sysArr {
-				if blockMap, ok := block.(map[string]interface{}); ok {
+				if blockMap, ok := block.(map[string]any); ok {
 					if blockMap["type"] == "text" {
 						if text, ok := blockMap["text"].(string); ok {
 							texts = append(texts, text)
@@ -72,19 +72,19 @@ func claudeToGeminiRequest(
 			systemText = sysStr
 		}
 		if systemText != "" {
-			result["systemInstruction"] = map[string]interface{}{
+			result["systemInstruction"] = map[string]any{
 				"role": "system",
-				"parts": []interface{}{
-					map[string]interface{}{"text": systemText},
+				"parts": []any{
+					map[string]any{"text": systemText},
 				},
 			}
 		}
 	}
 
 	// Process messages
-	if msgs, ok := body["messages"].([]interface{}); ok {
+	if msgs, ok := body["messages"].([]any); ok {
 		for _, msg := range msgs {
-			if msgMap, ok := msg.(map[string]interface{}); ok {
+			if msgMap, ok := msg.(map[string]any); ok {
 				role := ""
 				if r, ok := msgMap["role"].(string); ok {
 					role = r
@@ -96,27 +96,27 @@ func claudeToGeminiRequest(
 				}
 
 				content := msgMap["content"]
-				parts := []interface{}{}
+				parts := []any{}
 
 				if content == nil {
 					// Empty content
 				} else if s, ok := content.(string); ok {
 					if s != "" {
-						parts = append(parts, map[string]interface{}{"text": s})
+						parts = append(parts, map[string]any{"text": s})
 					}
-				} else if arr, ok := content.([]interface{}); ok {
+				} else if arr, ok := content.([]any); ok {
 					for _, part := range arr {
-						if partMap, ok := part.(map[string]interface{}); ok {
+						if partMap, ok := part.(map[string]any); ok {
 							partType := ""
 							if t, ok := partMap["type"].(string); ok {
 								partType = t
 							}
 							if partType == "text" {
 								if text, ok := partMap["text"].(string); ok && text != "" {
-									parts = append(parts, map[string]interface{}{"text": text})
+									parts = append(parts, map[string]any{"text": text})
 								}
 							} else if partType == "image" {
-								if source, ok := partMap["source"].(map[string]interface{}); ok {
+								if source, ok := partMap["source"].(map[string]any); ok {
 									if source["type"] == "base64" {
 										mediaType := ""
 										if mt, ok := source["media_type"].(string); ok {
@@ -128,8 +128,8 @@ func claudeToGeminiRequest(
 										if d, ok := source["data"].(string); ok {
 											data = d
 										}
-										parts = append(parts, map[string]interface{}{
-											"inlineData": map[string]interface{}{
+										parts = append(parts, map[string]any{
+											"inlineData": map[string]any{
 												"mimeType": mediaType,
 												"data":     data,
 											},
@@ -142,14 +142,14 @@ func claudeToGeminiRequest(
 									name = n
 								}
 								input := partMap["input"]
-								argsMap := map[string]interface{}{}
-								if m, ok := input.(map[string]interface{}); ok {
+								argsMap := map[string]any{}
+								if m, ok := input.(map[string]any); ok {
 									argsMap = m
 								} else if s, ok := input.(string); ok {
 									helpers.SafeParseJSON(s, &argsMap)
 								}
-								parts = append(parts, map[string]interface{}{
-									"functionCall": map[string]interface{}{
+								parts = append(parts, map[string]any{
+									"functionCall": map[string]any{
 										"name": name,
 										"args": argsMap,
 									},
@@ -160,15 +160,15 @@ func claudeToGeminiRequest(
 									toolUseID = id
 								}
 								resultContent := partMap["content"]
-								resultData := map[string]interface{}{}
+								resultData := map[string]any{}
 								if s, ok := resultContent.(string); ok {
 									resultData["result"] = s
-								} else if m, ok := resultContent.(map[string]interface{}); ok {
+								} else if m, ok := resultContent.(map[string]any); ok {
 									resultData = m
-								} else if arr, ok := resultContent.([]interface{}); ok {
+								} else if arr, ok := resultContent.([]any); ok {
 									texts := []string{}
 									for _, c := range arr {
-										if cm, ok := c.(map[string]interface{}); ok {
+										if cm, ok := c.(map[string]any); ok {
 											if cm["type"] == "text" {
 												if t, ok := cm["text"].(string); ok {
 													texts = append(texts, t)
@@ -178,8 +178,8 @@ func claudeToGeminiRequest(
 									}
 									resultData["result"] = strings.Join(texts, "\n")
 								}
-								parts = append(parts, map[string]interface{}{
-									"functionResponse": map[string]interface{}{
+								parts = append(parts, map[string]any{
+									"functionResponse": map[string]any{
 										"name":     toolUseID,
 										"response": resultData,
 									},
@@ -190,7 +190,7 @@ func claudeToGeminiRequest(
 				}
 
 				if len(parts) > 0 {
-					result["contents"] = append(result["contents"].([]interface{}), map[string]interface{}{
+					result["contents"] = append(result["contents"].([]any), map[string]any{
 						"role":  geminiRole,
 						"parts": parts,
 					})
@@ -200,10 +200,10 @@ func claudeToGeminiRequest(
 	}
 
 	// Tools
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		geminiTools := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		geminiTools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
 				name := ""
 				if n, ok := toolMap["name"].(string); ok {
 					name = n
@@ -214,11 +214,11 @@ func claudeToGeminiRequest(
 				}
 				inputSchema := toolMap["input_schema"]
 				if inputSchema == nil {
-					inputSchema = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+					inputSchema = map[string]any{"type": "object", "properties": map[string]any{}}
 				}
-				geminiTools = append(geminiTools, map[string]interface{}{
-					"functionDeclarations": []interface{}{
-						map[string]interface{}{
+				geminiTools = append(geminiTools, map[string]any{
+					"functionDeclarations": []any{
+						map[string]any{
 							"name":        name,
 							"description": description,
 							"parameters":  inputSchema,
@@ -234,31 +234,31 @@ func claudeToGeminiRequest(
 
 	// Tool choice
 	if toolChoice, ok := body["tool_choice"]; ok {
-		if tcMap, ok := toolChoice.(map[string]interface{}); ok {
+		if tcMap, ok := toolChoice.(map[string]any); ok {
 			if tcMap["type"] == "tool" {
 				if name, ok := tcMap["name"].(string); ok {
-					result["toolConfig"] = map[string]interface{}{
-						"functionCallingConfig": map[string]interface{}{
+					result["toolConfig"] = map[string]any{
+						"functionCallingConfig": map[string]any{
 							"mode":                 "any",
 							"allowedFunctionNames": []string{name},
 						},
 					}
 				}
 			} else if tcMap["type"] == "any" {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "any",
 					},
 				}
 			} else if tcMap["type"] == "none" {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "none",
 					},
 				}
 			} else {
-				result["toolConfig"] = map[string]interface{}{
-					"functionCallingConfig": map[string]interface{}{
+				result["toolConfig"] = map[string]any{
+					"functionCallingConfig": map[string]any{
 						"mode": "auto",
 					},
 				}

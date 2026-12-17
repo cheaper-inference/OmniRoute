@@ -11,18 +11,18 @@ import (
 // geminiToOpenAIRequest translates a Gemini-format request to OpenAI format.
 func geminiToOpenAIRequest(
 	model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
-	result := map[string]interface{}{
+	credentials map[string]any,
+) (map[string]any, error) {
+	result := map[string]any{
 		"model":    model,
-		"messages": []interface{}{},
+		"messages": []any{},
 		"stream":   stream,
 	}
 
 	// Generation config
-	if genConfig, ok := body["generationConfig"].(map[string]interface{}); ok {
+	if genConfig, ok := body["generationConfig"].(map[string]any); ok {
 		if maxTokens, ok := genConfig["maxOutputTokens"]; ok {
 			if mt, ok := maxTokens.(float64); ok {
 				result["max_tokens"] = int(mt)
@@ -41,11 +41,11 @@ func geminiToOpenAIRequest(
 	// System instruction
 	if sysInstr, ok := body["systemInstruction"]; ok {
 		systemText := ""
-		if sysMap, ok := sysInstr.(map[string]interface{}); ok {
-			if parts, ok := sysMap["parts"].([]interface{}); ok {
+		if sysMap, ok := sysInstr.(map[string]any); ok {
+			if parts, ok := sysMap["parts"].([]any); ok {
 				texts := []string{}
 				for _, part := range parts {
-					if partMap, ok := part.(map[string]interface{}); ok {
+					if partMap, ok := part.(map[string]any); ok {
 						if text, ok := partMap["text"].(string); ok {
 							texts = append(texts, text)
 						}
@@ -55,7 +55,7 @@ func geminiToOpenAIRequest(
 			}
 		}
 		if systemText != "" {
-			result["messages"] = append(result["messages"].([]interface{}), map[string]interface{}{
+			result["messages"] = append(result["messages"].([]any), map[string]any{
 				"role":    "system",
 				"content": systemText,
 			})
@@ -63,9 +63,9 @@ func geminiToOpenAIRequest(
 	}
 
 	// Process contents
-	if contents, ok := body["contents"].([]interface{}); ok {
+	if contents, ok := body["contents"].([]any); ok {
 		for _, content := range contents {
-			if contentMap, ok := content.(map[string]interface{}); ok {
+			if contentMap, ok := content.(map[string]any); ok {
 				role := "user"
 				if r, ok := contentMap["role"].(string); ok {
 					if r == "model" {
@@ -73,19 +73,19 @@ func geminiToOpenAIRequest(
 					}
 				}
 
-				openAIMsg := map[string]interface{}{
+				openAIMsg := map[string]any{
 					"role": role,
 				}
 
-				if parts, ok := contentMap["parts"].([]interface{}); ok {
+				if parts, ok := contentMap["parts"].([]any); ok {
 					textParts := []string{}
-					toolCalls := []interface{}{}
+					toolCalls := []any{}
 
 					for _, part := range parts {
-						if partMap, ok := part.(map[string]interface{}); ok {
+						if partMap, ok := part.(map[string]any); ok {
 							if text, ok := partMap["text"].(string); ok && text != "" {
 								textParts = append(textParts, text)
-							} else if inlineData, ok := partMap["inlineData"].(map[string]interface{}); ok {
+							} else if inlineData, ok := partMap["inlineData"].(map[string]any); ok {
 								mediaType := ""
 								if mt, ok := inlineData["mimeType"].(string); ok {
 									mediaType = mt
@@ -94,41 +94,41 @@ func geminiToOpenAIRequest(
 								if d, ok := inlineData["data"].(string); ok {
 									data = d
 								}
-								openAIMsg["content"] = append(openAIMsg["content"].([]interface{}), map[string]interface{}{
+								openAIMsg["content"] = append(openAIMsg["content"].([]any), map[string]any{
 									"type": "image_url",
-									"image_url": map[string]interface{}{
+									"image_url": map[string]any{
 										"url": "data:" + mediaType + ";base64," + data,
 									},
 								})
-							} else if funcCall, ok := partMap["functionCall"].(map[string]interface{}); ok {
+							} else if funcCall, ok := partMap["functionCall"].(map[string]any); ok {
 								name := ""
 								if n, ok := funcCall["name"].(string); ok {
 									name = n
 								}
 								args := funcCall["args"]
 								argsStr := ""
-								if m, ok := args.(map[string]interface{}); ok {
+								if m, ok := args.(map[string]any); ok {
 									argsBytes, _ := json.Marshal(m)
 									argsStr = string(argsBytes)
 								} else if s, ok := args.(string); ok {
 									argsStr = s
 								}
-								toolCalls = append(toolCalls, map[string]interface{}{
+								toolCalls = append(toolCalls, map[string]any{
 									"id":   helpers.FallbackToolCallID(),
 									"type": "function",
-									"function": map[string]interface{}{
+									"function": map[string]any{
 										"name":      name,
 										"arguments": argsStr,
 									},
 								})
-							} else if funcResp, ok := partMap["functionResponse"].(map[string]interface{}); ok {
+							} else if funcResp, ok := partMap["functionResponse"].(map[string]any); ok {
 								name := ""
 								if n, ok := funcResp["name"].(string); ok {
 									name = n
 								}
 								response := funcResp["response"]
 								responseStr := ""
-								if m, ok := response.(map[string]interface{}); ok {
+								if m, ok := response.(map[string]any); ok {
 									if result, ok := m["result"]; ok {
 										responseBytes, _ := json.Marshal(result)
 										responseStr = string(responseBytes)
@@ -158,20 +158,20 @@ func geminiToOpenAIRequest(
 						openAIMsg["tool_calls"] = toolCalls
 					}
 
-					result["messages"] = append(result["messages"].([]interface{}), openAIMsg)
+					result["messages"] = append(result["messages"].([]any), openAIMsg)
 				}
 			}
 		}
 	}
 
 	// Tools
-	if tools, ok := body["tools"].([]interface{}); ok && len(tools) > 0 {
-		openAITools := []interface{}{}
+	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		openAITools := []any{}
 		for _, tool := range tools {
-			if toolMap, ok := tool.(map[string]interface{}); ok {
-				if funcDecls, ok := toolMap["functionDeclarations"].([]interface{}); ok {
+			if toolMap, ok := tool.(map[string]any); ok {
+				if funcDecls, ok := toolMap["functionDeclarations"].([]any); ok {
 					for _, decl := range funcDecls {
-						if declMap, ok := decl.(map[string]interface{}); ok {
+						if declMap, ok := decl.(map[string]any); ok {
 							name := ""
 							if n, ok := declMap["name"].(string); ok {
 								name = n
@@ -182,11 +182,11 @@ func geminiToOpenAIRequest(
 							}
 							parameters := declMap["parameters"]
 							if parameters == nil {
-								parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+								parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 							}
-							openAITools = append(openAITools, map[string]interface{}{
+							openAITools = append(openAITools, map[string]any{
 								"type": "function",
-								"function": map[string]interface{}{
+								"function": map[string]any{
 									"name":        name,
 									"description": description,
 									"parameters":  parameters,
@@ -203,18 +203,18 @@ func geminiToOpenAIRequest(
 	}
 
 	// Tool config
-	if toolConfig, ok := body["toolConfig"].(map[string]interface{}); ok {
-		if funcCallConfig, ok := toolConfig["functionCallingConfig"].(map[string]interface{}); ok {
+	if toolConfig, ok := body["toolConfig"].(map[string]any); ok {
+		if funcCallConfig, ok := toolConfig["functionCallingConfig"].(map[string]any); ok {
 			mode := ""
 			if m, ok := funcCallConfig["mode"].(string); ok {
 				mode = m
 			}
 			if mode == "any" {
-				if allowedNames, ok := funcCallConfig["allowedFunctionNames"].([]interface{}); ok && len(allowedNames) > 0 {
+				if allowedNames, ok := funcCallConfig["allowedFunctionNames"].([]any); ok && len(allowedNames) > 0 {
 					if name, ok := allowedNames[0].(string); ok {
-						result["tool_choice"] = map[string]interface{}{
+						result["tool_choice"] = map[string]any{
 							"type":     "function",
-							"function": map[string]interface{}{"name": name},
+							"function": map[string]any{"name": name},
 						}
 					}
 				} else {

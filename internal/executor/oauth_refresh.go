@@ -6,10 +6,16 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"sync"
 	"time"
 
 	"golang.org/x/sync/singleflight"
+)
+
+const (
+	defaultRefreshMutexMaxMs = 90_000
+	maxSingleflightEntries   = 1024
 )
 
 // TokenRefreshConfig holds configuration for token refresh behavior.
@@ -29,30 +35,30 @@ type TokenRefreshConfig struct {
 // DefaultTokenRefreshConfig returns the default configuration.
 func DefaultTokenRefreshConfig() *TokenRefreshConfig {
 	return &TokenRefreshConfig{
-		RefreshMutexMaxMs:   90_000,
+		RefreshMutexMaxMs:   defaultRefreshMutexMaxMs,
 		TokenExpiryBufferMs: 5 * 60 * 1000,
 		RefreshLeadMs: map[string]int64{
-			"chatgpt":       60_000,
-			"codex":         5 * 60 * 1000,
-			"openai":        5 * 60 * 1000,
-			"claude":        5 * 60 * 1000,
-			"gitlab-duo":    5 * 60 * 1000,
-			"kiro":          5 * 60 * 1000,
-			"kimi-coding":   5 * 60 * 1000,
-			"antigravity":   15 * 60 * 1000,
-			"agy":           15 * 60 * 1000,
+			"chatgpt":     60_000,
+			"codex":       5 * 60 * 1000,
+			"openai":      5 * 60 * 1000,
+			"claude":      5 * 60 * 1000,
+			"gitlab-duo":  5 * 60 * 1000,
+			"kiro":        5 * 60 * 1000,
+			"kimi-coding": 5 * 60 * 1000,
+			"antigravity": 15 * 60 * 1000,
+			"agy":         15 * 60 * 1000,
 		},
 	}
 }
 
 // TokenCredentials holds the credentials needed for token refresh.
 type TokenCredentials struct {
-	Provider              string
-	ConnectionID          string
-	RefreshToken          string
-	AccessToken           string
-	ExpiresAt             string
-	ProviderSpecificData  map[string]any
+	Provider             string
+	ConnectionID         string
+	RefreshToken         string
+	AccessToken          string
+	ExpiresAt            string
+	ProviderSpecificData map[string]any
 }
 
 // TokenRefreshResult represents the result of a token refresh operation.
@@ -76,6 +82,17 @@ func (r *TokenRefreshResult) IsUnrecoverableError() bool {
 	return r.Error == "unrecoverable_refresh_error"
 }
 
+func cloneTokenRefreshResult(r *TokenRefreshResult) *TokenRefreshResult {
+	if r == nil {
+		return nil
+	}
+	cloned := *r
+	if r.ProviderSpecificData != nil {
+		cloned.ProviderSpecificData = maps.Clone(r.ProviderSpecificData)
+	}
+	return &cloned
+}
+
 // NoRefreshNeeded is a sentinel value indicating no refresh was needed.
 var NoRefreshNeeded = &TokenRefreshResult{Error: "no_refresh_needed"}
 
@@ -95,23 +112,31 @@ type RefreshLogger interface {
 // noopLogger is a no-op logger implementation.
 type noopLogger struct{}
 
-func (noopLogger) Info(category, message string, fields map[string]any) {}
+func (noopLogger) Info(category, message string, fields map[string]any)  {}
 func (noopLogger) Warn(category, message string, fields map[string]any)  {}
 func (noopLogger) Error(category, message string, fields map[string]any) {}
 
+type singleflightEntry struct {
+	group    *singleflight.Group
+	inFlight int
+	lastUsed time.Time
+}
+
 // OAuthTokenManager manages OAuth token refresh with deduplication.
 type OAuthTokenManager struct {
-	config       *TokenRefreshConfig
-	refreshers   map[string]TokenRefresher
+	configMu         sync.RWMutex
+	config           *TokenRefreshConfig
+	refresherMu      sync.RWMutex
+	refreshers       map[string]TokenRefresher
 	defaultRefresher TokenRefresher
 
 	// Layer 1: per-connection mutex using singleflight
-	connectionGroups map[string]*singleflight.Group
-	connGroupsMu     sync.RWMutex
+	connectionGroups map[string]*singleflightEntry
+	connGroupsMu     sync.Mutex
 
 	// Layer 2: token-hash fallback cache
-	tokenCache map[string]*singleflight.Group
-	tokenCacheMu sync.RWMutex
+	tokenCache   map[string]*singleflightEntry
+	tokenCacheMu sync.Mutex
 
 	// Rejected refresh tokens cache (in-memory, TTL-based)
 	rejectedTokens map[string]rejectedTokenEntry
@@ -136,8 +161,8 @@ func NewOAuthTokenManager(config *TokenRefreshConfig, logger RefreshLogger) *OAu
 	return &OAuthTokenManager{
 		config:           config,
 		refreshers:       make(map[string]TokenRefresher),
-		connectionGroups: make(map[string]*singleflight.Group),
-		tokenCache:       make(map[string]*singleflight.Group),
+		connectionGroups: make(map[string]*singleflightEntry),
+		tokenCache:       make(map[string]*singleflightEntry),
 		rejectedTokens:   make(map[string]rejectedTokenEntry),
 		logger:           logger,
 	}
@@ -148,12 +173,16 @@ func (m *OAuthTokenManager) RegisterRefresher(refresher TokenRefresher) {
 	// We don't know which providers it supports until we check, so we register
 	// it as the default fallback. Provider-specific refreshers should be
 	// registered via RegisterProviderRefresher.
+	m.refresherMu.Lock()
 	m.defaultRefresher = refresher
+	m.refresherMu.Unlock()
 }
 
 // RegisterProviderRefresher registers a refresher for specific providers.
 func (m *OAuthTokenManager) RegisterProviderRefresher(provider string, refresher TokenRefresher) {
+	m.refresherMu.Lock()
 	m.refreshers[provider] = refresher
+	m.refresherMu.Unlock()
 }
 
 // GetRefreshLeadMs returns the proactive refresh lead time for a provider.
@@ -169,10 +198,24 @@ func (m *OAuthTokenManager) GetRefreshLeadMs(provider string, providerSpecificDa
 			return int64(override)
 		}
 	}
-	if lead, ok := m.config.RefreshLeadMs[provider]; ok {
+	m.configMu.RLock()
+	lead, ok := m.config.RefreshLeadMs[provider]
+	fallback := m.config.TokenExpiryBufferMs
+	m.configMu.RUnlock()
+	if ok {
 		return lead
 	}
-	return m.config.TokenExpiryBufferMs
+	return fallback
+}
+
+func (m *OAuthTokenManager) refreshTimeout() time.Duration {
+	m.configMu.RLock()
+	ms := m.config.RefreshMutexMaxMs
+	m.configMu.RUnlock()
+	if ms <= 0 {
+		ms = defaultRefreshMutexMaxMs
+	}
+	return time.Duration(ms) * time.Millisecond
 }
 
 // refreshCacheKey generates a cache key for token-hash deduplication.
@@ -181,41 +224,44 @@ func refreshCacheKey(provider, refreshToken string) string {
 	return provider + ":" + hex.EncodeToString(h[:])
 }
 
-// getConnectionGroup returns the singleflight group for a connection ID.
-func (m *OAuthTokenManager) getConnectionGroup(connectionID string) *singleflight.Group {
-	m.connGroupsMu.RLock()
-	g, ok := m.connectionGroups[connectionID]
-	m.connGroupsMu.RUnlock()
-	if ok {
-		return g
+func acquireSingleflightEntry(mu *sync.Mutex, entries map[string]*singleflightEntry, key string) *singleflightEntry {
+	mu.Lock()
+	defer mu.Unlock()
+
+	entry, ok := entries[key]
+	if !ok {
+		if len(entries) >= maxSingleflightEntries {
+			var oldestKey string
+			var oldestTime time.Time
+			for k, v := range entries {
+				if v.inFlight == 0 && (oldestKey == "" || v.lastUsed.Before(oldestTime)) {
+					oldestKey = k
+					oldestTime = v.lastUsed
+				}
+			}
+			if oldestKey != "" {
+				delete(entries, oldestKey)
+			}
+		}
+		entry = &singleflightEntry{group: &singleflight.Group{}}
+		entries[key] = entry
 	}
-	m.connGroupsMu.Lock()
-	defer m.connGroupsMu.Unlock()
-	// Double-check after acquiring write lock
-	if g, ok = m.connectionGroups[connectionID]; ok {
-		return g
-	}
-	g = &singleflight.Group{}
-	m.connectionGroups[connectionID] = g
-	return g
+	entry.inFlight++
+	entry.lastUsed = time.Now()
+	return entry
 }
 
-// getTokenCacheGroup returns the singleflight group for a token cache key.
-func (m *OAuthTokenManager) getTokenCacheGroup(key string) *singleflight.Group {
-	m.tokenCacheMu.RLock()
-	g, ok := m.tokenCache[key]
-	m.tokenCacheMu.RUnlock()
-	if ok {
-		return g
+func releaseSingleflightEntry(mu *sync.Mutex, entries map[string]*singleflightEntry, key string, entry *singleflightEntry) {
+	mu.Lock()
+	defer mu.Unlock()
+
+	if entry.inFlight > 0 {
+		entry.inFlight--
 	}
-	m.tokenCacheMu.Lock()
-	defer m.tokenCacheMu.Unlock()
-	if g, ok = m.tokenCache[key]; ok {
-		return g
+	entry.lastUsed = time.Now()
+	if entry.inFlight == 0 && len(entries) > maxSingleflightEntries && entries[key] == entry {
+		delete(entries, key)
 	}
-	g = &singleflight.Group{}
-	m.tokenCache[key] = g
-	return g
 }
 
 // isRejectedToken checks if a refresh token was recently rejected.
@@ -227,7 +273,7 @@ func (m *OAuthTokenManager) isRejectedToken(key, provider string) *TokenRefreshR
 		return nil
 	}
 	m.logger.Info("TOKEN_REFRESH", fmt.Sprintf("Skipping refresh for %s: refresh token was rejected", provider), nil)
-	return entry.result
+	return cloneTokenRefreshResult(entry.result)
 }
 
 // rememberRejectedToken remembers a rejected refresh token.
@@ -237,19 +283,19 @@ func (m *OAuthTokenManager) rememberRejectedToken(key, provider string, result *
 	}
 	// Only remember specific error codes that indicate the token itself is dead
 	rejectedCodes := map[string]bool{
-		"invalid_grant":       true,
+		"invalid_grant":        true,
 		"refresh_token_reused": true,
-		"invalid_token":       true,
-		"expired_token":       true,
-		"token_expired":       true,
+		"invalid_token":        true,
+		"expired_token":        true,
+		"token_expired":        true,
 	}
 	if !rejectedCodes[result.Code] {
 		return
 	}
 	// Providers that preserve refresh token on unrecoverable errors
 	preserveProviders := map[string]bool{
-		"claude":        true,
-		"kimi-coding":   true,
+		"claude":      true,
+		"kimi-coding": true,
 	}
 	if preserveProviders[provider] {
 		return
@@ -277,7 +323,7 @@ func (m *OAuthTokenManager) rememberRejectedToken(key, provider string, result *
 	}
 
 	m.rejectedTokens[key] = rejectedTokenEntry{
-		result:    result,
+		result:    cloneTokenRefreshResult(result),
 		expiresAt: time.Now().Add(30 * time.Minute),
 	}
 }
@@ -290,7 +336,11 @@ func (m *OAuthTokenManager) RefreshToken(
 	onPersist func(*TokenRefreshResult) error,
 ) (*TokenRefreshResult, error) {
 	if credentials == nil || credentials.RefreshToken == "" {
-		m.logger.Warn("TOKEN_REFRESH", fmt.Sprintf("No valid refresh token available for provider: %s", credentials.Provider), nil)
+		provider := ""
+		if credentials != nil {
+			provider = credentials.Provider
+		}
+		m.logger.Warn("TOKEN_REFRESH", fmt.Sprintf("No valid refresh token available for provider: %s", provider), nil)
 		return nil, nil
 	}
 
@@ -320,13 +370,29 @@ func (m *OAuthTokenManager) refreshWithConnectionMutex(
 	credentials *TokenCredentials,
 	onPersist func(*TokenRefreshResult) error,
 ) (*TokenRefreshResult, error) {
-	group := m.getConnectionGroup(credentials.ConnectionID)
+	entry := acquireSingleflightEntry(&m.connGroupsMu, m.connectionGroups, credentials.ConnectionID)
+	defer releaseSingleflightEntry(&m.connGroupsMu, m.connectionGroups, credentials.ConnectionID, entry)
 
-	// Use context.WithoutCancel to ensure the refresh continues even if caller's context is cancelled
-	refreshCtx := context.WithoutCancel(ctx)
+	executed := false
+	resultCh := entry.group.DoChan(credentials.ConnectionID, func() (any, error) {
+		executed = true
+		// Detach from caller cancellation so coalesced followers survive one caller's abort,
+		// while bounding the background refresh with RefreshMutexMaxMs.
+		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.refreshTimeout())
+		defer cancel()
 
-	resultCh := group.DoChan(credentials.ConnectionID, func() (any, error) {
-		return m.doRefresh(refreshCtx, credentials)
+		refreshResult, err := m.doRefresh(refreshCtx, credentials)
+		if err != nil {
+			return nil, err
+		}
+		leaderResult := cloneTokenRefreshResult(refreshResult)
+		if leaderResult != nil && leaderResult.AccessToken != "" && onPersist != nil {
+			if err := onPersist(leaderResult); err != nil {
+				m.logger.Error("TOKEN_REFRESH", fmt.Sprintf("onPersist callback failed for %s/%s: %v", credentials.Provider, credentials.ConnectionID, err), nil)
+				return nil, err
+			}
+		}
+		return leaderResult, nil
 	})
 
 	select {
@@ -334,16 +400,20 @@ func (m *OAuthTokenManager) refreshWithConnectionMutex(
 		if result.Err != nil {
 			return nil, result.Err
 		}
-		refreshResult := result.Val.(*TokenRefreshResult)
-
-		// Call onPersist if refresh succeeded
-		if refreshResult.AccessToken != "" && onPersist != nil {
-			if err := onPersist(refreshResult); err != nil {
-				m.logger.Error("TOKEN_REFRESH", fmt.Sprintf("onPersist callback failed for %s/%s: %v", credentials.Provider, credentials.ConnectionID, err), nil)
-				return nil, err
-			}
+		if result.Val == nil {
+			return nil, nil
 		}
-		return refreshResult, nil
+		refreshResult, ok := result.Val.(*TokenRefreshResult)
+		if !ok {
+			return nil, fmt.Errorf("oauth_refresh: unexpected result type %T", result.Val)
+		}
+		if refreshResult == nil {
+			return nil, nil
+		}
+		if executed {
+			return refreshResult, nil
+		}
+		return cloneTokenRefreshResult(refreshResult), nil
 	case <-ctx.Done():
 		// Caller's context was cancelled, but the refresh continues in background
 		// We return a context cancelled error to the caller
@@ -364,17 +434,32 @@ func (m *OAuthTokenManager) refreshWithTokenCache(
 		return rejected, nil
 	}
 
-	group := m.getTokenCacheGroup(key)
+	entry := acquireSingleflightEntry(&m.tokenCacheMu, m.tokenCache, key)
+	defer releaseSingleflightEntry(&m.tokenCacheMu, m.tokenCache, key, entry)
 
-	refreshCtx := context.WithoutCancel(ctx)
+	executed := false
+	resultCh := entry.group.DoChan(key, func() (any, error) {
+		executed = true
+		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), m.refreshTimeout())
+		defer cancel()
 
-	resultCh := group.DoChan(key, func() (any, error) {
 		result, err := m.doRefresh(refreshCtx, credentials)
 		if err != nil {
 			return nil, err
 		}
 		m.rememberRejectedToken(key, credentials.Provider, result)
-		return result, nil
+		leaderResult := cloneTokenRefreshResult(result)
+		if leaderResult != nil && leaderResult.AccessToken != "" {
+			if onPersist != nil {
+				if err := onPersist(leaderResult); err != nil {
+					m.logger.Error("TOKEN_REFRESH", fmt.Sprintf("Layer 2 onPersist callback failed for %s: %v", credentials.Provider, err), nil)
+					return nil, err
+				}
+			} else {
+				m.logger.Warn("TOKEN_REFRESH", fmt.Sprintf("Layer 2 refresh succeeded for %s without onPersist — DB row will not be updated with rotated token. Callers should pass connectionId for Layer 1 atomicity.", credentials.Provider), nil)
+			}
+		}
+		return leaderResult, nil
 	})
 
 	select {
@@ -385,18 +470,17 @@ func (m *OAuthTokenManager) refreshWithTokenCache(
 		if result.Val == nil {
 			return nil, nil
 		}
-		refreshResult := result.Val.(*TokenRefreshResult)
-
-		// Call onPersist if refresh succeeded
-		if refreshResult != nil && refreshResult.AccessToken != "" && onPersist != nil {
-			if err := onPersist(refreshResult); err != nil {
-				m.logger.Error("TOKEN_REFRESH", fmt.Sprintf("Layer 2 onPersist callback failed for %s: %v", credentials.Provider, err), nil)
-				return nil, err
-			}
-		} else if refreshResult != nil && refreshResult.AccessToken != "" && onPersist == nil {
-			m.logger.Warn("TOKEN_REFRESH", fmt.Sprintf("Layer 2 refresh succeeded for %s without onPersist — DB row will not be updated with rotated token. Callers should pass connectionId for Layer 1 atomicity.", credentials.Provider), nil)
+		refreshResult, ok := result.Val.(*TokenRefreshResult)
+		if !ok {
+			return nil, fmt.Errorf("oauth_refresh: unexpected result type %T", result.Val)
 		}
-		return refreshResult, nil
+		if refreshResult == nil {
+			return nil, nil
+		}
+		if executed {
+			return refreshResult, nil
+		}
+		return cloneTokenRefreshResult(refreshResult), nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -405,10 +489,13 @@ func (m *OAuthTokenManager) refreshWithTokenCache(
 // doRefresh performs the actual token refresh.
 func (m *OAuthTokenManager) doRefresh(ctx context.Context, credentials *TokenCredentials) (*TokenRefreshResult, error) {
 	// Check if we have a provider-specific refresher
+	m.refresherMu.RLock()
 	refresher, ok := m.refreshers[credentials.Provider]
 	if !ok {
 		refresher = m.defaultRefresher
 	}
+	m.refresherMu.RUnlock()
+
 	if refresher == nil {
 		m.logger.Warn("TOKEN_REFRESH", fmt.Sprintf("No refresher available for provider: %s", credentials.Provider), nil)
 		return nil, fmt.Errorf("no refresher for provider %s", credentials.Provider)
@@ -424,21 +511,23 @@ func (m *OAuthTokenManager) doRefresh(ctx context.Context, credentials *TokenCre
 
 // SetRefreshMutexMaxMsForTest sets the refresh mutex max time for testing.
 func (m *OAuthTokenManager) SetRefreshMutexMaxMsForTest(ms int64) {
+	m.configMu.Lock()
+	defer m.configMu.Unlock()
 	if ms > 0 {
 		m.config.RefreshMutexMaxMs = ms
 	} else {
-		m.config.RefreshMutexMaxMs = 90_000
+		m.config.RefreshMutexMaxMs = defaultRefreshMutexMaxMs
 	}
 }
 
 // ClearCaches clears all internal caches (for testing).
 func (m *OAuthTokenManager) ClearCaches() {
 	m.connGroupsMu.Lock()
-	m.connectionGroups = make(map[string]*singleflight.Group)
+	m.connectionGroups = make(map[string]*singleflightEntry)
 	m.connGroupsMu.Unlock()
 
 	m.tokenCacheMu.Lock()
-	m.tokenCache = make(map[string]*singleflight.Group)
+	m.tokenCache = make(map[string]*singleflightEntry)
 	m.tokenCacheMu.Unlock()
 
 	m.rejectedMu.Lock()

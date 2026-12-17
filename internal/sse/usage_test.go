@@ -9,10 +9,10 @@ import (
 
 type usageFixture struct {
 	Input []struct {
-		Body   map[string]interface{} `json:"body"`
-		Format string                 `json:"format"`
+		Body   map[string]any `json:"body"`
+		Format string         `json:"format"`
 	} `json:"input"`
-	Output []map[string]interface{} `json:"output"`
+	Output []map[string]any `json:"output"`
 }
 
 func loadUsageFixtures(t *testing.T) usageFixture {
@@ -69,23 +69,23 @@ func TestExtractUsageFromResponse(t *testing.T) {
 }
 
 func TestUsageEvidenceTreatsInvalidCountersAsUnknown(t *testing.T) {
-	body := map[string]interface{}{
-		"usage": map[string]interface{}{
+	body := map[string]any{
+		"usage": map[string]any{
 			"prompt_tokens":     float64(-1),
 			"completion_tokens": "not-a-count",
 		},
 	}
 	result := NewUsageExtractor().ExtractUsageFromResponse(body, "openai")
-	evidence := result["usage_evidence"].(map[string]interface{})
+	evidence := result["usage_evidence"].(map[string]any)
 	for _, field := range []string{"input", "output", "cacheRead", "cacheCreation"} {
-		entry := evidence[field].(map[string]interface{})
+		entry := evidence[field].(map[string]any)
 		if entry["source"] != "unknown" {
 			t.Errorf("%s evidence source = %v, want unknown", field, entry["source"])
 		}
 	}
 }
 
-var benchmarkUsageResult map[string]interface{}
+var benchmarkUsageResult map[string]any
 
 // BenchmarkUsageExtractor4Formats benchmarks usage extraction for 4 formats
 func BenchmarkUsageExtractor4Formats(b *testing.B) {

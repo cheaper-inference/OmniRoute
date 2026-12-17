@@ -16,8 +16,8 @@ func (e *SchemaPreparationError) Error() string {
 
 // IsSchemaPreparationError checks if an error is a SchemaPreparationError.
 func IsSchemaPreparationError(err error) bool {
-	var spe *SchemaPreparationError
-	return errors.As(err, &spe)
+	_, ok := errors.AsType[*SchemaPreparationError](err)
+	return ok
 }
 
 // SchemaLimits defines the bounds for schema expansion.
@@ -97,7 +97,7 @@ func CreateSchemaMeter(budget *SchemaBudget, location string) *SchemaMeter {
 
 // Value charges one expanded value at the given depth.
 // Kept in sync with open-sse/translator/helpers/schemaBudget.ts SchemaMeter.value.
-func (m *SchemaMeter) Value(value interface{}, depth int) error {
+func (m *SchemaMeter) Value(value any, depth int) error {
 	if depth > m.budget.Limits.MaxDepth {
 		return &SchemaPreparationError{Code: "schema_depth", Location: m.location}
 	}

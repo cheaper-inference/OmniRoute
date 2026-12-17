@@ -1,6 +1,7 @@
 package response
 
 import (
+	"maps"
 	"omniroute/internal/translator"
 	"omniroute/internal/translator/helpers"
 	"omniroute/internal/translator/response/shared"
@@ -19,7 +20,7 @@ func newGeminiToOpenAIState() *geminiToOpenAIState {
 }
 
 // geminiToOpenAIResponse translates a Gemini response chunk to OpenAI format.
-func geminiToOpenAIResponse(chunk map[string]interface{}, stateMap map[string]interface{}) (map[string]interface{}, error) {
+func geminiToOpenAIResponse(chunk map[string]any, stateMap map[string]any) (map[string]any, error) {
 	results, err := geminiToOpenAIResponseEvents(chunk, stateMap)
 	if err != nil || len(results) == 0 {
 		return nil, err
@@ -27,12 +28,12 @@ func geminiToOpenAIResponse(chunk map[string]interface{}, stateMap map[string]in
 	return results[0], nil
 }
 
-func geminiToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[string]interface{}) ([]map[string]interface{}, error) {
+func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any) ([]map[string]any, error) {
 	if chunk == nil {
 		return nil, nil
 	}
 	if stateMap == nil {
-		stateMap = make(map[string]interface{})
+		stateMap = make(map[string]any)
 	}
 
 	state := geminiToOpenAIStateFromMap(stateMap)
@@ -41,7 +42,7 @@ func geminiToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 	}
 
 	response := chunk
-	if wrapper, ok := chunk["response"].(map[string]interface{}); ok {
+	if wrapper, ok := chunk["response"].(map[string]any); ok {
 		response = wrapper
 	}
 	if response == nil {
@@ -53,41 +54,41 @@ func geminiToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		return nil, nil
 	}
 
-	results := []map[string]interface{}{}
+	results := []map[string]any{}
 
 	if state.MessageID == "" {
 		state.MessageID = "msg_" + helpers.CurrentTimestampString()
 		state.Model = "gemini"
 		state.FunctionIndex = 0
-		results = append(results, map[string]interface{}{
+		results = append(results, map[string]any{
 			"id":      "chatcmpl-" + state.MessageID,
 			"object":  "chat.completion.chunk",
 			"created": helpers.CurrentUnixTimestamp(),
 			"model":   state.Model,
-			"choices": []interface{}{
-				map[string]interface{}{
+			"choices": []any{
+				map[string]any{
 					"index":         0,
-					"delta":         map[string]interface{}{"role": "assistant"},
+					"delta":         map[string]any{"role": "assistant"},
 					"finish_reason": nil,
 				},
 			},
 		})
 	}
 
-	content, _ := candidate["content"].(map[string]interface{})
-	if parts, ok := content["parts"].([]interface{}); ok {
+	content, _ := candidate["content"].(map[string]any)
+	if parts, ok := content["parts"].([]any); ok {
 		for _, part := range parts {
-			if partMap, ok := part.(map[string]interface{}); ok {
+			if partMap, ok := part.(map[string]any); ok {
 				if text := partMap["text"]; text != nil {
-					results = append(results, map[string]interface{}{
+					results = append(results, map[string]any{
 						"id":      "chatcmpl-" + state.MessageID,
 						"object":  "chat.completion.chunk",
 						"created": helpers.CurrentUnixTimestamp(),
 						"model":   state.Model,
-						"choices": []interface{}{
-							map[string]interface{}{
+						"choices": []any{
+							map[string]any{
 								"index":         0,
-								"delta":         map[string]interface{}{"content": text},
+								"delta":         map[string]any{"content": text},
 								"finish_reason": nil,
 							},
 						},
@@ -98,21 +99,21 @@ func geminiToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 	}
 
 	if finishReason, ok := candidate["finishReason"].(string); ok && finishReason != "" {
-		usage := map[string]interface{}{}
-		if metadata, ok := response["usageMetadata"].(map[string]interface{}); ok {
+		usage := map[string]any{}
+		if metadata, ok := response["usageMetadata"].(map[string]any); ok {
 			usage["prompt_tokens"] = shared.NormalizeTokenCount(metadata["promptTokenCount"])
 			usage["completion_tokens"] = shared.NormalizeTokenCount(metadata["candidatesTokenCount"])
 			usage["total_tokens"] = shared.NormalizeTokenCount(metadata["totalTokenCount"])
 		}
-		results = append(results, map[string]interface{}{
+		results = append(results, map[string]any{
 			"id":      "chatcmpl-" + state.MessageID,
 			"object":  "chat.completion.chunk",
 			"created": helpers.CurrentUnixTimestamp(),
 			"model":   state.Model,
-			"choices": []interface{}{
-				map[string]interface{}{
+			"choices": []any{
+				map[string]any{
 					"index":         0,
-					"delta":         map[string]interface{}{},
+					"delta":         map[string]any{},
 					"finish_reason": "stop",
 				},
 			},
@@ -120,22 +121,20 @@ func geminiToOpenAIResponseEvents(chunk map[string]interface{}, stateMap map[str
 		})
 	}
 
-	for key, value := range geminiToOpenAIStateToMap(state) {
-		stateMap[key] = value
-	}
+	maps.Copy(stateMap, geminiToOpenAIStateToMap(state))
 	return results, nil
 }
 
-func geminiToOpenAIGetFirstCandidate(response map[string]interface{}) map[string]interface{} {
-	if candidates, ok := response["candidates"].([]interface{}); ok && len(candidates) > 0 {
-		if candidate, ok := candidates[0].(map[string]interface{}); ok {
+func geminiToOpenAIGetFirstCandidate(response map[string]any) map[string]any {
+	if candidates, ok := response["candidates"].([]any); ok && len(candidates) > 0 {
+		if candidate, ok := candidates[0].(map[string]any); ok {
 			return candidate
 		}
 	}
 	return nil
 }
 
-func geminiToOpenAIStateFromMap(stateMap map[string]interface{}) *geminiToOpenAIState {
+func geminiToOpenAIStateFromMap(stateMap map[string]any) *geminiToOpenAIState {
 	if stateMap == nil {
 		return nil
 	}
@@ -152,11 +151,11 @@ func geminiToOpenAIStateFromMap(stateMap map[string]interface{}) *geminiToOpenAI
 	return state
 }
 
-func geminiToOpenAIStateToMap(state *geminiToOpenAIState) map[string]interface{} {
+func geminiToOpenAIStateToMap(state *geminiToOpenAIState) map[string]any {
 	if state == nil {
 		return nil
 	}
-	return map[string]interface{}{
+	return map[string]any{
 		"messageId":     state.MessageID,
 		"model":         state.Model,
 		"functionIndex": state.FunctionIndex,

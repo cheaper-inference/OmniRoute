@@ -47,6 +47,8 @@ func newTestGateway(t *testing.T, rt roundTripFunc, fbProxy *FallbackProxy) (*Ga
 		_ = db.Close()
 		t.Fatalf("apply schema: %v", err)
 	}
+	// Registered AFTER t.TempDir() so LIFO cleanup closes SQLite before dir removal.
+	t.Cleanup(func() { _ = db.Close() })
 
 	gw := NewGateway(GatewayDeps{
 		DB:                   db,
@@ -116,6 +118,7 @@ func TestGateway_AuthBeforeContentTypeAndDelegateFallback(t *testing.T) {
 	}))
 	defer fbServer.Close()
 	fbProxy := NewFallbackProxyWithBaseURL(fbServer.URL)
+	defer fbProxy.client.CloseIdleConnections()
 
 	gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
 		return jsonHTTPResponse(200, map[string]any{"id": "ok"}), nil
@@ -272,7 +275,7 @@ func TestGateway_ComboStrategiesNestedRefAndAuto(t *testing.T) {
 	})
 
 	router := NewRouter(gw)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"rr-combo","messages":[{"role":"user","content":"hi"}]}`))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
@@ -325,7 +328,7 @@ func TestGateway_ComboStrategiesNestedRefAndAuto(t *testing.T) {
 		"models":   []any{"na/m-lu-1", "nb/m-lu-2"},
 	})
 	cbA.Reset()
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		reqLU := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"lu-combo","messages":[{"role":"user","content":"hi"}]}`))
 		reqLU.Header.Set("Content-Type", "application/json")
 		recLU := httptest.NewRecorder()

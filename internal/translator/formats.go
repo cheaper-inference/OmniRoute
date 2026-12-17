@@ -1,5 +1,7 @@
 package translator
 
+import "slices"
+
 // Format identifiers — kept in sync with open-sse/translator/formats.ts
 const (
 	FormatOpenAI          = "openai"
@@ -30,10 +32,5 @@ var AllFormats = []string{
 
 // IsValidFormat returns true if the format is known.
 func IsValidFormat(format string) bool {
-	for _, f := range AllFormats {
-		if f == format {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(AllFormats, format)
 }

@@ -2,8 +2,9 @@
 package gateway
 
 import (
+	"cmp"
 	"math"
-	"sort"
+	"slices"
 )
 
 // ScoringFactors represents the normalized scoring factors for a provider candidate.
@@ -69,28 +70,28 @@ var DefaultScoringWeights = ScoringWeights{
 
 // ProviderCandidate represents a provider/model candidate for scoring.
 type ProviderCandidate struct {
-	Provider              string
-	Model                 string
-	QuotaRemaining        float64 // percentage 0..100
-	QuotaTotal            float64
-	CircuitBreakerState   string // "CLOSED", "HALF_OPEN", "OPEN"
-	CostPer1MTokens       float64
-	P95LatencyMs          float64
-	AvgTtftMs             float64
-	AvgE2ELatencyMs       float64
-	AvgTokensPerSecond    float64
-	LatencyStdDev         float64
-	ErrorRate             float64
-	FailureRate           float64
-	AccountTier           string // "ultra", "pro", "standard", "free"
+	Provider               string
+	Model                  string
+	QuotaRemaining         float64 // percentage 0..100
+	QuotaTotal             float64
+	CircuitBreakerState    string // "CLOSED", "HALF_OPEN", "OPEN"
+	CostPer1MTokens        float64
+	P95LatencyMs           float64
+	AvgTtftMs              float64
+	AvgE2ELatencyMs        float64
+	AvgTokensPerSecond     float64
+	LatencyStdDev          float64
+	ErrorRate              float64
+	FailureRate            float64
+	AccountTier            string // "ultra", "pro", "standard", "free"
 	QuotaResetIntervalSecs float64
-	ContextAffinity       float64
-	CacheAffinity         float64
-	SessionAvailability   float64
-	ResetWindowAffinity   float64
-	Quality               float64
-	ConnectionPoolSize    int
-	ConnectionID          string
+	ContextAffinity        float64
+	CacheAffinity          float64
+	SessionAvailability    float64
+	ResetWindowAffinity    float64
+	Quality                float64
+	ConnectionPoolSize     int
+	ConnectionID           string
 }
 
 // ScoredProvider represents a provider with its calculated score.
@@ -104,9 +105,9 @@ type ScoredProvider struct {
 
 // PoolMaxima holds the pool-wide maxima for normalization.
 type PoolMaxima struct {
-	MaxCost     float64
-	MaxLatency  float64
-	MaxStdDev   float64
+	MaxCost    float64
+	MaxLatency float64
+	MaxStdDev  float64
 }
 
 // RoutingHint represents routing hints from the manifest.
@@ -161,18 +162,18 @@ func reliabilityFactor(candidate ProviderCandidate) float64 {
 // calculateTierScore calculates the tier score for a candidate.
 func calculateTierScore(tier string, quotaResetIntervalSecs float64) float64 {
 	baseTierScores := map[string]float64{
-		"ultra":     1.0,
-		"pro":       0.67,
-		"standard":  0.33,
-		"free":      0.0,
+		"ultra":    1.0,
+		"pro":      0.67,
+		"standard": 0.33,
+		"free":     0.0,
 	}
 
 	baseScore := baseTierScores[tier]
-		if tier == "" {
-			baseScore = 0.33 // default for empty tier
-		} else if tier == "free" {
-			baseScore = 0.0 // free tier has base score 0
-		} else if baseScore == 0 {
+	if tier == "" {
+		baseScore = 0.33 // default for empty tier
+	} else if tier == "free" {
+		baseScore = 0.0 // free tier has base score 0
+	} else if baseScore == 0 {
 		baseScore = 0.33 // default for unknown tiers
 	}
 
@@ -264,10 +265,10 @@ func classifyTier(provider, model string) TierAssignment {
 		"antigravity": true,
 	}
 	cheapProviders := map[string]bool{
-		"groq":        true,
-		"together":    true,
-		"fireworks":   true,
-		"perplexity":  true,
+		"groq":       true,
+		"together":   true,
+		"fireworks":  true,
+		"perplexity": true,
 	}
 
 	if premiumProviders[provider] {
@@ -359,22 +360,22 @@ func healthFactor(state string) float64 {
 
 // calculateScore calculates the weighted score from factors.
 func calculateScore(factors ScoringFactors, weights ScoringWeights) float64 {
-	score := weights.Quota * factors.Quota +
-		weights.Health * factors.Health +
-		weights.CostInv * factors.CostInv +
-		weights.LatencyInv * factors.LatencyInv +
-		weights.TaskFit * factors.TaskFit +
-		weights.Stability * factors.Stability +
-		weights.TierPriority * factors.TierPriority +
-		weights.TierAffinity * factors.TierAffinity +
-		weights.SpecificityMatch * factors.SpecificityMatch +
-		weights.ContextAffinity * factors.ContextAffinity +
-		weights.CacheAffinity * factors.CacheAffinity +
-		weights.SessionAvailability * factors.SessionAvailability +
-		weights.ResetWindowAffinity * factors.ResetWindowAffinity +
-		weights.ConnectionDensity * factors.ConnectionDensity +
-		weights.Quality * factors.Quality +
-		weights.Reliability * factors.Reliability
+	score := weights.Quota*factors.Quota +
+		weights.Health*factors.Health +
+		weights.CostInv*factors.CostInv +
+		weights.LatencyInv*factors.LatencyInv +
+		weights.TaskFit*factors.TaskFit +
+		weights.Stability*factors.Stability +
+		weights.TierPriority*factors.TierPriority +
+		weights.TierAffinity*factors.TierAffinity +
+		weights.SpecificityMatch*factors.SpecificityMatch +
+		weights.ContextAffinity*factors.ContextAffinity +
+		weights.CacheAffinity*factors.CacheAffinity +
+		weights.SessionAvailability*factors.SessionAvailability +
+		weights.ResetWindowAffinity*factors.ResetWindowAffinity +
+		weights.ConnectionDensity*factors.ConnectionDensity +
+		weights.Quality*factors.Quality +
+		weights.Reliability*factors.Reliability
 
 	return clamp01(score)
 }
@@ -509,8 +510,8 @@ func ScorePool(
 	}
 
 	// Sort by score descending
-	sort.Slice(scored, func(i, j int) bool {
-		return scored[i].Score > scored[j].Score
+	slices.SortFunc(scored, func(a, b ScoredProvider) int {
+		return cmp.Compare(b.Score, a.Score)
 	})
 
 	return scored

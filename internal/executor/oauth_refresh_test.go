@@ -13,13 +13,13 @@ import (
 
 // mockRefresher is a test implementation of TokenRefresher.
 type mockRefresher struct {
-	provider       string
-	refreshCount   *atomic.Int32
-	refreshDelay   time.Duration
-	shouldFail     bool
-	failError      error
-	result         *TokenRefreshResult
-	supportsAll    bool
+	provider     string
+	refreshCount *atomic.Int32
+	refreshDelay time.Duration
+	shouldFail   bool
+	failError    error
+	result       *TokenRefreshResult
+	supportsAll  bool
 }
 
 func newMockRefresher(provider string) *mockRefresher {
@@ -27,9 +27,9 @@ func newMockRefresher(provider string) *mockRefresher {
 		provider:     provider,
 		refreshCount: &atomic.Int32{},
 		result: &TokenRefreshResult{
-			AccessToken: "new-access-token",
+			AccessToken:  "new-access-token",
 			RefreshToken: "new-refresh-token",
-			ExpiresIn:   3600,
+			ExpiresIn:    3600,
 		},
 		supportsAll: true,
 	}
@@ -61,10 +61,10 @@ type mockLogger struct {
 }
 
 type logEntry struct {
-	level     string
-	category  string
-	message   string
-	fields    map[string]any
+	level    string
+	category string
+	message  string
+	fields   map[string]any
 }
 
 func (m *mockLogger) Info(category, message string, fields map[string]any) {
@@ -94,7 +94,7 @@ func TestOAuthTokenManager_BasicRefresh(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		ConnectionID: "conn-1",
@@ -126,7 +126,7 @@ func TestOAuthTokenManager_ConnectionMutexDeduplication(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		ConnectionID: "conn-1",
@@ -138,17 +138,15 @@ func TestOAuthTokenManager_ConnectionMutexDeduplication(t *testing.T) {
 	results := make(chan *TokenRefreshResult, numCallers)
 	errs := make(chan error, numCallers)
 
-	for i := 0; i < numCallers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range numCallers {
+		wg.Go(func() {
 			result, err := manager.RefreshToken(ctx, credentials, nil)
 			if err != nil {
 				errs <- err
 				return
 			}
 			results <- result
-		}()
+		})
 	}
 
 	wg.Wait()
@@ -204,7 +202,7 @@ func TestOAuthTokenManager_CancelContextDoesNotAbortOthers(t *testing.T) {
 	errs := make(chan error, numCallers)
 
 	// Start all callers
-	for i := 0; i < numCallers; i++ {
+	for i := range numCallers {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
@@ -212,10 +210,10 @@ func TestOAuthTokenManager_CancelContextDoesNotAbortOthers(t *testing.T) {
 			var ctx context.Context
 			var cancel context.CancelFunc
 			if id == 0 {
-				ctx, cancel = context.WithTimeout(context.Background(), 50*time.Millisecond)
+				ctx, cancel = context.WithTimeout(t.Context(), 50*time.Millisecond)
 				defer cancel()
 			} else {
-				ctx = context.Background()
+				ctx = t.Context()
 			}
 			result, err := manager.RefreshToken(ctx, credentials, nil)
 			if err != nil {
@@ -270,7 +268,7 @@ func TestOAuthTokenManager_TokenCacheDeduplication(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		RefreshToken: "refresh-token-1",
@@ -281,17 +279,15 @@ func TestOAuthTokenManager_TokenCacheDeduplication(t *testing.T) {
 	var wg sync.WaitGroup
 	results := make(chan *TokenRefreshResult, numCallers)
 
-	for i := 0; i < numCallers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range numCallers {
+		wg.Go(func() {
 			result, err := manager.RefreshToken(ctx, credentials, nil)
 			if err != nil {
 				t.Errorf("RefreshToken failed: %v", err)
 				return
 			}
 			results <- result
-		}()
+		})
 	}
 
 	wg.Wait()
@@ -319,19 +315,19 @@ func TestOAuthTokenManager_RejectedTokenCache(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
 	refresher := newMockRefresher("test")
-		// Mock returns unrecoverable error on first call, then cached rejection on second
+	// Mock returns unrecoverable error on first call, then cached rejection on second
 	refresher.result = &TokenRefreshResult{
-			Error:     "unrecoverable_refresh_error",
-			Code:      "invalid_grant",
-			AccessToken: "",
-			RefreshToken: "",
+		Error:        "unrecoverable_refresh_error",
+		Code:         "invalid_grant",
+		AccessToken:  "",
+		RefreshToken: "",
 	}
 	logger := &mockLogger{}
 	config := DefaultTokenRefreshConfig()
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		RefreshToken: "bad-refresh-token",
@@ -379,7 +375,7 @@ func TestOAuthTokenManager_GetRefreshLeadMs(t *testing.T) {
 		{"chatgpt", nil, 60_000},
 		{"codex", nil, 5 * 60 * 1000},
 		{"antigravity", nil, 15 * 60 * 1000},
-		{"unknown", nil, 5 * 60 * 1000}, // default
+		{"unknown", nil, 5 * 60 * 1000},                                         // default
 		{"chatgpt", map[string]any{"refreshLeadMs": float64(120_000)}, 120_000}, // override
 		{"chatgpt", map[string]any{"refreshLeadMs": int64(120_000)}, 120_000},   // override int64
 		{"chatgpt", map[string]any{"refreshLeadMs": 120000}, 120_000},           // override int
@@ -400,7 +396,7 @@ func TestOAuthTokenManager_DeprecatedProvider(t *testing.T) {
 	config := DefaultTokenRefreshConfig()
 	manager := NewOAuthTokenManager(config, logger)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "gemini-cli",
 		RefreshToken: "refresh-token-1",
@@ -431,7 +427,7 @@ func TestOAuthTokenManager_NoRefreshToken(t *testing.T) {
 	config := DefaultTokenRefreshConfig()
 	manager := NewOAuthTokenManager(config, logger)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		RefreshToken: "",
@@ -456,7 +452,7 @@ func TestOAuthTokenManager_ClearCaches(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		ConnectionID: "conn-1",
@@ -495,16 +491,16 @@ func TestOAuthTokenManager_ConcurrentDifferentConnections(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	const numConnections = 10
 	const callersPerConnection = 5
 	var wg sync.WaitGroup
 	results := make(chan *TokenRefreshResult, numConnections*callersPerConnection)
 
-	for conn := 0; conn < numConnections; conn++ {
+	for conn := range numConnections {
 		connID := "conn-" + string(rune('0'+conn))
-		for i := 0; i < callersPerConnection; i++ {
+		for range callersPerConnection {
 			wg.Add(1)
 			go func(cID string) {
 				defer wg.Done()
@@ -549,7 +545,7 @@ func TestOAuthTokenManager_OnPersistCalled(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		ConnectionID: "conn-1",
@@ -585,7 +581,7 @@ func TestOAuthTokenManager_OnPersistError(t *testing.T) {
 	manager := NewOAuthTokenManager(config, logger)
 	manager.RegisterProviderRefresher("test", refresher)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	credentials := &TokenCredentials{
 		Provider:     "test",
 		ConnectionID: "conn-1",
@@ -605,11 +601,32 @@ func TestOAuthTokenManager_OnPersistError(t *testing.T) {
 	}
 }
 
+type hookRefresher struct {
+	*mockRefresher
+	onFinish func()
+}
+
+func (h *hookRefresher) Refresh(ctx context.Context, credentials *TokenCredentials) (*TokenRefreshResult, error) {
+	defer func() {
+		if h.onFinish != nil {
+			h.onFinish()
+		}
+	}()
+	return h.mockRefresher.Refresh(ctx, credentials)
+}
+
 func TestOAuthTokenManager_ContextWithoutCancel(t *testing.T) {
 	defer goleak.VerifyNone(t)
 
-	refresher := newMockRefresher("test")
-	refresher.refreshDelay = 200 * time.Millisecond
+	refreshDone := make(chan struct{})
+	var closeOnce sync.Once
+	refresher := &hookRefresher{
+		mockRefresher: newMockRefresher("test"),
+		onFinish: func() {
+			closeOnce.Do(func() { close(refreshDone) })
+		},
+	}
+	refresher.refreshDelay = 120 * time.Millisecond
 	logger := &mockLogger{}
 	config := DefaultTokenRefreshConfig()
 	manager := NewOAuthTokenManager(config, logger)
@@ -622,7 +639,7 @@ func TestOAuthTokenManager_ContextWithoutCancel(t *testing.T) {
 	}
 
 	// Create a context that will be cancelled quickly
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
 	defer cancel()
 
 	// Start refresh in background
@@ -656,12 +673,146 @@ func TestOAuthTokenManager_ContextWithoutCancel(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled) {
 			t.Errorf("unexpected error: %v", err)
 		}
-		// Give background refresh time to complete
-		time.Sleep(300 * time.Millisecond)
+		select {
+		case <-refreshDone:
+		case <-time.After(time.Second):
+			t.Fatal("background refresh did not complete in time")
+		}
 		if refresher.refreshCount.Load() != 1 {
 			t.Errorf("expected 1 refresh completed in background, got %d", refresher.refreshCount.Load())
 		}
 	case <-time.After(1 * time.Second):
 		t.Fatal("refresh did not complete in time")
 	}
+}
+
+func TestOAuthTokenManager_NilCredentialsGuard(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	logger := &mockLogger{}
+	manager := NewOAuthTokenManager(DefaultTokenRefreshConfig(), logger)
+
+	res, err := manager.RefreshToken(t.Context(), nil, nil)
+	if err != nil {
+		t.Fatalf("RefreshToken(nil) error = %v, want nil", err)
+	}
+	if res != nil {
+		t.Fatalf("RefreshToken(nil) = %v, want nil", res)
+	}
+}
+
+func TestOAuthTokenManager_LeaderOnlyOnPersistAndIsolatedClones(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	for _, tc := range []struct {
+		name   string
+		connID string
+	}{
+		{name: "layer1_connection_mutex", connID: "conn-coalesce"},
+		{name: "layer2_token_cache", connID: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			refresher := newMockRefresher("test")
+			refresher.refreshDelay = 50 * time.Millisecond
+			refresher.result = &TokenRefreshResult{
+				AccessToken:          "shared-access",
+				RefreshToken:         "shared-refresh",
+				ExpiresIn:            3600,
+				ProviderSpecificData: map[string]any{"scope": "read"},
+			}
+			manager := NewOAuthTokenManager(DefaultTokenRefreshConfig(), &mockLogger{})
+			manager.RegisterProviderRefresher("test", refresher)
+
+			var persistCalls atomic.Int32
+			onPersist := func(r *TokenRefreshResult) error {
+				persistCalls.Add(1)
+				return nil
+			}
+
+			const callers = 20
+			results := make([]*TokenRefreshResult, callers)
+			var wg sync.WaitGroup
+			for i := range callers {
+				wg.Go(func() {
+					creds := &TokenCredentials{
+						Provider:     "test",
+						ConnectionID: tc.connID,
+						RefreshToken: "rt-coalesce",
+					}
+					res, err := manager.RefreshToken(t.Context(), creds, onPersist)
+					if err != nil {
+						t.Errorf("caller %d RefreshToken failed: %v", i, err)
+						return
+					}
+					results[i] = res
+				})
+			}
+			wg.Wait()
+
+			if got := refresher.refreshCount.Load(); got != 1 {
+				t.Fatalf("refreshCount = %d, want 1", got)
+			}
+			if got := persistCalls.Load(); got != 1 {
+				t.Fatalf("onPersist calls = %d, want 1 (leader only)", got)
+			}
+
+			// Mutating one caller's result must not affect any other caller's clone.
+			results[0].AccessToken = "mutated-token"
+			results[0].ProviderSpecificData["scope"] = "mutated-scope"
+			for i := 1; i < callers; i++ {
+				if results[i].AccessToken != "shared-access" {
+					t.Fatalf("caller %d AccessToken mutated to %q", i, results[i].AccessToken)
+				}
+				if results[i].ProviderSpecificData["scope"] != "read" {
+					t.Fatalf("caller %d ProviderSpecificData mutated to %v", i, results[i].ProviderSpecificData["scope"])
+				}
+			}
+		})
+	}
+}
+
+func TestOAuthTokenManager_BoundedBackgroundTimeoutAndConcurrentConfig(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	refresher := newMockRefresher("test")
+	refresher.refreshDelay = 500 * time.Millisecond
+	manager := NewOAuthTokenManager(DefaultTokenRefreshConfig(), &mockLogger{})
+	manager.RegisterProviderRefresher("test", refresher)
+	manager.SetRefreshMutexMaxMsForTest(40)
+
+	// Concurrently read config while canceled caller triggers background refresh.
+	var cfgWG sync.WaitGroup
+	stopCfg := make(chan struct{})
+	cfgWG.Go(func() {
+		for {
+			select {
+			case <-stopCfg:
+				return
+			default:
+				manager.SetRefreshMutexMaxMsForTest(40)
+				_ = manager.GetRefreshLeadMs("chatgpt", nil)
+			}
+		}
+	})
+
+	callerCtx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	creds := &TokenCredentials{
+		Provider:     "test",
+		ConnectionID: "conn-timeout",
+		RefreshToken: "rt-timeout",
+	}
+	if _, err := manager.RefreshToken(callerCtx, creds, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+
+	// Even with a fresh un-canceled caller, bounded refreshTimeout (40ms) aborts the 500ms mock.
+	_, err := manager.RefreshToken(t.Context(), creds, nil)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected context.DeadlineExceeded from bounded refreshTimeout, got %v", err)
+	}
+
+	close(stopCfg)
+	cfgWG.Wait()
 }

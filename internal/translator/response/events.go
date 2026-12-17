@@ -9,22 +9,22 @@ import (
 // that need the complete streaming projection should use this function.
 func TranslateResponseEvents(
 	sourceFormat, targetFormat string,
-	chunk, state map[string]interface{},
-) ([]map[string]interface{}, error) {
+	chunk, state map[string]any,
+) ([]map[string]any, error) {
 	if chunk == nil {
 		if sourceFormat == translator.FormatOpenAI && targetFormat == translator.FormatOpenAIResponses {
 			if state == nil {
-				state = make(map[string]interface{})
+				state = make(map[string]any)
 			}
 			return openaiToOpenAIResponsesEvents(nil, state)
 		}
 		return nil, nil
 	}
 	if sourceFormat == targetFormat {
-		return []map[string]interface{}{chunk}, nil
+		return []map[string]any{chunk}, nil
 	}
 	if state == nil {
-		state = make(map[string]interface{})
+		state = make(map[string]any)
 	}
 	switch {
 	case sourceFormat == translator.FormatGemini && targetFormat == translator.FormatOpenAI:
@@ -47,17 +47,17 @@ func TranslateResponseEvents(
 	if err != nil || result == nil {
 		return nil, err
 	}
-	if rawEvents, ok := result["events"].([]interface{}); ok {
-		events := make([]map[string]interface{}, 0, len(rawEvents))
+	if rawEvents, ok := result["events"].([]any); ok {
+		events := make([]map[string]any, 0, len(rawEvents))
 		for _, raw := range rawEvents {
-			if event, ok := raw.(map[string]interface{}); ok {
+			if event, ok := raw.(map[string]any); ok {
 				events = append(events, event)
 			}
 		}
 		return events, nil
 	}
-	if rawEvents, ok := result["events"].([]map[string]interface{}); ok {
+	if rawEvents, ok := result["events"].([]map[string]any); ok {
 		return rawEvents, nil
 	}
-	return []map[string]interface{}{result}, nil
+	return []map[string]any{result}, nil
 }

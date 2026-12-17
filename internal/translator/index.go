@@ -2,6 +2,9 @@ package translator
 
 import (
 	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
 	"sync"
 )
 
@@ -9,19 +12,19 @@ import (
 // Each request gets its own state to avoid cross-request contamination.
 type TranslatorState struct {
 	mu            sync.Mutex
-	data          map[string]interface{}
+	data          map[string]any
 	toolCallIndex int
 }
 
 // NewTranslatorState creates a new translator state.
 func NewTranslatorState() *TranslatorState {
 	return &TranslatorState{
-		data: make(map[string]interface{}),
+		data: make(map[string]any),
 	}
 }
 
 // Get retrieves a value from the state.
-func (s *TranslatorState) Get(key string) (interface{}, bool) {
+func (s *TranslatorState) Get(key string) (any, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	v, ok := s.data[key]
@@ -29,7 +32,7 @@ func (s *TranslatorState) Get(key string) (interface{}, bool) {
 }
 
 // Set stores a value in the state.
-func (s *TranslatorState) Set(key string, value interface{}) {
+func (s *TranslatorState) Set(key string, value any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.data[key] = value
@@ -46,10 +49,10 @@ func (s *TranslatorState) Delete(key string) {
 // Returns the translated request body, or an error if no translator is registered.
 func TranslateRequest(
 	sourceFormat, targetFormat, model string,
-	body map[string]interface{},
+	body map[string]any,
 	stream bool,
-	credentials map[string]interface{},
-) (map[string]interface{}, error) {
+	credentials map[string]any,
+) (map[string]any, error) {
 	if sourceFormat == targetFormat {
 		return body, nil
 	}
@@ -67,9 +70,9 @@ func TranslateRequest(
 // The state parameter is per-request and must not be shared across requests.
 func TranslateResponse(
 	sourceFormat, targetFormat string,
-	chunk map[string]interface{},
+	chunk map[string]any,
 	state *TranslatorState,
-) (map[string]interface{}, error) {
+) (map[string]any, error) {
 	if sourceFormat == targetFormat {
 		return chunk, nil
 	}
@@ -79,17 +82,36 @@ func TranslateResponse(
 		return nil, ErrNoTranslator{From: sourceFormat, To: targetFormat}
 	}
 
-	stateMap := make(map[string]interface{})
-	if state != nil {
-		state.mu.Lock()
-		defer state.mu.Unlock()
-		if state.data == nil {
-			state.data = make(map[string]interface{})
-		}
-		stateMap = state.data
+	if state == nil {
+		return translator(chunk, make(map[string]any))
 	}
 
-	return translator(chunk, stateMap)
+	state.mu.Lock()
+	if state.data == nil {
+		state.data = make(map[string]any)
+	}
+	stateMap := maps.Clone(state.data)
+	beforeKeys := make(map[string]struct{}, len(state.data))
+	for k := range state.data {
+		beforeKeys[k] = struct{}{}
+	}
+	state.mu.Unlock()
+
+	res, err := translator(chunk, stateMap)
+
+	state.mu.Lock()
+	if state.data == nil {
+		state.data = make(map[string]any)
+	}
+	for k := range beforeKeys {
+		if _, ok := stateMap[k]; !ok {
+			delete(state.data, k)
+		}
+	}
+	maps.Copy(state.data, stateMap)
+	state.mu.Unlock()
+
+	return res, err
 }
 
 // ErrNoTranslator is returned when no translator is registered for a format pair.
@@ -104,7 +126,7 @@ func (e ErrNoTranslator) Error() string {
 
 // IsErrNoTranslator checks if an error is ErrNoTranslator.
 func IsErrNoTranslator(err error) bool {
-	_, ok := err.(ErrNoTranslator)
+	_, ok := errors.AsType[ErrNoTranslator](err)
 	return ok
 }
 
@@ -123,19 +145,28 @@ type TranslatorInitializer func()
 
 var (
 	initializers     []TranslatorInitializer
+	initializersMu   sync.Mutex
 	initializersOnce sync.Once
 )
 
 // RegisterInitializer registers a translator initializer to be called by InitTranslators.
 func RegisterInitializer(init TranslatorInitializer) {
+	if init == nil {
+		return
+	}
+	initializersMu.Lock()
 	initializers = append(initializers, init)
+	initializersMu.Unlock()
 }
 
 // InitTranslators calls all registered initializers to bootstrap the translator registry.
 // This should be called once at startup.
 func InitTranslators() {
 	initializersOnce.Do(func() {
-		for _, init := range initializers {
+		initializersMu.Lock()
+		inits := slices.Clone(initializers)
+		initializersMu.Unlock()
+		for _, init := range inits {
 			init()
 		}
 	})
@@ -149,14 +180,14 @@ type JSONRawMessage = json.RawMessage
 type TranslatorExtraFields map[string]JSONRawMessage
 
 // MergeExtraFields merges extra fields into a target map.
-func MergeExtraFields(target map[string]interface{}, extra TranslatorExtraFields) {
+func MergeExtraFields(target map[string]any, extra TranslatorExtraFields) {
 	for k, v := range extra {
 		target[k] = v
 	}
 }
 
 // ExtractExtraFields extracts unknown fields from a source map into extra fields.
-func ExtractExtraFields(source map[string]interface{}, knownFields []string) TranslatorExtraFields {
+func ExtractExtraFields(source map[string]any, knownFields []string) TranslatorExtraFields {
 	known := make(map[string]bool)
 	for _, f := range knownFields {
 		known[f] = true

@@ -1,6 +1,7 @@
 package resilience
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -86,7 +87,7 @@ func TestAccountFallback_LockExpiry(t *testing.T) {
 }
 
 func TestAccountFallback_AuthoritativeReset(t *testing.T) {
-	// defer goleak.VerifyNone(t) // Temporarily disabled to debug hanging
+	defer goleak.VerifyNone(t)
 
 	af := NewAccountFallback()
 	defer af.Stop()
@@ -119,10 +120,10 @@ func TestAccountFallback_RecordModelLockoutFailure(t *testing.T) {
 	defer af.Stop()
 
 	profile := &ProviderProfile{
-		BaseCooldownMs:       1000,
-		MaxBackoffSteps:      5,
-		MaxCooldownMs:        60000,
-		ResetTimeoutMs:       30000,
+		BaseCooldownMs:  1000,
+		MaxBackoffSteps: 5,
+		MaxCooldownMs:   60000,
+		ResetTimeoutMs:  30000,
 	}
 
 	// First failure
@@ -179,10 +180,10 @@ func TestAccountFallback_QuotaExhaustedUntilTomorrow(t *testing.T) {
 		t.Errorf("failure count = %d, want 1", failureCount)
 	}
 
-		// Should be until tomorrow (midnight UTC) - between 0 and 24 hours
-		expectedMax := int64(24 * 60 * 60 * 1000) // at most 24 hours
-		if cooldownMs <= 0 || cooldownMs > expectedMax {
-			t.Errorf("quota_exhausted cooldown = %d, want 0 < cooldown <= 24h", cooldownMs)
+	// Should be until tomorrow (midnight UTC) - between 0 and 24 hours
+	expectedMax := int64(24 * 60 * 60 * 1000) // at most 24 hours
+	if cooldownMs <= 0 || cooldownMs > expectedMax {
+		t.Errorf("quota_exhausted cooldown = %d, want 0 < cooldown <= 24h", cooldownMs)
 	}
 }
 
@@ -225,9 +226,9 @@ func TestAccountFallback_ExactCooldownOverride(t *testing.T) {
 
 	// Now test with maxCooldownMs explicitly in options
 	options2 := map[string]any{
-		"exactCooldownMs":                 int64(120000),
-		"maxCooldownMs":                   int64(60000),
-		"exactCooldownIsUpstreamReset":    false,
+		"exactCooldownMs":              int64(120000),
+		"maxCooldownMs":                int64(60000),
+		"exactCooldownIsUpstreamReset": false,
 	}
 	cooldownMs, _ = af.RecordModelLockoutFailure(
 		"openai", "conn-1", "gpt-4", "rate_limit", 429, 1000, profile, options2,
@@ -259,7 +260,7 @@ func TestAccountFallback_DecayFailureCount(t *testing.T) {
 	}
 
 	// Record 3 failures
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		af.RecordModelLockoutFailure("openai", "conn-1", "gpt-4", "rate_limit", 429, 1000, profile, nil)
 	}
 
@@ -455,28 +456,51 @@ func TestAccountFallback_Concurrent(t *testing.T) {
 	af := NewAccountFallback()
 	defer af.Stop()
 
-	done := make(chan struct{})
-	for i := 0; i < 100; i++ {
-		go func(id int) {
-			provider := "provider-" + string(rune('a'+id%26))
-			conn := "conn-" + string(rune('a'+id%10))
-			model := "model-" + string(rune('a'+id%5))
-			for {
-				select {
-				case <-done:
-					return
-				default:
-					af.LockModel(provider, conn, model, "rate_limit", 1000, nil, false)
-					_ = af.IsModelLocked(provider, conn, model)
-					af.ClearModelLock(provider, conn, model)
-				}
+	var wg sync.WaitGroup
+	for i := range 100 {
+		wg.Go(func() {
+			provider := "provider-" + string(rune('a'+i%26))
+			conn := "conn-" + string(rune('a'+i%10))
+			model := "model-" + string(rune('a'+i%5))
+			for range 50 {
+				af.LockModel(provider, conn, model, "rate_limit", 1000, nil, false)
+				_ = af.IsModelLocked(provider, conn, model)
+				af.ClearModelLock(provider, conn, model)
 			}
-		}(i)
+		})
+	}
+	wg.Wait()
+}
+
+func TestAccountFallback_ConcurrentRecordLockoutAndIsLocked(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	af := NewAccountFallback()
+	defer af.Stop()
+
+	profile := &ProviderProfile{
+		BaseCooldownMs:  100,
+		MaxBackoffSteps: 4,
+		MaxCooldownMs:   2000,
+		ResetTimeoutMs:  5000,
 	}
 
-	time.Sleep(100 * time.Millisecond)
-	close(done)
-	time.Sleep(10 * time.Millisecond)
+	var wg sync.WaitGroup
+	for i := range 32 {
+		wg.Go(func() {
+			provider := "provider-" + string(rune('a'+i%4))
+			conn := "conn-" + string(rune('a'+i%3))
+			model := "model-" + string(rune('a'+i%2))
+			for range 40 {
+				af.RecordModelLockoutFailure(provider, conn, model, "rate_limit", 429, 100, profile, nil)
+				_ = af.IsModelLocked(provider, conn, model)
+				_ = af.GetModelLockoutInfo(provider, conn, model)
+				_ = af.GetAllModelLockouts()
+				_, _ = af.DecayModelFailureCount(provider, conn, model)
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func TestAccountFallback_HelperFunctions(t *testing.T) {
@@ -656,14 +680,14 @@ func TestAccountFallback_ErrorPatterns(t *testing.T) {
 		t.Error("rate limit should not be quota exhausted")
 	}
 
-		// Test LooksLikeConcurrencyLimit (exported from classify429)
-		if !LooksLikeConcurrencyLimit(`{"error": "too many concurrent requests"}`) {
+	// Test LooksLikeConcurrencyLimit (exported from classify429)
+	if !LooksLikeConcurrencyLimit(`{"error": "too many concurrent requests"}`) {
 		t.Error("should detect concurrent requests")
 	}
-		if !LooksLikeConcurrencyLimit(`{"error": "concurrency limit exceeded"}`) {
+	if !LooksLikeConcurrencyLimit(`{"error": "concurrency limit exceeded"}`) {
 		t.Error("should detect concurrency limit")
 	}
-		if LooksLikeConcurrencyLimit(`{"error": "daily limit exceeded, too many concurrent requests"}`) {
+	if LooksLikeConcurrencyLimit(`{"error": "daily limit exceeded, too many concurrent requests"}`) {
 		t.Error("quota exhausted should win over concurrency")
 	}
 }

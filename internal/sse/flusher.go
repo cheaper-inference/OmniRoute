@@ -16,9 +16,11 @@ import (
 // Flusher handles HTTP response flushing for SSE streams
 type Flusher struct {
 	flusher           http.Flusher
+	rc                *http.ResponseController
 	writer            io.Writer
 	ctx               context.Context
 	cancel            context.CancelFunc
+	stopAfter         func() bool
 	wg                sync.WaitGroup
 	closed            atomic.Bool
 	leakCheck         bool
@@ -27,11 +29,25 @@ type Flusher struct {
 
 // NewFlusher creates a new Flusher for the given ResponseWriter
 func NewFlusher(w http.ResponseWriter, leakCheck bool) *Flusher {
-	ctx, cancel := context.WithCancel(context.Background())
+	return newFlusher(context.Background(), w, leakCheck)
+}
 
-	f, ok := w.(http.Flusher)
-	if !ok {
-		// If the ResponseWriter doesn't support flushing, create a no-op flusher
+func newFlusher(parent context.Context, w http.ResponseWriter, leakCheck bool) *Flusher {
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+
+	var rc *http.ResponseController
+	var f http.Flusher
+	if w != nil {
+		rc = http.NewResponseController(w)
+		if fl, ok := w.(http.Flusher); ok {
+			f = fl
+		} else {
+			f = &noopFlusher{}
+		}
+	} else {
 		f = &noopFlusher{}
 	}
 
@@ -43,6 +59,7 @@ func NewFlusher(w http.ResponseWriter, leakCheck bool) *Flusher {
 
 	return &Flusher{
 		flusher:           f,
+		rc:                rc,
 		writer:            w,
 		ctx:               ctx,
 		cancel:            cancel,
@@ -68,7 +85,7 @@ func (f *Flusher) Write(data []byte) (int, error) {
 		return n, err
 	}
 
-	f.flusher.Flush()
+	f.Flush()
 	return n, nil
 }
 
@@ -131,6 +148,9 @@ func (f *Flusher) Close() error {
 		return nil // Already closed
 	}
 
+	if f.stopAfter != nil {
+		f.stopAfter()
+	}
 	f.cancel()
 
 	// Wait for any pending writes to complete
@@ -160,6 +180,11 @@ func (f *Flusher) checkGoroutineLeak() {
 
 // Flush flushes the underlying flusher
 func (f *Flusher) Flush() {
+	if f.rc != nil {
+		_ = f.rc.SetWriteDeadline(time.Time{})
+		_ = f.rc.Flush()
+		return
+	}
 	f.flusher.Flush()
 }
 
@@ -170,14 +195,12 @@ func (n *noopFlusher) Flush() {}
 
 // FlusherWithContext creates a flusher that respects context cancellation
 func FlusherWithContext(ctx context.Context, w http.ResponseWriter) *Flusher {
-	flusher := NewFlusher(w, false)
-
-	// Cancel when parent context is done
-	go func() {
-		<-ctx.Done()
-		flusher.Close()
-	}()
-
+	flusher := newFlusher(ctx, w, false)
+	if ctx != nil {
+		flusher.stopAfter = context.AfterFunc(ctx, func() {
+			_ = flusher.Close()
+		})
+	}
 	return flusher
 }
 
@@ -202,7 +225,7 @@ func NewStreamHandler(w http.ResponseWriter) *StreamHandler {
 }
 
 // SendEvent sends an SSE event with JSON data
-func (h *StreamHandler) SendEvent(event string, data interface{}) error {
+func (h *StreamHandler) SendEvent(event string, data any) error {
 	select {
 	case <-h.flusher.Context().Done():
 		return h.flusher.Context().Err()
@@ -277,6 +300,9 @@ type ClientDisconnectHandler struct {
 
 // NewClientDisconnectHandler creates a new ClientDisconnectHandler
 func NewClientDisconnectHandler(ctx context.Context, w http.ResponseWriter, gracePeriod time.Duration, cleanupFunc func()) *ClientDisconnectHandler {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	cctx, cancel := context.WithCancel(ctx)
 	flusher := NewFlusher(w, false)
 
@@ -302,11 +328,10 @@ func (h *ClientDisconnectHandler) Flusher() *Flusher {
 // WaitForDisconnect waits for client disconnect or context cancellation
 func (h *ClientDisconnectHandler) WaitForDisconnect() <-chan struct{} {
 	done := make(chan struct{})
-	go func() {
-		<-h.ctx.Done()
+	context.AfterFunc(h.ctx, func() {
 		h.disconnected.Store(true)
 		close(done)
-	}()
+	})
 	return done
 }
 

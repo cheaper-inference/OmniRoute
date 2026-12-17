@@ -1,6 +1,7 @@
 package config
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -18,13 +19,7 @@ func TestZeroConfigData(t *testing.T) {
 	// Verify the 4 expected providers are in the recommended list.
 	expected := []string{"kilo-gateway", "kilocode", "aihorde", "bilibili-index-translate"}
 	for _, id := range expected {
-		found := false
-		for _, rec := range data.RecommendedAutoEnableDefaultIds {
-			if rec == id {
-				found = true
-				break
-			}
-		}
+		found := slices.Contains(data.RecommendedAutoEnableDefaultIds, id)
 		if !found {
 			t.Errorf("%q not in RecommendedAutoEnableDefaultIds", id)
 		}
@@ -84,5 +79,15 @@ func TestRecommendedAutoEnableIDs(t *testing.T) {
 	ids := RecommendedAutoEnableIDs()
 	if len(ids) != 4 {
 		t.Errorf("RecommendedAutoEnableIDs() returned %d IDs, want 4", len(ids))
+	}
+	origFirst := ids[0]
+	ids[0] = "mutated-id"
+
+	fresh := RecommendedAutoEnableIDs()
+	if fresh[0] != origFirst {
+		t.Errorf("mutating returned slice affected subsequent call: got %q, want %q", fresh[0], origFirst)
+	}
+	if GetZeroConfigData().RecommendedAutoEnableDefaultIds[0] != origFirst {
+		t.Errorf("mutating returned slice affected singleton data: got %q, want %q", GetZeroConfigData().RecommendedAutoEnableDefaultIds[0], origFirst)
 	}
 }

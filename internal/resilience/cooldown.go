@@ -4,6 +4,7 @@ package resilience
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -44,21 +45,23 @@ var DefaultProviderProfiles = map[string]ProviderProfile{
 
 // CooldownTracker manages provider/connection cooldown state.
 type CooldownTracker struct {
-	mu            sync.RWMutex
-	cooldownMap   map[string]*CooldownEntry
-	providerCats  map[string]string // provider -> category
+	mu             sync.RWMutex
+	cooldownMap    map[string]*CooldownEntry
+	providerCats   map[string]string // provider -> category
 	customProfiles map[string]ProviderProfile
 }
 
 var (
-	defaultTracker *CooldownTracker
-	trackerOnce    sync.Once
+	defaultTracker            *CooldownTracker
+	trackerOnce               sync.Once
+	defaultTrackerInitialized atomic.Bool
 )
 
 // DefaultTracker returns the singleton cooldown tracker.
 func DefaultTracker() *CooldownTracker {
 	trackerOnce.Do(func() {
 		defaultTracker = NewCooldownTracker(nil, nil)
+		defaultTrackerInitialized.Store(true)
 	})
 	return defaultTracker
 }
@@ -193,17 +196,22 @@ func (ct *CooldownTracker) IsProviderInCooldown(provider, connectionId string, s
 
 	ct.mu.RLock()
 	entry, ok := ct.cooldownMap[key]
-	ct.mu.RUnlock()
-
 	if !ok || entry.FailureCount == 0 {
+		ct.mu.RUnlock()
 		return false
 	}
 
 	if connectionId == "" {
-		return ct.providerWindowCooldownMs(provider, entry, now) > 0
+		inCooldown := ct.providerWindowCooldownMs(provider, entry, now) > 0
+		ct.mu.RUnlock()
+		return inCooldown
 	}
 
-	elapsed := now - entry.LastFailureAt
+	lastFailureAt := entry.LastFailureAt
+	failureCount := entry.FailureCount
+	ct.mu.RUnlock()
+
+	elapsed := now - lastFailureAt
 
 	var minCooldownMs int64 = DefaultMinRetryCooldownMs
 	var maxCooldownMs int64 = DefaultMaxRetryCooldownMs
@@ -216,17 +224,8 @@ func (ct *CooldownTracker) IsProviderInCooldown(provider, connectionId string, s
 		}
 	}
 
-	exponent := entry.FailureCount - 1
-	if exponent < 0 {
-		exponent = 0
-	}
-	if exponent > MaxExponent {
-		exponent = MaxExponent
-	}
-	scaledCooldownMs := minCooldownMs * (1 << exponent) // 2^exponent
-	if scaledCooldownMs > maxCooldownMs {
-		scaledCooldownMs = maxCooldownMs
-	}
+	exponent := min(max(failureCount-1, 0), MaxExponent)
+	scaledCooldownMs := min(minCooldownMs*(1<<exponent), maxCooldownMs)
 
 	return elapsed < scaledCooldownMs
 }
@@ -243,17 +242,22 @@ func (ct *CooldownTracker) GetRemainingCooldownMs(provider, connectionId string,
 
 	ct.mu.RLock()
 	entry, ok := ct.cooldownMap[key]
-	ct.mu.RUnlock()
-
 	if !ok || entry.FailureCount == 0 {
+		ct.mu.RUnlock()
 		return 0
 	}
 
 	if connectionId == "" {
-		return ct.providerWindowCooldownMs(provider, entry, now)
+		remaining := ct.providerWindowCooldownMs(provider, entry, now)
+		ct.mu.RUnlock()
+		return remaining
 	}
 
-	elapsed := now - entry.LastFailureAt
+	lastFailureAt := entry.LastFailureAt
+	failureCount := entry.FailureCount
+	ct.mu.RUnlock()
+
+	elapsed := now - lastFailureAt
 
 	var minCooldownMs int64 = DefaultMinRetryCooldownMs
 	var maxCooldownMs int64 = DefaultMaxRetryCooldownMs
@@ -266,17 +270,8 @@ func (ct *CooldownTracker) GetRemainingCooldownMs(provider, connectionId string,
 		}
 	}
 
-	exponent := entry.FailureCount - 1
-	if exponent < 0 {
-		exponent = 0
-	}
-	if exponent > MaxExponent {
-		exponent = MaxExponent
-	}
-	scaledCooldownMs := minCooldownMs * (1 << exponent)
-	if scaledCooldownMs > maxCooldownMs {
-		scaledCooldownMs = maxCooldownMs
-	}
+	exponent := min(max(failureCount-1, 0), MaxExponent)
+	scaledCooldownMs := min(minCooldownMs*(1<<exponent), maxCooldownMs)
 
 	remaining := scaledCooldownMs - elapsed
 	if remaining > 0 {
@@ -347,7 +342,7 @@ func (ct *CooldownTracker) Stop() {
 // StopDefaultTracker stops the default tracker's cleanup goroutine.
 // For test cleanup only.
 func StopDefaultTracker() {
-	if defaultTracker != nil {
+	if defaultTrackerInitialized.Load() {
 		defaultTracker.Stop()
 	}
 }

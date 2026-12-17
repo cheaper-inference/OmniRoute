@@ -8,7 +8,7 @@ import (
 )
 
 // JsonRecord represents a generic JSON object.
-type JsonRecord map[string]interface{}
+type JsonRecord map[string]any
 
 const (
 	toolCallTypeFunctionCall     = "function_call"
@@ -36,7 +36,7 @@ func IsStrictResponsesToolHistoryEnabled() bool {
 
 // requireResponsesCallId validates an opaque call ID without rewriting its ownership bytes.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts requireResponsesCallId.
-func RequireResponsesCallId(value interface{}) (string, error) {
+func RequireResponsesCallId(value any) (string, error) {
 	s, ok := value.(string)
 	if !ok {
 		return "", &ToolHistoryError{Message: "Tool history item requires a valid non-blank call_id of at most 64 characters without controls", ErrorType: "invalid_tool_call_output"}
@@ -60,15 +60,15 @@ func expectedOutputType(callType string) string {
 
 // asToolItem returns a tool call or tool output item, or nil for any other item.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts asToolItem.
-func asToolItem(value interface{}) (JsonRecord, bool) {
+func asToolItem(value any) (JsonRecord, bool) {
 	if value == nil {
 		return nil, false
 	}
-	m, ok := value.(map[string]interface{})
+	m, ok := value.(map[string]any)
 	if !ok {
 		return nil, false
 	}
-	if arr, ok := value.([]interface{}); ok {
+	if arr, ok := value.([]any); ok {
 		_ = arr
 		return nil, false
 	}
@@ -100,7 +100,7 @@ type ToolItem struct {
 
 // collectToolItems indexes the tool calls and tool outputs of a Responses input by call_id.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts collectToolItems.
-func collectToolItems(input []interface{}) (calls map[string]ToolItem, outputs map[string]ToolItem, err error) {
+func collectToolItems(input []any) (calls map[string]ToolItem, outputs map[string]ToolItem, err error) {
 	calls = make(map[string]ToolItem)
 	outputs = make(map[string]ToolItem)
 
@@ -159,8 +159,8 @@ func requireOutputsMatchCalls(calls, outputs map[string]ToolItem, hasPreviousRes
 
 // ValidateResponsesToolHistory validates a Responses input history.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts validateResponsesToolHistory.
-func ValidateResponsesToolHistory(body map[string]interface{}) error {
-	input, ok := body["input"].([]interface{})
+func ValidateResponsesToolHistory(body map[string]any) error {
+	input, ok := body["input"].([]any)
 	if !ok {
 		return nil
 	}
@@ -189,7 +189,7 @@ func ValidateResponsesToolHistory(body map[string]interface{}) error {
 
 // EnforceResponsesToolHistory applies the validator when strict mode is on.
 // Kept in sync with open-sse/translator/helpers/responsesToolHistory.ts enforceResponsesToolHistory.
-func EnforceResponsesToolHistory(body map[string]interface{}) {
+func EnforceResponsesToolHistory(body map[string]any) {
 	if IsStrictResponsesToolHistoryEnabled() {
 		_ = ValidateResponsesToolHistory(body)
 	}
@@ -197,7 +197,7 @@ func EnforceResponsesToolHistory(body map[string]interface{}) {
 
 // CoerceHistoricalToolCallArguments coerces historical tool call arguments.
 // Kept in sync with open-sse/translator/helpers/toolArguments.ts coerceHistoricalToolCallArguments.
-func CoerceHistoricalToolCallArguments(args interface{}, callId string) error {
+func CoerceHistoricalToolCallArguments(args any, callId string) error {
 	if args == nil {
 		return nil
 	}
@@ -205,7 +205,7 @@ func CoerceHistoricalToolCallArguments(args interface{}, callId string) error {
 		if strings.TrimSpace(s) == "" {
 			return nil
 		}
-		var parsed interface{}
+		var parsed any
 		if err := json.Unmarshal([]byte(s), &parsed); err != nil {
 			return &ToolHistoryError{Message: "Failed to parse tool call arguments", ErrorType: "invalid_tool_call_output"}
 		}

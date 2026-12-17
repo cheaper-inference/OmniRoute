@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	json "github.com/goccy/go-json"
 
 	"omniroute/internal/sse"
 	"omniroute/internal/store"
@@ -148,8 +147,7 @@ func (g *Gateway) executeFusion(r *http.Request, reqCtx *chatRequestContext) (*f
 		if errors.Is(fErr, errDelegateFallback) {
 			return nil, errDelegateFallback
 		}
-		var dErr *httpDispatchError
-		if errors.As(fErr, &dErr) {
+		if dErr, ok := errors.AsType[*httpDispatchError](fErr); ok {
 			return nil, dErr
 		}
 		return nil, &httpDispatchError{statusCode: http.StatusBadGateway, message: "Upstream execution failed"}
@@ -346,8 +344,16 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 		if _, wErr := fmt.Fprintf(w, "data: %s\n\n", b); wErr != nil {
 			return wErr
 		}
-		_ = rc.Flush()
+		if fErr := rc.Flush(); fErr != nil && !errors.Is(fErr, http.ErrNotSupported) {
+			return fErr
+		}
 		return nil
+	}
+
+	logSSEWriteErr := func(err error) {
+		if g.logger != nil {
+			g.logger.Warn("gateway: fusion SSE write failed", "error", err, "correlationId", reqCtx.correlationID)
+		}
 	}
 
 	if reqCtx.clientFormat == translator.FormatClaude {
@@ -371,6 +377,7 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 				"usage": map[string]any{"input_tokens": inTok, "output_tokens": 0},
 			},
 		}); err != nil {
+			logSSEWriteErr(err)
 			return nil
 		}
 		if blocks, ok := res.outResp["content"].([]any); ok {
@@ -381,18 +388,33 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 				}
 				if bType, _ := bm["type"].(string); bType == "text" {
 					txt, _ := bm["text"].(string)
-					_ = writeEvent("content_block_start", map[string]any{"type": "content_block_start", "index": idx, "content_block": map[string]any{"type": "text", "text": ""}})
-					_ = writeEvent("content_block_delta", map[string]any{"type": "content_block_delta", "index": idx, "delta": map[string]any{"type": "text_delta", "text": txt}})
-					_ = writeEvent("content_block_stop", map[string]any{"type": "content_block_stop", "index": idx})
+					if err := writeEvent("content_block_start", map[string]any{"type": "content_block_start", "index": idx, "content_block": map[string]any{"type": "text", "text": ""}}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
+					if err := writeEvent("content_block_delta", map[string]any{"type": "content_block_delta", "index": idx, "delta": map[string]any{"type": "text_delta", "text": txt}}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
+					if err := writeEvent("content_block_stop", map[string]any{"type": "content_block_stop", "index": idx}); err != nil {
+						logSSEWriteErr(err)
+						return nil
+					}
 				}
 			}
 		}
-		_ = writeEvent("message_delta", map[string]any{
+		if err := writeEvent("message_delta", map[string]any{
 			"type":  "message_delta",
 			"delta": map[string]any{"stop_reason": stopReason, "stop_sequence": nil},
 			"usage": map[string]any{"output_tokens": outTok},
-		})
-		_ = writeEvent("message_stop", map[string]any{"type": "message_stop"})
+		}); err != nil {
+			logSSEWriteErr(err)
+			return nil
+		}
+		if err := writeEvent("message_stop", map[string]any{"type": "message_stop"}); err != nil {
+			logSSEWriteErr(err)
+			return nil
+		}
 	} else {
 		id, _ := res.outResp["id"].(string)
 		if id == "" {
@@ -411,17 +433,29 @@ func (g *Gateway) dispatchFusionStream(w http.ResponseWriter, r *http.Request, r
 				}
 			}
 		}
-		_ = writeEvent("", map[string]any{
+		if err := writeEvent("", map[string]any{
 			"id": id, "object": "chat.completion.chunk", "created": created, "model": modelName,
 			"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"role": "assistant", "content": contentText}, "finish_reason": nil}},
-		})
-		_ = writeEvent("", map[string]any{
+		}); err != nil {
+			logSSEWriteErr(err)
+			return nil
+		}
+		if err := writeEvent("", map[string]any{
 			"id": id, "object": "chat.completion.chunk", "created": created, "model": modelName,
 			"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": finishReason}},
 			"usage":   res.outResp["usage"],
-		})
-		_, _ = io.WriteString(w, "data: [DONE]\n\n")
-		_ = rc.Flush()
+		}); err != nil {
+			logSSEWriteErr(err)
+			return nil
+		}
+		if _, wErr := io.WriteString(w, "data: [DONE]\n\n"); wErr != nil {
+			logSSEWriteErr(wErr)
+			return nil
+		}
+		if fErr := rc.Flush(); fErr != nil && !errors.Is(fErr, http.ErrNotSupported) {
+			logSSEWriteErr(fErr)
+			return nil
+		}
 	}
 
 	if res.lastAttempt != nil {

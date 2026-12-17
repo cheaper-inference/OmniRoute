@@ -311,8 +311,8 @@ func isModelAllowedForKey(allowedModels []string, modelStr string) bool {
 			if strings.HasPrefix(modelStr, prefix) {
 				return true
 			}
-		} else if strings.HasSuffix(p, "*") {
-			prefix := strings.TrimSuffix(p, "*")
+		} else if before, ok := strings.CutSuffix(p, "*"); ok {
+			prefix := before
 			if strings.HasPrefix(modelStr, prefix) {
 				return true
 			}

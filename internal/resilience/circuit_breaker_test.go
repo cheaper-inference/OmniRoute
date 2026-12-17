@@ -2,12 +2,16 @@ package resilience
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
 
 	"go.uber.org/goleak"
+	_ "modernc.org/sqlite"
 )
 
 func TestCircuitBreaker_BasicStates(t *testing.T) {
@@ -287,17 +291,17 @@ func TestCircuitBreaker_BackoffEscalation(t *testing.T) {
 	cb.onFailure("", false)
 	cb.onFailure("", false)
 	time.Sleep(1100 * time.Millisecond)
-	cb.refreshOpenState() // -> HALF_OPEN
+	cb.refreshOpenState()   // -> HALF_OPEN
 	cb.onFailure("", false) // probe fails -> OPEN, cycle=1
 
 	// Cycle 2: open -> half_open -> open
 	time.Sleep(1100 * time.Millisecond)
-	cb.refreshOpenState() // -> HALF_OPEN
+	cb.refreshOpenState()   // -> HALF_OPEN
 	cb.onFailure("", false) // probe fails -> OPEN, cycle=2
 
 	// Cycle 3: open -> half_open -> open (escalation starts after 2)
 	time.Sleep(1100 * time.Millisecond)
-	cb.refreshOpenState() // -> HALF_OPEN
+	cb.refreshOpenState()   // -> HALF_OPEN
 	cb.onFailure("", false) // probe fails -> OPEN, cycle=3
 
 	status := cb.GetStatus()
@@ -321,7 +325,7 @@ func TestCircuitBreaker_ExecuteSuccess(t *testing.T) {
 		HalfOpenRequests: 1,
 	}, nil)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	result, err := cb.Execute(ctx, func() (any, error) {
 		return "success", nil
 	}, nil)
@@ -343,7 +347,7 @@ func TestCircuitBreaker_ExecuteFailure(t *testing.T) {
 		HalfOpenRequests: 1,
 	}, nil)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	_, err := cb.Execute(ctx, func() (any, error) {
 		return nil, errors.New("upstream error")
 	}, nil)
@@ -375,7 +379,7 @@ func TestCircuitBreaker_ExecuteOpenRejects(t *testing.T) {
 		HalfOpenRequests: 1,
 	}, nil)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	// Open the breaker
 	cb.Execute(ctx, func() (any, error) {
 		return nil, errors.New("error")
@@ -404,7 +408,7 @@ func TestCircuitBreaker_ExecuteWithClassifyResult(t *testing.T) {
 		HalfOpenRequests: 1,
 	}, nil)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Return resolved failure (success: false)
 	_, err := cb.Execute(ctx, func() (any, error) {
@@ -531,7 +535,7 @@ func TestCircuitBreaker_TransitionHistory(t *testing.T) {
 	cb.onFailure("", false)
 	cb.onFailure("", false) // CLOSED -> DEGRADED -> OPEN (threshold=2)
 	time.Sleep(150 * time.Millisecond)
-	cb.refreshOpenState() // OPEN -> HALF_OPEN
+	cb.refreshOpenState()   // OPEN -> HALF_OPEN
 	cb.onFailure("", false) // HALF_OPEN -> OPEN
 
 	history := cb.GetStatus().TransitionHistory
@@ -603,7 +607,7 @@ func TestCircuitBreakerRegistry_Eviction(t *testing.T) {
 	defer reg.Stop()
 
 	// Fill registry to max
-	for i := 0; i < MaxRegistrySize; i++ {
+	for i := range MaxRegistrySize {
 		reg.GetOrCreate("breaker-"+string(rune(i)), CircuitBreakerOptions{})
 	}
 
@@ -681,12 +685,10 @@ func TestCircuitBreaker_Concurrent(t *testing.T) {
 	const goroutines = 100
 	const iterations = 100
 
-	for i := 0; i < goroutines; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			ctx := context.Background()
-			for j := 0; j < iterations; j++ {
+	for range goroutines {
+		wg.Go(func() {
+			ctx := t.Context()
+			for j := range iterations {
 				_, _ = cb.Execute(ctx, func() (any, error) {
 					if j%10 == 0 {
 						return nil, errors.New("error")
@@ -694,7 +696,7 @@ func TestCircuitBreaker_Concurrent(t *testing.T) {
 					return "ok", nil
 				}, nil)
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
@@ -807,5 +809,68 @@ func TestCircuitBreaker_CanExecute(t *testing.T) {
 	cb.mu.Unlock()
 	if cb.CanExecute() {
 		t.Error("HALF_OPEN with no probes should not allow execute")
+	}
+}
+
+func TestCircuitBreakerRegistry_ConcurrentWithDB(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "cb.sqlite")
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	if _, err := db.ExecContext(t.Context(), `
+		CREATE TABLE domain_circuit_breakers (
+			name TEXT PRIMARY KEY,
+			state TEXT NOT NULL,
+			failure_count INTEGER NOT NULL DEFAULT 0,
+			last_failure_time INTEGER NOT NULL DEFAULT 0,
+			options TEXT
+		)
+	`); err != nil {
+		t.Fatalf("CREATE TABLE: %v", err)
+	}
+
+	reg := NewCircuitBreakerRegistry(db)
+	defer reg.Stop()
+	reg.mu.Lock()
+	reg.maxSize = 8
+	reg.evictionLowWater = 4
+	reg.mu.Unlock()
+
+	var wg sync.WaitGroup
+	for g := range 12 {
+		wg.Go(func() {
+			for i := range 20 {
+				name := "breaker-" + strconv.Itoa((g*5+i)%12)
+				cb := reg.GetOrCreate(name, CircuitBreakerOptions{
+					FailureThreshold: 3,
+					ResetTimeout:     200,
+					HalfOpenRequests: 1,
+				})
+				_, _ = cb.Execute(t.Context(), func() (any, error) {
+					if i%3 == 0 {
+						return nil, errors.New("boom")
+					}
+					return "ok", nil
+				}, nil)
+				if i%4 == 0 {
+					_ = reg.GetAllStatuses()
+				}
+				if i%7 == 0 {
+					cb.Reset()
+				}
+			}
+		})
+	}
+	wg.Wait()
+
+	reg.ResetAll()
+	if statuses := reg.GetAllStatuses(); len(statuses) != 0 {
+		t.Errorf("GetAllStatuses after ResetAll = %d, want 0", len(statuses))
 	}
 }

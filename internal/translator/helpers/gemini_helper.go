@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"maps"
 	"math"
 	"strconv"
 	"strings"
@@ -57,15 +58,15 @@ var GeminiUnsupportedSchemaKeys = map[string]bool{
 }
 
 // BuildGeminiTools converts OpenAI-format tools to Gemini function_declarations format.
-func BuildGeminiTools(tools interface{}) interface{} {
-	toolsArr, ok := tools.([]interface{})
+func BuildGeminiTools(tools any) any {
+	toolsArr, ok := tools.([]any)
 	if !ok {
 		return tools
 	}
 
-	result := make([]interface{}, 0, len(toolsArr))
+	result := make([]any, 0, len(toolsArr))
 	for _, tool := range toolsArr {
-		toolMap, ok := tool.(map[string]interface{})
+		toolMap, ok := tool.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -76,19 +77,19 @@ func BuildGeminiTools(tools interface{}) interface{} {
 		}
 
 		if toolMap["type"] == "function" {
-			if fn, ok := toolMap["function"].(map[string]interface{}); ok {
+			if fn, ok := toolMap["function"].(map[string]any); ok {
 				name := getStringOrDefault(fn["name"], "")
 				description := getStringOrDefault(fn["description"], "")
 				parameters := fn["parameters"]
 				if parameters == nil {
-					parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+					parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 				}
 
-				if paramsMap, ok := parameters.(map[string]interface{}); ok {
+				if paramsMap, ok := parameters.(map[string]any); ok {
 					parameters = StripUnsupportedSchemaKeys(paramsMap)
 				}
 
-				result = append(result, map[string]interface{}{
+				result = append(result, map[string]any{
 					"name":        name,
 					"description": description,
 					"parameters":  parameters,
@@ -100,14 +101,14 @@ func BuildGeminiTools(tools interface{}) interface{} {
 		if name, ok := toolMap["name"].(string); ok && (toolMap["input_schema"] != nil || toolMap["description"] != nil) {
 			parameters := toolMap["input_schema"]
 			if parameters == nil {
-				parameters = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+				parameters = map[string]any{"type": "object", "properties": map[string]any{}}
 			}
 
-			if paramsMap, ok := parameters.(map[string]interface{}); ok {
+			if paramsMap, ok := parameters.(map[string]any); ok {
 				parameters = StripUnsupportedSchemaKeys(paramsMap)
 			}
 
-			result = append(result, map[string]interface{}{
+			result = append(result, map[string]any{
 				"name":        name,
 				"description": getStringOrDefault(toolMap["description"], ""),
 				"parameters":  parameters,
@@ -130,8 +131,8 @@ func SanitizeGeminiToolName(name string) string {
 }
 
 // StripUnsupportedSchemaKeys removes unsupported keys from a schema.
-func StripUnsupportedSchemaKeys(schema map[string]interface{}) map[string]interface{} {
-	result := make(map[string]interface{}, len(schema))
+func StripUnsupportedSchemaKeys(schema map[string]any) map[string]any {
+	result := make(map[string]any, len(schema))
 	for k, v := range schema {
 		if !GeminiUnsupportedSchemaKeys[k] {
 			result[k] = v
@@ -141,35 +142,33 @@ func StripUnsupportedSchemaKeys(schema map[string]interface{}) map[string]interf
 }
 
 // EnsureArrayItems ensures an array schema has an items field.
-func EnsureArrayItems(schema map[string]interface{}) {
+func EnsureArrayItems(schema map[string]any) {
 	if schema["type"] == "array" && schema["items"] == nil {
-		schema["items"] = map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+		schema["items"] = map[string]any{"type": "object", "properties": map[string]any{}}
 	}
 }
 
 // CoerceSchemaValueShapes coerces schema value shapes for Gemini.
-func CoerceSchemaValueShapes(schema interface{}) interface{} {
+func CoerceSchemaValueShapes(schema any) any {
 	if schema == nil {
 		return schema
 	}
 
-	if arr, ok := schema.([]interface{}); ok {
-		result := make([]interface{}, len(arr))
+	if arr, ok := schema.([]any); ok {
+		result := make([]any, len(arr))
 		for i, entry := range arr {
 			result[i] = CoerceSchemaValueShapes(entry)
 		}
 		return result
 	}
 
-	schemaMap, ok := schema.(map[string]interface{})
+	schemaMap, ok := schema.(map[string]any)
 	if !ok {
 		return schema
 	}
 
-	result := make(map[string]interface{}, len(schemaMap))
-	for k, v := range schemaMap {
-		result[k] = v
-	}
+	result := make(map[string]any, len(schemaMap))
+	maps.Copy(result, schemaMap)
 
 	booleanFields := []string{"required", "nullable", "readOnly", "writeOnly", "deprecated"}
 	for _, field := range booleanFields {
@@ -210,16 +209,16 @@ func CoerceSchemaValueShapes(schema interface{}) interface{} {
 }
 
 // GeminiFunctionParameters converts a Gemini function declaration to parameters schema.
-func GeminiFunctionParameters(decl map[string]interface{}) map[string]interface{} {
+func GeminiFunctionParameters(decl map[string]any) map[string]any {
 	params := decl["parameters"]
 	if params == nil {
 		params = decl["parametersJsonSchema"]
 	}
 	if params == nil {
-		return map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+		return map[string]any{"type": "object", "properties": map[string]any{}}
 	}
-	if paramsMap, ok := params.(map[string]interface{}); ok {
+	if paramsMap, ok := params.(map[string]any); ok {
 		return StripUnsupportedSchemaKeys(paramsMap)
 	}
-	return map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+	return map[string]any{"type": "object", "properties": map[string]any{}}
 }

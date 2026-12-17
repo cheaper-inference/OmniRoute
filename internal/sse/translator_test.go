@@ -9,14 +9,18 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"go.uber.org/goleak"
 )
 
 func TestTranslateResponseSSETransformsEventsAndPreservesDone(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	input := "event: content_block_delta\n" +
 		`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hello"}}` + "\n\n" +
 		"data: [DONE]\n\n"
 	var output bytes.Buffer
-	if err := TranslateResponseSSE(context.Background(), strings.NewReader(input), &output, "claude", "openai"); err != nil {
+	if err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &output, "claude", "openai"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasSuffix(output.String(), "data: [DONE]\n\n") {
@@ -37,17 +41,21 @@ func TestTranslateResponseSSETransformsEventsAndPreservesDone(t *testing.T) {
 }
 
 func TestTranslateResponseSSEReturnsMalformedChunkError(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	input := "data: {not-json}\n\n"
-	err := TranslateResponseSSE(context.Background(), strings.NewReader(input), &bytes.Buffer{}, "claude", "openai")
+	err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &bytes.Buffer{}, "claude", "openai")
 	if err == nil {
 		t.Fatal("expected malformed SSE chunk error")
 	}
 }
 
 func TestTranslateResponseSSEExitsWhenCanceledUpstreamCloses(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	reader, upstream := io.Pipe()
 	defer reader.Close()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
@@ -73,11 +81,13 @@ func TestTranslateResponseSSEExitsWhenCanceledUpstreamCloses(t *testing.T) {
 }
 
 func TestTranslateResponseSSEFlushesTranslatedEventsAndDone(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	input := "event: content_block_delta\n" +
 		`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hello"}}` + "\n\n" +
 		"data: [DONE]\n\n"
 	writer := &flushCountingWriter{}
-	if err := TranslateResponseSSE(context.Background(), strings.NewReader(input), writer, "claude", "openai"); err != nil {
+	if err := TranslateResponseSSE(t.Context(), strings.NewReader(input), writer, "claude", "openai"); err != nil {
 		t.Fatal(err)
 	}
 	if writer.flushes != 2 {

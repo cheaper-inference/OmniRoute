@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,10 +38,10 @@ type RateLimiter interface {
 
 // InMemoryRateLimiter implements rate limiting using token buckets in memory.
 type InMemoryRateLimiter struct {
-	mu       sync.RWMutex
-	buckets  map[string]*rate.Limiter
-	rate     float64
-	burst    int
+	mu      sync.RWMutex
+	buckets map[string]*rate.Limiter
+	rate    float64
+	burst   int
 }
 
 // NewInMemoryRateLimiter creates a new in-memory rate limiter.
@@ -53,16 +54,16 @@ func NewInMemoryRateLimiter(rateLimit float64, burst int) *InMemoryRateLimiter {
 	return rl
 }
 
-	// lazyCleanup removes stale buckets if map grows too large.
-	// Called on write operations (Trap 8: lazy cleanup).
-	func (r *InMemoryRateLimiter) lazyCleanup() {
-		if len(r.buckets) > 10000 {
-			count := 0
-			for k := range r.buckets {
-					delete(r.buckets, k)
-					count++
-					if count >= len(r.buckets)/2 {
-						break
+// lazyCleanup removes stale buckets if map grows too large.
+// Called on write operations (Trap 8: lazy cleanup).
+func (r *InMemoryRateLimiter) lazyCleanup() {
+	if len(r.buckets) > 10000 {
+		count := 0
+		for k := range r.buckets {
+			delete(r.buckets, k)
+			count++
+			if count >= len(r.buckets)/2 {
+				break
 			}
 		}
 	}
@@ -76,14 +77,14 @@ func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []Rat
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
-		r.lazyCleanup()
+	r.lazyCleanup()
 
 	now := time.Now()
 	for _, rule := range rules {
 		bucketKey := fmt.Sprintf("%s:%d:%d", key, rule.Window.Milliseconds(), now.UnixMilli()/rule.Window.Milliseconds())
 		limiter, ok := r.buckets[bucketKey]
 		if !ok {
-					limiter = rate.NewLimiter(rate.Limit(float64(rule.Limit)/rule.Window.Seconds()), rule.Limit)
+			limiter = rate.NewLimiter(rate.Limit(float64(rule.Limit)/rule.Window.Seconds()), rule.Limit)
 			r.buckets[bucketKey] = limiter
 		}
 		if !limiter.Allow() {
@@ -98,8 +99,8 @@ func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []Rat
 	return RateLimitResult{Allowed: true}, nil
 }
 
-	// Close is a no-op (no background goroutine to stop).
-	// Kept for backward compatibility.
+// Close is a no-op (no background goroutine to stop).
+// Kept for backward compatibility.
 func (r *InMemoryRateLimiter) Close() error {
 	return nil
 }
@@ -121,14 +122,16 @@ func NewRedisRateLimiter(ctx context.Context, addr, prefix string) (*RedisRateLi
 	client := redis.NewClient(&redis.Options{
 		Addr:         addr,
 		MaxRetries:   3,
-			DialTimeout:  500 * time.Millisecond,
+		DialTimeout:  500 * time.Millisecond,
 		ReadTimeout:  500 * time.Millisecond,
 		WriteTimeout: 500 * time.Millisecond,
 	})
 
 	// Test connection
 	if err := client.Ping(ctx).Err(); err != nil {
-		client.Close()
+		if closeErr := client.Close(); closeErr != nil {
+			return nil, fmt.Errorf("redis connection failed: %w", errors.Join(err, closeErr))
+		}
 		return nil, fmt.Errorf("redis connection failed: %w", err)
 	}
 
@@ -186,7 +189,7 @@ func (r *RedisRateLimiter) Check(ctx context.Context, key string, rules []RateLi
 	}
 
 	nowSec := time.Now().Unix()
-	args := []interface{}{nowSec}
+	args := []any{nowSec}
 	for _, rule := range rules {
 		args = append(args, rule.Limit, int64(rule.Window.Seconds()))
 	}
@@ -229,8 +232,8 @@ func (r *RedisRateLimiter) Close() error {
 
 // CompositeRateLimiter combines in-memory and Redis rate limiters with fallback.
 type CompositeRateLimiter struct {
-	redis   *RedisRateLimiter
-	memory  *InMemoryRateLimiter
+	redis    *RedisRateLimiter
+	memory   *InMemoryRateLimiter
 	useRedis atomic.Bool
 }
 
@@ -291,10 +294,7 @@ func (c *CompositeRateLimiter) Close() error {
 	if err := c.memory.Close(); err != nil {
 		errs = append(errs, err)
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("close errors: %v", errs)
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
 type semaphoreWaiter struct {
@@ -311,6 +311,8 @@ type Semaphore struct {
 	queue            []*semaphoreWaiter
 	rateLimitedUntil time.Time
 	cooldownTimer    *time.Timer
+	cooldownGen      uint64
+	closed           bool
 }
 
 // NewSemaphore creates a new semaphore with the given max concurrency.
@@ -389,22 +391,50 @@ func (s *Semaphore) MarkRateLimited(duration time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if s.closed {
+		return
+	}
+
 	newUntil := time.Now().Add(duration)
 	if s.rateLimitedUntil.IsZero() || newUntil.After(s.rateLimitedUntil) {
 		s.rateLimitedUntil = newUntil
 	}
 
+	s.cooldownGen++
+	gen := s.cooldownGen
 	if s.cooldownTimer != nil {
 		s.cooldownTimer.Stop()
 	}
 	s.cooldownTimer = time.AfterFunc(duration, func() {
 		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.closed || s.cooldownGen != gen {
+			return
+		}
+		s.cooldownTimer = nil
 		if !s.rateLimitedUntil.IsZero() && !time.Now().Before(s.rateLimitedUntil) {
 			s.rateLimitedUntil = time.Time{}
 			s.drainQueue()
 		}
-		s.mu.Unlock()
 	})
+}
+
+// Stop stops any active cooldown timer on the semaphore.
+func (s *Semaphore) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closed = true
+	s.cooldownGen++
+	if s.cooldownTimer != nil {
+		s.cooldownTimer.Stop()
+		s.cooldownTimer = nil
+	}
+}
+
+// Close stops any active cooldown timer and releases semaphore resources.
+func (s *Semaphore) Close() error {
+	s.Stop()
+	return nil
 }
 
 func (s *Semaphore) trimCancelledHeadLocked() {
@@ -496,16 +526,16 @@ func NewSemaphoreManager(defaultMax int) *SemaphoreManager {
 func (m *SemaphoreManager) GetSemaphore(model string, maxConcurrency int) *Semaphore {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	if maxConcurrency <= 0 {
 		maxConcurrency = m.defaultMax
 	}
-	
+
 	if sem, ok := m.semaphores[model]; ok {
 		sem.SetMaxConcurrency(maxConcurrency)
 		return sem
 	}
-	
+
 	sem := NewSemaphore(maxConcurrency)
 	m.semaphores[model] = sem
 	return sem
@@ -516,7 +546,7 @@ func (m *SemaphoreManager) MarkRateLimited(model string, duration time.Duration)
 	m.mu.RLock()
 	sem, ok := m.semaphores[model]
 	m.mu.RUnlock()
-	
+
 	if ok {
 		sem.MarkRateLimited(duration)
 	}
@@ -526,7 +556,7 @@ func (m *SemaphoreManager) MarkRateLimited(model string, duration time.Duration)
 func (m *SemaphoreManager) GetStats() map[string][3]int {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	stats := make(map[string][3]int)
 	for model, sem := range m.semaphores {
 		running, queued, max := sem.Stats()
@@ -538,8 +568,22 @@ func (m *SemaphoreManager) GetStats() map[string][3]int {
 // ResetAll resets all semaphores (for testing).
 func (m *SemaphoreManager) ResetAll() {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	sems := make([]*Semaphore, 0, len(m.semaphores))
+	for _, sem := range m.semaphores {
+		sems = append(sems, sem)
+	}
 	m.semaphores = make(map[string]*Semaphore)
+	m.mu.Unlock()
+
+	for _, sem := range sems {
+		sem.Stop()
+	}
+}
+
+// Close stops all managed semaphores and clears the manager.
+func (m *SemaphoreManager) Close() error {
+	m.ResetAll()
+	return nil
 }
 
 // DefaultSemaphoreManager is the global semaphore manager instance.
@@ -551,57 +595,25 @@ func ParseRateLimitRules(s string) ([]RateLimitRule, error) {
 	if s == "" {
 		return nil, nil
 	}
-	
+
 	var rules []RateLimitRule
-	parts := splitCSV(s)
-	for _, part := range parts {
-		kv := splitColon(part)
-		if len(kv) != 2 {
+	for part := range strings.SplitSeq(s, ",") {
+		if part == "" {
+			continue
+		}
+		limitStr, windowStr, ok := strings.Cut(part, ":")
+		if !ok {
 			return nil, fmt.Errorf("invalid rate limit rule: %s", part)
 		}
-		limit, err := strconv.Atoi(kv[0])
+		limit, err := strconv.Atoi(limitStr)
 		if err != nil {
 			return nil, fmt.Errorf("invalid limit in rule %s: %w", part, err)
 		}
-		window, err := time.ParseDuration(kv[1])
+		window, err := time.ParseDuration(windowStr)
 		if err != nil {
 			return nil, fmt.Errorf("invalid window in rule %s: %w", part, err)
 		}
 		rules = append(rules, RateLimitRule{Limit: limit, Window: window})
 	}
 	return rules, nil
-}
-
-func splitCSV(s string) []string {
-	var result []string
-	var current string
-	for _, c := range s {
-		if c == ',' {
-			result = append(result, current)
-			current = ""
-		} else {
-			current += string(c)
-		}
-	}
-	if current != "" {
-		result = append(result, current)
-	}
-	return result
-}
-
-func splitColon(s string) []string {
-	var result []string
-	var current string
-	for _, c := range s {
-		if c == ':' {
-			result = append(result, current)
-			current = ""
-		} else {
-			current += string(c)
-		}
-	}
-	if current != "" {
-		result = append(result, current)
-	}
-	return result
 }

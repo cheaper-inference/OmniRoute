@@ -7,19 +7,22 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"go.uber.org/goleak"
 )
 
 // TestDualProcessConcurrentWrite verifies that Go (modernc.org/sqlite) and
 // Node.js (better-sqlite3) can write to the same storage.sqlite file
 // simultaneously without SQLITE_BUSY errors, using WAL mode + busy_timeout.
 //
-// Run with -short to skip the Node.js child process (Go-only fast path).
+// In -short mode, runs Go-side multi-goroutine concurrent WAL write stress without
+// spawning the Node.js child process.
 func TestDualProcessConcurrentWrite(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping dual-process Node test in -short mode")
-	}
+	defer goleak.VerifyNone(t)
 
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "storage.sqlite")
@@ -29,6 +32,7 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open(): %v", err)
 	}
+	defer func() { _ = goDB.Close() }()
 
 	// Create the call_logs table.
 	if _, err := goDB.Exec(`CREATE TABLE IF NOT EXISTS call_logs (
@@ -43,8 +47,77 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 		latency_ms INTEGER DEFAULT 0,
 		connection_id TEXT
 	)`); err != nil {
-		goDB.Close()
 		t.Fatalf("CREATE TABLE: %v", err)
+	}
+
+	if testing.Short() {
+		// Mirror single-writer-per-handle WAL concurrency (each handle keeps its PRAGMA busy_timeout=5000 connection).
+		goDB.SetMaxOpenConns(1)
+		goDBPeer, err := Open(dbPath)
+		if err != nil {
+			t.Fatalf("Open(peer): %v", err)
+		}
+		defer func() { _ = goDBPeer.Close() }()
+		goDBPeer.SetMaxOpenConns(1)
+
+		const writesPerHandle = 50
+		var goWrites atomic.Int64
+		var goBusyErrors atomic.Int64
+		var wg sync.WaitGroup
+
+		for hIdx, handle := range []*DB{goDB, goDBPeer} {
+			wg.Go(func() {
+				for i := range writesPerHandle {
+					_, execErr := handle.Exec(`INSERT INTO call_logs (timestamp, provider, model, tokens_in, tokens_out, cost_micro, status_code, latency_ms, connection_id)
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+						time.Now().UTC().Format(time.RFC3339),
+						"go-provider",
+						"go-model",
+						100+i,
+						50+hIdx,
+						10,
+						200,
+						42,
+						"go-conn",
+					)
+					if execErr != nil {
+						if strings.Contains(execErr.Error(), "SQLITE_BUSY") {
+							goBusyErrors.Add(1)
+						} else {
+							t.Errorf("handle %d insert error: %v", hIdx, execErr)
+						}
+					} else {
+						goWrites.Add(1)
+					}
+				}
+			})
+		}
+		wg.Wait()
+
+		if err := goDBPeer.Close(); err != nil {
+			t.Fatalf("Close(peer): %v", err)
+		}
+		if err := goDB.Close(); err != nil {
+			t.Fatalf("Close(): %v", err)
+		}
+
+		goDB2, err := Open(dbPath)
+		if err != nil {
+			t.Fatalf("Re-open: %v", err)
+		}
+		defer goDB2.Close()
+
+		var totalCount int64
+		if err := goDB2.QueryRow("SELECT COUNT(*) FROM call_logs").Scan(&totalCount); err != nil {
+			t.Fatalf("COUNT: %v", err)
+		}
+		if goBusyErrors.Load() > 0 {
+			t.Errorf("Go experienced %d SQLITE_BUSY errors, want 0", goBusyErrors.Load())
+		}
+		if totalCount != 2*writesPerHandle {
+			t.Errorf("total rows = %d, want %d (writes=%d)", totalCount, 2*writesPerHandle, goWrites.Load())
+		}
+		return
 	}
 
 	// Get the current working directory (package directory: internal/store).
@@ -100,7 +173,7 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 		t.Fatalf("Prepare: %v", err)
 	}
 
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		_, err := insertStmt.Exec(
 			time.Now().UTC().Format(time.RFC3339),
 			"go-provider",
@@ -169,9 +242,11 @@ func TestDualProcessConcurrentWrite(t *testing.T) {
 // goroutines. This is checked by counting goroutines before and after
 // multiple open/close cycles.
 func TestGoroutineLeakOnClose(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
 	initialGoroutines := runtime.NumGoroutine()
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "test.sqlite")
 
@@ -182,11 +257,11 @@ func TestGoroutineLeakOnClose(t *testing.T) {
 
 		// Do a small write.
 		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS test (id INTEGER)`); err != nil {
-			db.Close()
+			_ = db.Close()
 			t.Fatalf("CREATE TABLE: %v", err)
 		}
 		if _, err := db.Exec(`INSERT INTO test (id) VALUES (1)`); err != nil {
-			db.Close()
+			_ = db.Close()
 			t.Fatalf("INSERT: %v", err)
 		}
 
@@ -195,10 +270,12 @@ func TestGoroutineLeakOnClose(t *testing.T) {
 		}
 	}
 
-	// Give goroutines time to clean up.
-	time.Sleep(100 * time.Millisecond)
-
+	deadline := time.Now().Add(200 * time.Millisecond)
 	finalGoroutines := runtime.NumGoroutine()
+	for finalGoroutines-initialGoroutines > 5 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+		finalGoroutines = runtime.NumGoroutine()
+	}
 	leaked := finalGoroutines - initialGoroutines
 
 	t.Logf("Initial goroutines: %d, final: %d, leaked: %d", initialGoroutines, finalGoroutines, leaked)

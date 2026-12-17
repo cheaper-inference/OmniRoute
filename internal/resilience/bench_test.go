@@ -1,7 +1,6 @@
 package resilience
 
 import (
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -62,7 +61,7 @@ func BenchmarkCircuitBreakerExecuteClosed(b *testing.B) {
 		BackoffEscalationCount: 0,
 	}, db)
 
-	ctx := context.Background()
+	ctx := b.Context()
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -80,7 +79,7 @@ func BenchmarkRateLimiterInMemory(b *testing.B) {
 	rl := NewInMemoryRateLimiter(1000, 1000)
 	defer rl.Close()
 
-	ctx := context.Background()
+	ctx := b.Context()
 	rules := []RateLimitRule{{Limit: 100, Window: time.Second}}
 
 	b.ResetTimer()
@@ -93,7 +92,7 @@ func BenchmarkRateLimiterInMemory(b *testing.B) {
 func BenchmarkClassify429(b *testing.B) {
 	headers := make(http.Header)
 	headers.Set("Retry-After", "60")
-	body := map[string]interface{}{"error": "rate limit exceeded"}
+	body := map[string]any{"error": "rate limit exceeded"}
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -103,9 +102,9 @@ func BenchmarkClassify429(b *testing.B) {
 
 // BenchmarkRequestDedupHash benchmarks the request hash computation.
 func BenchmarkRequestDedupHash(b *testing.B) {
-	body := map[string]interface{}{
+	body := map[string]any{
 		"model":       "gpt-4",
-		"messages":    []interface{}{map[string]string{"role": "user", "content": "hello"}},
+		"messages":    []any{map[string]string{"role": "user", "content": "hello"}},
 		"temperature": 0.7,
 	}
 	bodyBytes, _ := json.Marshal(body)
@@ -142,7 +141,7 @@ func BenchmarkIdempotencySave(b *testing.B) {
 // BenchmarkSemaphoreAcquire benchmarks semaphore acquire.
 func BenchmarkSemaphoreAcquire(b *testing.B) {
 	sem := NewSemaphore(5)
-	ctx := context.Background()
+	ctx := b.Context()
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -173,7 +172,7 @@ func BenchmarkParseRateLimitRules(b *testing.B) {
 
 // BenchmarkCompositeRateLimiter benchmarks composite rate limiter.
 func BenchmarkCompositeRateLimiter(b *testing.B) {
-	ctx := context.Background()
+	ctx := b.Context()
 	rl, _ := NewCompositeRateLimiter(ctx)
 	defer rl.Close()
 

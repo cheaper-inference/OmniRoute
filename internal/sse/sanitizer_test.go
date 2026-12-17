@@ -30,18 +30,18 @@ func TestStripZeroWidthTextHandlesAdjacentMarkers(t *testing.T) {
 
 func TestSanitizeStreamingChunkFixturesMatchTypeScript(t *testing.T) {
 	fixture := loadSanitizerFixturesForBenchmark()["sse_sanitize_20_thinking_chunks"]
-	inputs, ok := fixture.Input.([]interface{})
+	inputs, ok := fixture.Input.([]any)
 	if !ok {
 		t.Fatalf("unexpected fixture inputs: %T", fixture.Input)
 	}
-	expected, ok := fixture.Output.([]interface{})
+	expected, ok := fixture.Output.([]any)
 	if !ok || len(expected) != len(inputs) {
 		t.Fatalf("unexpected fixture outputs: %T (%d inputs)", fixture.Output, len(inputs))
 	}
 
 	sanitizer := NewSanitizer()
 	for i, input := range inputs {
-		chunk, ok := input.(map[string]interface{})
+		chunk, ok := input.(map[string]any)
 		if !ok {
 			t.Fatalf("input %d has type %T", i, input)
 		}
@@ -65,18 +65,18 @@ func TestSanitizeStreamingChunkFixturesMatchTypeScript(t *testing.T) {
 
 func TestSanitizeStreamingChunkJSONFixturesMatchTypeScript(t *testing.T) {
 	fixture := loadSanitizerFixturesForBenchmark()["sse_sanitize_20_thinking_chunks"]
-	inputs, ok := fixture.Input.([]interface{})
+	inputs, ok := fixture.Input.([]any)
 	if !ok {
 		t.Fatalf("unexpected fixture inputs: %T", fixture.Input)
 	}
-	expected, ok := fixture.Output.([]interface{})
+	expected, ok := fixture.Output.([]any)
 	if !ok || len(expected) != len(inputs) {
 		t.Fatalf("unexpected fixture outputs: %T (%d inputs)", fixture.Output, len(expected))
 	}
 
 	sanitizer := NewSanitizer()
 	for i, input := range inputs {
-		chunk, ok := input.(map[string]interface{})
+		chunk, ok := input.(map[string]any)
 		if !ok {
 			t.Fatalf("input %d has type %T", i, input)
 		}
@@ -92,7 +92,7 @@ func TestSanitizeStreamingChunkJSONFixturesMatchTypeScript(t *testing.T) {
 		if !bytes.Equal(raw, original) {
 			t.Errorf("sanitizing chunk %d mutated its input", i)
 		}
-		var actualValue interface{}
+		var actualValue any
 		if err := json.Unmarshal(actual, &actualValue); err != nil {
 			t.Fatalf("unmarshal sanitized chunk %d: %v", i, err)
 		}
@@ -118,13 +118,13 @@ func TestSanitizeStreamingChunkJSONNormalizesAndRemovesFields(t *testing.T) {
 	if !bytes.Equal(raw, original) {
 		t.Fatal("sanitization mutated the input buffer")
 	}
-	var result map[string]interface{}
+	var result map[string]any
 	if err := json.Unmarshal(actual, &result); err != nil {
 		t.Fatalf("unmarshal sanitized result: %v", err)
 	}
-	choices := result["choices"].([]interface{})
-	choice := choices[0].(map[string]interface{})
-	delta := choice["delta"].(map[string]interface{})
+	choices := result["choices"].([]any)
+	choice := choices[0].(map[string]any)
+	delta := choice["delta"].(map[string]any)
 	if result["id"] != "10" || result["created"] != nil || result["usage"] != nil {
 		t.Fatalf("top-level normalization failed: %#v", result)
 	}
@@ -137,11 +137,11 @@ func TestSanitizeStreamingChunkJSONNormalizesAndRemovesFields(t *testing.T) {
 }
 
 func TestSanitizeStreamingChunkFormatsNumericIDsAsDecimalStrings(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"id":     float64(10),
 		"object": "chat.completion.chunk",
-		"choices": []interface{}{
-			map[string]interface{}{"index": float64(0), "delta": map[string]interface{}{}},
+		"choices": []any{
+			map[string]any{"index": float64(0), "delta": map[string]any{}},
 		},
 	}
 	result := NewSanitizer().SanitizeStreamingChunk(input)
@@ -151,32 +151,32 @@ func TestSanitizeStreamingChunkFormatsNumericIDsAsDecimalStrings(t *testing.T) {
 }
 
 func TestSanitizeStreamingChunkOutputDoesNotAliasSimpleInput(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"id":     float64(1),
 		"object": "chat.completion.chunk",
-		"choices": []interface{}{
-			map[string]interface{}{
+		"choices": []any{
+			map[string]any{
 				"index": float64(0),
-				"delta": map[string]interface{}{"content": "original"},
+				"delta": map[string]any{"content": "original"},
 			},
 		},
 	}
 	output := NewSanitizer().SanitizeStreamingChunk(input)
-	outputChoices := output["choices"].([]map[string]interface{})
-	outputDelta := outputChoices[0]["delta"].(map[string]interface{})
+	outputChoices := output["choices"].([]map[string]any)
+	outputDelta := outputChoices[0]["delta"].(map[string]any)
 	outputDelta["content"] = "changed"
 
-	inputChoices := input["choices"].([]interface{})
-	inputChoice := inputChoices[0].(map[string]interface{})
-	inputDelta := inputChoice["delta"].(map[string]interface{})
+	inputChoices := input["choices"].([]any)
+	inputChoice := inputChoices[0].(map[string]any)
+	inputDelta := inputChoice["delta"].(map[string]any)
 	if inputDelta["content"] != "original" {
 		t.Fatalf("mutating sanitized output also changed input: %#v", input)
 	}
 }
 
 type sanitizerFixture struct {
-	Input  interface{} `json:"input"`
-	Output interface{} `json:"output"`
+	Input  any `json:"input"`
+	Output any `json:"output"`
 }
 
 func loadSanitizerFixturesForBenchmark() map[string]sanitizerFixture {
@@ -198,9 +198,9 @@ func BenchmarkSanitize20ThinkingChunks(b *testing.B) {
 	sanitizer := NewSanitizer()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		chunks := input.([]interface{})
+		chunks := input.([]any)
 		for _, chunk := range chunks {
-			sanitizer.SanitizeStreamingChunk(chunk.(map[string]interface{}))
+			sanitizer.SanitizeStreamingChunk(chunk.(map[string]any))
 		}
 	}
 }
@@ -209,7 +209,7 @@ var benchmarkSanitizedChunkJSON []byte
 
 func BenchmarkSanitize20ThinkingChunksJSON(b *testing.B) {
 	fixture := loadSanitizerFixturesForBenchmark()["sse_sanitize_20_thinking_chunks"]
-	inputs := fixture.Input.([]interface{})
+	inputs := fixture.Input.([]any)
 	rawInputs := make([][]byte, len(inputs))
 	for i, input := range inputs {
 		raw, err := json.Marshal(input)
@@ -236,9 +236,9 @@ func BenchmarkSanitize20ThinkingChunksJSON(b *testing.B) {
 // BenchmarkSanitizeOpenAIResponse benchmarks sanitizing OpenAI response
 func BenchmarkSanitizeOpenAIResponse(b *testing.B) {
 	fixtures := loadSanitizerFixturesForBenchmark()
-	input := fixtures["sanitize_openai_response"].Input.(map[string]interface{})
-	body := input["body"].(map[string]interface{})
-	options := input["options"].(map[string]interface{})
+	input := fixtures["sanitize_openai_response"].Input.(map[string]any)
+	body := input["body"].(map[string]any)
+	options := input["options"].(map[string]any)
 	parseTextualReasoningTags := false
 	if v, ok := options["parseTextualReasoningTags"].(bool); ok {
 		parseTextualReasoningTags = v

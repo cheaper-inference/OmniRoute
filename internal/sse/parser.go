@@ -3,19 +3,21 @@ package sse
 import (
 	"bufio"
 	"bytes"
+	"cmp"
+	"encoding/json"
 	"errors"
 	"io"
+	"slices"
+	"strconv"
 	"strings"
-
-	json "github.com/goccy/go-json"
 )
 
 // SSEEvent represents a parsed Server-Sent Event
 type SSEEvent struct {
-	Event string                 `json:"event,omitempty"`
-	Data  map[string]interface{} `json:"data,omitempty"`
-	ID    string                 `json:"id,omitempty"`
-	Retry int                    `json:"retry,omitempty"`
+	Event string         `json:"event,omitempty"`
+	Data  map[string]any `json:"data,omitempty"`
+	ID    string         `json:"id,omitempty"`
+	Retry int            `json:"retry,omitempty"`
 }
 
 // choiceAcc accumulates streaming choice data across chunks
@@ -23,7 +25,7 @@ type choiceAcc struct {
 	content         stringAccumulator
 	refusal         stringAccumulator
 	reasoning       stringAccumulator
-	toolCalls       map[string]map[string]interface{}
+	toolCalls       map[string]map[string]any
 	toolCallKeyByID map[string]string
 	latestKeyByIdx  map[int]string
 	unknownSeq      int
@@ -101,14 +103,14 @@ func hasToolCallFragments(raw json.RawMessage) bool {
 // ParseSSE parses an SSE stream from an io.Reader and returns a slice of parsed events.
 // Uses bufio.NewReaderSize with 64KB buffer and ReadSlice('\n') for line reading
 // to handle lines larger than 64KB (bufio.Scanner has a 64KB token limit).
-func ParseSSE(reader io.Reader) ([]map[string]interface{}, error) {
+func ParseSSE(reader io.Reader) ([]map[string]any, error) {
 	return parseSSEWithBufferSize(reader, 64*1024)
 }
 
-func parseSSEWithBufferSize(reader io.Reader, bufferSize int) ([]map[string]interface{}, error) {
-	events := make([]map[string]interface{}, 0, 8)
+func parseSSEWithBufferSize(reader io.Reader, bufferSize int) ([]map[string]any, error) {
+	events := make([]map[string]any, 0, 8)
 	err := parseSSEPayloads(reader, bufferSize, func(eventType string, payload []byte) {
-		var data map[string]interface{}
+		var data map[string]any
 		if err := json.Unmarshal(payload, &data); err != nil {
 			return
 		}
@@ -229,7 +231,7 @@ func parseSSEPayloads(reader io.Reader, bufferSize int, consume func(string, []b
 
 // ParseSSEToOpenAIResponse parses OpenAI-style SSE chunks into a single non-streaming response.
 // This is used as a fallback when upstream returns text/event-stream for stream=false.
-func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]interface{}, error) {
+func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]any, error) {
 	bufferSize := max(16, min(len(rawSSE), 256*1024))
 	if bufferSize > 1024 && bufferSize < 16*1024 {
 		bufferSize = 1024
@@ -242,9 +244,9 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 	}
 
 	accs := make(map[int]*choiceAcc)
-	var usage map[string]interface{}
+	var usage map[string]any
 	hasDoneMarker := strings.Contains(rawSSE, "[DONE]")
-	var firstChunk map[string]interface{}
+	var firstChunk map[string]any
 	var cachedChoiceIndex int
 	var cachedChoiceAcc *choiceAcc
 
@@ -262,8 +264,8 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		return acc
 	}
 
-	consumeChunk := func(chunk map[string]interface{}) {
-		choices, ok := chunk["choices"].([]interface{})
+	consumeChunk := func(chunk map[string]any) {
+		choices, ok := chunk["choices"].([]any)
 		if !ok || len(choices) == 0 {
 			return
 		}
@@ -271,7 +273,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 			firstChunk = chunk
 		}
 		for position, choice := range choices {
-			choiceMap, _ := choice.(map[string]interface{})
+			choiceMap, _ := choice.(map[string]any)
 			index := position
 			if idx, ok := choiceMap["index"].(float64); ok {
 				index = int(idx)
@@ -279,7 +281,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 
 			acc := getChoiceAcc(index)
 
-			delta, _ := choiceMap["delta"].(map[string]interface{})
+			delta, _ := choiceMap["delta"].(map[string]any)
 			if delta != nil {
 				if content, ok := delta["content"].(string); ok && content != "" {
 					acc.content.WriteString(content)
@@ -297,9 +299,9 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 					}
 				}
 
-				if toolCalls, ok := delta["tool_calls"].([]interface{}); ok {
+				if toolCalls, ok := delta["tool_calls"].([]any); ok {
 					for _, tc := range toolCalls {
-						tcMap, _ := tc.(map[string]interface{})
+						tcMap, _ := tc.(map[string]any)
 						accumulateToolCall(acc, tcMap)
 					}
 				}
@@ -311,7 +313,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 			}
 		}
 
-		if chunkUsage, ok := chunk["usage"].(map[string]interface{}); ok {
+		if chunkUsage, ok := chunk["usage"].(map[string]any); ok {
 			usage = chunkUsage
 		}
 	}
@@ -344,7 +346,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		}
 
 		if len(usageRaw) > 0 && usageRaw[0] == '{' {
-			var chunkUsage map[string]interface{}
+			var chunkUsage map[string]any
 			if json.Unmarshal(usageRaw, &chunkUsage) == nil {
 				usage = chunkUsage
 			}
@@ -367,7 +369,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 			return true
 		}
 
-		var id, created, model interface{}
+		var id, created, model any
 		if chunk.ID != nil {
 			id = *chunk.ID
 		}
@@ -377,7 +379,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		if chunk.Model != nil {
 			model = *chunk.Model
 		}
-		firstChunk = map[string]interface{}{
+		firstChunk = map[string]any{
 			"id":      id,
 			"created": created,
 			"model":   model,
@@ -389,7 +391,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		if consumeFastChunk(payload) {
 			return
 		}
-		var chunk map[string]interface{}
+		var chunk map[string]any
 		if json.Unmarshal(payload, &chunk) != nil {
 			return
 		}
@@ -414,7 +416,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 
 	// Build choices
 	type builtChoice struct {
-		choice    map[string]interface{}
+		choice    map[string]any
 		streamCut bool
 	}
 
@@ -430,7 +432,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		}
 
 		joinedReasoning := strings.TrimSpace(acc.reasoning.String())
-		message := map[string]interface{}{
+		message := map[string]any{
 			"role":    "assistant",
 			"content": strings.TrimSpace(acc.content.String()),
 		}
@@ -442,35 +444,30 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		}
 
 		// Sort tool calls by index
-		var sortedToolCalls []map[string]interface{}
+		var sortedToolCalls []map[string]any
 		for _, tc := range acc.toolCalls {
 			if tc != nil {
 				sortedToolCalls = append(sortedToolCalls, tc)
 			}
 		}
 
-		// Simple sort by index
-		for i := 0; i < len(sortedToolCalls)-1; i++ {
-			for j := i + 1; j < len(sortedToolCalls); j++ {
-				ai := 0
-				if idx, ok := sortedToolCalls[i]["index"].(float64); ok {
-					ai = int(idx)
-				}
-				bi := 0
-				if idx, ok := sortedToolCalls[j]["index"].(float64); ok {
-					bi = int(idx)
-				}
-				if ai > bi {
-					sortedToolCalls[i], sortedToolCalls[j] = sortedToolCalls[j], sortedToolCalls[i]
-				}
+		slices.SortFunc(sortedToolCalls, func(a, b map[string]any) int {
+			ai := 0
+			if idx, ok := a["index"].(float64); ok {
+				ai = int(idx)
 			}
-		}
+			bi := 0
+			if idx, ok := b["index"].(float64); ok {
+				bi = int(idx)
+			}
+			return cmp.Compare(ai, bi)
+		})
 
 		// Withhold cut tool calls (simplified - just check if arguments are complete JSON)
-		var finalToolCalls []map[string]interface{}
+		var finalToolCalls []map[string]any
 		for _, tc := range sortedToolCalls {
 			if streamCut {
-				args, _ := tc["function"].(map[string]interface{})["arguments"].(string)
+				args, _ := tc["function"].(map[string]any)["arguments"].(string)
 				if !isCompleteToolCallArguments(args) {
 					continue
 				}
@@ -486,7 +483,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 		}
 
 		built = append(built, builtChoice{
-			choice: map[string]interface{}{
+			choice: map[string]any{
 				"index":         index,
 				"message":       message,
 				"finish_reason": finishReason,
@@ -496,25 +493,21 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 	}
 
 	// Sort by index
-	for i := 0; i < len(built)-1; i++ {
-		for j := i + 1; j < len(built); j++ {
-			if built[i].choice["index"].(int) > built[j].choice["index"].(int) {
-				built[i], built[j] = built[j], built[i]
-			}
-		}
-	}
+	slices.SortFunc(built, func(a, b builtChoice) int {
+		return cmp.Compare(a.choice["index"].(int), b.choice["index"].(int))
+	})
 
 	id := "chatcmpl-" + fallbackModel
 	if firstChunk["id"] != nil {
 		id = firstChunk["id"].(string)
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"id":      id,
 		"object":  "chat.completion",
 		"created": firstChunk["created"],
 		"model":   firstChunk["model"],
-		"choices": make([]map[string]interface{}, len(built)),
+		"choices": make([]map[string]any, len(built)),
 	}
 
 	if result["created"] == nil {
@@ -525,7 +518,7 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 	}
 
 	for i, b := range built {
-		result["choices"].([]map[string]interface{})[i] = b.choice
+		result["choices"].([]map[string]any)[i] = b.choice
 	}
 
 	if usage != nil {
@@ -548,12 +541,12 @@ func ParseSSEToOpenAIResponse(rawSSE string, fallbackModel string) (map[string]i
 }
 
 // accumulateToolCall accumulates tool call fragments across streamed chunks
-func accumulateToolCall(acc *choiceAcc, tc map[string]interface{}) {
+func accumulateToolCall(acc *choiceAcc, tc map[string]any) {
 	key := getToolCallKey(acc, tc)
 	existing, exists := acc.toolCalls[key]
 
 	deltaArgs := ""
-	if fn, ok := tc["function"].(map[string]interface{}); ok {
+	if fn, ok := tc["function"].(map[string]any); ok {
 		if args, ok := fn["arguments"].(string); ok {
 			deltaArgs = args
 		}
@@ -564,17 +557,17 @@ func accumulateToolCall(acc *choiceAcc, tc map[string]interface{}) {
 		return
 	}
 
-	newTC := map[string]interface{}{
+	newTC := map[string]any{
 		"id": nil,
-		"index": func() interface{} {
+		"index": func() any {
 			if idx, ok := tc["index"].(float64); ok {
 				return idx
 			}
 			return float64(len(acc.toolCalls))
 		}(),
 		"type": tc["type"],
-		"function": map[string]interface{}{
-			"name":      tc["function"].(map[string]interface{})["name"],
+		"function": map[string]any{
+			"name":      tc["function"].(map[string]any)["name"],
 			"arguments": deltaArgs,
 		},
 	}
@@ -582,7 +575,7 @@ func accumulateToolCall(acc *choiceAcc, tc map[string]interface{}) {
 	if newTC["type"] == nil {
 		newTC["type"] = "function"
 	}
-	if fn := newTC["function"].(map[string]interface{}); fn["name"] == nil {
+	if fn := newTC["function"].(map[string]any); fn["name"] == nil {
 		fn["name"] = "unknown"
 	}
 
@@ -591,12 +584,12 @@ func accumulateToolCall(acc *choiceAcc, tc map[string]interface{}) {
 	}
 
 	if acc.toolCalls == nil {
-		acc.toolCalls = make(map[string]map[string]interface{})
+		acc.toolCalls = make(map[string]map[string]any)
 	}
 	acc.toolCalls[key] = newTC
 }
 
-func getToolCallKey(acc *choiceAcc, tc map[string]interface{}) string {
+func getToolCallKey(acc *choiceAcc, tc map[string]any) string {
 	var index *int
 	if idx, ok := tc["index"].(float64); ok {
 		i := int(idx)
@@ -635,7 +628,7 @@ func getToolCallKey(acc *choiceAcc, tc map[string]interface{}) string {
 			key = latestKey
 		} else {
 			acc.unknownSeq++
-			key = "seq:" + string(rune(acc.unknownSeq+'0')) // simplified
+			key = "seq:" + strconv.Itoa(acc.unknownSeq)
 		}
 	}
 
@@ -649,7 +642,7 @@ func getToolCallKey(acc *choiceAcc, tc map[string]interface{}) string {
 	return key
 }
 
-func mergeToolCallFragment(existing map[string]interface{}, tc map[string]interface{}, deltaArgs string) {
+func mergeToolCallFragment(existing map[string]any, tc map[string]any, deltaArgs string) {
 	if existing["id"] == nil {
 		if id, ok := tc["id"].(string); ok {
 			existing["id"] = id
@@ -660,8 +653,8 @@ func mergeToolCallFragment(existing map[string]interface{}, tc map[string]interf
 			existing["index"] = idx
 		}
 	}
-	if fn, ok := existing["function"].(map[string]interface{}); ok {
-		if tcFn, ok := tc["function"].(map[string]interface{}); ok {
+	if fn, ok := existing["function"].(map[string]any); ok {
+		if tcFn, ok := tc["function"].(map[string]any); ok {
 			if fn["name"] == nil || fn["name"] == "" {
 				if name, ok := tcFn["name"].(string); ok {
 					fn["name"] = name
@@ -680,6 +673,6 @@ func isCompleteToolCallArguments(args string) bool {
 		return false
 	}
 	// Check if it's a complete JSON object
-	var obj map[string]interface{}
+	var obj map[string]any
 	return json.Unmarshal([]byte(args), &obj) == nil
 }

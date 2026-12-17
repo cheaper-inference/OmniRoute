@@ -2,6 +2,7 @@ package response
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"sync"
 	"testing"
@@ -12,14 +13,14 @@ import (
 type responseFixtureCase struct {
 	Name     string
 	Input    translateResponseInput
-	Expected []map[string]interface{}
+	Expected []map[string]any
 }
 
 type translateResponseInput struct {
-	SourceFormat string                 `json:"sourceFormat"`
-	TargetFormat string                 `json:"targetFormat"`
-	Chunk        map[string]interface{} `json:"chunk"`
-	State        interface{}            `json:"state"`
+	SourceFormat string         `json:"sourceFormat"`
+	TargetFormat string         `json:"targetFormat"`
+	Chunk        map[string]any `json:"chunk"`
+	State        any            `json:"state"`
 }
 
 func loadResponseFixtures(t *testing.T) map[string]responseFixtureCase {
@@ -38,12 +39,12 @@ func loadResponseFixtures(t *testing.T) map[string]responseFixtureCase {
 	for name, rawCase := range raw {
 		var tc struct {
 			Input struct {
-				SourceFormat string                 `json:"sourceFormat"`
-				TargetFormat string                 `json:"targetFormat"`
-				Chunk        map[string]interface{} `json:"chunk"`
-				State        interface{}            `json:"state"`
+				SourceFormat string         `json:"sourceFormat"`
+				TargetFormat string         `json:"targetFormat"`
+				Chunk        map[string]any `json:"chunk"`
+				State        any            `json:"state"`
 			} `json:"input"`
-			Output []map[string]interface{} `json:"output"`
+			Output []map[string]any `json:"output"`
 		}
 		if err := json.Unmarshal(rawCase, &tc); err != nil {
 			t.Fatalf("Failed to unmarshal fixture %s: %v", name, err)
@@ -67,12 +68,10 @@ func TestResponseTranslators(t *testing.T) {
 
 	for name, tc := range fixtures {
 		t.Run(name, func(t *testing.T) {
-			stateMap := make(map[string]interface{})
+			stateMap := make(map[string]any)
 			if tc.Input.State != nil {
-				if stateMapVal, ok := tc.Input.State.(map[string]interface{}); ok {
-					for k, v := range stateMapVal {
-						stateMap[k] = v
-					}
+				if stateMapVal, ok := tc.Input.State.(map[string]any); ok {
+					maps.Copy(stateMap, stateMapVal)
 				}
 				// If state is a string like "initState(OPENAI)", use empty state
 			}
@@ -102,13 +101,13 @@ func TestResponseTranslators(t *testing.T) {
 	}
 }
 
-func deepCopyJSON(t *testing.T, value interface{}) interface{} {
+func deepCopyJSON(t *testing.T, value any) any {
 	t.Helper()
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var result interface{}
+	var result any
 	if err := json.Unmarshal(encoded, &result); err != nil {
 		t.Fatal(err)
 	}
@@ -124,18 +123,18 @@ func TestOpenAIToClaudeResponseUsesRequestScopedState(t *testing.T) {
 	const requests = 32
 	var wg sync.WaitGroup
 	errs := make(chan string, requests)
-	for i := 0; i < requests; i++ {
+	for i := range requests {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
 			id := "chatcmpl-request-" + string(rune('A'+i))
-			state := make(map[string]interface{})
-			result, err := translate(map[string]interface{}{
+			state := make(map[string]any)
+			result, err := translate(map[string]any{
 				"id":    id,
 				"model": "test-model",
-				"choices": []interface{}{
-					map[string]interface{}{
-						"delta": map[string]interface{}{"content": "hello"},
+				"choices": []any{
+					map[string]any{
+						"delta": map[string]any{"content": "hello"},
 					},
 				},
 			}, state)
@@ -143,7 +142,7 @@ func TestOpenAIToClaudeResponseUsesRequestScopedState(t *testing.T) {
 				errs <- err.Error()
 				return
 			}
-			message, _ := result["message"].(map[string]interface{})
+			message, _ := result["message"].(map[string]any)
 			if result["type"] != "message_start" || message["id"] != "request-"+string(rune('A'+i)) {
 				errs <- "response state leaked between requests"
 			}
@@ -160,59 +159,59 @@ func TestResponseFormatTranslatorsProduceFormatSpecificChunks(t *testing.T) {
 	tests := []struct {
 		name      string
 		translate translator.ResponseTranslator
-		chunk     map[string]interface{}
-		want      map[string]interface{}
+		chunk     map[string]any
+		want      map[string]any
 	}{
 		{
 			name:      "claude to openai",
 			translate: claudeToOpenAIResponse,
-			chunk: map[string]interface{}{
+			chunk: map[string]any{
 				"type":    "message_start",
-				"message": map[string]interface{}{"id": "msg_direct_case", "model": "claude-test"},
+				"message": map[string]any{"id": "msg_direct_case", "model": "claude-test"},
 			},
-			want: map[string]interface{}{
+			want: map[string]any{
 				"id": "chatcmpl-msg_direct_case", "object": "chat.completion.chunk", "model": "claude-test",
 			},
 		},
 		{
 			name:      "openai to claude",
 			translate: openaiToClaudeResponse,
-			chunk: map[string]interface{}{"id": "chatcmpl-request-12345", "model": "test-model", "choices": []interface{}{
-				map[string]interface{}{"delta": map[string]interface{}{"content": "hello"}},
+			chunk: map[string]any{"id": "chatcmpl-request-12345", "model": "test-model", "choices": []any{
+				map[string]any{"delta": map[string]any{"content": "hello"}},
 			}},
-			want: map[string]interface{}{"type": "message_start"},
+			want: map[string]any{"type": "message_start"},
 		},
 		{
 			name:      "openai to gemini",
 			translate: openaiToGeminiResponse,
-			chunk: map[string]interface{}{"choices": []interface{}{
-				map[string]interface{}{"delta": map[string]interface{}{"content": "hello"}},
+			chunk: map[string]any{"choices": []any{
+				map[string]any{"delta": map[string]any{"content": "hello"}},
 			}},
-			want: map[string]interface{}{"candidates": []interface{}{
-				map[string]interface{}{"content": map[string]interface{}{
-					"role": "model", "parts": []interface{}{map[string]interface{}{"text": "hello"}},
+			want: map[string]any{"candidates": []any{
+				map[string]any{"content": map[string]any{
+					"role": "model", "parts": []any{map[string]any{"text": "hello"}},
 				}, "index": 0},
 			}},
 		},
 		{
 			name:      "gemini to claude",
 			translate: geminiToClaudeResponse,
-			chunk: map[string]interface{}{"candidates": []interface{}{
-				map[string]interface{}{"content": map[string]interface{}{
-					"parts": []interface{}{map[string]interface{}{"text": "hello"}},
+			chunk: map[string]any{"candidates": []any{
+				map[string]any{"content": map[string]any{
+					"parts": []any{map[string]any{"text": "hello"}},
 				}},
 			}},
-			want: map[string]interface{}{"type": "message_start"},
+			want: map[string]any{"type": "message_start"},
 		},
 		{
 			name:      "openai to antigravity",
 			translate: openaiToAntigravityResponse,
-			chunk: map[string]interface{}{"id": "chatcmpl-test", "model": "test-model", "choices": []interface{}{
-				map[string]interface{}{"delta": map[string]interface{}{"content": "hello"}},
+			chunk: map[string]any{"id": "chatcmpl-test", "model": "test-model", "choices": []any{
+				map[string]any{"delta": map[string]any{"content": "hello"}},
 			}},
-			want: map[string]interface{}{"response": map[string]interface{}{
-				"candidates": []interface{}{map[string]interface{}{
-					"content": map[string]interface{}{"role": "model", "parts": []interface{}{map[string]interface{}{"text": "hello"}}},
+			want: map[string]any{"response": map[string]any{
+				"candidates": []any{map[string]any{
+					"content": map[string]any{"role": "model", "parts": []any{map[string]any{"text": "hello"}}},
 					"index":   0,
 				}},
 				"modelVersion": "test-model", "responseId": "chatcmpl-test",
@@ -221,16 +220,16 @@ func TestResponseFormatTranslatorsProduceFormatSpecificChunks(t *testing.T) {
 		{
 			name:      "openai to responses",
 			translate: openaiToOpenAIResponsesResponse,
-			chunk: map[string]interface{}{"id": "chatcmpl-test", "model": "test-model", "choices": []interface{}{
-				map[string]interface{}{"delta": map[string]interface{}{"content": "hello"}},
+			chunk: map[string]any{"id": "chatcmpl-test", "model": "test-model", "choices": []any{
+				map[string]any{"delta": map[string]any{"content": "hello"}},
 			}},
-			want: map[string]interface{}{"type": "response.created"},
+			want: map[string]any{"type": "response.created"},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := tt.translate(tt.chunk, make(map[string]interface{}))
+			got, err := tt.translate(tt.chunk, make(map[string]any))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -244,165 +243,165 @@ func TestResponseFormatTranslatorsProduceFormatSpecificChunks(t *testing.T) {
 }
 
 func TestOpenAIToGeminiSSEAccumulatesToolCallChunks(t *testing.T) {
-	state := make(map[string]interface{})
+	state := make(map[string]any)
 	translate := openaiToGeminiSSEResponse
-	first, err := translate(map[string]interface{}{"choices": []interface{}{map[string]interface{}{
-		"delta": map[string]interface{}{"tool_calls": []interface{}{map[string]interface{}{
-			"index": 0, "id": "call_1", "function": map[string]interface{}{"name": "lookup", "arguments": `{"q":`},
+	first, err := translate(map[string]any{"choices": []any{map[string]any{
+		"delta": map[string]any{"tool_calls": []any{map[string]any{
+			"index": 0, "id": "call_1", "function": map[string]any{"name": "lookup", "arguments": `{"q":`},
 		}}},
 	}}}, state)
 	if err != nil || first != nil {
 		t.Fatalf("unexpected first tool fragment result=%v err=%v", first, err)
 	}
-	second, err := translate(map[string]interface{}{"choices": []interface{}{map[string]interface{}{
-		"delta": map[string]interface{}{"tool_calls": []interface{}{map[string]interface{}{
-			"index": 0, "function": map[string]interface{}{"arguments": `"x"}`},
+	second, err := translate(map[string]any{"choices": []any{map[string]any{
+		"delta": map[string]any{"tool_calls": []any{map[string]any{
+			"index": 0, "function": map[string]any{"arguments": `"x"}`},
 		}}},
 	}}}, state)
 	if err != nil || second != nil {
 		t.Fatalf("unexpected second tool fragment result=%v err=%v", second, err)
 	}
-	result, err := translate(map[string]interface{}{"choices": []interface{}{map[string]interface{}{
-		"delta": map[string]interface{}{}, "finish_reason": "tool_calls",
+	result, err := translate(map[string]any{"choices": []any{map[string]any{
+		"delta": map[string]any{}, "finish_reason": "tool_calls",
 	}}}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	candidate := result["candidates"].([]interface{})[0].(map[string]interface{})
-	parts := candidate["content"].(map[string]interface{})["parts"].([]interface{})
-	call := parts[0].(map[string]interface{})["functionCall"].(map[string]interface{})
-	if call["name"] != "lookup" || !jsonEqual(call["args"], map[string]interface{}{"q": "x"}) {
+	candidate := result["candidates"].([]any)[0].(map[string]any)
+	parts := candidate["content"].(map[string]any)["parts"].([]any)
+	call := parts[0].(map[string]any)["functionCall"].(map[string]any)
+	if call["name"] != "lookup" || !jsonEqual(call["args"], map[string]any{"q": "x"}) {
 		t.Fatalf("unexpected SSE function call: %#v", call)
 	}
 }
 
 func TestGeminiToClaudeStreamsTextAndFinish(t *testing.T) {
-	state := make(map[string]interface{})
-	start, err := geminiToClaudeResponseEvents(map[string]interface{}{
-		"candidates": []interface{}{map[string]interface{}{
-			"content": map[string]interface{}{"parts": []interface{}{map[string]interface{}{"text": "first"}}},
+	state := make(map[string]any)
+	start, err := geminiToClaudeResponseEvents(map[string]any{
+		"candidates": []any{map[string]any{
+			"content": map[string]any{"parts": []any{map[string]any{"text": "first"}}},
 		}},
 	}, state)
 	if err != nil || len(start) != 3 || start[0]["type"] != "message_start" ||
 		start[1]["type"] != "content_block_start" || start[2]["type"] != "content_block_delta" {
 		t.Fatalf("message/text events=%#v err=%v", start, err)
 	}
-	text, err := geminiToClaudeResponseEvents(map[string]interface{}{
-		"candidates": []interface{}{map[string]interface{}{
-			"content": map[string]interface{}{"parts": []interface{}{map[string]interface{}{"text": "answer"}}},
+	text, err := geminiToClaudeResponseEvents(map[string]any{
+		"candidates": []any{map[string]any{
+			"content": map[string]any{"parts": []any{map[string]any{"text": "answer"}}},
 		}},
 	}, state)
 	if err != nil || len(text) != 1 || text[0]["type"] != "content_block_delta" ||
-		text[0]["delta"].(map[string]interface{})["text"] != "answer" {
+		text[0]["delta"].(map[string]any)["text"] != "answer" {
 		t.Fatalf("text event=%#v err=%v", text, err)
 	}
-	finish, err := geminiToClaudeResponseEvents(map[string]interface{}{
-		"candidates": []interface{}{map[string]interface{}{
-			"content": map[string]interface{}{"parts": []interface{}{}}, "finishReason": "STOP",
+	finish, err := geminiToClaudeResponseEvents(map[string]any{
+		"candidates": []any{map[string]any{
+			"content": map[string]any{"parts": []any{}}, "finishReason": "STOP",
 		}},
 	}, state)
 	if err != nil || len(finish) != 3 || finish[0]["type"] != "content_block_stop" ||
 		finish[1]["type"] != "message_delta" ||
-		finish[1]["delta"].(map[string]interface{})["stop_reason"] != "end_turn" ||
+		finish[1]["delta"].(map[string]any)["stop_reason"] != "end_turn" ||
 		finish[2]["type"] != "message_stop" {
 		t.Fatalf("finish event=%#v err=%v", finish, err)
 	}
 }
 
 func TestOpenAIToAntigravityEmitsFinishAndUsage(t *testing.T) {
-	state := make(map[string]interface{})
-	_, err := openaiToAntigravityResponse(map[string]interface{}{
+	state := make(map[string]any)
+	_, err := openaiToAntigravityResponse(map[string]any{
 		"id": "chatcmpl-ag", "model": "gemini-test",
-		"choices": []interface{}{map[string]interface{}{"delta": map[string]interface{}{"content": "answer"}}},
+		"choices": []any{map[string]any{"delta": map[string]any{"content": "answer"}}},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := openaiToAntigravityResponse(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{}, "finish_reason": "stop",
+	result, err := openaiToAntigravityResponse(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{}, "finish_reason": "stop",
 		}},
-		"usage": map[string]interface{}{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+		"usage": map[string]any{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	response := result["response"].(map[string]interface{})
-	candidate := response["candidates"].([]interface{})[0].(map[string]interface{})
+	response := result["response"].(map[string]any)
+	candidate := response["candidates"].([]any)[0].(map[string]any)
 	if response["responseId"] != "chatcmpl-ag" || candidate["finishReason"] != "STOP" {
 		t.Fatalf("unexpected Antigravity terminal chunk: %#v", result)
 	}
-	if response["usageMetadata"].(map[string]interface{})["totalTokenCount"] != 3 {
+	if response["usageMetadata"].(map[string]any)["totalTokenCount"] != 3 {
 		t.Fatalf("usage missing from terminal response: %#v", response)
 	}
 }
 
 func TestResponsesTransformerTextStreamMatchesSourceEvents(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"id": "chatcmpl-transformer-case",
-		"choices": []interface{}{map[string]interface{}{
+		"choices": []any{map[string]any{
 			"index":         0,
-			"delta":         map[string]interface{}{"content": "hello"},
+			"delta":         map[string]any{"content": "hello"},
 			"finish_reason": "stop",
 		}},
-		"usage": map[string]interface{}{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+		"usage": map[string]any{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
 	}
-	state := map[string]interface{}{"created": 123}
+	state := map[string]any{"created": 123}
 	got, err := responsesTransformerEvents(input, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []map[string]interface{}{
-		{"type": "response.created", "sequence_number": 1, "response": map[string]interface{}{
+	want := []map[string]any{
+		{"type": "response.created", "sequence_number": 1, "response": map[string]any{
 			"id": "resp_chatcmpl-transformer-case", "object": "response", "created_at": 123,
-			"status": "in_progress", "background": false, "error": nil, "output": []interface{}{},
+			"status": "in_progress", "background": false, "error": nil, "output": []any{},
 		}},
-		{"type": "response.in_progress", "sequence_number": 2, "response": map[string]interface{}{
+		{"type": "response.in_progress", "sequence_number": 2, "response": map[string]any{
 			"id": "resp_chatcmpl-transformer-case", "object": "response", "created_at": 123,
-			"status": "in_progress", "background": false, "error": nil, "output": []interface{}{},
+			"status": "in_progress", "background": false, "error": nil, "output": []any{},
 		}},
 		{"type": "response.output_item.added", "sequence_number": 3, "output_index": 0,
-			"item": map[string]interface{}{
-				"id": "msg_resp_chatcmpl-transformer-case_0", "type": "message", "content": []interface{}{},
+			"item": map[string]any{
+				"id": "msg_resp_chatcmpl-transformer-case_0", "type": "message", "content": []any{},
 				"role": "assistant", "status": "in_progress",
 			}},
 		{"type": "response.content_part.added", "sequence_number": 4,
 			"item_id": "msg_resp_chatcmpl-transformer-case_0", "output_index": 0, "content_index": 0,
-			"part": map[string]interface{}{"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": ""},
+			"part": map[string]any{"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": ""},
 		},
 		{"type": "response.output_text.delta", "sequence_number": 5,
 			"item_id": "msg_resp_chatcmpl-transformer-case_0", "output_index": 0, "content_index": 0,
-			"delta": "hello", "logprobs": []interface{}{},
+			"delta": "hello", "logprobs": []any{},
 		},
 		{"type": "response.output_text.done", "sequence_number": 6,
 			"item_id": "msg_resp_chatcmpl-transformer-case_0", "output_index": 0, "content_index": 0,
-			"text": "hello", "logprobs": []interface{}{},
+			"text": "hello", "logprobs": []any{},
 		},
 		{"type": "response.content_part.done", "sequence_number": 7,
 			"item_id": "msg_resp_chatcmpl-transformer-case_0", "output_index": 0, "content_index": 0,
-			"part": map[string]interface{}{"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": "hello"},
+			"part": map[string]any{"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": "hello"},
 		},
 		{"type": "response.output_item.done", "sequence_number": 8, "output_index": 0,
-			"item": map[string]interface{}{
+			"item": map[string]any{
 				"id": "msg_resp_chatcmpl-transformer-case_0", "type": "message",
-				"content": []interface{}{map[string]interface{}{
-					"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": "hello",
+				"content": []any{map[string]any{
+					"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": "hello",
 				}},
 				"role": "assistant", "status": "completed",
 			}},
-		{"type": "response.completed", "sequence_number": 9, "response": map[string]interface{}{
+		{"type": "response.completed", "sequence_number": 9, "response": map[string]any{
 			"id": "resp_chatcmpl-transformer-case", "object": "response", "created_at": 123,
 			"status": "completed", "background": false, "error": nil,
-			"output": []interface{}{map[string]interface{}{
+			"output": []any{map[string]any{
 				"id": "msg_resp_chatcmpl-transformer-case_0", "type": "message",
-				"content": []interface{}{map[string]interface{}{
-					"type": "output_text", "annotations": []interface{}{}, "logprobs": []interface{}{}, "text": "hello",
+				"content": []any{map[string]any{
+					"type": "output_text", "annotations": []any{}, "logprobs": []any{}, "text": "hello",
 				}},
 				"role": "assistant", "status": "completed",
 			}},
-			"usage": map[string]interface{}{
-				"input_tokens": 2, "input_tokens_details": map[string]interface{}{"cached_tokens": 0},
-				"output_tokens": 1, "output_tokens_details": map[string]interface{}{"reasoning_tokens": 0},
+			"usage": map[string]any{
+				"input_tokens": 2, "input_tokens_details": map[string]any{"cached_tokens": 0},
+				"output_tokens": 1, "output_tokens_details": map[string]any{"reasoning_tokens": 0},
 				"total_tokens": 3,
 			},
 		}},
@@ -418,7 +417,7 @@ func TestResponsesTransformerTextStreamMatchesSourceEvents(t *testing.T) {
 		}
 	}
 	routedEvents, err := TranslateResponseEvents(
-		translator.FormatOpenAI, translator.FormatOpenAIResponses, input, map[string]interface{}{"created": 123},
+		translator.FormatOpenAI, translator.FormatOpenAIResponses, input, map[string]any{"created": 123},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -431,7 +430,7 @@ func TestResponsesTransformerTextStreamMatchesSourceEvents(t *testing.T) {
 			t.Errorf("streaming API event %d differs from direct transformer output", i)
 		}
 	}
-	firstEvent, err := responsesTransformerResponse(input, map[string]interface{}{"created": 123})
+	firstEvent, err := responsesTransformerResponse(input, map[string]any{"created": 123})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,27 +440,27 @@ func TestResponsesTransformerTextStreamMatchesSourceEvents(t *testing.T) {
 }
 
 func TestResponsesTransformerDefersCompletionForTrailingUsage(t *testing.T) {
-	state := map[string]interface{}{"created": 123}
-	startEvents, err := responsesTransformerEvents(map[string]interface{}{
+	state := map[string]any{"created": 123}
+	startEvents, err := responsesTransformerEvents(map[string]any{
 		"id": "chatcmpl-deferred",
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{"content": "answer"},
+		"choices": []any{map[string]any{
+			"delta": map[string]any{"content": "answer"},
 		}},
 	}, state)
 	if err != nil || len(startEvents) != 5 {
 		t.Fatalf("initial content events=%d err=%v, want 5 events", len(startEvents), err)
 	}
-	finishEvents, err := responsesTransformerEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{}, "finish_reason": "stop",
+	finishEvents, err := responsesTransformerEvents(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{}, "finish_reason": "stop",
 		}},
 	}, state)
 	if err != nil || len(finishEvents) != 3 {
 		t.Fatalf("finish events=%d err=%v, want 3 text-close events", len(finishEvents), err)
 	}
-	trailingUsage, err := responsesTransformerEvents(map[string]interface{}{
-		"choices": []interface{}{},
-		"usage":   map[string]interface{}{"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6},
+	trailingUsage, err := responsesTransformerEvents(map[string]any{
+		"choices": []any{},
+		"usage":   map[string]any{"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6},
 	}, state)
 	if err != nil || len(trailingUsage) != 1 || trailingUsage[0]["type"] != "response.completed" {
 		t.Fatalf("trailing usage result=%#v err=%v", trailingUsage, err)
@@ -475,14 +474,14 @@ func TestResponsesTransformerDefersCompletionForTrailingUsage(t *testing.T) {
 }
 
 func TestOpenAIResponsesEmitsCompleteTextEventSequence(t *testing.T) {
-	input := map[string]interface{}{
+	input := map[string]any{
 		"id": "chatcmpl-native-responses", "model": "gpt-test",
-		"choices": []interface{}{map[string]interface{}{
-			"index": 0, "delta": map[string]interface{}{"content": "hello"}, "finish_reason": "stop",
+		"choices": []any{map[string]any{
+			"index": 0, "delta": map[string]any{"content": "hello"}, "finish_reason": "stop",
 		}},
-		"usage": map[string]interface{}{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+		"usage": map[string]any{"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
 	}
-	events, err := openaiToOpenAIResponsesEvents(input, map[string]interface{}{"created": 123})
+	events, err := openaiToOpenAIResponsesEvents(input, map[string]any{"created": 123})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -501,14 +500,14 @@ func TestOpenAIResponsesEmitsCompleteTextEventSequence(t *testing.T) {
 				i, events[i]["type"], events[i]["sequence_number"], eventType, i+1)
 		}
 	}
-	if events[0]["response"].(map[string]interface{})["model"] != "gpt-test" {
+	if events[0]["response"].(map[string]any)["model"] != "gpt-test" {
 		t.Errorf("model missing from response.created: %#v", events[0])
 	}
 	if events[4]["delta"] != "hello" {
 		t.Errorf("text delta lost: %#v", events[4])
 	}
-	completed := events[8]["response"].(map[string]interface{})
-	if completed["status"] != "completed" || completed["usage"].(map[string]interface{})["total_tokens"] != 3 {
+	completed := events[8]["response"].(map[string]any)
+	if completed["status"] != "completed" || completed["usage"].(map[string]any)["total_tokens"] != 3 {
 		t.Errorf("unexpected terminal response: %#v", completed)
 	}
 }
@@ -518,17 +517,17 @@ func TestClaudeToOpenAIResponseRetainsMessageIdentityAcrossChunks(t *testing.T) 
 	if translate == nil {
 		t.Fatal("No translator registered for claude -> openai")
 	}
-	state := make(map[string]interface{})
-	_, err := translate(map[string]interface{}{
+	state := make(map[string]any)
+	_, err := translate(map[string]any{
 		"type":    "message_start",
-		"message": map[string]interface{}{"id": "msg_request", "model": "claude-test"},
+		"message": map[string]any{"id": "msg_request", "model": "claude-test"},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := translate(map[string]interface{}{
+	result, err := translate(map[string]any{
 		"type": "content_block_delta", "index": 0,
-		"delta": map[string]interface{}{"type": "text_delta", "text": "hello"},
+		"delta": map[string]any{"type": "text_delta", "text": "hello"},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
@@ -540,27 +539,27 @@ func TestClaudeToOpenAIResponseRetainsMessageIdentityAcrossChunks(t *testing.T) 
 
 func TestClaudeToOpenAIResumesToolArgumentDeltas(t *testing.T) {
 	translate := translator.GetResponseTranslator(translator.FormatClaude, translator.FormatOpenAI)
-	state := make(map[string]interface{})
-	_, err := translate(map[string]interface{}{
+	state := make(map[string]any)
+	_, err := translate(map[string]any{
 		"type": "content_block_start", "index": 0,
-		"content_block": map[string]interface{}{"type": "tool_use", "id": "call_1", "name": "lookup"},
+		"content_block": map[string]any{"type": "tool_use", "id": "call_1", "name": "lookup"},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := translate(map[string]interface{}{
+	result, err := translate(map[string]any{
 		"type": "content_block_delta", "index": 0,
-		"delta": map[string]interface{}{"type": "input_json_delta", "partial_json": `{"q":"x"}`},
+		"delta": map[string]any{"type": "input_json_delta", "partial_json": `{"q":"x"}`},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	choices := result["choices"].([]interface{})
-	choice := choices[0].(map[string]interface{})
-	delta := choice["delta"].(map[string]interface{})
-	calls := delta["tool_calls"].([]interface{})
-	call := calls[0].(map[string]interface{})
-	function := call["function"].(map[string]interface{})
+	choices := result["choices"].([]any)
+	choice := choices[0].(map[string]any)
+	delta := choice["delta"].(map[string]any)
+	calls := delta["tool_calls"].([]any)
+	call := calls[0].(map[string]any)
+	function := call["function"].(map[string]any)
 	if function["arguments"] != `{"q":"x"}` {
 		t.Fatalf("unexpected tool arguments: %v", function["arguments"])
 	}
@@ -569,25 +568,25 @@ func TestClaudeToOpenAIResumesToolArgumentDeltas(t *testing.T) {
 func TestClaudeToOpenAIRejectsMalformedEventObjectsWithoutPanicking(t *testing.T) {
 	tests := []struct {
 		name  string
-		chunk map[string]interface{}
+		chunk map[string]any
 	}{
 		{
 			name:  "message start",
-			chunk: map[string]interface{}{"type": "message_start", "message": "invalid"},
+			chunk: map[string]any{"type": "message_start", "message": "invalid"},
 		},
 		{
 			name:  "content block start",
-			chunk: map[string]interface{}{"type": "content_block_start", "content_block": "invalid"},
+			chunk: map[string]any{"type": "content_block_start", "content_block": "invalid"},
 		},
 		{
 			name:  "content block delta",
-			chunk: map[string]interface{}{"type": "content_block_delta", "delta": "invalid"},
+			chunk: map[string]any{"type": "content_block_delta", "delta": "invalid"},
 		},
 		{
 			name: "message delta usage details",
-			chunk: map[string]interface{}{
-				"type": "message_delta", "delta": map[string]interface{}{},
-				"usage": map[string]interface{}{
+			chunk: map[string]any{
+				"type": "message_delta", "delta": map[string]any{},
+				"usage": map[string]any{
 					"input_tokens": 1, "output_tokens": 1, "output_tokens_details": "invalid",
 				},
 			},
@@ -601,7 +600,7 @@ func TestClaudeToOpenAIRejectsMalformedEventObjectsWithoutPanicking(t *testing.T
 					t.Errorf("translator panicked: %v", recovered)
 				}
 			}()
-			if _, err := claudeToOpenAIResponseEvents(tt.chunk, make(map[string]interface{})); err == nil {
+			if _, err := claudeToOpenAIResponseEvents(tt.chunk, make(map[string]any)); err == nil {
 				t.Fatal("expected malformed event error")
 			}
 		})
@@ -609,10 +608,10 @@ func TestClaudeToOpenAIRejectsMalformedEventObjectsWithoutPanicking(t *testing.T
 }
 
 func TestClaudeToOpenAIAcceptsUsageWithoutOptionalOutputDetails(t *testing.T) {
-	_, err := claudeToOpenAIResponseEvents(map[string]interface{}{
-		"type": "message_delta", "delta": map[string]interface{}{"stop_reason": "end_turn"},
-		"usage": map[string]interface{}{"input_tokens": 1, "output_tokens": 1},
-	}, make(map[string]interface{}))
+	_, err := claudeToOpenAIResponseEvents(map[string]any{
+		"type": "message_delta", "delta": map[string]any{"stop_reason": "end_turn"},
+		"usage": map[string]any{"input_tokens": 1, "output_tokens": 1},
+	}, make(map[string]any))
 	if err != nil {
 		t.Fatalf("valid usage without optional output details failed: %v", err)
 	}
@@ -620,43 +619,43 @@ func TestClaudeToOpenAIAcceptsUsageWithoutOptionalOutputDetails(t *testing.T) {
 
 func TestOpenAIToGeminiMapsUsageWithoutOptionalDetails(t *testing.T) {
 	translate := translator.GetResponseTranslator(translator.FormatOpenAI, translator.FormatGemini)
-	chunk := map[string]interface{}{
+	chunk := map[string]any{
 		"model": "gemini-test",
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{}, "finish_reason": "stop",
+		"choices": []any{map[string]any{
+			"delta": map[string]any{}, "finish_reason": "stop",
 		}},
-		"usage": map[string]interface{}{
+		"usage": map[string]any{
 			"prompt_tokens": 2, "completion_tokens": 3, "total_tokens": 5,
 		},
 	}
-	result, err := translate(chunk, make(map[string]interface{}))
+	result, err := translate(chunk, make(map[string]any))
 	if err != nil {
 		t.Fatal(err)
 	}
-	candidates := result["candidates"].([]interface{})
-	candidate := candidates[0].(map[string]interface{})
+	candidates := result["candidates"].([]any)
+	candidate := candidates[0].(map[string]any)
 	if candidate["finishReason"] != "STOP" {
 		t.Fatalf("unexpected finish reason: %v", candidate["finishReason"])
 	}
-	if result["usageMetadata"].(map[string]interface{})["totalTokenCount"] != 5 {
+	if result["usageMetadata"].(map[string]any)["totalTokenCount"] != 5 {
 		t.Fatalf("unexpected usage metadata: %#v", result["usageMetadata"])
 	}
 }
 
 func TestOpenAIToClaudeStreamsToolCallBlocks(t *testing.T) {
 	translate := translator.GetResponseTranslator(translator.FormatOpenAI, translator.FormatClaude)
-	state := make(map[string]interface{})
-	_, err := translate(map[string]interface{}{
+	state := make(map[string]any)
+	_, err := translate(map[string]any{
 		"id": "chatcmpl-tool-request", "model": "test-model",
-		"choices": []interface{}{map[string]interface{}{"delta": map[string]interface{}{"role": "assistant"}}},
+		"choices": []any{map[string]any{"delta": map[string]any{"role": "assistant"}}},
 	}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := translate(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{"tool_calls": []interface{}{map[string]interface{}{
-				"index": 0, "id": "call_1", "function": map[string]interface{}{"name": "lookup", "arguments": ""},
+	result, err := translate(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{"tool_calls": []any{map[string]any{
+				"index": 0, "id": "call_1", "function": map[string]any{"name": "lookup", "arguments": ""},
 			}}},
 		}},
 	}, state)
@@ -666,18 +665,18 @@ func TestOpenAIToClaudeStreamsToolCallBlocks(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected tool block event")
 	}
-	block, _ := result["content_block"].(map[string]interface{})
+	block, _ := result["content_block"].(map[string]any)
 	if result["type"] != "content_block_start" || block["type"] != "tool_use" || block["name"] != "lookup" {
 		t.Fatalf("unexpected tool block: %#v", result)
 	}
 }
 
 func TestOpenAIToClaudeEventsPreserveFirstAndTerminalText(t *testing.T) {
-	state := make(map[string]interface{})
-	first, err := openaiToClaudeResponseEvents(map[string]interface{}{
+	state := make(map[string]any)
+	first, err := openaiToClaudeResponseEvents(map[string]any{
 		"id": "chatcmpl-streaming-123", "model": "claude-test",
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{"content": "hello"},
+		"choices": []any{map[string]any{
+			"delta": map[string]any{"content": "hello"},
 		}},
 	}, state)
 	if err != nil || len(first) != 3 ||
@@ -686,20 +685,20 @@ func TestOpenAIToClaudeEventsPreserveFirstAndTerminalText(t *testing.T) {
 		first[2]["type"] != "content_block_delta" {
 		t.Fatalf("first text events=%#v err=%v", first, err)
 	}
-	delta, err := openaiToClaudeResponseEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{"content": " world"},
+	delta, err := openaiToClaudeResponseEvents(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{"content": " world"},
 		}},
 	}, state)
 	if err != nil || len(delta) != 1 ||
-		delta[0]["delta"].(map[string]interface{})["text"] != " world" {
+		delta[0]["delta"].(map[string]any)["text"] != " world" {
 		t.Fatalf("subsequent text event=%#v err=%v", delta, err)
 	}
-	finish, err := openaiToClaudeResponseEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{}, "finish_reason": "stop",
+	finish, err := openaiToClaudeResponseEvents(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{}, "finish_reason": "stop",
 		}},
-		"usage": map[string]interface{}{"prompt_tokens": 2, "completion_tokens": 2},
+		"usage": map[string]any{"prompt_tokens": 2, "completion_tokens": 2},
 	}, state)
 	if err != nil || len(finish) != 3 ||
 		finish[0]["type"] != "content_block_stop" ||
@@ -709,30 +708,30 @@ func TestOpenAIToClaudeEventsPreserveFirstAndTerminalText(t *testing.T) {
 }
 
 func TestOpenAIToClaudeClosesToolBlocksAtFinish(t *testing.T) {
-	state := make(map[string]interface{})
-	start, err := openaiToClaudeResponseEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{"delta": map[string]interface{}{
-			"tool_calls": []interface{}{map[string]interface{}{
-				"index": 0, "id": "call_1", "function": map[string]interface{}{"name": "lookup"},
+	state := make(map[string]any)
+	start, err := openaiToClaudeResponseEvents(map[string]any{
+		"choices": []any{map[string]any{"delta": map[string]any{
+			"tool_calls": []any{map[string]any{
+				"index": 0, "id": "call_1", "function": map[string]any{"name": "lookup"},
 			}},
 		}}},
 	}, state)
 	if err != nil || len(start) != 2 || start[1]["type"] != "content_block_start" {
 		t.Fatalf("tool start events=%#v err=%v", start, err)
 	}
-	delta, err := openaiToClaudeResponseEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{"delta": map[string]interface{}{
-			"tool_calls": []interface{}{map[string]interface{}{
-				"index": 0, "function": map[string]interface{}{"arguments": `{"q":"x"}`},
+	delta, err := openaiToClaudeResponseEvents(map[string]any{
+		"choices": []any{map[string]any{"delta": map[string]any{
+			"tool_calls": []any{map[string]any{
+				"index": 0, "function": map[string]any{"arguments": `{"q":"x"}`},
 			}},
 		}}},
 	}, state)
 	if err != nil || len(delta) != 1 || delta[0]["type"] != "content_block_delta" {
 		t.Fatalf("tool delta events=%#v err=%v", delta, err)
 	}
-	finish, err := openaiToClaudeResponseEvents(map[string]interface{}{
-		"choices": []interface{}{map[string]interface{}{
-			"delta": map[string]interface{}{}, "finish_reason": "tool_calls",
+	finish, err := openaiToClaudeResponseEvents(map[string]any{
+		"choices": []any{map[string]any{
+			"delta": map[string]any{}, "finish_reason": "tool_calls",
 		}},
 	}, state)
 	if err != nil || len(finish) != 3 || finish[0]["type"] != "content_block_stop" ||
@@ -742,17 +741,17 @@ func TestOpenAIToClaudeClosesToolBlocksAtFinish(t *testing.T) {
 	}
 }
 
-func jsonEqual(a, b interface{}) bool {
+func jsonEqual(a, b any) bool {
 	aBytes, _ := json.Marshal(a)
 	bBytes, _ := json.Marshal(b)
-	var aNorm, bNorm interface{}
+	var aNorm, bNorm any
 	json.Unmarshal(aBytes, &aNorm)
 	json.Unmarshal(bBytes, &bNorm)
 	return compareJSON(aNorm, bNorm)
 }
 
-func normalizeDynamicFields(v interface{}) {
-	if m, ok := v.(map[string]interface{}); ok {
+func normalizeDynamicFields(v any) {
+	if m, ok := v.(map[string]any); ok {
 		// Remove or normalize dynamic fields
 		delete(m, "created")
 		// Normalize id field - if it starts with "chatcmpl-", normalize it
@@ -767,9 +766,9 @@ func normalizeDynamicFields(v interface{}) {
 		if model, ok := m["model"]; ok && model == "" {
 			delete(m, "model")
 		}
-		if choices, ok := m["choices"].([]interface{}); ok {
+		if choices, ok := m["choices"].([]any); ok {
 			for _, choice := range choices {
-				if cm, ok := choice.(map[string]interface{}); ok {
+				if cm, ok := choice.(map[string]any); ok {
 					normalizeDynamicFields(cm)
 				}
 			}
@@ -777,10 +776,10 @@ func normalizeDynamicFields(v interface{}) {
 	}
 }
 
-func compareJSON(a, b interface{}) bool {
+func compareJSON(a, b any) bool {
 	switch aVal := a.(type) {
-	case map[string]interface{}:
-		bVal, ok := b.(map[string]interface{})
+	case map[string]any:
+		bVal, ok := b.(map[string]any)
 		if !ok {
 			return false
 		}
@@ -793,8 +792,8 @@ func compareJSON(a, b interface{}) bool {
 			}
 		}
 		return true
-	case []interface{}:
-		bVal, ok := b.([]interface{})
+	case []any:
+		bVal, ok := b.([]any)
 		if !ok || len(aVal) != len(bVal) {
 			return false
 		}
@@ -817,7 +816,7 @@ func BenchmarkClaudeToOpenAIResponseChunk(b *testing.B) {
 	tc := fixtures["claude_to_openai_response_chunk"]
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		stateMap := make(map[string]interface{})
+		stateMap := make(map[string]any)
 		_, _ = translator.GetResponseTranslator(tc.Input.SourceFormat, tc.Input.TargetFormat)(tc.Input.Chunk, stateMap)
 	}
 }
@@ -827,7 +826,7 @@ func BenchmarkGeminiToOpenAIResponseChunk(b *testing.B) {
 	tc := fixtures["gemini_to_openai_response_chunk"]
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		stateMap := make(map[string]interface{})
+		stateMap := make(map[string]any)
 		_, _ = translator.GetResponseTranslator(tc.Input.SourceFormat, tc.Input.TargetFormat)(tc.Input.Chunk, stateMap)
 	}
 }

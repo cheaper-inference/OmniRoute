@@ -4,7 +4,7 @@ import (
 	"omniroute/internal/translator"
 )
 
-func openaiToGeminiSSEResponse(chunk map[string]interface{}, stateMap map[string]interface{}) (map[string]interface{}, error) {
+func openaiToGeminiSSEResponse(chunk map[string]any, stateMap map[string]any) (map[string]any, error) {
 	return openAIToGeminiChunk(chunk, stateMap, false), nil
 }
 
