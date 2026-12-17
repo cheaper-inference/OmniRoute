@@ -1,5 +1,5 @@
 import { getProcessStore } from "@/shared/utils/processSingleton";
-import type { RuleId } from "@/lib/guardrails/inboundToolGuard/types";
+import type { RuleId } from "../shared/inboundToolRule.ts";
 
 export type LocalToolRefusalReason = Readonly<{
   code: "inbound_tool_call_blocked" | "inbound_tool_guard_error";
@@ -27,7 +27,8 @@ export function bindLocalToolRefusal<T extends Response | null | undefined>(
   response: T,
   state: LocalToolRefusalState
 ): T {
-  if (response && !localToolRefusalStates.has(response)) localToolRefusalStates.set(response, state);
+  if (response && !localToolRefusalStates.has(response))
+    localToolRefusalStates.set(response, state);
   return response;
 }
 

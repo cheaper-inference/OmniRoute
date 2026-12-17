@@ -9,10 +9,10 @@
  * the untyped request boundary to the public guardrail contract.
  */
 import {
+  nativeInboundMode,
   resolveDisabledGuardrails as defaultResolveDisabled,
   type GuardrailContext,
 } from "@/lib/guardrails";
-import { nativeInboundMode } from "@/lib/guardrails/inboundToolGuard/mode";
 
 type LoggerLike = GuardrailContext["log"];
 type HeadersLike = Headers | Record<string, unknown> | null;
