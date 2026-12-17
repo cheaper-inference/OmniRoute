@@ -2524,7 +2524,6 @@ export function checkFallbackError(
             reason: RateLimitReason.RATE_LIMIT_EXCEEDED,
           }
         : buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED)),
-      ruleScope: "connection" as const,
     };
   }
 
