@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b445",
+    "batchId": "b446",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b445-2e563b26a930",
-    "candidateSha": "2e563b26a930812b555295691073d2feac4d1a99",
-    "baseSha": "790506aac2758dc0a6182726bfa40d2756630979",
-    "treeSha": "200c1d0a3ec70d3c7769a46e3b0d6e682e56a839",
+    "candidateRef": "omni-queue/release-v3.8.56/b446-0950c92df528",
+    "candidateSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
+    "baseSha": "2e563b26a930812b555295691073d2feac4d1a99",
+    "treeSha": "0491edda7c1748d2c5529a34a4247a1e6ff05a07",
     "prs": [
       {
-        "n": 23141,
-        "head": "42cc192aafda230df6c87373117680341d347c16",
-        "title": "chore(release): prov3 train of 8 PRs for v3.8.56 (2026-12-16)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T12:43:59Z"
+        "n": 22893,
+        "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
+        "title": "chore(deps): refresh project dependencies to current minor and patch releases",
+        "author": "backryun",
+        "labeledAt": "2026-12-17T12:51:13Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T12:48:49.436Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T13:07:45.203Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
@@ -121,11 +121,24 @@
         "title": "fix(resilience): exclude stream_idle_timeout and post-commit socket cuts from cooldown/breaker",
         "author": "dakaribeckerer-art",
         "labeledAt": "2026-12-17T12:29:36Z"
+      },
+      {
+        "n": 23141,
+        "head": "42cc192aafda230df6c87373117680341d347c16",
+        "title": "chore(release): prov3 train of 8 PRs for v3.8.56 (2026-12-16)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T12:43:59Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2e563b26a930812b555295691073d2feac4d1a99",
+      "ref": "omni-queue/release-v3.8.56/b445-2e563b26a930",
+      "status": "green",
+      "startedAt": "2026-12-17T12:48:49.436Z",
+      "signatures": []
+    },
     {
       "baseSha": "790506aac2758dc0a6182726bfa40d2756630979",
       "ref": "omni-queue/release-v3.8.56/b444-790506aac275",
@@ -188,74 +201,21 @@
       "status": "green",
       "startedAt": "2026-12-17T06:04:54.461Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
-      "ref": "omni-queue/release-v3.8.56/b434-6373f893c959",
-      "status": "green",
-      "startedAt": "2026-12-17T05:58:27.775Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 446,
-    "ciRuns": 323,
-    "landedPrs": 753,
-    "landedBatches": 296,
+    "batchSeq": 447,
+    "ciRuns": 324,
+    "landedPrs": 754,
+    "landedBatches": 297,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T16:32:03.382Z",
-      "type": "landed",
-      "batchId": "b398",
-      "prs": [
-        21338,
-        23078,
-        23086,
-        23082
-      ],
-      "sha": "2dd07b14364cf75b6285b8556f045bf35541f342",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49846935572"
-    },
-    {
-      "at": "2026-12-16T16:48:10.683Z",
-      "type": "checks-red",
-      "batchId": "b399",
-      "prs": [
-        23073
-      ],
-      "sha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "detail": "Gate / CI, Vitest (MCP / autoCombo / UI components)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Vitest (MCP / autoCombo / UI components)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49850680380"
-    },
-    {
-      "at": "2026-12-16T16:48:10.683Z",
-      "type": "flaky-rerun",
-      "batchId": "b399",
-      "prs": [
-        23073
-      ],
-      "sha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "detail": "re-running the failed jobs of b399 once (Gate / CI, Vitest (MCP / autoCombo / UI components)) before dequeuing #23073",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49850680380"
-    },
     {
       "at": "2026-12-16T17:02:01.807Z",
       "type": "checks-green",
@@ -3060,9 +3020,46 @@
       ],
       "sha": "2e563b26a930812b555295691073d2feac4d1a99",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
+    },
+    {
+      "at": "2026-12-17T13:12:40.961Z",
+      "type": "land-blessed",
+      "batchId": "b445",
+      "prs": [
+        23141
+      ],
+      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
+    },
+    {
+      "at": "2026-12-17T13:12:44.832Z",
+      "type": "landed",
+      "batchId": "b445",
+      "prs": [
+        23141
+      ],
+      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
+    },
+    {
+      "at": "2026-12-17T13:13:32.274Z",
+      "type": "batch-started",
+      "batchId": "b447",
+      "prs": [
+        23149
+      ],
+      "sha": "161aa25f366320908dcf3ef29f3b452801cd8829",
+      "detail": "1 PR(s) on 0950c92df528; window 9; stacked on b446, compared with 1810f2bf5738",
+      "labeledAt": {
+        "23149": "2026-12-17T13:09:57Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
     }
   ],
-  "updatedAt": "2026-12-17T13:12:38.449Z",
+  "updatedAt": "2026-12-17T13:13:33.763Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3073,22 +3070,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T13:07:06.760Z",
+  "lastFullReadAt": "2026-12-17T13:12:51.861Z",
   "stack": [
     {
-      "batchId": "b446",
-      "candidateRef": "omni-queue/release-v3.8.56/b446-0950c92df528",
-      "candidateSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
-      "baseSha": "2e563b26a930812b555295691073d2feac4d1a99",
+      "batchId": "b447",
+      "candidateRef": "omni-queue/release-v3.8.56/b447-161aa25f3663",
+      "candidateSha": "161aa25f366320908dcf3ef29f3b452801cd8829",
+      "baseSha": "0950c92df5285a9d0bf2893b8d59fe56c1c912fe",
       "compareSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "treeSha": "0491edda7c1748d2c5529a34a4247a1e6ff05a07",
+      "treeSha": "4397a0a616d17204c8bb68658f86b86b5f0c52b2",
       "prs": [
         {
-          "n": 22893,
-          "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
-          "title": "chore(deps): refresh project dependencies to current minor and patch releases",
-          "author": "backryun",
-          "labeledAt": "2026-12-17T12:51:13Z"
+          "n": 23149,
+          "head": "90d38f7de47dca9c921009c1a20451b479eebda8",
+          "title": "fix(dashboard): only call a setup connection test successful when the key was verified",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T13:09:57Z"
         }
       ],
       "chainPrs": [
@@ -3196,14 +3193,17 @@
           "title": "chore(release): prov3 train of 8 PRs for v3.8.56 (2026-12-16)",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-17T12:43:59Z"
+        },
+        {
+          "n": 22893,
+          "head": "cc831b630e920c307258a7bd9b2c069e120ed217",
+          "title": "chore(deps): refresh project dependencies to current minor and patch releases",
+          "author": "backryun",
+          "labeledAt": "2026-12-17T12:51:13Z"
         }
       ],
-      "startedAt": "2026-12-17T13:07:45.203Z",
+      "startedAt": "2026-12-17T13:13:27.610Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T13:12:38.449Z"
-  }
+  ]
 }
