@@ -118,6 +118,70 @@ test("the pair penalty is zero until both candidates have minSamples", () => {
   assert.deepEqual(getP2CLatencyPenalties("fast", "new", null, 10), [0, 0]);
 });
 
+/** One-sided floor used by the opt-in tests below (the setting defaults to 0 = off). */
+const FLOOR_MS = 20_000;
+
+test("the pair penalty is zero when neither candidate has minSamples", () => {
+  seed("new-a", null, FLOOR_MS * 3, LATENCY_MIN_SAMPLES - 1);
+  seed("new-b", null, 100, 1);
+  assert.deepEqual(getP2CLatencyPenalties("new-a", "new-b", null, 10, FLOOR_MS), [0, 0]);
+});
+
+test("without a one-sided floor, a slow proven connection takes no penalty against an unproven one", () => {
+  seed("slow-proven", null, FLOOR_MS * 3, LATENCY_MIN_SAMPLES);
+  assert.deepEqual(getP2CLatencyPenalties("slow-proven", "untried", null, 10), [0, 0]);
+  assert.deepEqual(getP2CLatencyPenalties("slow-proven", "untried", null, 10, 0), [0, 0]);
+});
+
+test("a proven connection at or below the one-sided floor takes no penalty against an unproven one", () => {
+  seed("proven", null, FLOOR_MS, LATENCY_MIN_SAMPLES);
+  assert.deepEqual(getP2CLatencyPenalties("proven", "untried", null, 10, FLOOR_MS), [0, 0]);
+  assert.deepEqual(getP2CLatencyPenalties("untried", "proven", null, 10, FLOOR_MS), [0, 0]);
+});
+
+test("a proven connection above the one-sided floor is penalized against an unproven one (#20445)", () => {
+  seed("slow-proven", null, FLOOR_MS * 1.5, LATENCY_MIN_SAMPLES);
+
+  const [slow, untried] = getP2CLatencyPenalties("slow-proven", "untried", null, 10, FLOOR_MS);
+  assert.equal(untried, 0);
+  assert.equal(slow, 2.5);
+
+  const [untriedFirst, slowSecond] = getP2CLatencyPenalties(
+    "untried",
+    "slow-proven",
+    null,
+    10,
+    FLOOR_MS
+  );
+  assert.equal(untriedFirst, 0);
+  assert.equal(slowSecond, 2.5);
+});
+
+test("the one-sided penalty is bounded by the weight and adds the error rate", () => {
+  for (let i = 0; i < 3; i++) recordConnectionOutcome("very-slow", null, FLOOR_MS * 10, true);
+  recordConnectionOutcome("very-slow", null, 5, false);
+
+  const [penalty, untried] = getP2CLatencyPenalties("very-slow", "untried", null, 10, FLOOR_MS);
+  assert.equal(untried, 0);
+  assert.equal(penalty, (10 * (1 + 0.25)) / 2);
+  assert.ok(penalty <= 10);
+});
+
+test("a fast proven connection with errors still takes no one-sided penalty", () => {
+  seed("fast-flaky", null, 100, LATENCY_MIN_SAMPLES);
+  seed("fast-flaky", null, 100, LATENCY_MIN_SAMPLES, false);
+  assert.deepEqual(getP2CLatencyPenalties("fast-flaky", "untried", null, 10, FLOOR_MS), [0, 0]);
+});
+
+test("the one-sided floor does not change a two-sided comparison", () => {
+  seed("fast", null, 100, LATENCY_MIN_SAMPLES);
+  seed("slow", null, 400, LATENCY_MIN_SAMPLES);
+  assert.deepEqual(
+    getP2CLatencyPenalties("fast", "slow", null, 10, FLOOR_MS),
+    getP2CLatencyPenalties("fast", "slow", null, 10)
+  );
+});
+
 test("a much slower candidate takes the larger penalty, bounded by the weight", () => {
   seed("fast", null, 100, LATENCY_MIN_SAMPLES);
   seed("slow", null, 400, LATENCY_MIN_SAMPLES);

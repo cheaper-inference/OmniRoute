@@ -32,6 +32,8 @@ export function buildNonStreamingResponseHeaders(
     requestId: string | null | undefined;
     compressionResponseMeta?: string | null | undefined;
     effectiveEffortMeta?: string | null | undefined;
+    /** Request fields the upstream never received (formatDroppedRequestFields). */
+    droppedFields?: string | null;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     // #20345: with ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED on, a Claude-format client (/v1/messages)
@@ -72,6 +74,9 @@ export function buildNonStreamingResponseHeaders(
   }
   if (args.effectiveEffortMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
+  }
+  if (args.droppedFields) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
   }
   return responseHeaders;
 }

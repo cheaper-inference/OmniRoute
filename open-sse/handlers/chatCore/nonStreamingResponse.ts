@@ -5,6 +5,10 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
  * deps, and the values the barrel reads afterwards leave through carry.
  */
 
+import {
+  formatDroppedRequestFields,
+  getDroppedRequestFields,
+} from "../../utils/droppedRequestFields.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -60,6 +64,7 @@ import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailCont
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { PIPELINE_ACCOUNT_BLOCK_MS } from "../../services/accountSemaphore.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
 import {
   createRequestFamilyFallback,
@@ -307,6 +312,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               connectionId: nextConnectionId,
               provider,
               model,
+              signal: clientRawRequest?.signal,
             }),
         },
         wire: {
@@ -335,7 +341,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           lockModel,
           recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
           markAccountSemaphoreBlocked: (key) => {
-            markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+            markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
           },
           isolateProbeFailures: () => shouldIsolateProbeFailures(),
           onCodexScopeRateLimited: async (params) => {
@@ -625,6 +631,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -921,6 +928,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,
@@ -1294,6 +1302,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       requestId: skillRequestId,
       compressionResponseMeta,
       effectiveEffortMeta,
+      droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
       comboStrategy,
       fallbackAttempts,
       sourceFormat,

@@ -37,6 +37,9 @@ export function setConnectionRateLimitUntil(connectionId: string, until: number 
   // is the only clear path (via clearConnectionRateLimit); past/zero
   // timestamps are noops so an expired write cannot overwrite a live row.
   if (until !== null && (!Number.isFinite(until) || until <= Date.now())) return;
+  // #2997: every writer that parks a connection through this setter (429 cascade,
+  // Antigravity quota, GEO_BLOCKED, gcp_project_required) honours the opt-out here.
+  if (until !== null && isConnectionCoolingDisabled(connectionId)) return;
   if (until == null) {
     stripCodexChildCooldownsFromConnection(connectionId, { alsoClearTopLevel: true });
     return;
@@ -45,7 +48,10 @@ export function setConnectionRateLimitUntil(connectionId: string, until: number 
   const applied = withCodexConnectionWrite(connectionId, () =>
     db
       .prepare(
-        "UPDATE provider_connections SET rate_limited_until = ?, updated_at = ? WHERE id = ?"
+        // #2997: re-check the stored opt-out in the write itself, so a stale
+        // cached verdict can never persist a cooldown on an opted-out row.
+        `UPDATE provider_connections SET rate_limited_until = ?, updated_at = ?
+         WHERE id = ? AND COALESCE(json_extract(provider_specific_data, '$.disableCooling'), 0) <> 1`
       )
       .run(until, new Date().toISOString(), connectionId)
   );
@@ -101,6 +107,76 @@ export function isConnectionRateLimited(connectionId: string): boolean {
     .get(connectionId) as { rate_limited_until?: number | null } | undefined;
   if (!row?.rate_limited_until) return false;
   return Date.now() < row.rate_limited_until;
+}
+
+// #2997 follow-up: the model-lockout, Codex scope and rate-limit-pause paths only
+// receive a connection id, so they read the operator's opt-out here. A short TTL
+// keeps the hot routing reads (isModelLocked runs per candidate) off SQLite; an
+// edit in the dashboard is honoured within COOLING_OPT_OUT_TTL_MS.
+const COOLING_OPT_OUT_TTL_MS = 2_000;
+const coolingOptOutCache = new Map<string, { value: boolean; at: number }>();
+
+/**
+ * True when the connection opted out of transient cooling
+ * (`providerSpecificData.disableCooling === true`). Fails open to `false`.
+ */
+export function isConnectionCoolingDisabled(connectionId: string | null | undefined): boolean {
+  if (!connectionId) return false;
+  const now = Date.now();
+  const cached = coolingOptOutCache.get(connectionId);
+  if (cached && now - cached.at < COOLING_OPT_OUT_TTL_MS) return cached.value;
+  let value = false;
+  try {
+    const db = getDbInstance() as unknown as DbLike;
+    const row = db
+      .prepare(
+        "SELECT json_extract(provider_specific_data, '$.disableCooling') AS flag FROM provider_connections WHERE id = ?"
+      )
+      .get(connectionId) as { flag?: unknown } | undefined;
+    // SQLite renders JSON true as 1; a string "true" is not an opt-in.
+    value = row?.flag === 1;
+  } catch {
+    value = false;
+  }
+  if (coolingOptOutCache.size > 5_000) coolingOptOutCache.clear();
+  coolingOptOutCache.set(connectionId, { value, at: now });
+  return value;
+}
+
+/** Drop the cached opt-out verdict (one connection, or all when omitted). */
+export function invalidateCoolingOptOutCache(connectionId?: string): void {
+  if (connectionId) coolingOptOutCache.delete(connectionId);
+  else coolingOptOutCache.clear();
+}
+
+/**
+ * #2997: clear transient cooling already persisted on opted-out connections
+ * (written before the flag was set, or by a build that ignored it). Terminal
+ * states are kept. Run once at startup; returns the number of rows changed.
+ */
+export function clearCoolingForOptedOutConnections(): { cleared: number } {
+  const db = getDbInstance() as unknown as DbLike;
+  const result = db
+    .prepare(
+      `UPDATE provider_connections SET
+         rate_limited_until = NULL,
+         test_status = CASE WHEN test_status IN ('unavailable', 'rate_limited')
+                            THEN 'active' ELSE test_status END,
+         backoff_level = 0,
+         updated_at = ?
+       WHERE json_extract(provider_specific_data, '$.disableCooling') = 1
+         AND COALESCE(last_error_source, '') <> 'extra_usage'
+         AND (rate_limited_until IS NOT NULL
+              OR test_status IN ('unavailable', 'rate_limited')
+              OR COALESCE(backoff_level, 0) <> 0)`
+    )
+    .run(new Date().toISOString());
+  const cleared = Number(result.changes ?? 0);
+  if (cleared > 0) {
+    invalidateCoolingOptOutCache();
+    invalidateDbCache("connections", undefined, { skipModelCatalog: true });
+  }
+  return { cleared };
 }
 
 /**

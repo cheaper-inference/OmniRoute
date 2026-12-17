@@ -174,6 +174,12 @@ function readStoredCache(db: DbLike, connectionId: string): ProviderLimitsCacheE
   return readStoredObservation(db, connectionId)?.entry ?? null;
 }
 
+/** The persisted read time itself, before the Codex quota-state display projection. */
+export function getStoredProviderLimitsFetchedAt(connectionId: string): string | null {
+  if (isBuildPhase || isCloud) return null;
+  return readStoredCache(getDbInstance() as unknown as DbLike, connectionId)?.fetchedAt ?? null;
+}
+
 function isAppServerCache(entry: ProviderLimitsCacheEntry | null | undefined): boolean {
   return typeof entry?.resetCreditRedemptionAvailable === "boolean";
 }

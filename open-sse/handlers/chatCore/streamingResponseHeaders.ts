@@ -24,6 +24,8 @@ export function assembleStreamingResponseHeaders(
     pendingRequestId: string;
     compressionResponseMeta?: string | null | undefined;
     effectiveEffortMeta?: string | null | undefined;
+    /** Request fields the upstream never received (formatDroppedRequestFields). */
+    droppedFields?: string | null;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     // #14116: combo/pool account-identity triple, forwarded straight into
@@ -65,6 +67,9 @@ export function assembleStreamingResponseHeaders(
   }
   if (args.effectiveEffortMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
+  }
+  if (args.droppedFields) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
   }
   return responseHeaders;
 }

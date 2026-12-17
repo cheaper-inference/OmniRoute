@@ -56,6 +56,46 @@ export function applyCodexAccountHeaders(headers: HeaderMap, providerSpecificDat
   }
 }
 
+const CODEX_RESIDENCY_HEADER = "x-openai-internal-codex-residency";
+const CODEX_AUTH_CLAIM = "https://api.openai.com/auth";
+const CODEX_UNCONSTRAINED_RESIDENCY = "no_constraint";
+const CODEX_RESIDENCY_VALUE = /^[A-Za-z0-9_.-]{1,32}$/;
+
+/**
+ * The workspace residency the access token declares. The first present claim of
+ * `chatgpt_data_residency`, then `chatgpt_compute_residency` is authoritative (as Codex-compatible
+ * clients read it); `no_constraint`, an unsafe value or a token that is not a JWT yield null.
+ */
+export function codexResidencyFromToken(accessToken: unknown): string | null {
+  if (typeof accessToken !== "string") return null;
+  const parts = accessToken.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = asRecord(JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")));
+    const auth = asRecord(payload?.[CODEX_AUTH_CLAIM]);
+    for (const claim of [auth?.chatgpt_data_residency, auth?.chatgpt_compute_residency]) {
+      const value = readString(claim);
+      if (!value) continue;
+      if (value.toLowerCase() === CODEX_UNCONSTRAINED_RESIDENCY) return null;
+      return CODEX_RESIDENCY_VALUE.test(value) ? value : null;
+    }
+  } catch {
+    // Not a decodable JWT: no residency to declare.
+  }
+  return null;
+}
+
+/**
+ * Residency-enforced ChatGPT workspaces answer 401 `Workspace is not authorized in this region`
+ * unless the request declares the residency its token carries. Never invents a value: a token
+ * without the claim sends nothing, and a header the caller already set is kept.
+ */
+export function applyCodexResidencyHeader(headers: HeaderMap, accessToken: unknown): void {
+  if (Object.keys(headers).some((name) => name.toLowerCase() === CODEX_RESIDENCY_HEADER)) return;
+  const residency = codexResidencyFromToken(accessToken);
+  if (residency) headers[CODEX_RESIDENCY_HEADER] = residency;
+}
+
 /** Remove a secret from a dynamic message. A fixed message needs no secret. */
 export function redactSecret(text: string, secret: string): string {
   if (!secret) return text;
