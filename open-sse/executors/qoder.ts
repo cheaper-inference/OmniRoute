@@ -206,6 +206,7 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
   // turns it into the error terminal and the account fallback signal). Every
   // clean line is forwarded byte for byte; only an unfinished line is held back.
   let pending = new Uint8Array(0);
+  let emitted = 0;
   const forward = async (
     controller: ReadableStreamDefaultController<Uint8Array>,
     bytes: Uint8Array,
@@ -219,7 +220,10 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
     pending = buf.slice(cut);
     const hit = findEnvelopeError(complete);
     if (!hit) {
-      if (complete.length) controller.enqueue(complete);
+      if (complete.length) {
+        controller.enqueue(complete);
+        emitted += 1;
+      }
       return false;
     }
     if (hit.offset) controller.enqueue(complete.subarray(0, hit.offset));
@@ -246,12 +250,17 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
       }
     },
     async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) {
-        if (!(await forward(controller, new Uint8Array(0), true))) controller.close();
-        return;
+      // A pull that enqueues nothing is not repeated by the stream: keep reading until a line
+      // completes (or the stream ends), or a line split over several chunks would stall.
+      const before = emitted;
+      while (emitted === before) {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (!(await forward(controller, new Uint8Array(0), true))) controller.close();
+          return;
+        }
+        if (await forward(controller, value)) return;
       }
-      await forward(controller, value);
     },
     cancel() {
       reader.cancel();

@@ -218,3 +218,30 @@ test("a later envelope without a retry hint adds no retry_after", async () => {
     undefined
   );
 });
+
+test("a line split over three chunks does not stall the stream", async () => {
+  const parts = [
+    okFrame,
+    'data: {"choices":[{"delta":{"content":"',
+    "mid",
+    "dle",
+    '"}}]}\n\n',
+    doneFrame,
+  ];
+  const result = await unwrapQoderEnvelope(
+    chunkedSseResponse(parts.map((part) => encoder.encode(part)))
+  );
+
+  const reader = result.body!.getReader();
+  let text = "";
+  for (;;) {
+    const next = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000)),
+    ]);
+    assert.notEqual(next, null, `the stream stalled after ${JSON.stringify(text)}`);
+    if (next!.done) break;
+    text += new TextDecoder().decode(next!.value);
+  }
+  assert.equal(text, parts.join(""));
+});
