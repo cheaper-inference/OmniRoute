@@ -316,6 +316,19 @@ test("#20528 control: a short help answer that only asks to top up stays valid",
   );
 });
 
+test("#20528 a usage-only chunk with choices: [] ends the stream like [DONE]", async () => {
+  // OmniRoute's own usage-only chunk carries `choices: []` (open-sse/utils/usageOnlyChunk.ts).
+  // With no completion tokens it closes the masked notice in the same read, before [DONE].
+  const body =
+    openAiChunk({ role: "assistant", content: "" }) +
+    openAiChunk({ content: POLLINATIONS_BILLING_NOTICE }) +
+    openAiChunk({}, "stop") +
+    `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 30, completion_tokens: 0, total_tokens: 30 } })}\n\n`;
+  const out = await validateResponseQuality(sseResponse(body), true, silentLog);
+  assert.equal(out.valid, false, "a usage-only chunk must count as the end of the stream");
+  assert.equal(out.upstreamFailure?.code, "credits_exhausted");
+});
+
 test("#20528 control: ordinary short output followed by an upstream error stays committed", async () => {
   const failure =
     'event: response.failed\ndata: {"type":"response.failed","response":{"status":"failed","error":{"code":"no_capacity","type":"server_error","message":"peak capacity"}}}\n\n';

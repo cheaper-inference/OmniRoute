@@ -173,6 +173,11 @@ function capturePositiveCompletionUsage(
   }
 }
 
+/** Usage with no choice entries: no `choices` key, or the canonical `choices: []` chunk. */
+function isUsageOnlyChunk(parsed: Record<string, unknown>): boolean {
+  return isRecord(parsed.usage) && (!Array.isArray(parsed.choices) || parsed.choices.length === 0);
+}
+
 function appendMaskedBillingText(state: MaskedBillingPeekState, text: string): void {
   if (state.text.length >= MASKED_STREAM_NOTICE_MAX) return;
   state.text += text.slice(0, MASKED_STREAM_NOTICE_MAX - state.text.length);
@@ -280,6 +285,7 @@ function evaluateSseFrameOutcome(
 ): StreamingPeekOutcome {
   ctx.onStructuredSse();
   capturePositiveCompletionUsage(parsed, ctx.maskedBilling);
+  if (isUsageOnlyChunk(parsed)) ctx.maskedBilling.sawStreamEndInCurrentPass = true;
   applyOpenAiLifecycleEvent(parsed, ctx.openAi);
   if (ctx.openAi.hasTerminalMarker) ctx.onTerminator();
   if (ctx.preContentTransportRecovery && hasTransportReplayBoundary(parsed, eventType)) {
@@ -289,10 +295,7 @@ function evaluateSseFrameOutcome(
     ctx.onUpstreamFailure(classifyStreamingUpstreamFailure(parsed));
     return "error";
   }
-  if (isTerminalUsageOnly) {
-    ctx.maskedBilling.sawStreamEndInCurrentPass = true;
-    ctx.onTerminator();
-  }
+  if (isTerminalUsageOnly) ctx.onTerminator();
   return evaluateSseContentSignal(parsed, eventType, ctx);
 }
 
