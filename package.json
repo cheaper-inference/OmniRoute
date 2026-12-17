@@ -428,6 +428,7 @@
     "open": "^11.0.2",
     "ora": "^9.4.1",
     "parse5": "^8.0.1",
+    "pdfjs-dist": "5.4.296",
     "pino": "^10.3.1",
     "pino-abstract-transport": "^3.0.0",
     "pino-pretty": "^13.1.3",

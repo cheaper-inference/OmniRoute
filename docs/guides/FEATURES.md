@@ -111,6 +111,59 @@ Four modes for debugging API translations: **Playground** (format converter), **
 
 Test any model directly from the dashboard. Select provider, model, and endpoint, write prompts with Monaco Editor, stream responses in real-time, abort mid-stream, and view timing metrics.
 
+### Preview a local file
+
+Open **Playground → Preview file** in a dashboard release containing the viewer.
+The browser reads only your selected file. Previewing it never sends it to a provider
+or attaches it to a request. No extra service or local directory access is needed.
+
+- Open a ZIP folder and select a member to inspect it. The viewer accepts up to
+  8 MiB per archive, 256 entries, 2 MiB per member, 16 MiB total declared expansion
+  and a maximum 100-fold compression ratio. One nested archive can be opened.
+  Encrypted, split, ZIP64, corrupt or unsafe archives are unsupported.
+- Switch between **Table** and **Source** for CSV and TSV files. Both views are
+  read-only. Text files must use UTF-8 or UTF-16 with a byte order mark for UTF-16.
+- For Markdown, use **Edit**, then **Save a copy**. The copy keeps the original
+  encoding, byte order mark and existing line endings. New lines use the first
+  line ending in the file. The preview checks the copy before you choose a
+  destination. The limit is 262,144 UTF-16 code units, counting CRLF as two.
+  If the browser starts a download, check the downloaded copy before discarding the
+  draft. A cancelled or failed save leaves the original and your edit intact. Only the Markdown
+  viewing preference persists. Clear the site's local storage key
+  `omniroute.playground.markdown-view` to reset that preference.
+- PDF and HTML show searchable, selectable text. The viewer skips active content
+  and embedded media. PDF previews are limited to 80 pages and 500,000 characters.
+  Image-only scans need an external viewer. Close the preview to release the file.
+
+### View web image references
+
+In **Playground → API**, select **Responses**, your model and the authorized
+connection. Only use image search when the selected route supports it. The editor
+does not enable search automatically. A provider may charge for searches.
+For a supported request, preserve your existing model and input and use these
+[documented fields](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Image links, available captions and source pages appear above the raw response.
+Opening a link contacts that site. A text-only route may return no images. Remove
+the image options and results include to stop requesting them. For image inputs
+with explicitly requested `original` detail, the dashboard reports a different
+detail when the provider identifies the same input and reports a change. Without
+that evidence the actual detail remains unknown. Neither feature establishes what
+a particular subscription supports.
+
 ---
 
 ## 🎨 Themes _(v2.0.5+)_

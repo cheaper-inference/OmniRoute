@@ -1,5 +1,7 @@
 "use client";
 
+import { createImageEvidence, type ImageEvidenceSnapshot } from "@/lib/playground/imageEvidence";
+import ImageEvidence from "../ImageEvidence";
 import Icon from "@/shared/components/Icon";
 import Notice from "@/shared/components/Notice";
 import { Alert } from "@omniroute/ui-kit/alert";
@@ -163,6 +165,29 @@ interface ApiTabProps {
   configState?: unknown;
 }
 
+async function readApiEvents(
+  res: Response,
+  signal: AbortSignal,
+  imageEvidence: ReturnType<typeof createImageEvidence> | undefined,
+  setEvidence: (next: ImageEvidenceSnapshot) => void,
+  setResponseBody: (next: string) => void
+) {
+  const reader = res.body?.getReader();
+  const decoder = new TextDecoder();
+  let accumulated = "";
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      const text = done ? decoder.decode() : decoder.decode(value, { stream: true });
+      if (res.ok && imageEvidence?.push(text, done)) setEvidence(imageEvidence.snapshot());
+      accumulated += text;
+      setResponseBody(accumulated);
+      if (done) break;
+    }
+  }
+}
+
 /**
  * ApiTab — D14: Preserves 100% of the Monaco multi-endpoint editor.
  * Receives configState prop but manages its own internal JSON state
@@ -197,6 +222,7 @@ export default function ApiTab(_props: ApiTabProps) {
   const [requestBody, setRequestBody] = useState("");
   const [responseBody, setResponseBody] = useState("");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [evidence, setEvidence] = useState<ImageEvidenceSnapshot | null>(null);
   const [imageData, setImageData] = useState<PlaygroundImageResult[] | null>(null);
   const [transcriptionText, setTranscriptionText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -320,6 +346,11 @@ export default function ApiTab(_props: ApiTabProps) {
   };
 
   const clearResults = useCallback(() => {
+    const previous = abortRef.current;
+    abortRef.current = null;
+    previous?.abort();
+    setLoading(false);
+    setEvidence(null);
     setResponseBody("");
     setResponseStatus(null);
     setResponseDuration(null);
@@ -347,11 +378,13 @@ export default function ApiTab(_props: ApiTabProps) {
     const messages = [...((parsed.messages as Array<Record<string, unknown>>) || [])];
     if (messages.length === 0) return parsed;
     const lastMsg = messages[messages.length - 1];
-    const currentContent = typeof lastMsg.content === "string" ? lastMsg.content : "";
+    const currentContent = Array.isArray(lastMsg.content)
+      ? lastMsg.content
+      : [{ type: "text", text: typeof lastMsg.content === "string" ? lastMsg.content : "" }];
     messages[messages.length - 1] = {
       ...lastMsg,
       content: [
-        { type: "text", text: currentContent },
+        ...currentContent,
         ...imageBase64s.map((b64) => ({
           type: "image_url",
           image_url: { url: b64 },
@@ -363,8 +396,8 @@ export default function ApiTab(_props: ApiTabProps) {
 
   const handleSend = useCallback(async () => {
     if (!requestBody.trim() && !isTranscriptionEndpoint) return;
-    setLoading(true);
     clearResults();
+    setLoading(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -373,6 +406,7 @@ export default function ApiTab(_props: ApiTabProps) {
     try {
       const path = ENDPOINT_PATHS[selectedEndpoint];
       let res: Response;
+      let imageEvidence: ReturnType<typeof createImageEvidence> | undefined;
 
       if (isTranscriptionEndpoint) {
         const form = new FormData();
@@ -402,6 +436,10 @@ export default function ApiTab(_props: ApiTabProps) {
         if (supportsVision && uploadedImages.length > 0) {
           parsed = buildChatBodyWithImages(parsed, uploadedImages);
         }
+        if (["responses", "chat"].includes(selectedEndpoint)) {
+          imageEvidence = createImageEvidence(parsed);
+          setEvidence(imageEvidence.snapshot());
+        }
         const fetchHeaders: Record<string, string> = { "Content-Type": "application/json" };
         if (selectedConnection) {
           fetchHeaders["X-OmniRoute-Connection"] = selectedConnection;
@@ -419,29 +457,26 @@ export default function ApiTab(_props: ApiTabProps) {
         res = await restorePlaygroundImageResponse(res, controller.signal);
       }
 
+      controller.signal.throwIfAborted();
       setResponseStatus(res.status);
       setResponseDuration(Date.now() - startTime);
 
       const contentType = res.headers.get("content-type") || "";
       if (contentType.startsWith("audio/")) {
         const blob = await res.blob();
+        controller.signal.throwIfAborted();
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         setResponseBody(`// Audio response (${contentType})\n// Click play below to listen.`);
       } else if (contentType.includes("text/event-stream")) {
-        const reader = res.body?.getReader();
-        const decoder = new TextDecoder();
-        let accumulated = "";
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            accumulated += decoder.decode(value, { stream: true });
-            setResponseBody(accumulated);
-          }
-        }
+        await readApiEvents(res, controller.signal, imageEvidence, setEvidence, setResponseBody);
       } else {
         const data = (await res.json()) as Record<string, unknown>;
+        controller.signal.throwIfAborted();
+        if (res.ok && imageEvidence) {
+          imageEvidence.read(data);
+          setEvidence(imageEvidence.snapshot());
+        }
         setResponseBody(JSON.stringify(data, null, 2));
         if (isImageEndpoint && res.ok) {
           const images = extractPlaygroundImageResults(data);
@@ -454,6 +489,9 @@ export default function ApiTab(_props: ApiTabProps) {
         }
       }
     } catch (err: unknown) {
+      // A selector change invalidates the request before aborting it. Only
+      // an explicit Stop should leave feedback in the current result panel.
+      if (abortRef.current !== controller) return;
       const e = err as { name?: string; message?: string };
       if (e.name === "AbortError") {
         setResponseBody(JSON.stringify({ cancelled: true }, null, 2));
@@ -462,6 +500,7 @@ export default function ApiTab(_props: ApiTabProps) {
       }
       setResponseDuration(Date.now() - startTime);
     }
+    abortRef.current = null;
     setLoading(false);
   }, [
     requestBody,
@@ -550,9 +589,10 @@ export default function ApiTab(_props: ApiTabProps) {
               <Select
                 label={t("accountKey")}
                 value={selectedConnection}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                  setSelectedConnection(e.target.value)
-                }
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                  clearResults();
+                  setSelectedConnection(e.target.value);
+                }}
                 options={[
                   {
                     value: "",
@@ -788,6 +828,7 @@ export default function ApiTab(_props: ApiTabProps) {
               </div>
             </div>
             <div className="border border-border rounded-lg overflow-hidden">
+              <ImageEvidence evidence={evidence} />
               {audioUrl ? (
                 <div className="p-4 space-y-3">
                   <audio controls src={audioUrl} className="w-full rounded-lg" autoPlay />

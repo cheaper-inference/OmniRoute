@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -292,6 +293,121 @@ describe("ApiTab", () => {
     const editors = el.querySelectorAll("[data-testid='monaco-editor']");
     const responseEditor = editors[1] as HTMLTextAreaElement;
     expect(responseEditor.value).toContain("Hello!");
+  });
+
+  it("retains source links before terminal text and keeps a pinned Responses request intact", async () => {
+    const item = {
+      type: "web_search_call",
+      status: "completed",
+      results: [
+        {
+          type: "image_result",
+          image_url: "https://cdn.example/photo.png",
+          source_website_url: "https://example.org/source",
+          caption: "Photo",
+        },
+      ],
+    };
+    const frame = "data: " + JSON.stringify({ type: "response.output_item.done", item }) + "\n\n";
+    let complete!: () => void;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const encoder = new TextEncoder();
+        controller.enqueue(encoder.encode(frame));
+        complete = () => {
+          controller.enqueue(
+            encoder.encode(
+              "data: " +
+                JSON.stringify({ type: "response.completed", response: { output: [item] } }) +
+                "\n\n"
+            )
+          );
+          controller.close();
+        };
+      },
+    });
+    const model = "cx/fixture";
+    let call: RequestInit | undefined;
+    mockFetch.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url === "/v1/models") return Response.json({ data: [{ id: model }] });
+      if (url === "/api/providers/client")
+        return Response.json({
+          connections: [{ id: "pinned", name: "Existing connection", provider: "cx" }],
+        });
+      if (url !== "/api/v1/responses") throw new Error("Unexpected endpoint");
+      call = init;
+      return new Response(stream, { headers: { "content-type": "text/event-stream" } });
+    });
+    const el = renderApiTab();
+    await waitFor(() => el.querySelectorAll("select")[2]?.options.length > 0);
+    const [endpoint, , modelSelect, connection] = el.querySelectorAll("select");
+    fireEvent.change(endpoint, { target: { value: "responses" } });
+    fireEvent.change(modelSelect, { target: { value: model } });
+    fireEvent.change(connection, { target: { value: "pinned" } });
+    const body = {
+      model,
+      input: "fixture",
+      stream: true,
+      tools: [{ type: "web_search", search_content_types: ["image", "text"] }],
+      include: ["web_search_call.results"],
+    };
+    const editor = el.querySelector("[data-testid=monaco-editor]")!;
+    fireEvent.change(editor, { target: { value: JSON.stringify(body) } });
+    const send = Array.from(el.querySelectorAll("button")).find(
+      (button) => button.textContent === "send"
+    )!;
+    await act(async () => {
+      send.click();
+    });
+    await waitFor(() => el.querySelector('a[href="https://example.org/source"]') !== null);
+    expect(el.querySelector('a[href="https://cdn.example/photo.png"]')?.textContent).toEqual(
+      "Photo"
+    );
+    expect(JSON.parse(String(call?.body))).toEqual(body);
+    expect((call?.headers as Record<string, string>)["X-OmniRoute-Connection"]).toEqual("pinned");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    await act(async () => {
+      complete();
+    });
+    expect(el.querySelectorAll('a[href="https://example.org/source"]')).toHaveLength(1);
+    fireEvent.change(connection, { target: { value: "" } });
+    expect(el.querySelector('a[href="https://example.org/source"]')).toBeNull();
+  });
+
+  it("clears in-flight results on an account switch and reports cancellation only for Stop", async () => {
+    const model = "cx/fixture";
+    let pending: AbortSignal | undefined;
+    mockFetch.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url === "/v1/models") return Response.json({ data: [{ id: model }] });
+      if (url === "/api/providers/client")
+        return Response.json({ connections: [{ id: "old", provider: "cx", name: "Old account" }] });
+      pending = init.signal!;
+      return new Promise<Response>((_resolve, reject) => {
+        init.signal!.addEventListener(
+          "abort",
+          () => reject(new DOMException("Stopped", "AbortError")),
+          { once: true }
+        );
+      });
+    });
+    const el = renderApiTab();
+    await waitFor(() => el.querySelectorAll("select")[2]?.options.length > 0);
+    const [, , models, connection] = el.querySelectorAll("select");
+    fireEvent.change(models, { target: { value: model } });
+    fireEvent.change(connection, { target: { value: "old" } });
+    const button = (label: string) =>
+      Array.from(el.querySelectorAll("button")).find((b) => b.textContent === label)!;
+    await act(async () => button("send").click());
+    expect(pending?.aborted).toBe(false);
+    await act(async () => fireEvent.change(connection, { target: { value: "" } }));
+    expect(pending?.aborted).toBe(true);
+    const response = () =>
+      el.querySelectorAll<HTMLTextAreaElement>("[data-testid=monaco-editor]")[1]?.value;
+    expect(response()).toBe("");
+    expect(el.textContent).not.toMatch(/\d+ms/);
+    await act(async () => button("send").click());
+    await act(async () => button("cancel").click());
+    expect(JSON.parse(response())).toEqual({ cancelled: true });
   });
 
   it("opts image requests into the bounded stream and renders the restored image", async () => {

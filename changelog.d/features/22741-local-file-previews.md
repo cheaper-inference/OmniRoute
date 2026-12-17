@@ -1,0 +1,1 @@
+- **feat(playground):** Playground previews selected files locally and keeps source links with supported search results. ([#22741](https://github.com/cheaper-inference/OmniRoute/pull/22741) — thanks @KiaroSama)
