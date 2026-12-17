@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { openaiToGeminiRequest } =
+const { openaiToGeminiRequest, openaiToAntigravityRequest } =
   await import("../../open-sse/translator/request/openai-to-gemini.ts");
 
 type Rec = Record<string, unknown>;
@@ -112,4 +112,42 @@ test("tool schema enum values reach Gemini as strings, also next to a mixed-type
   assert.deepEqual(props.mixed.enum, ["1", "a", "true"]);
   assert.deepEqual(props.fixed.enum, ["5"]);
   assert.deepEqual((props.nested.items as Rec).enum, ["7", "8"]);
+});
+
+// Antigravity turns a lone function-declared google_search into native grounding and strips the
+// builtin-named declaration, so no function declaration is sent: JSON mode is decided after that.
+const SEARCH_TOOL = {
+  type: "function",
+  function: { name: "google_search", description: "Search", parameters: { type: "object" } },
+};
+const buildAntigravity = (model: string, tools: unknown[], extra: Rec = {}) =>
+  (
+    openaiToAntigravityRequest(
+      model,
+      { messages: [{ role: "user", content: "hi" }], tools, ...extra },
+      false,
+      { projectId: "p" }
+    ) as unknown as { request: { generationConfig: Rec; tools?: Rec[] } }
+  ).request;
+
+test("Antigravity keeps JSON mode on a pre-Gemini-3 model when google_search is the only tool", () => {
+  for (const response_format of [JSON_OBJECT, JSON_SCHEMA]) {
+    const out = buildAntigravity("gemini-2.0-flash", [SEARCH_TOOL], { response_format });
+    assert.deepEqual(out.tools, [{ googleSearch: {} }], "no function declaration is sent");
+    assert.equal(out.generationConfig.responseMimeType, "application/json");
+    if (response_format.type === "json_schema") assert.ok(out.generationConfig.responseSchema);
+  }
+});
+
+test("Antigravity still drops JSON mode on a pre-Gemini-3 model when a function declaration is sent", () => {
+  const out = buildAntigravity("gemini-2.0-flash", [SEARCH_TOOL, ...TOOLS], {
+    response_format: JSON_OBJECT,
+  });
+  assert.ok(out.tools?.some((tool) => Array.isArray(tool.functionDeclarations)));
+  assert.equal(out.generationConfig.responseMimeType, undefined);
+});
+
+test("the standard Gemini path still drops JSON mode next to a function-declared google_search", () => {
+  const out = build("gemini-2.0-flash", { tools: [SEARCH_TOOL], response_format: JSON_OBJECT });
+  assert.equal(out.generationConfig.responseMimeType, undefined);
 });
