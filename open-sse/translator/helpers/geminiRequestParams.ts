@@ -25,11 +25,28 @@ function geminiToolChoice(toolConfig: unknown): unknown {
     : "required";
 }
 
-/** Forward `toolConfig` as `tool_choice` onto an OpenAI request. Only set when the request has tools. */
+/**
+ * Forward `toolConfig` as `tool_choice` onto an OpenAI request. Only set when the request has
+ * tools. `ANY` with several allowed names also narrows `tools` to those names, as the /v1beta
+ * converter does; when none of the names is declared, the tools stay and no `tool_choice` is set.
+ */
 export function applyGeminiToolChoice(
   result: JsonRecord & { tools?: unknown[] },
   toolConfig: unknown
 ): void {
-  const choice = result.tools?.length ? geminiToolChoice(toolConfig) : undefined;
-  if (choice !== undefined) result.tool_choice = choice;
+  if (!result.tools?.length) return;
+  const choice = geminiToolChoice(toolConfig);
+  if (choice === undefined) return;
+  if (choice === "required") {
+    const config = asRecord(asRecord(toolConfig)?.functionCallingConfig);
+    const names = Array.isArray(config?.allowedFunctionNames) ? config.allowedFunctionNames : [];
+    if (names.length > 1) {
+      const allowed = result.tools.filter((tool) =>
+        names.includes((tool as { function?: { name?: unknown } }).function?.name)
+      );
+      if (allowed.length === 0) return;
+      result.tools = allowed;
+    }
+  }
+  result.tool_choice = choice;
 }

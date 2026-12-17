@@ -52,6 +52,30 @@ for (const [name, translate] of translators) {
     assert.equal(translate(withMode({ mode: "VALIDATED" })).tool_choice, undefined);
   });
 
+  test(`${name}: ANY with several allowed names keeps only those tools`, () => {
+    const declared = [
+      { functionDeclarations: [{ name: "lookup" }, { name: "other" }, { name: "delete" }] },
+    ];
+    const out = translate({
+      contents: [user],
+      tools: declared,
+      toolConfig: {
+        functionCallingConfig: { mode: "ANY", allowedFunctionNames: ["lookup", "other"] },
+      },
+    });
+    assert.equal(out.tool_choice, "required");
+    assert.deepEqual(
+      (out.tools as Array<{ function: { name: string } }>).map((tool) => tool.function.name),
+      ["lookup", "other"]
+    );
+  });
+
+  test(`${name}: ANY whose allowed names match no declared tool keeps the tools and sets no tool_choice`, () => {
+    const out = translate(withMode({ mode: "ANY", allowedFunctionNames: ["x", "y"] }));
+    assert.equal(out.tool_choice, undefined);
+    assert.equal((out.tools as unknown[]).length, 2);
+  });
+
   test(`${name}: toolConfig without tools adds no tool_choice`, () => {
     const body = { contents: [user], toolConfig: { functionCallingConfig: { mode: "NONE" } } };
     assert.equal(translate(body).tool_choice, undefined);
