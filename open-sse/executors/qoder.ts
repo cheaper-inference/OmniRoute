@@ -67,6 +67,8 @@ function buildQoderCliSseStream(model: string, text: string): ReadableStream<Uin
 }
 
 const NEWLINE = 0x0a;
+/** An unfinished line longer than this is forwarded as it arrives: an envelope line is short. */
+const MAX_PENDING_LINE_BYTES = 64 * 1024;
 
 type EnvelopeError = { status: number; message: string };
 
@@ -207,15 +209,33 @@ async function unwrapQoderEnvelope(response: Response): Promise<Response> {
   // clean line is forwarded byte for byte; only an unfinished line is held back.
   let pending = new Uint8Array(0);
   let emitted = 0;
+  let inOverlongLine = false;
   const forward = async (
     controller: ReadableStreamDefaultController<Uint8Array>,
-    bytes: Uint8Array,
+    input: Uint8Array,
     final = false
-  ) => {
+  ): Promise<boolean> => {
+    let bytes = input;
+    if (inOverlongLine) {
+      // The rest of a line that was already forwarded: pass it on up to its newline, then check lines again.
+      const end = bytes.indexOf(NEWLINE);
+      const upTo = end < 0 ? bytes.length : end + 1;
+      if (upTo) {
+        controller.enqueue(bytes.subarray(0, upTo));
+        emitted += 1;
+      }
+      if (end < 0) return false;
+      bytes = bytes.subarray(upTo);
+      inOverlongLine = false;
+    }
     const buf = new Uint8Array(pending.length + bytes.length);
     buf.set(pending);
     buf.set(bytes, pending.length);
-    const cut = final ? buf.length : buf.lastIndexOf(NEWLINE) + 1;
+    let cut = final ? buf.length : buf.lastIndexOf(NEWLINE) + 1;
+    if (!final && buf.length - cut > MAX_PENDING_LINE_BYTES) {
+      cut = buf.length;
+      inOverlongLine = true;
+    }
     const complete = buf.subarray(0, cut);
     pending = buf.slice(cut);
     const hit = findEnvelopeError(complete);

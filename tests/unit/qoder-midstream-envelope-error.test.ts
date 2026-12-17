@@ -245,3 +245,54 @@ test("a line split over three chunks does not stall the stream", async () => {
   }
   assert.equal(text, parts.join(""));
 });
+
+// An unfinished line is held back only up to a cap; a longer one is forwarded as it arrives.
+test("a long unfinished line after the first frame is forwarded, not held until its newline", async () => {
+  const filler = encoder.encode("a".repeat(32 * 1024));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const source = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(encoder.encode(okFrame));
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"'));
+      for (let i = 0; i < 8; i += 1) controller.enqueue(filler);
+      await gate;
+      controller.enqueue(encoder.encode('"}}]}\n\n'));
+      controller.enqueue(encoder.encode(envelopeFrame(429, "late limit")));
+      controller.close();
+    },
+  });
+  const result = await unwrapQoderEnvelope(
+    new Response(source, { status: 200, headers: { "Content-Type": "text/event-stream" } })
+  );
+
+  const reader = result.body!.getReader();
+  let received = 0;
+  const startedAt = Date.now();
+  while (received < 200 * 1024 && Date.now() - startedAt < 1500) {
+    const next = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 300)),
+    ]);
+    if (next === null || next.done) break;
+    received += next.value.byteLength;
+  }
+  release();
+  assert.ok(
+    received >= 200 * 1024,
+    `the long line must be forwarded before its newline arrives (got ${received} bytes)`
+  );
+
+  // The next line is still checked: the envelope after the long line becomes an error frame.
+  let rest = "";
+  const decoder = new TextDecoder();
+  for (;;) {
+    const next = await reader.read();
+    if (next.done) break;
+    rest += decoder.decode(next.value, { stream: true });
+  }
+  assert.ok(!rest.includes("statusCodeValue"), "the raw envelope must not reach the client");
+  assert.equal(errorFrameOf(rest)?.status, 429);
+});
