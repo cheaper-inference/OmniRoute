@@ -1,1 +1,0 @@
-- **fix(alibaba):** Qwen models on the Alibaba Model Studio and Qwen Cloud providers get top-level `enable_thinking: true` when the request asks for reasoning (DashScope returns no reasoning text without it), and a `tool_choice` of `required` or an object is dropped while thinking is on (DashScope rejects that pair)
