@@ -6,7 +6,7 @@
  * count as assistant output (and tool/reasoning phases suspend judgement).
  */
 
-import { hasAnyReasoningSignal } from "../utils/reasoningFields.ts";
+import { hasAnyReasoningSignal, hasUnsupportedReasoningSignal } from "../utils/reasoningFields.ts";
 
 export interface ThroughputWatchdogOptions {
   enabled?: boolean;
@@ -63,6 +63,8 @@ function isProtectedDelta(deltaRecord: Record<string, unknown>): boolean {
     Array.isArray(deltaRecord.tool_calls) ||
     deltaRecord.function_call ||
     hasAnyReasoningSignal(deltaRecord) ||
+    // A non-empty reasoning_details with no readable text (encrypted reasoning) is still reasoning.
+    hasUnsupportedReasoningSignal(deltaRecord) ||
     typeof deltaRecord.reasoning_content === "string" ||
     typeof deltaRecord.reasoning === "string"
   );
@@ -215,6 +217,8 @@ export class ThroughputWatchdog {
       if (parsed.protectedPhase) {
         this.protectedPhase = true;
       } else if (parsed.usefulBytes > 0) {
+        // Useful text ends the protected phase: readiness waits one full window of output.
+        if (this.protectedPhase) this.lastProtectedAt = at;
         this.protectedPhase = false;
       }
     }

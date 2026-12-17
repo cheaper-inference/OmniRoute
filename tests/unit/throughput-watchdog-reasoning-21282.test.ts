@@ -79,6 +79,14 @@ describe("ThroughputWatchdog reasoning stream protection (#21282)", () => {
         field: "reasoning_details",
         payload: { choices: [{ delta: { reasoning_details: [{ text: "proof step" }] } }] },
       },
+      {
+        field: "reasoning_details (encrypted)",
+        payload: {
+          choices: [
+            { delta: { reasoning_details: [{ type: "reasoning.encrypted", data: "opaque" }] } },
+          ],
+        },
+      },
     ];
 
     for (const { field, payload } of aliases) {
@@ -132,5 +140,59 @@ describe("ThroughputWatchdog reasoning stream protection (#21282)", () => {
     const stalled = watchdog.observe(heartbeat);
     assert.equal(stalled.abort, true, "stream stalled after text must abort normally");
     assert.equal(stalled.reason, "throughput_too_low");
+  });
+
+  it("waits a full window of output when text arrives after reasoning and a long pause", () => {
+    let now = 0;
+    const watchdog = createThroughputWatchdog({
+      enabled: true,
+      warmupMs: 10_000,
+      windowMs: 10_000,
+      minUsefulBytesPerSecond: 10,
+      minUsefulBytes: 1,
+      now: () => now,
+    });
+
+    watchdog.observe('data: {"choices":[{"delta":{"reasoning_content":"thinking"}}]}\n\n');
+
+    // The first text arrives after a pause longer than the window.
+    now = 50_000;
+    const firstText = watchdog.observe('data: {"choices":[{"delta":{"content":"start"}}]}\n\n');
+    assert.equal(firstText.protectedPhase, false);
+    assert.equal(firstText.abort, false, "the first text must not be judged on an empty window");
+
+    // A full window after the text, the stream is still too slow: abort.
+    now = 60_000;
+    const stalled = watchdog.observe(heartbeat);
+    assert.equal(stalled.abort, true, "a slow stream is judged once a full window has passed");
+  });
+
+  it("waits a full window of output when reasoning and text arrive in the same chunk", () => {
+    let now = 0;
+    const watchdog = createThroughputWatchdog({
+      enabled: true,
+      warmupMs: 10_000,
+      windowMs: 10_000,
+      minUsefulBytesPerSecond: 10,
+      minUsefulBytes: 1,
+      now: () => now,
+    });
+
+    watchdog.observe('data: {"choices":[{"delta":{"reasoning_content":"thinking"}}]}\n\n');
+
+    now = 50_000;
+    const mixed = watchdog.observe(
+      'data: {"choices":[{"delta":{"reasoning_content":"last step"}}]}\n\n' +
+        'data: {"choices":[{"delta":{"content":"start"}}]}\n\n'
+    );
+    assert.equal(mixed.protectedPhase, false);
+    assert.equal(
+      mixed.abort,
+      false,
+      "text that ends reasoning in the same chunk starts a new window"
+    );
+
+    now = 60_000;
+    assert.equal(watchdog.observe(heartbeat).abort, true);
   });
 });
