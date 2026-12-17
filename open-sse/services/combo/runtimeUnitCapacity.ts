@@ -76,11 +76,9 @@ export async function isRuntimeUnitAtConcurrencyCap(
   }
   if (byConnection.size === 0) return false;
 
-  const connections = [...byConnection.values()];
-  const caps = await Promise.all(connections.map(({ connectionId }) => lookupCap(connectionId)));
   let sawLimitedConnection = false;
-  for (const [index, { provider, connectionId }] of connections.entries()) {
-    const cap = caps[index];
+  for (const { provider, connectionId } of byConnection.values()) {
+    const cap = await lookupCap(connectionId);
     if (!cap) continue;
     sawLimitedConnection = true;
     if (!isUnqueueableAccount(provider, connectionId, cap)) {

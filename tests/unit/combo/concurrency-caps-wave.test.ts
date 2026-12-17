@@ -1,6 +1,7 @@
 /**
  * @file concurrency-caps-wave.test.ts
- * @description Proves per-connection concurrency-cap lookups run in one wave at both routing sites.
+ * @description Proves the cap lookups shared by quota-share and P2C ordering run in one wave,
+ *   and that the nested-combo capacity check stops at the first connection with headroom.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -169,32 +170,38 @@ test("lookupPositiveCap returns null for a missing connection without blocking r
   assert.equal(caps.get(missing), null, "a null cap stays a non-blocking map entry");
 });
 
-test("isRuntimeUnitAtConcurrencyCap returns false after one wave when one of K connections has headroom", async () => {
+test("isRuntimeUnitAtConcurrencyCap stops at the first capped connection with headroom and skips the later lookups", async () => {
   const { unit, allCombos, targets } = buildUnitAndTargets();
   const ids = targets.map((target) => target.connectionId as string);
   const releases: Array<() => void> = [];
   try {
-    for (const id of ids.slice(1)) {
-      const key = buildAccountSemaphoreKey({ provider: PROVIDER, accountKey: id });
-      releases.push(await acquire(key, { maxConcurrency: 2 }));
-      releases.push(await acquire(key, { maxConcurrency: 2 }));
-    }
-    const wave = makeWaveBarrier(new Map(ids.map((id) => [id, 2])));
-    try {
-      const pending = isRuntimeUnitAtConcurrencyCap(unit, allCombos, wave.lookup, new Map());
-      await tick();
-      wave.open();
-      assert.equal(wave.max(), K, "all connection caps must be read in one wave");
-      assert.equal(await pending, false, "one connection with headroom keeps the unit available");
-    } finally {
-      wave.open();
-    }
+    // The first connection is full and the second has headroom, so the check must
+    // return there without reading the remaining connections.
+    const fullKey = buildAccountSemaphoreKey({ provider: PROVIDER, accountKey: ids[0] });
+    releases.push(await acquire(fullKey, { maxConcurrency: 2 }));
+    releases.push(await acquire(fullKey, { maxConcurrency: 2 }));
+    const seen: string[] = [];
+    const atCap = await isRuntimeUnitAtConcurrencyCap(
+      unit,
+      allCombos,
+      async (id) => {
+        seen.push(id);
+        return 2;
+      },
+      new Map()
+    );
+    assert.equal(atCap, false, "one connection with headroom keeps the unit available");
+    assert.deepEqual(
+      seen,
+      ids.slice(0, 2),
+      "lookups after the first connection with headroom must be skipped"
+    );
   } finally {
     for (const release of releases) release();
   }
 });
 
-test("isRuntimeUnitAtConcurrencyCap returns true after one wave when all connections are full", async () => {
+test("isRuntimeUnitAtConcurrencyCap reads every connection in order and returns true when all are full", async () => {
   const { unit, allCombos, targets } = buildUnitAndTargets();
   const ids = targets.map((target) => target.connectionId as string);
   const releases: Array<() => void> = [];
@@ -203,16 +210,22 @@ test("isRuntimeUnitAtConcurrencyCap returns true after one wave when all connect
       const key = buildAccountSemaphoreKey({ provider: PROVIDER, accountKey: id });
       releases.push(await acquire(key, { maxConcurrency: 1 }));
     }
-    const wave = makeWaveBarrier(new Map(ids.map((id) => [id, 1])));
-    try {
-      const pending = isRuntimeUnitAtConcurrencyCap(unit, allCombos, wave.lookup, new Map());
-      await tick();
-      wave.open();
-      assert.equal(wave.max(), K, "all connection caps must be read in one wave");
-      assert.equal(await pending, true, "every connection at cap skips the unit");
-    } finally {
-      wave.open();
-    }
+    const seen: string[] = [];
+    const atCap = await isRuntimeUnitAtConcurrencyCap(
+      unit,
+      allCombos,
+      async (id) => {
+        seen.push(id);
+        return 1;
+      },
+      new Map()
+    );
+    assert.equal(atCap, true, "every connection at cap skips the unit");
+    assert.deepEqual(
+      seen,
+      ids,
+      "with no headroom anywhere, every connection is read once, in order"
+    );
     assert.equal(
       await isRuntimeUnitAtConcurrencyCap(unit, allCombos, async () => null, new Map()),
       false,
