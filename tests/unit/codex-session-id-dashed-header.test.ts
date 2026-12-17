@@ -76,9 +76,11 @@ test("a body prompt_cache_key is the session when no header carries one", async 
   assert.equal(headers.get("session-id"), SESSION);
 });
 
-test("a request with no session sends neither spelling, and the workspace id is never a session", async () => {
+test("a request with no client session sends no dashed session-id, and the workspace id is never a session", async () => {
   const { headers } = await send({ mode: "off" });
-  assert.equal(headers.get("session_id"), null);
+  // The release fills session_id with the derived prompt-cache key for a sessionless client; the
+  // dashed spelling carries only a session the client presented.
+  assert.notEqual(headers.get("session_id"), WORKSPACE_ID);
   assert.equal(headers.get("session-id"), null);
   const workspaceKey = await send({
     body: { model: "gpt-5.6-terra", prompt_cache_key: WORKSPACE_ID, input: [] },
