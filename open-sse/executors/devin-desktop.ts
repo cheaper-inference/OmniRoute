@@ -45,6 +45,24 @@ export function resolveDevinDesktopOutputCeiling(model: string): number | null {
   return getObservedOutputCeiling(DEVIN_DESKTOP_PROVIDER_ID, model);
 }
 
+/**
+ * Append the per-turn output budget to the upstream system prompt.
+ *
+ * Without this the model plans answers that need more than the server allows and
+ * gets cut mid-sentence; with it, long work is split across turns and tool calls
+ * instead of being written as one oversized reply.
+ */
+export function applyDevinDesktopOutputBudgetGuidance(systemPrompt: string, model: string): string {
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  if (ceiling === null) return systemPrompt;
+  const guidance = [
+    `Output budget: this deployment truncates any single response at ${ceiling} tokens.`,
+    "Keep every reply under that limit — short prose plus tool calls rather than long explanations,",
+    "and split work that needs more room across several turns.",
+  ].join(" ");
+  return systemPrompt ? `${systemPrompt}\n\n${guidance}` : guidance;
+}
+
 export function resolveDevinDesktopVersion(): string {
   const override = process.env.DEVIN_DESKTOP_VERSION?.trim() ?? "";
   return DEVIN_VERSION_PATTERN.test(override) ? override : VERIFIED_DEVIN_DESKTOP_VERSION;
@@ -713,7 +731,7 @@ export class DevinDesktopExecutor extends BaseExecutor {
       apiKey,
       userJwt,
       model,
-      systemPrompt: converted.systemPrompt,
+      systemPrompt: applyDevinDesktopOutputBudgetGuidance(converted.systemPrompt, model),
       prompts: converted.prompts,
       sessionId,
       cascadeId,
