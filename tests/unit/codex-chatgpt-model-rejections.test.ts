@@ -62,6 +62,13 @@ async function seedCodexConnection(name: string): Promise<string> {
   return String(connection.id);
 }
 
+// #20266: the rejection is learned only when another codex account can take the request over,
+// so a test that expects the lock seeds a sibling account next to the refusing one.
+async function seedCodexConnectionWithSibling(name: string): Promise<string> {
+  await seedCodexConnection(`${name}-sibling`);
+  return seedCodexConnection(name);
+}
+
 async function persistedModels(connectionId: string): Promise<string[]> {
   return providersDb.readCodexUnsupportedModels(connectionId).map((entry) => entry.model);
 }
@@ -96,7 +103,7 @@ test("recognizes the exact upstream sentence and extracts the rejected model", (
 });
 
 test("rotates instead of stopping: markAccountUnavailable reports shouldFallback true", async () => {
-  const connectionId = await seedCodexConnection("rotate-a");
+  const connectionId = await seedCodexConnectionWithSibling("rotate-a");
 
   const result = await auth.markAccountUnavailable(connectionId, 400, MESSAGE, "codex", MODEL);
 
@@ -113,7 +120,7 @@ test("rotates instead of stopping: markAccountUnavailable reports shouldFallback
 });
 
 test("the lock is exact-model: sibling and spark models of the same account stay routable", async () => {
-  const connectionId = await seedCodexConnection("scope-a");
+  const connectionId = await seedCodexConnectionWithSibling("scope-a");
 
   await auth.markAccountUnavailable(connectionId, 400, MESSAGE, "codex", MODEL);
 
@@ -140,7 +147,7 @@ test("per-account rotation: a sibling account is still selected and only the ref
 });
 
 test("effort-suffixed request is covered by the same rejection", async () => {
-  const connectionId = await seedCodexConnection("effort-a");
+  const connectionId = await seedCodexConnectionWithSibling("effort-a");
 
   const result = await auth.markAccountUnavailable(
     connectionId,
@@ -155,7 +162,7 @@ test("effort-suffixed request is covered by the same rejection", async () => {
 });
 
 test("a message naming a DIFFERENT model does not lock the requested one", async () => {
-  const connectionId = await seedCodexConnection("different-model");
+  const connectionId = await seedCodexConnectionWithSibling("different-model");
 
   const result = await auth.markAccountUnavailable(
     connectionId,
@@ -221,7 +228,7 @@ test("quota / auth wording next to the same words is not learned as an entitleme
 });
 
 test("probe-origin failures never learn a codex rejection", async () => {
-  const connectionId = await seedCodexConnection("probe-a");
+  const connectionId = await seedCodexConnectionWithSibling("probe-a");
 
   const result = await runAsProbe(() =>
     auth.markAccountUnavailable(connectionId, 400, MESSAGE, "codex", MODEL)
@@ -351,7 +358,7 @@ test("#10460 regression: provider-wide unsupported 400 still stops rotation for 
 });
 
 test("all connections rejected → the cooldown result reports model_not_supported", async () => {
-  const connectionId = await seedCodexConnection("flag-a");
+  const connectionId = await seedCodexConnectionWithSibling("flag-a");
   await auth.markAccountUnavailable(connectionId, 400, MESSAGE, "codex", MODEL);
 
   const connection = await providersDb.getProviderConnectionById(connectionId);
@@ -416,7 +423,7 @@ test("a structured invalid_request_error carrying the codex refusal still rotate
 });
 
 test("a success clears the dispatched model and its effort-less base", async () => {
-  const connectionId = await seedCodexConnection("clear-variants");
+  const connectionId = await seedCodexConnectionWithSibling("clear-variants");
   // The upstream names the base model, so the writer stores both forms.
   await auth.markAccountUnavailable(connectionId, 400, MESSAGE, "codex", `${MODEL}-high`);
   assert.deepEqual((await persistedModels(connectionId)).sort(), [MODEL, `${MODEL}-high`].sort());
@@ -517,7 +524,7 @@ function codexTarget(
   };
 }
 
-test("combo attempt locks the exact model instead of the whole codex quota family", async () => {
+test("combo attempt leaves the codex refusal to the account loop: no exact or family lock", async () => {
   const connectionId = await seedCodexConnection("combo-a");
   const target = codexTarget(connectionId, MODEL);
   const state = attemptState({ orderedTargets: [target] });
@@ -541,18 +548,18 @@ test("combo attempt locks the exact model instead of the whole codex quota famil
     protectedPriorityTarget: false,
   });
 
-  // The exact model is locked in-memory…
-  assert.equal(locks.isModelLocked("codex", connectionId, MODEL), true);
-  // …and the siblings the quota-family lock would have taken down are untouched.
+  // #20266: the account loop learns the exact-model lock, and only when another codex account
+  // can take the request over. A raw refusal at the combo layer means none did, so nothing is
+  // locked here: not the exact model…
+  assert.equal(locks.isModelLocked("codex", connectionId, MODEL), false);
+  assert.deepEqual(
+    locks.getAllModelLockouts().filter((lock) => lock.connectionId === connectionId),
+    []
+  );
+  // …and not the siblings the quota-family lock would have taken down.
   assert.equal(locks.isModelLocked("codex", connectionId, SIBLING), false);
   assert.equal(locks.isModelLocked("codex", connectionId, SPARK), false);
-  // Not mislabelled as the generic 1h capacity lock.
-  const entry = locks
-    .getAllModelLockouts()
-    .find((lock) => lock.connectionId === connectionId && lock.model === MODEL);
-  assert.equal(entry?.reason, "codex_chatgpt_model_not_supported");
-  // Durability is the account loop's job (markAccountUnavailable → auth.ts persists): the combo
-  // layer is in-memory only, so it never opens a second DB write into open-sse/services/combo/.
+  // The combo layer never opens a DB write into open-sse/services/combo/.
   assert.deepEqual(await persistedModels(connectionId), []);
 });
 
