@@ -257,6 +257,25 @@ export async function getRawProviderConnections(
   offset?: number,
   columns?: string[]
 ) {
+  return readRawProviderConnections(filter, limit, offset, columns);
+}
+
+/** Synchronous capability snapshots only need the ordered admission metadata. */
+export function readActiveCatalogConnections() {
+  return readRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+  ]);
+}
+
+function readRawProviderConnections(
+  filter: JsonRecord,
+  limit?: number,
+  offset?: number,
+  columns?: string[]
+) {
   const db = getDbInstance() as unknown as DbLike;
   ensureProviderSpecificDataSecretsEncrypted(db);
   let selectCols = "*";
