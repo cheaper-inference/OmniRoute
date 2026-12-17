@@ -68,6 +68,29 @@ function* units(body) {
   if (typeof body.input === "string") yield { category: "userMessages", text: body.input };
   for (const entry of entries) {
     const item = record(entry);
+    if (item.type === "additional_tools") {
+      if (Array.isArray(item.tools)) {
+        for (const tool of item.tools) {
+          yield { category: "toolDefinitions", text: serialized(tool) };
+        }
+      }
+      continue;
+    }
+    // Only the visible protocol text fields contribute to the estimate, never opaque reasoning.
+    if (item.type === "reasoning") {
+      for (const [parts, type] of [
+        [item.content, "reasoning_text"],
+        [item.summary, "summary_text"],
+      ]) {
+        if (!Array.isArray(parts)) continue;
+        for (const part of parts) {
+          if (part?.type === type && typeof part.text === "string" && part.text.length > 0) {
+            yield { category: "assistantMessages", text: part.text };
+          }
+        }
+      }
+      continue;
+    }
     if (item.type === "mcp_call") {
       if (item.arguments != null) yield { category: "toolCalls", text: serialized(item.arguments) };
       if (item.output != null)
