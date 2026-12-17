@@ -72,7 +72,8 @@ export const XAI_NO_REASONING_EFFORT_PATTERN =
   /(?:^|\/)grok-4\.20(?:-\d{4})?-(?:non-)?reasoning(?:-(?:low|medium|high|xhigh))?$/i;
 /** GPT-6 SKUs reject reasoning effort `minimal`; Astra, 6.1 Sol and 6.2 also reject `none`. */
 export const GPT6_REJECTS_MINIMAL_PATTERN = /(?:^|\/)gpt-6(?:\.\d+)?-(?:astra|sol|terra|luna)$/i;
-export const GPT6_REJECTS_NONE_PATTERN = /(?:^|\/)gpt-6(?:-astra|\.1-sol|\.2-(?:astra|sol))$/i;
+export const GPT6_REJECTS_NONE_PATTERN =
+  /(?:^|\/)gpt-6(?:-astra|\.1-sol|\.2-(?:astra|sol)|\.3-astra)$/i;
 
 export const O1_O3_REASONING_MODELS_PATTERN = /(?:^|\/|\b)(?:o1-mini|o1|o3-mini|o3-pro|o3)(?:$|-)/i;
 export const O1_PREVIEW_PATTERN = /(?:^|\/|\b)o1-preview(?:$|-)/i;

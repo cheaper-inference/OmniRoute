@@ -98,6 +98,7 @@ const GPT6_NO_NONE = [
   ["codex", "gpt-6-astra"],
   ["codex", "gpt-6.1-sol"],
   ["codex", "gpt-6.2-sol"],
+  ["codex", "gpt-6.3-astra"],
   ["ghe-copilot", "gpt-6-astra"],
   ["ghe-copilot", "gpt-6.1-sol"],
   ["openai", "gpt-6.2-astra"],
