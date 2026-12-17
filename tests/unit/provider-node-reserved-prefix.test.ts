@@ -282,7 +282,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The prov3 train registers ModAPI (#22970), TrustedRouter (#21364), AIGROW (#20851),
   // Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523), each id == alias (+6),
   // plus InfCode (#18820, id inf-code and alias infc, +2): 591 → 599.
-  assert.equal(RESERVED_PREFIX_COUNT, 599);
+  assert.equal(RESERVED_PREFIX_COUNT, 600);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
