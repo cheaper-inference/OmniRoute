@@ -1,4 +1,4 @@
-import { runtimeRequire as _require } from "./runtimeRequire";
+import { runtimeRequire as _require, runtimeResolve } from "./runtimeRequire";
 import { isNextBuildPhase } from "../../buildPhase";
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -48,12 +48,15 @@ export function createBetterSqliteProbe(options: {
   execPath?: string;
   spawn?: SpawnSyncLike;
   timeoutMs?: number;
+  /** Resolves the better-sqlite3 entry file in this process; throws when it is not installed. */
+  resolveAddon?: () => string;
 }): DriverProbe {
   const {
     platform = process.platform,
     execPath = process.execPath,
     spawn = spawnSync as unknown as SpawnSyncLike,
     timeoutMs = 5_000,
+    resolveAddon = () => runtimeResolve("better-sqlite3"),
   } = options;
 
   let verdict: boolean | null = null;
@@ -65,7 +68,10 @@ export function createBetterSqliteProbe(options: {
       return verdict;
     }
     try {
-      const result = spawn(execPath, ["-e", "require('better-sqlite3')(':memory:')"], {
+      // The child starts in process.cwd(), which is not where this process found the addon
+      // (a CLI started from another directory). Resolve it here and hand the path over.
+      const addonPath = resolveAddon();
+      const result = spawn(execPath, ["-e", "require(process.argv[1])(':memory:')", addonPath], {
         timeout: timeoutMs,
         stdio: "ignore",
         cwd: process.cwd(),
