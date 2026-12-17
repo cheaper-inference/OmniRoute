@@ -108,8 +108,15 @@ function isPlainRecord(value: unknown): value is JsonRecord {
 }
 
 function shouldReplaceResponsesOutputItem(existingItem: unknown, nextItem: unknown): boolean {
+  // #20066 — the backfill buffer only ever needs to merge duplicate
+  // `function_call` items (arguments streamed before `output_item.done` or the
+  // terminal snapshot). Other item types are complete when they arrive: a
+  // second `output_item.done` for the same `reasoning`/`message` key can carry
+  // less detail (e.g. missing `encrypted_content`/`content`) and must keep the
+  // copy already in the buffer.
+  if (!isPlainRecord(nextItem) || nextItem.type !== "function_call") return false;
   if (!isPlainRecord(existingItem)) return true;
-  if (!isPlainRecord(nextItem)) return false;
+  if (existingItem.type !== "function_call") return false;
   if (existingItem.status === "completed") {
     return nextItem.status === "completed";
   }
@@ -137,19 +144,22 @@ export function markPendingResponsesFunctionCallsCompleted(
   items: Iterable<JsonRecord>,
   existingOutputItems?: readonly unknown[]
 ): JsonRecord[] {
-  const completedKeys = new Set<string>();
+  // #20066 — a pending call promoted at `response.completed` must never
+  // overwrite a copy that the terminal snapshot (or an earlier event) already
+  // placed in the buffer, even when that copy has no `status` field. The
+  // buffered item is authoritative: it carries the final arguments.
+  const existingKeys = new Set<string>();
   if (Array.isArray(existingOutputItems)) {
     for (const existing of existingOutputItems) {
-      if (isPlainRecord(existing) && existing.status === "completed") {
-        const key = buildResponsesOutputItemKey(existing);
-        if (key) completedKeys.add(key);
-      }
+      if (!isPlainRecord(existing)) continue;
+      const key = buildResponsesOutputItemKey(existing);
+      if (key) existingKeys.add(key);
     }
   }
   const list: JsonRecord[] = [];
   for (const item of items) {
     const key = buildResponsesOutputItemKey(item);
-    if (key && completedKeys.has(key)) continue;
+    if (key && existingKeys.has(key)) continue;
     if (item.status === "in_progress") {
       item.status = "completed";
     }
