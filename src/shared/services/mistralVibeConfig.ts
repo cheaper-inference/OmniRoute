@@ -172,9 +172,10 @@ export function resetMistralVibeConfig(toml: string): string {
   const remainingProviders = Array.isArray(doc.providers)
     ? doc.providers.filter((item) => asString(asRecord(item).name) !== MISTRAL_VIBE_PROVIDER_NAME)
     : [];
-  const remainingModels = Array.isArray(doc.models)
-    ? doc.models.filter((item) => asString(asRecord(item).provider) !== MISTRAL_VIBE_PROVIDER_NAME)
-    : [];
+  const models = Array.isArray(doc.models) ? doc.models : [];
+  const isOmniRouteModel = (item: unknown) =>
+    asString(asRecord(item).provider) === MISTRAL_VIBE_PROVIDER_NAME;
+  const remainingModels = models.filter((item) => !isOmniRouteModel(item));
 
   if (remainingProviders.length > 0) doc.providers = remainingProviders;
   else delete doc.providers;
@@ -182,7 +183,12 @@ export function resetMistralVibeConfig(toml: string): string {
   if (remainingModels.length > 0) doc.models = remainingModels;
   else delete doc.models;
 
-  if (asString(doc.active_model) === MISTRAL_VIBE_MODEL_ALIAS) {
+  const activeModel = asString(doc.active_model);
+  const selects = (item: unknown) =>
+    asString(asRecord(item).alias) === activeModel || asString(asRecord(item).name) === activeModel;
+  const selectionRemoved =
+    activeModel === MISTRAL_VIBE_MODEL_ALIAS || models.filter(isOmniRouteModel).some(selects);
+  if (activeModel && selectionRemoved && !remainingModels.some(selects)) {
     const fallback = remainingModels.map(normalizeModel).find(Boolean);
     if (fallback) {
       doc.active_model = fallback.alias || fallback.name;
