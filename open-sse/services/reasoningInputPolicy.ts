@@ -255,6 +255,24 @@ function dropIncompatibleResponsesReasoning(
   return stillActive || hasDisplaySummary(next) ? next : null;
 }
 
+/**
+ * The `vrc_` ID of a Codex `video_read_call` item is kept when either flag asks
+ * for it (#22723).
+ */
+function isOwnedCodexVideoReadCallId(
+  type: unknown,
+  id: unknown,
+  preserveMessageIds: boolean,
+  preserveCodexVideoReadIds: boolean
+): boolean {
+  return (preserveMessageIds || preserveCodexVideoReadIds) && isCodexVideoReadCallId(type, id);
+}
+
+/** Providers whose `video_read_call` items keep their `vrc_` ID on replay (#22723). */
+function preservesCodexVideoReadIds(provider: string | null | undefined): boolean {
+  return provider === "codex" || provider === "chatgpt-web-codex";
+}
+
 function sanitizeResponsesInput(
   input: unknown[],
   transport: ReasoningTransport,
@@ -315,9 +333,12 @@ function sanitizeResponsesInput(
       record.type === "message" &&
       typeof cloned.id === "string" &&
       cloned.id.startsWith("msg_");
-    const ownedVideoReadCallId =
-      (preserveMessageIds || preserveCodexVideoReadIds) &&
-      isCodexVideoReadCallId(record.type, cloned.id);
+    const ownedVideoReadCallId = isOwnedCodexVideoReadCallId(
+      record.type,
+      cloned.id,
+      preserveMessageIds,
+      preserveCodexVideoReadIds
+    );
     if (cloned.id !== undefined && !ownedMessageId && !ownedVideoReadCallId) delete cloned.id;
     filtered.push(cloned);
   }
@@ -372,7 +393,7 @@ export function applyReasoningInputPolicy(
       body.store === false,
       options.preserveWebSearchCalls === true,
       options.provider === "chatgpt-web-codex",
-      options.provider === "codex" || options.provider === "chatgpt-web-codex"
+      preservesCodexVideoReadIds(options.provider)
     );
   }
   return { incompatibleReasoning: false };
