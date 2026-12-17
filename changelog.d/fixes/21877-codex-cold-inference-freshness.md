@@ -1,0 +1,1 @@
+- **fix(codex):** cold or expired inference waits up to five seconds for a shared client-version refresh before dispatch. Explicit dashboard, caller and environment versions retain precedence; on refresh failure the last known version or packaged default remains available.
