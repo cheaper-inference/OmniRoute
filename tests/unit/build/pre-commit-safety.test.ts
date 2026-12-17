@@ -28,8 +28,7 @@ git() {
 node() {
   if [ "$1" = "${MIGRATION_GATE}" ]; then
     printf 'GATE:%s event=[%s] base=[%s]\\n' "$*" "\${GITHUB_EVENT_NAME-unset}" "\${MIGRATION_BASE_REF-unset}"
-    if [ "$MOCK_REAL_MIGRATION_GATE" = "1" ]; then "$REAL_NODE" "$@"; return; fi
-    return "$MOCK_MIGRATION_GATE_EXIT"
+    if [ "$MOCK_REAL_MIGRATION_GATE" = "1" ]; then "$REAL_NODE" "$@"; else return "$MOCK_MIGRATION_GATE_EXIT"; fi
   fi
   printf 'NODE:%s\\n' "$*"
 }
@@ -127,9 +126,14 @@ function makeScratchRepo() {
   for (const rel of [
     MIGRATION_GATE,
     "scripts/check/lib/allowlist.mjs",
+    "scripts/check/lib/check-base.mjs",
     "scripts/check/lib/migrationBaseDiff.mjs",
     "scripts/check/lib/migrationNaming.mjs",
     "scripts/lib/is-main-module.mjs",
+    "scripts/merge-queue/alert.mjs",
+    "scripts/merge-queue/candidate-base.mjs",
+    "scripts/merge-queue/contracts.mjs",
+    "scripts/merge-queue/gitexec.mjs",
   ]) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     cpSync(join(repoRoot, rel), join(root, rel));
