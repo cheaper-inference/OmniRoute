@@ -17,7 +17,11 @@ test("in-root POSIX, Windows and UNC targets pass", () => {
     "\\\\server\\share\\app\\src\\index.ts",
     "src/index.ts",
   ]) {
-    const anchor = target.startsWith("\\\\") ? "\\\\server\\share\\app" : target.startsWith("C:") ? "C:\\work\\app" : root;
+    const anchor = target.startsWith("\\\\")
+      ? "\\\\server\\share\\app"
+      : target.startsWith("C:")
+        ? "C:\\work\\app"
+        : root;
     assert.deepEqual(evaluatePathTarget(target, anchor), [], target);
   }
 });
@@ -99,4 +103,11 @@ test("workspace hints prefer a valid header and refuse disagreement", () => {
     }),
     "/work/app"
   );
+});
+
+test("POSIX workspace membership preserves case while drive paths remain case-insensitive", async () => {
+  const { isWithinRoot } = await import("../../src/lib/guardrails/inboundToolGuard/path.ts");
+  assert.equal(isWithinRoot("/Work/Project/file.txt", "/Work/Project"), true);
+  assert.equal(isWithinRoot("/work/Project/file.txt", "/Work/Project"), false);
+  assert.equal(isWithinRoot("C:/work/Project/file.txt", "c:/Work/Project"), true);
 });

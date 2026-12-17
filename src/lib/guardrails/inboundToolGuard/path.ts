@@ -43,8 +43,7 @@ export function normalizeLexicalPath(value: string): string {
     const trimmedSpace = raw.replace(/ +$/, "");
     const dotsOnly = trimmedSpace.replace(/ /g, "");
     // `.. `, `. .` and `..` all resolve to the same segment; anything else just loses name dots.
-    const segment =
-      /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : trimmedSpace.replace(/\.+$/, "");
+    const segment = /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : trimmedSpace.replace(/\.+$/, "");
     if (!segment || segment === ".") continue;
     if (segment === "..") {
       if (out.length > 0 && out[out.length - 1] !== "..") out.pop();
@@ -58,8 +57,17 @@ export function normalizeLexicalPath(value: string): string {
 
 /** True when `target` resolves inside `root`; comparing components, never string prefixes. */
 export function isWithinRoot(target: string, root: string): boolean {
-  let outer = segmentsOf(root).map((segment) => segment.toLowerCase());
-  let inner = segmentsOf(target).map((segment) => segment.toLowerCase());
+  const isUnc = (value: string) => /^[\\/]{2}[^\\/]/.test(value);
+  const windowsRoot =
+    /^[A-Za-z]:[\\/]/.test(root) ||
+    isUnc(root) ||
+    (isRootedBackslashPath(target) && /^\/[A-Za-z]:\//.test(root));
+  const comparisonSegments = (value: string) => {
+    const segments = segmentsOf(value);
+    return windowsRoot ? segments.map((segment) => segment.toLowerCase()) : segments;
+  };
+  let outer = comparisonSegments(root);
+  let inner = comparisonSegments(target);
   const driveOf = (segments: string[]) =>
     segments.length > 0 && /^[a-z]:$/.test(segments[0]) ? segments[0] : null;
   const outerDrive = driveOf(outer);
@@ -69,7 +77,6 @@ export function isWithinRoot(target: string, root: string): boolean {
   // share root against a local drive path, or two different drives -- is a different place.
   if (innerDrive && innerDrive !== outerDrive) return false;
   // A UNC share and a non-UNC path are different namespaces even when their segments spell the same.
-  const isUnc = (value: string) => /^[\\/]{2}[^\\/]/.test(value);
   if (isUnc(target) !== isUnc(root)) return false;
   if (outerDrive) outer = outer.slice(1);
   if (innerDrive) inner = inner.slice(1);

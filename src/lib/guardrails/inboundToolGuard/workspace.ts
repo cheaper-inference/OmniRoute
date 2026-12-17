@@ -20,9 +20,10 @@ export const workspaceRootHeader = "x-omniroute-workspace-root";
 
 /** Workspace-hint scanning stops here; text past the bound yields no root. */
 const MAX_HINT_CHARS = 256 * 1024;
+const MAX_HINT_BLOCKS = 4096;
 
-const cwdTag = /<cwd>\s*([^<]+?)\s*<\/cwd>/gi;
-const cwdLine = /(?:^|\n)[ \t]*(?:cwd|working directory)[ \t]*[:=][ \t]*("[^"\n]+"|'[^'\n]+'|[^\n]+)/gi;
+const cwdTag = /<cwd>([^<]*)<\/cwd>/gi;
+const cwdLine = /(?:^|\n)[ \t]*(?:cwd|working directory)[ \t]*[:=]([^\n]*)/gi;
 
 function readHeader(
   headers: Headers | Record<string, string | string[] | undefined> | null | undefined,
@@ -43,34 +44,51 @@ function readHeader(
 
 /** Every environment hint in one text, in the order it appears. */
 function hintsInText(text: string, into: Set<string>): void {
-  for (const match of text.matchAll(cwdTag)) into.add(match[1]);
+  for (const match of text.matchAll(cwdTag)) {
+    const value = match[1].trim();
+    if (value) into.add(value);
+  }
   for (const match of text.matchAll(cwdLine)) {
     const value = match[1].trim().replace(/^["']|["']$/g, "");
     if (value) into.add(value);
   }
 }
 
-function collectText(value: unknown, into: Set<string>, budget: { left: number }): void {
+function collectText(
+  value: unknown,
+  into: Set<string>,
+  budget: { left: number; blocks: number }
+): void {
   if (budget.left <= 0 || typeof value !== "string") return;
   const slice = value.slice(0, budget.left);
   budget.left -= slice.length;
   hintsInText(slice, into);
 }
 
-function collectSystem(value: unknown, into: Set<string>, budget: { left: number }): void {
+function collectSystem(
+  value: unknown,
+  into: Set<string>,
+  budget: { left: number; blocks: number }
+): void {
   if (typeof value === "string") return collectText(value, into, budget);
   if (!Array.isArray(value)) return;
   for (const block of value) {
+    if (budget.left <= 0 || budget.blocks-- <= 0) return;
     if (block && typeof block === "object" && "text" in block) {
       collectText((block as { text?: unknown }).text, into, budget);
     }
   }
 }
 
-function collectContent(value: unknown, into: Set<string>, budget: { left: number }): void {
+function collectContent(
+  value: unknown,
+  into: Set<string>,
+  budget: { left: number; blocks: number }
+): void {
   if (typeof value === "string") return collectText(value, into, budget);
   if (!Array.isArray(value)) return;
   for (const part of value) {
+    if (budget.left <= 0 || budget.blocks-- <= 0) return;
     if (part && typeof part === "object" && "text" in part) {
       collectText((part as { text?: unknown }).text, into, budget);
     }
@@ -85,7 +103,7 @@ function collectContent(value: unknown, into: Set<string>, budget: { left: numbe
 export function extractWorkspaceRootFromPayload(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const body = payload as Record<string, unknown>;
-  const budget = { left: MAX_HINT_CHARS };
+  const budget = { left: MAX_HINT_CHARS, blocks: MAX_HINT_BLOCKS };
   const found = new Set<string>();
   collectText(body.instructions, found, budget);
   collectSystem(body.system, found, budget);
@@ -98,15 +116,16 @@ export function extractWorkspaceRootFromPayload(payload: unknown): string | null
       ? body.messages
       : [];
   for (const item of items.slice(0, 6)) {
-    if (budget.left <= 0) return null;
+    if (budget.left <= 0 || budget.blocks < 0) return null;
     if (!item || typeof item !== "object") continue;
     const role = (item as { role?: unknown }).role;
     // Only the caller's own declarations set the scope. Model output and tool results are
     // untrusted history, so a forged tool result must not become the workspace root.
-    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer") continue;
+    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer")
+      continue;
     collectContent((item as { content?: unknown }).content, found, budget);
   }
-  if (budget.left <= 0) return null;
+  if (budget.left <= 0 || budget.blocks < 0) return null;
   const roots = new Set<string>();
   for (const hint of found) if (isAbsolutePathLike(hint)) roots.add(normalizeLexicalPath(hint));
   return roots.size === 1 ? [...roots][0] : null;

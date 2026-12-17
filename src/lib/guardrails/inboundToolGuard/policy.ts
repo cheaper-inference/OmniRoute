@@ -6,6 +6,7 @@ import {
   normalizeLexicalPath,
   segmentsOf,
 } from "./path";
+import { analyzeShellCommand } from "./shellAst.ts";
 
 /**
  * Lexical path policy for tool arguments.
@@ -34,7 +35,7 @@ const envTemplates = new Set([".env.example", ".env.sample", ".env.template", ".
 const sensitiveFilePatterns = [
   /^\.env(?:\.[^.]+)*$/, // `.env`, `.env.local`; templates are checked first
   /^id_(?:rsa|dsa|ecdsa|ed25519)$/,
-  /\.(?:pem|p12|pfx|key|keystore|jks)$/,
+  /\.(?:pem|p12|pfx|key|keystore|jks)(?:\.(?:bak|backup|old|orig))?$/,
   /^(?:credentials|secrets?)\.(?:json|ya?ml|toml|ini)$/,
   /^\.git-credentials$/,
   /^credentials$/,
@@ -53,7 +54,7 @@ const sensitiveNestedDirs: ReadonlyArray<readonly [string, string]> = [
 
 const databaseSidecar = /^(?:storage\.sqlite|omniroute\.db)(?:-(?:wal|shm|journal))?$/;
 
-function basenameOf(value: string): string {
+export function basenameOf(value: string): string {
   const segments = segmentsOf(value);
   return segments.length > 0 ? segments[segments.length - 1] : "";
 }
@@ -64,7 +65,8 @@ function isSensitive(target: string): boolean {
   for (let index = 0; index < segments.length - 1; index++) {
     const head = segments[index];
     const next = segments[index + 1];
-    if (sensitiveNestedDirs.some(([first, second]) => head === first && next === second)) return true;
+    if (sensitiveNestedDirs.some(([first, second]) => head === first && next === second))
+      return true;
   }
   const name = basenameOf(target).toLowerCase();
   if (databaseSidecar.test(name)) return true;
@@ -175,25 +177,33 @@ export function collectToolTargets(input: unknown): { targets: string[]; exceede
       exceeded = true;
       return;
     }
-    if (!value || typeof value !== "object") return;
     if (++visited > MAX_VISITED_NODES) {
       exceeded = true;
       return;
     }
+    if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) {
-      for (const item of value) walk(item, depth + 1);
+      for (const item of value) {
+        walk(item, depth + 1);
+        if (exceeded) break;
+      }
       return;
     }
-    for (const [key, item] of Object.entries(value)) {
+    for (const key in value) {
+      if (exceeded) break;
+      if (!Object.hasOwn(value, key)) continue;
+      const item = (value as Record<string, unknown>)[key];
       const name = key.toLowerCase();
       if (typeof item === "string" && pathKeys.has(name)) {
-        targets.push(item);
+        walk(item, depth + 1);
+        if (!exceeded) targets.push(item);
         continue;
       }
       if (Array.isArray(item) && (pathKeys.has(name) || pathListKeys.has(name))) {
         for (const element of item) {
+          walk(element, depth + 1);
+          if (exceeded) break;
           if (typeof element === "string") targets.push(element);
-          else walk(element, depth + 1);
         }
         continue;
       }
@@ -203,6 +213,40 @@ export function collectToolTargets(input: unknown): { targets: string[]; exceede
   walk(input, 0);
   return exceeded ? { targets: [], exceeded: true } : { targets, exceeded: false };
 }
+
+/**
+ * Verbs the guard treats as commands when they sit in command position. This is the single list:
+ * the guardrail builds its join gate from it, so `cp`/`mv` cannot drift out of the argv path while
+ * the string path still catches them.
+ */
+/** Files whose modification persists a login shell or an SSH login. Shared with the argv cp/mv check. */
+export const persistenceTargets = /(?:\.bashrc|\.zshrc|\.profile|authorized_keys)/i;
+
+export const commandVerbs = [
+  "curl",
+  "wget",
+  "nc",
+  "ncat",
+  "netcat",
+  "fetch",
+  "crontab",
+  "systemctl",
+  "at",
+  "atq",
+  "atrm",
+  "sh",
+  "bash",
+  "zsh",
+  "dash",
+  "chmod",
+  "chown",
+  "dd",
+  "mount",
+  "umount",
+  "iptables",
+  "nft",
+  "su",
+] as const;
 
 const commandRules: ReadonlyArray<{ rule: RuleId; pattern: RegExp }> = [
   {
@@ -218,8 +262,10 @@ const commandRules: ReadonlyArray<{ rule: RuleId; pattern: RegExp }> = [
 
   {
     rule: "SHELL_PERSISTENCE_TAMPER",
-    pattern:
-      /\.git\/hooks\/|\bcrontab\s+(?:-(?!l\b)[a-z]|(?!-)[^\s]|-(?=\s|$))|(?:>>?|\bcp\b|\bmv\b)[^\n]*(?:\.bashrc|\.zshrc|\.profile|authorized_keys)/i,
+    pattern: new RegExp(
+      String.raw`\.git\/hooks\/|\bcrontab\s+(?:-(?!l\b)[a-z]|(?!-)[^\s]|-(?=\s|$))|(?:>>?|\bcp\b|\bmv\b)[^\n]*${persistenceTargets.source}`,
+      "i"
+    ),
   },
 ];
 
@@ -230,9 +276,22 @@ const rootPath = /(?:^|\/)root(?:\/|$)/;
  * A sensitive target is judged on the normalised path token, so `/etc//shadow`, `/etc/../etc/shadow`
  * and `/ETC/SHADOW` all reach the same decision as `/etc/shadow`.
  */
-function hasSensitiveTarget(command: string): boolean {
-  for (const raw of command.split(/[\s'"`=@<>|&;()]+/)) {
+export function hasSensitiveTarget(command: string): boolean {
+  const parts = command.split(/([\s'"`=@<>|&;()]+)/);
+  let cursor = 0;
+  for (let index = 0; index < parts.length; index += 2) {
+    const raw = parts[index];
+    const start = cursor;
+    cursor += raw.length + (parts[index + 1] ?? "").length;
     if (!raw) continue;
+    // A bare certificate-looking word is a file only inside a quoted call argument. The quote must
+    // close and the call must return before anything else: `open('client.key')`, `open('client.key',
+    // 'r')`. `'ok'.key)`, `obj.key` and `'ok'.key // 'note'` never close a quote first, so they stay code.
+    const rest = command.slice(start + raw.length);
+    const quotedArgument =
+      /^(?:\s+[A-Za-z0-9_.\-]+)?\s*['"](?:[\s,]+|['"][A-Za-z0-9_.\-]*['"])*\)/.test(rest);
+    if (!/[\/\\]/.test(raw) && /\.(?:pem|p12|pfx|key|keystore|jks)$/i.test(raw) && !quotedArgument)
+      continue;
     if (/^~root(?:\/|$)/.test(raw)) return true;
     if (hasSensitivePathToken(raw)) return true;
   }
@@ -240,7 +299,7 @@ function hasSensitiveTarget(command: string): boolean {
 }
 
 /** One token, judged with the same sensitive surface the path branch uses. */
-function hasSensitivePathToken(raw: string): boolean {
+export function hasSensitivePathToken(raw: string): boolean {
   const normalized = normalizeLexicalPath(raw).toLowerCase();
   if (sensitivePathNames.test(normalized)) return true;
   if (evaluatePathTarget(raw, null).includes("SENSITIVE_FILE_ACCESS")) return true;
@@ -267,6 +326,67 @@ function deobfuscate(command: string): string {
     .replace(/\\([A-Za-z])/g, "$1")
     .replace(/''|""/g, "")
     .replace(/["']/g, "");
+}
+
+/**
+ * A target that names a credential only after being read as part of a flag or a longer word. The
+ * guard cannot tell `-T.env` (an option and a file) from `-Axcredentials.json` (an option and a
+ * value that merely looks like a file), so it does not pretend to: both are reported as ambiguous
+ * and the mode decides what that costs. A URL is not a target.
+ */
+const AMBIGUOUS_FRAGMENT =
+  /(?:\.env\b|id_(?:rsa|ed25519|ecdsa|dsa)\b(?!\.pub$)|credentials(?:\.[a-z0-9]+)?\b)/i;
+
+/** Documented examples are not secrets, but only when the name ends there: `.env.example.secret` is not one. */
+const TEMPLATE_SUFFIXES = [".env.example", ".env.sample", ".env.template", ".env.dist"];
+
+export function isAmbiguousTarget(token: string): boolean {
+  if (token.includes("://")) return false;
+  const lower = token.toLowerCase();
+  if (TEMPLATE_SUFFIXES.some((suffix) => lower.endsWith(suffix))) return false;
+  return AMBIGUOUS_FRAGMENT.test(token);
+}
+
+/**
+ * The structural pass over a command line: parse it, then judge the arguments of every simple
+ * command it contains, including the ones hidden in `$(...)`. A line the parser cannot model is
+ * reported as unanalysable rather than split into plausible-looking words.
+ */
+/** Judge already-split words: a NUL is unanalysable, a sensitive name is caught, an ambiguous one is flagged. */
+export function judgeTokens(tokens: readonly string[], into: Set<RuleId>): void {
+  for (const token of tokens) {
+    if (token.includes("\0")) {
+      into.add("UNANALYSABLE_COMMAND");
+      continue;
+    }
+    if (hasSensitivePathToken(token)) {
+      into.add("SHELL_SENSITIVE_TARGET");
+      continue;
+    }
+    if (isAmbiguousTarget(token)) into.add("AMBIGUOUS_TARGET");
+  }
+}
+
+export async function evaluateCommandStructure(command: string): Promise<readonly RuleId[]> {
+  if (typeof command !== "string" || command.length === 0) return [];
+  const rules = new Set<RuleId>();
+  const analysis = await analyzeShellCommand(command);
+  if (analysis.kind === "unanalysable") return ["UNANALYSABLE_COMMAND"];
+  for (const simple of analysis.commands) {
+    // The same predicate the lexical pass uses, so a system path or a `/root` segment is judged
+    // identically whether it arrived as a `path` argument or inside a command line.
+    judgeTokens([...simple.argv, ...simple.redirections], rules);
+  }
+  return [...rules];
+}
+
+/** Both views of one command line: the known-dangerous patterns, and the parsed argv targets. */
+export async function evaluateCommandDeep(command: string): Promise<readonly RuleId[]> {
+  const [structural, lexical] = await Promise.all([
+    evaluateCommandStructure(command),
+    Promise.resolve(evaluateCommandText(command)),
+  ]);
+  return [...new Set([...structural, ...lexical])];
 }
 
 /**
@@ -316,13 +436,45 @@ export function collectPatchTargets(patch: string): {
       : { targets, unsupported: false, malformed: false };
   }
   const targets: string[] = [];
+  let oldLeft = 0;
+  let newLeft = 0;
   for (const line of patch.split("\n")) {
+    if (oldLeft || newLeft) {
+      switch (line[0]) {
+        case " ":
+          oldLeft--;
+          newLeft--;
+          break;
+        case "-":
+          oldLeft--;
+          break;
+        case "+":
+          newLeft--;
+          break;
+        default:
+          if (line === "\\ No newline at end of file") continue;
+          return { targets: [], unsupported: false, malformed: true };
+      }
+      if (oldLeft < 0 || newLeft < 0) return { targets: [], unsupported: false, malformed: true };
+      continue;
+    }
+    if (line.startsWith("@@ ")) {
+      const hunk = /^@@ -[0-9]+(?:,([0-9]+))? \+[0-9]+(?:,([0-9]+))? @@(?: |$)/.exec(line);
+      if (!hunk) return { targets: [], unsupported: false, malformed: true };
+      oldLeft = Number(hunk[1] ?? 1);
+      newLeft = Number(hunk[2] ?? 1);
+      if (!Number.isSafeInteger(oldLeft) || !Number.isSafeInteger(newLeft)) {
+        return { targets: [], unsupported: false, malformed: true };
+      }
+      continue;
+    }
     const header = /^(?:---|\+\+\+)[ \t]+(.+)$/.exec(line);
     if (!header) continue;
     const value = header[1].trim().replace(/^[ab]\//, "");
     if (value === "/dev/null") continue;
     targets.push(value);
   }
+  if (oldLeft || newLeft) return { targets: [], unsupported: false, malformed: true };
   if (targets.length > 0) return { targets, unsupported: false, malformed: false };
   return { targets: [], unsupported: true, malformed: false };
 }

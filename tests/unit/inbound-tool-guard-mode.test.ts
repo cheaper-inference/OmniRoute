@@ -7,6 +7,8 @@ import {
   setFeatureFlagOverride,
 } from "../../src/lib/db/featureFlags.ts";
 
+import { closeDbInstance } from "../../src/lib/db/core.ts";
+
 const key = "INBOUND_TOOL_GUARD_MODE";
 
 test("inbound tool policy is a separate default-off runtime security setting", () => {
@@ -39,8 +41,12 @@ test("inbound mode honors database overrides before environment and default", ()
     removeFeatureFlagOverride(key);
     assert.equal(resolveFeatureFlag(key), "monitor");
   } finally {
-    removeFeatureFlagOverride(key);
-    if (previous === undefined) delete process.env[key];
-    else process.env[key] = previous;
+    try {
+      removeFeatureFlagOverride(key);
+    } finally {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+      closeDbInstance();
+    }
   }
 });

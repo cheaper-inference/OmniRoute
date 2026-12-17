@@ -75,3 +75,21 @@ test("patch body lines are not read as filesystem targets", () => {
   ].join("\n");
   assert.deepEqual(collectPatchTargets(patch).targets, ["src/a.ts"]);
 });
+
+test("unified diff header-like text inside a hunk is not a file target", () => {
+  const patch = [
+    "--- a/src/old.ts",
+    "+++ b/src/new.ts",
+    "@@ -1 +1 @@",
+    "--- ordinary content",
+    "+++ ordinary content",
+    "--- a/src/prior-second.ts",
+    "+++ b/src/second.ts",
+  ].join("\n");
+  assert.deepEqual(collectPatchTargets(patch).targets, [
+    "src/old.ts",
+    "src/new.ts",
+    "src/prior-second.ts",
+    "src/second.ts",
+  ]);
+});
