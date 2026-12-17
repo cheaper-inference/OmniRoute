@@ -3,47 +3,76 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b466",
+    "batchId": "b467",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b466-d0944d7f5914",
-    "candidateSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-    "baseSha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
-    "treeSha": "bf5b877d343b5245d9f81acc8f4f90e445154517",
+    "candidateRef": "omni-queue/release-v3.8.56/b467-3a2c9f152c4e",
+    "candidateSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+    "baseSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+    "treeSha": "1ae5ee3ba6508bc5dabc8c3c36a6354e56456b39",
     "prs": [
       {
-        "n": 23193,
-        "head": "e51836eb4127d80f9d15c3fcb4a82bc8588cc500",
-        "title": "fix(executors): keep Azure OpenAI tool-call ids within 40 characters",
+        "n": 23194,
+        "head": "465e443ed91e465c4eebce222d15f8324fcb8d6c",
+        "title": "fix(gemini): drop JSON mode next to function tools on Gemini 1.x and 2.x",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T18:51:29Z"
+        "labeledAt": "2026-12-17T18:52:43Z"
+      },
+      {
+        "n": 23200,
+        "head": "242e617d5fc912581fec6e2ecaa9024efe04faaa",
+        "title": "fix(qoder): surface an error envelope that arrives after the first stream frame",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:53:55Z"
+      },
+      {
+        "n": 22929,
+        "head": "14930f7ee41c2d478daffd09f52bf147d43079d3",
+        "title": "fix(sse): admit Grok Build and Kimi Code OAuth to subscription routing (#20061)",
+        "author": "DevEstacion",
+        "labeledAt": "2026-12-17T18:55:11Z"
+      },
+      {
+        "n": 23202,
+        "head": "30b339264656033cb92df41e6fe47a0ed190d640",
+        "title": "fix(guardrails): mask tool-call fields and Responses instructions in request PII masking",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T18:56:26Z"
+      },
+      {
+        "n": 23195,
+        "head": "21ade988d78dcb6edd73e2df87b7d1178bc35cd7",
+        "title": "fix(sse): refresh Notion AI model catalog and parse final text parts",
+        "author": "backryun",
+        "labeledAt": "2026-12-17T18:57:40Z"
+      },
+      {
+        "n": 20172,
+        "head": "a74ed2330d1b378fee22ecbdf197f91764fe48d5",
+        "title": "fix(sse): preserve completed function_call status in Responses passthrough backfill (#20066)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-17T18:59:35Z"
+      },
+      {
+        "n": 22358,
+        "head": "3eef615f19ef62a4b224ea638b0e023424d4e5b6",
+        "title": "fix: ignore fallback home Git metadata in the updater",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-17T19:01:59Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T20:17:37.371Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T20:41:35.333Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b464",
-      "segments": [
-        [
-          {
-            "n": 23193,
-            "head": "e51836eb4127d80f9d15c3fcb4a82bc8588cc500",
-            "title": "fix(executors): keep Azure OpenAI tool-call ids within 40 characters",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T18:51:29Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        20230
-      ],
-      "steps": 1,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+      "ref": "omni-queue/release-v3.8.56/b466-d0944d7f5914",
+      "status": "green",
+      "startedAt": "2026-12-17T20:17:37.371Z",
+      "signatures": []
+    },
     {
       "baseSha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
       "ref": "omni-queue/release-v3.8.56/b465-r1-738693ab74e1",
@@ -106,75 +135,21 @@
       "status": "green",
       "startedAt": "2026-12-17T15:45:27.150Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
-      "ref": "omni-queue/release-v3.8.56/b452-c2dd0e3a94ba",
-      "status": "green",
-      "startedAt": "2026-12-17T15:37:19.667Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 466,
-    "ciRuns": 344,
-    "landedPrs": 781,
-    "landedBatches": 313,
+    "batchSeq": 467,
+    "ciRuns": 345,
+    "landedPrs": 782,
+    "landedBatches": 314,
     "redBatches": 37,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T23:03:46.864Z",
-      "type": "landed",
-      "batchId": "b417",
-      "prs": [
-        23123,
-        23127,
-        23128,
-        23121,
-        23124,
-        23125
-      ],
-      "sha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49927261545"
-    },
-    {
-      "at": "2026-12-16T23:04:34.217Z",
-      "type": "batch-started",
-      "batchId": "b418",
-      "prs": [
-        23129
-      ],
-      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-      "detail": "1 PR(s) on 1a46cc73db81; lane hotfix",
-      "labeledAt": {
-        "23129": "2026-12-16T22:55:11Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49927261545"
-    },
-    {
-      "at": "2026-12-16T23:21:06.202Z",
-      "type": "batch-started",
-      "batchId": "b419",
-      "prs": [
-        21835
-      ],
-      "sha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-      "detail": "1 PR(s) on fcbb9954faa7; window 10; stacked on b418, compared with 1a46cc73db81",
-      "labeledAt": {
-        "21835": "2026-12-16T23:19:54Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49930361441"
-    },
     {
       "at": "2026-12-16T23:28:03.633Z",
       "type": "checks-red",
@@ -2864,9 +2839,58 @@
       ],
       "sha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
+    },
+    {
+      "at": "2026-12-17T20:41:04.426Z",
+      "type": "land-blessed",
+      "batchId": "b466",
+      "prs": [
+        23193
+      ],
+      "sha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
+    },
+    {
+      "at": "2026-12-17T20:41:08.415Z",
+      "type": "landed",
+      "batchId": "b466",
+      "prs": [
+        23193
+      ],
+      "sha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
+    },
+    {
+      "at": "2026-12-17T20:41:41.040Z",
+      "type": "batch-started",
+      "batchId": "b467",
+      "prs": [
+        23194,
+        23200,
+        22929,
+        23202,
+        23195,
+        20172,
+        22358
+      ],
+      "sha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "detail": "7 PR(s) on d0944d7f5914; window 7",
+      "labeledAt": {
+        "20172": "2026-12-17T18:59:35Z",
+        "22358": "2026-12-17T19:01:59Z",
+        "22929": "2026-12-17T18:55:11Z",
+        "23194": "2026-12-17T18:52:43Z",
+        "23195": "2026-12-17T18:57:40Z",
+        "23200": "2026-12-17T18:53:55Z",
+        "23202": "2026-12-17T18:56:26Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
     }
   ],
-  "updatedAt": "2026-12-17T20:41:01.966Z",
+  "updatedAt": "2026-12-17T20:41:42.584Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2876,10 +2900,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T18:52:05.754Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T20:41:01.966Z"
   }
 }
