@@ -4,9 +4,7 @@
 
 ---
 
-Son güncelleme: 2026-08-23
-
-OmniRoute üç özel kontrol paneli sayfasına yayılmış üç CLI aracı kategorisiyle entegre olur:
+OmniRoute üç özel kontrol paneli sayfasına yayılmış üç kategorideki CLI araçlarıyla bütünleşir:
 
 | Sayfa                | Rota                    | Konsept                                                                               | Saymak                |
 | -------------------- | ----------------------- | ------------------------------------------------------------------------------------- | --------------------- |

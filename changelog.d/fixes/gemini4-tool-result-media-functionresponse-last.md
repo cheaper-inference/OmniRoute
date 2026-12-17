@@ -1,0 +1,1 @@
+- **fix(translator):** Claude→Gemini tool results that carry documents or images (a `read` on a PDF or a screenshot) now keep the `functionResponse` as the last part of the user turn, matching the OpenAI→Gemini path. Gemini 4 and Vertex 3.8+ rejected the previous `[functionResponse, inlineData…]` order with a misleading `400 Requests ending with a model turn are not supported`.

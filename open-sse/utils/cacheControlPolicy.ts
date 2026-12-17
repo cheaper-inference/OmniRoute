@@ -15,12 +15,18 @@
  */
 
 import type { RoutingStrategyValue } from "../../src/shared/constants/routingStrategies";
+import { getVertexModelTransport, normalizeVertexModelId } from "../config/vertexModels.ts";
 
 /**
  * Cache control preservation modes
  */
 export type CacheControlMode = "auto" | "always" | "never";
 export type GeminiPromptCacheMode = "off" | "implicit";
+
+/** Gemini implicit cache protection is an operator opt-in. */
+export function normalizeGeminiPromptCacheMode(value: unknown): GeminiPromptCacheMode {
+  return value === "implicit" ? "implicit" : "off";
+}
 
 /**
  * Cache control settings from the database
@@ -101,6 +107,10 @@ const CACHING_PROVIDERS = new Set([
   "openai",
   "codex",
   "azure",
+  // Mistral caches the longest matching prefix automatically (64-token blocks, cached
+  // tokens billed at 10%) and `prompt_cache_key` raises the hit chance. It rejects
+  // explicit cache_control markers, so it stays out of OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS.
+  "mistral",
   // #2069 — DashScope's OpenAI-compatible endpoints (Alibaba Model Studio and
   // Qwen Cloud pay-as-you-go, upstream "alicode"/"alicode-intl") natively honor
   // `cache_control: {type:"ephemeral"}` breakpoints. Without these entries
@@ -142,7 +152,13 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
 /** Providers whose cache is populated from the longest matching prefix without
  * an explicit `cache_control` breakpoint. This is deliberately narrower than
  * CACHING_PROVIDERS, which also includes explicit-breakpoint providers. */
-const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set(["openai", "codex", "azure"]);
+const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set([
+  "openai",
+  "codex",
+  "azure",
+  "mistral",
+  "deepseek",
+]);
 
 // #18787: these provider lanes contain both caching and non-caching upstream models.
 // Enable the implicit-cache guard only for a verified model, or a per-connection
@@ -201,18 +217,49 @@ export function resolveConnectionCacheOverride(
 }
 
 /**
+ * OpenRouter serves every vendor's models under one provider id, so the model family decides.
+ * Only `anthropic/*` documents Anthropic-style `cache_control` breakpoints on its OpenAI-style
+ * chat endpoint (4 explicit breakpoints at most). Every other family stays stripped: strict
+ * upstreams behind OpenRouter reject unknown part fields (#16384), and google/* or qwen/* have
+ * no capture of their own yet.
+ */
+function isOpenRouterAnthropicModel(providerId: string, model?: string | null): boolean {
+  return providerId === "openrouter" && !!model && model.toLowerCase().startsWith("anthropic/");
+}
+
+/**
  * Whether `cache_control` markers should be PASSED THROUGH the OpenAI-format
  * translation for this provider (vs. stripped). Used to gate the request-side
  * passthrough so generic / implicit-cache OpenAI providers keep getting cleaned.
  */
 export function providerHonorsOpenAIFormatCacheControl(
   provider: string | null | undefined,
-  connectionCacheOverride?: ConnectionCacheOverride | null
+  connectionCacheOverride?: ConnectionCacheOverride | null,
+  model?: string | null
 ): boolean {
   if (connectionCacheOverride?.cacheControlPassthrough === "openai-format") return true;
   if (connectionCacheOverride?.cacheControlPassthrough === "strip") return false;
   if (!provider) return false;
-  return OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS.has(provider.toLowerCase());
+  const providerId = provider.toLowerCase();
+  return (
+    OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS.has(providerId) ||
+    isOpenRouterAnthropicModel(providerId, model)
+  );
+}
+
+/** Whether the resolved upstream protocol supports a client `cache_control` marker. */
+export function destinationHonorsCacheControl(
+  provider: string | null | undefined,
+  targetFormat?: string | null,
+  connectionCacheOverride?: ConnectionCacheOverride | null,
+  model?: string | null
+): boolean {
+  if (connectionCacheOverride?.cacheControlPassthrough === "strip") return false;
+  return (
+    isClaudeTargetFormat(targetFormat) ||
+    (targetFormat?.toLowerCase() === "openai" &&
+      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model))
+  );
 }
 
 /**
@@ -255,6 +302,46 @@ function isClaudeTargetFormat(targetFormat?: string | null): boolean {
   return targetFormat?.toLowerCase() === "claude";
 }
 
+function hasGeminiModelSegment(model?: string | null): boolean {
+  return (
+    typeof model === "string" &&
+    model
+      .toLowerCase()
+      .split("/")
+      .some((segment) => segment.startsWith("gemini-"))
+  );
+}
+
+/** Identify the Gemini model family on Antigravity's mixed-model lane. */
+export function isAntigravityGeminiCacheTarget(
+  provider: string | null | undefined,
+  model?: string | null
+): boolean {
+  const providerId = provider?.toLowerCase();
+  return (providerId === "antigravity" || providerId === "agy") && hasGeminiModelSegment(model);
+}
+
+/** Identify the Gemini lanes covered by the implicit cache setting. */
+export function isImplicitGeminiCacheTarget(
+  provider: string | null | undefined,
+  model?: string | null,
+  targetFormat?: string | null
+): boolean {
+  const providerId = provider?.toLowerCase();
+  if (providerId === "gemini") {
+    return hasGeminiModelSegment(model) || (!model && targetFormat?.toLowerCase() === "gemini");
+  }
+  if (providerId === "vertex" || providerId === "vertex-partner") {
+    return (
+      typeof model === "string" &&
+      !isClaudeTargetFormat(targetFormat) &&
+      /^gemini-/i.test(normalizeVertexModelId(model)) &&
+      getVertexModelTransport(model) === "gemini"
+    );
+  }
+  return isAntigravityGeminiCacheTarget(providerId, model);
+}
+
 /**
  * Check if a provider supports prompt caching
  * Supports caching if:
@@ -265,35 +352,42 @@ export function providerSupportsCaching(
   provider: string | null | undefined,
   targetFormat?: string | null,
   connectionCacheOverride?: ConnectionCacheOverride | null,
-  model?: string | null
+  model?: string | null,
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null
 ): boolean {
   if (!provider) return false;
   const providerId = provider.toLowerCase();
-  if (providerId === "antigravity" || providerId === "agy") {
-    // Antigravity carries Gemini, Claude, and GPT models. Only Gemini models
-    // are in this release's implicit-cache scope.
-    const modelSegments = String(model ?? "")
-      .toLowerCase()
-      .split("/")
-      .filter(Boolean);
-    if (!modelSegments.some((segment) => segment.startsWith("gemini-"))) return false;
-    if (typeof connectionCacheOverride?.supportsPromptCaching === "boolean") {
-      return connectionCacheOverride.supportsPromptCaching;
-    }
+  const isAntigravity = providerId === "antigravity" || providerId === "agy";
+  // Keep Antigravity's legacy capability limited to its Gemini models.
+  if (isAntigravity && !hasGeminiModelSegment(model)) return false;
+
+  const supportsPromptCaching = connectionCacheOverride?.supportsPromptCaching;
+  if (typeof supportsPromptCaching === "boolean") return supportsPromptCaching;
+  if (isAntigravity) return true;
+  if (
+    normalizeGeminiPromptCacheMode(geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(providerId, model, targetFormat)
+  ) {
     return true;
   }
-  if (typeof connectionCacheOverride?.supportsPromptCaching === "boolean") {
-    return connectionCacheOverride.supportsPromptCaching;
-  }
-  // Vertex is a mixed-format provider. Only its Anthropic Claude path accepts
-  // cache_control; Gemini and OpenAI-format partner models use other mechanisms.
+  // Vertex's Anthropic Claude path has its own explicit cache policy.
   if (providerId === "vertex" || providerId === "vertex-partner") {
     return isClaudeTargetFormat(targetFormat);
   }
   if (isOpenCodeCacheableModel(providerId, model)) return true;
+  if (isOpenRouterAnthropicModel(providerId, model)) return true;
   if (CACHING_PROVIDERS.has(providerId)) return true;
   // All Claude-protocol providers support prompt caching.
   return isClaudeTargetFormat(targetFormat);
+}
+
+export function allowsAutomaticPrefixCaching(override?: ConnectionCacheOverride | null): boolean {
+  const passthrough = override?.cacheControlPassthrough;
+  return (
+    override?.supportsPromptCaching !== false &&
+    passthrough !== "openai-format" &&
+    passthrough !== "claude-format"
+  );
 }
 
 /** Whether a marker-free request can still participate in the provider cache.
@@ -302,12 +396,21 @@ export function providerSupportsCaching(
 export function providerUsesAutomaticPrefixCaching(
   provider: string | null | undefined,
   connectionCacheOverride?: ConnectionCacheOverride | null,
-  model?: string | null
+  model?: string | null,
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null,
+  targetFormat?: string | null
 ): boolean {
-  if (connectionCacheOverride?.supportsPromptCaching === false) return false;
-  const passthrough = connectionCacheOverride?.cacheControlPassthrough;
-  if (passthrough === "openai-format" || passthrough === "claude-format") return false;
-  if (connectionCacheOverride?.supportsPromptCaching === true && passthrough === "strip") {
+  if (!allowsAutomaticPrefixCaching(connectionCacheOverride)) return false;
+  if (
+    normalizeGeminiPromptCacheMode(geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(provider, model, targetFormat)
+  ) {
+    return true;
+  }
+  if (
+    connectionCacheOverride?.supportsPromptCaching === true &&
+    connectionCacheOverride.cacheControlPassthrough === "strip"
+  ) {
     return true;
   }
   if (!provider) return false;
@@ -333,6 +436,83 @@ export function isDeterministicStrategy(
 }
 
 /**
+ * Providers whose upstream is a native Claude Messages endpoint behind an OpenAI-style front
+ * door (KEA-6323). OpenAI SDK clients reach them too, so a `cache_control` marker the client
+ * sent explicitly is honored even when the client is not Claude Code.
+ */
+const EXPLICIT_CLIENT_MARKER_PROVIDERS = new Set(["digitalocean"]);
+
+function blocksCarryCacheControl(blocks: unknown): boolean {
+  return (
+    Array.isArray(blocks) &&
+    blocks.some((block) => !!block && typeof block === "object" && "cache_control" in block)
+  );
+}
+
+// KEA-10332: Claude Code sends cache_control on every turn, so the "markers were stripped"
+// warning fires once per provider/model per window, not once per request (bounded, process-local).
+const CACHE_CONTROL_DROP_WARN_WINDOW_MS = 10 * 60 * 1000;
+const CACHE_CONTROL_DROP_WARN_MAX_KEYS = 500;
+const cacheControlDropWarnedAt = new Map<string, number>();
+
+/** True when the caller should log the drop warning for this provider/model key now. */
+export function claimCacheControlDropWarning(key: string, now = Date.now()): boolean {
+  const last = cacheControlDropWarnedAt.get(key);
+  if (last !== undefined && now - last < CACHE_CONTROL_DROP_WARN_WINDOW_MS) return false;
+  cacheControlDropWarnedAt.delete(key);
+  if (cacheControlDropWarnedAt.size >= CACHE_CONTROL_DROP_WARN_MAX_KEYS) {
+    const oldest = cacheControlDropWarnedAt.keys().next().value;
+    if (oldest !== undefined) cacheControlDropWarnedAt.delete(oldest);
+  }
+  cacheControlDropWarnedAt.set(key, now);
+  return true;
+}
+
+/** Test hook: forget which provider/model keys already warned. */
+export function resetCacheControlDropWarnings(): void {
+  cacheControlDropWarnedAt.clear();
+}
+
+/** Count markers on request blocks, skipping payloads such as tool schemas and arguments. */
+export function countCacheControlMarkers(body: unknown): number {
+  if (!body || typeof body !== "object") return 0;
+
+  const { system, tools, messages, input } = body as Record<string, unknown>;
+  return [system, tools, messages, input].reduce<number>(
+    (sum, section) => sum + countMarkersInBlocks(section),
+    0
+  );
+}
+
+function countMarkersInBlocks(blocks: unknown): number {
+  if (!Array.isArray(blocks)) return 0;
+  return blocks.reduce<number>((sum, block) => sum + countMarkersInBlock(block), 0);
+}
+
+function countMarkersInBlock(block: unknown): number {
+  if (!block || typeof block !== "object") return 0;
+  const own = Object.hasOwn(block, "cache_control") ? 1 : 0;
+  return own + countMarkersInBlocks((block as { content?: unknown }).content);
+}
+
+/** True when this provider honors client markers and the request body carries at least one. */
+export function clientSentHonoredCacheControl(
+  provider: string | null | undefined,
+  body: unknown
+): boolean {
+  if (!provider || !EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase())) return false;
+  const { system, messages, tools } = (body ?? {}) as Record<string, unknown>;
+  return (
+    blocksCarryCacheControl(system) ||
+    blocksCarryCacheControl(tools) ||
+    (Array.isArray(messages) &&
+      messages.some((message) =>
+        blocksCarryCacheControl((message as { content?: unknown })?.content)
+      ))
+  );
+}
+
+/**
  * Determine if client-side cache_control headers should be preserved
  *
  * Auto mode preserves for every caching-aware client talking to a
@@ -353,6 +533,8 @@ export function isDeterministicStrategy(
  *   callers/telemetry; no longer gates preservation)
  * @param targetProvider - The target provider for the request
  * @param settings - Cache control settings from database (optional)
+ * @param clientSentCacheControl - The client sent explicit markers to a provider that honors them
+ *   (see clientSentHonoredCacheControl); stands in for the Claude Code client check
  * @returns true if cache_control should be preserved, false if OmniRoute should manage it
  */
 export function shouldPreserveCacheControl({
@@ -362,6 +544,7 @@ export function shouldPreserveCacheControl({
   targetModel,
   settings,
   connectionCacheOverride,
+  clientSentCacheControl = false,
 }: {
   userAgent: string | null | undefined;
   isCombo: boolean;
@@ -371,6 +554,7 @@ export function shouldPreserveCacheControl({
   targetModel?: string | null;
   settings?: CacheControlSettings;
   connectionCacheOverride?: ConnectionCacheOverride | null;
+  clientSentCacheControl?: boolean;
 }): boolean {
   // User override takes precedence
   if (settings?.alwaysPreserveClientCache === "always") {
@@ -381,7 +565,7 @@ export function shouldPreserveCacheControl({
   }
 
   // Auto mode: must be a caching-aware client…
-  if (!isClaudeCodeClient(userAgent)) {
+  if (!isClaudeCodeClient(userAgent) && !clientSentCacheControl) {
     return false;
   }
 

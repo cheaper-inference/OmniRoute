@@ -11,17 +11,19 @@
  * (it is a handler-bound closure).
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
-import { recordKeyQuotaUsage } from "@/domain/keyQuota";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
+import { boundKeyQuotaReservation, recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";
 import { computeBillableTokens } from "./upstreamTimeouts.ts";
 import { type EffectiveServiceTier } from "./serviceTier.ts";
 import { type AgentContext } from "./agentContext.ts";
+import { type AgentSessionTurn } from "./agentSessionTurn.ts";
 
 export type RecordStreamingUsageStatsContext = {
   provider: string | null | undefined;
   model: string | null | undefined;
   streamStatus: number;
+  billFailedModelUsage?: boolean;
   startTime: number;
   ttft: number;
   streamErrorCode: string | null | undefined;
@@ -33,11 +35,17 @@ export type RecordStreamingUsageStatsContext = {
   endpoint?: string | null | undefined;
   cpaAuthIndex?: string | null | undefined;
   agentContext?: AgentContext | null;
+  sessionTurn?: AgentSessionTurn | null;
   /** Tokens generated before a 499 / mid-stream failure (usage is null then). */
   partialUsage?: unknown;
   /** Whether the stream carried output, so a combo cannot have failed over from it. */
   emittedOutput?: boolean;
 };
+
+/** Agent attribution for the usage row (session identity and the captured turn, both optional). */
+function streamingUsageAgentFields(ctx: RecordStreamingUsageStatsContext) {
+  return { agentContext: ctx.agentContext ?? null, sessionTurn: ctx.sessionTurn ?? null };
+}
 
 function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsContext): void {
   const { provider, model, streamStatus, startTime, ttft, streamErrorCode } = ctx;
@@ -58,7 +66,7 @@ function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsC
     comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
     endpoint: ctx.endpoint || undefined,
     cpaAuthIndex: ctx.cpaAuthIndex || undefined,
-    agentContext: ctx.agentContext ?? null,
+    ...streamingUsageAgentFields(ctx),
   }).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
   });
@@ -74,8 +82,10 @@ function recordStreamingBillableTokens(
     // Key-quota rpm/tpm advance on every stream, aborted or failed ones too: the
     // provider already generated the partial tokens, and the apiKeyPolicy gate
     // must see the request, or a key that aborts after the first token is never counted.
-    recordKeyQuotaUsage(ctx.apiKeyInfo.id, billable);
-    if (ctx.streamStatus === 200 && billable > 0)
+    recordKeyQuotaUsage(ctx.apiKeyInfo.id, billable, {
+      reservation: boundKeyQuotaReservation(ctx.apiKeyInfo),
+    });
+    if ((ctx.streamStatus === 200 || ctx.billFailedModelUsage) && billable > 0)
       recordTokenUsage(
         ctx.apiKeyInfo.id,
         ctx.provider || "unknown",
@@ -96,6 +106,7 @@ export function recordStreamingUsageStats(
   // The failure finalizer already writes the 499/5xx usage row from partialUsage,
   // so only a real `usage` persists a row here; the counters take either.
   if (isObject(usage)) persistStreamingUsageRow(usage, ctx);
+  else if (ctx.streamStatus === 200) recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
   // A combo reads each target's stream and fails over from a rejected one, and that attempt
   // ends here too. With no usage and no output it may be one: the target that answers counts
   // the client's request, so counting this attempt as well would use up the key's rpm early.

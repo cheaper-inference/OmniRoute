@@ -4,6 +4,11 @@ import { getDbInstance, rowToCamel } from "../core";
 import { invalidateDbCache } from "../readCache";
 import { toRecord } from "./columns";
 import { mayWriteCodexConnection } from "../codexConnectionFences";
+import { unblockAccount } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import {
+  hasActiveCodexScopeCooldown,
+  QUOTA_RESET_CLOCK_SKEW_GRACE_MS,
+} from "./codexAccountRecovery";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -175,7 +180,14 @@ export async function updateCodexScopedQuotaState(
       }
     }
 
-    if (patch.rateLimitedUntil !== undefined) {
+    // #2997 follow-up: an opted-out connection keeps its quota telemetry but never
+    // persists a child (codex/spark) cooldown; a stale one is dropped on the next write.
+    const coolingDisabled = providerSpecificData.disableCooling === true;
+    if (coolingDisabled) {
+      delete nextProviderSpecificData.codexScopeRateLimitedUntil;
+      delete nextProviderSpecificData.codexScopeRateLimitSource;
+    }
+    if (patch.rateLimitedUntil !== undefined && !coolingDisabled) {
       const scopeCooldowns = { ...toRecord(providerSpecificData.codexScopeRateLimitedUntil) };
       const sourceByScope = { ...toRecord(providerSpecificData.codexScopeRateLimitSource) };
       if (patch.rateLimitedUntil) {
@@ -223,9 +235,6 @@ export async function updateCodexScopedQuotaState(
   return persisted;
 }
 
-/** Grace window absorbing clock skew against the upstream quota server. */
-const QUOTA_RESET_CLOCK_SKEW_GRACE_MS = 30_000;
-
 /** Cheap probe: does this connection+scope currently carry a child cooldown? */
 export function hasCodexScopeCooldown(id: string, scope: "codex" | "spark"): boolean {
   if (typeof id !== "string" || id.length === 0) return false;
@@ -255,6 +264,7 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   if (!hasCodexScopeCooldown(id, scope)) return false;
 
   backupDbFile("pre-write");
+  let gateReleasable = false;
   const wrote = db.transaction(() => {
     if (!mayWriteCodexConnection(id)) return false;
     const existing = db
@@ -292,6 +302,8 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
     const nextSources = omitEmptyRecord(currentSources);
     if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
     else delete nextPsd.codexScopeRateLimitedUntil;
+    gateReleasable =
+      !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
     if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
     else delete nextPsd.codexScopeRateLimitSource;
 
@@ -319,6 +331,9 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   // Codex-scope cooldown/exhaustion keys only — routing metadata the
   // /v1/models builder never reads.
   if (wrote) invalidateDbCache("connections", id, { skipModelCatalog: true });
+  // The quota 429 also blocked the in-memory account gate; release it with
+  // the last scope cooldown.
+  if (wrote && gateReleasable) unblockAccount({ provider: "codex", accountKey: id });
   return wrote;
 }
 
