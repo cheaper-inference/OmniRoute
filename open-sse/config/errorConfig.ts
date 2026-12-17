@@ -94,6 +94,10 @@ export const COOLDOWN_MS = {
   // until the operator enters a Project ID, so keep the connection excluded
   // from selection for a long window (mirrors the geo-blocked treatment).
   gcpProjectRequired: 24 * 60 * 60 * 1000,
+  // Client-allowlist / plan-harness refusal (#22785, #22914): nothing changes
+  // until the operator fixes the client or plan, so keep the connection
+  // excluded for a long window (mirrors geoBlocked/gcpProjectRequired).
+  clientNotAllowed: 24 * 60 * 60 * 1000,
 };
 
 /**

@@ -1,8 +1,10 @@
 import { updateProviderConnection } from "@/lib/db/providers";
 
+import { COOLDOWN_MS } from "../../config/errorConfig.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
-import { PROVIDER_ERROR_TYPES } from "../../services/errorClassifier.ts";
+import { isClientNotAllowedRefusal, PROVIDER_ERROR_TYPES } from "../../services/errorClassifier.ts";
 import { noteOpencodeFreeTierSkip } from "../../services/opencodeFreeTierSkip.ts";
+import { excludeConnectionForCooldown } from "./connectionCooldown.ts";
 import { recordAntigravityVerificationUrl } from "./antigravityVerificationState.ts";
 
 /**
@@ -42,5 +44,28 @@ export async function handleProjectRouteFailure(params: {
     isOpencodeFreeTierRefusalForProvider(provider, statusCode, message)
   ) {
     noteOpencodeFreeTierSkip(provider, Date.now(), undefined, params.targetModel);
+  }
+  // #22785/#22914: client-allowlist / plan-harness refusal — every sibling
+  // connection gets the same verdict, so without a park routing re-selects
+  // this connection on every request (#22914: 23/23 retries, dashboard green).
+  // Park via rateLimitedUntil like GEO_BLOCKED/GCP_PROJECT_REQUIRED; the
+  // connection is never banned/expired and becomes eligible again when the
+  // cooldown lapses (or earlier when the operator fixes client/plan).
+  // noauth has no DB row to park — the free-tier skip above covers that path.
+  if (
+    connectionId !== "noauth" &&
+    statusCode === 403 &&
+    isClientNotAllowedRefusal(`${params.persistentMessage}\n${message}`)
+  ) {
+    await excludeConnectionForCooldown({
+      connectionId,
+      errorType: PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR,
+      message: params.persistentMessage,
+      statusCode,
+      cooldownMs: COOLDOWN_MS.clientNotAllowed,
+      skipCooldownForProbe: false,
+      label: "client not allowed",
+      suffix: "routing to other accounts",
+    });
   }
 }
