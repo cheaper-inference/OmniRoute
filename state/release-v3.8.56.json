@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 438,
-    "ciRuns": 315,
+    "batchSeq": 439,
+    "ciRuns": 316,
     "landedPrs": 724,
     "landedBatches": 290,
     "redBatches": 31,
@@ -108,18 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T14:46:22.492Z",
-      "type": "flaky-rerun",
-      "batchId": "b391",
-      "prs": [
-        22995,
-        23013
-      ],
-      "sha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
-      "detail": "re-running the failed jobs of b391 once (Gate / CI, Unit Tests (11/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49823693532"
-    },
     {
       "at": "2026-12-16T15:02:49.555Z",
       "type": "checks-green",
@@ -2962,9 +2950,37 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50036632112"
+    },
+    {
+      "at": "2026-12-17T11:03:16.096Z",
+      "type": "batch-started",
+      "batchId": "b439",
+      "prs": [
+        22324,
+        20019,
+        21141,
+        20782,
+        20950,
+        20721,
+        21931
+      ],
+      "sha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
+      "detail": "7 PR(s) on 45a4b7862177; window 10; stacked on b438, compared with a6f1a4d648d8",
+      "labeledAt": {
+        "20019": "2026-12-17T10:57:28Z",
+        "20721": "2026-12-17T11:01:27Z",
+        "20782": "2026-12-17T10:58:52Z",
+        "20950": "2026-12-17T11:00:53Z",
+        "21141": "2026-12-17T10:58:19Z",
+        "21931": "2026-12-17T11:02:02Z",
+        "22324": "2026-12-17T10:56:58Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50037615465"
     }
   ],
-  "updatedAt": "2026-12-17T10:57:32.779Z",
+  "updatedAt": "2026-12-17T11:03:17.818Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2974,5 +2990,78 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T11:02:39.010Z",
+  "stack": [
+    {
+      "batchId": "b439",
+      "candidateRef": "omni-queue/release-v3.8.56/b439-3496ae35ef59",
+      "candidateSha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
+      "baseSha": "45a4b78621777ef5ca352bd0012d689bc6cc42e8",
+      "compareSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
+      "treeSha": "67ecf2874e004485df2d5eb738a5a4f801fe277a",
+      "prs": [
+        {
+          "n": 22324,
+          "head": "ed481a911bf692418a1f5c3cf79d3167022962fb",
+          "title": "fix(providers): declare MiniMax M4 image/video input",
+          "author": "fidelix",
+          "labeledAt": "2026-12-17T10:56:58Z"
+        },
+        {
+          "n": 20019,
+          "head": "e9bc1519d8d8c274846b683ae599076af20e66f2",
+          "title": "fix(cli): let setup-opencode's requested router override a stale omniroute provider baseURL",
+          "author": "krzemienski",
+          "labeledAt": "2026-12-17T10:57:28Z"
+        },
+        {
+          "n": 21141,
+          "head": "139b0350ae91a9d568d1ae3d30be9dc9c64adaf9",
+          "title": "fix(compression): preserve tool results in compression profiles",
+          "author": "jonxsong",
+          "labeledAt": "2026-12-17T10:58:19Z"
+        },
+        {
+          "n": 20782,
+          "head": "12f4b6998da2035d4e7ded5c5c5a77136fd0f71d",
+          "title": "fix(sse): stop writing the identity page dump on a console-login timeout",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-17T10:58:52Z"
+        },
+        {
+          "n": 20950,
+          "head": "4c37d6c655cd937cbdd6babc5e172d653410f12b",
+          "title": "perf(sse): resolve quota-share connection caps in one lookup wave",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-17T11:00:53Z"
+        },
+        {
+          "n": 20721,
+          "head": "7fb5c2f44da0fc96d2bdbe0269a4eca096a0bea8",
+          "title": "fix(quota): stop Codex preflight from blocking requests on routine quota refreshes",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-17T11:01:27Z"
+        },
+        {
+          "n": 21931,
+          "head": "ed2e4622e6f788ccb29320d383cc34cd20b18d73",
+          "title": "fix(vision): share in-flight discovery for equivalent selections",
+          "author": "lumamax",
+          "labeledAt": "2026-12-17T11:02:02Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21503,
+          "head": "c36108b86a1757ebe41ecc2e618752a64ef2dd2f",
+          "title": "refactor(skills): remove four unused skills modules and the unused maxRetries setting",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T10:56:31Z"
+        }
+      ],
+      "startedAt": "2026-12-17T11:03:11.091Z",
+      "status": "testing"
+    }
+  ]
 }
