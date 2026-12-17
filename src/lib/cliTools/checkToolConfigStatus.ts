@@ -13,6 +13,7 @@ import {
   readPiModelsJson,
 } from "@/shared/services/piConfig";
 import { isOmniRouteCustomModel } from "@/shared/services/droidCustomModels";
+import { isOmniRouteClaudeBaseUrl } from "@/shared/services/claudeGatewayUrls";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 
 const { apiPort } = getRuntimePorts();
@@ -127,8 +128,11 @@ export async function checkToolConfigStatus(
     // Each tool stores OmniRoute config differently
     switch (toolId) {
       case "claude": {
+        // Same test as the claude-settings route and `omniroute config disconnect claude`:
+        // a remote, tunnel or cloud URL OmniRoute wrote counts too (#22815).
         const baseUrl = (config?.env as Record<string, unknown> | undefined)?.ANTHROPIC_BASE_URL;
-        return baseUrl ? entryStatus(baseUrl) : "not_configured";
+        if (!baseUrl) return "not_configured";
+        return isOmniRouteClaudeBaseUrl(baseUrl) ? "configured" : "other";
       }
       case "qwen":
         return hasOmniRouteQwenCodeConfig(config) ? "configured" : "not_configured";
