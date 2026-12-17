@@ -92,3 +92,34 @@ test("a key-health write keeps provider data saved after the request chose its c
   assert.equal(stored.note, "operator");
   removeConnectionHealth(id);
 });
+
+test("two keys of one connection saved at the same moment both keep their health", async () => {
+  const created = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "key-health-siblings",
+    apiKey: "sk-key-health-siblings",
+    isActive: true,
+    providerSpecificData: { baseUrl: "https://example.test/v1" },
+  });
+  const id = String((created as { id: string }).id);
+
+  // Both writes start before either finishes: a read of the row that is separate from the
+  // write would hand the second one a copy without the first key's health.
+  recordKeyHealthStatus(401, creds(id, { selectedKeyId: "key-a" }), noopLog);
+  recordKeyHealthStatus(401, creds(id, { selectedKeyId: "key-b" }), noopLog);
+
+  const stored = await waitFor(async () => {
+    const psd = (await getProviderConnectionById(id))?.providerSpecificData as
+      Record<string, unknown> | undefined;
+    const health = psd?.apiKeyHealth as Record<string, unknown> | undefined;
+    return health && Object.keys(health).length >= 2 ? health : undefined;
+  }).catch(() => undefined);
+  const final = (
+    (await getProviderConnectionById(id))?.providerSpecificData as
+      Record<string, unknown> | undefined
+  )?.apiKeyHealth as Record<string, unknown> | undefined;
+  assert.ok(stored ?? final, "key health must be saved");
+  assert.deepEqual(Object.keys(final ?? {}).sort(), ["key-a", "key-b"]);
+  removeConnectionHealth(id);
+});

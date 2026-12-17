@@ -32,7 +32,7 @@ import {
 } from "../../services/apiKeyRotator.ts";
 import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
-import { getProviderConnectionById, mergeConnectionProviderSpecificData } from "@/lib/db/providers";
+import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
 
 type KeyHealthLog = {
   warn?: (tag: string, message: string) => void;
@@ -50,26 +50,24 @@ const CREDENTIAL_FAILURE_PATTERNS = [
   /\baccess\s+denied\b/i,
 ];
 
-// Persist the apiKeyHealth slice only (never the whole per-request providerSpecificData copy, which
-// carries request-local keys), and patch only THIS key's entry into the CURRENT stored map, so a
-// concurrent update to a sibling key is not overwritten by a stale snapshot.
-// Patch only this key's health into the CURRENT stored data. The request's own snapshot of
-// providerSpecificData can be minutes old (a stream holds it), and writing it back whole
-// would erase anything saved since (verification URLs, refreshed tokens, sibling key health).
+/**
+ * Persist this key's health only, never the whole per-request providerSpecificData copy (it carries
+ * request-local keys). The patch function runs on the CURRENT stored row inside the merge
+ * transaction, so a sibling key's update or any other field saved since the request chose its
+ * credentials is kept.
+ */
 function persistKeyHealth(
   connId: string,
   keyId: string,
   updated: KeyHealth,
   log?: KeyHealthLog
 ): void {
-  void (async () => {
-    const current = await getProviderConnectionById(connId);
-    const stored = (current?.providerSpecificData as Record<string, unknown> | undefined)
-      ?.apiKeyHealth as Record<string, KeyHealth> | undefined;
-    await mergeConnectionProviderSpecificData(connId, {
-      apiKeyHealth: { ...stored, [keyId]: updated },
-    });
-  })().catch((err: unknown) => {
+  mergeConnectionProviderSpecificData(connId, (current) => ({
+    apiKeyHealth: {
+      ...((current.apiKeyHealth as Record<string, KeyHealth> | undefined) ?? {}),
+      [keyId]: updated,
+    },
+  })).catch((err: unknown) => {
     log?.error?.(
       "DB",
       `Failed to persist apiKeyHealth: ${err instanceof Error ? err.message : String(err)}`
