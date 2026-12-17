@@ -3,65 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b440",
+    "batchId": "b441",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b440-1810f2bf5738",
-    "candidateSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-    "baseSha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
-    "treeSha": "82d283658f06207ea4e09cdf6fbb740e1adb9dca",
+    "candidateRef": "omni-queue/release-v3.8.56/b441-ee42e571ef8d",
+    "candidateSha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
+    "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+    "treeSha": "a4124d2634357b5050efcb8f2c9c22f7d8a7edc3",
     "prs": [
       {
-        "n": 21200,
-        "head": "a802d047b711858f97106f2c825e08f7e473f632",
-        "title": "fix(usage): name custom provider nodes on the quota page",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-17T11:02:38Z"
-      },
-      {
-        "n": 22881,
-        "head": "28bd72cf549bdea3bc4d702335e5ede2e6444b49",
-        "title": "fix(windows): guard fileURLToPath(import.meta.url) in bundled modules (#22814)",
-        "author": "Prajeeth-12",
-        "labeledAt": "2026-12-17T11:03:16Z"
-      },
-      {
-        "n": 22938,
-        "head": "b066f5d96fd53aa74a913a1ae8919127a20bd449",
-        "title": "fix(dashboard): add missing media.kinds.llm i18n key to provider detail page (#22613)",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-17T11:05:00Z"
-      },
-      {
-        "n": 20499,
-        "head": "c99ec1c74edf8aef413e75a40302e2895b04c335",
-        "title": "test(cli-runtime): fix Windows-only failures in the 8036 and 7753 fixtures",
+        "n": 20756,
+        "head": "c4a7354270f4496d44969ef25307aad7e868d41c",
+        "title": "fix(api): translate Portuguese and German service errors to English",
         "author": "chirag127",
-        "labeledAt": "2026-12-17T11:05:10Z"
-      },
-      {
-        "n": 22129,
-        "head": "623b4ec5879e558e0ff8da1cc9e8dd1a7e94561c",
-        "title": "fix(providers): surface a FastAPI array detail on upstream 422 errors",
-        "author": "andrepontesmelo",
-        "labeledAt": "2026-12-17T11:05:50Z"
-      },
-      {
-        "n": 22776,
-        "head": "c153838bb8fac310d5117180b5331ee0a453540b",
-        "title": "fix(sse): route muse-ember to openai-responses and strip none-transport reasoning_details (#22684)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-17T11:06:28Z"
-      },
-      {
-        "n": 22879,
-        "head": "2e9dac1688334f4366cbb002d6d1fef76956f7ba",
-        "title": "fix(opencode-plugin-v2): include model limits and capabilities in catalogContentFingerprint (#22821)",
-        "author": "Prajeeth-12",
-        "labeledAt": "2026-12-17T11:06:37Z"
+        "labeledAt": "2026-12-17T11:23:38Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T11:21:17.355Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T11:31:25.017Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a6f1a4d648d8c5c934060a488b0124ac17509203",
@@ -121,11 +79,66 @@
         "title": "fix(vision): share in-flight discovery for equivalent selections",
         "author": "lumamax",
         "labeledAt": "2026-12-17T11:02:02Z"
+      },
+      {
+        "n": 21200,
+        "head": "a802d047b711858f97106f2c825e08f7e473f632",
+        "title": "fix(usage): name custom provider nodes on the quota page",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-17T11:02:38Z"
+      },
+      {
+        "n": 22881,
+        "head": "28bd72cf549bdea3bc4d702335e5ede2e6444b49",
+        "title": "fix(windows): guard fileURLToPath(import.meta.url) in bundled modules (#22814)",
+        "author": "Prajeeth-12",
+        "labeledAt": "2026-12-17T11:03:16Z"
+      },
+      {
+        "n": 22938,
+        "head": "b066f5d96fd53aa74a913a1ae8919127a20bd449",
+        "title": "fix(dashboard): add missing media.kinds.llm i18n key to provider detail page (#22613)",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-17T11:05:00Z"
+      },
+      {
+        "n": 20499,
+        "head": "c99ec1c74edf8aef413e75a40302e2895b04c335",
+        "title": "test(cli-runtime): fix Windows-only failures in the 8036 and 7753 fixtures",
+        "author": "chirag127",
+        "labeledAt": "2026-12-17T11:05:10Z"
+      },
+      {
+        "n": 22129,
+        "head": "623b4ec5879e558e0ff8da1cc9e8dd1a7e94561c",
+        "title": "fix(providers): surface a FastAPI array detail on upstream 422 errors",
+        "author": "andrepontesmelo",
+        "labeledAt": "2026-12-17T11:05:50Z"
+      },
+      {
+        "n": 22776,
+        "head": "c153838bb8fac310d5117180b5331ee0a453540b",
+        "title": "fix(sse): route muse-ember to openai-responses and strip none-transport reasoning_details (#22684)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T11:06:28Z"
+      },
+      {
+        "n": 22879,
+        "head": "2e9dac1688334f4366cbb002d6d1fef76956f7ba",
+        "title": "fix(opencode-plugin-v2): include model limits and capabilities in catalogContentFingerprint (#22821)",
+        "author": "Prajeeth-12",
+        "labeledAt": "2026-12-17T11:06:37Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+      "ref": "omni-queue/release-v3.8.56/b440-1810f2bf5738",
+      "status": "green",
+      "startedAt": "2026-12-17T11:21:17.355Z",
+      "signatures": []
+    },
     {
       "baseSha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
       "ref": "omni-queue/release-v3.8.56/b439-3496ae35ef59",
@@ -188,13 +201,6 @@
       "status": "green",
       "startedAt": "2026-12-17T04:34:52.779Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
-      "ref": "omni-queue/release-v3.8.56/b430-b21bf535f1ac",
-      "status": "green",
-      "startedAt": "2026-12-17T04:30:59.015Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -203,50 +209,13 @@
   "counters": {
     "batchSeq": 441,
     "ciRuns": 318,
-    "landedPrs": 732,
-    "landedBatches": 292,
+    "landedPrs": 739,
+    "landedBatches": 293,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T15:28:28.936Z",
-      "type": "land-blessed",
-      "batchId": "b393",
-      "prs": [
-        22788,
-        22934,
-        22940,
-        21996,
-        22535,
-        20688,
-        21179,
-        22072,
-        23009
-      ],
-      "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
-    },
-    {
-      "at": "2026-12-16T15:28:32.542Z",
-      "type": "landed",
-      "batchId": "b393",
-      "prs": [
-        22788,
-        22934,
-        22940,
-        21996,
-        22535,
-        20688,
-        21179,
-        22072,
-        23009
-      ],
-      "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
-    },
     {
       "at": "2026-12-16T15:29:44.407Z",
       "type": "batch-started",
@@ -3062,9 +3031,42 @@
       ],
       "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
+    },
+    {
+      "at": "2026-12-17T11:45:40.180Z",
+      "type": "land-blessed",
+      "batchId": "b440",
+      "prs": [
+        21200,
+        22881,
+        22938,
+        20499,
+        22129,
+        22776,
+        22879
+      ],
+      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
+    },
+    {
+      "at": "2026-12-17T11:45:43.711Z",
+      "type": "landed",
+      "batchId": "b440",
+      "prs": [
+        21200,
+        22881,
+        22938,
+        20499,
+        22129,
+        22776,
+        22879
+      ],
+      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
     }
   ],
-  "updatedAt": "2026-12-17T11:45:37.905Z",
+  "updatedAt": "2026-12-17T11:46:09.107Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3075,137 +3077,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T11:30:40.577Z",
-  "stack": [
-    {
-      "batchId": "b441",
-      "candidateRef": "omni-queue/release-v3.8.56/b441-ee42e571ef8d",
-      "candidateSha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
-      "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "compareSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
-      "treeSha": "a4124d2634357b5050efcb8f2c9c22f7d8a7edc3",
-      "prs": [
-        {
-          "n": 20756,
-          "head": "c4a7354270f4496d44969ef25307aad7e868d41c",
-          "title": "fix(api): translate Portuguese and German service errors to English",
-          "author": "chirag127",
-          "labeledAt": "2026-12-17T11:23:38Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 21503,
-          "head": "c36108b86a1757ebe41ecc2e618752a64ef2dd2f",
-          "title": "refactor(skills): remove four unused skills modules and the unused maxRetries setting",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T10:56:31Z"
-        },
-        {
-          "n": 22324,
-          "head": "ed481a911bf692418a1f5c3cf79d3167022962fb",
-          "title": "fix(providers): declare MiniMax M4 image/video input",
-          "author": "fidelix",
-          "labeledAt": "2026-12-17T10:56:58Z"
-        },
-        {
-          "n": 20019,
-          "head": "e9bc1519d8d8c274846b683ae599076af20e66f2",
-          "title": "fix(cli): let setup-opencode's requested router override a stale omniroute provider baseURL",
-          "author": "krzemienski",
-          "labeledAt": "2026-12-17T10:57:28Z"
-        },
-        {
-          "n": 21141,
-          "head": "139b0350ae91a9d568d1ae3d30be9dc9c64adaf9",
-          "title": "fix(compression): preserve tool results in compression profiles",
-          "author": "jonxsong",
-          "labeledAt": "2026-12-17T10:58:19Z"
-        },
-        {
-          "n": 20782,
-          "head": "12f4b6998da2035d4e7ded5c5c5a77136fd0f71d",
-          "title": "fix(sse): stop writing the identity page dump on a console-login timeout",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-17T10:58:52Z"
-        },
-        {
-          "n": 20950,
-          "head": "4c37d6c655cd937cbdd6babc5e172d653410f12b",
-          "title": "perf(sse): resolve quota-share connection caps in one lookup wave",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-17T11:00:53Z"
-        },
-        {
-          "n": 20721,
-          "head": "7fb5c2f44da0fc96d2bdbe0269a4eca096a0bea8",
-          "title": "fix(quota): stop Codex preflight from blocking requests on routine quota refreshes",
-          "author": "gabrielalberton",
-          "labeledAt": "2026-12-17T11:01:27Z"
-        },
-        {
-          "n": 21931,
-          "head": "ed2e4622e6f788ccb29320d383cc34cd20b18d73",
-          "title": "fix(vision): share in-flight discovery for equivalent selections",
-          "author": "lumamax",
-          "labeledAt": "2026-12-17T11:02:02Z"
-        },
-        {
-          "n": 21200,
-          "head": "a802d047b711858f97106f2c825e08f7e473f632",
-          "title": "fix(usage): name custom provider nodes on the quota page",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-17T11:02:38Z"
-        },
-        {
-          "n": 22881,
-          "head": "28bd72cf549bdea3bc4d702335e5ede2e6444b49",
-          "title": "fix(windows): guard fileURLToPath(import.meta.url) in bundled modules (#22814)",
-          "author": "Prajeeth-12",
-          "labeledAt": "2026-12-17T11:03:16Z"
-        },
-        {
-          "n": 22938,
-          "head": "b066f5d96fd53aa74a913a1ae8919127a20bd449",
-          "title": "fix(dashboard): add missing media.kinds.llm i18n key to provider detail page (#22613)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-17T11:05:00Z"
-        },
-        {
-          "n": 20499,
-          "head": "c99ec1c74edf8aef413e75a40302e2895b04c335",
-          "title": "test(cli-runtime): fix Windows-only failures in the 8036 and 7753 fixtures",
-          "author": "chirag127",
-          "labeledAt": "2026-12-17T11:05:10Z"
-        },
-        {
-          "n": 22129,
-          "head": "623b4ec5879e558e0ff8da1cc9e8dd1a7e94561c",
-          "title": "fix(providers): surface a FastAPI array detail on upstream 422 errors",
-          "author": "andrepontesmelo",
-          "labeledAt": "2026-12-17T11:05:50Z"
-        },
-        {
-          "n": 22776,
-          "head": "c153838bb8fac310d5117180b5331ee0a453540b",
-          "title": "fix(sse): route muse-ember to openai-responses and strip none-transport reasoning_details (#22684)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T11:06:28Z"
-        },
-        {
-          "n": 22879,
-          "head": "2e9dac1688334f4366cbb002d6d1fef76956f7ba",
-          "title": "fix(opencode-plugin-v2): include model limits and capabilities in catalogContentFingerprint (#22821)",
-          "author": "Prajeeth-12",
-          "labeledAt": "2026-12-17T11:06:37Z"
-        }
-      ],
-      "startedAt": "2026-12-17T11:31:25.017Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T11:45:37.905Z"
-  }
+  "lastFullReadAt": "2026-12-17T11:46:04.827Z"
 }
