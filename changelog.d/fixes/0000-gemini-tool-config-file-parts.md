@@ -1,0 +1,1 @@
+- **fix(translator):** Raw Gemini and Antigravity request bodies keep `toolConfig` (as `tool_choice`) when they are translated to OpenAI, and `ANY` with several allowed function names also narrows the tool list to those names. Antigravity keeps `fileData` parts that point to an `http(s)` URI, and a Gemini turn with one image next to a function call keeps the image.
