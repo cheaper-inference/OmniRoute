@@ -10,7 +10,7 @@ import {
 } from "../../../utils/reasoningPlaceholder.ts";
 import { getReadableReasoningValue } from "../../../utils/reasoningFields.ts";
 import { isBase64DataUrl } from "../../../utils/dataUrl.ts";
-import { stableToolCallId } from "../../helpers/toolCallHelper.ts";
+import { generateToolCallId } from "../../helpers/toolCallHelper.ts";
 import {
   coerceHistoricalToolCallArguments,
   coerceToolCallArguments,
@@ -151,7 +151,7 @@ function buildResponsesTextParts(content: unknown): unknown[] {
 }
 
 type ToolHistoryEncoding = {
-  toolCallId: (value: unknown, seed: string) => string;
+  toolCallId: (value: unknown) => string;
   outputCallId: (value: unknown) => string;
   namedCallId: (value: string) => string;
   toolArguments: (value: unknown) => string;
@@ -223,7 +223,7 @@ function rejectOrphanToolOutputs(input: JsonRecord[], root: JsonRecord): JsonRec
 // The Responses API rejects call_id values over 64 characters, so the default encoding clamps
 // them identically on a call and its output; strict mode refuses them instead.
 const REPAIRING_TOOL_HISTORY: ToolHistoryEncoding = {
-  toolCallId: (value, seed) => clampCallId(toString(value).trim() || stableToolCallId(seed)),
+  toolCallId: (value) => clampCallId(toString(value).trim() || generateToolCallId()),
   outputCallId: (value) => clampCallId(toString(value).trim()),
   namedCallId: clampCallId,
   toolArguments: coerceToolCallArguments,
@@ -508,10 +508,7 @@ export function openaiToOpenAIResponsesRequest(
           }
           input.push({
             type: "function_call",
-            call_id: toolHistory.toolCallId(
-              toolCall.id,
-              `${input.length}:${fnName}:${JSON.stringify(fn.arguments)}`
-            ),
+            call_id: toolHistory.toolCallId(toolCall.id),
             name: fnName,
             arguments: toolHistory.toolArguments(fn.arguments),
             status: "completed",

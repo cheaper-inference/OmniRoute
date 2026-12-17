@@ -185,13 +185,6 @@ export function generateToolCallId() {
   return `call_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// Id for a call that arrived without one. Random ids made every request differ from the last
-// one from the first id-less call onward, so the upstream prompt cache never matched. The seed
-// is the call's position, name and arguments: the same history always gets the same ids.
-export function stableToolCallId(seed: string): string {
-  return `call_${createHash("sha256").update(seed).digest("hex").slice(0, 12)}`;
-}
-
 // Only replayed calls need deterministic IDs. Scan once on the first repair so a
 // generated ID cannot claim a later call or an unrelated result in this request.
 function createHistoryIdFactory(messages: ToolMessage[], short: boolean) {
