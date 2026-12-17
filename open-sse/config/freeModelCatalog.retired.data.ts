@@ -10,7 +10,7 @@ export interface RetiredFreeRow {
   provider: string;
   modelId: string;
   poolKey: string | null;
-  /** The historical monthly quota kept for this row, in its published unit. Retain the peak on revival. */
+  /** Last published monthly quota, or zero when none was published. Retain the peak on revival. */
   lastListedMonthlyTokens: number;
   /** ISO date (YYYY-MM-DD) the row left the live catalog. */
   retiredAt: string;
@@ -55,7 +55,43 @@ function block(
   }));
 }
 
+// W05 and later waves record retired offers that carried no published monthly quota.
+function retireUnmetered(
+  provider: string,
+  poolKey: string | null,
+  modelIds: readonly string[],
+  reason: RetiredFreeRow["reason"],
+  evidence: string,
+  retiredAt = "2026-12-02"
+): RetiredFreeRow[] {
+  return modelIds.map((modelId) => ({
+    provider,
+    modelId,
+    poolKey,
+    lastListedMonthlyTokens: 0,
+    retiredAt,
+    reason,
+    evidence,
+  }));
+}
+
 export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
+  ...retireUnmetered(
+    "baichuan",
+    "baichuan",
+    ["Baichuan4"],
+    "paid-only",
+    "public-page https://platform.baichuan-ai.com/prices (2026-12-07) — Baichuan4: 0.1元/千tokens",
+    "2026-12-07"
+  ),
+  ...retireUnmetered(
+    "glm",
+    "zhipu-flash-free",
+    ["glm-4.7-flash", "glm-4.5-flash"],
+    "unverifiable",
+    "public-page https://docs.z.ai/devpack/overview (2026-12-07) — the Coding Plan is a subscription separate from the standard API prices at https://docs.z.ai/guides/overview/pricing.md",
+    "2026-12-07"
+  ),
   ...block(
     "mistral",
     "mistral",
@@ -361,5 +397,225 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     6_000_000,
     "id-retired",
     "public-page https://docs.sambanova.ai/docs/en/models/deprecations (2026-11-23) — DeepSeek-V3.1 and DeepSeek-V3.2 retired 11/3/2026, Meta-Llama-3.3-70B-Instruct 11/17/2026"
+  ),
+
+  ...retireUnmetered(
+    "agy",
+    "agy",
+    [
+      "gemini-3.8-flash-high",
+      "gemini-3.8-flash-medium",
+      "gemini-3.8-flash-low",
+      "claude-opus-4-6-thinking",
+      "claude-sonnet-4-6",
+      "gpt-oss-120b-medium",
+    ],
+    "id-retired",
+    "public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02) — Gemini 3.8 Flash ❌ ❌ ❌ ✅; Claude 4.6 and GPT-OSS 120B are absent from the current reasoning table"
+  ),
+  ...retireUnmetered(
+    "agy",
+    "agy",
+    ["gemini-pro-agent", "gemini-3.1-pro-low", "gemini-3.1-flash-lite"],
+    "id-retired",
+    'public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05) — the "Free & Plus" selector lists Gemini 4 Hydrogen only; Gemini 3.1 Pro and Gemini 3.1 Flash Lite are absent from it and from the live agy model list',
+    "2026-12-05"
+  ),
+  ...retireUnmetered(
+    "baidu",
+    "baidu",
+    ["ernie-4.0-8k"],
+    "paid-only",
+    "public-page https://cloud.baidu.com/product/qianfan.html (2026-12-02) — 在线推理支持按量后付费、按量包、按 TPM"
+  ),
+  ...retireUnmetered(
+    "blackbox",
+    "blackbox",
+    [
+      "gpt-4o",
+      "gemini-2.5-flash",
+      "claude-sonnet-4",
+      "deepseek-v3",
+      "blackboxai",
+      "blackboxai-pro",
+    ],
+    "ended",
+    "public-page https://docs.blackbox.ai/enterprise/introduction (2026-12-02) — Each key is tied to the organisation and shares the organisation's credits."
+  ),
+  ...retireUnmetered(
+    "friendliai",
+    "friendliai",
+    ["meta-llama-3.1-70b-instruct", "meta-llama-3.1-8b-instruct"],
+    "paid-only",
+    "public-page https://friendli.ai/docs/guides/suite/credits.md (2026-12-02) — Purchase credits ($10 minimum) to continue using the platform."
+  ),
+  ...retireUnmetered(
+    "inference-net",
+    "inference-net",
+    ["meta-llama/Llama-3.3-70B-Instruct", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct"],
+    "no-models",
+    "api-public https://api.inference.net/v1/models (2026-12-02) — 72 models; the three former IDs are absent and all returned prompt and completion prices are positive"
+  ),
+  ...retireUnmetered(
+    "kilo-gateway",
+    "kilo-gateway-free",
+    [
+      "tencent/hy3:free",
+      "stepfun/step-3.7-flash:free",
+      "poolside/laguna-xs-2.1:free",
+      "poolside/laguna-m.1:free",
+      "cohere/north-mini-code:free",
+      "nvidia/nemotron-3-super-120b-a12b:free",
+      "nvidia/nemotron-3.5-content-safety:free",
+      "kwaipilot/kat-coder-pro-v2.5:free",
+    ],
+    "id-retired",
+    "api-public https://api.kilo.ai/api/gateway/models (2026-12-02) — 461 models; the eight former free IDs are absent from this response"
+  ),
+  ...retireUnmetered(
+    "pollinations",
+    "pollinations",
+    [
+      "openai",
+      "openai-fast",
+      "openai-large",
+      "qwen-coder",
+      "mistral",
+      "gemini-flash-lite-3.1",
+      "deepseek",
+      "grok",
+      "grok-large",
+      "gemini-search",
+      "perplexity-fast",
+      "perplexity-reasoning",
+      "kimi",
+      "gemini-large",
+      "nova-fast",
+      "nova",
+      "glm",
+      "minimax",
+      "mistral-large",
+      "polly",
+      "qwen-coder-large",
+      "qwen-large",
+      "qwen-vision",
+      "qwen-safety",
+    ],
+    "ended",
+    "public-page https://gen.pollinations.ai/docs (2026-12-02) — Use a secret key from enter.pollinations.ai for generation requests."
+  ),
+  ...retireUnmetered(
+    "reka",
+    "reka",
+    ["reka-flash-3", "reka-edge-2603"],
+    "paid-only",
+    "public-page https://docs.reka.ai/resources/faqs (2026-12-02) — Add credits to your account before making requests."
+  ),
+  ...retireUnmetered(
+    "agnes",
+    "agnes-free",
+    ["agnes-2.0-flash"],
+    "id-retired",
+    "public-page https://wiki.agnes-ai.com/en/docs/agnes-20-flash.md (2026-12-02) — Agnes 2.0 Flash (Deprecated)"
+  ),
+  ...retireUnmetered(
+    "agnes",
+    "agnes-free",
+    ["agnes-2.5-flash"],
+    "id-retired",
+    "public-page https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02) — Retires on November 30, 2026"
+  ),
+  ...retireUnmetered(
+    "agnes",
+    "agnes-free",
+    ["agnes-3.0-flash"],
+    "ended",
+    "public-page https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02) — apply only to model trials for default users"
+  ),
+  ...retireUnmetered(
+    "agnes-cn",
+    "agnes-cn-free",
+    ["agnes-2.0-flash"],
+    "id-retired",
+    "public-page https://wiki.agnes-ai.cn/zh-Hans/docs/agnes-20-flash.md (2026-12-02) — Agnes 2.0 Flash（已废弃）"
+  ),
+  ...retireUnmetered(
+    "agnes-cn",
+    "agnes-cn-free",
+    ["agnes-2.5-flash"],
+    "id-retired",
+    "public-page https://wiki.agnes-ai.cn/zh-Hans/docs/pricing.md (2026-12-02) — 计划于 2026-11-30 下线"
+  ),
+  ...retireUnmetered(
+    "agnes-cn",
+    "agnes-cn-free",
+    ["agnes-3.0-flash"],
+    "ended",
+    "public-page https://wiki.agnes-ai.cn/zh-Hans/docs/pricing.md (2026-12-02) — 仅用于默认用户（`default`）试用模型"
+  ),
+  ...retireUnmetered(
+    "aihorde",
+    "aihorde-anon",
+    [
+      "aphrodite/TheDrummer/Cydonia-24B-v4.3",
+      "aphrodite/TheDrummer/Skyfall-31B-v4.2",
+      "google/gemma-4-31b",
+    ],
+    "id-retired",
+    "api-public https://oai.aihorde.net/v1/models (2026-12-02) — The public worker feed no longer lists the three previous model IDs"
+  ),
+  ...retireUnmetered(
+    "cerebras",
+    "cerebras",
+    ["zai-glm-4.7"],
+    "id-retired",
+    "public-page https://inference-docs.cerebras.ai/support/deprecation (2026-12-04) — Deprecated zai-glm-4.7",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "iflytek",
+    "iflytek",
+    ["generalv3.5"],
+    "id-retired",
+    "public-page https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html (2026-12-04) — Max was retired and upgraded to Ultra; lite is the free model ID",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "nvidia",
+    "nvidia",
+    ["google/gemma-4-31b-it", "openai/gpt-oss-20b"],
+    "id-retired",
+    "api-public https://integrate.api.nvidia.com/v1/models (2026-12-04) — Neither model ID appears in the public hosted-model feed",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "publicai",
+    "publicai",
+    ["allenai/Olmo-3-32B-Think"],
+    "id-retired",
+    "public-page https://platform.publicai.co/models (2026-12-04) — The model ID is absent from the gateway catalog",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "ovhcloud",
+    "ovhcloud-anon",
+    [
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "Qwen3.6-27B",
+      "Mistral-Small-3.2-24B-Instruct-2506",
+      "Qwen2.5-VL-72B-Instruct",
+    ],
+    "ended",
+    "api-public https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions (2026-12-10) — Anonymous POST returned x-ratelimit-limit-year: 1 for Qwen3.6-27B and 429 with retry-after: 1819893 for the exhausted gpt-oss-20b. Anonymous access is capped at one request per model, IP and year.",
+    "2026-12-10"
+  ),
+  ...retireUnmetered(
+    "aihorde",
+    "aihorde-anon",
+    ["Qwen/Qwen3.8-Flash-Next"],
+    "no-models",
+    "api-public https://aihorde.net/api/v2/status/models?type=text (2026-12-10) — The worker feed does not list this model.",
+    "2026-12-10"
   ),
 ];

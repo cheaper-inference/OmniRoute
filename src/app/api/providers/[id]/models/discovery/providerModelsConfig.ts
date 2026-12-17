@@ -25,6 +25,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/kimi/coding/runtime.ts";
 import { ALIBABA_MODEL_STUDIO_MODELS } from "@omniroute/open-sse/config/providers/registry/alibaba/index.ts";
 import { QWEN_CLOUD_TEXT_MODELS } from "@omniroute/open-sse/config/providers/registry/qwen-cloud/index.ts";
+import { LLMTR_MODELS_URL } from "@omniroute/open-sse/config/providers/registry/llmtr/index.ts";
 import { filterAlibabaFreeEligibleModels } from "@omniroute/open-sse/services/alibabaFreeTierDiscovery.ts";
 import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
@@ -33,7 +34,7 @@ import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/openco
 import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
-import { toNonEmptyString } from "./helpers";
+import { asRecord, toNonEmptyString } from "./helpers";
 import {
   CLOUDFLARE_MODELS_SEARCH_URL,
   nextCloudflareModelsPageUrl,
@@ -169,6 +170,28 @@ export function parseEmpirioLabsChatModels(data: any): any[] {
     }));
 }
 
+function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
+  const { data: rows } = asRecord(data);
+  if (!Array.isArray(rows)) return [];
+
+  return rows.flatMap((row: unknown) => {
+    const model = asRecord(row);
+    const id = toNonEmptyString(model.id);
+    if (!id) return [];
+    const operations = model.supported_operations;
+    if (
+      Array.isArray(operations) &&
+      operations.length > 0 &&
+      !operations.includes("CHAT_COMPLETIONS")
+    ) {
+      return [];
+    }
+
+    // Discovery stores upstream IDs. Public listings add the routing prefix.
+    return [{ ...model, id, name: toNonEmptyString(model.name ?? model.display_name) ?? id }];
+  });
+}
+
 export function parseRegistryModelsResponse(data: unknown): unknown[] {
   const response = data as { data?: unknown; models?: unknown } | null;
   return Array.isArray(data)
@@ -239,6 +262,13 @@ export type ProviderModelsConfigEntry = {
    * one, or null on the last page. Without it only `nextPageToken` is followed.
    */
   nextPageUrl?: (data: any, currentUrl: string) => string | null;
+  /**
+   * Do not forward `providerSpecificData.customHeaders` on this discovery
+   * request. Set when the catalog URL belongs to a third party that must never
+   * receive the connection's headers (e.g. `fal-openrouter` reading OpenRouter's
+   * public catalog: those headers were configured for fal, not openrouter.ai).
+   */
+  skipConnectionCustomHeaders?: boolean;
 };
 
 export function assembleProviderModelsHeaders(
@@ -250,7 +280,9 @@ export function assembleProviderModelsHeaders(
   if (!config.buildHeaders && config.authHeader && !config.authQuery) {
     headers[config.authHeader] = (config.authPrefix || "") + token;
   }
-  applyConnectionCustomHeaders(headers, context?.providerSpecificData);
+  if (!config.skipConnectionCustomHeaders) {
+    applyConnectionCustomHeaders(headers, context?.providerSpecificData);
+  }
   return headers;
 }
 
@@ -271,6 +303,12 @@ const ALIBABA_MODEL_STUDIO_MODELS_CONFIG: ProviderModelsConfigEntry = {
 const QWEN_CLOUD_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
   ...DASHSCOPE_TEXT_MODELS_CONFIG,
   parseResponse: parseQwenCloudTextModels,
+};
+
+const QWEN_CLOUD_TOKEN_PLAN_TEXT_MODELS_CONFIG: ProviderModelsConfigEntry = {
+  ...DASHSCOPE_TEXT_MODELS_CONFIG,
+  url: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models",
+  parseResponse: parseDashscopeTextModels,
 };
 
 function getKimiThinkingType(model: any): "only" | "both" | "no" | undefined {
@@ -678,6 +716,16 @@ export function getXaiOauthLiveModelsConfig(): ProviderModelsConfigEntry | undef
   }
 }
 
+// OpenRouter's /api/v1/models is public (200 with or without a key) and is also
+// the catalog served by fal.ai's OpenRouter router. Shared so both entries stay
+// in sync; only the real OpenRouter connection authenticates the probe.
+const OPENROUTER_PUBLIC_MODELS_CONFIG: ProviderModelsConfigEntry = {
+  url: "https://openrouter.ai/api/v1/models",
+  method: "GET",
+  headers: { "Content-Type": "application/json" },
+  parseResponse: (data) => data.data || [],
+};
+
 // Provider models endpoints configuration
 export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> = {
   alibaba: ALIBABA_MODEL_STUDIO_MODELS_CONFIG,
@@ -712,6 +760,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     parseResponse: (data) => normalizeOpenAiLikeModelsResponse(data, "huggingface"),
   },
   "qwen-cloud": QWEN_CLOUD_TEXT_MODELS_CONFIG,
+  "qwen-cloud-token-plan": QWEN_CLOUD_TOKEN_PLAN_TEXT_MODELS_CONFIG,
   antigravity: {
     url: getAntigravityModelsDiscoveryUrls()[0],
     method: "POST",
@@ -767,12 +816,16 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     parseResponse: parseGrokBuildModels,
   },
   openrouter: {
-    url: "https://openrouter.ai/api/v1/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
+    ...OPENROUTER_PUBLIC_MODELS_CONFIG,
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+  },
+  // fal's router serves the OpenRouter catalog but has no /models endpoint of
+  // its own. Deliberately no authHeader, and no connection custom headers
+  // either: the connection's fal key and headers must never reach openrouter.ai.
+  "fal-openrouter": {
+    ...OPENROUTER_PUBLIC_MODELS_CONFIG,
+    skipConnectionCustomHeaders: true,
   },
   aimlapi: {
     // #5570: AI/ML API's live catalog lives at the public, auth-free /models
@@ -931,6 +984,12 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
+  },
+  llmtr: {
+    url: LLMTR_MODELS_URL,
+    method: "GET",
+    headers: {},
+    parseResponse: parseLlmtrChatModels,
   },
   openference: {
     url: "https://api.openference.com/v1/models",
@@ -1100,6 +1159,20 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   // without x-opencode-session are what OpenCode's operator warning names).
   "opencode-zen": buildOpencodeModelsDiscoveryEntry("https://opencode.ai/zen/v1/models"),
   "opencode-go": buildOpencodeModelsDiscoveryEntry("https://opencode.ai/zen/go/v1/models"),
+  // #21219 — z.ai's API-key provider serves an OpenAI-shaped model list on the
+  // general /api/paas/v4/models surface (verified live 2026-11-25, Bearer auth,
+  // 13 glm ids). Same key family as the coding-plan endpoints; the Anthropic-compat
+  // /api/anthropic/v1/models surface returns the same ids, but this entry keeps the
+  // general surface so both pay-as-you-go and coding-plan keys work. Mirror of the
+  // working glm-cn entry (open.bigmodel.cn).
+  zai: {
+    url: "https://api.z.ai/api/paas/v4/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: (data) => data.data || data.models || [],
+  },
   "glm-cn": {
     url: "https://open.bigmodel.cn/api/coding/paas/v4/models",
     method: "GET",

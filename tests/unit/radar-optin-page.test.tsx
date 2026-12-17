@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => translationMock,
 }));
 
@@ -209,5 +210,42 @@ describe("Radar opt-in page", () => {
 
     expect(notFoundMock).toHaveBeenCalled();
     expect(container.textContent).not.toContain("activateTitle");
+  });
+
+  it("replaces the invitation after a sync discovers the gate and keeps the cached catalog", async () => {
+    let locked = false;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      switch (String(input)) {
+        case "/api/radar/settings":
+          return response({ optIn: true });
+        case "/api/radar/catalog":
+          return response({
+            entries: [],
+            meta: { version: "2026.11.28.1", fetchedAt: new Date().toISOString() },
+          });
+        case "/api/radar/referrals":
+          return response({ fixed: [], campaigns: [] });
+        case "/api/radar/status":
+          return response({ feeds: {}, star: { state: locked ? "locked" : "not_required" } });
+        case "/api/radar/sync":
+          locked = true;
+          return response({ status: "star_required" });
+        default:
+          throw new Error(`Unexpected request: ${String(input)}`);
+      }
+    });
+    await act(async () => root.render(<RadarPage />));
+    await settle();
+    expect(container.querySelector(inviteLink)).not.toBeNull();
+    const syncButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "syncNow"
+    );
+    expect(syncButton).toBeDefined();
+    await act(async () => syncButton?.click());
+    expect(container.querySelector(inviteLink)).toBeNull();
+    expect(container.textContent).toContain("catalog");
+    expect(
+      Array.from(container.querySelectorAll("button"), (button) => button.textContent)
+    ).toContain("button");
   });
 });

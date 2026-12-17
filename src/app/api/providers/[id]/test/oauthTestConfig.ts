@@ -1,3 +1,9 @@
+import {
+  fetchQwenwork,
+  isQwenworkProvider,
+  QWENWORK_ACCOUNT_PATH,
+  qwenworkOrigin,
+} from "@omniroute/open-sse/services/qwenwork.ts";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
@@ -10,7 +16,29 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
+import { recordAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
+import { getCodexBackendIdentityHeaders } from "@omniroute/open-sse/config/codexClient.ts";
+import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { resolveConnectionUpstreamOverrides } from "@omniroute/open-sse/handlers/chatCore/connectionUpstreamOverrides.ts";
+import {
+  createAntigravityCliFetch,
+  type AntigravityFetchLike,
+} from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
+
+export function getOAuthTestFetcher(connection: {
+  provider?: unknown;
+  providerSpecificData?: unknown;
+}): AntigravityFetchLike {
+  const provider =
+    typeof connection?.provider === "string" ? connection.provider.toLowerCase() : "";
+  if (provider === "antigravity" || provider === "agy") {
+    return createAntigravityCliFetch(getAntigravityClientProfile(connection as never), {
+      provider,
+    });
+  }
+  return fetch;
+}
 
 // Real model-surface probe for antigravity/agy. The previous probe only hit the
 // OAuth userinfo endpoint, which is NOT geo-restricted — so "Test Connection"
@@ -23,7 +51,7 @@ import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.
 // Mirrors AntigravityExecutor.buildUrl/buildHeaders so the probe exercises the
 // exact same surface as real requests.
 async function buildAntigravityProbe(
-  connection: { providerSpecificData?: unknown },
+  connection: { id?: string; provider?: string; providerSpecificData?: unknown },
   accessToken: string
 ) {
   const profile = getAntigravityClientProfile(connection as never);
@@ -45,9 +73,20 @@ async function buildAntigravityProbe(
     try {
       const discoveredProjectId = await ensureAntigravityProjectAssigned(
         accessToken,
-        fetch,
+        createAntigravityCliFetch(profile, { provider: "antigravity" }),
         profile,
-        AbortSignal.timeout(8000)
+        AbortSignal.timeout(8000),
+        async (upstreamErrorBody) => {
+          if (!connection.id) return;
+          await recordAntigravityVerificationUrl({
+            provider: connection.provider,
+            connectionId: connection.id,
+            upstreamErrorBody,
+            message: "",
+          }).catch(() => {
+            console.warn("[OAuthTest] Could not store the antigravity age verification link");
+          });
+        }
       );
       if (discoveredProjectId && discoveredProjectId !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discoveredProjectId;
@@ -64,7 +103,7 @@ async function buildAntigravityProbe(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
-      Accept: "text/event-stream",
+      ...(profile !== "cli" ? { Accept: "text/event-stream" } : {}),
       ...getAntigravityContentHeaders(profile, accessToken),
     },
     body: JSON.stringify({
@@ -79,6 +118,62 @@ async function buildAntigravityProbe(
       requestType: "agent",
     }),
   };
+}
+
+// Port of decolua/9router#347: probe the real Codex /responses endpoint instead
+// of relying on `checkExpiry`. Codex OAuth tokens are ChatGPT session tokens
+// (not OpenAI API keys) — api.openai.com/v1/models rejects them with 403.
+// Hitting the actual endpoint with a minimal invalid body returns 400 when
+// auth is accepted (the body is the reason for the failure) and 401/403 when
+// the token is bad. That is a real auth signal — checkExpiry alone could not
+// distinguish a revoked-but-not-yet-expired token from a working one.
+const CODEX_PROBE_URL = "https://chatgpt.com/backend-api/codex/responses";
+// Minimal invalid body — triggers a fast 400 without consuming quota.
+// #7521: probe with a ChatGPT-account-supported model. "gpt-5.3-codex" is a
+// codex-only id that ChatGPT accounts reject with a 400 for the WRONG reason
+// (unsupported model, not "auth ok, body invalid") — collapsing the auth signal
+// so a bad token looks the same as a good one. "gpt-5.5" is served for
+// ChatGPT sessions; `input: []` still yields the intended 400.
+const CODEX_PROBE_BODY = JSON.stringify({
+  model: "gpt-5.5",
+  input: [],
+  stream: false,
+  store: false,
+});
+
+/**
+ * Codex probe request. The scheduled health check sends this to the same
+ * backend as inference, for the same account, so it must present the same
+ * client identity as a real request: a probe with its own hard-coded identity
+ * made one account look like two different clients to the backend.
+ *
+ * Reuses the request path's helpers: the canonical User-Agent / Version /
+ * originator chain (operator CLI-version override, CODEX_CLIENT_VERSION,
+ * CODEX_USER_AGENT; the same chain as usage and quota calls), the account
+ * headers (chatgpt-account-id, FedRAMP), and the connection's custom User-Agent,
+ * applied last as on a real request. A probe has no caller, so there is no
+ * caller-reported version to forward.
+ */
+export function buildCodexProbe(
+  connection: { providerSpecificData?: unknown } | null | undefined,
+  accessToken: string
+): OAuthTestProbeRequest {
+  const providerSpecificData =
+    connection?.providerSpecificData &&
+    typeof connection.providerSpecificData === "object" &&
+    !Array.isArray(connection.providerSpecificData)
+      ? (connection.providerSpecificData as Record<string, unknown>)
+      : null;
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+    ...getCodexBackendIdentityHeaders(),
+  };
+  applyCodexAccountHeaders(headers, providerSpecificData);
+  // The connection's custom User-Agent wins over the canonical one, as on a real request.
+  const { connectionCustomUserAgent } = resolveConnectionUpstreamOverrides(providerSpecificData);
+  if (connectionCustomUserAgent) headers["User-Agent"] = connectionCustomUserAgent;
+  return { url: CODEX_PROBE_URL, method: "POST", headers, body: CODEX_PROBE_BODY };
 }
 
 const CLINE_OAUTH_TEST_CONFIG = {
@@ -130,6 +225,7 @@ export interface OAuthTestConfigEntry {
   checkExpiry?: boolean;
   refreshable?: boolean;
   getUrl?: (connection: any) => string;
+  fetchProbe?: (url: string, init: RequestInit) => Promise<Response>;
   buildProbe?: (
     connection: any,
     accessToken: string
@@ -169,6 +265,23 @@ export function classifyOAuthProbeInconclusive(
   };
 }
 
+const QWENWORK_OAUTH_TEST_CONFIG: OAuthTestConfigEntry = {
+  getUrl(connection: { provider: string; providerSpecificData?: Record<string, unknown> }) {
+    const provider = connection.provider;
+    const origin =
+      isQwenworkProvider(provider) &&
+      qwenworkOrigin(provider, connection.providerSpecificData?.enterpriseHost);
+    if (!origin) throw new Error("QwenWork sign-in is required.");
+    return new URL(QWENWORK_ACCOUNT_PATH, origin).href;
+  },
+  fetchProbe: (url, init) => fetchQwenwork(new URL(url), init),
+  method: "GET",
+  authHeader: "Authorization",
+  authPrefix: "Bearer ",
+  extraHeaders: { Accept: "application/json" },
+  refreshable: true,
+};
+
 export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
   chatgpt: {
     // Sign in with ChatGPT (#15201): testOAuthConnection() runs the live-catalog probe
@@ -184,29 +297,10 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     refreshable: true,
   },
   codex: {
-    // Port of decolua/9router#347: probe the real Codex /responses endpoint instead
-    // of relying on `checkExpiry`. Codex OAuth tokens are ChatGPT session tokens
-    // (not OpenAI API keys) — api.openai.com/v1/models rejects them with 403.
-    // Hitting the actual endpoint with a minimal invalid body returns 400 when
-    // auth is accepted (the body is the reason for the failure) and 401/403 when
-    // the token is bad. That is a real auth signal — checkExpiry alone could not
-    // distinguish a revoked-but-not-yet-expired token from a working one.
-    url: "https://chatgpt.com/backend-api/codex/responses",
-    method: "POST",
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    extraHeaders: {
-      "Content-Type": "application/json",
-      originator: "codex-cli",
-      "User-Agent": "codex-cli/1.0.18 (macOS; arm64)",
-    },
-    // Minimal invalid body — triggers a fast 400 without consuming quota.
-    // #7521: probe with a ChatGPT-account-supported model. "gpt-5.3-codex" is a
-    // codex-only id that ChatGPT accounts reject with a 400 for the WRONG reason
-    // (unsupported model, not "auth ok, body invalid") — collapsing the auth signal
-    // so a bad token looks the same as a good one. "gpt-5.5" is served for
-    // ChatGPT sessions; `input: []` still yields the intended 400.
-    body: JSON.stringify({ model: "gpt-5.5", input: [], stream: false, store: false }),
+    // Real /responses probe with the request path's client identity; see
+    // buildCodexProbe above. Built per test, so a changed override or account
+    // binding applies on the next scheduled check without a restart.
+    buildProbe: buildCodexProbe,
     // 400 = bad request, but auth was accepted; only 401/403 means the token is bad.
     acceptStatuses: [400],
     refreshable: true,
@@ -247,6 +341,8 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     authPrefix: "Bearer ",
     refreshable: true,
   },
+  qwenwork: QWENWORK_OAUTH_TEST_CONFIG,
+  "qwenwork-enterprise": QWENWORK_OAUTH_TEST_CONFIG,
   cursor: {
     checkExpiry: true,
   },

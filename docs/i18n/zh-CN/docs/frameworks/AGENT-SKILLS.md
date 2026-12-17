@@ -4,21 +4,20 @@
 
 ---
 
-> **事实来源：** `src/lib/agentSkills/`（目录、生成器、解析器）+ `skills/` 目录（SKILL.md 文件）
-> **最后更新：** 2026-08-02 — v3.8.50
+> **事实来源：** `src/lib/agentSkills/` （目录、生成器、解析器） + `skills/`目录（SKILL.md文件）
 
-Agent Skills 是结构化的 SKILL.md 文件，用于指导外部智能体、MCP 客户端和 A2A 编排器如何使用 OmniRoute 的 REST API 和 CLI。与 [Omni Skills](./SKILLS.md)（在 OmniRoute 内部执行的 LLM 工具定义）不同，Agent Skills 是一个_文档目录_——可直接注入智能体上下文的静态 Markdown。
+代理技能是结构化的SKILL.md文件，用于教授外部代理、 MCP客户端和A2A协调器如何使用OmniRoute的REST API和CLI。与[Omni Skills](./SKILLS.md) （在OmniRoute内执行的LLM工具定义）不同，Agent Skills 是一个_文档目录_ —静态标记，可以直接输入到代理上下文中。
 
 ---
 
 ## 概述
 
-该目录包含 **45 个 Agent Skills**（23 个 REST API 技能 + 21 个 CLI 技能 + 1 个配置工作流）。每个技能都包含：
+目录包含**45 特工技能**（23 REST API + 21 CLI + 1 配置工作流程）。每个技能有：
 
-- 一个**规范 ID**（`omni-auth`、`cli-serve` 等）
-- 位于 `skills/{id}/SKILL.md` 的 **SKILL.md** 文件，其中包含 YAML 前置元数据（`name`、`description`）和内容丰富的 Markdown 正文
-- 从 OpenAPI 规范和 CLI 注册表派生的 **REST 端点**（API 技能）或 **CLI 子命令**（CLI 技能）
-- 用于实时获取的 **GitHub 原始文件 URL**：`https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- 一个**规范ID** （`omni-auth`、 `cli-serve`等）
+- 一个**SKILL.md** `skills/{id}/SKILL.md`中的文件，带有YAML frontmatter (`name`, `description`) +丰富的 Markdown 正文
+- **REST端点**（API技能）或**CLI命令**（CLI技能）源自OpenAPI规范和CLI注册表
+- 一个**GitHub原始URL**对于实时获取： `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A 技能 `list-capabilities` 以 markdown 表格构件的形式返回完整的
 
 ---
 
-## 外部智能体如何使用技能
+## 外部代理如何使用技能
 
-### 1. 通过 REST 发现
+### 1.通过REST发现
 
 ```bash
-# 获取完整目录
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# 获取 SKILL.md 以注入上下文
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. 通过 MCP 发现
+### 2.通过MCP发现
 
 ```typescript
-// 在 Claude Desktop / Cursor MCP 客户端中：
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill 数组，每项都包含 rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. 通过 A2A 发现
+### 3.通过A2A发现
 
 ```python
 import requests
@@ -240,43 +237,43 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table 是一个 markdown 表格，包含全部 45 个技能 ID 及其 rawUrl 列
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. 直接获取 GitHub 原始文件（无需服务器）
+### 4.直接GitHub原始获取（不需要服务器）
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
 ---
 
-## 生成器
+## 发电机
 
-生成器会读取精选目录、OpenAPI 规范和 CLI 注册表，并为每个条目写入 `skills/{id}/SKILL.md`：
+生成器读取策划目录+ OpenAPI spec + CLI注册表并为每个条目写入`skills/{id}/SKILL.md` ：
 
 ```bash
-# 预览（试运行，不写入）
+# Preview (dry run, no writes)
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":true}'
 
-# 完整重新生成
+# Full regeneration
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"prune":false}'
 
-# 重新生成指定 ID
+# Regenerate specific IDs
 curl -X POST http://localhost:20128/api/agent-skills/generate \
   -H "Authorization: Bearer <admin-key>" \
   -H "Content-Type: application/json" \
   -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
 ```
 
-生成器响应是一个 `GeneratorReport`：
+生成器响应是`GeneratorReport`：
 
 ```json
 {
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## 覆盖率 API
+## 覆盖范围API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

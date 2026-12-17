@@ -34,7 +34,11 @@ import { dashboardDetailIo, resolveCallLogDetail } from "./callLogDetailResolver
 import { shouldPersistToDisk } from "./migrations";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
-import { serializeResilienceActions, resetResilienceActions } from "./resilienceActionsContext";
+import {
+  serializeResilienceActions,
+  resetResilienceActions,
+  readQuotaMetadata,
+} from "./resilienceActionsContext";
 import { parseResilienceActions } from "./resilienceActionsParse";
 import {
   seedPendingContinuationState,
@@ -165,6 +169,10 @@ type CallLogSummaryRow = {
   session_tag?: string | null;
   client_session_id?: string | null;
   resilience_actions?: string | null;
+  quota_id?: string | null;
+  quota_window?: string | null;
+  retry_delay_ms?: number | null;
+  reset_at?: number | null;
   has_content?: number | null;
   usage_provenance?: string | null;
   usage_evidence?: string | null;
@@ -433,6 +441,17 @@ export function invalidateCallLogsColumnCache(): void {
 
 export { parseResilienceActions };
 
+/** #21831: the structured quota metadata of a rate-limited attempt, when one was recorded. */
+function mapQuotaMetadata(row: CallLogSummaryRow) {
+  if (!row.quota_id) return null;
+  return {
+    id: row.quota_id,
+    window: row.quota_window ?? "unknown",
+    retryDelayMs: row.retry_delay_ms != null ? toNumber(row.retry_delay_ms) : null,
+    resetAtMs: row.reset_at != null ? toNumber(row.reset_at) : null,
+  };
+}
+
 function mapSummaryRow(row: CallLogSummaryRow) {
   const detailState = normalizeDetailState(row.detail_state);
   const provider = row.provider;
@@ -509,6 +528,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     sessionTag: row.session_tag || null,
     clientSessionId: row.client_session_id || null,
     resilienceActions: parseResilienceActions(row.resilience_actions ?? null),
+    // #21831: the structured quota metadata of a rate-limited attempt, when one was recorded.
+    quota: mapQuotaMetadata(row),
   };
 }
 
@@ -567,6 +588,8 @@ type PreparedCallLogRow = {
   logEntry: Record<string, unknown>;
   insertParams: Record<string, unknown>;
   hasResilienceColumn: boolean;
+  /** All four #21831 quota columns are present (they ship in one migration). */
+  hasQuotaColumns: boolean;
   /** Builds the artifact from the row's FINAL id; null when no detail is expected. */
   buildDetailArtifact: (() => ReturnType<typeof buildArtifact>) | null;
 };
@@ -638,6 +661,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // (resolveAccountName, artifact write) may cross async boundaries.
   const resilienceActions = metadataOnly ? null : serializeResilienceActions();
   const hasResilienceColumn = hasCallLogsColumn("resilience_actions");
+  // #21831: the attempt's structured quota metadata (429 quotaId / window / delay / ETA),
+  // read here for the same reason as the counters above.
+  const quotaMetadata = metadataOnly ? null : readQuotaMetadata();
+  const hasQuotaColumns =
+    quotaMetadata !== null &&
+    hasCallLogsColumn("quota_id") &&
+    hasCallLogsColumn("quota_window") &&
+    hasCallLogsColumn("retry_delay_ms") &&
+    hasCallLogsColumn("reset_at");
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";
@@ -732,6 +764,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       // Diagnostic pricing is optional; a lookup failure must not discard usage.
     }
   }
+  const searchCostUsd = entry.requestType === "search" ? entry.costUsd : null;
   const logEntry = {
     id: typeof entry.id === "string" && entry.id.length > 0 ? entry.id : generateLogId(),
     timestamp: typeof entry.timestamp === "string" ? entry.timestamp : new Date().toISOString(),
@@ -767,6 +800,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     tokensCompressed: entry.tokensCompressed != null ? toNumber(entry.tokensCompressed) : null,
     cacheSource: entry.cacheSource === "semantic" ? "semantic" : "upstream",
     requestType: entry.requestType || null,
+    costUsd:
+      typeof searchCostUsd === "number" && Number.isFinite(searchCostUsd) && searchCostUsd >= 0
+        ? searchCostUsd
+        : null,
     sourceFormat: entry.sourceFormat || null,
     targetFormat: entry.targetFormat || null,
     apiKeyId,
@@ -849,6 +886,14 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasRequestBody: protectedRequestBody !== null ? 1 : 0,
     hasResponseBody: protectedResponseBody !== null ? 1 : 0,
     resilienceActions,
+    ...(hasQuotaColumns
+      ? {
+          quotaId: quotaMetadata?.quotaId ?? null,
+          quotaWindow: quotaMetadata?.quotaWindow ?? null,
+          retryDelayMs: quotaMetadata?.retryDelayMs ?? null,
+          resetAt: quotaMetadata?.resetAtMs ?? null,
+        }
+      : {}),
     hasPipelineDetails: protectedPipelinePayloads ? 1 : 0,
     requestSummary,
   };
@@ -858,6 +903,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     logEntry,
     insertParams,
     hasResilienceColumn,
+    hasQuotaColumns,
     buildDetailArtifact: detailExpected
       ? () =>
           buildArtifact(
@@ -876,6 +922,13 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
   // Optional column (migration 191) — only fixed identifiers are spliced in.
   const resilienceCol = hasResilienceColumn ? ", resilience_actions" : "";
   const resilienceParam = hasResilienceColumn ? ", @resilienceActions" : "";
+  // Optional columns (#21831, one migration) — reset_at is epoch ms like detail_pending_until.
+  const quotaCol = prepared.hasQuotaColumns
+    ? ", quota_id, quota_window, retry_delay_ms, reset_at"
+    : "";
+  const quotaParam = prepared.hasQuotaColumns
+    ? ", @quotaId, @quotaWindow, @retryDelayMs, @resetAt"
+    : "";
   const insertStmt = db.prepare(
     `
       INSERT INTO call_logs (
@@ -888,13 +941,13 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         reasoning_source, reasoning_chars,
         reasoning_duration_ms, reasoning_effort_requested, reasoning_effort_upstream,
         reasoning_encrypted,
-        cache_source, request_type, source_format, target_format, api_key_id, api_key_name,
+        cache_source, request_type, cost_usd, source_format, target_format, api_key_id, api_key_name,
         combo_name, combo_step_id, combo_execution_key, error_summary, detail_state,
         detail_pending_until, artifact_relpath, artifact_size_bytes, artifact_sha256,
         has_request_body, has_response_body, has_pipeline_details, request_summary,
         correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
         video_content_removed, has_content, usage_provenance, usage_evidence,
-        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}
+        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}${quotaCol}
       )
       VALUES (
         @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
@@ -906,13 +959,13 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @reasoningSource, @reasoningChars,
         @reasoningDurationMs, @reasoningEffortRequested, @reasoningEffortUpstream,
         @reasoningEncrypted,
-        @cacheSource, @requestType, @sourceFormat, @targetFormat, @apiKeyId, @apiKeyName,
+        @cacheSource, @requestType, @costUsd, @sourceFormat, @targetFormat, @apiKeyId, @apiKeyName,
         @comboName, @comboStepId, @comboExecutionKey, @errorSummary, @detailState,
         @detailPendingUntil, @artifactRelPath, @artifactSizeBytes, @artifactSha256,
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
         @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
         @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
-        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}
+        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}${quotaParam}
       )
     `
   );

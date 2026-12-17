@@ -31,11 +31,16 @@ function assertLedgerRevivals(
   }
 }
 
-test("every retired row carries a positive last quota, a date in range and evidence", () => {
+test("retired rows preserve their last listed quota, a date in range and evidence", () => {
   assert.match(RETIRED_LEDGER_SINCE, /^\d{4}-\d{2}-\d{2}$/);
   for (const r of RETIRED_FREE_ROWS) {
     const key = `${r.provider}/${r.modelId}`;
-    assert.ok(r.lastListedMonthlyTokens > 0, key);
+    // These audits record retirements without a published monthly quota.
+    if (
+      ["2026-12-02", "2026-12-04", "2026-12-05", "2026-12-07", "2026-12-10"].includes(r.retiredAt)
+    )
+      assert.equal(r.lastListedMonthlyTokens, 0, key);
+    else assert.ok(r.lastListedMonthlyTokens > 0, key);
     assert.match(r.retiredAt, /^\d{4}-\d{2}-\d{2}$/, key);
     assert.ok(r.retiredAt >= RETIRED_LEDGER_SINCE, `${key} retired before the ledger starts`);
     assert.ok(r.retiredAt <= FREE_CATALOG_CURATED_AT, `${key} retired after the catalog date`);

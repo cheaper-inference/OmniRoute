@@ -95,6 +95,8 @@ curl http://localhost:20128/api/providers \
 
 Create provider connection
 
+A request that reuses a stored connection's name, or an API key value that is already stored for the provider, updates that connection in place. Send `allowOverwrite: false` to refuse instead: the call answers 409 `PROVIDER_NAME_CONFLICT` with the `existingId`, and nothing is changed. A script that sends `allowOverwrite: false` and re-posts the same key under the same name gets the 409 too, not an idempotent success. Omitting the field keeps the update-in-place behaviour.
+
 ```bash
 curl -X POST http://localhost:20128/api/providers \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN" \

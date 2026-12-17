@@ -66,7 +66,7 @@ test("appearance and custom ranges share the display zone, including cross-tab c
     onApply,
     children: createElement("button", null, "Custom range"),
   };
-  function controls(showRange: boolean) {
+  function controls(showRange: boolean, range = rangePickerProps) {
     return createElement(
       NextIntlClientProvider,
       { locale: "en", messages, timeZone: "UTC" },
@@ -75,7 +75,7 @@ test("appearance and custom ranges share the display zone, including cross-tab c
         null,
         createElement(DisplayTimeZoneSetting),
         createElement(CurrentTimeZone),
-        showRange && createElement(CustomRangePicker, rangePickerProps)
+        showRange && createElement(CustomRangePicker, range)
       )
     );
   }
@@ -131,6 +131,28 @@ test("appearance and custom ranges share the display zone, including cross-tab c
     onApply.mock.calls.map(({ arguments: args }) => args),
     [["2025-03-09T05:00:00.000Z", "2025-03-10T02:30:00.000Z"]]
   );
+
+  await t.test("applying an overlapping wall time preserves untouched endpoint instants", () => {
+    const originalStart = "2025-11-02T05:30:12.123Z";
+    const originalEnd = "2025-11-02T06:30:45.456Z";
+    view.rerender(controls(false));
+    view.rerender(controls(true, { ...rangePickerProps, start: originalStart, end: originalEnd }));
+    const applyOverlap = () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeApply }));
+      return onApply.mock.calls.at(-1)?.arguments;
+    };
+
+    assert.equal(start().value, "2025-11-02T01:30");
+    assert.equal(end().value, "2025-11-02T01:30");
+    assert.deepEqual(applyOverlap(), [originalStart, originalEnd]);
+
+    fireEvent.change(start(), { target: { value: "2025-11-02T01:29" } });
+    assert.deepEqual(applyOverlap(), ["2025-11-02T05:29:00.000Z", originalEnd]);
+
+    fireEvent.change(start(), { target: { value: "2025-11-02T01:30" } });
+    fireEvent.change(end(), { target: { value: "2025-11-02T01:31" } });
+    assert.deepEqual(applyOverlap(), [originalStart, "2025-11-02T05:31:00.000Z"]);
+  });
 
   view.rerender(controls(false));
   window.localStorage.setItem(STORAGE_KEY, "Asia/Tokyo");

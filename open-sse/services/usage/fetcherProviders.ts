@@ -21,18 +21,22 @@
  * If you add a new provider to the switch in `services/usage.ts`, add it here too.
  */
 export const USAGE_FETCHER_PROVIDERS = [
+  "rosebud",
   "github",
   "antigravity",
   "agy",
   "claude",
   "anthropic",
   "codex",
+  "codex-app-server",
   "cursor",
   "kiro",
   "amazon-q",
   "kimi-coding",
   "kimi-coding-apikey",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "glm",
   "glm-cn",
   "zai",
