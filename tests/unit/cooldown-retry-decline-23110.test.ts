@@ -13,6 +13,11 @@ const { BaseExecutor, buildRequest, handleChat, resetStorage, seedConnection, se
 const { describeCooldownRetryDecline, getCooldownAwareRetryDecision } =
   await import("../../src/sse/services/cooldownAwareRetry.ts");
 const { logger: rootLogger } = await import("../../src/shared/utils/logger.ts");
+const { WAIT_FOR_COOLDOWN_MAX_BUDGET_MS } =
+  await import("../../src/lib/resilience/settings/normalize.ts");
+const { SLOW_PATH_DEADLINE_MS } = await import("../../open-sse/utils/earlyStreamKeepalive.ts");
+const { waitForCooldownSettingsSchema } =
+  await import("../../src/shared/validation/schemas/settings.ts");
 
 const originalDelayMs = BaseExecutor.RETRY_CONFIG.delayMs;
 const originalFetch = globalThis.fetch;
@@ -96,6 +101,26 @@ test("describeCooldownRetryDecline stays silent when the wait is off or not decl
       budgetLeftMs: 0,
     }),
     "wait declined (max_attempts): 3/3 retries used"
+  );
+});
+
+test("the total wait budget ceiling fits inside the stream slow-path deadline", () => {
+  assert.equal(WAIT_FOR_COOLDOWN_MAX_BUDGET_MS, 600_000);
+  // The other in-handler waits the deadline is sized from: rate-limit queue 300 s,
+  // park-and-resume 120 s, first-byte readiness 600 s.
+  const otherWaitsMs = 300_000 + 120_000 + 600_000;
+  assert.ok(
+    WAIT_FOR_COOLDOWN_MAX_BUDGET_MS + otherWaitsMs < SLOW_PATH_DEADLINE_MS,
+    "a full budget must not run into the stream deadline"
+  );
+  assert.equal(
+    waitForCooldownSettingsSchema.safeParse({ budgetMs: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS }).success,
+    true
+  );
+  assert.equal(
+    waitForCooldownSettingsSchema.safeParse({ budgetMs: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS + 1 })
+      .success,
+    false
   );
 });
 

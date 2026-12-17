@@ -347,10 +347,13 @@ export function normalizeQuotaPreflightSettings(
 }
 
 /**
- * #23110: Wait for Cooldown's total wait budget ceiling — 10 attempts x 300 s per attempt
- * (50 min), the most the other two limits can ever wait. It used to stop at 5 minutes.
+ * #23110: Wait for Cooldown's total wait budget ceiling — 10 minutes (it used to stop at 5).
+ * Kept inside the streaming slow-path deadline (SLOW_PATH_DEADLINE_MS, 1 980 s), which is
+ * sized from the other in-handler waits (queue 300 s + park-and-resume 120 s + first-byte
+ * readiness 600 s) plus this budget: a larger ceiling would let the deadline cut a stream
+ * off before the configured budget is spent.
  */
-export const WAIT_FOR_COOLDOWN_MAX_BUDGET_MS = 10 * 300 * 1000;
+export const WAIT_FOR_COOLDOWN_MAX_BUDGET_MS = 10 * 60 * 1000;
 
 export function normalizeWaitForCooldownSettings(
   next: unknown,
@@ -365,7 +368,7 @@ export function normalizeWaitForCooldownSettings(
   const maxRetryWaitMs = maxRetryWaitSec * 1000;
   // Cumulative cap across all waits for one request (#7360 follow-up) — mirrors
   // comboCooldownWait.budgetMs. Floored at maxRetryWaitMs so at least one wait
-  // can always fire; the ceiling lets every attempt use its longest wait (#23110).
+  // can always fire; the ceiling stays inside the stream slow-path deadline (#23110).
   const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
     min: maxRetryWaitMs,
     max: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS,

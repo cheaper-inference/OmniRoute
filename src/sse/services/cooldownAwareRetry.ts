@@ -5,7 +5,7 @@ import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 const MAX_REQUEST_RETRY = 10;
 const MAX_RETRY_INTERVAL_SEC = 300;
-// #23110: the total budget may cover every attempt at its longest wait (50 min).
+// #23110: 10 minutes, kept inside the stream slow-path deadline (see normalize.ts).
 const MAX_BUDGET_MS = WAIT_FOR_COOLDOWN_MAX_BUDGET_MS;
 
 /**
