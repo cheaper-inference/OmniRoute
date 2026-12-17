@@ -363,7 +363,7 @@ const total = skillExecutor.countExecutions("api-key-id");
 
 ### Retry Behavior
 
-The `maxRetries` setting is stored but **not currently used** by the executor's `execute()` method — it only performs a single attempt. The `maxRetries` value is exposed for future implementation and for hooks that want to read it.
+The executor does not retry. Its `execute()` method makes a single attempt. `maxRetries` is still a field of the skill config (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, default `3`), but the executor does not read it.
 
 For now, retries must be implemented inside the skill handler itself. Built-in
 skills are registered against the executor (e.g. `registerBuiltinSkills(executor)`);
