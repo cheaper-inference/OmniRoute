@@ -251,7 +251,12 @@ async function readCodexVersionMetadata(response: Response, signal: AbortSignal)
   }
 }
 
-/** Refresh only during model discovery. Inference reads the validated cache synchronously. */
+/**
+ * Refresh the registry version, during model discovery only. Inference reads
+ * the cached versions synchronously through getCodexClientVersion(), which
+ * also starts a background refresh of the release version once that cache is
+ * missing or expired.
+ */
 export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): Promise<string> {
   const override =
     getCliVersionOverride("codex") ||
