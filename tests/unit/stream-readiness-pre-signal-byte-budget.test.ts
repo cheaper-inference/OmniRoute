@@ -76,23 +76,65 @@ test("one large first frame split over many chunks still passes", async () => {
   assert.equal(result.ok, true);
 });
 
-test("a single unterminated line cannot grow without bound before the first signal", async () => {
+// The unfinished line has its own limit, the one the stream path uses (64 MiB). 4 MiB of one
+// line is a legal first event; a line past the limit is cut off, not buffered for ever.
+test("a single unterminated line is cut off at the pending line limit", async () => {
+  const LIMIT = 64 * 1024 * 1024;
   const state = { pulled: 0, cancelled: false };
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {
       state.pulled += 1;
-      if (state.pulled <= 300) controller.enqueue(encoder.encode("y".repeat(CHUNK_BYTES)));
-      else if (state.pulled === 301) controller.enqueue(encoder.encode(`\n\n${READY_FRAME}`));
-      else controller.close();
+      controller.enqueue(encoder.encode("y".repeat(1024 * 1024)));
     },
     cancel() {
       state.cancelled = true;
     },
   });
-  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 5000 });
+  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 30_000 });
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.equal(result.code, "STREAM_READINESS_TIMEOUT");
   assert.equal(state.cancelled, true);
-  assert.ok(state.pulled < 100, `stopped reading early, pulled ${state.pulled} chunks`);
+  assert.ok(state.pulled <= LIMIT / (1024 * 1024) + 2, `pulled ${state.pulled} MiB`);
+});
+
+// A first event can be large: an inline base64 image is one data line of several MiB, and the
+// readiness signal is only read at the blank line that ends it. The unfinished event is not a
+// no-signal body, so it does not count toward the budget (the stream path accepts such a line
+// up to MAX_PENDING_SSE_LINE_BYTES for the same reason).
+test("a first event above the budget that is still arriving still passes", async () => {
+  const EVENT_BYTES = 3 * 1024 * 1024;
+  const head = 'data: {"choices":[{"delta":{"content":"';
+  const tail = '"}}]}\n\n';
+  const big = head + "a".repeat(EVENT_BYTES) + tail;
+  let offset = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset >= big.length) return controller.close();
+      controller.enqueue(encoder.encode(big.slice(offset, offset + CHUNK_BYTES)));
+      offset += CHUNK_BYTES;
+    },
+  });
+  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 10_000 });
+  assert.equal(result.ok, true, result.ok ? "" : result.reason);
+});
+
+test("finished pings before a large first event do not add to the event that is arriving", async () => {
+  // 640 KiB of finished comment events stay under the budget; the 3 MiB first event after them
+  // must not push the count over it while it is still arriving.
+  const parts = [
+    ...Array.from({ length: 40 }, commentChunk),
+    `data: {"choices":[{"delta":{"content":"${"b".repeat(3 * 1024 * 1024)}"}}]}\n\n`,
+  ];
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = parts.shift();
+      if (next === undefined) return controller.close();
+      for (let at = 0; at < next.length; at += CHUNK_BYTES) {
+        controller.enqueue(encoder.encode(next.slice(at, at + CHUNK_BYTES)));
+      }
+    },
+  });
+  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 10_000 });
+  assert.equal(result.ok, true, result.ok ? "" : result.reason);
 });

@@ -6,6 +6,7 @@ import {
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
 import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
+import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
 import { classifyProviderSafetyError, type ProviderSafetyInput } from "./providerSafety.ts";
 import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
@@ -876,10 +877,32 @@ function isDeadlineAbortReason(reason: unknown): boolean {
   );
 }
 
-// Ceiling on bytes held before the first readiness signal. Comment-only or non-JSON bodies
-// never signal readiness, so without it they grow with upstream rate x deadline. Kept far
-// above one real first frame (a Responses `response.created` echoes instructions and tools).
+// Ceiling on the bytes of finished events held before the first readiness signal. Comment-only
+// or non-JSON bodies never signal readiness, so without it they grow with upstream rate x
+// deadline. The readiness signal is only read at the blank line that ends an event, so the
+// event that is still arriving is not counted here: one large first event (an inline base64
+// image) must pass, as it does on the stream path. That event has its own limit,
+// MAX_PENDING_SSE_LINE_BYTES.
 const PRE_SIGNAL_MAX_BYTES = 1024 * 1024;
+
+type OpenEvent = { bytes: number; tail: string };
+
+/**
+ * Bytes of the event that is still arriving: everything after the last blank line seen so far.
+ * `tail` keeps the last characters, so a blank line split across two chunks is still found.
+ */
+function advanceOpenEvent(open: OpenEvent, chunk: string): OpenEvent {
+  const joined = open.tail + chunk;
+  let boundaryEnd = -1;
+  for (const match of joined.matchAll(/\r?\n\r?\n/g)) boundaryEnd = match.index + match[0].length;
+  return {
+    bytes:
+      boundaryEnd === -1
+        ? open.bytes + Buffer.byteLength(chunk)
+        : Buffer.byteLength(joined.slice(boundaryEnd)),
+    tail: joined.slice(-3),
+  };
+}
 
 class StreamReadinessReadTimeout extends Error {
   constructor() {
@@ -959,6 +982,7 @@ export async function ensureStreamReadiness(
     : null;
   let contentProbeDeadline = 0;
   let bufferedBytes = 0;
+  let openEvent: OpenEvent = { bytes: 0, tail: "" };
   let pendingRead: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
   // Parked streams honor the parked state: the stall deadline is suspended
   // (frozen) on heartbeat comment frames instead of merely extended, so a
@@ -1224,6 +1248,7 @@ export async function ensureStreamReadiness(
       lastChunkAt = Date.now();
       const decodedChunk = decoder.decode(readResult.value, { stream: true });
       bufferedBytes += readResult.value.byteLength;
+      openEvent = advanceOpenEvent(openEvent, decodedChunk);
       contentWatcher?.note(decodedChunk);
       if (contentProbeDeadline) {
         if (
@@ -1302,8 +1327,12 @@ export async function ensureStreamReadiness(
         };
       }
 
-      if (bufferedBytes > PRE_SIGNAL_MAX_BYTES) {
-        const reason = `Stream sent ${bufferedBytes} bytes without a non-ping SSE event (limit=${PRE_SIGNAL_MAX_BYTES})`;
+      const finishedBytes = bufferedBytes - openEvent.bytes;
+      if (finishedBytes > PRE_SIGNAL_MAX_BYTES || openEvent.bytes > MAX_PENDING_SSE_LINE_BYTES) {
+        const reason =
+          finishedBytes > PRE_SIGNAL_MAX_BYTES
+            ? `Stream sent ${finishedBytes} bytes of events without a non-ping SSE event (limit=${PRE_SIGNAL_MAX_BYTES})`
+            : `Stream sent an SSE event of ${openEvent.bytes} bytes without ending it (limit=${MAX_PENDING_SSE_LINE_BYTES})`;
         options.log?.warn?.(
           "STREAM",
           `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
