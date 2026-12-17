@@ -52,6 +52,51 @@ for (const [provider, model] of ACCEPT) {
   });
 }
 
+test("vertex: a lone assistant message is kept, so the request never carries an empty messages array", async () => {
+  const lone = [{ role: "assistant", content: "Blue" }];
+  assert.equal(stripTrailingAssistantForProvider(lone, "vertex", "claude-opus-4-8"), lone);
+
+  const sent: Array<{ body: Record<string, unknown> }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, options?: { body?: string }) => {
+    sent.push({ body: JSON.parse(String(options?.body || "{}")) });
+    return new Response(
+      JSON.stringify({
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: "claude-opus-4-8",
+        content: [{ type: "text", text: "ok" }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 3, output_tokens: 1 },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }) as typeof fetch;
+  try {
+    await new VertexExecutor().execute({
+      model: "claude-opus-4-8",
+      body: {
+        max_tokens: 64,
+        messages: [{ role: "assistant", content: [{ type: "text", text: "Blue" }] }],
+      },
+      stream: false,
+      credentials: {
+        accessToken: "synthetic-access-token",
+        providerSpecificData: { projectId: "proj-test", region: "us-east5" },
+      },
+    } as never);
+    const messages = sent[0].body.messages as Array<{ role: string }>;
+    assert.deepEqual(
+      messages.map((m) => m.role),
+      ["assistant"],
+      "the only message must be sent, not an empty array"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("without a model id the host keeps today's behaviour", () => {
   assert.equal(stripTrailingAssistantForProvider(history, "vertex"), history);
   assert.equal(stripTrailingAssistantForProvider(history, "bedrock"), history);

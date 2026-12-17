@@ -1446,6 +1446,8 @@ export function stripTrailingAssistantForProvider(
     return messages;
   }
   if (!Array.isArray(messages) || messages.length === 0) return messages;
+  // Vertex and Bedrock keep a lone turn: stripping it would send `messages: []`.
+  if (messages.length === 1 && HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider)) return messages;
 
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return messages;
