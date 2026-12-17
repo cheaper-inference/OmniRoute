@@ -10,6 +10,7 @@ import type {
  * through deps.
  */
 import { markEmptyTurnExecution, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
+import { canDispatchQueuedAccount } from "../../services/combo/accountQueue.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
 import type { BaseExecutor } from "../../executors/base.ts";
@@ -19,6 +20,7 @@ import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
+  resolveCappedTrackedAccountConcurrency,
   resolveModelSemaphore,
 } from "./executorHelpers.ts";
 import {
@@ -63,7 +65,8 @@ import {
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
-import { acquireMany as acquireConcurrencyGates } from "../../services/accountSemaphore.ts";
+import { acquireAccountQueueGates as acquireConcurrencyGates } from "../../services/combo/accountQueueTurn.ts";
+import { getAccountQueuePolicy } from "../../services/accountQueuePolicy.ts";
 import {
   resolveConnectionConcurrencyCap,
   recordAdaptiveConnectionResponse,
@@ -91,6 +94,10 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import {
+  joinSharedFirstOutput,
+  observeUpstreamFirstOutput,
+} from "../../services/combo/nonStreamFirstOutput.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
@@ -113,6 +120,8 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
@@ -130,6 +139,8 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  trustedComboLiveTest?: boolean;
+  cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -187,6 +198,8 @@ export type ExecuteProviderRequestDeps = {
   trustedEffortContext: TrustedEffortContext;
   upstreamStream: boolean;
   userAgent: string | undefined;
+  /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
+  onUpstreamFirstOutput?: (() => void) | null;
 };
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.
@@ -264,6 +277,7 @@ export async function executeProviderRequest(
     toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
+    onUpstreamFirstOutput,
   } = deps;
   const body = rawBody;
   // The combo marked this attempt: it resumes a cut at its next target, so the same-target
@@ -294,7 +308,9 @@ export async function executeProviderRequest(
       response.ok
     );
   };
-  const execute = async () => {
+  // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
+  // a shared (deduplicated) execution.
+  const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
     // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
     // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
     // tool-limit truncation + prompt_cache_key injection).
@@ -310,6 +326,7 @@ export async function executeProviderRequest(
       isOpencodeClient,
       rawBody: body,
       clientRawRequest,
+      cachePrincipalId: deps.cachePrincipalId,
       toolDisclosure,
     });
 
@@ -353,9 +370,12 @@ export async function executeProviderRequest(
           const fencedCredentialsRefreshed: typeof onCredentialsRefreshed = onCredentialsRefreshed
             ? (next) => runWithCodexConnectionFence(ownerFence, () => onCredentialsRefreshed(next))
             : undefined;
+          const rateLimitProtectionEnabled =
+            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId)
+            rateLimitProtectionEnabled,
+            provider
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -374,13 +394,18 @@ export async function executeProviderRequest(
           const providerDefaultConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]
               ?.defaultConnectionConcurrency;
-          const accountSemaphoreMaxConcurrency = accountSemaphoreKey
-            ? resolveConnectionConcurrencyCap(
-                configuredAccountConcurrency,
-                providerDefaultConcurrency,
-                accountSemaphoreKey
-              )
-            : configuredAccountConcurrency;
+          // The resolved cap wins; an uncapped account with a fresh-session threshold stays counted.
+          const accountSemaphoreMaxConcurrency = resolveCappedTrackedAccountConcurrency(
+            accountSemaphoreKey
+              ? resolveConnectionConcurrencyCap(
+                  configuredAccountConcurrency,
+                  providerDefaultConcurrency,
+                  accountSemaphoreKey
+                )
+              : configuredAccountConcurrency,
+            execCreds,
+            rateLimitProtectionEnabled
+          );
           const providerConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]?.providerConcurrency ??
             0;
@@ -396,11 +421,35 @@ export async function executeProviderRequest(
               stage: "waiting_account_slot",
             });
           }
-          const maxWaitMs = resolveRequestQueueMaxWaitMs(
+          const configuredWait = resolveRequestQueueMaxWaitMs(
             provider,
             undefined,
             attemptConnectionId ?? undefined
           );
+          const accountQueuePolicy = getAccountQueuePolicy(provider);
+          const maxWaitMs =
+            accountQueuePolicy && configuredWait === 0
+              ? accountQueuePolicy.maxWaitMs
+              : configuredWait;
+          const accountDispatchQueue = (startedAt: number) => {
+            if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
+              return undefined;
+            }
+            return {
+              deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
+              onDispatch: noteUpstreamDispatch,
+              canDispatch: () => {
+                assertManagedLeaseFence(attemptConnectionId);
+                return canDispatchQueuedAccount(
+                  attemptConnectionId,
+                  modelToCall,
+                  deps.trustedComboLiveTest === true
+                );
+              },
+            };
+          };
           const gateStartedAt = Date.now();
           const releaseAccountSemaphore = await acquireConcurrencyGates(
             [
@@ -423,9 +472,12 @@ export async function executeProviderRequest(
             ],
             {
               timeoutMs: maxWaitMs,
-              maxQueueSize: resilienceSettings.requestQueue.maxQueueDepth,
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth ||
+                (accountQueuePolicy?.maxDepth ?? 0),
               signal: streamController.signal,
-            }
+            },
+            accountSemaphoreKey
           ).catch(rethrowAdmissionError);
           const remainingAfterGate = remainingQueueBudgetMs(maxWaitMs, gateStartedAt);
           trace("post_semaphore", { maxWaitMs, remainingAfterGate });
@@ -457,8 +509,10 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      noteUpstreamDispatch();
+                      const accountQueue = accountDispatchQueue(gateStartedAt);
+                      if (!accountQueue) noteUpstreamDispatch();
                       return executor.execute({
+                        ...(accountQueue && { accountQueue }),
                         model: modelToCall,
                         body: bodyToSend,
                         stream: upstreamStream,
@@ -681,8 +735,10 @@ export async function executeProviderRequest(
                     log,
                     execute: (signal) =>
                       runWithCapture(providerRequestCapture, () => {
-                        noteUpstreamDispatch();
+                        const accountQueue = accountDispatchQueue(Date.now());
+                        if (!accountQueue) noteUpstreamDispatch();
                         return executor.execute({
+                          ...(accountQueue && { accountQueue }),
                           model: modelToCall,
                           body,
                           stream: upstreamStream,
@@ -844,7 +900,9 @@ export async function executeProviderRequest(
       let payload: string;
       try {
         payload = await readNonStreamingResponseBody(
-          rawResult.response,
+          firstOutput
+            ? observeUpstreamFirstOutput(rawResult.response, firstOutput)
+            : rawResult.response,
           contentType,
           upstreamStream
         );
@@ -903,11 +961,18 @@ export async function executeProviderRequest(
     // shared promise rejects with its abort. A joiner whose own client is still connected must
     // not inherit it: it runs its own call once, outside the dedup map.
     let dedupResult;
+    // Every caller that shares this execution has its own combo timer; each one hears the
+    // shared first output (nonStreamFirstOutput.ts SharedFirstOutput).
+    const sharedFirstOutput = joinSharedFirstOutput(dedupHash, onUpstreamFirstOutput);
     try {
-      dedupResult = await deduplicate(dedupHash, execute);
+      dedupResult = await deduplicate(dedupHash, () =>
+        execute(sharedFirstOutput.notify).finally(sharedFirstOutput.release)
+      );
     } catch (error) {
       if (streamController.signal.aborted || !isLocalStreamLifecycleError(error)) throw error;
       return execute();
+    } finally {
+      sharedFirstOutput.release();
     }
     if (dedupResult.wasDeduplicated) {
       log?.debug?.("DEDUP", `Joined in-flight request hash=${dedupHash}`);

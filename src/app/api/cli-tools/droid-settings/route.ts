@@ -15,6 +15,7 @@ import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
   buildDroidCustomModels,
   isOmniRouteCustomModel,
@@ -181,7 +182,7 @@ export async function POST(request: Request) {
     settings.customModels = [...newEntries, ...settings.customModels];
 
     // Write settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -245,7 +246,7 @@ export async function DELETE(request: Request) {
     }
 
     // Write updated settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Clear last-configured timestamp
     try {

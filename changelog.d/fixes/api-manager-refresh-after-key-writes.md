@@ -1,0 +1,1 @@
+- **fix(dashboard):** Refresh the API Manager list and editor after key changes without a manual page reload. Close the create form as soon as the key is saved.

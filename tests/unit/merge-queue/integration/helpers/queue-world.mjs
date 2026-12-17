@@ -116,7 +116,9 @@ export function gitRefsBackend(sb) {
  *   round): the bisection scenarios here follow the serial halves; tick-parallel-round.test.mjs
  *   covers the rounds. `config.localConflictCheck` is false (the shipped config turns it on): a
  *   conflict GitHub reports drops the PR, as the scenarios written before it expect;
- *   tick-local-conflict.test.mjs covers the option.
+ *   tick-local-conflict.test.mjs covers the option. `config.landingProtectedCheck` is false (the
+ *   shipped config turns it on): the scenarios here land without listing the candidate's merge
+ *   commits; tick-landing-protected.test.mjs and land-protected-paths.test.mjs cover the option.
  */
 export async function createQueueWorld(t, options = {}) {
   const {
@@ -162,6 +164,7 @@ export async function createQueueWorld(t, options = {}) {
     flakyReruns: 0,
     parallel: { prefixes: 1, stacked: 1 },
     localConflictCheck: false,
+    landingProtectedCheck: false,
     ...overrides,
   };
   const configPath = join(sb.root, "omni-queue.config.json");

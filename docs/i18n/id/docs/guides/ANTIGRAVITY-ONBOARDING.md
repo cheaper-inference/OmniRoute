@@ -49,51 +49,61 @@ Kedua penyedia menggunakan **backend Google yang sama** — klien OAuth, penyega
 
 ## 2. Google One AI Pro: Sistem Kuota
 
-> Lihat [Dokumentasi Antigravity: Paket](https://antigravity.google/docs/plans) untuk detail kuota resmi dan [Perubahan pada Paket Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) untuk pembaruan harga terbaru.
+> Lihat [Antigravity Docs: Paket](https://antigravity.google/docs/plans) untuk detail kuota resmi dan [Perubahan Paket Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) untuk pembaruan harga terkini.
 
-Google Antigravity menggunakan **kuota dua lapis** berdasarkan "Pekerjaan yang Dilakukan" (bobot komputasi), bukan jumlah pesan.
+Google Antigravity menggunakan a** kuota dua lapis** berdasarkan "Pekerjaan Selesai" (bobot komputasi), bukan jumlah pesan.
+
+### Google Satu Kredit AI
+
+Di dalam** Dasbor → Pengaturan → Perutean → Antigravity Google Satu Kredit AI** , pilih kapan OmniRoute menggunakan kredit untuk Antigravity dan Antigravity CLI:
+
+- **Dinonaktifkan (bawaan)** (`off`): jangan gunakan kredit Google One AI.
+- **Coba lagi jika kuota sudah habis** (`retry`): coba kuota normal dulu, lalu coba lagi dengan pulsa hanya setelah kuota yang memenuhi syarat habis HTTP 429.
+- **Selalu (kredit terlebih dahulu)** (`always`): meminta kredit pada permintaan pertama. Hal ini dapat langsung menghabiskan kredit yang telah dibayar, termasuk selama pemeriksaan saldo kredit. Tinjau persyaratan Google dan risiko penegakan akun sebelum mengaktifkan penggunaan kredit.
+
+Pilihan yang disimpan, termasuk** Dengan disabilitas** , berlaku tanpa memulai ulang dan menimpa `ANTIGRAVITY_CREDITS`. Sebelum Anda menyimpan pilihan, dasbor menampilkan nilai efektif yang diwarisi dari variabel lingkungan tersebut, atau** Dengan disabilitas** jika variabelnya hilang atau tidak valid.
 
 ### Dua Lapisan
 
-| Lapisan                | Penjelasan                                                        | Siklus pembaruan                                                                           |
-| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Sprint 5 jam**       | Kumpulan "pekerjaan yang dilakukan" yang dapat langsung digunakan | Direset 5 jam setelah permintaan pertama dalam suatu sesi                                  |
-| **Batas dasar 7 hari** | Batas maksimum mingguan                                           | Menggantikan pembaruan 5 jam jika tercapai; akses dikunci hingga periode 7 hari berikutnya |
+| Lapisan              | Apa itu                             | Siklus penyegaran                                                                      |
+| -------------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| **lari cepat 5 jam** | Kumpulan "pekerjaan selesai" segera | Reset 5 jam setelah permintaan pertama dalam satu sesi                                 |
+| **dasar 7 hari**     | Batas keras mingguan                | Menggantikan penyegaran 5 jam jika tercapai; terkunci hingga periode 7 hari berikutnya |
 
-**Cara menghitung "Pekerjaan yang Dilakukan"**: Tugas intensif agen (misalnya, "Lakukan refaktor pada seluruh repositori ini") menghabiskan kuota jauh lebih cepat dibandingkan tugas sederhana (misalnya, "Perbaiki fungsi ini"). Tidak ada dasbor waktu nyata yang menunjukkan konsumsi.
+**Bagaimana "Pekerjaan Selesai" dihitung** : Tugas yang berat bagi agen (misalnya "Refaktorkan seluruh repositori ini") menguras kuota jauh lebih cepat dibandingkan tugas sederhana (misalnya "Perbaiki fungsi ini"). Tidak ada dasbor real-time yang menunjukkan konsumsi.
 
 ### Tingkatan Paket
 
-| Paket        | Harga         | Kuota                                         | Batas mingguan                                |
-| ------------ | ------------- | --------------------------------------------- | --------------------------------------------- |
-| Gratis       | $0            | Kuota memadai, diperbarui setiap minggu       | Ya                                            |
-| AI Pro       | $19.99/bulan  | Kuota tinggi, pembaruan bergulir setiap 5 jam | Ya (menggantikan periode 5 jam jika tercapai) |
-| AI Ultra 5x  | $99.99/bulan  | 5x kuota Pro                                  | Tanpa batas mingguan                          |
-| AI Ultra 20x | $199.99/bulan | 20x kuota Pro                                 | Tanpa batas mingguan                          |
+| Rencana      | Harga      | Kuota                                        | Batas mingguan                    |
+| ------------ | ---------- | -------------------------------------------- | --------------------------------- |
+| Bebas        | $0         | Kuota yang berarti, diperbarui setiap minggu | Ya                                |
+| AI Pro       | $19.99/mo  | Kuota tinggi, penyegaran bergulir 5 jam      | Ya (mengganti 5 jam jika terkena) |
+| AI Ultra 5x  | $99.99/mo  | 5x kuota Pro                                 | Tidak ada batasan mingguan        |
+| AI Ultra 20x | $199.99/mo | 20x kuota Pro                                | Tidak ada batasan mingguan        |
 
-### Model Gemini vs Non-Gemini
+### Gemini vs Model Non-Gemini
 
-- **Model Gemini** (Flash + Pro): Berbagi satu batas laju, yang berkurang berdasarkan tarif API. Jika Flash 8x lebih murah daripada Pro, Anda mendapatkan token Flash 8x lebih banyak.
-- **Model non-Gemini** (Claude, GPT-OSS): Memiliki batas laju **terpisah**. Model tersebut mungkin tetap tersedia meskipun Gemini terkunci.
+- **model Gemini** (Flash + Pro): Bagikan batas tarif tunggal, yang ditarik berdasarkan harga API. Jika Flash 8x lebih murah daripada Pro, Anda mendapatkan token Flash 8x lebih banyak.
+- **Model non-Gemini** (Claude, GPT-OSS): Miliki** memisahkan** batasan tarif. Mungkin tetap tersedia meskipun Gemini terkunci.
 
-### Kredit AI (Penggunaan Berlebih)
+### Kredit AI (Lebihan)
 
-> Lihat [Kredit AI Google One](https://support.google.com/googleone/answer/14534406) untuk mengetahui cara kerja kredit.
+> Lihat [kredit Google One AI](https://support.google.com/googleone/answer/14534406) untuk mengetahui cara kerja kredit.
 
 Ketika kuota dasar habis:
 
-- **Tidak pernah**: Tunggu hingga kuota diperbarui; menampilkan "Kuota model dasar tercapai"
-- **Selalu**: Gunakan kredit AI secara otomatis; kembali ke kuota dasar ketika diperbarui
+- **Tidak pernah** : Tunggu hingga kuota disegarkan; menunjukkan "Kuota model dasar tercapai"
+- **Selalu** : Gunakan kredit AI secara otomatis; beralih kembali ke garis dasar saat disegarkan
 
-Kredit dibeli secara terpisah dan dipotong sesuai tarif API standar.
+Kredit dibeli secara terpisah dan dipotong dengan harga API standar.
 
 ### Detail Utama
 
-- Kuota **dibagikan pada tingkat akun** — akun Google yang sama di Antigravity IDE, CLI, dan OmniRoute menggunakan satu kumpulan kuota bersama
-- Setiap akun Google memiliki kuota independennya sendiri — beberapa akun = beberapa kumpulan kuota
-- Pengguna AI Pro telah melaporkan **penguncian selama 7 hari**, bukan reset 5 jam, ketika batas dasar mingguan tercapai (Google mengonfirmasi bahwa hal ini memang dirancang demikian untuk permintaan tinggi)
+- Kuota adalah** dibagikan di tingkat akun** — akun Google yang sama di Antigravity IDE, CLI, dan OmniRoute berbagi satu kumpulan kuota
+- Setiap akun Google memiliki kuota tersendiri — beberapa akun = beberapa kumpulan kuota
+- pengguna AI Pro telah melaporkan** Penguncian 7 hari** alih-alih mengatur ulang 5 jam ketika baseline mingguan tercapai (Google mengonfirmasi bahwa ini memang dirancang untuk permintaan tinggi)
 
-**Saat kuota akun Anda habis**: OmniRoute secara otomatis mencoba kembali dengan akun berikutnya yang tersedia dalam rute kombinasi. Tidak diperlukan intervensi manual.
+**Ketika akun Anda habis** : OmniRoute secara otomatis mencoba kembali dengan akun berikutnya yang tersedia di rute kombo. Tidak diperlukan intervensi manual.
 
 ---
 
@@ -265,12 +275,8 @@ Akun tidak berfungsi?
 
 | Tugas                   | Perintah / URL                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------- |
-| Ubah wilayah akun       | [Formulir Asosiasi Negara Google](https://policies.google.com/country-association-form) |
-| Login CLI agy           | `agy login`                                                                             |
+| Ubah wilayah akun       | [Google Formulir Asosiasi Negara](https://policies.google.com/country-association-form) |
+| agy CLI login           | `agy login`                                                                             |
 | Periksa projectId di DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
 | Periksa log             | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Segarkan token          | Dasbor → Penyedia → agy → Klik ikon segarkan                                            |
-
----
-
-_Terakhir diperbarui: 2026-07-31. Berdasarkan OmniRoute v3.8.50._
+| Segarkan token          | Dasbor Penyedia → → agy → Klik ikon segarkan                                            |

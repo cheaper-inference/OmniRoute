@@ -1,4 +1,5 @@
 "use client";
+import RosebudPanel from "./components/RosebudPanel";
 
 // Issue #3501 strangler-fig decomposition — Phase 1t (final push)
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -37,10 +38,15 @@ import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   resolveDashboardProviderInfo,
-  resolveProviderHeaderLink,
+  resolveProviderHeaderLinks,
   resolveProviderOAuthBackendId,
 } from "../providerPageUtils";
-import { findDefaultReferral } from "@/lib/radar/referrals";
+import { findDefaultReferral, withRadarOfficialUrl } from "@/lib/radar/referrals";
+import {
+  RadarReferralsFeedSchema,
+  referralDisclosureOf,
+  type RadarReferralWithDisclosure,
+} from "@/lib/radar/referralsFeedSchema";
 import { type ConnectionRowConnection } from "./components/ConnectionRow";
 import { useProviderConnections } from "./hooks/useProviderConnections";
 import { useDevinAgenticAuthStatus } from "../hooks/useDevinAgenticAuthStatus";
@@ -84,14 +90,48 @@ import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
 import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-// providerText used by UpstreamProxyCard (Phase 1t.7)
+
+const FixedReferralsResponseSchema = RadarReferralsFeedSchema.shape.referrals.pick({ fixed: true });
+
+function useProviderRadarReferral(providerId: string) {
+  const [radarReferral, setRadarReferral] = useState<RadarReferralWithDisclosure | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function loadReferral() {
+      try {
+        const response = await fetch("/api/radar/referrals", { signal });
+        const result = response.ok
+          ? FixedReferralsResponseSchema.safeParse(await response.json())
+          : null;
+        if (signal.aborted) return;
+        setRadarReferral(result?.data ? findDefaultReferral(result.data.fixed, providerId) : null);
+      } catch {
+        if (!signal.aborted) setRadarReferral(null);
+      }
+    }
+
+    void loadReferral();
+    return () => controller.abort();
+  }, [providerId]);
+
+  return radarReferral?.provider === providerId
+    ? {
+        ...withRadarOfficialUrl(radarReferral),
+        disclosure: referralDisclosureOf(radarReferral.requiredAction),
+      }
+    : null;
+}
 
 export default function ProviderDetailPageClient() {
-  const params = useParams();
-  const searchParams = useSearchParams();
-  const providerId = params.id as string;
+  const providerId = useParams().id as string;
+  return <ProviderDetail key={providerId} providerId={providerId} />;
+}
 
-  // ── UI-only modal state (not owned by hooks) ─────────────────────────────
+function ProviderDetail({ providerId }: { providerId: string }) {
+  const searchParams = useSearchParams();
   const [showOAuthModal, _setShowOAuthModal] = useState(false);
   const [reauthConnection, setReauthConnection] = useState<ConnectionRowConnection | null>(null);
   const [showKimiAuthMethodModal, setShowKimiAuthMethodModal] = useState(false);
@@ -162,6 +202,8 @@ export default function ProviderDetailPageClient() {
     setBatchTestResults,
     setProviderNode,
     fetchConnections: fetchConnectionsWithResult,
+    refreshConnectionsWithoutResult: fetchConnections,
+    beginConnectionSave,
     refreshProxyState,
     deleteConfirm,
     handleUpdateConnectionStatus,
@@ -191,9 +233,6 @@ export default function ProviderDetailPageClient() {
     getAttachmentFilename,
     PAGE_SIZE,
   } = useProviderConnections(providerId, isCompatible || isSystemOne, hidesModelCatalog);
-  const fetchConnections = useCallback(async () => {
-    await fetchConnectionsWithResult();
-  }, [fetchConnectionsWithResult]);
 
   const {
     codexGlobalServiceMode,
@@ -215,6 +254,7 @@ export default function ProviderDetailPageClient() {
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,
@@ -275,37 +315,15 @@ export default function ProviderDetailPageClient() {
     },
   });
 
-  // D28 — Radar default referral link ("Pegue seus créditos grátis"). Fetched
-  // from the LOCAL /api/radar/referrals route only (never talks to the
-  // private feed server directly) — same client-fetch pattern the Radar
-  // dashboard page already uses for its own data. This keeps the providers
-  // page decoupled from @/lib/radar (DB-touching, Node-only): a 404 (flag
-  // off) or 401/network failure just leaves `referralUrl` null, and
-  // `resolveProviderHeaderLink` below then falls back to the static catalog
-  // website — byte-identical to before this feature existed.
-  const [referralUrl, setReferralUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/radar/referrals");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled) return;
-        const fixed = Array.isArray(data?.fixed) ? data.fixed : [];
-        const match = findDefaultReferral(fixed, providerId);
-        setReferralUrl(match?.url ?? null);
-      } catch {
-        // Best-effort only — never blocks rendering of the provider page.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [providerId]);
-  const { website: providerHeaderWebsite, isReferralLink } = resolveProviderHeaderLink(
-    providerInfo?.website,
-    referralUrl
+  const radarReferral = useProviderRadarReferral(providerId);
+  const { website, referral: staticReferral } = providerInfo ?? {
+    website: undefined,
+    referral: undefined,
+  };
+  const { officialUrl, referral } = resolveProviderHeaderLinks(
+    website,
+    staticReferral,
+    radarReferral
   );
   const oauthProviderId = resolveProviderOAuthBackendId(providerId, providerInfo);
   const isKeychainImportOnly = KEYCHAIN_IMPORT_ONLY_PROVIDERS.has(providerId);
@@ -350,6 +368,7 @@ export default function ProviderDetailPageClient() {
       registryModels,
       syncedModels: syncedAvailableModels,
       syncedCatalogAuthoritative,
+      liveCatalog,
       customModels: (modelMeta.customModels || []).map((cm) => ({
         ...cm,
         id: cm.id,
@@ -364,6 +383,7 @@ export default function ProviderDetailPageClient() {
     syncedAvailableModels,
     modelMeta.customModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     usesCuratedModelsOnly,
   ]);
   const isUpstreamProxyProvider = providerInfo?.category === "upstream-proxy";
@@ -509,20 +529,19 @@ export default function ProviderDetailPageClient() {
     notify,
   });
 
-  // Phase 1s: handleSaveApiKey extracted to hooks/useApiKeySave.ts
   const { handleSaveApiKey } = useApiKeySave({
     providerId,
+    beginConnectionSave,
     fetchConnections,
     fetchProviderModelMeta,
     setImportProgress,
     setShowImportModal,
-    setShowAddApiKeyModal,
-    setSiliconFlowInitialBaseUrl,
+    showAddApiKeyModal,
+    onClose: handleCloseAddApiKeyModal,
     notify,
     t,
   });
 
-  // ── Phase 1t.4: node/connection update handlers ──────────────────────────
   const { handleUpdateNode, handleUpdateConnection } = useProviderNodeActions({
     providerId,
     fetchConnections,
@@ -533,7 +552,6 @@ export default function ProviderDetailPageClient() {
     t,
   });
 
-  // Phase 1j: auth file handlers
   const {
     applyingCodexAuthId,
     applyCodexModalConnectionId,
@@ -631,13 +649,13 @@ export default function ProviderDetailPageClient() {
     <div className="flex flex-col gap-8">
       <ProviderPageHeader
         providerId={providerId}
-        providerInfo={{ ...providerInfo, website: providerHeaderWebsite }}
+        providerInfo={{ ...providerInfo, website: officialUrl }}
         connectionsCount={displayConnectionCount}
         isOpenAICompatible={isOpenAICompatible}
         isAnthropicProtocolCompatible={isAnthropicProtocolCompatible}
         onOpenTutorial={() => setShowTutorialModal(true)}
         t={t}
-        isReferralLink={isReferralLink}
+        referral={referral}
       />
 
       <ProviderTosNotice providerId={providerId} />
@@ -959,6 +977,9 @@ export default function ProviderDetailPageClient() {
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
+      {providerId === "rosebud" && (
+        <RosebudPanel connections={connections} refresh={fetchConnections} />
+      )}
       {!isSystemOne && <ProviderExtraPanels providerId={providerId} />}
 
       <ProviderModalsPanel
@@ -989,6 +1010,7 @@ export default function ProviderDetailPageClient() {
         commandCodeAuthState={commandCodeAuthState}
         handleStartCommandCodeAuth={handleStartCommandCodeAuth}
         handleSaveApiKey={handleSaveApiKey}
+        beginConnectionSave={beginConnectionSave}
         handleCloseAddApiKeyModal={handleCloseAddApiKeyModal}
         batchDeleteConfirmOpen={batchDeleteConfirmOpen}
         setBatchDeleteConfirmOpen={setBatchDeleteConfirmOpen}

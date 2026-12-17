@@ -10,8 +10,8 @@
  * unchanged.
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
-import { recordKeyQuotaUsage } from "@/domain/keyQuota";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
+import { boundKeyQuotaReservation, recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { formatUsageLog } from "@/lib/usage/tokenAccounting";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { COLORS } from "../../utils/stream.ts";
@@ -87,7 +87,9 @@ export function recordNonStreamingKeyUsage(
   try {
     const billable = computeBillableTokens(usage);
     // Count the request even when the provider did not report tokens.
-    recordKeyQuotaUsage(apiKeyInfo.id, billable);
+    recordKeyQuotaUsage(apiKeyInfo.id, billable, {
+      reservation: boundKeyQuotaReservation(apiKeyInfo),
+    });
     if (billable > 0)
       recordTokenUsage(
         apiKeyInfo.id,
@@ -105,7 +107,10 @@ export function recordNonStreamingUsageStats(
   usage: unknown,
   ctx: RecordNonStreamingUsageStatsContext
 ): void {
-  if (!usage || typeof usage !== "object") return;
+  if (!usage || typeof usage !== "object") {
+    recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
+    return;
+  }
 
   if (ctx.traceEnabled) logUsageTrace(usage, ctx.provider, ctx.connectionId);
   persistUsageRow(usage, ctx);

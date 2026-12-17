@@ -9,16 +9,16 @@ import {
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { parseRadarPromotionsFeed } from "./promotionsSchema";
 import { readBoundedBytes } from "./readBoundedBytes";
+import { fetchStarGatedFeed } from "./starFeedRequest";
 import { compareVersions, type RadarSettingsSnapshot } from "./sync";
 import { verifyFeedBytes } from "./verify";
 
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
-const SYNC_TIMEOUT_MS = 30_000;
 export const PROMOTIONS_STALE_MS = 6 * 60 * 60 * 1000;
 
 export type PromotionsSyncStatus =
   | { status: "disabled" }
   | { status: "opt_out" }
+  | { status: "star_required" }
   | { status: "invalid_signature" }
   | { status: "invalid_schema" }
   | { status: "wrong_tier" }
@@ -63,13 +63,12 @@ function decodePromotions(bytes: Uint8Array): { payload: string; parsed: ParsedP
 }
 
 async function fetchSignedPromotions(
-  fetchFeed: typeof globalThis.fetch
+  fetchImpl: typeof globalThis.fetch,
+  now: () => Date
 ): Promise<FetchedPromotions> {
-  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-  const response = await fetchFeed(`${baseUrl}/v1/promotions/latest`, {
-    method: "GET",
-    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-  });
+  const fetched = await fetchStarGatedFeed("promotions", { fetchImpl, now });
+  if ("status" in fetched) return { failure: fetched };
+  const { response } = fetched;
   if (!response.ok) {
     return {
       failure: {
@@ -122,7 +121,7 @@ export async function syncRadarPromotions(
     const blocked = syncBlocker(getFlag, getSettings);
     if (blocked) return blocked;
 
-    const fetched = await fetchSignedPromotions(fetchFeed);
+    const fetched = await fetchSignedPromotions(fetchFeed, now);
     if (fetched.failure) return fetched.failure;
     const { payload, signature, parsed } = fetched.data;
 

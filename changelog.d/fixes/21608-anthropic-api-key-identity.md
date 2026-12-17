@@ -1,1 +1,0 @@
-- **fix(anthropic):** Official API-key requests no longer send the Claude Code identity preamble or its beta header. (thanks @mj10612, @IEatCodeDaily, @zierocode)

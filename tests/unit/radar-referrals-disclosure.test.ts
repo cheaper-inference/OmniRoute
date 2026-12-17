@@ -83,6 +83,7 @@ test("the referrals accessor drops campaigns at and after expiry and preserves d
   );
   const result = getRadarReferrals({
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => ({
       generatedAt: NOW,
       fetchedAt: NOW,

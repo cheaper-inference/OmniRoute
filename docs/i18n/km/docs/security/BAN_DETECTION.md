@@ -22,9 +22,9 @@ OmniRoute ស្កេនការឆ្លើយតបកំហុសពី ups
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) និងសម្រាប់
 សាខា 403 ដែលប្រើប្រាស់វា។
 
-## ពាក្យគន្លឹះដែលមានស្រាប់
+## ពាក្យគន្លឹះដែលភ្ជាប់មកជាមួយ
 
-ខ្សែអក្សររងទាំង 7 នេះតែងតែត្រូវបានអនុវត្ត (មិនប្រកាន់អក្សរធំតូច) ដោយមិនគិតពីបញ្ជីផ្ទាល់ខ្លួនណាមួយឡើយ៖
+ខ្សែរងទាំង 7 នេះតែងតែអនុវត្ត (មិនប្រកាន់អក្សរតូចធំ) ដោយមិនគិតពីបញ្ជីផ្ទាល់ខ្លួនណាមួយឡើយ៖
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> បញ្ជីនេះវិវឌ្ឍទៅតាមការផ្លាស់ប្តូរពាក្យពេចន៍អំពីការហាមឃាត់របស់អ្នកផ្តល់សេវា។ ច្បាប់ចម្លង
-> ដែលជាឯកសារយោងផ្លូវការគឺ `ACCOUNT_DEACTIVATED_SIGNALS` នៅក្នុង `open-sse/services/accountFallback.ts`;
-> សូមចាត់ទុកប្លុកខាងលើជារូបថតមួយនៃស្ថានភាពបច្ចុប្បន្ន។
+> បញ្ជីនេះវិវត្តន៍នៅពេលដែលអ្នកផ្តល់សេវាផ្លាស់ប្តូរពាក្យហាមឃាត់របស់ពួកគេ។ ច្បាប់ចម្លងអនុញ្ញាតគឺ `ACCOUNT_DEACTIVATED_SIGNALS` ក្នុង `open-sse/services/accountFallback.ts`; ចាត់ទុកប្លុកខាងលើជារូបថត។
 
-### មិនមែនជាការហាមឃាត់៖ សារជំរុញឱ្យផ្ទៀងផ្ទាត់ដែលប្រតិបត្តិករអាចចាត់វិធានការបាន
+### មិនមែនជាការហាមឃាត់៖ ការបញ្ជាក់ដែលអាចប្រតិបត្តិការបានជំរុញឱ្យមានសកម្មភាព
 
-`verify your account to continue` **ធ្លាប់ស្ថិតនៅ** ក្នុងបញ្ជីខាងលើ។ វាមិនមែនជាសញ្ញានៃការហាមឃាត់ទេ
-ហើយឥឡូវស្ថិតនៅក្នុង `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ដែលចាត់ថ្នាក់ជា
-`PROJECT_ROUTE_ERROR` ដែលអាចស្ដារឡើងវិញបាន ជាជាងបញ្ចប់ការតភ្ជាប់ជាអចិន្ត្រៃយ៍។
+`verify your account to continue`** ធ្លាប់ជា** នៅក្នុងបញ្ជីខាងលើ។ វាមិនមែនជាសញ្ញាហាមប្រាមទេ ហើយឥឡូវនេះរស់នៅក្នុង `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ដែលចាត់ថ្នាក់ជា `PROJECT_ROUTE_ERROR` ដែលអាចសង្គ្រោះបាន ជាជាងការបញ្ចប់ការតភ្ជាប់។
 
-Google Cloud Code / Antigravity ត្រឡប់វាមកជា `403 VALIDATION_REQUIRED`។ វា
-**ជាបណ្ដោះអាសន្ន ហើយកើតឡើងលើគណនីដែលមានសុខភាពល្អ និងមានកូតាពេញលេញ** — ដោយផ្អែកលើការវាស់វែងក្នុង
-ការដាក់ឱ្យប្រើប្រាស់ជាក់ស្តែង (2026-09-25, `proxy_logs`)៖ ការតភ្ជាប់ Antigravity មួយបានត្រឡប់
-403 ទាំងនេះចំនួន 33 ដងក្នុងរយៈពេល 10 នាទី ហើយនៅតែ `active` ខណៈដែលការតភ្ជាប់មួយទៀតដែលមាន
-កូតា 100 % នៅក្នុងចន្លោះពេលទាំង 17 ត្រូវបានហាមឃាត់ជាអចិន្ត្រៃយ៍ដោយសារតែសារនេះត្រឹមតែ **មួយ** ដង។ ភាពខុសគ្នាតែមួយគត់
-គឺការសាកល្បងណាមួយដែលចៃដន្យត្រូវបានបម្រើ។
+Google Cloud Code / Antigravity ត្រឡប់វាជា `403 VALIDATION_REQUIRED`។ វាគឺ** បណ្តោះអាសន្ន និងដំណើរការលើគណនីដែលមានសុខភាពល្អ និងពេញលេញ** — បានវាស់វែងនៅលើការដាក់ពង្រាយបន្តផ្ទាល់ (2026-09-25, `proxy_logs`): ការតភ្ជាប់ Antigravity មួយបានត្រឡប់មកវិញ 33 នៃ 403s ទាំងនេះក្នុងរយៈពេល 10 នាទី ហើយនៅ `active` ខណៈពេលដែលការតភ្ជាប់បងប្អូនបង្កើតដែលកាន់ 100% នៃកូតារបស់វានៅលើបង្អួចទាំង 17 ត្រូវបានហាមឃាត់ជាអចិន្ត្រៃយ៍ដោយ** នៅលីវ** មួយ។ ភាពខុសគ្នាតែមួយគត់គឺការប៉ុនប៉ងដែលបានកើតឡើងដើម្បីបម្រើ។
 
-ការបែងចែកនេះមានសារៈសំខាន់ ពីព្រោះការផ្គូផ្គងដែលបញ្ចប់ជាអចិន្ត្រៃយ៍គឺ `permanent: true` (រយៈពេលរង់ចាំ 1 ឆ្នាំ
-និងមិនស្ដារឡើងវិញដោយស្វ័យប្រវត្តិទេ) ខណៈដែលប្រតិបត្តិករអាចដោះស្រាយសារជំរុញឱ្យផ្ទៀងផ្ទាត់នៅក្នុងកម្មវិធីរុករក។
-ការរក្សាឃ្លានេះក្នុងបញ្ជីហាមឃាត់ក៏បានធ្វើឱ្យសាខា cloud-code 403 ដែលអាចស្ដារឡើងវិញបាននៅក្នុង
-`classifyProviderError` មិនអាចចូលដំណើរការបានសម្រាប់ពាក្យពេចន៍នេះ ពីព្រោះ `accountDeactivated` ត្រូវបាន
-វាយតម្លៃមុន — ដូច្នេះ ការស្ដារផ្លូវគម្រោងដែលបានបន្ថែមសម្រាប់ Gemini Code Assist នៅក្នុង
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) និង
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) មិនអាចដំណើរការបានឡើយ។
+ភាពខុសគ្នាគឺសំខាន់ព្រោះការផ្គូផ្គងស្ថានីយគឺ `permanent: true` (ត្រជាក់រយៈពេល 1 ឆ្នាំ មិនដែលងើបឡើងវិញដោយស្វ័យប្រវត្តិទេ) ចំណែកឯប្រតិបត្តិករសម្អាតប្រអប់បញ្ចូលការផ្ទៀងផ្ទាត់នៅក្នុងកម្មវិធីរុករក។ ការរក្សាឃ្លានៅក្នុងបញ្ជីហាមឃាត់ក៏បានធ្វើឱ្យសាខា cloud-code 403 ដែលអាចទាញយកមកវិញបានក្នុង `classifyProviderError` មិនអាចទៅដល់បានសម្រាប់ពាក្យនេះទេ ព្រោះ `accountDeactivated` ត្រូវបានវាយតម្លៃ — ដំបូង ដូច្នេះការស្ដារផ្លូវគម្រោងដែលបានបន្ថែមសម្រាប់ Gemini Code Assist ក្នុង [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) និង [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) មិនអាចដំណើរការបានទេ។
 
-តារាងសញ្ញាចំនួនបីដែលនៅជាប់គ្នា និង **ដាច់ដោយឡែកពីគ្នា** ខាងក្រោម _មិនមែន_ ជាផ្នែកនៃការរកឃើញពាក្យគន្លឹះហាមឃាត់ទេ៖
+បីជាប់គ្នា,** ដាច់ដោយឡែក** តារាងសញ្ញាគឺ _not_ ផ្នែកនៃការរកឃើញពាក្យគន្លឹះហាមឃាត់៖
 
-- `CREDITS_EXHAUSTED_SIGNALS` — វិក្កយបត្រ/កូតាត្រូវបានប្រើអស់ (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` ដែលបញ្ចប់ជាអចិន្ត្រៃយ៍។
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **មិនបញ្ចប់ជាអចិន្ត្រៃយ៍**; ការធ្វើ token refresh អាចស្ដារឡើងវិញបាន។
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **មិនបញ្ចប់ជាអចិន្ត្រៃយ៍**; ប្រតិបត្តិករត្រូវតែ
-  ផ្ទៀងផ្ទាត់គណនីឡើងវិញនៅខាងប្រភព។ ស្ថិតនៅក្នុង `open-sse/services/errorClassifier.ts`
-  (ពីរផ្សេងទៀតស្ថិតនៅក្នុង `accountFallback.ts`)។ សូមមើលផ្នែកខាងលើ។
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota depleted (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → ស្ថានីយ `credits_exhausted`
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** មិនមែនស្ថានីយ** ; ការធ្វើឱ្យស្រស់សញ្ញាសម្ងាត់អាចងើបឡើងវិញ។
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** មិនមែនស្ថានីយ** ; ប្រតិបត្តិករត្រូវផ្ទៀងផ្ទាត់គណនីឡើងវិញ។ រស់នៅក្នុង `open-sse/services/errorClassifier.ts` (ពីរនាក់ទៀតរស់នៅក្នុង `accountFallback.ts`) ។ សូមមើលផ្នែកខាងលើ។
 
-ចំណាំ៖ ឃ្លាបណ្ដោះអាសន្នដែលជួបប្រទះជាទូទៅ ដូចជា **`rate limit`** / `429` ត្រូវបានដោះស្រាយដោយ
-ផ្លូវ rate-limit / connection-cooldown ហើយ **មិនមែន** ជាសញ្ញានៃការហាមឃាត់ទេ។
+ចំណាំ៖ ឃ្លាអន្តរកាលទូទៅដូចជា**`rate limit`** / `429` ត្រូវបានគ្រប់គ្រងដោយ rate-limit/connection-cooldown path and are** ទេ។** សញ្ញាហាមឃាត់។
 
-## លំហូរនៃការរកឃើញ
+## លំហូររាវរក
 
 ```
-ការឆ្លើយតបកំហុសពី upstream
-  → បម្លែង body ទៅជាខ្សែអក្សរ + អក្សរតូច
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [ការផ្គូផ្គងខ្សែអក្សររង]
-  → ផ្គូផ្គងឬ?
-      → testStatus របស់ការតភ្ជាប់ = "banned"      (ជាអចិន្ត្រៃយ៍ — ផ្អាក 1 ឆ្នាំ មិនដែលស្ដារដោយស្វ័យប្រវត្តិ)
-      → ប្រសិនបើការកំណត់ `autoDisableBannedAccounts` បើក ហើយ `autoDisableBannedScope`
-        រួមបញ្ចូលការតភ្ជាប់នេះ (`all` ឬ `subscription` សម្រាប់ OAuth/cookie/session)
-        → កំណត់ isActive = false ផងដែរ។ API keys ដែលបង់ប្រាក់ជាមុននៅតែសកម្ម នៅពេលវិសាលភាពគឺ
-        `subscription`។
-      → ការតភ្ជាប់ត្រូវបានរំលងអំឡុងពេលជ្រើសរើសគណនី (ស្ថានភាព QUOTA_BLOCKING រួមបញ្ចូលគ្នា)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- ការផ្គូផ្គងគឺជាការស្វែងរក **ខ្សែអក្សររងដោយមិនប្រកាន់អក្សរធំតូច** នៅក្នុង **body** នៃការឆ្លើយតប
-  (`isAccountDeactivated`, `accountFallback.ts`)។
-- ការកំណត់ជាស្ថានភាពបញ្ចប់ `banned` ជាអចិន្ត្រៃយ៍កើតឡើងនៅពេល body មានសញ្ញាហាមឃាត់នៅ **គ្រប់
-  HTTP status** (តាមរយៈ `markAccountUnavailable` → `checkFallbackError`)។ ស្លាក
-  **`deactivated`** ដែលមានវិសាលភាពចង្អៀតជាង (`isActive=false` នៅពេលការតភ្ជាប់គ្មាន
-  API keys បម្រុង) ត្រូវបានសរសេរដោយផ្លូវ inline `chatCore.ts` លើ **HTTP 401 / 403**
-  (ចាត់ថ្នាក់តាមរយៈ `classifyProviderError` → `ACCOUNT_DEACTIVATED`)។ សូមកត់សម្គាល់ថា
-  ផ្លូវ `markAccountUnavailable()` សរសេរស្ថានភាពបញ្ចប់_ផ្សេងមួយ_ —
-  **`expired`** — សម្រាប់សញ្ញា `ACCOUNT_DEACTIVATED` ដូចគ្នា (តាមរយៈ
-  `resolveTerminalConnectionStatus`) ដូច្នេះការហាមឃាត់ដូចគ្នាអាចបង្ហាញជា
-  `deactivated` ឬ `expired` អាស្រ័យលើផ្លូវណាមួយដែលបានដោះស្រាយការឆ្លើយតប។ (មតិយោបល់ក្នុង
-  កូដចាស់សរសេរថា "នៅពេល body របស់ 401 មានខ្សែអក្សរទាំងនេះ" — ដែលពិពណ៌នាឥរិយាបថបច្ចុប្បន្ន
-  មិនបានពេញលេញ។)
-- ការតភ្ជាប់ `banned` ត្រូវបានដកចេញពីការជ្រើសរើសនៅគ្រប់កន្លែងដែលស្ថានភាពបញ្ចប់
-  ត្រូវបានត្រង (`isTerminalConnectionStatus`, `QUOTA_BLOCKING_CONNECTION_STATUSES` រួមបញ្ចូលគ្នា)។
+- ការប្រកួតគឺ ក** ខ្សែអក្សររងដែលមិនប្រកាន់អក្សរតូចធំ** ស្វែងរកការឆ្លើយតប** រាងកាយ** (`isAccountDeactivated`, `accountFallback.ts`) ។
+- ការបញ្ចប់ `banned` ជាអចិន្ត្រៃយ៍នឹងឆេះនៅលើតួសញ្ញាហាមឃាត់នៅស្ថានភាព HTTP ណាមួយ។** លើកលែងតែ 408, 429 និង 5xx** (ស្ថានភាពបណ្តោះអាសន្នដែលគ្រាន់តែដកស្រង់ឃ្លាហាមឃាត់មិនមែនជាការហាមឃាត់) តាមរយៈ `markAccountUnavailable` → `checkFallbackError`។ តូចចង្អៀត**`deactivated`** ស្លាក (`isActive=false` នៅពេលដែលការតភ្ជាប់មិនមានគ្រាប់ចុច API ទំនេរ) ត្រូវបានសរសេរដោយផ្លូវ `chatCore.ts` ខាងក្នុង**HTTP 401/403** (ចាត់ថ្នាក់តាមរយៈ `classifyProviderError` → `ACCOUNT_DEACTIVATED`) ។ ចំណាំផ្លូវ `markAccountUnavailable()` សរសេរស្ថានភាពស្ថានីយ _different_ —**`expired`** — សម្រាប់សញ្ញា `ACCOUNT_DEACTIVATED` ដូចគ្នា (តាមរយៈ `resolveTerminalConnectionStatus`) ដូច្នេះការហាមឃាត់ដូចគ្នាអាចលេចចេញជា `deactivated` ឬ `expired` អាស្រ័យលើផ្លូវណាដែលគ្រប់គ្រងការឆ្លើយតប។ (សេចក្តីអធិប្បាយកូដចាស់និយាយថា "នៅពេលដែលតួ 401 មានខ្សែអក្សរទាំងនេះ" — ដែលបង្ហាញពីអាកប្បកិរិយាបច្ចុប្បន្ន។ )
+- ការភ្ជាប់ `banned` ត្រូវបានដកចេញពីការជ្រើសរើសគ្រប់ទីកន្លែងដែលស្ថានភាពស្ថានីយត្រូវបានត្រង (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)។
 
 ## វិសាលភាព — provider ណាខ្លះត្រូវបានស្កេន
 
