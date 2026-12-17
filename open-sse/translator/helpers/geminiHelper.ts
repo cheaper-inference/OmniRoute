@@ -1048,6 +1048,20 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/**
+ * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
+ * legal answer" signal as a null union branch. Record it as `nullable: true` before
+ * convertEnumValuesToStrings drops the null.
+ */
+function markNullableEnums(obj: unknown): void {
+  if (!obj || typeof obj !== "object") return;
+  const record = obj as JsonRecord;
+  if (Array.isArray(record.enum) && record.enum.includes(null)) record.nullable = true;
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object") markNullableEnums(value);
+  }
+}
+
 /** Property Phase 6 adds to an empty object schema (stripped again by geminiPlaceholderArgs.ts). */
 export const GEMINI_PLACEHOLDER_KEY = "reason";
 export const GEMINI_PLACEHOLDER_SCHEMA = Object.freeze({
@@ -1092,6 +1106,7 @@ export function cleanJSONSchemaForAntigravity(
   // first — flattenAnyOfOneOf would otherwise keep only the first literal.
   mergeLiteralUnions(cleaned, { nullable: options.preserveNullable === true, location });
   convertConstToEnum(cleaned);
+  if (options.preserveNullable) markNullableEnums(cleaned);
   convertEnumValuesToStrings(cleaned);
 
   // Phase 1b: response schemas only — record nullability while the union
