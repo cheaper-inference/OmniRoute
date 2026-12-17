@@ -1,1 +1,0 @@
-- **fix(api):** A stored connection test of any provider now writes its verdict only to the key it probed: a key saved while the probe is in flight gives an inconclusive `connection_changed` result and no health write, as Kimi Coding already did ([#23146](https://github.com/cheaper-inference/OmniRoute/issues/23146)) — thanks @gaurav0107
