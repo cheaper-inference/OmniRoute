@@ -8,9 +8,22 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pii-wiring-"));
+const priorDataDir = process.env.DATA_DIR;
+const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pii-wiring-"));
+process.env.DATA_DIR = testDataDir;
+test.after(async () => {
+  const { closeDbInstance } = await import("../../src/lib/db/core.ts");
+  try {
+    closeDbInstance();
+  } finally {
+    if (priorDataDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = priorDataDir;
+    await fs.promises.rm(testDataDir, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
 
 const { RequestTokenVault, runWithTokenVault } = await import("../../open-sse/utils/piiTokenVault.ts");
+const { captureHostPiiCacheInput } = await import("../../src/lib/pii/captureExactCacheInput.ts");
 const wiring = await import("../../open-sse/handlers/chatCore/piiExactCache.ts");
 
 const SECRET = "0123456789abcdef0123456789abcdef";
@@ -52,7 +65,7 @@ const approved = [{
 
 function readArgs(overrides: Record<string, unknown> = {}) {
   const input = { model: "m", messages: [{ role: "user", content: `contact ${EMAIL}` }] };
-  wiring.capturePiiCacheInput(input);
+  captureHostPiiCacheInput(input);
   return {
     stream: false,
     piiTokensMinted: true,
@@ -256,3 +269,16 @@ for (const shape of [
     });
   });
 }
+
+test("disposed vault keeps mint history without exposing mappings", async () => {
+  const { hasMintedPiiTokens, getActiveRequestTokenVault } =
+    await import("../../open-sse/utils/piiTokenVault.ts");
+  const vault = new RequestTokenVault();
+  runWithTokenVault(vault, () => {
+    assert.equal(hasMintedPiiTokens(), false);
+    assert.ok(vault.tokenize("email", EMAIL));
+    vault.dispose();
+    assert.equal(hasMintedPiiTokens(), true);
+    assert.equal(getActiveRequestTokenVault(), undefined);
+  });
+});

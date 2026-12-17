@@ -24,17 +24,12 @@
  */
 import { createHmac } from "node:crypto";
 import { z } from "zod";
-import type { GuardrailExecutionResult } from "@/lib/guardrails/base";
 import {
   getActiveRequestTokenVault,
   isDeterministicPiiModeActive,
   PII_TOKEN_PATTERN,
   type RequestTokenVault,
 } from "../../utils/piiTokenVault.ts";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { getPiiResponseMode, sanitizePII } from "@/lib/piiSanitizer";
-import { isTruncatedCompletion } from "@/lib/semanticCache";
-import { getPiiSettings } from "@/lib/db/piiSettings";
 
 export const PII_EXACT_CACHE_VERSION = "pii-exact-v1";
 
@@ -53,7 +48,11 @@ export interface PiiCacheEntry {
     object?: string;
     created?: number;
     model?: string;
-    choices: Array<{ index: number; message: { role: string; content: string }; finish_reason: string }>;
+    choices: Array<{
+      index: number;
+      message: { role: string; content: string };
+      finish_reason: string;
+    }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
   };
   /** Tokens the cache asserts were all minted inbound by the originating request. */
@@ -89,9 +88,7 @@ export function isPiiExactCacheEnabled(): boolean {
  * response caches (idempotency, legacy exact, semantic/vector) but keep the lock.
  */
 export type PiiCacheAdmission =
-  | { kind: "not-masked" }
-  | { kind: "bypass-all" }
-  | { kind: "eligible"; generation: number };
+  { kind: "not-masked" } | { kind: "bypass-all" } | { kind: "eligible"; generation: number };
 
 export function classifyPiiRequest(args: {
   piiTokensMinted: boolean;
@@ -115,10 +112,18 @@ export function buildPiiCacheKey(input: PiiCacheKeyInput, generation: number): s
   if (!input.authScope || !input.responseContract || !input.preRedactionCanonical) return null;
   // A tuple preserves field boundaries even when an identity contains a delimiter.
   const digest = createHmac("sha256", input.fingerprintSecret)
-    .update(JSON.stringify([
-      PII_EXACT_CACHE_VERSION, generation, input.callerId, input.authScope,
-      input.responseContract, input.policyVersion, input.preRedactionCanonical, input.maskedCanonical,
-    ]))
+    .update(
+      JSON.stringify([
+        PII_EXACT_CACHE_VERSION,
+        generation,
+        input.callerId,
+        input.authScope,
+        input.responseContract,
+        input.policyVersion,
+        input.preRedactionCanonical,
+        input.maskedCanonical,
+      ])
+    )
     .digest("hex");
   return `${PII_EXACT_CACHE_VERSION}:${digest}`;
 }
@@ -133,7 +138,12 @@ export class PiiExactCache {
   readonly #now: () => number;
   hits = 0;
 
-  constructor({ maxEntries = 256, maxEntryBytes = 64 * 1024, ttlMs = 300_000, now = Date.now } = {}) {
+  constructor({
+    maxEntries = 256,
+    maxEntryBytes = 64 * 1024,
+    ttlMs = 300_000,
+    now = Date.now,
+  } = {}) {
     if (![maxEntries, maxEntryBytes, ttlMs].every((n) => Number.isSafeInteger(n) && n > 0)) {
       throw new RangeError("Invalid cache limits");
     }
@@ -173,7 +183,8 @@ export class PiiExactCache {
     entry: Omit<PiiCacheEntry, "version" | "generation" | "createdAt">
   ): boolean {
     if (admissionGeneration !== this.#generation) return false;
-    if (Buffer.byteLength(key) + Buffer.byteLength(JSON.stringify(entry)) > this.#maxEntryBytes) return false;
+    if (Buffer.byteLength(key) + Buffer.byteLength(JSON.stringify(entry)) > this.#maxEntryBytes)
+      return false;
     this.#store.delete(key);
     if (this.#store.size >= this.#maxEntries) {
       const oldest = this.#store.keys().next();
@@ -190,10 +201,17 @@ export class PiiExactCache {
 
   #read(key: string, vault: RequestTokenVault) {
     const entry = this.#current(key);
-    if (entry && entry.generation === this.#generation && entry.version === PII_EXACT_CACHE_VERSION) {
+    if (
+      entry &&
+      entry.generation === this.#generation &&
+      entry.version === PII_EXACT_CACHE_VERSION
+    ) {
       const content = entry.response.choices[0]?.message.content;
-      if (entry.response.choices.length === 1 && typeof content === "string" &&
-          allTokensInbound(content, new Set(entry.inboundTokens))) {
+      if (
+        entry.response.choices.length === 1 &&
+        typeof content === "string" &&
+        allTokensInbound(content, new Set(entry.inboundTokens))
+      ) {
         const text = restoreContent(content, vault);
         if (text !== null) {
           this.hits++;
@@ -204,7 +222,10 @@ export class PiiExactCache {
     return null;
   }
 
-  lookup(key: string, vault: RequestTokenVault): { status: "hit"; text: string } | { status: "miss" } {
+  lookup(
+    key: string,
+    vault: RequestTokenVault
+  ): { status: "hit"; text: string } | { status: "miss" } {
     const hit = this.#read(key, vault);
     return hit ? { status: "hit", text: hit.text } : { status: "miss" };
   }
@@ -257,12 +278,43 @@ export { getActiveRequestTokenVault };
 
 // Bind the complete input before pre-call masking. Only a keyed digest survives;
 // neither the log copy nor a later masked body can substitute for this step.
-const inputFingerprints = new WeakMap<RequestTokenVault, string>();
+export interface PiiCacheHostPolicy {
+  version(): string | null;
+  credentialRedactionEnabled(): Promise<boolean>;
+  isSensitiveIdentifier(value: string): boolean;
+  isTruncatedCompletion(value: unknown): boolean;
+  requiresExclusiveLease(key: { scopes?: readonly string[] | null } | null | undefined): boolean;
+}
 
-export function capturePiiCacheInput(body: unknown): void {
+type CacheGuardrailResult = {
+  guardrail: string;
+  stage: string;
+  skipped?: boolean;
+  blocked?: boolean;
+  modified?: boolean;
+  error?: unknown;
+};
+
+const inputFingerprints = new WeakMap<RequestTokenVault, string>();
+const hostPolicyByVault = new WeakMap<RequestTokenVault, PiiCacheHostPolicy>();
+
+function currentHostPolicy(): PiiCacheHostPolicy | undefined {
+  const vault = getActiveRequestTokenVault();
+  return vault ? hostPolicyByVault.get(vault) : undefined;
+}
+
+export function piiCacheLeasePolicyMatches(
+  key: { scopes?: readonly string[] | null } | null | undefined,
+  managesLease: boolean
+): boolean {
+  return currentHostPolicy()?.requiresExclusiveLease(key) === managesLease;
+}
+
+export function capturePiiCacheInput(body: unknown, policy: PiiCacheHostPolicy): void {
   const vault = getActiveRequestTokenVault();
   if (!vault) return;
   inputFingerprints.delete(vault);
+  hostPolicyByVault.delete(vault);
   piiCacheContextByVault.delete(vault);
   const secret = process.env.PII_TOKEN_SECRET;
   if (!secret || !isPiiExactCacheEnabled() || !isDeterministicPiiModeActive() || !body) return;
@@ -271,14 +323,35 @@ export function capturePiiCacheInput(body: unknown): void {
     .update(JSON.stringify(body))
     .digest("hex");
   inputFingerprints.set(vault, digest);
+  hostPolicyByVault.set(vault, policy);
+}
+
+/**
+ * This slice does not replay current post-call hooks. A configured credential
+ * masker, or an unreadable settings snapshot, must keep the request on the live path.
+ */
+export async function piiExactCacheAllowsCurrentOutputPolicy(): Promise<boolean> {
+  try {
+    return (await currentHostPolicy()?.credentialRedactionEnabled()) === false;
+  } catch {
+    return false;
+  }
+}
+
+export function piiCacheHeaderContext(headers: Record<string, string> | null | undefined): string {
+  // Do not log/store this string. It is consumed only by the keyed digest.
+  return JSON.stringify(
+    Object.entries(headers ?? {})
+      .map(([name, value], i) => [name.toLowerCase(), value, i] as const)
+      .sort(([left, , l], [right, , r]) => (left < right ? -1 : left > right ? 1 : l - r))
+      .map(([name, value]) => [name, value])
+  );
 }
 
 function currentPiiPolicy(): string | null {
-  if (!isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION") || getPiiResponseMode() !== "redact") {
-    return null;
-  }
   try {
-    return JSON.stringify([PII_EXACT_CACHE_VERSION, process.env.PII_TOKEN_SCOPE, getPiiSettings()]);
+    const version = currentHostPolicy()?.version();
+    return version ? JSON.stringify([PII_EXACT_CACHE_VERSION, version]) : null;
   } catch {
     // A rules lookup failure cannot establish compatibility with any cached answer.
     return null;
@@ -321,7 +394,9 @@ export function discardPiiCacheWrite(): void {
 export function setPiiCacheContext(vault: RequestTokenVault, ctx: PiiCacheRequestContext): void {
   piiCacheContextByVault.set(vault, ctx);
 }
-export function getPiiCacheContext(vault: RequestTokenVault | undefined): PiiCacheRequestContext | undefined {
+export function getPiiCacheContext(
+  vault: RequestTokenVault | undefined
+): PiiCacheRequestContext | undefined {
   return vault ? piiCacheContextByVault.get(vault) : undefined;
 }
 
@@ -333,7 +408,7 @@ export function getPiiCacheContext(vault: RequestTokenVault | undefined): PiiCac
  * On eligibility, also records the request-scoped context (key + generation + frozen inbound set)
  * for the write. Masked-but-not-eligible requests return null AND must skip every other cache.
  */
-export function attemptPiiCacheRead(args: {
+type PiiCacheReadArgs = {
   stream: boolean;
   piiTokensMinted: boolean;
   maskedBody: unknown;
@@ -342,16 +417,28 @@ export function attemptPiiCacheRead(args: {
   model: string;
   endpoint: string;
   connectionId: string | null;
+  headerContext?: readonly [string, string];
   lease: { leaseOwnerId: string; generation: number } | null;
-}): { success: true; response: Response } | null {
-  const vault = getActiveRequestTokenVault();
-  if (!vault) return null;
-  piiCacheContextByVault.delete(vault);
+};
+
+function readCacheIdentity(args: PiiCacheReadArgs, vault: RequestTokenVault) {
   if (args.stream || !args.piiTokensMinted || !args.connectionId || !args.callerId) return null;
   const fingerprint = inputFingerprints.get(vault);
   if (!fingerprint || !vault.matchesDeterministicPolicy) return null;
   const policyVersion = currentPiiPolicy();
   if (!policyVersion) return null;
+  return { fingerprint, policyVersion, callerId: args.callerId };
+}
+
+export function attemptPiiCacheRead(
+  args: PiiCacheReadArgs
+): { success: true; response: Response; maskedResponse: PiiCacheEntry["response"] } | null {
+  const vault = getActiveRequestTokenVault();
+  if (!vault) return null;
+  piiCacheContextByVault.delete(vault);
+  const identity = readCacheIdentity(args, vault);
+  if (!identity) return null;
+  const { fingerprint, policyVersion, callerId } = identity;
   const backend = getSharedPiiExactCache();
   const generation = backend.generation;
   const admission = classifyPiiRequest({
@@ -369,8 +456,13 @@ export function attemptPiiCacheRead(args: {
       fingerprintSecret: process.env.PII_TOKEN_SECRET ?? "",
       preRedactionCanonical: fingerprint,
       maskedCanonical: JSON.stringify(args.maskedBody),
-      callerId: args.callerId,
-      authScope: JSON.stringify([args.connectionId, args.lease?.leaseOwnerId, args.lease?.generation]),
+      callerId,
+      authScope: JSON.stringify([
+        args.connectionId,
+        args.lease?.leaseOwnerId,
+        args.lease?.generation,
+        args.headerContext,
+      ]),
       responseContract: JSON.stringify([args.endpoint, args.provider, args.model, "single-text"]),
       policyVersion,
     },
@@ -379,11 +471,17 @@ export function attemptPiiCacheRead(args: {
   if (!key) return null;
   const masked = backend.lookupMasked(key, vault);
   if (!masked) {
-    setPiiCacheContext(vault, { key, generation, policyVersion, inboundTokens: freezeInboundTokens(vault) });
+    setPiiCacheContext(vault, {
+      key,
+      generation,
+      policyVersion,
+      inboundTokens: freezeInboundTokens(vault),
+    });
     return null;
   }
   return {
     success: true,
+    maskedResponse: masked,
     response: new Response(JSON.stringify(masked), {
       status: 200,
       headers: { "Content-Type": "application/json", "X-OmniRoute-Pii-Exact-Cache": "hit" },
@@ -392,9 +490,12 @@ export function attemptPiiCacheRead(args: {
 }
 
 // Response masking skips identifiers. Only message content is eligible for token restoration.
-const cacheIdentifier = z.string().refine(
-  (value) => !value.includes("<<PII_") && sanitizePII(value).detections.length === 0
-);
+const cacheIdentifier = z
+  .string()
+  .refine(
+    (value) =>
+      !value.includes("<<PII_") && currentHostPolicy()?.isSensitiveIdentifier(value) === false
+  );
 
 // Parse the client-facing copy; never persist arbitrary nested usage or tool metadata.
 const textCompletion = z.object({
@@ -402,39 +503,59 @@ const textCompletion = z.object({
   object: z.literal("chat.completion").optional(),
   model: cacheIdentifier.optional(),
   created: z.number().optional(),
-  usage: z.object({
-    prompt_tokens: z.number().optional(),
-    completion_tokens: z.number().optional(),
-    total_tokens: z.number().optional(),
-  }).optional(),
-  choices: z.array(z.object({
-    index: z.literal(0),
-    finish_reason: z.literal("stop"),
-    message: z.strictObject({ role: z.literal("assistant"), content: z.string() }),
-  })).length(1),
+  usage: z
+    .object({
+      prompt_tokens: z.number().optional(),
+      completion_tokens: z.number().optional(),
+      total_tokens: z.number().optional(),
+    })
+    .optional(),
+  choices: z
+    .array(
+      z.object({
+        index: z.literal(0),
+        finish_reason: z.literal("stop"),
+        logprobs: z.null().optional(),
+        message: z.strictObject({ role: z.literal("assistant"), content: z.string() }),
+      })
+    )
+    .length(1),
 });
 
 // A configured guardrail can still be disabled per request, or fail open. A response
 // rewrite (including irreversible masking of a new value) is outside this slice.
-function approvedResponse(results: readonly GuardrailExecutionResult[]) {
-  return results.some((row) => row.guardrail === "pii-masker") &&
-    results.every((row) => row.stage === "post" && row.skipped === false &&
-      row.blocked === false && row.error === undefined && row.modified === false);
+function approvedResponse(results: readonly CacheGuardrailResult[]) {
+  return (
+    results.some((row) => row.guardrail === "pii-masker") &&
+    results.every(
+      (row) =>
+        row.stage === "post" &&
+        row.skipped === false &&
+        row.blocked === false &&
+        row.error === undefined &&
+        row.modified === false
+    )
+  );
 }
 
 export function attemptPiiCacheWrite(args: {
   stream: boolean;
   translatedResponse: unknown;
-  results: readonly GuardrailExecutionResult[];
+  results: readonly CacheGuardrailResult[];
 }): boolean {
   if (args.stream) return false;
   const vault = getActiveRequestTokenVault();
   const ctx = getPiiCacheContext(vault);
   if (!vault || !ctx) return false;
   piiCacheContextByVault.delete(vault);
-  if (!isPiiExactCacheEnabled() || !vault.matchesDeterministicPolicy || ctx.policyVersion !== currentPiiPolicy()) return false;
+  if (
+    !isPiiExactCacheEnabled() ||
+    !vault.matchesDeterministicPolicy ||
+    ctx.policyVersion !== currentPiiPolicy()
+  )
+    return false;
   if (!approvedResponse(args.results)) return false;
-  if (isTruncatedCompletion(args.translatedResponse)) return false;
+  if (currentHostPolicy()?.isTruncatedCompletion(args.translatedResponse) !== false) return false;
   const parsed = textCompletion.safeParse(args.translatedResponse);
   if (!parsed.success) return false;
   const response = parsed.data;

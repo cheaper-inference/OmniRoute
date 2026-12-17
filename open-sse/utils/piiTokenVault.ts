@@ -200,8 +200,13 @@ export class RequestTokenVault {
 
   /** Cache eligibility follows the vault that actually minted the tokens. */
   get matchesDeterministicPolicy(): boolean {
-    return !this.#explicitNonce && this.#mode === "deterministic" && this.#secret !== null &&
-      this.#secret === getPiiTokenSecret() && this.#scope === getPiiTokenScope();
+    return (
+      !this.#explicitNonce &&
+      this.#mode === "deterministic" &&
+      this.#secret !== null &&
+      this.#secret === getPiiTokenSecret() &&
+      this.#scope === getPiiTokenScope()
+    );
   }
 
   get disposed(): boolean {
@@ -364,5 +369,5 @@ export function getActiveRequestTokenVault(): RequestTokenVault | undefined {
 export function hasMintedPiiTokens(): boolean {
   // Use the lifetime count, not the live map size: dispose() clears the maps at response end,
   // and the flag must still mean "this request minted tokens" afterwards.
-  return (getActiveRequestTokenVault()?.mintedTotal ?? 0) > 0;
+  return (requestVaultStorage.getStore()?.mintedTotal ?? 0) > 0;
 }

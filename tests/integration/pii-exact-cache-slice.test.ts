@@ -18,8 +18,9 @@ const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { RequestTokenVault, runWithTokenVault } = await import(
   "../../open-sse/utils/piiTokenVault.ts"
 );
-const { capturePiiCacheInput, getSharedPiiExactCache } = await import("../../open-sse/handlers/chatCore/piiExactCache.ts");
+const { getSharedPiiExactCache } = await import("../../open-sse/handlers/chatCore/piiExactCache.ts");
 
+const { captureHostPiiCacheInput } = await import("../../src/lib/pii/captureExactCacheInput.ts");
 const { buildClientRawRequest } = await import("../../src/sse/handlers/chat/clientRawRequest.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { invalidateMemorySettingsCache } = await import("../../src/lib/memory/settings.ts");
@@ -60,7 +61,7 @@ test.after(async () => {
 });
 
 function argsFor(body: unknown, connectionId: string, rawOriginal?: unknown, capture = true) {
-  if (capture) capturePiiCacheInput(rawOriginal ?? body);
+  if (capture) captureHostPiiCacheInput(rawOriginal ?? body);
   return {
     body,
     modelInfo: { provider, model },
@@ -474,20 +475,38 @@ async function exercise(marker: string) {
     requests.push(opts.body ?? "");
     return fakeUpstream(counter)(url, opts);
   }) as typeof fetch;
-  async function invoke(headers: Record<string, string> = noMemory, rawText = EMAIL, capture = true) {
+  async function invoke(
+    headers: Record<string, string> = noMemory,
+    rawText = EMAIL,
+    capture = true,
+    options: { logprobs?: boolean; requestedAlias?: string } = {}
+  ) {
     const v = new RequestTokenVault();
     const token = v.tokenize("email", EMAIL);
     assert.ok(token);
-    const body = { model, stream: false, messages: [{ role: "user", content: `${marker} ${token}` }] };
-    const raw = { ...body, messages: [{ role: "user", content: `${marker} ${rawText}` }] };
+    const body = {
+      model,
+      stream: false,
+      ...(options.logprobs !== undefined ? { logprobs: options.logprobs } : {}),
+      messages: [{ role: "user", content: `${marker} ${token}` }],
+    };
+    const raw = {
+      ...body,
+      model: options.requestedAlias ?? model,
+      messages: [{ role: "user", content: `${marker} ${rawText}` }],
+    };
     const request = new Request(endpoint, { headers });
     const clientRawRequest = buildClientRawRequest(request, raw);
     assert.equal(clientRawRequest.headers["x-omniroute-lease-owner"], undefined);
     const managedLease = request.headers.has("x-omniroute-lease-owner")
-      ? { apiKeyId: "caller-1", context: parseManagedLeaseRequestContext(request.headers) } : null;
+      ? { apiKeyId: "caller-1", context: parseManagedLeaseRequestContext(request.headers) }
+      : null;
     return runWithTokenVault(v, () => {
       const base = argsFor(body, c.id, raw, capture);
-      return handleChatCore({ ...base, clientRawRequest, managedLease,
+      return handleChatCore({
+        ...base,
+        clientRawRequest,
+        managedLease,
         apiKeyInfo: { ...base.apiKeyInfo, scopes: managedLease ? ["lease:exclusive"] : [] },
       });
     });
@@ -745,5 +764,155 @@ test("public chat handler masks, caches and restores ordinary authenticated text
       assert.equal((await scoped.json()).choices[0].message.content, `public ${EMAIL}`);
     }
     assert.equal(counter.calls, 4, "explicit sessions never consume the plain text entry");
+  });
+});
+
+test("turning on credential redaction cannot replay an older approval", async () => {
+  await withEnv({ ...active, CREDENTIAL_REDACTION_ENABLED: undefined }, async () => {
+    await memoryEnabled(false);
+    await updateSettings({ credentialRedactionEnabled: false });
+    try {
+      const { invoke, counter } = await exercise("credential-state-change");
+      assert.equal((await invoke()).success, true);
+      assert.equal((await invoke()).response.headers.get("x-omniroute-pii-exact-cache"), "hit");
+      assert.equal(counter.calls, 1);
+      await updateSettings({ credentialRedactionEnabled: true });
+      const result = await invoke();
+      assert.equal(result.success, true);
+      assert.equal(result.response.headers.get("x-omniroute-pii-exact-cache"), null);
+      assert.equal(counter.calls, 2);
+    } finally {
+      await updateSettings({ credentialRedactionEnabled: false });
+    }
+  });
+});
+
+test("effective header changes miss without losing same-context hits", async () => {
+  await withEnv(active, async () => {
+    await memoryEnabled(false);
+    const { invoke, counter } = await exercise("header-context-change");
+    const firstHeaders = { ...noMemory, "user-agent": "CacheContract/1" };
+    const nextHeaders = { ...noMemory, "user-agent": "CacheContract/2" };
+    assert.equal((await invoke(firstHeaders)).success, true);
+    assert.equal(
+      (await invoke(firstHeaders)).response.headers.get("x-omniroute-pii-exact-cache"),
+      "hit"
+    );
+    assert.equal(
+      (await invoke(nextHeaders)).response.headers.get("x-omniroute-pii-exact-cache"),
+      null
+    );
+    assert.equal(
+      (await invoke(nextHeaders)).response.headers.get("x-omniroute-pii-exact-cache"),
+      "hit"
+    );
+    assert.equal(counter.calls, 2);
+  });
+});
+
+test("requests asking for token probabilities always go upstream", async () => {
+  await withEnv(active, async () => {
+    await memoryEnabled(false);
+    const { invoke, counter } = await exercise("requested-logprobs");
+    for (let i = 0; i < 2; i++) {
+      const result = await invoke(noMemory, EMAIL, true, { logprobs: true });
+      assert.equal(result.success, true);
+      assert.equal(result.response.headers.get("x-omniroute-pii-exact-cache"), null);
+    }
+    assert.equal(counter.calls, 2);
+  });
+});
+
+test("cache hit echoes the current caller model without crediting the breaker or probe", async () => {
+  await withEnv(active, async () => {
+    await memoryEnabled(false);
+    await updateSettings({ echoRequestedModelName: false });
+    try {
+      const { invoke, counter } = await exercise("model-echo-change");
+      const options = { requestedAlias: "client-alias" };
+      const fresh = await invoke(noMemory, EMAIL, true, options);
+      assert.equal(fresh.success, true);
+      assert.equal((await fresh.response.json()).model, model);
+      await updateSettings({ echoRequestedModelName: true });
+      const replay = await invoke(noMemory, EMAIL, true, options);
+      assert.equal(replay.response.headers.get("x-omniroute-pii-exact-cache"), "hit");
+      assert.equal((await replay.response.json()).model, "client-alias");
+      assert.equal(counter.calls, 1);
+      const { classifyProviderBreakerResult } =
+        await import("../../src/sse/handlers/chatPredicates.ts");
+      const { classifyProviderProbeResult } =
+        await import("../../src/sse/handlers/providerProbeClassification.ts");
+      assert.equal(
+        classifyProviderBreakerResult({ ...fresh, status: 200 }, false, false),
+        "success"
+      );
+      assert.equal(
+        classifyProviderBreakerResult({ ...replay, status: 200 }, false, false),
+        "ignore"
+      );
+      assert.equal(classifyProviderProbeResult({ ...replay, status: 200 }, provider), "ignore");
+    } finally {
+      await updateSettings({ echoRequestedModelName: false });
+    }
+  });
+});
+
+test("provider preparation conflict keeps the same failure result with cache enabled", async () => {
+  await withEnv(active, async () => {
+    await memoryEnabled(false);
+    const customProvider = "openai-compatible-cache-conflict";
+    const { id } = await providersDb.createProviderConnection({
+      provider: customProvider,
+      apiKey: "test-key",
+      isActive: true,
+    });
+    const { setParamFilterConfig, deleteParamFilterConfig } =
+      await import("../../src/lib/db/paramFilters.ts");
+    const upstream = { calls: 0 };
+    globalThis.fetch = fakeUpstream(upstream) as typeof fetch;
+    setParamFilterConfig(customProvider, {
+      block: ["chat_template_kwargs"],
+      allow: [],
+      autoLearn: false,
+    });
+    async function run(enabled: string) {
+      const vault = new RequestTokenVault();
+      const token = vault.tokenize("email", EMAIL);
+      const body = {
+        model,
+        stream: false,
+        reasoning_effort: "none",
+        messages: [{ role: "user", content: `ordinary request ${token}` }],
+      };
+      let response: Response | undefined;
+      await withEnv({ PII_RESPONSE_CACHE_ENABLED: enabled }, async () => {
+        const result = await runWithTokenVault(vault, () => {
+          const args = argsFor(body, id);
+          return handleChatCore({
+            ...args,
+            modelInfo: { provider: customProvider, model },
+            credentials: {
+              ...args.credentials,
+              providerSpecificData: {
+                reasoningControl: "chat-template",
+                baseUrl: "http://127.0.0.1:9/v1",
+              },
+            },
+          });
+        });
+        assert.equal(result.success, false);
+        response = result.response;
+      });
+      assert.ok(response);
+      return { status: response.status, body: await response.json() };
+    }
+    try {
+      const live = await run("0");
+      assert.equal(live.status, 502);
+      assert.deepEqual(await run("1"), live);
+      assert.equal(upstream.calls, 0);
+    } finally {
+      deleteParamFilterConfig(customProvider);
+    }
   });
 });

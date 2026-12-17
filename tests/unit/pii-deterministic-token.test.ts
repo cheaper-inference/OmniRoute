@@ -30,7 +30,7 @@ function withEnv(env: Record<string, string | undefined>, fn: () => void): void 
   }
 }
 
-function tokenFor(value: string, scope?: string): string {
+function tokenFor(value: string, _scope?: string): string {
   const vault = new RequestTokenVault();
   const token = vault.tokenize("email", value);
   vault.dispose();

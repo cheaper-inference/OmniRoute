@@ -160,7 +160,7 @@ import {
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
-import { capturePiiCacheInput } from "@omniroute/open-sse/handlers/chatCore/piiExactCache.ts";
+import { captureHostPiiCacheInput } from "@/lib/pii/captureExactCacheInput";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
   resolveModelOrError,
@@ -1022,9 +1022,11 @@ async function handleAdmittedChat(
   // Auto-generated tracking IDs do not imply session-dependent input. Explicit
   // sessions do. Only fingerprint complete inputs, never the bounded log copy.
   const clientSessionId = resolveClientSessionId(request.headers, body);
-  const sessionDependent = externalSessionId || clientSessionId ||
+  const sessionDependent =
+    externalSessionId ||
+    clientSessionId ||
     (sessionAffinityKey && !sessionAffinityKey.startsWith("input:sha256:"));
-  capturePiiCacheInput(sessionDependent ? null : body);
+  captureHostPiiCacheInput(sessionDependent ? null : body);
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
     disabledGuardrails: resolveDisabledGuardrails({
@@ -2900,7 +2902,10 @@ async function handleSingleModelChat(
       // An in-pipeline account rotation rewrites refreshedCredentials, not credentials.
       const servedConnectionId = refreshedCredentials?.connectionId || credentials.connectionId;
       if (result.success) {
-        if (isCodexResponseCurrent(result.response, true)) {
+        if (
+          result.providerEvidence !== "cache-replay" &&
+          isCodexResponseCurrent(result.response, true)
+        ) {
           settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
           if (provider === "codex" && forceLiveComboTest === true) {
             const owner = readCodexQuotaOwner(servedConnectionId);

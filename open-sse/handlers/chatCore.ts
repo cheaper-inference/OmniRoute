@@ -168,7 +168,10 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import { executeProviderRequest as executeProviderRequestLeaf, prepareDispatchBody } from "./chatCore/executeProviderRequest.ts";
+import {
+  executeProviderRequest as executeProviderRequestLeaf,
+  prepareDispatchBody,
+} from "./chatCore/executeProviderRequest.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
   supportsMaxTokens,
@@ -357,8 +360,14 @@ import {
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
 import { getActiveRequestTokenVault, hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
-import { attemptPiiCacheRead, isPiiExactCacheEnabled, discardPiiCacheWrite } from "./chatCore/piiExactCache.ts";
-import { isExclusiveLeaseManagedKey } from "@/sse/services/leaseContext";
+import {
+  attemptPiiCacheRead,
+  discardPiiCacheWrite,
+  isPiiExactCacheEnabled,
+  piiCacheHeaderContext,
+  piiCacheLeasePolicyMatches,
+  piiExactCacheAllowsCurrentOutputPolicy,
+} from "./chatCore/piiExactCache.ts";
 
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
 import {
@@ -691,7 +700,8 @@ async function handleChatCoreInner({
   const piiTokensMinted = hasMintedPiiTokens();
   // A rejected value becomes an irreversible placeholder even if no token was minted.
   // Keep the execution lock, but never share responses for either kind of masked input.
-  const bypassSharedCache = piiTokensMinted || (getActiveRequestTokenVault()?.stats().rejected ?? 0) > 0;
+  const bypassSharedCache =
+    piiTokensMinted || (getActiveRequestTokenVault()?.stats().rejected ?? 0) > 0;
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -3165,12 +3175,27 @@ async function handleChatCoreInner({
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  let piiCacheDispatchHeaders: readonly [string, string] | undefined;
+  const checkedPiiCacheHeader = <T extends Record<string, string> | null | undefined>(
+    value: T,
+    index: 0 | 1
+  ): T => {
+    if (
+      piiCacheDispatchHeaders &&
+      piiCacheHeaderContext(value) !== piiCacheDispatchHeaders[index]
+    ) {
+      discardPiiCacheWrite();
+      piiCacheDispatchHeaders = undefined;
+    }
+    return value;
+  };
   const executeProviderRequestDeps = {
     trustedComboLiveTest,
     cachePrincipalId,
     agentGoalPolicy,
     assertManagedLeaseFence,
-    buildUpstreamHeadersForExecute,
+    buildUpstreamHeadersForExecute: (requested: string) =>
+      checkedPiiCacheHeader(buildUpstreamHeadersForExecute(requested), 0),
     clientRawRequest,
     clientResponseFormat,
     connectionId,
@@ -3183,7 +3208,7 @@ async function handleChatCoreInner({
     executor,
     extendedContext,
     getExecutionCredentials,
-    getExecutorClientHeaders,
+    getExecutorClientHeaders: () => checkedPiiCacheHeader(getExecutorClientHeaders(), 1),
     isModelScope,
     isOpencodeClient,
     log,
@@ -3918,13 +3943,13 @@ async function handleChatCoreInner({
     !stream && !upstreamStream && !isCombo && !comboName && !isModelScope() &&
     sourceFormat === FORMATS.OPENAI && targetFormat === FORMATS.OPENAI &&
     !isResponsesEndpoint && !previousResponseResumed && !explicitSessionIdHeader &&
-    !tokensCompressed &&
+    !tokensCompressed && body.logprobs !== true &&
     !injectionResult.memoryText && !injectionResult.builtinToolNames.length &&
     !injectionResult.injectedCustomSkillNames.length && !webSearchFallbackPlan.enabled && !webFetchFallbackPlan.enabled &&
     apiKeyInfo?.cacheDefaultMode !== "bypass" &&
     getHeaderValueCaseInsensitive(clientRawRequest?.headers, "x-omniroute-no-cache") === null &&
     getHeaderValueCaseInsensitive(clientRawRequest?.headers, "x-omniroute-lease-owner") === null &&
-    isExclusiveLeaseManagedKey(apiKeyInfo) === Boolean(managedLease) &&
+    piiCacheLeasePolicyMatches(apiKeyInfo, Boolean(managedLease)) &&
     (!managedLease || managedLease.apiKeyId === cachePrincipalId) &&
     resolveDisabledGuardrails({ apiKeyInfo, body, headers: clientRawRequest?.headers }).length === 0
   ) {
@@ -3932,9 +3957,16 @@ async function handleChatCoreInner({
     const abandonDispatch = () =>
       trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingScope.owner ?? pendingRequestId);
     try {
-      const prepared = await prepareDispatchBody(executeProviderRequestDeps, effectiveModel);
-      initialDispatch = { prepared, source: JSON.stringify(translatedBody), connection: routeConnection };
-      if (!prepared.tools && !prepared.functions && (prepared.n === undefined || prepared.n === 1)) {
+      // Defer failed preparation to the ordinary provider leg so it retains
+      // the existing status classification and failure receipt.
+      const prepared = await prepareDispatchBody(executeProviderRequestDeps, effectiveModel)
+        .catch(() => null);
+      if (prepared) {
+        initialDispatch = { prepared, source: JSON.stringify(translatedBody), connection: routeConnection };
+      }
+      if (prepared && prepared.logprobs !== true && !prepared.tools && !prepared.functions &&
+          (prepared.n === undefined || prepared.n === 1) &&
+          (await piiExactCacheAllowsCurrentOutputPolicy())) {
         try {
           assertManagedLeaseFence(routeConnection);
         } catch (error) {
@@ -3943,6 +3975,10 @@ async function handleChatCoreInner({
           abandonDispatch();
           return managedLeaseFenceErrorResult(code);
         }
+        piiCacheDispatchHeaders = [
+          piiCacheHeaderContext(buildUpstreamHeadersForExecute(effectiveModel)),
+          piiCacheHeaderContext(getExecutorClientHeaders()),
+        ];
         const piiCacheHit = attemptPiiCacheRead({
           stream: false,
           piiTokensMinted,
@@ -3952,12 +3988,16 @@ async function handleChatCoreInner({
           model: effectiveModel,
           endpoint: endpointPath,
           connectionId: routeConnection,
+          headerContext: piiCacheDispatchHeaders,
           lease: managedLease?.context ?? null,
         });
         if (piiCacheHit) {
           // Match the semantic-cache hit's finalization: log the converted response, persist the attempt
           // log (cacheSource), and finalize the pending scope so a masked hit is not a ghost in-flight.
-          const piiResponseBody = (await piiCacheHit.response.clone().json()) as Record<string, unknown>;
+          // No await between checking policy/lease, accepting the entry and returning it.
+          const piiResponseBody = piiCacheHit.maskedResponse;
+          echoModelInObject(piiResponseBody, model);
+          if (echoModel) echoModelInObject(piiResponseBody, echoModel);
           reqLogger.logConvertedResponse(piiResponseBody);
           persistAttemptLogs({
             status: 200,
@@ -3971,7 +4011,14 @@ async function handleChatCoreInner({
             cacheSource: "semantic",
           });
           finalizePendingScope(pendingScope, { status: 200, providerResponse: piiResponseBody, clientResponse: piiResponseBody });
-          return piiCacheHit;
+          return {
+            success: true as const,
+            providerEvidence: "cache-replay" as const,
+            response: new Response(JSON.stringify(piiResponseBody), {
+              status: piiCacheHit.response.status,
+              headers: piiCacheHit.response.headers,
+            }),
+          };
         }
       }
     } catch (error) {

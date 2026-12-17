@@ -325,6 +325,7 @@ OmniRoute provides a two-layer defense: request-side injection scanning and resp
 | -------------------------------- | -------- | ------------------------- | ----------------------------------------------------------------------- |
 | `PII_RESPONSE_SANITIZATION`      | `false`  | `src/lib/piiSanitizer.ts` | Scan LLM responses for leaked PII before returning to client.           |
 | `PII_RESPONSE_SANITIZATION_MODE` | `redact` | `src/lib/piiSanitizer.ts` | `redact` = mask PII, `warn` = log only, `block` = drop entire response. |
+| `PII_RESPONSE_CACHE_ENABLED` | `0` | `open-sse/handlers/chatCore/piiExactCache.ts` | Set to `1` to opt into the single-process cache for eligible masked, non-streaming text responses. Bypassed when credential redaction is active. |
 
 ### VS Code Tokenized-Route Context Sanitizer
 
