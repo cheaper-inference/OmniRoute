@@ -16147,6 +16147,10 @@
       "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
         "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
         "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
+      },
+      "TAG_WARM_REQUESTS": {
+        "label": "Tag Cache-Warm Requests",
+        "description": "Store request type cache_warm in the call log for a request that caps its output at 1 token (max_tokens, max_completion_tokens or max_output_tokens) and names a client session, the shape of a prompt-cache warm replay, so warm traffic can be told apart from user turns. A log tag only: routing, quota and usage counters are unchanged. Off by default: those rows keep an empty request type, as before."
       }
     },
     "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."
