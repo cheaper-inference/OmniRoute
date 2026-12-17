@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b438",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b438-45a4b7862177",
+    "candidateSha": "45a4b78621777ef5ca352bd0012d689bc6cc42e8",
+    "baseSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
+    "treeSha": "5311f9b8fc9aae9b2ff1cb8b3e6d7e17783f960f",
+    "prs": [
+      {
+        "n": 21503,
+        "head": "c36108b86a1757ebe41ecc2e618752a64ef2dd2f",
+        "title": "refactor(skills): remove four unused skills modules and the unused maxRetries setting",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T10:56:31Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T10:57:27.688Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 437,
-    "ciRuns": 314,
+    "batchSeq": 438,
+    "ciRuns": 315,
     "landedPrs": 724,
     "landedBatches": 290,
     "redBatches": 31,
@@ -88,29 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T14:46:22.492Z",
-      "type": "checks-red",
-      "batchId": "b391",
-      "prs": [
-        22995,
-        23013
-      ],
-      "sha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
-      "detail": "Gate / CI, Unit Tests (11/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49823693532"
-    },
     {
       "at": "2026-12-16T14:46:22.492Z",
       "type": "flaky-rerun",
@@ -2949,9 +2946,25 @@
       ],
       "sha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995832332"
+    },
+    {
+      "at": "2026-12-17T10:57:31.104Z",
+      "type": "batch-started",
+      "batchId": "b438",
+      "prs": [
+        21503
+      ],
+      "sha": "45a4b78621777ef5ca352bd0012d689bc6cc42e8",
+      "detail": "1 PR(s) on a6f1a4d648d8; window 10",
+      "labeledAt": {
+        "21503": "2026-12-17T10:56:31Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50036632112"
     }
   ],
-  "updatedAt": "2026-12-17T06:54:18.029Z",
+  "updatedAt": "2026-12-17T10:57:32.779Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
