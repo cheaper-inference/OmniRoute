@@ -4,6 +4,8 @@ import { sniffCursorImageFormat } from "./cursorImages.ts";
 import { logger } from "./logger.ts";
 
 const log = logger("OLLAMA");
+// Roles named in log lines; any other caller-supplied role is logged as "other".
+const LOGGED_ROLES = new Set(["system", "assistant", "tool"]);
 const objectSchema = z.record(z.string(), z.unknown());
 const formatSchema = z.union([z.literal("json"), objectSchema]);
 const messagesSchema = z.array(z.unknown());
@@ -76,7 +78,7 @@ function translateMessageImages(message: unknown): unknown {
   const { images, content, ...rest } = parsedMessage.data;
   if (rest.role !== "user") {
     log.warn("Dropped images from a non-user Ollama chat message", {
-      role: rest.role,
+      role: typeof rest.role === "string" && LOGGED_ROLES.has(rest.role) ? rest.role : "other",
       images: images.length,
     });
     return content === undefined ? rest : { ...rest, content };

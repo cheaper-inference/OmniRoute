@@ -269,3 +269,21 @@ test("translates images only on user messages and drops them from other roles", 
   });
   assert.deepEqual(body, original);
 });
+
+test("logs only a known role category when it drops images", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  translateOllamaChatRequest({
+    messages: [
+      { role: "assistant", content: "A chart.", images: ["iVBORw0KGgo="] },
+      { role: "caller-supplied-secret", content: "x", images: ["iVBORw0KGgo="] },
+      { role: { nested: "caller-supplied-object" }, content: "x", images: ["iVBORw0KGgo="] },
+    ],
+  });
+
+  const lines = warn.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /"role":"assistant"/);
+  assert.match(lines[1], /"role":"other"/);
+  assert.match(lines[2], /"role":"other"/);
+  assert.doesNotMatch(lines.join("\n"), /caller-supplied/);
+});
