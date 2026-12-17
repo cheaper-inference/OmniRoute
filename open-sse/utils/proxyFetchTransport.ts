@@ -12,6 +12,7 @@ import { directFetchWithBoundedResponseStart } from "./directResponseStartTimeou
 import { stampOwnListenerSelfHop } from "./selfHop.ts";
 import { recordFinalTransportOutcome, recordProxiedSuccess } from "./proxyTransportOutcome.ts";
 import { sanitizeTransportError } from "./proxyTransportError.ts";
+import { REDIRECT_STATUSES, nextRedirectHop } from "./redirectHop.ts";
 import { redactProxyDetailsInMessage } from "./proxyFetchRedaction.ts";
 import { dispatchDirectFetch } from "./proxyFetchDirectTransport.ts";
 import { tryTlsSend, isTlsSendEligible } from "./proxyFetchTlsTransport.ts";
@@ -100,7 +101,8 @@ export async function dispatchProxyFetch(
     return dispatchDirectFetch(input, options, deps, runtime, target, source, connectGuard);
   const trafficProxy = source === "context" ? context : proxyUrl;
   if (context && typeof context === "object" && isRelayType((context as { type?: string }).type)) {
-    return sendRelay(input, options, deps, context as RelayConfig, trafficProxy, target);
+    const provider = runtime.tlsFingerprintContext.getStore()?.provider ?? "";
+    return sendRelay(input, options, deps, context as RelayConfig, trafficProxy, target, provider);
   }
   const store = runtime.tlsFingerprintContext.getStore();
   if (isTlsSendEligible(input, options, target, store, proxyUrl)) {
@@ -160,7 +162,49 @@ function relayAttempt(
   };
 }
 
+const MAX_RELAY_REDIRECTS = 5;
+
+/**
+ * The relays hand a 3xx back instead of following it. undici must not follow that Location
+ * itself: the hop would skip the relay and carry the x-relay-* headers to the redirect target.
+ * So the relay fetch is always "manual"; a "follow" caller is followed hop by hop through the
+ * relay, and every hop passes `nextRedirectHop` (SSRF guard, no https -> http, no body re-sent
+ * to another origin on 307/308), the same check the direct dispatch loop uses.
+ */
 async function sendRelay(
+  input: RequestInfo | URL,
+  options: FetchWithDispatcherOptions,
+  deps: ProxyFetchDeps,
+  config: RelayConfig,
+  trafficProxy: unknown,
+  target: string,
+  provider: string
+): Promise<Response> {
+  const mode = options.redirect ?? "follow";
+  let url = target;
+  let hopOptions: FetchWithDispatcherOptions = { ...options, redirect: "manual" };
+  for (let hop = 0; ; hop++) {
+    const response = await sendRelayOnce(input, hopOptions, deps, config, trafficProxy, url);
+    const location = REDIRECT_STATUSES.has(response.status)
+      ? response.headers.get("location")
+      : null;
+    if (!location || mode === "manual") return response;
+    void response.body?.cancel().catch(() => {});
+    if (mode === "error") throw new TypeError("fetch failed: redirect refused via relay");
+    if (hop >= MAX_RELAY_REDIRECTS) {
+      throw new TypeError(`fetch failed: relay stopped after ${MAX_RELAY_REDIRECTS} redirects`);
+    }
+    ({ url, options: hopOptions } = nextRedirectHop(
+      provider,
+      hopOptions,
+      response.status,
+      url,
+      location
+    ));
+  }
+}
+
+async function sendRelayOnce(
   input: RequestInfo | URL,
   options: FetchWithDispatcherOptions,
   deps: ProxyFetchDeps,

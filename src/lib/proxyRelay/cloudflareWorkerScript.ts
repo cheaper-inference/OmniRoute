@@ -117,10 +117,13 @@ async function handleRelay(request) {
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach((h) => headers.delete(h));
   headers.delete("x-omniroute-relay-check");
+  // manual: hand a 3xx back to OmniRoute, which checks every hop before it follows it;
+  // a followed 307/308 would re-send the body, even to an http:// target.
   const init = {
     signal: request.signal,
     method: request.method,
     headers,
+    redirect: "manual",
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = request.body;

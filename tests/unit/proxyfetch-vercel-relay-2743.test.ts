@@ -187,3 +187,89 @@ test("a non-vercel proxy context never takes the relay branch", async () => {
 
   assert.equal(relayCalls.length, 0, "http proxy context must not hit the vercel relay sink");
 });
+
+// --------------------------------------------------------------------------
+// 3. Redirects: the relay hands a 3xx back; undici must never follow it itself,
+//    and every hop gets the same checks as the direct dispatch loop.
+// --------------------------------------------------------------------------
+
+function redirectingSink(status: number, location: string) {
+  const calls: FetchCall[] = [];
+  const sink = (async (input: unknown, init: RequestInit = {}) => {
+    calls.push({ input, init });
+    if (calls.length === 1) return new Response(null, { status, headers: { location } });
+    return Response.json({ via: "relay-after-redirect" });
+  }) as unknown as typeof globalThis.fetch;
+  return { calls, sink };
+}
+
+function relayPost(sink: typeof globalThis.fetch, init: RequestInit = {}) {
+  return runWithProxyContext(VERCEL_CTX, () =>
+    proxyFetch(
+      "https://api.anthropic.com/v1/messages",
+      { method: "POST", body: "{}", headers: { authorization: "Bearer k" }, ...init },
+      { undiciFetch: sink as never }
+    )
+  );
+}
+
+test("relay redirects are followed through the relay, never directly to the Location", async () => {
+  const { calls, sink } = redirectingSink(302, "https://other.example/v2?y=1");
+  const response = await relayPost(sink);
+
+  assert.deepEqual(await response.json(), { via: "relay-after-redirect" });
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.input, "https://omniroute-relay-abc123.vercel.app");
+    assert.equal(call.init.redirect, "manual", "undici must not follow the relay's 3xx");
+  }
+  const hop = new Headers(calls[1].init.headers);
+  assert.equal(hop.get("x-relay-target"), "https://other.example");
+  assert.equal(hop.get("x-relay-path"), "/v2?y=1");
+  assert.equal(hop.get("authorization"), null, "credentials dropped across origins");
+  assert.equal(calls[1].init.method, "GET", "302 on POST becomes GET");
+});
+
+test("a same-origin relay 307 keeps the method and the body", async () => {
+  const { calls, sink } = redirectingSink(307, "/v2");
+  await relayPost(sink);
+  assert.equal(calls.length, 2);
+  assert.equal(new Headers(calls[1].init.headers).get("x-relay-path"), "/v2");
+  assert.equal(calls[1].init.method, "POST");
+  assert.equal(calls[1].init.body, "{}");
+});
+
+test("a relay hop to cloud metadata is refused by the dispatch URL guard", async () => {
+  const { calls, sink } = redirectingSink(302, "http://169.254.169.254/latest/meta-data/");
+  await assert.rejects(relayPost(sink, { body: undefined, method: "GET" }), {
+    name: "OutboundUrlGuardError",
+  });
+  assert.equal(calls.length, 1, "the metadata hop must never be sent");
+});
+
+test("a relay hop from https to http is refused", async () => {
+  const { calls, sink } = redirectingSink(302, "http://api.anthropic.com/v1/messages");
+  await assert.rejects(relayPost(sink, { body: undefined, method: "GET" }), /https to http/);
+  assert.equal(calls.length, 1);
+});
+
+for (const status of [307, 308]) {
+  test(`a cross-origin relay ${status} does not re-send the body`, async () => {
+    const { calls, sink } = redirectingSink(status, "https://other.example/v1/messages");
+    await assert.rejects(relayPost(sink), /re-send the body/);
+    assert.equal(calls.length, 1);
+  });
+}
+
+test("a relay redirect fails a redirect: error caller without a second dispatch", async () => {
+  const { calls, sink } = redirectingSink(307, "https://api.anthropic.com/v2");
+  await assert.rejects(relayPost(sink, { redirect: "error" }), /redirect refused via relay/);
+  assert.equal(calls.length, 1);
+});
+
+test("a redirect: manual caller gets the relay's 3xx as is", async () => {
+  const { calls, sink } = redirectingSink(307, "https://other.example/v2");
+  const response = await relayPost(sink, { redirect: "manual" });
+  assert.equal(response.status, 307);
+  assert.equal(calls.length, 1);
+});

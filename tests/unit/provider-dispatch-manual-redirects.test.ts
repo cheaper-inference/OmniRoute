@@ -53,7 +53,7 @@ const POST = {
 };
 const OVERRIDE = { providerSpecificData: { baseUrl: "https://a.example/v1" } };
 
-test("executor: a cross-origin 307 keeps POST and body but drops the API key", async () => {
+test("executor: a cross-origin 307 never re-sends the body or the API key", async () => {
   const seen: Record<string, string | undefined> = {};
   const b = await listen((req, res) => {
     let body = "";
@@ -76,7 +76,7 @@ test("executor: a cross-origin 307 keeps POST and body but drops the API key", a
   globalThis.fetch = nativeFetch as unknown as typeof fetch; // loopback servers only
   try {
     const ex = new DefaultExecutor("anthropic-compatible-redirecttest");
-    const result = await ex.execute({
+    const run = ex.execute({
       model: "m",
       body: {
         model: "m",
@@ -90,16 +90,14 @@ test("executor: a cross-origin 307 keeps POST and body but drops the API key", a
         providerSpecificData: { baseUrl: `http://127.0.0.1:${a.port}/v1` },
       },
     } as never);
-    await result.response.text();
+    await assert.rejects(run, /re-send the body/);
   } finally {
     globalThis.fetch = realFetch;
     a.server.close();
     b.server.close();
   }
-  assert.equal(seen.method, "POST");
-  assert.equal(seen.bodyHasPrompt, "true");
-  assert.equal(seen.xApiKey, undefined, "second origin must never receive the API key");
-  assert.equal(seen.authorization, undefined, "second origin must never receive the API key");
+  assert.equal(seen.method, undefined, "the second origin must never be called");
+  assert.equal(seen.bodyHasPrompt, undefined, "the prompt must never reach the second origin");
 });
 
 test("every hop is checked: a second-hop Location to cloud metadata is never fetched", async (t) => {
@@ -136,7 +134,8 @@ test("a redirect hop of a built-in provider gets the connect-time guard", async 
     "https://b.example/v1": [200],
   });
   const res = await dispatchGuarded("openai", "https://api.openai.com/v1/chat/completions", {
-    ...POST,
+    method: "GET",
+    headers: POST.headers,
   });
   assert.equal(res.status, 200);
   assert.equal(calls[0].init.dispatcher, undefined, "fixed registry host keeps the pooled path");
@@ -153,7 +152,7 @@ test("cross-origin hop drops credential headers; same-origin hop keeps them", as
   await dispatchGuarded(
     "openai-compatible-redirecttest",
     "https://a.example/v1",
-    { ...POST },
+    { method: "GET", headers: POST.headers },
     OVERRIDE
   );
   const h = calls.map((c) => new Headers(c.init.headers));
@@ -162,8 +161,7 @@ test("cross-origin hop drops credential headers; same-origin hop keeps them", as
     assert.equal(h[2].get(name), null, `${name} must not cross origins`);
   }
   assert.equal(h[2].get("accept"), "application/json");
-  assert.equal(calls[2].init.method, "POST");
-  assert.equal(calls[2].init.body, POST.body);
+  assert.equal(calls[2].init.method, "GET");
 });
 
 test("303, and 302 on POST, become GET without a body", async (t) => {
@@ -216,4 +214,50 @@ test("a caller-pinned redirect mode (strict validation) is passed through unchan
   assert.equal(res.status, 307);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].init.redirect, "error");
+});
+
+test("a same-origin 307 keeps POST and the body", async (t) => {
+  const calls = stubFetch(t, {
+    "https://a.example/v1": [307, "/v2"],
+    "https://a.example/v2": [200],
+  });
+  await dispatchGuarded(
+    "openai-compatible-redirecttest",
+    "https://a.example/v1",
+    { ...POST },
+    OVERRIDE
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].init.method, "POST");
+  assert.equal(calls[1].init.body, POST.body);
+});
+
+for (const status of [307, 308]) {
+  test(`a cross-origin ${status} with a body is refused before the second hop`, async (t) => {
+    const calls = stubFetch(t, { "https://a.example/v1": [status, "https://b.example/v1"] });
+    await assert.rejects(
+      dispatchGuarded(
+        "openai-compatible-redirecttest",
+        "https://a.example/v1",
+        { ...POST },
+        OVERRIDE
+      ),
+      /re-send the body/
+    );
+    assert.equal(calls.length, 1);
+  });
+}
+
+test("an https -> http hop is refused, also for a GET", async (t) => {
+  const calls = stubFetch(t, { "https://a.example/v1": [302, "http://a.example/v1"] });
+  await assert.rejects(
+    dispatchGuarded(
+      "openai-compatible-redirecttest",
+      "https://a.example/v1",
+      { method: "GET", headers: POST.headers },
+      OVERRIDE
+    ),
+    /https to http/
+  );
+  assert.equal(calls.length, 1);
 });
