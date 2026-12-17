@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b425",
+    "batchId": "b426",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b425-561277f6a134",
-    "candidateSha": "561277f6a13418576c50230b1fd8bca87b871397",
-    "baseSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-    "treeSha": "097d30699928abb57654f33714258cdd80767735",
+    "candidateRef": "omni-queue/release-v3.8.56/b426-a113cb131d91",
+    "candidateSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
+    "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
+    "treeSha": "f43350b445f458aa8eea471a74e918e4539d670e",
     "prs": [
+      {
+        "n": 19584,
+        "head": "f69dc1a02e51ab9d6ca8c09598b85ae73863bd83",
+        "title": "fix(usage): request Cortecs reranking costs directly in USD",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-17T03:15:44Z"
+      },
+      {
+        "n": 23136,
+        "head": "d277140565fc663e7e9b5d271bb3b188952dbc79",
+        "title": "fix(providers): send the social profileArn for manually imported Kiro logins",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-17T03:16:36Z"
+      },
+      {
+        "n": 22832,
+        "head": "4cdda0b90566cf74f7908de0b4aa9bdd71f26905",
+        "title": "fix(sse): stream Vercel relay responses on Node.js with plan-aware timeouts",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T03:17:38Z"
+      },
+      {
+        "n": 23134,
+        "head": "1d14b71c8ccd862aeb0598ba62fd8c92c3bebef9",
+        "title": "feat(sse): report dropped request fields in X-OmniRoute-Dropped-Fields",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T03:19:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T03:19:54.442Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
+    "chainPrs": [
       {
         "n": 23140,
         "head": "ef0e69087a0d7298188ee801f0a1620c1bf1aabb",
@@ -17,14 +52,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-17T03:13:01Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T03:13:48.955Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
+      "ref": "omni-queue/release-v3.8.56/b425-561277f6a134",
+      "status": "green",
+      "startedAt": "2026-12-17T03:13:48.955Z",
+      "signatures": []
+    },
     {
       "baseSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
       "ref": "omni-queue/release-v3.8.56/b424-b9d35ae98e3f",
@@ -87,13 +124,6 @@
       "status": "green",
       "startedAt": "2026-12-16T22:23:56.254Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
-      "ref": "omni-queue/release-v3.8.56/b415-9e0bf9191ddf",
-      "status": "green",
-      "startedAt": "2026-12-16T22:13:04.656Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,50 +132,13 @@
   "counters": {
     "batchSeq": 426,
     "ciRuns": 303,
-    "landedPrs": 700,
-    "landedBatches": 277,
+    "landedPrs": 701,
+    "landedBatches": 278,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T11:54:06.936Z",
-      "type": "batch-started",
-      "batchId": "b380",
-      "prs": [
-        22774,
-        21159,
-        22365
-      ],
-      "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
-      "detail": "3 PR(s) on 54b797e9a89b; window 9; stacked on b379, compared with 593d25106f20",
-      "labeledAt": {
-        "21159": "2026-12-16T11:49:12Z",
-        "22365": "2026-12-16T11:52:37Z",
-        "22774": "2026-12-16T11:46:43Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49790217896"
-    },
-    {
-      "at": "2026-12-16T12:02:44.995Z",
-      "type": "checks-green",
-      "batchId": "b379",
-      "prs": [
-        23044,
-        12816,
-        20444,
-        21557,
-        20239,
-        20798,
-        22947,
-        22587
-      ],
-      "sha": "54b797e9a89bce0dda6423f88d37140427df3538",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
-    },
     {
       "at": "2026-12-16T12:03:26.045Z",
       "type": "land-blessed",
@@ -3124,9 +3117,30 @@
       ],
       "sha": "561277f6a13418576c50230b1fd8bca87b871397",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969277669"
+    },
+    {
+      "at": "2026-12-17T03:38:54.489Z",
+      "type": "land-blessed",
+      "batchId": "b425",
+      "prs": [
+        23140
+      ],
+      "sha": "561277f6a13418576c50230b1fd8bca87b871397",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969277669"
+    },
+    {
+      "at": "2026-12-17T03:38:57.631Z",
+      "type": "landed",
+      "batchId": "b425",
+      "prs": [
+        23140
+      ],
+      "sha": "561277f6a13418576c50230b1fd8bca87b871397",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49969277669"
     }
   ],
-  "updatedAt": "2026-12-17T03:38:52.497Z",
+  "updatedAt": "2026-12-17T03:39:08.544Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3137,60 +3151,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T03:19:22.713Z",
-  "stack": [
-    {
-      "batchId": "b426",
-      "candidateRef": "omni-queue/release-v3.8.56/b426-a113cb131d91",
-      "candidateSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
-      "compareSha": "b9d35ae98e3fdf4ab84ef2dea6736531fd4d18df",
-      "treeSha": "f43350b445f458aa8eea471a74e918e4539d670e",
-      "prs": [
-        {
-          "n": 19584,
-          "head": "f69dc1a02e51ab9d6ca8c09598b85ae73863bd83",
-          "title": "fix(usage): request Cortecs reranking costs directly in USD",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-17T03:15:44Z"
-        },
-        {
-          "n": 23136,
-          "head": "d277140565fc663e7e9b5d271bb3b188952dbc79",
-          "title": "fix(providers): send the social profileArn for manually imported Kiro logins",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-17T03:16:36Z"
-        },
-        {
-          "n": 22832,
-          "head": "4cdda0b90566cf74f7908de0b4aa9bdd71f26905",
-          "title": "fix(sse): stream Vercel relay responses on Node.js with plan-aware timeouts",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-17T03:17:38Z"
-        },
-        {
-          "n": 23134,
-          "head": "1d14b71c8ccd862aeb0598ba62fd8c92c3bebef9",
-          "title": "feat(sse): report dropped request fields in X-OmniRoute-Dropped-Fields",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T03:19:06Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23140,
-          "head": "ef0e69087a0d7298188ee801f0a1620c1bf1aabb",
-          "title": "test(routing): pin the auto/vision fallback order in the remote-image transport test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T03:13:01Z"
-        }
-      ],
-      "startedAt": "2026-12-17T03:19:54.442Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T03:38:52.497Z"
-  }
+  "lastFullReadAt": "2026-12-17T03:39:03.778Z"
 }
