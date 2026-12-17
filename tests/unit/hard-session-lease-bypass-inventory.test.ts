@@ -362,6 +362,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
+    // #23090: Persistent background lifecycle GET/cancel re-reads the exact bound
+    // connection_id recorded for an owned response_id; it never selects across accounts
+    // or runs inference fallback dispatch (class C).
+    "src/lib/responses/persistentLifecycle.ts": 1,
     // #18577: reads a Rosebud connection's profile, activation and cached catalog. It selects nothing
     // for dispatch: paid image requests run only on the connection the route's fenced lookup returned,
     // so this is a state read (class C).
