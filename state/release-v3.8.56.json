@@ -3,9 +3,9 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b467",
+    "batchId": "b467-r1",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b467-3a2c9f152c4e",
+    "candidateRef": "omni-queue/release-v3.8.56/b467-r1-3a2c9f152c4e",
     "candidateSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
     "baseSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
     "treeSha": "1ae5ee3ba6508bc5dabc8c3c36a6354e56456b39",
@@ -61,9 +61,10 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-17T20:41:35.333Z",
-    "attempts": 0,
-    "bisect": null
+    "startedAt": "2026-12-17T20:58:21.437Z",
+    "attempts": 1,
+    "bisect": null,
+    "timedOutRuns": 1
   },
   "baseChecks": [
     {
@@ -142,41 +143,14 @@
   },
   "counters": {
     "batchSeq": 468,
-    "ciRuns": 346,
+    "ciRuns": 347,
     "landedPrs": 782,
     "landedBatches": 314,
-    "redBatches": 37,
+    "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T23:28:03.634Z",
-      "type": "flaky-rerun",
-      "batchId": "b418",
-      "prs": [
-        23129
-      ],
-      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-      "detail": "re-running the failed jobs of b418 once (Gate / CI, Integration Tests (1/2)) before dequeuing #23129",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49931722307"
-    },
-    {
-      "at": "2026-12-16T23:36:08.650Z",
-      "type": "checks-green",
-      "batchId": "b418",
-      "prs": [
-        23129
-      ],
-      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-      "detail": "green after re-running Gate / CI, Integration Tests (1/2) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Integration Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
-    },
     {
       "at": "2026-12-16T23:36:24.661Z",
       "type": "land-blessed",
@@ -2882,9 +2856,50 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50153815392"
+    },
+    {
+      "at": "2026-12-17T20:58:21.253Z",
+      "type": "checks-red",
+      "batchId": "b467",
+      "prs": [
+        23194,
+        23200,
+        22929,
+        23202,
+        23195,
+        20172,
+        22358
+      ],
+      "sha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "detail": "Vitest (MCP / autoCombo / UI components)",
+      "failedChecks": [
+        {
+          "name": "Vitest (MCP / autoCombo / UI components)",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50155949793"
+    },
+    {
+      "at": "2026-12-17T20:58:37.602Z",
+      "type": "infra-retry",
+      "batchId": "b467-r1",
+      "prs": [
+        23194,
+        23200,
+        22929,
+        23202,
+        23195,
+        20172,
+        22358
+      ],
+      "sha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "detail": "retry 1/1: all 1 failure(s) are infrastructure",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50155949793"
     }
   ],
-  "updatedAt": "2026-12-17T20:47:51.457Z",
+  "updatedAt": "2026-12-17T20:58:52.394Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
