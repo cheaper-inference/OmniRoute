@@ -140,4 +140,24 @@ export const CONNECTION_BILLING_CATALOG: readonly ConnectionBillingEntry[] = [
       "Devin Desktop draws on the plan's included ACUs and continues billing past them, " +
       "so it is plan-included while quota remains but never overage-safe.",
   },
+  {
+    provider: "grok-cli",
+    authType: "oauth",
+    billing: "subscription",
+    overage: "unknown",
+    reason:
+      "Grok Build OAuth serves the Grok Build plan's included quota. Auto top-up can be " +
+      "enabled per account and OmniRoute cannot verify that setting for subscription routing. " +
+      "Recorded as unknown overage so the strict grouping excludes it.",
+  },
+  {
+    provider: "kimi-coding",
+    authType: "oauth",
+    billing: "subscription",
+    overage: "unknown",
+    reason:
+      "Kimi Code OAuth serves the Kimi Coding plan's included quota. Extra Usage can be " +
+      "enabled per account and OmniRoute cannot verify that setting for subscription routing. " +
+      "Recorded as unknown overage so the strict grouping excludes it.",
+  },
 ];

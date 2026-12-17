@@ -125,22 +125,10 @@ Banerne på byte-niveau begrænser den hukommelseskrævende parse-/komprimerings
 begrænser afsendelsesomkostningen pr. tenant. Kriterium 1 i #9654 ("én sessions belastningsspids medfører ikke en 503-fejl
 for en anden") håndhæves ubetinget af system 1 og af system 2, når tilvalg er aktiveret.
 
-## 4. Langvarig `/v1/responses` i én proces (sund reservekapacitet)
+## 4. En-proces lang `/v1/responses` (sund hovedhøjde)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) tilføjede
-`tryAcquireHealthyHeadroom`, så endnu en strukturelt tung request tillades,
-når heapen er under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE-stien,
-som bruges af `admitChatRequest` (request bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-som standard 256 KiB, herunder `POST /v1/responses`), bruger den **samme** undtagelse.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) tilføjede `tryAcquireHealthyHeadroom` så en anden strukturelt tung anmodning accepteres, når heapen er under `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE -stien, der bruges af `admitChatRequest` (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standard 256 KiB, inklusive `POST /v1/responses`) bruger** samme** flugt.
 
-Dette er den understøttede opskrift med **én proces** til mere end to samtidige,
-langvarige SSE-requests til `/v1/responses`: Hæv kun den primære kapacitet og den sunde
-reservekapacitet så meget, som heapen og det procesomfattende budget for bytes under
-behandling (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) tillader. Titusindvis af
-langvarige SSE-klienter (40–50) er et spørgsmål om dette hukommelsesbudget, ikke en
-fast produktgrænse på "maks. 2". En belastet heap afviser stadig requests med en
-`503`-fejl, der kan forsøges igen, så #7849 ikke vender tilbage.
+Dette er den understøttede** én-proces** opskrift på mere end to samtidige lange SSE `/v1/responses`: hæv kun den primære + sund-headroom, så langt som heapen og det procesomfattende inflight-byte-budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) tillader det. Titusvis af lange SSE klienter (40-50) er spørgsmålet om hukommelsesbudget, ikke en hård "max 2" produktgrænse. En presset bunke falder stadig med `503` der kan prøves igen, så #7849 ikke vender tilbage.
 
-Hvis heap-kapaciteten skal **mangedobles**, skal der køres N uafhængige `DATA_DIR`-instanser
-(#11024). Brug aldrig `replicas > 1` med én SQLite-fil (#10350). Dette afsnit
-genåbner ikke opskriften til skalering via DATA_DIR.
+Til** formere dynger** , kør N uafhængige `DATA_DIR` s (#11024). Aldrig `replicas > 1` på én SQLite -fil (#10350). Dette afsnit er ikke en genåbning af DATA_DIR -skaleringsopskriften.

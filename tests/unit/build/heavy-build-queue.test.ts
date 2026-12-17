@@ -40,11 +40,12 @@ test("metadata builds and unrelated PRs cannot displace a pending head build", (
   assert.equal(workflow.jobs.build.concurrency["cancel-in-progress"], false);
 });
 
-test("workflow cancellation keeps head updates and metadata revalidation in separate groups", () => {
-  assert.equal(renderExpression(workflow.concurrency.group, headEvent), "CI-refs/pull/20540/merge");
-  assert.equal(
-    renderExpression(workflow.concurrency.group, metadataEvent),
-    "CI-refs/pull/20540/merge-metadata-edit"
+test("superseded runs cancel only within the same workflow/ref", () => {
+  // A PR title/body edit (no base change) gets a per-run suffix so it never cancels the real
+  // run on the same head (ci-mergify-candidate.test.mjs); every other run keeps workflow/ref.
+  assert.match(
+    workflow.concurrency.group,
+    /^\$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\$\{\{ \(github\.event_name == 'pull_request' && github\.event\.action == 'edited' && .*\) && format\('-metadata-edit-\{0\}', github\.run_id\) \|\| '' \}\}$/
   );
   assert.equal(workflow.concurrency["cancel-in-progress"], true);
 });

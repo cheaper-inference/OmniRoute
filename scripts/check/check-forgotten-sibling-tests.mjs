@@ -5,7 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 
-import { readTestImpactMap, resolveImport } from "../quality/build-test-impact-map.mjs";
+import {
+  defaultTestImpactMapPath,
+  readTestImpactMap,
+  resolveImport,
+} from "../quality/build-test-impact-map.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE_ROOTS = ["src/", "open-sse/", "bin/"];
@@ -279,7 +283,7 @@ function main() {
     process.env.GITHUB_BASE_SHA ||
       (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1")
   );
-  const mapPath = arg("--impact-map", path.join(root, "config/quality/test-impact-map.json"));
+  const mapPath = arg("--impact-map", defaultTestImpactMapPath(root));
   const allowlistPath = arg(
     "--allowlist",
     path.join(root, "config/quality/forgotten-sibling-allowlist.json")

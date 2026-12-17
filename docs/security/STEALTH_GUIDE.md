@@ -7,7 +7,6 @@ lastUpdated: 2026-09-02
 # Stealth Guide
 
 > **Source of truth:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Last updated:** 2026-09-02 — v3.8.51
 > **Audience:** Engineers maintaining provider-specific stealth integrations.
 
 OmniRoute integrates with providers whose edges actively fingerprint non-official clients (TLS JA3/JA4, header ordering, JSON body shape, integrity tokens). This page documents the stealth surfaces OmniRoute exposes and where they are implemented.
@@ -100,13 +99,16 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 Server-side integrity check the official Claude Code CLI computes via Bun/Zig. OmniRoute reimplements with `xxhash-wasm`:
 
 1. Serialize body with `cch=00000;` placeholder
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Zero-padded 5-char lowercase hex
-4. Replace `cch=00000;` with the computed token
+2. Build the hash view with two plain-text replacements, in this order (`hashView()`):
+   - every match of `/"model":"[^"]*"/g` becomes `"model":""` — the match stops at the first `"`, so a value with an escaped quote (`"model":"a\"b"`) is emptied only up to that quote, as the client does
+   - every match of `/"max_tokens":\d+,|,?"max_tokens":\d+/g` is removed — only numeric values, at any depth
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded 5-char lowercase hex
+5. Replace `cch=00000;` with the computed token
 
 Constants:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (matches loopback captures of Claude Code 2.1.252 and 2.1.322)
 - Pattern: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
@@ -124,9 +126,9 @@ Applied to: `system` blocks, all `messages[].content`, and `tools[].description`
 
 For third-party Anthropic relays that only accept "real Claude Code" traffic:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` by default
 - The per-connection "Enable redact-thinking beta" toggle adds `redact-thinking-2026-02-12` when a CC Compatible upstream specifically requires redacted thinking streams
 - The per-connection "Enable summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` and adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode
@@ -214,7 +216,7 @@ Touch points:
 
 - `open-sse/executors/antigravity.ts` — reads `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — credential plumbing
-- Original incident report: Discussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Original incident report: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 
@@ -287,14 +289,16 @@ All MITM endpoints require management auth (`requireCliToolsAuth`). The sudo pas
 
 | Variable            | Default                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; see note below)_                     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumed by `open-sse/executors/base.ts::buildHeaders()` via dynamic lookup. **Bump these when providers release new CLI versions** — stale UA strings start getting rejected as outdated clients.
+
+Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, the machineId a hash of the account identifier) and applies `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` only when it names a Kiro IDE version newer than the pin. To follow a Kiro version-floor bump, set `KIRO_IDE_VERSION` instead.
 
 ## CLI Compatibility Mode Toggles (`.env.example` section 13)
 
