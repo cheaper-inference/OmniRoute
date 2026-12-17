@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 434,
-    "ciRuns": 311,
+    "batchSeq": 435,
+    "ciRuns": 312,
     "landedPrs": 714,
     "landedBatches": 286,
     "redBatches": 31,
@@ -108,23 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T13:50:02.050Z",
-      "type": "land-blessed",
-      "batchId": "b387",
-      "prs": [
-        21444,
-        19963,
-        23034,
-        23036,
-        21849,
-        19725,
-        21885
-      ],
-      "sha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
-    },
     {
       "at": "2026-12-16T13:50:06.628Z",
       "type": "landed",
@@ -3018,9 +3001,31 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49987858796"
+    },
+    {
+      "at": "2026-12-17T06:04:58.577Z",
+      "type": "batch-started",
+      "batchId": "b435",
+      "prs": [
+        20800,
+        22782,
+        22982,
+        20063
+      ],
+      "sha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "detail": "4 PR(s) on 6373f893c959; window 10; stacked on b434, compared with 79003f4d4261",
+      "labeledAt": {
+        "20063": "2026-12-17T06:03:46Z",
+        "20800": "2026-12-17T05:58:46Z",
+        "22782": "2026-12-17T05:59:46Z",
+        "22982": "2026-12-17T06:01:34Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49988725668"
     }
   ],
-  "updatedAt": "2026-12-17T05:58:31.963Z",
+  "updatedAt": "2026-12-17T06:05:00.065Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3030,5 +3035,57 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T06:04:22.790Z",
+  "stack": [
+    {
+      "batchId": "b435",
+      "candidateRef": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
+      "candidateSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
+      "compareSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+      "treeSha": "b83561380346b849e10e0f2328a3c4f881396c97",
+      "prs": [
+        {
+          "n": 20800,
+          "head": "aac2f8474282f47ba23fe333f1ebfcf29f4b127f",
+          "title": "fix(resilience): keep absolute pressure fuse critical across samples",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-17T05:58:46Z"
+        },
+        {
+          "n": 22782,
+          "head": "9e8a4552d1d9aecf4fab9b52e66f17050758b277",
+          "title": "fix(providers): resolve agy/antigravity alias in synced input modalities",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T05:59:46Z"
+        },
+        {
+          "n": 22982,
+          "head": "92f115c611d3b34b862311dbe8090d80d404dc84",
+          "title": "fix(usage): use indexed timestamp >= ? instead of DATE(timestamp) >= ? in usageStats",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T06:01:34Z"
+        },
+        {
+          "n": 20063,
+          "head": "e8ca315e95b9f2f76447184de35c1ce2c1cef173",
+          "title": "fix(sse): escalate thinking-signature recovery on foreign-signed tool cycles",
+          "author": "markberlinos-code",
+          "labeledAt": "2026-12-17T06:03:46Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23147,
+          "head": "a1a1c58019ef034306b8e45568981215fe10877b",
+          "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T05:57:31Z"
+        }
+      ],
+      "startedAt": "2026-12-17T06:04:54.461Z",
+      "status": "testing"
+    }
+  ]
 }
