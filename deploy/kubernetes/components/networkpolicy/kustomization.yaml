@@ -1,0 +1,19 @@
+# OPT-IN Kustomize Component — adds the default-deny Ingress + Egress
+# NetworkPolicy (DNS + public HTTPS 443/TCP only).
+#
+# Kept opt-in rather than wired into base/kustomization.yaml so clusters using
+# plain-HTTP or private-network upstreams (in-cluster Ollama, Redis, Tailscale)
+# are not broken by default.
+#
+# Compose with any overlay (k8s, k3s, or custom) by adding:
+#
+#   components:
+#     - ../../components/networkpolicy
+#
+# Or apply the standalone base + NetworkPolicy overlay directly:
+#   kubectl apply -k deploy/kubernetes/overlays/networkpolicy
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - networkpolicy.yaml
