@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b461",
+    "batchId": "b462",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
-    "candidateSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
-    "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
-    "treeSha": "517c5a126341e7fc389c4acec70f8cf7b24e7697",
+    "candidateRef": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
+    "candidateSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
+    "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+    "treeSha": "06599aae138548fff6d35c4b4cd0f2e37a1752f5",
     "prs": [
       {
-        "n": 20756,
-        "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
-        "title": "fix(api): translate Portuguese and German service errors to English",
-        "author": "chirag127",
-        "labeledAt": "2026-12-17T17:58:05Z"
+        "n": 22597,
+        "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
+        "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T18:05:28Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T18:02:38.306Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T18:20:37.967Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8de729bc0317132f27f7c577d5be02590ba50cc",
@@ -65,23 +65,24 @@
         "title": "feat(usage): split the analytics cost into billed and estimated parts",
         "author": "HouMinXi",
         "labeledAt": "2026-12-17T17:38:25Z"
+      },
+      {
+        "n": 20756,
+        "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
+        "title": "fix(api): translate Portuguese and German service errors to English",
+        "author": "chirag127",
+        "labeledAt": "2026-12-17T17:58:05Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
-      "requestedAt": "2026-12-17T18:25:18.206Z",
-      "afterMs": 1797531910000,
-      "runIds": [
-        50121109652
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (3/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "ref": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
+      "status": "green",
+      "startedAt": "2026-12-17T18:02:38.306Z",
+      "signatures": []
+    },
     {
       "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
       "ref": "omni-queue/release-v3.8.56/b460-2d6252489868",
@@ -144,79 +145,21 @@
       "status": "green",
       "startedAt": "2026-12-17T13:59:04.865Z",
       "signatures": []
-    },
-    {
-      "baseSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
-      "ref": "omni-queue/release-v3.8.56/b448-42c31637221c",
-      "status": "green",
-      "startedAt": "2026-12-17T13:33:25.867Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 462,
-    "ciRuns": 339,
-    "landedPrs": 775,
-    "landedBatches": 309,
+    "batchSeq": 463,
+    "ciRuns": 340,
+    "landedPrs": 776,
+    "landedBatches": 310,
     "redBatches": 34,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T21:49:54.356Z",
-      "type": "land-blessed",
-      "batchId": "b412",
-      "prs": [
-        21164
-      ],
-      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49913320262"
-    },
-    {
-      "at": "2026-12-16T21:49:57.852Z",
-      "type": "landed",
-      "batchId": "b412",
-      "prs": [
-        21164
-      ],
-      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49913320262"
-    },
-    {
-      "at": "2026-12-16T21:50:41.871Z",
-      "type": "checks-red",
-      "batchId": "b413",
-      "prs": [
-        20407,
-        21445,
-        21485,
-        23097,
-        23104
-      ],
-      "sha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-      "detail": "Gate / CI, Unit Tests (16/16), Lint",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "cancelled"
-        },
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49913526457"
-    },
     {
       "at": "2026-12-16T21:50:41.871Z",
       "type": "flaky-rerun",
@@ -2944,9 +2887,50 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129393555"
+    },
+    {
+      "at": "2026-12-17T18:44:27.891Z",
+      "type": "land-blessed",
+      "batchId": "b461",
+      "prs": [
+        20756
+      ],
+      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129393555"
+    },
+    {
+      "at": "2026-12-17T18:44:30.364Z",
+      "type": "landed",
+      "batchId": "b461",
+      "prs": [
+        20756
+      ],
+      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129393555"
+    },
+    {
+      "at": "2026-12-17T18:45:17.205Z",
+      "type": "batch-started",
+      "batchId": "b463",
+      "prs": [
+        22596,
+        22840,
+        23142
+      ],
+      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "detail": "3 PR(s) on 0df9750ff8aa; window 8; stacked on b462, compared with d8de729bc031",
+      "labeledAt": {
+        "22596": "2026-12-17T18:24:20Z",
+        "22840": "2026-12-17T18:26:15Z",
+        "23142": "2026-12-17T18:43:10Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129393555"
     }
   ],
-  "updatedAt": "2026-12-17T18:44:25.330Z",
+  "updatedAt": "2026-12-17T18:45:19.531Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2957,22 +2941,36 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T18:20:11.833Z",
+  "lastFullReadAt": "2026-12-17T18:44:37.556Z",
   "stack": [
     {
-      "batchId": "b462",
-      "candidateRef": "omni-queue/release-v3.8.56/b462-0df9750ff8aa",
-      "candidateSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-      "baseSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "batchId": "b463",
+      "candidateRef": "omni-queue/release-v3.8.56/b463-a5a79936214d",
+      "candidateSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
+      "baseSha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
       "compareSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
-      "treeSha": "06599aae138548fff6d35c4b4cd0f2e37a1752f5",
+      "treeSha": "3e48b118271957e2a5ed70166d52375f21a62a4d",
       "prs": [
         {
-          "n": 22597,
-          "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
-          "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+          "n": 22596,
+          "head": "0a1c56535faa0d0ca44a7e646b9013e8b1bf5a37",
+          "title": "fix(cli-tools): write the catalog context window and reasoning fields on the Crush, jcode and Qwen Code cards (4 fixes)",
           "author": "serenity-X",
-          "labeledAt": "2026-12-17T18:05:28Z"
+          "labeledAt": "2026-12-17T18:24:20Z"
+        },
+        {
+          "n": 22840,
+          "head": "132fe47bb4c260aacb33ea3bb29d78a4043b3a8d",
+          "title": "fix(responses): keep cache fields for OpenAI, drop Codex-only fields, accept configuration_update on the Chat downgrade (3 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T18:26:15Z"
+        },
+        {
+          "n": 23142,
+          "head": "55032c0a390c8c5dc335139f38113529dfff0f37",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T18:43:10Z"
         }
       ],
       "chainPrs": [
@@ -3024,14 +3022,17 @@
           "title": "fix(api): translate Portuguese and German service errors to English",
           "author": "chirag127",
           "labeledAt": "2026-12-17T17:58:05Z"
+        },
+        {
+          "n": 22597,
+          "head": "52c3294bdec75b2e2cc70efaaa6fa0ed0fdcdcb1",
+          "title": "fix(cli-tools): setup cards for Crush, Goose, Pi, Cursor CLI, Cline, OpenCode and Open Interpreter (5 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T18:05:28Z"
         }
       ],
-      "startedAt": "2026-12-17T18:20:37.967Z",
+      "startedAt": "2026-12-17T18:45:14.061Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T18:44:25.329Z"
-  }
+  ]
 }
