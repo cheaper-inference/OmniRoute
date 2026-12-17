@@ -38,3 +38,12 @@ test("a body without a token limit gets none", () => {
   assert.equal(out.max_tokens, undefined);
   assert.equal(out.max_output_tokens, undefined);
 });
+
+// The rule lives in one place (outputLimitFields.ts); the Responses to Chat converter calls it
+// instead of repeating it. The behaviour is the same either way, so this reads the source.
+test("the Responses to Chat converter folds max_output_tokens through the shared helper", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync("open-sse/translator/request/openai-responses.ts", "utf8");
+  assert.match(source, /foldMaxOutputTokensIntoMaxTokens\(result\)/);
+  assert.doesNotMatch(source, /result\.max_tokens = result\.max_output_tokens/);
+});

@@ -23,6 +23,7 @@ import { mergeHistoricalToolIdentities } from "./openai-responses/historyToolIde
 import { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 import { coerceToolCallArguments } from "../helpers/toolArguments.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
+import { foldMaxOutputTokensIntoMaxTokens } from "../helpers/outputLimitFields.ts";
 import { stripInvalidSchemaConstructs } from "../helpers/schemaCoercion.ts";
 import {
   JsonRecord,
@@ -307,10 +308,7 @@ export function openaiResponsesToOpenAIRequest(
   // Chat Completions has no max_output_tokens. The main path converts it in
   // sanitizeChatRequestBody, but the direct translateRequest callers (translator route, GLM
   // executor, tool-loop follow-up) do not, and the next hop (for example Claude) read max_tokens.
-  if (result.max_output_tokens !== undefined) {
-    if (result.max_tokens === undefined) result.max_tokens = result.max_output_tokens;
-    delete result.max_output_tokens;
-  }
+  foldMaxOutputTokensIntoMaxTokens(result);
 
   // Request-scoped response-side identity for Responses namespace child tools.
   // The Chat wire `tool.function.name` is the namespace-qualified name (#8295:
