@@ -242,3 +242,53 @@ test("translator: a marker on body.system alone makes the request client-managed
   }) as { system: Json[]; messages: Json[]; tools: Json[] };
   assert.ok(markerPositions(derived as Json).length > 0);
 });
+
+test("translator: a system message whose content is one bare marked block keeps its marker", () => {
+  const bare = { type: "text", text: "Stable rules.", ...mark };
+  const body = {
+    messages: [
+      { role: "system", content: bare },
+      { role: "user", content: [{ type: "text", text: "u1" }] },
+    ],
+    tools: tools(),
+  };
+  const on = openaiToClaudeRequest("claude-sonnet-4-5", structuredClone(body), false, {
+    _preserveCacheControl: true,
+  }) as { system: Json[]; messages: Json[]; tools: Json[] };
+  assert.deepEqual(on.system, [{ type: "text", text: "Stable rules.", cache_control: ephemeral }]);
+  // The client's two markers (system and last tool) and nothing else.
+  assert.deepEqual(markerPositions(on as Json), ["system.0", "tools.1"]);
+
+  // The bare block alone, with no other marker, is enough to make the request client-managed.
+  const alone = openaiToClaudeRequest(
+    "claude-sonnet-4-5",
+    { ...structuredClone(body), tools: [fn("lookup"), fn("read_file")] },
+    false,
+    { _preserveCacheControl: true }
+  ) as { system: Json[]; messages: Json[]; tools: Json[] };
+  assert.deepEqual(markerPositions(alone as Json), ["system.0"]);
+});
+
+test("translator: a bare user block that carries the only marker makes the request client-managed", () => {
+  const body = {
+    messages: [
+      { role: "user", content: { type: "text", text: "u1", ...mark } },
+      { role: "assistant", content: [{ type: "text", text: "a1" }] },
+      { role: "user", content: [{ type: "text", text: "u2" }] },
+    ],
+    tools: [fn("lookup"), fn("read_file")],
+  };
+  const on = openaiToClaudeRequest("claude-sonnet-4-5", structuredClone(body), false, {
+    _preserveCacheControl: true,
+  }) as { system: Json[]; messages: Json[]; tools: Json[] };
+  // The client's one marker stays on its block; OmniRoute adds none on the tools or the tail.
+  assert.deepEqual(markerPositions(on as Json), ["messages.0.0"]);
+
+  // The same request without the marker keeps the markers OmniRoute derives.
+  const plain = structuredClone(body);
+  delete (plain.messages[0].content as Json).cache_control;
+  const derived = openaiToClaudeRequest("claude-sonnet-4-5", plain, false, {
+    _preserveCacheControl: true,
+  }) as { system: Json[]; messages: Json[]; tools: Json[] };
+  assert.ok(markerPositions(derived as Json).length > 0);
+});

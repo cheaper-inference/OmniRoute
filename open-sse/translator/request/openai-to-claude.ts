@@ -325,8 +325,9 @@ export function openaiToClaudeRequest(
     // for system-level instructions, and it must reach the Claude system field, not become an assistant turn.
     for (const msg of body.messages) {
       if (msg.role === "system" || msg.role === "developer") {
-        if (clientManagedCache && Array.isArray(msg.content) && msg.content.some(hasCacheMarker)) {
-          for (const part of msg.content) {
+        const markedParts = wrapBareContentBlock(msg.content);
+        if (clientManagedCache && Array.isArray(markedParts) && markedParts.some(hasCacheMarker)) {
+          for (const part of markedParts) {
             if (part?.type !== "text" || !part.text) continue;
             systemParts.push({ text: part.text, ...markerOf(part) });
           }
@@ -688,7 +689,10 @@ function carriesClientCacheMarker(body: Record<string, unknown> | null | undefin
     : [];
   return (
     tools.some(hasCacheMarker) ||
-    messages.some((msg) => Array.isArray(msg?.content) && msg.content.some(hasCacheMarker))
+    messages.some((msg) => {
+      const parts = wrapBareContentBlock(msg?.content);
+      return Array.isArray(parts) && parts.some(hasCacheMarker);
+    })
   );
 }
 
