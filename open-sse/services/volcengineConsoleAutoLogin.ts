@@ -766,8 +766,8 @@ export class VolcengineConsoleAutoLoginService {
   /**
    * Build a diagnostic message for the cookie-poll timeout: page URL, cookies
    * collected so far, and any blocking modal. Keeps future debugging cheap.
-   * When stuck on the identity-selection page, also dumps the page HTML to
-   * /tmp so a selector miss can be fixed from ground truth in one shot.
+   * When stuck on the identity-selection page, also reports whether the identity
+   * list was found and how many identities it lists. Nothing is written to disk.
    */
   private async timeoutDiagnostics(session: ActiveSession): Promise<string> {
     const parts = ["Timed out waiting for the console session cookies"];
@@ -791,12 +791,7 @@ export class VolcengineConsoleAutoLoginService {
         const risk = await this.firstVisible(session.page, SELECTORS.riskControl);
         if (risk) parts.push("blocked by risk-control slider");
         if (IDENTITY_URL_PATTERN.test(session.page.url())) {
-          const dump = await this.dumpPageHtml(session);
-          if (dump) {
-            parts.push(`identityPageHtml=${dump}`);
-            const { unlink } = await import("fs/promises");
-            await unlink(dump);
-          }
+          parts.push(await this.identityStageDiagnostic(session.page));
         }
       }
     } catch {
@@ -805,21 +800,18 @@ export class VolcengineConsoleAutoLoginService {
     return parts.join(" · ");
   }
 
-  /** Best-effort page HTML dump for debugging selector misses. */
-  private async dumpPageHtml(session: ActiveSession): Promise<string | null> {
-    try {
-      const { writeFile } = await import("fs/promises");
-      const { tmpdir } = await import("os");
-      const { join } = await import("path");
-      const dumpPath = join(
-        tmpdir(),
-        `omniroute-volc-select-identity-${session.sessionId.substring(0, 8)}.html`
-      );
-      await writeFile(dumpPath, await session.page.content(), { encoding: "utf8", mode: 0o600 });
-      return dumpPath;
-    } catch {
-      return null;
-    }
+  /**
+   * Identity-selection stage summary for the timeout message. A missing list points
+   * at a selector miss; the account labels are never included.
+   */
+  private async identityStageDiagnostic(page: PwPage): Promise<string> {
+    const selector = await this.identityListSelector(page);
+    if (!selector) return "stage=identity-selection (no identity list found)";
+    const count = await page
+      .locator(selector)
+      .count()
+      .catch(() => 0);
+    return `stage=identity-selection (${count} identities listed)`;
   }
 
   async resendCode(sessionId: string): Promise<VolcLoginSessionView | null> {
