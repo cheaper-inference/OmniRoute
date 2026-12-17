@@ -3,65 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b469",
+    "batchId": "b470",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b469-e0f8aa651bb3",
-    "candidateSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
-    "baseSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
-    "treeSha": "21ecf0f9ccbf30d33183353ba18aea2d6b8e9c35",
+    "candidateRef": "omni-queue/release-v3.8.56/b470-58192a409e3c",
+    "candidateSha": "58192a409e3c126fee21a19d6e2ae298772c594a",
+    "baseSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+    "treeSha": "464c0f7e28c55ff9c6a36ce12787c54b5c254a9a",
     "prs": [
       {
-        "n": 22359,
-        "head": "0e04b9c023d0529693d5d307a8dbafd37bca60f9",
-        "title": "fix(providers): enforce DNS pinning on guarded bypassProxyPatch egress (#21016)",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-17T20:53:10Z"
+        "n": 23211,
+        "head": "e67a73daa2f5196f2e687b098e9803fc9ba80c59",
+        "title": "fix(db): encrypt the stored Qdrant API key and correct the STORAGE_ENCRYPTION_KEY docs",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T21:09:55Z"
       },
       {
-        "n": 22407,
-        "head": "268d20a9e97dac28b16bb4fd9983f9159d45c25e",
-        "title": "fix(sse): align the anthropic catalog with the Claude API docs and send Sonnet 5.5 max effort",
-        "author": "backryun",
-        "labeledAt": "2026-12-17T20:55:34Z"
+        "n": 20696,
+        "head": "1cf219d89283286182e107cc0a9df773dfa5b3be",
+        "title": "fix(api): forward quality and background on image edits",
+        "author": "ekinnee",
+        "labeledAt": "2026-12-17T21:13:18Z"
       },
       {
-        "n": 23205,
-        "head": "e9ca326e787f8ec3348ecb332c2ba08f710959dc",
-        "title": "fix(responses): send file_url without filename on OpenAI Responses input files",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T20:57:35Z"
-      },
-      {
-        "n": 23206,
-        "head": "21ceb8b8fb0f76fdb3bf70854101c286d336a54a",
-        "title": "fix(executors): strip context_management and effort for Copilot and Vertex Claude up front",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T20:59:42Z"
-      },
-      {
-        "n": 22537,
-        "head": "cbdeef4261de1a620c9ffa88eb63b74091e1278b",
-        "title": "fix(cli): show cached OpenCode Go subscription quota windows",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-17T20:59:56Z"
-      },
-      {
-        "n": 22918,
-        "head": "a2b02a41c2cf7bb00c13bca83ed68f799b10e36d",
-        "title": "fix(mcp): rank fastest models with per-model latency telemetry",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-17T21:02:22Z"
-      },
-      {
-        "n": 22498,
-        "head": "40e112fcd3ed11dc77eae6351a0b84e1f1e45497",
-        "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-17T21:07:44Z"
+        "n": 21852,
+        "head": "de2d92cbd884229234ef43a81bf058f58a224ae5",
+        "title": "fix(inner-ai): support direct JWT bearer token, cookie strings, and optional email",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T21:15:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T21:14:25.492Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T21:16:38.415Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d0944d7f5914d97a64f0da29dd83ff721db75553",
@@ -121,11 +93,66 @@
         "title": "fix(translator): keep Responses text in output order when message items interleave",
         "author": "serenity-X",
         "labeledAt": "2026-12-17T20:46:24Z"
+      },
+      {
+        "n": 22359,
+        "head": "0e04b9c023d0529693d5d307a8dbafd37bca60f9",
+        "title": "fix(providers): enforce DNS pinning on guarded bypassProxyPatch egress (#21016)",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-17T20:53:10Z"
+      },
+      {
+        "n": 22407,
+        "head": "268d20a9e97dac28b16bb4fd9983f9159d45c25e",
+        "title": "fix(sse): align the anthropic catalog with the Claude API docs and send Sonnet 5.5 max effort",
+        "author": "backryun",
+        "labeledAt": "2026-12-17T20:55:34Z"
+      },
+      {
+        "n": 23205,
+        "head": "e9ca326e787f8ec3348ecb332c2ba08f710959dc",
+        "title": "fix(responses): send file_url without filename on OpenAI Responses input files",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T20:57:35Z"
+      },
+      {
+        "n": 23206,
+        "head": "21ceb8b8fb0f76fdb3bf70854101c286d336a54a",
+        "title": "fix(executors): strip context_management and effort for Copilot and Vertex Claude up front",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T20:59:42Z"
+      },
+      {
+        "n": 22537,
+        "head": "cbdeef4261de1a620c9ffa88eb63b74091e1278b",
+        "title": "fix(cli): show cached OpenCode Go subscription quota windows",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-17T20:59:56Z"
+      },
+      {
+        "n": 22918,
+        "head": "a2b02a41c2cf7bb00c13bca83ed68f799b10e36d",
+        "title": "fix(mcp): rank fastest models with per-model latency telemetry",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-17T21:02:22Z"
+      },
+      {
+        "n": 22498,
+        "head": "40e112fcd3ed11dc77eae6351a0b84e1f1e45497",
+        "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-17T21:07:44Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "ref": "omni-queue/release-v3.8.56/b469-e0f8aa651bb3",
+      "status": "green",
+      "startedAt": "2026-12-17T21:14:25.492Z",
+      "signatures": []
+    },
     {
       "baseSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
       "ref": "omni-queue/release-v3.8.56/b468-db8bfd558e6b",
@@ -188,62 +215,21 @@
       "status": "green",
       "startedAt": "2026-12-17T16:42:05.510Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c5a76655985320354c8d3b023bac9f7587e95865",
-      "ref": "omni-queue/release-v3.8.56/b454-c5a766559853",
-      "status": "green",
-      "startedAt": "2026-12-17T16:08:23.777Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 470,
-    "ciRuns": 349,
-    "landedPrs": 790,
-    "landedBatches": 315,
+    "batchSeq": 471,
+    "ciRuns": 350,
+    "landedPrs": 797,
+    "landedBatches": 316,
     "redBatches": 38,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T00:00:20.188Z",
-      "type": "checks-green",
-      "batchId": "b420",
-      "prs": [
-        23131,
-        23132
-      ],
-      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
-    },
-    {
-      "at": "2026-12-17T00:00:43.423Z",
-      "type": "land-blessed",
-      "batchId": "b420",
-      "prs": [
-        23131,
-        23132
-      ],
-      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
-    },
-    {
-      "at": "2026-12-17T00:00:47.010Z",
-      "type": "landed",
-      "batchId": "b420",
-      "prs": [
-        23131,
-        23132
-      ],
-      "sha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49936980547"
-    },
     {
       "at": "2026-12-17T01:01:09.298Z",
       "type": "batch-started",
@@ -3002,9 +2988,68 @@
       ],
       "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
+    },
+    {
+      "at": "2026-12-17T21:39:39.427Z",
+      "type": "land-blessed",
+      "batchId": "b469",
+      "prs": [
+        22359,
+        22407,
+        23205,
+        23206,
+        22537,
+        22918,
+        22498
+      ],
+      "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
+    },
+    {
+      "at": "2026-12-17T21:39:43.267Z",
+      "type": "landed",
+      "batchId": "b469",
+      "prs": [
+        22359,
+        22407,
+        23205,
+        23206,
+        22537,
+        22918,
+        22498
+      ],
+      "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
+    },
+    {
+      "at": "2026-12-17T21:40:50.784Z",
+      "type": "batch-started",
+      "batchId": "b471",
+      "prs": [
+        22839,
+        23209,
+        23212,
+        23214,
+        23215,
+        23217
+      ],
+      "sha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "detail": "6 PR(s) on 58192a409e3c; window 8; stacked on b470, compared with d0944d7f5914",
+      "labeledAt": {
+        "22839": "2026-12-17T21:18:31Z",
+        "23209": "2026-12-17T21:20:58Z",
+        "23212": "2026-12-17T21:23:22Z",
+        "23214": "2026-12-17T21:25:58Z",
+        "23215": "2026-12-17T21:30:48Z",
+        "23217": "2026-12-17T21:34:00Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
     }
   ],
-  "updatedAt": "2026-12-17T21:39:36.835Z",
+  "updatedAt": "2026-12-17T21:40:52.262Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3015,36 +3060,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T21:16:04.119Z",
+  "lastFullReadAt": "2026-12-17T21:40:04.734Z",
   "stack": [
     {
-      "batchId": "b470",
-      "candidateRef": "omni-queue/release-v3.8.56/b470-58192a409e3c",
-      "candidateSha": "58192a409e3c126fee21a19d6e2ae298772c594a",
-      "baseSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "batchId": "b471",
+      "candidateRef": "omni-queue/release-v3.8.56/b471-6e1fb2acef2d",
+      "candidateSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
+      "baseSha": "58192a409e3c126fee21a19d6e2ae298772c594a",
       "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "464c0f7e28c55ff9c6a36ce12787c54b5c254a9a",
+      "treeSha": "5cad851e21fd5cc4e81df8aa81e99bf462191978",
       "prs": [
         {
-          "n": 23211,
-          "head": "e67a73daa2f5196f2e687b098e9803fc9ba80c59",
-          "title": "fix(db): encrypt the stored Qdrant API key and correct the STORAGE_ENCRYPTION_KEY docs",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T21:09:55Z"
+          "n": 22839,
+          "head": "74b033d2326d73db341dbb3e2fc2490f3f523a66",
+          "title": "fix(proxy): preserve relay auth during edits and keep repair-relay read-only",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-17T21:18:31Z"
         },
         {
-          "n": 20696,
-          "head": "1cf219d89283286182e107cc0a9df773dfa5b3be",
-          "title": "fix(api): forward quality and background on image edits",
-          "author": "ekinnee",
-          "labeledAt": "2026-12-17T21:13:18Z"
+          "n": 23209,
+          "head": "cb88088330032c3eb17bfda65fd8e7c82b6d9e8d",
+          "title": "fix(codex): keep client_metadata under the Responses size limit",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:20:58Z"
         },
         {
-          "n": 21852,
-          "head": "de2d92cbd884229234ef43a81bf058f58a224ae5",
-          "title": "fix(inner-ai): support direct JWT bearer token, cookie strings, and optional email",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T21:15:46Z"
+          "n": 23212,
+          "head": "20a268c9db211c5074d233e971b303c7b3e33f84",
+          "title": "fix(codex): neutralise Harmony control tokens in Codex request text",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:23:22Z"
+        },
+        {
+          "n": 23214,
+          "head": "4e42573cc07c7b623fc1d44404a46ae375154624",
+          "title": "fix(streaming): fail a translated stream on a choice-less upstream error frame",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:25:58Z"
+        },
+        {
+          "n": 23215,
+          "head": "6e3d71a522e782c3d8a6155f994ac50ab9eae915",
+          "title": "fix(cache): give the azure-openai provider id the Azure prompt-cache handling",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:30:48Z"
+        },
+        {
+          "n": 23217,
+          "head": "e41a9967a39b835de4d529a0fa6821922915a1b4",
+          "title": "fix(sse): read \"longer than the model's context length\" as a context overflow",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T21:34:00Z"
         }
       ],
       "chainPrs": [
@@ -3152,14 +3218,31 @@
           "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
           "author": "Ardem2025",
           "labeledAt": "2026-12-17T21:07:44Z"
+        },
+        {
+          "n": 23211,
+          "head": "e67a73daa2f5196f2e687b098e9803fc9ba80c59",
+          "title": "fix(db): encrypt the stored Qdrant API key and correct the STORAGE_ENCRYPTION_KEY docs",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T21:09:55Z"
+        },
+        {
+          "n": 20696,
+          "head": "1cf219d89283286182e107cc0a9df773dfa5b3be",
+          "title": "fix(api): forward quality and background on image edits",
+          "author": "ekinnee",
+          "labeledAt": "2026-12-17T21:13:18Z"
+        },
+        {
+          "n": 21852,
+          "head": "de2d92cbd884229234ef43a81bf058f58a224ae5",
+          "title": "fix(inner-ai): support direct JWT bearer token, cookie strings, and optional email",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T21:15:46Z"
         }
       ],
-      "startedAt": "2026-12-17T21:16:38.415Z",
+      "startedAt": "2026-12-17T21:40:45.030Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T21:39:36.835Z"
-  }
+  ]
 }
