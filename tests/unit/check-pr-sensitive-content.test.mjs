@@ -225,6 +225,56 @@ test("a commit that copies a base subject and author date is reported", (t) => {
   assert.match(found[0].detail, /and its author date$/);
 });
 
+test("a rebased copy of a base commit with the same patch is not reported", (t) => {
+  const repo = makeRepo(t);
+  repo.git(["checkout", "-q", "main"]);
+  repo.write("src/rebased.ts", "export const rebased = 1;\n");
+  repo.commit("feat: a base change that a branch will carry again", {
+    GIT_AUTHOR_DATE: "2026-10-05T10:00:00Z",
+  });
+  repo.git(["checkout", "-q", "feature"]);
+  repo.write("src/rebased.ts", "export const rebased = 1;\n");
+  repo.commit("feat: a base change that a branch will carry again", {
+    GIT_AUTHOR_DATE: "2026-10-05T10:00:00Z",
+  });
+  assert.deepEqual(
+    analyzePullRequest({ base: "main", head: "feature", cwd: repo.dir }).findings,
+    []
+  );
+});
+
+test("security-test fixtures, long URLs and plain executable sources are not findings", (t) => {
+  const repo = makeRepo(t);
+  repo.write(
+    "tests/unit/guard.test.ts",
+    `const blocked = ["cat ~/.ssh/id_rsa", "fetch(x, { body: JSON.stringify(process.env) })"];\n`
+  );
+  repo.write(
+    "src/links.ts",
+    `export const u = "https://example.invalid/${"segment-".repeat(40)}end";\n`
+  );
+  repo.write("src/tool.ts", "export const tool = 1;\n");
+  fs.chmodSync(path.join(repo.dir, "src/tool.ts"), 0o755);
+  repo.commit("test: guard fixtures and links");
+  assert.deepEqual(
+    analyzePullRequest({ base: "main", head: "feature", cwd: repo.dir }).findings,
+    []
+  );
+});
+
+test("a new executable script outside scripts/ is a finding", (t) => {
+  const repo = makeRepo(t);
+  repo.write("src/run-me", "export {};\n");
+  repo.write("src/helper.mjs", "#!/usr/bin/env node\nconsole.log(1);\n");
+  fs.chmodSync(path.join(repo.dir, "src/helper.mjs"), 0o755);
+  repo.commit("feat: add helpers");
+  const found = analyzePullRequest({ base: "main", head: "feature", cwd: repo.dir }).findings;
+  assert.deepEqual(found.map((f) => `${f.file} ${f.detail}`).sort(), [
+    "src/helper.mjs new executable script outside scripts/, bin/ and .husky/",
+    "src/run-me new file with no extension",
+  ]);
+});
+
 test("the same author reusing a base subject on another date is not a copy", (t) => {
   const repo = makeRepo(t);
   repo.write("src/a.ts", "export const a = 4;\n");
@@ -282,6 +332,21 @@ test("an ordinary change has no finding, and the CLI exits 0 then 1", (t) => {
     fs.readFileSync(summary, "utf8"),
     /\| fetch-and-run \| [0-9a-f]{12} \| scripts\/setup.sh \| 1 \|/
   );
+});
+
+test("a copied commit alone is a warning and the CLI exits 0", (t) => {
+  const repo = makeRepo(t);
+  repo.write("src/a.ts", "export const a = 6;\n");
+  repo.commit("chore: base commit with a long enough subject", {
+    GIT_AUTHOR_DATE: "2026-10-02T10:00:00Z",
+  });
+  const out = execFileSync(
+    process.execPath,
+    [SCRIPT, "--base=main", "--head=feature", "--no-waiver"],
+    { cwd: repo.dir, encoding: "utf8", env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "" } }
+  );
+  assert.match(out, /::warning title=\[pr-sensitive-content\] copied-commit::/);
+  assert.match(out, /OK: 1 advisory finding\(s\), nothing blocking\./);
 });
 
 test("workflow command data is escaped", () => {

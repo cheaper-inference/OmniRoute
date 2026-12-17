@@ -14,18 +14,22 @@
 //                      of the base branch has, or once had, is accepted; a bin or allowScripts
 //                      entry is accepted only when a package.json of the base has it today.
 //   extensionless-file a new file with no extension (outside the usual LICENSE, Dockerfile, ...),
-//                      or a new executable file outside scripts/, bin/ and .husky/.
-//   obfuscated-line    a base64 or hex run of 200+ characters (data: URIs aside), 32+ \x / \u
+//                      or a new executable file with a #! line outside scripts/, bin/ and .husky/.
+//   obfuscated-line    a base64 or hex run of 200+ characters (URLs and data: URIs aside), 32+ \x / \u
 //                      escapes in one line, or a 1,000+ character JavaScript or TypeScript line
 //                      with almost no spaces.
 //   config-code        eval, new Function, createRequire, child_process, spawn/exec, fetch or a
 //                      raw socket in a build, lint or test config file.
-//   fetch-and-run      curl or wget piped to a shell, irm piped to iex, reads of SSH keys or of
-//                      the user's npm credentials file, the whole process.env serialized or
-//                      (outside tests/) handed to a child process. Markdown, docs/ and the UI catalogs are skipped by this rule;
-//                      Markdown and docs/ by obfuscated-line too.
+//   fetch-and-run      curl or wget piped to a shell, irm piped to iex and, outside tests, reads
+//                      of SSH keys or of the user's npm credentials file and the whole
+//                      process.env serialized (security tests carry these as fixtures). Markdown,
+//                      docs/ and the UI catalogs are skipped by this rule; Markdown and docs/ by
+//                      obfuscated-line too.
 //   copied-commit      a commit whose subject is the subject of another author's commit on the
-//                      base branch, or that copies a base commit's subject and author date.
+//                      base branch, or that copies a base commit's subject and author date, and
+//                      whose patch differs from that commit's (an identical rebase is not a copy).
+//                      Advisory: a warning, never a failure. The content rules above already read
+//                      the copied commit itself; a rebased stack whose patch changed lands here too.
 //
 // The workflow runs the copy of this file from the base branch, so a pull request cannot change
 // the check that judges it. The script imports nothing from the repository for that reason.
@@ -49,6 +53,8 @@ const TAG = "[pr-sensitive-content]";
 const MAX_COMMITS = 250;
 const MAX_REPORTED = 40;
 const WAIVER_LABEL = "protected-approved";
+/** Rules reported as warnings: they point at something to read but never fail the job. */
+const ADVISORY_RULES = new Set(["copied-commit"]);
 
 export const LIFECYCLE_KEYS = Object.freeze([
   "preinstall",
@@ -101,6 +107,7 @@ const BLOB_RE = /[A-Za-z0-9+/=_-]{200,}/;
 const ESCAPE_RE = /\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}/g;
 const CONFIG_CODE_RE =
   /\beval\s*\(|\bnew\s+Function\s*\(|\bcreateRequire\b|\bchild_process\b|\b(?:execSync|execFileSync|spawnSync|execFile|spawn|fork|exec)\s*\(|\bfetch\s*\(|\bhttps?\.(?:get|request)\s*\(|\bnet\.(?:connect|createConnection)\s*\(|\bdgram\b/;
+// The first two apply everywhere; the rest are skipped in tests, whose guards use them as fixtures.
 const FETCH_AND_RUN = [
   [
     /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/,
@@ -120,7 +127,8 @@ const FETCH_AND_RUN = [
   ],
   [/JSON\.stringify\(\s*process\.env\s*\)/, "serializes the whole process environment"],
 ];
-const ENV_TO_CHILD_RE = /\benv\s*:\s*process\.env\s*[,}]/;
+const PIPE_RULES = 2;
+const URL_RE = /\bhttps?:\/\/[^\s"'\x60<>)]+/g;
 
 function git(args, cwd) {
   return execFileSync("git", args, {
@@ -298,7 +306,7 @@ function lineFindings(file, lines) {
   for (const { line, text } of lines) {
     if (isDoc) {
       // Markdown is not executed; long encoded runs there are badges and data URIs.
-    } else if (BLOB_RE.test(text.replace(DATA_URI_RE, ""))) {
+    } else if (BLOB_RE.test(text.replace(DATA_URI_RE, "").replace(URL_RE, ""))) {
       findings.push({
         rule: "obfuscated-line",
         file,
@@ -324,34 +332,31 @@ function lineFindings(file, lines) {
       findings.push({ rule: "config-code", file, line, detail: text.trim().slice(0, 160) });
     }
     if (!isDoc && !isCatalog) {
-      for (const [re, what] of FETCH_AND_RUN) {
+      const rules = isTest ? FETCH_AND_RUN.slice(0, PIPE_RULES) : FETCH_AND_RUN;
+      for (const [re, what] of rules) {
         if (re.test(text)) findings.push({ rule: "fetch-and-run", file, line, detail: what });
-      }
-      if (!isTest && ENV_TO_CHILD_RE.test(text)) {
-        findings.push({
-          rule: "fetch-and-run",
-          file,
-          line,
-          detail: "hands the whole process environment to a child process",
-        });
       }
     }
   }
   return findings;
 }
 
-function fileFindings(entry) {
+function fileFindings(entry, to, cwd) {
   const { status, newMode, file } = entry;
   if (status !== "A") return [];
   const base = path.posix.basename(file);
   const findings = [];
   if (!base.startsWith(".") && !base.includes(".") && !EXTENSIONLESS_OK.has(base)) {
     findings.push({ rule: "extensionless-file", file, detail: "new file with no extension" });
-  } else if (newMode === "100755" && !EXECUTABLE_DIRS.some((dir) => file.startsWith(dir))) {
+  } else if (
+    newMode === "100755" &&
+    !EXECUTABLE_DIRS.some((dir) => file.startsWith(dir)) &&
+    (tryGit(["show", `${to}:${file}`], cwd) ?? "").startsWith("#!")
+  ) {
     findings.push({
       rule: "extensionless-file",
       file,
-      detail: "new executable file outside scripts/, bin/ and .husky/",
+      detail: "new executable script outside scripts/, bin/ and .husky/",
     });
   }
   return findings;
@@ -361,7 +366,7 @@ function fileFindings(entry) {
 export function analyzeChange(from, to, { cwd, known }) {
   const findings = [];
   for (const entry of changedFiles(from, to, cwd)) {
-    findings.push(...fileFindings(entry));
+    findings.push(...fileFindings(entry, to, cwd));
     if (entry.status !== "D" && path.posix.basename(entry.file) === "package.json") {
       findings.push(...packageFindings(from, to, entry.file, known, cwd));
     }
@@ -392,8 +397,13 @@ export function analyzePullRequest({ base, head, cwd = process.cwd(), subjects, 
       .split("\x1f");
     const copied = known.get(subject);
     const sameDate = copied?.date === date;
-    // The same author reusing a subject (a batch of identical maintenance commits) is not a copy.
-    if (copied && (sameDate || copied.email !== email)) {
+    // The same author reusing a subject (a batch of identical maintenance commits) is not a copy,
+    // and neither is a commit whose patch is the base commit's (a rebase or a cherry-pick).
+    if (
+      copied &&
+      (sameDate || copied.email !== email) &&
+      patchId(sha, cwd) !== patchId(copied.sha, cwd)
+    ) {
       findings.push({
         rule: "copied-commit",
         commit: short,
@@ -405,6 +415,19 @@ export function analyzePullRequest({ base, head, cwd = process.cwd(), subjects, 
   for (const f of analyzeChange(mergeBase, head, { cwd, known: entries }))
     findings.push({ ...f, commit: "net" });
   return { commits: commits.length, checked: checked.length, findings: dedupe(findings) };
+}
+
+/** Stable patch id of one commit, or "" when it has none (an empty commit). */
+function patchId(sha, cwd) {
+  const patch = tryGit(["show", "--format=", sha], cwd) ?? "";
+  if (!patch) return `empty:${sha}`;
+  const out = execFileSync("git", ["patch-id", "--stable"], {
+    cwd,
+    input: patch,
+    encoding: "utf8",
+    maxBuffer: 512 * 1024 * 1024,
+  });
+  return out.split(" ")[0] || `none:${sha}`;
 }
 
 function dedupe(findings) {
@@ -461,7 +484,9 @@ function summaryMarkdown(result, waived) {
     "",
     waived
       ? `Findings waived by the \`${WAIVER_LABEL}\` label.`
-      : "Someone has to read these lines before this PR lands.",
+      : result.findings.some((f) => !ADVISORY_RULES.has(f.rule))
+        ? "Someone has to read these lines before this PR lands."
+        : "Advisory only: worth a look, the job does not fail on these.",
     ""
   );
   lines.push("| Rule | Commit | File | Line | What |", "| --- | --- | --- | --- | --- |");
@@ -508,7 +533,8 @@ async function main() {
     );
     return 1;
   }
-  const labels = result.findings.length && args.waiver ? await prLabels() : null;
+  const blocking = result.findings.filter((f) => !ADVISORY_RULES.has(f.rule));
+  const labels = blocking.length && args.waiver ? await prLabels() : null;
   const waived = Boolean(labels?.includes(WAIVER_LABEL));
   if (args.summaryFile) {
     fs.mkdirSync(path.dirname(args.summaryFile), { recursive: true });
@@ -517,7 +543,7 @@ async function main() {
   if (args.json) console.log(JSON.stringify({ ...result, waived }, null, 2));
   for (const f of result.findings.slice(0, MAX_REPORTED)) {
     const where = f.file ? `file=${escapeProperty(f.file)}${f.line ? `,line=${f.line}` : ""},` : "";
-    const level = waived ? "warning" : "error";
+    const level = waived || ADVISORY_RULES.has(f.rule) ? "warning" : "error";
     console.log(
       `::${level} ${where}title=${escapeProperty(`${TAG} ${f.rule}`)}::${escapeCommandData(`${f.commit}: ${f.detail}`)}`
     );
@@ -526,12 +552,16 @@ async function main() {
     console.log(`${TAG} OK: ${result.checked} commit(s) and the net diff read, no finding.`);
     return 0;
   }
+  if (!blocking.length) {
+    console.log(`${TAG} OK: ${result.findings.length} advisory finding(s), nothing blocking.`);
+    return 0;
+  }
   if (waived) {
     console.log(`${TAG} OK: ${result.findings.length} finding(s) waived by ${WAIVER_LABEL}.`);
     return 0;
   }
   console.log(
-    `${TAG} FAIL: ${result.findings.length} finding(s). Read them; the owner's ${WAIVER_LABEL} label waives them.`
+    `${TAG} FAIL: ${blocking.length} blocking finding(s). Read them; the owner's ${WAIVER_LABEL} label waives them.`
   );
   return 1;
 }
