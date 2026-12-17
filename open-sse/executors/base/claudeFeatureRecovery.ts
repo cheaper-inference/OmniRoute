@@ -86,6 +86,12 @@ function stripSpeed(body: Body): Body | null {
   return rest;
 }
 
+/** A schema with no named property, no pattern property and no required list takes no parameters. */
+const isEmptySchema = (schema: Body) =>
+  Object.keys(asRecord(schema.properties) ?? {}).length === 0 &&
+  Object.keys(asRecord(schema.patternProperties) ?? {}).length === 0 &&
+  !schema.required;
+
 /** Send the named tools without parameters; a tool that already has none is left alone. */
 function stripSchemas(body: Body, names: Set<string>): Body | null {
   if (!Array.isArray(body.tools)) return null;
@@ -94,21 +100,37 @@ function stripSchemas(body: Body, names: Set<string>): Body | null {
     const tool = asRecord(entry);
     const schema = asRecord(tool?.input_schema);
     if (!tool || !schema || !names.has(String(tool.name))) return entry;
-    if (Object.keys(asRecord(schema.properties) ?? {}).length === 0 && !schema.required)
-      return entry;
+    if (isEmptySchema(schema)) return entry;
     changed = true;
     return { ...tool, input_schema: { type: "object", properties: {} } };
   });
   return changed ? { ...body, tools } : null;
 }
 
+/**
+ * A tool_choice must name a tool the request still declares, and needs at least one tool:
+ * a removal that takes the forced tool, or the last tool, takes the choice with it.
+ */
+function withConsistentToolChoice(stripped: Body): Body {
+  const choice = asRecord(stripped.tool_choice);
+  if (!choice) return stripped;
+  const tools = Array.isArray(stripped.tools) ? stripped.tools : [];
+  const named = choice.type === "tool" && typeof choice.name === "string";
+  const stillDeclared = !named || tools.some((tool) => asRecord(tool)?.name === choice.name);
+  if (tools.length > 0 && stillDeclared) return stripped;
+  const { tool_choice: _choice, ...rest } = stripped;
+  return rest;
+}
+
 function strip(body: Body, key: string): Body | null {
-  if (key === "tool_search") return stripToolSearch(body);
-  if (key === "advisor") return stripAdvisorTool(body);
-  if (key === "speed") return stripSpeed(body);
-  return key.startsWith(SCHEMA_PREFIX)
-    ? stripSchemas(body, new Set([key.slice(SCHEMA_PREFIX.length)]))
-    : null;
+  let stripped: Body | null = null;
+  if (key === "tool_search") stripped = stripToolSearch(body);
+  else if (key === "advisor") stripped = stripAdvisorTool(body);
+  else if (key === "speed") return stripSpeed(body);
+  else if (key.startsWith(SCHEMA_PREFIX)) {
+    stripped = stripSchemas(body, new Set([key.slice(SCHEMA_PREFIX.length)]));
+  }
+  return stripped ? withConsistentToolChoice(stripped) : null;
 }
 
 /** Keep a freshly built body (re-run of the same URL, fallback URL) free of what an earlier 400 refused. */
