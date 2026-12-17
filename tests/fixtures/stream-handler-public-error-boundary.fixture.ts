@@ -154,7 +154,7 @@ test("Claude stream failures preserve error and stop events without leaking diag
   assert.equal(internalStatusCode, 403);
   assert.match(publicWire, /event: error/);
   assert.match(publicWire, /"type":"permission_error"/);
-  assert.match(publicWire, /event: message_stop/);
+  assert.doesNotMatch(publicWire, /message_stop/, "one error event, nothing after it");
   assert.doesNotMatch(publicWire, new RegExp(SECRET));
   assert.doesNotMatch(publicWire, new RegExp(API_KEY));
   assert.doesNotMatch(publicWire, /\/srv\/omniroute\/private/);

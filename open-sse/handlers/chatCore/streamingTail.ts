@@ -83,7 +83,10 @@ import { extractFacts } from "@/lib/memory/extraction";
 import { calculateCost, calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { appendRequestLog, trackPendingRequest } from "@/lib/usageDb";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
-import { shouldArmEmptyStreamContentProbe } from "../../services/streamRecovery.ts";
+import {
+  isClaudeEmptyStreamPreflightEnabled,
+  shouldArmEmptyStreamContentProbe,
+} from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -244,7 +247,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
       // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
-      contentProbeMs: shouldArmEmptyStreamContentProbe(provider) ? 1000 : undefined,
+      // Claude also gets the probe by default (isClaudeEmptyStreamPreflightEnabled) so an
+      // empty turn is a 502 before the first byte, not a 200 stream that fails afterwards.
+      contentProbeMs:
+        (provider === "claude" && isClaudeEmptyStreamPreflightEnabled()) ||
+        shouldArmEmptyStreamContentProbe(provider)
+          ? 1000
+          : undefined,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.

@@ -15,8 +15,9 @@ import {
   resolveJsonKeepaliveThresholdMs,
 } from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
-import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
+import { resolveMessagesKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
+import { toAnthropicErrorResponse } from "@omniroute/open-sse/utils/anthropicError";
 import {
   getBifrostRoutingConfig,
   resolveRelayRoutingBackend,
@@ -206,7 +207,7 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
     return applyBifrostHeaders(
       await withEarlyStreamKeepalive(handleChat(request, null, body, correlationId, streamSignal), {
         signal: streamSignal,
-        thresholdMs: resolveKeepaliveThreshold(body?.model),
+        thresholdMs: resolveMessagesKeepaliveThreshold(body?.model, request.headers),
         keepaliveFrame: ANTHROPIC_PING_FRAME,
         correlationId,
         extraHeaders: { "X-Correlation-Id": correlationId },
@@ -265,4 +266,12 @@ async function respondNonStreaming(
 // The outer admission wrapper still owns the route-level lease. On a stream deadline,
 // the synthetic SSE body closes, so its response lifecycle releases that lease while
 // handleChat receives the explicit streamSignal and tears provider work down directly.
-export const POST = withChatAdmission(withInjectionGuard(postHandler, { logger: null }));
+const guardedPost = withChatAdmission(withInjectionGuard(postHandler, { logger: null }));
+
+// Whatever leaves this route as a failure is an Anthropic error, with a status
+// that tells the client to back off: `{"type":"error","error":{"type":...,"message":...}}`.
+// Never a 200 that carries an error, and never an OpenAI-shaped body.
+export const POST = async (request: Request, context: unknown) =>
+  toAnthropicErrorResponse(
+    await (guardedPost as (r: Request, c: unknown) => Promise<Response>)(request, context)
+  );

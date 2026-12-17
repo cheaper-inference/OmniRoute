@@ -161,7 +161,13 @@ function reloadNormalResourcePressure() {
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });
@@ -218,15 +224,22 @@ function breakerSnapshot(breaker: ReturnType<typeof getCircuitBreaker>) {
   };
 }
 
-async function assertAdmissionOversized(response: Response, fetchCalls: number) {
+async function assertAdmissionOversized(response: Response, fetchCalls: number, routeName = "") {
   assert.equal(response.status, 503);
   assert.equal(fetchCalls, 0);
   const contentType = String(response.headers.get("content-type") || "");
   assert.match(contentType, /application\/json/i);
   const payload = (await response.json()) as {
+    type?: string;
     error?: { code?: string; type?: string; message?: string };
   };
-  assert.equal(payload.error?.type, "server_error");
+  if (routeName === "messages") {
+    // /v1/messages speaks the Anthropic wire format, and 503 is overload there.
+    assert.equal(payload.type, "error");
+    assert.equal(payload.error?.type, "overloaded_error");
+  } else {
+    assert.equal(payload.error?.type, "server_error");
+  }
   assert.equal(payload.error?.code, "admission_oversized");
   assert.equal(payload.error?.message, ADMISSION_MESSAGE);
 }
@@ -383,7 +396,7 @@ test(
     for (const routeCase of cases) {
       const rejectedBefore = getAdaptiveAdmissionRuntime().snapshot().rejectedCount;
       const response = await routeCase.invoke(routeCase.buildRequest());
-      await assertAdmissionOversized(response, fetchCalls);
+      await assertAdmissionOversized(response, fetchCalls, routeCase.name);
 
       const afterCase = getAdaptiveAdmissionRuntime().snapshot();
       assert.equal(

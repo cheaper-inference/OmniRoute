@@ -627,6 +627,10 @@ function shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
     (delta && typeof delta === "object" ? (delta as JsonRecord).stop_reason : null) ??
     lifecycle.stopReason;
   if (stopReason === "refusal") return false;
+  // `max_tokens` with no content block is a real answer too (a tiny budget spent on
+  // thinking, e.g. Claude Code's `max_tokens: 1` probe). The non-streaming path already
+  // returns it as a 200 Message, so the stream must not turn it into an error.
+  if (stopReason === "max_tokens") return false;
   return type === "message_delta" || type === "message_stop";
 }
 
@@ -1489,8 +1493,14 @@ export function createSSEStream(options: StreamOptions = {}) {
     console.warn(
       `[STREAM] Empty Claude stream at flush - emitting error (${provider || "provider"}:${model || "unknown"})`
     );
-    const errorBody = buildErrorBody(502, msg);
-    const errorEvent: Record<string, unknown> = { type: "error", error: errorBody.error };
+    // The Anthropic wire shape, `{type:"error",error:{type,message}}`. The OpenAI
+    // shaped body this used to send (`type: server_error`, `code: bad_gateway`) is not a
+    // Claude error: its `error.type` is unknown to the Anthropic SDK, which then cannot
+    // classify the failure as retryable.
+    const errorEvent: Record<string, unknown> = {
+      type: "error",
+      error: { type: "api_error", message: msg },
+    };
     const errOutput = formatSSE(errorEvent, FORMATS.CLAUDE);
     reqLogger?.appendConvertedChunk?.(errOutput);
     clientPayloadCollector.push(errorEvent);

@@ -220,7 +220,7 @@ test("a partial Z.ai failure is translated to Claude and persists as failure", a
   assert.match(result.output, /event: error\r?\n/);
   assert.match(result.output, /"type":"error"/);
   assert.match(result.output, /"message":"Z\.ai stream failed: stream aborted upstream"/);
-  assert.match(result.output, /event: message_stop\r?\n/);
+  assert.doesNotMatch(result.output, /message_stop/, "one error event, nothing after it");
   assert.doesNotMatch(result.output, /response\.failed|event: response\.failed/);
   assert.doesNotMatch(result.output, /finish_reason|data: \[DONE\]/);
   assertFailureWasPersisted(result);
