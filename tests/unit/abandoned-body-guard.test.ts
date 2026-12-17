@@ -65,7 +65,7 @@ test("cancel finalizes once and stops the timer", async () => {
   assert.equal(calls, 1);
 });
 
-test("limits come from the environment, with 0 allowed and bad values ignored", () => {
+test("both limits are off unless the environment sets them; bad values are ignored", () => {
   const saved = [
     process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS,
     process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS,
@@ -73,13 +73,13 @@ test("limits come from the environment, with 0 allowed and bad values ignored", 
   try {
     delete process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS;
     delete process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS;
-    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 30_000, inactivityMs: 300_000 });
-    process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS = "0";
+    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 0, inactivityMs: 0 });
+    process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS = "30000";
     process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS = "not-a-number";
-    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 0, inactivityMs: 300_000 });
+    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 30_000, inactivityMs: 0 });
     process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS = "-5";
     process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS = "1500";
-    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 30_000, inactivityMs: 1500 });
+    assert.deepEqual(resolveAbandonedBodyLimits(), { unreadMs: 0, inactivityMs: 1500 });
   } finally {
     for (const [name, value] of [
       ["PROVIDER_BODY_UNREAD_TIMEOUT_MS", saved[0]],

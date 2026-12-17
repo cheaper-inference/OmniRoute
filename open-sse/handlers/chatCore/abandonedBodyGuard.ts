@@ -7,7 +7,7 @@
  * body when it is never read for `unreadMs`, or when it was read and then is not pulled for
  * `inactivityMs`. A timer runs only while NO read is pending, so a slow upstream is never cut:
  * silence from the upstream (a pending read) is governed by the stream idle timeout elsewhere.
- * A limit of 0 turns that timer off.
+ * Both limits are opt-in: unset, or 0, leaves that timer off.
  */
 
 export interface AbandonedBodyLimits {
@@ -23,8 +23,8 @@ function readLimit(raw: string | undefined, fallbackMs: number): number {
 
 export function resolveAbandonedBodyLimits(): AbandonedBodyLimits {
   return {
-    unreadMs: readLimit(process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS, 30_000),
-    inactivityMs: readLimit(process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS, 300_000),
+    unreadMs: readLimit(process.env.PROVIDER_BODY_UNREAD_TIMEOUT_MS, 0),
+    inactivityMs: readLimit(process.env.PROVIDER_BODY_INACTIVITY_TIMEOUT_MS, 0),
   };
 }
 
