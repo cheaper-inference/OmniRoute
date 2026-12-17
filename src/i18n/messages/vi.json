@@ -3185,6 +3185,7 @@
     "videoDescription": "Tạo video bằng AnimateDiff, Stable Video Diffusion qua ComfyUI hoặc SD WebUI.",
     "musicDescription": "Soạn nhạc sử dụng Stable Audio Open hoặc MusicGen qua ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Nhúng",
       "image": "Hình ảnh",
       "imageToText": "Hình ảnh sang văn bản",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Kết quả sẽ được hiển thị song song kèm độ trễ, chi phí và mức trùng lặp URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Mặc định",
+    "ompRoleDefaultDesc": "Mô hình chính cho mọi cuộc trò chuyện và lượt đại lý omp",
+    "ompRoleSmol": "Nhanh (smol)",
+    "ompRoleSmolDesc": "Công việc nhanh: tác nhân phụ âm thanh, bước đi trước, mô tả kỹ năng; cam kết dự phòng",
+    "ompRoleSlow": "Suy nghĩ (chậm)",
+    "ompRoleSlowDesc": "Mô hình lý luận sâu (omp --slow / --model chậm)",
+    "ompRolePlan": "Kiến trúc sư (kế hoạch)",
+    "ompRolePlanDesc": "Quy hoạch và kiến trúc (omp --plan / chế độ kế hoạch)",
+    "ompRoleVision": "Tầm nhìn",
+    "ompRoleVisionDesc": "Mô tả hình ảnh đính kèm khi mô hình hoạt động chỉ có văn bản",
+    "ompRoleTask": "Nhiệm vụ phụ (nhiệm vụ)",
+    "ompRoleTaskDesc": "Các tác nhân phụ có mục đích chung được sinh ra bởi công cụ tác vụ",
+    "ompRoleAdvisor": "cố vấn",
+    "ompRoleAdvisorDesc": "Thời gian chạy cố vấn đánh giá từng lượt và ghi chú",
+    "ompRoleCommit": "Làm",
+    "ompRoleCommitDesc": "tạo thông báo cam kết omp (quay lại smol)",
+    "ompRoleTiny": "Nhỏ xíu",
+    "ompRoleTinyDesc": "Tiêu đề phiên và phân loại nền (quay lại cam kết, sau đó smol)",
+    "ompRoleMemory": "Ký ức",
+    "ompRoleMemoryDesc": "Tác vụ bộ nhớ nền (vai trò bộ nhớ omp)",
+    "ompUnset": "Chưa được đặt (dự phòng omp)",
+    "ompOnDisk": "Trên đĩa",
+    "ompPending": "Chưa giải quyết",
+    "ompVerified": "Đã xác minh trên đĩa",
+    "ompApply": "Áp dụng cho Oh My Pi",
+    "ompConfirmApply": "Viết (các) thay đổi vai trò {count} thành {path}? Một bản sao lưu có dấu thời gian được lưu giữ.",
+    "ompSavedVerified": "Đã lưu vào {path} và được xác minh trên đĩa ( (các) vai trò {count} đã thay đổi). Phiên OMP mới sử dụng các mô hình mới.",
+    "ompSavedUnverified": "Đã lưu vào {path}, nhưng phần đọc lại không khớp với — hãy kiểm tra tệp.",
+    "ompRolesWillUpdate": "(các) vai trò {count} sẽ cập nhật",
+    "ompNoModels": "Không có mô hình OmniRoute hoạt động để lựa chọn. Kết nối một nhà cung cấp đầu tiên.",
+    "ompNotInstalled": "Oh My Pi không tìm thấy cấu hình tại {path}.",
+    "ompSaveDescription": "Ghi nhà cung cấp omniroute vào ~/.omp/agent/models.yml và chỉ các giá trị modelRoles do OmniRoute sở hữu trong ~/.omp/agent/config.yml (các bản sao lưu có dấu thời gian được giữ lại; tệp không thể phân tích cú pháp sẽ không bao giờ bị ghi đè). Các vai trò chỉ vào các nhà cung cấp khác không bị ảnh hưởng. .omp/config.yml riêng của dự án vẫn ghi đè những thứ này trong dự án đó.",
     "title": "Công cụ CLI",
     "classifierCompatTitle": "Tương thích bộ phân loại quyền tự động",
     "classifierCompatDescription": "Trả về phản hồi cho phép giả lập ngay cho bộ phân loại bảo mật <code>--permission-mode auto</code> của Claude Code, giúp tuyến dự phòng không bị từ chối mặc định. Mặc định tắt.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Đã sao chép",
     "ccOnboardingKeyPlaceholder": "'<khóa API OmniRoute của bạn>'",
     "ccOnboardingWindowNote": "Claude Code mặc định coi mọi id mô hình mà nó không nhận ra là có cửa sổ ngữ cảnh 200K. Với mô hình có cửa sổ thực tế khác, hãy thêm CLAUDE_CODE_AUTO_COMPACT_WINDOW ngay bên dưới để việc nén ngữ cảnh tự động không kích hoạt quá sớm.",
+    "ccOnboardingWindowLabel": "Cửa sổ tự động thu gọn (mã thông báo, tùy chọn)",
+    "ccOnboardingWindowInvalid": "Nhập một số nguyên lớn hơn 0 hoặc để trống trường này.",
     "failedSave": "Không thể lưu",
     "profileSyncTitle": "Tự động đồng bộ hồ sơ CLI",
     "profileSyncDescription": "Sau khi đồng bộ mô hình của nhà cung cấp, tự động tạo lại hồ sơ công cụ CLI từ danh mục trực tiếp. Mặc định tắt — chỉ ghi các file hồ sơ, tuyệt đối không thay đổi cấu hình đang dùng hoặc cấu hình mặc định.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode yêu cầu cấu hình khóa API.",
           "1": "Đặt URL cơ sở thành endpoint OmniRoute của bạn."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Cài đặt Oh My Pi",
+            "desc": "Cài đặt quacurl:curl -fsSL https://omp.sh/install | sh (hoặc qua bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API"
+          },
+          "3": {
+            "title": "Định cấu hình OmniRoute",
+            "desc": "Chạy: omniroute setup-omp — ghi nhà cung cấp omniroute vào ~/.omp/agent/models.yml và mô hình hóa các vai trò thành ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Chọn mẫu"
+          },
+          "5": {
+            "title": "Xác minh thiết lập",
+            "desc": "Danh sách các người mẫu Oh My Pi được phát hiện từ OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Chạy"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi đọc các nhà cung cấp tương thích OpenAI tùy chỉnh từ ~/.omp/agent/models.yml. OmniRoute tự thêm mình là nhà cung cấp với các mô hình — tự động phát hiện xuất hiện tự động trong menu /model của omp.",
+          "1": "Đường dẫn cấu hình: ~/.omp/agent/models.yml (nhà cung cấp) và ~/.omp/agent/config.yml (vai trò mẫu).",
+          "2": "/bộ chọn mô hình của omp phản ánh từng phần một của OmniRoute/v1/models (bao gồm danh mục combo và image/free-tier ). Thu hẹp nó bằng `omp models find PATTERN` hoặc ghim vai trò bằng `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "Đã xóa {count} điểm",
       "cleanupFailed": "Dọn dẹp thất bại",
       "hostLabel": "Máy chủ",
-      "collectionLabel": "Bộ Sưu Tập"
+      "collectionLabel": "Bộ Sưu Tập",
+      "searchTestRequired": "Chạy thử nghiệm tìm kiếm thành công trước khi bật. Nó xác nhận mô hình nhúng và kích thước bộ sưu tập.",
+      "collectionCompatible": "Bộ sưu tập tương thích với các vectơ <strong>{vectorSize}</strong>-dimension. Mô hình được cấu hình phải tạo ra cùng kích thước.",
+      "collectionVectorName": "Tên vectơ: {vectorName}.",
+      "collectionMissing": "Bộ sưu tập chưa tồn tại. Nó sẽ được tạo trong lần viết đầu tiên bằng mô hình đã được xác thực."
     },
     "rerank": {
       "enableLabel": "Bật xếp hạng lại",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# mô hình không còn được nhà cung cấp liệt kê} other {# mô hình không còn được nhà cung cấp liệt kê}}",
     "noNewModelsToImport": "Không có mô hình mới để nhập — tất cả mô hình đã có trong sổ đăng ký hoặc danh sách mô hình tùy chỉnh",
     "localCatalogFallbackStatus": "Không thể lấy danh sách mô hình của nhà cung cấp — đang hiển thị danh mục tích hợp sẵn",
+    "liveCatalogMissing": "Không có trong danh mục trực tiếp",
+    "liveCatalogMissingHint": "Danh sách mô hình trực tiếp của nhà cung cấp không còn bao gồm mô hình này nữa nên các yêu cầu đối với mô hình đó đều bị từ chối.",
     "discoveryDegradedStatus": "Khám phá mô hình thất bại {time}",
     "skippingExistingModels": "Bỏ qua {count} mô hình đã tồn tại",
     "autoSync": "Tự động đồng bộ hóa",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Đăng ký và tạo API key tại API console của Ant Ling (https://chat.ant-ling.com/open), rồi dán vào đây. OmniRoute định tuyến lưu lượng chat tới https://api.ant-ling.com/v1/chat/completions; nhà cung cấp tương thích OpenAI và cũng cung cấp giao diện tương thích Anthropic.",
       "api-airforce": "Lấy khóa API của bạn từ https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
       "arcee-ai": "Lấy khóa API tại arcee.ai",
+      "ashna": "Tạo khóa API tại https://app.ashna.ai (Tài khoản → API), sau đó dán vào đây. OmniRoute định tuyến lưu lượng trò chuyện đến https://api.ashna.ai/v1/api/chat/completions; máy chủ cũng nói Tin nhắn nhân loại và Phản hồi OpenAI, đồng thời danh mục trực tiếp /models (~ 88 id) được phát hiện từ thượng nguồn.",
+      "gapgpt": "Mua khóa API tại https://gapgpt.app (mặt tiền cửa hàng Ba Tư; lấy chìa khóa trong vài phút), sau đó dán nó vào đây. OmniRoute định tuyến lưu lượng trò chuyện đến https://api.gapgpt.app/v1/chat/completions; danh mục trực tiếp ~ 129-id được phát hiện từ thượng nguồn. Chuyển tiếp — do Iran lưu trữ có thể sử dụng được từ Iran nơi quyền truy cập OpenAI/Anthropic trực tiếp bị chặn.",
+      "hooshyar": "Cổng tương thích OpenAI do Iran lưu trữ. Khóa được nhà điều hành dịch vụ cấp (không có tài liệu đăng ký tự phục vụ công cộng nào được ghi lại tại thời điểm viết bài) và mã thông báo đã phát hành sẽ hết hạn, vì vậy hãy gia hạn khi cuộc gọi trả về 402. OmniRoute định tuyến lưu lượng trò chuyện đến https://wqai.morvism.ir/v1/chat/completions; danh mục trực tiếp 10-id được phát hiện từ thượng nguồn.",
       "azure-ai": "Foundry dùng giao diện OpenAI v1 với tên deployment làm mô hình. OmniRoute chuẩn hóa URL tài nguyên gốc thành các endpoint trò chuyện v1 và /models.",
       "azure-openai": "Dùng khóa API Azure OpenAI của bạn. URL cơ sở phải là endpoint tài nguyên, ví dụ https://my-resource.openai.azure.com.",
       "bai": "Khóa API Bearer cho cổng LLM tương thích OpenAI của b.ai (khác TheB.AI). Tạo khóa tại https://docs.b.ai, rồi dùng https://api.b.ai/v1 làm URL cơ sở tương thích OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Trường {name} phải chứa JSON hợp lệ.",
     "customJsonTemplateInvalidJson": "Mẫu yêu cầu phải là JSON hợp lệ.",
     "customJsonConfigInvalid": "Cấu hình JSON tùy chỉnh không hợp lệ: {detail}",
-    "customJsonFieldsModeUnavailable": "Mẫu này không gửi các trường mặc định model và messages; hãy tiếp tục chỉnh sửa dưới dạng JSON đầy đủ."
+    "customJsonFieldsModeUnavailable": "Mẫu này không gửi các trường mặc định model và messages; hãy tiếp tục chỉnh sửa dưới dạng JSON đầy đủ.",
+    "rosebudPanel": {
+      "title": "Đăng ký nụ hồng",
+      "description": "Ủy quyền cho mỗi tài khoản một lần. Việc tạo hình ảnh, âm thanh hoặc video sẽ tiêu tốn tín dụng Rosebud hiện có của tài khoản đó.",
+      "connect": "Kết nối tài khoản Rosebud",
+      "approve": "Phê duyệt trên Rosebud",
+      "checkAccount": "Kiểm tra ủy quyền và tín dụng",
+      "reauthorize": "Ủy quyền lại",
+      "refreshModels": "Làm mới mô hình",
+      "defaultAccountName": "Tài khoản nụ hoa hồng",
+      "balanceUnavailable": "không có sẵn",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "mô hình {count} được phát hiện Giá được tính bằng tín dụng Rosebud.",
+      "requestFailed": "Không thể hoàn thành yêu cầu này. Ủy quyền Rosebud chạy trên máy chủ OmniRoute và yêu cầu quyền truy cập cục bộ hoặc LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token chỉ được sử dụng trong quá trình triển khai — không bao giờ được lưu trữ.",
     "denoRelayTokenRequired": "Yêu cầu phải có token Deno Deploy",
     "denoRelayOrgDomainRequired": "Yêu cầu phải có tên miền tổ chức",
+    "denoRelaySuccess": "Rơle Deno được triển khai",
     "denoRelayDeployFailed": "Triển khai Deno Deploy thất bại",
     "denoRelayTokenHint": "Token tổ chức (tiền tố ddo_) lấy từ console.deno.com → Organization → Settings → Organization Tokens. Chỉ được sử dụng một lần để triển khai và không bao giờ được lưu trữ.",
     "denoRelayOrgDomainHint": "Tên miền mặc định của tổ chức Deno Deploy của bạn (ví dụ: acme.deno.net). Dịch vụ chuyển tiếp sẽ có thể truy cập tại https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API ứng dụng khách",
         "PUBLIC": "Công khai"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Các tuyến đường chỉ dành cho vòng lặp. Sinh ra các tiến trình con; khiến chúng tiếp xúc với lưu lượng truy cập không cục bộ là lớp CVE đã biết (GHSA-fhh6-4qxv-rpqj). Một số mục có thể bỏ qua tùy chọn tham gia thông qua phạm vi quản lý (kiểm soát kill-switch).",
+        "ALWAYS_PROTECTED": "Yêu cầu xác thực vô điều kiện, ngay cả khi requireLogin= sai. Bao gồm các hoạt động phá hủy/không thể đảo ngược (tắt máy, cài đặt cơ sở dữ liệu).",
+        "MANAGEMENT": "Cấp mặc định cho điểm cuối quản trị viên /api/*. Yêu cầu xác thực trừ khi requireLogin= sai. PATCHes chạm vào các khóa ảnh hưởng đến bảo mật yêu cầu phải xác thực lại currentPassword.",
+        "CLIENT_API": "Suy luận hướng tới khách hàng APIs. Chấp nhận các khóa API của Bearer; không bị kiểm soát bởi các phiên bảng điều khiển.",
+        "PUBLIC": "Các tuyến đường không được xác thực: thăm dò tình trạng, tài sản công cộng, khởi động chương trình khởi động."
+      },
       "bypass": {
         "section": "Bỏ qua phạm vi quản lý",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL mặc định",
     "semanticCacheModelDimensions": "{name} ({count, number} chiều)",
     "semanticCacheDimensions": "Số chiều: {count, number}",
+    "semanticCacheEmbeddingDimension": "Nhúng thứ nguyên",
+    "semanticCacheEmbeddingDimensionHint": "Kích thước vectơ được mô hình nhúng của bạn trả về. Nó phải khớp chính xác; kiểm tra kết nối báo cáo kích thước thực.",
+    "semanticCacheDimensionEnvHint": "Bị ghi đè bởi OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: thời gian chạy sử dụng kích thước {count, number}. Thay đổi biến môi trường để chỉnh sửa nó.",
+    "semanticCacheDimensionDetected": "Sử dụng kích thước {count, number} được phát hiện bởi kiểm tra kết nối.",
+    "semanticCacheDimensionMismatch": "Điểm cuối trả về kích thước {detected, number} nhưng {configured, number} được định cấu hình. Giá trị cấu hình được giữ nguyên; đặt nó thành {detected, number} để tránh các kết quả vectơ trống.",
     "semanticCacheMaxTokens": "Số token tối đa: {count, number}",
     "semanticCacheInputTypes": "Đầu vào: {types}",
     "semanticCacheHideAdvanced": "Ẩn các tùy chọn ghi đè endpoint nâng cao",
@@ -10855,6 +10956,8 @@
     "installing": "Đang cài đặt…",
     "autoStart": "Tự động khởi động",
     "autoStartDescription": "Tự động chạy {name} khi OmniRoute khởi động",
+    "autoRestartAdopted": "Tự động khởi động lại quá trình đã thông qua",
+    "autoRestartAdoptedDescription": "Nếu dịch vụ này được phát hiện đã chạy (được áp dụng thay vì bắt đầu mới), hãy hủy và khởi động lại nó tự động để có thể ghi lại nhật ký. Tắt theo mặc định.",
     "apiKey": "Khóa API",
     "apiKeyDescription": "Khóa OmniRoute dùng để xác thực với {name}",
     "keyRotated": "Đã xoay vòng khóa — {name} đã khởi động lại để áp dụng khóa mới",
@@ -13296,6 +13399,10 @@
     "thinking": "Suy luận",
     "effort": "Nỗ lực",
     "effortDefault": "Mặc định",
+    "persistentMode": "Chế độ liên tục (24h)",
+    "persistentModeHint": "Lý luận tự chủ mở rộng lên đến 24h; vô hiệu hóa nỗ lực cố định và tăng mức sử dụng.",
+    "persistentModeStatus": "Kiên trì: {status}",
+    "persistentModeCancel": "Hủy tác vụ",
     "seedPlaceholder": "Ngẫu nhiên (để trống)",
     "presetsLabel": "Cài đặt sẵn",
     "loadPreset": "Tải cài đặt sẵn",
@@ -15894,6 +16001,10 @@
         "label": "Lease Tài khoản Antigravity",
         "description": "Đặt trước tài khoản Antigravity được chọn cho vòng đời streaming của yêu cầu đã chọn nó, để một lần thử lại đồng thời hoặc việc chuyển giao chứng từ xác thực không thể chọn lại một tài khoản đã cam kết cho một luồng đang diễn ra. Sự đặt trước này được giới hạn phạm vi (kết nối, model upstream khả thi), do đó một tài khoản vẫn có thể cung cấp dịch vụ cho hai model khác nhau cùng một lúc. Khi mọi tài khoản đủ điều kiện đã được lease cho model đó, yêu cầu sẽ trả về 503 POOL_BUSY có cấu trúc với Retry-After có giới hạn thay vì chất xếp lên một tài khoản đang bận. Mặc định tắt: lựa chọn tài khoản vẫn giữ nguyên như trước đó, và không có sự đặt trước nào được thực hiện."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Tư vấn hạn ngạch gia đình chống trọng lực",
+        "description": "Giới hạn loại trừ tài khoản AntiGravity tự động trong hạn ngạch của mô hình được yêu cầu. Phiên gia đình và tổng số hàng tuần trở thành thông tin tham khảo và 429 phản hồi ngược dòng vẫn kích hoạt thời gian hồi chiêu. Tắt theo mặc định. Khi bị tắt, cửa sổ gia đình đã cạn kiệt có thể loại trừ tài khoản."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Tự Động Dọn Xóa Các Bước Combo Cũ",
         "description": "Sau một lần đồng bộ model thành công với danh mục trực tiếp có thẩm quyền, xóa các bước combo bị ghim vào các model mà danh mục không còn liệt kê, với một mục kiểm toán cho mỗi bước bị xóa. Không bao giờ dọn khi đồng bộ thất bại, suy giảm hoặc chỉ dành cho bản miễn phí, và không bao giờ làm trống một combo. Mặc định tắt: các bước cũ chỉ được đánh dấu."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Cổng truyền tải không cần khóa",
         "description": "Giữ các nhà cung cấp không cần khóa (no-auth) mà phương tiện truyền tải của họ cần trình duyệt cục bộ (browserBacked) hoặc CLI đã cài đặt cục bộ (isLocalCli) ra khỏi bộ ứng viên auto/*, để một thành viên treo không thể làm gián đoạn yêu cầu auto cho đến hết thời gian chờ cho mỗi mục tiêu (#17036). Tắt theo mặc định: mọi nhà cung cấp no-auth với tool calling mô phỏng vẫn ở trong bộ chính xác như trước. Các lệnh gọi trực tiếp '<alias>'/'<model>' hoạt động trong mọi trường hợp."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Giữ khóa thiết lập lại ngược dòng sau khi thành công",
+        "description": "Khi phản hồi trò chuyện thành công, hãy tiếp tục khóa mô hình có thời gian hồi chiêu đã được đặt lại ngược dòng đã được xác minh (Retry-After, X-RateLimit-Reset hoặc RetryInfo) cho đến thời điểm được khai báo và để các đầu dò kiểm tra trực tiếp nội bộ xóa không khóa cũng như đánh dấu hạn mức hoạt động tốt. Tắt theo mặc định: mọi thành công đều xóa khóa mô hình và đánh dấu hạn ngạch lành mạnh như trước đây."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Phản hồi: Thất bại khiến kết thúc bằng lý do hủy bỏ kết thúc",
         "description": "Kết thúc luồng Phản hồi bằng phản hồi.failed (502 upstream_aborted) khi lượt ngược dòng kết thúc với lý do kết thúc hủy bỏ, chẳng hạn như Gemini FINISH_REASON_UNSPECIFIED hoặc OTHER, thay vì reply.completed bằng một phần văn bản (#22154). Một khách hàng có thể thử lại những lượt đó. Tắt theo mặc định: các lượt như vậy vẫn kết thúc như đã hoàn thành như trước đây."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Phục hồi tóm tắt lý do đầu cuối",
         "description": "Luồng tóm tắt lý do xuất hiện lần đầu trong phản hồi đầu cuối. Ảnh chụp nhanh đã hoàn thành của luồng Phản hồi OpenAI và trên các máy khách định dạng Claude giữ lý do xuất hiện trong khi lệnh gọi công cụ được mở cho đến khi các khối công cụ đó đóng lại. Tắt theo mặc định: lý do chỉ thấy trong reply.completed không được truyền trực tuyến và khách hàng của Claude sẽ nhận được các vùng đồng bằng suy nghĩ khi họ đến."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Tiêu đề tài khoản Anthropic trên tin nhắn không phát trực tuyến",
+        "description": "Đồng thời chuyển tiếp các tiêu đề ngược dòng anthropic-ratelimit-* và anthropic- Organisation-id trên các phản hồi /v1/messages không phát trực tuyến, theo cùng chính sách cho mỗi khóa như phát trực tuyến (chuyển tiếp, tự động hoặc tách dải). Tắt theo mặc định: các phản hồi không phát trực tuyến không mang tiêu đề tài khoản Anthropic ngược dòng như trước đây."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Làm mới hạn ngạch khóa API và kế thừa ngưỡng Kimi",
+        "description": "Làm mới hạn ngạch trong nền cho các kết nối khóa API mà nhà cung cấp báo cáo hạn ngạch, chẳng hạn như kimi-coding-apikey, thay vì loại bỏ chúng khỏi bộ đệm hạn ngạch và để kimi-coding-apikey kế thừa ngưỡng hạn ngạch kimi-coding trên mỗi cửa sổ (ngưỡng riêng của nó sẽ giành chiến thắng). Tắt theo mặc định: chỉ các kết nối OAuth được làm mới và kimi-coding-apikey chỉ sử dụng ngưỡng riêng của nó."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Làm mới nền danh mục hình ảnh AI Horde",
         "description": "Liệt kê các mô hình hình ảnh AI Horde từ ảnh chụp nhanh thành công cuối cùng trong khi danh mục được làm mới ở chế độ nền. Các mô hình hình ảnh AI Horde không có trong danh sách cho đến khi lần làm mới đầu tiên thành công. Tắt theo mặc định."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Phản trọng lực CLI: Go crypto/tls HTTP/1.1 Vận chuyển",
+        "description": "Định tuyến các yêu cầu gửi đi của Antirabity CLI thông qua sidecar Go HTTP/1.1 tùy chọn. Sidecar phải có sẵn khi khởi động. Tìm nạp tiêu chuẩn được sử dụng khi sidecar không khả dụng hoặc việc thử lại an toàn. Tắt theo mặc định."
       }
-    }
+    },
+    "envOnlyHint": "Đọc từ môi trường triển khai. Bảng điều khiển không thể thay đổi nó."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Tiêu đề sau",
     "firstChunkAfter": "Đoạn đầu tiên sau",
     "servedBy": "Được phục vụ bởi",
-    "correlationId": "ID tương quan"
+    "correlationId": "ID tương quan",
+    "attemptNumber": "Nỗ lực",
+    "attemptIssue": "{issue, select, served {phục vụ} abandoned {bị bỏ rơi} other {—}}"
   },
   "requestTimeline": {
     "title": "Dòng thời gian yêu cầu",
