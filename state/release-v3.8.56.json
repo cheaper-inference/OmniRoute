@@ -3,36 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b465-r1",
+    "batchId": "b466",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b465-r1-738693ab74e1",
-    "candidateSha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
-    "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-    "treeSha": "b92388b9faf3d815933c4274d12af7884610c057",
+    "candidateRef": "omni-queue/release-v3.8.56/b466-d0944d7f5914",
+    "candidateSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+    "baseSha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
+    "treeSha": "bf5b877d343b5245d9f81acc8f4f90e445154517",
     "prs": [
       {
-        "n": 20230,
-        "head": "80a93b1d90c9f0e3849be7bda4183fdb8da7f436",
-        "title": "fix(codex): drop reasoning ciphertext when a request rotates to another account",
+        "n": 23193,
+        "head": "e51836eb4127d80f9d15c3fcb4a82bc8588cc500",
+        "title": "fix(executors): keep Azure OpenAI tool-call ids within 40 characters",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T18:48:00Z"
+        "labeledAt": "2026-12-17T18:51:29Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T19:52:32.807Z",
-    "attempts": 1,
+    "stage": "testing",
+    "startedAt": "2026-12-17T20:17:37.371Z",
+    "attempts": 0,
     "bisect": {
       "rootBatchId": "b464",
       "segments": [
-        [
-          {
-            "n": 20230,
-            "head": "80a93b1d90c9f0e3849be7bda4183fdb8da7f436",
-            "title": "fix(codex): drop reasoning ciphertext when a request rotates to another account",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T18:48:00Z"
-          }
-        ],
         [
           {
             "n": 23193,
@@ -44,13 +35,21 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 0,
+      "landed": [
+        20230
+      ],
+      "steps": 1,
       "hang": false
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
+      "ref": "omni-queue/release-v3.8.56/b465-r1-738693ab74e1",
+      "status": "green",
+      "startedAt": "2026-12-17T19:52:32.807Z",
+      "signatures": []
+    },
     {
       "baseSha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
       "ref": "omni-queue/release-v3.8.56/b463-a5a79936214d",
@@ -113,64 +112,21 @@
       "status": "green",
       "startedAt": "2026-12-17T15:37:19.667Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
-      "ref": "omni-queue/release-v3.8.56/b451-5e9c2e49c8e4",
-      "status": "green",
-      "startedAt": "2026-12-17T15:19:09.881Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 465,
-    "ciRuns": 343,
-    "landedPrs": 780,
-    "landedBatches": 312,
+    "batchSeq": 466,
+    "ciRuns": 344,
+    "landedPrs": 781,
+    "landedBatches": 313,
     "redBatches": 37,
     "bisections": 8,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T22:47:51.087Z",
-      "type": "land-blessed",
-      "batchId": "b416",
-      "prs": [
-        23105
-      ],
-      "sha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49924475820"
-    },
-    {
-      "at": "2026-12-16T22:47:54.323Z",
-      "type": "landed",
-      "batchId": "b416",
-      "prs": [
-        23105
-      ],
-      "sha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49924475820"
-    },
-    {
-      "at": "2026-12-16T23:02:59.889Z",
-      "type": "checks-green",
-      "batchId": "b417",
-      "prs": [
-        23123,
-        23127,
-        23128,
-        23121,
-        23124,
-        23125
-      ],
-      "sha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49927261545"
-    },
     {
       "at": "2026-12-16T23:03:43.346Z",
       "type": "land-blessed",
@@ -2876,9 +2832,46 @@
       ],
       "sha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50148032254"
+    },
+    {
+      "at": "2026-12-17T20:17:15.696Z",
+      "type": "land-blessed",
+      "batchId": "b465-r1",
+      "prs": [
+        20230
+      ],
+      "sha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50148032254"
+    },
+    {
+      "at": "2026-12-17T20:17:18.051Z",
+      "type": "landed",
+      "batchId": "b465-r1",
+      "prs": [
+        20230
+      ],
+      "sha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50148032254"
+    },
+    {
+      "at": "2026-12-17T20:17:40.172Z",
+      "type": "batch-started",
+      "batchId": "b466",
+      "prs": [
+        23193
+      ],
+      "sha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
+      "detail": "bisect of b464: 1 PR(s) on 738693ab74e1",
+      "labeledAt": {
+        "23193": "2026-12-17T18:51:29Z"
+      },
+      "kind": "segment",
+      "root": "b464",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50148032254"
     }
   ],
-  "updatedAt": "2026-12-17T20:17:13.542Z",
+  "updatedAt": "2026-12-17T20:17:48.056Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2889,9 +2882,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T18:52:05.754Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T20:17:13.541Z"
-  }
+  "lastFullReadAt": "2026-12-17T18:52:05.754Z"
 }
