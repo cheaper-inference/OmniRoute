@@ -9,10 +9,12 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 
 import { maskSecret } from "../../src/mitm/maskSecrets.ts";
 import { sanitizeHeaders } from "../../src/mitm/sanitizeHeaders.ts";
-import { TrafficBuffer } from "../../src/mitm/inspector/buffer.ts";
+import { TrafficBuffer, globalTrafficBuffer } from "../../src/mitm/inspector/buffer.ts";
+import { startHttpProxyServer } from "../../src/mitm/inspector/httpProxyServer.ts";
 import { toHar } from "../../src/lib/inspector/harExport.ts";
 import type { InterceptedRequest } from "../../src/mitm/inspector/types.ts";
 
@@ -124,4 +126,54 @@ test("sanitizeHeaders masks any header whose name says it is a credential", () =
   assert.equal(out["content-type"], "application/json");
   assert.equal(out["x-ratelimit-remaining-tokens"], "999");
   assert.equal(out.accept, "*/*");
+});
+
+test("the HTTP proxy keeps the query masked while the upstream response is pending", async () => {
+  let released = false;
+  let releaseUpstream = (): void => {};
+  let markArrived = (): void => {};
+  const arrived = new Promise<void>((resolve) => (markArrived = resolve));
+  const upstream = http.createServer((_req, res) => {
+    releaseUpstream = () => {
+      if (released) return;
+      released = true;
+      res.end("ok");
+    };
+    markArrived();
+  });
+  await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", () => resolve()));
+  const upstreamHost = `127.0.0.1:${(upstream.address() as { port: number }).port}`;
+  const handle = await startHttpProxyServer(0);
+  try {
+    const status = new Promise<number>((resolve, reject) => {
+      const req = http.request(
+        {
+          host: "127.0.0.1",
+          port: handle.port,
+          method: "GET",
+          path: `http://${upstreamHost}/v1/x?key=${V1}&alt=sse`,
+          headers: { host: upstreamHost },
+        },
+        (res) => {
+          res.resume();
+          res.on("end", () => resolve(res.statusCode ?? 0));
+        }
+      );
+      req.on("error", reject);
+      req.end();
+    });
+    await arrived;
+    const pending = globalTrafficBuffer
+      .list()
+      .find((r) => r.host === upstreamHost && r.status === "in-flight");
+    assert.ok(pending, "the request is in the buffer while the upstream response is pending");
+    assert.equal(pending.path, "/v1/x?key=[REDACTED]&alt=sse");
+    releaseUpstream();
+    assert.equal(await status, 200);
+  } finally {
+    releaseUpstream();
+    await handle.stop();
+    upstream.closeAllConnections();
+    upstream.close();
+  }
 });

@@ -21,7 +21,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeWebStream } from "node:stream/web";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { sanitizeHeaders } from "../sanitizeHeaders.ts";
-import { maskSecret } from "../maskSecrets.ts";
+import { maskSecret, maskUrlQuery } from "../maskSecrets.ts";
 import { applyIdleTimeout, MITM_IDLE_TIMEOUT_MS } from "../socketTimeouts.ts";
 import { TRUNCATION_MARKER, getMaxBodyBytes, globalTrafficBuffer } from "./buffer.ts";
 import type { InterceptedRequest } from "./types.ts";
@@ -201,12 +201,13 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       const selfPort = Number(target.port || 80);
       if (isLoopbackHost(target.hostname) && selfPort === req.socket.localPort) {
         intercepted.status = 508;
+        globalTrafficBuffer.update(intercepted.id, intercepted);
         res.writeHead(508);
         res.end("Loop Detected");
         return;
       }
       intercepted.host = target.host;
-      intercepted.path = target.pathname + target.search;
+      intercepted.path = maskUrlQuery(target.pathname + target.search);
 
       const body = await readBody(req);
       intercepted.requestSize = body.length;

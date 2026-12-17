@@ -12,9 +12,12 @@ import http from "node:http";
 
 import { startHttpProxyServer } from "../../src/mitm/inspector/httpProxyServer.ts";
 import { globalTrafficBuffer } from "../../src/mitm/inspector/buffer.ts";
+import type { WsEvent } from "../../src/mitm/inspector/types.ts";
 
 test("a request that targets the listener's own loopback port gets 508 and one buffer entry", async () => {
   const handle = await startHttpProxyServer(0);
+  const events: WsEvent[] = [];
+  const unsubscribe = globalTrafficBuffer.subscribe((ev) => events.push(ev));
   try {
     const before = globalTrafficBuffer.size();
     const status = await new Promise<number | string>((resolve) => {
@@ -41,7 +44,15 @@ test("a request that targets the listener's own loopback port gets 508 and one b
     assert.equal(status, 508, "a self-loop must be refused with 508");
     const added = globalTrafficBuffer.size() - before;
     assert.ok(added <= 1, `a self-loop must not re-enter the handler; buffer grew by ${added}`);
+    const loopHost = `127.0.0.1:${handle.port}`;
+    const created = events.find((ev) => ev.type === "new" && ev.data.host === loopHost);
+    assert.ok(created && created.type === "new", "the self-loop request is in the buffer");
+    const finished = events.find((ev) => ev.type === "update" && ev.data.id === created.data.id);
+    assert.ok(finished && finished.type === "update", "the live view gets an update for the 508");
+    assert.equal(finished.data.status, 508);
+    assert.equal(globalTrafficBuffer.get(created.data.id)?.status, 508);
   } finally {
+    unsubscribe();
     await handle.stop();
   }
 });
