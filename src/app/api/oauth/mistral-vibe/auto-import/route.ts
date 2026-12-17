@@ -8,6 +8,7 @@ import { syncToCloud } from "@/lib/cloudSync";
 import {
   buildOAuthConnectionCreatePayload,
   buildOAuthTokenUpdate,
+  OAUTH_RELOGIN_UPDATE_OPTS,
   safeEqual,
 } from "@/lib/oauth/connectionPersistence";
 import { mistralVibe } from "@/lib/oauth/providers/mistral-vibe";
@@ -119,10 +120,11 @@ export async function POST(request: Request) {
 
     const matchId = typeof match?.id === "string" ? match.id : null;
     const connection = matchId
-      ? await updateProviderConnection(matchId, {
-          ...buildOAuthTokenUpdate(tokenPayload, null, match),
-          isActive: true,
-        })
+      ? await updateProviderConnection(
+          matchId,
+          { ...buildOAuthTokenUpdate(tokenPayload, null, match), isActive: true },
+          OAUTH_RELOGIN_UPDATE_OPTS
+        )
       : await createProviderConnection(
           buildOAuthConnectionCreatePayload(PROVIDER, tokenPayload, null)
         );
