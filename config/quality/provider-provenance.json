@@ -9483,7 +9483,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9502,7 +9502,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9512,7 +9512,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9522,7 +9522,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9532,7 +9532,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9542,7 +9542,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9552,7 +9552,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9562,7 +9562,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9572,7 +9572,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9582,7 +9582,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9592,7 +9592,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9602,7 +9602,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9612,7 +9612,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9622,7 +9622,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9632,7 +9632,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9642,7 +9642,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9652,47 +9652,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
-        },
-        {
-          "fact": {
-            "scope": "model",
-            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
-            "field": "id"
-          },
-          "source": "listing-api",
-          "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
-        },
-        {
-          "fact": {
-            "scope": "model",
-            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
-            "field": "contextWindow"
-          },
-          "source": "listing-api",
-          "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
-        },
-        {
-          "fact": {
-            "scope": "model",
-            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
-            "field": "maxOutput"
-          },
-          "source": "listing-api",
-          "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
-        },
-        {
-          "fact": {
-            "scope": "model",
-            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
-            "field": "capabilities"
-          },
-          "source": "listing-api",
-          "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9702,7 +9662,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9712,7 +9672,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9722,7 +9682,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9732,7 +9692,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9742,7 +9702,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9752,7 +9712,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9762,7 +9722,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9772,7 +9732,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9782,7 +9742,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9792,7 +9752,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9802,7 +9762,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9812,7 +9772,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9822,7 +9782,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9832,7 +9792,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9842,7 +9802,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9852,7 +9812,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9862,7 +9822,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9872,7 +9832,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9882,7 +9842,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9892,7 +9852,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9902,7 +9862,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9912,7 +9872,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9922,7 +9882,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         },
         {
           "fact": {
@@ -9932,7 +9892,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://api.bf16.ai/v1/models",
-          "checkedAt": "2026-12-08"
+          "checkedAt": "2026-12-17"
         }
       ],
       "historicalGaps": []

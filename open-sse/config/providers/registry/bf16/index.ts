@@ -4,7 +4,7 @@ import { buildOpenAiCompatibleRegistryEntry, getAnthropicCompatHeaders } from ".
 const API_ROOT = "https://api.bf16.ai/v1";
 
 /**
- * Offline fallback seed from GET https://api.bf16.ai/v1/models (checked 2026-12-08).
+ * Offline fallback seed from GET https://api.bf16.ai/v1/models (checked 2026-12-17).
  * Live discovery remains authoritative via `modelsUrl` and `passthroughModels: true`.
  * All entries require the `bf16/` provider prefix so bare model IDs never shadow other providers.
  */
@@ -14,7 +14,7 @@ const BF16_SEED_MODELS: RegistryModel[] = (
       id: "bf16/auto",
       name: "Smart Router (Balanced)",
       contextLength: 1_048_576,
-      maxOutputTokens: 65_536,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,
@@ -23,7 +23,7 @@ const BF16_SEED_MODELS: RegistryModel[] = (
       id: "bf16/auto:fast",
       name: "Smart Router (Fast)",
       contextLength: 1_048_576,
-      maxOutputTokens: 65_536,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,
@@ -32,7 +32,7 @@ const BF16_SEED_MODELS: RegistryModel[] = (
       id: "bf16/auto:coding",
       name: "Smart Router (Coding)",
       contextLength: 1_048_576,
-      maxOutputTokens: 65_536,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,
@@ -41,34 +41,25 @@ const BF16_SEED_MODELS: RegistryModel[] = (
       id: "bf16/auto:reasoning",
       name: "Smart Router (Reasoning)",
       contextLength: 1_048_576,
-      maxOutputTokens: 65_536,
-      toolCalling: true,
-      supportsReasoning: true,
-      supportsVision: true,
-    },
-    {
-      id: "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
-      name: "DeepSeek V4.1 Flash 1017 EXL3 2.5bpw (bf16)",
-      contextLength: 1_048_576,
-      maxOutputTokens: 65_536,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,
     },
     {
       id: "deepseek/deepseek-v4.1-flash-uncensored",
-      name: "DeepSeek V4.1 Flash (Uncensored)",
+      name: "DeepSeek V4.1 Flash 1214 (Uncensored)",
       contextLength: 1_048_576,
-      maxOutputTokens: 130_000,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,
     },
     {
       id: "deepseek/deepseek-v4.1-flash-uncensored-fast",
-      name: "DeepSeek V4.1 Flash (Uncensored Fast)",
+      name: "DeepSeek V4.1 Flash 1214 Fast (Uncensored)",
       contextLength: 1_048_576,
-      maxOutputTokens: 130_000,
+      maxOutputTokens: 131_072,
       toolCalling: true,
       supportsReasoning: true,
       supportsVision: true,

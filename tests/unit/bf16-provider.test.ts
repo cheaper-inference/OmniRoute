@@ -28,7 +28,6 @@ const SEED_IDS = [
   "bf16/auto:fast",
   "bf16/auto:coding",
   "bf16/auto:reasoning",
-  "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
   "deepseek/deepseek-v4.1-flash-uncensored",
   "deepseek/deepseek-v4.1-flash-uncensored-fast",
   "moonshotai/kimi-k3.1-pro-uncensored",
@@ -82,7 +81,7 @@ test("bf16.ai is registered as a prepaid OpenAI-compatible gateway without alias
   assert.equal(OPENROUTER_QUANTIZATIONS.includes("bf16"), true);
 });
 
-test("bf16.ai seeds its 11 live models with prefix-only routing and preserves passthrough", () => {
+test("bf16.ai seeds its 10 live models with prefix-only routing and preserves passthrough", () => {
   const models = getProviderModels("bf16");
   assert.deepEqual(
     models.map((m) => m.id),
@@ -93,6 +92,7 @@ test("bf16.ai seeds its 11 live models with prefix-only routing and preserves pa
   for (const model of bf16Provider.models) {
     assert.equal(model.requiresProviderPrefix, true, `${model.id} requires provider prefix`);
     assert.equal(model.contextLength, 1_048_576, `${model.id} contextLength`);
+    assert.equal(model.maxOutputTokens, 131_072, `${model.id} maxOutputTokens`);
     assert.equal(model.toolCalling, true, `${model.id} toolCalling`);
     assert.equal(model.supportsReasoning, true, `${model.id} supportsReasoning`);
   }
