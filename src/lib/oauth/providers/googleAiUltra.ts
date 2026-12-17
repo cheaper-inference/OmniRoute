@@ -168,7 +168,7 @@ export const googleAiUltra = {
       providerSpecificData: {
         plan: "google-ai-ultra-hermes",
         sub: claims?.sub,
-        dpopPrivateJwk: tokens.dpop_jwk,
+        dpopPrivateJwk: JSON.stringify(tokens.dpop_jwk),
         ...(tokens.dpop_nonce ? { dpopNonce: tokens.dpop_nonce } : {}),
         autoSync: true,
       },

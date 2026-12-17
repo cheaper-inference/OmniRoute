@@ -558,7 +558,7 @@ function handleUltraCompleted(ctx: UltraSseContext, event: Json): void {
       Array.isArray(interaction.errors) ? interaction.errors[0] : interaction.errors
     );
     ctx.push(
-      `data: ${JSON.stringify({ error: { message: String(first.message ?? "Gemini interaction failed"), type: "upstream_error" } })}\n\n`
+      `data: ${JSON.stringify({ error: { message: sanitizeErrorMessage(String(first.message ?? "Gemini interaction failed")), type: "upstream_error" } })}\n\n`
     );
     ctx.done();
     return;
@@ -575,7 +575,7 @@ function handleUltraEvent(ctx: UltraSseContext, event: Json): void {
   if (type === "error") {
     const error = record(event.error);
     ctx.push(
-      `data: ${JSON.stringify({ error: { message: String(error.message ?? "Gemini stream error"), type: "upstream_error" } })}\n\n`
+      `data: ${JSON.stringify({ error: { message: sanitizeErrorMessage(String(error.message ?? "Gemini stream error")), type: "upstream_error" } })}\n\n`
     );
     return;
   }

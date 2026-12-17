@@ -259,6 +259,35 @@ test("an upstream error keeps its status and surfaces the message", async () => 
   assert.match(JSON.stringify(payload), /slow down/);
 });
 
+test("streamed SSE error events sanitize secrets and paths from upstream messages", async () => {
+  const events = [
+    {
+      event_type: "error",
+      error: { message: "boom Bearer sk-secret-token-123456 at /srv/app/secret.ts:10" },
+    },
+    {
+      event_type: "interaction.completed",
+      interaction: {
+        status: "failed",
+        errors: [{ message: "failed Bearer ya29.super-secret-oauth-token" }],
+      },
+    },
+  ];
+  const sse = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+  stubFetch(
+    () =>
+      new Response(sse, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      })
+  );
+  const response = await execute({ messages: [{ role: "user", content: "hi" }] }, true);
+  const text = await response.text();
+  assert.doesNotMatch(text, /sk-secret-token-123456/);
+  assert.doesNotMatch(text, /ya29\.super-secret-oauth-token/);
+  assert.doesNotMatch(text, /\/srv\/app\/secret\.ts/);
+});
+
 test("an unset effort takes the model's own default level", async () => {
   const calls = stubFetch(
     () =>

@@ -13,14 +13,12 @@
  * returns.
  */
 import { createHash, createPrivateKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
-import { decodePublicCred } from "../utils/publicCreds.ts";
+import { resolvePublicCred } from "../utils/publicCreds.ts";
 
 export const GOOGLE_AI_ULTRA_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_AI_ULTRA_CONFIG_URL =
   "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config";
-export const GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID = decodePublicCred(
-  "XFtcWEJYQEdUGElDT1oADhtPUAVVVh0BXhERDEpFRQZUDhJfRVNaBl1fRFsfWgRdAAZMCwYMShpUGh4LGxEAGwAAQwRbAQME"
-);
+export const GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID = resolvePublicCred("google_ai_ultra_id");
 
 const CONFIG_CACHE_TTL_MS = 300_000;
 const CONFIG_MIN_TTL_MS = 30_000;
@@ -205,21 +203,53 @@ async function postRefreshAttempt(
   }).catch(() => null);
 }
 
+function isValidDpopPrivateJwk(value: unknown): value is DpopPrivateJwk {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    record.kty === "EC" &&
+    record.crv === "P-256" &&
+    typeof record.x === "string" &&
+    typeof record.y === "string" &&
+    typeof record.d === "string" &&
+    record.d.length > 0
+  );
+}
+
+/** Parse a stored DPoP private JWK (JSON string at rest, or legacy object). */
+export function parseDpopPrivateJwk(raw: unknown): DpopPrivateJwk | null {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      return isValidDpopPrivateJwk(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return isValidDpopPrivateJwk(raw) ? raw : null;
+}
+
 function buildRefreshSuccess(
   response: Response,
   body: Record<string, unknown>,
   settings: Record<string, unknown>,
   refreshToken: string,
-  responseNonce: string
+  responseNonce: string,
+  jwk: DpopPrivateJwk
 ): GoogleAiUltraRefreshResult | null {
   const accessToken = String(body.access_token || "");
   if (!accessToken) return null;
+  const serializedJwk =
+    typeof settings.dpopPrivateJwk === "string" ? settings.dpopPrivateJwk : JSON.stringify(jwk);
   return {
     accessToken,
     refreshToken: String(body.refresh_token || refreshToken),
     expiresIn: Number(body.expires_in) || 3599,
     providerSpecificData: {
       ...settings,
+      dpopPrivateJwk: serializedJwk,
       ...(response.headers.get("dpop-nonce") ? { dpopNonce: responseNonce } : {}),
     },
   };
@@ -259,7 +289,7 @@ async function runRefreshAttempt(
   }
   return {
     kind: "done",
-    result: buildRefreshSuccess(response, body, settings, refreshToken, responseNonce),
+    result: buildRefreshSuccess(response, body, settings, refreshToken, responseNonce, jwk),
   };
 }
 
@@ -279,12 +309,12 @@ export async function refreshGoogleAiUltraToken(
 > {
   const refreshToken = credentials.refreshToken || "";
   const settings = credentials.providerSpecificData || {};
-  const jwk = settings.dpopPrivateJwk as DpopPrivateJwk | undefined;
-  if (!refreshToken || !jwk?.d) {
+  const jwk = parseDpopPrivateJwk(settings.dpopPrivateJwk);
+  if (!refreshToken || !jwk) {
     log?.warn?.("TOKEN_REFRESH", "google-ai-ultra-hermes: missing refresh token or DPoP key");
     return null;
   }
-  const client = await resolveGoogleAiUltraClient();
+  const client = await resolveGoogleAiUltraClient(process.env, proxyFetch);
   let nonce = typeof settings.dpopNonce === "string" ? settings.dpopNonce : "";
 
   for (let attempt = 0; attempt < 2; attempt++) {

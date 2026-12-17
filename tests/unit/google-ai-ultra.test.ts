@@ -130,7 +130,7 @@ test("a refresh retries once on use_dpop_nonce and persists the rotated token", 
   }) as typeof fetch;
   try {
     const result = await refreshGoogleAiUltraToken(
-      { refreshToken: "old-rt", providerSpecificData: { dpopPrivateJwk: jwk } },
+      { refreshToken: "old-rt", providerSpecificData: { dpopPrivateJwk: JSON.stringify(jwk) } },
       undefined,
       fakeFetch
     );
@@ -140,17 +140,69 @@ test("a refresh retries once on use_dpop_nonce and persists the rotated token", 
     assert.equal(result.accessToken, "new-at");
     assert.equal(result.refreshToken, "rotated-rt", "the rotated refresh token is returned");
     assert.equal(result.providerSpecificData.dpopNonce, "next-nonce");
+    assert.equal(typeof result.providerSpecificData.dpopPrivateJwk, "string");
   } finally {
     delete process.env.GOOGLE_AI_ULTRA_CLIENT_ID;
     delete process.env.GOOGLE_AI_ULTRA_CLIENT_SECRET;
   }
 });
 
+test("a legacy object DPoP JWK still refreshes and serializes to string, using proxyFetch for portal config", async () => {
+  clearGoogleAiUltraClientCache();
+  const jwk = generateDpopJwk();
+  const urls: string[] = [];
+  const fakeFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes("desktop-config")) {
+      return new Response(
+        JSON.stringify({ client_id: "proxied-cid", client_secret: "proxied-sec" }),
+        {
+          status: 200,
+        }
+      );
+    }
+    return new Response(JSON.stringify({ access_token: "at-2", expires_in: 3600 }), {
+      status: 200,
+    });
+  }) as typeof fetch;
+
+  const result = await refreshGoogleAiUltraToken(
+    { refreshToken: "rt-2", providerSpecificData: { dpopPrivateJwk: jwk } },
+    undefined,
+    fakeFetch
+  );
+  assert.ok(
+    urls.some((u) => u.includes("desktop-config")),
+    "portal config fetch must use proxyFetch"
+  );
+  assert.ok(result && "accessToken" in result);
+  assert.equal(typeof result.providerSpecificData.dpopPrivateJwk, "string");
+  clearGoogleAiUltraClientCache();
+});
+
+test("googleAiUltra.mapTokens stores dpopPrivateJwk as a JSON string", async () => {
+  const { googleAiUltra } = await import("../../src/lib/oauth/providers/googleAiUltra.ts");
+  const jwk = generateDpopJwk();
+  const mapped = googleAiUltra.mapTokens(
+    {
+      access_token: "at",
+      refresh_token: "rt",
+      expires_in: 3600,
+      scope: "openid",
+      dpop_jwk: jwk,
+      dpop_nonce: "dn",
+    } as Parameters<typeof googleAiUltra.mapTokens>[0],
+    undefined
+  );
+  assert.equal(mapped.providerSpecificData.dpopPrivateJwk, JSON.stringify(jwk));
+});
+
 test("a dead grant is reported unrecoverable", async () => {
   clearGoogleAiUltraClientCache();
   const jwk = generateDpopJwk();
   const result = await refreshGoogleAiUltraToken(
-    { refreshToken: "rt", providerSpecificData: { dpopPrivateJwk: jwk } },
+    { refreshToken: "rt", providerSpecificData: { dpopPrivateJwk: JSON.stringify(jwk) } },
     undefined,
     (async () =>
       new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as typeof fetch

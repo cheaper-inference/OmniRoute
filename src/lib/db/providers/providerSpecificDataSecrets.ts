@@ -69,6 +69,8 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   "dcaToken",
   "clientSecret",
   "recaptchaV3Token",
+  // Serialized ES256 DPoP private JWK string bound to Google AI Ultra (Hermes) OAuth grants.
+  "dpopPrivateJwk",
   // Web-session providers keep the browser session under these keys
   // (src/shared/providers/webSessionCredentials.ts → storageKeys). Identity and
   // display fields of those providers (uuid, uid, sid, deviceId, userId, email,
