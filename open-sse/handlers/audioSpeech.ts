@@ -17,6 +17,7 @@ import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
  * - HuggingFace Inference: POST { inputs: text } to /models/{model_id}
  * - Coqui TTS: POST { text, speaker_id } → WAV audio (local, no auth)
  * - Tortoise TTS: POST { text, voice } → audio binary (local, no auth)
+ * - Vercel AI Gateway: POST { text, outputFormat } to /v4/ai/speech-model → { audio: base64 }
  */
 
 import { getSpeechProvider, parseSpeechModel } from "../config/audioRegistry.ts";
@@ -25,9 +26,11 @@ import { kieExecutor } from "../executors/kie.ts";
 import { extractSpeechInstruction, vertexGenerateSpeech } from "../executors/vertexMedia.ts";
 import { handleGeminiTtsSpeech } from "../executors/geminiTts.ts";
 import { handleAwsPollySpeech } from "../executors/awsPollyTts.ts";
+import { handleAzureSpeechTts } from "../executors/azureSpeechTts.ts";
 import { GttsUpstreamError, normalizeGttsLang, synthesizeGtts } from "../executors/gtts.ts";
 import { handleFishAudioSpeech } from "../executors/fishAudioTts.ts";
 import { handleDashscopeTtsSpeech } from "../executors/dashscopeTts.ts";
+import { handleVercelGatewaySpeech } from "../executors/vercelGatewayTts.ts";
 import { errorResponse } from "../utils/error.ts";
 import {
   ASSIGNED_PROXY_UNAVAILABLE,
@@ -296,6 +299,18 @@ export function normalizeSpeechResponseFormat(fmt) {
   if (typeof fmt !== "string" || !fmt) return "mp3";
   const lower = fmt.toLowerCase();
   return lower === "ogg" ? "opus" : lower;
+}
+
+/**
+ * The one format a provider serves, when it serves exactly one. Used as the
+ * default when the caller names no `response_format`, so a WAV-only upstream is
+ * not sent the "mp3" default it would reject.
+ */
+export function soleSupportedSpeechFormat(providerConfig: {
+  supportedFormats?: readonly string[];
+}): string | undefined {
+  const formats = providerConfig?.supportedFormats;
+  return Array.isArray(formats) && formats.length === 1 ? formats[0] : undefined;
 }
 
 // Soniox /tts requires `language` and `voice`. Every Soniox voice speaks every
@@ -1002,7 +1017,7 @@ async function handleAudioSpeech({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No speech provider found for model "${body.model}". Use format provider/model. Available: openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen`
+      `No speech provider found for model "${body.model}". Use format provider/model. Available: azure-speech, openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen, vercel-ai-gateway`
     );
   }
 
@@ -1018,6 +1033,10 @@ async function handleAudioSpeech({
     // Route to provider-specific handler
     if (providerConfig.format === "grok-tts") {
       return handleGrokSpeech(providerConfig, body, credentials);
+    }
+
+    if (providerConfig.format === "azure-speech-tts") {
+      return await handleAzureSpeechTts(body, token, credentials);
     }
 
     if (providerConfig.format === "uc-tts") {
@@ -1118,6 +1137,10 @@ async function handleAudioSpeech({
       return handleDashscopeTtsSpeech(providerConfig, body, modelId, token, credentials);
     }
 
+    if (providerConfig.format === "vercel-ai-gateway-speech") {
+      return await handleVercelGatewaySpeech(providerConfig, body, modelId, token);
+    }
+
     if (providerConfig.format === "minimax-tts") {
       return handleMinimaxSpeech(providerConfig, body, modelId, token);
     }
@@ -1151,7 +1174,9 @@ async function handleAudioSpeech({
       model: modelId,
       input: body.input,
       voice: body.voice || providerConfig.defaultVoice || "alloy",
-      response_format: normalizeSpeechResponseFormat(body.response_format),
+      response_format: normalizeSpeechResponseFormat(
+        body.response_format ?? soleSupportedSpeechFormat(providerConfig)
+      ),
       speed: body.speed || 1.0,
       ...(typeof body.instructions === "string" && body.instructions
         ? { instructions: body.instructions }

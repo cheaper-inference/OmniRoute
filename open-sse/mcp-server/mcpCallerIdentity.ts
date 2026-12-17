@@ -109,8 +109,9 @@ async function resolvePrincipalFromEnv(): Promise<string | undefined> {
  *
  * `extra.authInfo.clientId` is the key id the transport resolved with the same extractor the route
  * used to authenticate the request, so it covers every header form the route accepts. The
- * request-header lookup is kept as a second source, and the explicit argument is honoured only when
- * no caller can be resolved at all (a local process with no key, which is already trusted).
+ * request-header lookup is kept as a second source. The explicit argument is honoured only off the
+ * HTTP transports (stdio: a local process, already trusted). An HTTP request that resolves no caller
+ * gets `undefined`: nothing authenticates the id it names, so it must not choose the tenant.
  */
 export async function resolveMcpToolOwnerId(
   extra: { authInfo?: { clientId?: string } } | undefined,
@@ -121,6 +122,7 @@ export async function resolveMcpToolOwnerId(
   if (authenticated) return authenticated;
   const caller = await resolveMcpCallerApiKeyId().catch(() => undefined);
   if (caller) return caller;
+  if (hasMcpHttpAuthContext()) return undefined;
   const requested = typeof explicit === "string" ? explicit.trim() : "";
   return requested || undefined;
 }

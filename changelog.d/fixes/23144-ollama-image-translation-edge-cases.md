@@ -1,0 +1,1 @@
+- **fix(sse):** Ollama `/api/chat` image translation keeps number and boolean message content as text, leaves messages whose content cannot be read as text unchanged, and adds image parts only to `user` messages (other roles drop their `images`) ([#23137](https://github.com/cheaper-inference/OmniRoute/issues/23137)) — thanks @gaurav0107
