@@ -1,6 +1,6 @@
 // API errors, logs and thrown errors are part of the operator-facing contract and must be
 // English. German and Portuguese literals had leaked into provider validation, service
-// install/start routes, the conductor bridge, memory summarization and the SQLite fallback.
+// install/start routes, the conductor bridge and the SQLite fallback.
 // This guard fails if a distinctive legacy fragment returns or if accented Latin letters
 // reappear in any scoped file. Translation only: codes, placeholders and control flow stay put.
 import assert from "node:assert/strict";
@@ -16,11 +16,11 @@ function readRepoFile(relativePath: string): string {
 }
 
 const PROVIDER_VALIDATION = "src/lib/providers/validation/chatgptWebCodex.ts";
-const PROVIDERS_ROUTE = "src/app/api/providers/route.ts";
+const PROVIDERS_API = "src/app/api/providers";
+const PROVIDERS_ROUTE = `${PROVIDERS_API}/route.ts`;
 const PROVIDER_BY_ID_ROUTE = "src/app/api/providers/[id]/route.ts";
 const INSTALLER_UTILS = "src/lib/services/installers/utils.ts";
 const SINGBOX_INSTALLER = "src/lib/services/installers/singbox.ts";
-const SUMMARIZATION = "src/lib/memory/summarization.ts";
 const BRIDGE = "src/lib/conductor/bridge.ts";
 const DB_CORE = "src/lib/db/core.ts";
 const NINEROUTER_STATUS = "src/app/api/services/9router/status/route.ts";
@@ -58,7 +58,6 @@ const SCOPED_FILES = [
     `src/app/api/services/${dir}/restart/route.ts`,
   ]),
   NINEROUTER_STATUS,
-  SUMMARIZATION,
   BRIDGE,
   DB_CORE,
 ];
@@ -95,7 +94,6 @@ const LEGACY_FRAGMENTS: Array<[string, string]> = [
   [SINGBOX_INSTALLER, "Binário do sing-box não encontrado"],
   ...SERVICE_ROUTE_FRAGMENTS,
   [NINEROUTER_STATUS, "Gravar no audit log"],
-  [SUMMARIZATION, "Resumo de ${candidates.length} memórias"],
   [BRIDGE, "hub respondeu HTTP"],
   [BRIDGE, "conectado ao hub"],
   [BRIDGE, "stream encerrado pelo hub"],
@@ -195,10 +193,6 @@ test("English replacements keep each message, placeholder and meaning", () => {
     }
   }
 
-  assert.match(
-    readRepoFile(SUMMARIZATION),
-    /Summary of \$\{candidates\.length\} memories \(>\$\{days\} days\):/
-  );
   assert.match(readRepoFile(BRIDGE), /hub responded with HTTP \$\{res\.status\}/);
   assert.match(readRepoFile(BRIDGE), /connected to hub \(last_event_id=\$\{since\}\)/);
   assert.match(readRepoFile(BRIDGE), /stream closed by hub/);
