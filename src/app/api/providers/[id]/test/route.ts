@@ -68,6 +68,7 @@ import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap
 import { testChatGptConnection } from "./chatgptTest";
 import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
+import { decrypt } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
 /** POST body is optional; when present, only known fields are validated. */
@@ -1022,14 +1023,31 @@ export async function testSingleConnection(
   }
 }
 
+// Health writes read the raw row, where the key is encrypted; the other checks read it decrypted.
+function storedApiKey(row: Record<string, unknown>): unknown {
+  return typeof row.apiKey === "string"
+    ? decrypt(row.apiKey, { quiet: true })
+    : (row.apiKey ?? null);
+}
+
+// A verdict about the key the probe sent must not land on a key saved during the probe.
+function probedTargetChanged(
+  current: Record<string, unknown>,
+  expectedProvider: string,
+  testedApiKey: unknown
+): boolean {
+  return current.provider !== expectedProvider || storedApiKey(current) !== testedApiKey;
+}
+
 function assertKimiProbeAvailable(
   connectionId: string,
   expectedProvider: string,
+  testedApiKey: unknown,
   current: Record<string, unknown> | null
 ) {
   if (
     !current ||
-    current.provider !== expectedProvider ||
+    probedTargetChanged(current, expectedProvider, testedApiKey) ||
     isOperatorDisabled(current) ||
     isBanDisabled(current) ||
     ["banned", "deactivated"].includes(
@@ -1041,6 +1059,16 @@ function assertKimiProbeAvailable(
   ) {
     throw new DeferredKimiValidation("connection_changed");
   }
+}
+
+function kimiProbeStateCheck(
+  connectionId: string,
+  provider: string,
+  connection: Record<string, unknown>
+) {
+  const testedApiKey = storedApiKey(connection);
+  return (row: Record<string, unknown> | null) =>
+    assertKimiProbeAvailable(connectionId, provider, testedApiKey, row);
 }
 
 async function runConnectionTest(
@@ -1096,7 +1124,7 @@ async function runConnectionTest(
   }
   retirement.assertProviderAvailable(provider);
   const validateProbeState = isKimiCoding(provider)
-    ? (row: Record<string, unknown> | null) => assertKimiProbeAvailable(connectionId, provider, row)
+    ? kimiProbeStateCheck(connectionId, provider, connection)
     : undefined;
   validateProbeState?.(connection);
   const persist = (id: string, update: Record<string, unknown>) =>
