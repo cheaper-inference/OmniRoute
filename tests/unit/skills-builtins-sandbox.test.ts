@@ -292,17 +292,6 @@ test("builtin command and code skills execute through the Docker sandbox", async
   }
 });
 
-test("browser skill fails explicitly instead of returning a fake success", async () => {
-  const { browserSkill } = await importFresh("src/lib/skills/builtin/browser.ts");
-  const context = { apiKeyId: "key-123", sessionId: "session-123" };
-
-  await assert.rejects(
-    () => browserSkill({ action: "navigate", url: "https://example.com" }, context),
-    /Browser automation skill is disabled/
-  );
-  await assert.rejects(() => browserSkill({ action: "launch" }, context), /Unknown action: launch/);
-});
-
 test("registerBuiltinSkills registers every builtin handler with the executor", async () => {
   const { builtinSkills, registerBuiltinSkills } = await importFresh("src/lib/skills/builtins.ts");
   const registered = [];
@@ -314,6 +303,12 @@ test("registerBuiltinSkills registers every builtin handler with the executor", 
 
   registerBuiltinSkills(executor);
 
+  // The disabled browser skill is gone, so no handler can answer a browser call with a fake success.
+  assert.equal("browser" in builtinSkills, false);
+  assert.equal(
+    registered.some((entry) => entry.name === "browser"),
+    false
+  );
   assert.equal(registered.length, Object.keys(builtinSkills).length);
   assert.deepEqual(registered.map((entry) => entry.name).sort(), Object.keys(builtinSkills).sort());
 });
@@ -412,6 +407,52 @@ test("sandboxRunner handles success, spawn errors, timeouts, and killAll cleanup
       assert.equal(procB.killedSignal, "SIGTERM");
       assert.equal(sandboxRunner.getRunningCount(), 0);
       assert.equal(sandboxRunner.isRunning("a"), false);
+    }
+  );
+});
+
+test("sandboxRunner keeps a multi-byte character split across stdout chunks", async () => {
+  const bytes = Buffer.from("héllo 世界");
+  // Cut inside the three UTF-8 bytes of "世".
+  const cut = bytes.indexOf(Buffer.from("世")) + 1;
+
+  await withSandboxModule(
+    (_command, args) => {
+      const proc = createFakeProcess();
+      if (args[0] === "kill") return proc;
+      setImmediate(() => {
+        proc.stdout.emit("data", bytes.subarray(0, cut));
+        proc.stdout.emit("data", bytes.subarray(cut));
+        proc.emit("close", 0);
+      });
+      return proc;
+    },
+    async ({ sandboxRunner }) => {
+      const result = await sandboxRunner.run("alpine", ["cat", "notes.txt"]);
+      assert.equal(result.stdout, "héllo 世界");
+    }
+  );
+});
+
+test("sandboxRunner keeps a multi-byte character split across stderr chunks", async () => {
+  const bytes = Buffer.from("héllo 世界");
+  // Cut inside the three UTF-8 bytes of "世".
+  const cut = bytes.indexOf(Buffer.from("世")) + 1;
+
+  await withSandboxModule(
+    (_command, args) => {
+      const proc = createFakeProcess();
+      if (args[0] === "kill") return proc;
+      setImmediate(() => {
+        proc.stderr.emit("data", bytes.subarray(0, cut));
+        proc.stderr.emit("data", bytes.subarray(cut));
+        proc.emit("close", 0);
+      });
+      return proc;
+    },
+    async ({ sandboxRunner }) => {
+      const result = await sandboxRunner.run("alpine", ["cat", "notes.txt"]);
+      assert.equal(result.stderr, "héllo 世界");
     }
   );
 });
