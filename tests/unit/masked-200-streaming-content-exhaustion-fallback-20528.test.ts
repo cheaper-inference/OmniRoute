@@ -273,6 +273,32 @@ test("#20528 control: legitimate billing prose split from its usage tail across 
   );
 });
 
+test("#20528 control: billing prose whose finish_reason ends one read and usage the next stays valid", async () => {
+  // OmniRoute asks for `stream_options.include_usage`, so the usage chunk follows the
+  // finish_reason frame and can arrive in the next network read. A bare finish_reason does
+  // not prove the stream ended, so this short answer must not be rejected on that read.
+  const firstRead =
+    openAiChunk({ role: "assistant", content: "" }) +
+    openAiChunk({
+      content:
+        "The upstream call failed: the account doesn't have enough credits, so please top up to continue.",
+    }) +
+    openAiChunk({}, "stop");
+  const secondRead =
+    `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 30, completion_tokens: 21, total_tokens: 51 } })}\n\n` +
+    "data: [DONE]\n\n";
+  const out = await validateResponseQuality(
+    sseChunkedResponse([firstRead, secondRead]),
+    true,
+    silentLog
+  );
+  assert.equal(
+    out.valid,
+    true,
+    `a finish_reason without [DONE] or usage in the same read must not reject, got: ${out.reason}`
+  );
+});
+
 test("#20528 control: ordinary short output followed by an upstream error stays committed", async () => {
   const failure =
     'event: response.failed\ndata: {"type":"response.failed","response":{"status":"failed","error":{"code":"no_capacity","type":"server_error","message":"peak capacity"}}}\n\n';

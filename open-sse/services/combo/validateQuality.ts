@@ -143,10 +143,17 @@ interface MaskedBillingPeekState {
   text: string;
   hasPositiveCompletionUsage: boolean;
   holdInCurrentPass: boolean;
+  /** `data: [DONE]` or a usage-only chunk arrived in this network read. */
+  sawStreamEndInCurrentPass: boolean;
 }
 
 function createMaskedBillingPeekState(): MaskedBillingPeekState {
-  return { text: "", hasPositiveCompletionUsage: false, holdInCurrentPass: false };
+  return {
+    text: "",
+    hasPositiveCompletionUsage: false,
+    holdInCurrentPass: false,
+    sawStreamEndInCurrentPass: false,
+  };
 }
 
 function capturePositiveCompletionUsage(
@@ -275,7 +282,10 @@ function evaluateSseFrameOutcome(
     ctx.onUpstreamFailure(classifyStreamingUpstreamFailure(parsed));
     return "error";
   }
-  if (isTerminalUsageOnly) ctx.onTerminator();
+  if (isTerminalUsageOnly) {
+    ctx.maskedBilling.sawStreamEndInCurrentPass = true;
+    ctx.onTerminator();
+  }
   return evaluateSseContentSignal(parsed, eventType, ctx);
 }
 
@@ -788,6 +798,7 @@ export async function validateResponseQuality(
         // streams, even when no earlier chunk carried `finish_reason`.
         openAi.hasTerminalMarker = true;
         sawTerminator = true;
+        maskedBilling.sawStreamEndInCurrentPass = true;
         return null;
       }
 
@@ -799,6 +810,7 @@ export async function validateResponseQuality(
       // Retain the potentially-incomplete trailing fragment.
       decodedSoFar = lines[lines.length - 1];
       maskedBilling.holdInCurrentPass = false;
+      maskedBilling.sawStreamEndInCurrentPass = false;
 
       for (const line of sseLineNormalizer.normalize(lines.slice(0, -1))) {
         const parsed = consumeSseLine(line);
@@ -825,9 +837,14 @@ export async function validateResponseQuality(
 
       if (maskedBilling.holdInCurrentPass) {
         // Everything already buffered in this network read has been evaluated.
-        // Reject only when terminal evidence proves the short answer is complete;
-        // otherwise commit to the ordinary content verdict without another read.
-        const failure = maskedBillingFailureForPass(maskedBilling, sawTerminator);
+        // Reject only when this read also carried `data: [DONE]` or a usage-only chunk.
+        // A bare finish_reason is not enough: the usage chunk that
+        // `stream_options.include_usage` adds can still arrive in the next read and
+        // show real output. Otherwise commit to the ordinary content verdict.
+        const failure = maskedBillingFailureForPass(
+          maskedBilling,
+          maskedBilling.sawStreamEndInCurrentPass
+        );
         if (failure) {
           upstreamFailure = failure;
           return "error";
