@@ -110,6 +110,13 @@ export function appendUserTurn(body: Body, text: string): Body {
     next.input = [...(body.input as unknown[]), { role: "user", content: text }];
   } else if (Array.isArray(body.contents)) {
     next.contents = [...(body.contents as unknown[]), { role: "user", parts: [{ text }] }];
+  } else if (typeof body.input === "string") {
+    // Responses string input: the translator rebuilds messages from `input`, so the judge turn
+    // must live there, after the original prompt.
+    next.input = [
+      { role: "user", content: body.input },
+      { role: "user", content: text },
+    ];
   } else {
     next.messages = [{ role: "user", content: text }];
   }
@@ -351,9 +358,11 @@ export async function handleFusionChat({
   const hasExplicitJudge = Boolean(judgeModel && judgeModel.trim());
   // Judge fallback prefers the first SURVIVING panel member — a lane-full
   // member dropped by the probe is never selected as the synthesis judge.
-  const judge = hasExplicitJudge
-    ? (judgeModel as string).trim()
-    : getFusionModelString(panelToDispatch[0]);
+  // The explicit judge is a model string unless the caller resolved it; a panel
+  // member standing in as judge keeps its own target (provider and connection).
+  const explicitJudge: FusionModel | null =
+    judgeTarget ?? (hasExplicitJudge ? (judgeModel as string).trim() : null);
+  const judge = getFusionModelString(explicitJudge ?? panelToDispatch[0]);
   log.info(
     "FUSION",
     `Combo "${comboName ?? ""}" | panel=${panelToDispatch.length} [${panelToDispatch
@@ -372,7 +381,7 @@ export async function handleFusionChat({
       "FUSION",
       `Combo "${comboName ?? ""}" received a tool-bearing request — bypassing panel synthesis, routing directly to ${judge} with tools intact`
     );
-    return handleSingleModel(body, judge);
+    return dispatchFusionModel(handleSingleModel, body, explicitJudge ?? panelToDispatch[0]);
   }
 
   const t0 = Date.now();
@@ -387,11 +396,12 @@ export async function handleFusionChat({
   log.info("FUSION", `fan-out collected in ${Date.now() - t0}ms`);
 
   // 2. Collect successful answers + per-member failure reasons (issue #6454).
-  const answers: Array<{ model: string; text: string }> = [];
+  const answers: Array<{ model: string; text: string; target: FusionModel }> = [];
   const failures: Array<{ model: string; reason: string }> = [];
   for (let i = 0; i < settled.length; i++) {
     const res = settled[i];
-    const model = getFusionModelString(panelToDispatch[i]);
+    const target = panelToDispatch[i];
+    const model = getFusionModelString(target);
     if (!res) {
       log.warn("FUSION", `Panel ${model} dropped (straggler/timeout)`);
       failures.push({ model, reason: "straggler_dropped" });
@@ -425,7 +435,7 @@ export async function handleFusionChat({
       const json = await resp.clone().json();
       const text = extractPanelText(json);
       if (text) {
-        answers.push({ model, text });
+        answers.push({ model, text, target });
         log.info("FUSION", `Panel ${model} ok (${text.length} chars)`);
       } else {
         log.warn("FUSION", `Panel ${model} returned empty content`);
@@ -458,7 +468,7 @@ export async function handleFusionChat({
     // answer directly with the lone survivor (issue #6454).
     if (!hasExplicitJudge) {
       log.info("FUSION", `Only ${answers[0].model} succeeded — answering directly (no fusion)`);
-      return handleSingleModel(body, answers[0].model);
+      return dispatchFusionModel(handleSingleModel, body, answers[0].target);
     }
     // An explicit judgeModel IS configured: honor it even with a single
     // surviving panel answer, rather than silently substituting the panel
@@ -474,11 +484,9 @@ export async function handleFusionChat({
   // Handing synthesis to a dead panel[0] sinks the whole request despite a
   // healthy quorum — exactly the case fusion exists to tolerate. So pick a
   // SURVIVOR: prefer panel[0] when it survived, otherwise the first survivor.
-  const effectiveJudge = hasExplicitJudge
-    ? judge
-    : answers.some((a) => a.model === getFusionModelString(panel[0]))
-      ? getFusionModelString(panel[0])
-      : answers[0].model;
+  const effectiveJudgeTarget: FusionModel =
+    explicitJudge ?? (answers.find((a) => a.target === panel[0]) ?? answers[0]).target;
+  const effectiveJudge = getFusionModelString(effectiveJudgeTarget);
 
   if (answers.length === 1) {
     log.info(
@@ -490,7 +498,5 @@ export async function handleFusionChat({
   // 4. Judge analyzes + writes one final answer (streams to client if requested).
   const judgeBody = appendUserTurn(body, buildJudgePrompt(answers));
   log.info("FUSION", `Judging ${answers.length} answers with ${effectiveJudge}`);
-  return judgeTarget
-    ? handleSingleModel(judgeBody, judgeTarget.modelStr, judgeTarget)
-    : handleSingleModel(judgeBody, effectiveJudge);
+  return dispatchFusionModel(handleSingleModel, judgeBody, effectiveJudgeTarget);
 }

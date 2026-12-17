@@ -11,6 +11,7 @@ import { toRecord, toNumber } from "./scalars.ts";
 import { type UsageQuota, parseResetTime } from "./quota.ts";
 import { getAntigravityContentHeaders } from "../antigravityHeaders.ts";
 import type { AntigravityClientProfile } from "../antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -78,9 +79,10 @@ export async function fetchAntigravityUserQuotaSummaryCached(
   }
 
   const promise = (async () => {
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
       try {
-        const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuotaSummary`, {
+        const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuotaSummary`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
@@ -141,7 +143,7 @@ function normalizeGroup(
   }
   if (text.includes("gemini")) return { id: "gemini", displayName: "Gemini Models" };
   if (text.includes("claude") || text.includes("gpt")) {
-    return { id: "claude_gpt", displayName: "Claude & GPT Models" };
+    return { id: "claude_gpt", displayName: "Claude Models" };
   }
 
   const fallback = String(displayName || id || "")
@@ -162,7 +164,7 @@ export function detectAntigravityArgonEligibility(
   summaryData: unknown,
   plan?: string | null
 ): boolean | undefined {
-  if (plan === "Ultra") return true;
+  if (plan === "Ultra" || plan === "GoogleAIPro") return true;
   if (!summaryData || typeof summaryData !== "object") return undefined;
   const groups = extractSummaryGroups(summaryData);
   if (groups.length === 0) return undefined;

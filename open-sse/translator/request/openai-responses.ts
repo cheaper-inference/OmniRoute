@@ -88,6 +88,11 @@ function toolOutputContentToString(output: unknown): string {
  * can carry them to the downstream model — the `tool` message itself is
  * text-only on Chat Completions, which is why the placeholder exists (#8459).
  */
+// "original" is a Responses detail level, not a Chat Completions detail level.
+function toChatImageDetail(detail: unknown): unknown {
+  return detail === "original" ? "high" : detail;
+}
+
 function toolOutputImagesToChatParts(
   output: unknown,
   droppedImages: Set<unknown>,
@@ -110,11 +115,20 @@ function toolOutputImagesToChatParts(
     }
     const part: JsonRecord = { type: "image_url", image_url: { url } };
     if (rec.detail !== undefined) {
-      (part.image_url as JsonRecord).detail = rec.detail;
+      (part.image_url as JsonRecord).detail = toChatImageDetail(rec.detail);
     }
     images.push(part);
   }
   return images;
+}
+
+/** Chat Completions cannot reference an uploaded file by id, so an input_image needs an image_url. */
+function requireInputImageUrl(contentItem: JsonRecord): string {
+  const url = toString(contentItem.image_url);
+  if (url) return url;
+  throw unsupportedFeature(
+    "Unsupported Responses API feature: input_image without image_url (file_id is not supported on Chat Completions)"
+  );
 }
 
 function positiveIntEnv(raw: string | undefined, fallback: number): number {
@@ -455,10 +469,10 @@ export function openaiResponsesToOpenAIRequest(
             if (contentItem.type === "input_image") {
               const imgResult: JsonRecord = {
                 type: "image_url",
-                image_url: { url: toString(contentItem.image_url) },
+                image_url: { url: requireInputImageUrl(contentItem) },
               };
               if (contentItem.detail !== undefined) {
-                (imgResult.image_url as JsonRecord).detail = contentItem.detail;
+                (imgResult.image_url as JsonRecord).detail = toChatImageDetail(contentItem.detail);
               }
               return imgResult;
             }
@@ -1073,10 +1087,11 @@ export function openaiResponsesToOpenAIRequest(
   // Promote Responses `reasoning.effort` to the Chat-Completions-native
   // `reasoning_effort` field so OpenAI-family upstreams (and the downstream
   // openai-to-claude translator's extended-thinking path) keep the hint when a
-  // Responses client is routed across formats. The Copilot-only `summary` ->
-  // Claude summarized-thinking marker stays behind the UA gate from
-  // translateRequest because it is Copilot-specific glue, not an OpenAI-native
-  // field. Ported from upstream PR decolua/9router#1817 (ryanngit).
+  // Responses client is routed across formats. A requested `summary` becomes the
+  // Claude summarized-thinking marker for every client: without it Claude streams
+  // empty thinking deltas and the client sees no progress. Chat Completions has no
+  // such field, so the marker is stripped before dispatch to other upstreams.
+  // Ported from upstream PR decolua/9router#1817 (ryanngit).
   if (root.reasoning && typeof root.reasoning === "object" && !Array.isArray(root.reasoning)) {
     const reasoningRec = toRecord(root.reasoning);
     const effort = toString(reasoningRec.effort);
@@ -1087,10 +1102,7 @@ export function openaiResponsesToOpenAIRequest(
         credentialRecord._targetFormat
       );
     }
-    if (
-      credentialRecord._copilotClient === true &&
-      shouldRequestClaudeSummarizedThinking(reasoningRec.summary)
-    ) {
+    if (shouldRequestClaudeSummarizedThinking(reasoningRec.summary)) {
       result[COPILOT_REASONING_SUMMARY_MARKER] = "summarized";
     }
   }

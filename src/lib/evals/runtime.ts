@@ -5,6 +5,7 @@ import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { getCombos } from "@/lib/db/combos";
 import { EVAL_DEFAULT_CASE_MODEL } from "@/shared/constants/evals";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { getSuite, listSuites, runSuite } from "./evalRunner";
 
 export interface EvalTargetInput {
@@ -244,7 +245,7 @@ async function executeEvalCase(
   const request = buildEvalCaseRequest(evalCase, target, apiKey);
 
   const startedAt = Date.now();
-  const response = await postChatCompletion(request);
+  const response = await runAsBackgroundRequest(() => postChatCompletion(request));
   const durationMs = Date.now() - startedAt;
 
   let payload: Record<string, unknown> | null = null;

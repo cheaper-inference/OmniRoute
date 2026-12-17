@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -15,6 +16,8 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
+import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -31,6 +34,7 @@ import {
   buildChangedToolNameMap,
   buildHistoricalToolResultContext,
   mergeConsecutiveSameRoleContents,
+  moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
   type GeminiContent,
@@ -55,11 +59,12 @@ function isUrlImageBlock(block) {
 /**
  * Gemini cannot take a remote image as inlineData, which is base64-only, but its Part schema
  * accepts `fileData: { fileUri }` and fetches the asset itself — the same mapping
- * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807), including its
- * `image/*` MIME placeholder, since a Claude URL source carries no media type.
+ * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807). A Claude URL
+ * source carries no media type, and Gemini rejects the `image/*` wildcard with
+ * `400 Unsupported mime type` (#22148), so the concrete type is inferred from the URL path.
  */
 function urlImagePart(url) {
-  return { fileData: { fileUri: url, mimeType: "image/*" } };
+  return { fileData: { fileUri: url, mimeType: inferMediaMimeTypeFromUrl(url) } };
 }
 
 /**
@@ -254,9 +259,14 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
   }
-  if (body.stop_sequences !== undefined || body.stop !== undefined) {
-    const rawStop = body.stop_sequences ?? body.stop;
-    result.generationConfig.stopSequences = Array.isArray(rawStop) ? rawStop : [rawStop];
+  // A null stop (how many clients serialize "no stop") is dropped rather than sent as
+  // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
+  const rawStop = body.stop_sequences ?? body.stop;
+  const stopSequences = (Array.isArray(rawStop) ? rawStop : [rawStop]).filter(
+    (value) => typeof value === "string" && value !== ""
+  );
+  if (stopSequences.length > 0) {
+    result.generationConfig.stopSequences = stopSequences;
   }
 
   // ── System instruction ─────────────────────────────────────────
@@ -510,11 +520,23 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       ? [{ type: "web_search" }]
       : body.tools.filter((tool) => !isClaudeServerWebSearchTool(tool))
     : body.tools;
+  const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(geminiToolsInput, {
     toolNameMap,
+    schemaBudget,
   });
   if (geminiTools) {
     result.tools = geminiTools;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.generationConfig.responseMimeType = "application/json";
+    result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
+      preserveNullable: true,
+      budget: schemaBudget,
+      location: "output_config.format",
+    });
   }
 
   // ── Tool choice ────────────────────────────────────────────────
@@ -657,6 +679,18 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
   // Normalize adjacent same-role messages by concatenating their parts.
   result.contents = mergeConsecutiveSameRoleContents(result.contents, model);
   mergeTrailingTextIntoFunctionResponses(result.contents);
+  // Gemini 4 and Vertex 3.8+ reject a user turn whose last part is not a
+  // functionResponse. The upstream error is the misleading "Requests ending with a
+  // model turn are not supported", even though the turn role is `user`. Tool-result
+  // media (the Read tool on a PDF or a screenshot) is spliced after the
+  // functionResponse above, so a turn such as [functionResponse, inlineData, inlineData]
+  // trips it. Keep the responses last, exactly as the OpenAI→Gemini path builds them
+  // (`[...media, functionResponse]`); plain turns without a response are untouched.
+  result.contents = result.contents.map((content) =>
+    content.role === "user"
+      ? { ...content, parts: moveFunctionResponsesLast(content.parts) }
+      : content
+  );
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);

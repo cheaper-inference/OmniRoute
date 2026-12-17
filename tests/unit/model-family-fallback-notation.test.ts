@@ -64,18 +64,18 @@ test("gpt-6-astra-max skips tried high and continues to ultra", () => {
   assert.equal(next, "codex/gpt-6-astra-ultra");
 });
 
-test("gemini-3.8-flash-high falls back medium first", () => {
-  const next = getNextFamilyFallback(
-    "agy/gemini-3.8-flash-high",
-    new Set(["agy/gemini-3.8-flash-high"])
+test("a tier id the provider no longer registers has no family fallback", () => {
+  // The Gemini 3.8 Flash tiers left the static Antigravity/AGY catalog. Their family entry is
+  // still defined, but every candidate is resolved against the provider's registry.
+  assert.equal(
+    getNextFamilyFallback("agy/gemini-3.8-flash-high", new Set(["agy/gemini-3.8-flash-high"])),
+    null
   );
-  assert.equal(next, "agy/gemini-3.8-flash-medium");
-});
-
-test("gemini-3.8-flash-medium skips tried high continues low", () => {
-  const next = getNextFamilyFallback(
-    "agy/gemini-3.8-flash-medium",
-    new Set(["agy/gemini-3.8-flash-medium", "agy/gemini-3.8-flash-high"])
+  assert.equal(
+    getNextFamilyFallback(
+      "agy/gemini-3.8-flash-medium",
+      new Set(["agy/gemini-3.8-flash-medium", "agy/gemini-3.8-flash-high"])
+    ),
+    null
   );
-  assert.equal(next, "agy/gemini-3.8-flash-low");
 });
