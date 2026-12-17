@@ -421,6 +421,26 @@ export function resolveCodexAdvertisedVersion(
   );
 }
 
+const CODEX_STRICT_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
+
+/**
+ * True when this request advertises the CALLER's own Codex version upstream (see
+ * resolveCodexAdvertisedVersion) and that version is older than the one OmniRoute sends by
+ * itself. The ChatGPT backend can refuse a model to an older client, so a refusal earned by
+ * that client says nothing about what the account serves to current ones. A dashboard override
+ * replaces the caller's version, and a version that is not a plain x.y.z is not compared.
+ */
+export function isCodexCallerVersionBehindDefault(
+  clientHeaders?: Record<string, string> | null
+): boolean {
+  if (getCliVersionOverride("codex")) return false;
+  const callerVersion = getCodexClientVersionFromHeaders(clientHeaders);
+  if (!callerVersion || !CODEX_STRICT_TRIPLE_PATTERN.test(callerVersion)) return false;
+  const ownVersion = getCodexClientVersion();
+  if (!CODEX_STRICT_TRIPLE_PATTERN.test(ownVersion)) return false;
+  return compareDottedTriple(callerVersion, ownVersion) < 0;
+}
+
 export function getCodexUserAgent(versionOverride?: string | null): string {
   const override = getSafeEnvValue(CODEX_USER_AGENT_OVERRIDE_ENV, SAFE_HEADER_VALUE_PATTERN);
   if (override) {

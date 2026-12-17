@@ -161,6 +161,7 @@ import {
   lockCodexChatgptModelNotSupported,
   rehydrateCodexChatgptModelLocks,
 } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
+import { isCodexCallerVersionBehindDefault } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
@@ -3108,6 +3109,8 @@ export async function markAccountUnavailable(
     structuredError?: { code?: string | null; type?: string | null } | null;
     /** Parsed upstream error body; `errorText` is only the extracted message. */
     upstreamErrorBody?: unknown;
+    /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
+    callerHeaders?: Record<string, string> | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3380,6 +3383,15 @@ export async function markAccountUnavailable(
       // Probe-origin failures (model test-all) must not learn a durable rejection — same rule
       // the T-PROBE block below applies to every other routing mutation (#9817).
       if (await shouldIsolateProbeFailures()) {
+        return { shouldFallback: true, cooldownMs: 0 };
+      }
+      // The upstream answered a client older than the one OmniRoute advertises by itself: the
+      // refusal can be about that client, and a lock would also turn current callers away.
+      if (isCodexCallerVersionBehindDefault(options.callerHeaders)) {
+        log.info(
+          "AUTH",
+          `${connectionId.slice(0, 8)} codex chatgpt-model-unsupported 400 (${model}) from an older caller client, rotating without a lock`
+        );
         return { shouldFallback: true, cooldownMs: 0 };
       }
       const lockedModels = lockCodexChatgptModelNotSupported(
