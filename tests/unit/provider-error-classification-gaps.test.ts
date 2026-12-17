@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 
 import { classify429, looksLikeQuotaExhausted } from "../../src/shared/utils/classify429.ts";
 import { isContentPolicyRefusal } from "../../open-sse/utils/contentPolicyError.ts";
-import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
+import { checkFallbackError, getProviderProfile } from "../../open-sse/services/accountFallback.ts";
 import { buildErrorBody } from "../../open-sse/utils/error.ts";
+import { setOperatorProviderErrorRules } from "../../open-sse/config/providerErrorRules.ts";
 
 const HOUR_MS = 3_600_000;
 
@@ -208,4 +209,93 @@ test("OpenCode CreditLimitExceeded on 402 stays quota_exhausted", () => {
     }
   );
   assert.equal(fallback.reason, "quota_exhausted");
+});
+
+// ── A typed account cap yields to an operator rule and to the upstream's own weekly reset ──
+const DAY_MS = 24 * HOUR_MS;
+// A profile that ignores Retry-After style hints: only the weekly body parse can see the reset.
+const NO_HINTS = { ...getProviderProfile("glm"), useUpstreamRetryHints: false };
+
+test("Z.ai 1310 with 'Resets in 6 days' waits six days when the profile ignores retry hints", () => {
+  const fallback = checkFallbackError(
+    429,
+    "[1310][Weekly/Monthly Limit Exhausted. Resets in 6 days.]",
+    0,
+    "glm-5",
+    "glm",
+    null,
+    NO_HINTS,
+    { code: "1310" }
+  );
+  assert.equal(fallback.reason, "quota_exhausted");
+  assert.equal(fallback.cooldownMs, 6 * DAY_MS);
+});
+
+test("Z.ai 1310 with an absolute reset time waits until that time when hints are ignored", () => {
+  const resetAt = new Date(Date.now() + 3 * DAY_MS).toISOString().slice(0, 19).replace("T", " ");
+  const fallback = checkFallbackError(
+    429,
+    `[1310][Weekly/Monthly Limit Exhausted. Your limit will reset at ${resetAt}]`,
+    0,
+    "glm-5",
+    "glm",
+    null,
+    NO_HINTS,
+    { code: "1310" }
+  );
+  assert.ok(fallback.cooldownMs > 2 * DAY_MS, `cooldown ${fallback.cooldownMs}ms`);
+});
+
+test("Z.ai 1310 without any reset text keeps the one-hour default", () => {
+  const fallback = checkFallbackError(429, "request rejected", 0, "glm-5", "glm", null, NO_HINTS, {
+    code: "1310",
+  });
+  assert.equal(fallback.cooldownMs, HOUR_MS);
+});
+
+test("an operator rule that matches a typed account cap sets its cooldown and scope", () => {
+  setOperatorProviderErrorRules({
+    "opencode-go": [
+      { status: 429, match: "budget cap", scope: "provider", cooldownMs: 2 * DAY_MS },
+    ],
+  });
+  try {
+    const fallback = checkFallbackError(
+      429,
+      "Budget cap reached for this account.",
+      0,
+      "m",
+      "opencode-go",
+      null,
+      null,
+      { type: "BudgetLimitError" }
+    );
+    assert.equal(fallback.cooldownMs, 2 * DAY_MS);
+    assert.equal(fallback.ruleScope, "provider");
+  } finally {
+    setOperatorProviderErrorRules(undefined);
+  }
+});
+
+test("an operator rule that does not match leaves the typed cap on its default window", () => {
+  setOperatorProviderErrorRules({
+    "opencode-go": [
+      { status: 429, match: "something else", scope: "provider", cooldownMs: 2 * DAY_MS },
+    ],
+  });
+  try {
+    const fallback = checkFallbackError(
+      429,
+      "Budget cap reached for this account.",
+      0,
+      "m",
+      "opencode-go",
+      null,
+      null,
+      { type: "BudgetLimitError" }
+    );
+    assert.equal(fallback.cooldownMs, HOUR_MS);
+  } finally {
+    setOperatorProviderErrorRules(undefined);
+  }
 });
