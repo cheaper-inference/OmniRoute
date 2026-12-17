@@ -11549,6 +11549,7 @@
     "editCutoffs": "I-edit ang mga cutoff",
     "forceRefresh": "I-refresh ngayon",
     "resetCreditsLabel": "I-reset ang credits",
+    "resetCreditsAwaitingRefresh": "Naghihintay ng pag-refresh",
     "redeemResetCredit": "I-redeem ang reset",
     "manageResetCredits": "Tingnan ang credits",
     "viewResetCredits": "Tingnan ang mga reset credit",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "naka-encrypt at lokal na nakaimbak para sa pagpapatotoo sa mga tagapagbigay ng AI",
     "privacyDataUsageLogsDesc": "bilang ng kahilingan, paggamit ng token, pangalan ng modelo, timestamp, at oras ng pagtugon",
     "privacyDataApplicationSettingsDesc": "mga kagustuhan sa tema, diskarte sa pagruruta, at mga pagsasaayos ng combo",
+    "privacyDataRadarStar": "<strong>Pag-unlock ng radar star</strong>, kung na-unlock mo lang: ang iyong GitHub username, ang pass, at ang GitHub authorization, kaya maaaring i-renew OmniRoute ang pass humigit-kumulang 7 araw bago ito mag-expire nang hindi nagtatanong muli sa iyo. Ang pass at ang awtorisasyon ay naka-encrypt sa parehong paraan tulad ng mga kredensyal ng provider.",
     "privacySection3Title": "3. Walang Telemetry",
     "privacySection3Text": "Ang OmniRoute ay hindi nangongolekta ng telemetry, analytics, o mga ulat ng pag-crash. Walang data na ipinapadala sa amin o anumang third party. Ang iyong mga pattern ng paggamit, mga tawag sa API, at mga configuration ay nananatiling ganap na pribado.",
+    "privacyRadarStarSent": "<strong>Radar star unlock (kung pipiliin mo lang na i-unlock).</strong> Radar ay maaaring humingi ng GitHub star sa OmniRoute repository bago ito magpadala ng mga live na feed. Kung pipiliin mong i-unlock, hinihiling sa iyo OmniRoute na pahintulutan ito sa github.com; hindi ito humihiling ng mga karagdagang pahintulot (walang mga saklaw ng OAuth ), kaya ang awtorisasyon ay nagbibigay lamang ng read access sa pampublikong impormasyon. Ipinapadala ng OmniRoute ang pahintulot na iyon sa radar.omniroute.online nang isang beses upang suriin ang iyong bituin. Ginagamit ito ng aming server upang tanungin GitHub para sa iyong account ID, ang iyong username at kung nilagyan mo ng star ang repositoryo, at pagkatapos ay itinatapon ito: hindi ito iniimbak o ini-log ng aming software. Kung nilagyan mo ng star, magbabalik ang aming server ng nilagdaang pass na naglalaman ng iyong GitHub account ID at username, ang repositoryo, at ang mga oras na ibinigay at nag-expire ito. Ang isang pass ay may bisa sa loob ng 30 araw. Walang kopya nito ang pinapanatili ng aming server. Ang iyong OmniRoute ay nagpapadala ng pass sa isang header ng kahilingan sa bawat kahilingan sa Radar feed, at hindi ito nire-record ng aming software. Ang aming hosting provider, Vercel, ay nagpapanatili ng mga karaniwang log ng kahilingan (paraan ng kahilingan, path, mga parameter ng query, status code, oras, user agent at rehiyon) nang hanggang 1 araw; hindi bahagi ng mga log na iyon ang awtorisasyon o ang pass. Maaari ding iproseso Vercel ang iyong IP address upang maihatid at maprotektahan ang serbisyo, sa ilalim ng sarili nitong patakaran sa privacy. Pinoproseso ng GitHub ang awtorisasyon sa ilalim ng sarili nitong pahayag sa privacy.",
     "privacySection4Title": "4. Mga Third-Party na AI Provider",
     "privacySection4Text": "Kapag gumawa ka ng mga tawag sa API sa pamamagitan ng OmniRoute, ipapasa ang iyong mga kahilingan sa mga AI provider na iyong na-configure (halimbawa: OpenAI, Anthropic, Google). Ang mga provider na ito ay may sariling mga patakaran sa privacy na namamahala sa kung paano nila pinangangasiwaan ang iyong data. Mangyaring suriin:",
     "privacyOpenAiPolicy": "Patakaran sa Privacy ng OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Ang iyong mga Karapatan",
     "privacySection7TextStart": "Dahil ang lahat ng data ay lokal na nakaimbak, mayroon kang ganap na kontrol. Maaari mong tanggalin ang iyong data anumang oras sa pamamagitan ng pag-alis ng",
     "privacySection7TextEnd": "direktoryo o gamit ang database backup at restore na mga feature sa dashboard.",
+    "privacyRadarStarForget": "Ang pag-off sa Radar, o pagpapatakbo ng <code>omniroute radar star --forget</code>, ay tatanggalin ang username, ang pass at ang GitHub authorization mula sa iyong makina. Upang bawiin din ang awtorisasyon sa GitHub, alisin ito sa iyong mga setting GitHub sa ilalim ng Mga Application.",
     "termsSection1Title": "1. Pangkalahatang-ideya",
     "termsSection1Text": "Ang OmniRoute ay isang local-first AI API proxy router na ganap na gumagana sa iyong makina. Nagruruta ito ng mga kahilingan sa maraming AI provider na may load balancing, failover, at pagsubaybay sa paggamit.",
     "termsSection2Title": "2. Mga Responsibilidad ng Gumagamit",
@@ -15926,6 +15930,10 @@
         "label": "Mga Pagpapahusay sa Catalog Mirror",
         "description": "Pinuhin ang claude/ discovery at functional-gateway mirrors sa /v1/models. Naka-off bilang default: parehong gagana ang dalawang mirror pass gaya ng dati. Naka-on: sinasaklaw din ng claude/ discovery mirrors ang mga nakalistang variant ng reasoning-effort (-low/-medium/-high/-xhigh), nilalaktawan ang mga built-in na auto/* id na hindi kayang i-materialize ng request path, at nilalaktawan ang isang alias na nakalista na; nilalaktawan ng functional-gateway mirrors ang mga combo at OmniRoute-synthesized na id (claude/, no-think/), kinukuha ang may-ari mula sa owned_by, hindi kailanman ginagamit ang may-ari bilang sarili nitong gateway, nilalaktawan ang mga gateway na naka-disable sa blockedProviders at mga model na nasa labas ng authoritative live catalog ng isang gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Para sa mga kahilingan MiniMax-M3.1-Flash, ipatupad ang adaptive-only na pag-iisip ng modelo: i-drop ang thinking.type \"disabled\" para malapat ang adaptive default ng modelo, muling isulat ang \"enabled\" sa \"adaptive\", i-drop ang budget_tokens at max_tokens mula sa pag-iisip, at itaas ang reasoning_effort none, off or minimal to low. Ang kahilingan pagkatapos ay gumagawa ng pangangatwiran kahit na ang kliyente ay humiling ng wala, na nagdaragdag ng mga token ng output, latency at gastos. Naka-off bilang default: ang kahilingan ay umabot sa MiniMax gamit ang pag-iisip at pangangatwiran_effort na ipinadala ng kliyente (ang ultra ay naka-clamp pa rin sa max sa alinmang paraan)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy Health: Nire-reset ng Pagtanggi ang Failure Streak",
         "description": "Sa proxy health sweep, hayaang i-reset ng probe na tinanggihan ng target (401/403/429: nai-relay ng proxy, tinanggihan ng destinasyon ang egress IP na ito) ang streak ng sunod-sunod na pagkabigo ng proxy, tulad ng isang na-serve na probe. Naka-off bilang default: mananatiling neutral ang pagtanggi at papanatilihin ang streak (#10654). Mananatiling hindi tiyak ang 5xx sa alinmang paraan, at ang pagtanggi ay hindi kailanman nag-aalis, nagdi-disable, o muling nag-a-activate ng proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Gate ng Transport na Walang Key",
         "description": "I-hold ang mga provider na keyless (walang auth) na ang transport ay nangangailangan ng local browser (browserBacked) o lokal na naka-install na CLI (isLocalCli) sa pool ng auto/* candidates, upang hindi makapag-stall ang isang nakasabit na member sa isang auto request hanggang sa per-target timeout (#17036). default na off: bawat no-auth provider na may emulated tool calling ay nasa pool na parang dati. Gumagana pa rin ang direktang '<alias>'/'<model>' calls sa parehong paraan."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Mga Tugon: Ang Pagkabigo ay Nagtatapos sa Dahilan ng Pag-abort",
+        "description": "Tapusin ang isang stream ng Mga Tugon na may response.failed (502 upstream_aborted) kapag ang upstream turn ay nagtatapos sa isang abort finish na dahilan gaya ng Gemini FINISH_REASON_UNSPECIFIED o OTHER, sa halip na tugon.completed with partial text (#22154). Maaaring subukang muli ng isang kliyente ang mga pagliko. Naka-off bilang default: natatapos pa rin ang mga naturang pagliko bilang nakumpleto, tulad ng dati."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset ay naglalabas ng cooldown",
+        "description": "Hayaan ang isang kumpirmadong Codex App Server reset-credit redemption na i-clear ang lokal na Codex quota cooldown ng koneksyon at ang quota-family model nito ay maagang mag-lock, kapag ang bagong pagbabasa mula sa parehong daemon at account ay nagsasabing pinapayagang muli ang ordinaryong paggamit. Naka-off: gumagana pa rin ang display ng paggamit at ang redemption, at mag-i-expire ang cooldown."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web mahigpit na tool na nagbubuklod",
+        "description": "Tanggapin ang isang Gemini Web tool na tawag lamang bilang tool envelope sa sarili nitong linya, sa labas ng mga bloke ng code, dala ang kasalukuyang pagliko, pagpapangalan ng hiniling na tool, at may mga argumentong pumasa sa idineklarang JSON Schema ng tool. Anumang bagay ay ibinalik bilang plain text. Naka-off: ginagamit ang dating tool-call parser. Ang mga pag-aayos ng call id at text ay nalalapat sa alinmang paraan."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Hindi Naputol ang Mga Tugon Bago ang Huling Frame",
+        "description": "Tratuhin ang isang SYNTX na tugon na nagtatapos bago ang usage_final o [DONE] frame nito bilang isang bigong upstream read: ang isang non-stream na kahilingan ay sumasagot sa 502 at ang isang stream ng kahilingan ay mga error, kaya ang isang nahulog na koneksyon ay maaaring muling subukan o mahulog sa susunod na combo target (#22162). Naka-off bilang default: ibinalik ang isang cut reply bilang tapos na sagot, tulad ng dati."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Pagbawi ng Buod ng Pangangatwiran sa Terminal",

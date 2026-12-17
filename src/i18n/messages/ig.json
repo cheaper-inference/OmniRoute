@@ -11549,6 +11549,7 @@
     "editCutoffs": "Dezie ọnụogo njedebe",
     "forceRefresh": "Mee ka ọ dị ọhụrụ ugbu a",
     "resetCreditsLabel": "Tọgharịa kredit",
+    "resetCreditsAwaitingRefresh": "Na-eche ume ọhụrụ",
     "redeemResetCredit": "Gbapụta nrụgharị",
     "manageResetCredits": "Lelee kredit",
     "viewResetCredits": "Lelee kredit nrụgharị",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "ezoro ezo ma chekwaa ya na mpaghara maka nkwenye njirimara n'aka ndị na-eweta AI",
     "privacyDataUsageLogsDesc": "ọnụọgụ arịrịọ, ojiji token, aha ụdị, akara oge, na oge nzaghachi",
     "privacyDataApplicationSettingsDesc": "mmasị isiokwu ngosi, usoro ịhọrọ ụzọ, na nhazi ngwakọta",
+    "privacyDataRadarStar": "<strong>Kpọghe kpakpando radar</strong>, naanị ma ọ bụrụ na ịmepeghị: aha njirimara GitHub gị, ngafe na ikike GitHub, yabụ OmniRoute nwere ike megharịa ngafe ahụ ihe dịka ụbọchị 7 tupu ọ kubie ume na-ajụghị gị ọzọ. A na-ezobe ngafe na ikike ahụ n'otu ụzọ ahụ dị ka nzere onye na-eweta ya.",
     "privacySection3Title": "3. Enweghị Telemetry",
     "privacySection3Text": "OmniRoute anaghị anakọta telemetry, nyocha ojiji, ma ọ bụ akụkọ ndakpọ. A naghị ezitere anyị ma ọ bụ ndị ọzọ data ọ bụla. Ụkpụrụ ojiji gị, oku API, na nhazi gị na-anọgide bụrụ nke nzuzo kpamkpam.",
+    "privacyRadarStarSent": "<strong>Mkpọghe kpakpando radar (naanị ma ọ bụrụ na ịhọrọ imeghe).</strong> Radar nwere ike ịrịọ maka kpakpando GitHub na ebe nchekwa OmniRoute tupu izipu nri ndị dị ndụ. Ọ bụrụ na ịhọrọ imeghe, OmniRoute na-arịọ gị ka ịnye ikike na github.com; ọ naghị arịọ ikike ọzọ (enweghị OAuth scopes), yabụ ikike ahụ na-enye naanị ohere ịgụta ozi ọha. OmniRoute na-eziga ikike ahụ na radar.omniroute.online otu ugboro ka ịlele kpakpando gị. Ihe nkesa anyị na-eji ya jụọ GitHub maka akaụntụ gị ID, aha njirimara gị yana ma ị kpanyere ebe nchekwa ahụ, wee tụfuo ya: ngwanrọ anyị anaghị echekwa ma ọ bụ debanye aha ya. Ọ bụrụ na ị gbara akara, ihe nkesa anyị na-eweghachite ngafe mbinye aka nke nwere ID GitHub gị na aha njirimara, ebe nchekwa, yana oge enyere ya ma kubie ume. Akwụkwọ ikike ngafe na-arụ ọrụ ụbọchị iri atọ. Ihe nkesa anyị anaghị edebe ya. OmniRoute gị na-eziga ngafe ahụ na isi okwu arịrịọ na arịrịọ ndepụta Radar ọ bụla, ngwa ngwa anyị anaghị edekọ ya. Onye na-eweta nnabata anyị, Vercel, na-edobe ndekọ arịrịọ ọkọlọtọ (usoro arịrịọ, ụzọ, usoro ajụjụ, koodu ọnọdụ, oge, onye ọrụ na mpaghara) ruo ụbọchị 1; ọbụghị ikike ma ọ bụ ngafe bụ akụkụ nke ndekọ ndị ahụ. Vercel nwekwara ike hazie adreesị IP gị iji nyefee ma chekwaa ọrụ ahụ, n'okpuru amụma nzuzo nke ya. GitHub na-ahazi ikike n'okpuru nkwupụta nzuzo nke ya.",
     "privacySection4Title": "4. Ndị Na-eweta AI nke Ndị Ọzọ",
     "privacySection4Text": "Mgbe ị na-ezipụ oku API site na OmniRoute, a na-ebuga arịrịọ gị n'aka ndị na-eweta AI ị haziri (dịka ọmụmaatụ: OpenAI, Anthropic, Google). Ndị na-eweta ọrụ ndị a nwere amụma nzuzo nke ha na-achịkwa otu ha si ejikwa data gị. Biko lelee:",
     "privacyOpenAiPolicy": "Amụma Nzuzo OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Ikike Gị",
     "privacySection7TextStart": "Ebe ọ bụ na a na-echekwa data niile na mpaghara, ị nwere njikwa zuru oke. Ị nwere ike ihichapụ data gị n'oge ọ bụla site n'iwepụ",
     "privacySection7TextEnd": "direktori ahụ ma ọ bụ site n'iji atụmatụ ndabere na mweghachi nchekwa data dị na dashboard.",
+    "privacyRadarStarForget": "Gbanyụọ radar, ma ọ bụ ịgba <code>omniroute radar kpakpando --forget</code>, na-ehichapụ aha njirimara, ngafe na ikike GitHub n'igwe gị. Ka ịkagbu ikike na GitHub kwa, wepụ ya na ntọala GitHub gị n'okpuru Ngwa.",
     "termsSection1Title": "1. Nchịkọta",
     "termsSection1Text": "OmniRoute bụ rawụta proxy AI API nke na-ebute ọrụ mpaghara ụzọ ma na-arụ ọrụ kpamkpam na kọmputa gị. Ọ na-ebugharị arịrịọ gaa na ọtụtụ ndị na-eweta AI site na nkesa ibu ọrụ, ịgafe na nke ọzọ mgbe otu dara, na nsuso ojiji.",
     "termsSection2Title": "2. Ọrụ Dịịrị Onye Ọrụ",
@@ -15926,6 +15930,10 @@
         "label": "Mmeziwanye Mirror Katalọgụ",
         "description": "Mezie claude/ discovery na mirrors functional-gateway na /v1/models. Agbanyụrụ na ndabara: ụzọ mirror abụọ ahụ na-akpa àgwà kpọmkwem dị ka ọ dị na mbụ. Agbanyere: mirrors claude/ discovery na-ekpuchikwa ụdị reasoning-effort edepụtara (-low/-medium/-high/-xhigh), na-awụpụ id auto/* arụnyere n'ime nke ụzọ arịrịọ na-enweghị ike imepụta ma na-awụpụ aha otutu edepụtalarị; functional-gateway mirrors na-awụpụ combos na id ndị OmniRoute mepụtara (claude/, no-think/), na-ewere onye nwe site na owned_by, ejila onye nwe dị ka gateway nke ya mgbe ọ bụla, na-awụpụ gateways ndị agbanyụrụ na blockedProviders yana ụdị dị n'èzí katalọgụ dị ndụ nke nwere ikike nke gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax Flash Amanye Ndagharị Echiche",
+        "description": "N'ihi na MiniMax-M3.1-Flash arịrịọ, manye ihe nlereanya's adaptive-only think: dobe thinking.type\"nkwarụ\" otú ihe nlereanya si ndabara ndabara na-emetụta, degharịa \"na-enyere\" ka \"adaptive\", dobe budget_tokens na max_tokens si na-eche echiche, na welie reasoning_effort ọ dịghị, gbanyụọ ma ọ bụ ntakiri ka ala. Arịrịọ ahụ na-emepụta echiche ọbụna mgbe onye ahịa jụrụ ya, nke na-agbakwụnye akara ngosi mmepụta, latency na ọnụ ahịa. Gbanyụọ na ndabara: arịrịọ ahụ na-eru MiniMax site na iche echiche na reasoning_efort onye ahịa zitere (ultra ka na-akụdo max max)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Ahụike Proxy: Ọjụjụ Na-atọgharị Usoro Ọdịda",
         "description": "Na nyocha ahụike proxy, kwe ka nyocha nke ebe ebumnuche jụrụ (401/403/429: proxy ahụ bufere ya, ebe a na-aga jụrụ egress IP a) tọgharịa usoro ọdịda na-esochi nke proxy, dị ka nyocha enyere ọrụ. Agbanyụrụ na ndabara: ọjụjụ na-anọpụ iche ma na-edebe usoro ahụ (#10654). 5xx na-anọgide na-enweghị nkwubi okwu n'ụzọ ọ bụla, ma ọjụjụ anaghị ewepụ, gbanyụọ ma ọ bụ mee ka proxy rụọ ọrụ ọzọ mgbe ọ bụla."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Ebe Ngwa Ngwa n'enweghị Akwụkwọ Ọsụsọ",
         "description": "Kwadee ụzọ onye ọrụ n'enweghị ọrụ ngwa ahịa (browserBacked) ma ọ bụ CLI a gbakwunyere n'ebe obibi (isLocalCli) n'ime otuto ngwa ọsụsọ /*, ka onye otu nọ n'ọkụ ghaghaghị ọrụ ngwa ọsụsọ ruo mgbe ọnụ ahịa ọsụsọ ( #17036 ). Ha anaghị arụ ọrụ noge mbụ: ụzọ ọ bụla enweghị ọrụ ngwa ahịa nwere ngwa ọsụsọ a na-eme ihe dị ka ụwa. Ngwa ọsụsọ kwastọ '<alias>'/'<model>' arụ ọrụ nụzọ ọ bụla."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Azịza: Ọdịda na-atụgharị na njedebe ahụ na-eji ihe mmecha kwụsị ime",
+        "description": "Kwụsị iyi nzaghachi na nzaghachi. dara (502 upstream_aborted) mgbe mgbago elu na-ejedebe na njedebe ime ime dị ka Gemini FINISH_REASON_UNSPECIFIED ma ọ bụ OTHER, kama nzaghachi.mezue ya na akụkụ ederede (#22154). Onye ahịa nwere ike ịnwale ntụgharị ndị ahụ ọzọ. Gbanyụọ na ndabara: ntụgharị ndị dị otú ahụ ka na-agwụ ka emechara, dịka ọ dị na mbụ."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex Ngwa nrụpụta ihe nkesa na-ewepụta nkwụsịtụ",
+        "description": "Kwe ka mgbapụta kredit Codex App Server ekwenyesiri ike kpochapụ njikọ Codex mpaghara mpaghara yana mkpọchi ụdị ezinaụlọ ya n'oge, ozugbo ọgụgụ ọhụụ sitere na otu daemon na akaụntụ ahụ kwuru na anabatara ojiji nkịtị ọzọ. Gbanyụọ: ngosipụta ojiji na mgbapụta ahụ ka na-arụ ọrụ, na nju oyi na-agwụ n'onwe ya."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Ngwa ngwa ngwa Gemini Web siri ike",
+        "description": "Nabata oku Weebụ Gemini naanị dị ka envelopu ngwá ọrụ n'ahịrị nke ya, ihe mgbochi koodu dị n'èzí, na-ebu njide nke ugbu a, ịkpọ aha ngwá ọrụ a rịọrọ, yana arụmụka na-agafe JSON Schema nke ngwá ọrụ ahụ. A na-eweghachite ihe ọ bụla ọzọ dị ka ederede doro anya. Gbanyụọ: a na-eji nzacha oku ngwaọrụ gara aga. Id oku na ndozi ederede na-emetụta otu ọ bụla."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Azịza ọdịda bepụ tupu Frame ikpeazụ",
+        "description": "Mesoo nzaghachi SYNTX nke kwụsịrị tupu usage_final ma ọ bụ [DONE] etiti ya dị ka ihe na-agụghị: arịrịọ na-abụghị iyi na-aza 502 yana mperi arịrịọ iyi, yabụ enwere ike ịnwale njikọ ewedara ma ọ bụ daa na ebumnuche ngwakọta na-esote (#22162). Gbanyụọ na ndabara: a na-eweghachi nzaghachi mbelata dị ka azịza emechara, dịka ọ dị na mbụ."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Nchikota ebumnuche njedebe njedebe",

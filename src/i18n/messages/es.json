@@ -11549,6 +11549,7 @@
     "editCutoffs": "Editar límites",
     "forceRefresh": "Actualizar ahora",
     "resetCreditsLabel": "Créditos de restablecimiento",
+    "resetCreditsAwaitingRefresh": "Esperando actualización",
     "redeemResetCredit": "Canjear un restablecimiento",
     "manageResetCredits": "Ver créditos",
     "viewResetCredits": "Ver créditos de restablecimiento",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "cifrado y almacenado localmente para autenticarse con proveedores de IA",
     "privacyDataUsageLogsDesc": "recuentos de solicitudes, uso de tokens, nombres de modelos, marcas de tiempo y tiempos de respuesta",
     "privacyDataApplicationSettingsDesc": "preferencias de tema, estrategia de enrutamiento y configuraciones combinadas",
+    "privacyDataRadarStar": "<strong>Desbloqueo de estrellas de radar</strong>, solo si desbloqueaste: tu nombre de usuario GitHub, el pase y la autorización GitHub, para que OmniRoute pueda renovar el pase unos 7 días antes de que caduque sin volver a preguntarte. El pase y la autorización se cifran del mismo modo que las credenciales del proveedor.",
     "privacySection3Title": "3. Sin telemetría",
     "privacySection3Text": "OmniRoute no recopila telemetría, análisis ni informes de fallos. No se envían datos a nosotros ni a ningún tercero. Sus patrones de uso, llamadas API y configuraciones permanecen completamente privados.",
+    "privacyRadarStarSent": "<strong>Desbloqueo de estrellas de radar (solo si eliges desbloquear).</strong> Radar puede solicitar una estrella GitHub en el repositorio OmniRoute antes de enviar las transmisiones en vivo. Si elige desbloquear, OmniRoute le pedirá que lo autorice en github.com; no solicita permisos adicionales (sin alcances OAuth ), por lo que la autorización solo otorga acceso de lectura a información pública. OmniRoute envía esa autorización a radar.omniroute.online una vez para comprobar tu estrella. Nuestro servidor lo utiliza para pedirle a GitHub su cuenta ID, su nombre de usuario y si marcó como estrella el repositorio, y luego lo descarta: nuestro software no lo almacena ni lo registra. Si marcó con estrella, nuestro servidor devuelve un pase firmado que contiene su cuenta GitHub ID y su nombre de usuario, el repositorio y las horas en que se emitió y vence. Un pase es válido por 30 días. Nuestro servidor no guarda ninguna copia del mismo. Su OmniRoute envía el pase en un encabezado de solicitud con cada solicitud de transmisión de radar y nuestro software no lo registra. Nuestro proveedor de hosting, Vercel, mantiene registros de solicitudes estándar (método de solicitud, ruta, parámetros de consulta, código de estado, hora, agente de usuario y región) por hasta 1 día; ni la autorización ni el pase forman parte de esos registros. Vercel también puede procesar su dirección IP para brindar y proteger el servicio, según su propia política de privacidad. GitHub procesa la autorización bajo su propia declaración de privacidad.",
     "privacySection4Title": "4. Proveedores de IA de terceros",
     "privacySection4Text": "Cuando realiza llamadas API a través de OmniRoute, sus solicitudes se reenvían a los proveedores de IA que haya configurado (por ejemplo: OpenAI, Anthropic, Google). Estos proveedores tienen sus propias políticas de privacidad que rigen cómo manejan sus datos. Por favor revise:",
     "privacyOpenAiPolicy": "Política de privacidad de OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Tus derechos",
     "privacySection7TextStart": "Dado que todos los datos se almacenan localmente, usted tiene control total. Puedes eliminar tus datos en cualquier momento eliminando el",
     "privacySection7TextEnd": "directorio o utilizando las funciones de copia de seguridad y restauración de la base de datos en el panel.",
+    "privacyRadarStarForget": "Al apagar Radar o ejecutar <code>radar omniruta estrella --forget</code>, se elimina el nombre de usuario, el pase y la autorización GitHub de su máquina. Para revocar también la autorización en GitHub, elimínela en la configuración GitHub en Aplicaciones.",
     "termsSection1Title": "1. Descripción general",
     "termsSection1Text": "OmniRoute es un enrutador proxy API de IA local que funciona completamente en su máquina. Enruta solicitudes a múltiples proveedores de IA con equilibrio de carga, conmutación por error y seguimiento de uso.",
     "termsSection2Title": "2. Responsabilidades del usuario",
@@ -15926,6 +15930,10 @@
         "label": "Refinamientos de las réplicas del catálogo",
         "description": "Refina las réplicas de descubrimiento claude/ y de functional-gateway en /v1/models. Desactivado por defecto: ambas pasadas de réplica se comportan exactamente como antes. Activado: las réplicas de descubrimiento claude/ también cubren las variantes listadas de reasoning-effort (-low/-medium/-high/-xhigh), omiten los id auto/* integrados que la ruta de la solicitud no puede materializar y omiten un alias ya listado; las réplicas de functional-gateway omiten combos e id sintetizados por OmniRoute (claude/, no-think/), toman el propietario de owned_by, nunca usan al propietario como su propia pasarela, omiten pasarelas deshabilitadas en blockedProviders y modelos fuera del catálogo activo autoritativo de una pasarela."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "Pensamiento adaptativo forzado con flash MiniMax M3.1",
+        "description": "Para las solicitudes de MiniMax-M3.1-Flash, aplique el pensamiento solo adaptativo del modelo: elimine el pensamiento.tipo \"deshabilitado\" para que se aplique el valor predeterminado adaptativo del modelo, reescriba \"enabled\" a \"adaptativo\", elimine los tokens_presupuestos y los tokens máximos del pensamiento, y aumente el esfuerzo_razonamiento ninguno, apagado o mínimo a bajo. Luego, la solicitud produce un razonamiento incluso cuando el cliente no solicitó ninguno, lo que agrega tokens de salida, latencia y costo. Desactivado de forma predeterminada: la solicitud llega a MiniMax con el pensamiento y el razonamiento_esfuerzo que envió el cliente (ultra todavía está limitado al máximo en cualquier sentido)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Salud del proxy: el rechazo restablece la racha de fallos",
         "description": "En el barrido de salud del proxy, permite que un sondeo rechazado por el destino (401/403/429: el proxy transmitió, el destino rechazó esta IP de salida) restablezca la racha de fallos consecutivos del proxy, al igual que un sondeo atendido. Desactivado por defecto: un rechazo se mantiene neutral y conserva la racha (#10654). Un 5xx sigue sin ser concluyente en ningún caso, y un rechazo nunca elimina, deshabilita ni reactiva un proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: puerta de transporte sin clave",
         "description": "Mantener fuera de la piscina de candidatos de auto/* a los proveedores sin clave (sin autenticación) cuyo transporte requiera un navegador local (browserBacked) o un CLI instalado localmente (isLocalCli), para que un miembro colgado no pueda frenar una solicitud de auto hasta el tiempo de espera por destino (#17036). Desactivado por defecto: cada proveedor sin autenticación con llamadas de herramientas emuladas permanece en la piscina exactamente como antes. Las llamadas directas '<alias>'/'<model>' funcionan de cualquier manera."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Respuestas: Turnos fallidos que terminan con un motivo de finalización de aborto",
+        "description": "Finalice una secuencia de Respuestas con respuesta.failed (502 upstream_aborted) cuando el turno ascendente finalice con un motivo de finalización de aborto como Gemini FINISH_REASON_UNSPECIFIED o OTHER, en lugar de respuesta.completada con texto parcial (#22154). Un cliente puede volver a intentar esos giros. Desactivado de forma predeterminada: dichos turnos aún finalizan como completados, como antes."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "El reinicio del servidor de aplicaciones Codex libera el tiempo de reutilización",
+        "description": "Deje que un canje de crédito de restablecimiento del servidor de aplicaciones Codex confirmado borre el tiempo de reutilización de la cuota Codex local de la conexión y su bloqueo del modelo de familia de cuotas anticipadamente, una vez que una nueva lectura del mismo demonio y cuenta indique que se permite nuevamente el uso normal. Apagado: la visualización de uso y el canje aún funcionan, y el tiempo de reutilización expira por sí solo."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Enlace estricto de herramientas Gemini Web",
+        "description": "Acepte una llamada a una herramienta web Gemini solo como un sobre de herramienta en su propia línea, fuera de los bloques de código, llevando el enlace del turno actual, nombrando una herramienta solicitada y con argumentos que pasen el esquema JSON declarado de la herramienta. Todo lo demás se devuelve como texto sin formato. Desactivado: se utiliza el analizador de llamada de herramienta anterior. Las correcciones de identificación de llamada y texto se aplican de cualquier manera."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Respuestas fallidas cortadas antes del fotograma final",
+        "description": "Trate una respuesta SYNTX que finalice antes de su cuadro use_final o [DONE] como una lectura ascendente fallida: una solicitud que no es de transmisión responde 502 y una solicitud de transmisión genera errores, por lo que se puede reintentar una conexión interrumpida o pasar al siguiente objetivo combinado (#22162). Desactivado de forma predeterminada: una respuesta cortada se devuelve como una respuesta finalizada, como antes."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Recuperación del resumen del razonamiento terminal",
