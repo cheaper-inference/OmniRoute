@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { resolveDataDir } from "@/lib/dataPaths";
+import { writePrivateConfigFile } from "@/lib/cli-helper/privateConfigFile";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 
 /**
@@ -91,9 +92,8 @@ export function recordClaudeGatewayUrl(value: unknown): void {
     canonical,
     ...readRecordedClaudeGatewayUrls().filter((url) => url !== canonical),
   ].slice(0, MAX_RECORDED_URLS);
-  const file = recordFilePath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify({ urls }, null, 2)}\n`);
+  // Temp file + rename: a crash mid-write leaves the previous record, never a truncated one.
+  writePrivateConfigFile(recordFilePath(), `${JSON.stringify({ urls }, null, 2)}\n`);
 }
 
 /**
