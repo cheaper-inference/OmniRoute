@@ -51,14 +51,14 @@
       "apiKey": {
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, sdk-cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, sdk-cli)",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Lang": "js",
         "X-Stainless-OS": "MacOS",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "accept-encoding": "gzip, deflate, br, zstd",
         "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24",
@@ -70,14 +70,14 @@
       "nonStream": {
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, sdk-cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, sdk-cli)",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Lang": "js",
         "X-Stainless-OS": "MacOS",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "accept-encoding": "gzip, deflate, br, zstd",
         "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24",
@@ -89,14 +89,14 @@
       "oauth": {
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, sdk-cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, sdk-cli)",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Lang": "js",
         "X-Stainless-OS": "MacOS",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "accept-encoding": "gzip, deflate, br, zstd",
         "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24",
@@ -165,20 +165,20 @@
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.31 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044443475; auth_method=consumer)"
       },
       "nonStream": {
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.31 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044443475; auth_method=consumer)"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+        "User-Agent": "antigravity/cli/1.5.31 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044443475; auth_method=consumer)"
       }
     },
     "url": {
@@ -637,20 +637,20 @@
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
+        "User-Agent": "antigravity/hub/2.41.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044351596)"
       },
       "nonStream": {
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
+        "User-Agent": "antigravity/hub/2.41.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044351596)"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Accept-Encoding": "gzip",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067)"
+        "User-Agent": "antigravity/hub/2.41.0 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1044351596)"
       }
     },
     "url": {
@@ -826,6 +826,29 @@
     "url": {
       "nonStream": "https://api.arcee.ai/api/v1/chat/completions",
       "stream": "https://api.arcee.ai/api/v1/chat/completions"
+    }
+  },
+  "ashna": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.ashna.ai/v1/api/chat/completions",
+      "stream": "https://api.ashna.ai/v1/api/chat/completions"
     }
   },
   "atlascloud": {
@@ -1125,6 +1148,29 @@
     "url": {
       "nonStream": "https://api.bee.heossi.com/bee/v1/chat/completions",
       "stream": "https://api.bee.heossi.com/bee/v1/chat/completions"
+    }
+  },
+  "bharatcode": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://bharatcode.ai/api/model/v1/chat/completions",
+      "stream": "https://bharatcode.ai/api/model/v1/chat/completions"
     }
   },
   "bigmodel": {
@@ -1495,6 +1541,29 @@
       "stream": "https://app.chatplayground.ai/api/chat"
     }
   },
+  "cheapaimodel": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.cheapaimodel.ai/v1/chat/completions",
+      "stream": "https://api.cheapaimodel.ai/v1/chat/completions"
+    }
+  },
   "cheaperinference": {
     "format": "openai",
     "headers": {
@@ -1619,16 +1688,16 @@
         "Anthropic-Dangerous-Direct-Browser-Access": "true",
         "Anthropic-Version": "2023-06-01",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, cli)",
         "X-App": "cli",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Helper-Method": "stream",
         "X-Stainless-Lang": "js",
         "X-Stainless-Os": "<OS>",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "x-api-key": "<CRED>"
       },
@@ -1637,16 +1706,16 @@
         "Anthropic-Dangerous-Direct-Browser-Access": "true",
         "Anthropic-Version": "2023-06-01",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, cli)",
         "X-App": "cli",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Helper-Method": "stream",
         "X-Stainless-Lang": "js",
         "X-Stainless-Os": "<OS>",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "x-api-key": "<CRED>"
       },
@@ -1656,16 +1725,16 @@
         "Anthropic-Dangerous-Direct-Browser-Access": "true",
         "Anthropic-Version": "2023-06-01",
         "Content-Type": "application/json",
-        "User-Agent": "claude-cli/2.1.280 (external, cli)",
+        "User-Agent": "claude-cli/2.1.347 (external, cli)",
         "X-App": "cli",
         "X-Stainless-Arch": "<ARCH>",
         "X-Stainless-Helper-Method": "stream",
         "X-Stainless-Lang": "js",
         "X-Stainless-Os": "<OS>",
-        "X-Stainless-Package-Version": "0.112.1",
+        "X-Stainless-Package-Version": "0.128.0",
         "X-Stainless-Retry-Count": "0",
         "X-Stainless-Runtime": "node",
-        "X-Stainless-Runtime-Version": "v26.3.0",
+        "X-Stainless-Runtime-Version": "v26.12.1",
         "X-Stainless-Timeout": "600",
         "x-api-key": "<CRED>"
       }
@@ -1966,7 +2035,7 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
         "X-Product": "SaaS",
@@ -1976,7 +2045,7 @@
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
         "X-Product": "SaaS",
@@ -1987,7 +2056,7 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
         "X-Product": "SaaS",
@@ -2007,10 +2076,10 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
-        "X-IDE-Version": "2.175.0",
+        "X-IDE-Version": "2.191.1",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -2018,10 +2087,10 @@
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
-        "X-IDE-Version": "2.175.0",
+        "X-IDE-Version": "2.191.1",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -2030,10 +2099,10 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "User-Agent": "CLI/2.191.1 CodeBuddy/2.191.1",
         "X-IDE-Name": "CLI",
         "X-IDE-Type": "CLI",
-        "X-IDE-Version": "2.175.0",
+        "X-IDE-Version": "2.191.1",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -2075,23 +2144,23 @@
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
         "Openai-Beta": "responses_websockets=2026-02-06",
-        "User-Agent": "codex-cli/0.165.0 (<OS>; <ARCH>)",
-        "Version": "0.165.0"
+        "User-Agent": "codex-cli/0.177.4 (<OS>; <ARCH>)",
+        "Version": "0.177.4"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
         "Openai-Beta": "responses_websockets=2026-02-06",
-        "User-Agent": "codex-cli/0.165.0 (<OS>; <ARCH>)",
-        "Version": "0.165.0"
+        "User-Agent": "codex-cli/0.177.4 (<OS>; <ARCH>)",
+        "Version": "0.177.4"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
         "Openai-Beta": "responses_websockets=2026-02-06",
-        "User-Agent": "codex-cli/0.165.0 (<OS>; <ARCH>)",
-        "Version": "0.165.0"
+        "User-Agent": "codex-cli/0.177.4 (<OS>; <ARCH>)",
+        "Version": "0.177.4"
       }
     },
     "url": {
@@ -2451,14 +2520,14 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       },
@@ -2466,7 +2535,7 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       }
@@ -2483,14 +2552,14 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       },
@@ -2498,7 +2567,7 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/connect+proto",
-        "User-Agent": "Cursor/3.9",
+        "User-Agent": "Cursor/3.34.23",
         "connect-accept-encoding": "gzip",
         "connect-protocol-version": "1"
       }
@@ -3129,6 +3198,29 @@
       "stream": "https://api.eurouter.ai/v1/chat/completions"
     }
   },
+  "evren": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://evren-llmapi.ssyz.org.tr/v1/chat/completions",
+      "stream": "https://evren-llmapi.ssyz.org.tr/v1/chat/completions"
+    }
+  },
   "experiential-labs": {
     "format": "openai",
     "headers": {
@@ -3173,6 +3265,29 @@
     "url": {
       "nonStream": "https://api.factory.ai/v1/chat/completions",
       "stream": "https://api.factory.ai/v1/chat/completions"
+    }
+  },
+  "fal-openrouter": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://fal.run/openrouter/router/openai/v1/chat/completions",
+      "stream": "https://fal.run/openrouter/router/openai/v1/chat/completions"
     }
   },
   "fastrouter": {
@@ -3566,6 +3681,29 @@
       "stream": "https://api.galadriel.ai/v1/chat/completions"
     }
   },
+  "gapgpt": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.gapgpt.app/v1/chat/completions",
+      "stream": "https://api.gapgpt.app/v1/chat/completions"
+    }
+  },
   "gemini": {
     "format": "gemini",
     "headers": {
@@ -3668,9 +3806,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user"
@@ -3682,9 +3820,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user"
@@ -3696,9 +3834,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user"
@@ -3765,9 +3903,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user",
@@ -3780,9 +3918,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user",
@@ -3795,9 +3933,9 @@
         "X-Initiator": "user",
         "copilot-harness-id": "copilot-sdk",
         "copilot-integration-id": "copilot-developer-cli",
-        "editor-version": "copilot/1.0.91",
+        "editor-version": "copilot/1.0.126",
         "openai-intent": "conversation-agent",
-        "user-agent": "copilot/1.0.91 (linux) term/unknown",
+        "user-agent": "copilot/1.0.126 (<OS>) term/unknown",
         "x-client-machine-id": "<UUID>",
         "x-github-api-version": "2026-08-01",
         "x-interaction-type": "conversation-user",
@@ -4347,6 +4485,29 @@
       "stream": "https://inference.hetzner.com/api/v1/chat/completions"
     }
   },
+  "hooshyar": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://wqai.morvism.ir/v1/chat/completions",
+      "stream": "https://wqai.morvism.ir/v1/chat/completions"
+    }
+  },
   "hostinger": {
     "format": "openai",
     "headers": {
@@ -4692,6 +4853,29 @@
       "stream": "https://cloud.infini-ai.com/maas/v1/chat/completions"
     }
   },
+  "infomaniak": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.infomaniak.com/2/ai/<product_id>/openai/v1/chat/completions",
+      "stream": "https://api.infomaniak.com/2/ai/<product_id>/openai/v1/chat/completions"
+    }
+  },
   "infron": {
     "format": "openai",
     "headers": {
@@ -4759,6 +4943,29 @@
     "url": {
       "nonStream": "https://chat.intern-ai.org.cn/api/v1/chat/completions",
       "stream": "https://chat.intern-ai.org.cn/api/v1/chat/completions"
+    }
+  },
+  "iteracompute": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.iteracompute.com/v1/chat/completions",
+      "stream": "https://api.iteracompute.com/v1/chat/completions"
     }
   },
   "jamaibase": {
@@ -5053,25 +5260,25 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.7.25-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.7.25-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "nonStream": {
         "Accept": "application/vnd.amazon.eventstream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.7.25-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.7.25-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.7.25-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.7.25-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088"
       }
     },
     "url": {
@@ -5236,8 +5443,8 @@
       }
     },
     "url": {
-      "nonStream": "https://inference.liquid.ai/v1/chat/completions",
-      "stream": "https://inference.liquid.ai/v1/chat/completions"
+      "nonStream": "https://api.liquid.ai/openai/v1/chat/completions",
+      "stream": "https://api.liquid.ai/openai/v1/chat/completions"
     }
   },
   "literouter": {
@@ -5468,6 +5675,29 @@
     "url": {
       "nonStream": "https://composite.lucidity.sh/v1/chat/completions",
       "stream": "https://composite.lucidity.sh/v1/chat/completions"
+    }
+  },
+  "lunomi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.lunomi.io/v1/chat/completions",
+      "stream": "https://api.lunomi.io/v1/chat/completions"
     }
   },
   "lyceum": {
@@ -6031,29 +6261,6 @@
       "stream": "https://api.monsterapi.ai/v1/chat/completions"
     }
   },
-  "moonshot": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://api.moonshot.ai/v1/chat/completions",
-      "stream": "https://api.moonshot.ai/v1/chat/completions"
-    }
-  },
   "morph": {
     "format": "openai",
     "headers": {
@@ -6107,20 +6314,20 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "muse-build/1.4.14 (non-interactive; <OS>-<ARCH>; build dec7d7497fecdad135ec5835a8161dbc92e55b58)",
+        "User-Agent": "muse-build/1.4.28 (non-interactive; <OS>-<ARCH>; build 6e0a20b82fdab9e08ea5fa21cb894d1ef1d7e14c)",
         "X-Client-Id": "tbh:exec"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "muse-build/1.4.14 (non-interactive; <OS>-<ARCH>; build dec7d7497fecdad135ec5835a8161dbc92e55b58)",
+        "User-Agent": "muse-build/1.4.28 (non-interactive; <OS>-<ARCH>; build 6e0a20b82fdab9e08ea5fa21cb894d1ef1d7e14c)",
         "X-Client-Id": "tbh:exec"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "muse-build/1.4.14 (non-interactive; <OS>-<ARCH>; build dec7d7497fecdad135ec5835a8161dbc92e55b58)",
+        "User-Agent": "muse-build/1.4.28 (non-interactive; <OS>-<ARCH>; build 6e0a20b82fdab9e08ea5fa21cb894d1ef1d7e14c)",
         "X-Client-Id": "tbh:exec"
       }
     },
@@ -6431,6 +6638,29 @@
       "stream": "https://api.nlpcloud.io/v1/gpu"
     }
   },
+  "nodecode": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.nodecode.ai/v1/chat/completions",
+      "stream": "https://api.nodecode.ai/v1/chat/completions"
+    }
+  },
   "notion-web": {
     "format": "openai",
     "headers": {
@@ -6590,6 +6820,29 @@
     "url": {
       "nonStream": "https://integrate.api.nvidia.com/v1/chat/completions",
       "stream": "https://integrate.api.nvidia.com/v1/chat/completions"
+    }
+  },
+  "obscurify": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://obscurify.ai/v1/chat/completions",
+      "stream": "https://obscurify.ai/v1/chat/completions"
     }
   },
   "ofoxai": {
@@ -7085,6 +7338,29 @@
     "url": {
       "nonStream": "https://api.parasail.io/v1/chat/completions",
       "stream": "https://api.parasail.io/v1/chat/completions"
+    }
+  },
+  "pareto": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.paretoinference.com/v1/chat/completions",
+      "stream": "https://api.paretoinference.com/v1/chat/completions"
     }
   },
   "perplexity": {
@@ -7781,6 +8057,29 @@
     "url": {
       "nonStream": "https://api.rewind.ai/v1/chat/completions/",
       "stream": "https://api.rewind.ai/v1/chat/completions/"
+    }
+  },
+  "rosebud": {
+    "format": "rosebud-assets",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "rosebud://assets",
+      "stream": "rosebud://assets"
     }
   },
   "router9": {
@@ -9501,28 +9800,28 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "WorkBuddy/5.5.6",
+        "User-Agent": "WorkBuddy/5.12.5",
         "X-Agent-Intent": "craft",
         "X-Agent-Purpose": "conversation",
         "X-Agent-Type": "main",
         "X-Domain": "www.workbuddy.ai",
         "X-IDE-Name": "WorkBuddy",
         "X-IDE-Type": "WorkBuddy",
-        "X-IDE-Version": "5.5.6",
+        "X-IDE-Version": "5.12.5",
         "X-Product": "SaaS",
         "X-Requested-With": "XMLHttpRequest"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "WorkBuddy/5.5.6",
+        "User-Agent": "WorkBuddy/5.12.5",
         "X-Agent-Intent": "craft",
         "X-Agent-Purpose": "conversation",
         "X-Agent-Type": "main",
         "X-Domain": "www.workbuddy.ai",
         "X-IDE-Name": "WorkBuddy",
         "X-IDE-Type": "WorkBuddy",
-        "X-IDE-Version": "5.5.6",
+        "X-IDE-Version": "5.12.5",
         "X-Product": "SaaS",
         "X-Requested-With": "XMLHttpRequest"
       },
@@ -9530,14 +9829,14 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "WorkBuddy/5.5.6",
+        "User-Agent": "WorkBuddy/5.12.5",
         "X-Agent-Intent": "craft",
         "X-Agent-Purpose": "conversation",
         "X-Agent-Type": "main",
         "X-Domain": "www.workbuddy.ai",
         "X-IDE-Name": "WorkBuddy",
         "X-IDE-Type": "WorkBuddy",
-        "X-IDE-Version": "5.5.6",
+        "X-IDE-Version": "5.12.5",
         "X-Product": "SaaS",
         "X-Requested-With": "XMLHttpRequest"
       }

@@ -47,7 +47,10 @@ import {
   buildDefaultAllowClaudeMessage,
   applyClaudeClassifierReasoningDefault,
 } from "./chatCore/claudeClassifierCompat.ts";
-import { enforceFinalOutputTokenBudget } from "./chatCore/finalOutputBudget.ts";
+import {
+  enforceFinalOutputTokenBudget,
+  requiredOutputHeadroom,
+} from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
@@ -80,6 +83,7 @@ import {
   shouldUseNativeXaiResponsesPassthrough,
   shouldUseNativeOpenAICompatibleResponsesPassthrough,
   stampNativeResponsesPassthroughBody,
+  connectionPreservesAgentMessageItems,
   redactPassthroughThinkingSignatures,
   isClaudeCodeSemanticPassthroughRequest,
 } from "./chatCore/passthroughHelpers.ts";
@@ -115,9 +119,13 @@ import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
 import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
+import { hasUnsupportedRemoteVisionImages } from "./chatCore/nativeVisionTransport.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
-import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
+import {
+  forwardedOutputLimit,
+  normalizeUpstreamRequestParams,
+} from "./chatCore/upstreamRequestParams.ts";
 import {
   getComboFirstOutputHook,
   shouldStreamUpstreamForFirstOutput,
@@ -142,7 +150,10 @@ import {
   runWithCasGuard,
   isUnrecoverableRefreshError,
 } from "../services/tokenRefresh.ts";
+import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
+import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
 import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
+import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
@@ -195,6 +206,7 @@ import { COOLDOWN_MS, HTTP_STATUS } from "../config/constants.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { classifyProviderError, PROVIDER_ERROR_TYPES } from "../services/errorClassifier.ts";
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "../services/coolingOptOut.ts";
 
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
 import { shouldKeepConnectionActiveOnRateLimit } from "./chatCore/rateLimitConnectionGuard.ts";
@@ -332,9 +344,11 @@ import {
   updateFromResponseBody,
   initializeRateLimits,
 } from "../services/rateLimitManager.ts";
+import { isKimiCapacityObservation } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
   getCanonicalLockProvider,
+  hasPerModelQuota,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
@@ -347,6 +361,7 @@ import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
 import {
   compressContext,
+  compactCachedContext,
   estimateTokens,
   resolveTokenLimit,
   getComboTargetTokenLimit,
@@ -364,6 +379,7 @@ import type {
 import {
   detectCachingContext,
   mustKeepAutomaticPrefixHistoryVerbatim,
+  shouldPreserveCachedHistory,
   type CachingDetectionContext,
 } from "../services/compression/cachingAware.ts";
 import { guardCachedPrefixCompression } from "../services/compression/cachePrefixGuard.ts";
@@ -484,6 +500,55 @@ async function readLatestRefreshToken(connectionId: string): Promise<string | nu
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
 }
 
+function runReactiveRefresh({
+  executor,
+  credentials,
+  persist,
+  connectionId,
+  attemptedRefreshToken,
+  log,
+  provider,
+  breaker,
+  signal,
+}: {
+  executor: { refreshCredentials: (credentials: unknown, log: unknown) => Promise<unknown> };
+  credentials: unknown;
+  persist: Parameters<typeof runWithOnPersist>[0];
+  connectionId: string;
+  attemptedRefreshToken: string | null;
+  log: RefreshLogger | undefined;
+  provider: string;
+  breaker: TokenRefreshBreakerOptions;
+  signal: AbortSignal;
+}): Promise<Record<string, unknown> | null> {
+  throwIfClientAborted(signal);
+  const casGuard = connectionId
+    ? {
+        expectedRefreshToken: attemptedRefreshToken,
+        reread: () => readLatestRefreshToken(connectionId),
+      }
+    : null;
+  return raceClientAbort(
+    refreshWithRetry(
+      () =>
+        runWithCasGuard(casGuard, () =>
+          runWithOnPersist(persist, () => executor.refreshCredentials(credentials, log))
+        ),
+      3,
+      log,
+      provider,
+      {
+        ...(connectionId ? { connectionId } : {}),
+        scope: breaker.scope,
+        failureThreshold: breaker.failureThreshold,
+        cooldownMs: breaker.cooldownMs,
+        signal,
+      }
+    ),
+    signal
+  ) as Promise<Record<string, unknown> | null>;
+}
+
 // Path of the first assistant tool_call whose function.name is present but not a string, or null.
 // The translators call string methods on the name, so a number or object throws a TypeError that
 // surfaces as a 500. A missing or null name keeps its old handling (the translators skip it).
@@ -548,6 +613,9 @@ async function handleChatCoreInner({
   onCredentialsRefreshed,
   onRequestSuccess,
   onStreamFailure,
+  // Told when the token endpoint rejects this account's refresh token (see deactivateOnRevokedRefresh).
+  // Optional: callers that do not track revocation (responses, model validation) leave it unset.
+  onCredentialRefreshRejected = undefined,
   onDisconnect,
   clientRawRequest,
   connectionId,
@@ -584,6 +652,7 @@ async function handleChatCoreInner({
   // applied to a CLONE of `body` at the persistAttemptLogs sink (surface 1) —
   // the model-bound `body` itself is never touched.
   videoBridgeLog = undefined,
+  checkVisionUrls = false,
   fallbackAttempts = undefined,
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null, // #14116: caller's pinned/requested connection, vs credentials.connectionId below
@@ -780,6 +849,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     provider,
     model,
+    comboStrategy,
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
@@ -811,6 +881,8 @@ async function handleChatCoreInner({
   const releaseTurnExecution = turnExecution.release;
   let turnExecutionHandedOffToStream = false;
   let drainUnpersistedHttpAttempts = () => {};
+  // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
+  let releaseClientAbortListener = () => {};
 
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
@@ -986,6 +1058,15 @@ async function handleChatCoreInner({
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
   });
+  if (checkVisionUrls && hasUnsupportedRemoteVisionImages(provider, targetFormat, body)) {
+    return createErrorResult(
+      HTTP_STATUS.BAD_REQUEST,
+      "This target requires inline image data",
+      null,
+      "unsupported_media_input",
+      "invalid_request_error"
+    );
+  }
   const nativeResponsesPassthrough =
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
@@ -1011,6 +1092,9 @@ async function handleChatCoreInner({
       stage: "registered",
       correlationId,
       sessionTag: resolveCallLogSessionTag(launchSessionTag, conversationId, null),
+      // The live log row shows which key is calling while the request is in flight.
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
     }) || generateRequestId();
   // Capture before any await: retries can reuse the public preview ID.
   const pendingRequestGeneration = getPendingById().get(pendingRequestId)?.attemptGeneration;
@@ -1403,6 +1487,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     model,
     provider,
+    comboStrategy,
     stream: !!stream,
     reqLogger,
     effectiveServiceTier,
@@ -1510,6 +1595,9 @@ async function handleChatCoreInner({
   let reactiveContextCompactionEnabled = false;
   // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
+  // Cacheable upstream targets (shouldPreserveCachedHistory) set it too, independently of the
+  // prompt-compression mode: even mode=off still runs reactive compaction, and a cacheable
+  // upstream should let the client compact before the hard ceiling.
   let protectLiveZonePrefix = false;
   // Native Codex history stays out of reactive/last-resort compaction unless the default-off
   // NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED flag opts in (#16632; fails closed).
@@ -1631,6 +1719,13 @@ async function handleChatCoreInner({
     let promptCompressionEnabled =
       compressionSettingsResult.enabled && !compressionExcluded && apiKeyCompressionEnabled;
     reactiveContextCompactionEnabled = compressionSettingsResult.enabled && !compressionExcluded;
+    protectLiveZonePrefix = shouldPreserveCachedHistory(body, {
+      provider,
+      targetFormat,
+      model: effectiveModel,
+      geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
+      connectionCacheOverride,
+    });
     contextEditingEnabled = compressionSettingsResult.contextEditingEnabled;
     if (!apiKeyCompressionEnabled) {
       log?.debug?.("COMPRESSION", "Prompt compression disabled for this API key");
@@ -1911,15 +2006,18 @@ async function handleChatCoreInner({
         }
       }
       const compressionInputBody = body as Record<string, unknown>;
-      // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
-      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // Adaptive context-budget (Sub-project C): model context window + the client's output
+      // limit drive the budget target. Reuse the same resolution that set contextLimitEnforced,
+      // so a CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // The limit is the one the request is forwarded with: the field the target reads, chosen
+      // as normalizeUpstreamRequestParams does below (same supportsMaxTokens answer).
       const adaptiveModelContextLimit =
         provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
-      const requestMaxTokens =
-        typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
-          ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
-          : null;
+      const requestMaxTokens = forwardedOutputLimit(compressionInputBody, {
+        targetFormat,
+        modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
+        provider,
+      });
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
@@ -2092,7 +2190,10 @@ async function handleChatCoreInner({
             preserveRawPrefixOnMiss,
             runCompression,
           });
-          protectLiveZonePrefix = preserveRawPrefixOnMiss && !hasExplicitCompressionBudget;
+          // An explicit compression budget takes precedence over keeping the prefix
+          // (Gemini/OpenCode lanes and cacheable targets alike).
+          protectLiveZonePrefix =
+            (protectLiveZonePrefix || preserveRawPrefixOnMiss) && !hasExplicitCompressionBudget;
         } else {
           result = await runCompression(compressionInputBody);
         }
@@ -2342,6 +2443,20 @@ async function handleChatCoreInner({
 
   const effectiveCompactionCeiling = getEffectiveCompactionCeiling(finalContextLimit);
 
+  // For cacheable Claude translations, reserve the same default output headroom
+  // as the final budget gate before deciding whether last-resort is necessary.
+  const requiredHeadroom =
+    protectLiveZonePrefix && contextLimitEnforced && !contextWindowChecksDisabled && body
+      ? requiredOutputHeadroom(
+          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider
+        )
+      : 0;
+  // Unsourced limits (contextLimitEnforced false) get no headroom, so the ceiling stays
+  // the same one the generic last-resort pass uses.
+  const lastResortCeiling =
+    requiredHeadroom > 0
+      ? Math.min(effectiveCompactionCeiling, finalContextLimit - requiredHeadroom)
+      : effectiveCompactionCeiling;
   // Last-resort compaction against the concrete input budget (not the 70% threshold).
   // Covers cases where the proactive pass was skipped or still left the request oversized (#8560).
   // One compressContext pass sizes messages to `ceiling - tools` and stops. System,
@@ -2353,10 +2468,43 @@ async function handleChatCoreInner({
   while (
     reactiveContextCompactionEnabled &&
     !skipNativeCodexReactiveCompaction &&
-    finalEstimatedInputTokens >= effectiveCompactionCeiling &&
+    finalEstimatedInputTokens >= lastResortCeiling &&
     body &&
     lastResortPasses < 3
   ) {
+    // A cacheable target never goes through compressContext: it would rewrite retained
+    // messages and move the cached prefix. compactCachedContext checks the fit itself
+    // and either omits whole middle units once, or fails closed for the final gate.
+    if (protectLiveZonePrefix) {
+      const cachedAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+      const restoreCached = (candidate: Record<string, unknown>) =>
+        cachedAdapter.adapted
+          ? cachedAdapter.restore(candidate, { dropMissingMappedItems: true })
+          : candidate;
+      const cachedResult = compactCachedContext(cachedAdapter.body as Record<string, unknown>, {
+        maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
+        fits: (candidate) =>
+          estimateCalibratedFinalInputTokens(restoreCached(candidate), provider, effectiveModel) <
+          lastResortCeiling,
+      });
+      lastResortPasses += 1;
+      if (!cachedResult.compressed) break;
+      body = restoreCached(cachedResult.body);
+      finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+      finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
+        body,
+        provider,
+        effectiveModel,
+        finalInputBreakdown
+      );
+      log?.info?.(
+        "CONTEXT",
+        `Last-resort context compaction: ${cachedResult.stats.original} → ${cachedResult.stats.final} message tokens ` +
+          `(cache-stable prefix, ${cachedResult.stats.omitted} middle messages omitted; ` +
+          `final input ${finalInputBreakdown.total}; limit ${finalContextLimit})`
+      );
+      break;
+    }
     const messageBudget = resolveLastResortMessageBudget({
       ceiling: effectiveCompactionCeiling,
       calibratedTokens: finalEstimatedInputTokens,
@@ -2575,6 +2723,7 @@ async function handleChatCoreInner({
         ...options,
         provider,
         sourceFormat,
+        model: effectiveModel,
         // #16236: in-place mid-conversation system turns are a per-connection opt-in.
         providerSpecificData: credentials?.providerSpecificData,
       },
@@ -2592,7 +2741,12 @@ async function handleChatCoreInner({
           ? "codex"
           : nativeXaiResponsesPassthrough
             ? "xai"
-            : "openai-compatible"
+            : "openai-compatible",
+        {
+          preserveAgentMessageItems: connectionPreservesAgentMessageItems(
+            credentials?.providerSpecificData
+          ),
+        }
       );
       log?.debug?.(
         "FORMAT",
@@ -2749,6 +2903,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
@@ -2832,6 +2987,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
   }
@@ -2901,6 +3057,7 @@ async function handleChatCoreInner({
     finalizePendingRequest: () =>
       trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId),
     log,
+    signal: clientRawRequest?.signal,
   });
   if (quotaShareBlockResult) return quotaShareBlockResult;
   // === /Quota Share enforcement PRE-hook ===
@@ -2968,6 +3125,7 @@ async function handleChatCoreInner({
     clientAbortSignal: clientRawRequest?.signal,
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
+  releaseClientAbortListener = streamController.releaseClientAbortListener;
 
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
@@ -3196,27 +3354,23 @@ async function handleChatCoreInner({
       typeof targetCredentials?.connectionId === "string"
         ? targetCredentials.connectionId.trim()
         : "";
-    const casReread = casConnectionId ? () => readLatestRefreshToken(casConnectionId) : null;
-
-    const newCredentials = (await refreshWithRetry(
-      () =>
-        runWithCasGuard(
-          casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-          () =>
-            runWithOnPersist(persistFn, () => executor.refreshCredentials(targetCredentials, log))
-        ),
-      3,
+    const refreshSignal = clientRawRequest?.signal?.aborted
+      ? clientRawRequest.signal
+      : streamController.signal;
+    const newCredentials = await runReactiveRefresh({
+      executor,
+      credentials: targetCredentials,
+      persist: persistFn,
+      connectionId: casConnectionId,
+      attemptedRefreshToken,
       log,
       provider,
-      {
-        ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-        scope: resilienceSettings.tokenRefreshBreaker.scope,
-        failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-        cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
-      }
-    )) as null | Record<string, unknown>;
+      breaker: resilienceSettings.tokenRefreshBreaker,
+      signal: refreshSignal,
+    });
 
     if (newCredentials?.accessToken || newCredentials?.copilotToken) {
+      throwIfClientAborted(refreshSignal);
       const adoption = adoptRefreshedCodexCredentials({
         provider,
         refreshFence,
@@ -3240,8 +3394,16 @@ async function handleChatCoreInner({
       }
       return newCredentials;
     }
+    // A disconnect must not prevent a revoked refresh token from parking the connection.
     await deactivateOnRevokedRefresh(newCredentials, casConnectionId, attemptedRefreshToken);
+    throwIfClientAborted(refreshSignal);
     return null;
+  };
+
+  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
+  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
+  const reportRefreshRejected = (code: string) => {
+    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
   };
 
   // The pipeline path drops a non-token refresh result, so a revoked refresh token
@@ -3265,6 +3427,9 @@ async function handleChatCoreInner({
       const latest = await readLatestRefreshToken(targetConnectionId);
       if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
       const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
+      // The pipeline returns the original upstream failure (often a plain 401), which says
+      // nothing about revocation: let the caller know this account's credential is dead.
+      reportRefreshRejected(code);
       await writeTerminalStatus(
         targetConnectionId,
         {
@@ -3329,6 +3494,7 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
 
@@ -3494,7 +3660,9 @@ async function handleChatCoreInner({
               connectionId: errorConnectionId,
               credentials,
             });
-            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller) {
+            // #2997: an opted-out connection is never blocked on the account semaphore.
+            const semaphoreBlockAllowed = !isConnectionCoolingDisabled(errorConnectionId);
+            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller && semaphoreBlockAllowed) {
               markAccountSemaphoreBlocked(accountSemaphoreKey, quotaCooldownMs);
             }
             if (deferAntigravityQuotaStateToCaller) {
@@ -3555,6 +3723,20 @@ async function handleChatCoreInner({
               const quotaScope = getQuotaScopeLabelForProvider(provider, targetModel);
               console.warn(
                 `[provider] Node ${errorConnectionId} ${quotaScope}-only quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (cooldown_scope=${quotaScope}, ttl_source=${retryAfterMs ? "upstream" : "inferred"}, connection stays active)`
+              );
+            } else if (
+              // #2997: lockModelIfPerModelQuota reports false for an opted-out connection,
+              // but a per-model quota refusal is still no account verdict: record it only.
+              hasPerModelQuota(provider, model) &&
+              isConnectionCoolingDisabled(errorConnectionId)
+            ) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
               );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys
@@ -3641,7 +3823,15 @@ async function handleChatCoreInner({
             label: "GCP project required",
             suffix: "routing to other accounts (enter a Project ID to restore)",
           });
-        } else if (errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND) {
+        } else if (
+          errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND &&
+          // Codex can return this refusal between successful calls on the same account.
+          !(
+            provider === "codex" &&
+            statusCode === 400 &&
+            message.includes("model is not supported when using Codex with a ChatGPT account")
+          )
+        ) {
           const notFoundCooldownMs = COOLDOWN_MS.notFound;
           if (!(await shouldIsolateProbeFailures())) {
             const modelToLock = targetModel || model;
@@ -4025,6 +4215,11 @@ async function handleChatCoreInner({
     if (!turnExecutionHandedOffToStream) {
       try {
         drainUnpersistedHttpAttempts();
+      } catch {}
+      // No stream took the turn, so nothing will end the controller: drop its client-abort
+      // listener here or the request stays reachable from a pinned combo abort signal.
+      try {
+        releaseClientAbortListener();
       } catch {}
       releaseTurnExecution();
     }

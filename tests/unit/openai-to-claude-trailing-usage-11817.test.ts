@@ -47,7 +47,8 @@ test("#11817 — usage on a trailing choices:[] chunk is harvested, with cache s
   );
 
   assert.deepEqual(state.usage, {
-    input_tokens: 1, // 6103 - 6102 cached
+    prompt_tokens: 6103, // full provider prompt (cache included) for accounting
+    input_tokens: 1, // 6103 - 6102 cached — Anthropic client projection
     output_tokens: 24,
     cache_read_input_tokens: 6102,
   });
@@ -68,6 +69,7 @@ test("#11817 — cache_creation_tokens on a trailing chunk is mapped too", () =>
   );
 
   assert.deepEqual(state.usage, {
+    prompt_tokens: 1000,
     input_tokens: 500,
     output_tokens: 5,
     cache_read_input_tokens: 400,
@@ -94,7 +96,7 @@ test("#11817 — no regression: usage carried inline on the finish chunk", () =>
     },
     state
   );
-  assert.deepEqual(state.usage, { input_tokens: 100, output_tokens: 10 });
+  assert.deepEqual(state.usage, { prompt_tokens: 100, input_tokens: 100, output_tokens: 10 });
 });
 
 test("#11817 — no regression: empty and nullish chunks are still ignored", () => {

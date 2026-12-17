@@ -152,7 +152,13 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
 /** Providers whose cache is populated from the longest matching prefix without
  * an explicit `cache_control` breakpoint. This is deliberately narrower than
  * CACHING_PROVIDERS, which also includes explicit-breakpoint providers. */
-const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set(["openai", "codex", "azure", "mistral"]);
+const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set([
+  "openai",
+  "codex",
+  "azure",
+  "mistral",
+  "deepseek",
+]);
 
 /**
  * Smallest prompt (in tokens) an automatic-prefix provider can hold in its prefix cache.
@@ -397,7 +403,7 @@ export function providerSupportsCaching(
   return isClaudeTargetFormat(targetFormat);
 }
 
-function allowsAutomaticPrefixCaching(override?: ConnectionCacheOverride | null): boolean {
+export function allowsAutomaticPrefixCaching(override?: ConnectionCacheOverride | null): boolean {
   const passthrough = override?.cacheControlPassthrough;
   return (
     override?.supportsPromptCaching !== false &&
