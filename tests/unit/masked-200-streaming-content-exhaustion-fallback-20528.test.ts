@@ -299,6 +299,23 @@ test("#20528 control: billing prose whose finish_reason ends one read and usage 
   );
 });
 
+test("#20528 control: a short help answer that only asks to top up stays valid", async () => {
+  // Action phrases alone ("please top up", "purchase credits", "recharge your account") also
+  // appear in short help answers. Without a statement that the account lacks credits, a
+  // completed stream with no usage is still delivered.
+  const body =
+    openAiChunk({ role: "assistant", content: "" }) +
+    openAiChunk({ content: "To fix this, please top up your account." }) +
+    openAiChunk({}, "stop") +
+    "data: [DONE]\n\n";
+  const out = await validateResponseQuality(sseResponse(body), true, silentLog);
+  assert.equal(
+    out.valid,
+    true,
+    `a help answer that only asks to top up must stay valid, got: ${out.reason}`
+  );
+});
+
 test("#20528 control: ordinary short output followed by an upstream error stays committed", async () => {
   const failure =
     'event: response.failed\ndata: {"type":"response.failed","response":{"status":"failed","error":{"code":"no_capacity","type":"server_error","message":"peak capacity"}}}\n\n';

@@ -125,6 +125,13 @@ const EXHAUSTION_MARKER_PATTERN =
 const CONTENT_EXHAUSTION_PATTERN =
   /\b(enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance\s+(is\s+)?(too\s+low|exhausted|empty)|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
 
+// The streaming rejection needs text that says the account lacks credits. Action
+// phrases alone ("please top up", "purchase credits", "recharge your account") also
+// appear in short help answers, so only CONTENT_EXHAUSTION_PATTERN (the non-streaming
+// check) keeps them.
+const MASKED_STREAM_LACKS_CREDITS_PATTERN =
+  /(?:\bnot|n['’]t)\s+(?:have\s+)?enough\s+credits?\b|\bcredit\s+balance\s+(?:is\s+)?(?:too\s+low|exhausted|empty)\b|\bout\s+of\s+funds\b/i;
+
 // Issue #20528 (streaming twin of #19278): a masked billing notice is a short
 // canned message (the observed Pollinations text is ~230 chars). Genuine prose
 // grows past this bound and releases the deferred content verdict — the same
@@ -199,7 +206,7 @@ function maskedBillingFailureForPass(
   hasTerminalEvidence: boolean
 ): StreamingUpstreamFailure | null {
   if (!state.holdInCurrentPass || !hasTerminalEvidence) return null;
-  if (state.hasPositiveCompletionUsage || !CONTENT_EXHAUSTION_PATTERN.test(state.text)) {
+  if (state.hasPositiveCompletionUsage || !MASKED_STREAM_LACKS_CREDITS_PATTERN.test(state.text)) {
     return null;
   }
   return buildMaskedBillingFailure(state.text);
