@@ -119,6 +119,44 @@ function extractRefEntry(item: unknown): { src: string | null; label: string } {
   return { src, label };
 }
 
+function nonEmptyString(val: unknown): string {
+  return typeof val === "string" ? val.trim() : "";
+}
+
+async function appendReferenceImages(
+  input: Array<Record<string, unknown>>,
+  rawRefs: unknown[]
+): Promise<number> {
+  let refCount = 0;
+  for (const item of rawRefs.slice(0, MAX_REFERENCE_IMAGES)) {
+    const { src, label } = extractRefEntry(item);
+    if (!src) continue;
+    if (label) input.push({ type: "text", text: label });
+    const img = await resolveImageSource(src);
+    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+    refCount += 1;
+  }
+  return refCount;
+}
+
+async function appendStartEndFrames(
+  input: Array<Record<string, unknown>>,
+  body: Body
+): Promise<boolean> {
+  const startImage = firstString(body, START_IMAGE_KEYS);
+  if (startImage) {
+    const img = await resolveImageSource(startImage);
+    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+  }
+  const endImage = firstString(body, END_IMAGE_KEYS);
+  if (endImage) {
+    const img = await resolveImageSource(endImage);
+    input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+    return Boolean(startImage);
+  }
+  return false;
+}
+
 async function buildGeminiOmniInput(body: Body): Promise<{
   input: Array<Record<string, unknown>>;
   refCount: number;
@@ -126,31 +164,9 @@ async function buildGeminiOmniInput(body: Body): Promise<{
 }> {
   const input: Array<Record<string, unknown>> = [];
   const rawRefs = Array.isArray(body.reference_images) ? body.reference_images : [];
-  let refCount = 0;
-  let isTwoFrameInterpolation = false;
-
-  if (rawRefs.length > 0) {
-    for (const item of rawRefs.slice(0, MAX_REFERENCE_IMAGES)) {
-      const { src, label } = extractRefEntry(item);
-      if (!src) continue;
-      if (label) input.push({ type: "text", text: label });
-      const img = await resolveImageSource(src);
-      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
-      refCount += 1;
-    }
-  } else {
-    const startImage = firstString(body, START_IMAGE_KEYS);
-    if (startImage) {
-      const img = await resolveImageSource(startImage);
-      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
-    }
-    const endImage = firstString(body, END_IMAGE_KEYS);
-    if (endImage) {
-      const img = await resolveImageSource(endImage);
-      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
-      isTwoFrameInterpolation = Boolean(startImage);
-    }
-  }
+  const refCount = rawRefs.length > 0 ? await appendReferenceImages(input, rawRefs) : 0;
+  const isTwoFrameInterpolation =
+    rawRefs.length === 0 ? await appendStartEndFrames(input, body) : false;
 
   const videoSrc = firstString(body, VIDEO_KEYS);
   const parsedVid = videoSrc ? parseVideoDataUri(videoSrc) : null;
@@ -234,21 +250,22 @@ async function downloadGeminiOmniVideo({
   };
 }
 
-function extractVideoOutput(pollData: PollResponsePayload): { b64: string; uri: string } {
-  let b64 = typeof pollData.output_video?.data === "string" ? pollData.output_video.data : "";
-  let uri =
-    typeof pollData.output_video?.uri === "string" ? pollData.output_video.uri.trim() : "";
+function collectVideoItems(
+  pollData: PollResponsePayload
+): Array<{ type?: unknown; data?: unknown; uri?: unknown }> {
+  const outputs = Array.isArray(pollData.outputs) ? pollData.outputs : [];
+  const steps = Array.isArray(pollData.steps) ? pollData.steps : [];
+  const stepItems = steps.flatMap((s) => (Array.isArray(s.content) ? s.content : []));
+  return [...outputs, ...stepItems].filter((item) => item?.type === "video");
+}
 
-  const candidates = [
-    ...(Array.isArray(pollData.outputs) ? pollData.outputs : []),
-    ...(Array.isArray(pollData.steps)
-      ? pollData.steps.flatMap((s) => (Array.isArray(s.content) ? s.content : []))
-      : []),
-  ];
-  for (const item of candidates) {
-    if (item?.type !== "video") continue;
-    if (!b64 && typeof item.data === "string" && item.data) b64 = item.data;
-    if (!uri && typeof item.uri === "string" && item.uri.trim()) uri = item.uri.trim();
+function extractVideoOutput(pollData: PollResponsePayload): { b64: string; uri: string } {
+  let b64 = nonEmptyString(pollData.output_video?.data);
+  let uri = nonEmptyString(pollData.output_video?.uri);
+
+  for (const item of collectVideoItems(pollData)) {
+    b64 ||= nonEmptyString(item.data);
+    uri ||= nonEmptyString(item.uri);
   }
   return { b64, uri };
 }
@@ -294,6 +311,40 @@ async function submitGeminiOmniInteraction({
   return { interactionId };
 }
 
+async function formatPollFailure(pollRes: Response): Promise<{ result: VideoJobResult }> {
+  const errText = await pollRes.text().catch(() => "");
+  return {
+    result: {
+      success: false,
+      status: pollRes.status,
+      error: flattenErrorText(errText, `Gemini Omni poll HTTP ${pollRes.status}`),
+    },
+  };
+}
+
+function handlePollResponseStatus(
+  pollData: PollResponsePayload,
+  interactionId: string
+): "pending" | { data: PollResponsePayload } | { result: VideoJobResult } {
+  const status = String(pollData?.status ?? "").toLowerCase();
+  if (!status || status === "in_progress" || status === "queued" || status === "pending") {
+    return "pending";
+  }
+  if (status !== "completed") {
+    const msg = pollData?.error?.message
+      ? String(pollData.error.message)
+      : `Gemini Omni interaction ${interactionId} ${status}`;
+    return {
+      result: {
+        success: false,
+        status: 502,
+        error: flattenErrorText(msg, `Gemini Omni interaction ${status}`),
+      },
+    };
+  }
+  return { data: pollData };
+}
+
 async function pollGeminiOmniInteraction({
   baseUrl,
   interactionId,
@@ -326,51 +377,53 @@ async function pollGeminiOmniInteraction({
       signal: signal ?? undefined,
     });
     if (!pollRes.ok) {
-      if (isRetryablePollStatus(pollRes.status) && retries < MAX_CONSECUTIVE_POLL_RETRIES) {
-        retries += 1;
-        await sleep(
-          computePollRetryDelayMs(
-            intervalMs,
-            retries,
-            parseRetryAfterMs(pollRes.headers.get("retry-after"))
-          )
-        );
-        continue;
+      if (!isRetryablePollStatus(pollRes.status) || retries >= MAX_CONSECUTIVE_POLL_RETRIES) {
+        return formatPollFailure(pollRes);
       }
-      const errText = await pollRes.text().catch(() => "");
-      return {
-        result: {
-          success: false,
-          status: pollRes.status,
-          error: flattenErrorText(errText, `Gemini Omni poll HTTP ${pollRes.status}`),
-        },
-      };
+      retries += 1;
+      await sleep(
+        computePollRetryDelayMs(
+          intervalMs,
+          retries,
+          parseRetryAfterMs(pollRes.headers.get("retry-after"))
+        )
+      );
+      continue;
     }
     retries = 0;
 
     const pollData = (await pollRes.json()) as PollResponsePayload;
-    const status = String(pollData?.status ?? "").toLowerCase();
-    if (status === "in_progress" || status === "queued" || status === "pending" || !status) {
-      continue;
-    }
-    if (status !== "completed") {
-      const msg = pollData?.error?.message
-        ? String(pollData.error.message)
-        : `Gemini Omni interaction ${interactionId} ${status}`;
-      return {
-        result: {
-          success: false,
-          status: 502,
-          error: flattenErrorText(msg, `Gemini Omni interaction ${status}`),
-        },
-      };
-    }
-    return { data: pollData };
+    const outcome = handlePollResponseStatus(pollData, interactionId);
+    if (outcome !== "pending") return outcome;
   }
 
   return {
     result: { success: false, status: 504, error: "Gemini Omni generation timed out" },
   };
+}
+
+function resolveGeminiApiKey(
+  credentials: { apiKey?: unknown; accessToken?: unknown } | null
+): string {
+  return nonEmptyString(credentials?.apiKey) || nonEmptyString(credentials?.accessToken);
+}
+
+async function resolveVideoBuffer({
+  b64,
+  uri,
+  baseUrl,
+  apiKey,
+  signal,
+}: {
+  b64: string;
+  uri: string;
+  baseUrl: string;
+  apiKey: string;
+  signal: AbortSignal | null;
+}): Promise<{ buf: Buffer } | { result: VideoJobResult }> {
+  if (b64) return { buf: Buffer.from(b64, "base64") };
+  if (uri) return downloadGeminiOmniVideo({ uri, baseUrl, apiKey, signal });
+  return { result: { success: false, status: 502, error: "Gemini Omni completed without video output" } };
 }
 
 async function runGeminiOmni({
@@ -388,12 +441,7 @@ async function runGeminiOmni({
   log?: LoggerLike;
   signal: AbortSignal | null;
 }): Promise<VideoJobResult> {
-  const apiKey =
-    typeof credentials?.apiKey === "string" && credentials.apiKey
-      ? credentials.apiKey
-      : typeof credentials?.accessToken === "string" && credentials.accessToken
-        ? credentials.accessToken
-        : "";
+  const apiKey = resolveGeminiApiKey(credentials);
   if (!apiKey) return { success: false, status: 401, error: "Gemini API key is missing" };
 
   const baseUrl = (providerConfig.baseUrl || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, "");
@@ -414,9 +462,8 @@ async function runGeminiOmni({
       delivery: "inline",
     },
   };
-  if (typeof body.previous_interaction_id === "string" && body.previous_interaction_id.trim()) {
-    payload.previous_interaction_id = body.previous_interaction_id.trim();
-  }
+  const prevId = nonEmptyString(body.previous_interaction_id);
+  if (prevId) payload.previous_interaction_id = prevId;
 
   log?.info?.(
     "VIDEO",
@@ -434,25 +481,21 @@ async function runGeminiOmni({
   });
   if ("result" in polled) return polled.result;
 
-  const { b64, uri } = extractVideoOutput(polled.data);
-  let buf: Buffer;
-  if (b64) {
-    buf = Buffer.from(b64, "base64");
-  } else if (uri) {
-    const dl = await downloadGeminiOmniVideo({ uri, baseUrl, apiKey, signal });
-    if ("result" in dl) return dl.result;
-    buf = dl.buf;
-  } else {
-    return { success: false, status: 502, error: "Gemini Omni completed without video output" };
-  }
+  const resolved = await resolveVideoBuffer({
+    ...extractVideoOutput(polled.data),
+    baseUrl,
+    apiKey,
+    signal,
+  });
+  if ("result" in resolved) return resolved.result;
 
-  assertValidMp4(buf);
+  assertValidMp4(resolved.buf);
   return {
     success: true,
     data: {
       created: Math.floor(Date.now() / 1000),
       interaction_id: submitted.interactionId,
-      data: [{ b64_json: buf.toString("base64"), format: "mp4" }],
+      data: [{ b64_json: resolved.buf.toString("base64"), format: "mp4" }],
     },
   };
 }
