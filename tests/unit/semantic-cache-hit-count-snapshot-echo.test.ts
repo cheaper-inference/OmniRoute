@@ -198,3 +198,16 @@ test("chat pipeline: a request with a no-arg tool is a cache HIT the second time
     await h.cleanup();
   }
 });
+
+test("the row counter on a memory hit goes through the db module, not raw SQL in the lib", () => {
+  const source = fs.readFileSync(
+    new URL("../../src/lib/semanticCache.ts", import.meta.url),
+    "utf8"
+  );
+  assert.doesNotMatch(source, /UPDATE\s+semantic_cache/);
+  const memoryBranch = source.slice(
+    source.indexOf("export function getCachedResponseEntry"),
+    source.indexOf("// 2. Check SQLite")
+  );
+  assert.match(memoryBranch, /incrementSemanticCacheEntryHitCount\(signature\)/);
+});
