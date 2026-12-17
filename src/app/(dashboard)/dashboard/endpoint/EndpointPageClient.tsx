@@ -13,6 +13,7 @@ import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import { CardSkeleton } from "@/shared/components/Loading";
 import Modal from "@/shared/components/Modal";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
 import SegmentedControl, {
   SegmentedPanel,
   SegmentedTabs,
@@ -20,6 +21,7 @@ import SegmentedControl, {
 import { cn } from "@/shared/utils/cn";
 import Toggle from "@/shared/components/Toggle";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { isPublicDisplayBaseUrl, useDisplayBaseUrl } from "@/shared/hooks";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useTranslations } from "next-intl";
@@ -156,6 +158,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const [resolvedMachineId, setResolvedMachineId] = useState(machineId || "");
   const t = useTranslations("endpoint");
   const tc = useTranslations("common");
+  const storeEdition = useStoreEdition();
   const [loading, setLoading] = useState(true);
 
   // Endpoints / models state
@@ -1231,6 +1234,8 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         ? translateOrFallback("tailscaleEnable", "Enable Funnel")
         : translateOrFallback("tailscaleLoginAndEnable", "Login & Enable")
       : translateOrFallback("tailscaleInstallAndEnable", "Install & Enable");
+  const tailscaleInstallBlocked =
+    storeEdition && !tailscaleStatus?.installed && !tailscaleStatus?.running;
   const tailscaleUrlNotice = translateOrFallback(
     "tailscaleUrlNotice",
     "Uses your Tailscale .ts.net address. Login and Funnel approval may be required on first use."
@@ -1523,22 +1528,25 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                   >
                     {cloudflaredPhaseMeta[cloudflaredPhase].label}
                   </Badge>
-                  {cloudflaredStatus?.supported !== false && (
-                    <Button
-                      size="sm"
-                      variant={cloudflaredStatus?.running ? "outline" : "primary"}
-                      icon={cloudflaredStatus?.running ? "cloud_off" : "cloud_upload"}
-                      loading={cloudflaredBusy}
-                      onClick={() => {
-                        void handleCloudflaredAction(
-                          cloudflaredStatus?.running ? "disable" : "enable"
-                        );
-                      }}
-                      className="shrink-0"
-                    >
-                      {cloudflaredActionLabel}
-                    </Button>
-                  )}
+                  {cloudflaredStatus?.supported !== false &&
+                    (storeEdition ? (
+                      <StoreEditionNotice />
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={cloudflaredStatus?.running ? "outline" : "primary"}
+                        icon={cloudflaredStatus?.running ? "cloud_off" : "cloud_upload"}
+                        loading={cloudflaredBusy}
+                        onClick={() => {
+                          void handleCloudflaredAction(
+                            cloudflaredStatus?.running ? "disable" : "enable"
+                          );
+                        }}
+                        className="shrink-0"
+                      >
+                        {cloudflaredActionLabel}
+                      </Button>
+                    ))}
                 </div>
                 {cloudflaredNotice && (
                   <Alert
@@ -1637,27 +1645,30 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                   >
                     {tailscalePhaseMeta[tailscalePhase].label}
                   </Badge>
-                  {tailscaleStatus?.supported !== false && (
-                    <Button
-                      size="sm"
-                      variant={tailscaleStatus?.running ? "outline" : "primary"}
-                      icon={tailscaleStatus?.running ? "vpn_key_off" : "vpn_lock"}
-                      loading={tailscaleBusy}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (tailscaleStatus?.running) {
-                          void handleTailscaleDisable();
-                        } else if (tailscaleStatus?.installed) {
-                          void handleTailscaleEnable();
-                        } else {
-                          setShowTailscaleInstallModal(true);
-                        }
-                      }}
-                      className="shrink-0"
-                    >
-                      {tailscaleActionLabel}
-                    </Button>
-                  )}
+                  {tailscaleStatus?.supported !== false &&
+                    (tailscaleInstallBlocked ? (
+                      <StoreEditionNotice />
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={tailscaleStatus?.running ? "outline" : "primary"}
+                        icon={tailscaleStatus?.running ? "vpn_key_off" : "vpn_lock"}
+                        loading={tailscaleBusy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (tailscaleStatus?.running) {
+                            void handleTailscaleDisable();
+                          } else if (tailscaleStatus?.installed) {
+                            void handleTailscaleEnable();
+                          } else {
+                            setShowTailscaleInstallModal(true);
+                          }
+                        }}
+                        className="shrink-0"
+                      >
+                        {tailscaleActionLabel}
+                      </Button>
+                    ))}
                   <Icon
                     name="expand_more"
                     size={18}
@@ -2337,7 +2348,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       </Modal>
 
       <Modal
-        isOpen={showTailscaleInstallModal}
+        isOpen={!storeEdition && showTailscaleInstallModal}
         title={translateOrFallback("tailscaleInstallTitle", "Install Tailscale")}
         onClose={() => !tailscaleInstallBusy && setShowTailscaleInstallModal(false)}
       >

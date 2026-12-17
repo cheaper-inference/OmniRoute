@@ -42,6 +42,11 @@ export interface CredentialSelectionOptions {
   requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;
   allowRateLimitedConnections?: boolean;
+  /**
+   * Keep connections whose requested model is locked. Set only for a combo's
+   * same-model retry on its last target; terminal, cooldown and quota filters stay.
+   */
+  allowModelLockedConnections?: boolean;
   bypassQuotaPolicy?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;
@@ -50,8 +55,14 @@ export interface CredentialSelectionOptions {
   preferredConnectionIds?: string[] | null;
   /** The pin was chosen by the operator for this request (x-omniroute-connection), not derived by a combo. */
   explicitConnectionPin?: boolean;
+  /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
+  comboExpandedConnection?: boolean;
+  /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+  comboStickyConnection?: boolean;
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
+  /** Candidate availability checks must not create, touch or replace session bindings. */
+  affinityReadOnly?: boolean;
   sessionAffinityTtlMs?: number | null;
   reserveOAuthSession?: boolean;
   lease?: CredentialLeaseSelectionContext;
@@ -61,6 +72,8 @@ export interface CredentialSelectionOptions {
   _leaseRetryWithLockHeld?: boolean;
   /** Internal: freeze the original policy-valid candidate set across lease race/preflight retry. */
   _leaseCandidateIds?: string[];
+  /** Internal: quota-preflight wrapper owns the final quota rejection side effect. */
+  _deferQuotaLeaseInvalidation?: boolean;
   /** Antigravity account lease (#10011): only the final chat dispatch opts in. */
   reserveAntigravityLease?: boolean;
   routingRequestId?: string | null;

@@ -135,11 +135,14 @@ export const STATUS_MARKER_WORDS = [
  *
  * `\b` is wrong here: `_` is a word character, so `\bok\b` never matches `VET_OK`. Boundaries
  * exclude letters and digits only, which still keeps `ok` out of `look`.
+ *
+ * In the `exit code 0` branch each optional word carries its own leading `\s*`, so no two `\s*`
+ * are ever adjacent: three in a row made "exit" plus a few thousand blanks take seconds.
  */
 function statusWordsPattern(): RegExp {
   return new RegExp(
     `(?<![A-Za-z0-9])(?:${STATUS_MARKER_WORDS.join("|")})(?![A-Za-z0-9])` +
-      `|(?<![A-Za-z0-9])exit(?:ed)?\\s*(?:code)?\\s*[:=]?\\s*0(?![A-Za-z0-9])` +
+      `|(?<![A-Za-z0-9])exit(?:ed)?(?:\\s*code)?(?:\\s*[:=])?\\s*0(?![A-Za-z0-9])` +
       `|^\\s*\\[(?:rtk|dedup|ccr|compressed)(?![A-Za-z0-9])` +
       `|(?<![A-Za-z0-9])(?:elided|omitted|truncated)(?![A-Za-z0-9])` +
       `|\\[\\s*\\.\\.\\.`,
@@ -148,8 +151,12 @@ function statusWordsPattern(): RegExp {
 }
 
 const STATUS_WORDS_RE = statusWordsPattern();
-/** `VET_OK`, `PASS`, `SUCCESS`, `TEST_EXIT=0`, `STATUS: ok` — a standalone status token line. */
-const OUTCOME_TOKEN_RE = /^[ \t]*[A-Z][A-Z0-9_]*[ \t]*(?:[=:][ \t]*\S+)?[ \t]*$/;
+/**
+ * `VET_OK`, `PASS`, `SUCCESS`, `TEST_EXIT=0`, `STATUS: ok` — a standalone status token line.
+ * The blanks before `=`/`:` live inside the optional group so they never compete with the
+ * trailing blanks: two adjacent `[ \t]*` made a long run of tabs quadratic.
+ */
+const OUTCOME_TOKEN_RE = /^[ \t]*[A-Z][A-Z0-9_]*(?:[ \t]*[=:][ \t]*\S+)?[ \t]*$/;
 
 /** Case-insensitive half of {@link isOutcomeLine}. */
 export function statusMarkerPattern(): RegExp {
