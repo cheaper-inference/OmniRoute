@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 450,
-    "ciRuns": 327,
+    "batchSeq": 451,
+    "ciRuns": 328,
     "landedPrs": 759,
     "landedBatches": 301,
     "redBatches": 32,
@@ -108,17 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T17:52:40.096Z",
-      "type": "landed",
-      "batchId": "b402",
-      "prs": [
-        23077,
-        23008
-      ],
-      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
-    },
     {
       "at": "2026-12-16T17:53:35.153Z",
       "type": "batch-started",
@@ -2901,9 +2890,29 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50085096743"
+    },
+    {
+      "at": "2026-12-17T15:19:13.436Z",
+      "type": "batch-started",
+      "batchId": "b451",
+      "prs": [
+        23152,
+        23159,
+        23139
+      ],
+      "sha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "detail": "3 PR(s) on f824da42d800; window 9; stacked on b450, compared with b788034ecdbe",
+      "labeledAt": {
+        "23139": "2026-12-17T15:16:36Z",
+        "23152": "2026-12-17T15:15:28Z",
+        "23159": "2026-12-17T15:16:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50086500069"
     }
   ],
-  "updatedAt": "2026-12-17T15:12:31.565Z",
+  "updatedAt": "2026-12-17T15:19:15.296Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2913,5 +2922,50 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T15:18:39.177Z",
+  "stack": [
+    {
+      "batchId": "b451",
+      "candidateRef": "omni-queue/release-v3.8.56/b451-5e9c2e49c8e4",
+      "candidateSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "baseSha": "f824da42d8001569b55403128d0133dad27265cb",
+      "compareSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+      "treeSha": "89bc0482d508129f40ec35e21f3612f7659fb0cb",
+      "prs": [
+        {
+          "n": 23152,
+          "head": "26e14cf719e10cf3d3022e2e6d6de8073388a698",
+          "title": "fix(combo): let a quota-only parent fall back when a quota-weighted child is exhausted",
+          "author": "davivargas",
+          "labeledAt": "2026-12-17T15:15:28Z"
+        },
+        {
+          "n": 23159,
+          "head": "7f8524f35898664f63350df4974c5e2361efa687",
+          "title": "fix(dashboard): skip undated usage in calendar charts",
+          "author": "TonisOrmisson",
+          "labeledAt": "2026-12-17T15:16:01Z"
+        },
+        {
+          "n": 23139,
+          "head": "fb9c7f125412d0ba288cfd6afe12c25afffd9b09",
+          "title": "fix(translator): keep a requested max effort for muse-code/muse-ember models",
+          "author": "shafqatevo",
+          "labeledAt": "2026-12-17T15:16:36Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23178,
+          "head": "e5e1238e824f4ad6c2d4c46ccf266cb2cb506ddb",
+          "title": "fix(proxy): pin relay test targets, use Cloudflare Worker secret binding, and diagnose 401/403 probe failures",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-17T15:11:41Z"
+        }
+      ],
+      "startedAt": "2026-12-17T15:19:09.881Z",
+      "status": "testing"
+    }
+  ]
 }
