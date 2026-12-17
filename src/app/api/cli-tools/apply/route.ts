@@ -38,6 +38,19 @@ function ensureBackup(configPath: string): string | null {
   return backupPath;
 }
 
+/**
+ * Lets every reader recognize the Claude Code base URL just written as OmniRoute's (#22815).
+ * The file is already written: a failure here costs only that recognition, not the apply.
+ */
+function recordClaudeGatewayAfterApply(toolId: string, content: string): void {
+  if (toolId !== "claude") return;
+  try {
+    recordClaudeGatewayUrlFromSettings(content);
+  } catch (error) {
+    console.warn("Could not record the Claude gateway URL:", error);
+  }
+}
+
 // POST /api/cli-tools/apply - Apply config for a specific tool
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
@@ -103,16 +116,7 @@ export async function POST(request: Request) {
     const backupPath = ensureBackup(configPath);
 
     writePrivateConfigFile(configPath, result.content!);
-
-    if (canonicalToolId === "claude") {
-      // Lets every reader recognize this URL as OmniRoute's (#22815). The file is already
-      // written: a failure here costs only that recognition, not the apply.
-      try {
-        recordClaudeGatewayUrlFromSettings(result.content!);
-      } catch (error) {
-        console.warn("Could not record the Claude gateway URL:", error);
-      }
-    }
+    recordClaudeGatewayAfterApply(canonicalToolId, result.content!);
 
     return privateConfigResponse({
       success: true,
