@@ -185,7 +185,6 @@ export function getQuotaCacheInvalidator(provider: string): QuotaCacheInvalidato
   );
 }
 
-/** Test-only: drop every entry so a suite cannot leak registrations. */
 /**
  * Per-provider read of the last cached quota snapshot, with no network call. Lets
  * preflight skip waiting for a refresh when the last reading is recent and far
@@ -237,6 +236,7 @@ export function resolveQuotaPreflightStaleMaxAgeMs(
   return Math.min(Math.round(n), MAX_STALE_MAX_AGE_MS);
 }
 
+/** Test-only: drop every entry so a suite cannot leak registrations. */
 export function __resetQuotaCacheInvalidatorsForTests(): void {
   quotaCacheInvalidatorRegistry.clear();
 }
@@ -619,6 +619,53 @@ export function resolveDynamicQuotaFetcher(
   return fetchNewApiAggregatorQuota;
 }
 
+function readRecentQuotaSnapshot(
+  provider: string,
+  connectionId: string,
+  connection: Record<string, unknown>,
+  scope: QuotaCutoffScope,
+  env: Record<string, string | undefined>
+): { quota: QuotaInfo; now: number } | null {
+  const peek = getQuotaCachePeek(provider);
+  if (!peek) return null;
+  if (isCodexPaidCreditsEnabled(provider, connection.providerSpecificData, scope.requestedModel))
+    return null;
+
+  let snapshot: ReturnType<QuotaCachePeek>;
+  try {
+    snapshot = peek(connectionId, connection);
+  } catch {
+    return null;
+  }
+  if (!snapshot) return null;
+  const { quota, fetchedAt } = snapshot;
+  const now = Date.now();
+  if (!Number.isFinite(fetchedAt) || now - fetchedAt > resolveQuotaPreflightStaleMaxAgeMs(env))
+    return null;
+  return { quota, now };
+}
+
+function quotaWindowsHaveHeadroom(
+  windows: NonNullable<QuotaInfo["windows"]>,
+  thresholds: PreflightQuotaThresholds | undefined,
+  headroom: number,
+  now: number
+): boolean {
+  const entries = Object.entries(windows);
+  if (entries.length === 0) return false;
+  for (const [windowName, info] of entries) {
+    if (!Number.isFinite(info.percentUsed)) return false;
+    if (info.resetAt && new Date(info.resetAt).getTime() <= now) return false;
+    const cutoff = resolveOrDefault(
+      thresholds?.resolveMinRemainingPercent,
+      windowName,
+      DEFAULT_MIN_REMAINING_PERCENT
+    );
+    if (remainingPercentFrom(info.percentUsed) - cutoff < headroom) return false;
+  }
+  return true;
+}
+
 /**
  * The cached snapshot preflight may decide on without waiting, or null to fetch.
  * Only a real, recent, windowed reading qualifies, and only when EVERY scoped
@@ -637,36 +684,14 @@ function servableQuotaSnapshot(
 ): QuotaInfo | null {
   const headroom = resolveQuotaPreflightStaleHeadroomPercent(env);
   if (headroom <= 0) return null;
-  const peek = getQuotaCachePeek(provider);
-  if (!peek) return null;
-  if (isCodexPaidCreditsEnabled(provider, connection.providerSpecificData, scope.requestedModel))
-    return null;
 
-  let snapshot: ReturnType<QuotaCachePeek>;
-  try {
-    snapshot = peek(connectionId, connection);
-  } catch {
-    return null;
-  }
+  const snapshot = readRecentQuotaSnapshot(provider, connectionId, connection, scope, env);
   if (!snapshot) return null;
-  const { quota, fetchedAt } = snapshot;
-  const now = Date.now();
-  if (!Number.isFinite(fetchedAt) || now - fetchedAt > resolveQuotaPreflightStaleMaxAgeMs(env))
-    return null;
+  const { quota, now } = snapshot;
   if (quota.stale || quota.limitReached || !quota.windows) return null;
 
-  const scoped = Object.entries(windowsForScope(quota.windows, scope));
-  if (scoped.length === 0) return null;
-  for (const [windowName, info] of scoped) {
-    if (!Number.isFinite(info.percentUsed)) return null;
-    if (info.resetAt && new Date(info.resetAt).getTime() <= now) return null;
-    const cutoff = resolveOrDefault(
-      thresholds?.resolveMinRemainingPercent,
-      windowName,
-      DEFAULT_MIN_REMAINING_PERCENT
-    );
-    if (remainingPercentFrom(info.percentUsed) - cutoff < headroom) return null;
-  }
+  const windows = windowsForScope(quota.windows, scope);
+  if (!quotaWindowsHaveHeadroom(windows, thresholds, headroom, now)) return null;
   return evaluateQuotaCutoff(quota, thresholds, scope).proceed ? quota : null;
 }
 
@@ -719,13 +744,7 @@ export async function preflightQuota(
     }
   }
 
-  let quota: QuotaInfo | null = servableQuotaSnapshot(
-    provider,
-    connectionId,
-    connection,
-    thresholds,
-    scope
-  );
+  let quota = servableQuotaSnapshot(provider, connectionId, connection, thresholds, scope);
   if (quota) {
     // Decide now on the recent reading; refresh in the background so the next
     // request sees new data. The fetcher shares an in-flight read and keeps its
