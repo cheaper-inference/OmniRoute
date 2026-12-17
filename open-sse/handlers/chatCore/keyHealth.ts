@@ -44,7 +44,10 @@ const CREDENTIAL_FAILURE_PATTERNS = [
   /\bapi[\s_-]?key\s+(?:is\s+)?(?:invalid|incorrect|expired|missing|revoked|not\s+valid)\b/i,
   /\bauthentication[\s_-]+(?:failed|error|required)\b/i,
   /\b(?:invalid|expired|missing|revoked)\s+(?:token|credentials?|bearer)\b/i,
+  /\bunauthorized\b/i,
   /\bnot\s+authenticated\b/i,
+  /\bforbidden\b/i,
+  /\baccess\s+denied\b/i,
 ];
 
 // Persist the apiKeyHealth slice only (never the whole per-request providerSpecificData copy, which

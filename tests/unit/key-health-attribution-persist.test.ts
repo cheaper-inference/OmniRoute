@@ -39,12 +39,12 @@ async function waitFor<T>(read: () => Promise<T | undefined>): Promise<T> {
   throw new Error("timed out waiting for the key-health write");
 }
 
-test("a 403 for a region or policy block is not a credential failure", () => {
-  const conn = "kh-forbidden-policy";
-  const body = JSON.stringify({ error: { message: "Forbidden: blocked by content policy" } });
-  recordKeyHealthStatus(403, creds(conn), noopLog, undefined, body);
-  recordKeyHealthStatus(403, creds(conn), noopLog, undefined, "Access denied for your region");
-  assert.equal(getAllKeyHealth()[`${conn}:primary`], undefined);
+test("a 403 whose body only says Forbidden or Access denied still marks the key as failed", () => {
+  const conn = "kh-forbidden-body";
+  recordKeyHealthStatus(403, creds(conn), noopLog, undefined, "Forbidden");
+  assert.equal(getAllKeyHealth()[`${conn}:primary`]?.failures, 1);
+  recordKeyHealthStatus(403, creds(conn), noopLog, undefined, "Access denied");
+  assert.equal(getAllKeyHealth()[`${conn}:primary`]?.failures, 2);
   removeConnectionHealth(conn);
 });
 
