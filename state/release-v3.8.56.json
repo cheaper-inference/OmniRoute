@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b450",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b450-f824da42d800",
+    "candidateSha": "f824da42d8001569b55403128d0133dad27265cb",
+    "baseSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+    "treeSha": "26eef0d67863d93b32b0993e63ddf411c35c150b",
+    "prs": [
+      {
+        "n": 23178,
+        "head": "e5e1238e824f4ad6c2d4c46ccf266cb2cb506ddb",
+        "title": "fix(proxy): pin relay test targets, use Cloudflare Worker secret binding, and diagnose 401/403 probe failures",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T15:11:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T15:12:25.475Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 449,
-    "ciRuns": 326,
+    "batchSeq": 450,
+    "ciRuns": 327,
     "landedPrs": 759,
     "landedBatches": 301,
     "redBatches": 32,
@@ -88,18 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T17:52:36.392Z",
-      "type": "land-blessed",
-      "batchId": "b402",
-      "prs": [
-        23077,
-        23008
-      ],
-      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
-    },
     {
       "at": "2026-12-16T17:52:40.096Z",
       "type": "landed",
@@ -2877,9 +2885,25 @@
       ],
       "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50074711335"
+    },
+    {
+      "at": "2026-12-17T15:12:29.318Z",
+      "type": "batch-started",
+      "batchId": "b450",
+      "prs": [
+        23178
+      ],
+      "sha": "f824da42d8001569b55403128d0133dad27265cb",
+      "detail": "1 PR(s) on b788034ecdbe; window 9",
+      "labeledAt": {
+        "23178": "2026-12-17T15:11:41Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50085096743"
     }
   ],
-  "updatedAt": "2026-12-17T14:23:16.095Z",
+  "updatedAt": "2026-12-17T15:12:31.565Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
