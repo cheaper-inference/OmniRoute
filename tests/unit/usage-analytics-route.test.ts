@@ -136,6 +136,33 @@ test("GET /api/usage/analytics includes dailyTrend array with cost data", async 
   assertClose(dailyCostTotal, body.summary.totalCost);
 });
 
+test("calendar charts skip timestamps SQLite cannot parse without changing costs", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-05T12:00:00Z") });
+  const insert = core.getDbInstance().prepare(
+    `INSERT INTO usage_history (provider, model, tokens_input, tokens_output, timestamp, provider_cost_usd)
+     VALUES ('openai', 'gpt-4o', 100, 50, ?, 0.02)`
+  );
+  insert.run("2026-11-04T12:00:00Z");
+  insert.run("2026-11-04Tinvalid");
+
+  for (const timeZone of ["UTC", "Europe/Tallinn"]) {
+    const response = await analyticsRoute.GET(
+      makeRequest(`http://localhost/api/usage/analytics?timeZone=${timeZone}`)
+    );
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(
+      body.dailyTrend.map((row) => row.date),
+      ["2026-11-04"]
+    );
+    assert.deepEqual(body.activityMap, { "2026-11-04": 150 });
+    assert.deepEqual(body.weeklyTokens, [0, 0, 0, 150, 0, 0, 0]);
+    assert.equal(body.summary.totalRequests, 2);
+    assert.equal(body.summary.totalTokens, 300);
+    assertClose(body.summary.totalCost, 0.02);
+  }
+});
+
 test("GET /api/usage/analytics zero-fills inactive models in dailyByModel", async () => {
   const db = core.getDbInstance();
   const today = new Date();
