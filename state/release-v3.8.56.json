@@ -134,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 460,
-    "ciRuns": 337,
+    "batchSeq": 461,
+    "ciRuns": 338,
     "landedPrs": 769,
     "landedBatches": 308,
     "redBatches": 33,
@@ -143,17 +143,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T20:25:50.589Z",
-      "type": "land-blessed",
-      "batchId": "b411",
-      "prs": [
-        23064
-      ],
-      "sha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896495122"
-    },
     {
       "at": "2026-12-16T20:25:54.698Z",
       "type": "landed",
@@ -2900,9 +2889,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50119126544"
+    },
+    {
+      "at": "2026-12-17T18:02:42.257Z",
+      "type": "batch-started",
+      "batchId": "b461",
+      "prs": [
+        20756
+      ],
+      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "detail": "1 PR(s) on 2d6252489868; window 8; stacked on b460, compared with d8de729bc031",
+      "labeledAt": {
+        "20756": "2026-12-17T17:58:05Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50120895872"
     }
   ],
-  "updatedAt": "2026-12-17T17:54:30.904Z",
+  "updatedAt": "2026-12-17T18:02:44.014Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2912,5 +2917,71 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-17T18:02:02.056Z",
+  "stack": [
+    {
+      "batchId": "b461",
+      "candidateRef": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
+      "candidateSha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "baseSha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
+      "compareSha": "d8de729bc0317132f27f7c577d5be02590ba50cc",
+      "treeSha": "517c5a126341e7fc389c4acec70f8cf7b24e7697",
+      "prs": [
+        {
+          "n": 20756,
+          "head": "66c2e4dbe01f4b131ae8e7f29ce11cab67719d91",
+          "title": "fix(api): translate Portuguese and German service errors to English",
+          "author": "chirag127",
+          "labeledAt": "2026-12-17T17:58:05Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20876,
+          "head": "969a5e1886ffc281d0706246d57d2e75372d7678",
+          "title": "fix(db): make SQLite cleanup non-blocking and offload vacuum snapshot to worker",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-17T17:06:30Z"
+        },
+        {
+          "n": 20129,
+          "head": "66395f4c2cf3afcaf7afe1df05e07f59ebd5a7c0",
+          "title": "fix: keep a long Claude session from stopping mid-turn",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-17T17:07:47Z"
+        },
+        {
+          "n": 20087,
+          "head": "68e9363cbf6830e81f16c1f3924e3d7bb6c3019a",
+          "title": "fix(discovery): keep declared Mistral endpoints and drop retired model cards",
+          "author": "RayJW",
+          "labeledAt": "2026-12-17T17:10:03Z"
+        },
+        {
+          "n": 22576,
+          "head": "9bdbde0c4a0c50b4fbf3dcc8048730f3a64c10f0",
+          "title": "fix(sse): yield the event loop during long passthrough streams (#22389)",
+          "author": "phamgialinhlx",
+          "labeledAt": "2026-12-17T17:11:20Z"
+        },
+        {
+          "n": 23192,
+          "head": "0348b5bb01de23f7cc97321d810229be596cfca4",
+          "title": "fix(api): redact proxy credentials in GET /api/settings/proxy answers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T17:13:44Z"
+        },
+        {
+          "n": 19753,
+          "head": "1a20f2493b64ae1ae879267af10865ed6af3c60b",
+          "title": "feat(usage): split the analytics cost into billed and estimated parts",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-17T17:38:25Z"
+        }
+      ],
+      "startedAt": "2026-12-17T18:02:38.306Z",
+      "status": "testing"
+    }
+  ]
 }
