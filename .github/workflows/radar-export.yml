@@ -74,9 +74,9 @@ jobs:
         with:
           node-version: ${{ env.CI_NODE_VERSION }}
           cache: npm
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Generate catalog export with provenance
         env:
           RADAR_EXPORT_SOURCE_REF: ${{ needs.resolve-target.outputs.target }}

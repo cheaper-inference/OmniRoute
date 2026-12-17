@@ -24,6 +24,7 @@
  * Hard Rules #15 + #17.
  */
 export const SPAWN_CAPABLE_PREFIXES: ReadonlyArray<string> = [
+  "/api/rosebud/", // Runs the official Rosebud CLI for account, asset and publishing operations
   "/api/cli-tools/runtime/",
   "/api/cli-tools/qwen-settings", // GET probes the Qwen Code binary; the route also mutates local ~/.qwen files
   // GHSA-35fw-cv32-2373: 14 cli-tools routes that reach the same getCliRuntimeStatus() /
@@ -33,6 +34,7 @@ export const SPAWN_CAPABLE_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/claude-settings", // GET probes the `claude` binary via getCliRuntimeStatus()
   "/api/cli-tools/cline-settings", // GET probes the `cline` binary via getCliRuntimeStatus()
   "/api/cli-tools/codewhale-settings", // GET probes the `codewhale` binary via getCliRuntimeStatus()
+  "/api/cli-tools/codex-profiles", // PUT rebuilds the managed catalog and reloads the daemon.
   "/api/cli-tools/codex-settings", // GET probes the `codex` binary via getCliRuntimeStatus()
   "/api/cli-tools/crush-settings", // GET probes the `crush` binary via getCliRuntimeStatus()
   "/api/cli-tools/deepseek-tui-settings", // GET probes the `deepseek-tui` binary via getCliRuntimeStatus()

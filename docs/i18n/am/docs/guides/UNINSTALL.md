@@ -4,55 +4,107 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/UNINSTALL.md) · 🇸🇦 [ar](../../../ar/docs/guides/UNINSTALL.md) · 🇦🇿 [az](../../../az/docs/guides/UNINSTALL.md) · 🇧🇬 [bg](../../../bg/docs/guides/UNINSTALL.md) · 🇧🇩 [bn](../../../bn/docs/guides/UNINSTALL.md) · 🇧🇦 [bs](../../../bs/docs/guides/UNINSTALL.md) · 🇨🇿 [cs](../../../cs/docs/guides/UNINSTALL.md) · 🇩🇰 [da](../../../da/docs/guides/UNINSTALL.md) · 🇩🇪 [de](../../../de/docs/guides/UNINSTALL.md) · 🇬🇷 [el](../../../el/docs/guides/UNINSTALL.md) · 🇪🇸 [es](../../../es/docs/guides/UNINSTALL.md) · 🇪🇪 [et](../../../et/docs/guides/UNINSTALL.md) · 🇮🇷 [fa](../../../fa/docs/guides/UNINSTALL.md) · 🇫🇮 [fi](../../../fi/docs/guides/UNINSTALL.md) · 🇫🇷 [fr](../../../fr/docs/guides/UNINSTALL.md) · 🇮🇪 [ga](../../../ga/docs/guides/UNINSTALL.md) · 🇮🇳 [gu](../../../gu/docs/guides/UNINSTALL.md) · 🇳🇬 [ha](../../../ha/docs/guides/UNINSTALL.md) · 🇮🇱 [he](../../../he/docs/guides/UNINSTALL.md) · 🇮🇳 [hi](../../../hi/docs/guides/UNINSTALL.md) · 🇭🇷 [hr](../../../hr/docs/guides/UNINSTALL.md) · 🇭🇺 [hu](../../../hu/docs/guides/UNINSTALL.md) · 🇦🇲 [hy](../../../hy/docs/guides/UNINSTALL.md) · 🇮🇩 [id](../../../id/docs/guides/UNINSTALL.md) · 🇳🇬 [ig](../../../ig/docs/guides/UNINSTALL.md) · 🇮🇹 [it](../../../it/docs/guides/UNINSTALL.md) · 🇯🇵 [ja](../../../ja/docs/guides/UNINSTALL.md) · 🇬🇪 [ka](../../../ka/docs/guides/UNINSTALL.md) · 🇰🇭 [km](../../../km/docs/guides/UNINSTALL.md) · 🇮🇳 [kn](../../../kn/docs/guides/UNINSTALL.md) · 🇰🇷 [ko](../../../ko/docs/guides/UNINSTALL.md) · 🇱🇹 [lt](../../../lt/docs/guides/UNINSTALL.md) · 🇱🇻 [lv](../../../lv/docs/guides/UNINSTALL.md) · 🇮🇳 [ml](../../../ml/docs/guides/UNINSTALL.md) · 🇮🇳 [mr](../../../mr/docs/guides/UNINSTALL.md) · 🇲🇾 [ms](../../../ms/docs/guides/UNINSTALL.md) · 🇲🇹 [mt](../../../mt/docs/guides/UNINSTALL.md) · 🇲🇲 [my](../../../my/docs/guides/UNINSTALL.md) · 🇳🇵 [ne](../../../ne/docs/guides/UNINSTALL.md) · 🇳🇱 [nl](../../../nl/docs/guides/UNINSTALL.md) · 🇳🇴 [no](../../../no/docs/guides/UNINSTALL.md) · 🇮🇳 [or](../../../or/docs/guides/UNINSTALL.md) · 🇮🇳 [pa](../../../pa/docs/guides/UNINSTALL.md) · 🇵🇭 [phi](../../../phi/docs/guides/UNINSTALL.md) · 🇵🇱 [pl](../../../pl/docs/guides/UNINSTALL.md) · 🇵🇹 [pt](../../../pt/docs/guides/UNINSTALL.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/UNINSTALL.md) · 🇷🇴 [ro](../../../ro/docs/guides/UNINSTALL.md) · 🇷🇺 [ru](../../../ru/docs/guides/UNINSTALL.md) · 🇱🇰 [si](../../../si/docs/guides/UNINSTALL.md) · 🇸🇰 [sk](../../../sk/docs/guides/UNINSTALL.md) · 🇸🇮 [sl](../../../sl/docs/guides/UNINSTALL.md) · 🇷🇸 [sr](../../../sr/docs/guides/UNINSTALL.md) · 🇸🇪 [sv](../../../sv/docs/guides/UNINSTALL.md) · 🇰🇪 [sw](../../../sw/docs/guides/UNINSTALL.md) · 🇮🇳 [ta](../../../ta/docs/guides/UNINSTALL.md) · 🇮🇳 [te](../../../te/docs/guides/UNINSTALL.md) · 🇹🇭 [th](../../../th/docs/guides/UNINSTALL.md) · 🇹🇷 [tr](../../../tr/docs/guides/UNINSTALL.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/UNINSTALL.md) · 🇵🇰 [ur](../../../ur/docs/guides/UNINSTALL.md) · 🇺🇿 [uz](../../../uz/docs/guides/UNINSTALL.md) · 🇻🇳 [vi](../../../vi/docs/guides/UNINSTALL.md) · 🇳🇬 [yo](../../../yo/docs/guides/UNINSTALL.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/UNINSTALL.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/UNINSTALL.md)
+🌐 **ቋንቋዎች:** 🇺🇸 [English](./UNINSTALL.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/UNINSTALL.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/UNINSTALL.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/UNINSTALL.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/UNINSTALL.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/UNINSTALL.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/UNINSTALL.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/UNINSTALL.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/UNINSTALL.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/UNINSTALL.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/UNINSTALL.md) | 🇪🇸 [Español](../i18n/es/docs/guides/UNINSTALL.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/UNINSTALL.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/UNINSTALL.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/UNINSTALL.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/UNINSTALL.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/UNINSTALL.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/UNINSTALL.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/UNINSTALL.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/UNINSTALL.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/UNINSTALL.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/UNINSTALL.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/UNINSTALL.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/UNINSTALL.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/UNINSTALL.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/UNINSTALL.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/UNINSTALL.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/UNINSTALL.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/UNINSTALL.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/UNINSTALL.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/UNINSTALL.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/UNINSTALL.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/UNINSTALL.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/UNINSTALL.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/UNINSTALL.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/UNINSTALL.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/UNINSTALL.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/UNINSTALL.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/UNINSTALL.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/UNINSTALL.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/UNINSTALL.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/UNINSTALL.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/UNINSTALL.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/UNINSTALL.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/UNINSTALL.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/UNINSTALL.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/UNINSTALL.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/UNINSTALL.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/UNINSTALL.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/UNINSTALL.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/UNINSTALL.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/UNINSTALL.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/UNINSTALL.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/UNINSTALL.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/UNINSTALL.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/UNINSTALL.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/UNINSTALL.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/UNINSTALL.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/UNINSTALL.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/UNINSTALL.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/UNINSTALL.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/UNINSTALL.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/UNINSTALL.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/UNINSTALL.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/UNINSTALL.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/UNINSTALL.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/UNINSTALL.md)
 
-ይህ መመሪያ OmniRouteን ከስርዓትዎ ላይ በንጽህና እንዴት ማስወገድ እንደሚችሉ ያብራራል።
+ይህ መመሪያ OmniRouteን ከስርዓትዎ በንጹሕ ሁኔታ እንዴት እንደሚያስወግዱ ይገልጻል።
+
+## የደንበኛ ውቅረትን መመለስ
+
+የማራገፊያ መሣሪያው በPM2 የሚተዳደረውን የOmniRoute ሂደት፣ ካለ፣ ያቆማል፤ የደንበኛ ውቅረቱን ግን በቦታው ይተዋል። አሁንም ወደ OmniRoute የሚያመለክቱ ደንበኞች እሱ ከቆመ በኋላ ግንኙነታቸውን ያጣሉ። ሙሉ በሙሉ ማስወገድ የውሂብ ማውጫውን፣ በነባሪነት `~/.omniroute`፣ ከደንበኛ ውቅረት ምትኬዎቹ ጋር ይሰርዛል።
+
+### 1. OmniRoute እየሰራ ሳለ ዳሽቦርዱን ይጠቀሙ
+
+በዳሽቦርዱ ውስጥ **CLI Code** (`/dashboard/cli-code`) ይክፈቱና **Claude Code** ካርዱን ያግኙ።
+**Apply** በነባሪነት ወደ OmniRoute አስተናጋጁ የClaude Code ቅንብሮች ፋይል፣ `~/.claude/settings.json`፣ ይጽፋል።
+የOmniRoute ቅንብሮችን ከመተግበርዎ በፊት የተወሰደ ምትኬ ካለዎት **Backups** ይክፈቱና ይመልሱት። ካልሆነ፣ የጌትዌይ ቅንብሮችን ከ`env` ለማስወገድ **Reset** ይምረጡ።
+**Apply** እና **Reset** ነባሩን ፋይል መጀመሪያ ምትኬ ያስቀምጣሉ። ምትኬዎች በ`<DATA_DIR>/backups` ስር ይቀመጣሉ።
+
+`CLI_ALLOW_CONFIG_WRITES=false` ከሆነ ወይም ዳሽቦርዱ የማይገኝ ከሆነ፣ ፋይሉን በእጅ ይመልሱ።
+OmniRoute በDocker ውስጥ የሚሰራ እና ደንበኛው በአስተናጋጁ ላይ የሚሰራ ከሆነ፣ የአስተናጋጁን ውቅረት ይመልሱ።
+በማይተላለፍ የኮንቴይነር የቤት ማውጫ ውስጥ ያሉ ፋይሎች በአስተናጋጁ ደንበኛ ላይ ምንም ተፅዕኖ የላቸውም።
+
+### 2. የቀሩትን ለውጦች በእጅ ይመልሱ
+
+ለClaude Code፣ `~/.claude/settings.json`፣ ከተቀናበረ `CLAUDE_CONFIG_DIR` ውስጥ ያለውን `settings.json`፣ እና የፕሮጀክቱን `.claude/settings.json` ይመርምሩ። Reset የሚከተሉትን ቁልፎች ከ`env` ያስወግዳል። ለOmniRoute ያከሏቸውን እሴቶች ያስወግዱ ወይም የቀድሞ እሴቶችዎን ይመልሱ።
+
+- `"ANTHROPIC_BASE_URL"`፣ `"ANTHROPIC_AUTH_TOKEN"`፣ እና `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`፣ `"ANTHROPIC_DEFAULT_SONNET_MODEL"`፣ እና
+  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"API_TIMEOUT_MS"`
+
+Reset በ`env` ውስጥ `ANTHROPIC_MODEL` እና ከላይኛው ደረጃ ያሉትን `model` እና `apiKeyHelper` ቅንብሮች በቦታቸው ይተዋል። እነዚህ የOmniRoute ሞዴል ወይም ማረጋገጫ መረጃ እንዲመርጡ ካደረጉ፣ በእጅ ያስወግዷቸው ወይም ይመልሷቸው።
+በ`~/.claude/profiles/<name>/` ስር `omniroute setup-claude` የፈጠረውን የOmniRoute መገለጫ መጠቀም ያቁሙ፣ ወይም `settings.json` ፋይሉን ይመልሱ። የማዋቀሪያ ትዕዛዙ ነባሩን የቅንብሮች ፋይል ሳይቀይር ወይም ቶከን ሳያስቀምጥ መገለጫውን ይጽፋል።
+በሼል መነሻ ፋይሎችዎ ውስጥ ያሉ ተመሳሳይ ኤክስፖርቶችን ያስወግዱ ወይም ይመልሱ፣ እና ከአሁኑ ሼል ውስጥ የቆዩ እሴቶችን ያጽዱ። `omniroute launch` እና `omniroute run claude` የጌትዌይ URL እና ቶከኑን የልጅ ሂደቱ ብቻ እንዲጠቀም ያደርጋሉ።
+
+ለCodex፣ `model_provider = "omniroute"` ከያዘ `~/.codex/config.toml` ውስጥ የቀድሞውን አቅራቢ እና ሞዴል ይመልሱ። ለዚህ ጌትዌይ ከተጨመረ `[model_providers.omniroute]` ያስወግዱ። OmniRouteን የሚያመለክት `openai_base_url` ካለ ይመልሱት ወይም ያስወግዱት።
+ለOpenAI-ተኳሃኝ ደንበኞች፣ ለOmniRoute ያቀናበሩትን `OPENAI_BASE_URL` በተቀናበረበት ሁሉ ይመልሱት ወይም ያጽዱት።
+
+### 3. OmniRoute ቆሞ ሳለ ደንበኛው እንደሚሰራ ያረጋግጡ
+
+ነባሪውን የClaude Code ቅንብሮች እና የአሁኑን የሼል አካባቢ ይመርምሩ።
+
+```bash
+grep -n ANTHROPIC ~/.claude/settings.json
+env | grep ANTHROPIC
+```
+
+ከሁለቱም ምርመራዎች ውስጥ `ANTHROPIC_BASE_URL` ወደ OmniRoute እንደሚያመለክት መታየት የለበትም። መገለጫ ወይም የፕሮጀክት ቅንብሮች የሚጠቀሙ ከሆነ፣ እነዚያን ፋይሎችም ይመርምሩ። OmniRoute ቆሞ እና የተለመደው የማረጋገጫ ዘዴዎ ተመልሶ ሳለ፣ Claude Codeን በቀጥታ ያስኪዱ።
+
+```bash
+claude -p "say hello"
+```
+
+Claude Code የተመለሰውን ውቅረት በመጠቀም ምላሽ መስጠት አለበት። አሁንም ወደ የቆመው ጌትዌይ የሚያመለክት ከሆነ፣ ጥያቄው በግንኙነት ስህተት ይሳካል።
 
 ---
 
 ## ፈጣን ማራገፍ (v3.6.2+)
 
-OmniRoute ሙሉ በሙሉ ለማስወገድ ሁለት አብሮገነብ ስክሪፕቶችን ያቀርባል፦
+> OmniRoute አሁንም እየሰራ እያለ፣ መጀመሪያ [የደንበኛ ውቅረትን ይመልሱ](#revert-client-configuration)።
 
-### ውሂብዎን ማቆየት
+OmniRoute በንጹህ ሁኔታ ለማስወገድ ሁለት አብሮገነብ ስክሪፕቶችን ያቀርባል፦
+
+### ውሂብዎን ያስቀምጡ
 
 ```bash
 npm run uninstall
 ```
 
-ይህ OmniRoute መተግበሪያን ያስወግዳል፣ ነገር ግን በ`~/.omniroute/` ውስጥ ያሉትን የውሂብ ጎታዎን፣ ውቅሮችዎን፣ API ቁልፎችዎን እና የአቅራቢ ቅንብሮችዎን **ይጠብቃል**። በኋላ እንደገና ለመጫን ካቀዱ እና ውቅርዎን ማቆየት ከፈለጉ ይህን ይጠቀሙ።
+ይህ የOmniRoute መተግበሪያን ያስወግዳል፣ ነገር ግን የውሂብ ጎታዎን፣ ውቅረቶችዎን፣ የAPI ቁልፎችዎን እና የአቅራቢ ቅንብሮችዎን በ`~/.omniroute/` ውስጥ **ያስቀራል**። ወደፊት እንደገና ለመጫን ካቀዱ እና ያለዎትን ዝግጅት ማስቀመጥ ከፈለጉ ይህን ይጠቀሙ።
 
-### ሙሉ በሙሉ ማስወገድ
+### ሙሉ ማስወገድ
 
 ```bash
 npm run uninstall:full
 ```
 
-ይህ መተግበሪያውን ያስወግዳል **እንዲሁም ሁሉንም ውሂብ በቋሚነት ይሰርዛል**፦
+ይህ መተግበሪያውን **እና** ሁሉንም ውሂብ በቋሚነት ያጠፋል፦
 
 - የውሂብ ጎታ (`storage.sqlite`)
-- የአቅራቢ ውቅሮች እና API ቁልፎች
-- የምትኬ ፋይሎች
-- የምዝግብ ማስታወሻ ፋይሎች
+- የአቅራቢ ውቅረቶች እና የAPI ቁልፎች
+- የመጠባበቂያ ፋይሎች
+- የሎግ ፋይሎች
 - በ`~/.omniroute/` ማውጫ ውስጥ ያሉ ሁሉም ፋይሎች
 
-> ⚠️ **ማስጠንቀቂያ፦** `npm run uninstall:full` ከተፈጸመ ወደነበረበት መመለስ አይቻልም። ሁሉም የአቅራቢ ግንኙነቶችዎ፣ ጥምረቶችዎ፣ API ቁልፎችዎ እና የአጠቃቀም ታሪክዎ በቋሚነት ይሰረዛሉ።
+> ⚠️ **ማስጠንቀቂያ፦** `npm run uninstall:full` ሊቀለበስ አይችልም። ሁሉም የአቅራቢ ግንኙነቶችዎ፣ ጥምረቶችዎ፣ የAPI ቁልፎችዎ እና የአጠቃቀም ታሪክዎ በቋሚነት ይሰረዛሉ።
 
 ---
 
 ## በእጅ ማራገፍ
 
-### NPM ዓለም አቀፍ ጭነት
+> OmniRoute አሁንም እየሰራ ሳለ፣ መጀመሪያ [የደንበኛ ውቅረትን ይመልሱ](#revert-client-configuration)።
+
+### የNPM ዓለም አቀፍ መጫኛ
 
 ```bash
-# ዓለም አቀፍ ፓኬጁን ያስወግዱ
+# ዓለም አቀፉን ፓኬጅ ያራግፉ
 npm uninstall -g omniroute
 
 # (አማራጭ) የውሂብ ማውጫውን ያስወግዱ
 rm -rf ~/.omniroute
 ```
 
-### pnpm ዓለም አቀፍ ጭነት
+### የpnpm ዓለም አቀፍ መጫኛ
 
 ```bash
 pnpm uninstall -g omniroute
@@ -62,39 +114,39 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# ኮንቴይነሩን ያቁሙ እና ያስወግዱ
+# ኮንቴይነሩን ያቁሙና ያስወግዱ
 docker stop omniroute
 docker rm omniroute
 
-# ቮልዩሙን ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
+# ቮሊዩሙን ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
 docker volume rm omniroute-data
 
 # (አማራጭ) ኢሜጁን ያስወግዱ
 docker rmi cheaperinference/omniroute:latest
-# የቆዩ ጭነቶች የርስቱን ስም ጎትተውታል፡-
+# የቆዩ መጫኛዎች የቀድሞውን ስም ይጠቀሙ ነበር፦
 docker rmi diegosouzapw/omniroute:latest
 ```
 
 ### Docker Compose
 
 ```bash
-# ኮንቴይነሮችን ያቁሙ እና ያስወግዱ
+# ኮንቴይነሮቹን ያቁሙና ያስወግዱ
 docker compose down
 
-# ቮልዩሞችንም ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
+# ቮሊዩሞችንም ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
 docker compose down -v
 ```
 
-### Electron የዴስክቶፕ መተግበሪያ
+### የElectron ዴስክቶፕ መተግበሪያ
 
 **Windows:**
 
 - `Settings → Apps → OmniRoute → Uninstall` ይክፈቱ
-- ወይም ከመጫኛ ማውጫው የNSIS ማራገፊያውን ያስኪዱ
+- ወይም ከመጫኛ ማውጫው ውስጥ ያለውን NSIS አራጋፊ ያስኪዱ
 
 **macOS:**
 
-- `OmniRoute.app`ን ከ`/Applications` ወደ መጣያ ይጎትቱ
+- `OmniRoute.app` ከ`/Applications` ወደ መጣያ ይጎትቱ
 - ውሂብን ያስወግዱ፦ `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
@@ -102,10 +154,10 @@ docker compose down -v
 - የAppImage ፋይሉን ያስወግዱ
 - ውሂብን ያስወግዱ፦ `rm -rf ~/.omniroute`
 
-### ከምንጭ ኮድ መጫን (git clone)
+### ከምንጭ መጫኛ (git clone)
 
 ```bash
-# በክሎን የተፈጠረውን ማውጫ ያስወግዱ
+# የተከለለውን ማውጫ ያስወግዱ
 rm -rf /path/to/omniroute
 
 # (አማራጭ) የውሂብ ማውጫውን ያስወግዱ

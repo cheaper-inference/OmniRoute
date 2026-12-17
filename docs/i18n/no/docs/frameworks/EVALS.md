@@ -4,25 +4,17 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Sist oppdatert:** 2026-06-28 — v3.8.40
+> **Kilde til sannhet:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute leveres med et generisk evalueringsrammeverk du kan bruke til å sammenligne rutingskonfigurasjoner, enkeltleverandører/-modeller eller de medfølgende «golden set»-testpakkene.
-Bruk det til å verifisere rutingsendringer, validere nye leverandører og kontrollere lanseringer
-før de sendes til produksjonstrafikk.
+OmniRoute leverer et generisk evalueringsrammeverk du kan bruke til å benchmarke rutingkonfigurasjoner, enkelt providers/models eller de medfølgende "golden set"-suitene. Bruk den til å verifisere rutingendringer, validere nye leverandører og gateutgivelser før du promoterer dem til produksjonstrafikk.
 
-Rammeverket er implementert som:
+Rammeverket implementeres som:
 
-- En ren kjører (`src/lib/evals/evalRunner.ts`) som registrerer innebygde testpakker
-  i minnet, evaluerer utdata mot forventede kriterier og sammenstiller
-  resultatkort.
-- Et persistenslag (`src/lib/db/evals.ts`) for egendefinerte (brukerdefinerte) testpakker
-  og historiske kjøringer i SQLite.
-- Et orkestreringslag (`src/lib/evals/runtime.ts`) som kjører hvert tilfelle
-  ved å sende reelle kall til `POST /v1/chat/completions`, registrerer svartid
-  og utdata, og lagrer kjøringen.
-- REST-endepunkter under `/api/evals/*` (kun administrasjonsautentisering).
-- En dashbordvisning under `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- En ren runner (`src/lib/evals/evalRunner.ts`) som registrerer innebygde suiter i minnet, evaluerer utdata mot forventede kriterier og samler målkort.
+- Et utholdenhetslag (`src/lib/db/evals.ts`) for tilpassede (brukerdefinerte) suiter og historiske kjøringer i SQLite.
+- Et orkestreringslag (`src/lib/evals/runtime.ts`) som utfører hver sak ved å sende ekte anrop til `POST /v1/chat/completions`, fanger opp ventetid og utganger og fortsetter kjøringen.
+- REST -endepunkter under `/api/evals/*` (kun management-auth).
+- En dashbordoverflate ved `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Begreper
 
@@ -183,16 +175,13 @@ Testtilfellene kjøres **sekvensielt**. Det finnes ingen innstilling for samtidi
 
 ## Dashbord
 
-Brukergrensesnittet finnes under `Dashbord → Bruk → Evalueringer`
-(`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Derfra kan du:
+UI bor på `Dashboard → Usage → Evals` (`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Derfra kan du:
 
-- Bla gjennom innebygde og egendefinerte suiter med forhåndsvisning av hvert testtilfelle.
-- Opprette, redigere og slette egendefinerte suiter med testtilfellebyggeren.
-- Velge et mål (suitens standardinnstillinger / modell / kombinasjon), eventuelt et
-  ekstra `compareTarget`, eventuelt en API-nøkkel, og deretter kjøre ved behov.
-- Inspisere kjøringshistorikk, bestått/ikke bestått per testtilfelle, responstid og registrerte resultater.
-- Se det løpende resultatkortet aggregert på tvers av den siste kjøringen for hvert
-  `(suite, target)`-omfang.
+- Bla gjennom innebygde og tilpassede suiter med forhåndsvisning fra sak til sak.
+- Create/edit/delete tilpassede suiter med saksbyggeren.
+- Velg et mål (suite standarder / modell / kombinasjon), eventuelt en andre `compareTarget`, eventuelt en API tast, og kjør deretter på forespørsel.
+- Inspiser kjørehistorikk, pass/fail per sak, latens og fangede utdata.
+- Se det rullende resultatkortet samlet over den siste kjøringen per `(suite, target)` omfang.
 
 ## Forholdet til RFC-en for automatisk vurdering
 
