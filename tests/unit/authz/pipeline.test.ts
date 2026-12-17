@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SignJWT } from "jose";
+import { SignJWT, decodeJwt } from "jose";
 import { NextRequest } from "next/server";
 import { seedDataDirFromTemplate } from "../../_setup/dbTemplate.ts";
 
@@ -711,6 +711,8 @@ test("runAuthzPipeline refreshes dashboard JWTs near expiry", async () => {
   const secret = new TextEncoder().encode(process.env.JWT_SECRET);
   const expiringToken = await new SignJWT({ authenticated: true })
     .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setJti(crypto.randomUUID())
     .setExpirationTime("1h")
     .sign(secret);
 
@@ -759,6 +761,9 @@ test("runAuthzPipeline keeps the passkey binding when it refreshes a dashboard J
   assert.ok(refreshed, "the near-expiry session is refreshed");
   const payload = await sessionToken.verifyDashboardSessionToken(refreshed, secret);
   assert.equal(payload?.passkeyId, "credRenew1");
+  // The refresh renews the same session (#18054): same id, same issue time.
+  assert.equal(payload?.jti, decodeJwt(expiringToken).jti);
+  assert.equal(payload?.iat, decodeJwt(expiringToken).iat);
 
   // Deleting the passkey must still end the session after a refresh.
   passkeysDb.deletePasskey("credRenew1");

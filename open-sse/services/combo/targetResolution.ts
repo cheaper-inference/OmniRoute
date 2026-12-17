@@ -77,6 +77,7 @@ import {
 } from "./providerWildcard.ts";
 import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
 import { reserveInflight } from "./quotaShareInflight.ts";
+import { preferSessionAccountTarget } from "./sessionAccountContinuity.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
 import {
   MAX_RR_COUNTERS,
@@ -489,6 +490,7 @@ async function orderByStrategy(
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
       familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
@@ -516,9 +518,7 @@ async function orderByStrategy(
     });
     if ("earlyResponse" in autoResult) return { earlyResponse: autoResult.earlyResponse };
     return {
-      orderedTargets: autoResult.orderedTargets,
-      autoUsedExplicitRouter: autoResult.autoUsedExplicitRouter,
-      familyRecoveryBudget: autoResult.familyRecoveryBudget,
+      ...autoResult,
       quotaShareRelease: null,
     };
   }
@@ -1048,6 +1048,11 @@ export async function resolveComboTargetPipeline(
       orderedTargets,
       parseAutoConfig(combo, orderedTargets).accountPreferences,
       continuity.sticky.stuck
+    );
+    orderedTargets = await preferSessionAccountTarget(
+      orderedTargets,
+      ordering.primaryTierKeys,
+      deps.relayOptions?.lookupSessionAffinityConnectionId
     );
   }
 

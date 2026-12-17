@@ -99,8 +99,11 @@ const P = await import("../../src/shared/constants/providers.ts");
 // #14308 adds three apikey/regional entries (Ashna, GapGPT, Hooshyar) (376 → 379).
 // The prov1b train adds EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877),
 // AssetFeed (#22281) and BharatCode (#22528) (379 → 384).
-// Yir adds one apikey/specialty-media entry (384 → 385).
-const APIKEY_PROVIDER_COUNT = 385;
+// Consolidating the duplicate Moonshot API entry under Kimi (#20090) leaves 383.
+// The prov2 train adds Obscurify (#18463), Pareto (#19238), Infomaniak (#19770),
+// IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
+// Yir adds one apikey/specialty-media entry (389 → 390).
+const APIKEY_PROVIDER_COUNT = 390;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

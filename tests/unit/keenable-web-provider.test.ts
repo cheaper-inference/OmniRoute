@@ -275,7 +275,7 @@ test("clamps max_results into 1..50", () => {
 test("maps a single include domain to site and time_range to published_after", () => {
   const req = buildKeenableSearchRequest(config, {
     ...params,
-    domainFilter: ["https://docs.python.org/3/"],
+    domainFilter: ["https://docs.python.org:8443/3/"],
     timeRange: "week",
   });
   const body = bodyOf(req.init);
@@ -390,8 +390,28 @@ test("enforces include and exclude domains on the results Keenable cannot filter
     "https://example.com/a",
   ]);
   assert.equal(run(["-excluded.org"]).totalResults, 4, "totalResults counts what is returned");
+  assert.equal(urlsOf(run(["not a domain"])).length, 0, "an invalid include matches no rows");
   assert.equal(urlsOf(run(undefined)).length, 6, "no filter keeps every row");
   assert.equal(urlsOf(run([])).length, 6);
+});
+
+test("matches a port-bearing result URL by host and drops every row for a malformed include", () => {
+  const rows = {
+    results: [
+      { title: "port", url: "https://docs.example.com:8443/guide" },
+      { title: "other port", url: "http://other.net:8080/x" },
+    ],
+  };
+  const run = (domainFilter?: string[]) =>
+    normalizeKeenableSearchResponse(rows, urlOnly, domainFilter);
+
+  assert.deepEqual(urlsOf(run(["example.com"])), ["https://docs.example.com:8443/guide"]);
+  assert.deepEqual(urlsOf(run(["https://example.com:8443/docs"])), [
+    "https://docs.example.com:8443/guide",
+  ]);
+  assert.deepEqual(urlsOf(run(["-example.com"])), ["http://other.net:8080/x"]);
+  assert.equal(urlsOf(run(["not a domain"])).length, 0, "a malformed include matches no rows");
+  assert.equal(urlsOf(run(["::::"])).length, 0, "a malformed include matches no rows");
 });
 
 // ── handleSearch pipeline ────────────────────────────────────────────────────

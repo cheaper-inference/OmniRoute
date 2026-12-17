@@ -23,7 +23,7 @@
  * never breaks when the account is offline / unauthenticated / token-expired.
  */
 
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 /**
  * Why the live catalog was not used: a code of the closed vocabulary, or an
@@ -330,7 +330,7 @@ function cacheKey(
     "anonymous";
   const authMethod = toNonEmptyString(psd.authMethod) || "unknown";
   const egress = toNonEmptyString(egressKey) || "";
-  return createHash("sha256").update(`kiro:${authMethod}:${seed}:${egress}`).digest("hex");
+  return opaqueTokenFingerprint(`kiro:${authMethod}:${seed}:${egress}`);
 }
 
 /** The models of one catalog page (`models`, or the older `availableModels`). */
