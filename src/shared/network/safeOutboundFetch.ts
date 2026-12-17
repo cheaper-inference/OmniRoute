@@ -70,6 +70,8 @@ export interface SafeOutboundFetchOptions extends RequestInit {
   pinDns?: boolean;
   /** Resolver used by the host check; tests inject a fake one. */
   dnsLookup?: DnsLookup;
+  /** Optional fetch implementation to delegate to when neither pinDns nor bypassProxyPatch applies. */
+  fetchFn?: typeof globalThis.fetch;
 }
 
 type SafeOutboundFetchPresetMap = {
@@ -488,6 +490,7 @@ function resolveFetchFn(
     bypassProxyPatch: boolean;
     allowRedirect: boolean;
     pinnedAddresses: readonly DnsLookupResult[] | null;
+    fetchFn?: typeof globalThis.fetch;
   }
 ): typeof fetch | undefined {
   if (options.pinnedAddresses?.length) {
@@ -497,7 +500,7 @@ function resolveFetchFn(
     }
     return createPinnedFetch(options.pinnedAddresses);
   }
-  if (!options.bypassProxyPatch) return undefined;
+  if (!options.bypassProxyPatch) return options.fetchFn;
   if (
     options.guard !== "none" &&
     (options.allowRedirect || !isIP(bareHostname(targetUrl.hostname)))
@@ -519,6 +522,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
     bypassProxyPatch = false,
     pinDns = false,
     dnsLookup,
+    fetchFn,
     signal,
     ...fetchOptions
   } = options;
@@ -572,6 +576,7 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
             bypassProxyPatch,
             allowRedirect,
             pinnedAddresses,
+            fetchFn,
           }),
         });
 

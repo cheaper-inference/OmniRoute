@@ -76,6 +76,7 @@ export function useKeyPolicyEditorModel(props: KeyPolicySixTabEditorProps) {
   return {
     ...inputs,
     permissionModels,
+    keyId: props.keyId,
     t,
     tc,
     activeTab,
