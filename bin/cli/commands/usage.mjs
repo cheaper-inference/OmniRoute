@@ -281,7 +281,7 @@ function readOpenCodeGoWindow(window, quota, now) {
   return [
     {
       window,
-      percentRemaining: remainingPercentage,
+      percentRemaining: Math.round(remainingPercentage * 10) / 10,
       resetAt: Number.isFinite(resetTime) ? new Date(resetTime).toISOString() : null,
     },
   ];

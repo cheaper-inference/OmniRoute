@@ -77,7 +77,7 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
       message: null,
     });
   seed(exhausted.id, {
-    session: { remainingPercentage: 63, resetAt: future, unlimited: false },
+    session: { remainingPercentage: (1 - 0.37126) * 100, resetAt: future, unlimited: false },
     weekly: { remainingPercentage: 0, resetAt: expired, unlimited: false },
     mcp_monthly: {
       remainingPercentage: 0,
@@ -181,7 +181,7 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
   assert.equal("subscriptionWindows" in unknown, false);
   assert.equal(known.resetAt, null);
   assert.deepEqual(known.subscriptionWindows, [
-    { window: "session", percentRemaining: 63, resetAt: future },
+    { window: "session", percentRemaining: 62.9, resetAt: future },
     { window: "mcp_monthly", percentRemaining: 0, resetAt: future },
   ]);
   assert.equal(
@@ -194,9 +194,11 @@ test("usage quota shows cached OpenCode Go subscription windows without replacin
   ]);
   const table = (await run("opencode-go", "table")).stdout;
   assert.match(table, /Cached Subscription Windows/);
+  assert.match(table, /session: 62\.9%/);
   assert.match(table, /mcp_monthly: 0%/);
   const csv = (await run("opencode-go", "csv")).stdout;
   assert.match(csv, /Cached Subscription Windows/);
+  assert.match(csv, /session: 62\.9%/);
   assert.match(csv, /mcp_monthly: 0%/);
   requests.length = 0;
 
