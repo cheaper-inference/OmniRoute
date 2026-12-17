@@ -379,6 +379,7 @@ import type {
   CompressionResult,
 } from "../services/compression/types.ts";
 import {
+  detectCachingContext,
   mustKeepAutomaticPrefixHistoryVerbatim,
   shouldPreserveCachedHistory,
   type CachingDetectionContext,
@@ -1842,18 +1843,19 @@ async function handleChatCoreInner({
         apiKeyInfo?.compressionEngines,
         compressionHeader
       );
+      const cacheCtx: CachingDetectionContext = {
+        provider,
+        targetFormat,
+        model: effectiveModel,
+        geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
+        connectionCacheOverride,
+      };
       const planBeforeOutputTransform = keyCompressionPlan ?? selectCompressionPlan(
         config,
         compressionComboKey,
         estimatedTokens,
         body as Record<string, unknown>,
-        {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        },
+        cacheCtx,
         namedCombos,
         compressionHeader
       );
@@ -1910,15 +1912,23 @@ async function handleChatCoreInner({
           if (selection.length > 0) {
             const { applyOutputStyles, resolveOutputStyleLanguage } =
               await import("../services/compression/outputStyles/apply.ts");
+            const { isCachingProvider, hasCacheControl } = detectCachingContext(body, cacheCtx);
+            const outputStyleOptions = {
+              autoClarity: config.cavemanOutputMode?.autoClarity,
+              cacheStableDecision: config.cavemanOutputMode?.cacheStableDecision === true,
+              preserveCachePrefix: isCachingProvider || hasCacheControl,
+              sourceFormat,
+            };
             const outputStyleLanguage = resolveOutputStyleLanguage(
               config.languageConfig,
-              body as Parameters<typeof resolveOutputStyleLanguage>[1]
+              body as Parameters<typeof resolveOutputStyleLanguage>[1],
+              outputStyleOptions
             );
             outputStyleResult = applyOutputStyles(
               body as Parameters<typeof applyOutputStyles>[0],
               selection,
               outputStyleLanguage,
-              { autoClarity: config.cavemanOutputMode?.autoClarity }
+              outputStyleOptions
             );
             if (outputStyleResult.applied) {
               body = outputStyleResult.body as typeof body;
@@ -1965,13 +1975,7 @@ async function handleChatCoreInner({
         compressionComboKey,
         estimatedTokens,
         compressionInputBody,
-        {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        },
+        cacheCtx,
         namedCombos,
         compressionHeader,
         {
@@ -2024,13 +2028,6 @@ async function handleChatCoreInner({
         // #3890: in a caching context, never compress the system prompt (cacheable prefix)
         // even if the operator disabled preserveSystemPrompt — honors the cache-aware flag
         // that compression planning can only partially apply via the mode string.
-        const cacheCtx: CachingDetectionContext = {
-          provider,
-          targetFormat,
-          model: effectiveModel,
-          geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
-          connectionCacheOverride,
-        };
         const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
         const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(
           compressionInputBody,

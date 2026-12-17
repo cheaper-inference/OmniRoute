@@ -569,38 +569,40 @@ single idempotency marker (`[OmniRoute Output Styles]`), so re-applying is a no-
 the resolved language (see Language selection below) has a translation, the localized
 instruction is injected instead of English.
 
-On a body with a non-empty `messages` array, the idempotency check runs before the
-content bypass: when the `[OmniRoute Output Styles]` marker is already in the top-level
-`system` field (a string or a content-block array) or in a system message with string
-content, the body is left unchanged as `already_applied` and no keyword check runs.
-Otherwise a content bypass (`shouldBypassCavemanOutputMode()` in
-`open-sse/services/compression/outputMode.ts`) checks the text of the last three
-messages, whatever their role, and skips the styles for the whole turn when that text
-matches its security, irreversible-action or clarification keywords, or an
-order-sensitive sequence: `first`, `then`, `after that`, `before`, `rollback` or
-`backup` followed within 240 characters by `delete`, `drop`, `migrate`, `deploy` or
-`release`. The bypass runs while the **Auto-Clarity Bypass** toggle
-(`cavemanOutputMode.autoClarity`, on by default) is on; turning the toggle off skips the
-keyword check.
+The idempotency check runs before the content bypass. If the `[OmniRoute Output Styles]`
+marker already appears in the top-level `system` field, a system message with string
+content, or the Responses `instructions` field for the corresponding request format,
+the body is left unchanged as `already_applied`.
+The **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default)
+checks human user text for security, irreversible-action, clarification or order-sensitive
+keywords. It skips assistant replies, tool output, and harness `<system-reminder>` segments
+inside user text. The original reminder text still reaches the model. By default the
+latest human text decides on every turn.
+With `cavemanOutputMode.cacheStableDecision` on (off by default; set it through
+`PUT /api/settings/compression`), a request whose target supports prompt caching or that
+carries a cache marker lets the first human prompt set the choice for the conversation.
+Later text prompts then keep the same system prefix and the style's existing safety
+boundaries. Turning off the toggle skips the keyword check. Requests carrying media still skip style injection to preserve multimodal grounding.
 
-When the bypass lets the turn through, `placeSystemInstruction()` (same file), which
-never creates a new `messages[0]`, places the block in the first of these it finds:
+When the bypass lets a turn with messages through, `placeSystemInstruction()` uses the
+first matching location:
 
 1. A leading system message with string content: the block is appended after its text.
 2. The top-level `system` field: the block is appended after the text of a string, or
    added as a new text block to a content-block array.
 3. The first later system message with string content: the block is appended after its
    text.
-4. None of the above: the block goes into a new system message at the end of `messages`.
+4. A cacheable Claude Messages request without a system prompt: the new top-level
+   `system` field keeps the block in the prompt prefix.
+5. A cacheable Chat Completions request without a system prompt: a new leading system
+   message keeps the block at the same position as messages are added.
+6. Other chat requests without a system prompt: append a trailing system message. Anthropic
+   forwarding puts the instruction in the top-level `system` field and keeps the first client turn.
 
-On a body without a `messages` array (or with an empty one), no content bypass runs and
-a top-level `system` field is not consulted. The block is appended after the text of a
-string `instructions` field, unless that field already contains the
-`[OmniRoute Output Styles]` marker, in which case the body is left unchanged as
-`already_applied`. When the body has no string `instructions` field but carries `input`
-(a string or an array), the block becomes `instructions`, replacing any non-string value
-that field held. A body with neither a string `instructions` field nor a string or array
-`input` is left unchanged and skipped as `no_messages`.
+For a Responses body, Auto-Clarity checks the `input` string or the human user turns in an
+`input` array. The block is appended to the `instructions` string, or becomes `instructions`
+if the body carries `input` and has no `instructions` string. A body with neither a string
+`instructions` field nor a string or array `input` is left unchanged and skipped as `no_messages`.
 
 #### How to enable
 
@@ -630,16 +632,15 @@ fr, it, ru, zh, ja, id and vi, so a request whose resolved language is `hu` gets
 English text where the legacy injector used its Hungarian one.
 
 Output-style language selection (`resolveOutputStyleLanguage()` in
-`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples the
-latest user message in the request's `messages` array that has text (string content, or
-the `text` of its content parts) and runs the Caveman engine's detector
-(`detectCompressionLanguage()`) on it. The detector returns `zh` for text with Han
+`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples human
+user text from `messages` or Responses `input` and runs the Caveman engine's language detector
+(`detectCompressionLanguage()`). It reads the latest text-bearing user prompt, or the
+first one on a cacheable request when `cavemanOutputMode.cacheStableDecision` is on. The detector returns `zh` for text with Han
 characters and no kana; otherwise it returns whichever of `it`, `pt-BR`, `es`, `de`,
 `fr`, `ru`, `ja`, `hu` and `id` has the most hint matches, and `en` when none match —
 text it cannot classify gets English, never `defaultLanguage`, and `vi` is never
-detected although the styles ship `vi` text. A Responses API body keeps its turns in
-`input`, which is not sampled, so it gets `defaultLanguage`, then English. When no user
-message in `messages` has text, or with `autoDetect` off, `defaultLanguage` applies,
+detected although the styles ship `vi` text. When the request has no human user text,
+or with `autoDetect` off, `defaultLanguage` applies,
 then English. With `languageConfig.enabled` off, the language is English — unless a
 compression combo applies to the request (a combo assigned to the request's routing
 combo, or the default compression combo chatCore falls back to for the built-in stacked

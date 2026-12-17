@@ -28,7 +28,7 @@ export function isToolResultBlock(value: unknown): boolean {
   );
 }
 
-export function extractTextContent(content: ChatMessageLike["content"]): string {
+export function extractTextContent(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
 
@@ -39,6 +39,51 @@ export function extractTextContent(content: ChatMessageLike["content"]): string 
     }
   }
   return textParts.join("\n");
+}
+
+export function getOutputStylePromptMessages(body: {
+  messages?: unknown;
+  input?: unknown;
+}): readonly unknown[] {
+  if (Array.isArray(body.messages) && body.messages.length > 0) return body.messages;
+  if (Array.isArray(body.input)) return body.input;
+  if (typeof body.input === "string") return [{ role: "user", content: body.input }];
+  return [];
+}
+
+const SYSTEM_REMINDER_OPEN = "<system-reminder>";
+const SYSTEM_REMINDER_CLOSE = "</system-reminder>";
+
+function stripSystemReminders(text: string): string {
+  const humanParts: string[] = [];
+  let cursor = 0;
+  for (;;) {
+    const opening = text.indexOf(SYSTEM_REMINDER_OPEN, cursor);
+    if (opening === -1) break;
+    const closing = text.indexOf(SYSTEM_REMINDER_CLOSE, opening + SYSTEM_REMINDER_OPEN.length);
+    if (closing === -1) break;
+    humanParts.push(text.slice(cursor, opening));
+    cursor = closing + SYSTEM_REMINDER_CLOSE.length;
+  }
+  if (cursor === 0) return text;
+  humanParts.push(text.slice(cursor));
+  return humanParts.join(" ");
+}
+
+export function findHumanUserText(messages: readonly unknown[], first = false): string {
+  for (let offset = 0; offset < messages.length; offset++) {
+    const message = messages[first ? offset : messages.length - 1 - offset];
+    if (!message || typeof message !== "object") continue;
+    const { role, type, content } = message as Record<string, unknown>;
+    if (role !== "user") continue;
+    if (type === "tool_result" || (typeof type === "string" && type.endsWith("_call_output"))) {
+      continue;
+    }
+    // Sample top-level human text only. Tool results and harness reminders stay in the request.
+    const text = stripSystemReminders(extractTextContent(content));
+    if (text.trim()) return text;
+  }
+  return "";
 }
 
 export function mapTextContent(

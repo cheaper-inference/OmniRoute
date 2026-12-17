@@ -233,6 +233,30 @@ describe("updateCompressionSettings", () => {
         autoClarity: false,
       });
     });
+
+    it("keeps a stored cacheStableDecision when a later write omits it", async () => {
+      try {
+        await updateCompressionSettings({
+          cavemanOutputMode: {
+            enabled: true,
+            intensity: "full",
+            autoClarity: true,
+            cacheStableDecision: true,
+          },
+        });
+        assert.deepEqual(await writeThenRead({ autoClarity: false }), {
+          enabled: true,
+          intensity: "full",
+          autoClarity: false,
+          cacheStableDecision: true,
+        });
+      } finally {
+        core
+          .getDbInstance()
+          .prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?")
+          .run("compression", "cavemanOutputMode");
+      }
+    });
   });
 
   it("updates defaultMode", async () => {
