@@ -698,7 +698,10 @@ test("a missing runtime key fails before tunnel-client startup with an actionabl
   assert.equal(startCalls, 0);
 });
 
-test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async () => {
+test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's failed exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const runtimeKey = "private-runtime-key-for-test";
   const child = mockTunnelChild();
   const started = ensureTunnelRuntimeReady(testTunnelConfig(runtimeKey), 100, {
