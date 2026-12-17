@@ -57,8 +57,9 @@ export function isAliyunFamilyProvider(provider: string | null | undefined): boo
  * Whether a denial from an Aliyun-family connection is an account-state 403
  * (real-name verification missing or Alibaba Cloud account not bound) rather
  * than a per-model access problem. Matches on the response text, not the HTTP
- * status — the call site in `./auth.ts::markAccountUnavailable()` only
- * forwards bodies it has already classified as 403s.
+ * status — the call site in `./auth.ts` forwards bodies from requests already
+ * classified as 403 or 402 per-model quota denials, so an account-state 403 is
+ * excluded from both lockout paths regardless of which status carried it.
  *
  * @param provider The provider identifier of the failing connection, if known.
  * @param errorText The provider error body or message to inspect.
