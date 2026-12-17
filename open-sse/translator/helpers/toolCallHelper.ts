@@ -569,6 +569,17 @@ function isEmptyToolResult(msg: ToolMessage): boolean {
   return msg.content === "" || msg.content === null || msg.content === undefined;
 }
 
+// A late real result takes the place of the empty one fixMissingToolResponses put next to the
+// call; two results for one call never go upstream.
+function replacePlaceholderResult(
+  kept: ToolMessage[],
+  keptAt: number | undefined,
+  repeat: ToolMessage
+): void {
+  if (keptAt === undefined || !isEmptyToolResult(kept[keptAt])) return;
+  if (!isEmptyToolResult(repeat)) kept[keptAt] = repeat;
+}
+
 // One answer slot per tool call seen so far, counted per id: a later call that reuses an id
 // opens a new slot, so only a repeated answer finds the slot already taken.
 function createAnswerSlots() {
@@ -631,12 +642,7 @@ export function stripOrphanedToolResults<T extends ToolCallBody>(body: T): T {
         filteredMessages.push(msg);
       } else {
         changed = true;
-        // A late real result takes the place of the empty one fixMissingToolResponses put next
-        // to the call; two results for one call never go upstream.
-        const placeholderAt = keptAt.get(id);
-        if (placeholderAt !== undefined && isEmptyToolResult(filteredMessages[placeholderAt])) {
-          if (!isEmptyToolResult(msg)) filteredMessages[placeholderAt] = msg;
-        }
+        replacePlaceholderResult(filteredMessages, keptAt.get(id), msg);
       }
       continue;
     }
