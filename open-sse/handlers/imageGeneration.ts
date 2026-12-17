@@ -98,10 +98,9 @@ import {
 } from "./imageGeneration/pollinationsAnonAuth.ts";
 import { fetchImageEndpoint } from "./imageGeneration/openAiImageFetch.ts";
 import {
-  appendNativeOpenAIEditOptions,
+  appendOpenAIEditFields,
   finishOpenAIEditMultipart,
   nativeOpenAIEditCount,
-  usesOpenAIEditResponseFormat,
 } from "./imageGeneration/openAIEditMultipart.ts";
 import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
 import type { ImageEditControls } from "./imageGeneration/editControls.ts";
@@ -1717,16 +1716,16 @@ export async function handleOpenAIImageEdit({
       )
     );
   };
-  if (controls.quality) appendField("quality", controls.quality);
-  if (controls.background) appendField("background", controls.background);
-  appendField("model", model);
-  appendField("prompt", prompt);
-  if (size) appendField("size", size);
-  if (responseFormat && usesOpenAIEditResponseFormat(nativeOpenAI, model)) {
-    appendField("response_format", responseFormat);
-  }
-  appendField("n", String(count));
-  if (nativeOpenAI && options) appendNativeOpenAIEditOptions(appendField, options);
+  appendOpenAIEditFields(appendField, {
+    controls,
+    model,
+    prompt,
+    size,
+    responseFormat,
+    count,
+    nativeOpenAI,
+    options,
+  });
   const multipartBody = finishOpenAIEditMultipart(
     partBuffers,
     boundary,

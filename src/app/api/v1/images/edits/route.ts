@@ -692,6 +692,31 @@ function prepareOpenAIComboEdit(
     : undefined;
 }
 
+/**
+ * Request-level combo rejections, checked before any target runs so they never fall back:
+ * a mask that no target honors, or a malformed client control on a target that forwards it.
+ */
+function rejectComboEditRequest(
+  ctx: ImageEditContext,
+  editTargets: EditComboTarget[],
+  maskFilteredTargets: EditComboTarget[]
+): Response | null {
+  if (ctx.hasMask && maskFilteredTargets.length === 0) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, GEMINI_EDIT_MASK_UNSUPPORTED_ERROR);
+  }
+  // A malformed client control must not become a target-local error and trigger fallback.
+  if (
+    "error" in ctx.controls &&
+    editTargets.some(
+      ({ providerConfig }) =>
+        usesOpenAIEditControls(providerConfig) || providerConfig?.format === "adobe-firefly-image"
+    )
+  ) {
+    return errorResponse(ctx.controls.status, ctx.controls.error);
+  }
+  return null;
+}
+
 async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
   const combo = await getComboByName(comboName);
   if (!combo) {
@@ -715,20 +740,8 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   if (scoped.rejection) return scoped.rejection;
 
   const maskFilteredTargets = maskHonoringEditTargets(scoped.targets, ctx.hasMask);
-  if (ctx.hasMask && maskFilteredTargets.length === 0) {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, GEMINI_EDIT_MASK_UNSUPPORTED_ERROR);
-  }
-
-  // A malformed client control must not become a target-local error and trigger fallback.
-  if (
-    "error" in ctx.controls &&
-    editTargets.some(
-      ({ providerConfig }) =>
-        usesOpenAIEditControls(providerConfig) || providerConfig?.format === "adobe-firefly-image"
-    )
-  ) {
-    return errorResponse(ctx.controls.status, ctx.controls.error);
-  }
+  const requestRejection = rejectComboEditRequest(ctx, editTargets, maskFilteredTargets);
+  if (requestRejection) return requestRejection;
 
   const orderedTargets = orderCapabilityTargets({
     comboName,
