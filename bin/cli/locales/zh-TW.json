@@ -1394,5 +1394,14 @@
     "verifyOk": "所有已安裝的套件均已驗證通過",
     "verifyFailed": "{count} 個套件驗證失敗",
     "noneInstalled": "未安裝可選套件"
+  },
+  "uninstall": {
+    "description": "卸載OmniRoute：停止PM2程序並刪除全域npm包",
+    "full": "將客戶端配置備份複製出來後，也要刪除資料目錄",
+    "yes": "不用詢問就用--full擦除資料目錄",
+    "needsYes": "--full刪除{dataDir}。使用--yes再次執行指令進行確認。",
+    "confirmFull": "刪除資料目錄{dataDir}？首先複製出客戶端配置備份。",
+    "cancelled": "卸載已取消。一切都沒有改變。",
+    "failed": "無法運行卸載程式： {reason}"
   }
 }

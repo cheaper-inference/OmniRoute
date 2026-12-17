@@ -151,6 +151,180 @@ test("chatCore resolves omitted and null Gemini settings to off and honors an ex
   assert.equal(execute.mock.callCount(), 3);
 });
 
+test("records provider-reported implicit cache evidence on direct Gemini and Vertex attempts", async (t) => {
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  const { VertexExecutor } = await import("../../open-sse/executors/vertex.ts");
+  const model = "gemini-4-neon";
+  const responseBody = {
+    candidates: [{ content: { role: "model", parts: [{ text: "OK" }] }, finishReason: "STOP" }],
+    usageMetadata: {
+      promptTokenCount: 6000,
+      candidatesTokenCount: 2,
+      totalTokenCount: 6002,
+      cachedContentTokenCount: 4096,
+    },
+  };
+  const execute = async ({ body, stream }: Parameters<DefaultExecutor["execute"]>[0]) => ({
+    response: new Response(
+      stream ? `data: ${JSON.stringify(responseBody)}\n\n` : JSON.stringify(responseBody),
+      { headers: { "Content-Type": stream ? "text/event-stream" : "application/json" } }
+    ),
+    url: "https://example.invalid/gemini-test",
+    headers: {},
+    transformedBody: body,
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected network access");
+  });
+  const direct = t.mock.method(DefaultExecutor.prototype, "execute", execute);
+  const vertex = t.mock.method(VertexExecutor.prototype, "execute", execute);
+
+  for (const [provider, stream] of [
+    ["gemini", false],
+    ["gemini", true],
+    ["vertex", false],
+    ["vertex", true],
+  ] as const) {
+    const correlationId = `implicit-cache-${provider}-${stream}`;
+    await t.test(correlationId, async () => {
+      const body = { model, messages: [{ role: "user", content: correlationId }], stream };
+      const result = await handleChatCore({
+        body,
+        modelInfo: { provider, model },
+        credentials: { apiKey: "fixture-key", projectId: "fixture-project" },
+        cachedSettings: { geminiPromptCacheMode: "implicit" },
+        correlationId,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
+        },
+      } as Parameters<typeof handleChatCore>[0]);
+      assert.equal(result.response.status, 200);
+      await result.response.text();
+      const row = await pollForCallLog(correlationId);
+      assert.ok(row, `call log row for ${correlationId}`);
+      const meta = getOmniRouteMeta(row.responseBody)?.geminiPromptCache;
+      assert.equal(meta?.mode, "implicit");
+      assert.equal(meta.evidence, "hit");
+      assert.deepEqual(meta.providerCounters, { cachedContentTokenCount: 4096 });
+    });
+  }
+  assert.equal(direct.mock.callCount(), 2);
+  assert.equal(vertex.mock.callCount(), 2);
+});
+
+test("compression cache receipts ignore markers stripped on the way to Gemini", async (t) => {
+  const { COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG, recordCompressionCacheStats } =
+    await import("../../open-sse/handlers/chatCore/compressionCacheStats.ts");
+  const { resolveChatCoreTargetFormat } =
+    await import("../../open-sse/handlers/chatCore/targetFormat.ts");
+  const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+  const { translateRequest } = await import("../../open-sse/translator/index.ts");
+  const rows = coreDb
+    .getDbInstance()
+    .prepare(
+      "SELECT model, cache_control_present, estimated_cache_hit, tokens_saved_compression, tokens_saved_caching FROM compression_cache_stats WHERE provider = ? ORDER BY rowid"
+    );
+  const cases = [
+    ["gemini", "gemini-4-neon", FORMATS.GEMINI, "automatic"],
+    ["vertex", "models/gemini-4-neon", FORMATS.GEMINI, "automatic"],
+    ["vertex", "publishers/anthropic/models/claude-sonnet-4-6", FORMATS.CLAUDE, "explicit"],
+    ["openai", "gpt-4o", FORMATS.OPENAI, "automatic"],
+    ["bedrock", "anthropic.claude-fable-5-2", FORMATS.OPENAI, "explicit"],
+    ["bedrock", "anthropic.claude-fable-5-2", FORMATS.OPENAI, "strip"],
+  ] as const;
+  for (const [provider, model, target, policy] of cases) {
+    const connectionCacheOverride =
+      policy === "strip" ? { cacheControlPassthrough: "strip" as const } : null;
+    const { targetFormat } = resolveChatCoreTargetFormat({
+      provider,
+      resolvedModel: model,
+      apiFormat: undefined,
+      sourceFormat: FORMATS.CLAUDE,
+      customModelTargetFormat: undefined,
+      providerSpecificData: undefined,
+    });
+    assert.equal(targetFormat, target);
+    for (const automaticEstimate of [false, true]) {
+      for (const marker of [false, true]) {
+        await t.test(
+          `${provider}/${model} (${policy}), estimate ${automaticEstimate}, marker ${marker}`,
+          async () => {
+            const before = rows.all(provider).length;
+            const compressionInputBody = {
+              system: [
+                {
+                  type: "text",
+                  text: "Summarize the file.",
+                  ...(marker ? { cache_control: { type: "ephemeral" } } : {}),
+                },
+              ],
+              messages: [{ role: "user", content: [{ type: "text", text: "Read the file." }] }],
+              max_tokens: 128,
+            };
+            const translated = translateRequest(
+              FORMATS.CLAUDE,
+              targetFormat,
+              model,
+              structuredClone(compressionInputBody),
+              false,
+              connectionCacheOverride
+                ? { providerSpecificData: { cache: connectionCacheOverride } }
+                : null,
+              provider,
+              null,
+              { preserveCacheControl: true }
+            );
+            // Anthropic translation may add its own breakpoints to marker-free requests.
+            if (marker || targetFormat !== FORMATS.CLAUDE) {
+              assert.equal(
+                JSON.stringify(translated).includes('"cache_control"'),
+                marker && policy === "explicit"
+              );
+            }
+            recordCompressionCacheStats({
+              compressionInputBody,
+              provider,
+              targetFormat,
+              effectiveModel: model,
+              mode: "lite",
+              stats: { originalTokens: 200, compressedTokens: 100 },
+              geminiPromptCacheMode: "implicit",
+              connectionCacheOverride,
+              isFeatureFlagEnabled: (key) =>
+                key === COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG && automaticEstimate,
+            });
+            const deadline = Date.now() + CALL_LOG_SETTLE_TIMEOUT_MS;
+            let receipts = rows.all(provider).slice(before);
+            while (!receipts.length && Date.now() < deadline) {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              receipts = rows.all(provider).slice(before);
+            }
+            assert.deepEqual(
+              receipts.map((receipt) => ({ ...receipt })),
+              [
+                {
+                  model,
+                  cache_control_present: Number(marker),
+                  estimated_cache_hit: Number(
+                    (policy === "explicit" && marker) ||
+                      (policy === "automatic" && automaticEstimate)
+                  ),
+                  tokens_saved_compression: 100,
+                  tokens_saved_caching: 0,
+                },
+              ]
+            );
+          }
+        );
+      }
+    }
+  }
+});
+
 test("persists a call log row with the mapped fields (default cacheSource=upstream)", async () => {
   const id = "attempt-basic-1";
   persistAttemptLogs(
@@ -198,6 +372,120 @@ test("cacheSource 'semantic' is preserved", async () => {
   const row = await pollForCallLog(id);
   assert.ok(row);
   assert.equal(row.cacheSource, "semantic");
+});
+
+test("Vertex cache metadata follows the resolved model independently of the project ID", async (t) => {
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  const { VertexExecutor } = await import("../../open-sse/executors/vertex.ts");
+  const { getVertexModelTransport, getVertexModelTargetFormat, normalizeVertexModelId } =
+    await import("../../open-sse/config/vertexModels.ts");
+  const { detectCachingContext } =
+    await import("../../open-sse/services/compression/cachingAware.ts");
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected network access");
+  });
+  t.mock.method(VertexExecutor.prototype, "execute", async ({ body, model }) => {
+    const transport = getVertexModelTransport(model);
+    const payload =
+      transport === "gemini"
+        ? {
+            candidates: [
+              { content: { role: "model", parts: [{ text: "OK" }] }, finishReason: "STOP" },
+            ],
+            usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 2, totalTokenCount: 14 },
+          }
+        : transport === "anthropic"
+          ? {
+              id: "fixture-claude",
+              type: "message",
+              role: "assistant",
+              content: [{ type: "text", text: "OK" }],
+              stop_reason: "end_turn",
+              usage: { input_tokens: 12, output_tokens: 2 },
+            }
+          : {
+              id: "fixture-mistral",
+              object: "chat.completion",
+              choices: [
+                { index: 0, message: { role: "assistant", content: "OK" }, finish_reason: "stop" },
+              ],
+              usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 },
+            };
+    return {
+      response: Response.json(payload),
+      url: "https://example.invalid/vertex-test",
+      headers: {},
+      transformedBody: body,
+    };
+  });
+
+  for (const [name, resource, eligible] of [
+    [
+      "prefixed-project",
+      "projects/gemini-prod/locations/europe-west4/publishers/mistralai/models/mistral-large",
+      false,
+    ],
+    [
+      "plain-project",
+      "projects/my-project/locations/europe-west4/publishers/mistralai/models/mistral-large",
+      false,
+    ],
+    [
+      "gemini-resource",
+      "projects/my-project/locations/europe-west4/publishers/google/models/gemini-4-neon",
+      true,
+    ],
+    ["gemini-short-resource", "models/gemini-4-neon", true],
+    [
+      "claude-resource",
+      "projects/gemini-prod/locations/europe-west4/publishers/anthropic/models/claude-sonnet-4-6",
+      false,
+    ],
+    ["bare-partner", "mistral-large", false],
+  ] as const) {
+    await t.test(name, async () => {
+      const requested = `vertex/${resource}`;
+      const modelInfo = await getModelInfo(requested);
+      assert.equal(modelInfo.provider, "vertex");
+      assert.equal(modelInfo.model, resource);
+      assert.equal(
+        getVertexModelTransport(modelInfo.model),
+        eligible ? "gemini" : name === "claude-resource" ? "anthropic" : "mistral"
+      );
+      if (eligible) assert.equal(normalizeVertexModelId(modelInfo.model), "gemini-4-neon");
+      const body = { model: requested, messages: [{ role: "user", content: name }], stream: false };
+      const correlationId = `vertex-cache-resource-${name}`;
+      const result = await handleChatCore({
+        body,
+        modelInfo,
+        credentials: { apiKey: "fixture-credential", projectId: "fixture-project" },
+        cachedSettings: { geminiPromptCacheMode: "implicit" },
+        correlationId,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: "application/json" }),
+        },
+      } as Parameters<typeof handleChatCore>[0]);
+      assert.equal(result.response.status, 200, await result.response.text());
+      const row = await pollForCallLog(correlationId);
+      assert.ok(row);
+      assert.equal(
+        getOmniRouteMeta(row.responseBody)?.geminiPromptCache?.mode,
+        eligible ? "implicit" : undefined
+      );
+      const cacheContext = detectCachingContext(body, {
+        provider: "vertex",
+        model: modelInfo.model,
+        targetFormat: getVertexModelTargetFormat(modelInfo.model) ?? "gemini",
+        geminiPromptCacheMode: "implicit",
+      });
+      assert.equal(cacheContext.usesAutomaticPrefixCaching, eligible);
+      assert.equal(cacheContext.isCachingProvider, eligible || name === "claude-resource");
+    });
+  }
 });
 
 test("persists bounded Gemini cache evidence under request and response _omniroute metadata", async () => {

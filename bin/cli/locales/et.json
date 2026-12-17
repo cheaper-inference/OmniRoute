@@ -1394,5 +1394,14 @@
     "verifyOk": "kõik installitud pakid on kontrollitud",
     "verifyFailed": "{count} paki(t) ei läbinud kontrolli",
     "noneInstalled": "valikulisi pakke ei ole installitud"
+  },
+  "uninstall": {
+    "description": "Desinstallige OmniRoute: peatage PM2 -protsess ja eemaldage globaalne npm-pakett",
+    "full": "Kustutage ka andmekataloog pärast kliendi konfiguratsiooni varukoopiate sealt kopeerimist",
+    "yes": "Kustutage andmekataloog --full ilma küsimata",
+    "needsYes": "--full kustutab {dataDir}. Kinnitamiseks käivitage käsk uuesti --yes ga.",
+    "confirmFull": "Kas kustutada andmekataloog {dataDir}? Esmalt kopeeritakse välja kliendi konfiguratsiooni varukoopiad.",
+    "cancelled": "Desinstallimine tühistati. Midagi ei muudetud.",
+    "failed": "Desinstallerit ei õnnestunud käivitada: {reason}"
   }
 }

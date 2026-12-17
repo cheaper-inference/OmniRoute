@@ -109,6 +109,29 @@ test("an English sentence shared by eight or more locales and gone from en.json 
   );
 });
 
+test("today's English words in another order are a translation, not stale English", () => {
+  const ghe = {
+    key: "oauthModal.gheUrlLabel",
+    enValue: "GitHub Enterprise URL",
+    sharedLocales: 12,
+  };
+  assert.equal(
+    classifyWrongText({ ...ghe, value: "URL GitHub Enterprise" }),
+    null,
+    "fr, pl, ru and nine more put the noun first: a real translation"
+  );
+  assert.equal(
+    classifyWrongText({
+      key: "home.showAll",
+      value: "Show The Full Dashboard",
+      enValue: "Show the full dashboard",
+      sharedLocales: 8,
+    }),
+    "stale-english",
+    "the same words in the same order, only recased, are still English"
+  );
+});
+
 test("findWrongText counts per locale, lists the keys for the wave and skips the allowlist", () => {
   const en = flattenLeaves({
     providers: { perModelQuotaLabel: "Per-Model Quota", cmd: "Install the CLI tool now" },
@@ -181,6 +204,24 @@ test("the check warns and exits 0 by default, fails only with --strict, and says
   const ok = runWrongTextCheck({ enFlat: en, localeFlats: clean, strict: true });
   assert.equal(ok.exitCode, 0);
   assert.match(ok.lines.join("\n"), /OK — no wrong text in 1 locale/);
+});
+
+test("a --locale the catalogs do not have is an error, never a clean verdict", () => {
+  const en = flattenLeaves({ providers: { perModelQuotaLabel: "Per-Model Quota" } });
+  const flats = new Map([
+    ["pt-BR", flattenLeaves({ providers: { perModelQuotaLabel: "Per Model Quota Label" } })],
+  ]);
+  const typo = runWrongTextCheck({ enFlat: en, localeFlats: flats, strict: true, only: ["pt_BR"] });
+  assert.equal(typo.exitCode, 2);
+  assert.match(typo.lines.join("\n"), /ERROR .*pt_BR/);
+  assert.doesNotMatch(typo.lines.join("\n"), /OK/);
+
+  const empty = runWrongTextCheck({ enFlat: en, localeFlats: flats, only: [] });
+  assert.equal(empty.exitCode, 2);
+
+  const known = runWrongTextCheck({ enFlat: en, localeFlats: flats, only: ["pt-BR"] });
+  assert.equal(known.exitCode, 0);
+  assert.match(known.lines.join("\n"), /WARN pt-BR: 1 wrong text/);
 });
 
 test("formatWrongTextAdvisory is one line for the ratio gate, and null on a clean catalog", () => {
@@ -292,7 +333,10 @@ test("--json carries the totals, the entries and the keys; the allowlist is skip
     assert.equal(run.code, 0);
     const json = JSON.parse(run.out.join("\n"));
     assert.deepEqual(json.kinds, ["humanized-key", "raw-key", "stale-english"]);
-    assert.equal(json.totals.total, 3);
+    // The report covers the selected locale only, like the verdict: pt-BR's cell is not counted.
+    assert.equal(json.totals.total, 2);
+    assert.equal(json.totals.locales, 1);
+    assert.deepEqual(json.keys["providers.perModelQuotaLabel"].locales, ["da"]);
     assert.deepEqual(Object.keys(json.locales), ["da"]);
     assert.deepEqual(json.locales.da.entries[0], {
       key: "common.accountId",
@@ -311,4 +355,39 @@ test("listWrongTextKeys drops a key none of the selected locales carries", () =>
   const result = findWrongText(en, new Map([["da", flattenLeaves({ a: { someKey: "someKey" } })]]));
   assert.deepEqual(listWrongTextKeys(result), ["a.someKey\traw-key\t1\tda"]);
   assert.deepEqual(listWrongTextKeys(result, ["pt-BR"]), []);
+});
+
+test("listWrongTextKeys reports only the kinds found in the selected locales", () => {
+  const en = flattenLeaves({ common: { accountId: "Account ID" } });
+  const result = findWrongText(
+    en,
+    new Map([
+      ["da", flattenLeaves({ common: { accountId: "accountId" } })],
+      ["fr", flattenLeaves({ common: { accountId: "Account Id" } })],
+    ])
+  );
+  assert.deepEqual(listWrongTextKeys(result), [
+    "common.accountId\traw-key,humanized-key\t2\tda,fr",
+  ]);
+  assert.deepEqual(listWrongTextKeys(result, ["da"]), ["common.accountId\traw-key\t1\tda"]);
+  assert.deepEqual(listWrongTextKeys(result, ["fr"]), ["common.accountId\thumanized-key\t1\tfr"]);
+});
+
+test("the command rejects a --locale without a catalog in every output mode", async () => {
+  const root = makeRoot();
+  try {
+    for (const args of [
+      ["--strict", "--locale=pt_BR"],
+      ["--locale=ko"],
+      ["--list", "--locale=xx"],
+      ["--json", "--locale=xx"],
+    ]) {
+      const run = await runMain(root, ...args);
+      assert.equal(run.code, 2, args.join(" "));
+      assert.deepEqual(run.out, [], args.join(" "));
+      assert.match(run.err.join("\n"), /ERROR/, args.join(" "));
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

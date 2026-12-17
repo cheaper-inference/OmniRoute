@@ -33,6 +33,7 @@ import {
   cleanJSONSchemaForAntigravity,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   isAntigravityEffortTierSelectionEnabled,
@@ -821,7 +822,10 @@ function openaiToGeminiBase(
   result.contents = normalizeGeminiToolCallIds(result.contents);
 
   // Convert tools
-  const bodyTools = body.tools as Array<Record<string, unknown>> | undefined;
+  const bodyTools = filterAllowedTools(
+    body.tools as Array<Record<string, unknown>> | undefined,
+    body.tool_choice
+  );
   // One `$ref` expansion budget for every schema of this request (tools + response).
   const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(bodyTools, {
@@ -865,7 +869,9 @@ function openaiToGeminiBase(
       result.tools.push({ googleSearch: {} });
     }
     if (result.tools.some((tool) => (tool.functionDeclarations?.length ?? 0) > 0)) {
-      const functionCallingConfig = convertOpenAIToolChoiceToGemini(body.tool_choice);
+      const functionCallingConfig = convertOpenAIToolChoiceToGemini(
+        resolveAllowedToolsChoice(body.tool_choice)
+      );
       // The forced name must match the DECLARED (sanitized) name or Gemini rejects
       // the config, so map it through the table buildGeminiTools filled above. A
       // name that matches no declared tool is left as the client sent it.

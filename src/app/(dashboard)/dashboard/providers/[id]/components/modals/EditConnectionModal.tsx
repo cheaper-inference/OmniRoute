@@ -327,12 +327,9 @@ export default function EditConnectionModal({
         : apiKeyOptional
           ? t("apiKeyOptionalHint")
           : t("leaveBlankKeepCurrentApiKey")));
-  // Modal-open form initialization from the loaded connection — applied as a
-  // render-phase adjustment guarded by the previously initialized connection
-  // (react.dev "adjusting state when a prop changes") instead of the former
-  // synchronous-setState effect. Remounting the 30+ field form per connection
-  // id stays out of scope (#11251 follow-up, #9985); closing clears the marker
-  // so the next open re-initializes again.
+  const initialPriority = connection?.priority || 1;
+  // Reset the draft during render when the connection or provider changes. Closing
+  // clears the marker so reopening resets the form without remounting (#11251, #9985).
   const [initializedFor, setInitializedFor] = useState<{
     connection: EditConnectionModalConnection;
     providerId: string;
@@ -372,7 +369,7 @@ export default function EditConnectionModal({
           : "";
       setFormData({
         name: connection.name || "",
-        priority: connection.priority || 1,
+        priority: initialPriority,
         maxConcurrent:
           connection.maxConcurrent !== null && connection.maxConcurrent !== undefined
             ? String(connection.maxConcurrent)
@@ -624,6 +621,15 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
@@ -637,7 +643,10 @@ export default function EditConnectionModal({
       }
       const updates: any = {
         name: formData.name,
-        priority: formData.priority,
+        // A new API key can still show its insertion priority after the server renumbered it.
+        ...(connectionAuthType !== "apikey" || formData.priority !== initialPriority
+          ? { priority: formData.priority }
+          : {}),
         maxConcurrent: parsedMaxConcurrent,
         // Empty field = "follow the global default" → send undefined so the
         // stored per-connection override is cleared; 0 = explicit opt-out.
@@ -727,6 +736,12 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,
