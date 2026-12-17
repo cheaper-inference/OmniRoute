@@ -118,6 +118,27 @@ test("an edit is charged for every image it returns", async () => {
   assert.equal(costRules.getDailyTotal(key.id), 0.06);
 });
 
+test("a built-in OpenAI edit returns its cost and draws the API key's budget down", async () => {
+  await updatePricing({ openai: { "gpt-image-1": { output_cost_per_image: 0.04 } } } as never);
+  await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "openai-test",
+    apiKey: "sk-openai-test-18676",
+    isActive: true,
+    testStatus: "active",
+  });
+  const key = await budgetedKey();
+  stubOpenRouter();
+
+  const response = await imageEditRoute.POST(editRequest(key.key, "openai/gpt-image-1"));
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("x-omniroute-cost-status"), "known");
+  assert.equal(Number(response.headers.get("x-omniroute-response-cost")), 0.04);
+  assert.equal(costRules.getDailyTotal(key.id), 0.04);
+});
+
 test("a failed edit is not charged", async () => {
   const key = await budgetedKey();
   globalThis.fetch = (async () =>

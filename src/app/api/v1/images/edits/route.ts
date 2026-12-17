@@ -928,7 +928,9 @@ async function postHandler(request: Request, _context?: unknown) {
       editAccounting(accounting, providerConfig.id, parsed.model, null)
     );
     if (result instanceof Response) return result;
-    if (result.success) return jsonResponse(result.data);
+    if (result.success) {
+      return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
+    }
     return jsonResponse(
       toJsonErrorPayload(result.error, "Image edit provider error"),
       result.status
