@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b449",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b449-b788034ecdbe",
-    "candidateSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-    "baseSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
-    "treeSha": "6a4e956f171a3b02c9a0d6a90164810918431d0b",
-    "prs": [
-      {
-        "n": 23176,
-        "head": "0c4064e54e333be4323f178e62451cfcf0c5246a",
-        "title": "test(i18n): find the cache embedding label in whichever catalog provides it",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T13:55:13Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T13:59:04.865Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+      "ref": "omni-queue/release-v3.8.56/b449-b788034ecdbe",
+      "status": "green",
+      "startedAt": "2026-12-17T13:59:04.865Z",
+      "signatures": []
+    },
     {
       "baseSha": "42c31637221c37df8d37cc691b189b0a09ec1d77",
       "ref": "omni-queue/release-v3.8.56/b448-42c31637221c",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-17T11:03:11.091Z",
       "signatures": []
-    },
-    {
-      "baseSha": "45a4b78621777ef5ca352bd0012d689bc6cc42e8",
-      "ref": "omni-queue/release-v3.8.56/b438-45a4b7862177",
-      "status": "green",
-      "startedAt": "2026-12-17T10:57:27.688Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,42 +81,13 @@
   "counters": {
     "batchSeq": 449,
     "ciRuns": 326,
-    "landedPrs": 758,
-    "landedBatches": 300,
+    "landedPrs": 759,
+    "landedBatches": 301,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T17:36:01.484Z",
-      "type": "batch-started",
-      "batchId": "b403",
-      "prs": [
-        23022,
-        23006
-      ],
-      "sha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
-      "detail": "2 PR(s) on 6d83ccf0d7f9; window 10; stacked on b402, compared with b4991eaa5676",
-      "labeledAt": {
-        "23006": "2026-12-16T17:31:48Z",
-        "23022": "2026-12-16T17:29:43Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49860766543"
-    },
-    {
-      "at": "2026-12-16T17:52:10.708Z",
-      "type": "checks-green",
-      "batchId": "b402",
-      "prs": [
-        23077,
-        23008
-      ],
-      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
-    },
     {
       "at": "2026-12-16T17:52:36.392Z",
       "type": "land-blessed",
@@ -2906,9 +2856,30 @@
       ],
       "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50074711335"
+    },
+    {
+      "at": "2026-12-17T14:23:03.568Z",
+      "type": "land-blessed",
+      "batchId": "b449",
+      "prs": [
+        23176
+      ],
+      "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50074711335"
+    },
+    {
+      "at": "2026-12-17T14:23:07.337Z",
+      "type": "landed",
+      "batchId": "b449",
+      "prs": [
+        23176
+      ],
+      "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50074711335"
     }
   ],
-  "updatedAt": "2026-12-17T14:23:00.733Z",
+  "updatedAt": "2026-12-17T14:23:16.095Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2918,10 +2889,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T14:16:29.562Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T14:23:00.733Z"
   }
 }
