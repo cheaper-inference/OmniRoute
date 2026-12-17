@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b451",
+    "batchId": "b452",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b451-5e9c2e49c8e4",
-    "candidateSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
-    "baseSha": "f824da42d8001569b55403128d0133dad27265cb",
-    "treeSha": "89bc0482d508129f40ec35e21f3612f7659fb0cb",
+    "candidateRef": "omni-queue/release-v3.8.56/b452-c2dd0e3a94ba",
+    "candidateSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
+    "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+    "treeSha": "9d79a7679947e4c8e06ca9145f9a0acfbac27cd9",
     "prs": [
+      {
+        "n": 23186,
+        "head": "79263f1b3ede913f85df5a6ca2ca574bae6a0143",
+        "title": "fix(ci): require write access to trigger the Claude workflow",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T15:22:59Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T15:37:19.667Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b788034ecdbeefcbc608dfb75b184b337c85db48",
+    "chainPrs": [
+      {
+        "n": 23178,
+        "head": "e5e1238e824f4ad6c2d4c46ccf266cb2cb506ddb",
+        "title": "fix(proxy): pin relay test targets, use Cloudflare Worker secret binding, and diagnose 401/403 probe failures",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T15:11:41Z"
+      },
       {
         "n": 23152,
         "head": "26e14cf719e10cf3d3022e2e6d6de8073388a698",
@@ -31,24 +52,16 @@
         "author": "shafqatevo",
         "labeledAt": "2026-12-17T15:16:36Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T15:19:09.881Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-    "chainPrs": [
-      {
-        "n": 23178,
-        "head": "e5e1238e824f4ad6c2d4c46ccf266cb2cb506ddb",
-        "title": "fix(proxy): pin relay test targets, use Cloudflare Worker secret binding, and diagnose 401/403 probe failures",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-17T15:11:41Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "ref": "omni-queue/release-v3.8.56/b451-5e9c2e49c8e4",
+      "status": "green",
+      "startedAt": "2026-12-17T15:19:09.881Z",
+      "signatures": []
+    },
     {
       "baseSha": "f824da42d8001569b55403128d0133dad27265cb",
       "ref": "omni-queue/release-v3.8.56/b450-f824da42d800",
@@ -111,68 +124,21 @@
       "status": "green",
       "startedAt": "2026-12-17T12:18:04.072Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "ref": "omni-queue/release-v3.8.56/b440-1810f2bf5738",
-      "status": "green",
-      "startedAt": "2026-12-17T11:21:17.355Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 452,
-    "ciRuns": 329,
-    "landedPrs": 760,
-    "landedBatches": 302,
+    "batchSeq": 453,
+    "ciRuns": 330,
+    "landedPrs": 763,
+    "landedBatches": 303,
     "redBatches": 32,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T18:16:52.873Z",
-      "type": "checks-green",
-      "batchId": "b404",
-      "prs": [
-        23010,
-        23030,
-        23020,
-        23050
-      ],
-      "sha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49869676776"
-    },
-    {
-      "at": "2026-12-16T18:17:24.546Z",
-      "type": "land-blessed",
-      "batchId": "b404",
-      "prs": [
-        23010,
-        23030,
-        23020,
-        23050
-      ],
-      "sha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49869676776"
-    },
-    {
-      "at": "2026-12-16T18:17:28.180Z",
-      "type": "landed",
-      "batchId": "b404",
-      "prs": [
-        23010,
-        23030,
-        23020,
-        23050
-      ],
-      "sha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49869676776"
-    },
     {
       "at": "2026-12-16T18:18:20.643Z",
       "type": "batch-started",
@@ -2922,9 +2888,50 @@
       ],
       "sha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50092057740"
+    },
+    {
+      "at": "2026-12-17T15:44:38.070Z",
+      "type": "land-blessed",
+      "batchId": "b451",
+      "prs": [
+        23152,
+        23159,
+        23139
+      ],
+      "sha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50092057740"
+    },
+    {
+      "at": "2026-12-17T15:44:42.634Z",
+      "type": "landed",
+      "batchId": "b451",
+      "prs": [
+        23152,
+        23159,
+        23139
+      ],
+      "sha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50092057740"
+    },
+    {
+      "at": "2026-12-17T15:45:31.654Z",
+      "type": "batch-started",
+      "batchId": "b453",
+      "prs": [
+        23189
+      ],
+      "sha": "0a1894c7aaf5d8a77b55067d61d8cb9c8b799921",
+      "detail": "1 PR(s) on c2dd0e3a94ba; window 9; stacked on b452, compared with b788034ecdbe",
+      "labeledAt": {
+        "23189": "2026-12-17T15:38:40Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50092057740"
     }
   ],
-  "updatedAt": "2026-12-17T15:44:35.462Z",
+  "updatedAt": "2026-12-17T15:45:33.228Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2935,22 +2942,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T15:36:43.848Z",
+  "lastFullReadAt": "2026-12-17T15:44:57.002Z",
   "stack": [
     {
-      "batchId": "b452",
-      "candidateRef": "omni-queue/release-v3.8.56/b452-c2dd0e3a94ba",
-      "candidateSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
-      "baseSha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
+      "batchId": "b453",
+      "candidateRef": "omni-queue/release-v3.8.56/b453-0a1894c7aaf5",
+      "candidateSha": "0a1894c7aaf5d8a77b55067d61d8cb9c8b799921",
+      "baseSha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
       "compareSha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-      "treeSha": "9d79a7679947e4c8e06ca9145f9a0acfbac27cd9",
+      "treeSha": "062ddc925fa4d1d77789cad65994c31c466bdef4",
       "prs": [
         {
-          "n": 23186,
-          "head": "79263f1b3ede913f85df5a6ca2ca574bae6a0143",
-          "title": "fix(ci): require write access to trigger the Claude workflow",
+          "n": 23189,
+          "head": "f07bdbdd5c6d14e1eee7b22813d0f48d828beadd",
+          "title": "fix(ci): waive sensitive-content findings only on the head the queue approved",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-17T15:22:59Z"
+          "labeledAt": "2026-12-17T15:38:40Z"
         }
       ],
       "chainPrs": [
@@ -2981,14 +2988,17 @@
           "title": "fix(translator): keep a requested max effort for muse-code/muse-ember models",
           "author": "shafqatevo",
           "labeledAt": "2026-12-17T15:16:36Z"
+        },
+        {
+          "n": 23186,
+          "head": "79263f1b3ede913f85df5a6ca2ca574bae6a0143",
+          "title": "fix(ci): require write access to trigger the Claude workflow",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T15:22:59Z"
         }
       ],
-      "startedAt": "2026-12-17T15:37:19.667Z",
+      "startedAt": "2026-12-17T15:45:27.150Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T15:44:35.462Z"
-  }
+  ]
 }
