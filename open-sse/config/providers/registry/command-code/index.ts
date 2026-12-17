@@ -13,7 +13,7 @@ export const command_codeProvider: RegistryEntry = {
   executor: "command-code",
   baseUrl: "https://api.commandcode.ai",
   // Chat uses the documented /provider/v1/chat/completions (OpenAI-format)
-  // endpoint — NOT the CLI-only /alpha/generate endpoint, which Command Code
+  // endpoint — NOT the CLI-only /v1/generate endpoint, which Command Code
   // version-gates and proxy-blocks for external callers (#10265). Discovery
   // already targets the sibling /provider/v1/models endpoint.
   chatPath: "/provider/v1/chat/completions",

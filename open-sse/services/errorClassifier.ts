@@ -307,6 +307,12 @@ const CHINESE_ALLOWLIST_REFUSAL_PATTERN =
 // restriction, so it does not match.
 const ENGLISH_ALLOWLIST_REFUSAL_PATTERNS = [
   /\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,20}\b(?:only|are (?:the )?only)\b|\b(?:only|just)\b[^.!?\n,;:，；：]{0,40}\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,12}\b(?:accepted|allowed|permitted|supported)\b|\b(?:only|just)\b[^.!?\n,;:，；：]{0,40}\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,20}\b(?:are|is)\s+(?:the\s+)?(?:only|accepted|allowed|permitted|supported)\b/i,
+  //
+  // Same restriction with the verb in front of the noun ("this site only
+  // supports the latest official clients"): the qualifier still has to be a
+  // support verb, so the imperative advice "Only use the official client."
+  // stays outside, as above.
+  /\b(?:only|just)\s+(?:supports?|allows?|accepts?|permits?)\b[^.!?\n]{0,40}\bofficial (?:coding )?(?:cli|client)s?\b/i,
   /\bclient\s+allowlist\b/i,
 ];
 
@@ -411,6 +417,36 @@ function isClientAllowlistRefusal(bodyStr: string): boolean {
   // cooldown, and the cue shapes below are account-scoped enough that a warning
   // about callers does not trip them.
   return !hasAccountPenalty(bodyStr);
+}
+
+// #22914: a paid plan scoped to the vendor's own harness words the refusal as a
+// harness restriction, not as a client list ("The $1 Go plan can only be used in
+// the Command Code harness ..."). No "official client" noun appears, so the
+// relay patterns above do not match it, and the credential behind it is healthy.
+// Kept narrow (bounded window + the noun `harness`) so ordinary prose about a
+// harness never matches, and an account penalty still wins as elsewhere.
+const PLAN_HARNESS_REFUSAL_PATTERNS = [
+  /\bcan only be used in the\b[^\n]{0,80}\bharness\b/i,
+  /\bonly be used in\b[^\n]{0,80}\bharness\b/i,
+  /\bgo plan can only be used\b/i,
+];
+
+function hasPlanHarnessRefusal(bodyStr: string): boolean {
+  if (hasAccountPenalty(bodyStr)) return false;
+  const text = normaliseBody(bodyStr);
+  return PLAN_HARNESS_REFUSAL_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/**
+ * Refusal aimed at the caller's client identity or plan scope rather than at the
+ * credential (#22785 relay allowlists, #22914 command-code Go plan). Exported for
+ * the chatCore leaf, which parks the connection for a cooldown instead of letting
+ * routing re-select it on every request.
+ */
+export function isClientNotAllowedRefusal(errorText: string): boolean {
+  const text = String(errorText || "");
+  if (!text) return false;
+  return isClientAllowlistRefusal(text) || hasPlanHarnessRefusal(text);
 }
 
 function isGeoBlockEligibleProvider(provider?: string | null): boolean {
@@ -854,6 +890,13 @@ export function classifyProviderError(
     // and the short-circuit below.
     const isApiKeyProvider = !!provider && getProviderCategory(provider) === "apikey";
     if (isApiKeyProvider && isClientAllowlistRefusal(bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // #22914: plan-scoped harness refusals are provider-agnostic — the
+    // wording names the plan, not a relay, and the credential is healthy.
+    // Recorded as a route error; the chatCore leaf parks the connection.
+    if (hasPlanHarnessRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 

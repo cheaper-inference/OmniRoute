@@ -333,6 +333,8 @@ if (typeof _connectionFailureSweep === "object" && "unref" in _connectionFailure
 // and should NOT be retried after token refresh.
 export const ACCOUNT_DEACTIVATED_SIGNALS = [
   "account_deactivated",
+  "user account is not active",
+  "user_inactive",
   "account has been deactivated",
   "account has been disabled",
   "your account has been suspended",
