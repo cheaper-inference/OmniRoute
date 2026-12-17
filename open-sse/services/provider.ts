@@ -105,11 +105,18 @@ function buildAnthropicCompatibleUrl(baseUrl) {
   return `${normalized}/messages`;
 }
 
+export function isOllamaChatEndpoint(path: string): boolean {
+  return path === "/v1/api/chat" || path === "/api/chat";
+}
+
 // Detect request format from endpoint first when the route is known.
 // This avoids ambiguous bodies like OpenAI /chat/completions requests that also
 // contain max_tokens or Claude model names.
 export function detectFormatFromEndpoint(body, endpointPath = "") {
   const path = String(endpointPath || "");
+
+  // Ollama chat is normalized to OpenAI before dispatch, including when max_tokens is set.
+  if (isOllamaChatEndpoint(path)) return "openai";
 
   if (/\/responses(?=\/|$)/i.test(path) || /^responses(?=\/|$)/i.test(path)) {
     return "openai-responses";

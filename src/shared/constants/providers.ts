@@ -104,6 +104,8 @@ export function supportsDeviceCodeLogin(providerId: unknown): boolean {
  * this compatibility map.
  */
 export const PROVIDER_CONNECTION_FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   alibaba: ["alibaba-cn"],
   "kimi-coding": ["kimi-coding-apikey"],
   xai: ["xai-oauth", "xao"],
@@ -170,6 +172,16 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "therouter",
   "hostinger",
   "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
   "crazyrouter",
   "dreamprompting",
   "rewind",
@@ -189,6 +201,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "aigc2d",
   "aicoming-top",
   "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -259,6 +273,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "atlascloud",
   "llmtr",
   "martllm",
+  "cheapaimodel",
+  "iteracompute",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -298,7 +314,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
 
 // Local / Self-Hosted Providers
 
@@ -494,6 +510,7 @@ function getOrCreateIdToAlias(): Record<string, string> {
 }
 
 export function getProviderById(id: string) {
+  if (id === "moonshot") id = "kimi";
   return (
     (NOAUTH_PROVIDERS as Record<string, any>)[id] ??
     (OAUTH_PROVIDERS as Record<string, any>)[id] ??
@@ -571,6 +588,7 @@ function getOrCreateProviderByKey(): Map<string, AiProviderDefinition> {
 }
 
 export function getProviderByAlias(alias: string): AiProviderDefinition | null {
+  if (alias === "moonshot") alias = "kimi";
   return getOrCreateProviderByKey().get(alias) ?? null;
 }
 

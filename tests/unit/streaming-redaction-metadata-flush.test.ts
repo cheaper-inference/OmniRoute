@@ -979,3 +979,71 @@ test("frames held behind unresolved metadata are bounded by the deferral limit",
   });
   await assert.rejects(consumed, /buffer limit exceeded/);
 });
+
+test(
+  "Claude: completed usage on message_start does not hold the first text delta",
+  { timeout: 3000 },
+  async () => {
+    const { createCredentialSseTransform } =
+      await import("../../src/lib/streamingCredentialTransform.ts");
+    const claude = (obj: Typed) => `event: ${obj.type}\n` + frame(obj);
+    const transform = createCredentialSseTransform() as TransformStream<Uint8Array, Uint8Array>;
+    const reader = transform.readable.getReader();
+    const writer = transform.writable.getWriter();
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const prefix = [
+      claude({
+        type: "message_start",
+        message: {
+          id: "msg_1",
+          type: "message",
+          role: "assistant",
+          content: [],
+          usage: { inference_geo: "us" },
+        },
+      }),
+      claude({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }),
+      claude({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text: "an early answer ".repeat(80) },
+      }),
+    ].join("");
+    let received = "";
+    const pending = writer.write(encoder.encode(prefix));
+    void pending.catch(() => {});
+    const deadline = AbortSignal.timeout(1500);
+    try {
+      while (
+        !sseEvents(received).some((e) =>
+          String(at(e.json, "delta.text")).includes("an early answer")
+        )
+      ) {
+        const item = await Promise.race([
+          reader.read(),
+          new Promise<never>((_, reject) => {
+            if (deadline.aborted) reject(new Error("answer was held before message_stop"));
+            else
+              deadline.addEventListener(
+                "abort",
+                () => reject(new Error("answer was held before message_stop")),
+                { once: true }
+              );
+          }),
+        ]);
+        assert.equal(item.done, false);
+        received += decoder.decode(item.value, { stream: true });
+      }
+      assert.equal(
+        at(
+          sseEvents(received).find((e) => e.event === "message_start")?.json,
+          "message.usage.inference_geo"
+        ),
+        "us"
+      );
+    } finally {
+      await Promise.allSettled([reader.cancel(), pending, writer.closed]);
+    }
+  }
+);

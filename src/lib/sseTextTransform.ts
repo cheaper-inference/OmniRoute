@@ -275,7 +275,10 @@ export function classifyField(
   if (FIXED_CATEGORY_MAP[key]) {
     return FIXED_CATEGORY_MAP[key];
   }
-  if (key === "text" && parentKey === "reasoning_details") {
+  if (
+    parentKey === "reasoning_details" &&
+    (key === "text" || key === "summary" || key === "content")
+  ) {
     return "reasoning";
   }
   if (key === "data" && parentKey === "reasoning_details") {
@@ -291,6 +294,26 @@ export function classifyField(
     return null;
   }
   return "content";
+}
+
+// A top-level reasoning alias and a detail may be interleaved. Give summary fields
+// independent masking windows without delaying subsequent answer frames.
+function reasoningDetailLane(
+  compositeKey: string,
+  parent: string,
+  key: string,
+  index: unknown,
+  root: { choices?: unknown }
+): string {
+  if (
+    parent !== "reasoning_details" ||
+    !Array.isArray(root.choices) ||
+    (key !== "summary" && key !== "content")
+  ) {
+    return compositeKey;
+  }
+  const id = typeof index === "number" && Number.isSafeInteger(index) && index >= 0 ? index : "";
+  return `${compositeKey}:detail:${id}:${key}`;
 }
 
 /** The complete encrypted reasoning record is protocol state, including unknown extensions. */
@@ -485,14 +508,8 @@ function sanitizeAnswerString(
       : value;
     return true;
   }
-  obj[key] = deps.processor(
-    value,
-    field,
-    deps.isStopSignal,
-    compositeKey,
-    deps.isSnapshot,
-    fieldName
-  );
+  const lane = reasoningDetailLane(compositeKey, parentKey, key, obj.index, deps.root);
+  obj[key] = deps.processor(value, field, deps.isStopSignal, lane, deps.isSnapshot, fieldName);
   return true;
 }
 
@@ -704,8 +721,16 @@ export function createSseTextTransform(
             location: EnvelopeLocation
           ): void => {
             metadataTouched = true;
-            if (hold) hold.redact(holder, key, childPath, json, frame);
-            else if (
+            if (hold) {
+              // Claude owns message.usage on message_start. Its later metering updates
+              // use the top-level usage path, so nothing can continue these values.
+              const initialClaudeUsage =
+                json.type === "message_start" && childPath.startsWith("message/usage/");
+              hold.redact(holder, key, childPath, json, {
+                ...frame,
+                snapshot: frame.snapshot || initialClaudeUsage,
+              });
+            } else if (
               IN_PLACE_METADATA_KEYS.has(key) ||
               classifyField(key, parentKey, location) !== null
             )

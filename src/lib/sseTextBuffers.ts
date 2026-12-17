@@ -15,6 +15,23 @@ export interface TextBufferStore {
 
 type Choice = { index?: number; delta: Record<string, unknown> };
 
+/** Keep the end of a summary in the same detail, never in the answer or delta.reasoning. */
+function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["delta"]): void {
+  const details: Array<Record<string, unknown>> = [];
+  for (const [key, buffers] of store.takeAll()) {
+    if (!buffers.reasoning || !key.startsWith(`${index}_0:detail:`)) continue;
+    const [, , recordIndex, field] = key.split(":");
+    const detail: Record<string, unknown> = {
+      type: "reasoning.summary",
+      [field]: buffers.reasoning,
+    };
+    if (recordIndex !== "") detail.index = Number(recordIndex);
+    details.push(detail);
+    buffers.reasoning = "";
+  }
+  if (details.length) delta.reasoning_details = details;
+}
+
 function drainChoice(store: TextBufferStore, choice: Choice): void {
   const choiceIndex = choice.index ?? 0;
   const buffers = store.get(`${choiceIndex}_0`);
@@ -30,6 +47,7 @@ function drainChoice(store: TextBufferStore, choice: Choice): void {
     buf.toolArgs = "";
   }
   if (calls.length) choice.delta.tool_calls = calls;
+  drainDetailTails(store, choiceIndex, choice.delta);
 }
 
 /** Emit only held-back tails, never a previously emitted delta or finish/usage frame. */
