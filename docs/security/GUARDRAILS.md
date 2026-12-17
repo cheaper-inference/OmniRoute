@@ -34,6 +34,7 @@ The registry auto-loads these guardrails in priority order on import
 | `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
 | `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `8`      | `inbound-tool-guard` | `tool`        | `inboundToolGuard/guardrail.ts` |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
 | `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |

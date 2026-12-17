@@ -159,6 +159,8 @@ import {
   isOpenAIResponsesStoreEnabled,
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
+import { sealInboundScope, withInboundGuardScope } from "@/lib/guardrails/inboundToolGuard/mode";
+import { resolveWorkspaceHint } from "@/lib/guardrails/inboundToolGuard/workspace";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
@@ -942,6 +944,16 @@ async function handleAdmittedChat(
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
   telemetry.endPhase();
 
+  // Guardrail inputs resolve once here and are reused by the pre-call pass below. Sealing happens
+  // before the previous_response_id reconstruction prepends stored history, so the request scope
+  // describes the body the client actually sent rather than a reconstructed conversation.
+  const disabledGuardrails = resolveDisabledGuardrails({
+    apiKeyInfo: (apiKeyInfo ?? null) as any,
+    body,
+    headers: request.headers,
+  });
+  sealInboundScope(disabledGuardrails, () => resolveWorkspaceHint(body, request.headers));
+
   // OmniRoute-native `previous_response_id` continuation: reconstruct the
   // full input server-side before ANY downstream validation/translation
   // sees this request, so everything after this point (message-shape
@@ -1037,12 +1049,8 @@ async function handleAdmittedChat(
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
-    apiKeyInfo: apiKeyInfo as any,
-    disabledGuardrails: resolveDisabledGuardrails({
-      apiKeyInfo: (apiKeyInfo ?? null) as any,
-      body,
-      headers: request.headers,
-    }),
+    apiKeyInfo: (apiKeyInfo ?? null) as any,
+    disabledGuardrails,
     endpoint: new URL(request.url).pathname,
     headers: request.headers,
     log,
@@ -1750,6 +1758,23 @@ async function handleAdmittedChat(
   );
 }
 
+/**
+ * The inbound guard's protocol label, taken from the request path alone so the request scope exists
+ * before any body is parsed. Body-derived format detection stays downstream's job.
+ */
+function inboundGuardFormat(request: { url?: unknown } | null | undefined): "chat" | "responses" | "anthropic" {
+  const url = typeof request?.url === "string" ? request.url : "";
+  let detected = "openai";
+  try {
+    detected = detectFormatFromUrl({}, url);
+  } catch {
+    // An unparseable URL keeps the chat default; the route itself rejects it later.
+  }
+  if (detected === FORMATS.OPENAI_RESPONSES) return "responses";
+  if (detected === FORMATS.CLAUDE) return "anthropic";
+  return "chat";
+}
+
 // One turn-execution ownership scope per client request (#18716): every account retry, rotation
 // and combo leg of this request re-enters chatCore under it and reuses the turn slot the request
 // already holds instead of 409ing itself. A scope per dispatch would not span those attempts.
@@ -1758,7 +1783,12 @@ async function handleAdmittedChat(
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
     runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
+      runWithTurnExecutionOwnership(() =>
+        withInboundGuardScope(
+          { pipeline: "native", format: inboundGuardFormat(args[0]) },
+          () => handleChatImplementation(...args)
+        )
+      )
     )
 );
 

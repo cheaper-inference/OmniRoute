@@ -278,6 +278,8 @@ const nextConfig = {
       // tiktoken is server-externalized below so Node selects its CommonJS entry.
       // That entry reads the tokenizer WASM beside itself at runtime.
       "./node_modules/tiktoken/tiktoken_bg.wasm",
+      "./node_modules/web-tree-sitter/web-tree-sitter.wasm",
+      "./node_modules/tree-sitter-bash/tree-sitter-bash.wasm",
     ],
   },
   outputFileTracingExcludes: {
@@ -330,6 +332,9 @@ const nextConfig = {
     // require at runtime, where node_modules/tiktoken/tiktoken_bg.wasm
     // resolves normally.
     "tiktoken",
+    // The server loads both parser assets from disk at runtime; trace them above.
+    "web-tree-sitter",
+    "tree-sitter-bash",
     // sqlite-vec ships a native vec0.so loaded at runtime via createRequire().
     // Turbopack otherwise tries to bundle the .so and fails with "Unknown module
     // type"; externalizing it keeps the require at runtime (like better-sqlite3).

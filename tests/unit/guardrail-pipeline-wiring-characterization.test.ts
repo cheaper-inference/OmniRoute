@@ -41,6 +41,25 @@ function filesMatching(pattern: RegExp) {
   return SOURCE_FILES.filter((file) => pattern.test(read(file))).sort();
 }
 
+/**
+ * The argument text of the first `callee(` call, found by balancing parentheses. Proves a call sits
+ * where the contract puts it even when the nesting between them may legitimately change.
+ */
+function callBody(source: string, callee: string): string {
+  const start = source.indexOf(`${callee}(`);
+  if (start < 0) return "";
+  let depth = 0;
+  for (let index = start + callee.length; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === "(") depth += 1;
+    else if (character === ")") {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  return "";
+}
+
 function indexOrFail(source: string, needle: string, from = 0) {
   const index = source.indexOf(needle, from);
   assert.notEqual(index, -1, `expected to find \`${needle}\``);
@@ -111,16 +130,23 @@ test("image, embeddings and audio routes never reach the guardrail registry", ()
 
 test("chat.ts feeds the pre-call pass all disable channels and maps a block to HTTP 400", () => {
   const chat = read("src/sse/handlers/chat.ts");
+  // One resolution feeds both the request scope and the hook context.
+  assert.equal(chat.match(/resolveDisabledGuardrails\(\{/g)?.length, 1);
+  const resolve = indexOrFail(chat, "const disabledGuardrails = resolveDisabledGuardrails({");
+  assert.match(
+    chat.slice(resolve, resolve + 400),
+    /apiKeyInfo:[^}]*body,\s*headers: request\.headers,\s*\}\)/
+  );
+  assert.match(chat.slice(resolve, resolve + 400), /sealInboundScope\(disabledGuardrails,/);
   const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {");
   const window = chat.slice(call, call + 1500);
-  assert.match(
-    window,
-    /resolveDisabledGuardrails\(\{\s*apiKeyInfo:[^}]*body,\s*headers: request\.headers,\s*\}\)/
-  );
+  assert.match(window, /disabledGuardrails,/);
   assert.match(window, /stream: body\?\.stream === true/);
   assert.match(window, /if \(preCallGuardrails\.blocked\)[\s\S]*HTTP_STATUS\.BAD_REQUEST/);
   // The guarded payload replaces the request body for everything downstream.
   assert.match(window, /body = preCallGuardrails\.payload;/);
+  // The scope is sealed from the original request before the pre-call pass, where masking starts.
+  assert.ok(resolve < call);
 });
 
 test("post-call runs only on the non-streaming branch of handleChatCore", () => {
@@ -219,17 +245,42 @@ test("characterization: the vision-bridge describe call uses undici fetch, bypas
 
 // ─── 6. Reversible PII vault scope (design 2026-11-08, #18017 wiring) ───────────────────
 
+test("the vault nesting check rejects a dispatch left outside the vault", () => {
+  // The shape the count-only assertion used to accept.
+  const outside = "handleChat = (args) => { runWithRequestTokenVault(() => new Response(null)); return handleChatImplementation(args); };";
+  const block = callBody(outside, "runWithRequestTokenVault");
+  assert.match(block, /new Response/);
+  assert.doesNotMatch(block, /handleChatImplementation\(/);
+  // And the shape it must accept.
+  const inside = "handleChat = (args) => runWithRequestTokenVault(() => handleChatImplementation(args));";
+  assert.match(callBody(inside, "runWithRequestTokenVault"), /handleChatImplementation\(/);
+});
+
 test("handleChat opens one PII vault scope per client request and hands it to the pre-call pass", () => {
   const chat = read("src/sse/handlers/chat.ts");
   assert.match(
     chat,
-    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*\(\.\.\.args: Parameters<typeof handleChatImplementation>\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);/
+        /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*\(\.\.\.args: Parameters<typeof handleChatImplementation>\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) =>\s*withInboundGuardScope\(\s*\{ pipeline: "native", format: inboundGuardFormat\(args\[0\]\) },\s*\(\) => handleChatImplementation\(\.\.\.args\)\s*\)\s*\)\s*\)\s*\);/
   );
   // The public export only adds the version header around that single scope (KEA-10840).
   assert.match(
     chat,
     /export async function handleChat\(\.\.\.args: Parameters<typeof handleChatWithAdmission>\) \{\s*return withOmniRouteVersionHeader\(await handleChatWithAdmission\(\.\.\.args\)\);\s*\}/
   );
+  const definition = chat.slice(
+    indexOrFail(chat, "const handleChatWithAdmission ="),
+    indexOrFail(chat, "function readEmptyStreamSiblingRecoveryFlag")
+  );
+  // Exactly one vault scope and one inbound-guard scope per client request; nesting may change, the
+  // count may not.
+  assert.equal(definition.match(/runWithRequestTokenVault\(/g)?.length, 1);
+  assert.equal(definition.match(/withInboundGuardScope\(/g)?.length, 1);
+  // Counting names alone would accept a vault call wrapped around an empty Response with the real
+  // dispatch left outside it, so the dispatch has to sit inside the vault's own argument block.
+  const vaultBlock = callBody(definition, "runWithRequestTokenVault");
+  assert.ok(vaultBlock.length > 0, "runWithRequestTokenVault call body not found");
+  assert.match(vaultBlock, /handleChatImplementation\(/);
+  assert.match(vaultBlock, /withInboundGuardScope\(/);
   const call = indexOrFail(chat, "guardrailRegistry.runPreCallHooks(body, {");
   assert.match(
     chat.slice(call, call + 1500),

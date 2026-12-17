@@ -3,12 +3,13 @@
  * decomposition, #3501).
  *
  * Extracted from handleChatCore's non-streaming success path: assemble the context object passed to
- * `guardrailRegistry.runPostCallHooks`. Pure value builder — no side effects, no early-returns. The
+ * `guardrailRegistry.runPostCallHooks`. Only the server selects the inbound mode. The
  * `disabledGuardrails` field is resolved via `resolveDisabledGuardrails` (injectable for tests).
  * Preserves the previous field mapping and constants while narrowing values from
  * the untyped request boundary to the public guardrail contract.
  */
 import {
+  nativeInboundMode,
   resolveDisabledGuardrails as defaultResolveDisabled,
   type GuardrailContext,
 } from "@/lib/guardrails";
@@ -41,13 +42,12 @@ export function buildPostCallGuardrailContext(
 ): GuardrailContext {
   const headers = (args.clientRawRequest?.headers as HeadersLike) ?? null;
   const apiKeyInfo = optionalRecord(args.apiKeyInfo);
+  const disabledGuardrails = resolveDisabledGuardrails({ apiKeyInfo, body: args.body, headers });
   return {
     apiKeyInfo,
-    disabledGuardrails: resolveDisabledGuardrails({
-      apiKeyInfo,
-      body: args.body,
-      headers,
-    }),
+    disabledGuardrails,
+    inboundGuardPipeline: "native",
+    inboundGuardMode: nativeInboundMode(disabledGuardrails),
     endpoint: optionalString(args.clientRawRequest?.endpoint),
     headers,
     log: args.log,
