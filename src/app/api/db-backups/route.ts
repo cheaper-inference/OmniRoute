@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   listDbBackups,
   restoreDbBackup,
-  backupDbFileAwaited,
+  backupDbFile,
   cleanupDbBackups,
   getDbBackupMaxFiles,
   setDbBackupMaxFiles,
@@ -61,8 +61,7 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    // Wait for the copy: `created: true` must mean a whole backup file exists.
-    const result = await backupDbFileAwaited("manual", { mandatory: true });
+    const result = backupDbFile("manual");
     if (!result) {
       return NextResponse.json({ message: "No changes since last backup (throttled)" });
     }
