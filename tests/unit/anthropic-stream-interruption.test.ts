@@ -45,12 +45,12 @@ async function readRemaining(reader: ReadableStreamDefaultReader<Uint8Array>): P
   return wire + decoder.decode();
 }
 
+// Anthropic's streaming contract: `event: error` is terminal. Nothing follows it, in
+// particular no `message_stop`, which would make the failed turn read as a finished message.
 function assertAnthropicEnding(wire: string, type: string, message: string) {
   const error = { type: "error", error: { type, message } };
-  assert.equal(
-    wire,
-    `event: error\ndata: ${JSON.stringify(error)}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n`
-  );
+  assert.equal(wire, `event: error\ndata: ${JSON.stringify(error)}\n\n`);
+  assert.ok(!wire.includes("message_stop"), `no message_stop after the error: ${wire}`);
 }
 
 function socketReset(code: string) {

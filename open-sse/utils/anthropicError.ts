@@ -180,6 +180,77 @@ function errorResponse(
 
 const MAX_INSPECTED_BODY_BYTES = 16 * 1024 * 1024;
 
+/** True when the response passes through untouched: a stream, 1xx or 3xx. */
+function isPassThrough(response: Response, contentType: string): boolean {
+  if (contentType.includes("text/event-stream")) return true;
+  if (response.status < 200) return true;
+  return response.status >= 300 && response.status < 400;
+}
+
+/** A body-less response: an error status still gets an Anthropic error body. */
+function bodylessResponse(response: Response): Response {
+  if (response.status < 400) return response;
+  return errorResponse(
+    response,
+    response.status,
+    toAnthropicErrorPayload(null, response.status),
+    null
+  );
+}
+
+/** status >= 400: the body in the Anthropic error shape, status and headers kept. */
+function errorStatusResponse(response: Response, text: string, parsed: unknown): Response {
+  if (isAnthropicErrorPayload(parsed)) {
+    return new Response(text, { status: response.status, headers: response.headers });
+  }
+  const raw = parsed === undefined ? text : parsed;
+  return errorResponse(
+    response,
+    response.status,
+    toAnthropicErrorPayload(raw, response.status),
+    retryAfterFromBody(parsed)
+  );
+}
+
+function badGateway(response: Response, message: string): Response {
+  return errorResponse(response, 502, toAnthropicErrorPayload(message, 502), null);
+}
+
+/** A 2xx `type: "message"`: kept unless it has no content array or is empty with no stop. */
+function messageResponse(
+  response: Response,
+  text: string,
+  parsed: Record<string, unknown>
+): Response {
+  // A message with no content array is not a Message either.
+  if (!Array.isArray(parsed.content)) {
+    return badGateway(response, "Upstream returned a Message without content");
+  }
+  const stopReason = typeof parsed.stop_reason === "string" ? parsed.stop_reason : "";
+  if (parsed.content.length === 0 && !stopReason) {
+    return badGateway(response, "Upstream returned an empty response with no stop reason");
+  }
+  return new Response(text, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/** A 2xx body: a Message stays, anything else is an error with an honest status. */
+function successStatusResponse(response: Response, text: string, parsed: unknown): Response {
+  if (!isRecord(parsed)) {
+    return badGateway(response, "Upstream returned a body that is not a Message");
+  }
+  if (parsed.type === "message") return messageResponse(response, text, parsed);
+  const payload = toAnthropicErrorPayload(parsed, 502);
+  const status =
+    parsed.type === "error" || isRecord(parsed.error)
+      ? statusForAnthropicErrorType(payload.error.type)
+      : 502;
+  return errorResponse(response, status, payload, retryAfterFromBody(parsed));
+}
+
 /**
  * Make a `/v1/messages` response honest. Streams are returned untouched (their status is
  * already decided and the in-band frames are built by `buildAnthropicErrorEvent`).
@@ -192,74 +263,15 @@ const MAX_INSPECTED_BODY_BYTES = 16 * 1024 * 1024;
  */
 export async function toAnthropicErrorResponse(response: Response): Promise<Response> {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
-  if (contentType.includes("text/event-stream")) return response;
-  if (response.status < 200) return response;
-  if (response.status >= 300 && response.status < 400) return response;
-  if (!response.body) {
-    if (response.status >= 400) {
-      return errorResponse(
-        response,
-        response.status,
-        toAnthropicErrorPayload(null, response.status),
-        null
-      );
-    }
-    return response;
-  }
+  if (isPassThrough(response, contentType)) return response;
+  if (!response.body) return bodylessResponse(response);
 
   const declaredLength = Number(response.headers.get("content-length") || 0);
   if (response.status < 400 && declaredLength > MAX_INSPECTED_BODY_BYTES) return response;
 
   const text = await response.text();
   const parsed = parseJson(text);
-
-  if (response.status >= 400) {
-    if (isAnthropicErrorPayload(parsed)) {
-      return new Response(text, { status: response.status, headers: response.headers });
-    }
-    const raw = parsed === undefined ? text : parsed;
-    return errorResponse(
-      response,
-      response.status,
-      toAnthropicErrorPayload(raw, response.status),
-      retryAfterFromBody(parsed)
-    );
-  }
-
-  // 2xx
-  if (!isRecord(parsed)) {
-    const payload = toAnthropicErrorPayload("Upstream returned a body that is not a Message", 502);
-    return errorResponse(response, 502, payload, null);
-  }
-  if (parsed.type === "message" && Array.isArray(parsed.content)) {
-    const stopReason = typeof parsed.stop_reason === "string" ? parsed.stop_reason : "";
-    if (parsed.content.length === 0 && !stopReason) {
-      return errorResponse(
-        response,
-        502,
-        toAnthropicErrorPayload("Upstream returned an empty response with no stop reason", 502),
-        null
-      );
-    }
-    return new Response(text, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
-  }
-  if (parsed.type === "message") {
-    // A message with no content array is not a Message either.
-    return errorResponse(
-      response,
-      502,
-      toAnthropicErrorPayload("Upstream returned a Message without content", 502),
-      null
-    );
-  }
-  const payload = toAnthropicErrorPayload(parsed, 502);
-  const status =
-    parsed.type === "error" || isRecord(parsed.error)
-      ? statusForAnthropicErrorType(payload.error.type)
-      : 502;
-  return errorResponse(response, status, payload, retryAfterFromBody(parsed));
+  return response.status >= 400
+    ? errorStatusResponse(response, text, parsed)
+    : successStatusResponse(response, text, parsed);
 }
