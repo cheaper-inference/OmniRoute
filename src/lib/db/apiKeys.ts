@@ -14,6 +14,8 @@ import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
 import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import { deleteOverridesForKey } from "./budgetRules";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { SYNTHETIC_ENV_API_KEY_ID } from "@/shared/constants/apiKeyIdentities";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
@@ -789,6 +791,13 @@ async function createStoredApiKey(
   setNoLog(apiKey.id, false);
 
   backupDbFile("pre-write");
+
+  const { logAuditEvent } = await import("@/lib/compliance");
+  logAuditEvent({
+    action: "apiKey.create",
+    target: apiKey.id,
+    details: { name },
+  });
   return apiKey;
 }
 
@@ -1373,6 +1382,8 @@ export async function deleteApiKey(id: string) {
 
   db.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run(id);
   db.prepare("DELETE FROM domain_cost_history WHERE api_key_id = ?").run(id);
+  deleteOverridesForKey(id);
+  sqliteBudgetCounterStore.deleteSubject("key", id);
   setNoLog(id, false);
 
   // Invalidate caches since a key was removed
@@ -1381,6 +1392,13 @@ export async function deleteApiKey(id: string) {
   await deleteRedisAuthCacheEntry(row?.key_hash);
 
   backupDbFile("pre-write");
+
+  const { logAuditEvent } = await import("@/lib/compliance");
+  logAuditEvent({
+    action: "apiKey.delete",
+    target: id,
+    details: { name: String(row?.name || "") },
+  });
   return true;
 }
 
@@ -1912,6 +1930,35 @@ async function getModelPolicyMetadata(key: string, requiredKeyId?: string) {
   return metadata?.id === requiredKeyId ? metadata : null;
 }
 
+const MODEL_ACCESS_LOOKUPS = {
+  getCandidates: getModelPermissionCandidates,
+  resolveAlias: resolveModelAlias,
+  getPublishedTarget: getPublishedModelLookupTarget,
+  findPublishedModel,
+  isPublishedModelHidden,
+  checkGroupAccess: checkKeyModelAccess,
+  // A node whose prefix shadows a built-in provider is routed to that provider,
+  // so its prefix form names a different model (cf. blockedModelForms, #12899).
+  getProviderNodePrefix: (providerId: string) => {
+    const prefix = getProviderNodePrefixSync(providerId);
+    return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
+  },
+  isDeniedUnderCanonicalProvider,
+};
+
+/**
+ * The isModelAllowedForKey decision from key metadata already loaded for the request
+ * (no raw key, no cache): for callers that hold the admitted key's apiKeyInfo.
+ */
+export async function isModelAllowedForKeyInfo(
+  keyInfo: Parameters<typeof evaluateModelAccess>[0],
+  modelId: string | null | undefined
+): Promise<boolean> {
+  const id = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!id) return false;
+  return (await evaluateModelAccess(keyInfo, { modelId: id }, MODEL_ACCESS_LOOKUPS)).allowed;
+}
+
 /**
  * Check if a model is allowed for a given API key
  * @param {string} key - The API key
@@ -1957,21 +2004,7 @@ export async function isModelAllowedForKey(
   const decision = await evaluateModelAccess(
     metadata,
     { modelId, resolvedModelId },
-    {
-      getCandidates: getModelPermissionCandidates,
-      resolveAlias: resolveModelAlias,
-      getPublishedTarget: getPublishedModelLookupTarget,
-      findPublishedModel,
-      isPublishedModelHidden,
-      checkGroupAccess: checkKeyModelAccess,
-      // A node whose prefix shadows a built-in provider is routed to that provider,
-      // so its prefix form names a different model (cf. blockedModelForms, #12899).
-      getProviderNodePrefix: (providerId) => {
-        const prefix = getProviderNodePrefixSync(providerId);
-        return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
-      },
-      isDeniedUnderCanonicalProvider,
-    }
+    MODEL_ACCESS_LOOKUPS
   );
 
   // Preserve the cache boundary: early block/publication denials were never cached.
