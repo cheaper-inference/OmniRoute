@@ -67,6 +67,7 @@ test("local lookups are announced as read-only", () => {
     "omniroute_list_combos",
     "omniroute_cost_report",
     "omniroute_cache_stats",
+    "omniroute_check_quota",
     "omniroute_tool_search",
   ]) {
     assert.equal(byName.get(name)?.annotations?.readOnlyHint, true, name);
@@ -81,6 +82,8 @@ test("tools that change state or call providers are not announced as read-only",
     "omniroute_set_routing_strategy",
     "omniroute_set_resilience_profile",
     "omniroute_pick_fastest_model",
+    // Live model discovery replaces the connection's stored model list.
+    "omniroute_list_models_catalog",
     "omniroute_db_health_check",
     "omniroute_sync_pricing",
     "omniroute_oneproxy_rotate",

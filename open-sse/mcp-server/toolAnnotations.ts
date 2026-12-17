@@ -21,9 +21,6 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 /** A lookup that only reads OmniRoute's own state. */
 const LOCAL_READ: ToolAnnotations = { readOnlyHint: true, openWorldHint: false };
 
-/** A lookup whose result may come from an upstream provider; it changes nothing. */
-const UPSTREAM_READ: ToolAnnotations = { readOnlyHint: true };
-
 /** A search or fetch against the open web: reads only, but reaches outside OmniRoute. */
 const OPEN_WORLD_READ: ToolAnnotations = {
   readOnlyHint: true,
@@ -56,8 +53,7 @@ export const CORE_MCP_TOOL_ANNOTATIONS: Readonly<Record<string, Readonly<ToolAnn
   omniroute_cache_stats: LOCAL_READ,
   omniroute_oneproxy_fetch: LOCAL_READ,
   omniroute_oneproxy_stats: LOCAL_READ,
-  omniroute_check_quota: UPSTREAM_READ,
-  omniroute_list_models_catalog: UPSTREAM_READ,
+  omniroute_check_quota: LOCAL_READ,
   omniroute_web_search: OPEN_WORLD_READ,
   omniroute_x_search: OPEN_WORLD_READ,
   omniroute_web_fetch: OPEN_WORLD_READ,
@@ -68,6 +64,9 @@ export const CORE_MCP_TOOL_ANNOTATIONS: Readonly<Record<string, Readonly<ToolAnn
   omniroute_set_resilience_profile: MUTATING,
   // `applyToCombo` switches the target combo to latency routing.
   omniroute_pick_fastest_model: MUTATING,
+  // Live discovery through /api/providers/[id]/models replaces the connection's stored model
+  // list, so a catalog lookup can change what later reads return.
+  omniroute_list_models_catalog: MUTATING,
   // `autoRepair` rewrites the database.
   omniroute_db_health_check: MUTATING,
   // `sync_pricing` saves unless `dryRun` is set.
