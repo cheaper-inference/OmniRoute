@@ -14,6 +14,7 @@ const localDb = { updatePricing };
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
+const apiKeySpend = await import("../../src/lib/db/apiKeySpend.ts");
 
 const NOW = Date.parse("2026-06-19T20:00:00.000Z");
 
@@ -520,6 +521,44 @@ test("a token vector shared by stored-cost and unmetered rows is charged once ea
   // $0.01 reported, plus two unmetered 100K-input requests at $1/M; the reported
   // row's tokens are not priced again.
   assert.equal(spent, 0.21);
+});
+
+test("priced rows keep one spend group per model whatever their token vectors (#20153)", async () => {
+  const name = "priced-groups";
+  const created = await apiKeysDb.createApiKey(name, `machine-${name}`);
+  const save = (hour: number, tokens: Record<string, number>) =>
+    usageHistory.saveRequestUsage({
+      apiKeyId: created.id,
+      apiKeyName: name,
+      success: true,
+      timestamp: `2026-09-22T${String(hour).padStart(2, "0")}:00:00.000Z`,
+      provider: "xai",
+      model: "grok-priced",
+      tokens,
+    });
+  // Three requests with a reported cost and distinct token vectors, then two unmetered ones.
+  await save(0, { prompt_tokens: 1_000, cost_in_usd_ticks: 10_000_000 });
+  await save(1, { prompt_tokens: 2_000, cost_in_usd_ticks: 10_000_000 });
+  await save(2, { prompt_tokens: 3_000, cost_in_usd_ticks: 10_000_000 });
+  await save(3, { prompt_tokens: 5_000 });
+  await save(4, { prompt_tokens: 6_000 });
+
+  const rows = apiKeySpend.getApiKeySpendRows(created.id, "2026-09-22T00:00:00.000Z");
+
+  // The limit check runs this query on every request: priced rows only add to
+  // storedCost, so they must not split into one group per token vector.
+  const priced = rows.filter((row) => Number(row.unmeteredRequests) === 0);
+  assert.equal(priced.length, 1);
+  assert.ok(Math.abs(Number(priced[0].storedCost) - 0.003) < 1e-9);
+  const unmetered = rows
+    .filter((row) => Number(row.unmeteredRequests) > 0)
+    .map((row) => [Number(row.unmeteredRequests), Number(row.promptTokens)])
+    .sort((a, b) => a[1] - b[1]);
+  assert.deepEqual(unmetered, [
+    [1, 5_000],
+    [1, 6_000],
+  ]);
+  assert.equal(rows.length, 3);
 });
 
 test("cache-read clipping stays per request (#20153)", async () => {

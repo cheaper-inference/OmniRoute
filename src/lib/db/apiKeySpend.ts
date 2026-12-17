@@ -52,8 +52,10 @@ export function getApiKeySpendLimitMetadata(nowMs: number) {
 /**
  * Search and rerank use the ledger for key limits. Successful requests with no
  * measured billing unit or cost can still be counted in usage analytics.
- * Groups also split on the per-request token vector: long-context tiers and cache
- * clipping are request-local, so the caller prices one request and multiplies (#20153).
+ * Groups without a stored cost also split on the per-request token vector: long-context
+ * tiers and cache clipping are request-local, so the caller prices one request and
+ * multiplies (#20153). Rows with a stored cost only add to storedCost, so they keep one
+ * group per provider/model/tier.
  */
 export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCostRow[] {
   const db = getDbInstance();
@@ -88,11 +90,11 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
         LOWER(provider),
         LOWER(model),
         serviceTier,
-        COALESCE(tokens_input, 0),
-        COALESCE(tokens_output, 0),
-        COALESCE(tokens_cache_read, 0),
-        COALESCE(tokens_cache_creation, 0),
-        COALESCE(tokens_reasoning, 0)
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_input, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_output, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_read, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_creation, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_reasoning, 0) END
     `
     )
     .all({ apiKeyId, sinceIso }) as UsageCostRow[];
