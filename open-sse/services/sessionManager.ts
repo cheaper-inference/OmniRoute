@@ -369,21 +369,6 @@ function withoutBillingLine(system: unknown): unknown {
   });
 }
 
-// Claude Code starts its system prompt with a billing line that changes on every turn. It is
-// not part of the conversation, so the fingerprint must not hash it. The body is never changed.
-const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
-
-function withoutBillingLine(system: unknown): unknown {
-  if (typeof system === "string") return system.replace(BILLING_LINE, "");
-  if (!Array.isArray(system)) return system;
-  return system.flatMap((block) => {
-    const text = (block as { text?: unknown } | null)?.text;
-    if (typeof text !== "string" || !BILLING_LINE.test(text)) return [block];
-    const rest = text.replace(BILLING_LINE, "");
-    return rest ? [{ ...block, text: rest }] : [];
-  });
-}
-
 function extractSystemPrompt(body: SessionBody | null | undefined): string | null {
   if (!body || typeof body !== "object") return null;
   // Claude format: body.system
