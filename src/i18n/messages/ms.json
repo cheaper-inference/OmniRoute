@@ -3185,6 +3185,7 @@
     "videoDescription": "Cipta video dengan AnimateDiff, Stable Video Diffusion melalui ComfyUI atau SD WebUI.",
     "musicDescription": "Gubah muzik menggunakan Stable Audio Open atau MusicGen melalui ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Pembenaman",
       "image": "Imej",
       "imageToText": "Imej ke Teks",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Keputusan akan ditunjukkan bersebelahan dengan kependaman, kos, dan pertindihan URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Lalai",
+    "ompRoleDefaultDesc": "Model utama untuk setiap sembang omp dan giliran ejen",
+    "ompRoleSmol": "Cepat (smol)",
+    "ompRoleSmolDesc": "Kerja pantas: subagen sonik, prajalan, penerangan kemahiran; melakukan sandaran",
+    "ompRoleSlow": "Berfikir (perlahan)",
+    "ompRoleSlowDesc": "Model penaakulan mendalam (omp --slow / --model slow)",
+    "ompRolePlan": "Arkitek (pelan)",
+    "ompRolePlanDesc": "Perancangan dan seni bina (omp --plan / mod pelan)",
+    "ompRoleVision": "Penglihatan",
+    "ompRoleVisionDesc": "Menerangkan imej yang dilampirkan apabila model aktif adalah teks sahaja",
+    "ompRoleTask": "Subtugas (tugas)",
+    "ompRoleTaskDesc": "Subagen tujuan am yang dihasilkan oleh alat tugas",
+    "ompRoleAdvisor": "Penasihat",
+    "ompRoleAdvisorDesc": "Masa jalan penasihat yang menyemak setiap pusingan dan menyuntik nota",
+    "ompRoleCommit": "komited",
+    "ompRoleCommitDesc": "omp commit penjanaan mesej (kembali kepada smol)",
+    "ompRoleTiny": "kecik",
+    "ompRoleTinyDesc": "Tajuk sesi dan klasifikasi latar belakang (kembali ke komit, kemudian smol)",
+    "ompRoleMemory": "Ingatan",
+    "ompRoleMemoryDesc": "Tugas memori latar belakang (peranan memori omp)",
+    "ompUnset": "Tidak ditetapkan (omp fallback)",
+    "ompOnDisk": "Pada cakera",
+    "ompPending": "Belum selesai",
+    "ompVerified": "Disahkan pada cakera",
+    "ompApply": "Mohon kepada Oh My Pi",
+    "ompConfirmApply": "Tulis perubahan peranan {count} kepada {path}? Sandaran bercap masa disimpan.",
+    "ompSavedVerified": "Disimpan ke {path} dan disahkan pada cakera ( peranan {count} ditukar). Sesi omp baharu menggunakan model baharu.",
+    "ompSavedUnverified": "Disimpan ke {path}, tetapi baca balik tidak sepadan dengan — semak fail.",
+    "ompRolesWillUpdate": "peranan {count} akan dikemas kini",
+    "ompNoModels": "Tiada model OmniRoute aktif untuk dipilih. Sambungkan pembekal dahulu.",
+    "ompNotInstalled": "Konfigurasi Oh My Pi tidak ditemui di {path}.",
+    "ompSaveDescription": "Menulis penyedia omniroute ke ~/.omp/agent/models.yml dan hanya nilai modelRoles milik OmniRoute dalam ~/.omp/agent/config.yml (sandaran bercap masa disimpan; fail yang tidak boleh dihuraikan tidak pernah ditimpa). Peranan yang ditujukan kepada penyedia lain tidak disentuh. .omp/config.yml projek sendiri masih mengatasi ini dalam projek itu.",
     "title": "Alat CLI",
     "classifierCompatTitle": "Keserasian pengelas kebenaran automatik",
     "classifierCompatDescription": "Pintas pengelas keselamatan <code>--permission-mode auto</code> Claude Code dengan respons izin sintetik supaya laluan sandaran tidak gagal ditutup. Dimatikan secara lalai.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Disalin",
     "ccOnboardingKeyPlaceholder": "'<kunci API OmniRoute anda>'",
     "ccOnboardingWindowNote": "Claude Code menganggap tetingkap konteks 200K untuk mana-mana ID model yang tidak dikenali. Untuk model dengan tetingkap sebenar yang berbeza, tambah CLAUDE_CODE_AUTO_COMPACT_WINDOW tepat di bawahnya supaya pemampatan automatik tidak berlaku terlalu awal.",
+    "ccOnboardingWindowLabel": "Tetingkap autokompak (token, pilihan)",
+    "ccOnboardingWindowInvalid": "Masukkan nombor bulat di atas 0, atau biarkan medan kosong.",
     "failedSave": "Gagal menyimpan",
     "profileSyncTitle": "Penyinkronan automatik profil CLI",
     "profileSyncDescription": "Selepas model penyedia disinkronkan, jana semula profil alat CLI secara automatik daripada katalog langsung. Dimatikan secara lalai — hanya fail profil ditulis; konfigurasi aktif/lalai tidak pernah diubah.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode memerlukan konfigurasi kunci API.",
           "1": "Tetapkan URL asas kepada titik akhir OmniRoute anda."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Pasang Oh My Pi",
+            "desc": "Pasang melalui curl: curl -fsSL https://omp.sh/install | sh (atau melalui bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Key"
+          },
+          "3": {
+            "title": "Konfigurasikan OmniRoute",
+            "desc": "Jalankan: omniroute setup-omp — menulis pembekal omniroute ke dalam ~/.omp/agent/models.yml dan model peranan ke dalam ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Pilih Model"
+          },
+          "5": {
+            "title": "Sahkan Persediaan",
+            "desc": "Senaraikan model Oh My Pi yang ditemui daripada OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Lari"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi membaca penyedia serasi OpenAI tersuai daripada ~/.omp/agent/models.yml. OmniRoute menambah dirinya sebagai pembekal dengan model — penemuan automatik muncul secara automatik dalam menu /model omp.",
+          "1": "Laluan konfigurasi: ~/.omp/agent/models.yml (penyedia) dan ~/.omp/agent/config.yml (peranan model).",
+          "2": "omp's /model picker mencerminkan OmniRoute's /v1/models one-to-one (kombo dan katalog image/free-tier disertakan). Sempitkannya dengan `omp models find PATTERN` atau sematkan peranan dengan `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} titik dialih keluar",
       "cleanupFailed": "Pembersihan gagal",
       "hostLabel": "Hos",
-      "collectionLabel": "Koleksi"
+      "collectionLabel": "Koleksi",
+      "searchTestRequired": "Jalankan ujian carian yang berjaya sebelum mendayakan. Ia mengesahkan model pembenaman dan dimensi koleksi.",
+      "collectionCompatible": "Koleksi serasi dengan vektor <strong>{vectorSize}</strong>-dimension. Model yang dikonfigurasikan mesti menghasilkan dimensi yang sama.",
+      "collectionVectorName": "Nama vektor: {vectorName}.",
+      "collectionMissing": "Koleksi belum wujud lagi. Ia akan dibuat pada penulisan pertama menggunakan model yang disahkan."
     },
     "rerank": {
       "enableLabel": "Dayakan Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, other {# model}} tidak lagi disenaraikan oleh penyedia",
     "noNewModelsToImport": "Tiada model baru untuk diimport — semua model sudah ada dalam registri atau senarai model tersuai",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Tiada dalam katalog langsung",
+    "liveCatalogMissingHint": "Senarai model langsung pembekal tidak lagi menyertakan model ini, jadi permintaan untuknya ditolak.",
     "discoveryDegradedStatus": "Penemuan model gagal {time}",
     "skippingExistingModels": "Melangkau {count} model sedia ada",
     "autoSync": "Auto-Segerak",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Daftar dan buat kunci API di konsol API Ant Ling (https://chat.ant-ling.com/open), kemudian tampal di sini. OmniRoute mengarahkan trafik sembang ke https://api.ant-ling.com/v1/chat/completions; penyedia adalah serasi dengan OpenAI dan juga mendedahkan permukaan yang serasi dengan Anthropic.",
       "api-airforce": "Dapatkan kunci API anda daripada https://panel.api.airforce — titik akhir serasi OpenAI di https://api.airforce/v1",
       "arcee-ai": "Dapatkan kunci API di arcee.ai",
+      "ashna": "Cipta kunci API di https://app.ashna.ai (Akaun → API), kemudian tampalkannya di sini. OmniRoute mengarahkan trafik sembang ke https://api.ashna.ai/v1/api/chat/completions; hos juga bercakap Anthropic Messages dan OpenAI Responses, dan katalog /models langsung (~ 88 id) ditemui dari huluan.",
+      "gapgpt": "Beli kunci API di https://gapgpt.app (depan kedai Parsi; kunci dalam beberapa minit), kemudian tampalkannya di sini. OmniRoute mengarahkan trafik sembang ke https://api.gapgpt.app/v1/chat/completions; katalog langsung ~ 129-id ditemui dari hulu. — geganti yang dihoskan Iran boleh digunakan dari Iran yang akses OpenAI/Anthropic terus disekat.",
+      "hooshyar": "Gerbang serasi OpenAI yang dihoskan oleh Iran. Kunci dikeluarkan oleh pengendali perkhidmatan (tiada pendaftaran layan diri awam didokumenkan pada masa penulisan) dan token yang dikeluarkan tamat tempoh, jadi perbaharui apabila panggilan kembali 402. OmniRoute mengarahkan trafik sembang ke https://wqai.morvism.ir/v1/chat/completions; katalog langsung 10-id ditemui dari huluan.",
       "azure-ai": "Foundry menggunakan permukaan OpenAI v1 dengan nama penempatan sebagai model. OmniRoute menormalkan URL sumber akar kepada titik akhir sembang v1 dan /models.",
       "azure-openai": "Gunakan kunci API Azure OpenAI anda. URL asas hendaklah titik akhir sumber anda, contohnya https://my-resource.openai.azure.com.",
       "bai": "Kunci API Bearer untuk get laluan LLM serasi OpenAI b.ai (berbeza daripada TheB.AI). Cipta kunci di https://docs.b.ai, kemudian gunakan https://api.b.ai/v1 sebagai URL asas serasi OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Medan {name} mesti mengandungi JSON yang sah.",
     "customJsonTemplateInvalidJson": "Templat permintaan mesti JSON yang sah.",
     "customJsonConfigInvalid": "Konfigurasi JSON tersuai tidak sah: {detail}",
-    "customJsonFieldsModeUnavailable": "Templat ini tidak menghantar medan lalai model dan messages; teruskan menyuntingnya sebagai JSON penuh."
+    "customJsonFieldsModeUnavailable": "Templat ini tidak menghantar medan lalai model dan messages; teruskan menyuntingnya sebagai JSON penuh.",
+    "rosebudPanel": {
+      "title": "Langganan rosebud",
+      "description": "Benarkan setiap akaun sekali. Mencipta imej, bunyi atau video membelanjakan kredit Rosebud sedia ada akaun itu.",
+      "connect": "Sambungkan akaun Rosebud",
+      "approve": "Luluskan pada Rosebud",
+      "checkAccount": "Semak kebenaran dan kredit",
+      "reauthorize": "Kebenaran semula",
+      "refreshModels": "Muat semula model",
+      "defaultAccountName": "Akaun Rosebud",
+      "balanceUnavailable": "tidak tersedia",
+      "accountStatus": "{status}: {account} — {balance} kredit",
+      "modelsDiscovered": "model {count} ditemui. Harga adalah dalam kredit Rosebud.",
+      "requestFailed": "Tidak dapat melengkapkan permintaan ini. Keizinan rosebud berjalan pada pelayan OmniRoute dan memerlukan akses setempat atau LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token hanya digunakan semasa deploy — tidak pernah disimpan.",
     "denoRelayTokenRequired": "Token Deno Deploy diperlukan",
     "denoRelayOrgDomainRequired": "Domain organisasi diperlukan",
+    "denoRelaySuccess": "Geganti Deno digunakan",
     "denoRelayDeployFailed": "Deno Deploy gagal",
     "denoRelayTokenHint": "Token organisasi (awalan ddo_) daripada console.deno.com → Organisasi → Tetapan → Token Organisasi. Digunakan sekali untuk deploy dan tidak pernah disimpan.",
     "denoRelayOrgDomainHint": "Domain lalai organisasi Deno Deploy anda (cth. acme.deno.net). Geganti akan dapat dihubungi di https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API Klien",
         "PUBLIC": "Awam"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Laluan gelung balik sahaja. Proses anak bertelur; mendedahkan mereka kepada trafik bukan tempatan ialah kelas CVE (GHSA-fhh6-4qxv-rpqj). Sesetengah entri boleh ikut serta boleh dipintas melalui skop urus (kill-switch berpagar).",
+        "ALWAYS_PROTECTED": "Pengesahan diperlukan tanpa syarat, walaupun requireLogin= palsu. Meliputi operasi yang merosakkan / tidak dapat dipulihkan (penutupan, tetapan pangkalan data).",
+        "MANAGEMENT": "Peringkat lalai untuk /api/* titik akhir pentadbir. Pengesahan diperlukan melainkan requireLogin= palsu. PATCHes menyentuh kekunci yang memberi kesan kepada keselamatan memerlukan currentPassword pengesahan semula.",
+        "CLIENT_API": "Inferens menghadap klien APIs. Terima kekunci API Pembawa; tidak berpagar oleh sesi papan pemuka.",
+        "PUBLIC": "Laluan yang tidak disahkan: probe kesihatan, aset awam, bootstrap onboarding."
+      },
       "bypass": {
         "section": "Pintasan skop manage",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL Lalai",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensi)",
     "semanticCacheDimensions": "Dimensi: {count, number}",
+    "semanticCacheEmbeddingDimension": "Dimensi Benam",
+    "semanticCacheEmbeddingDimensionHint": "Saiz vektor dikembalikan oleh model benam anda. Ia mesti sepadan dengan tepat; ujian sambungan melaporkan saiz sebenar.",
+    "semanticCacheDimensionEnvHint": "Ditindih oleh OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: masa jalan menggunakan dimensi {count, number}. Tukar pembolehubah persekitaran untuk mengeditnya.",
+    "semanticCacheDimensionDetected": "Menggunakan dimensi {count, number} yang dikesan oleh ujian sambungan.",
+    "semanticCacheDimensionMismatch": "Titik akhir mengembalikan dimensi {detected, number} tetapi {configured, number} dikonfigurasikan. Nilai yang dikonfigurasikan disimpan; tetapkannya kepada {detected, number} untuk mengelakkan padanan vektor kosong.",
     "semanticCacheMaxTokens": "Token maksimum: {count, number}",
     "semanticCacheInputTypes": "Input: {types}",
     "semanticCacheHideAdvanced": "Sembunyikan Penggantian Titik Akhir Lanjutan",
@@ -10855,6 +10956,8 @@
     "installing": "Memasang…",
     "autoStart": "Mula automatik",
     "autoStartDescription": "Lancar {name} secara automatik apabila OmniRoute bermula",
+    "autoRestartAdopted": "Auto-mulakan semula proses yang diterima pakai",
+    "autoRestartAdoptedDescription": "Jika perkhidmatan ini didapati sudah berjalan (diguna pakai dan bukannya dimulakan baru), matikan dan mulakan semula secara automatik supaya log boleh ditangkap. Mati secara lalai.",
     "apiKey": "Kunci API",
     "apiKeyDescription": "Kunci yang digunakan oleh OmniRoute untuk mengesahkan dengan {name}",
     "keyRotated": "Kunci diputar — {name} dimulakan semula untuk menggunakan kunci baharu",
@@ -13296,6 +13399,10 @@
     "thinking": "Pemikiran",
     "effort": "Usaha",
     "effortDefault": "Lalai",
+    "persistentMode": "Mod berterusan (24j)",
+    "persistentModeHint": "Penaakulan autonomi dilanjutkan sehingga 24j; melumpuhkan usaha tetap dan meningkatkan penggunaan.",
+    "persistentModeStatus": "Gigih: {status}",
+    "persistentModeCancel": "Batalkan tugas",
     "seedPlaceholder": "Rawak (biarkan kosong)",
     "presetsLabel": "Pratetap",
     "loadPreset": "Muatkan pratetap",
@@ -15894,6 +16001,10 @@
         "label": "Pajakan Akaun Antigravity",
         "description": "Rizab akaun Antigravity yang dipilih untuk kitaran hayat penstriman bagi permintaan yang memilihnya, supaya percubaan semula serentak atau penyerahan kelayakan tidak dapat memilih semula akaun yang telah diperuntukkan kepada penstriman yang sedang berjalan. Rizab ini diskopkan kepada (connection, callable upstream model), jadi satu akaun masih boleh memberi perkhidmatan kepada dua model berbeza pada masa yang sama. Apabila setiap akaun yang layak telah dipajak untuk model tersebut, permintaan akan mengembalikan 503 POOL_BUSY berstruktur dengan Retry-After yang terhad dan bukannya terus membebani akaun yang sibuk. Dinyahdayakan secara lalai: pemilihan akaun kekal tepat seperti sebelum ini, dan tiada rizab dibuat."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Nasihat Kuota Keluarga Antigraviti",
+        "description": "Hadkan pengecualian akaun Antigraviti automatik kepada kuota model yang diminta. Sesi keluarga dan jumlah mingguan menjadi nasihat, dan respons huluan 429 masih mencetuskan tempoh bertenang. Mati secara lalai. Apabila dilumpuhkan, tetingkap keluarga yang kehabisan boleh mengecualikan akaun tersebut."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Pangkas Automatik Langkah Kombo Lapuk",
         "description": "Selepas penyegerakan model yang berjaya dengan katalog langsung yang berwibawa, alih keluar langkah kombo yang dipinkan pada model yang tidak lagi disenaraikan dalam katalog, dengan satu entri audit bagi setiap langkah yang dialih keluar. Tidak sesekali memangkas pada penyegerakan yang gagal, terjejas atau percuma sahaja, dan tidak sekali-kali mengosongkan kombo. Dinyahdayakan secara lalai: langkah lapuk hanya ditandakan."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Kombinasi: Gerbang Pengangkutan Tanpa Kunci",
         "description": "Tahan penyedia tanpa kunci (tanpa pengesahan) yang pengangkutannya memerlukan pelayar tempatan (browserBacked) atau CLI yang dipasang secara tempatan (isLocalCli) keluar daripada kolam calon auto/*, supaya ahli yang tersangkut tidak dapat mengulangi permintaan auto sehingga tamat masa per sasaran (#17036). Lalai dimatikan: setiap penyedia tanpa pengesahan dengan panggilan alat tiruan kekal dalam kolam seperti sebelumnya. Panggilan '<alias>'/'<model>' langsung berfungsi dalam kedua-dua keadaan."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Kekalkan Upstream-Reset Lockout Selepas Berjaya",
+        "description": "Pada respons sembang yang berjaya, kekalkan penguncian model yang tempoh masanya adalah tetapan semula huluan yang disahkan (Cuba Semula, X-RateLimit-Reset atau RetryInfo) sehingga segera diisytiharkan dan biarkan probe ujian langsung dalaman mengosongkan tiada penguncian atau menandakan kuota sihat. Mati secara lalai: setiap kejayaan mengosongkan kunci keluar model dan menandakan kuota sihat, seperti sebelum ini."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Maklum balas: Gagal Berakhir Dengan Alasan Penamat Batal",
         "description": "Tamatkan strim Respons dengan response.failed (502 upstream_aborted) apabila pusingan hulu berakhir dengan alasan penamat yang batalkan seperti Gemini FINISH_REASON_UNSPECIFIED atau OTHER, bukannya respon.dilengkapkan dengan teks separa (#22154). Pelanggan boleh mencuba semula selekoh tersebut. Mati secara lalai: belokan tersebut masih berakhir seperti selesai, seperti sebelumnya."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Pemulihan Ringkasan Penaakulan Terminal",
         "description": "Ringkasan penaakulan aliran yang mula-mula muncul dalam respons terminal. petikan lengkap strim Respons OpenAI, dan pada klien format Claude menahan penaakulan yang tiba semasa panggilan alat dibuka sehingga blok alat tersebut ditutup. Dimatikan secara lalai: penaakulan yang dilihat hanya dalam respons.completed tidak distrim dan pelanggan Claude mendapat delta pemikiran apabila mereka tiba."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Pengepala Akaun Anthropic pada Mesej Bukan Penstriman",
+        "description": "Majukan juga pengepala had kadar-* antropik huluan dan id organisasi-antropik pada respons bukan penstriman /v1/mesej, di bawah dasar setiap kekunci yang sama seperti penstriman (ke hadapan, auto atau jalur). Dimatikan secara lalai: respons bukan penstriman tidak membawa pengepala akaun Anthropic huluan, seperti sebelum ini."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Penyegaran Kuota Kunci API dan Warisan Ambang Kimi",
+        "description": "Muat semula kuota di latar belakang untuk sambungan kunci API yang penyedianya melaporkan kuota, seperti kimi-coding-apikey, dan bukannya menggugurkannya daripada cache kuota dan biarkan kimi-coding-apikey mewarisi ambang kuota setiap tetingkap pengekodan kimi (ambangnya sendiri menang). Dimatikan secara lalai: hanya sambungan OAuth yang dimuat semula dan kimi-coding-apikey hanya menggunakan ambangnya sendiri."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Sambahan Semula Penalaan dalaman",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Muat semula Latar Belakang Katalog Imej",
         "description": "Senaraikan model imej AI Horde daripada syot kilat berjaya terakhir sementara katalog dimuat semula di latar belakang. Model imej Gerombolan AI tiada dalam senarai sehingga muat semula pertama berjaya. Mati secara lalai."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigraviti CLI: Pergi crypto/tls HTTP/1.1 Pengangkutan",
+        "description": "Halakan permintaan keluar CLI Antigraviti melalui kereta sampingan Go HTTP/1.1 pilihan. Kereta sampingan mesti tersedia semasa permulaan. Pengambilan standard digunakan apabila kereta sampingan tidak tersedia atau percubaan semula selamat. Mati secara lalai."
       }
-    }
+    },
+    "envOnlyHint": "Baca daripada persekitaran penempatan. Papan pemuka tidak boleh mengubahnya."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Header selepas",
     "firstChunkAfter": "Keping pertama selepas",
     "servedBy": "Dihidangkan oleh",
-    "correlationId": "ID Korelasi"
+    "correlationId": "ID Korelasi",
+    "attemptNumber": "Percubaan",
+    "attemptIssue": "{issue, select, served {dihidangkan} abandoned {terbengkalai} other {—}}"
   },
   "requestTimeline": {
     "title": "Garis Masa Permintaan",

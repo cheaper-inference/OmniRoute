@@ -2365,11 +2365,13 @@ async function handleChatCoreInner({
 
       // Adapt Responses `input[]` → messages so compressContext can run, then restore.
       const ctxAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+      // `threshold` only starts compaction. The fit target is the real window:
+      // a 70% budget deletes history the model can still hold, and reserveTokens: 0
+      // leaves no room for the reply.
       const compressionResult = compressContext(ctxAdapter.body, {
         provider,
         model: effectiveModel,
-        maxTokens: threshold,
-        reserveTokens: 0,
+        maxTokens: effectiveCompactionCeiling,
       });
 
       if (compressionResult.compressed && compressionResult.body) {
@@ -2520,6 +2522,8 @@ async function handleChatCoreInner({
       model: effectiveModel,
       maxTokens,
       reserveTokens: 0,
+      // messageBudget already leaves out system, tools and instructions.
+      countOverhead: false,
     });
     lastResortPasses += 1;
     if (!(lastResortResult.compressed && lastResortResult.body)) {

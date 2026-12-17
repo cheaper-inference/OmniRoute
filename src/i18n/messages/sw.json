@@ -3185,6 +3185,7 @@
     "videoDescription": "Unda video kwa AnimateDiff, Stable Video Diffusion kupitia ComfyUI au SD WebUI.",
     "musicDescription": "Tunga muziki ukitumia Stable Audio Open au MusicGen kupitia ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Kupachika",
       "image": "Picha",
       "imageToText": "Picha kwenda Maandishi",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Matokeo yataonyeshwa kando kwa kando yakiwa na muda wa kusubiri, gharama, na mwingiliano wa URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Chaguomsingi",
+    "ompRoleDefaultDesc": "Muundo mkuu kwa kila gumzo la omp na zamu ya wakala",
+    "ompRoleSmol": "Haraka (smol)",
+    "ompRoleSmolDesc": "Kazi ya haraka: subagent ya sonic, prewalk, maelezo ya ujuzi; fanya kurudi nyuma",
+    "ompRoleSlow": "Kufikiria (polepole)",
+    "ompRoleSlowDesc": "Mfano wa hoja za kina (omp --slow / --model polepole)",
+    "ompRolePlan": "Mbunifu (mpango)",
+    "ompRolePlanDesc": "Upangaji na usanifu (omp --plan / modi ya mpango)",
+    "ompRoleVision": "Maono",
+    "ompRoleVisionDesc": "Inafafanua picha zilizoambatishwa wakati muundo unaotumika ni wa maandishi pekee",
+    "ompRoleTask": "Kazi ndogo (kazi)",
+    "ompRoleTaskDesc": "Subagents za madhumuni ya jumla zinazozalishwa na chombo cha kazi",
+    "ompRoleAdvisor": "Mshauri",
+    "ompRoleAdvisorDesc": "Muda wa utekelezaji wa Mshauri ambaye hukagua kila zamu na kuingiza madokezo",
+    "ompRoleCommit": "Jitolea",
+    "ompRoleCommitDesc": "kizazi cha ujumbe wa omp (hurudi nyuma kwa smol)",
+    "ompRoleTiny": "Kidogo",
+    "ompRoleTinyDesc": "Vichwa vya kipindi na uainishaji wa usuli (hurudi nyuma kufanya, kisha smol)",
+    "ompRoleMemory": "Kumbukumbu",
+    "ompRoleMemoryDesc": "Kazi za kumbukumbu ya usuli (jukumu la kumbukumbu ya omp)",
+    "ompUnset": "Haijawekwa (omp fallback)",
+    "ompOnDisk": "Kwenye diski",
+    "ompPending": "Inasubiri",
+    "ompVerified": "Imethibitishwa kwenye diski",
+    "ompApply": "Omba kwa Oh My Pi",
+    "ompConfirmApply": "Andika mabadiliko ya jukumu la {count} hadi {path}? Hifadhi rudufu iliyo na muhuri wa muda huhifadhiwa.",
+    "ompSavedVerified": "Imehifadhiwa kwa {path} na kuthibitishwa kwenye diski ( jukumu la {count} limebadilishwa). Vipindi vipya vya omp hutumia miundo mpya.",
+    "ompSavedUnverified": "Imehifadhiwa kwa {path}, lakini usomaji-nyuma haukulingana na — angalia faili.",
+    "ompRolesWillUpdate": "{count} majukumu yatasasishwa",
+    "ompNoModels": "Hakuna miundo ya OmniRoute inayotumika ya kuchagua. Unganisha mtoa huduma kwanza.",
+    "ompNotInstalled": "Oh My Pi usanidi haupatikani {path}.",
+    "ompSaveDescription": "Huandika mtoaji wa njia zote kwa ~/.omp/agent/models.yml na thamani za modelRoles zinazomilikiwa na OmniRoute pekee katika ~/.omp/agent/config.yml (hifadhi rudufu zilizo na muhuri wa wakati huhifadhiwa; faili isiyoweza kulinganishwa haibadilishwi kamwe). Majukumu yanayowalenga watoa huduma wengine yameachwa bila kuguswa. .omp/config.yml ya mradi bado inabatilisha hizi ndani ya mradi huo.",
     "title": "Zana za CLI",
     "classifierCompatTitle": "Utangamano wa kiainishaji cha ruhusa ya kiotomatiki",
     "classifierCompatDescription": "Njia ya mkato ya kiainishaji cha usalama cha Claude Code cha <code>--permission-mode auto</code> chenye jibu la kuruhusu la kisanii ili njia mbadala zisishindwe kufungwa. Imezimwa kwa chaguomsingi.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Imepigwa nakala",
     "ccOnboardingKeyPlaceholder": "'<funguo yako ya OmniRoute API>'",
     "ccOnboardingWindowNote": "Claude Code inadhania dirisha la muktadha la 200K kwa kitambulisho chochote cha mfano ambacho hakitambui. Kwa mfano wenye dirisha halisi tofauti, ongeza CLAUDE_CODE_AUTO_COMPACT_WINDOW chini yake ili auto-compaction isifanye kazi mapema sana.",
+    "ccOnboardingWindowLabel": "Dirisha la kuunganisha kiotomatiki (ishara, hiari)",
+    "ccOnboardingWindowInvalid": "Weka nambari nzima juu ya 0, au uache uga tupu.",
     "failedSave": "Imeshindwa kuhifadhi",
     "profileSyncTitle": "Ulandanishaji wa kiotomatiki wa wasifu wa CLI",
     "profileSyncDescription": "Baada ya miundo ya watoa huduma kulandanishwa, tengeneza upya kiotomatiki wasifu wa zana ya CLI kutoka kwenye katalogi hai. Imezimwa kwa chaguomsingi — faili za wasifu pekee ndizo zinazoandikwa; usanidi unaotumika/chaguomsingi haubadilishwi kamwe.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode inahitaji usanidi wa ufunguo wa API.",
           "1": "Weka URL ya msingi kuwa endpoint yako ya OmniRoute."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Weka Oh My Pi",
+            "desc": "Sakinisha kupitia curl: curl -fsSL https://omp.sh/install | sh (au kupitia bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API muhimu"
+          },
+          "3": {
+            "title": "Sanidi OmniRoute",
+            "desc": "Endesha: usanidi-omp wa omniroute — huandika mtoaji wa njia zote kuwa ~/.omp/agent/models.yml na majukumu ya mfano katika ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Chagua Mfano"
+          },
+          "5": {
+            "title": "Thibitisha Usanidi",
+            "desc": "Orodhesha miundo ya Oh My Pi iliyogunduliwa kutoka OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Kimbia"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi husoma watoa huduma wanaolingana na OpenAI kutoka ~/.omp/agent/models.yml. OmniRoute inajiongeza kama mtoaji huduma na modeli za — za ugunduzi otomatiki huonekana kiotomatiki kwenye menyu ya omp's /model.",
+          "1": "Sanidi njia: ~/.omp/agent/models.yml (watoa huduma) na ~/.omp/agent/config.yml (majukumu ya mfano).",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/modelis one-to-one (combos na katalogi image/free-tier zimejumuishwa). Ifupishe kwa `omp models find PATTERN` au bandika majukumu kwa `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "Pointi {count} zimeondolewa",
       "cleanupFailed": "Usafishaji umeshindwa",
       "hostLabel": "Mwenyeji",
-      "collectionLabel": "Mkusanyiko"
+      "collectionLabel": "Mkusanyiko",
+      "searchTestRequired": "Fanya jaribio la utafutaji lililofaulu kabla ya kuwasha. Inathibitisha muundo wa kupachika na kipimo cha mkusanyiko.",
+      "collectionCompatible": "Mkusanyiko unaendana na vekta za <strong>{vectorSize}</strong>-dimension. Muundo uliosanidiwa lazima uzae kipimo sawa.",
+      "collectionVectorName": "Jina la vekta: {vectorName}.",
+      "collectionMissing": "Mkusanyiko haupo bado. Itaundwa kwa maandishi ya kwanza kwa kutumia mfano ulioidhinishwa."
     },
     "rerank": {
       "enableLabel": "Washa Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {modeli # haijaorodheshwa tena} other {modeli # hazijaorodheshwa tena}} na mtoa huduma",
     "noNewModelsToImport": "Hakuna modeli mpya za kuingiza — modeli zote tayari ziko kwenye sajili au orodha ya modeli maalum",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Haiko kwenye orodha ya moja kwa moja",
+    "liveCatalogMissingHint": "Orodha ya miundo ya moja kwa moja ya mtoa huduma haijumuishi tena muundo huu, kwa hivyo maombi yake yamekataliwa.",
     "discoveryDegradedStatus": "Kugundua mfano kumeshindwa {time}",
     "skippingExistingModels": "Inapuuza modeli {count} zilizopo",
     "autoSync": "Usawazishaji Otomatiki",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Jisajili na kuunda ufunguo wa API kwenye konsoli ya Ant Ling API (https://chat.ant-ling.com/open), kisha ubandike hapa. OmniRoute inaelekeza trafiki ya mazungumzo kwa https://api.ant-ling.com/v1/chat/completions; mtoa huduma ni sambamba na OpenAI na pia inatoa uso unaofanana na Anthropic.",
       "api-airforce": "Pata ufunguo wako wa API kutoka https://panel.api.airforce — endpoint inayooana na OpenAI kwenye https://api.airforce/v1",
       "arcee-ai": "Pata ufunguo wa API kwenye arcee.ai",
+      "ashna": "Unda kitufe cha API kwa https://app.ashna.ai (Akaunti → API), kisha ubandike hapa. Njia za OmniRoute trafiki ya gumzo hadi https://api.ashna.ai/v1/api/chat/completions; mwenyeji pia huzungumza Ujumbe wa Anthropic na Majibu ya OpenAI, na katalogi ya moja kwa moja /miundo (~ 88 ids) itagunduliwa kutoka juu ya mkondo.",
+      "gapgpt": "Nunua ufunguo API kwa https://gapgpt.app (mbele ya duka la Kiajemi; funguo kwa dakika), kisha ubandike hapa. OmniRoute huelekeza trafiki ya gumzo hadi https://api.gapgpt.app/v1/chat/completions; katalogi ya moja kwa moja ya ~ 129-id imegunduliwa kutoka juu ya mkondo. — relay inayopangishwa na Irani inayoweza kutumika kutoka Iran ambapo ufikiaji wa OpenAI/Anthropic wa moja kwa moja umezuiwa.",
+      "hooshyar": "Lango linalooana na OpenAI-mwenye mwenyeji wa Irani. Funguo hutolewa na opereta wa huduma (hakuna usajili wa huduma ya kibinafsi uliorekodiwa wakati wa kuandika) na tokeni zilizotolewa huisha muda, kwa hivyo fanya upya simu zinaporudi 402. Njia za OmniRoute za trafiki ya gumzo hadi https://wqai.morvism.ir/v1/chat/completions; katalogi ya moja kwa moja ya 10-id inagunduliwa kutoka juu ya mkondo.",
       "azure-ai": "Foundry inatumia muundo wa OpenAI v1 wenye majina ya usambazaji kama miundo. OmniRoute inasawazisha URL za rasilimali ya mzizi kwenye endpoints za v1 chat na /models.",
       "azure-openai": "Tumia ufunguo wako wa API wa Azure OpenAI. URL ya msingi inapaswa kuwa endpoint ya rasilimali yako, kwa mfano https://my-resource.openai.azure.com.",
       "bai": "Ufunguo wa API wa Bearer kwa lango la LLM linalooana na OpenAI la b.ai (tofauti na TheB.AI). Fungua ufunguo kwenye https://docs.b.ai, kisha tumia https://api.b.ai/v1 kama URL ya msingi inayooana na OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Sehemu {name} lazima iwe na JSON halali.",
     "customJsonTemplateInvalidJson": "Kiolezo cha ombi lazima kiwe JSON halali.",
     "customJsonConfigInvalid": "Usanidi wa JSON maalum si halali: {detail}",
-    "customJsonFieldsModeUnavailable": "Kiolezo hiki hakitumi sehemu chaguomsingi za model na messages; endelea kukihariri kama JSON kamili."
+    "customJsonFieldsModeUnavailable": "Kiolezo hiki hakitumi sehemu chaguomsingi za model na messages; endelea kukihariri kama JSON kamili.",
+    "rosebudPanel": {
+      "title": "Usajili wa Rosebud",
+      "description": "Idhinisha kila akaunti mara moja. Kuunda picha, sauti au video kunatumia masalio yaliyopo ya akaunti ya Rosebud.",
+      "connect": "Unganisha akaunti ya Rosebud",
+      "approve": "Idhinisha kwenye Rosebud",
+      "checkAccount": "Angalia idhini na mikopo",
+      "reauthorize": "Idhinisha upya",
+      "refreshModels": "Onyesha upya mifano",
+      "defaultAccountName": "Akaunti ya Rosebud",
+      "balanceUnavailable": "haipatikani",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "mifano {count} iligunduliwa. Bei ziko katika salio la Rosebud.",
+      "requestFailed": "Imeshindwa kukamilisha ombi hili. Uidhinishaji wa Rosebud huendeshwa kwenye seva OmniRoute na inahitaji ufikiaji wa ndani au LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Tokeni hutumiwa tu wakati wa usambazaji — haihifadhiwi kamwe.",
     "denoRelayTokenRequired": "Tokeni ya Deno Deploy inahitajika",
     "denoRelayOrgDomainRequired": "Kikoa cha shirika kinahitajika",
+    "denoRelaySuccess": "Relay ya Deno imetumwa",
     "denoRelayDeployFailed": "Deno Deploy imeshindwa",
     "denoRelayTokenHint": "Tokeni ya shirika (kiambishi awali ddo_) kutoka console.deno.com → Organization → Settings → Organization Tokens. Inatumika mara moja kwa usambazaji na haihifadhiwi kamwe.",
     "denoRelayOrgDomainHint": "Kikoa chaguomsingi cha shirika lako la Deno Deploy (k.m. acme.deno.net). Kiunganishi kitafikiwa kwenye https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API ya Mteja",
         "PUBLIC": "Ya umma"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Njia za kurudi nyuma pekee. Mchakato wa kuzaa mtoto; kuwaweka wazi kwa trafiki isiyo ya ndani ni darasa la CVE linalojulikana (GHSA-fhh6-4qxv-rpqj). Baadhi ya maingizo yanaweza kuepukika kupitia upeo wa udhibiti (kill-switch gateted).",
+        "ALWAYS_PROTECTED": "Uthibitishaji ulihitajika bila masharti, hata kama requireLogin= si kweli. Inashughulikia shughuli za uharibifu / zisizoweza kutenduliwa (kuzima, mipangilio ya hifadhidata).",
+        "MANAGEMENT": "Kiwango-msingi cha sehemu za mwisho za /api/* za msimamizi. Uthibitishaji unahitajika isipokuwa requireLogin= si kweli. PATCHes kugusa vitufe vinavyoathiri usalama kunahitaji uthibitishaji currentPassword.",
+        "CLIENT_API": "Maoni yanayomhusu mteja APIs. Kubali funguo za Bearer API ; haijazuiliwa na vikao vya dashibodi.",
+        "PUBLIC": "Njia ambazo hazijaidhinishwa: uchunguzi wa afya, mali ya umma, mkanda wa kupanda."
+      },
       "bypass": {
         "section": "Ukwepaji wa upeo wa usimamizi",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL ya Chaguo-msingi",
     "semanticCacheModelDimensions": "{name} (vipimo {count, number})",
     "semanticCacheDimensions": "Vipimo: {count, number}",
+    "semanticCacheEmbeddingDimension": "Kipimo cha Kupachika",
+    "semanticCacheEmbeddingDimensionHint": "Saizi ya Vekta iliyorejeshwa na muundo wako wa kupachika. Ni lazima ifanane kabisa; jaribio la muunganisho huripoti saizi halisi.",
+    "semanticCacheDimensionEnvHint": "Imebatilishwa na OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: muda wa utekelezaji unatumia vipimo vya {count, number}. Badilisha utofauti wa mazingira ili kuihariri.",
+    "semanticCacheDimensionDetected": "Kwa kutumia vipimo vya {count, number} vilivyogunduliwa na jaribio la uunganisho.",
+    "semanticCacheDimensionMismatch": "Sehemu ya mwisho ilirejesha vipimo vya {detected, number} lakini {configured, number} imesanidiwa. Thamani iliyosanidiwa ilihifadhiwa; iweke kwa {detected, number} ili kuzuia mechi tupu za vekta.",
     "semanticCacheMaxTokens": "Idadi ya juu ya tokeni: {count, number}",
     "semanticCacheInputTypes": "Ingizo: {types}",
     "semanticCacheHideAdvanced": "Ficha Mipangilio ya Kina ya Kubadilisha Endpoint",
@@ -10855,6 +10956,8 @@
     "installing": "Inasakinisha…",
     "autoStart": "Anza kiotomatiki",
     "autoStartDescription": "Zindua {name} kiotomatiki wakati OmniRoute inapoanza",
+    "autoRestartAdopted": "Anzisha upya kiotomatiki mchakato uliopitishwa",
+    "autoRestartAdoptedDescription": "Ikiwa huduma hii itapatikana tayari kufanya kazi (iliyopitishwa badala ya kuanza upya), iua na iwashe upya kiotomatiki ili kumbukumbu ziweze kunaswa. Imezimwa kwa chaguo-msingi.",
     "apiKey": "Ufunguo wa API",
     "apiKeyDescription": "Ufunguo unaotumiwa na OmniRoute kuthibitisha na {name}",
     "keyRotated": "Ufunguo umezungushwa — {name} imeanzishwa upya ili kutumia ufunguo mpya",
@@ -13296,6 +13399,10 @@
     "thinking": "Kufikiri",
     "effort": "Juhudi",
     "effortDefault": "Chaguo-msingi",
+    "persistentMode": "Hali ya kudumu (saa 24)",
+    "persistentModeHint": "Hoja iliyopanuliwa ya uhuru hadi 24h; inalemaza juhudi zisizobadilika na huongeza matumizi.",
+    "persistentModeStatus": "Kudumu: {status}",
+    "persistentModeCancel": "Ghairi jukumu",
     "seedPlaceholder": "Nasibu (acha tupu)",
     "presetsLabel": "Mipangilio iliyohifadhiwa",
     "loadPreset": "Pakia mpangilio uliohifadhiwa",
@@ -15894,6 +16001,10 @@
         "label": "Kira cha Hesabu ya Antigravity",
         "description": "Kamata hesabu iliachwa ya Antigravity kwa mzunguko wa mtiririko wa ombi lililolijua, ili mjaribio wa shirikishi au uhamishaji wa ushuhuda usilazimike kuchagua tena hesabu iliyojitangaza tayari kwa mtiririko unaondoka. Ukamata huo unakabiliwa na (mwingiliano, modeli ya juu ya kutelewa), hivyo hesabu moja bado inaweza kuteleza modeli mbili tofauti kwa wakati mmoja. Ikumbuka kwamba hesabu zote zinazosababisha zimesababishwa kwa modeli hiyo, ombi linarudi 503 ya POOL_BUSY yenye muundo na Retry-After yenye mipaka badala ya kujikuta kwenye hesabu mbaya. Imezimwa kwa chaguo-msingi: uchaguzi wa hesabu hufikiri kama ilivyotoka, na hakuna uchangi."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Ushauri wa Sehemu ya Familia ya Antigravity",
+        "description": "Weka kikomo kutengwa kwa akaunti ya Antigravity kiotomatiki kwa mgawo wa mfano ulioombwa. Kipindi cha familia na jumla ya kila wiki huwa ushauri, na majibu ya 429 ya juu bado yanasababisha hali tulivu. Imezimwa kwa chaguo-msingi. Inapozimwa, dirisha la familia lililochoka linaweza kutenga akaunti."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Kughairi Otomatiki Hatua za Mchanganyiko za Kale",
         "description": "Baada ya ushirikiano wa kubadilishana watekelezaji wenye utulivu dhidi ya katalogi hai ya ushahi, ondoa hatua za mchanganyiko zilizoanzishwa kwenye modeli ambazo katalogi hazijalijenge tena, na kundi la utafutaji moja kwa kila hatua ya kughairi. Sio kwa ushirikiano ushindi, upungufu, au kwa mfano tu; na sio kufanya mchanganyiko uwe mchanganyiko. Imezimwa kwa chaguo-msingi: hatua za kale hutajwa tu."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Milango ya Usafirishaji Isiyo na Ufunguo",
         "description": "Rudisha wadau isiyo na ufunguo (no-auth) ambao usafirishaji wao unahitaji kivinjari cha ndani (browserBacked) au CLI iliyowekwa ndani (isLocalCli) kutoka kwa mkusanyiko wa wachaguzi wa auto/*, ili mwanachama anayeshikama asishikilishe ombi la auto hadi wakati wa kufungwa kwa kila lengo (#17036). Imezimwa kwa chaguo-msingi: kila mwanachama ambaye hana ufunguo wenye simulia ya zana anaachwa ndani ya mkusanyiko kama awali. Unguzi la moja kwa moja la '<alias>'/'<model>' linafanyika kwa njia zote mbili."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Weka Mkondo-Weka Upya Kufungia Baada ya Mafanikio",
+        "description": "Kwenye jibu lililofaulu la gumzo, weka vifungio vya miundo ambayo upunguzaji wake ulikuwa uwekaji upya wa juu wa mkondo (Jaribu-Baada ya, X-RateLimit-Rudisha au RetryInfo) hadi papo hapo iliyotangazwa, na uruhusu uchunguzi wa ndani wa jaribio la moja kwa moja uondoe kufungia nje wala utie alama kuwa ni sawa. Imezimwa kwa chaguo-msingi: kila mafanikio husafisha mtindo wa kufuli na kuashiria kiwango kizuri, kama hapo awali."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Majibu: Kushindwa kunageuka kuwa mwisho na sababu ya kumaliza mimba",
         "description": "Maliza mtiririko wa Majibu kwa response.failed (502 upstream_aborted) wakati zamu ya juu ya mkondo inapoisha kwa sababu ya kumaliza kukomesha kama vile Gemini FINISH_REASON_UNSPECIFIED au OTHER, badala ya majibu.iliyokamilishwa kwa sehemu ya maandishi (#22154). Mteja anaweza kujaribu tena zamu hizo. Imezimwa kwa chaguo-msingi: zamu kama hizo bado huisha kama zimekamilika, kama hapo awali."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Urejeshaji wa Muhtasari wa Hoja za Kituo",
         "description": "Tiririsha muhtasari wa hoja unaoonekana kwa mara ya kwanza katika muhtasari wa mwisho wa majibu.kamilishwa ya mtiririko wa Majibu ya OpenAI, na kwa wateja wa umbizo la Claude hushikilia hoja zinazofika huku simu za zana zikiwa zimefunguliwa hadi vizuizi hivyo vya zana vifunge. Imezimwa kwa chaguo-msingi: hoja zinazoonekana tu kwenye response.completed hazitiririshwi, na wateja wa Claude hupata delta za kufikiri wanapofika."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Vijajuu vya Akaunti ya Anthropic kwenye Ujumbe Zisizotiririsha",
+        "description": "Pia sambaza vichwa vya juu vya anthropic-ratelimit-* na anthropic-organization-id juu ya majibu yasiyo ya kutiririsha /v1/messages, chini ya sera sawa ya ufunguo kama utiririshaji (mbele, otomatiki au strip). Imezimwa kwa chaguo-msingi: majibu yasiyo ya kutiririsha hayana vichwa vya juu vya akaunti ya Anthropic, kama hapo awali."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Onyesha upya Kiwango cha Ufunguo wa API na Urithi wa Kizingiti Kimi",
+        "description": "Onyesha upya sehemu ya chinichini kwa miunganisho ya vitufe vya API ambayo mtoa huduma wake anaripoti upendeleo, kama vile kimi-coding-apikey, badala ya kuwaondoa kutoka kwa akiba ya mgawo, na kuruhusu kimi-coding-apikey kurithi vizingiti vya kimikodi vya kila dirisha (vizingiti vyake hushinda). Imezimwa kwa chaguo-msingi: miunganisho OAuth pekee ndiyo inayoonyeshwa upya na kimi-coding-apikey hutumia vizingiti vyake pekee."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Mchezo Upya wa Mchango wa Kichujio",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Onyesha Usuli",
         "description": "Orodhesha mifano ya picha za AI Horde kutoka kwa muhtasari wa mwisho uliofaulu huku katalogi ikionyesha upya chinichini. mifano ya picha za AI Horde haipo kwenye orodha hadi uonyeshaji upya wa kwanza ufanikiwe. Imezimwa kwa chaguo-msingi."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Nenda crypto/tls HTTP/1.1 Usafiri",
+        "description": "Njia ya Antigravity CLI maombi ya nje kupitia kando ya hiari ya Go HTTP/1.1. Gari la kando lazima lipatikane wakati wa kuanza. Uletaji wa kawaida hutumika wakati gari la kando halipatikani au kujaribu tena ni salama. Imezimwa kwa chaguo-msingi."
       }
-    }
+    },
+    "envOnlyHint": "Soma kutoka kwa mazingira ya kupeleka. Dashibodi haiwezi kuibadilisha."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Vichwa baada",
     "firstChunkAfter": "Kipande cha kwanza baada",
     "servedBy": "Inatolewa na",
-    "correlationId": "Kitambulisho cha Uhusiano"
+    "correlationId": "Kitambulisho cha Uhusiano",
+    "attemptNumber": "Jaribio",
+    "attemptIssue": "{issue, select, served {aliwahi} abandoned {kutelekezwa} other {—}}"
   },
   "requestTimeline": {
     "title": "Muda wa Ombi",
