@@ -27,7 +27,7 @@ const defaultSleep = (ms: number) =>
 /**
  * Only a saved quota retention replaces the sweep's built-in 90-day cutoff.
  */
-function cleanupWithConfiguredRetention(): number {
+function cleanupWithConfiguredRetention(): Promise<number> {
   let retentionDays: number | undefined;
   try {
     retentionDays = getPersistedQuotaSnapshotRetentionDays() ?? undefined;
