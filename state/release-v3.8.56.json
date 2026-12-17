@@ -3,12 +3,12 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b467-r1",
+    "batchId": "b468",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b467-r1-3a2c9f152c4e",
-    "candidateSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+    "candidateRef": "omni-queue/release-v3.8.56/b468-db8bfd558e6b",
+    "candidateSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
     "baseSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-    "treeSha": "1ae5ee3ba6508bc5dabc8c3c36a6354e56456b39",
+    "treeSha": "55fbff09e104a7982814af77e41ac5f869a90791",
     "prs": [
       {
         "n": 23194,
@@ -58,13 +58,19 @@
         "title": "fix: ignore fallback home Git metadata in the updater",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-17T19:01:59Z"
+      },
+      {
+        "n": 22909,
+        "head": "7f0640b72faea875ca1430289a7b90866ed89795",
+        "title": "fix(translator): keep Responses text in output order when message items interleave",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-17T20:46:24Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-17T20:58:21.437Z",
-    "attempts": 1,
-    "bisect": null,
-    "timedOutRuns": 1
+    "startedAt": "2026-12-17T20:47:44.827Z",
+    "attempts": 0,
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -142,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 468,
-    "ciRuns": 347,
+    "batchSeq": 469,
+    "ciRuns": 348,
     "landedPrs": 782,
     "landedBatches": 314,
     "redBatches": 38,
@@ -151,17 +157,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T23:36:24.661Z",
-      "type": "land-blessed",
-      "batchId": "b418",
-      "prs": [
-        23129
-      ],
-      "sha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49933074497"
-    },
     {
       "at": "2026-12-16T23:36:28.072Z",
       "type": "landed",
@@ -2897,9 +2892,37 @@
       "sha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
       "detail": "retry 1/1: all 1 failure(s) are infrastructure",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50155949793"
+    },
+    {
+      "at": "2026-12-17T21:14:30.119Z",
+      "type": "batch-started",
+      "batchId": "b469",
+      "prs": [
+        22359,
+        22407,
+        23205,
+        23206,
+        22537,
+        22918,
+        22498
+      ],
+      "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "detail": "7 PR(s) on db8bfd558e6b; window 7; stacked on b468, compared with d0944d7f5914",
+      "labeledAt": {
+        "22359": "2026-12-17T20:53:10Z",
+        "22407": "2026-12-17T20:55:34Z",
+        "22498": "2026-12-17T21:07:44Z",
+        "22537": "2026-12-17T20:59:56Z",
+        "22918": "2026-12-17T21:02:22Z",
+        "23205": "2026-12-17T20:57:35Z",
+        "23206": "2026-12-17T20:59:42Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50159007772"
     }
   ],
-  "updatedAt": "2026-12-17T20:58:52.394Z",
+  "updatedAt": "2026-12-17T21:14:31.645Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2910,22 +2933,73 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T20:47:08.211Z",
+  "lastFullReadAt": "2026-12-17T21:13:44.463Z",
+  "abandoned": [
+    {
+      "batchId": "b467-r1",
+      "candidateRef": "omni-queue/release-v3.8.56/b467-r1-3a2c9f152c4e",
+      "candidateSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "at": "2026-12-17T21:13:41.006Z",
+      "why": "b468 above it is green, it lands with it"
+    }
+  ],
   "stack": [
     {
-      "batchId": "b468",
-      "candidateRef": "omni-queue/release-v3.8.56/b468-db8bfd558e6b",
-      "candidateSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
-      "baseSha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
+      "batchId": "b469",
+      "candidateRef": "omni-queue/release-v3.8.56/b469-e0f8aa651bb3",
+      "candidateSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
+      "baseSha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
       "compareSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "treeSha": "55fbff09e104a7982814af77e41ac5f869a90791",
+      "treeSha": "21ecf0f9ccbf30d33183353ba18aea2d6b8e9c35",
       "prs": [
         {
-          "n": 22909,
-          "head": "7f0640b72faea875ca1430289a7b90866ed89795",
-          "title": "fix(translator): keep Responses text in output order when message items interleave",
+          "n": 22359,
+          "head": "0e04b9c023d0529693d5d307a8dbafd37bca60f9",
+          "title": "fix(providers): enforce DNS pinning on guarded bypassProxyPatch egress (#21016)",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-17T20:53:10Z"
+        },
+        {
+          "n": 22407,
+          "head": "268d20a9e97dac28b16bb4fd9983f9159d45c25e",
+          "title": "fix(sse): align the anthropic catalog with the Claude API docs and send Sonnet 5.5 max effort",
+          "author": "backryun",
+          "labeledAt": "2026-12-17T20:55:34Z"
+        },
+        {
+          "n": 23205,
+          "head": "e9ca326e787f8ec3348ecb332c2ba08f710959dc",
+          "title": "fix(responses): send file_url without filename on OpenAI Responses input files",
           "author": "serenity-X",
-          "labeledAt": "2026-12-17T20:46:24Z"
+          "labeledAt": "2026-12-17T20:57:35Z"
+        },
+        {
+          "n": 23206,
+          "head": "21ceb8b8fb0f76fdb3bf70854101c286d336a54a",
+          "title": "fix(executors): strip context_management and effort for Copilot and Vertex Claude up front",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T20:59:42Z"
+        },
+        {
+          "n": 22537,
+          "head": "cbdeef4261de1a620c9ffa88eb63b74091e1278b",
+          "title": "fix(cli): show cached OpenCode Go subscription quota windows",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-17T20:59:56Z"
+        },
+        {
+          "n": 22918,
+          "head": "a2b02a41c2cf7bb00c13bca83ed68f799b10e36d",
+          "title": "fix(mcp): rank fastest models with per-model latency telemetry",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-17T21:02:22Z"
+        },
+        {
+          "n": 22498,
+          "head": "40e112fcd3ed11dc77eae6351a0b84e1f1e45497",
+          "title": "fix(usage): synthesize missing Antigravity quotaGroups and map gemini_4_argon scopes",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-17T21:07:44Z"
         }
       ],
       "chainPrs": [
@@ -2977,9 +3051,16 @@
           "title": "fix: ignore fallback home Git metadata in the updater",
           "author": "fabioKoruja00",
           "labeledAt": "2026-12-17T19:01:59Z"
+        },
+        {
+          "n": 22909,
+          "head": "7f0640b72faea875ca1430289a7b90866ed89795",
+          "title": "fix(translator): keep Responses text in output order when message items interleave",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T20:46:24Z"
         }
       ],
-      "startedAt": "2026-12-17T20:47:44.827Z",
+      "startedAt": "2026-12-17T21:14:25.492Z",
       "status": "testing"
     }
   ]
