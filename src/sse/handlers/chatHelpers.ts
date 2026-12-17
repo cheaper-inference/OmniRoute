@@ -127,6 +127,7 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  trustedComboLiveTest?: boolean;
   request?: Request | null;
   requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
@@ -562,6 +563,7 @@ function invokeChatCoreWithContext(
 // Resolved failures are accounted by callers; acquired probes settle inside execute()'s fence.
 const chatPathOwnsBreakerAccounting = () => "ignore" as const;
 export async function executeChatWithBreaker({
+  trustedComboLiveTest = false,
   bypassCircuitBreaker,
   breaker,
   body,
@@ -700,6 +702,7 @@ export async function executeChatWithBreaker({
       requestUpstreamStartTimeoutMs,
       forcedConnectionId,
       allowedConnections,
+      trustedComboLiveTest,
       skipResourcePressureGuard: true,
       onCredentialRefreshRejected: () => {
         credentialRefreshRejected = true;

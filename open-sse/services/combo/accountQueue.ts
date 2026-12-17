@@ -6,11 +6,16 @@ import {
 import { getAccountQueuePolicy, hasAccountQueue } from "../accountQueuePolicy.ts";
 import { readConnectionForCooldownGate } from "../providerConnectionPool.ts";
 import type { AttemptLoopState } from "./attemptLoopTypes.ts";
+import { hasFutureRateLimitUntil } from "./comboPredicates.ts";
 import { createAccountQueueTurn, type AccountQueueTurn } from "./accountQueueTurn.ts";
 import { resolvePersistedRetryCooldown } from "./persistedConnectionCooldown.ts";
 
 /** A queued send has to recheck the actual selected row, under every provider id that shares it. */
-export async function canDispatchQueuedAccount(id: string, model: string): Promise<boolean> {
+export async function canDispatchQueuedAccount(
+  id: string,
+  model: string,
+  trustedLiveCheck: boolean
+): Promise<boolean> {
   const row = await readConnectionForCooldownGate(id, true).catch(() => null);
   if (!row || row.isActive !== true || !hasAccountQueue(row.provider)) return false;
   const eligibility = await resolvePersistedRetryCooldown(
@@ -18,7 +23,17 @@ export async function canDispatchQueuedAccount(id: string, model: string): Promi
     async () => row,
     true
   );
-  return !eligibility.skipReason;
+  if (!eligibility.skipReason) return true;
+  if (!trustedLiveCheck) return false;
+  // The dashboard can check a known transient cooldown or a legacy status-only cooldown.
+  if (eligibility.cooldown) return true;
+  return (
+    row.testStatus === "rate_limited" &&
+    !row.lastErrorType &&
+    !row.lastError &&
+    (row.errorCode == null || Number(row.errorCode) === 429) &&
+    hasFutureRateLimitUntil(row.rateLimitedUntil)
+  );
 }
 
 export function isUnqueueableAccount(provider: string, id: string, cap: number): boolean {

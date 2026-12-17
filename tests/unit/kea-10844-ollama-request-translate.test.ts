@@ -205,3 +205,85 @@ test("leaves messages without valid non-empty image arrays untouched", () => {
     assert.deepEqual(translateOllamaChatRequest({ messages: value }), { messages: value });
   }
 });
+
+test("keeps number and boolean content as a text part before the images", () => {
+  for (const [content, text] of [
+    [42, "42"],
+    [0, "0"],
+    [false, "false"],
+  ] as const) {
+    assert.deepEqual(
+      translateOllamaChatRequest({
+        messages: [{ role: "user", content, images: ["iVBORw0KGgo="] }],
+      }),
+      {
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text },
+              { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+            ],
+          },
+        ],
+      }
+    );
+  }
+});
+
+test("leaves a message unchanged when its content cannot be read as text", () => {
+  const message = { role: "user", content: { text: "Compare these" }, images: ["iVBORw0KGgo="] };
+  const original = structuredClone(message);
+  const translated = translateOllamaChatRequest({ messages: [message] });
+
+  assert.deepEqual(translated, { messages: [original] });
+  assert.equal((translated.messages as unknown[])[0], message);
+});
+
+test("translates images only on user messages and drops them from other roles", () => {
+  const body = {
+    messages: [
+      { role: "system", content: "Describe images", images: ["iVBORw0KGgo="] },
+      { role: "user", content: "What is this?", images: ["iVBORw0KGgo="] },
+      { role: "assistant", content: "A chart.", images: ["/9j/4AAQSkZJRg=="], name: "bot" },
+      { role: "tool", content: "done", images: ["iVBORw0KGgo="] },
+      { role: "assistant", images: ["iVBORw0KGgo="] },
+    ],
+  };
+  const original = structuredClone(body);
+
+  assert.deepEqual(translateOllamaChatRequest(body), {
+    messages: [
+      { role: "system", content: "Describe images" },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "What is this?" },
+          { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+        ],
+      },
+      { role: "assistant", content: "A chart.", name: "bot" },
+      { role: "tool", content: "done" },
+      { role: "assistant" },
+    ],
+  });
+  assert.deepEqual(body, original);
+});
+
+test("logs only a known role category when it drops images", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  translateOllamaChatRequest({
+    messages: [
+      { role: "assistant", content: "A chart.", images: ["iVBORw0KGgo="] },
+      { role: "caller-supplied-secret", content: "x", images: ["iVBORw0KGgo="] },
+      { role: { nested: "caller-supplied-object" }, content: "x", images: ["iVBORw0KGgo="] },
+    ],
+  });
+
+  const lines = warn.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /"role":"assistant"/);
+  assert.match(lines[1], /"role":"other"/);
+  assert.match(lines[2], /"role":"other"/);
+  assert.doesNotMatch(lines.join("\n"), /caller-supplied/);
+});
