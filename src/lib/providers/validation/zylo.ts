@@ -15,8 +15,12 @@ import { normalizeBaseUrl, resolveV1ChatCompletionsUrl } from "./urlHelpers";
 import { buildBearerHeaders } from "./headers";
 import { validateDirectChatProvider } from "./directChatProbe";
 
-/** Zylo's catalog lists `gpt-oss`; kept overridable for accounts on a different plan. */
-export const ZYLO_DEFAULT_VALIDATION_MODEL_ID = "gpt-oss";
+/**
+ * A free Basic-plan model, so any account can call it. Zylo dropped `gpt-oss` from its
+ * catalog and answered 404 for valid keys probed with it (#22796). Kept overridable for
+ * accounts on a different plan.
+ */
+export const ZYLO_DEFAULT_VALIDATION_MODEL_ID = "nemotron-3.5-lightning";
 
 /**
  * Shape a provider/connection base URL into Zylo's chat route. Accepts the API root

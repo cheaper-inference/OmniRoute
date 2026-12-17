@@ -49,7 +49,7 @@ test("all Store edition autostart handlers return false before accessing login s
     assert.match(
       main,
       new RegExp(
-        `ipcMain\\.handle\\("${channel}", \\(\\) => \\{\\s*if \\(storeEdition\\) return reportStoreAutostartUnavailable\\(\\);`
+        `appHandle\\("${channel}", \\(\\) => \\{\\s*if \\(storeEdition\\) return reportStoreAutostartUnavailable\\(\\);`
       )
     );
   }
