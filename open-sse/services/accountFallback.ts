@@ -205,6 +205,7 @@ import {
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -1992,6 +1993,11 @@ export function parseDetailedRetryFromErrorText(
   // Cline free tier: "Try again in 19h 39m" — `body` provenance, so the operator cap applies.
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
+
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
 
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);

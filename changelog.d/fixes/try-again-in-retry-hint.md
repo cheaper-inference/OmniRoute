@@ -1,0 +1,1 @@
+- **fix(resilience):** a 429 that only says "Try again in N seconds" (SAP, OpenAI-style limits), in the error body or in a 200 event-stream error frame, now sets the cooldown and the client `retry_after` instead of the default backoff (#20533)

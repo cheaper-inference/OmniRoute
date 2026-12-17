@@ -34,7 +34,12 @@ import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers
 import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
-import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
+import {
+  createErrorResult,
+  formatProviderError,
+  parseProseRetryDelayMs,
+  readErrorBodyText,
+} from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { getSafeErrorMetadata } from "./streamErrorResult.ts";
@@ -995,7 +1000,8 @@ export async function runNonStreamingProviderLeg(
       sseStatus,
       parsed.message,
       new Error(parsed.message),
-      null,
+      // #20533: a 429 error frame's "Try again in N seconds" is the wait the upstream asked for.
+      sseStatus === 429 ? parseProseRetryDelayMs(parsed.message) : null,
       "invalid_sse_payload",
       "invalid_sse_payload"
     );
