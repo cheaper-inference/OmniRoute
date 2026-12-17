@@ -1,4 +1,4 @@
-import { CREDITS_EXHAUSTED_SIGNALS } from "./creditExhaustionSignals.ts";
+import { CREDITS_EXHAUSTED_SIGNALS, isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./sharedWalletCredits.ts";
 import {
   isAnthropicAccountCreditExhausted,
@@ -98,6 +98,16 @@ export function isCreditsExhaustedForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  if (
+    status === 400 &&
+    isAnthropicCreditProvider(provider) &&
+    isAnthropicAccountCreditExhausted(text)
+  ) {
+    return true;
+  }
+  if (isFreeQuotaExhausted403(status, provider, text)) {
+    return true;
+  }
   if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
   return quotaTextSignalCountsForStatus(status, provider, text, structured);
 }

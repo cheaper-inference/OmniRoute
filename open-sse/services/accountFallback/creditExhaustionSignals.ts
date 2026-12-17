@@ -63,3 +63,63 @@ export const CREDITS_EXHAUSTED_SIGNALS = [
   // until someone buys credits.
   "credit_balance_exhausted",
 ];
+
+const STATUS_PREFIX_RE = /^\[\d{3}\]:\s*/;
+const FREE_QUOTA_403_PROVIDERS = new Set([
+  "alibaba",
+  "alibaba-cn",
+  "ali",
+  "qwen",
+  "siliconflow",
+  "siliconflow-cn",
+]);
+const FREE_QUOTA_403_PREFIXES = [
+  "the free quota has been exhausted",
+  "your free quota has been exhausted",
+  "free quota has been exhausted",
+] as const;
+
+function isFreeQuota403Provider(provider: string | null | undefined): boolean {
+  if (typeof provider !== "string") return false;
+  const normalized = provider.trim().toLowerCase();
+  return FREE_QUOTA_403_PROVIDERS.has(normalized) || normalized.startsWith("openai-compatible-");
+}
+
+function extractUpstreamErrorMessage(errorText: string): string {
+  const unprefixed = String(errorText || "")
+    .trim()
+    .replace(STATUS_PREFIX_RE, "")
+    .trim();
+  if (!unprefixed.startsWith("{")) return unprefixed;
+  try {
+    const parsed = JSON.parse(unprefixed) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== "object") return "";
+    const inner =
+      parsed.error && typeof parsed.error === "object"
+        ? (parsed.error as Record<string, unknown>)
+        : null;
+    for (const candidate of [inner?.message, parsed.message, parsed.msg, parsed.detail]) {
+      if (typeof candidate === "string") {
+        return candidate.trim().replace(STATUS_PREFIX_RE, "").trim();
+      }
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * HTTP 403 free-quota exhaustion ("The free quota has been exhausted...").
+ * Anchored to status 403, providers that return this error, and the start
+ * of the extracted upstream message so echoed caller text on a 403 never matches.
+ */
+export function isFreeQuotaExhausted403(
+  status: number,
+  provider: string | null | undefined,
+  errorText: string
+): boolean {
+  if (status !== 403 || !isFreeQuota403Provider(provider)) return false;
+  const message = extractUpstreamErrorMessage(errorText).toLowerCase();
+  return FREE_QUOTA_403_PREFIXES.some((prefix) => message.startsWith(prefix));
+}

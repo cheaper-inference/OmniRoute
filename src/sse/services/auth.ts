@@ -3736,6 +3736,47 @@ export async function markAccountUnavailable(
     }
 
     const modelLockoutOptions = { maxCooldownMs: effectiveProviderProfile?.maxCooldownMs };
+
+    // Alibaba ModelStudio free-tier 403 must drain before the generic model-only lockout so
+    // the drained model list is persisted without losing it to generic quota classification.
+    if (
+      isAlibabaModelStudioProvider(provider) &&
+      status === 403 &&
+      model &&
+      isAlibabaFreeQuotaExhaustedError(errorText) &&
+      getAlibabaBillingMode(connProviderSpecificData) === "free"
+    ) {
+      const persistedProviderSpecificData = mergeAlibabaFreeDrainedModels(
+        connProviderSpecificData,
+        model
+      );
+      await mergeConnectionProviderSpecificData(connectionId, persistedProviderSpecificData);
+      await updateProviderConnection(connectionId, {
+        lastErrorType: "free_quota_exhausted",
+        lastError: `Model ${model} free quota exhausted`,
+        lastErrorAt: new Date().toISOString(),
+        errorCode: status,
+      });
+      rehydrateAlibabaFreeDrainedModelLocks(provider!, connectionId, persistedProviderSpecificData);
+      recordModelLockoutFailure(
+        provider!,
+        connectionId,
+        model!,
+        "free_quota_exhausted",
+        status,
+        0,
+        effectiveProviderProfile,
+        {
+          exactCooldownMs: ALIBABA_FREE_DRAINED_LOCK_MS,
+          maxCooldownMs: ALIBABA_FREE_DRAINED_LOCK_MS,
+        }
+      );
+      log.info(
+        "AUTH",
+        `Alibaba free-tier drain for ${provider}:${model} — model permanently removed from routing (billingMode=free)`
+      );
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
     // Same persisted reason the agentrouter 403 model-scope branch hard-codes
     // ("forbidden"): the lock key is the getModelLockKey tuple shared with the
     // combo path, and the declared 1h (same order as that combo lock) is
@@ -3912,50 +3953,6 @@ export async function markAccountUnavailable(
     }
     const providerErrorType = classifyProviderError(status, errorText, provider);
 
-    if (
-      isAlibabaModelStudioProvider(provider) &&
-      status === 403 &&
-      model &&
-      isAlibabaFreeQuotaExhaustedError(errorText)
-    ) {
-      const billingMode = getAlibabaBillingMode(connProviderSpecificData);
-      if (billingMode === "free") {
-        const persistedProviderSpecificData = mergeAlibabaFreeDrainedModels(
-          connProviderSpecificData,
-          model
-        );
-        await mergeConnectionProviderSpecificData(connectionId, persistedProviderSpecificData);
-        await updateProviderConnection(connectionId, {
-          lastErrorType: "free_quota_exhausted",
-          lastError: `Model ${model} free quota exhausted`,
-          lastErrorAt: new Date().toISOString(),
-          errorCode: status,
-        });
-        rehydrateAlibabaFreeDrainedModelLocks(
-          provider!,
-          connectionId,
-          persistedProviderSpecificData
-        );
-        recordModelLockoutFailure(
-          provider!,
-          connectionId,
-          model!,
-          "free_quota_exhausted",
-          status,
-          0,
-          effectiveProviderProfile,
-          {
-            exactCooldownMs: ALIBABA_FREE_DRAINED_LOCK_MS,
-            maxCooldownMs: ALIBABA_FREE_DRAINED_LOCK_MS,
-          }
-        );
-        log.info(
-          "AUTH",
-          `Alibaba free-tier drain for ${provider}:${model} — model permanently removed from routing (billingMode=free)`
-        );
-        return { shouldFallback: true, cooldownMs: 0 };
-      }
-    }
     if (provider && resolveProviderId(provider) === "grok-web" && status === 403 && model) {
       const lockout = recordModelLockoutFailure(
         provider,

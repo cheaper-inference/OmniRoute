@@ -92,6 +92,7 @@ import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
@@ -2685,17 +2686,37 @@ export function checkFallbackError(
       shouldUseQuotaSignal &&
       isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
     ) {
+      const resetHintMs = parseIsoDateTimeResetMs(
+        errorStr,
+        MAX_PROVIDER_COOLDOWN_MS,
+        Date.now(),
+        provider
+      );
+      const recoverableUsageLimit =
+        status === 400 &&
+        resetHintMs !== null &&
+        isAnthropicCreditProvider(provider) &&
+        isAnthropicUsageLimitWithReset(errorStr);
+      const connectionCreditExhausted =
+        !recoverableUsageLimit &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
       return {
         shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
+        cooldownMs: resetHintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown unless reset date supplied
         reason: RateLimitReason.QUOTA_EXHAUSTED,
-        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
-        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
-          ? { creditsExhausted: true }
+        ...(resetHintMs
+          ? {
+              usedUpstreamRetryHint: true,
+              retryHintSource: "body_iso_reset" as const,
+              quotaResetHintMs: resetHintMs,
+            }
           : {}),
+        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
+        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted,
+        // except self-recovering usage limits that advertise a reset date.
+        ...(connectionCreditExhausted ? { creditsExhausted: true } : {}),
       };
     }
 
