@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b455",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b455-418a350aeb96",
+    "candidateSha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
+    "baseSha": "c5a76655985320354c8d3b023bac9f7587e95865",
+    "treeSha": "3185086f34f81ed941e4bc75b11290ba32b3ee9d",
+    "prs": [
+      {
+        "n": 20266,
+        "head": "89416860e6466cd63a090c809eabdd1674a99dd2",
+        "title": "fix(sse): rotate Codex ChatGPT-account unsupported models instead of stopping",
+        "author": "Junior-HJ",
+        "labeledAt": "2026-12-17T16:41:12Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T16:42:05.510Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "c5a76655985320354c8d3b023bac9f7587e95865",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 454,
-    "ciRuns": 331,
+    "batchSeq": 455,
+    "ciRuns": 332,
     "landedPrs": 766,
     "landedBatches": 306,
     "redBatches": 32,
@@ -88,21 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T19:07:42.988Z",
-      "type": "checks-green",
-      "batchId": "b407",
-      "prs": [
-        23099,
-        20065,
-        21207,
-        22722,
-        23021,
-        22787
-      ],
-      "sha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49880373317"
-    },
     {
       "at": "2026-12-16T19:08:22.530Z",
       "type": "land-blessed",
@@ -2824,9 +2829,25 @@
       ],
       "sha": "c5a76655985320354c8d3b023bac9f7587e95865",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50102211162"
+    },
+    {
+      "at": "2026-12-17T16:42:11.995Z",
+      "type": "batch-started",
+      "batchId": "b455",
+      "prs": [
+        20266
+      ],
+      "sha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
+      "detail": "1 PR(s) on c5a766559853; window 9",
+      "labeledAt": {
+        "20266": "2026-12-17T16:41:12Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50104081709"
     }
   ],
-  "updatedAt": "2026-12-17T16:33:35.868Z",
+  "updatedAt": "2026-12-17T16:42:13.730Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
