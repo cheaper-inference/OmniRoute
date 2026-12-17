@@ -214,7 +214,7 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
     pipelinePayloads: {
       ...(isRecord(body.reasoningRouting) ? { routeDecision: body.reasoningRouting } : {}),
       clientRequest: context.requestBody,
-      providerRequest: context.requestBody,
+      providerRequest: isRecord(body.providerRequest) ? body.providerRequest : context.requestBody,
       providerResponse: context.responseBody,
       clientResponse: context.terminalMessage,
     },

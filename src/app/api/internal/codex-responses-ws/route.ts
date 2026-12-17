@@ -4,7 +4,7 @@ import {
   applyApiKeyCodexServiceMode,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CodexExecutor } from "@omniroute/open-sse/executors/codex.ts";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
@@ -12,7 +12,23 @@ import { authorizeWebSocketHandshake, extractWsTokenFromRequest } from "@/lib/ws
 import { getModelInfo } from "@/sse/services/model";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
-import { acquireCodexWsLease, releaseCodexWsLease } from "@/sse/services/codexWsLease";
+import {
+  bindingSchema,
+  contextSchema,
+  contextFits,
+  type WsBinding,
+  type WsContext,
+} from "@/lib/ws/responsesPiiProtocol";
+import { maskPreparedBodies } from "@/lib/ws/responsesPiiPrepare";
+import { PiiWsError } from "@/lib/ws/responsesPii";
+import {
+  acquireCodexWsLease,
+  releaseCodexWsLease,
+  reservedBinding,
+  cancelReservation,
+  transitionLease,
+  isAttached,
+} from "@/sse/services/codexWsLease";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { checkAndRefreshToken } from "@/sse/services/tokenRefresh";
 import { StaleCodexOperationError } from "@/lib/db/codexConnectionFences";
@@ -78,6 +94,16 @@ type ApiKeyMetadata = PolicyApiKeyMetadata | null;
  * too — which is how every `if ("error" in context)` guard in this file silently
  * stopped narrowing. Annotating the returns keeps the discriminant real.
  */
+function invalidContext() {
+  return jsonError(400, "pii_ws_invalid_context", "PII request context invalid");
+}
+
+type PrepareOperation = {
+  pii: WsContext | null;
+  signal: AbortSignal;
+  principal: string;
+  reserved?: string;
+};
 type CodexWsFailure = { error: Response };
 
 type CodexWsReasoningRoute = {
@@ -93,6 +119,7 @@ type CodexWsCredentials = {
 };
 
 type CodexWsRequestContext = CodexWsReasoningRoute & {
+  principal: string;
   authRequest: Request;
   apiKey: string | null;
   responseBody: JsonRecord;
@@ -343,11 +370,24 @@ function getHandshakeOriginRequest(body: JsonRecord, authRequest: Request): Requ
   return buildHandshakeOriginRequest(body.handshake, authRequest.headers.get("origin"));
 }
 
-async function authenticate(body: JsonRecord, { checkOrigin = false } = {}) {
+async function authenticate(
+  body: JsonRecord,
+  {
+    checkOrigin = false,
+    verified,
+  }: {
+    checkOrigin?: boolean;
+    verified?: (kind: string, session?: string) => void;
+  } = {}
+) {
+  let sessionId: string | undefined;
   const authRequest = getAuthRequest(body);
   // REQUIRE_API_KEY applies to this transport exactly as it does to HTTP /v1/responses.
   const auth = await authorizeWebSocketHandshake(authRequest, {
     requireAuth: isRequireApiKeyEnabled(),
+    onVerifiedSession(jti, cookie) {
+      sessionId = jti || createHmac("sha256", getBridgeSecret()).update(cookie).digest("hex");
+    },
   });
   if (!auth.authorized) {
     return jsonError(
@@ -368,6 +408,7 @@ async function authenticate(body: JsonRecord, { checkOrigin = false } = {}) {
     return jsonError(403, "ws_origin_forbidden", "WebSocket origin not allowed");
   }
 
+  verified?.(auth.authType, sessionId);
   return NextResponse.json({
     ok: true,
     authenticated: auth.authenticated,
@@ -445,66 +486,115 @@ async function prepareReasoningRoute(
   return { decision, intent: reasoningIntent, sourceModels, routingTags };
 }
 
-function getCredentialMaxConcurrent(credentials: object): number | null {
-  const value: unknown = Reflect.get(credentials, "maxConcurrent");
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 async function resolveCodexCredentials(
   provider: string,
   model: string,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  op: PrepareOperation
 ): Promise<CodexWsFailure | CodexWsCredentials> {
-  const excludedConnectionIds: string[] = [];
-  let credentials: Awaited<ReturnType<typeof getProviderCredentialsWithQuotaPreflight>> = null;
+  const { pii, signal } = op;
+  const bound = pii?.binding;
+  signal.throwIfAborted();
+  if (bound) return resolveBoundCredentials(provider, model, bound, allowedConnections, signal);
+  return selectCredentials(provider, model, allowedConnections, op, leaseIntent(pii, op));
+}
 
-  // A saturated account is excluded and another eligible account is selected;
-  // never queue a Responses WS session behind an existing tool turn — a queued
-  // session times out client-side as 499/502.
+/** A session that already owns an account keeps it, after the same liveness checks. */
+async function resolveBoundCredentials(
+  provider: string,
+  model: string,
+  bound: WsBinding,
+  allowedConnections: string[] | null,
+  signal: AbortSignal
+): Promise<CodexWsFailure | CodexWsCredentials> {
+  const { connectionId } = bound;
+  if (!isAttached(bound) || (allowedConnections && !allowedConnections.includes(connectionId))) {
+    return { error: invalidContext() };
+  }
+  const current = await getProviderCredentialsWithQuotaPreflight(
+    provider,
+    null,
+    [connectionId],
+    model,
+    { forcedConnectionId: connectionId }
+  );
+  signal.throwIfAborted();
+  if (!selectableBound(current, connectionId) || !isAttached(bound)) {
+    return { error: invalidContext() };
+  }
+  const refreshed = await checkAndRefreshToken(provider, current);
+  signal.throwIfAborted();
+  if (!refreshedBound(refreshed, connectionId) || !isAttached(bound)) {
+    return { error: invalidContext() };
+  }
+  return { credentials: refreshed, leaseId: bound.leaseId };
+}
+
+function selectableBound(
+  candidate: Awaited<ReturnType<typeof getProviderCredentialsWithQuotaPreflight>> | null,
+  connectionId: string
+): boolean {
+  if (!candidate || !("connectionId" in candidate)) return false;
+  if ("allRateLimited" in candidate || "allExpired" in candidate) return false;
+  return candidate.connectionId === connectionId;
+}
+
+function refreshedBound(
+  candidate: Awaited<ReturnType<typeof checkAndRefreshToken>> | null,
+  connectionId: string
+): boolean {
+  if (!candidate || !("accessToken" in candidate) || !candidate.accessToken) return false;
+  return "connectionId" in candidate && candidate.connectionId === connectionId;
+}
+
+function leaseIntent(pii: PrepareOperation["pii"], op: PrepareOperation) {
+  if (!pii) return undefined;
+  return {
+    ownerId: pii.ownerId,
+    generation: pii.generation,
+    operationId: pii.turnId,
+    provider: "codex" as const,
+    upstreamUrl: CODEX_RESPONSES_WS_URL,
+    principal: op.principal,
+  };
+}
+
+/** Walk the eligible accounts until one has a free slot; never queue behind a turn. */
+async function selectCredentials(
+  provider: string,
+  model: string,
+  allowedConnections: string[] | null,
+  op: PrepareOperation,
+  intent: ReturnType<typeof leaseIntent>
+): Promise<CodexWsFailure | CodexWsCredentials> {
+  const { signal } = op;
+  const excludedConnectionIds: string[] = [];
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    credentials = await getProviderCredentialsWithQuotaPreflight(
+    const picked = await getProviderCredentialsWithQuotaPreflight(
       provider,
       null,
       allowedConnections,
       model,
       { excludeConnectionIds: excludedConnectionIds }
     );
-    if (!credentials || "allRateLimited" in credentials || !credentials.connectionId) break;
-
+    signal.throwIfAborted();
+    if (!selectable(picked)) break;
+    const connectionId = picked.connectionId;
     const leaseId = await acquireCodexWsLease(
-      credentials.connectionId,
-      getCredentialMaxConcurrent(credentials)
+      connectionId,
+      "maxConcurrent" in picked ? picked.maxConcurrent : null,
+      intent
     );
+    if (leaseId) op.reserved = leaseId;
+    signal.throwIfAborted();
     if (!leaseId) {
-      excludedConnectionIds.push(credentials.connectionId);
+      excludedConnectionIds.push(connectionId);
       continue;
     }
-
-    let refreshed: Awaited<ReturnType<typeof checkAndRefreshToken>>;
-    try {
-      refreshed = await checkAndRefreshToken(provider, credentials);
-    } catch (error) {
-      releaseCodexWsLease(leaseId);
-      // A stale selection reached no upstream and is no account failure: read the row again.
-      if (error instanceof StaleCodexOperationError) continue;
-      return {
-        error: jsonError(
-          502,
-          "codex_ws_prepare_failed",
-          sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
-        ),
-      };
-    }
-
-    if (!refreshed?.accessToken) {
-      releaseCodexWsLease(leaseId);
-      return {
-        error: jsonError(401, "codex_oauth_token_missing", "Codex OAuth access token is missing"),
-      };
-    }
-    return { credentials: refreshed, leaseId };
+    const outcome = await refreshSelected(provider, picked, leaseId, signal);
+    if ("retry" in outcome) continue;
+    return outcome.value;
   }
-
   return {
     error: jsonError(
       503,
@@ -514,50 +604,78 @@ async function resolveCodexCredentials(
   };
 }
 
-async function resolveCodexRequestContext(
-  body: JsonRecord
-): Promise<CodexWsFailure | CodexWsRequestContext> {
-  if (!isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) {
+type CredentialsResult = NonNullable<
+  Awaited<ReturnType<typeof getProviderCredentialsWithQuotaPreflight>>
+>;
+type SelectedCredentials = Extract<CredentialsResult, { connectionId: string }>;
+
+function selectable(picked: CredentialsResult | null): picked is SelectedCredentials {
+  if (!picked) return false;
+  if ("allRateLimited" in picked || "allExpired" in picked) return false;
+  return "connectionId" in picked && typeof picked.connectionId === "string";
+}
+
+type RefreshOutcome = { retry: true } | { value: CodexWsFailure | CodexWsCredentials };
+
+/** Refresh the selected account, releasing its slot when the attempt cannot be used. */
+async function refreshSelected(
+  provider: string,
+  credentials: { connectionId: string },
+  leaseId: string,
+  signal: AbortSignal
+): Promise<RefreshOutcome> {
+  let refreshed: Awaited<ReturnType<typeof checkAndRefreshToken>>;
+  try {
+    refreshed = await checkAndRefreshToken(provider, credentials);
+    signal.throwIfAborted();
+  } catch (error) {
+    cancelReservation(leaseId);
+    signal.throwIfAborted();
+    // A stale selection reached no upstream and is no account failure: read the row again.
+    if (error instanceof StaleCodexOperationError) return { retry: true };
     return {
-      error: jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled"),
+      value: {
+        error: jsonError(
+          502,
+          "codex_ws_prepare_failed",
+          sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
+        ),
+      },
     };
   }
-  const authResponse = await authenticate(body);
-  if (authResponse.ok === false) return { error: authResponse };
+  if (!refreshed?.accessToken || refreshed.connectionId !== credentials.connectionId) {
+    return {
+      value: {
+        error: jsonError(401, "codex_oauth_token_missing", "Codex OAuth access token is missing"),
+      },
+    };
+  }
+  return { value: { credentials: refreshed, leaseId } };
+}
 
+async function resolveCodexRequestContext(
+  body: JsonRecord,
+  pii: WsContext | null
+): Promise<CodexWsFailure | CodexWsRequestContext> {
+  const disabled = disabledResponse();
+  if (disabled) return { error: disabled };
+  const auth = await authenticateRequest(body);
+  if (!auth.response.ok) return { error: auth.response };
   const authRequest = getAuthRequest(body);
   const apiKey = extractWsTokenFromRequest(authRequest);
   const responseBody = isRecord(body.response) ? body.response : {};
-  const rawRequestedModel =
-    typeof responseBody.model === "string" && responseBody.model.trim()
-      ? responseBody.model.trim()
-      : "gpt-5.5";
-  // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
-  // resolve back to the real id before provider/policy resolution — the shared
-  // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
-  // handleChat, so without this a Claude Code client selecting a mirrored model
-  // over the Codex Responses WS transport would fail as an unknown model.
-  const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
-  const requestedModel = ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+  const requestedModel = await resolveRequestedModel(responseBody);
   const policyResult = await enforceCodexWsApiKeyPolicy(authRequest, apiKey, requestedModel);
   if (policyResult.rejection) return { error: policyResult.rejection };
-  const metadata =
-    policyResult.apiKeyInfo ?? (apiKey ? await getApiKeyMetadata(apiKey).catch(() => null) : null);
-  if (isExclusiveLeaseManagedKey(metadata)) {
-    return {
-      error: buildManagedLeaseErrorResponse(
-        new LeaseContextError(
-          409,
-          "LEASE_UNSUPPORTED_TRANSPORT",
-          "Managed leases require the fenced HTTP Responses transport"
-        )
-      ),
-    };
+  const metadata = await metadataFor(policyResult, apiKey);
+  const leaseError = managedLeaseRejection(metadata);
+  if (leaseError) return { error: leaseError };
+  const identity = identityOf(auth.kind, auth.sessionId, metadata, pii);
+  if (pii && !identity) return { error: invalidContext() };
+  const principal = principalOf(auth.kind, identity);
+  if (pii?.binding && (pii.principal !== principal || !isAttached(pii.binding))) {
+    return { error: invalidContext() };
   }
-  const allowedConnections =
-    metadata && Array.isArray(metadata.allowedConnections) && metadata.allowedConnections.length > 0
-      ? metadata.allowedConnections
-      : null;
   const reasoningRoute = await prepareReasoningRoute(
     authRequest,
     apiKey,
@@ -573,13 +691,89 @@ async function resolveCodexRequestContext(
     requestedModel,
     clientHeaders: Object.fromEntries(authRequest.headers.entries()),
     metadata,
-    allowedConnections,
+    allowedConnections: allowedFrom(metadata),
+    principal,
     ...reasoningRoute,
   };
 }
 
+function disabledResponse() {
+  if (isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) return null;
+  return jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled");
+}
+
+async function authenticateRequest(body: JsonRecord) {
+  let kind: string = "none";
+  let sessionId: string | undefined;
+  const response = await authenticate(body, {
+    verified(authType, session) {
+      kind = authType;
+      sessionId = session;
+    },
+  });
+  return { kind, sessionId, response };
+}
+
+/**
+ * cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
+ * resolve back to the real id before provider/policy resolution — the shared
+ * resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
+ * handleChat, so without this a Claude Code client selecting a mirrored model
+ * over the Codex Responses WS transport would fail as an unknown model.
+ */
+async function resolveRequestedModel(responseBody: JsonRecord): Promise<string> {
+  const raw =
+    typeof responseBody.model === "string" && responseBody.model.trim()
+      ? responseBody.model.trim()
+      : "gpt-5.5";
+  const stripped = await resolveCcDiscoveryAliasStrip(raw);
+  return stripped.stripped ? stripped.model : raw;
+}
+
+async function metadataFor(
+  policyResult: Awaited<ReturnType<typeof enforceCodexWsApiKeyPolicy>>,
+  apiKey: string | null
+) {
+  if (policyResult.apiKeyInfo) return policyResult.apiKeyInfo;
+  return apiKey ? await getApiKeyMetadata(apiKey).catch(() => null) : null;
+}
+
+function managedLeaseRejection(metadata: Awaited<ReturnType<typeof metadataFor>>) {
+  if (!isExclusiveLeaseManagedKey(metadata)) return null;
+  return buildManagedLeaseErrorResponse(
+    new LeaseContextError(
+      409,
+      "LEASE_UNSUPPORTED_TRANSPORT",
+      "Managed leases require the fenced HTTP Responses transport"
+    )
+  );
+}
+
+function identityOf(
+  kind: string,
+  sessionId: string | undefined,
+  metadata: Awaited<ReturnType<typeof metadataFor>>,
+  pii: WsContext | null
+): string | undefined {
+  if (kind === "api_key") return metadata?.id;
+  if (kind === "session") return sessionId;
+  return pii?.ownerId;
+}
+
+function principalOf(kind: string, identity: string | undefined): string {
+  return createHmac("sha256", getBridgeSecret())
+    .update(JSON.stringify(["pii-ws-v1", kind, identity]))
+    .digest("hex");
+}
+
+function allowedFrom(metadata: Awaited<ReturnType<typeof metadataFor>>): string[] | null {
+  const allowed = metadata?.allowedConnections;
+  return Array.isArray(allowed) && allowed.length > 0 ? allowed : null;
+}
+
 async function resolveCodexUpstreamContext(
-  context: CodexWsFailure | CodexWsRequestContext
+  context: CodexWsFailure | CodexWsRequestContext,
+  op: PrepareOperation
 ): Promise<CodexWsFailure | CodexWsUpstreamContext> {
   if ("error" in context) return context;
   const routedModel = context.decision?.targetModel ?? context.requestedModel;
@@ -598,7 +792,8 @@ async function resolveCodexUpstreamContext(
   const credentialResult = await resolveCodexCredentials(
     provider,
     model,
-    context.allowedConnections
+    context.allowedConnections,
+    op
   );
   if ("error" in credentialResult) return credentialResult;
   let reasoningDecision = context.decision;
@@ -617,7 +812,6 @@ async function resolveCodexUpstreamContext(
         capabilityModel: `codex/${model}`,
       });
     } catch (error) {
-      releaseCodexWsLease(credentialResult.leaseId);
       return {
         error: jsonError(
           502,
@@ -627,7 +821,6 @@ async function resolveCodexUpstreamContext(
       };
     }
     if (reasoningDecision?.capability === "unsupported") {
-      releaseCodexWsLease(credentialResult.leaseId);
       return {
         error: jsonError(
           400,
@@ -671,21 +864,46 @@ async function resolveCodexProxy(
   }
 }
 
-async function prepare(body: JsonRecord) {
+async function prepare(body: JsonRecord, op: PrepareOperation) {
   // Resolve the fingerprint profile before anything below can acquire a WS
   // lease: a fail-loud throw here must not strand the account semaphore.
   const browser = newestChromeProfile();
-  const context = await resolveCodexRequestContext(body);
+  const context = await resolveCodexRequestContext(body, op.pii);
   if ("error" in context) return context.error;
-  const combo = await getComboByName(context.requestedModel).catch(() => null);
+  const unsupported = await transportUnsupported(context.requestedModel);
+  if (unsupported) return unsupported;
+  op.principal = context.principal;
+  const upstream = await resolveCodexUpstreamContext(context, op);
+  if ("error" in upstream) return upstream.error;
+
+  const prepared = await prepareUpstreamRequest(body, upstream, op);
+  if ("error" in prepared) return prepared.error;
+  const routed = await resolveUpstreamRoute(prepared.credentials, prepared.metadata, upstream);
+  if ("error" in routed) return routed.error;
+
+  return NextResponse.json({
+    ok: true,
+    upstreamUrl: CODEX_RESPONSES_WS_URL,
+    browser,
+    os: "windows",
+    connectionId: prepared.credentials.connectionId,
+    leaseId: upstream.leaseId,
+    provider: prepared.provider,
+    account: prepared.credentials.email || null,
+    model: prepared.model,
+    headers: routed.headers,
+    proxy: routed.proxy,
+    reasoningRouting: prepared.reasoningRouting,
+    response: prepared.response,
+    piiResult: prepared.piiResult,
+  });
+}
+
+/** Transports that must keep the HTTP/SSE path for lease and quota coordination. */
+async function transportUnsupported(requestedModel: string) {
+  const combo = await getComboByName(requestedModel).catch(() => null);
   if (combo) {
-    if (combo.strategy === "quota-share") {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-      );
-    }
+    if (combo.strategy === "quota-share") return httpFallbackForQuotaSharing();
     const models = Array.isArray(combo.models) ? combo.models : [];
     if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
       return jsonError(
@@ -695,48 +913,57 @@ async function prepare(body: JsonRecord) {
       );
     }
   }
-  if (isQuotaModelName(context.requestedModel)) {
-    return jsonError(
-      426,
-      "responses_websocket_http_fallback",
-      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-    );
-  }
-  const upstream = await resolveCodexUpstreamContext(context);
-  if ("error" in upstream) return upstream.error;
-  const {
-    responseBody,
-    metadata,
-    provider,
-    model,
-    credentials: refreshedCredentials,
-    leaseId,
-  } = upstream;
-  const reasoningDecision = upstream.reasoningDecision;
+  return isQuotaModelName(requestedModel) ? httpFallbackForQuotaSharing() : null;
+}
 
-  let responseBodyWithMemory: JsonRecord;
+function httpFallbackForQuotaSharing() {
+  return jsonError(
+    426,
+    "responses_websocket_http_fallback",
+    "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+  );
+}
+
+type Upstream = Extract<
+  Awaited<ReturnType<typeof resolveCodexUpstreamContext>>,
+  { provider: string }
+>;
+
+type Failure = { error: ReturnType<typeof jsonError> };
+
+type PreparedUpstream = {
+  response: JsonRecord;
+  piiResult: Awaited<ReturnType<typeof maskPreparedBodies>>["piiResult"];
+  reasoningRouting: JsonRecord | null;
+  credentials: Upstream["credentials"];
+  provider: string;
+  model: string;
+  metadata: Upstream["metadata"];
+};
+
+/** Memory, reasoning directive, masking, compression and the executor transform. */
+async function prepareUpstreamRequest(
+  body: JsonRecord,
+  upstream: Upstream,
+  op: PrepareOperation
+): Promise<PreparedUpstream | Failure> {
+  const { responseBody, metadata, provider, model, credentials, leaseId } = upstream;
   let reasoningRouting: JsonRecord | null = null;
-  let transformed: JsonRecord;
-  let credentialsWithFingerprint: typeof refreshedCredentials;
-  let reasoningRuleDirective: unknown;
   try {
-    responseBodyWithMemory = await maybeInjectResponsesWsMemory(responseBody, metadata);
-    if (reasoningDecision) {
-      const withDirective = attachReasoningRuleDirective(responseBodyWithMemory, reasoningDecision);
-      reasoningRuleDirective = withDirective._omnirouteReasoningRule;
-      reasoningRouting = isRecord(withDirective._omnirouteReasoningRouteTrace)
-        ? withDirective._omnirouteReasoningRouteTrace
-        : null;
-      responseBodyWithMemory = applyReasoningRuleDirective(
-        withDirective,
-        "openai-responses"
-      ) as JsonRecord;
-      delete responseBodyWithMemory._omnirouteReasoningRouteTrace;
-    }
+    const withMemory = await maybeInjectResponsesWsMemory(responseBody, metadata);
+    const reasoning = attachReasoning(
+      responseBody,
+      withMemory,
+      upstream.reasoningDecision,
+      metadata
+    );
+    reasoningRouting = reasoning.routing;
+    const masked = await maskTurn(body, reasoning.body, op, leaseId);
+    if ("error" in masked) return masked;
     // #8052: the WS bridge previously skipped the whole prompt-compression pipeline that the
     // HTTP/SSE path (chatCore.ts) runs on every request — wire the same core pipeline in here,
     // per logical turn, before handing off to the executor.
-    responseBodyWithMemory = await applyResponsesWsCompression(responseBodyWithMemory, {
+    const compressed = await applyResponsesWsCompression(masked.clientRequest, {
       provider,
       model,
       requestId: randomUUID(),
@@ -744,87 +971,125 @@ async function prepare(body: JsonRecord) {
       compressionEngines: metadata?.compressionEngines,
       compressionHeader: upstream.authRequest.headers.get("x-omniroute-compression"),
     });
-    responseBodyWithMemory = applyApiKeyCodexServiceMode(
-      provider,
-      responseBodyWithMemory,
-      metadata?.codexServiceMode
-    );
-    credentialsWithFingerprint = withCodexFingerprintCredentials(
+    const finalBody = applyApiKeyCodexServiceMode(provider, compressed, metadata?.codexServiceMode);
+    const credentialsWithFingerprint = withCodexFingerprintCredentials(
       withApiKeyCodexServiceMode(
         provider,
-        withReasoningRuleContext(refreshedCredentials, reasoningRuleDirective),
+        withReasoningRuleContext(credentials, reasoning.directive),
         metadata?.codexServiceMode
       ),
-      context.clientHeaders,
-      responseBodyWithMemory
+      upstream.clientHeaders,
+      finalBody
     );
-    transformed = (await executor.transformRequest(
+    const transformed = (await executor.transformRequest(
       model,
       // This route already accepts native Responses input. Match HTTP passthrough
       // so the executor preserves custom tools and native tool-result history.
-      { ...responseBodyWithMemory, _nativeCodexPassthrough: true },
+      { ...finalBody, _nativeCodexPassthrough: true },
       true,
       credentialsWithFingerprint
     )) as JsonRecord;
     transformed.model = model;
     delete transformed.stream;
     delete transformed.stream_options;
+    return {
+      response: transformed,
+      piiResult: masked.piiResult,
+      reasoningRouting,
+      credentials: credentialsWithFingerprint,
+      provider,
+      model,
+      metadata,
+    };
   } catch (error) {
-    releaseCodexWsLease(leaseId);
-    return jsonError(
-      502,
-      "codex_ws_prepare_failed",
-      sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
-    );
+    return {
+      error: jsonError(
+        502,
+        "codex_ws_prepare_failed",
+        sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
+      ),
+    };
   }
+}
 
-  let headers: Record<string, string>;
-  let proxy: string | undefined;
+/** Apply the reasoning rule directive the HTTP path applies before execution. */
+function attachReasoning(
+  original: JsonRecord,
+  body: JsonRecord,
+  decision: Upstream["reasoningDecision"],
+  metadata: Upstream["metadata"]
+) {
+  void original;
+  void metadata;
+  if (!decision) return { body, directive: undefined, routing: null as JsonRecord | null };
+  const withDirective = attachReasoningRuleDirective(body, decision);
+  const directive = withDirective._omnirouteReasoningRule;
+  const routing = isRecord(withDirective._omnirouteReasoningRouteTrace)
+    ? withDirective._omnirouteReasoningRouteTrace
+    : null;
+  const applied = applyReasoningRuleDirective(withDirective, "openai-responses") as JsonRecord;
+  delete applied._omnirouteReasoningRouteTrace;
+  return { body: applied, directive, routing };
+}
+
+/** Mask the turn, mapping protocol violations to a request error. */
+async function maskTurn(
+  body: JsonRecord,
+  prepared: JsonRecord,
+  op: PrepareOperation,
+  leaseId: string
+): Promise<{ clientRequest: JsonRecord; piiResult: PreparedUpstream["piiResult"] } | Failure> {
   try {
-    // The HTTP/SSE path merges per-model upstreamHeaders and connection custom headers after the
-    // executor's own headers; without the same merge here a per-model `Version` override that
-    // unlocks a model over HTTP never reaches the WS upgrade (ChatGPT answers model_not_found).
-    headers = normalizeUpstreamHeaders(
-      applyResponsesWsUpstreamHeaders(executor.buildHeaders(credentialsWithFingerprint, true), {
-        provider,
-        model,
-        providerSpecificData: refreshedCredentials.providerSpecificData,
+    const masked = await maskPreparedBodies(
+      prepared,
+      body.projections,
+      op.pii,
+      op.pii?.binding ?? reservedBinding(leaseId)
+    );
+    return { clientRequest: masked.clientRequest, piiResult: masked.piiResult };
+  } catch (error) {
+    if (op.signal.aborted) throw error;
+    // Only protocol violations are the client's fault; a vault or masker
+    // failure is a server error and must not be reported as a bad request.
+    if (error instanceof PiiWsError) return { error: invalidContext() };
+    throw error;
+  }
+}
+
+/**
+ * Headers the WS upgrade carries, and the proxy the HTTP path would use.
+ * #5611 / #14531: resolve the proxy through the full per-connection cascade
+ * (Proxy Registry + legacy store, per-key -> account -> provider -> combo ->
+ * global) rather than the legacy key_value map alone.
+ */
+async function resolveUpstreamRoute(
+  credentials: Upstream["credentials"],
+  metadata: Upstream["metadata"],
+  upstream: Upstream
+): Promise<{ headers: Record<string, string>; proxy: string | undefined } | Failure> {
+  try {
+    const headers = normalizeUpstreamHeaders(
+      applyResponsesWsUpstreamHeaders(executor.buildHeaders(credentials, true), {
+        provider: upstream.provider,
+        model: upstream.model,
+        providerSpecificData: credentials.providerSpecificData,
       })
     );
-
-    // #5611: apply the configured proxy to the upstream Codex Responses
-    // WebSocket too. #14531: resolve it through the full per-connection
-    // cascade (Proxy Registry + legacy store, per-key → account → provider →
-    // combo → global) the HTTP path uses, not just the legacy key_value map.
-    proxy = await resolveCodexProxy(
-      refreshedCredentials.connectionId,
+    const proxy = await resolveCodexProxy(
+      credentials.connectionId,
       metadata?.id ?? null,
-      provider
+      upstream.provider
     );
+    return { headers, proxy };
   } catch (error) {
-    releaseCodexWsLease(leaseId);
-    return jsonError(
-      502,
-      "codex_ws_prepare_failed",
-      sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
-    );
+    return {
+      error: jsonError(
+        502,
+        "codex_ws_prepare_failed",
+        sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
+      ),
+    };
   }
-
-  return NextResponse.json({
-    ok: true,
-    upstreamUrl: CODEX_RESPONSES_WS_URL,
-    browser,
-    os: "windows",
-    connectionId: refreshedCredentials.connectionId,
-    leaseId,
-    provider,
-    account: refreshedCredentials.email || null,
-    model,
-    headers,
-    proxy,
-    reasoningRouting,
-    response: transformed,
-  });
 }
 
 export async function POST(request: Request) {
@@ -834,41 +1099,84 @@ export async function POST(request: Request) {
     return jsonError(403, "internal_bridge_forbidden", "Forbidden");
   }
 
-  let body: JsonRecord;
-  try {
-    const parsed = bridgePayloadSchema.safeParse(await request.json());
-    if (parsed.success === false) {
-      return jsonError(400, "invalid_json", "Request body must be a JSON object");
-    }
-    body = parsed.data as JsonRecord;
-  } catch {
-    return jsonError(400, "invalid_json", "Request body must be JSON");
-  }
+  const read = await readBridgeBody(request);
+  if ("error" in read) return read.error;
+  const body = read.body;
 
   const action = typeof body.action === "string" ? body.action : "";
-  if (action === "authenticate") {
-    return authenticate(body, { checkOrigin: true });
-  }
-  if (action === "prepare") {
-    return prepare(body);
-  }
+  if (action === "authenticate") return authenticate(body, { checkOrigin: true });
+  if (action === "prepare") return handlePrepare(body, request.signal);
+  if (LEASE_ACTIONS.includes(action) && body.binding !== undefined)
+    return handleLease(action, body);
   if (action === "release") {
     return NextResponse.json({
       ok: true,
       released: releaseCodexWsLease(toStringOrNull(body.leaseId)),
     });
   }
-  if (action === "log") {
-    try {
-      return await persistResponsesWsCallHistory(body);
-    } catch (error) {
-      return jsonError(
-        500,
-        "responses_ws_history_log_failed",
-        sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
-      );
-    }
-  }
+  if (action === "log") return handleHistoryLog(body);
 
   return jsonError(400, "invalid_action", "Unsupported bridge action");
+}
+
+const LEASE_ACTIONS = ["permit", "attach", "uncertain", "release"];
+
+async function readBridgeBody(
+  request: Request
+): Promise<{ body: JsonRecord } | { error: Response }> {
+  try {
+    const parsed = bridgePayloadSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return { error: jsonError(400, "invalid_json", "Request body must be a JSON object") };
+    }
+    return { body: parsed.data as JsonRecord };
+  } catch {
+    return { error: jsonError(400, "invalid_json", "Request body must be JSON") };
+  }
+}
+
+async function handlePrepare(body: JsonRecord, signal: AbortSignal) {
+  const parsed = parsePiiContext(body);
+  if (!parsed.ok) return invalidContext();
+  const op: PrepareOperation = { pii: parsed.value, signal, principal: "" };
+  try {
+    const response = await prepare(body, op);
+    signal.throwIfAborted();
+    if (parsed.value?.binding && !isAttached(parsed.value.binding)) return invalidContext();
+    if (response.ok) op.reserved = undefined;
+    return response;
+  } catch (error) {
+    // A client disconnect aborted the prepare; reporting it as a 502 pollutes
+    // failure telemetry with cancellations the client never sees.
+    if (signal.aborted) throw error;
+    return jsonError(502, "codex_ws_prepare_failed", "Codex WS prepare failed");
+  } finally {
+    if (op.reserved) cancelReservation(op.reserved);
+  }
+}
+
+function parsePiiContext(body: JsonRecord): { ok: true; value: WsContext | null } | { ok: false } {
+  if (!Object.hasOwn(body, "piiContext")) return { ok: true, value: null };
+  if (!contextFits(body.piiContext)) return { ok: false };
+  const parsed = contextSchema.safeParse(body.piiContext);
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
+}
+
+function handleLease(action: string, body: JsonRecord) {
+  const binding = bindingSchema.safeParse(body.binding);
+  if (!binding.success) return invalidContext();
+  const result = transitionLease(binding.data, action, body.evidence);
+  return NextResponse.json(result, { status: result.ok ? 200 : 409 });
+}
+
+async function handleHistoryLog(body: JsonRecord) {
+  try {
+    return await persistResponsesWsCallHistory(body);
+  } catch (error) {
+    return jsonError(
+      500,
+      "responses_ws_history_log_failed",
+      sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
+    );
+  }
 }

@@ -14,6 +14,8 @@ type LanePredicate = (lane: JsonObject) => boolean;
 export interface ResponsesSseTextOptions {
   /** Route tool-call arguments/input through the processor (credential masking does). */
   processToolArgs?: boolean;
+  /** WS keeps only buffered lanes, and can reject conflicting frames before mutation. */
+  buffered?: (key: string) => boolean;
   /** Called with a lane key once its buffered tail was drained. */
   release?: (index: string) => void;
   /**
@@ -69,6 +71,29 @@ const sameSubIndex = (a: JsonObject, b: JsonObject, field: string) =>
   (a[field] ?? 0) === (b[field] ?? 0);
 
 /** Which buffered lanes a `.done` event closes: its item, part, summary part or own delta. */
+/** Copy the item and output slots into both the held event and the outgoing one. */
+function carryIdentity(wire: JsonObject, event: JsonObject, id?: unknown, index?: number): void {
+  if (id !== undefined) {
+    wire.item_id = id;
+    if (event.item_id === undefined) event.item_id = id;
+  }
+  if (index !== undefined) {
+    wire.output_index = index;
+    if (event.output_index === undefined) event.output_index = index;
+  }
+}
+
+function carryContentIndex(wire: JsonObject, event: JsonObject): void {
+  if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
+  if (event.content_index === undefined) event.content_index = 0;
+}
+
+function carryLaneFields(wire: JsonObject, event: JsonObject): void {
+  for (const field of LANE_FIELDS) {
+    if (event[field] !== undefined) wire[field] = event[field];
+  }
+}
+
 function doneLaneMatcher(type: string, event: JsonObject): LanePredicate {
   if (type === "response.output_item.done") return () => true;
   if (type === "response.content_part.done") {
@@ -164,25 +189,20 @@ class ResponsesLaneRouter {
   private bufferDelta(event: JsonObject, type: string, category: FieldCategory): void {
     const key = this.laneKey(event);
     const wire: JsonObject = { ...this.pending.get(key)?.event, type };
-    const id = this.itemId(event);
-    const index = this.outputIndex(event);
-    if (id !== undefined) {
-      wire.item_id = id;
-      if (event.item_id === undefined) event.item_id = id;
-    }
-    if (index !== undefined) {
-      wire.output_index = index;
-      if (event.output_index === undefined) event.output_index = index;
-    }
-    if (type === "response.output_text.delta") {
-      if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
-      if (event.content_index === undefined) event.content_index = 0;
-    }
-    for (const field of LANE_FIELDS) {
-      if (event[field] !== undefined) wire[field] = event[field];
-    }
-    this.pending.set(key, { event: wire, category });
+    carryIdentity(wire, event, this.itemId(event), this.outputIndex(event));
+    if (type === "response.output_text.delta") carryContentIndex(wire, event);
+    carryLaneFields(wire, event);
     event.delta = this.processor(event.delta as string, category, false, key, false);
+    this.rememberLane(key, wire, category);
+  }
+
+  /** Keep the lane only while it is still buffering; a flushed lane must not replay. */
+  private rememberLane(key: string, wire: JsonObject, category: FieldCategory): void {
+    if (!this.options.buffered || this.options.buffered(key)) {
+      this.pending.set(key, { event: wire, category });
+      return;
+    }
+    this.pending.delete(key);
   }
 
   // ── done / terminal drain ─────────────────────────────────────────────────────────────
@@ -323,6 +343,18 @@ class ResponsesLaneRouter {
     return keys;
   }
 
+  acceptsIdentity(event: JsonObject): boolean {
+    const keys = this.identityKeys(event);
+    const known = keys.map((key) => this.identities.get(key)).filter((key) => key !== undefined);
+    if (new Set(known).size > 1) return false;
+    const id = rawItemId(event);
+    const index = event.output_index;
+    if (typeof id !== "string" || typeof index !== "number") return true;
+    return (
+      (this.itemIndexes.get(id) ?? index) === index && (this.indexItems.get(index) ?? id) === id
+    );
+  }
+
   private learnIdentity(event: JsonObject): void {
     const keys = this.identityKeys(event);
     const known = keys.map((key) => this.identities.get(key)).filter((key) => key !== undefined);
@@ -366,6 +398,6 @@ class ResponsesLaneRouter {
 export function createResponsesSseText(
   processor: Processor,
   options: ResponsesSseTextOptions = {}
-): Pick<ResponsesLaneRouter, "transform" | "drain"> {
+): Pick<ResponsesLaneRouter, "transform" | "drain" | "acceptsIdentity"> {
   return new ResponsesLaneRouter(processor, options);
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   assembleStandalone,
   patchTurbopackChunks,
@@ -367,4 +367,32 @@ test("copy passes tolerate a dest that already resolves to src, or a stale-typed
   );
 
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("standard assembly ships the prebuilt Responses PII bundle", async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "assemble-responses-pii-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const distDir = path.join(tmp, ".next");
+  const outDir = path.join(tmp, "dist");
+  fs.mkdirSync(path.join(distDir, "standalone"), { recursive: true });
+  fs.writeFileSync(path.join(distDir, "standalone", "server.js"), "// fixture");
+  const entry = path.join(tmp, "src/lib/ws/responsesPii.ts");
+  fs.mkdirSync(path.dirname(entry), { recursive: true });
+  fs.writeFileSync(entry, "export const fixture: string = 'bundled';");
+  const { RESPONSES_PII_BUNDLE, buildResponsesPii } =
+    await import("../../../scripts/dev/responses-pii.mjs");
+
+  assembleStandalone({ distDir, outDir, projectRoot: tmp, sanitizePaths: false });
+
+  const bundlePath = path.join(outDir, RESPONSES_PII_BUNDLE);
+  const expected = Buffer.from(buildResponsesPii(tmp).bytes);
+  assert.deepEqual(fs.readFileSync(bundlePath), expected);
+  const outAsync = path.join(tmp, "dist-async");
+  fs.mkdirSync(outAsync);
+  await syncStandaloneExtraModules(tmp, fs.promises, console, outAsync);
+  assert.deepEqual(fs.readFileSync(path.join(outAsync, RESPONSES_PII_BUNDLE)), expected);
+  const stagedLoader = path.join(outDir, "responses-pii.mjs");
+  fs.copyFileSync(new URL("../../../scripts/dev/responses-pii.mjs", import.meta.url), stagedLoader);
+  const { loadResponsesPii } = await import(pathToFileURL(stagedLoader).href);
+  assert.equal((await loadResponsesPii()).fixture, "bundled");
 });

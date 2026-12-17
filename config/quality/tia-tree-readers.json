@@ -24,6 +24,7 @@
         "scripts/build/uninstall.mjs",
         "scripts/build/wreqJsNative.mjs",
         "scripts/dev/peer-stamp.mjs",
+        "scripts/dev/responses-pii.mjs",
         "scripts/dev/responses-ws-proxy.mjs",
         "scripts/dev/sync-env.mjs",
         "scripts/dev/tls-options.mjs",
