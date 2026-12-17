@@ -15,304 +15,770 @@ plan för att replikera samma system finns i
 
 ---
 
-## Gateinventering och utförandeprofiler
+## Gate-inventering och körningsprofiler
 
 ### Kandidatantagning
 
-Arbetsflödena CI och Quality Gates avger vart och ett stabilt omdöme: `Gate / CI` och `Gate / Quality`. Deras versionerade antagningspolicy räknar upp varje uppströmsjobb efter behov eller rådgivande. Ett tillämpligt obligatoriskt jobb måste lyckas: saknade, avbrutna, överhoppade, väntande och okända resultat kan inte fastställa PASS. En giltig klassificering av endast dokument eller endast katalog kan göra ett kodfält otillämpligt; ett utkast till PR är inte en godkänd kandidat. En `hotfix` etikett avsäger sig inte bevis.
+CI- och Quality Gates-arbetsflödena avger vardera ett stabilt resultat: `Gate / CI` och
+`Gate / Quality`. Deras versionshanterade antagningspolicy räknar upp varje uppströmsjobb som
+obligatoriskt eller rådgivande. Ett tillämpligt obligatoriskt jobb måste lyckas: saknade,
+avbrutna, överhoppade, pågående och okända resultat kan inte fastställa PASS. En giltig
+klassificering som endast gäller dokumentation eller katalog kan göra en kodbana ej tillämplig;
+en PR utan kod måste då i stället köra jobbet `test-doc-pinned` (villkoret `pr-without-code`);
+en draft-PR är inte en godkänd kandidat. En etikett `hotfix` innebär inget undantag från kravet
+på belägg.
 
-Båda arbetsflödena täcker PRs till main/release grenar, push till `main`, manuell sändning och sammanslagningsgrupphändelser. Push, dispatch och merge-group kör hela urvalet. Pushar till `release/**` startar inte dem (2026-10-18): varje ändring har redan kört matrisen på sin PR och den sammanslagna kombinationen är Release-Greens jobb (`docs/ops/RUNNER_BOX.md` → Hosted lane). Forks och merge-grupper använder värdar för löpare för jobb som annars väljer självvärdar löpare; tillräcklig värdkapacitet måste verifieras innan lansering.
+Båda arbetsflödena omfattar PR:er till main-/release-grenar, pushar till `main`, manuella
+körningar och merge-group-händelser. Pushar, manuella körningar och merge groups kör hela
+urvalet. Pushar till `release/**` startar dem inte (2026-10-18): varje ändring körde redan
+matrisen på sin PR och den sammanslagna kombinationen är Release-Greens uppgift
+(`docs/ops/RUNNER_BOX.md` → Hosted lane). Forkar och merge groups använder hostade runners för
+jobb som annars väljer self-hosted-runners; tillräcklig kapacitet hos de hostade runners måste
+verifieras före utrullning.
 
-En vanlig PR kör det snabba urvalet. `full-code` och `full-code-e2e` -banorna i tillträdespolicyn (E2E, integration, paketartefakt, Electron smoke, Bun SQLite, ekosystem- och protokollklienter) körs endast på ett Mergify-köutkast eller på en fullständig körning: `gh workflow run ci.yml --ref <branch>`.
+En vanlig PR kör det snabba urvalet. `full-code`-banorna i antagningspolicyn
+(paketartefakt, Electron-smoketest, Bun SQLite, ekosystem- och protokollklienter) körs endast
+på ett Mergify queue-utkast eller vid en fullständig körning:
+`gh workflow run ci.yml --ref <branch>`. Integrationssviten (`test-integration`, två shards)
+lämnade de banorna den 2026-11-28 och körs på varje klar kod-PR: när den bara kördes i
+omni-queue-batchen kunde en PR som förstörde ett integrationstest vara grön på egen hand och
+röd i batchen.
 
-Varje JSON kvitto identifierar utcheckad SHA, arbetsflödeskörning och försök. CLI n avvisar en checkout/event SHA felmatchning. Arbetsflödestester binder policymedlemskap till domsjobbets `needs` lista så att en ny eller borttagen fil inte kan försvinna tyst. Kvittona täcker deras eget arbetsflöde, inte publicering, distribution eller interna delar av en befintlig rådgivande skanner. Att aktivera båda kontrollnamnen i grenregler är en separat administrativ ändring; Att lägga till dessa jobb skyddar inte i sig en gren.
+Browser E2E (`test-e2e`, nio shards, villkoret `e2e-surface`) lämnade dem den 2026-11-29 av
+samma anledning: #21442 ändrade en dashboard-modal, hoppade över E2E i sin egen CI och
+misslyckades med en specifikation i omni-queue-batchen. En fullständig körning kör det
+fortfarande för varje diff med kod som inte endast består av tester. En klar PR kör det, och
+`Gate / CI` kräver det, när diffen berör E2E-ytan; övriga PR:er hoppar över det. Ytan är ett
+enda klassificeringsresultat, `e2eSurface`
+(`touchesE2eSurface()` i `scripts/quality/classify-pr-changes.mjs`), som läses av både jobbets
+`if` och antagningsvillkoret. Den läser vad PR:en ändrar ovanpå basens senaste commit: filerna i
+merge-committen som körningen checkar ut, jämförda med dess första förälder
+(`scripts/quality/pr-merge-files.mjs`, skickad med `--e2e-surface-from`). De andra flaggorna
+läser `base.sha..head.sha`, och på en PR som ligger efter sin bas listar den diffen dessutom,
+omvänt, vad basen ändrade sedan förgreningspunkten (#21344, 103 commits efter: 333 filer mot 8).
+När merge-commitens fillista inte kan läsas är `e2eSurface` `true`. Ytan omfattar:
 
-### Slå samman kö
+- gränssnittet: ändringsdomänen `ui` (`src/app/(dashboard)/**` och
+  `src/shared/components/**`), resten av `src/app/**` utan `src/app/api/**` och utan
+  route handlers (sidorna utanför dashboarden, layouterna, `globals.css`, felsidorna) samt det
+  levererade kitet `packages/ui-kit/**`, i varje fall utan deras tester och dokument;
+- de poster som varje sida passerar genom: `src/proxy.ts` och `src/server/authz/**` (authz-
+  pipelinen avgör åtkomsten till varje sida, inklusive vägen till `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (en uppgradering av `next`, `react` eller
+  `@playwright/test` ändrar appen eller svitens egen runner), `src/i18n/request.ts` och
+  `src/i18n/routeNamespaces.generated.json`, utan deras tester och dokument;
+- svitens egna filer: `tests/e2e/**` utan `*.test.*`-filerna där (`ecosystem`,
+  `protocol-clients` och `system-failover` hör till andra jobb; Playwrights `testMatch` är
+  `**/*.spec.ts`, så det som räknas är specifikationerna och modulerna bredvid dem som de
+  importerar), `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` och `scripts/dev/run-next-playwright.mjs` (servern som
+  Playwright startar).
 
-`queue` etiketten skickar en PR till Mergify-kön (`.mergify.yml`). Mergify öppnar ett utkast till PR på en `mergify/merge-queue/` -gren, CI kör hela markeringen där, och den ursprungliga PR smälter samman när `Gate / CI`, `Gate / Quality` och `Merge integrity (changelog + generated skills)` passerar.
+Medvetet utelämnat, så att en sådan PR ändå först uppfyller E2E-specifikationerna i
+omni-queue-batchen:
 
-Mergify skriver sin kösammanfattning i utkastets beskrivning, och andra appar kan också redigera den. En `pull_request` `edited` -händelse på ett sådant utkast tar sin egen samtidighetsgrupp (`-queue-edit-<run_id>`) så den kan inte avbryta utkastets riktiga körning, och den hoppar över grinden och matrisen. Endast `Merge integrity` körs fortfarande. Det överhoppade grindjobbet har ett annat kontrollnamn, eftersom Mergify läser en överhoppad `Gate / CI` som en misslyckad kontroll och ställer ut PR.
+- endast `package.json`: dess skript ändras ofta och ändrar inte appen (en beroendeuppgradering
+  ändrar också `package-lock.json`, som räknas);
+- `public/**`: statiska filer som servern levererar som de är;
+- `src/i18n/messages/**`: en diff som endast gäller katalogen är inte kod, så bygget som E2E-
+  jobbet behöver körs inte för den, och översättningsvågen hör till releasen;
+- delade hooks och stores utanför dessa sökvägar: inget sökvägsprefix avgränsar dem utan en
+  importgraf;
+- backendkod: `src/app/api/**` och varje Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) på andra platser under `src/app/**`, såsom
+  `src/app/a2a/route.ts` och `src/app/healthz/route.ts`. En handler under
+  `src/app/(dashboard)/**` förblir i domänen `ui`.
 
-Efter en dequeue, en push inte alltid återköa PR. Kommentera `@mergifyio queue` på det.
+PR:er som måste köra de nio shardarna före `Gate / CI` på grund av detta villkor, utöver
+funktions-PR:er på ytan:
+
+- release-PR:en till `main`, så snart den lämnar draft-läget: dess merge-commit innehåller
+  hela cykeln;
+- synkroniserings-PR:erna (`main` in i nästa `release/vX.Y.Z`) vars merge för med sig en
+  gränssnittsfil eller en av posterna ovan;
+- robot-PR:en från `chore/derived-refresh` när den ändrar `config/quality/e2e-timings.json`.
+
+Varje JSON-kvitto identifierar den SHA som checkats ut, arbetsflödeskörningen och försöket.
+CLI:t avvisar en avvikelse mellan checkout- och händelse-SHA. Arbetsflödestester binder
+policymedlemskapet till resultatjobbets `needs`-lista så att en ny eller borttagen bana inte
+kan försvinna obemärkt. Kvittona täcker sitt eget arbetsflöde, inte publicering, driftsättning
+eller de interna delarna av en befintlig rådgivande skanner. Att aktivera båda kontrollnamnen i
+grensreglerna är en separat administrativ ändring; att lägga till dessa jobb skyddar inte i sig
+en gren.
+
+### Merge queue
+
+> **2026-11-19: Mergifys mergekö har tagits ur bruk** (ägarens beslut). `.mergify.yml` definierar
+> inte längre någon kö och avvisar Mergify-kommandona som sammanfogar eller skriver om en pull request.
+> Release-PR:ar sammanfogas manuellt enligt repositoryts regeluppsättning "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) tills omni-queue körs i live-läge, och därefter via
+> omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Workflow-hanteringen av Mergify-utkast som
+> beskrivs nedan finns fortfarande i `ci.yml` och `quality.yml`, men inget Mergify-utkast öppnas längre.
+
+Etiketten `queue` skickar en PR till Mergifys kö (`.mergify.yml`). Mergify öppnar en utkastad PR på
+en gren `mergify/merge-queue/`, CI kör hela urvalet där, och den ursprungliga PR:en sammanfogas
+när `Gate / CI`, `Gate / Quality` och `Merge integrity (changelog + generated skills)` godkänns.
+
+Efter en dequeue återköas PR:en inte alltid när något pushas. Kommentera `@mergifyio queue` på den.
+
+### Redigeringar och omriktningar av PR-titel/-brödtext
+
+`ci.yml`, `quality.yml` och `api-route-typecheck.yml` lyssnar på `pull_request`-händelsen `edited`,
+som GitHub skickar för två olika saker:
+
+- **En basändring** (en omriktning, som vid varje releasefrysning). Händelsen innehåller
+  `changes.base`. Körningen validerar head på den nya basen precis som en `synchronize`, i den
+  delade samtidighetsgruppen, så att den inaktuella körningen på den gamla basen avbryts.
+- **En redigering av titel eller brödtext** (`changes.title` eller `changes.body`, utan `changes.base`).
+  Botar gör flera sådana per pull request: Mergify skriver sin kösammanfattning i sina utkast,
+  CodeRabbit sin sammanfattning och Blacksmith-appen sitt sidhuvud. En sådan körning får sin egen
+  samtidighetsgrupp (`-metadata-edit-<run_id>`), så att den inte kan avbryta den riktiga körningen
+  på samma head, och alla jobb hoppas över, inklusive `Merge integrity`. Körningen avslutas med
+  statusen `skipped`.
+
+En `edited`-händelse som inte anger någon av ändringarna kör allt.
+
+Ett överhoppat jobb namnges av sitt outvärderade `name:`-uttryck, så varje jobb vars kontroll en
+konsument läser efter namn (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) har ett uttrycksnamn. Det överhoppade jobbet i en redigeringskörning
+får då aldrig det obligatoriska namnet, och den riktiga körningens kontroll förblir den nyaste med
+det namnet för grenen, branchreglerna, Mergify och omni-queue. En överhoppad kontroll med det
+obligatoriska namnet skulle läsas som godkänd av branchreglerna och som underkänd av Mergify, vilket
+köade ur #18961 vid ett tillfälle (2026-11-04). omni-queue låter inte en körning som avslutats med
+`skipped` ersätta de riktiga körningarna på den headen
+([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)). Kontraktet
+är fastställt av `tests/unit/ci-mergify-candidate.test.mjs` och
+`tests/unit/merge-queue/workflows.test.mjs`.
 
 ### Bevarade bevis i acceptansreduceraren
 
-`scripts/quality/validate-release-acceptance.mjs` reducerar en tillhandahållen plan och dess manifestationer; det fastställs inte att planen täcker hela utsläppsledningen. Dess rapporter anger uttryckligen `releaseAcceptance: false`, även när den planen är `VERIFIED`. `release-acceptance.yml` arbetsflödet använder fortfarande skuggfixturer, inte riktiga bygg-, paket-, start- eller kampanjkvitton.
+`scripts/quality/validate-release-acceptance.mjs` reducerar en angiven plan och dess manifest; den
+fastställer inte att planen täcker hela releasepipeline. Dess rapporter anger uttryckligen
+`releaseAcceptance: false`, även när planen är `VERIFIED`. Workflown `release-acceptance.yml` använder
+fortfarande skuggfixturer, inte verkliga kvitton från byggnation, paketering, uppstart eller
+promovering.
 
-CLI kräver `--evidence-root` för att verifiera bevarade bevis. Filer löses upp som `<evidence-root>/<artifact_id>/<member>` och hashas som SHA-256. En PASS -post utan bevis, en saknad eller ändrad fil, en osäker sökväg eller en symbolisk länk förhindrar verifiering. Saknade filer motsvarar inte tomma lyckade loggar. Befintliga SHA/run/attempt kontroller förblir oberoende: matchande byte kan inte rädda ett inaktuellt kvitto. Filintegritet är inte bevis på verkställighetsäkthet eller artefaktreklam.
+CLI:t kräver `--evidence-root` för att verifiera bevarade bevis. Filer löses som
+`<evidence-root>/<artifact_id>/<member>` och hashas som SHA-256. En PASS-post utan bevis, en saknad
+eller ändrad fil, en osäker sökväg eller en symbolisk länk förhindrar verifiering. Saknade filer är
+inte likvärdiga med tomma lyckade loggar. Befintliga kontroller av SHA/körning/försök förblir
+oberoende: matchande byte kan inte rädda ett inaktuellt kvitto. Filintegritet är inte bevis på
+körningens autenticitet eller artefaktens promovering.
 
 ### Inventering av statisk skanning
 
-Den versionerade npm-alias-inventeringen och static-scan-medlemskapet finns i `config/quality/gate-manifest.json`. Kör `npm run check:gate-manifest` för att validera skriptnamn och exakta kommandon mot `package.json`; tillägg, borttagningar och kommandodrift misslyckas med både den lokala kroken och ändringsklassificeringsjobben i CI. Ett alias är inte ett arbetsflödesjobb, matrisinstans eller testfall: dessa räkningar får inte presenteras som utbytbara.
+Den versionshanterade npm-aliasinventeringen och medlemskapet i den statiska skanningen finns i
+`config/quality/gate-manifest.json`. Kör `npm run check:gate-manifest` för att validera skriptnamn
+och exakta kommandon mot `package.json`; tillägg, borttagningar och kommandodrift gör att både den
+lokala hooken och jobb för ändringsklassificering i CI misslyckas. Ett alias är inte ett
+workflow-jobb, en matrisinstans eller ett testfall: dessa antal får inte presenteras som
+utbytbara.
 
-Använd `npm run quality:scan -- --list` eller `npm run quality:scan:fast -- --list` för att inspektera de valda aliasen utan att köra dem. Löparen anropar npm-ingångspunkten, så dess körtid (inklusive Bun där den är konfigurerad) bevaras. Manifestposternas alias utanför dessa profiler som anropas separat, och underhållskommandon är förbjudna i skrivskyddade skanningsprofiler.
+Använd `npm run quality:scan -- --list` eller `npm run quality:scan:fast -- --list` för att
+granska de valda aliasen utan att köra dem. Körningen anropar npm-ingången, så dess runtime
+(inklusive Bun där det är konfigurerat) bevaras. Manifestet registrerar alias utanför dessa profiler
+som separat anropade, och underhållskommandon är förbjudna i skrivskyddade skanningsprofiler.
 
-Dessa profiler täcker endast den statiska skanningen. De certifierar inte produkttester, täckning, förpackning, externa kontroller eller en kandidats fullständiga releaseacceptans. Arbetsflödesantagning använder de länkade `config/quality/admission-policy.json` och `scripts/quality/admission-verdict.mjs`. Release-observatörsprofiler förblir separata; inspektera deras tillämpliga kontroller och kvitton oberoende. Den fullständiga observatörens statiska kommandon deklareras i `config/quality/release-green-static-profile.json`, inklusive `audit:deps`, val av mutationstest och translationskontroller. Laddaren validerar npm-kommandon mot package.json och modellerade CI/Quality -deklarationer; den avvisar drift istället för att exekvera skal-tokens som argument. Nödvändig skanner SKIP/INCOMPLETE -utgång kan inte upprätta PASS. Profilen registrerar sina externa uteslutningar och ersätter inte värddäckning, testmatriser, paket eller distributionsbevis. Prosainventeringen nedan är en referens, inte ett bevis på att en grind faktiskt gick.
+Dessa profiler täcker endast den statiska skanningen. De certifierar inte produktens tester,
+täckning, paketering, externa kontroller eller en kandidats fullständiga releaseacceptans.
+Workflow-antagning använder den länkade `config/quality/admission-policy.json` och
+`scripts/quality/admission-verdict.mjs`. Release-observatörsprofiler förblir separata; granska
+deras tillämpliga kontroller och kvitton oberoende av varandra. Den fullständiga observatörens
+statiska kommandon deklareras i `config/quality/release-green-static-profile.json`, inklusive
+`audit:deps`, urval för mutationstest och översättningskontroller. Laddaren validerar npm-kommandon
+mot package.json och modellerade CI/Quality-deklarationer; den avvisar drift i stället för att
+köra shell-token som argument. Obligatoriska SKIP/INCOMPLETE-utdata från skannern kan inte
+fastställa PASS. Profilen registrerar sina externa undantag och ersätter inte hostad täckning,
+testmatriser, paketerings- eller distributionsbevis. Inventeringen i brödtexten nedan är en
+referens, inte ett bevis på att en gate faktiskt kördes.
 
-Skript lever under `scripts/check/` (policy grindar) och `scripts/quality/` (spärrmotor). CI källan till sanning är `.github/workflows/ci.yml`.
+Skript finns under `scripts/check/` (policygates) och `scripts/quality/` (ratchetmotor).
+CI:s sanningskälla är `.github/workflows/ci.yml`.
 
-### Släpp PR fast-path (`quality.yml`)
+### Snabbspår för release-PR (`quality.yml`)
 
-`.github/workflows/quality.yml` kompletterar CI på main/release PRs, pushar till `main`, skickar och sammanfogar grupper. PRs använder sökvägsfiltrerade snabbkontroller. Den permanent inaktiverade dubblettversionen togs bort. de riktiga build/package/boot -checkarna förblir i CI. Enhetssviten och vitest körs endast i CI (`Unit Tests (N/8)` och `Vitest`).
+`.github/workflows/quality.yml` kompletterar CI för PR:er till main/release, pushar till `main`,
+manuella körningar och merge-grupper. PR:er använder snabba kontroller filtrerade efter sökväg. Det
+permanent inaktiverade duplicerade bygget har tagits bort; de riktiga kontrollerna av bygge/paket/
+start finns kvar i CI. Enhetstestsviten och Vitest körs endast i CI (`Unit Tests (N/16)` och `Vitest`).
 
-| Jobb                                             | Omfattning                                                                                                                      | Blockering            |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs och docs-all                                                                                       | Ja                    |
-| `Fast Quality Gates`                             | Kod PRs; statiska kontroller, typkontroll, instrumentpaneltypkontroll, påverkade enhetstester, glömda syskontester (rådgivande) |
-| `No new ESLint warnings`                         | Kod PRs; dämpningsmedveten luddskydd                                                                                            | Ja, inklusive gafflar |
-| `Merge integrity (changelog + generated skills)` | Icke-utkast PRs; changelog och genererad färdighetssynkronisering                                                               | Ja, inklusive gafflar |
+| Job                                              | Omfattning                                                                                                                        | Blockerande         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `Docs Gates (fast-path)`                         | Dokumentations-/kod-PR:er; API-dokumentationsreferenser och docs-all                                                              | Ja                  |
+| `Fast Quality Gates`                             | Kod-PR:er; de statiska kontroller som inget jobb i ci.yml kör, trösklar för ny kod, TS7-tröskel, glömda syskontester (rådgivande) | Ja                  |
+| `Impacted unit tests (TIA shadow)`               | Kod-PR:er; de enhetstester som ändringen påverkar, som underlag för #8084 (utanför `Gate / Quality`)                              | Nej                 |
+| `Merge integrity (changelog + generated skills)` | PR:er som inte är utkast; ändringslogg och synkronisering av genererade färdigheter                                               | Ja, inklusive forks |
 
-#### Glömda syskonprovsrapport
+#### Rapport om glömda syskontester
 
-`npm run check:forgotten-sibling-tests` körs som ett rådgivande steg för `Fast Quality Gates` och återanvänder importresolvern bakom testeffektkartan. För varje ändrad produktionsmodul rapporterar den deterministiska `changed module/symbol -> static consumer -> candidate sibling test` kedjor när kandidattestet saknas i pull-request diff. Markdown-sammanfattningen och JSON resultatet behålls som `forgotten-sibling-tests` arbetsflödesartefakten för kalibrering innan någon blockerande utrullning.
+`npm run check:forgotten-sibling-tests` körs som ett rådgivande steg i `Fast Quality Gates` och återanvänder
+importlösaren bakom testpåverkanskartan.
+För varje ändrad produktionsmodul rapporterar den deterministiska kedjor av typen
+`changed module/symbol -> static consumer -> candidate sibling test` när kandidattestet saknas
+i pull requestens diff. Markdown-sammanfattningen och JSON-resultatet sparas som arbetsflödesartefakten
+`forgotten-sibling-tests` för kalibrering innan någon blockerande utrullning.
 
-Återexport av fat och dynamisk import är endast upplösningsdiagnostik; de skapar aldrig ett blockerande fynd. Recenserade undantag live i `config/quality/forgotten-sibling-allowlist.json`. Varje post måste namnge konsument- och kandidattestet, ge en specifik motivering och länka en GitHub -fråga eller pull-begäran. Felaktiga poster stängs inte. Undantag kan inte undertrycka ett borttaget kandidattest eller en skillnad som lägger till `.skip`/`.todo`; påståendeförsvagning och annan maskering förblir ägd av den oberoende blockerande `check:test-masking` porten.
+Barrel-exporter och dynamiska importer är endast upplösningsdiagnostik; de skapar aldrig ett
+blockerande fynd. Granskade undantag finns i
+`config/quality/forgotten-sibling-allowlist.json`. Varje post måste ange konsumenten och kandidattestet,
+ge en specifik motivering och länka till ett GitHub-ärende eller en pull request. Felaktigt formaterade
+poster leder till att kontrollen avslås. Undantag kan inte undertrycka ett borttaget kandidattest eller
+en diff som lägger till `.skip`/`.todo`; försvagning av assertioner och annan maskering hanteras fortfarande
+av den separat blockerande kontrollen `check:test-masking`.
 
 ### Jobb: `lint`
 
-Körs på varje PR till `main`. Block slås samman vid misslyckande.
+Körs för kodändringar i antagna PR:er till `main` eller `release/**`. Blockerar merge vid fel.
 
-| Skript (`npm run ...`)            | Validerar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Blockering                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `check:node-runtime`              | Node.js versionen är inom det intervall som stöds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
-| `check:cycles`                    | Cirkulär import över hela `src/` + `open-sse/` (AST-baserad, tsconfig `paths` löst). Bare exit 1 när någon cykel existerar (fail-closed sedan #15281) och listar SCCs. `check:cycles:ratchet` (vad CI körs) blockerar när antalet överskrider `metrics.cycles` taket i `quality-baseline.json` — för närvarande 14, `direction: down`, så det kan bara falla (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ja (spärr)                                 |
-| `check:boundary`                  | `open-sse → src` -koppling: unik fil-till-fil-import från motorn till appen (`scripts/quality/measure-boundary.mjs`; kantlistan är v4 core/module-split saneringseftersläpningen). Bare = rådgivande rapport (samma som `quality:boundary`). `check:boundary:ratchet` (vad CI körs, även i `quality.yml` fast-gate-spärrslingan) blockerar när räkningen överstiger `metrics.boundaryOpenSseToSrc` taket i `quality-baseline.json` — seeded vid den uppmätta 771, `direction: down`; `--update` bara sänker den; basrelativ på PRs (`--base-ref`, se nedan)                                                                                                                                                                                                                                                                                                                                                                                            | Ja (spärr)                                 |
-| `check:route-validation:t06`      | Zod scheman finns på alla rutter (nivå 6-policy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ja                                         |
-| `check:any-budget:t11`            | Antalet `@ts-expect-error // any` överstiger inte budget (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ja                                         |
-| `check:provider-consistency`      | Varje leverantör i `providers.ts` har en matchande post i `providerRegistry.ts` (och vice versa, inom godkännandelistan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ja                                         |
-| `check:model-lifecycle`           | De tre handhållna routingtabellerna förblir överensstämmande med den incheckade livscykelöversikten (#11503): `FITNESS_TABLE` (`taskFitness.ts`) får inget pensionerat id som `REGISTRY` kan dirigera; varje `BUILT_IN_ALIASES` mål finns i `REGISTRY` och frånvarande från ögonblicksbilden med pensionerat id; varje pensionerat ID som fortfarande finns i `REGISTRY` vidarebefordras eller listas i `allowedRetiredInCatalog`; och ingen `DEFAULT_DEGRADATION_MAP` källa eller -mål tycks vara tillbakadragen i den ögonblicksbilden. Detta bevisar inte att en modell för närvarande betjänas av en live upstream. Offline — jämförs med `config/quality/model-lifecycle.json`, uppdaterad för hand med `npm run quality:refresh-model-lifecycle` (nätverk; inte kopplat till CI). `allowedRetiredInCatalog` är en burn-down ratchet: lägg till en post endast med ett spårningsproblem.                                                          | Ja                                         |
-| `check:fetch-targets`             | Varje `fetch("/api/...")` i `src/` på klientsidan löser sig till en riktig `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja                                         |
-| `check:deps`                      | Alla `npm install` -able deps över varje `package.json` i repan är i `dependency-allowlist.json`; nya upplåsta eller slopsquattade paket flaggade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
-| `audit:deps`                      | npm granskning av alla fem oberoende låsfiler (root, Electron, OpenCode plugins v1/v2 och provider). Kritiska råd block; höga varningar förblir synliga varningar. Missing/failed -revisioner är INCOMPLETE och block; per-scope låshaschar och rapporter behålls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ja                                         |
-| `check:lockfile`                  | `package-lock.json` integritet — https-register, integritetshashar, inga värdöverstyrningar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ja                                         |
-| `check:licenses`                  | SPDX licenstillståndslista för produktionsberoende                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ja                                         |
-| `check:tracked-artifacts`         | Inga byggartefakter / committerade `node_modules` symlänkar (kör även i husky pre-commit; pre-push är avsiktligt lätt — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ja                                         |
-| `check:ai-attribution`            | Ingen AI/bot `Co-Authored-By` trailer eller AI-generation sidfot i PR commits, titel eller body — Hard Rule #16 `commit-msg` i `quality.yml` fast-gates `main` loopen för PR→ `release/**` — läser händelsens nyttolast, no-op off PRs — och ett PR-endast steg i `ci.yml` lint PR den mänskliga →; medförfattare tillåtna #14436                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `check:vitest-exclusions`         | Varje Vitest uteslutning namnger ett spårningsproblem och visas i `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ja                                         |
-| `check:file-size`                 | Källfiler (`.ts`/`.tsx` i `src/`, `open-sse/`, `electron/`, `bin/`) stannar inom `cap` och testfiler (`*.test.ts(x)`) inom `testCap`; filer frysta i `file-size-baseline.json` (`frozen` / `testFrozen`) får inte växa förbi sin registrerade storlek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja                                         |
-| `check:error-helper`              | Felsvar i executors/handlers använder `buildErrorBody()` / `sanitizeErrorMessage()` (hård regel #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ja                                         |
-| `check:migration-numbering`       | Migreringsfilnamn: den gamla `001`–`241` serien är frusen och nya filer är `YYYYMMDDHHMMSS_<description>.sql`. Mot PR basen avvisar den en borttagen migrering, en omdöpt utan en kompatibilitetspost och en ur funktion eller redigerad vars slutliga schema inte pendlar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `check:public-creds`              | Inga bokstavliga OAuth `client_id`/`client_secret` eller Firebase webbnycklar utanför `publicCreds.ts` (Hård regel #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ja                                         |
-| `check:db-rules`                  | Inga råa SQL utanför `src/lib/db/` moduler; ingen fat-import från `localDb.ts` (hårda regler #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ja                                         |
-| `check:known-symbols`             | Leverantörs exekutorer, routingstrategier och översättare som är registrerade i deras leveranstabeller matchar filerna på disken — inga föräldralösa eller odeklarerade symboler                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ja                                         |
-| `check:route-guard-membership`    | Varje rutt som skapar en underordnad process klassificeras av `isLocalOnlyPath()` (hårda regler #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ja                                         |
-| `check:test-discovery`            | Varje `*.test.ts` / `*.spec.ts` -fil i repet samlas in av minst en testlöpare (ratchet: föräldralös lista i `test-discovery-baseline.json` kan bara krympa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ja                                         |
-| `check:test-tla-order`            | Ingen `node:test` fil under `tests/unit` registrerar ett test, träffar en `await` på toppnivå och registrerar sedan mer (#18045; ratchet: `test-tla-order-allowlist.json` kan bara krympa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ja                                         |
-| `check:agent-skills-sync`         | Genererade artefakter för agentfärdigheter matchar deras källkatalog (ingen drift). Släppläge kontrollerar alla färdigheter; en funktion PR (`pr` läge) kontrollerar endast de färdigheter vars genererade text den redigerar — se [Genererade filer och härledda baslinjer](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `check:provider-asset-provenance` | Leverantör logos/assets har en registrerad härkomstpost                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `lint:json`                       | JSON config-filer tolkar och uppfyller repo lint-reglerna                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `typecheck:core`                  | TypeScript -kompilering utan fel (endast rådgivande varningar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ja                                         |
-| `typecheck:noimplicit:core`       | Strikt `noImplicitAny` — framåtblickande; många redan existerande samtalsplatser behöver fortfarande anteckningar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **Rådgivande** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core` kurerade 27-filers godkännandelista inkluderar inte någon instrumentpanel TSX, och `next build` typkontrollerar den aldrig heller (`next.config.mjs` anger `ignoreBuildErrors: true`), så föräldralösa identifieringsregressioner där (#6625/#6909) var osynliga för CI. Skillnader mot en frusen per-file/per-TS-code räknings baslinje (`config/quality/dashboard-typecheck-baseline.json`, samma inaktuella upprätthållande mönster som `check:known-symbols`) — endast NEW fel utöver det baslinjevärde misslyckas med grinden; spärra ner med `--update` när ett redan existerande fel är åtgärdat.                                                                                                                                                                                                                                                                           | Ja                                         |
-| `check:build-typecheck`           | Kontroll av helappsproduktionstyp över `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), ytan `typecheck:core` 27-filers godkännandelista och instrumentbrädans gate täcker inte. Diffar mot `config/quality/build-typecheck-baseline.json`; ett nytt eller höjt antal per (fil, kod) misslyckas, ett lägre antal ber dig att ratchet. `--update` vägrar medan körningen innehåller ett nytt eller höjt par såvida inte `--force-regressions` har passerats, och vägrar en nyligen tystad fil såvida inte `--force-nocheck` passeras, så att bredda baslinjen för att bli grön och att ge en permanent tystnad är två separata avsiktliga handlingar. En bar `--force` avvisas. Skannar också av byggomfattningen för `@ts-nocheck` mot `config/quality/ts-nocheck-baseline.json`, eftersom en fil som använder den inte rapporterar någon diagnostik alls och annars skulle vara osynlig för varje gate. | Ja                                         |
+| Skript (`npm run ...`)            | Validerar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Blockerande                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `check:node-runtime`              | Node.js-versionen ligger inom det stödda intervallet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja                                         |
+| `check:cycles`                    | Cirkulära importer i hela `src/` + `open-sse/` (AST-baserat, tsconfig-`paths` har lösts). Bare avslutas med 1 så snart någon cykel finns (fail-closed sedan #15281) och listar SCC:erna. `check:cycles:ratchet` (det som CI kör) blockerar när antalet överskrider taket `metrics.cycles` i `quality-baseline.json` — för närvarande 14, `direction: down`, så det kan bara minska (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ja (ratchet)                               |
+| `check:boundary`                  | Kopplingen `open-sse → src`: unika importer från fil till fil från motorn till appen (`scripts/quality/measure-boundary.mjs`); kantlistan är åtgärdsbackloggen för v4-kärnans/moduluppdelningens sanering. Bare = rådgivande rapport (samma som `quality:boundary`). `check:boundary:ratchet` (det som CI kör, även i ratchet-loopen för snabba grindar i `quality.yml`) blockerar när antalet överskrider taket `metrics.boundaryOpenSseToSrc` i `quality-baseline.json` — satt till det uppmätta värdet 771, `direction: down`; `--update` sänker det bara; basrelativt för pull requests (`--base-ref`, se nedan)                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja (ratchet)                               |
+| `check:route-validation:t06`      | Zod-scheman finns på alla routes (policy för nivå 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja                                         |
+| `check:any-budget:t11`            | Antalet `@ts-expect-error // any` får inte överskrida budgeten (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
+| `check:provider-consistency`      | Varje provider i `providers.ts` har en matchande post i `providerRegistry.ts` (och vice versa, inom allowlistan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
+| `check:model-lifecycle`           | De tre manuellt underhållna routingtabellerna förblir konsistenta med den incheckade livscykelögonblicksbilden (#11503): `FITNESS_TABLE` (`taskFitness.ts`) poängsätter inget utgånget id som `REGISTRY` kan routa; varje mål i `BUILT_IN_ALIASES` finns i `REGISTRY` och saknas i ögonblicksbilden över utgångna id:n; varje utgånget id som fortfarande finns i `REGISTRY` vidarebefordras eller listas i `allowedRetiredInCatalog`; och ingen källa eller något mål i `DEFAULT_DEGRADATION_MAP` förekommer som utgånget i den ögonblicksbilden. Detta bevisar inte att en modell för närvarande tillhandahålls av en aktiv upstream. Offline – jämför med `config/quality/model-lifecycle.json`, som uppdateras manuellt med `npm run quality:refresh-model-lifecycle` (nätverk; inte kopplat till CI). `allowedRetiredInCatalog` är en nedtrappningsspärr: lägg endast till en post tillsammans med ett uppföljningsärende.                                                                                                                       | Ja                                         |
+| `check:fetch-targets`             | Varje `fetch("/api/...")` i klientkodens `src/` kan lösas till en verklig `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ja                                         |
+| `check:deps`                      | Alla beroenden som kan installeras med `npm install` i varje `package.json` i repot finns i `dependency-allowlist.json`; nya opinnade eller slopsquattade paket flaggas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ja                                         |
+| `audit:deps`                      | npm-granskning av alla fem oberoende låsfilerna (root, Electron, OpenCode-plugins v1/v2 och provider). Högrisk- och kritiska rekommendationer blockerar en pull request som ändrar en `package.json` eller `package-lock.json` för dessa rötter, samt varje körning som inte är en PR (den nattliga Release-Green öppnar base-red); andra pull requests får en varning. Granskade undantag med utgångsdatum i `config/quality/dependency-audit-exceptions.json` (delas med `check:vuln-ratchet`) kan täcka listade, icke-kritiska rekommendationer för ett paket som endast används i utveckling; se ”Undantag för beroenderekommendationer” nedan. Uteblivna eller misslyckade granskningar är INCOMPLETE och blockerar. Hashar för låsfiler och rapporter per omfång sparas.                                                                                                                                                                                                                                                                        | Ja                                         |
+| `check:lockfile`                  | `package-lock.json`-integritet — HTTPS-register, integritetshashar, inga värdöverskridningar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ja                                         |
+| `check:licenses`                  | SPDX-licenslista över tillåtna licenser för produktionsberoenden                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
+| `check:tracked-artifacts`         | Inga byggartefakter eller incheckade `node_modules`-symboliska länkar (körs även i husky pre-commit; pre-push är avsiktligt begränsad — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ja                                         |
+| `check:ai-attribution`            | Ingen AI-/bot-trailer med `Co-Authored-By` eller sidfot för AI-generering i PR-commits, titel eller brödtext — hård regel #16 (i `quality.yml`-loopen för snabba kontroller för PR→`release/**` — läser händelsens nyttolast och gör ingenting utanför PR:er — samt ett PR-specifikt steg i `ci.yml`-lintningen för PR→`main`; även huskys `commit-msg`-hook; mänskliga medförfattare tillåts; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:vitest-exclusions`         | Varje Vitest-undantag anger ett spårningsärende och finns i `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ja                                         |
+| `check:file-size`                 | Källfiler (`.ts`/`.tsx` i `src/`, `open-sse/`, `electron/`, `bin/`) håller sig inom `cap` och testfiler (`*.test.ts(x)`) inom `testCap`; filer som är frysta i `file-size-baseline.json` (`frozen` / `testFrozen`) får inte växa utöver sin registrerade storlek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ja                                         |
+| `check:error-helper`              | Felsvar i executorer/hanterare använder `buildErrorBody()` / `sanitizeErrorMessage()` (Hård regel #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ja                                         |
+| `check:migration-numbering`       | Migreringsfilnamn: den gamla serien `001`–`241` är fryst och nya filer är `YYYYMMDDHHMMSS_<description>.sql`. Mot PR-basgrenen avvisar den en borttagen migrering, en namnändrad migrering utan en kompatibilitetspost samt en migrering i fel ordning eller en redigerad migrering vars slutliga schema inte är kommutativt. Körs även i huskys pre-commit-hook när commiten lägger till en fil under `src/lib/db/migrations/` (namn, dubbletter och den frysta serien endast; jämförelsen med basgrenen sker fortfarande i CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `check:public-creds`              | Inga OAuth-`client_id`/`client_secret`- eller Firebase Web-nycklar i klartext utanför `publicCreds.ts` (Hård regel #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ja                                         |
+| `check:db-rules`                  | Ingen rå SQL utanför modulerna i `src/lib/db/`; inga barrel-importer från `localDb.ts` (Hårda regler #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ja                                         |
+| `check:known-symbols`             | Provider-exekutorer, routningsstrategier och översättare som registrerats i deras dispatch-tabeller överensstämmer med filerna på disken — inga föräldralösa eller odeklarerade symboler                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ja                                         |
+| `check:route-guard-membership`    | Varje route som startar en underprocess klassificeras av `isLocalOnlyPath()` (Hårda regler #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ja                                         |
+| `check:test-discovery`            | Varje `*.test.ts`- / `*.spec.ts`-fil i kodbasen samlas in av minst en testkörning (ratchet: föräldralös-listan i `test-discovery-baseline.json` kan endast krympa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ja                                         |
+| `check:test-tla-order`            | Ingen `node:test`-fil under `tests/unit` registrerar ett test, når en toppnivå-`await` och registrerar sedan fler (#18045; ratchet: `test-tla-order-allowlist.json` kan endast krympa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ja                                         |
+| `check:agent-skills-sync`         | Genererade agentfärdighetsartefakter överensstämmer med sin källkatalog (ingen avvikelse). Release-läget kontrollerar alla färdigheter; en funktions-PR (`pr`-läge) kontrollerar endast de färdigheter vars genererade text den redigerar — se [Genererade filer och härledda baslinjer](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:provider-asset-provenance` | Leverantörslogotyper/-tillgångar har en registrerad provenienspost                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `lint:json`                       | JSON-konfigurationsfiler parsas och uppfyller kodbasens lint-regler                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `typecheck:core`                  | TypeScript-kompilering utan fel (endast rådgivande varningar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ja                                         |
+| `typecheck:noimplicit:core`       | Strikt `noImplicitAny` — framåtblickande; många befintliga anropsplatser behöver fortfarande annoteringar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | **Rådgivande** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` begränsad till `src/app/(dashboard)/**` (#7033) — `typecheck:core`-s kurerade allowlist med 27 filer innehåller ingen dashboard-TSX, och `next build` typkontrollerar inte heller den (`next.config.mjs` anger `ignoreBuildErrors: true`), så regressioner med övergivna identifierare där (#6625/#6909) var osynliga för CI. Jämför skillnader mot en fryst baslinje för antal per fil/TS-kod (`config/quality/dashboard-typecheck-baseline.json`, samma mönster för inaktuell kontroll som `check:known-symbols`) — endast NYA fel utöver det baslinjerade antalet gör att kontrollen misslyckas; minska tröskeln med `--update` när ett befintligt fel har åtgärdats.                                                                                                                                                                                                                                                                                                                                                                        | Ja                                         |
+| `check:build-typecheck`           | Typkontroll av hela applikationen i produktion över `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), vilket ytan som täcks av `typecheck:core`-s allowlist med 27 filer och dashboard-kontrollen inte omfattar. Jämför skillnader mot `config/quality/build-typecheck-baseline.json`; ett nytt eller ökat antal per (fil, kod) gör att kontrollen misslyckas, ett lägre antal ber dig minska tröskeln. `--update` vägrar köras när körningen innehåller ett nytt eller ökat par om inte `--force-regressions` har angetts, och vägrar en ny fil utan kontroll om inte `--force-nocheck` har angetts, så att bredda baslinjen för att få en grön körning och att bevilja en permanent tystnad är två separata avsiktliga åtgärder. Ett ensamt `--force` avvisas. Skannar även byggomfattningen efter `@ts-nocheck` mot `config/quality/ts-nocheck-baseline.json`, eftersom en fil som använder det inte rapporterar några diagnostikmeddelanden alls och annars skulle vara osynlig för alla kontroller. | Ja                                         |
 
-#### Två typkontrollprogram svarar olika
+#### Två typkontrollprogram ger olika svar
 
-`typecheck:core` och `check:build-typecheck` kompilerar olika program under olika alternativ, och samma fil kan vara ren i den ena och full av fel i den andra.
+`typecheck:core` och `check:build-typecheck` kompilerar olika program med olika
+alternativ, och samma fil kan vara felfri i det ena och full av fel i det andra.
 
-`tsconfig.build.json` ställer in `"strict": false`, så `noImplicitAny` är avstängd. Kärnkonfigurationen kompilerar en kurerad 27-filers godkännandelista med strängare alternativ och följer varje posts importgraf, så filer som aldrig visas i byggprogrammet kontrolleras fortfarande där.
+`tsconfig.build.json` anger `"strict": false`, så `noImplicitAny` är avstängt. Core-
+konfigurationen kompilerar en kurerad allowlist med 27 filer med striktare alternativ
+och följer varje posts importgraf, så filer som aldrig förekommer i byggprogrammet
+ändå kontrolleras där.
 
-Konsekvensen har betydelse när man bedömer om en fil är maskinskriven:** noll diagnostik under `check:build-typecheck` betyder inte noll** . Att ta bort `@ts-nocheck` från 26 filer visade att 23 av dem var rena i byggprogrammet; 16 av dessa visade cirka 120 implicita fel i den strikta. Kontrollera båda innan du kallar en fil ren.
+Konsekvensen är viktig när man bedömer om en fil är typad: **noll diagnostik
+under `check:build-typecheck` betyder inte noll**. När `@ts-nocheck` togs bort från 26
+filer var 23 av dem felfria i byggprogrammet; sexton av dessa visade omkring 120
+implicit-any-fel i det strikta programmet. Kontrollera båda innan du kallar en fil felfri.
 
 ### Jobb: `quality-gate`
 
-Springer efter `test-coverage`. Block slås samman vid misslyckande.
+Körs efter `lint` (det läser lint-jobbets ESLint-rapport), parallellt med enhetsdelarna och
+`test-coverage`: det väntar inte på täckningen. Blockerar sammanslagning vid fel.
 
-| Manus                        | Validerar                                                                                                                                                             | Blockering                |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `quality:collect`            | Avger `quality-metrics.json` (antal ESLint -varningar, täckning från sammanslagen skärvrapport)                                                                       | Ja (uppströms spärrhaken) |
-| `quality:ratchet`            | Varje måttenhet i `quality-baseline.json` har inte gått tillbaka (ESLint varningar ≤ baslinje; täckning ≥ baslinje)                                                   | Ja                        |
-| `check:duplication`          | Kodduplicering (jscpd@4) överskrider inte baslinjen i `quality-baseline.json`                                                                                         | Ja                        |
-| `check:complexity`           | Cyklomatisk komplexitet på filnivå överstiger inte taket (kärna ESLint `complexity` + `max-lines-per-function`)                                                       | Ja                        |
-| `check:cognitive-complexity` | Kognitiv komplexitet ratchet (`eslint-plugin-sonarjs`) — separat ESLint pass; CI körs båda sammanslagna som det enda `check:complexity-ratchets` steget               | Ja                        |
-| `check:dead-code`            | Oanvända exporter / filer ratchet (knip) går inte tillbaka mot baslinjen                                                                                              | Ja                        |
-| `check:compression-budget`   | Kompression benchmark budget — per-motor token-besparingsgolv får inte gå tillbaka                                                                                    | Ja                        |
-| `check:type-coverage`        | Procenttypad spärr (`type-coverage`) går inte tillbaka; subsumerar till stor del `typecheck:noimplicit:core`                                                          | Ja                        |
-| `check:codeql-ratchet`       | Antalet öppna CodeQL varningar går inte tillbaka (läser via `gh api`; graciöst hoppa över utan token) — refresh kadens och manuell trigger: se "CodeQL ratchet" nedan | Ja                        |
-| `check:type-scale-ratchet`   | Skala av kittyp: storlekar under 12 px och `font-bold` i `src/` går bara ner (`typeScaleSubFloorSizes`, `typeScaleFontBold`); även i pre-commit-kroken                | Ja                        |
+| Skript                       | Validerar                                                                                                                                                                                     | Blockerande                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `quality:collect`            | Skapar `quality-metrics.json` (ESLint-varnings-/felantal från lint-jobbets rapport, OpenAPI- och i18n-UI-täckning; ingen täckningsrapport i detta jobb)                                       | Ja (uppströms från ratchet) |
+| `quality:ratchet`            | Varje mätvärde i `quality-baseline.json` förutom `coverage.*` har inte försämrats (`--allow-missing --except coverage.`; ESLint-varningar ≤ baseline)                                         | Ja                          |
+| `check:duplication`          | Kodduplicering (jscpd@4) överskrider inte baslinjen i `quality-baseline.json`                                                                                                                 | Ja                          |
+| `check:complexity`           | Cyklomatisk komplexitet på filnivå överskrider inte gränsen (kärnans ESLint `complexity` + `max-lines-per-function`)                                                                          | Ja                          |
+| `check:cognitive-complexity` | Ratchet för kognitiv komplexitet (`eslint-plugin-sonarjs`) — separat ESLint-körning; CI kör båda sammanslagna som det enda steget `check:complexity-ratchets`                                 | Ja                          |
+| `check:dead-code`            | Ratchet för oanvända exporter/filer (knip) försämras inte jämfört med baslinjen                                                                                                               | Ja                          |
+| `check:compression-budget`   | Budget för komprimeringsbenchmark — golven för tokenbesparingar per motor får inte försämras                                                                                                  | Ja                          |
+| `check:type-coverage`        | Ratchet för typningsgrad (`type-coverage`) försämras inte; ersätter till stor del `typecheck:noimplicit:core`                                                                                 | Ja                          |
+| `check:codeql-ratchet`       | Antalet öppna CodeQL-aviseringar försämras inte (läser via `gh api`; hoppar över på ett kontrollerat sätt utan token) — uppdateringsintervall och manuell utlösare: se "CodeQL-ratchet" nedan | Ja                          |
+| `check:type-scale-ratchet`   | Kit-typskala: storlekar under 12 px och `font-bold` i `src/` minskar endast (`typeScaleSubFloorSizes`, `typeScaleFontBold`); även i pre-commit-hooken                                         | Ja                          |
+
+#### Täckningsratchet körs i `test-coverage`
+
+Mätvärdena `coverage.*` i `quality-baseline.json` bedöms inte i `quality-gate`. Jobbet
+`test-coverage` ("Coverage") bedömer dem självt, direkt efter steget som bygger den sammanslagna
+rapporten (`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` behåller de mätvärden vars namn börjar med prefixet, `--except <prefix>`
+  behåller alla andra mätvärden (`scripts/quality/lib/metric-filter.mjs`). Med `--only coverage.`
+  läser insamlaren täckningssammanfattningen och inget annat: ingen ESLint-genomsökning och ingen lint-artefakt, så `test-coverage` är inte beroende av `lint`.
+- Körningen i `test-coverage` är strikt: den har ingen `--allow-missing`, så ett `coverage.*`-mätvärde i
+  baslinjen som rapporten inte innehåller gör att jobbet misslyckas. Ett filter som inte väljer något baslinjemätvärde (ett stavfel i prefixet) avslutas med 2 i stället för att godkännas med noll mätvärden.
+- Varje mätvärde i baslinjen bedöms av exakt ett av de två jobben;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` läser baslinjen och `ci.yml` och
+  misslyckas när de två delmängderna överlappar eller lämnar ett mätvärde utanför.
+
+Varför uppdelningen: `quality-gate` brukade vänta på `test-coverage` endast för att läsa täckningssammanfattningen, vilket placerade hela jobbet sist i CI:s kritiska körväg, och dess `--allow-missing`
+gjorde att en saknad täckningsrapport ledde till att täckningsratchet hoppades över. De deterministiska ratchets
+körs nu oavsett vad som händer i enhetstestdelarna eller i täckningsjobbet. En täckningsregression gör att
+jobbet `test-coverage` (kontrollen "Coverage") misslyckas, inte längre "Quality Ratchet".
+
+#### Enhetstesttäckning: sammanslagen per del
+
+Varje `test-unit`-del sammanför sin egen råa V8-täckning, och `test-coverage` sammanför de 16
+resultaten till rapporten som avgör. Vid varje händelse (en pull request, en push, en kandidat i omni-kön,
+`merge_group`, en dispatch):
+
+- varje del kör testsviten med rå V8-täckning, förseglar den (`prepare-v8-coverage.mjs pack`),
+  sammanför det förseglade artefaktet till ett partiellt aggregat (`prepare-v8-coverage.mjs merge-shard`,
+  med samma antagning, verifiering och sammanförande som `prepare` använder) och laddar upp det som
+  `coverage-partial-<attempt>-<shard>`. Det partiella aggregatet innehåller det förseglade råmanifest
+  som det sammanfördes från (`pack-manifest.json`, byte för byte). En grön del laddar inte upp något
+  annat; en röd del laddar fortfarande upp sina råfiler som `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` väljer producenten för varje del med `select-v8-coverage.mjs <receipt> 16
+partial` (den senaste körningen av delen, lyckad, med slutförda steg för paketering, sammanförande och
+  uppladdning: regeln som råartefakterna följde, enligt dess egen kvittopolicy
+  `v8-shard-partial-provenance-v1`), laddar ned dessa 16 partiella aggregat efter artefakt-ID, sammanför dem
+  (`prepare-v8-coverage.mjs combine`) och renderar c8-rapporten med trösklarna och täckningsratcheten ovan.
+
+Den faller säkert. `combine` stoppar jobbet innan c8 körs när en partial saknas, tillhör ett annat
+försök, en annan körning eller kandidat, har ändrats (dess packade eller råa hash), är en råartefakt
+under en partials namn, inte är en som kvittot valde, har slagits ihop under en annan checkout-rot
+än de övriga, eller anger råinmatningar, byte eller kandidatkällor som skiljer sig från det
+förseglade manifest den innehåller. `prepare` och `merge-shard` vägrar en partial under en råartefakts
+namn, och varje förväntad shard måste innehålla instrumenterad täckning. Kontrollen mot det
+förseglade manifestet är deklarativ: den bevisar att partialen och manifestet den innehåller
+stämmer överens, inte att partialen faktiskt byggdes från dessa råfiler, så en partial som
+förfalskats och förseglats igen med ett matchande manifest godkänns, precis som en förfalskad
+råartefakt gjorde tidigare. `tests/unit/build/v8-shard-partials.test.mjs` och
+`tests/unit/build/v8-partial-selection.test.mjs` låser fast avvisningarna;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` låser fast arbetsflödet och kör dess steg från
+början till slut.
+
+Mätt på de verkliga körningarna (46251359087 och 46277472990): en partial väger 25–29 MB, medan
+shardens råartefakt vägde 2.6–2.8 GB. En shard kör 40–70 s längre: `merge-shard` tar
+55–90 s och den råuppladdning som den ersatte tog 15–26 s. Den långsammaste shard som mättes med
+sammanfogningen inuti tog 27.8 minuter, ungefär 7 under gränsen på 35 för `test-unit` (vid varje
+händelse). Sammanfogningssteget har två tidsgränser, så en hängande sammanfogning misslyckas med
+steget och sharden behåller fortfarande sina råfiler: kommandot körs under
+`timeout --kill-after=30s 300` i jobbets skal, och stegets `timeout-minutes` på 6 minuter
+förblir runner-agentens reservskydd. Agentens tidsgräns ensam utlöstes inte när shard 3 för
+kandidaten b156 hängde (jobb 142010779551, avbrutet vid jobbgränsen 30 minuter senare). Dess
+heap är 2048 MB per V8-isolat: huvudtråden och upp till 4 verifieringstrådar håller sig inom
+runnerns 16 GB, där 8192 MB vardera tillät 40 GB. Tiden kommer tillbaka i `test-coverage`: det
+laddar inte längre ned råartefakterna (126–259 s; 211 MB partialer i stället för 21.8 GB), frigör
+inte längre runnerdisk först (52–147 s; en hostad runner hade 87 GB ledigt innan steget kördes),
+och kör inte längre den råa sammanfogningen, som gjorde att Merge + report + gate tog 711–764 s;
+`combine` tog 26–29 s.
+
+**En förändring i siffrorna.** Sammanfogningen per shard stämmer överens med den fullständiga
+sammanfogningen av varje råinmatning vad gäller exekveringsantalet vid varje offset för varje
+funktion (87,079 funktioner jämfördes i den körningen, ingen hade ett annat antal), och detsamma
+gäller satser, rader och funktioner, som var identiska. Den stämmer inte överens vad gäller hur
+angränsande intervall nästlas: sammanfogningsbiblioteket slår ihop angränsande intervall med
+samma antal vid varje steg, så nästlingen beror på i vilken ordning sampel möts, och c8 räknar
+en gren per intervall. I den körningen räknade sammanfogningen per shard 1,360 fler täckta grenar
+och 1,359 fler grenar totalt: 84.86% blev 84.93% (+0.07 punkt). Det är en engångsförskjutning av
+metoden, inte brus: omordning av samma inmatningar i den fullständiga sammanfogningen flyttade
+dess grenantal med högst 5 av 10,838 i ett urval av 159 råfiler. Täckningsspärren flyttas inte
+på grund av detta: `coverage.branches` (baslinje 65.08, riktning uppåt) misslyckas bara vid en
+minskning, och `--require-tighten` är rådgivande medan `_policy.requireTighten` är `false`
+(hastighetsfasen). Baslinjen mäts om av releasen, aldrig av denna ändring.
+
+**Så beslutades bytet.** Fram till bytet kördes sammanfogningen per shard i skuggläge på
+pull requests, bredvid den fullständiga sammanfogningen, och
+`scripts/ci/compare-v8-coverage-shadow.mjs` jämförde de två
+(artefakten `coverage-shadow-compare` sparades i 14 dagar). Dess `acceptable` krävde också att
+grenarnas totaler skulle hålla sig inom det uppmätta ordningsbruset (0.05% av referensen), vilket
+nästlingsskillnaden ovan överskrider genom sin konstruktion, så kriteriet för bytet är
+`equivalent`: samma inmatningar, skript, funktioner och källkartor, samma antal vid varje
+offset, samt identiska satser, rader och funktioner. Den fullständiga sammanfogningen
+(`prepare`, som `select-v8-coverage.mjs` fortfarande tillhandahåller när ingen typ anges) och
+jämförelsen finns kvar för lokal användning: slå ihop samma förseglade råartefakter på båda
+sätten och jämför.
+
+**Känd begränsning.** En partial innehåller inga bevis för transformering, så `combine` kan inte
+projicera en shards layout av en källa på en annan: den vägrar direkt partialer som har slagits
+ihop under olika checkout-rötter (`partial-checkout-roots-differ`). Hostade runners checkar ut
+under en sökväg, så shards där skiljer sig aldrig åt. Repositoriets variabel som skickar en
+pull requests test-shards till de självhostade platserna (avstängd sedan 2026-10-28) kör dem
+under olika sökvägar: när den är aktiverad misslyckas Coverage-jobbet för varje sådan pull
+request med den avvisningen tills partialer innehåller dessa bevis
+(`docs/ops/RUNNER_BOX.md`).
+
+Ett fall är känt för att ändra exekveringsantal: ett sampel på funktionsnivå (utan blockdetaljer)
+som innehåller ett antal. V8 rapporterar funktioner utan blockdetaljer endast när de aldrig
+kördes, och inga med ett antal förekom i 171 tusen verkliga funktionssampel; den inkrementella
+sammanfogningen skulle behålla antalet från de två första sådana sampelen, så resultatet skulle
+bero på vilka sampel som möts först.
 
 ### Jobb: `quality-extended`
 
-Blandat jobb, utan jobbnivå `continue-on-error`: ett steg som passerar `--ratchet` misslyckas med jobbet på en uppmätt regression vs `quality-baseline.json`. Endast `check:circular-deps` och skannerinstallationssteget är rådgivande (stegnivå `continue-on-error: true`). De externa skannrarna installeras via `gh release download`; `check:secrets` hoppar över själv (utgång 0) när gitleaks saknas, medan `check:vuln-ratchet`, `check:workflows` och `check:openapi-breaking` misslyckas stängd när deras mätning saknas.
+Blandat jobb, utan `continue-on-error` på jobbnivå: ett steg som skickar `--ratchet` misslyckas
+med jobbet vid en uppmätt regression jämfört med `quality-baseline.json`. Endast
+`check:circular-deps` och installationssteget för skannern är rådgivande
+(`continue-on-error: true` på stegnivå). De externa skannrarna installeras via
+`gh release download`; `check:secrets` hoppar själv över sig (exit 0) när gitleaks saknas, medan
+`check:vuln-ratchet`, `check:workflows` och `check:openapi-breaking` faller säkert när deras
+mätvärde saknas.
 
-| Manus                    | Validerar                                                                                                                                                                                                   | Blockering                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `check:circular-deps`    | Inga cirkulära beroenden (dpdm)                                                                                                                                                                             | **Rådgivande**                               |
-| `check:bundle-size`      | Buntstorleken överstiger inte locket; en omätbar storlek misslyckas också                                                                                                                                   | **Blockering med --ratchet**                 |
-| `check:secrets`          | Hemlig skanning (gitleaks) — hoppar över om binär saknas                                                                                                                                                    | **Blockering med --ratchet**                 |
-| `check:vuln-ratchet`     | Beroendesårbarheter (osv-scanner) regresserar inte — `--ratchet` misslyckas som INCOMPLETE (utgång 2) om den inte mäts                                                                                      | **Blockering med --ratchet**                 |
-| `check:workflows`        | Workflow lint (actionlint + zizmor); missing/broken skannrar, ogiltiga rapporter eller saknad ratchet-baslinje misslyckas som INCOMPLETE. Giltiga resultat följer den valda strict/advisory/ratchet policyn | Utförande krävs; zizmor spärrblockering i CI |
-| `check:openapi-breaking` | Offentligt API kontrakt mot pinnade händelseförpliktelser (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); nödvändig mätning misslyckas stängd                       | **Blockering med --ratchet**                 |
+| Skript                   | Validerar                                                                                                                                                                                                                                | Blockerande                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `check:circular-deps`    | Inga cirkulära beroenden (dpdm)                                                                                                                                                                                                          | **Rådgivande**                                 |
+| `check:bundle-size`      | Paketstorleken överskrider inte gränsen; en storlek som inte kan mätas leder också till fel                                                                                                                                              | **Blockerande med --ratchet**                  |
+| `check:secrets`          | Sökning efter hemligheter (gitleaks) — hoppas över om binärfilen saknas                                                                                                                                                                  | **Blockerande med --ratchet**                  |
+| `check:vuln-ratchet`     | Beroendesårbarheter (osv-scanner) försämras inte — `--ratchet` misslyckas som INCOMPLETE (avslutningskod 2) om de inte har mätts                                                                                                         | **Blockerande med --ratchet**                  |
+| `check:workflows`        | Lintning av arbetsflöden (actionlint + zizmor); saknade eller trasiga skannrar, ogiltiga rapporter eller saknad ratchet-baslinje leder till INCOMPLETE. Giltiga fynd följer den valda strikta, rådgivande eller ratchet-baserade policyn | Körning krävs; zizmor-ratchet blockerande i CI |
+| `check:openapi-breaking` | Offentligt API-kontrakt mot fastlåsta event-commits (PR:ens merge-base, push före, merge-group-bas; schemalagd/manuell checkout av första föräldern); obligatorisk mätning misslyckas säkert                                             | **Blockerande med --ratchet**                  |
 
 ### Jobb: `docs-sync-strict`
 
-Körs på varje PR till `main`. Block slås samman vid misslyckande.
+Körs för dokumentations- eller kodändringar i godkända PR:er till `main` eller `release/**`. Förhindrar merge vid fel.
+Jobbet `docs-gates` i `quality.yml` kör också `check:docs-all` för dessa ändringar.
 
-| Manus                          | Validerar                                                                                                                                              | Blockering               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| `check:docs-all`               | Meta-gate som kör de 6 undergrindarna nedan sekventiellt                                                                                               | Ja                       |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI version konsistens; släppläge även de 66 `llm.txt` speglarna och översatta CHANGELOG sektionerna (PR läge: speglar överensstämmer) | Ja                       |
-| ↳ `check:docs-counts`          | Räknar i prosa (antal försörjare, migrationsräkning, etc.). Två lägen: `pr` på funktion PRs, `release` någon annanstans — se "Härledda värden" nedan   | Ja                       |
-| ↳ `check:env-doc-sync`         | Varje env var i `.env.example` dokumenteras i en dokumenttabell och vice versa                                                                         | Ja                       |
-| ↳ `check:deprecated-versions`  | Inga föråldrade versionssträngar i dokument                                                                                                            | Ja                       |
-| ↳ `check:doc-links`            | Interna markdown-länkar i dokument löser sig till riktiga filer (`[text]`/`(path)` -form)                                                              | Ja                       |
-| ↳ `check:fabricated-docs`      | Rutter, env vars, CLI -kommandon, hook-namn och filsökvägar som citeras i dokument finns i kodbasen. Hård grind via `--strict`; soft-fail utan flagga. | Ja (via `--strict` i CI) |
-| `check:cli-i18n`               | CLI `t()` nycklar finns i `bin/cli/locales/en.json` (båda lägena); pt-BR / zh-CN / zh-TW paritet med `en.json` endast i frigöringsläge                 | Ja                       |
-| `check:openapi-coverage`       | OpenAPI spec täcker åtminstone ett spärrat golv av riktiga rutter                                                                                      | Ja                       |
-| `check:openapi-security-tiers` | Säkerhetsnivåkommentarer i `openapi.yaml` överensstämmer med `routeGuard.ts` klassificeringar                                                          | **Rådgivande**           |
-| `check:openapi-routes`         | Varje väg i `openapi.yaml` löser sig till en riktig `route.ts` (anti-hallucination)                                                                    | Ja                       |
-| `check:docs-symbols`           | Varje `/api/...` -referens i `docs/**/*.md` löser sig till en riktig `route.ts` (anti-hallucination)                                                   | Ja                       |
-| `i18n translation drift`       | `docs/i18n/**` speglar vs `.i18n-state.json` — rådgivande på PRs (speglar uppdateras av översättningsvågen), strikt på push och nattlig                | **Rådgivande** på PRs    |
+| Skript                         | Validerar                                                                                                                                                         | Blockerande              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `check:docs-all`               | Metagrind som kör de 6 underliggande grindarna sekventiellt                                                                                                       | Ja                       |
+| ↳ `check:docs-sync`            | Versionsöverensstämmelse för CHANGELOG och OpenAPI, strikta `llm.txt`-speglingar när PR:en ändrar roten samt fullständiga spegelkontroller i release-läge         | Ja                       |
+| ↳ `check:docs-counts`          | Antal i brödtext (antal leverantörer, antal migreringar osv.). Två lägen: `pr` i funktions-PR:er, `release` i övriga fall — se ”Härledda värden” nedan            | Ja                       |
+| ↳ `check:env-doc-sync`         | Varje miljövariabel i `.env.example` är dokumenterad i en dokumentationstabell och vice versa                                                                     | Ja                       |
+| ↳ `check:deprecated-versions`  | Markerar versioner som uttryckligen tillskrivs OmniRoute (3.6.x och tidigare). Ignorerar datum.                                                                   | Endast med `--strict`    |
+| ↳ `check:doc-links`            | Interna Markdown-länkar i dokumentationen leder till riktiga filer (`[text]`/`(path)`-format)                                                                     | Ja                       |
+| ↳ `check:fabricated-docs`      | Rutter, miljövariabler, CLI-kommandon, hook-namn och filsökvägar som anges i dokumentationen finns i kodbasen. Hård grind via `--strict`; mjukt fel utan flaggan. | Ja (via `--strict` i CI) |
+| `check:cli-i18n`               | CLI-nycklar för `t()` finns i `bin/cli/locales/en.json` (båda lägena); pt-BR / zh-CN / zh-TW har samma täckning som `en.json` endast i release-läge               | Ja                       |
+| `check:openapi-coverage`       | OpenAPI-specifikationen täcker minst ett ratchetat golv av verkliga rutter                                                                                        | Ja                       |
+| `check:openapi-security-tiers` | Säkerhetsnivåernas annoteringar i `openapi.yaml` överensstämmer med klassificeringarna i `routeGuard.ts`                                                          | **Rådgivande**           |
+| `check:openapi-routes`         | Varje sökväg i `openapi.yaml` kan lösas till en riktig `route.ts` (skydd mot hallucinationer)                                                                     | Ja                       |
+| `check:docs-symbols`           | Varje `/api/...`-referens i `docs/**/*.md` kan lösas till en riktig `route.ts` (skydd mot hallucinationer)                                                        | Ja                       |
+| `i18n translation drift`       | Speglar i `docs/i18n/**` jämfört med `.i18n-state.json` — rådgivande i PR:er (speglarna uppdateras av översättningsvågen), strikt vid push och varje natt         | **Rådgivande** i PR:er   |
 
-#### Översättningsspeglar är härledda filer (PR -läge vs release-läge)
+#### Översättningsspeglar är härledda filer (PR-läge kontra release-läge)
 
-En funktion PR redigerar endast engelska källor. `docs/i18n/<locale>/**` speglarna (inklusive de 66 `llm.txt` kopiorna och de översatta `CHANGELOG.md` filerna) och `.i18n-state.json` skrivs om i ett steg av översättningsvågen (`docs/i18n-*` / `chore/i18n-*` -grenar, den schemalagda `i18n-mirror-refresh.yml`) och av releasen (`npm run release:sync-changelog-i18n`). Spegelgrindarna körs därför i två lägen, lösta av `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, sedan `OMNIROUTE_GATE_MODE`, sedan Actions-händelsen; en lokal körning är `release`):
+Översättningsvågen (`docs/i18n-*` / `chore/i18n-*`, inklusive den schemalagda
+`i18n-mirror-refresh.yml`) och release-uppdateringen skriver om översatta speglar och `.i18n-state.json`.
+Feature-PR:er som ändrar rotens `llm.txt` committar också dess mekaniska kopior. Spegelkontrollerna
+hämtar sitt läge via `scripts/check/lib/gateMode.mjs` i denna ordning: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, därefter Actions-händelsen. Lokala körningar använder som standard `release`.
 
-- `check:docs-sync` — release-läge kör varje kontroll. PR läget behåller package.json/OpenAPI versionen, root- CHANGELOG rubrikerna och den ersatta-docs-skyddet, och skriver ut `SKIP reason=pr-mode` för `llm.txt` -spegelkopiorna och de översatta CHANGELOG sektionerna — om inte PR skriver speglar: en huvudgren som deklareras som en författare av `docs/i18n/**` familjen i `config/quality/derived-paths/*.json` som kör både en bas, resol, kontrollerar och ändrar basen. diff edits `docs/i18n/<locale>/llm.txt` eller `CHANGELOG.md` körs som kontrollerar strikt. Diff-basen löser sig inte i en depth-1 -utcheckning ( `docs-sync-strict` jobbet), så PR läget kör också en kontroll som inte behöver någon bas: varje `llm.txt` spegel måste finnas, behålla sin `---` separator och bära antingen rotkroppen eller kroppen som de flesta speglar delar. En bas som rörde sig lämnar alla speglar lika inaktuella och passerar; en handredigering av en spegel misslyckas. De översatta `CHANGELOG.md` filerna har ingen sådan check i en depth-1 PR utcheckning.
-- Pre-commit-kroken löper `check-docs-sync.mjs --mode=pr`: en commit bedöms efter vad den gör. Utan flaggan är en lokal körning releaseläge, och en sammanslagen PR som redigerar roten `llm.txt` skulle blockera varje senare commit på den basen tills vågen löpte. Samma regel gäller för alla lägesmedvetna grindar som en Husky-krok körs: kroken passerar `--mode=pr`, och den strikta domen förblir med släpplägeskörningarna (släppningen PR, trycker till `main`, en vanlig lokal körning).
-- Enhetstest av spegelinnehåll (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — release-läge hävdar varje lokalitet. PR läget hävdar endast speglarna som är aktuella med den engelska källan enligt `.i18n-state.json` (helfils-hash, eller den inspelade sektionshashen för sektionen teststiften) och hoppar över de inaktuella med en anledning. `target_hash` härkomstkontroller körs för varje språk i båda lägena. Färskhet är per `## ` sektion, enheten `run-translation.mjs` hash; en lång sektion (gateinventeringen av den här filen är ungefär hälften av den) betyder att varje redigering i den lämnar dessa speglar inaktuella, och deras PR-mode-påståenden hoppar över till nästa våg. Ett ankare som den engelska källan inte längre innehåller faller tillbaka till helfilsjämförelsen.
-- `i18n translation drift` — rådgivande om PRs, strikt på push, nattlig och release cut, så en inaktuell spegel kan inte skickas i en release.
+- `check:docs-sync` kör alla kontroller i release-läge. PR-läget kontrollerar package.json/OpenAPI-
+  versioner, rubriker i rotens CHANGELOG och ersatt dokumentation. En huvudgren som deklarerats som
+  översättningsskrivare i `config/quality/derived-paths/*.json` kör båda spegelkontrollerna strikt. En
+  PR som redigerar `llm.txt` eller dess kopior kör den strikta `llm.txt`-kontrollen, och en PR som
+  redigerar översatta CHANGELOG-speglar kör den strikta CHANGELOG-kontrollen. Båda dokumentjobben
+  använder den första föräldern till Actions PR-merge-committen som diff-bas. När en PR ändrar rotens
+  `llm.txt`, kör `node scripts/i18n/sync-llm-mirrors.mjs` och committa dess resultat tillsammans med
+  rotändringen. För andra PR:er tolererar konsekvenskontrollen ärvd drift i `llm.txt` när varje spegel
+  finns, behåller sin `---`-avgränsare och innehåller antingen rotens brödtext eller den brödtext som
+  delas av de flesta speglarna.
+- `check:pr-derived-paths` tillåter dessa mekaniska kopior tillsammans med en ändring av rotens
+  `llm.txt` när de committade kopiorna överensstämmer med kopierarens resultat från basversionerna,
+  inklusive deras språkrubriker. Övriga översättningar följer de befintliga reglerna för härledda
+  familjer.
+- Pre-commit-hooken kör `check-docs-sync.mjs --mode=pr` eftersom en vanlig lokal körning använder
+  release-läge som standard, där en inaktuell spegel som ärvs från basen skulle blockera varje
+  efterföljande commit tills översättningsvågen körs. Samma regel gäller för alla lägesmedvetna
+  kontroller som körs av en Husky-hook, där hooken skickar med `--mode=pr` och körningar i
+  release-läge ger det strikta resultatet.
+- Enhetstester för spegelinnehåll (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — release-läget verifierar varje språk. PR-läget verifierar endast de speglar som
+  är aktuella i förhållande till den engelska källan enligt `.i18n-state.json` (hash för hela filen
+  eller den registrerade sektionshashen för den sektion som testet fäster vid) och hoppar över de
+  inaktuella med en orsak. Provenenskontrollerna för `target_hash` körs för varje språk i båda lägena.
+  Aktualitet gäller per `## `-sektion; enheten `run-translation.mjs` hashar; en lång sektion
+  (gate-inventeringen i denna fil utgör ungefär hälften av den) innebär att alla ändringar i den gör
+  dessa speglar inaktuella, och deras påståenden i PR-läge hoppas över tills nästa våg. En ankare som
+  den engelska källan inte längre innehåller återgår till jämförelse av hela filen.
+- `i18n translation drift` — rådgivande i PR:er, strikt vid push, nattetid och inför releasegrenen,
+  så att en inaktuell spegel inte kan levereras i en release.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (även exporterad som `syncLlmMirrors()`, med `--dry-run`) skriver om `llm.txt` speglarna; releaseuppdateringen, översättningsvågen och den schemalagda `i18n-mirror-refresh.yml` kör den (uppdateringen upptäcker inaktuella `llm.txt` -speglar med en torrkörning, eftersom driftrapporten inte listar dem, och synkroniserar dem före `check:docs-all`).
+`scripts/i18n/sync-llm-mirrors.mjs` (även exporterad som `syncLlmMirrors()`, med `--dry-run`)
+skriver om `llm.txt`-speglarna i den PR som ändrar deras källa. Release-uppdateringen,
+översättningsvågen och den schemalagda `i18n-mirror-refresh.yml` kör den också. Den schemalagda
+uppdateringen upptäcker ärvd drift med en torrkörning och synkroniserar kopiorna före
+`check:docs-all`.
 
-De tolv README SVGs under `docs/diagrams/` genereras (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` regenererar dem alla). Var och en har ett byte-jämföra enhetstest (`tests/unit/docs/readme-*-svg.test.ts`, jobb `test-unit`) som misslyckas när den committerade filen är inaktuell i releaseläge; i en PR, bedömer `check:generated-artifacts` en SVG PR -redigeringarna och basens drift lämnas till releaseuppdateringen (se [Genererade filer och härledda baslinjer](#generated-files-and-derived-baselines-written-at-release) ) — och `check:docs-counts` läser kanoniska tal från sina `<text>` noder — vilket är anledningen till att kontursteget håller varje konturerad sträng i filen som osynlig `<text>`. Kontrollen av SVG kanoniska nummer läser filerna listade i `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` och `tier-flow-light.svg`; påståendena gratis-för evigt, kataloginträde, återkommande pool och poängfaktorer läser också `promise-pillars.svg`, `free-tier-budget.svg` och `strategies-grid.svg`. Antalet dessa generatorer drar (provider totalt, MCP verktyg, routingstrategier, gratis-för evigt-leverantörer, …) kommer från faktaöversikten `docs/reference/derived-facts.json` till `scripts/docs/readmeFacts.mjs`, inte från bokstavliga ord, så att regenerera ett diagram på vilken gren som helst reproducerar den engagerade filen. `free-tier-budget.svg` drar sina rader från samma ögonblicksbild (`code.freeTierBudget`, katalogsammanfattningen som faktaproben registrerar), så en ändring till `FREE_MODEL_BUDGETS` når kortet vid nästa uppdatering istället för att bli rött CI.
+De tolv README-SVG:erna under `docs/diagrams/` genereras (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` genererar om alla). Var och en har ett enhetstest som jämför byte för
+byte (`tests/unit/docs/readme-*-svg.test.ts`, jobbet `test-unit`) och misslyckas när den committade
+filen är inaktuell i release-läge; i en PR bedömer `check:generated-artifacts` en SVG som PR:en
+redigerar, medan basens drift lämnas till release-uppdateringen (se [Genererade filer och härledda baslinjer som skrivs vid release](#generated-files-and-derived-baselines-written-at-release)) — och `check:docs-counts` läser kanoniska tal från deras `<text>`-noder — vilket är anledningen till att kontursteget behåller varje konturiserad sträng i filen som osynlig `<text>`. SVG-kontrollen av kanoniska tal läser filerna som listas i
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, samt `public/images/tier-flow-dark.svg` och `tier-flow-light.svg`;
+påståendena om free-forever, katalogposter, återkommande pooler och poängsättningsfaktorer läser
+också `promise-pillars.svg`, `free-tier-budget.svg` och `strategies-grid.svg`. Talen som dessa
+generatorer ritar (totalt antal leverantörer, MCP-verktyg, routningsstrategier, free-forever-
+leverantörer, …) kommer från faktasnapshoten `docs/reference/derived-facts.json` via
+`scripts/docs/readmeFacts.mjs`, inte från literaler, så att en regenerering av ett diagram på valfri
+gren återskapar den committade filen. `free-tier-budget.svg` ritar sina rader från samma snapshot
+(`code.freeTierBudget`, katalogsammanfattningen som faktaproben registrerar), så att en ändring av
+`FREE_MODEL_BUDGETS` når kortet vid nästa uppdatering i stället för att göra CI röd.
 
-### Härledda värden: grindlägena `pr` och `release`
+### Härledda värden: gate-lägena `pr` och `release`
 
-En funktion PR skriver aldrig ett värde som beror på tillståndet för dess bas: leverantör, migration, MCP-verktyg och strategiräkningar, README SVG talen, faktaöversikten. Ett steg räknar om alla, `npm run release:refresh-derived`, som körs av releasen och av den nattliga härledda uppdateringen PR. Så** mellan utgåvorna ligger basen bakom livekoden genom design** , och en grind eller test som jämförde trädet med livekoden skulle vara rött på varje PR efter att ett syskon lagt till en leverantör. Grindarna som bedömer härledda värden körs därför i ett av två lägen, lösta av `scripts/check/lib/gateMode.mjs` (första matchen vinner):
+En feature-PR skriver aldrig ett värde som beror på basens tillstånd: antal leverantörer,
+migreringar, MCP-verktyg och strategier, README-SVG-numren eller faktasnapshoten. Ett steg räknar om
+alla dessa, `npm run release:refresh-derived`, som körs av releaseprocessen och av den nattliga
+PR:en för uppdatering av härledda värden. Därför är **basen avsiktligt efter den aktuella koden
+mellan releaser**, och en kontroll eller ett test som jämförde trädet med den aktuella koden skulle
+vara rött på varje PR efter att en annan PR lagt till en leverantör. Kontrollerna som bedömer härledda
+värden körs därför i ett av två lägen, som löses av `scripts/check/lib/gateMode.mjs` (första
+träffen vinner):
 
 1. `--mode=pr|release` på kommandoraden;
 2. miljövariabeln `OMNIROUTE_GATE_MODE` (`pr` eller `release`);
-3. automatisk, från händelsen GitHub Actions: en `pull_request` vars huvud inte är `release/v*`, en `merge_group`, eller en push till `omni-queue/**` → `pr`; allt annat (push, schema, sändning, releasen PR `release/v* → main`, vilken lokal körning som helst) → `release`.
+3. automatiskt, utifrån GitHub Actions-händelsen: en `pull_request` vars head inte är `release/v*`,
+   en `merge_group` eller en push till `omni-queue/**` → `pr`; allt annat (push, schedule,
+   dispatch, release-PR:en `release/v* → main`, alla lokala körningar) → `release`.
 
 Vad `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) misslyckas med i varje läge:
 
-| Läge      | Misslyckas                                                                                                                                                                                                                                                                                                                                                                                                                      | Behöver levande fakta |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `release` | Varje kontroll, strikt jämställdhet mot fakta som samlats in från trädet (det beteende grinden alltid hade): en inaktuell räkning, version, täckningsgolv eller SVG nummer är en STRICT drift                                                                                                                                                                                                                                   | Ja                    |
-| `pr`      | Endast vad ändringen gjorde, skilde sig mot PR basen med samma anspråksextraktorer: (1) ett hanterat värde som inte fanns i basen för den checken och filen ("PR edited a managed number — restore the line to the base text"); (2) ett obligatoriskt krav som basen bar och huvudet förlorat. Innehållsinvarianter som inte behöver några fakta körs som i releaseläge; kontroller som endast frisläpps listas och hoppas över | Inga                  |
+| Läge      | Misslyckas                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Kräver aktuella fakta |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `release` | Varje kontroll, med strikt likhet mot fakta som samlats in från trädet (beteendet som grinden alltid har haft): ett inaktuellt antal, en version, ett täckningsgolv eller ett SVG-tal är en STRICT-avvikelse                                                                                                                                                                                                                                                                        | Ja                    |
+| `pr`      | Endast det som ändringen gjorde, jämfört med PR-basens version med samma anspråksextraktorer: (1) ett hanterat värde som inte fanns i basversionen för den kontrollen och filen ("PR ändrade ett hanterat tal — återställ raden till texten i basversionen"); (2) ett obligatoriskt anspråk som basversionen hade men som head-versionen tog bort. Innehållsinvarianter som inte kräver fakta körs som i release-läget; kontroller som endast gäller release listas och hoppas över | Nej                   |
 
-Agent-instruktionsfilerna bär** inga** härledd räkning alls: `AGENTS.md`, `llm.txt` (och dess `docs/i18n/*/llm.txt` kopior), bs `AGENTS.md` gaffeln, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` och varje `skills/*/SKILL.md` pekar på källan (till exempel `ROUTING_STRATEGY_VALUES` i `src/shared/constants/routingStrategies.ts`) och till `npm run facts` istället. Den invarianta "Inga härledda räkningar (agent-instruktionsfil ...)" misslyckas med en räkning där (leverantörer, migrationer, MCP verktyg och scopes, routingstrategier, poängfaktorer, lägespaket) i båda lägena, så releaseuppdateringen behöver aldrig skriva om en instruktionsfil.
+Agentinstruktionsfilerna innehåller inga härledda antal alls: `AGENTS.md`, `llm.txt` (och dess
+kopior i `docs/i18n/*/llm.txt`), bs-forken av `AGENTS.md`, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` och varje `skills/*/SKILL.md` hänvisar
+i stället till källan (till exempel `ROUTING_STRATEGY_VALUES` i
+`src/shared/constants/routingStrategies.ts`) och till `npm run facts`. Invarianten "Inga härledda
+antal (agentinstruktionsfil …)" misslyckas med ett antal där (providers, migrationer, MCP-verktyg
+och scopes, routingstrategier, poängfaktorer, mode packs) i båda lägena, så release-uppdateringen
+behöver aldrig skriva om en instruktionsfil.
 
-I `pr` läget kan skrivargrenarna redigera hanterade värden: `chore/derived-*` (den nattliga uppdateringen PR), `release/v*` och översättningsvågorna `docs/i18n-*` och `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Köpartier (`merge_group`, Mergify drafts, `omni-queue/**`) bedöms inte igen: de summerar PRs grinden som redan bedömts en efter en.
+I `pr`-läget får grenarna som skriver ändra hanterade värden: `chore/derived-*` (den nattliga
+uppdaterings-PR:en), `release/v*` och översättningsvågorna `docs/i18n-*` och `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Köbatchar (`merge_group`, Mergify-utkast,
+`omni-queue/**`) bedöms inte igen: de summerar PR:er som grinden redan har bedömt en och en.
 
-Utgångskoder: `0` clean · `1` STRICT drift (eller mjuk drift med `--strict`) eller en överträdelse av hanterat värde · `2` infrastruktur — kodfakta kunde inte samlas in (tsx-sonden misslyckades eller tog timeout; timeouten är `OMNIROUTE_FACTS_TIMEOUT_MS`, standard 600000 PR CI diff. En utgång 2 är aldrig en dokumentationsavvikelse: kör om jobbet eller fixa miljön.
+Avslutskoder: `0` utan avvikelser · `1` STRICT-avvikelse (eller mjuk avvikelse med `--strict`) eller
+överträdelse av ett hanterat värde · `2` infrastruktur — kodfakta kunde inte samlas in (tsx-proben
+misslyckades eller överskred tidsgränsen; tidsgränsen är `OMNIROUTE_FACTS_TIMEOUT_MS`, standard
+600000 ms) eller, i CI, PR-diffens basversion kunde inte lösas. En avslutskod 2 är aldrig en
+dokumentationsavvikelse: kör jobbet igen eller åtgärda miljön.
 
-Där varje läge körs:
+Varje läge körs här:
 
-| Där                                                                                                        | Läge                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Funktion PR — `ci.yml` jobb `docs-sync-strict`, `quality.yml` steg "Docs noggrannhet"                      | `pr` (automatisk); jobbet skickar basen som `BASE_SHA` och checkar ut med `fetch-depth: 2`                                                                                             |
-| `merge_group`, `omni-queue/**` kandidater, sammanslagningstågets fullständiga portlista                    | `pr`                                                                                                                                                                                   |
-| Släpp PR (`release/v* → main`), push, schemalagda och manuella körningar                                   | `release`                                                                                                                                                                              |
-| Release-Grön (`scripts/quality/validate-release-green.mjs`)                                                | HARD objekt körs med `OMNIROUTE_GATE_MODE=pr` ("bröt basen?"); DRIFT objektet `derived-refresh` kör `npm run release:refresh-derived -- --check` (strikt vy, öppnar aldrig en bas-röd) |
-| Släpp (`/generate-release` faser 0a och 1; färdighetskabeln är en separat ägargodkänd förändring)          | `npm run release:refresh-derived` skriver de härledda filerna; releasen PR egna kontroller körs sedan i `release` läge                                                                 |
-| `nightly-derived-refresh.yml` (dagligen, högsta `release/vX.Y.Z`, hoppade över under frisättningsfrysning) | `npm run release:refresh-derived -- --profile=nightly`; på en diff håller den ONE PR öppen från `chore/derived-refresh`; smälter aldrig samman                                         |
+| Var                                                                                                      | Läge                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Funktions-PR — `ci.yml`-jobbet `docs-sync-strict`, steget "Dokumentationsnoggrannhet" i `quality.yml`    | `pr` (automatisk); jobbet skickar basen som `BASE_SHA` och checkar ut med `fetch-depth: 2`                                                                                                                       |
+| `merge_group`, kandidater för `omni-queue/**`, merge-tågets fullständiga gate-lista                      | `pr`                                                                                                                                                                                                             |
+| Release-PR (`release/v* → main`), pushar, schemalagda och manuella körningar                             | `release`                                                                                                                                                                                                        |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                             | HARD-objekt körs med `OMNIROUTE_GATE_MODE=pr` ("gick något sönder i basen?"); DRIFT-objektet `derived-refresh` kör `npm run release:refresh-derived -- --check` (strikt vy, öppnar aldrig ett basrött tillstånd) |
+| Release (`/generate-release` faserna 0a och 1; skill-kopplingen är en separat ändring godkänd av ägaren) | `npm run release:refresh-derived` skriver de härledda filerna; release-PR:ens egna kontroller körs sedan i läget `release`                                                                                       |
+| `nightly-derived-refresh.yml` (dagligen, högsta `release/vX.Y.Z`, hoppas över under release-frysning)    | `npm run release:refresh-derived -- --profile=nightly`; vid en diff håller den EN PR öppen från `chore/derived-refresh`; sammanfogar aldrig                                                                      |
 
-Kommandona bakom:
+Kommandona bakom detta:
 
-- `npm run facts` skriver ut alla härledda tal som JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` skriver ut ett värde, `--snapshot` läser den överlämnade ögonblicksbilden istället för det levande trädet. Avsluta 2 när fakta inte kan samlas in.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived files in one pass, in this order (step ids for `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `numbers` (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors), `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since the last release; the values are translated in the same run by the backend configured in the environment or in `.env` (`OMNIROUTE_TRANSLATION_*`, only those keys are read) or by the Google engine. Without a backend it never writes `__MISSING__` markers: the release profile fails, the nightly skips the keys, and `--allow-untranslated` writes them on purpose), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts` and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only` leaves it out; a failure is exit 2). The `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly` never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file would change or a managed value needs a manual edit (listing both); exit 2 on an infrastructure failure. `--json` prints the result as JSON.
-- `docs/reference/derived-facts.json` är ögonblicksbilden av fakta den senaste uppdateringen använde. Endast uppdateringen skriver det. README SVG generatorerna läser det, och PR-tidsenhetstester jämför de engagerade dokumenten och genererade filerna med den — aldrig med livekoden. Svitens singellivsjämförelse är "releaseuppdateringen stänger cykeln" i `tests/unit/check-docs-counts-sync.test.ts`: med livefakta, uppdateringens omskrivningsplan tillämpad i minnet lämnar ingen STRICT drift som den inte rapporterar, och omplanering förändrar ingenting.
+- `npm run facts` skriver ut varje härlett tal som JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` skriver ut ett värde, `--snapshot` läser den committade ögonblicksbilden i stället för
+  det aktiva trädet. Avslutar med 2 när fakta inte kan samlas in.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) räknar om de härledda
+  filerna i ett enda steg, i denna ordning (steg-ID:n för `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (ögonblicksbilden), `docker-pulls`, `numbers`
+  (counts-gatens omskrivningsplan tillämpas på dokumentationen och förs sedan vidare till deras
+  speglar i `docs/i18n/`), `readme-diagrams`, `skills` (genererad `SKILL.md`), `e2e-timings` (hoppas över tills trädet
+  innehåller `syncE2eTimings`), `ui-keys` (rensar bort nycklar som `en.json` har tagit bort och köar, med
+  `--rewritten-since=<ref>` — standardvärde `origin/main` — åter engelska värden som skrivits om sedan
+  den senaste releasen; värdena översätts i samma körning av backend-konfigurationen i
+  miljön eller i `.env` (`OMNIROUTE_TRANSLATION_*`, endast dessa nycklar läses) eller av
+  Google-motorn. Utan en backend skriver den aldrig `__MISSING__`-markörer: releaseprofilen
+  misslyckas, nattkörningen hoppar över nycklarna och `--allow-untranslated` skriver dem avsiktligt), `llm-mirrors` och `verify-generated` (efter en skrivning måste `check:generated-artifacts`
+  och `check:agent-skills-sync` i release-läge godkännas; hoppas över i `--check` och när `--only`
+  utelämnar det; ett fel ger avslutningskod 2). Steget
+  `changelog` är valfritt (`--with-changelog`, endast releaseprofilen). `--profile=nightly`
+  ändrar aldrig ett versionsanspråk. Med `-- --check` skriver det ingenting och avslutas med 1 när någon fil
+  skulle ändras eller när ett hanterat värde behöver redigeras manuellt (båda listas); avslutas med 2 vid
+  ett infrastrukturfel. `--json` skriver ut resultatet som JSON. Steget `docker-pulls` summerar
+  pull-antalet för `diegosouzapw/omniroute` och `cheaperinference/omniroute` på Docker Hub och skriver
+  den formaterade badgen till `docs/badges/docker-pulls.json`. Steget hoppas över i `--check`, och
+  uppdateringen fortsätter med den befintliga badgefilen oförändrad om en Docker Hub-begäran misslyckas.
+- `docs/reference/derived-facts.json` är ögonblicksbilden av de fakta som den senaste uppdateringen använde. Endast
+  uppdateringen skriver till den. README SVG-generatorerna läser den, och enhetstester vid PR-tid jämför
+  de committade dokumenten och genererade filerna med den — aldrig med den aktiva koden. Testsvitens enda
+  aktiva jämförelse är "releaseuppdateringen sluter cykeln" i
+  `tests/unit/check-docs-counts-sync.test.ts`: med aktiva fakta lämnar uppdateringens omskrivningsplan,
+  tillämpad i minnet, ingen STRICT-drift som den inte rapporterar, och en ny planering ändrar ingenting.
 
-För att reproducera lokalt (en lokal körning är som standard `release`):
+Så här återskapar du det lokalt (en lokal körning använder som standard `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: strikt, aktiva fakta
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # vad en funktions-PR bedöms utifrån
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # vad releasen skulle skriva om
 ```
 
-Utan en lösbar bas (ingen `BASE_SHA`/`BASE_REF`, ingen lokal `origin/release/v<version>`) skriver en lokal `pr` körning ut en varning och hoppar över skillnaden istället för att misslyckas.
+Utan en lösbar bas (inget `BASE_SHA`/`BASE_REF`, ingen lokal `origin/release/v<version>`) skriver en lokal
+`pr`-körning ut en varning och hoppar över diffen i stället för att misslyckas.
 
 ### Jobb: `i18n-ui-coverage`
 
-| Manus                             | Validerar                                                                                                                                                                                               | Blockering            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n-nyckeltäckningen är ≥ 65 %                                                                                                                                                                      | Ja (båda lägena)      |
-| `check:ui-icu`                    | Varje meddelande i varje UI -katalog kompileras med `IntlMessageFormat`                                                                                                                                 | Ja (båda lägena)      |
-| `check-ui-value-drift` (inline)   | En omskriven engelska** värde** lämnar ingen inaktuell översättning efter sig                                                                                                                           | Ja (endast släppläge) |
-| `check-new-key-coverage` (inline) | A** ny** Engelsk nyckel översätts i varje språk — en `__MISSING__:` -markör avvisas                                                                                                                     | Ja (endast släppläge) |
-| `check-key-completeness` (inline) | Varje UI katalog (och, med `--catalog=cli`, varje CLI -katalog) har exakt nyckeluppsättningen av sin `en.json`; i `pr` läge ändrade varje katalog PR mot sig själv vid sammanslagningsbasen             | Ja (båda lägena)      |
-| `check-translation-ratio`         | Verkligt översättningsförhållande per språk (identiskt med engelska / platshållare / saknade blad utanför godkännandelistan) får inte överstiga `config/quality/i18n-translation-baseline.json` + slack | Ja (endast släppläge) |
+| Skript                            | Validerar                                                                                                                                                                                                       | Blockerande              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `check-ui-keys-coverage` (inline) | Täckningen av UI:s i18n-nycklar är ≥ 65 %                                                                                                                                                                       | Ja (båda lägena)         |
+| `check:ui-icu`                    | Varje meddelande i varje UI-katalog kompileras med `IntlMessageFormat`                                                                                                                                          | Ja (båda lägena)         |
+| `check-ui-value-drift` (inline)   | Ett omskrivet engelskt **värde** lämnar ingen inaktuell översättning efter sig                                                                                                                                  | Ja (endast release-läge) |
+| `check-new-key-coverage` (inline) | En **ny** engelsk nyckel är översatt i varje locale — en `__MISSING__:`-markör avvisas                                                                                                                          | Ja (endast release-läge) |
+| `check-key-completeness` (inline) | Varje UI-katalog (och, med `--catalog=cli`, varje CLI-katalog) innehåller exakt samma uppsättning nycklar som dess `en.json`; i `pr`-läge jämförs varje katalog som PR:en ändrade med sig själv vid merge-basen | Ja (båda lägena)         |
+| `check-translation-ratio`         | Andelen verkliga översättningar per locale (identisk med engelska / platshållare / saknad lämnas utanför allowlistan) får inte överskrida `config/quality/i18n-translation-baseline.json` + marginal            | Ja (endast release-läge) |
 
-Behöver `fetch-depth: 0` — värdedriftsgrinden diffar `en.json` mot sammanslagningsbasen.
+Kräver `fetch-depth: 0` — värdedriftkontrollen jämför `en.json` med merge-basen.
 
-**Två lägen (sedan 2026-11-13).** En funktion PR lägger till eller skriver om nycklar i `en.json` (och `bin/cli/locales/en.json`) och berör ingen annan lokal; `check:pr-derived-paths` (jobb `pr-test-policy`, familj `config/quality/derived-paths/translation.json`) misslyckas med en funktion PR som gör det. De andra språkinställningarna slutförs en gång per release av `release:refresh-derived`, som anropar `syncUiKeys()` i `scripts/i18n/sync-ui-keys.mjs` (lägg till saknade nycklar, beskära borttagna, markera översättningar av omskriven engelska med `rewrittenSinceRef`, translate), eller av en översättningsvåg. Grindarna läser läget från `scripts/check/lib/gateMode.mjs`: i `pr` läge (funktion PRs, `merge_group`, `omni-queue/**`) skrivs utsläppslägesgrindarna ovanför `SKIP reason=pr-mode` och avslutar 0; i `release` läget (släppen PR, pushar till `main`, `workflow_dispatch`, lokala körningar) är de strikta som tidigare, och på releasen PR får de diff-medvetna `BASE_REF=origin/main`, så de bedömer varje tangent som cykeln lagt till eller skrivit om. Förhandsgranska feature-PR-domen lokalt med `--mode=pr`.
+**Två lägen (sedan 2026-11-13).** En feature-PR lägger till eller skriver om nycklar i `en.json` (och
+`bin/cli/locales/en.json`) och ändrar ingen annan locale; `check:pr-derived-paths` (jobbet
+`pr-test-policy`, familjen `config/quality/derived-paths/translation.json`) gör att en feature-PR
+som gör det misslyckas. De andra localerna färdigställs en gång per release av
+`release:refresh-derived`, som anropar `syncUiKeys()` i `scripts/i18n/sync-ui-keys.mjs` (lägger till saknade nycklar,
+rensar bort borttagna, markerar översättningar av omskriven engelska med `rewrittenSinceRef`, översätter), eller
+genom en översättningsvåg. Kontrollerna läser läget från `scripts/check/lib/gateMode.mjs`: i `pr`-läge (feature-PR:er,
+`merge_group`, `omni-queue/**`) skriver release-lägeskontrollerna ovan ut `SKIP reason=pr-mode` och avslutas med
+0; i `release`-läge (release-PR:en, pushar till `main`, `workflow_dispatch`, lokala körningar) är de strikta som tidigare,
+och på release-PR:en får de diffmedvetna kontrollerna `BASE_REF=origin/main`, så att de bedömer varje nyckel som cykeln
+lade till eller skrev om. Förhandsgranska feature-PR:ens resultat lokalt med `--mode=pr`.
 
-En PR som fortfarande ändrar lokala kataloger i `pr` läge (en översättningsvåg, uppdateringen av releasen, en endast översättningsfix) hoppas inte över: `check-key-completeness` bedömer varje katalog som den ändrade mot samma katalog vid sammanslagningsbasen (`scripts/i18n/lib/touched-catalogs.mjs`) och misslyckas på en nyckel som katalogen förlorade, en nyckel `en.json` saknar, en riktig översättning förvandlas till ett värde för `__MISSING__:` - placeholders/tags eller en engelsk sträng som PR inte rörde. En ny katalog i PR måste innehålla hela `en.json` nyckeluppsättningen. Det täcker, för katalogerna en PR beröring, vad förhållandet och CLI-paritetsgrindarna skulle se.
+En PR som fortfarande ändrar locale-kataloger i `pr`-läge (en översättningsvåg, releaseuppdateringen, en
+översättningsspecifik korrigering) hoppas inte över: `check-key-completeness` bedömer varje katalog som den ändrade
+mot samma katalog vid merge-basen (`scripts/i18n/lib/touched-catalogs.mjs`) och misslyckas om en nyckel som katalogen
+förlorade, en nyckel som `en.json` saknar, en verklig översättning som omvandlats till en `__MISSING__:`
+-markör eller till den engelska texten, eller ett värde som inte längre interpolerar platshållarna/taggarna i en
+engelsk sträng som PR:en inte ändrade. En katalog som är ny i PR:en måste innehålla hela nyckeluppsättningen från `en.json`.
+Det täcker, för de kataloger som en PR ändrar, det som ratio- och CLI-paritetskontrollerna skulle se.
 
-Plats-paritetsenhetstesten (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) följer samma lägen genom `tests/_helpers/localeParityMode.ts`: i `pr` -läge hoppar de över nyckelparitetspåståenden och lämnar till releasen uppdatering av platshållarpariteten för nycklar vars engelska ändrades sedan sammanslagningsbasen (varje tangent när enhetstestjobbet inte kan läsa den). Den hjälparen är** endast** sanktionerat läge-villkorligt hoppa över: `check:test-masking` räknar `.skip(` och `{ skip: true }` men inte den beräknade `{ skip: "<reason>" }` den returnerar, så `tests/unit/locale-parity-mode.test.ts` fäster listan med tester som får använda den — att lägga till en är en granskad redigering till den listan.
+Enhetstesterna för locale-paritet (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) följer samma lägen via `tests/_helpers/localeParityMode.ts`: i
+`pr`-läge hoppar de över assertioner för nyckelparitet och lämnar platshållarpariteten för nycklar vars engelska
+ändrats sedan merge-basen till releaseuppdateringen (alla nycklar när enhetstestjobbets shallow checkout inte kan läsa den).
+Den hjälpen är det **enda** godkända villkorliga överhoppet beroende på läge:
+`check:test-masking` räknar `.skip(` och `{ skip: true }`, men inte det beräknade
+`{ skip: "<reason>" }` som den returnerar, så `tests/unit/locale-parity-mode.test.ts` låser fast listan över
+tester som får använda den — att lägga till ett är en granskad ändring av den listan.
 
-#### `check-ui-value-drift` — inaktuell översättningsport
+#### `check-ui-value-drift` — kontroll av inaktuella översättningar
 
-Fångar den ena i18n-regression som de andra grindarna strukturellt inte kan se: ett engelskt värde skrivs om och översättningarna som härrör från den _föregående_ engelskan stannar kvar, så icke-engelska användare fortsätter att läsa säkert formulerad, nu fel kopia.
+Fångar den enda i18n-regression som de andra kontrollerna strukturellt inte kan upptäcka: ett engelskt värde
+skrivs om och översättningarna som härstammar från den _tidigare_ engelskan blir kvar, så att användare som inte
+använder engelska fortsätter att läsa självsäkert formulerad men nu felaktig text.
 
-Detta skickades på riktigt. `oauthModal.googleOAuthWarning` skrevs om när Antigravity-inloggningshjälpen landade (#5203);** 39 av 43 platser** höll text som säger åt operatörerna att "kopiera hela URL och klistra in den nedan" — ett flöde som inte kan slutföras för den leverantören. Det gick obemärkt förrän #8463 eftersom:
+Detta togs i bruk på riktigt. `oauthModal.googleOAuthWarning` skrevs om när hjälpfunktionen för
+Antigravity-inloggning lades till (#5203); **39 av 43 localer** behöll text som sa åt operatörer att
+"kopiera hela URL:en och klistra in den nedan" — ett flöde som inte kan slutföras för den leverantören. Det
+förblev oupptäckt fram till #8463 eftersom:
 
-- `sync-ui-keys` återfyller bara nycklar som är** frånvarande** , aldrig sådana som är det** unken** ;
-- `check-ui-keys-coverage` räknar nyckeln _närvaro_, så en inaktuell översättning räknas som täckt;
-- `check-translation-drift` spårar `docs/i18n/<locale>/**.md` -dokumentationen speglar — den läser aldrig `src/i18n/messages/*.json`. Den körs i jobb `docs-sync-strict`: rådgivande på PRs, strikt på push och nattlig; översättningsvågen uppdaterar speglarna, inte funktionen PR.
+- `sync-ui-keys` fyller bara på nycklar som **saknas**, aldrig sådana som är **inaktuella**;
+- `check-ui-keys-coverage` räknar förekomsten av nycklar, så en inaktuell översättning räknas som täckt;
+- `check-translation-drift` följer dokumentationsspeglarna `docs/i18n/<locale>/**.md` —
+  den läser aldrig `src/i18n/messages/*.json`. Den körs i jobbet `docs-sync-strict`: rådgivande på PR:er,
+  strikt vid push och nattetid; översättningsvågen uppdaterar speglarna, inte feature-PR:en.
 
-**Diff-medveten, inte baseline-backad.** Den jämför `en.json` vid sammanslagningsbasen med arbetsträdet; för varje nyckel vars engelska värde ändras, är alla språk som fortfarande har en orörd översättning inaktuella. Detta medvetet** fryser redan existerande skuld** — a diff kan inte avslöja vilken gammal engelska en mångårig översättning kom från, så porten bedömer bara vad den aktuella förändringen berör. Alternativet (en per nyckel-hash-baslinje) skulle kosta en ~ 600 KB -genererad fil, 3 × den största befintliga baslinjen, churning på varje i18n PR.
+**Diffmedveten, inte baslinjestödd.** Den jämför `en.json` vid merge-basen med
+arbetskopian; för varje nyckel vars engelska värde ändrades är alla lokaler som fortfarande
+har en orörd översättning inaktuella. Detta **fryser medvetet befintlig skuld** — en diff kan
+inte visa vilken äldre engelska en långvarig översättning härrörde från, så kontrollen bedömer
+endast det som den aktuella ändringen berör. Alternativet (en hashbaslinje per nyckel) skulle
+kosta en genererad fil på cirka 600 kB, tre gånger den största befintliga baslinjen, och
+skulle ändras i varje i18n-PR.
 
-Två sätt att tillfredsställa det:
+Två sätt att uppfylla detta:
 
 1. uppdatera de berörda översättningarna, eller
-2. ställ in dem på `__MISSING__:<new english>` — körtiden serverar sedan den korrigerade engelskan (`src/i18n/request.ts::deepMergeFallback`, #7258) och nyckelköerna för översättning.
+2. ange dem som `__MISSING__:<new english>` — körningen visar då den korrigerade engelskan
+   (`src/i18n/request.ts::deepMergeFallback`, #7258) och nyckeln köas för översättning.
 
-Om strängen är** menande** ändrat, föredrar** byter namn på nyckeln** : en ny nyckel kan inte ärva en inaktuell översättning. Det är mönstret #8463 använde.
+Om strängens **betydelse** ändrades bör du föredra att **byta namn på nyckeln**: en nyckel kan
+inte ärva en inaktuell översättning. Det var mönstret som #8463 använde.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # strikt (det som CI kör)
+npm run i18n:check-value-drift:warn     # rapportera endast
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Avslutar 0 med `SKIP reason=base-unresolved` när baskatalogen inte kan läsas (grund klon utan basreferens), speglar `check-openapi-breaking`. Endast releaseläge: en funktion PR skriver om engelskan och stannar där; releaseuppdateringen markerar översättningarna den lämnade efter sig (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, same `findStaleTranslations`).
+Avslutas med 0 och `SKIP reason=base-unresolved` när baskatalogen inte kan läsas (en ytlig
+klon utan basreferensen), i likhet med `check-openapi-breaking`. Endast i release-läge:
+en feature-PR skriver om engelskan och stannar där; releaseuppdateringen markerar
+översättningarna som lämnades kvar
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, samma `findStaleTranslations`).
 
 ### Jobb: `i18n`
 
-Fullständig i18n-valideringsmatris (ett jobb per plats). Hela jobbet är rådgivande.
+Fullständig i18n-valideringsmatris (ett jobb per lokal). Hela jobbet är rådgivande.
 
-| Manus                           | Validerar                             | Blockering                                                |
-| ------------------------------- | ------------------------------------- | --------------------------------------------------------- |
-| `validate_translation.py quick` | Översättningsfullständighet per plats | **Rådgivande** (`continue-on-error: true` på hela jobbet) |
+| Skript                          | Validerar                                  | Blockerande                                                |
+| ------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `validate_translation.py quick` | Översättningarnas fullständighet per lokal | **Rådgivande** (`continue-on-error: true` för hela jobbet) |
 
 ### Jobb: `pr-test-policy`
 
-Körs endast på pull-förfrågningar.
+Körs endast på pull requests.
 
-| Manus                  | Validerar                                                                                                                            | Blockering |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| `check:pr-test-policy` | PRs som ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/` måste inkludera eller uppdatera tester (Hård regel #8) | Ja         |
-| `check:test-masking`   | Ändrade testfiler minskar inte antalet nettoansökningar eller lägger till `assert.ok(true)` tautologier                              | Ja         |
-| `check:pr-evidence`    | PR body citerar test/VPS bevis för förändringen (mekaniserar Hard Rule #18 genom att greppa PR prose — fragile, se Backlog)          | Ja         |
+| Skript                 | Validerar                                                                                                                                      | Blockerande |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `check:pr-test-policy` | PR:er som ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/` måste inkludera eller uppdatera tester (Hård regel #8)         | Ja          |
+| `check:test-masking`   | Ändrade testfiler minskar inte det totala antalet assert-anrop och lägger inte till tautologier som `assert.ok(true)`                          | Ja          |
+| `check:pr-evidence`    | PR-beskrivningen hänvisar till test-/VPS-bevis för ändringen (implementerar hård regel #18 genom att söka i PR-texten — bräckligt, se Backlog) | Ja          |
 
 ### Jobb: `test-vitest`
 
-Springer efter `build`. Block slås samman vid misslyckande.
+Körs efter `build`. Blockerar merge vid fel.
 
-| Svit             | Validerar                                                  | Blockering                                                                                                                             |
-| ---------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 verktyg), autoCombo, cache — vitest runner | Ja                                                                                                                                     |
-| `test:vitest:ui` | UI komponent testar — vitest runner                        | **Blockering** — redan existerande misslyckanden exkluderas uttryckligen i `vitest.config.ts`; nya misslyckanden misslyckas med jobbet |
+| Testsvit         | Validerar                                                   | Blockerande                                                                                                          |
+| ---------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP-server (110 verktyg), autoCombo, cache — vitest-körning | Ja                                                                                                                   |
+| `test:vitest:ui` | Tester av UI-komponenter — vitest-körning                   | **Blockerande** — befintliga fel är uttryckligen exkluderade i `vitest.config.ts`; nya fel gör att jobbet misslyckas |
 
-### Nattliga arbetsflöden (schemalagda, rådgivande)
+### Jobb: `test-doc-pinned`
 
-Dessa körs på ett cron-schema (och `workflow_dispatch`), aldrig på PRs. Alla är rådgivande.
+Körs på en pull request utan kod som ändrar dokument eller meddelandekataloger
+(`code != 'true'` och `docs == 'true'` eller `i18n == 'true'`). Blockerar merge vid fel
+(admissionsvillkoret `pr-without-code`, vilket motsvarar jobbets `if`).
 
-| Arbetsflöde            | Validerar                                                                                                                                     | Blockering     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `nightly-property`     | snabbkontroll av egenskapstester med ett slumpmässigt seed + högt antal körningar                                                             | **Rådgivande** |
-| `nightly-resilience`   | heap-growth gate, kaos fel-injection, k6 load/soak                                                                                            | **Rådgivande** |
-| `nightly-llm-security` | promptfoo injektionsskydd (blockläge) + garak-sonder (hoppade över utan en leverantörshemlighet)                                              | **Rådgivande** |
-| `nightly-schemathesis` | OpenAPI contract fuzzing (schemathesis) mot en live OmniRoute med `docs/openapi.yaml` — ytor spec överträdelser / ohanterade 500s (Fas 8 B.4) | **Rådgivande** |
-| `nightly-mutation`     | Stryker mutationstestresultat över den snabba enhetsfilen — överlevande mutanter ytsvaga hävdar                                               | **Rådgivande** |
-| `nightly-compat`       | Nodmotorkompatibilitetsmatris över de stödda `engines.node` intervallen                                                                       | **Rådgivande** |
+En sådan PR hoppar över enhets-, Vitest- och integrationsjobben, men vissa tester läser ett
+dokument eller en katalog som en fil (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Fram till 2026-11-28 kördes de endast i omni-queue-batchen, där
+en docs-PR som förstörde ett av dem gjorde hela batchen röd.
 
-Prestandabaslinjer (hög, TTFB, byggtid) registreras, inte gated: se [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Skript                                        | Gör                                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Listar de spårade testfiler som namnger ett ändrat dokument eller en katalog, eller en katalog som innehåller det                           |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Kör listan med kommandona från `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` och `test:vitest:ui`, hämtade från `package.json` |
+
+De ändrade filerna läses från pull requestens merge-commit, den första föräldern jämförd med
+merge-committen (`git diff --name-only --no-renames HEAD^1 HEAD`): det som PR:en ändrar ovanpå
+basens spets, med båda sökvägarna vid ett namnbyte. Jobbet namnger ingen event-SHA och hämtar
+ingenting, och misslyckas om checkouten inte är en merge med två föräldrar.
+
+Ett test namnger en fil genom en sökvägsliteral, genom en import (relativ eller via aliasen
+`@/` och `@omniroute/open-sse/`), eller genom en mall med interpolering, där den statiska
+katalogen räknas (`docs/i18n/${locale}/...` namnger `docs/i18n`). En nivå av hjälpfunktioner
+följs: en icke-testmodul under `tests/` eller `scripts/` som namnger den ändrade filen binder
+varje test som importerar den eller namnger dess sökväg. Urvalet tar det säkra före det osäkra
+och kör hellre ett test för mycket. En fil som inte samlar in någon testsvit i detta jobb
+(en e2e-specifikation, ett test av ett underpaket) listas i jobbsammanfattningen och körs inte.
+
+Ett tomt urval avslutar jobbet innan någon installation sker. Med kod i diffen hoppar jobbet över: enhets-, Vitest- och integrationsjobben kör alla tester.
+
+Det urvalet kan fortfarande inte hitta följande, och därför körs de fortfarande endast i batchkörningen:
+
+- ett dokument som nås via två eller fler hjälparmoduler (en hjälpare till en hjälpare);
+- ett dokument som läses av ett skript som testet startar utan att ange skriptets sökväg som en literal, eller av en modul under `src/` eller `open-sse/` som testet importerar.
+
+### Nightly-arbetsflöden (schemalagda, rådgivande)
+
+Dessa körs enligt ett cron-schema (och `workflow_dispatch`), aldrig för pull requests. Alla är rådgivande.
+
+| Arbetsflöde            | Validerar                                                                                                                                                         | Blockerande    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `nightly-property`     | fast-check-egenskapstester med ett slumpmässigt seed + högt antal körningar                                                                                       | **Rådgivande** |
+| `nightly-resilience`   | gräns för heap-tillväxt, kaosbaserad felinjektion, k6-belastnings- och uthållighetstest                                                                           | **Rådgivande** |
+| `nightly-llm-security` | promptfoo-injektionsskydd (blockeringsläge) + garak-sonder (hoppar över utan en provider-hemlighet)                                                               | **Rådgivande** |
+| `nightly-schemathesis` | fuzzning av OpenAPI-kontrakt (schemathesis) mot en live OmniRoute med `docs/openapi.yaml` — synliggör specifikationsöverträdelser / ohanterade 500:or (Fas 8 B.4) | **Rådgivande** |
+| `nightly-mutation`     | Stryker-resultat för mutationstestning över den snabba enhetskörningen — överlevande mutanter synliggör svaga assertioner                                         | **Rådgivande** |
+| `nightly-compat`       | Node-motorkompatibilitetsmatris över de stödda `engines.node`-intervallen                                                                                         | **Rådgivande** |
+
+Prestandabaslinjer (heap, TTFB, byggtid) registreras men används inte som spärr: se [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -363,19 +829,24 @@ En omni-queue-kandidat (en push till `omni-queue/**`, se [OMNI_QUEUE.md](../ops/
 2. Ta bort `_policy` från `quality-baseline.json` (aktivera `--require-tighten` och nattliga banktjänster), återställ `THRESHOLD = 36` (eller högre) i `check-openapi-coverage.mjs`.
 3. Dra åt mer än mätt där modulariseringen lönade sig: filstorleken `cap` tillbaka till 1000 (eller 800), täckningsgolv + 5, död export 0 för de modulariserade paketen.
 
-## Ratchet Baseline (`quality-baseline.json`)
+## Ratchet-baslinje (`quality-baseline.json`)
 
-Spärrmotorn (`scripts/quality/check-quality-ratchet.mjs`) läser av `quality-baseline.json` och jämför den med den nyligen insamlade `quality-metrics.json`. Alla mätvärden som går tillbaka utanför dess epsilon misslyckas med konstruktionen.
+Ratchet-motorn (`scripts/quality/check-quality-ratchet.mjs`) läser `quality-baseline.json`
+och jämför den med den nyligen insamlade `quality-metrics.json`. Alla mätvärden som försämras
+mer än sitt epsilon-värde gör att bygget misslyckas. I `ci.yml` körs motorn två gånger, på
+disjunkta delar av baslinjen: `--only coverage.` i `test-coverage` och `--except coverage.` i
+`quality-gate` (se
+[Täckningsratcheten körs i `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Aktuell spårad statistik:
+Aktuella spårade mätvärden:
 
-| Metrisk               | Riktning | Menande                                 |
-| --------------------- | -------- | --------------------------------------- |
-| `eslintWarnings`      | `down`   | Antalet ESLint -varningar får inte växa |
-| `coverage.statements` | `up`     | Utlåtandetäckningen får inte falla      |
-| `coverage.lines`      | `up`     | Linjetäckningen får inte falla          |
-| `coverage.functions`  | `up`     | Funktionstäckningen får inte falla      |
-| `coverage.branches`   | `up`     | Filialtäckningen får inte falla         |
+| Mätvärde              | Riktning | Betydelse                              |
+| --------------------- | -------- | -------------------------------------- |
+| `eslintWarnings`      | `down`   | Antalet ESLint-varningar får inte öka  |
+| `coverage.statements` | `up`     | Satstäckningen får inte minska         |
+| `coverage.lines`      | `up`     | Täckningen av kodrader får inte minska |
+| `coverage.functions`  | `up`     | Funktionstäckningen får inte minska    |
+| `coverage.branches`   | `up`     | Förgreningstäckningen får inte minska  |
 
 Så här uppdaterar du baslinjen efter en verklig förbättring:
 
@@ -384,34 +855,89 @@ npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-`--update` flaggan skriver de aktuella uppmätta värdena till `quality-baseline.json`. Banking av en förbättring är release/nightly arbete, inte en funktion PR:s: `--require-tighten` (Fase 6A.5) misslyckas med en obankad förbättring endast i release-läge (push, schema, release PR, lokala körningar). I en funktion PR (`pr` gate-läge) skriver den ut förbättringen som information och passerar; en regression misslyckas i båda lägena. Under hastighetsfasen är den rådgivande överallt (`_policy.requireTighten: false`). Se [Genererade filer och härledda baslinjer](#generated-files-and-derived-baselines-written-at-release).
+Flaggan `--update` skriver de aktuella uppmätta värdena till `quality-baseline.json`.
+Att registrera en förbättring är release-/nattarbete, inte arbete för en feature-PR:
+`--require-tighten` (Fas 6A.5) gör att en oregistrerad förbättring endast misslyckas i release-läge
+(push, schema, release-PR:n och lokala körningar). I en feature-PR (`pr`-grindläge) skrivs
+förbättringen ut som information och körningen lyckas; en regression misslyckas i båda lägena.
+Under hastighetsfasen är detta rådgivande överallt
+(`_policy.requireTighten: false`). Se
+[Genererade filer och härledda baslinjer som skrivs vid release](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: uppdatera kadens och manuell trigger
+### CodeQL-ratchet: uppdateringsintervall och manuell utlösare
 
-`check:codeql-ratchet` läser** repo tillstånd, uppdateras enligt ett schema — inte per PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` rapporterar `state: configured`, `schedule: weekly`: GitHub standardinställningsskanning, inte en per-push-analys. Konsekvens: efter att en PR som FIXES -varningar sammanfogas, fortsätter spärren att läsa det gamla, högre antalet tills nästa schemalagda skanning körs — så den rapporterar en regression på varje öppen PR, inklusive fixande PR:s egna uppföljningar, tills skanningen kommer ikapp.
+**Omfattning.** På en pull request (`CODEQL_RATCHET_SCOPE: auto` i `ci.yml` → `quality-gate` och
+`quality.yml` → `lint-guard`) bedömer grinden vad PR:n introducerar: de öppna CodeQL-aviseringarna
+från PR:ns egen analys (`refs/pull/N/head`, vid den senaste commiten) vars aviseringsnummer inte
+är öppet på basgrenen. Den misslyckas endast när PR:n introducerar minst en avisering och
+basantalet plus de introducerade aviseringarna överskrider `metrics.codeqlAlerts.value`. Den
+väntar i upp till `CODEQL_RATCHET_WAIT_SECONDS` (900 i båda arbetsflödena; `--wait` har företräde),
+och frågar efter huvudgrenens analys var 60:e sekund. Ett 5xx-fel försöks igen en gång. Om det
+inte finns någon analys, eller om ett annat API-fel inträffar, faller den tillbaka till
+releaseomfattningen nedan och anger detta i loggen. När basgrenen redan ligger över taket skriver
+PR-omfattningen en `::warning`-annotering ("release over the CodeQL ceiling: N > M") i PR-kontrollen
+utan att få PR:n att misslyckas. Återskapa ett PR-resultat lokalt med
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Manuell uppdatering** : `gh workflow run codeql.yml --ref release/vX.Y.Z` kör om analysen och återpublicerar varningar inom några minuter. Läs `.github/workflows/codeql.yml` först — dess rubrik förklarar att det är `workflow_dispatch` -only** eftersom det är i konflikt med GitHub"standardinställning"** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Att återställa `push`/`pull_request`/ `schedule` -utlösare kräver en** ägaren agerar först** : Inställningar → Kodsäkerhet → CodeQL: Standard → Avancerat. Lägg inte till en `schedule:` -trigger utan den switchen — det kommer bara att producera misslyckade körningar.
+**Var releaseomfattningen blockerar.** Releaseomfattningen räknar de öppna aviseringarna på
+standardgrenen mot taket. Den blockerar endast pushar till `main`: `ci.yml` och `quality.yml`
+körs vid push endast för `main` och `omni-queue/**`, steget har `continue-on-error` för en
+omni-queue-kandidat, och Release-Green registrerar det som ett DRIFT-objekt, vilket aldrig
+öppnar en base-red. Före `main` blockerar därför en release över taket ingenting: två PR:ar som
+vardera lägger till en avisering i en bas på 5 godkänns båda, och releasen når 7 utan någon röd
+kontroll, endast med `::warning` på senare PR:ar. Det valfria
+`validate-release-green.mjs --codeql-hard` (avstängt som standard; ägarens beslut) gör att ett
+uppmätt antal över taket blir HARD, så att det öppnar base-red-ärendet som håller tillbaka
+sammanfogningar. En överhoppad mätning förblir DRIFT. Om detta aktiveras i
+`nightly-release-green.yml` krävs även `security-events: read` och `GH_TOKEN` på
+valideringssteget. Utan dem hoppar ratcheten över och objektet rapporterar "not
+measured".
 
-**Dra åt baslinjen efter att räkningen har sjunkit** — `node scripts/check/check-codeql-ratchet.mjs --update` skriver det nya uppmätta antalet i `quality-baseline.json` → `metrics.codeqlAlerts.value`, så spärrhaken tillåter inte tyst en regression tillbaka till det gamla taket. Arbetat exempel (2026-09-02/03): PR #12502 fixade 7 riktiga varningar (13 → 6 mätt öppna); PR #12530 stramade åt den frusna baslinjen 11 → 6 för att matcha; de återstående 6 avfärdades sedan med motivering per varning ner till 0 öppen.
+Releaseomfattningen läser **arkivets tillstånd, som uppdateras enligt ett schema — inte per PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` rapporterar
+`state: configured`, `schedule: weekly`: GitHubs skanning med standardinställningar, inte en
+analys vid varje push. Konsekvensen är att releaseomfattningen efter att en PR som **åtgärdar**
+aviseringar har sammanfogats fortsätter att läsa det gamla, högre antalet tills nästa schemalagda
+skanning körs. Öppna PR:ar bedöms inom PR-omfattningen, så det inaktuella releaseantalet gör
+inte längre att de blir röda.
 
-**Uppsägningar är operatörens samtal (Hard Rule #14)** — avvisar aldrig en CodeQL varning utan att anteckna den tekniska motiveringen i avvisningskommentaren: `won't fix` för ett uppströmsprotokollkrav, `used in tests` för en testfixtur, `false positive` för en desinficering CodeQL inte kan se (prejudikat: `docs/security/ERROR_SANITIZATION.md`).
+**Manuell uppdatering**: `gh workflow run codeql.yml --ref release/vX.Y.Z` kör analysen igen och
+publicerar aviseringarna på nytt inom några minuter. Läs `.github/workflows/codeql.yml`
+först — dess sidhuvud förklarar att det endast är `workflow_dispatch` **eftersom det står i
+konflikt med GitHubs "default setup"** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Att återställa utlösare för `push`/`pull_request`/
+`schedule` kräver först en **åtgärd från ägaren**: Settings → Code security →
+CodeQL: Default → Advanced. Lägg inte till en `schedule:`-utlösare utan att först göra det
+bytet — det kommer endast att skapa körningar som misslyckas.
+
+**Strama åt baslinjen efter att antalet minskat** — `node scripts/check/check-codeql-ratchet.mjs
+--update` skriver det nya uppmätta antalet till `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, så att ratcheten inte i tysthet tillåter en regression tillbaka
+upp till det gamla taket. Fungerande exempel (2026-09-02/03): PR #12502 åtgärdade 7 verkliga
+aviseringar (13 → 6 uppmätta öppna); PR #12530 stramade åt den frysta baslinjen från 11 → 6 för
+att matcha; de återstående 6 avfärdades sedan med en motivering per avisering, ned till 0 öppna.
+
+**Avfärdanden är operatörens beslut (Hård regel #14)** — avfärda aldrig en CodeQL-avisering
+utan att skriva den tekniska motiveringen i kommentaren för avfärdandet: `won't fix` för ett
+krav i uppströmsprotokollet, `used in tests` för en test-fixtur, `false positive` för en
+sanerare som CodeQL inte kan se (föregångare: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Policy för omkörning av tester (WS5.4, v3.8.49)
+## Testomkörningspolicy (WS5.4, v3.8.49)
 
-Omkörning konfigureras per testkörningsverktyg, aldrig som en global standardlösning — en generell omkörning förvandlar verkliga regressioner
-till osynlig instabilitet:
+Omförsök gäller per körmiljö, aldrig som en global standard — ett generellt omförsök förvandlar verkliga regressioner
+till osynliga flakiness-problem:
 
-| Testkörningsverktyg | Policy                                                                                                                 | Varför                                                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e)    | `retries: 1` endast i CI, med `trace: on-first-retry`                                                                  | Tidsvariationer i webbläsare/nätverk är genuint icke-deterministiska; en omkörning med spårning förvandlar ett instabilt fel till en diagnostiserbar artefakt |
-| Vitest              | INGEN global omkörning. Ett bevisat instabilt test får en explicit omkörning per test (synlig i diffen, granskad i PR) | Håller karantänlistan synlig i repot, aldrig ogenomskinlig                                                                                                    |
-| node:test (enhet)   | INGEN omkörning, någonsin                                                                                              | Ett instabilt enhetstest är en bugg i testet — åtgärda det, kör inte bara om det                                                                              |
+| Körmiljö         | Policy                                                                                                                                | Varför                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` i CI endast, med `trace: on-first-retry`                                                                                 | Webbläsar- och nätverkstiming är genuint icke-deterministisk; ett omförsök med en trace omvandlar ett flakiness-problem till ett diagnostiserbart artefakt |
+| Vitest           | INGEN global omförsökspolicy. Ett bevisat flakiness-drabbat test får ett explicit omförsök per test (synligt i diffen, granskas i PR) | Håller karantänlistan i repot, aldrig dold                                                                                                                 |
+| node:test (unit) | INGET omförsök, någonsin                                                                                                              | Ett flakiness-drabbat enhetstest är ett fel i testet — åtgärda det, kör inte om det                                                                        |
 
-Mål-SLO:er när telemetri för instabilitet finns på plats (WS5.2/5.3): <1 % instabilitetsfrekvens per test
-(tröskel för ”åtgärda nu”), ≥95 % godkännandefrekvens per pipeline. Referensvärden från branschen —
-kalibrera om dem utifrån våra egna mätningar.
+Målsatta SLO:er när flakiness-telemetrin är på plats (WS5.2/5.3): <1 % flakiness-frekvens per test
+(tröskel för "fixa nu"), ≥95 % godkända körningar per pipeline. Branschreferensvärden —
+kalibrera mot våra egna mätningar.
 
 ## Förskjutning av ratchet-gränser på release-nivå (WS5.5, v3.8.49)
 
@@ -425,32 +951,53 @@ det röda resultatet mot den rena spetsen i ett worktree för undersökning inna
 
 ## Genererade filer och härledda baslinjer (skrivs vid release)
 
-Plan 2026-11-13 ("härledda siffror och texter löses endast vid release"): en funktion PR ändrar** källa** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, färdighetskatalogen, free-tier-katalogen, en ny e2e-specifikation. Det regenererar inte filerna som beräknats från den källan, och det sätter inte en uppmätt förbättring i en baslinje. Dessa filer skrivs om en gång, genom release refresh (`release:refresh-derived`) eller genom en nattlig uppdatering PR. Innan detta bar varje syskon PR sin egen regenererade kopia och kom i konflikt med nästa sammanslagning (2026-11-13: 30 av 321 öppna PRs skrev om `PROVIDER_REFERENCE.md`, 26–28 skrev om README diagrammen).
+Plan 2026-11-13 ("härledda tal och texter löses endast vid release"): en feature-PR ändrar
+**källan** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, kompetenskatalogen,
+katalogen för kostnadsfria nivåer, en ny e2e-specifikation. Den genererar inte om filerna som
+beräknas från källan och sparar inte en uppmätt förbättring i en baslinje. Dessa filer skrivs om en
+gång, av release-uppdateringen (`release:refresh-derived`) eller av en nightly refresh-PR. Före
+detta innehöll varje syskon-PR sin egen regenererade kopia, vilket skapade konflikter med nästa
+merge (2026-11-13: 30 av 321 öppna PR:er skrev om `PROVIDER_REFERENCE.md`, 26–28 skrev om
+README-diagrammen).
 
-**Vakten.** `check:pr-derived-paths` (jobb `pr-test-policy`) misslyckas med en funktion PR som rör en fil av en familj i `config/quality/derived-paths/`:
+**Skyddet.** `check:pr-derived-paths` (jobbet `pr-test-policy`) underkänner en feature-PR som
+ändrar en fil i en familj i `config/quality/derived-paths/`:
 
-| Familj      | Filer                                                                                                                                                                                       | Omskriven av                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; de tolv genererade README SVGs; `skills/*/references/**`; `SKILL.md` filerna som inte har något anpassat block | `release:refresh-derived` (fakta), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                           | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                     |
+| Familj      | Filer                                                                                                                                                                                                                                                               | Skrivs om av                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; de tolv genererade README-SVG:erna; `skills/*/references/**`; `SKILL.md`-filerna som inte har något anpassat block | `release:refresh-derived` (fakta, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                                   | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
-Författare (`release/v*`, `chore/derived-*` och `chore/bank-ratchet-*` för baslinjer) är undantagna; så är en PR som bara ändrar en familj plus dess följeslagare (för `generated`: generatorskripten, deras tester, agent-skill-ingångarna — `src/shared/constants/agentSkills.ts`, de handskrivna `skills/**` dokumenten, `docs/openapi.yaml` — och `changelog.d/**`), t.ex. en hjältelayoutändring med dess regenererade SVG, eller testade läser en skills regener `SKILL.md` filer. En `SKILL.md` med ett handskrivet `<!-- skill:custom-start -->` block finns inte i familjen: dess anpassade block förblir redigerbart bredvid en funktion.
+Skrivare (`release/v*`, `chore/derived-*` och `chore/bank-ratchet-*` för baslinjer) är undantagna;
+detsamma gäller en PR som endast ändrar en familj plus dess medföljande filer (för `generated`:
+generator-skripten, deras tester, indata för agentfärdigheter — `src/shared/constants/agentSkills.ts`,
+den handskrivna dokumentationen i `skills/**`, `docs/openapi.yaml` — och `changelog.d/**`), till
+exempel en ändring av hero-layouten med dess regenererade SVG, eller en korrigering av färdigheter
+vars test läser de regenererade `SKILL.md`-filerna. En `SKILL.md` med ett handskrivet
+`<!-- skill:custom-start -->`-block ingår inte i familjen: dess anpassade block förblir redigerbart
+intill en feature.
 
-Orphan cleanup bedöms inte heller av familjerna: en PR kan radera `docs/i18n/<locale>/<doc>` när sammanslagningsbasen hade den spegeln och `<doc>` inte längre existerar i PR:s huvud, och kan redigera `.i18n-state.json` bara för att ta bort sådana dokument från `sources`. Vakten listar dessa filer under `orphan-cleanup`. Att ta bort spegeln för ett dokument som fortfarande finns kvar förblir en överträdelse: inga andra pipeline spårar som anger, och `llm.txt` och `CHANGELOG.md` -speglarna har sina egna skribenter.
+Rensning av föräldralösa filer bedöms inte heller utifrån familjerna: en PR får ta bort
+`docs/i18n/<locale>/<doc>` när merge-basen hade den speglingen och `<doc>` inte längre finns i
+PR:ens head, och får redigera `.i18n-state.json` endast för att ta bort sådana dokument från
+`sources`. Skyddet listar dessa filer under `orphan-cleanup`. Att ta bort speglingen av ett dokument
+som fortfarande finns är fortfarande en överträdelse: ingen annan pipeline spårar det tillståndet,
+och speglingarna av `llm.txt` och `CHANGELOG.md` har egna skrivare.
 
-**Kontrollerna, per gate-läge** (`scripts/check/lib/gateMode.mjs`; hjälpare `scripts/check/lib/derivedArtifactScope.mjs`):
+**Kontrollerna, per grindläge** (`scripts/check/lib/gateMode.mjs`; hjälpfunktionen
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Kontrollera                                                                           | `release` (push, schema, release PR, lokal)                        | `pr` (funktion PR, köbatch)                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check:agent-skills-sync`                                                             | varje färdighet måste vara lika med generatorns uteffekt           | endast de färdigheter vars genererade text (utanför det anpassade blocket) eller `references/` PR redigerar; annars `SKIP reason=pr-mode`                                                                    |
-| `check:generated-artifacts` (README SVGs + e2e timings; behöver fullständig historik) | varje SVG är lika med sin generator; varje spec har en timingspost | endast artefakterna som PR redigerar; resten `SKIP reason=pr-mode`; ingen diff bas → varje artefakt bedömd (fail-closed)                                                                                     |
-| README SVG byte-jämför tester (`tests/unit/docs/readme-*-svg.test.ts`)                | varje SVG                                                          | endast en SVG som PR redigerar när basen löser sig; `test-unit` grunda PR utcheckning har ingen bas, så där hoppar testet med `SKIP reason=base-unresolved` och `check:generated-artifacts` äger jämförelsen |
-| e2e timings fullständighet (`tests/unit/balance-e2e-shards.test.ts`)                  | varje spec har en post                                             | samma regel som SVG -testerna (en ny spec körs med medianvikten)                                                                                                                                             |
-| `check-quality-ratchet.mjs --require-tighten`                                         | obankad förbättring misslyckas (om inte `_policy`)                 | förbättring rapporterad, aldrig ett misslyckande; en regression misslyckas fortfarande                                                                                                                       |
+| Kontroll                                                                      | `release` (push, schema, release-PR, lokal)                          | `pr` (funktions-PR, köbatch)                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                     | varje färdighet måste motsvara generatorns utdata                    | endast de färdigheter vars genererade text (utanför det anpassade blocket) eller `references/` PR:en redigerar; annars `SKIP reason=pr-mode`                                                                          |
+| `check:generated-artifacts` (README-SVG:er + e2e-tider; kräver full historik) | varje SVG motsvarar sin generator; varje spec har en tidsåtgångspost | endast de artefakter PR:en redigerar; resten `SKIP reason=pr-mode`; utan diff-bas bedöms varje artefakt (fail-closed)                                                                                                 |
+| README SVG-byte-jämförelsetester (`tests/unit/docs/readme-*-svg.test.ts`)     | varje SVG                                                            | endast en SVG som PR:en redigerar, när basen kan lösas; `test-unit`'s grunda PR-checkout saknar bas, så testet hoppar över med `SKIP reason=base-unresolved` och `check:generated-artifacts` ansvarar för jämförelsen |
+| fullständighet för e2e-tider (`tests/unit/balance-e2e-shards.test.ts`)        | varje spec har en post                                               | samma regel som för SVG-testerna (en ny spec körs med medianvikten)                                                                                                                                                   |
+| `check-quality-ratchet.mjs --require-tighten`                                 | en förbättring som inte har bokförts misslyckas (om inte `_policy`)  | förbättring rapporteras, men orsakar aldrig ett fel; en regression misslyckas fortfarande                                                                                                                             |
 
-Frisläppningsläget behåller domarna, utgångskoderna och meddelandena som dessa kontroller hade före uppdelningen; högst en rad läggs till och namnger det upplösta läget (`[agent-skills-sync] mode=release (auto: local run)`). Testerna hoppar igenom node:tests `{ skip: releaseOnlyUnlessTouched(...) }` alternativ, som `check:test-masking` listar i ett rapportblock (det är varken `.skip(` eller `{ skip: true }`, så det räknas inte som ett hårt överhopp). `check:generated-artifacts` körs där basen är lösbar: jobb `lint` (`fetch-depth: 0`), direkt efter `check:agent-skills-sync`. Lokalt visar `npm run check:generated-artifacts -- --mode=pr` vad det steget bedömer på en PR. Provider-total korskontrollen av `check:docs-counts` ("Provider referens totalt (doc vs live modules)") är en del av counts-grinden och följer den portens egna lägen.
+Release-läget behåller de utlåtanden, avslutningskoder och meddelanden som dessa kontroller hade före uppdelningen; högst en rad läggs till med det upplösta läget angivet (`[agent-skills-sync] mode=release (auto: local run)`). Testerna hoppar över via node:test:s `{ skip: releaseOnlyUnlessTouched(...) }`-alternativ, som `check:test-masking` listar i ett block som endast rapporteras (det är varken `.skip(` eller `{ skip: true }`, så det räknas inte som ett hårt överhoppande). `check:generated-artifacts` körs där basen kan lösas: jobbet `lint` (`fetch-depth: 0`), direkt efter `check:agent-skills-sync`. Lokalt visar `npm run check:generated-artifacts -- --mode=pr` vad det steget bedömer i en PR. Leverantörs-totalens korskontroll i `check:docs-counts` ("Totalt antal leverantörsreferenser (dokumentation kontra aktiva moduler)") ingår i antalskontrollen och följer den kontrollens egna lägen.
 
-Inte i en familj, med avsikt: policyfiler som bestäms av människor (`gate-manifest.json`, godkännandelistorna, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) och tak som en funktion PR kan behöva redigera tillsammans med kod (`quality-baseline.json` metriska poster, typecheck/file-size/complexity baslinjerna, `eslint-suppressions.json` — beskärs av pre-commit ESLint fixeringen när en PR -överträdelse körs). `src/i18n/routeNamespaces.generated.json` genereras också men förblir i funktionen PRs: appen importerar den under körning, så den kan inte vänta på en uppdatering.
+Inte i någon familj, avsiktligt: policyfiler som beslutas av människor (`gate-manifest.json`, allowlistorna, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) och tak som en funktions-PR kan behöva redigera tillsammans med kod (`quality-baseline.json`-mätvärdesposter, baslinjerna för typkontroll/filstorlek/komplexitet, `eslint-suppressions.json` — rensas av ESLint-körningen före commit när en PR åtgärdar en fryst överträdelse). `src/i18n/routeNamespaces.generated.json` är också genererad men förblir i funktions-PR:er: appen importerar den vid körning, så den kan inte vänta på en uppdatering.
 
 ## Tillgodoräkning av sänkta ratchet-gränser — riktningen nedåt (#8584)
 
@@ -549,34 +1096,57 @@ anslutningsfel och avbryter aldrig sessioner.
 
 ---
 
-## Rationaliseringseftersläpning (ROI recension — Fase 9 Onda 3)
+## Rationaliseringsbacklogg (ROI-granskning — Fas 9 Vågomgång 3)
 
-Denna inventering avstämdes mot `ci.yml` 2026-06-17 (den tidigare versionen utelämnade `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). En ROI granskning av den avstämda uppsättningen identifierade följande rationaliseringskandidater.** Sammanslagningarna är mekaniska CI ändringar; flips/drops är policybeslut som är reserverade för operatören.** Inget nedan har tillämpats ännu.
+Denna inventering stämdes av mot `ci.yml` den 2026-06-17 (den tidigare versionen utelämnade
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). En ROI-granskning av den avstämda mängden
+identifierade följande rationaliseringskandidater. **Sammanslagningarna är mekaniska CI-ändringar; växlingarna/borttagningarna är policybeslut som överlåts åt operatören.** Inget nedan har tillämpats ännu.
 
-**Också odokumenterad ovan** (rådgivande, låg signal): `docs-lint` jobbet (markdownlint + Vale, hela jobbet `continue-on-error`) och de fristående skannerarbetsflödena `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` är i `quality-baseline.json` men är inte kopplad till en blockerande spärr i `ci.yml` — metriken är för närvarande övergiven.
+**Också odokumenterade ovan** (vägledande, låg signal): jobbet `docs-lint`
+(markdownlint + Vale, hela jobbet har `continue-on-error`) och de fristående
+skannerarbetsflödena `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` finns i
+`quality-baseline.json` men är inte kopplat till en blockerande ratchet i `ci.yml` — mätvärdet är
+för närvarande övergivet.
 
-### Sammanfoga / dedup (mekanisk, lägre risk)
+### Sammanslagning / deduplicering (mekanisk, lägre risk)
 
-Varje kandidat validerades mot live-gate-tillståndet 2026-06-17 (trust-but-verify); flera "uppenbara" sammanslagningar visade sig dölja skulder och är** inte** rena drop-ins.
+Varje kandidat validerades mot det aktiva grindläget den 2026-06-17 (lita-men-verifiera);
+flera ”uppenbara” sammanslagningar visade sig dölja teknisk skuld och är **inte** rena ersättare.
 
-- **`check:docs-sync` springer två gånger** — fristående i `lint` -jobbet och igen inuti `check:docs-all` (`docs-sync-strict`) och husky pre-commit-kroken. ✅**DONE** — fristående `lint` -anrop togs bort.
-- **CVE skanning** — ❌**NOT en ren sammanslagning.** `audit:deps` blockerar kritiska råd och ofullständiga granskningar över alla fem låsfiler, samtidigt som höga råd rapporteras som varningar enligt den nuvarande policyn; `check:vuln-ratchet` (osv) misslyckas bara på en _regression_ jämfört med den incheckade baslinjen och avvisar saknade mätningar vid behov. Olika semantiker — att tappa `audit:deps` skulle förlora den absoluta kritiska grinden och de oberoende paketrevisionskvittona. Behåll båda.
-- **Cykeldetektering** — ✅**DONE** (#15159 G-01/G-02). Den gamla texten här kallade `check:cycles` "den gröna, kurerade" grinden och motiverade att den blockerades eftersom `check:circular-deps` (dpdm) rapporterade 91 cykler. Den gröna var en** falskt grönt** : `check:cycles` skannade 5 underkataloger (450 filer), matchade endast statisk `import|export … from` och tog bort varje `@/` och `@omniroute/open-sse/` -specifikator, så den kunde inte se de dynamiska importerade + -aliascyklerna som dominerade repot. Fixat: grinden går nu `src` + `open-sse` (5023 filer), samlar in specifikationer från TypeScript AST (så `import("…")` räknas och typ-position `typeof import("…")` inte), och löser tsconfig `paths`. Den finner** 14** cykler, inte 0. Eftersom 14 redan existerande cykler inte kan fixeras i en grind PR, är `check:cycles` nu en** spärrhake** (`--ratchet`, tak `metrics.cycles.value = 14` i `quality-baseline.json`, `direction: down`) — det blockerar alla _regression_ och räkningen kan bara falla. CI kör `npm run check:cycles:ratchet`. Nedbrända turer med**A-01** . `check:circular-deps` (dpdm) förblir rådgivande som den bredare andra åsikten.
-- **Komplexitet** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): en ESLint promenad, räknas med ruleId så cyklomatiska + max-linjer och kognitiva baslinjer förblir oberoende; individuella `check:complexity` / `check:cognitive-complexity` kvarstår för lokal `--update`.
-- **`/api` anti-hallucination** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): en FS inventering av `src/app/api`, openapi-rutter + docs-symboler rapporterar fortfarande oberoende; individer kvar för lokala körningar.
-- **`check:node-runtime` har 11 jobb** — ⚠️** låg ROI.** Var och en är en separat löpare och checken är < 1s; totala besparingar ~ 10s, mot att förlora en billig per-jobbvakt. Inte värt churn.
-- **`typecheck:noimplicit:core` på CI lint** — ✅** borttagen från luddjobbet** (var rådgivande `continue-on-error`); blockeringsytan är `typecheck:core` + `check:type-coverage`. Lokalt manus bibehålls.
+- **`check:docs-sync` körs två gånger** — fristående i jobbet `lint` och igen inuti `check:docs-all` (`docs-sync-strict`) samt husky-förkontrollen. ✅ **KLART** — det fristående anropet i `lint` har tagits bort.
+- **CVE-skanning** — ❌ **INTE en ren sammanslagning.** `audit:deps` blockerar höga och kritiska rekommendationer (vid körningar som inte är PR-körningar och vid pull requests som ändrar ett beroendemanifest) samt ofullständiga granskningar i alla fem låsfiler. `check:vuln-ratchet` (osv) misslyckas vid en _regression_ jämfört med den incheckade baslinjen och avvisar saknade mätningar när sådana krävs. Behåll båda för att bevara den fasta npm-allvarlighetsgränsen, oberoende kvitton från paketgranskningen och OSV-baslinjekontrollen.
 
-### Vänd/beslut (operatörspolicy)
+### Undantag för beroenderekommendationer
 
-- `check:openapi-security-tiers` (rådgivande) — ❌**NOT rent vändbar.** Den avslutar 0 men varnar för att flera `traffic-inspector` -rutter under `LOCAL_ONLY_API_PREFIXES` saknar `x-loopback-only: true` -anteckningen. För att upprätthålla det måste du lägga till dessa anteckningar i `openapi.yaml` först.
-- `typecheck:noimplicit:core` (rådgivande) — till stor del underordnad den blockerande `check:type-coverage` spärren. Vänd till en spärrhake eller släpp det överflödiga andra `tsc` passet.
-- `test:vitest:ui` (nu** blockering** ) — redan existerande fel exkluderas uttryckligen i `vitest.config.ts` med `// #8618` spårningskommentarer; nya misslyckanden misslyckas med jobbet.
-- `check:secrets` (gitleaks, blockerande spärr fryst vid 3 dokumenterade falska positiva) — godkännandelista de 3 för att nå 0, eller degradera till rådgivande. Överlappar GitHub native secret-scanning + `check:public-creds`.
-- `check:pr-evidence` (blockering, greps PR-kroppsprosa) — hög falsk-positiv risk; försvagar tillämpningen av Hard Rule #18 om den tas bort, så detta är ett genuint policyuppmaning.
-- `semgrep` (rådgivande fristående) — överlappar CodeQL för OWASP familjerna; koppla sin baslinje till en spärrhake eller droppe.
+`config/quality/dependency-audit-exceptions.json` innehåller de rekommendationer som `audit:deps` och
+`check:vuln-ratchet` undantar medan en korrigering inte kan landa (`scripts/lib/dependency-audit-exceptions.mjs`).
+En post namnger ett paket under en version, de GHSA-id:n den täcker, de dev-föräldrar som tillåts
+kräva det, ett `expiresAt`, ett uppföljningsärende och orsaken. En post gäller endast medan:
 
----
+- varje kopia av paketet under korrigeringen i den låsfilen är `dev: true` och endast krävs av
+  de angivna dev-föräldrarna (en produktionssökväg gör att grinden misslyckas);
+- rekommendationen är listad och inte kritisk (en ny eller kritisk rekommendation blockerar fortfarande);
+- den inte har löpt ut och de senaste utgåvorna i `retireWhenLatest` ännu inte är beroende av den
+  korrigerade huvudversionen.
+
+Att lägga till eller förlänga en post är ägarens beslut. Aktuell post: `tar` under 8.0.0 (#21921).
+
+- **Cykeldetektering** — ✅ **KLART** (#15159 G-01/G-02). Den gamla texten här kallade `check:cycles` för grinden ”den gröna, kuraterade” och motiverade att behålla den blockerande eftersom `check:circular-deps` (dpdm) rapporterade 91 cykler. Den gröna statusen var en **falsk grön**: `check:cycles` skannade 5 underkataloger (450 filer), matchade endast statiska `import|export … from` och tappade alla `@/`- och `@omniroute/open-sse/`-specifierare, så den kunde inte se de dynamisk-import + alias-cykler som dominerade repot. Åtgärdat: grinden går nu igenom `src` + `open-sse` (5023 filer), samlar in specifierare från TypeScript-AST:et (så `import("…")` räknas och `typeof import("…")` i typosition inte gör det) och löser tsconfig-`paths`. Den hittar **14** cykler, inte 0. Eftersom 14 befintliga cykler inte kan åtgärdas i en grind-PR är `check:cycles` nu en **ratchet** (`--ratchet`, taket `metrics.cycles.value = 14` i `quality-baseline.json`, `direction: down`) — den blockerar all _regression_ och antalet kan bara minska. CI kör `npm run check:cycles:ratchet`. Nedbränningen följer med **A-01**. `check:circular-deps` (dpdm) förblir vägledande som ett bredare andra utlåtande.
+- **Komplexitet** — ✅ **KLART** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): en ESLint-genomgång, räknar efter regel-ID så att cyklomatisk komplexitet + max-antal rader och kognitiva baslinjer förblir oberoende; individuella `check:complexity` / `check:cognitive-complexity` finns kvar för lokal `--update`.
+- **`/api`-skydd mot hallucinationer** — ✅ **KLART** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): en FS-inventering av `src/app/api`, openapi-routes + docs-symbols rapporterar fortfarande oberoende; de individuella kontrollerna finns kvar för lokala körningar.
+- **`check:node-runtime` körs i 11 jobb** — ⚠️ **låg ROI.** Var och en är en separat runner och kontrollen tar <1 s; den totala besparingen är ~10 s, mot att förlora ett billigt skydd per jobb. Inte värt omarbetningen.
+- **`typecheck:noimplicit:core` i CI-lint** — ✅ **borttaget från lint-jobbet** (var vägledande med `continue-on-error`); den blockerande typprofilen är `typecheck:core` + `check:type-coverage`. Det lokala skriptet finns kvar.
+
+### Växla / besluta (operatörens policy)
+
+- `check:openapi-security-tiers` (vägledande) — ❌ **kan INTE växlas rent.** Den avslutas med 0 men varnar för att flera `traffic-inspector`-rutter under `LOCAL_ONLY_API_PREFIXES` saknar annoteringen `x-loopback-only: true`. För att genomdriva detta måste dessa annoteringar först läggas till i `openapi.yaml`.
+- `typecheck:noimplicit:core` (vägledande) — har till stor del ersatts av den blockerande `check:type-coverage`-ratcheten. Växla till en ratchet eller ta bort det redundanta andra `tsc`-passet.
+- `test:vitest:ui` (nu **blockerande**) — befintliga fel är uttryckligen exkluderade i `vitest.config.ts` med spårningskommentarer för `// #8618`; nya fel gör att jobbet misslyckas.
+- `check:secrets` (gitleaks, blockerande ratchet fryst vid 3 dokumenterade falska positiva) — tillåt de 3 för att nå 0 eller nedgradera till vägledande. Överlappar GitHubs inbyggda hemlighetsskanning + `check:public-creds`.
+- `check:pr-evidence` (blockerande, söker i PR-brödtext) — hög risk för falska positiva; försvagar tillämpningen av hård regel #18 om den tas bort, så detta är ett verkligt policybeslut.
+- `semgrep` (fristående vägledande) — överlappar CodeQL för OWASP-familjerna; koppla dess baslinje till en ratchet eller ta bort den.
 
 ## Relaterad dokumentation
 

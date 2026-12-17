@@ -15,7 +15,9 @@ test("#17017 ref-parser receives js-yaml 5, not an incompatible nested 4", () =>
   assert.equal(pkg.overrides["@apidevtools/json-schema-ref-parser"]["js-yaml"], "^5.4.2");
   assert.equal(pkg.dependencies["js-yaml"], "^5.4.2");
   assert.equal(lock.packages[""].dependencies["js-yaml"], pkg.dependencies["js-yaml"]);
-  assert.equal(lock.packages["node_modules/js-yaml"].version, "5.4.2");
+  // markdownlint-cli2 0.24.2 (#20998) pins js-yaml 5.5.0 exactly, so npm hoists 5.5.0 to the
+  // root; it still satisfies the ^5.4.2 ranges that the root and ref-parser declare.
+  assert.equal(lock.packages["node_modules/js-yaml"].version, "5.5.0");
   assert.equal(
     lock.packages["node_modules/@apidevtools/json-schema-ref-parser/node_modules/js-yaml"],
     undefined,
@@ -24,9 +26,16 @@ test("#17017 ref-parser receives js-yaml 5, not an incompatible nested 4", () =>
 });
 
 test("#17017 preserve unrelated packages' intentional js-yaml 4 installations", () => {
-  for (const name of ["@yarnpkg/parsers", "lockfile-lint", "xmlbuilder2"]) {
+  for (const name of ["@yarnpkg/parsers", "lockfile-lint"]) {
     const entry = lock.packages[`node_modules/${name}/node_modules/js-yaml`];
     assert.ok(entry, `missing intentional legacy js-yaml for ${name}`);
     assert.match(entry.version, /^4\./);
   }
+  // xmlbuilder2 left the tree with @cyclonedx/cyclonedx-npm 7 (its js-yaml 4 guard went with it).
+  // If it comes back, restore it to the list above so its legacy js-yaml stays guarded.
+  assert.equal(
+    lock.packages["node_modules/xmlbuilder2"],
+    undefined,
+    "xmlbuilder2 left the lockfile with @cyclonedx/cyclonedx-npm 7: if it is back, restore it to the legacy js-yaml guard above"
+  );
 });

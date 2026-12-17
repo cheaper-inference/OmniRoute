@@ -1,0 +1,1 @@
+- **fix(api):** the models.dev periodic sync is now a single process-wide scheduler instead of one timer per server bundle; `POST /api/settings/models-dev` no longer starts a second timer when instrumentation already started one, and stop/status from either bundle address the same scheduler (#22427)

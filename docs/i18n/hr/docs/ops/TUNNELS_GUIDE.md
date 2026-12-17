@@ -5,19 +5,14 @@
 ---
 
 > **Izvor istine:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Posljednje ažuriranje:** 2026-06-28 — v3.8.40
 
-OmniRoute može izložiti svoj lokalni poslužitelj (`http://localhost:20128`) javnom
-internetu putem triju pozadinskih sustava za tunele. To je korisno za:
+OmniRoute može izložiti svoj lokalni poslužitelj (`http://localhost:20128`) javnom internetu putem tri pozadinske strane tunela. Ovo je korisno za:
 
-- OAuth povratne pozive pružatelja usluga u oblaku (Antigravity, Gemini, Cursor) kojima je
-  potreban javno dostupan URL za preusmjeravanje.
-- Dijeljenje lokalne instance s članovima tima bez implementacije virtualnog stroja.
-- Testiranje na mobilnim i udaljenim uređajima ili između različitih mreža.
+- OAuth povratni pozivi od pružatelja usluga oblaka (Antigravity, Gemini, Cursor) koji trebaju javno dostupno preusmjeravanje URL.
+- Dijeljenje vaše lokalne instance sa suigračima bez postavljanja VM.
+- Mobilno, daljinsko ili međumrežno testiranje.
 
-Sva tri pozadinska sustava upravljaju se unutar procesa — OmniRoute pokreće/zaustavlja temeljni
-binarni program ili SDK putem nadzorne ploče ili REST API-ja. Nije potrebno postavljanje
-obrnutog proxyja ni systemd-a.
+Sva tri pozadina upravljaju se unutar procesa — OmniRoute starts/stops temeljne binarne datoteke ili SDK s nadzorne ploče ili REST API. Nije potrebno postavljanje obrnutog proxyja ili systemd-a.
 
 ## Kratak pregled pozadinskih sustava
 

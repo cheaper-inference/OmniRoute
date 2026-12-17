@@ -1,3 +1,4 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * Per-API-Key Token Limits — Persistence Layer
  *
@@ -14,6 +15,9 @@
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
 import { getBudgetWindow, type BudgetResetInterval } from "@/domain/costRules";
+import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
+
+export { readKimiBudgetHistory } from "./kimiBudgetHistory";
 
 export type TokenLimitScopeType = "model" | "provider" | "global";
 
@@ -22,6 +26,7 @@ export interface TokenLimit {
   apiKeyId: string;
   scopeType: TokenLimitScopeType;
   scopeValue: string;
+  metric?: TokenLimitMetric;
   tokenLimit: number;
   resetInterval: BudgetResetInterval;
   resetTime: string;
@@ -35,6 +40,7 @@ export interface UpsertTokenLimitInput {
   apiKeyId: string;
   scopeType: TokenLimitScopeType;
   scopeValue?: string;
+  metric?: TokenLimitMetric;
   tokenLimit: number;
   resetInterval?: BudgetResetInterval;
   resetTime?: string;
@@ -84,13 +90,14 @@ function ensureSchema() {
       api_key_id      TEXT NOT NULL,
       scope_type      TEXT NOT NULL CHECK (scope_type IN ('model', 'provider', 'global')),
       scope_value     TEXT NOT NULL DEFAULT '',
-      token_limit     INTEGER NOT NULL CHECK (token_limit > 0),
+      metric          TEXT NOT NULL DEFAULT 'total' CHECK (metric IN ('total', 'input', 'output')),
+      token_limit     INTEGER NOT NULL CHECK (token_limit >= 0 AND (metric != 'total' OR token_limit > 0)),
       reset_interval  TEXT NOT NULL DEFAULT 'monthly' CHECK (reset_interval IN ('daily', 'weekly', 'monthly')),
       reset_time      TEXT,
       enabled         INTEGER NOT NULL DEFAULT 1,
       created_at      TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE (api_key_id, scope_type, scope_value, reset_interval)
+      UNIQUE (api_key_id, scope_type, scope_value, reset_interval, metric)
     );
     CREATE INDEX IF NOT EXISTS idx_aktl_api_key_id ON api_key_token_limits (api_key_id);
     CREATE TABLE IF NOT EXISTS api_key_token_counters (
@@ -121,6 +128,7 @@ function rowToTokenLimit(row: unknown): TokenLimit {
     apiKeyId: typeof r.api_key_id === "string" ? r.api_key_id : "",
     scopeType: normalizeScopeType(r.scope_type),
     scopeValue: typeof r.scope_value === "string" ? r.scope_value : "",
+    ...(r.metric === "input" || r.metric === "output" ? { metric: r.metric } : {}),
     tokenLimit: toNumber(r.token_limit),
     resetInterval: normalizeResetInterval(r.reset_interval),
     resetTime: typeof r.reset_time === "string" && r.reset_time ? r.reset_time : "00:00",
@@ -132,10 +140,10 @@ function rowToTokenLimit(row: unknown): TokenLimit {
 
 // ──────────────── CRUD ────────────────
 
-/** An id-targeted update that would take another limit's (scope, reset interval) slot. */
+/** An id-targeted update that would take another limit's scope, window and metric. */
 export class TokenLimitConflictError extends Error {
   constructor(scopeType: TokenLimitScopeType, resetInterval: BudgetResetInterval) {
-    super(`This key already has a ${resetInterval} ${scopeType} token limit for that scope.`);
+    super(`This key already has a ${resetInterval} ${scopeType} token limit for that metric.`);
     this.name = "TokenLimitConflictError";
   }
 }
@@ -154,6 +162,7 @@ function normalizeUpsertInput(input: UpsertTokenLimitInput) {
     apiKeyId: input.apiKeyId,
     scopeType,
     scopeValue: scopeType === "global" ? "" : (input.scopeValue ?? "").trim(),
+    metric: input.metric ?? null,
     resetInterval: normalizeResetInterval(input.resetInterval),
     resetTime: typeof input.resetTime === "string" && input.resetTime ? input.resetTime : "00:00",
     enabled: input.enabled === false ? 0 : 1,
@@ -161,55 +170,64 @@ function normalizeUpsertInput(input: UpsertTokenLimitInput) {
   };
 }
 
-function updateTokenLimitById(id: string, row: ReturnType<typeof normalizeUpsertInput>): void {
+function updateTokenLimitById(id: string, input: ReturnType<typeof normalizeUpsertInput>): void {
+  const db = getDbInstance();
+  db.immediate(() => {
+    const existing = db
+      .prepare("SELECT metric FROM api_key_token_limits WHERE id = ? AND api_key_id = ?")
+      .get(id, input.apiKeyId) as { metric: TokenLimitMetric } | undefined;
+    if (!existing) throw new TokenLimitNotFoundError();
+    const row = { ...input, id, metric: input.metric ?? existing.metric };
+    writeTokenLimitById(row);
+    if (existing.metric !== row.metric) {
+      db.prepare("DELETE FROM api_key_token_counters WHERE limit_id = ?").run(id);
+    }
+  });
+}
+
+function writeTokenLimitById(row: ReturnType<typeof normalizeUpsertInput> & { id: string }): void {
   const db = getDbInstance();
   const clash = db
     .prepare(
       `SELECT id FROM api_key_token_limits
        WHERE api_key_id = @apiKeyId AND scope_type = @scopeType AND scope_value = @scopeValue
-         AND reset_interval = @resetInterval AND id != @id`
+         AND reset_interval = @resetInterval AND metric = @metric AND id != @id`
     )
-    .get({ ...row, id });
+    .get(row);
   if (clash) throw new TokenLimitConflictError(row.scopeType, row.resetInterval);
-  const result = db
-    .prepare(
-      `UPDATE api_key_token_limits
+  db.prepare(
+    `UPDATE api_key_token_limits
        SET scope_type = @scopeType, scope_value = @scopeValue, token_limit = @tokenLimit,
-           reset_interval = @resetInterval, reset_time = @resetTime, enabled = @enabled,
+           metric = @metric, reset_interval = @resetInterval, reset_time = @resetTime, enabled = @enabled,
            updated_at = datetime('now')
        WHERE id = @id AND api_key_id = @apiKeyId`
-    )
-    .run({ ...row, id });
-  if (result.changes === 0) throw new TokenLimitNotFoundError();
+  ).run(row);
 }
 
-/** Insert, or update the key's existing limit for the same scope AND reset interval. */
+/** Insert, or update the key's existing limit for the same scope, window and metric. */
 function insertOrMergeTokenLimit(row: ReturnType<typeof normalizeUpsertInput>): string {
   const db = getDbInstance();
-  db.prepare(
-    `INSERT INTO api_key_token_limits
-       (id, api_key_id, scope_type, scope_value, token_limit, reset_interval, reset_time, enabled, created_at, updated_at)
-     VALUES (@id, @apiKeyId, @scopeType, @scopeValue, @tokenLimit, @resetInterval, @resetTime, @enabled, datetime('now'), datetime('now'))
-     ON CONFLICT(api_key_id, scope_type, scope_value, reset_interval)
+  const written = db
+    .prepare(
+      `INSERT INTO api_key_token_limits
+       (id, api_key_id, scope_type, scope_value, metric, token_limit, reset_interval, reset_time, enabled, created_at, updated_at)
+     VALUES (@id, @apiKeyId, @scopeType, @scopeValue, @metric, @tokenLimit, @resetInterval, @resetTime, @enabled, datetime('now'), datetime('now'))
+     ON CONFLICT(api_key_id, scope_type, scope_value, reset_interval, metric)
      DO UPDATE SET token_limit = excluded.token_limit,
                    reset_time  = excluded.reset_time,
                    enabled     = excluded.enabled,
-                   updated_at  = datetime('now')`
-  ).run({ ...row, id: randomUUID() });
-  const written = db
-    .prepare(
-      `SELECT id FROM api_key_token_limits
-       WHERE api_key_id = ? AND scope_type = ? AND scope_value = ? AND reset_interval = ?`
+                   updated_at  = datetime('now')
+     RETURNING id`
     )
-    .get(row.apiKeyId, row.scopeType, row.scopeValue, row.resetInterval) as { id: string };
+    .get({ ...row, metric: row.metric ?? "total", id: randomUUID() }) as { id: string };
   return written.id;
 }
 
 /**
- * Insert or update a token limit. Upsert key is (api_key_id, scope_type, scope_value, reset_interval).
- * With `id`, that row is updated by id (taking another limit's (scope, reset interval) slot throws
+ * Insert or update a token limit by API key, scope, reset interval and metric.
+ * With `id`, that row is updated by id (taking another limit's slot throws
  * TokenLimitConflictError, an unknown id TokenLimitNotFoundError). Without `id`, inserts or updates
- * the limit with the same scope and reset interval, never a limit of another window.
+ * the limit with the same scope, window and metric.
  * Returns the persisted row.
  */
 export function upsertTokenLimit(input: UpsertTokenLimitInput): TokenLimit {
@@ -255,18 +273,28 @@ export function getTokenLimitsForRequest(
 ): TokenLimit[] {
   ensureSchema();
   const db = getDbInstance();
+  let wire = model || "";
+  let effectiveProvider = provider || "";
+  if (!effectiveProvider) {
+    const slash = wire.indexOf("/");
+    const prefix = slash > 0 ? wire.slice(0, slash) : "";
+    if (canonicalKimiProvider(prefix) === "kimi") {
+      effectiveProvider = prefix;
+      wire = wire.slice(slash + 1);
+    }
+  }
+  const kimi = canonicalKimiProvider(effectiveProvider) === "kimi";
+  const providers = kimi ? ["kimi", "moonshot"] : [provider || ""];
+  const models = kimi ? [wire, "kimi/" + wire, "moonshot/" + wire] : [model || ""];
   return db
     .prepare(
-      `SELECT * FROM api_key_token_limits
-       WHERE api_key_id = @apiKeyId
-         AND enabled = 1
-         AND (
-           (scope_type = 'global')
-           OR (scope_type = 'model' AND scope_value = @model)
-           OR (scope_type = 'provider' AND scope_value = @provider)
-         )`
+      `SELECT * FROM api_key_token_limits WHERE api_key_id = ? AND enabled = 1 AND (
+      scope_type = 'global'
+      OR (scope_type = 'model' AND scope_value IN (${models.map(() => "?").join(",")}))
+      OR (scope_type = 'provider' AND scope_value IN (${providers.map(() => "?").join(",")}))
+    )`
     )
-    .all({ apiKeyId, model: model || "", provider: provider || "" } as JsonRecord)
+    .all(apiKeyId, ...models, ...providers)
     .map(rowToTokenLimit);
 }
 
@@ -300,19 +328,44 @@ export function resetWindowIfElapsed(limit: TokenLimit, now = Date.now()): Token
 }
 
 /**
- * Read-only point-read of the current window's usage for a limit.
- * Returns 0 if no counter row exists yet (cold window). DB-authoritative.
+ * Read the stored total counter or aggregate directional usage for the current window.
  */
 export function getWindowUsage(limit: TokenLimit, now = Date.now()): number {
   ensureSchema();
+  const window = resetWindowIfElapsed(limit, now);
+  if (limit.metric === "input" || limit.metric === "output") {
+    return getDirectionalWindowUsage(limit, limit.metric, window);
+  }
   const db = getDbInstance();
-  const { windowStart } = resetWindowIfElapsed(limit, now);
   const row = db
     .prepare(
       "SELECT tokens_used FROM api_key_token_counters WHERE limit_id = ? AND window_start = ?"
     )
-    .get(limit.id, windowStart);
+    .get(limit.id, window.windowStart);
   return toNumber(asRecord(row).tokens_used);
+}
+
+// Directional usage comes from the shared history so each completed usage row
+// counts once, including endpoints that do not update the chat token counter.
+function getDirectionalWindowUsage(
+  limit: TokenLimit,
+  metric: "input" | "output",
+  window: TokenWindowState
+): number {
+  const tokens = metric === "input" ? "tokens_input" : "tokens_output";
+  const scope = { global: "", model: " AND model = @scope", provider: " AND provider = @scope" };
+  const row = getDbInstance()
+    .prepare(
+      `SELECT SUM(MAX(COALESCE(${tokens}, 0), 0)) AS total FROM usage_history
+       WHERE api_key_id = @id AND timestamp >= @start AND timestamp < @end${scope[limit.scopeType]}`
+    )
+    .get({
+      id: limit.apiKeyId,
+      start: new Date(window.periodStartAt).toISOString(),
+      end: new Date(window.nextResetAt).toISOString(),
+      scope: limit.scopeValue,
+    });
+  return toNumber(asRecord(row).total);
 }
 
 /**

@@ -4,21 +4,20 @@
 
 ---
 
-> **Sursa adevărului:** `src/lib/agentSkills/` (catalog, generator, parsere) + directorul `skills/` (fișiere SKILL.md)
-> **Ultima actualizare:** 2026-08-02 — v3.8.50
+> **Sursa adevărului:** `src/lib/agentSkills/` (catalog, generator, parseri) director + `skills/` (fișiere SKILL.md )
 
-Agent Skills sunt fișiere SKILL.md structurate care învață agenții externi, clienții MCP și orchestratoarele A2A cum să utilizeze API-ul REST și CLI-ul OmniRoute. Spre deosebire de [Omni Skills](./SKILLS.md) (care sunt definiții ale instrumentelor LLM executate în cadrul OmniRoute), Agent Skills reprezintă un _catalog de documentație_ — conținut markdown static care poate fi introdus direct în contextul agentului.
+Abilitățile de agent sunt fișiere SKILL.md structurate care învață agenți externi, clienți MCP și orchestratori A2A cum să folosească OmniRouteREST și API CLI. Spre deosebire de [Omni Skills](./SKILLS.md) (care sunt definiții de instrumente LLM executate în interiorul OmniRoute), Agent Skills sunt un _catalog de documentație_ — markdown static care poate fi introdus direct în contextul agentului.
 
 ---
 
 ## Prezentare generală
 
-Catalogul conține **45 de Agent Skills** (23 pentru API-ul REST + 21 pentru CLI + 1 flux de lucru pentru configurare). Fiecare skill are:
+Catalogul contine** 45 de aptitudini de agent** (23 REST API + 21 CLI + 1 flux de lucru de configurare). Fiecare abilitate are:
 
-- Un **ID canonic** (`omni-auth`, `cli-serve` etc.)
-- Un fișier **SKILL.md** în `skills/{id}/SKILL.md`, cu frontmatter YAML (`name`, `description`) + un corp markdown detaliat
-- **Endpointuri REST** (skill-uri API) sau **subcomenzi CLI** (skill-uri CLI), derivate din specificația OpenAPI și registrul CLI
-- Un **URL GitHub raw** pentru preluare în timp real: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- O** ID canonic** (`omni-auth`, `cli-serve`, etc.)
+- O**SKILL.md** fișier în `skills/{id}/SKILL.md` cu YAML frontmatter (`name`, `description`) + rich markdown body
+- **puncte finale REST** ( abilități API ) sau** subcomenzile CLI** (CLI skills ) derivat din spec. OpenAPI și registrul CLI
+- O**GitHub raw URL** pentru preluare live: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru detalii despre protocol.
 
 ---
 
-## Cum consumă agenții externi abilitățile
+## Cum agenții externi consumă abilități
 
 ### 1. Descoperire prin REST
 
 ```bash
-# Obține catalogul complet
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Obține SKILL.md pentru injectarea contextului
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Descoperire prin MCP
 
 ```typescript
-// Într-un client MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → matrice de obiecte AgentSkill, fiecare având rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Descoperire prin A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table este un tabel markdown cu toate cele 45 de ID-uri ale abilităților + coloanele rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Preluare directă din GitHub raw (nu este necesar un server)
+### 4. Preluare brută GitHub directă (nu este necesar un server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Răspunsul generatorului este un `GeneratorReport`:
 
 ---
 
-## API de acoperire
+## Acoperire API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

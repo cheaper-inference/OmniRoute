@@ -4,25 +4,26 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` ja
+> **Tõe allikas:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`,
+> `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`),
+> `src/app/api/plugins/` ja
 > `src/app/(dashboard)/dashboard/plugins/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
 
-OmniRoute sisaldab WordPressi-laadset pistikprogrammisüsteemi. Pistikprogrammid on iseseisvad
-kataloogid — igaühes on `plugin.json` manifest ja sisendfail —, mis haakuvad
-päringutöötlusahelasse (`onRequest` / `onResponse` / `onError`) ning
-elutsüklisündmustesse (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute sisaldab WordPressi-laadset pluginate süsteemi. Pluginad on iseseisvad
+kataloogid — igaühes `plugin.json` manifest ja sisenemisfail — mis haakuvad
+päringutorustikuga (`onRequest` / `onResponse` / `onError`) ning
+elutsükli sündmustega (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Pistikprogrammide turuplats** on selle süsteemi peal olev avastuskiht. See
-pakub sirvitavat installitavate pistikprogrammide kataloogi. Vaikimisi on kataloogiks
-väike sisseehitatud algregister; operaator saab määrata kohandatud kaugregistri
-URL-i, mille puhul turvatakse päring DNS-i lahendava SSRF-kaitsega
+**Pluginate turg** on selle süsteemi peale ehitatud avastamiskiht. See
+avab sirvitava installitavate pluginate kataloogi. Vaikimisi on kataloog väike
+sisseehitatud algregister; operaator võib suunata selle kohandatud kaugregistri
+URL-ile, mille korral muudab päringu turvalisemaks DNS-i lahendav SSRF-kaitse
 (vt [Turvalisus](#security)).
 
-Kõik pistikprogrammide marsruudid on **ainult tagasisideaadressilt ligipääsetavad** (1. tase — `LOCAL_ONLY`):
-pistikprogrammid laadivad ja käivitavad koodi alamprotsessides, mistõttu pole marsruudid
-tagasisideaadressivälisest päritolust autentimisest olenemata ligipääsetavad. Vt
+Iga plugina marsruut on **ainult loopbacki kaudu ligipääsetav** (1. tase —
+`LOCAL_ONLY`): pluginad laadivad ja käivitavad koodi alamprotsessides, mistõttu
+marsruudid ei ole autentimisest sõltumata mitte-loopbacki päritolust
+ligipääsetavad. Vt
 [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Kuidas see sobib Together
@@ -80,31 +81,37 @@ logib `listMarketplacePlugins()` hoiatuse ja kasutab algloendit.
 
 ## REST API
 
-Kõik lõpp-punktid nõuavad haldamise autentimist (`requireManagementAuth`)** ja** on ainult loopback — `/api/plugins` ja `/api/plugins/` on loetletud `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+Kõik lõpp-punktid nõuavad halduse autentimist (`requireManagementAuth`) **ja on
+ainult loopback-liidese kaudu kättesaadavad** — `/api/plugins` ja
+`/api/plugins/` on loetletud jaotises
+`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Lõpp-punkt                       | meetod | Kirjeldus                                                                        |
-| -------------------------------- | ------ | -------------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Loetlege installitud pistikprogrammid (valikuline `?status=` filter)             |
-| `/api/plugins`                   | POST   | Installige pistikprogrammi allikate kataloogist                                  |
-| `/api/plugins/scan`              | POST   | Kontrollige pistikprogrammide kataloogi ja registreerige uued pluginad           |
-| `/api/plugins/marketplace`       | GET    | Loetlege turuplatsi kataloogi kirjed                                             |
-| `/api/plugins/[name]`            | GET    | Hankige installitud pistikprogrammi üksikasjad                                   |
-| `/api/plugins/[name]`            | DELETE | Desinstallige pistikprogramm                                                     |
-| `/api/plugins/[name]/activate`   | POST   | Aktiveeri (laadige + registrikonksud)                                            |
-| `/api/plugins/[name]/deactivate` | POST   | Deaktiveerimine (tulekahju `onDeactivate`, konksude registreerimisest loobumine) |
-| `/api/plugins/[name]/config`     | GET    | Hankige pistikprogrammi konfiguratsioon + konfiguratsiooniskeem                  |
-| `/api/plugins/[name]/config`     | PUT    | Värskenda pistikprogrammi konfiguratsiooni (valideeritud skeemi alusel)          |
+| Lõpp-punkt                         | Meetod | Kirjeldus                                                                         |
+| ---------------------------------- | ------ | --------------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Installitud pluginate loetlemine (valikuline `?status=` filter)                   |
+| `/api/plugins`                     | POST   | Plugina installimine pluginate lähtekoodide kataloogist                           |
+| `/api/plugins/scan`                | POST   | Pluginate kataloogi skannimine ja uute pluginate registreerimine                  |
+| `/api/plugins/marketplace`         | GET    | Turu kataloogi kirjete loetlemine                                                 |
+| `/api/plugins/marketplace/install` | POST   | Turuplugina installimine nime (+ versiooni) järgi                                 |
+| `/api/plugins/[name]`              | GET    | Installitud plugina üksikasjade hankimine                                         |
+| `/api/plugins/[name]`              | DELETE | Plugina desinstallimine                                                           |
+| `/api/plugins/[name]/activate`     | POST   | Aktiveerimine (laadimine + hook'ide registreerimine)                              |
+| `/api/plugins/[name]/deactivate`   | POST   | Inaktiveerimine (`onDeactivate` käivitamine, hook'ide registreeringu tühistamine) |
+| `/api/plugins/[name]/config`       | GET    | Plugina konfiguratsiooni + konfiguratsiooniskeemi hankimine                       |
+| `/api/plugins/[name]/config`       | PUT    | Plugina konfiguratsiooni uuendamine (skeemi alusel valideerituna)                 |
 
-Filter `GET /api/plugins` `status` aktsepteerib ühte järgmistest: `installed` / `active` / `inactive` / `error`. Kehtetu väärtus tagastab `400`.
+`GET /api/plugins` `status`-filter aktsepteerib üht järgmistest väärtustest:
+`installed` / `active` / `inactive` / `error`. Sobimatu väärtus tagastab
+`400`.
 
-### Loetlege installitud pistikprogrammid
+### Installitud pluginate loetlemine
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Installige kohalikult teelt
+### Installimine kohalikult teelt
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -113,18 +120,103 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` peab olema an** absoluutne** tee kataloogi** plugina allikate kataloogis** : `plugin-sources` pistikprogrammi juure kõrval, seega vaikimisi `~/.omniroute/plugin-sources/` või `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/`, kui see muutuja on määratud (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Esmalt kopeerige või kloonige plugin sinna. Paigaldamisest keeldutakse `400`, kui tee sisaldab `..` või nullbaiti, asub väljaspool seda kataloogi, lahendatakse sellest väljaspool sümlingi kaudu, sisaldab sümbollinki, mille sihtmärk on sellest väljaspool, või kui kataloogi pole olemas. Lähtekataloog peab sisaldama kehtivat `plugin.json` (või olema selle emakataloog). Edu korral on vastuseks installitud pistikprogrammi rea `201`.
+`path` peab olema **absoluutne** tee kataloogi, mis asub **pluginate
+lähtekoodide kataloogis**: plugina juure kõrval asuv `plugin-sources`, seega
+vaikimisi `~/.omniroute/plugin-sources/` või `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/`,
+kui see muutuja on määratud (`getPluginSourcesDir()` failis
+`src/lib/plugins/installSource.ts`). Kopeerige või kloonige plugin esmalt sinna. Installimine
+keeldutakse, tagastades `400`, kui tee sisaldab `..` või nullbaidi, asub
+väljaspool seda kataloogi, lahendub sümbollingi kaudu sellest väljapoole,
+sisaldab sümbollinki, mille sihtkoht asub sellest väljaspool, või kui kataloogi
+ei ole olemas. Lähtekoodide kataloog peab sisaldama kehtivat `plugin.json`-i
+(või olema selle vanemkataloog). Edu korral on vastus `201` ja see sisaldab
+installitud plugina rida.
 
-Erinevalt teistest pistikprogrammide marsruutidest nõuab see haldusmandaati (armatuurlaua seanss või hallatava ulatusega API võti) isegi siis, kui sisselogimine on keelatud (`requireLogin=false`): koodi installimine ei ole kunagi anonüümne toiming.
+Erinevalt teistest pluginate marsruutidest nõuab see halduse mandaati (töölaua
+seanssi või manage-ulatusega API-võtit) isegi siis, kui sisselogimine on keelatud
+(`requireLogin=false`): koodi installimine ei ole kunagi anonüümne toiming.
+Sama kehtib ka `POST /api/plugins/marketplace/install` kohta (keha `{ "name": "<plugin>" }`).
 
-### Sirvige turgu
+### Turu sirvimine
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Värskenda pistikprogrammi konfiguratsiooni
+### Allkirjastatud installimine (valikuline)
+
+Funktsioonilipu `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` taga (vaikimisi välja
+lülitatud) installib `POST /api/plugins/marketplace/install` ainult **ametlikust
+allkirjastatud registrist**. Kui lipp on välja lülitatud, ei rakendu allolev
+miski ja algne leping (sh kohandatud registri URL) jääb muutumatuks.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` on selles režiimis nõutav. Sammud asuvad kõik kataloogis `src/lib/plugins/`:
+
+1. Registri ja selle eraldiseisva allkirja toomine (`marketplace.ts`), kasutades
+   `safeOutboundFetch`-i koos `public-only`-kaitse, ajalõppude ja suurusepiirangutega.
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) kontrollib Ed25519
+   allkirja vastuvõetud **täpsete baitide** üle mis tahes hetkel usaldatud võtmega
+   ning parsib need alles seejärel suletud Zodi skeemi abil: HTTPS-i allalaadimise
+   URL, iga paketi kohustuslik SHA-256, unikaalne nime ja versiooni kombinatsioon
+   ning `issuedAt` / `expiresAt` ajavahemik, mis peab sisaldama praegust aega.
+3. Täpset `name` + `version` kombinatsiooni otsitakse kinnitatud registrist.
+4. Pakett laaditakse alla ja `verifyMarketplaceArchive()` võrdleb selle SHA-256
+   räsi allkirjastatud registris loetletud kokkuvõttega.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) pakib samad baidid lahti
+   privaatsesse ajutisse kataloogi. See kirjutab ainult tavalisi faile ja
+   katalooge ning keeldub linkidest, absoluutsetest või `..`-teedest,
+   kaldkriipsudest, NUL-baitidest, duplikaatsetest teedest, rohkem kui 2000
+   kirjest ja rohkem kui 50 MiB lahtipakitud andmetest. Arhiiv peab sisaldama
+   täpselt üht `plugin.json`-i juurkataloogis või ühe kataloogitaseme võrra
+   allpool ning selle `name` ja `version` peavad võrduma allkirjastatud kirjega.
+6. Alles seejärel kutsutakse välja `pluginManager.install()`, kasutades
+   ekstraktitud kataloogi. See hõlmab ka juba installitud plugina uuendamise teed.
+
+Kontrollisammu ebaõnnestumine tõstab `MarketplaceIntegrityError`-i enne manageri
+väljakutsumist, mistõttu installitud plugin ja selle registreeritud versioon
+jäävad endiseks. `pluginManager.install()`-i tõstatatud viga järgib manageri
+olemasolevat käitumist ja võib jätta plugina registreerituks. Kontrollimise
+ebaõnnestumise vastus on fikseeritud sõnumiga (`400` kontrollimise
+ebaõnnestumine, `404` tundmatu nime ja versiooni kombinatsioon, `502`
+registri või paketi kättesaamatus, `503` konfigureerimata), kus ebaõnnestunud
+samm on väljal `error.reason`; ülesvoolu hoste, teid ja virnajälgi ei tagastata.
+**Allkirjastatud režiimi ebaõnnestumine ei luba kunagi allkirjastamata installimist**:
+see režiim ei loe seadet `pluginMarketplaceUrl` üldse.
+
+#### Mida omanik peab enne lipu sisselülitamist esitama
+
+Usaldusankur on `OFFICIAL_MARKETPLACE_TRUST` failis
+`src/lib/plugins/marketplaceIntegrity.ts`. See tarnitakse **tühjana**:
+
+- `keys`: ametlik(ud) Ed25519 avalik(ud) võti(võtmed), base64 SPKI-DER või PEM. Võtme
+  roteerimiseks lisage uus võti ja määrake vanale kattuvusperioodiks `notAfter`;
+  kasutuselt kõrvaldatud ja vigased võtmed jäetakse vahele. Hoidlas tohivad olla
+  ainult avalikud võtmed.
+- `indexUrl` ja `signatureUrl`: indeksi JSON-i ja selle eraldiseisva allkirja
+  HTTPS-URL-id (base64 Ed25519 täpselt indeksi baitide kohta).
+
+Kuni mõni neist on tühi, põhjustab lipu lubamine iga installimise nurjumise
+olekuga `503` ("not configured"): lippu ei saa kasutada millestki
+möödahiilimiseks.
+
+#### Kohandatud registrid (tulevane samm)
+
+Allkirjastatud kontrollimine hõlmab ainult ametlikku indeksit. Operaatori valitud
+võtmega allkirjastatud kohandatud register on eraldi hilisem samm: see lisaks
+teise `MarketplaceTrustSource`-i (indeksi URL, allkirja URL, võtmed), mis
+valitakse installipäringu selgesõnalise välja abil. Laienduspunkti on kirjeldatud
+failis `marketplaceIntegrity.ts`; seda pole rakendatud ning seadistust
+`pluginMarketplaceUrl` ei käsitleta kunagi usaldusallikana.
+
+### Plugina konfiguratsiooni uuendamine
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -133,7 +225,14 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` kontrollib iga antud väärtust pistikprogrammi `configSchema` suhtes (mis on deklareeritud manifestis): `number` väljad austavad `min`/`max`, `select` väljad peavad ühtima deklareeritud `enum`. Skeemis puuduvad võtmed on lubatud.
+`PUT .../config` valideerib keha plugina manifestis deklareeritud `configSchema`
+vastu, kasutades funktsiooni `validatePluginConfig()` failist
+`src/lib/plugins/manifest.ts`: iga võti peab olema skeemis deklareeritud, väärtused
+peavad vastama deklareeritud tüübile, väljad `number` arvestavad väärtustega
+`min`/`max` ning väljad `select` peavad vastama deklareeritud väärtusele `enum`.
+Iga rikkumise korral tagastatakse `400` ja midagi ei salvestata. Pluginil, mis ei
+deklareeri `configSchema`-i, pole seadistatavaid võtmeid, mistõttu päring lükatakse
+tagasi olekuga `400` ("Plugin ei deklareeri ühtegi seadistatavat võtit").
 
 ## Konfiguratsioon
 
@@ -191,35 +290,81 @@ Töölaua vahekaart „Turuplats” sisaldab selle URL-i välja (loetakse tagasi
 
 ## Turvalisus
 
-### Ainult marsruudi tasandi — loopback
+### Marsruudi tase — ainult loopback
 
-Pluginad käivitavad loodud alamprotsessides koodi, seega klassifitseeritakse kogu `/api/plugins` pind `LOCAL_ONLY` (Tier 1). Loopback jõustamine töötab tingimusteta** enne** mis tahes autentimiskontrolli, nii et lekkinud haldusmärk, mis jõuab kasti üle tunneli, ei saa ikkagi pistikprogrammi installida, aktiveerida ega desinstallida. Vt [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ja kõvad reeglid #15 / #17.
+Pluginad käivitavad koodi loodud alamprotsessides, seega kogu `/api/plugins`
+liides on liigitatud `LOCAL_ONLY` (tase 1). Loopback-jõustamine toimub alati
+**enne** mis tahes autentimiskontrolli, nii et isegi tunneli kaudu masinasse
+jõudev lekkinud haldustoken ei saa pluginat installida, aktiveerida ega
+desinstallida. Vt [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ja
+Hard Rules #15 / #17.
 
-### Turu registri SSRF valvur
+### Marketplace'i registri SSRF-kaitse
 
-Kohandatud registri URL konfiguratsioon on ründaja poolt mõjutatav, nii et enne selle toomist käivitab `listMarketplacePlugins()` selle läbi kahe kihi:
+Kohandatud registri URL-i saab ründaja mõjutada, seega käivitab
+`listMarketplacePlugins()` enne selle toomist URL-i läbi kahe kihi:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
    - Lükkab tagasi kõik, mis ei ole `http:` / `https:`.
-   - Lükkab tagasi sõnasõnalised private/loopback/link-local/ULA hostid (IPv4** ja** IPv6, sealhulgas IPv4-mapped) kanoonilise `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) kaudu.
-   - Lahendab** mõlemad** `A` ja `AAAA` salvestavad ja lükkavad tagasi, kui** ükskõik milline** lahendatud aadress on privaatne —, mis sulgeb avaliku hostinime → privaat-IP ümbersõidu.
-   - **Ebaõnnestunud sulgemine** : DNS eraldusvõime tõrge lükkab URL tagasi.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): rakendab toomise ajal uuesti ainult avaliku URL kaitse** blokeerib ümbersuunamised** (avalikku → privaatset `30x` pivotit pole).
+   - Lükkab tagasi sõnasõnalised privaat-, loopback-, link-local- ja ULA-hostid (IPv4 **ja** IPv6,
+     sealhulgas IPv4-ga vastendatud aadressid), kasutades kanoonilist `isPrivateHost`-i
+     (`src/shared/network/outboundUrlGuard.ts`).
+   - Lahendab nii `A` kui ka `AAAA` kirjed ja lükkab tagasi URL-i, kui **mis tahes** lahendatud
+     aadress on privaatne — see sulgeb avaliku hostinime → privaatse IP-aadressi möödahiilimise.
+   - **Keeldub vaikimisi**: DNS-i lahendamise tõrge lükkab URL-i tagasi.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
+   (`src/shared/network/safeOutboundFetch.ts`): rakendab toomise ajal avalike
+   aadressidega piirduva URL-kontrolli uuesti ja **blokeerib ümbersuunamised**
+   (avalik → privaatne `30x`-üleminek puudub).
 
-Kummagi kihi ebaõnnestunud URL ei katkesta taotlust. — turg langeb vaikselt tagasi sisseehitatud seemneregistrisse ja logib hoiatuse.
+URL, mis kummagi kihi läbimist ei läbi, ei katkesta päringut — marketplace
+langeb vaikselt tagasi sisseehitatud algregistrile ja logib hoiatuse.
 
-> Seda kaitset tugevdati PR #3774 spetsiaalselt A + AAAA lahendamiseks ja IPv4-only -kontrolli asemel kanoonilise `isPrivateHost` kasutamiseks.
+> Seda kaitset tugevdati PR #3774 raames spetsiaalselt selleks, et lahendada A + AAAA
+> kirjed ja kasutada IPv4-põhise kontrolli asemel kanoonilist `isPrivateHost`-i.
 
-### Plugina täitmise isoleerimine
+### Pluginate käivitamise isoleerimine
 
-> **Pluginad ei ole liivakastis.** Laps on tavaline Node.js protsess, mis töötab OmniRoute kasutajana, ilma VM konteksti ja Node.js -lubadeta, seega saab pistikprogrammi kood lugeda ja kirjutada mis tahes faile, mida kasutaja saab, käivitada programme ja jõuda võrku. `requires.permissions` otsustab ainult, millised keskkonnamuutujad laps saab; teisi õigusi ei jõustata. Installige ainult usaldusväärsed pistikprogrammid. Allpool olev protsessipiir sisaldab kokkujooksmisi ja hangumist; see ei ole turvapiir.
+> **Pluginad ei ole vaikimisi liivakastis.** Alamprotsess on tavaline Node.js-i
+> protsess, mis töötab OmniRoute'i kasutajana, ilma VM-konteksti ja Node.js-i
+> õiguste lippudeta, seega saab plugina kood lugeda ja kirjutada kõiki faile,
+> millele sellel kasutajal on juurdepääs, käivitada programme ja kasutada
+> võrku. `requires.permissions` määrab ainult selle, millised
+> keskkonnamuutujad alamprotsessile edastatakse; muid õigusi ei jõustata.
+> Valikuline `PLUGIN_PERMISSION_MODEL_ENABLED`-i funktsioonilipp (vaikimisi
+> välja lülitatud) käivitab iga plugina nende õiguste põhjal loodud Node.js-i
+> õigustemudeli all, välja arvatud `network`, mida Node.js piirata ei saa (vt
+> [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system)). Installige ainult
+> pluginaid, mida usaldate. Allpool kirjeldatud protsessipiir isoleerib
+> kokkujooksmised ja hangumised; see ei ole turvapiir.
 
-- **Protsessi isoleerimine** — `loadPlugin()` (`src/lib/plugins/loader.ts`) loob iga pistikprogrammi eraldi Node.js alamprotsessina ja suhtleb IPC kaudu. Konkskõnedel on ajalõpp koos `SIGTERM` → `SIGKILL` eskalatsiooniga.
-- **Env lubade loend** — laps saab ainult lubatud keskkonnamuutujate komplekti; laiem komplekt antakse ainult siis, kui manifest nõuab `env` luba.
-- **Installige allika kaitse** — `POST /api/plugins` loeb ainult pistikprogrammi allikate kataloogist (vt "Installi kohalikult teelt"): tee kanoniseeritakse `realpath`, see peab jääma rangelt sellesse kataloogi ja lähtepuust, mis kannab sümboli linki, mis sellest välja pääseb, keeldutakse enne kui midagi kopeeritakse.
-- **Tee piiramine** — install/upgrade/uninstall kinnitab, et pistikprogrammide kataloog ja `manifest.main` lahendavad** sees** hallatava pistikprogrammi juur enne mis tahes kopeerimist või rekursiivset kustutamist (kaitseb rikutud DB teede ja `../` läbipääsu eest `manifest.main` is). Aktiveerimine lahendab sümbollingid `realpath` kaudu ja keeldub laadimast sisenemispunkti, mis väljub pistikprogrammide kataloogist.
-- **Valikuline terviklikkuse tihvt** — manifest võib deklareerida välja `integrity` (`sha256-<base64>`, SRI vorming). Kui see on olemas, kontrollib laadija sisestusfaili räsi laadimise ajal ja keeldub mittevastavuse korral aktiveerimast. See on lubatav võltsimise tuvastamine,** mitte** turvapiir: see ei piira seda, mida laaditud pistikprogramm saab teha.
-- **Kliendi mandaate pole konksus** — `onRequest`, `onResponse` ja `onError` edastatud kontekstist on eemaldatud päised `authorization`, `x-api-key`, `proxy-authorization` ja `cookie` ning API võtmekirje ei kanna võtmeväärtust (`redactPluginContext()` in `src/lib/plugins/hooks.ts`).
+- **Protsesside isoleerimine** — `loadPlugin()` (`src/lib/plugins/loader.ts`) käivitab
+  iga plugina eraldi Node.js-i alamprotsessis ja suhtleb IPC kaudu.
+  Hook-kutsetel on ajalõpp koos eskaleerimisega `SIGTERM` → `SIGKILL`.
+- **Keskkonnamuutujate lubatud loend** — alamprotsess saab ainult lubatud
+  keskkonnamuutujate hulga; laiem hulk antakse ainult siis, kui manifest taotleb
+  `env`-õigust.
+- **Installiallika piiramine** — `POST /api/plugins` loeb ainult pluginate
+  allikate kataloogist (vt „Installimine kohalikult teelt”): tee kanooniseeritakse
+  `realpath`-iga, see peab jääma rangelt selle kataloogi sisse ning sümboolset
+  linki sisaldav allikapuu, mis sellest väljapoole viib, lükatakse enne kopeerimist
+  tagasi.
+- **Teede piiramine** — installimine, uuendamine ja desinstallimine kontrollivad,
+  et plugina kataloog ja `manifest.main` lahenduksid enne mis tahes kopeerimist
+  või rekursiivset kustutamist hallatava pluginate juurkataloogi **sisse**
+  (kaitse muudetud andmebaasiteede ja `manifest.main`-is oleva `../` läbimise vastu).
+  Aktiveerimisel lahendatakse sümboolsed lingid `realpath`-iga ja keeldutakse
+  laadimast sisenemispunkti, mis plugina kataloogist välja viib.
+- **Valikuline tervikluse kinnitus** — manifest võib deklareerida välja
+  `integrity` (`sha256-<base64>`, SRI-vorming). Kui see on olemas, kontrollib
+  laadija laadimise ajal sisenemisfaili räsi ja keeldub mittevastavuse korral
+  aktiveerimast. See on valikuline manipuleerimise tuvastus, **mitte turvapiir**:
+  see ei piira laaditud plugina tegevust.
+- **Kliendi identimisteave hook'ides puudub** — `onRequest`-ile,
+  `onResponse`-ile ja `onError`-ile edastatav kontekst sisaldab eemaldatud
+  `authorization`, `x-api-key`, `proxy-authorization` ja `cookie` päiseid ning
+  API võtme kirje ei sisalda võtme väärtust
+  (`redactPluginContext()` failis `src/lib/plugins/hooks.ts`).
 
 ## Manifest (`plugin.json`)
 
