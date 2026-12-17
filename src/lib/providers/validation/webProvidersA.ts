@@ -2,7 +2,9 @@
 // perplexity-web, blackbox-web. Extracted from validation.ts (god-file decomposition) — top-level
 // functions with no dispatcher-state captures.
 import { applyCustomUserAgent } from "./headers";
+import { DEEPSEEK_WEB_CLIENT_VERSION } from "@omniroute/open-sse/executors/deepseek-web/clientVersion.ts";
 import { pplxUserAgent } from "@omniroute/open-sse/executors/perplexity-web/protocol.ts";
+import { normalizePerplexitySessionCookie } from "@omniroute/open-sse/utils/perplexitySessionCookie.ts";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
 import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
@@ -113,12 +115,12 @@ export async function validateDeepSeekWebProvider({ apiKey }: any) {
         Referer: "https://chat.deepseek.com/",
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
-        // Match the current chat.deepseek.com web client (v2.0.0): the legacy
-        // X-App-Version build stamp was dropped, X-Client-Bundle-Id was added.
-        // Keep aligned with FAKE_HEADERS in open-sse/executors/deepseek-web.ts.
+        // Match the chat.deepseek.com web client: the legacy X-App-Version build stamp was
+        // dropped at v2.0.0 and X-Client-Bundle-Id was added. The version is shared with
+        // FAKE_HEADERS in open-sse/executors/deepseek-web.ts.
         "X-Client-Bundle-Id": "com.deepseek.chat",
         "X-Client-Platform": "web",
-        "X-Client-Version": "2.0.0",
+        "X-Client-Version": DEEPSEEK_WEB_CLIENT_VERSION,
       },
     });
     if (resp.status === 401 || resp.status === 403) {
@@ -385,11 +387,11 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
     let sessionToken = apiKey;
     let bearerToken: string | null = null;
 
-    if (sessionToken.startsWith("__Secure-next-auth.session-token=")) {
-      sessionToken = sessionToken.slice("__Secure-next-auth.session-token=".length);
-    } else if (/^bearer\s+/i.test(sessionToken)) {
+    if (typeof sessionToken === "string" && /^bearer\s+/i.test(sessionToken)) {
       bearerToken = sessionToken.replace(/^bearer\s+/i, "").trim();
       sessionToken = "";
+    } else if (typeof sessionToken === "string" && sessionToken.trim()) {
+      sessionToken = normalizePerplexitySessionCookie(sessionToken);
     }
 
     const timezone =
@@ -407,7 +409,7 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
         ...(bearerToken
           ? { Authorization: `Bearer ${bearerToken}` }
           : sessionToken
-            ? { Cookie: `__Secure-next-auth.session-token=${sessionToken}` }
+            ? { Cookie: sessionToken }
             : {}),
       },
       providerSpecificData
@@ -470,7 +472,7 @@ export async function validatePerplexityWebProvider({ apiKey, providerSpecificDa
       return {
         valid: false,
         error:
-          "Invalid Perplexity session cookie — re-paste __Secure-next-auth.session-token from perplexity.ai",
+          "Invalid Perplexity session cookie — re-paste the current __Secure-pplx.session.<UUID> and pplx.session-id header, or the legacy __Secure-next-auth.session-token, from perplexity.ai",
       };
     }
 

@@ -19,6 +19,7 @@ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
 import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
+import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
@@ -38,6 +39,8 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
+import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
 const LOG_PREFIX = "[HealthCheck]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -337,6 +340,15 @@ function getConfiguredBatchSize(): number {
   return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_BATCH_SIZE;
 }
 
+/**
+ * Opt-in cap on proactive refreshes in flight per provider (HEALTHCHECK_PER_PROVIDER_CONCURRENCY).
+ * 0 / unset / invalid = no cap, so the sweep keeps its batch concurrency.
+ */
+function getPerProviderConcurrency(): number {
+  const configured = parseInt(process.env.HEALTHCHECK_PER_PROVIDER_CONCURRENCY || "", 10);
+  return Number.isFinite(configured) && configured > 0 ? configured : 0;
+}
+
 function isEnvFlagEnabled(name: string): boolean {
   const value = process.env[name];
   if (!value) return false;
@@ -530,6 +542,7 @@ export async function sweep(): Promise<number> {
     // prevention intent (Issue #1220) while reducing total sweep time from
     // O(total × staggerMs) to O(total ÷ batchSize × staggerMs).
     const batchSize = Math.min(getConfiguredBatchSize(), total);
+    const runForProvider = createProviderLimiter(getPerProviderConcurrency());
     for (let offset = 0; offset < total; offset += batchSize) {
       const batchEnd = Math.min(offset + batchSize, total);
       const batch: Array<Promise<void>> = [];
@@ -537,9 +550,11 @@ export async function sweep(): Promise<number> {
       for (let i = offset; i < batchEnd; i++) {
         const conn = connections[i];
         batch.push(
-          checkConnection(conn).catch((err: Error) => {
-            logError(`${LOG_PREFIX} Error checking ${conn.name || conn.id}:`, err.message);
-          })
+          runForProvider(String(conn.provider || ""), () => checkConnection(conn)).catch(
+            (err: Error) => {
+              logError(`${LOG_PREFIX} Error checking ${conn.name || conn.id}:`, err.message);
+            }
+          )
         );
       }
 
@@ -582,6 +597,13 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   // Nor that the account passed Google's "verify your account" check: while the
   // verification link is stored the 403 VALIDATION_REQUIRED block is still in force.
   if (readStoredVerificationUrl(current?.providerSpecificData)) {
+    return {};
+  }
+  // Nor that a spent balance came back. Kiro answers a dry account with a 402 and the
+  // account is parked as credits_exhausted; resetting it here on the next sweep put it
+  // back in rotation for another 402 every hour until the monthly reset. It stays parked
+  // while the last quota poll still shows the balance spent and the reset still ahead.
+  if (current?.testStatus === "credits_exhausted" && isQuotaStillReportedExhausted(connectionId)) {
     return {};
   }
   return {
@@ -820,6 +842,10 @@ export async function checkConnection(conn: any) {
           ...providerSpecificData,
           copilotToken: copilotResult.token,
           copilotTokenExpiresAt: copilotResult.expiresAt,
+          ...(copilotResult.endpoints?.api ? { copilotApiUrl: copilotResult.endpoints.api } : {}),
+          ...(copilotResult.endpoints?.proxy
+            ? { copilotProxyUrl: copilotResult.endpoints.proxy }
+            : {}),
         };
       }
 
@@ -1031,6 +1057,7 @@ export async function checkConnection(conn: any) {
   let persistedResult: RefreshResultShape | null = null;
   let result: RefreshResultShape | null;
   try {
+    await waitForGoogleRefreshSlot(conn.provider);
     result = await tokenRefresh.getAccessToken(
       conn.provider,
       credentials,

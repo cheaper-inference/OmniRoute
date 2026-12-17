@@ -86,9 +86,12 @@ function sanitize(headers: Record<string, unknown>): Record<string, unknown> {
         "$1<OS>-<ARCH>$2"
       )
       .replace(
-        /(antigravity\/cli\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;]+(; auth_method=[^)]+\))/g,
+        /(antigravity\/(?:hub|cli)\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;)]+((?:; [^)]+)?\))/g,
         "$1<OS>$2<ARCH>$3"
       )
+      // Copilot's User-Agent embeds getRuntimePlatform(); normalize it so the golden
+      // matches on macOS and Linux runners alike.
+      .replace(/copilot\/(\d+\.\d+\.\d+) \([A-Za-z0-9_]+\)/g, "copilot/$1 (<OS>)")
       .replace(/kimi-\d{10,}/g, "kimi-<TS>")
       .replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "<UUID>");
     if (NODE_VERSION) s = s.split(NODE_VERSION).join("<NODE>");

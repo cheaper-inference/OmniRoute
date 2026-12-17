@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
 import { parseModel } from "@omniroute/open-sse/services/model.ts";
 import { getModelInfo } from "@/sse/services/model";
 import { getModelAliases } from "@/lib/db/models";
@@ -467,6 +468,21 @@ function resolveBaseCatalogPricing(
   return null;
 }
 
+function capCommandCodeCatalogOutput(
+  entry: JsonRecord,
+  provider: string | null,
+  specialtySurface: boolean
+): void {
+  if (provider !== "command-code" || specialtySurface) return;
+
+  // Apply the gateway ceiling after merging registry, synced and operator limits.
+  const advertisedLimit = entry.max_output_tokens;
+  entry.max_output_tokens =
+    typeof advertisedLimit === "number" && advertisedLimit > 0
+      ? Math.min(advertisedLimit, COMMAND_CODE_MAX_OUTPUT_TOKENS)
+      : COMMAND_CODE_MAX_OUTPUT_TOKENS;
+}
+
 /** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
@@ -504,6 +520,9 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
     getAuthoritativeContextWindow(metadata.model) ??
     getAuthoritativeContextWindow(model);
   const specialtySurface = isNonChatCatalogSurface(entry.type);
+  // An image id such as `gpt-6.1-sol-image` starts with its chat sibling's id, so the resolver
+  // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
+  const imageSurface = entry.type === "image";
   const capabilitySnapshot = snapshot?.capabilityResolutionSnapshot ?? null;
   const persistedContextWindow = getResolvedModelContextOverride(
     { provider, model },
@@ -589,7 +608,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
 
   nextEntry.capabilities = {
     ...existingCapabilities,
-    ...capabilityFields,
+    ...(imageSurface ? { tool_calling: false, reasoning: false } : capabilityFields),
     ...(metadata.modalities.input.length > 0
       ? {
           audio_input: metadata.modalities.input.includes("audio"),
@@ -669,6 +688,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   if (persistedOutputLimit !== null) {
     nextEntry.max_output_tokens = persistedOutputLimit;
   } else if (
+    !imageSurface &&
     // #16579: these OpenCode Go imports can carry a stale generic 32K output
     // ceiling. For the three upstream-verified models use the resolved model
     // metadata instead, which still honors a synced limit if one is present.
@@ -683,8 +703,10 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   ) {
     nextEntry.max_output_tokens = metadata.limits.maxOutputTokens;
   }
+  capCommandCodeCatalogOutput(nextEntry, metadata.provider, specialtySurface);
 
   if (
+    !imageSurface &&
     typeof metadata.limits.maxInputTokens === "number" &&
     (typeof nextEntry.max_input_tokens !== "number" ||
       authoritativeContextWindow !== null ||
