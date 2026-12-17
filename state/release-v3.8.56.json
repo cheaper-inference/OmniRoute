@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b435",
+    "batchId": "b436",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
-    "candidateSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
-    "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
-    "treeSha": "b83561380346b849e10e0f2328a3c4f881396c97",
+    "candidateRef": "omni-queue/release-v3.8.56/b436-7cfdd0c53da6",
+    "candidateSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
+    "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+    "treeSha": "7443ccef9ebba67b0f947cebe2512d57bbe20363",
     "prs": [
+      {
+        "n": 21943,
+        "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
+        "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
+        "author": "alltomatos",
+        "labeledAt": "2026-12-17T06:06:37Z"
+      },
+      {
+        "n": 21398,
+        "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
+        "title": "fix(models): accept provider-qualified ids in the model-test free gate",
+        "author": "amibamae",
+        "labeledAt": "2026-12-17T06:07:45Z"
+      },
+      {
+        "n": 22771,
+        "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
+        "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-17T06:08:50Z"
+      },
+      {
+        "n": 21327,
+        "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
+        "title": "fix(images): keep dedicated Codex call history metadata-only",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-17T06:09:50Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-17T06:24:57.670Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "79003f4d426109d644f27f4aef11ffb99db00c2b",
+    "chainPrs": [
+      {
+        "n": 23147,
+        "head": "a1a1c58019ef034306b8e45568981215fe10877b",
+        "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-17T05:57:31Z"
+      },
       {
         "n": 20800,
         "head": "aac2f8474282f47ba23fe333f1ebfcf29f4b127f",
@@ -38,24 +80,16 @@
         "author": "markberlinos-code",
         "labeledAt": "2026-12-17T06:03:46Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T06:04:54.461Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-    "chainPrs": [
-      {
-        "n": 23147,
-        "head": "a1a1c58019ef034306b8e45568981215fe10877b",
-        "title": "fix: count Messages endpoint models and keep a wakeup's next run on edit",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-17T05:57:31Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "ref": "omni-queue/release-v3.8.56/b435-7a7118e9b0c2",
+      "status": "green",
+      "startedAt": "2026-12-17T06:04:54.461Z",
+      "signatures": []
+    },
     {
       "baseSha": "6373f893c959685a076a38af26548c1b0a827970",
       "ref": "omni-queue/release-v3.8.56/b434-6373f893c959",
@@ -118,62 +152,21 @@
       "status": "green",
       "startedAt": "2026-12-17T03:19:54.442Z",
       "signatures": []
-    },
-    {
-      "baseSha": "561277f6a13418576c50230b1fd8bca87b871397",
-      "ref": "omni-queue/release-v3.8.56/b425-561277f6a134",
-      "status": "green",
-      "startedAt": "2026-12-17T03:13:48.955Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 436,
-    "ciRuns": 313,
-    "landedPrs": 715,
-    "landedBatches": 287,
+    "batchSeq": 437,
+    "ciRuns": 314,
+    "landedPrs": 719,
+    "landedBatches": 288,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T14:15:17.851Z",
-      "type": "checks-green",
-      "batchId": "b389",
-      "prs": [
-        23043,
-        21889
-      ],
-      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
-    },
-    {
-      "at": "2026-12-16T14:16:04.655Z",
-      "type": "land-blessed",
-      "batchId": "b389",
-      "prs": [
-        23043,
-        21889
-      ],
-      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
-    },
-    {
-      "at": "2026-12-16T14:16:09.481Z",
-      "type": "landed",
-      "batchId": "b389",
-      "prs": [
-        23043,
-        21889
-      ],
-      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
-    },
     {
       "at": "2026-12-16T14:17:09.828Z",
       "type": "batch-started",
@@ -3041,9 +3034,52 @@
       ],
       "sha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49992202459"
+    },
+    {
+      "at": "2026-12-17T06:28:44.487Z",
+      "type": "land-blessed",
+      "batchId": "b435",
+      "prs": [
+        20800,
+        22782,
+        22982,
+        20063
+      ],
+      "sha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49992202459"
+    },
+    {
+      "at": "2026-12-17T06:28:47.894Z",
+      "type": "landed",
+      "batchId": "b435",
+      "prs": [
+        20800,
+        22782,
+        22982,
+        20063
+      ],
+      "sha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49992202459"
+    },
+    {
+      "at": "2026-12-17T06:29:31.777Z",
+      "type": "batch-started",
+      "batchId": "b437",
+      "prs": [
+        20874
+      ],
+      "sha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
+      "detail": "1 PR(s) on 7cfdd0c53da6; window 10; stacked on b436, compared with 79003f4d4261",
+      "labeledAt": {
+        "20874": "2026-12-17T06:27:01Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49992202459"
     }
   ],
-  "updatedAt": "2026-12-17T06:28:42.406Z",
+  "updatedAt": "2026-12-17T06:29:33.249Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3054,43 +3090,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T06:24:20.055Z",
+  "lastFullReadAt": "2026-12-17T06:29:00.777Z",
   "stack": [
     {
-      "batchId": "b436",
-      "candidateRef": "omni-queue/release-v3.8.56/b436-7cfdd0c53da6",
-      "candidateSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-      "baseSha": "7a7118e9b0c2e72501d1d2a626dcee1fdf1ad02e",
+      "batchId": "b437",
+      "candidateRef": "omni-queue/release-v3.8.56/b437-a6f1a4d648d8",
+      "candidateSha": "a6f1a4d648d8c5c934060a488b0124ac17509203",
+      "baseSha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
       "compareSha": "79003f4d426109d644f27f4aef11ffb99db00c2b",
-      "treeSha": "7443ccef9ebba67b0f947cebe2512d57bbe20363",
+      "treeSha": "2ef0d87fdca2f7884a094f5cb8d2856a2ae19ce4",
       "prs": [
         {
-          "n": 21943,
-          "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
-          "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
-          "author": "alltomatos",
-          "labeledAt": "2026-12-17T06:06:37Z"
-        },
-        {
-          "n": 21398,
-          "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
-          "title": "fix(models): accept provider-qualified ids in the model-test free gate",
-          "author": "amibamae",
-          "labeledAt": "2026-12-17T06:07:45Z"
-        },
-        {
-          "n": 22771,
-          "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
-          "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-17T06:08:50Z"
-        },
-        {
-          "n": 21327,
-          "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
-          "title": "fix(images): keep dedicated Codex call history metadata-only",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-17T06:09:50Z"
+          "n": 20874,
+          "head": "410fa60891bc5ff7b13b7b75babc0a40c93c237d",
+          "title": "fix(settings): mark environment-only feature flags and render them read-only",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-17T06:27:01Z"
         }
       ],
       "chainPrs": [
@@ -3128,14 +3143,38 @@
           "title": "fix(sse): escalate thinking-signature recovery on foreign-signed tool cycles",
           "author": "markberlinos-code",
           "labeledAt": "2026-12-17T06:03:46Z"
+        },
+        {
+          "n": 21943,
+          "head": "f40e65d218d397c5c1201d0df3dcc3136a301401",
+          "title": "fix(dashboard): localize hardcoded Portuguese copy in the Qdrant memory card (#21905)",
+          "author": "alltomatos",
+          "labeledAt": "2026-12-17T06:06:37Z"
+        },
+        {
+          "n": 21398,
+          "head": "469024f66cdd655020f8e72e2e26c906c8aaec14",
+          "title": "fix(models): accept provider-qualified ids in the model-test free gate",
+          "author": "amibamae",
+          "labeledAt": "2026-12-17T06:07:45Z"
+        },
+        {
+          "n": 22771,
+          "head": "3b64164bf4a5c57bef564dd332c7bb47852e23a9",
+          "title": "fix(executors): preserve explicit video_read tools and vrc_ replay IDs in Codex (#22723)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-17T06:08:50Z"
+        },
+        {
+          "n": 21327,
+          "head": "b488e0f592ab88fb942260f8c09bb1e7ddc24af5",
+          "title": "fix(images): keep dedicated Codex call history metadata-only",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-17T06:09:50Z"
         }
       ],
-      "startedAt": "2026-12-17T06:24:57.670Z",
+      "startedAt": "2026-12-17T06:29:27.474Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T06:28:42.406Z"
-  }
+  ]
 }
