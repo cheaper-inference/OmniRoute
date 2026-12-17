@@ -1,1 +1,1 @@
-- **fix(sse):** a streaming upstream that sends only comment lines or invalid data now fails readiness after 1 MiB, instead of filling gateway memory until the readiness deadline.
+- **fix(sse):** a streaming upstream that sends only comment lines or invalid data now fails readiness after 1 MiB of finished events, instead of filling gateway memory until the readiness deadline. A first event that is still arriving is not counted (an inline image in one large event still passes) and has the 64 MiB line limit of the stream path.
