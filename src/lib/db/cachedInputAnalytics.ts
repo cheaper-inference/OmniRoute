@@ -63,12 +63,7 @@ export function getCachedInputAnalytics(
   }
   return {
     summary: {
-      ...(!filteredHistoryMissing &&
-      summary.unclassifiedInputTokens !== null &&
-      Number.isSafeInteger(summary.unclassifiedInputTokens) &&
-      summary.unclassifiedInputTokens > 0
-        ? { unclassifiedInputTokens: summary.unclassifiedInputTokens }
-        : {}),
+      ...unclassifiedMeasurement(summary.unclassifiedInputTokens, filteredHistoryMissing),
       cachedInputTokens: summary?.cachedInputTokens ?? null,
       knownFreshInputTokens: summary?.knownFreshInputTokens ?? 0,
       cachedInputTokensComplete:
@@ -77,6 +72,11 @@ export function getCachedInputAnalytics(
     byModel: Array.from(models.values()),
     byProviderModel,
   };
+}
+
+function unclassifiedMeasurement(value: number | null, historyMissing: boolean) {
+  if (historyMissing || value === null || !Number.isSafeInteger(value) || value <= 0) return {};
+  return { unclassifiedInputTokens: value };
 }
 
 function emptyMeasurement(filteredHistoryMissing: boolean): CachedInputMeasurement {

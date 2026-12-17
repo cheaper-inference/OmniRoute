@@ -43,18 +43,8 @@ export function getAnalyticsTokenBreakdown(summary: AnalyticsTokenSummary) {
       : null;
   const inputTokens = exactInputTokens ?? partialInput;
   const inputTokensPartial = exactInputTokens === null && partialInput !== null;
-  const unclassified = tokenCount(summary.unclassifiedInputTokens);
-  const maximumUnclassified =
-    totalInputTokens === null
-      ? -1
-      : totalInputTokens - (cachedInputTokens ?? 0) - (knownFresh ?? 0);
   return {
-    ...(!cacheComplete &&
-    unclassified !== null &&
-    unclassified > 0 &&
-    unclassified <= maximumUnclassified
-      ? { unclassifiedInputTokens: unclassified }
-      : {}),
+    ...unclassifiedDisplay(summary, cacheComplete, totalInputTokens, cachedInputTokens, knownFresh),
     totalTokens:
       totalInputTokens !== null && outputTokens !== null
         ? tokenCount(totalInputTokens + outputTokens)
@@ -66,4 +56,19 @@ export function getAnalyticsTokenBreakdown(summary: AnalyticsTokenSummary) {
     outputTokens,
     cacheComplete,
   };
+}
+
+/** Preserve an independently measured subtotal only while its display totals are consistent. */
+function unclassifiedDisplay(
+  summary: AnalyticsTokenSummary,
+  cacheComplete: boolean,
+  totalInputTokens: number | null,
+  cachedInputTokens: number | null,
+  knownFresh: number | null
+) {
+  const unclassified = tokenCount(summary.unclassifiedInputTokens);
+  if (cacheComplete || totalInputTokens === null || unclassified === null || unclassified <= 0)
+    return {};
+  const maximumUnclassified = totalInputTokens - (cachedInputTokens ?? 0) - (knownFresh ?? 0);
+  return unclassified <= maximumUnclassified ? { unclassifiedInputTokens: unclassified } : {};
 }
