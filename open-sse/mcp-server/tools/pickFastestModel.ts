@@ -128,33 +128,41 @@ function noCandidatesResult(error: string) {
   return { content: [{ type: "text" as const, text: JSON.stringify({ error }) }], isError: true };
 }
 
-function buildCandidate(model: ComboModel, sources: TelemetrySources): SpeedCandidate {
-  const provider = resolveProviderId(model.provider);
-  const separator = model.model.indexOf("/");
-  const modelId =
-    separator > 0 && resolveProviderId(model.model.slice(0, separator)) === provider
-      ? model.model.slice(separator + 1)
-      : model.model;
-  const cb = sources.breakers.find(
-    (breaker) => resolveProviderId(toString(breaker.provider)) === provider
-  );
-  const q = sources.providers.find((entry) => resolveProviderId(entry.provider) === provider);
-  const latency = sources.latencyByModel.get(`${provider}/${modelId}`);
-  const cbState = toString(cb?.state, "CLOSED") as SpeedCandidate["circuitBreakerState"];
+function resolveTelemetryModelId(model: string, provider: string): string {
+  const separator = model.indexOf("/");
+  return separator > 0 && resolveProviderId(model.slice(0, separator)) === provider
+    ? model.slice(separator + 1)
+    : model;
+}
+
+function readSpeedMetrics(latency: JsonRecord | undefined) {
   const successRate = toNumber(latency?.successRate, NaN);
   const errorRate = successRate >= 0 && successRate <= 1 ? 1 - successRate : 0;
-
   return {
-    provider: model.provider,
-    model: model.model,
-    circuitBreakerState: cbState,
     avgE2ELatencyMs: toNumber(latency?.avgE2ELatencyMs, NaN),
     p95LatencyMs: toNumber(latency?.p95LatencyMs),
     avgTokensPerSecond: toNumber(latency?.avgTokensPerSecond, NaN),
     avgTtftMs: toNumber(latency?.avgTtftMs, NaN),
     latencyStdDev: toNumber(latency?.latencyStdDev, NaN),
-    errorRate: errorRate,
+    errorRate,
     failureRate: errorRate,
+  };
+}
+
+function buildCandidate(model: ComboModel, sources: TelemetrySources): SpeedCandidate {
+  const provider = resolveProviderId(model.provider);
+  const modelId = resolveTelemetryModelId(model.model, provider);
+  const cb = sources.breakers.find(
+    (breaker) => resolveProviderId(toString(breaker.provider)) === provider
+  );
+  const q = sources.providers.find((entry) => resolveProviderId(entry.provider) === provider);
+  const latency = sources.latencyByModel.get(`${provider}/${modelId}`);
+
+  return {
+    provider: model.provider,
+    model: model.model,
+    circuitBreakerState: toString(cb?.state, "CLOSED") as SpeedCandidate["circuitBreakerState"],
+    ...readSpeedMetrics(latency),
     quotaRemaining:
       q?.quotaUsed != null && q?.quotaTotal
         ? Math.max(0, 100 - (q.quotaUsed / q.quotaTotal) * 100)

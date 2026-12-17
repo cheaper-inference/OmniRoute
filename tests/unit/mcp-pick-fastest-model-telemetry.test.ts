@@ -102,6 +102,15 @@ test("accepts legacy qualified strings and retains the remainder of a namespaced
   assert.equal(result.ranked[0].metrics.avgTtftMs, 100);
 });
 
+test("keeps a foreign namespace in the model ID and rejects an out-of-range success rate", async (t) => {
+  mockApi(t, Response.json({ entries: [{ ...fast, successRate: 1.5 }] }), [
+    { providerId: "kc", model: "vendor/fast" },
+  ]);
+  const result = await pick();
+  assert.equal(result.ranked[0].metrics.avgTtftMs, 100);
+  assert.equal(result.ranked[0].metrics.failureRate, 0);
+});
+
 test("continues with no known speed or reliability telemetry when the API is unavailable", async (t) => {
   mockApi(t, new Response(null, { status: 503 }));
   const result = await pick();
