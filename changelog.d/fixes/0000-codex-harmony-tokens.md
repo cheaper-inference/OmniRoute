@@ -1,1 +1,0 @@
-- **fix(codex):** Literal Harmony control tokens (`<|start|>`, `<|channel|>` and the other five) in message text, tool output, call arguments or instructions of a Codex request are written with fullwidth bars (`<｜start｜>`), because the Codex backend answers `invalid_prompt` to the ASCII form and then to every later turn that repeats it
