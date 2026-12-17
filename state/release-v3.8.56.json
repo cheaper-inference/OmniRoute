@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 421,
-    "ciRuns": 298,
+    "batchSeq": 422,
+    "ciRuns": 299,
     "landedPrs": 695,
     "landedBatches": 273,
     "redBatches": 31,
@@ -108,22 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T10:05:28.326Z",
-      "type": "land-blessed",
-      "batchId": "b374",
-      "prs": [
-        20412,
-        20460,
-        20597,
-        20797,
-        20983,
-        21438
-      ],
-      "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49770737727"
-    },
     {
       "at": "2026-12-16T10:05:33.117Z",
       "type": "landed",
@@ -3146,9 +3130,27 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49946586611"
+    },
+    {
+      "at": "2026-12-17T01:21:01.245Z",
+      "type": "batch-started",
+      "batchId": "b422",
+      "prs": [
+        23111,
+        23135
+      ],
+      "sha": "1280f7fbd92e526f945da4008301104e45f5efd6",
+      "detail": "2 PR(s) on aa5a8bfcbd73; window 10; stacked on b421, compared with e790ea189cd3",
+      "labeledAt": {
+        "23111": "2026-12-17T01:17:22Z",
+        "23135": "2026-12-17T01:19:49Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49949623718"
     }
   ],
-  "updatedAt": "2026-12-17T01:13:23.655Z",
+  "updatedAt": "2026-12-17T01:21:02.841Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3159,5 +3161,42 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T01:13:18.927Z"
+  "lastFullReadAt": "2026-12-17T01:20:29.575Z",
+  "stack": [
+    {
+      "batchId": "b422",
+      "candidateRef": "omni-queue/release-v3.8.56/b422-1280f7fbd92e",
+      "candidateSha": "1280f7fbd92e526f945da4008301104e45f5efd6",
+      "baseSha": "aa5a8bfcbd73e6cb96d7ab94e0d579eb9d633f44",
+      "compareSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+      "treeSha": "30dd01895fcd15042df09bd408582baec17c8469",
+      "prs": [
+        {
+          "n": 23111,
+          "head": "7f005e8a8d2c2c955234d84c166c76635e67a5ee",
+          "title": "fix(electron): keep the window on IPv4 loopback and check IPC senders",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T01:17:22Z"
+        },
+        {
+          "n": 23135,
+          "head": "e5d71c1bd9f1479344fc20276e842900007f49e8",
+          "title": "fix(sse): normalize Mistral chat request fields",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T01:19:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23116,
+          "head": "e05bcbd9c7d7753082192c289d81f21d502876fa",
+          "title": "fix(devin-desktop): tell capped models their per-turn output budget",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-17T01:00:05Z"
+        }
+      ],
+      "startedAt": "2026-12-17T01:20:57.402Z",
+      "status": "testing"
+    }
+  ]
 }
