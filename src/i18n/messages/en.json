@@ -12982,6 +12982,7 @@
     "errorClearSavedProxy": "Failed to clear saved proxy",
     "errorSaveProxy": "Failed to save proxy configuration",
     "errorClearProxy": "Failed to clear proxy configuration",
+    "errorRedactedCredentials": "The saved username and password are hidden. Enter them again to test or save this proxy here.",
     "errorSocks5Hidden": "SOCKS5 is configured but hidden because NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {

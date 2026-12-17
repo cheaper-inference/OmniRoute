@@ -403,6 +403,13 @@ export default function ProxyConfigModal({
           }
         }
 
+        // Only an update of this scope's own proxy can keep a hidden stored secret; a new
+        // proxy would be saved without it.
+        if (!safeExistingProxyId && (isRedactedSecret(username) || isRedactedSecret(password))) {
+          setFormError(t("errorRedactedCredentials"));
+          return;
+        }
+
         if (safeExistingProxyId) {
           const updatePayload: Record<string, unknown> = {
             id: safeExistingProxyId,
@@ -549,6 +556,16 @@ export default function ProxyConfigModal({
           username: String(username || "").trim(),
           password: String(password || "").trim(),
         };
+        // A hidden stored secret ("***") is never sent as the credential: the server
+        // tests with the stored one through the proxy id, or the user types it again.
+        if (isRedactedSecret(username) || isRedactedSecret(password)) {
+          if (!selectedProxyId) {
+            setFormError(t("errorRedactedCredentials"));
+            setTesting(false);
+            return;
+          }
+          testProxyId = selectedProxyId;
+        }
       }
 
       const res = await fetch("/api/settings/proxy/test", {
