@@ -416,6 +416,86 @@ test("load: a malformed landWithdrawalsOverflow is refused, and never saved", as
   await assert.rejects(store.load(BASE), /landWithdrawalsOverflow\[0\]\.sha/);
 });
 
+const PREFLIGHT_ENTRY = Object.freeze({
+  head: "a".repeat(40),
+  since: "2026-11-13T12:00:00.000Z",
+  status: "queued",
+  attempt: 1,
+});
+const PREFLIGHT_STATS = Object.freeze({
+  since: "2026-11-13T12:00:00.000Z",
+  started: 2,
+  green: 1,
+  red: 0,
+  infra: 0,
+  expired: 0,
+  abandoned: 1,
+  falseRed: 0,
+  caught: 0,
+  missed: 0,
+});
+
+test("load: a state without preflight and preflightStats loads (a document of the older code)", async () => {
+  const { gh, store } = setup();
+  gh.contents.set(KEY, { content: JSON.stringify(initialState(BASE)), sha: "s1" });
+  const { state } = await store.load(BASE);
+  assert.equal("preflight" in state, false);
+  assert.equal("preflightStats" in state, false);
+});
+
+test("preflight and preflightStats survive a save and a load", async () => {
+  const { store } = setup();
+  const { state, version } = await store.load(BASE);
+  const next = { ...state, preflight: { 21345: PREFLIGHT_ENTRY }, preflightStats: PREFLIGHT_STATS };
+  const saved = await store.save(BASE, next, version, "preflight");
+  assert.equal(saved.ok, true);
+  const reloaded = (await store.load(BASE)).state;
+  assert.deepEqual(reloaded.preflight, { 21345: PREFLIGHT_ENTRY });
+  assert.deepEqual(reloaded.preflightStats, PREFLIGHT_STATS);
+});
+
+test("load: a malformed preflight or preflightStats is refused with the field named, and never saved", async () => {
+  const cases = [
+    ["a list", { preflight: [PREFLIGHT_ENTRY] }, /\(preflight\)/],
+    ["a key that is no PR number", { preflight: { x: PREFLIGHT_ENTRY } }, /\(preflight\)/],
+    ["an entry that is not an object", { preflight: { 7: "queued" } }, /\(preflight\[7\]\)/],
+    [
+      "a short head",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, head: "abc" } } },
+      /preflight\[7\]\.head/,
+    ],
+    [
+      "no status",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, status: undefined } } },
+      /preflight\[7\]\.status/,
+    ],
+    [
+      "a ref outside the queue prefix",
+      { preflight: { 7: { ...PREFLIGHT_ENTRY, candidateRef: "release/v9.9.9" } } },
+      /preflight\[7\]\.candidateRef/,
+    ],
+    ["stats that are a list", { preflightStats: [] }, /\(preflightStats\)/],
+    [
+      "a negative counter",
+      { preflightStats: { ...PREFLIGHT_STATS, falseRed: -1 } },
+      /preflightStats\.falseRed/,
+    ],
+    [
+      "a counter left out",
+      { preflightStats: { ...PREFLIGHT_STATS, started: undefined } },
+      /preflightStats\.started/,
+    ],
+  ];
+  for (const [what, fields, pattern] of cases) {
+    const { gh, store } = setup();
+    const document = { ...initialState(BASE), ...fields };
+    gh.contents.set(KEY, { content: JSON.stringify(document), sha: "s1" });
+    await assert.rejects(store.load(BASE), pattern, what);
+    await assert.rejects(store.save(BASE, document, null, "bad"), StateError, what);
+    assert.deepEqual(gh.writes, [], what);
+  }
+});
+
 test("the current validator ignores a top-level field it does not know (the rule older code relies on to load landWithdrawalsOverflow)", async () => {
   // The validators of 05b9bd4 and of release/v3.8.54 check known fields only (verified for this
   // field when it was added); this pins that rule for the current one.

@@ -39,30 +39,30 @@ omniroute mcp restart                                 # resets active sse/stream
 
 ## トランスポート
 
-MCP サーバーは、同じ `createMcpServer()` ファクトリに基づく3つのトランスポートを公開します。
+MCP サーバーは、同じ `createMcpServer()` ファクトリを基盤とする 3 つのトランスポートを公開します。
 
-| トランスポート    | 場所                                        | 用途                                                            |
-| :---------------- | :------------------------------------------ | :-------------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE 統合（Claude Desktop、Cursor など）                         |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | イベントストリームを必要とするブラウザ/エージェントクライアント |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | マルチセッション HTTP クライアント（`mcp-session-id` ヘッダー） |
+| トランスポート    | 場所                                            | 使用するタイミング                                                 |
+| :---------------- | :---------------------------------------------- | :----------------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`                 | IDE 統合（Claude Desktop、Cursor など）                            |
+| `sse`             | `POST/GET /api/mcp/sse`（`httpTransport` 経由） | イベントストリームを必要とするブラウザー／エージェントクライアント |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | マルチセッション HTTP クライアント（`mcp-session-id` ヘッダー）    |
 
-アクティブな HTTP トランスポート（`sse` または `streamable-http`）は `mcpTransport` 設定で
-選択されます。トランスポートを切り替えると、もう一方のトランスポートに存在するセッションが閉じられます。
+アクティブな HTTP トランスポート（`sse` または `streamable-http`）は、`mcpTransport` 設定によって選択されます。トランスポートを切り替えると、もう一方のトランスポート上にある既存のセッションが閉じられます。
 
-### リモートアクセス（manage スコープによるバイパス）
+### リモートアクセス（manage スコープのバイパス）
 
-`/api/mcp/*` は LOCAL_ONLY ティア（`src/server/authz/routeGuard.ts`）に属しており、デフォルトでは
-ループバックホスト（`localhost`、`127.0.0.1`、`::1`）からのみアクセスできます。v3.8.2 以降は、
-`manage` スコープを持つキーの `Authorization: Bearer <api-key>` を提示すれば、ループバック以外のクライアントも
-接続できます。トンネル、リバースプロキシ、パブリックホスト名を経由してリモート MCP サーバーに
-到達する唯一の方法です。
+`/api/mcp/*` は LOCAL_ONLY ティア（`src/server/authz/routeGuard.ts`）に含まれています。ルートガードは、ループバックおよび信頼されたプライベート LAN のピアを認識します。その他のクライアントは、設定された `/api/mcp/` バイパスが有効で、`mcp:connect`、`manage`、または `admin` を持つ
+`Authorization: Bearer <api-key>` を提示した場合にトランスポートへアクセスできます。認証済みのダッシュボードセッションでも、このバイパスを満たすことができます。
+
+リモート MCP 専用クライアントの場合は、`mcp:connect` と、そのクライアントが必要とするツールのスコープを付与します。たとえば、`mcp:connect` と `read:health` があれば、接続して
+`omniroute_get_health` を呼び出せます。接続スコープだけでは、ツール操作は認可されません。
+`manage` または `admin` を持たない HTTP/SSE キーについては、`OMNIROUTE_MCP_ENFORCE_SCOPES` にかかわらず、ツールスコープのチェックが必須です。
 
 ```bash
-# manage スコープを付与するには、ダッシュボードの API Keys ページを開いてキーの
-# 「Management Access」を有効にするか、作成時に scopes:["manage"] を POST します。
+# mcp:connect と必要なツールスコープを持つ OmniRoute キーを作成します。
+# manage または admin を持つキーは、リモートルートゲートも通過します。
 
-# その後、リモート MCP クライアントから接続します。
+# 次に、リモート MCP クライアントから接続します。
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -72,24 +72,19 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-manage スコープのないキー（または Bearer がない場合）は `403 LOCAL_ONLY` を返します。兄弟プレフィックス
-`/api/cli-tools/runtime/*` は意図的にバイパスできません。詳しくは
-[Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) を参照してください。
+有効なバイパスを満たせない外部クライアントは、`403 LOCAL_ONLY` を返します。`localOnlyManageScopeBypassEnabled` を無効にするか、`/api/mcp/` プレフィックスを削除すると、管理キーを使用している場合でも、その外部ルートアクセスは無効になります。兄弟プレフィックスである
+`/api/cli-tools/runtime/*` は意図的にバイパスできません。詳しくは、
+[ルートガードのティア — Manage スコープの特例](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)を参照してください。
 
 ### Origin の検証
 
-認証後、`/api/mcp/*` へのすべてのリクエスト（トランスポート、および `status`、`tools`、`audit`、`restart` などの
-管理ルート）は、呼び出し元が API キー、CLI トークン、ダッシュボードセッション、ログインを無効にした
-匿名のループバック接続のいずれであっても、`Origin` ヘッダーの検証を受けます。これは MCP Streamable HTTP 仕様が
-要求する DNS リバインディング対策です。
+認証後、`/api/mcp/*` へのすべてのリクエスト（トランスポートおよび `status`、`tools`、`audit`、`restart` などの管理ルート）では、呼び出し元が API キー、CLI トークン、ダッシュボードセッション、ログインが無効になっている匿名のループバックのいずれであっても、`Origin` ヘッダーが検証されます。これは、MCP Streamable HTTP 仕様で要求される DNS リバインディング対策です。
 
-- **`Origin` ヘッダーなし** → 許可されます。OmniRoute CLI、SDK、IDE クライアントはこれを送信しません。
-- **許可された `Origin`** → 任意のポートの `localhost`、`127.0.0.1`、`[::1]`、または OmniRoute 独自のパブリック Origin: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`、信頼されたリバースプロキシの転送 Origin（`OMNIROUTE_TRUST_PROXY`、ベース URL が設定されていない場合のみ）、あるいは直接接続されたループバック/LAN IP ホスト。`Host` ヘッダーだけでは Origin は決して信頼済みになりません。
-- **その他の `Origin`（`null` を含む）** → JSON-RPC エラーボディとともに `403` を返します: `id: null`、`error.code: -32000`、`error.data.code: "INVALID_ORIGIN"`。有効な CSRF トークンを提示するダッシュボードセッションは、他のダッシュボード書き込みと同様に受け入れられます。
+- **`Origin` ヘッダーなし** → 許可されます。OmniRoute CLI、SDK、IDE クライアントは `Origin` ヘッダーを送信しません。
+- **許可された `Origin`** → 任意のポートの `localhost`、`127.0.0.1`、または `[::1]`、あるいは OmniRoute 自身のパブリックオリジンである `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`、信頼されたリバースプロキシの転送オリジン（`OMNIROUTE_TRUST_PROXY`。ベース URL が設定されていない場合のみ）、または直接接続されたループバック／LAN IP ホストです。`Host` ヘッダーだけでは、オリジンが信頼されることはありません。
+- **その他の `Origin`（`null` を含む）** → JSON-RPC エラーボディとともに `403` が返されます。内容は `id: null`、`error.code: -32000`、`error.data.code: "INVALID_ORIGIN"` です。有効な CSRF トークンを提示するダッシュボードセッションは、他のダッシュボード書き込みと同様に引き続き受け入れられます。
 
-リバースプロキシの背後で提供されるブラウザ MCP クライアントには `OMNIROUTE_PUBLIC_BASE_URL` が必要です。
-その他の Origin に対する許可リストはありません。CORS プリフライト（`OPTIONS`）は Origin の検証対象外ですが、
-続いて送信されるリクエストは検証対象です。
+リバースプロキシの背後で提供されるブラウザー MCP クライアントには、`OMNIROUTE_PUBLIC_BASE_URL` が必要です。他のオリジンに対する許可リストはありません。CORS プリフライト（`OPTIONS`）は Origin のチェック対象外ですが、その後に続くリクエストはチェックされます。
 
 ## IDE 設定
 
@@ -288,26 +283,23 @@ SSE とストリーム可能な HTTP の両トランスポートは、Settings�
 
 ## 認証とスコープ
 
-MCP ツール呼び出しは、呼び出し元からスコープ文字列を読み取ります。このチェックは、相互に独立した 3 つの名前空間のいずれかで行われます。
-あるチェッカーを通過しても、他のチェッカーを通過したことにはなりません。
-ルールについては[3 つのスコープ名前空間](#three-scope-namespaces)を参照してください。
-ツールカタログについては[MCP ツールスコープ](#mcp-tool-scopes)を参照してください。
+MCP ツール呼び出しは、呼び出し元からスコープ文字列を読み取ります。このチェックは、3 つある独立した名前空間のうちの 1 つです。1 つのチェッカーでの合格は、他のチェッカーでの合格を意味しません。ルールについては[3 つのスコープ名前空間](#three-scope-namespaces)を参照してください。ツールカタログについては[MCP ツールスコープ](#mcp-tool-scopes)を参照してください。
 
 ### 3 つのスコープ名前空間
 
-API キーの `manage`、MCP ツールの `read:compression`、`oma_live_…` アクセストークンの `read` は、3 つの異なる権限です。`read` アクセストークンを変更操作用の管理ルートに送信すると、HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.` が返されます。
-そのランク付けを行うのが `scopeSatisfies` です。これは MCP テーブルを参照せず、MCP マッチャーもこれを参照しません。
+API キーの `manage`、MCP ツールの `read:compression`、`oma_live_…` アクセストークンの `read` は、3 つの異なる権限です。`read` アクセストークンを変更用の管理ルートに送信した呼び出し元は、HTTP 403
+`Access token scope 'read' is insufficient; 'write' required.`
+を受け取ります。そのランク付けは `scopeSatisfies` が行います。これは MCP テーブルを参照せず、MCP マッチャーもこのランク付けを参照しません。
 
-| 名前空間           | 認証情報                                                                               | チェッカー       | 通過時に許可される内容                                     |
-| :----------------- | :------------------------------------------------------------------------------------- | :--------------- | :--------------------------------------------------------- |
-| API キー管理       | `api_keys.scopes`                                                                      | `hasManageScope` | その Bearer キーに対する管理 REST                          |
-| API キーの追加権限 | 同じ配列内の、完全一致する 1 つの文字列                                                | 後述のヘルパー   | その 1 つの機能のみ                                        |
-| MCP ツールスコープ | 同じ配列、なければ MCP `_meta`（HTTP/SSE のみ）、それもなければ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`   | 強制適用が有効になっている場合の、そのツール               |
-| アクセストークン   | `oma_live_…`                                                                           | `scopeSatisfies` | そのランクを必要とする、メソッドとパスに対応する管理ルート |
+| 名前空間           | 認証情報                                                                               | チェッカー             | 合格によって許可されるもの                                 |
+| :----------------- | :------------------------------------------------------------------------------------- | :--------------------- | :--------------------------------------------------------- |
+| API キー管理       | `api_keys.scopes`                                                                      | `hasManageScope`       | その Bearer キーによる管理 REST                            |
+| API キー追加       | 同じ配列内の、1 つの完全一致文字列                                                     | 下記で指定するヘルパー | その 1 つの機能のみ                                        |
+| MCP ツールスコープ | 同じ配列、なければ MCP `_meta`（HTTP/SSE のみ）、それもなければ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | 強制適用が有効になった後の、そのツール                     |
+| アクセストークン   | `oma_live_…`                                                                           | `scopeSatisfies`       | そのランクを必要とする、メソッドとパスに対応した管理ルート |
 
 各認証情報の発行については、
-[管理認証](../guides/MANAGEMENT-AUTH.md)を参照してください。
+[管理認証](../guides/MANAGEMENT-AUTH.md)で説明しています。
 
 #### API キーのスコープ
 
@@ -315,165 +307,159 @@ API キーの `manage`、MCP ツールの `read:compression`、`oma_live_…` �
 
 **管理 REST。** `manage` と `admin` は
 `MANAGEMENT_API_KEY_SCOPES`（`src/shared/constants/managementScopes.ts`）のメンバーです。
-`hasManageScope` が、そのキーによる管理ルートへのアクセスを認可します。これらのルートでは `admin` も管理機能を使用できます。ここでの `admin` はアクセストークンのランクではなく、MCP ツールスコープに展開されることもありません。
+そのキーによる管理ルートの認可には `hasManageScope` が使用されます。これらのルートでは `admin` も管理機能を持ちます。ここでの `admin` という語は、アクセストークンのランクではなく、MCP ツールスコープに展開されることもありません。
 
-**追加文字列。** それぞれ完全一致のメンバーシップテストであり、すべて
-`MANAGEMENT_API_KEY_SCOPES` の外部にあります。
+**追加文字列。** それぞれが完全一致のメンバーシップテストであり、いずれも `MANAGEMENT_API_KEY_SCOPES` の外部にあります。
 
-| スコープ                       | 通過時に許可される内容                                                                                                                                                          |
+| スコープ                       | 合格によって許可されるもの                                                                                                                                                      |
 | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mcp:connect`                  | 非ループバックの `/api/mcp/` に対する LOCAL_ONLY 例外のみ（`hasMcpConnectOrManageScope`）。`manage` または `admin` を持つキーも、この例外を通過します。                         |
+| `mcp:connect`                  | 非ループバックの `/api/mcp/` に対する `LOCAL_ONLY` の例外のみ（`hasMcpConnectOrManageScope`）。`manage` または `admin` を持つキーも、この例外を通過します。                     |
 | `self:usage`                   | このキーに対する `GET /api/v1/me/status`（`src/app/api/v1/me/status/route.ts`）。`POST /api/keys` は作成時にこのスコープを追加します（`normalizeSelfServiceScopesForCreate`）。 |
 | `self:account-quota`           | そのステータスのペイロード内にある、上流アカウントのクォータ（`src/lib/usage/apiKeySelfService.ts`）。ステータスルートには引き続き `self:usage` が必要です。                    |
 | `policy:bypass-provider-quota` | このキーによる推論呼び出しで、プロバイダークォータポリシーをスキップします（`src/sse/handlers/chat.ts` の `hasProviderQuotaBypassScope`）。                                     |
 
 #### マッチング
 
-カタログは[MCP ツールスコープ](#mcp-tool-scopes)の下にあるテーブルです。
-`src/shared/constants/mcpScopes.ts` の `MCP_SCOPE_LIST` をそのカタログとして扱わないでください。
-これは元の型付きサブセットです。後から追加されたツールでは、さらに別のスコープ（`read:notion`、`read:skills`、`read:local-corpus` など）がテーブルの横で宣言されています。
+カタログは[MCP ツールスコープ](#mcp-tool-scopes)の下にあるテーブルです。`src/shared/constants/mcpScopes.ts` の `MCP_SCOPE_LIST` をそのカタログとして扱わないでください。これは元の型付きサブセットです。後から追加されたツールは、そのテーブルにある残りのスコープ（`read:notion`、`read:skills`、`read:local-corpus` など）をその横で宣言します。
 
-`open-sse/mcp-server/scopeEnforcement.ts` の `evaluateToolScopes` は、必要なすべてのスコープが、付与されたスコープのいずれかと一致する場合に呼び出しを許可します。
+`open-sse/mcp-server/scopeEnforcement.ts` の `evaluateToolScopes` は、必要なすべてのスコープが、付与されたスコープのいずれかに一致する場合に呼び出しを許可します。
 
-- `*` は、すべての必要なスコープに一致します。
-- `*` で終わる付与済みスコープは、アスタリスクより前のプレフィックスで始まる必要なスコープに一致します。`read:*` は `read:compression` に一致します。
-- それ以外の付与済みスコープは、同一の必要な文字列にのみ一致します。
+- `*` は必要なすべてのスコープに一致します。
+- `*` で終わる付与済みスコープは、星印より前のプレフィックスで始まる必要なスコープに一致します。`read:*` は `read:compression` に一致します。
+- その他の付与済みスコープは、同一の必要な文字列にのみ一致します。
 
-スコープが `["manage"]` のキーは、`read:compression` に対する `scopeMatches` に失敗します。
-同じ呼び出しは、付与された文字列が `admin`、`mcp:connect`、`read`、`write` のいずれか 1 つだけの場合にも失敗します。末尾の `*` 以外に、MCP ツールスコープ間の階層はありません。
+スコープが `["manage"]` のキーは、`read:compression` に対する `scopeMatches` に失敗します。同じ呼び出しは、`admin`、`mcp:connect`、`read`、`write` が付与された文字列としてそれぞれ単独で存在する場合にも失敗します。末尾の `*` を除けば、MCP ツールスコープ間に階層はありません。
 
-`OMNIROUTE_MCP_ENFORCE_SCOPES=true`（デフォルトは
-`false`）でない限り、強制適用は無効です。無効な間は、`evaluateToolScopes` が呼び出しを許可し、カタログをスキップします。有効な場合、HTTP は Bearer キーの `api_keys.scopes` を `authInfo` として使用します（[キーごとの HTTP スコープバインディング](#per-key-http-scope-binding-7895)を参照）。キーのスコープを解決できない場合、付与済みスコープの集合は MCP `_meta` にフォールスルーします（HTTP/SSE 呼び出し元に対してのみ、HTTP 認証コンテキスト内で尊重されます。stdio 呼び出し元の `_meta` は、クライアントが制御しており、呼び出し元ごとのアイデンティティを持たないため無視されます）。それでもなければ `OMNIROUTE_MCP_SCOPES` にフォールスルーします。
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` は、グローバルに強制適用を有効にします（デフォルトは `false`）。また、HTTP/SSE が `authInfo` からキーのスコープを解決し、そのキーが `manage` または `admin` を持たない場合は、ループバック経由のリクエストを含め、強制適用が必須になります。残りのフローでは、グローバルフラグによって `evaluateToolScopes` がカタログをチェックするかどうかが制御されます。HTTP/SSE は、このフラグとは独立して、Bearer キーの `api_keys.scopes` を `authInfo` にバインドします（[キーごとの HTTP スコープバインディング](#per-key-http-scope-binding-7895)を参照）。
+キーのスコープを解決できない場合、付与済みスコープの集合は MCP `_meta` にフォールスルーします（HTTP/SSE の呼び出し元についてのみ、HTTP 認証コンテキスト内で尊重されます。stdio の呼び出し元の `_meta` は、クライアントが制御し、呼び出し元ごとの識別情報を持たないため無視されます）。その後、`OMNIROUTE_MCP_SCOPES` にフォールスルーします。
 
 #### アクセストークンのスコープ
 
-`oma_live_…` トークン（`src/lib/accessTokens/scopes.ts`）には、`read`、`write`、または `admin` が含まれます。`scopeSatisfies` はランクとして機能します。`admin` は `write` と `read` を包含し、`write` は `read` を包含します。未知のスコープは何も包含しません。
+`oma_live_…` トークン（`src/lib/accessTokens/scopes.ts`）は、`read`、`write`、または `admin` を保持します。`scopeSatisfies` はランクです。`admin` は `write` と `read` を包含し、`write` は `read` を包含します。不明なスコープは何も包含しません。
 
 `evaluateAccessTokenAuth`（`src/server/authz/accessTokenAuth.ts`）は、そのランクを `inferRequiredScope`（`src/server/authz/accessScopes.ts`）と比較します。
 
 - `GET`、`HEAD`、`OPTIONS` には `read` が必要です。
 - その他のすべてのメソッドには `write` が必要です。
-- `ADMIN_SCOPE_PREFIXES` 内のパスには、すべてのメソッドで `admin` が必要です。`/api/mcp`
+- `ADMIN_SCOPE_PREFIXES` 内のパスでは、すべてのメソッドで `admin` が必要です。`/api/mcp`
   はこのリストに含まれているため、`write` アクセストークンでは MCP HTTP
   サーフェスを呼び出すことができません。
-- `ADMIN_MUTATION_PREFIXES` 内のパスには、ミューテーションの場合のみ `admin` が必要です。
+- `ADMIN_MUTATION_PREFIXES` 内のパスでは、ミューテーションに限り `admin` が必要です。
 - `ADMIN_MUTATION_EXACT_PATHS`（`/api/settings`、
-  `/api/settings/require-login`）内のパスには、ミューテーションの場合のみ `admin` が必要です。また、対象はその完全一致するパスのみであり、その他の `/api/settings/*` サブルートでは引き続き `write` が必要です。
+  `/api/settings/require-login`）内のパスでは、ミューテーションに限り `admin` が必要です。また、これはその完全一致するパスにのみ適用され、その他の `/api/settings/*` サブルートでは `write` が維持されます。
 
 `PATCH /api/keys/{id}` はミューテーションですが、これらの admin リストには含まれていないため、
-`read` トークンには 403 が返されます。
+`read` トークンは 403 を受け取ります。
 `Access token scope 'read' is insufficient; 'write' required.`
 `write` または `admin` アクセストークンであれば、このルートを利用できます。ダッシュボード JWT、
-ループバック CLI のマシン ID トークン、`manage` または `admin` を持つ API キーは
-別の分岐に進むため、このランクによる制限を受けません。
+ループバック CLI のマシン ID トークン、および `manage` または `admin` を持つ API キーは
+別の分岐に進むため、このランクによる絞り込みは適用されません。
 
-`/api/mcp` に対して `scopeSatisfies` を通過したアクセストークンは、管理ゲートを通過しただけです。ツール呼び出しでは、引き続き API キーのスコープに対して `scopeMatches` が実行されます。アクセストークンのランクは `scopeMatches` への入力にはなりません。
+`/api/mcp` に対して `scopeSatisfies` を通過したアクセストークンは、管理ゲートを通過しただけです。ツール呼び出しでは、引き続き API キーのスコープに対して `scopeMatches` が実行されます。アクセストークンのランクは `scopeMatches` への入力ではありません。
 
 ### MCP ツールのスコープ
 
-スコープの強制は `open-sse/mcp-server/scopeEnforcement.ts` に一元化されています。
+スコープの適用は `open-sse/mcp-server/scopeEnforcement.ts` に集約されています。
 各ツールには特定のスコープが必要です：
 
-| スコープ              | ツール                                                                                                                                                                            |
-| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                 |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                         |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                            |
-| `read:quota`          | `check_quota`                                                                                                                                                                     |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                            |
-| `read:models`         | `list_models_catalog`                                                                                                                                                             |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                     |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                             |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                                |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                       |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                    |
-| `read:cache`          | `cache_stats`                                                                                                                                                                     |
-| `write:cache`         | `cache_flush`                                                                                                                                                                     |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                        |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                 |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                             |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                  |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                            |
-| `read:memory`         | `memory_search`                                                                                                                                                                   |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                      |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                |
-| `write:skills`        | `skills_enable`                                                                                                                                                                   |
-| `execute:skills`      | `skills_execute`                                                                                                                                                                  |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                  |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                           |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                         |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                  |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                    |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                   |
-| `read:obsidian`       | 読み取りツール13個 — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 書き込みツール9個 — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                 |
+| スコープ              | ツール                                                                                                                                                                               |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                    |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                            |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                               |
+| `read:quota`          | `check_quota`                                                                                                                                                                        |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                               |
+| `read:models`         | `list_models_catalog`                                                                                                                                                                |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                        |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                                |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                                   |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                          |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                       |
+| `read:cache`          | `cache_stats`                                                                                                                                                                        |
+| `write:cache`         | `cache_flush`                                                                                                                                                                        |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                           |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                    |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                                |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                     |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                               |
+| `read:memory`         | `memory_search`                                                                                                                                                                      |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                         |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                   |
+| `write:skills`        | `skills_enable`                                                                                                                                                                      |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                     |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                     |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                              |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                            |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                     |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                       |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                   |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                      |
+| `read:obsidian`       | 13 個の読み取りツール — `obsidian_list_vault`、`obsidian_read_note`、`obsidian_search_simple`、`obsidian_search_structured`、`obsidian_get_periodic_note`、`obsidian_sync_status`、… |
+| `write:obsidian`      | 9 個の書き込みツール — `obsidian_write_note`、`obsidian_append_note`、`obsidian_patch_note`、`obsidian_move_note`、`obsidian_delete_note`、`obsidian_sync_trigger`、…                |
+| `read:local-corpus`   | `local_corpus_search`、`local_corpus_read`、`local_corpus_status`                                                                                                                    |
 
 ワイルドカードスコープがサポートされています。`read:*` はすべての読み取りスコープを許可し、`*` は完全なアクセスを許可します。
 
-### `mcp:connect` — 限定的なルート機能 (#7895)
+### `mcp:connect` — 経路機能の限定 (#7895)
 
-非ループバックから HTTP/SSE MCP トランスポート（`/api/mcp/*`）に到達するには、
-`/api/mcp/` の LOCAL_ONLY 例外（`docs/security/ROUTE_GUARD_TIERS.md` を参照）が必要です。歴史的には、
-この例外では完全な `manage`/`admin` スコープの API キーのみが受け入れられていましたが、これは
-MCP との通信だけを必要とする呼び出し元には広すぎました。現在、`src/shared/constants/managementScopes.ts` は
-`MCP_CONNECT_SCOPE = "mcp:connect"` をエクスポートします。これは追加的かつ限定的なスコープであり、
-`SELF_USAGE_SCOPE` と同じ前例に基づくものです。このスコープは `src/server/authz/policies/management.ts` の
-`/api/mcp/` バイパスのみを認可し、他の管理ルートへのアクセスは一切許可しません。また、
-意図的に `MANAGEMENT_API_KEY_SCOPES` の外部に置かれています。`manage`/`admin` を保持するキーは
-引き続き変更なくこの例外を通過します。`mcp:connect` は、リモートから MCP のみを利用する呼び出し元向けの
-より低権限な代替手段であり、`hasMcpConnectOrManageScope()` によってチェックされます。
+HTTP/SSE MCP トランスポート（`/api/mcp/*`）にループバックまたは信頼済み LAN の外部から到達するには、
+`/api/mcp/` の LOCAL_ONLY 例外が必要です（`docs/security/ROUTE_GUARD_TIERS.md` を参照）。従来、
+この例外では完全な `manage`/`admin` スコープの API キーのみが許可されていました。これは MCP との通信だけを
+必要とする呼び出し元にとっては広すぎます。現在、`src/shared/constants/managementScopes.ts` は
+`MCP_CONNECT_SCOPE = "mcp:connect"` をエクスポートします。これは、`SELF_USAGE_SCOPE` と同じ前例に基づく追加の
+限定スコープであり、`src/server/authz/policies/management.ts` における `/api/mcp/` のバイパスのみを
+認可します。その他の管理ルートへのアクセスは一切許可せず、意図的に `MANAGEMENT_API_KEY_SCOPES` の
+対象外としています。`manage`/`admin` を保持するキーは従来どおりこの例外を通過します。`mcp:connect` は
+リモートから MCP のみを利用する呼び出し元向けの、より低い権限の代替手段であり、
+`hasMcpConnectOrManageScope()` によって確認されます。
 
 ### キーごとの HTTP スコープバインディング (#7895)
 
-HTTP/SSE 経由では、`open-sse/mcp-server/httpTransport.ts` が
+HTTP/SSE では、`open-sse/mcp-server/httpTransport.ts` が
 `resolveMcpCallerAuthInfo()`（`open-sse/mcp-server/httpAuthContext.ts`）を介して呼び出し元の実際の
 `api_keys.scopes` を解決し、それを MCP SDK の
-`transport.handleRequest(req, { authInfo })` に渡すようになりました。これにより、各ツール呼び出しに到達する
+`transport.handleRequest(req, { authInfo })` に渡します。これにより、各ツール呼び出しに到達する
 `extra.authInfo.scopes` は Bearer キー自身のスコープを反映します。
-`scopeEnforcement.ts` の `resolveCallerScopeContext()` はすでに `_meta` および
-`OMNIROUTE_MCP_SCOPES` 環境変数のフォールバックより `authInfo` を優先していました。今回の変更は、
-以前 HTTP 経由では入力されていなかった、この最も優先度の高い最初のソースに値を設定するものです。API キーを
-解決できない場合（ヘッダーがない、キーが無効など）、`authInfo` は `undefined` のままとなり、解決処理は
-既存の `meta`/env チェーンに変更なくフォールバックします。stdio には呼び出し元ごとのアイデンティティがなく
+`scopeEnforcement.ts` の `resolveCallerScopeContext()` は、すでに `_meta` および
+`OMNIROUTE_MCP_SCOPES` 環境変数のフォールバックよりも `authInfo` を優先していました。今回の変更は、
+HTTP 経由ではこれまで提供されていなかった、最初かつ最優先のこのソースに値を設定するだけです。API キーを
+解決できない場合（ヘッダーがない、キーが無効など）、`authInfo` は `undefined` のままとなり、既存の
+`meta`/env チェーンに変更なくフォールスルーします。stdio には呼び出し元ごとの ID がないため
 （`mcpCallerIdentity.ts` を参照）、キーごとのバインディングの影響を受けません。stdio は `_meta` の手順を
-スキップし（`_meta` は HTTP 認証コンテキスト内でのみ有効、#15159）、`OMNIROUTE_MCP_SCOPES` 環境キーだけから
-解決します。
+スキップし（`_meta` は HTTP 認証コンテキスト内でのみ考慮されます、#15159）、`OMNIROUTE_MCP_SCOPES`
+環境キーだけから解決します。
 
-**限定スコープの HTTP/SSE 呼び出し元については、
-`OMNIROUTE_MCP_ENFORCE_SCOPES` の値にかかわらず、強制的に有効化されます。**
-`OMNIROUTE_MCP_ENFORCE_SCOPES` のデフォルト値が `false` であることが安全なのは、
-スコープを適用すべき呼び出し元ごとのアイデンティティが存在しないローカル/stdio の単一オペレーター構成に
-限られます。`open-sse/mcp-server/server.ts::withScopeEnforcement()` は、
+**狭いスコープの HTTP/SSE 呼び出し元に対しては、
+`OMNIROUTE_MCP_ENFORCE_SCOPES` の値にかかわらず、強制的に適用されます。**
+`open-sse/mcp-server/server.ts::withScopeEnforcement()` は、
 `resolveCallerScopeContext()` が `source === "authInfo"`（実際のキーごとの HTTP Authorization ヘッダー、
 HTTP/SSE のみ）を解決し、かつそのキーが完全な `manage`/`admin` スコープを保持していない場合に、
 ツールごとのスコープ適用を無条件で有効にします（`scopeEnforcement.ts` の
-`shouldForceScopeEnforcement()`）。これにより、上記で `/api/mcp/` の LOCAL_ONLY 例外のみを認可し、
-それ以外は一切認可しないと説明した狭い `mcp:connect` バイパススコープだけを保持するキーが、
-オペレーターによってリモート/非ループバック MCP アクセスが有効化された際に、
-`OMNIROUTE_MCP_ENFORCE_SCOPES` がデフォルトで `false` であるというだけの理由で、すべての MCP ツールを
-呼び出せてしまう問題を解消します。HTTP 経由の完全な `manage`/`admin` キー、およびすべての
-stdio/ローカル呼び出し元では、既存の `OMNIROUTE_MCP_ENFORCE_SCOPES` によって制御される動作が
-変更なく維持されます。
+`shouldForceScopeEnforcement()`）。これにより、上記で `/api/mcp/` の LOCAL_ONLY 例外以外は何も認可しないものとして
+説明されている、限定された `mcp:connect` バイパススコープだけを保持するキーが、オペレーターによって
+リモートまたは非ループバック MCP アクセスが有効化されていると、単に
+`OMNIROUTE_MCP_ENFORCE_SCOPES` がデフォルトで `false` であるという理由だけで、すべての MCP ツールを
+呼び出せてしまう隙を塞ぎます。HTTP 経由の `manage`/`admin` キー、stdio の呼び出し元、およびキーごとの
+`authInfo` を持たない HTTP フローでは、グローバルフラグの動作が維持されます。ローカルホストであっても、
+限定されたキーのスコープを持つ HTTP 呼び出し元は必須チェックの対象外にはなりません。
 
 ---
 
 ## 環境変数
 
-| 変数                                    | デフォルト                       | 用途                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :-------------------------------------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`         | MCP サーバーが OmniRoute 内部 API を呼び出す際に使用するベース URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `OMNIROUTE_API_KEY`                     | (空)                             | 内部 API 呼び出しに `Authorization: Bearer` として転送される API キー                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false`（`"true"` のみで有効化） | 有効にすると、スコープが不足しているツール呼び出しを拒否し、監査ログに `scope_denied:<reason>` を記録します。さらに、このフラグの値にかかわらず、キーごとの Authorization ヘッダー（`source === "authInfo"`）から解決された HTTP/SSE 呼び出し元で、完全な `manage`/`admin` スコープを持たないものについては、適用が強制されます — たとえば、狭い `mcp:connect` バイパススコープのみを保持するキーなどが該当します。そのため、このデフォルトが安全なのはローカル/stdio の単一オペレーターによるフローに限られ、リモートの非ループバックアクセスには決して適用できません |
-| `OMNIROUTE_MCP_SCOPES`                  | (空)                             | デフォルトで「利用可能」と見なされるスコープのカンマ区切りの許可リスト（呼び出し元が独自のスコープを提供しない場合に使用）                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | （未設定 = 有効）                | `0/false/off/no` に設定すると、登録時の MCP 説明の圧縮を無効にします                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | （未設定 = 有効）                | 上記と同じ切り替えの別名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                          | 内部管理情報の読み取り（health、resilience、combos、quota、usage）に対する中止までの時間                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                          | プロバイダーからの応答を待機するホップ（`route_request`、`web_search`、`web_fetch`）に対する中止までの時間                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `MCP_TOOL_DENY`                         | （未設定 = フィルターなし）      | `tools/list` から除外するツール名のカンマ区切りリスト（ツール数の削減 — 下記参照）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `MCP_TOOL_ALLOW`                        | (未設定 = フィルターなし)        | 排他的に許可するツール名をカンマ区切りで指定（許可リストモード — 下記参照）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `DATA_DIR`                              | `~/.omniroute`                   | ハートビートファイルは `${DATA_DIR}/runtime/mcp-heartbeat.json` に書き込まれます                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 変数                                    | デフォルト                         | 用途                                                                                                                                                                                                                                                                                                   |
+| :-------------------------------------- | :--------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`           | MCP サーバーが OmniRoute 内部 API を呼び出す際に使用するベース URL                                                                                                                                                                                                                                     |
+| `OMNIROUTE_API_KEY`                     | (empty)                            | 内部 API 呼び出しに `Authorization: Bearer` として転送される API キー                                                                                                                                                                                                                                  |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (only `"true"` enables it) | グローバルなツールスコープチェックを有効にします。拒否時には `scope_denied:<reason>` がログに記録されます。`manage`/`admin` を持たない、キーごとの `authInfo` を持つ HTTP/SSE 呼び出し元に対しては、ループバック経由であっても常にチェックが適用されます。その他のフローではこのフラグが使用されます。 |
+| `OMNIROUTE_MCP_SCOPES`                  | (empty)                            | デフォルトで「利用可能」とみなされるスコープのカンマ区切りの許可リスト（呼び出し元が独自のスコープを指定しない場合に使用）                                                                                                                                                                             |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (unset = on)                       | `0/false/off/no` に設定すると、登録時の MCP 説明の圧縮を無効にします                                                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (unset = on)                       | 上記と同じ切り替え機能の別名                                                                                                                                                                                                                                                                           |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                            | 内部管理情報の読み取り（health、resilience、combos、quota、usage）に対する中止までの時間                                                                                                                                                                                                               |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                            | プロバイダーの応答を待機するホップ（`route_request`、`web_search`、`web_fetch`）に対する中止までの時間                                                                                                                                                                                                 |
+| `MCP_TOOL_DENY`                         | (unset = no filter)                | `tools/list` から除外するツール名のカンマ区切りリスト（ツール数の削減 — 以下を参照）                                                                                                                                                                                                                   |
+| `MCP_TOOL_ALLOW`                        | (unset = no filter)                | 排他的に保持するツール名のカンマ区切りリスト（許可リストモード — 以下を参照）                                                                                                                                                                                                                          |
+| `DATA_DIR`                              | `~/.omniroute`                     | `${DATA_DIR}/runtime/mcp-heartbeat.json` にハートビートファイルが書き込まれます                                                                                                                                                                                                                        |
 
 ---
 

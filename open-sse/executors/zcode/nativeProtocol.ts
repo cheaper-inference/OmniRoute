@@ -15,8 +15,10 @@ import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 const CONFIG_URL = "https://zcode.z.ai/api/v1/agent/configs";
 const SOURCE_URL = "https://api.z.ai/api/anthropic/v1/messages";
 const HANDSHAKE_URL = "https://api.z.ai/api/paas/c1f3a7e2/v2/client";
-// Wire version verified against the installed ZCode 0.16.9 agent.
-const VERSION = "0.16.9";
+// The ZCode desktop app version: the bundled agent reports its host app's version, not its own.
+// The wire format was verified against the installed ZCode 0.16.9 and captured against 4.1.2
+// (signing input, proof of work, handshake path and ai-sdk suffix); 4.2.0 is the current pin.
+const VERSION = "4.2.0";
 const configSchema = z.object({
   code: z.literal(0),
   data: z

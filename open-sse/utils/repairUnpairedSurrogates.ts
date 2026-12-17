@@ -13,7 +13,9 @@ function repairString(value: string): string {
   return value.toWellFormed();
 }
 
-function isPlainObject(value: object): boolean {
+function isContainer(value: unknown): value is Record<string, unknown> {
+  if (Array.isArray(value)) return true;
+  if (value === null || typeof value !== "object") return false;
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
@@ -45,37 +47,21 @@ function repairKeys(record: Record<string, unknown>): void {
   }
 }
 
-function walk(value: unknown, seen: WeakSet<object>): void {
-  if (Array.isArray(value)) {
-    if (seen.has(value)) return;
-    seen.add(value);
-    for (let index = 0; index < value.length; index += 1) {
-      const item = value[index];
-      if (typeof item === "string") {
-        const repaired = repairString(item);
-        if (repaired !== item) value[index] = repaired;
-      } else {
-        walk(item, seen);
-      }
-    }
+function repairItem(container: Record<string, unknown>, key: string, seen: WeakSet<object>): void {
+  const item = container[key];
+  if (typeof item !== "string") {
+    walk(item, seen);
     return;
   }
+  const repaired = repairString(item);
+  if (repaired !== item) container[key] = repaired;
+}
 
-  if (value === null || typeof value !== "object") return;
-  if (!isPlainObject(value) || seen.has(value)) return;
+function walk(value: unknown, seen: WeakSet<object>): void {
+  if (!isContainer(value) || seen.has(value)) return;
   seen.add(value);
-
-  const record = value as Record<string, unknown>;
-  repairKeys(record);
-  for (const key of Object.keys(record)) {
-    const item = record[key];
-    if (typeof item === "string") {
-      const repaired = repairString(item);
-      if (repaired !== item) record[key] = repaired;
-    } else {
-      walk(item, seen);
-    }
-  }
+  if (!Array.isArray(value)) repairKeys(value);
+  for (const key of Object.keys(value)) repairItem(value, key, seen);
 }
 
 /** Replace lone surrogates in string values and keys. Buffers and class instances stay. */

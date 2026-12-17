@@ -2,7 +2,6 @@ import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.
 import { estimateTokens } from "../../services/contextManager.ts";
 import {
   applyEstimatorCalibration,
-  getEstimatorCalibrationFactor,
   recordEstimatorCalibrationFromUsage,
 } from "../../services/estimatorCalibration.ts";
 
@@ -34,10 +33,20 @@ export function estimateFinalInputTokenBreakdown(
       : requestBody?.input && typeof requestBody.input === "object"
         ? requestBody.input
         : []);
+  const tools = requestBody?.tools ?? nestedRequest?.tools;
   const breakdown = {
     messages: estimateTokens(messages),
-    tools: Array.isArray(requestBody?.tools) ? estimateTokens(requestBody.tools) : 0,
-    system: estimateTokens(requestBody?.system),
+    tools: Array.isArray(tools) ? estimateTokens(tools) : 0,
+    // Gemini-shaped bodies keep the system prompt in systemInstruction (either spelling, also
+    // under `request` for Cloud Code), so count it next to `system`.
+    system:
+      estimateTokens(requestBody?.system) +
+      estimateTokens(
+        requestBody?.systemInstruction ??
+          requestBody?.system_instruction ??
+          nestedRequest?.systemInstruction ??
+          nestedRequest?.system_instruction
+      ),
     instructions: estimateTokens(requestBody?.instructions),
   };
   return { ...breakdown, total: Object.values(breakdown).reduce((sum, value) => sum + value, 0) };
@@ -76,28 +85,6 @@ export function estimateCalibratedFinalInputTokens(
     : estimateFinalInputTokens(record);
   if (estimated <= 0) return estimated;
   return applyEstimatorCalibration(provider, model, estimated, toolsPresentIn(record));
-}
-
-/**
- * The last-resort gate compares the calibrated estimate with the compaction
- * ceiling, but compressContext measures the raw chars/4 estimate. With a
- * learned factor above 1, a raw body sized to the ceiling still calibrates
- * above it, so the raw compaction target shrinks by the same factor. A factor
- * below 1 never widens the target past the real window.
- */
-export function calibratedCompactionTarget(
-  ceiling: number,
-  requestBody: unknown,
-  provider: string | null | undefined,
-  model: string | null | undefined
-): number {
-  const factor = getEstimatorCalibrationFactor(
-    provider,
-    model,
-    toolsPresentIn(asJsonRecord(requestBody))
-  );
-  if (!Number.isFinite(factor) || factor <= 1) return ceiling;
-  return Math.max(1, Math.floor(ceiling / factor));
 }
 
 /**
