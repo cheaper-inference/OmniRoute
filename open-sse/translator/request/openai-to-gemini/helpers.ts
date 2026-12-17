@@ -255,6 +255,54 @@ export function ensureHistoryDoesNotOpenWithFunctionCall(
   return [{ role: "user", parts: [{ text: "(continuing the conversation)" }] }, ...contents];
 }
 
+// Gemini rejects a literal `$ref` token anywhere in a function response, also inside plain text
+// (Python repr, YAML, unquoted output), not only as a JSON key. Same rewrite as the goose client
+// (`oi-kit-providers/src/openrouter.rs`, `escape_gemini_schema_ref_keys_in_tool_responses`):
+// the token becomes `dollar_ref` and a one-line note tells the model what it stands for. A longer
+// name (`$refs`, `$refresh_token`) stays. Each character may be a `\uXXXX` escape, which JSON
+// text decodes to the same token; a backslash that is itself escaped (odd run) is plain text.
+const SCHEMA_REF_TOKEN = /(?:\$|\\u0024)(?:r|\\u0072)(?:e|\\u0065)(?:f|\\u0066)/g;
+const SAFE_REF_KEY = "dollar_ref";
+
+function continuesIdentifier(text: string, end: number): boolean {
+  const next = /^(?:\\u([0-9a-fA-F]{4})|([^]))/.exec(text.slice(end));
+  const char = next ? (next[1] ? String.fromCharCode(parseInt(next[1], 16)) : next[2]) : "";
+  return /^[A-Za-z0-9_]$/.test(char);
+}
+
+function isEscapedBackslash(text: string, start: number): boolean {
+  if (text[start] !== "\\") return false;
+  let run = 0;
+  while (text[start - 1 - run] === "\\") run++;
+  return run % 2 === 1;
+}
+
+/** First `dollar_ref`, `dollar_ref_2`, ... that the text, raw or with its escapes decoded, lacks. */
+function freeSafeRefKey(text: string): string {
+  const decoded = text.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
+    String.fromCharCode(parseInt(hex, 16))
+  );
+  const taken = new Set(`${text}\n${decoded}`.match(/dollar_ref(?:_\d+)?/g));
+  let key = SAFE_REF_KEY;
+  for (let n = 2; taken.has(key); n++) key = `${SAFE_REF_KEY}_${n}`;
+  return key;
+}
+
+function rewriteSchemaRefTokens(text: string): string {
+  if (!text.includes("$") && !text.includes("\\u")) return text;
+  let count = 0;
+  const key = freeSafeRefKey(text);
+  const rewritten = text.replace(SCHEMA_REF_TOKEN, (token, offset: number) => {
+    if (isEscapedBackslash(text, offset) || continuesIdentifier(text, offset + token.length)) {
+      return token;
+    }
+    count++;
+    return key;
+  });
+  if (count === 0) return text;
+  return `[Gemini compatibility: interpret \`${key}\` as the JSON Schema key formed by \`$\` followed by \`ref\`.]\n${rewritten}`;
+}
+
 /**
  * Recursively sanitize function response objects before forwarding to Gemini.
  * Google Cloud Code / Gemini API parses '$ref' keys inside function_response.response
@@ -262,9 +310,10 @@ export function ensureHistoryDoesNotOpenWithFunctionCall(
  * "The referenced name `...` in function_response.response does not match to a display_name in the function_response.parts."
  * Prefixes all $-prefixed keys with '_' to prevent parser collision. A renamed key never
  * overwrites a key the payload already carries (`$ref` next to an existing `_ref` becomes
- * `__ref`).
+ * `__ref`). A literal `$ref` token inside a string value is rewritten too (see above).
  */
 export function sanitizeFunctionResponseData(val: unknown, depth = 0): unknown {
+  if (typeof val === "string") return rewriteSchemaRefTokens(val);
   if (depth > 20 || !val || typeof val !== "object") return val;
   if (Array.isArray(val)) return val.map((item) => sanitizeFunctionResponseData(item, depth + 1));
   const source = val as Record<string, unknown>;

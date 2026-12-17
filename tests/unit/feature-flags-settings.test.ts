@@ -238,6 +238,17 @@ describe("featureFlagDefinitions", () => {
     );
   });
 
+  it("defines the Antigravity Go TLS transport as a default-off network boolean", () => {
+    const def = FEATURE_FLAG_DEFINITIONS.find(
+      (flag) => flag.key === "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED"
+    );
+    assert.ok(def);
+    assert.equal(def.category, "network");
+    assert.equal(def.type, "boolean");
+    assert.equal(def.defaultValue, "false");
+    assert.equal(def.requiresRestart, true);
+  });
+
   it("defines control-plane proxy direct fallback as a network boolean flag disabled by default", () => {
     const def = FEATURE_FLAG_DEFINITIONS.find(
       (d) => d.key === "OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK"
@@ -534,8 +545,10 @@ describe("resolveFeatureFlag", () => {
     });
 
     it("returns true for '1'", () => {
-      setFeatureFlagOverride("SKILLS_SANDBOX_NETWORK_ENABLED", "1");
-      assert.ok(isFeatureFlagEnabled("SKILLS_SANDBOX_NETWORK_ENABLED"));
+      // SKILLS_SANDBOX_NETWORK_ENABLED is environment-only (its consumers read
+      // process.env), so it can no longer stand in for a DB-backed boolean.
+      setFeatureFlagOverride("COMBO_AUTO_PRUNE_STALE_STEPS", "1");
+      assert.ok(isFeatureFlagEnabled("COMBO_AUTO_PRUNE_STALE_STEPS"));
     });
 
     it("returns true for 'yes'", () => {

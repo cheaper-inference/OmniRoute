@@ -34,6 +34,7 @@ import {
   buildChangedToolNameMap,
   buildHistoricalToolResultContext,
   mergeConsecutiveSameRoleContents,
+  moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
   jsonModeBlockedByFunctionTools,
@@ -682,6 +683,18 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
   // Normalize adjacent same-role messages by concatenating their parts.
   result.contents = mergeConsecutiveSameRoleContents(result.contents, model);
   mergeTrailingTextIntoFunctionResponses(result.contents);
+  // Gemini 4 and Vertex 3.8+ reject a user turn whose last part is not a
+  // functionResponse. The upstream error is the misleading "Requests ending with a
+  // model turn are not supported", even though the turn role is `user`. Tool-result
+  // media (the Read tool on a PDF or a screenshot) is spliced after the
+  // functionResponse above, so a turn such as [functionResponse, inlineData, inlineData]
+  // trips it. Keep the responses last, exactly as the OpenAI→Gemini path builds them
+  // (`[...media, functionResponse]`); plain turns without a response are untouched.
+  result.contents = result.contents.map((content) =>
+    content.role === "user"
+      ? { ...content, parts: moveFunctionResponsesLast(content.parts) }
+      : content
+  );
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);

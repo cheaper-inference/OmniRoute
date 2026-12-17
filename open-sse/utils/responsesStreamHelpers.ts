@@ -129,7 +129,7 @@ export function pushUniqueResponsesOutputItems(target: unknown[], items: readonl
 
 /**
  * #10156 — strip items matched by `isCommentaryItem` (the same predicate used
- * to drop live commentary-phase SSE frames, #6199) from a `response.completed`
+ * to drop live commentary-phase SSE frames, #6199) from a terminal event's
  * output array before it is forwarded or buffered for backfill. Upstreams may
  * echo an already-dropped commentary item back inside a non-empty terminal
  * `output` array; without this, the live stream and the terminal snapshot

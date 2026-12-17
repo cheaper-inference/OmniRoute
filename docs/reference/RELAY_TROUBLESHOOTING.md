@@ -1,16 +1,36 @@
 ---
 title: "Relay Troubleshooting"
-version: 3.8.43
-lastUpdated: 2026-07-11
+version: 3.8.56
+lastUpdated: 2026-12-17
 ---
 
 # Relay Troubleshooting
 
 Relays (Vercel, Deno, Cloudflare) terminate the upstream connection on a
 serverless backend so OmniRoute can egress from a stable region while keeping
-the provider API key server-side. This document covers the two failure modes
-that operators hit in production and the recovery paths OmniRoute ships for
-each.
+the provider API key server-side. This document covers local credential
+verification, direct Cloudflare challenge diagnosis, and recovery paths.
+
+## Check the selected row first
+
+In **Settings → Proxy Pool**, find the endpoint used by your assignment and
+click **Test** (`POST /api/settings/proxy/test` with `proxyId`). When
+`proxyId` is provided, the probe resolves the saved host, type, and
+server-side credential together from the database instead of letting
+caller-supplied fields override the destination.
+
+| Finding                        | Meaning / `authStatus`                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Auth missing or masked         | Empty or redacted (`***`) value — `authStatus: "missing"` before contacting the relay.                                               |
+| Cannot decrypt locally         | Stored `relayAuthEnc` cannot be decrypted with `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` before contacting the relay. |
+| Relay rejected its credential  | Cloudflare Worker rejected the direct, target-free challenge (`x-omniroute-relay-check`) with `401` — `authStatus: "rejected"`.      |
+| Relay accepted its credential  | Cloudflare Worker passed the direct challenge (`204`) — `authStatus: "accepted"` (401/403 came from hosting policy or upstream).     |
+| Unknown origin of a 401 or 403 | No challenge proof returned (e.g. older Worker, Deno, Vercel) — `authStatus: "unknown"`.                                             |
+
+Updated Cloudflare Workers bind the relay secret via the Worker `secret_text`
+binding `OMNIROUTE_RELAY_AUTH` instead of embedding the token inside the
+uploaded script body, and answer a direct target-free `GET` probe carrying
+`x-omniroute-relay-check`.
 
 ## How relay auth is stored
 
