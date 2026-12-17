@@ -5,6 +5,7 @@ import {
   type HttpAttemptSelection,
 } from "../utils/providerHttpAttempts.ts";
 import { HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
@@ -2035,6 +2036,7 @@ export class BaseExecutor {
             });
           }
         }
+        recordDroppedRequestFields(response, strippedFields);
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),
