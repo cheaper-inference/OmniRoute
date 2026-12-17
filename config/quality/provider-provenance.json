@@ -1934,7 +1934,8 @@
     "aigrow",
     "dagon",
     "wavespeed",
-    "mistral-vibe"
+    "mistral-vibe",
+    "deepseek-search"
   ],
   "factsByProvider": {
     "nutrient": {
