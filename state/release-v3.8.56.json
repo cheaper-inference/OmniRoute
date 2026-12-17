@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-17T12:43:59Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-17T12:48:49.436Z",
     "attempts": 0,
     "bisect": null,
@@ -122,7 +122,8 @@
         "author": "dakaribeckerer-art",
         "labeledAt": "2026-12-17T12:29:36Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -209,20 +210,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T16:31:59.046Z",
-      "type": "land-blessed",
-      "batchId": "b398",
-      "prs": [
-        21338,
-        23078,
-        23086,
-        23082
-      ],
-      "sha": "2dd07b14364cf75b6285b8556f045bf35541f342",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49846935572"
-    },
     {
       "at": "2026-12-16T16:32:03.382Z",
       "type": "landed",
@@ -3063,9 +3050,19 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50059687079"
+    },
+    {
+      "at": "2026-12-17T13:12:17.819Z",
+      "type": "checks-green",
+      "batchId": "b445",
+      "prs": [
+        23141
+      ],
+      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
     }
   ],
-  "updatedAt": "2026-12-17T13:07:52.000Z",
+  "updatedAt": "2026-12-17T13:12:38.449Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3204,5 +3201,9 @@
       "startedAt": "2026-12-17T13:07:45.203Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-17T13:12:38.449Z"
+  }
 }
