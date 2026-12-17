@@ -43,6 +43,11 @@ function translatedRepo(badLocales: string[], { padBytes = 0 } = {}) {
   git(root, "init", "-q");
   git(root, "config", "commit.gpgsign", "false");
   const locales = ["aa", "bb", "cc", "dd"];
+  write(
+    root,
+    "config/i18n.json",
+    JSON.stringify({ default: "en", locales: ["en", ...locales].map((code) => ({ code })) })
+  );
   const baseState: State = { sources: { "docs/a.md": { source_hash: "old", locales: {} } } };
   for (const locale of locales) {
     write(root, `docs/i18n/${locale}/docs/a.md`, `${locale} old a\n`);
@@ -207,4 +212,46 @@ test("a translation state larger than 1 MiB is read back from git", () => {
   });
   assert.deepEqual(restored, ["bb"]);
   assert.equal(read(repo.root, "docs/i18n/bb/docs/a.md"), "bb old a\n");
+});
+
+for (const locale of ["..", "", ".", "../docs", "zz"]) {
+  test(`a report naming locale ${JSON.stringify(locale)} deletes nothing and fails clearly`, () => {
+    const repo = translatedRepo(["bb"]);
+    const report = JSON.parse(fs.readFileSync(repo.failuresPath, "utf8"));
+    report.translatedUnits.push({ rel: "docs/a.md", locale });
+    fs.writeFileSync(repo.failuresPath, JSON.stringify(report));
+    const before = fs.readFileSync(repo.failuresPath, "utf8");
+
+    assert.throws(
+      () =>
+        restoreFailingLocales({
+          root: repo.root,
+          failuresPath: repo.failuresPath,
+          passes: repo.passes,
+        }),
+      /refusing locale/
+    );
+    assert.equal(repo.runCount(), 0, "refused before any test run or write");
+    for (const name of ["aa", "bb", "cc", "dd"]) {
+      assert.match(read(repo.root, `docs/i18n/${name}/docs/a.md`) ?? "", /new a/);
+    }
+    assert.equal(fs.readFileSync(repo.failuresPath, "utf8"), before);
+  });
+}
+
+test("every real mirror locale passes the locale check", async () => {
+  const { localeDir, mirrorLocales } =
+    await import("../../scripts/i18n/restore-failing-mirror-locales.mjs");
+  const repoRoot = path.join(import.meta.dirname, "../..");
+  const locales = [...mirrorLocales(repoRoot)];
+  const dirs = fs
+    .readdirSync(path.join(repoRoot, "docs/i18n"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  assert.ok(locales.includes("pt-BR") && locales.includes("zh-CN"));
+  assert.ok(!locales.includes("en"));
+  for (const dir of dirs) assert.ok(locales.includes(dir), `${dir} is a config locale`);
+  for (const locale of locales) {
+    assert.equal(localeDir(repoRoot, locale), path.join(repoRoot, "docs/i18n", locale));
+  }
 });

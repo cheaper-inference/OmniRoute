@@ -62,9 +62,37 @@ function writeJson(file, value) {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+const LOCALE_CODE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/;
+
+/** Mirror locales from config/i18n.json, the translator's own source of truth. */
+export function mirrorLocales(root = ROOT) {
+  const config = readJson(path.join(root, "config/i18n.json"));
+  const excluded = new Set(config.docsExcluded ?? ["en"]);
+  return new Set(config.locales.map((entry) => entry.code).filter((code) => !excluded.has(code)));
+}
+
+/**
+ * The mirror directory of `locale`, or an error. This script deletes that directory, and the
+ * locale comes from a report and a state file a translation run rewrites, so it must be a known
+ * mirror locale, look like a locale code, and resolve strictly inside docs/i18n/.
+ */
+export function localeDir(root, locale, allowed = mirrorLocales(root)) {
+  if (typeof locale !== "string" || !allowed.has(locale) || !LOCALE_CODE.test(locale)) {
+    throw new Error(
+      `refusing locale ${JSON.stringify(locale)}: not a mirror locale of config/i18n.json`
+    );
+  }
+  const mirrorRoot = path.resolve(root, MIRROR_ROOT);
+  const dir = path.resolve(mirrorRoot, locale);
+  if (path.dirname(dir) !== mirrorRoot) {
+    throw new Error(`refusing locale ${JSON.stringify(locale)}: resolves outside ${MIRROR_ROOT}/`);
+  }
+  return dir;
+}
+
 /** Snapshot of one locale: its mirror files on disk and its state records. */
 function snapshotLocale(root, state, locale) {
-  const dir = path.join(root, MIRROR_ROOT, locale);
+  const dir = localeDir(root, locale);
   const files = new Map();
   const walk = (current) => {
     if (!fs.existsSync(current)) return;
@@ -84,7 +112,7 @@ function snapshotLocale(root, state, locale) {
 
 /** Make the locale match `snapshot` exactly: files on disk and state records. */
 function applyLocale(root, state, locale, snapshot) {
-  const dir = path.join(root, MIRROR_ROOT, locale);
+  const dir = localeDir(root, locale);
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [rel, contents] of snapshot.files) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
@@ -99,6 +127,7 @@ function applyLocale(root, state, locale, snapshot) {
 
 /** The locale as it is in the checked-out commit (HEAD). */
 function baseLocale(root, locale) {
+  localeDir(root, locale);
   const files = new Map();
   const listed = git(root, [
     "ls-tree",
@@ -136,6 +165,8 @@ export function restoreFailingLocales({
   const report = readJson(failuresPath);
   const translatedUnits = report.translatedUnits ?? [];
   const locales = [...new Set(translatedUnits.map((unit) => unit.locale))].sort();
+  const allowed = mirrorLocales(root);
+  for (const locale of locales) localeDir(root, locale, allowed);
   if (!locales.length || passes()) return [];
 
   const statePath = path.join(root, STATE_REL);
@@ -225,4 +256,13 @@ function main() {
   }
 }
 
-if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) main();
+if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) {
+  try {
+    main();
+  } catch (error) {
+    console.error(
+      `restore-failing-mirror-locales: ${error instanceof Error ? error.message : String(error)}`
+    );
+    process.exit(1);
+  }
+}
