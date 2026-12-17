@@ -40,6 +40,7 @@ export const SUPPORTED_WIZARD_OAUTH_PROVIDER_IDS = new Set([
   "codex",
   "antigravity",
   "agy",
+  "agy-acp",
   "kimi-coding",
   "github",
   "gitlab-duo",

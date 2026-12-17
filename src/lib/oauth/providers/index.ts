@@ -47,6 +47,7 @@ export const PROVIDERS = {
   codex,
   antigravity,
   agy,
+  "agy-acp": agy,
   qoder,
   qwenwork: createQwenworkProvider("qwenwork"),
   "qwenwork-enterprise": createQwenworkProvider("qwenwork-enterprise"),

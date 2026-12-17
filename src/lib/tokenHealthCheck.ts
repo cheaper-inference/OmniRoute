@@ -19,6 +19,10 @@ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
 import * as tokenRefresh from "@omniroute/open-sse/services/tokenRefresh.ts";
+import {
+  AGY_SIGN_IN_REQUIRED,
+  requiresAgySignIn,
+} from "@omniroute/open-sse/services/agyCliPlatform.ts";
 import { createProviderLimiter } from "@/lib/providerConcurrencyLimiter";
 import { ROTATION_LOCK_GROUP } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
@@ -528,6 +532,7 @@ export async function sweep(): Promise<number> {
       // #11488: web-cookie rows (auth_type 'cookie') were never swept — a dead
       // cookie stayed "active" until a live request failed against it.
       ...(await getProviderConnections({ authType: "cookie" })),
+      ...(await getProviderConnections({ provider: "agy-acp", authType: "none" })),
     ];
 
     if (!connections || connections.length === 0) return 0;
@@ -767,6 +772,30 @@ export async function checkConnection(conn: any) {
       logWarn,
       getConnectionLogLabel,
       logPrefix: LOG_PREFIX,
+    });
+    return;
+  }
+
+  if (conn.provider === "agy-acp") {
+    const stale = requiresAgySignIn(conn);
+    const lastCheck = Date.parse(conn.lastHealthCheckAt ?? "");
+    if (
+      (!stale || conn.errorCode === "agy_acp_cli_signed_out") &&
+      Date.now() - lastCheck < intervalMin * 60_000
+    )
+      return;
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = { lastHealthCheckAt: now };
+    if (stale) {
+      patch.testStatus = "error";
+      patch.lastError = AGY_SIGN_IN_REQUIRED;
+      patch.lastErrorAt = now;
+      patch.errorCode = "agy_acp_cli_signed_out";
+    } else if (!conn.testStatus && conn.providerSpecificData?.agyHome) {
+      patch.testStatus = "active";
+    }
+    await updateProviderConnection(conn.id, patch, {
+      expectedProviderSpecificData: getPsd(conn),
     });
     return;
   }

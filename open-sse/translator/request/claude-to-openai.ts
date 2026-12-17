@@ -13,6 +13,7 @@ import {
 } from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
 import { createToolHistoryError } from "../helpers/toolArguments.ts";
+import { isHermesTransport, visibleAcpContent } from "../helpers/responsesToolHistory.ts";
 
 type JsonRecord = Record<string, unknown>;
 const TOOL_CHOICE_ANY = ["a", "n", "y"].join("");
@@ -164,12 +165,25 @@ function resolveOpenAIServiceTier(tier: unknown, credentials: unknown): string |
   return OPENAI_SERVICE_TIERS.has(mapped) ? mapped : undefined;
 }
 
-// Convert Claude request to OpenAI format
+function isToolRecord(value: unknown): value is JsonRecord {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function wrappedFunction(tool: JsonRecord): JsonRecord | undefined {
+  const fn = tool.function;
+  if (tool.type === "function" && isToolRecord(fn)) return fn;
+}
+
 /** Translate Claude requests and their tool/media history to the OpenAI request format. */
 export function claudeToOpenAIRequest(model, body, stream, credentials: unknown = null) {
-  const routedProvider =
-    credentials && typeof credentials === "object" ? (credentials as JsonRecord)._provider : null;
-  const preserveDocumentUrls = routedProvider === "cheaperinference" || routedProvider === "cinf";
+  const routing =
+    credentials && typeof credentials === "object" ? (credentials as JsonRecord) : null;
+  const routedProvider = routing?._provider ?? (routing?.provider === "agy-acp" ? "agy-acp" : null);
+  const isGoogleAiUltraHermes = isHermesTransport(routedProvider);
+  const acpTranscript = routedProvider === "agy-acp";
+  const clientTools = isGoogleAiUltraHermes || acpTranscript;
+  const preserveDocumentUrls =
+    routedProvider === "cheaperinference" || routedProvider === "cinf" || isGoogleAiUltraHermes;
   // OpenRouter documents `cache_control` on tool objects and on a lone text part. The other
   // preserve providers (DashScope, Xiaomi) keep their existing shape: no change for them here.
   const openRouterMarkers = routedProvider === "openrouter";
@@ -223,19 +237,20 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     };
   }
 
-  // System message
-  if (body.system) {
+  // Flattening system blocks discards the thought flag.
+  const system = acpTranscript ? visibleAcpContent(body.system) : body.system;
+  if (system) {
     // When preserving cache_control for a caching-capable provider, and the client
     // tagged any system block, keep the array-of-blocks shape so the breakpoint
     // survives (DashScope reads cache_control off content blocks). Otherwise fall
     // back to the joined-string form expected by generic OpenAI providers (#2069).
     const systemHasCacheControl =
       preserveCacheControl &&
-      Array.isArray(body.system) &&
-      body.system.some((s) => s && typeof s === "object" && s.cache_control !== undefined);
+      Array.isArray(system) &&
+      system.some((s) => s && typeof s === "object" && s.cache_control !== undefined);
 
     const systemContent = systemHasCacheControl
-      ? body.system.map((s) => {
+      ? system.map((s) => {
           // body.system may be a mixed array — handle string elements (and
           // null/non-object) defensively so we never drop text or throw.
           if (typeof s === "string") return { type: "text", text: stripAnthropicBillingHeader(s) };
@@ -246,12 +261,14 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
           }
           return block;
         })
-      : Array.isArray(body.system)
-        ? body.system
-            .map((s) => stripAnthropicBillingHeader(s.text || ""))
+      : Array.isArray(system)
+        ? system
+            .map((s) =>
+              stripAnthropicBillingHeader(acpTranscript && typeof s === "string" ? s : s?.text)
+            )
             .filter(Boolean)
             .join("\n")
-        : stripAnthropicBillingHeader(body.system);
+        : stripAnthropicBillingHeader(system);
 
     if (systemHasCacheControl || systemContent) {
       result.messages.push({
@@ -293,18 +310,16 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
         msg,
         preserveCacheControl,
         preserveDocumentUrls,
-        keepLoneMarkedPart
+        keepLoneMarkedPart,
+        clientTools,
+        acpTranscript
       );
       if (converted) {
-        // Claude Code hook contexts (SessionStart/PreToolUse) arrive as
-        // role:"system" mid-array — strictly valid for the Anthropic Messages
-        // API, but OpenAI-compatible upstreams reject a system turn after the
-        // first message (HCP-Vision-Latest vLLM: 400 "System message must be
-        // at the beginning."). Demote every system at index > 0 to "user",
-        // keeping the content byte-identical; the index-0 system (the
-        // translator-made one above, or one the client put first) stays.
+        // Client tools accept system hooks in place. Strict Chat targets need user turns instead.
         const demoteMidSystem = (out: JsonRecord) => {
-          if (out.role === "system" && result.messages.length > 0) out.role = "user";
+          if (!clientTools && out.role === "system" && result.messages.length > 0) {
+            out.role = "user";
+          }
         };
         // Array return is tool/user elements only (never role:"system") — a
         // second system here would skip demotion while result.messages is
@@ -320,15 +335,10 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     }
   }
 
-  // #4714 / #4385: re-group every role:"tool" message immediately after the
-  // assistant turn whose tool_calls issued it (dropping genuine orphans), then
-  // fill placeholders for any tool_call left unanswered.
-  result.messages = regroupToolMessages(result.messages);
-
-  // Fix missing tool responses - OpenAI requires every tool_call to have a response.
-  // Runs after regrouping so real results are already adjacent and only a truly
-  // unanswered tool_call receives a "[No response received]" placeholder.
-  fixMissingToolResponses(result.messages);
+  if (!clientTools) {
+    result.messages = regroupToolMessages(result.messages);
+    fixMissingToolResponses(result.messages);
+  }
 
   // GLM-family gateways (Z.AI / Zhipu — fronted by opencode-go / opencode-zen /
   // glm-* targets) reject any payload whose messages array has NO role:"user"
@@ -384,8 +394,8 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
           if (geminiGroundingTarget) return null;
         }
 
-        if (!tool || typeof tool !== "object" || Array.isArray(tool)) return null;
-        const record = tool as JsonRecord;
+        if (!isToolRecord(tool)) return null;
+        const record = wrappedFunction(tool) ?? tool;
         const name = typeof record.name === "string" ? record.name.trim() : "";
         if (!name) return null; // skip tools with empty/invalid name
 
@@ -394,13 +404,14 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
           function: {
             name,
             description: typeof record.description === "string" ? record.description : "", // fix: never null (#276)
-            parameters: normalizeToolSchema(record.input_schema),
+            parameters:
+              record === tool ? normalizeToolSchema(record.input_schema) : record.parameters,
             // Preserve tool-level strict schema enforcement (9router#4172). Only booleans
             // carry over; omitted stays omitted (non-strict on Chat).
             ...chatStrictFrom(record),
           },
-          ...(preserveCacheControl && openRouterMarkers && record.cache_control !== undefined
-            ? { cache_control: record.cache_control }
+          ...(preserveCacheControl && openRouterMarkers && tool.cache_control !== undefined
+            ? { cache_control: tool.cache_control }
             : {}),
         };
       })
@@ -430,6 +441,9 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     lastSystemDirectiveEffort(body.messages) ||
     normalizeOpenAIReasoningEffort(body.output_config?.effort) ||
     "";
+  const directHermesEffort = isGoogleAiUltraHermes
+    ? normalizeOpenAIReasoningEffort(body.reasoning_effort ?? body.reasoning?.effort)
+    : undefined;
   if (outputEffort) {
     result.reasoning_effort = outputEffort;
   } else if (body.thinking?.type === "enabled" && typeof body.thinking.budget_tokens === "number") {
@@ -445,6 +459,12 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     } else {
       result.reasoning_effort = "xhigh";
     }
+  } else if (
+    directHermesEffort &&
+    directHermesEffort !== "none" &&
+    !isAdaptiveEffort(directHermesEffort)
+  ) {
+    result.reasoning_effort = directHermesEffort;
   } else if (
     body.thinking?.type === "disabled" ||
     normalizeOpenAIReasoningEffort(body.reasoning_effort) === "none"
@@ -640,7 +660,9 @@ function convertClaudeMessage(
   msg,
   preserveCacheControl = false,
   preserveDocumentUrls = false,
-  keepLoneMarkedPart = false
+  keepLoneMarkedPart = false,
+  preserveToolResultMedia = false,
+  acpTranscript = false
 ) {
   // Preserve system role for mid-conversation system turns (#6954).
   // Previously any role that wasn't "user" or "tool" was mapped to "assistant",
@@ -673,6 +695,7 @@ function convertClaudeMessage(
     for (const block of msg.content) {
       switch (block.type) {
         case "text": {
+          if (acpTranscript && block.thought === true) break;
           const textPart: JsonRecord = { type: "text", text: block.text };
           // #2069 — carry the client's cache_control breakpoint through to
           // caching-capable OpenAI-format providers (DashScope/alibaba, etc.).
@@ -733,72 +756,109 @@ function convertClaudeMessage(
           });
           break;
 
-        case "tool_result":
-          let resultContent = "";
-          if (typeof block.content === "string") {
-            resultContent = block.content;
-          } else if (Array.isArray(block.content)) {
+        case "tool_result": {
+          let resultContent: string | JsonRecord[] = "";
+          const items = acpTranscript ? visibleAcpContent(block.content) : block.content;
+          if (typeof items === "string") {
+            resultContent = items;
+          } else if (Array.isArray(items)) {
             // Keep text in the tool message; lift any images out as a following user
             // turn (OpenAI `tool` messages can't carry images). Without this, an
             // image-only tool_result is JSON.stringify'd → base64 as text, which
             // causes "input exceeds the context window" errors in OpenAI-protocol
             // upstreams (port of decolua/9router#2123 by alican532).
+            // Google AI Ultra Interactions accepts typed media inside `function_result.result`,
+            // so keep those attachments inline on the tool message when `preserveToolResultMedia` is on.
             const textParts: string[] = [];
+            const inlineToolParts: JsonRecord[] = [];
             let hasImage = false;
             let hasDocument = false;
-            for (const c of block.content) {
+            for (const c of items) {
               if (c.type === "text") {
                 textParts.push(c.text);
+                if (preserveToolResultMedia && typeof c.text === "string" && c.text) {
+                  inlineToolParts.push({ type: "text", text: c.text });
+                }
               } else if (c.type === "image" && c.source?.type === "base64") {
-                parts.push({
+                const imgPart: JsonRecord = {
                   type: "image_url",
                   image_url: {
                     url: `data:${c.source.media_type};base64,${c.source.data}`,
                   },
-                });
+                };
+                if (preserveToolResultMedia) inlineToolParts.push(imgPart);
+                else parts.push(imgPart);
                 hasImage = true;
               } else if (c.type === "image" && c.source?.type === "url" && c.source.url) {
                 // Same lift for a URL source, which the `image` case above already accepts.
                 // No scheme test here, unlike the Gemini side: OpenAI's image_url takes a
                 // `data:` URI too, which is exactly what the base64 branch above emits.
-                parts.push({ type: "image_url", image_url: { url: c.source.url } });
+                const imgPart: JsonRecord = { type: "image_url", image_url: { url: c.source.url } };
+                if (preserveToolResultMedia) inlineToolParts.push(imgPart);
+                else parts.push(imgPart);
                 hasImage = true;
               } else if (c.type === "document") {
                 // Same lift for documents: a `tool` message cannot carry a file part.
                 const documentPart = convertClaudeDocumentBlock(c, false, preserveDocumentUrls);
                 if (documentPart?.type === "text") {
                   textParts.push(documentPart.text as string);
+                  if (
+                    preserveToolResultMedia &&
+                    typeof documentPart.text === "string" &&
+                    documentPart.text
+                  ) {
+                    inlineToolParts.push({ type: "text", text: documentPart.text });
+                  }
                 } else if (documentPart) {
-                  parts.push(documentPart);
+                  if (preserveToolResultMedia) inlineToolParts.push(documentPart);
+                  else parts.push(documentPart);
                   hasDocument = true;
                 }
               }
             }
-            resultContent =
-              textParts.join("\n") ||
-              (hasImage
-                ? "[tool returned an image; see attached]"
-                : hasDocument
-                  ? "[tool returned a document; see attached]"
-                  : JSON.stringify(block.content));
-          } else if (block.content) {
-            resultContent = JSON.stringify(block.content);
+            if (preserveToolResultMedia && (hasImage || hasDocument)) {
+              resultContent = inlineToolParts;
+            } else {
+              resultContent =
+                textParts.join("\n") ||
+                (hasImage
+                  ? "[tool returned an image; see attached]"
+                  : hasDocument
+                    ? "[tool returned a document; see attached]"
+                    : acpTranscript && items.length === textParts.length
+                      ? ""
+                      : JSON.stringify(items));
+            }
+          } else if (items) {
+            resultContent = JSON.stringify(items);
           }
 
           // The OpenAI tool role has no is_error field (strict upstreams reject
           // unknown message fields): keep the failure visible with a marker.
-          if (block.is_error === true) {
-            resultContent = resultContent
-              ? `[tool_error: true]\n${resultContent}`
-              : "[tool_error: true]";
-          }
-
-          toolResults.push({
+          const toolMessage: JsonRecord = {
             role: "tool",
             tool_call_id: block.tool_use_id,
             content: resultContent,
-          });
+          };
+          if (preserveToolResultMedia && parts.length) {
+            toolResults.push({
+              role: "user",
+              content: textOrParts(parts.splice(0), keepLoneMarkedPart),
+            });
+          }
+          if (block.is_error === true) {
+            if (preserveToolResultMedia || Array.isArray(resultContent)) {
+              toolMessage.is_error = true;
+            } else {
+              toolMessage.content = resultContent
+                ? `[tool_error: true]\n${resultContent}`
+                : "[tool_error: true]";
+            }
+          }
+
+          toolResults.push(toolMessage);
           break;
+        }
 
         default:
           if (typeof block?.type === "string" && block.type) omittedTypes.push(block.type);

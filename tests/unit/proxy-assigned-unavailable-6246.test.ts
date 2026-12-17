@@ -20,6 +20,7 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-proxy-6246-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.API_KEY_SECRET = "test-secret";
 
 const core = await import("../../src/lib/db/core.ts");
@@ -170,6 +171,31 @@ test("BLOCKS: a dead COMBO-scoped proxy assignment when the combo name is thread
   );
 });
 
+test("a failed account route cannot send ACP or Hermes directly even with global fail-open", async (t) => {
+  await resetStorage();
+  const previous = process.env.PROXY_FAIL_OPEN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PROXY_FAIL_OPEN;
+    else process.env.PROXY_FAIL_OPEN = previous;
+  });
+  process.env.PROXY_FAIL_OPEN = "true";
+  const id = await makeConnection();
+  const proxy = await proxiesDb.createProxy({
+    name: "Unavailable",
+    type: "http",
+    host: "127.0.0.1",
+    port: 9008,
+  });
+  assert.ok(proxy);
+  await proxiesDb.assignProxyToScope("account", id, proxy.id);
+  await proxiesDb.updateProxy(proxy.id, { status: "inactive" });
+  for (const provider of ["agy-acp", "google-ai-ultra-hermes"]) {
+    await assert.rejects(safeResolveProxy(id, undefined, provider), {
+      code: "PROXY_ASSIGNED_UNAVAILABLE",
+    });
+  }
+});
+
 test("WIRING #13469: safeResolveProxy fails closed end-to-end for a dead combo-scoped pool", async () => {
   await resetStorage();
   const connId = await makeConnection();
@@ -181,6 +207,20 @@ test("WIRING #13469: safeResolveProxy fails closed end-to-end for a dead combo-s
   });
   await proxiesDb.updateProxy(proxy!.id, { status: "inactive" });
   await proxiesDb.assignProxyToScope("combo", "wired-combo", proxy!.id);
+
+  const { resolveAssignedConnectionDecision } =
+    await import("../../open-sse/services/connectionProxyFetch.ts");
+  await assert.rejects(
+    resolveAssignedConnectionDecision(connId, undefined, "agy-acp", {
+      comboName: "wired-combo",
+      sessionKey: "retry-session",
+    }),
+    /assigned proxy is unavailable/i
+  );
+  const other = await resolveAssignedConnectionDecision(connId, undefined, "agy-acp", {
+    comboName: "unrelated",
+  });
+  assert.equal(other.proxy, null);
 
   await assert.rejects(
     () => safeResolveProxy(connId, undefined, "openai", "wired-combo"),

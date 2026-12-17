@@ -367,6 +367,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "video_artifact_url_blocked",
   "video_artifact_url_invalid",
   "vision",
+  "agy_native_orchestrator_unavailable",
   "wreq_unavailable",
   "writes_disabled",
   "zai_stream_error",

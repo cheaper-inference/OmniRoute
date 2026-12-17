@@ -750,6 +750,9 @@ export function normalizeDiscoveredModels(
       id,
       name,
       source: "imported",
+      ...(providerId === "agy-acp" && record.offeredByAccount === true
+        ? { offeredByAccount: true as const }
+        : {}),
       ...(record.visibility === "hide" || record.visibility === "list"
         ? { visibility: record.visibility }
         : {}),
@@ -846,10 +849,16 @@ export async function persistDiscoveredModels(
 export async function persistNonEmptyDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  expectedAgyHome?: string
 ): Promise<SyncedAvailableModel[]> {
   const normalized = prepareDiscoveredModels(providerId, models);
   if (normalized.length === 0) return normalized;
-  await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
+  await replaceSyncedAvailableModelsForConnection(
+    providerId,
+    connectionId,
+    normalized,
+    expectedAgyHome
+  );
   return normalized;
 }

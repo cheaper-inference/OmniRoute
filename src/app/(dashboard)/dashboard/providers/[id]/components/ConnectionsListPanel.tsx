@@ -116,6 +116,10 @@ type ConnectionsListPanelProps = {
   t: any; // ProviderMessageTranslator
 };
 
+function canReauthenticate(conn: ConnectionRowConnection, providerId: string): boolean {
+  return conn.authType === "oauth" || providerId === "agy-acp";
+}
+
 function quotaVisibilityHandler(
   supported: boolean,
   connectionId: string,
@@ -485,7 +489,7 @@ export default function ConnectionsListPanel({
               <ConnectionRow
                 key={conn.id}
                 connection={conn}
-                isOAuth={conn.authType === "oauth"}
+                isOAuth={canReauthenticate(conn, providerId)}
                 isClaude={providerId === "claude"}
                 codexGlobalServiceMode={codexGlobalServiceMode}
                 isFirst={index === 0}
@@ -541,7 +545,7 @@ export default function ConnectionsListPanel({
                   )
                 }
                 onReauth={
-                  conn.authType === "oauth"
+                  canReauthenticate(conn, providerId)
                     ? () => gateConnectionFlow(() => onOpenOAuth(conn))
                     : undefined
                 }
@@ -673,7 +677,7 @@ export default function ConnectionsListPanel({
                   <ConnectionRow
                     key={conn.id}
                     connection={conn}
-                    isOAuth={conn.authType === "oauth"}
+                    isOAuth={canReauthenticate(conn, providerId)}
                     isClaude={providerId === "claude"}
                     codexGlobalServiceMode={codexGlobalServiceMode}
                     isFirst={gi === 0 && index === 0}
@@ -731,7 +735,7 @@ export default function ConnectionsListPanel({
                       )
                     }
                     onReauth={
-                      conn.authType === "oauth"
+                      canReauthenticate(conn, providerId)
                         ? () => gateConnectionFlow(() => onOpenOAuth(conn))
                         : undefined
                     }

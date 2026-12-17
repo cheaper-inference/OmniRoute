@@ -22,6 +22,7 @@ import {
 import { mergeHistoricalToolIdentities } from "./openai-responses/historyToolIdentity.ts";
 import { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 import { coerceToolCallArguments } from "../helpers/toolArguments.ts";
+import { isHermesTransport } from "../helpers/responsesToolHistory.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
 import { stripInvalidSchemaConstructs } from "../helpers/schemaCoercion.ts";
 import {
@@ -573,7 +574,7 @@ export function openaiResponsesToOpenAIRequest(
       continue;
     }
 
-    if (itemType === "function_call_output") {
+    if (itemType === "function_call_output" || itemType === "custom_tool_call_output") {
       // Flush assistant message first if present
       if (currentAssistantMsg) {
         messages.push(currentAssistantMsg);
@@ -588,12 +589,24 @@ export function openaiResponsesToOpenAIRequest(
         pendingToolResults = [];
       }
 
-      // Add tool result immediately
+      const clientTools =
+        credentialRecord._provider === "agy-acp" || isHermesTransport(credentialRecord._provider);
+      let content = toolOutputContentToString(item.output);
+      if (itemType === "custom_tool_call_output" && !(clientTools && item.role === "tool")) {
+        try {
+          const parsed = toRecord(JSON.parse(content));
+          if (typeof parsed.output === "string") content = parsed.output;
+        } catch {
+          // Custom tools may return plain text instead of a JSON wrapper.
+        }
+      }
       const toolCallId = claimToolCallId(item.call_id);
+      const failed = clientTools && (item.is_error === true || item.isError === true);
       messages.push({
         role: "tool",
         tool_call_id: toolCallId,
-        content: toolOutputContentToString(item.output),
+        content,
+        ...(failed && { is_error: true }),
       });
       // #14111: Chat Completions `tool` content is text-only, so a following
       // multimodal user message carries the output's images to vision models.
@@ -645,46 +658,6 @@ export function openaiResponsesToOpenAIRequest(
       });
       currentAssistantMsg.tool_calls = toolCalls;
       pendingCallIds.push(toString(item.call_id));
-      continue;
-    }
-
-    if (itemType === "custom_tool_call_output") {
-      // Result of a custom tool call — translate the same way as function_call_output.
-      if (currentAssistantMsg) {
-        messages.push(currentAssistantMsg);
-        currentAssistantMsg = null;
-      }
-      if (pendingToolResults.length > 0) {
-        for (const toolResult of pendingToolResults) {
-          messages.push(toolResult);
-        }
-        pendingToolResults = [];
-      }
-      // Unwrap JSON-wrapped output {"output":"...","metadata":{...}} → plain string.
-      // #8459: handle content-part arrays that may contain input_image without
-      // stringifying raw base64 as text.
-      const rawOut = toolOutputContentToString(item.output);
-      let toolContent = rawOut;
-      try {
-        const parsed = JSON.parse(rawOut);
-        if (parsed && typeof parsed.output === "string") toolContent = parsed.output;
-      } catch {
-        // Not JSON — keep the raw output as the tool content.
-      }
-      const toolCallId = claimToolCallId(item.call_id);
-      messages.push({
-        role: "tool",
-        tool_call_id: toolCallId,
-        content: toolContent,
-      });
-      const customToolImages = toolOutputImagesToChatParts(
-        item.output,
-        droppedToolImages,
-        toolCallId
-      );
-      if (customToolImages.length > 0) {
-        messages.push({ role: "user", content: customToolImages });
-      }
       continue;
     }
 

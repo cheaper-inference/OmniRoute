@@ -12,6 +12,45 @@ import {
 } from "../../open-sse/utils/cacheControlPolicy.ts";
 
 describe("Cache Control Policy", () => {
+  for (const provider of ["google-ai-ultra-hermes", "gau"]) {
+    test(`${provider} protects Gemini prefixes only when enabled`, () => {
+      const model = `${provider}/gemini-4-neon-high`;
+      assert.equal(providerSupportsCaching(provider, "openai", null, model, "implicit"), true);
+      assert.equal(providerUsesAutomaticPrefixCaching(provider, null, model, "implicit"), true);
+      assert.equal(providerUsesAutomaticPrefixCaching(provider, null, model, "off"), false);
+      assert.equal(
+        providerUsesAutomaticPrefixCaching(provider, null, "claude-opus", "implicit"),
+        false
+      );
+      assert.equal(
+        providerUsesAutomaticPrefixCaching(
+          provider,
+          { supportsPromptCaching: false },
+          model,
+          "implicit"
+        ),
+        false
+      );
+    });
+  }
+
+  test("agy-acp protects stateful ACP transcripts for both Gemini and Claude models unless opted out", () => {
+    for (const model of ["agy-acp/gemini-4-neon-high", "agy-acp/claude-opus-5-5-thinking"]) {
+      assert.equal(providerSupportsCaching("agy-acp", "antigravity", null, model, "off"), true);
+      assert.equal(providerUsesAutomaticPrefixCaching("agy-acp", null, model, "off"), true);
+      assert.equal(providerUsesAutomaticPrefixCaching("agy-acp", null, model, "implicit"), true);
+      assert.equal(
+        providerUsesAutomaticPrefixCaching(
+          "agy-acp",
+          { supportsPromptCaching: false },
+          model,
+          "implicit"
+        ),
+        false
+      );
+    }
+  });
+
   describe("isClaudeCodeClient", () => {
     test("detects claude-code user agent", () => {
       assert.equal(isClaudeCodeClient("claude-code/0.1.0"), true);

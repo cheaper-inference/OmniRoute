@@ -64,6 +64,31 @@ test("[9551] resolveProxyForRequest: context-proxy respects NO_PROXY=*", async (
   );
 });
 
+test("a required account route is scoped to its attempt and never proxies local traffic", async () => {
+  const assigned = { type: "vercel", host: "assigned.invalid", port: 443 };
+  const target = "https://generativelanguage.googleapis.com/v1beta";
+  await withEnv({ NO_PROXY: "googleapis.com", no_proxy: "googleapis.com" }, async () => {
+    await runWithProxyContext(assigned, async () => {
+      assert.equal(resolveProxyForRequest(target).source, "direct");
+      await runWithProxyContext(
+        assigned,
+        async () => {
+          assert.equal(resolveProxyForRequest(target).source, "context");
+          assert.equal(resolveProxyForRequest("http://127.0.0.1").source, "direct");
+          await runWithProxyContext(null, () =>
+            assert.equal(resolveProxyForRequest(target).source, "context")
+          );
+          runWithDirectFetchContext(() =>
+            assert.equal(resolveProxyForRequest(target).source, "direct")
+          );
+        },
+        { accountPinned: true }
+      );
+      assert.equal(resolveProxyForRequest(target).source, "direct");
+    });
+  });
+});
+
 test("direct fetch context overrides an inherited proxy context", async () => {
   await runWithProxyContext({ type: "http", host: "127.0.0.1", port: 7897 }, () =>
     runWithDirectFetchContext(() => {

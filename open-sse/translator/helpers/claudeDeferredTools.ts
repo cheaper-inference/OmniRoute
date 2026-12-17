@@ -62,8 +62,10 @@ export function hoistToolAdditions<T extends JsonRecord>(body: T): T {
 
   const sourceTools = Array.isArray(body.tools) ? (body.tools as JsonRecord[]) : null;
   const names = new Set<string>();
+  // Preserve the exact prefix, including tools already converted to OpenAI form.
   for (const tool of sourceTools ?? []) {
-    if (tool && typeof tool.name === "string") names.add(tool.name);
+    const name = tool?.name ?? (tool?.function as JsonRecord | undefined)?.name;
+    if (typeof name === "string") names.add(name);
   }
   const added: JsonRecord[] = [];
   let changed = false;

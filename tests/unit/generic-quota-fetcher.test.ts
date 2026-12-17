@@ -23,16 +23,28 @@ function usageShape(remainingPercentage: number) {
       "gemini-3-flash": {
         remainingPercentage,
         fractionReported: true,
-        resetAt: "2026-09-01T20:00:00Z",
+        resetAt: "2099-09-01T20:00:00Z",
       },
       gemini_models_weekly: {
         remainingPercentage,
         fractionReported: true,
-        resetAt: "2026-09-07T00:00:00Z",
+        resetAt: "2099-09-07T00:00:00Z",
       },
     },
   };
 }
+
+test("cached Hermes cutoffs use only measured monthly quota before reset", () => {
+  const convert = (monthly: Record<string, unknown>) =>
+    convertUsageToQuotaInfo({ quotas: { monthly } }, { provider: "google-ai-ultra-hermes" });
+  assert.equal(
+    convert({ remainingPercentage: 0, resetAt: new Date(Date.now() - 1).toISOString() }),
+    null
+  );
+  assert.equal(convert({ remainingPercentage: -1 }), null);
+  assert.equal(convert({ unlimited: true }), null);
+  assert.equal(convert({ remainingFraction: 0.125 })?.percentUsed, 0.875);
+});
 
 test("convertUsageToQuotaInfo returns null on null/undefined input", () => {
   assert.equal(convertUsageToQuotaInfo(null), null);
@@ -197,6 +209,30 @@ test("fetchGenericQuota caches a hit inside the 60s window", async () => {
   invalidateGenericQuotaCache("agy", connectionId);
 });
 
+test("an elapsed session bypasses both caches even if weekly quota was lower", async (t) => {
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const calls: boolean[] = [];
+  __setGenericUsageFetcherForTests(async (_conn, options) => {
+    const force = options?.forceRefresh === true;
+    calls.push(force);
+    return {
+      quotas: {
+        gemini_session: {
+          remainingPercentage: force ? 100 : 90,
+          resetAt: new Date(now + (force ? 5000 : 1000)).toISOString(),
+        },
+        gemini_weekly: { remainingPercentage: 20, resetAt: new Date(now + 60_000).toISOString() },
+      },
+    };
+  });
+  const conn = { provider: "agy-acp", id: "reset", requestedModel: "gemini-4-neon" };
+  assert.equal((await fetchGenericQuota(conn.id, conn))?.window5h?.percentUsed, 0.1);
+  t.mock.timers.tick(1_000);
+  assert.equal((await fetchGenericQuota(conn.id, conn))?.window5h?.percentUsed, 0);
+  assert.deepEqual(calls, [false, true]);
+});
+
 test("invalidateGenericQuotaCache makes the next fetch bypass provider-inner usage caches", async () => {
   const connectionId = `agy-invalidate-${Date.now()}`;
   const calls: Array<{ forceRefresh?: boolean }> = [];
@@ -332,6 +368,80 @@ test("convert-null after invalidate keeps forceRefresh until a measurable quota 
   assert.equal(calls[2]?.forceRefresh, true, "convert-null must not drop the force-refresh flag");
   assert.equal(fourth?.percentUsed, 0.9);
   invalidateGenericQuotaCache("agy", connectionId);
+});
+
+test("ACP preflight supplies the selected connection even for a credentials-only snapshot", async () => {
+  const seen: unknown[] = [];
+  __setGenericUsageFetcherForTests(async (connection) => {
+    seen.push(connection.id);
+    return { quotas: { gemini_session: { remainingPercentage: 40 } } };
+  });
+  await fetchGenericQuota("selected", { provider: "agy-acp", connectionId: "selected" });
+  assert.deepEqual(seen, ["selected"]);
+  assert.equal(await fetchGenericQuota("selected", { provider: "agy-acp", id: "other" }), null);
+});
+
+test("a replacement ACP login does not inherit the old preflight balance", async () => {
+  const id = "acp-change-profile";
+  let remainingPercentage = 0;
+  __setGenericUsageFetcherForTests(async () => ({
+    quotas: { gemini_session: { remainingPercentage } },
+  }));
+  const read = (agyHome: string) =>
+    fetchGenericQuota(id, {
+      id,
+      provider: "agy-acp",
+      requestedModel: "gemini-4-neon",
+      providerSpecificData: { agyHome },
+    });
+  assert.equal((await read("aaaabbbb"))?.percentUsed, 1);
+  remainingPercentage = 75;
+  assert.equal((await read("ccccdddd"))?.percentUsed, 0.25);
+});
+
+test("after invalidation a missing family cools down without blocking another family", async () => {
+  const id = "agy-family-miss";
+  const gemini = { provider: "agy", requestedModel: "gemini-4-neon" };
+  const claude = { provider: "agy", requestedModel: "claude-sonnet-4-6" };
+  const calls: boolean[] = [];
+  __setGenericUsageFetcherForTests(async (_conn, options) => {
+    calls.push(options?.forceRefresh === true);
+    return {
+      quotas: {
+        gemini_session: { fractionReported: false },
+        claude_gpt_weekly: { remainingPercentage: 0 },
+      },
+    };
+  });
+  invalidateGenericQuotaCache("agy", id);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.equal((await fetchGenericQuota(id, claude))?.window7d?.percentUsed, 1);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.deepEqual(calls, [true, true]);
+});
+
+test("a failed forced read cools all families, but an older failure cannot cool a new 429", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const id = "agy-failure-stamp";
+  const gemini = { provider: "agy", requestedModel: "gemini-4-neon" };
+  const claude = { provider: "agy", requestedModel: "claude-sonnet-4-6" };
+  let calls = 0;
+  __setGenericUsageFetcherForTests(async () => {
+    calls++;
+    if (calls === 1) invalidateGenericQuotaCache("agy", id);
+    if (calls === 2) return { message: "usage unavailable" };
+    throw new Error("usage unavailable");
+  });
+  invalidateGenericQuotaCache("agy", id);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.equal(await fetchGenericQuota(id, claude), null);
+  assert.equal(calls, 2);
+  t.mock.timers.tick(60_000);
+  assert.equal(await fetchGenericQuota(id, claude), null);
+  assert.equal(await fetchGenericQuota(id, gemini), null);
+  assert.equal(calls, 3);
 });
 
 test("in-flight fetch must not drop a concurrent 429 force-refresh", async () => {

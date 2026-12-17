@@ -48,6 +48,11 @@ import {
   validateChronologicalToolCallIds,
 } from "./openai-to-gemini/toolCallIds.ts";
 import {
+  collectTurnReplies,
+  joinToolTextParts,
+  prepareAcpTurns,
+} from "./openai-to-gemini/turnReplies.ts";
+import {
   type GeminiGenerationConfig,
   isVertexGeminiProvider,
   buildChangedToolNameMap,
@@ -149,19 +154,6 @@ function convertOpenAIToolChoiceToGemini(choice: unknown): GeminiFunctionCalling
   return { mode: "VALIDATED" };
 }
 
-// A tool message content may be an array of text parts. Gemini should see the text itself,
-// not a JSON list of {type, text} objects. Arrays with any other part stay as they are.
-function joinToolTextParts(content: unknown): unknown {
-  if (!Array.isArray(content) || content.length === 0) return content;
-  const texts: string[] = [];
-  for (const part of content) {
-    const record = part as { type?: unknown; text?: unknown } | null;
-    if (record?.type !== "text" || typeof record.text !== "string") return content;
-    texts.push(record.text);
-  }
-  return texts.join("\n");
-}
-
 type CloudCodeEnvelope = {
   project: string;
   model?: string;
@@ -245,6 +237,7 @@ function extractExplicitThinkingLevel(body: Record<string, unknown>, model: stri
 }
 
 type GeminiBaseOptions = {
+  acpTranscript?: boolean;
   // Antigravity/Cloud Code only (#16567): keep a function-declared google_search
   // callable instead of promoting it to native grounding when other callable
   // functions are declared. Plain Gemini (AI Studio / Gemini CLI) keeps the
@@ -481,10 +474,9 @@ function openaiToGeminiBase(
   // functionCall, which Vertex's Claude backend rejects with HTTP 400.
   const rawMessages = body.messages as Array<Record<string, unknown>> | undefined;
   validateChronologicalToolCallIds(rawMessages);
+  const paired = Array.isArray(rawMessages) ? fixToolPairs(rawMessages) : rawMessages;
   const messages =
-    rawMessages && Array.isArray(rawMessages)
-      ? (fixToolPairs(rawMessages) as Array<Record<string, unknown>>)
-      : rawMessages;
+    baseOptions.acpTranscript && paired ? prepareAcpTurns(paired, stripBillingLine) : paired;
   if (messages && Array.isArray(messages)) {
     for (const msg of messages) {
       const toolCalls = msg.tool_calls as Array<Record<string, unknown>> | undefined;
@@ -516,7 +508,10 @@ function openaiToGeminiBase(
       const role = msg.role;
       const content = msg.content;
 
-      if (role === "system" && messages.length > 1) {
+      if (baseOptions.acpTranscript && role === "system" && result.contents.length > 0) {
+        const parts = convertOpenAIContentToParts(content);
+        if (parts.length) result.contents.push({ role, parts });
+      } else if (role === "system" && messages.length > 1) {
         const systemText = extractTextContent(stripBillingLine(content));
         if (systemText) {
           if (!result.systemInstruction) {
@@ -537,7 +532,7 @@ function openaiToGeminiBase(
         const parts: GeminiPart[] = [];
 
         // Thinking/reasoning → thought part with signature
-        if (msg.reasoning_content) {
+        if (msg.reasoning_content && !baseOptions.acpTranscript) {
           parts.push({
             thought: true,
             text: msg.reasoning_content,
@@ -663,16 +658,11 @@ function openaiToGeminiBase(
             result.contents.push({ role: "model", parts });
           }
 
-          // Collect turn-specific tool responses: in standard OpenAI chat format, tool responses
-          // immediately follow the assistant message that requested them.
-          const turnToolResponses: Record<string, unknown> = {};
-          for (let j = msgIndex + 1; j < messages.length; j++) {
-            const later = messages[j];
-            if (later.role === "assistant" || later.role === "user") break;
-            if (later.role === "tool" && later.tool_call_id) {
-              turnToolResponses[later.tool_call_id as string] = joinToolTextParts(later.content);
-            }
-          }
+          const { turnToolResponses, failed, replay } = collectTurnReplies(
+            messages,
+            msgIndex,
+            baseOptions.acpTranscript
+          );
 
           // Build a turn-specific map of tool call IDs to function names from this assistant message's toolCalls.
           // This prevents cross-turn ID collisions where an identical tool_call_id reused in a later turn
@@ -686,7 +676,9 @@ function openaiToGeminiBase(
           }
 
           const resolveToolResponse = (id: string): unknown =>
-            turnToolResponses[id] !== undefined ? turnToolResponses[id] : toolResponses[id];
+            baseOptions.acpTranscript || turnToolResponses.has(id)
+              ? turnToolResponses.get(id)
+              : toolResponses[id];
           const hasToolResponse = (id: string): boolean => resolveToolResponse(id) !== undefined;
 
           // Check if there are actual tool responses in the next messages
@@ -733,12 +725,15 @@ function openaiToGeminiBase(
                     .map((part) => part.text)
                     .join("\n")
                 : resp;
-              nonFunctionResponseParts.push(...media);
-              nativeFunctionResponseParts.push({
+              const slot = replay?.slots.get(fid);
+              (slot ?? nonFunctionResponseParts).push(...media);
+              (slot ?? nativeFunctionResponseParts).push({
                 functionResponse: {
                   ...(toolNameOptions.stripFunctionCallId ? {} : { id: fid }),
                   name: name,
-                  response: { result: sanitizeFunctionResponseData(resultData) },
+                  response: baseOptions.acpTranscript
+                    ? { result: resultData, ...(failed.has(fid) && { isError: true }) }
+                    : { result: sanitizeFunctionResponseData(resultData) },
                 },
               });
             }
@@ -778,6 +773,11 @@ function openaiToGeminiBase(
               }
             }
 
+            if (replay) {
+              result.contents.push(...replay.contents);
+              msgIndex = replay.end;
+              continue;
+            }
             const toolParts = [...nonFunctionResponseParts, ...nativeFunctionResponseParts];
             if (toolParts.length > 0) {
               result.contents.push({ role: "user", parts: toolParts });
@@ -790,26 +790,25 @@ function openaiToGeminiBase(
     }
   }
 
-  // Collapse any consecutive same-role contents Gemini would reject (9router#2191).
-  result.contents = mergeConsecutiveSameRoleContents(result.contents ?? [], model);
-  // A tool-result turn can mix native functionResponse parts with signature-less
-  // text contexts (partial thought-signature resolution on a parallel tool-call
-  // batch). Gemini rejects such a turn unless it ends on a functionResponse: the
-  // same rule the merge above enforces across turns (9router#4802). Claude models served
-  // through Antigravity need the opposite order (tool results first, #17256), which the
-  // merge above already applies, so they are left as merged.
-  const claudeModel = String(model || "")
-    .toLowerCase()
-    .includes("claude");
-  result.contents = result.contents.map((content) => {
-    if (claudeModel || content.role !== "user") return content;
-    if (
-      !content.parts.some((part) => part && typeof part === "object" && "functionResponse" in part)
-    ) {
-      return content;
-    }
-    return { ...content, parts: moveFunctionResponsesLast(content.parts) };
-  });
+  // Only HTTP requires role merging and response placement. ACP groups without sorting.
+  if (!baseOptions.acpTranscript) {
+    result.contents = mergeConsecutiveSameRoleContents(result.contents ?? [], model);
+    // Even unmerged mixed turns need responses last on Gemini (#4802), not Claude (#17256).
+    const claudeModel = String(model || "")
+      .toLowerCase()
+      .includes("claude");
+    result.contents = result.contents.map((content) => {
+      if (claudeModel || content.role !== "user") return content;
+      if (
+        !content.parts.some(
+          (part) => part && typeof part === "object" && "functionResponse" in part
+        )
+      ) {
+        return content;
+      }
+      return { ...content, parts: moveFunctionResponsesLast(content.parts) };
+    });
+  }
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);
@@ -819,7 +818,7 @@ function openaiToGeminiBase(
     result.contents = stripTrailingGeminiModelTurns(result.contents);
   }
   // Signatures must be resolved using client IDs before assigning unique wire IDs (#15312).
-  result.contents = normalizeGeminiToolCallIds(result.contents);
+  if (!baseOptions.acpTranscript) result.contents = normalizeGeminiToolCallIds(result.contents);
 
   // Convert tools
   const bodyTools = filterAllowedTools(
@@ -962,6 +961,7 @@ export function openaiToCloudCodeGeminiRequest(
   options: {
     signatureNamespace?: string | null;
     signaturelessToolCallMode?: "native" | "text" | "context";
+    acpTranscript?: boolean;
     supportsSignatureBypass?: boolean;
   } = {}
 ) {
@@ -976,7 +976,7 @@ export function openaiToCloudCodeGeminiRequest(
       supportsSignatureBypass:
         options.supportsSignatureBypass ?? options.signaturelessToolCallMode !== "context",
     },
-    { keepMixedGoogleSearchCallable: true }
+    { keepMixedGoogleSearchCallable: true, acpTranscript: options.acpTranscript }
   );
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
@@ -1123,40 +1123,21 @@ function getAntigravityClaudeOutputTokens(model: string, body: Record<string, un
   return ceiling;
 }
 
-// OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
-export function openaiToAntigravityRequest(model, body, stream, credentials = null) {
-  const isClaude = model.toLowerCase().includes("claude");
-  // All modern Gemini models (2.5+, 3.x, pro-agent, etc.) use thinking by default
-  // and require thought_signature for multi-turn tool calls.
-  // Safe default: all non-Claude models via Antigravity are thinking Gemini.
-  const modelLower = model.toLowerCase();
-  const isThinkingGemini =
-    !isClaude &&
-    (modelLower.includes("thinking") ||
-      modelLower.includes("gemini-4") ||
-      modelLower.includes("gemini-3") ||
-      modelLower.includes("gemini-2.5") ||
-      modelLower.includes("gemini-pro"));
-  const signatureNamespace =
-    credentials &&
-    typeof credentials === "object" &&
-    typeof (credentials as Record<string, unknown>)._signatureNamespace === "string"
-      ? ((credentials as Record<string, unknown>)._signatureNamespace as string)
-      : null;
-  const allowSignatureBypass =
+function allowsSignatureBypass() {
+  return (
     process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS === "1" ||
-    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS?.toLowerCase() === "true";
-  const cloudCodeRequest = openaiToCloudCodeGeminiRequest(model, body, stream, {
-    signatureNamespace,
-    signaturelessToolCallMode: isThinkingGemini ? "context" : "native",
-    supportsSignatureBypass: isThinkingGemini ? allowSignatureBypass : true,
-  });
+    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS?.toLowerCase() === "true"
+  );
+}
 
+function applyAntigravityOutputLimit(
+  model: string,
+  body: Record<string, unknown>,
+  isClaude: boolean,
+  generation: GeminiGenerationConfig
+) {
   if (isClaude) {
-    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(
-      model,
-      body
-    );
+    generation.maxOutputTokens = getAntigravityClaudeOutputTokens(model, body);
   } else {
     // openaiToGeminiBase capped the budget with the provider-neutral spec. Antigravity serves
     // some models with a higher limit (Gemini 4: 262144 vs 65536), so cap again from the
@@ -1166,8 +1147,73 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
       { provider: "antigravity", model: resolvedModel },
       (body.max_tokens ?? body.max_completion_tokens) as number | undefined
     );
-    if (antigravityCap !== null) cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
+    if (antigravityCap !== null) generation.maxOutputTokens = antigravityCap;
   }
+}
+
+function usesGeminiThinking(model: string, isClaude: boolean) {
+  const modelLower = model.toLowerCase();
+  return (
+    !isClaude &&
+    (modelLower.includes("thinking") ||
+      modelLower.includes("gemini-4") ||
+      modelLower.includes("gemini-3") ||
+      modelLower.includes("gemini-2.5") ||
+      modelLower.includes("gemini-pro"))
+  );
+}
+
+function applyAcpTurnOptions(
+  model: string,
+  body: {
+    output_config?: { effort?: unknown };
+    reasoning_effort?: unknown;
+    reasoning?: { effort?: unknown };
+    generationConfig?: { thinkingConfig?: { thinkingLevel?: unknown } };
+    thinkingConfig?: { thinkingLevel?: unknown };
+    parallel_tool_calls?: unknown;
+  },
+  request: CloudCodeEnvelope["request"]
+) {
+  const level =
+    body.output_config?.effort ??
+    body.reasoning_effort ??
+    body.reasoning?.effort ??
+    body.generationConfig?.thinkingConfig?.thinkingLevel ??
+    body.thinkingConfig?.thinkingLevel ??
+    model.match(/-(none|low|medium|high|xhigh|max)$/i)?.[1];
+  if (typeof level === "string" && /^(none|low|medium|high|xhigh|max)$/i.test(level)) {
+    request.reasoning_effort = level.toLowerCase();
+  }
+  if (typeof body.parallel_tool_calls === "boolean") {
+    request.parallel_tool_calls = body.parallel_tool_calls;
+  }
+}
+
+// OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
+export function openaiToAntigravityRequest(model, body, stream, credentials = null) {
+  const isAcp = credentials?._provider === "agy-acp" || credentials?.provider === "agy-acp";
+  const isClaude = model.toLowerCase().includes("claude");
+  // All modern Gemini models (2.5+, 3.x, pro-agent, etc.) use thinking by default
+  // and require thought_signature for multi-turn tool calls.
+  // Safe default: all non-Claude models via Antigravity are thinking Gemini.
+  const isThinkingGemini = usesGeminiThinking(model, isClaude);
+  const signatureNamespace =
+    credentials &&
+    typeof credentials === "object" &&
+    typeof (credentials as Record<string, unknown>)._signatureNamespace === "string"
+      ? ((credentials as Record<string, unknown>)._signatureNamespace as string)
+      : null;
+  const allowSignatureBypass = allowsSignatureBypass();
+  const cloudCodeRequest = openaiToCloudCodeGeminiRequest(model, body, stream, {
+    signatureNamespace,
+    acpTranscript: isAcp,
+    // ACP replays the call as a transcript record. It never sends Google a signature.
+    signaturelessToolCallMode: !isAcp && isThinkingGemini ? "context" : "native",
+    supportsSignatureBypass: !isAcp && (!isThinkingGemini || allowSignatureBypass),
+  });
+
+  applyAntigravityOutputLimit(model, body, isClaude, cloudCodeRequest.generationConfig);
 
   const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);
 
@@ -1179,7 +1225,9 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
 
   // Claude models on Antigravity use their own native thinking — Gemini's thinkingConfig
   // is not understood by the Cloud Code Claude endpoint and must be stripped.
-  if (isClaude && envelope.request?.generationConfig) {
+  if (isAcp) {
+    applyAcpTurnOptions(model, body, envelope.request);
+  } else if (isClaude && envelope.request?.generationConfig) {
     delete envelope.request.generationConfig.thinkingConfig;
   }
 

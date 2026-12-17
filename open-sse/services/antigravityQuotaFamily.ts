@@ -1,3 +1,5 @@
+import { parseResetTime } from "./usage/quota.ts";
+
 const ANTIGRAVITY_PROVIDER_ID = "antigravity";
 
 export type AntigravityQuotaFamily = "gemini" | "claude" | "argon" | "other";
@@ -18,19 +20,23 @@ function normalizeModelId(model: string | null | undefined): string {
 export function getAntigravityQuotaFamily(
   model: string | null | undefined
 ): AntigravityQuotaFamily {
-  const normalized = normalizeModelId(model).replace(/^(antigravity|agy)\//, "");
+  const normalized = normalizeModelId(model).replace(/^(antigravity|agy|agy-acp)\//, "");
   const slashIndex = normalized.indexOf("/");
   const bare = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 
   // Argon and Carbon draw from the Gemini 4 Argon pool; other gemini-4-* ids (Neon, Hydrogen)
   // use the regular Gemini family (#20832).
-  if (bare.includes("argon") || bare.startsWith("gemini-4-carbon")) {
+  if (isArgonQuotaName(bare)) {
     return "argon";
   }
   if (bare.startsWith("gemini-") || bare.includes("/gemini-") || bare.includes("gemini")) {
     return "gemini";
   }
   return isClaudeFamilyModel(bare) ? "claude" : "other";
+}
+
+export function isArgonQuotaName(name: string): boolean {
+  return /(?:^|[\s_/-])(?:argon|carbon)(?:$|[\s_/-])/i.test(name);
 }
 
 const CLAUDE_FAMILY_PREFIXES = ["claude-", "cloud-", "gpt-oss-"];
@@ -51,7 +57,7 @@ export function getQuotaScopedModelForProvider(
   model: string | null | undefined
 ): string | null {
   if (!model) return null;
-  if (provider !== "antigravity" && provider !== "agy") return model;
+  if (!isAntigravityQuotaProvider(provider)) return model;
   const family = getAntigravityQuotaFamily(model);
   return family === "other" ? model : `family:${family}`;
 }
@@ -60,7 +66,7 @@ export function getQuotaScopeLabelForProvider(
   provider: string | null | undefined,
   model: string | null | undefined
 ): string {
-  if (provider !== "antigravity" && provider !== "agy") return "model";
+  if (!isAntigravityQuotaProvider(provider)) return "model";
   return getAntigravityQuotaFamily(model) === "other" ? "model" : "family";
 }
 
@@ -68,12 +74,12 @@ export function getQuotaFetchScope(
   provider: string | null | undefined,
   model: string | null | undefined
 ): string {
-  if (provider !== "antigravity" && provider !== "agy") return "*";
+  if (!isAntigravityQuotaProvider(provider)) return "*";
   return getQuotaScopedModelForProvider(provider, model) ?? "*";
 }
 
 export function isAntigravityQuotaProvider(provider: string | null | undefined): boolean {
-  return provider === "antigravity" || provider === "agy";
+  return provider === ANTIGRAVITY_PROVIDER_ID || provider === "agy" || provider === "agy-acp";
 }
 
 export function quotaWindowNamesForScope(
@@ -81,12 +87,7 @@ export function quotaWindowNamesForScope(
   scope?: { provider?: string | null; requestedModel?: string | null }
 ): string[] {
   if (!scope?.requestedModel || !isAntigravityQuotaProvider(scope.provider)) return names;
-  const scoped = selectAntigravityQuotaWindowNames(names, scope.requestedModel);
-  if (scoped.length > 0) return scoped;
-  // Argon has its own pool: a window set with neither Argon nor Gemini buckets says nothing
-  // about it, so scan none (fail open). Gemini and Claude keep the shipped all-windows fallback.
-  if (getAntigravityQuotaFamily(scope.requestedModel) === "argon") return [];
-  return names;
+  return selectAntigravityQuotaWindowNames(names, scope.requestedModel);
 }
 
 /**
@@ -103,31 +104,74 @@ export function finitePercentUsed(raw: unknown): number | null {
   return null;
 }
 
-/** Min remaining % across scoped windows, or 100 when an Antigravity family scope matched none. */
+export function hasMeasuredWindows(provider: string | null | undefined): boolean {
+  return isAntigravityQuotaProvider(provider) || provider === "google-ai-ultra-hermes";
+}
+
+function remainingFromBalance(quota: Record<string, unknown>): number | null {
+  if (quota.remainingPercentage != null) {
+    const percent = finitePercentUsed(quota.remainingPercentage);
+    return percent !== null && percent >= 0 && percent <= 100 ? percent : null;
+  }
+  if (quota.remainingFraction != null) {
+    const fraction = finitePercentUsed(quota.remainingFraction);
+    return fraction !== null && fraction >= 0 && fraction <= 1 ? fraction * 100 : null;
+  }
+  if (quota.unlimited === true) return null;
+  const used = finitePercentUsed(quota.used);
+  const total = finitePercentUsed(quota.total);
+  if (total === null || total <= 0 || used === null || used < 0 || used > total) return null;
+  return ((total - used) / total) * 100;
+}
+
+/** Legacy no-reset snapshots marked even measured balances as unlimited. */
+export function antigravityRemainingPercentage(
+  quota: Record<string, unknown>,
+  now = Date.now()
+): number | null {
+  if (quota.quotaSource === "localUsageHistory" || quota.fractionReported === false) return null;
+  if (typeof quota.retainedUntil === "number" && !(quota.retainedUntil > now)) return null;
+  if (quota.unlimited === true && quota.resetAt) return null;
+  const reset = parseResetTime(quota.resetAt);
+  if (reset && Date.parse(reset) <= now) return null;
+  return remainingFromBalance(quota);
+}
+
+function isCurrentAntigravityWindow(percentUsed: number, resetAt: unknown, now: number): boolean {
+  if (percentUsed < 0 || percentUsed > 1) return false;
+  if (typeof resetAt === "string" && Date.parse(resetAt) <= now) return false;
+  return true;
+}
+
+/** No usable reading is unknown, not a full account. */
 export function remainingPercentFromQuotaWindows(
   rawWindows: Record<string, unknown>,
   scope?: { provider?: string | null; requestedModel?: string | null }
 ): number | null {
-  const names = Object.keys(rawWindows);
-  const namesToScan = quotaWindowNamesForScope(names, scope);
-  let minRemaining: number | null = null;
-  for (const name of namesToScan) {
-    const windowInfo = rawWindows[name];
+  const usable = new Map<string, number>();
+  const now = Date.now();
+  for (const [name, windowInfo] of Object.entries(rawWindows)) {
     if (!windowInfo || typeof windowInfo !== "object") continue;
-    const percentUsed = finitePercentUsed((windowInfo as Record<string, unknown>).percentUsed);
+    const { percentUsed: raw, resetAt } = windowInfo as Record<string, unknown>;
+    const percentUsed = finitePercentUsed(raw);
     if (percentUsed === null) continue;
-    const remaining = Math.max(0, Math.min(100, (1 - percentUsed) * 100));
+    if (isAntigravityQuotaProvider(scope?.provider)) {
+      if (!isCurrentAntigravityWindow(percentUsed, resetAt, now)) continue;
+    }
+    usable.set(name, percentUsed);
+  }
+  let minRemaining: number | null = null;
+  for (const name of quotaWindowNamesForScope([...usable.keys()], scope)) {
+    const remaining = Math.max(0, Math.min(100, (1 - usable.get(name)!) * 100));
     minRemaining = minRemaining === null ? remaining : Math.min(minRemaining, remaining);
   }
-  if (minRemaining !== null) return minRemaining;
-  if (scope?.requestedModel && namesToScan !== names) return 100;
-  return null;
+  return minRemaining;
 }
 
 const FAMILY_AGGREGATE_WINDOWS: Record<AntigravityQuotaFamily, string[]> = {
   gemini: ["gemini_session", "gemini_weekly"],
   claude: ["claude_gpt_session", "claude_gpt_weekly"],
-  argon: ["gemini_4_argon_weekly", "argon_weekly"],
+  argon: ["gemini_4_argon_session", "gemini_4_argon_weekly", "argon_weekly"],
   other: [],
 };
 
@@ -154,20 +198,20 @@ export function selectAntigravityQuotaWindowNames(
 ): string[] {
   if (!requestedModel) return quotaNames;
   const requestedFamily = getAntigravityQuotaFamily(requestedModel);
-  const cleanRequestedModel = requestedModel.replace(/^(antigravity|agy)\//, "");
+  const cleanRequestedModel = requestedModel.replace(/^(antigravity|agy|agy-acp)\//, "");
   const bareModel = cleanRequestedModel.includes("/")
     ? cleanRequestedModel.slice(cleanRequestedModel.lastIndexOf("/") + 1)
     : cleanRequestedModel;
 
   if (requestedFamily === "other") {
     return quotaNames.filter((windowName) => {
-      const bare = windowName.replace(/^(antigravity|agy)\//, "");
+      const bare = windowName.replace(/^(antigravity|agy|agy-acp)\//, "");
       return bare === bareModel || bare === cleanRequestedModel;
     });
   }
 
   let exactWindows = quotaNames.filter((windowName) => {
-    const bare = windowName.replace(/^(antigravity|agy)\//, "");
+    const bare = windowName.replace(/^(antigravity|agy|agy-acp)\//, "");
     return bare === bareModel;
   });
 
@@ -181,7 +225,7 @@ export function selectAntigravityQuotaWindowNames(
     if (flashMatch) {
       const technicalTieredModel = `${flashMatch[1]}-tiered`;
       exactWindows = quotaNames.filter((windowName) => {
-        const bare = windowName.replace(/^(antigravity|agy)\//, "");
+        const bare = windowName.replace(/^(antigravity|agy|agy-acp)\//, "");
         return bare === technicalTieredModel;
       });
     }
@@ -194,9 +238,16 @@ export function selectAntigravityQuotaWindowNames(
   );
   const scoped = [...exactWindows, ...aggregateWindows];
   if (scoped.length > 0) return scoped;
-  if (requestedFamily === "argon") return argonFallbackWindowNames(quotaNames);
+  return antigravityFamilyWindowNames(quotaNames, requestedFamily);
+}
 
-  return quotaNames.filter(
-    (windowName) => getAntigravityQuotaFamily(windowName) === requestedFamily
-  );
+/** Family-wide fetches are cached and reused by sibling models. Narrow to exact ids at dispatch. */
+export function antigravityFamilyWindowNames(
+  quotaNames: string[],
+  family: AntigravityQuotaFamily
+): string[] {
+  const matching = quotaNames.filter((name) => getAntigravityQuotaFamily(name) === family);
+  return matching.length === 0 && family === "argon"
+    ? argonFallbackWindowNames(quotaNames)
+    : matching;
 }

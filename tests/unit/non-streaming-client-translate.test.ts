@@ -5,13 +5,14 @@ import {
   translateNonStreamingClientResponse,
   type NonStreamingClientTranslateInput,
 } from "../../open-sse/handlers/chatCore/nonStreamingClientTranslate.ts";
+import { translateNonStreamingResponse } from "../../open-sse/handlers/responseTranslator.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import {
   buildAssistantMessageCacheKey,
   clearReasoningCacheAll,
   lookupReasoning,
 } from "../../open-sse/services/reasoningCache.ts";
-import { invalidateBufferTokensCache } from "../../open-sse/utils/usageTracking.ts";
+import { invalidateBufferTokensCache, type UsageLike } from "../../open-sse/utils/usageTracking.ts";
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
@@ -54,6 +55,92 @@ test("basic translate: same-format passthrough returns responseBody", () => {
   const result = translateNonStreamingClientResponse(input);
   assert.equal(result.response.choices[0].message.content, "Hello!");
   assert.ok(result.responseForMemoryExtraction);
+});
+
+test("Hermes omits impossible cache hits on the Claude wire and keeps the provider receipt", () => {
+  const input = baseInput({
+    provider: "google-ai-ultra-hermes",
+    model: "gemini-4-neon",
+    clientResponseFormat: "claude",
+    sourceFormat: "claude",
+  });
+  const receipt = {
+    prompt_tokens: 100,
+    completion_tokens: 5,
+    prompt_tokens_details: { cached_tokens: 110 },
+  };
+  input.responseBody.usage = receipt;
+  const { response } = translateNonStreamingClientResponse(input);
+  const usage = response.usage as UsageLike;
+  assert.equal(usage.input_tokens, 100);
+  assert.equal(usage.cache_read_input_tokens, undefined);
+  assert.equal(usage.usage_evidence?.cacheRead.source, "unknown");
+  assert.equal(usage.usage_evidence?.output.source, "reported");
+  assert.equal(usage.cache_evidence, undefined);
+  assert.equal(receipt.prompt_tokens_details.cached_tokens, 110);
+});
+
+for (const [write, included, fresh] of [
+  [1911, undefined, 3089],
+  [1911, false, 5000],
+  [0, undefined, 5000],
+] as const) {
+  test(`Hermes buffered Claude usage: write=${write}, included=${included ?? "default"}`, () => {
+    const input = baseInput({
+      provider: "google-ai-ultra-hermes",
+      clientResponseFormat: FORMATS.CLAUDE,
+      sourceFormat: FORMATS.CLAUDE,
+    });
+    const receipt = {
+      prompt_tokens: 5000,
+      completion_tokens: 100,
+      prompt_tokens_details: {
+        cached_tokens: 0,
+        cache_creation_input_tokens: write,
+        cache_creation_in_prompt: included,
+      },
+    };
+    input.responseBody.usage = receipt;
+    const { response } = translateNonStreamingClientResponse(input);
+    const usage = response.usage as UsageLike;
+    assert.equal(usage.input_tokens, fresh);
+    assert.equal(usage.cache_creation_input_tokens, write);
+    assert.equal(usage.usage_evidence?.cacheCreation.source, "reported");
+    assert.equal(usage.cache_read_input_tokens, 0);
+    assert.equal(usage.output_tokens, 100);
+    assert.equal(receipt.prompt_tokens, 5000);
+    assert.equal(receipt.prompt_tokens_details.cache_creation_input_tokens, write);
+  });
+}
+
+test("Hermes thought tokens do not prove the buffered Claude output count", () => {
+  const input = baseInput({
+    provider: "google-ai-ultra-hermes",
+    model: "gemini-4-neon",
+    clientResponseFormat: FORMATS.CLAUDE,
+    sourceFormat: FORMATS.CLAUDE,
+  });
+  input.responseBody.usage = {
+    prompt_tokens: 100,
+    prompt_tokens_details: { cache_creation_input_tokens: 0 },
+    completion_tokens: 5,
+    completion_tokens_details: { reasoning_tokens: 5 },
+    usage_evidence: {
+      input: { source: "reported" },
+      output: { source: "unknown" },
+      cacheRead: { source: "unknown" },
+      cacheCreation: { source: "unknown" },
+    },
+  };
+  const native = translateNonStreamingResponse(input.responseBody, FORMATS.OPENAI, FORMATS.CLAUDE);
+  assert.deepEqual(native.usage, { input_tokens: 100, output_tokens: 5 });
+  const { response } = translateNonStreamingClientResponse(input);
+  const usage = response.usage as UsageLike;
+  assert.equal(usage.output_tokens, 5);
+  assert.equal(usage.usage_evidence?.output.source, "unknown");
+  assert.equal(usage.usage_evidence?.input.source, "reported");
+  assert.equal(usage.cache_creation_input_tokens, undefined);
+  assert.equal(usage.usage_evidence?.cacheCreation.source, "unknown");
 });
 
 test("translate from claude to openai format", () => {

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const notifications = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/store/notificationStore", () => ({ useNotificationStore: () => notifications }));
-const { useModelVisionOverrides } =
+const { notifyVisionChange, useModelVisionOverrides } =
   await import("@/app/(dashboard)/dashboard/providers/[id]/hooks/useModelVisionOverrides");
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const t = (key: string) => key;
@@ -69,6 +69,112 @@ it("does not let the initial GET overwrite a confirmed write on the same provide
   expect(JSON.parse(el.querySelector("output")!.textContent!).values).toEqual({
     "same-model": true,
   });
+});
+
+it("merges other models without undoing a confirmed choice on a stale refresh", async () => {
+  let saved = false;
+  globalThis.fetch = vi.fn(async (_url, init) => {
+    if (init?.method === "PUT") {
+      saved = true;
+      return Response.json({});
+    }
+    return Response.json({
+      models: [
+        { id: "same-model", supportsVision: false },
+        { id: "other-model", supportsVision: saved },
+      ],
+    });
+  });
+  const el = document.createElement("div");
+  const root = createRoot(el);
+  mounted.push({ root, el });
+  await act(async () => root.render(<Harness provider="agy-acp" />));
+  await act(async () => el.querySelector("button")!.click());
+  expect(JSON.parse(el.querySelector("output")!.textContent!).values).toEqual({
+    "same-model": true,
+    "other-model": true,
+  });
+});
+
+for (const mode of ["reset", "clear all"] as const) {
+  it(`keeps a confirmed ${mode} when another model's save fetches an older list`, async () => {
+    globalThis.fetch = vi.fn(async (_url, init) =>
+      init?.method === "PUT" ? Response.json({}) : read(true)
+    );
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    mounted.push({ root, el });
+    const values = () => JSON.parse(el.querySelector("output")!.textContent!).values;
+    await act(async () => root.render(<Harness provider="A" />));
+    expect(values()).toEqual({ "same-model": true });
+    const change = mode === "reset" ? { modelId: "same-model", value: null } : null;
+    act(() => notifyVisionChange("A", change));
+    expect(values()).toEqual({});
+    await act(async () => el.querySelectorAll("button")[1].click());
+    expect(values()).toEqual({ "other-model": true });
+    await act(async () => root.render(<Harness provider="B" />));
+    expect(values()).toEqual({ "same-model": true });
+  });
+}
+
+it("applies a reset during the initial read without dropping unrelated overrides", async () => {
+  let release = () => {};
+  globalThis.fetch = vi.fn(async () => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return Response.json({
+      models: [
+        { id: "same-model", supportsVision: true },
+        { id: "other-model", supportsVision: false },
+      ],
+    });
+  });
+  const el = document.createElement("div");
+  const root = createRoot(el);
+  mounted.push({ root, el });
+  act(() => root.render(<Harness provider="A" />));
+  act(() => notifyVisionChange("A", { modelId: "same-model", value: null }));
+  await act(async () => release());
+  expect(JSON.parse(el.querySelector("output")!.textContent!).values).toEqual({
+    "other-model": false,
+  });
+});
+
+it("keeps an external reset ahead of a pending refresh and isolates providers", async () => {
+  let release = () => {};
+  let reads = 0;
+  globalThis.fetch = vi.fn(async (_url, init) => {
+    if (init?.method === "PUT") return Response.json({});
+    if (++reads === 2) {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    }
+    return Response.json({
+      models: [
+        { id: "same-model", supportsVision: true },
+        { id: "other-model", supportsVision: false },
+      ],
+    });
+  });
+  const el = document.createElement("div");
+  const root = createRoot(el);
+  mounted.push({ root, el });
+  const state = () => JSON.parse(el.querySelector("output")!.textContent!);
+  await act(async () => root.render(<Harness provider="A" />));
+  await act(async () => el.querySelector("button")!.click());
+  try {
+    act(() => notifyVisionChange("B", null));
+    expect(state().values).toEqual({ "same-model": true, "other-model": false });
+    act(() => notifyVisionChange("A", { modelId: "same-model", value: null }));
+    expect(state().saving).toBe("same-model");
+    expect(state().values).toEqual({ "other-model": false });
+  } finally {
+    await act(async () => release());
+  }
+  expect(state()).toEqual({ values: { "other-model": false }, saving: null });
+  expect(reads).toBe(2);
 });
 
 for (const stage of ["PUT", "GET"] as const) {

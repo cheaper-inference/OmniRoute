@@ -139,6 +139,22 @@ test("routes the quota fetch through the assigned connection proxy", async () =>
   assert.equal(observedInContext, true);
 });
 
+test("explicit direct quota traffic is isolated from an outer account proxy", async () => {
+  const { runWithProxyContext, isDirectFetchContext } =
+    await import("../../open-sse/utils/proxyFetch.ts");
+  const seen: boolean[] = [];
+  await runWithProxyContext(ASSIGNED_PROXY, () =>
+    fetchWithConnectionProxy("direct", QUOTA_URL, undefined, {
+      resolveProxyForConnection: async () => ({ proxy: null, directBy: "connection-disabled" }),
+      fetchFn: async () => {
+        seen.push(isDirectFetchContext());
+        return quotaResponse();
+      },
+    })
+  );
+  assert.deepEqual(seen, [true]);
+});
+
 test("runs directly when the connection has no proxy assigned", async () => {
   let observedInContext: boolean | null = null;
   const fetchFn = async (): Promise<Response> => {

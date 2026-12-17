@@ -17,6 +17,7 @@ import {
   formatQuotaLabel,
   getBarColor,
   getQuotaRemainingPercentage,
+  displayQuotaPercent,
   getQuotaVisibilityKey,
   shouldShowQuotaUsageCount,
 } from "../utils";
@@ -188,7 +189,10 @@ function QuotaCreditRow({
   };
 }) {
   const t = useTranslations("usage");
-  const colors = getBarColor(quota.remainingPercentage ?? 0);
+  const colors =
+    quota.remainingPercentage == null
+      ? { text: "inherit" }
+      : getBarColor(quota.remainingPercentage);
   const currency = quota.currency ?? "";
   const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
   const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
@@ -292,8 +296,8 @@ function QuotaDetailRow({
 
   if (q.isCredits) return <QuotaCreditRow quota={q} />;
 
-  const pctRaw = getQuotaRemainingPercentage(q);
-  const pct = Math.round(pctRaw);
+  if (now !== undefined && q.retainedUntil <= now) return null;
+  const pct = displayQuotaPercent(q);
   const colors = getBarColor(pct);
   const cd = formatCountdown(q.resetAt, now);
   const label = q.displayName || formatQuotaLabel(q.name);
@@ -450,15 +454,23 @@ export default function QuotaCardExpanded({
   const [expanded, setExpanded] = useState(false);
   const resolvedAntigravityGroups = useMemo(
     () =>
-      providerId === "antigravity" || providerId === "agy"
-        ? resolveAntigravityQuotaGroups(quotaGroups, quotas)
+      providerId === "antigravity" || providerId === "agy" || providerId === "agy-acp"
+        ? resolveAntigravityQuotaGroups(quotaGroups, quotas, now)
         : [],
-    [providerId, quotaGroups, quotas]
+    [providerId, quotaGroups, quotas, now]
   );
-  const sortedQuotas = useMemo(
-    () => resolveQuotaDisplayOrder(providerId, quotas),
-    [quotas, providerId]
-  );
+  const sortedQuotas = useMemo(() => {
+    if (!resolvedAntigravityGroups.length) return resolveQuotaDisplayOrder(providerId, quotas);
+    const grouped = new Set<string>();
+    for (const group of resolvedAntigravityGroups) {
+      if (group.windows?.session) grouped.add(`${group.id}_session`);
+      if (group.windows?.weekly) {
+        grouped.add(`${group.id}_weekly`);
+        if (group.id === "gemini_4_argon") grouped.add("argon_weekly");
+      }
+    }
+    return quotas.filter((q) => !grouped.has(q.modelKey ?? q.name));
+  }, [quotas, providerId, resolvedAntigravityGroups]);
   const visibleQuotas = useMemo(
     () => getVisibleQuotas(sortedQuotas, expanded),
     [sortedQuotas, expanded]
@@ -480,7 +492,11 @@ export default function QuotaCardExpanded({
 
   return (
     <div className="border-t border-border bg-bg-subtle/30 px-3 py-2.5 flex flex-col gap-1.5">
-      {shouldShowLoadingPlaceholder(loading, sortedQuotas.length, message) ? (
+      {shouldShowLoadingPlaceholder(
+        loading,
+        sortedQuotas.length + resolvedAntigravityGroups.length,
+        message
+      ) ? (
         <div role="status" className="text-2xs text-text-muted flex items-center gap-1.5">
           <Spinner decorative size="xs" />
           {t("loadingQuotas")}
@@ -490,29 +506,31 @@ export default function QuotaCardExpanded({
           <Icon name="error" size={13} />
           <span>{error}</span>
         </div>
-      ) : (providerId === "antigravity" || providerId === "agy") &&
-        resolvedAntigravityGroups.length > 0 ? (
-        <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
-      ) : quotas.length === 0 && message ? (
-        <div className="text-2xs text-text-muted italic" title={message}>
-          {message}
+      ) : !resolvedAntigravityGroups.length && !quotas.length ? (
+        <div className="text-2xs text-text-muted italic" title={message || undefined}>
+          {message || t("noQuotaData")}
         </div>
-      ) : quotas.length === 0 ? (
-        <div className="text-2xs text-text-muted italic">{t("noQuotaData")}</div>
       ) : (
-        <div className="flex flex-col divide-y divide-border/40">
-          {visibleQuotas.map((q, i) => (
-            <QuotaDetailRow
-              key={`${q.name}-${q.modelKey ?? ""}-${i}`}
-              q={q}
-              kiloPassRow={kiloPassRow}
-              onHideQuota={onHideQuota}
-              onOpenResetCredits={q.isResetCredits ? onOpenResetCredits : undefined}
-              loadingResetCredits={loadingResetCredits}
-              now={now}
-            />
-          ))}
-        </div>
+        <>
+          {resolvedAntigravityGroups.length > 0 && (
+            <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
+          )}
+          {visibleQuotas.length > 0 && (
+            <div className="flex flex-col divide-y divide-border/40">
+              {visibleQuotas.map((q, i) => (
+                <QuotaDetailRow
+                  key={`${q.name}-${q.modelKey ?? ""}-${i}`}
+                  q={q}
+                  kiloPassRow={kiloPassRow}
+                  onHideQuota={onHideQuota}
+                  onOpenResetCredits={q.isResetCredits ? onOpenResetCredits : undefined}
+                  loadingResetCredits={loadingResetCredits}
+                  now={now}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       {isProviderBillingProvider(providerId) && billing && (

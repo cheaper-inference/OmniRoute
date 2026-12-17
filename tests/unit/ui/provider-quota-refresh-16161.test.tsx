@@ -224,6 +224,29 @@ describe("#16161 observation validation", () => {
     }
   );
 
+  it.each(["agy-acp", "google-ai-ultra-hermes"])(
+    "A11 keeps the cached clock after empty and stale %s reads and permits a retry",
+    async (providerId) => {
+      const fetch = respond(Response.json({ quotas: {}, message: "Quota read failed" }));
+      await mount(providerId);
+      await act(async () => current.refreshConnection("account/a"));
+      expect(current.refreshStates["account/a"]).toEqual({ status: "error" });
+      expect(current.quotaByConnectionId["account/a"]).toEqual(cached);
+
+      fetch.mockResolvedValueOnce(Response.json({ ...cached, _stale: true, _staleSince: oldTime }));
+      await act(async () => current.refreshConnection("account/a"));
+      expect(current.refreshStates["account/a"]).toEqual({ status: "stale" });
+      expect(current.quotaByConnectionId["account/a"].fetchedAt).toBe(oldTime);
+
+      fetch.mockResolvedValueOnce(Response.json(valid));
+      fetch.mockResolvedValueOnce(Response.json({ caches: { "account/a": persisted } }));
+      await act(async () => current.refreshConnection("account/a"));
+      expect(current.refreshStates["account/a"]).toEqual({ status: "fresh" });
+      expect(current.quotaByConnectionId["account/a"]).toEqual(persisted);
+      expect(current.refreshingIds.size).toBe(0);
+    }
+  );
+
   it("A11 preserves non-Codex percentage-only quota data", async () => {
     const quotas = { "session (5h)": { used: 0, total: 0, remainingPercentage: 80 } };
     respond(Response.json({ quotas }), { quotas, fetchedAt: newTime });

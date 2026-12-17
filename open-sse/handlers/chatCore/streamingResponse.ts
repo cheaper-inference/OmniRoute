@@ -1,3 +1,4 @@
+import { processingRequest } from "./providerRequestRegistration.ts";
 import { isKimiCoding, isKimiCapacityObservation } from "../../services/kimiConcurrency.ts";
 import type {
   HttpAttemptSelection,
@@ -1189,17 +1190,15 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     // Answer such probes with a valid truncated response rather than relaying the
     // upstream failure — which would also mark the connection unavailable and
     // poison fallback/cooldown bookkeeping for a request that is only a probe.
+    const probeBody = processingRequest(provider, finalBody, translatedBody);
     if (
       !stream &&
-      isTinyBudgetReasoningProbe({ model: currentModel, body: finalBody || translatedBody }) &&
+      isTinyBudgetReasoningProbe({ model: currentModel, body: probeBody }) &&
       isEmptyContentUpstreamFailure(statusCode, message)
     ) {
       providerResponse = buildReasoningProbeTruncatedResponse({
         model: currentModel,
-        maxTokens: toPositiveInteger(
-          (finalBody || translatedBody)?.max_tokens ??
-            (finalBody || translatedBody)?.max_completion_tokens
-        ),
+        maxTokens: toPositiveInteger(probeBody?.max_tokens ?? probeBody?.max_completion_tokens),
         requestId: skillRequestId,
       });
       upstreamDiagnostic = undefined;

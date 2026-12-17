@@ -80,6 +80,23 @@ it("preserves zero and labels mixed estimates and non-invoice costs", async () =
     0
   );
 });
+it("retains reported reads and request activity when the input denominator is unreliable", async () => {
+  const data = fixture(4, true);
+  Object.assign(data.promptCache, { reuseRatioValid: false });
+  Object.assign(data.promptCache.byProvider.synthetic, { reuseRatioValid: false });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => data }))
+  );
+  render(<CachePage />);
+  const row = (await screen.findByText("synthetic")).closest("tr")!;
+  const cells = within(row).getAllByRole("cell");
+  expect(cells[2].textContent).toBe("4");
+  expect(cells[4].textContent).toBe("N/A");
+  expect(cells[5].textContent).toBe("0.0%");
+  expect(screen.queryByText("40.0%")).toBeNull();
+});
+
 it("loading remains distinct from failure and empty data", async () => {
   vi.stubGlobal(
     "fetch",

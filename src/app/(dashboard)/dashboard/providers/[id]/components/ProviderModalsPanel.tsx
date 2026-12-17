@@ -453,9 +453,10 @@ export default function ProviderModalsPanel({
           }}
         />
       )}
-      {providerId === "agy" && importAgyModalOpen && (
+      {(providerId === "agy" || providerId === "agy-acp") && importAgyModalOpen && (
         <ImportAgyAuthModal
           key="import-agy-modal"
+          acpOnly={providerId === "agy-acp"}
           onClose={() => setImportAgyModalOpen?.(false)}
           onSuccess={() => {
             setImportAgyModalOpen?.(false);

@@ -21,7 +21,9 @@ function parseVisionOverrides(body: unknown): Record<string, boolean> {
 
 async function readVisionOverrides(provider: string): Promise<Record<string, boolean> | null> {
   try {
-    const response = await fetch(`/api/provider-models?provider=${encodeURIComponent(provider)}`);
+    const response = await fetch(`/api/provider-models?provider=${encodeURIComponent(provider)}`, {
+      cache: "no-store",
+    });
     if (!response.ok) return null;
     return parseVisionOverrides(await response.json());
   } catch {
@@ -29,18 +31,84 @@ async function readVisionOverrides(provider: string): Promise<Record<string, boo
   }
 }
 
-type OverrideState = { provider: string; values: Record<string, boolean> };
+type OverrideState = {
+  provider: string;
+  values: Record<string, boolean>;
+  unconfirmedByRead: ReadonlySet<string>;
+};
+type VisionChange = { modelId: string; value: boolean | null };
+const listeners = new Set<(provider: string, change: VisionChange | null) => void>();
 
-function applyVisionOverride(
-  current: OverrideState,
-  provider: string,
-  modelId: string,
-  value: boolean | null
-): OverrideState {
-  const next = { ...(current.provider === provider ? current.values : {}) };
-  if (value === null) delete next[modelId];
-  else next[modelId] = value;
-  return { provider, values: next };
+// A successful edit in a sibling panel supersedes older reads. Null means Clear All.
+export function notifyVisionChange(provider: string, change: VisionChange | null) {
+  for (const listener of listeners) listener(provider, change);
+}
+
+function applyVisionOverride(values: Record<string, boolean>, { modelId, value }: VisionChange) {
+  if (value === null) delete values[modelId];
+  else values[modelId] = value;
+}
+
+function mergeVisionRead(current: OverrideState, provider: string, read: Record<string, boolean>) {
+  const values: Record<string, boolean> = Object.assign(Object.create(null), read);
+  const unconfirmedByRead = new Set<string>();
+  // A refresh after saving another model can still predate this model's write or reset.
+  if (current.provider === provider) {
+    for (const modelId of current.unconfirmedByRead) {
+      const value = current.values[modelId];
+      if (value === read[modelId]) continue;
+      unconfirmedByRead.add(modelId);
+      applyVisionOverride(values, { modelId, value: value ?? null });
+    }
+  }
+  return { provider, values, unconfirmedByRead };
+}
+
+function useVisionValues(provider: string) {
+  const [state, setState] = useState<OverrideState>({
+    provider,
+    values: Object.create(null),
+    unconfirmedByRead: new Set(),
+  });
+  const pendingRead = useRef<symbol | null>(null);
+  const refresh = useCallback(async () => {
+    const request = Symbol();
+    pendingRead.current = request;
+    const values = await readVisionOverrides(provider);
+    if (pendingRead.current !== request) return;
+    pendingRead.current = null;
+    if (values) setState((current) => mergeVisionRead(current, provider, values));
+  }, [provider]);
+  useEffect(() => {
+    const onChange = (changedProvider: string, change: VisionChange | null) => {
+      if (changedProvider !== provider) return;
+      if (!change) pendingRead.current = null;
+      setState((current) => {
+        const sameProvider = current.provider === provider;
+        const previous = sameProvider ? current.values : {};
+        const unconfirmedByRead = new Set(sameProvider ? current.unconfirmedByRead : []);
+        const values: Record<string, boolean> = Object.create(null);
+        if (change) {
+          Object.assign(values, previous);
+          applyVisionOverride(values, change);
+          unconfirmedByRead.add(change.modelId);
+        } else {
+          for (const id of Object.keys(previous)) unconfirmedByRead.add(id);
+        }
+        return { provider, values, unconfirmedByRead };
+      });
+    };
+    listeners.add(onChange);
+    const load = async () => {
+      await refresh();
+    };
+    void load();
+    return () => {
+      pendingRead.current = null;
+      listeners.delete(onChange);
+    };
+  }, [provider, refresh]);
+  return { overrides: state.provider === provider ? state.values : {}, refresh };
 }
 
 export function useModelVisionOverrides(
@@ -48,28 +116,20 @@ export function useModelVisionOverrides(
   t: (key: string, values?: Record<string, unknown>) => string,
   onModelsChanged?: () => void
 ) {
-  const [state, setState] = useState<OverrideState>({ provider, values: {} });
+  const { overrides, refresh } = useVisionValues(provider);
   const [saving, setSaving] = useState<{ scope: { provider: string }; modelId: string } | null>(
     null
   );
   const providerScope = useMemo(() => ({ provider }), [provider]);
   const scopeRef = useRef(providerScope);
   const pendingScopeRef = useRef<{ provider: string } | null>(null);
-  const readRevisionRef = useRef(0);
   const notify = useNotificationStore();
   useEffect(() => {
     scopeRef.current = providerScope;
-    const revision = readRevisionRef.current;
-    let active = true;
-    void readVisionOverrides(provider).then((next) => {
-      if (active && revision === readRevisionRef.current)
-        setState({ provider, values: next || {} });
-    });
     return () => {
-      active = false;
       scopeRef.current = { provider: "" };
     };
-  }, [provider, providerScope]);
+  }, [providerScope]);
   const save = useCallback(
     async (modelId: string, value: boolean | null): Promise<boolean> => {
       const scope = scopeRef.current;
@@ -87,13 +147,9 @@ export function useModelVisionOverrides(
         });
         if (!isCurrent()) return false;
         if (!response.ok) throw new Error(await formatProviderModelsErrorResponse(response));
-        // Reads started before this confirmed write must not replace its value.
-        const revision = ++readRevisionRef.current;
-        // Use the confirmed write even if the following read temporarily fails.
-        setState((current) => applyVisionOverride(current, provider, modelId, value));
-        const next = await readVisionOverrides(provider);
+        notifyVisionChange(provider, { modelId, value });
+        await refresh();
         if (!isCurrent()) return false;
-        if (next && revision === readRevisionRef.current) setState({ provider, values: next });
         notify.success(
           providerText(t, "savedModelEndpointSettings", "Saved model endpoint settings")
         );
@@ -118,10 +174,10 @@ export function useModelVisionOverrides(
         }
       }
     },
-    [provider, notify, t, onModelsChanged]
+    [provider, notify, t, onModelsChanged, refresh]
   );
   return {
-    overrides: state.provider === provider ? state.values : {},
+    overrides,
     savingModelId: saving?.scope === providerScope ? saving.modelId : null,
     save,
   };

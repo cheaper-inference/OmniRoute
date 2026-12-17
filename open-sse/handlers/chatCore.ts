@@ -5,7 +5,10 @@ import type {
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
-import { enforceResponsesToolHistory } from "../translator/helpers/responsesToolHistory.ts";
+import {
+  enforceResponsesToolHistory,
+  isHermesTransport,
+} from "../translator/helpers/responsesToolHistory.ts";
 import {
   injectMemoryAndSkills,
   mergeInjectedFallbackOwnerNames,
@@ -311,7 +314,6 @@ import {
 } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import {
   isImplicitGeminiCacheTarget,
-  isOpenCodeLane,
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
   clientSentHonoredCacheControl,
@@ -328,6 +330,7 @@ import {
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
+import { agyConversationScope } from "../services/agyTransport.ts";
 import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } from "./chatCore/upstreamExecuteHeaders.ts";
 import {
   applyModelReasoningEffort,
@@ -378,7 +381,7 @@ import type {
   CompressionResult,
 } from "../services/compression/types.ts";
 import {
-  mustKeepAutomaticPrefixHistoryVerbatim,
+  resolveLiveZonePolicy,
   shouldPreserveCachedHistory,
   type CachingDetectionContext,
 } from "../services/compression/cachingAware.ts";
@@ -2031,13 +2034,11 @@ async function handleChatCoreInner({
           connectionCacheOverride,
         };
         const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
-        const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(
+        const { useLiveZone, preserveRawPrefixOnMiss } = resolveLiveZonePolicy(
           compressionInputBody,
-          cacheCtx
+          cacheCtx,
+          compressionConfig.liveZone?.enabled === true
         );
-        const useLiveZone =
-          compressionConfig.liveZone?.enabled === true ||
-          (preserveRawPrefixOnMiss && isOpenCodeLane(provider));
         const compressionPrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined;
         const compressionOptions = {
           model: effectiveModel,
@@ -2725,7 +2726,12 @@ async function handleChatCoreInner({
     );
 
   try {
-    if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
+    // These transports validate mixed typed and role-based items together in translateRequest.
+    if (
+      sourceFormat === FORMATS.OPENAI_RESPONSES &&
+      !(provider === "agy-acp" && targetFormat === FORMATS.ANTIGRAVITY) &&
+      !(isHermesTransport(provider) && targetFormat === FORMATS.OPENAI)
+    ) {
       enforceResponsesToolHistory(body as Record<string, unknown>);
     }
     if (nativeResponsesPassthrough) {
@@ -3158,6 +3164,7 @@ async function handleChatCoreInner({
     trustedComboLiveTest,
     cachePrincipalId,
     agentGoalPolicy,
+    agyConversationId: agyConversationScope(provider, apiKeyInfo?.id, antigravitySessionKey),
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
     clientRawRequest,

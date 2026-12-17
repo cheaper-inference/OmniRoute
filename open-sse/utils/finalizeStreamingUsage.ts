@@ -5,6 +5,7 @@ import {
   type UsageEvidence,
 } from "./usageEvidence.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { isAgyPromptUsage } from "./agyPromptUsage.ts";
 import { estimateInputTokens, estimateOutputTokens, type UsageLike } from "./usageTracking.ts";
 
 function inputCount(usage: UsageLike): number {
@@ -58,6 +59,7 @@ export function finalizeStreamingUsage(
   targetFormat: string = FORMATS.OPENAI
 ): UsageLike {
   const result: UsageLike = { ...usage };
+  if (isAgyPromptUsage(result)) return result;
   const evidence = deriveUsageEvidence(usage);
   const input = finalizeInput(result, evidence, body);
   const output = finalizeOutput(result, evidence, contentLength);

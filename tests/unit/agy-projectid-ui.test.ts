@@ -9,10 +9,12 @@ const source = readFileSync(modalPath, "utf8");
 describe("agy Project ID UI support", () => {
   it("declares a single Antigravity-family provider gate", () => {
     assert.ok(
-      source.includes(
-        'const isAntigravityFamily = provider === "antigravity" || provider === "agy";'
-      ),
-      "isAntigravityFamily must include antigravity and agy without a separate Google Project ID gate"
+      source.includes('provider === "antigravity" || provider === "agy"') &&
+        source.includes("const isAntigravityFamily =") &&
+        !source.includes(
+          'provider === "antigravity" || provider === "agy" || provider === "agy-acp"'
+        ),
+      "isAntigravityFamily must cover antigravity and agy while excluding CLI-owned agy-acp"
     );
   });
 
@@ -30,7 +32,7 @@ describe("agy Project ID UI support", () => {
   it("uses isAntigravityFamily for antigravityClientProfile UI", () => {
     assert.ok(
       // The block is the kit inset panel (Card.Section) since the UI kit 0.43.0 adoption.
-      source.includes("{isAntigravityFamily && (\n          <Card.Section") &&
+      /{isAntigravityFamily && \(\r?\n\s*<Card\.Section/.test(source) &&
         source.includes('label={t("antigravityClientProfileLabel")}'),
       "client profile Select must render for isAntigravityFamily"
     );

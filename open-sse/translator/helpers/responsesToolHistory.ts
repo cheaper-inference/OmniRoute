@@ -123,6 +123,107 @@ export function validateResponsesToolHistory(body: Record<string, unknown>): voi
   }
 }
 
+export function isHermesTransport(provider: unknown) {
+  return provider === "google-ai-ultra-hermes" || provider === "gau";
+}
+
+const PRIVATE_PARTS = new Set(["thought", "thinking", "redacted_thinking"]);
+const TEXT_PARTS = new Set(["text", "input_text", "output_text"]);
+
+// Only protocol blocks own nested parts. Ordinary tool data and arguments stay opaque.
+function visiblePart(value: unknown, inList: boolean, depth: number): unknown[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [value];
+  const part = value as JsonRecord;
+  const type = typeof part.type === "string" ? part.type : "";
+  const container = type === "search_result" || type === "tool_result";
+  if (PRIVATE_PARTS.has(type)) return [];
+  if (part.thought === true && (inList || container || TEXT_PARTS.has(type))) return [];
+  if (!container || !Array.isArray(part.content)) return [part];
+  return [{ ...part, content: visibleAcpContent(part.content, depth + 1) }];
+}
+
+export function visibleAcpContent(value: unknown, depth = 0): unknown {
+  if (depth > 64) invalid("ACP content is nested too deeply");
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.flatMap((part) => visiblePart(part, true, depth));
+  return visiblePart(value, false, depth)[0] ?? "";
+}
+
+function visibleAcpItem(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const item = value as JsonRecord;
+  const key = OUTPUT_TYPES.has(item.type as ToolOutputType) ? "output" : "content";
+  const visible = visibleAcpContent(item[key]);
+  return visible === item[key] ? value : { ...item, [key]: visible };
+}
+
+function appendChatCalls(input: unknown[], calls: unknown[]) {
+  for (const value of calls) {
+    const call = value as { type?: unknown; id?: unknown; function?: JsonRecord } | null;
+    if (call?.type !== undefined && call.type !== "function") {
+      invalid("Chat tool calls must be function calls");
+    }
+    input.push({
+      type: "function_call",
+      call_id: call?.id,
+      name: call?.function?.name,
+      arguments: call?.function?.arguments,
+    });
+  }
+}
+
+function appendClientItem(input: unknown[], value: unknown, customCalls: Set<string>) {
+  if (!value || typeof value !== "object") {
+    input.push(value);
+    return;
+  }
+  const item = value as JsonRecord;
+  if (typeof item.type === "string" && item.type && item.type !== "message") {
+    if (item.type === "custom_tool_call") customCalls.add(requireResponsesCallId(item.call_id));
+    input.push(item);
+  } else if (item.role === "tool") {
+    // Chat results are not native custom output wrappers, even when they contain JSON.
+    input.push({
+      role: item.role,
+      type: customCalls.has(item.tool_call_id as string)
+        ? "custom_tool_call_output"
+        : "function_call_output",
+      call_id: item.tool_call_id,
+      output: item.content,
+      ...(item.is_error === true || item.isError === true ? { is_error: true } : {}),
+    });
+  } else if (item.role === "assistant" && Array.isArray(item.tool_calls)) {
+    const { tool_calls, ...message } = item;
+    input.push(message);
+    appendChatCalls(input, tool_calls);
+  } else {
+    input.push(item);
+  }
+}
+
+function validateClientItem(value: unknown) {
+  const item = asToolItem(value);
+  if (!item) return;
+  if (CALL_TYPES.has(item.type as ToolCallType)) {
+    if (typeof item.name !== "string" || !item.name.trim()) invalid("Tool call needs a name");
+  } else if (item.output === undefined) {
+    invalid("Tool output is missing its result");
+  }
+}
+
+/** Validate both item formats before the Chat pivot can infer an ID. */
+export function prepareClientResponsesToolHistory(body: JsonRecord, provider: unknown): JsonRecord {
+  if (body.input == null) return body;
+  const items = Array.isArray(body.input) ? body.input : [body.input];
+  const input: unknown[] = [];
+  const customCalls = new Set<string>();
+  for (const item of items) appendClientItem(input, item, customCalls);
+  for (const value of input) validateClientItem(value);
+  const prepared = { ...body, input: provider === "agy-acp" ? input.map(visibleAcpItem) : input };
+  validateResponsesToolHistory(prepared);
+  return prepared;
+}
+
 /** Apply the validator when strict mode is on; otherwise later stages repair the history. */
 export function enforceResponsesToolHistory(body: Record<string, unknown>): void {
   if (isStrictResponsesToolHistoryEnabled()) validateResponsesToolHistory(body);

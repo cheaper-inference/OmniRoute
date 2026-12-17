@@ -109,6 +109,13 @@ export function OAuthExportImportModal({
       if (file.size > 5 * 1024 * 1024) throw new Error("file too large");
       const doc = JSON.parse(await file.text());
       const parsed = extractAccounts(doc);
+      if (parsed.some((account) => account.provider === "agy-acp")) {
+        resetFile();
+        setParseError(
+          "Sign in to each Antigravity ACP account on the provider page. CLI profiles cannot be imported as OAuth tokens."
+        );
+        return;
+      }
       if (parsed.length === 0 || parsed.length > 100) {
         setParseError(t("oauthExportParseError"));
         setAccounts([]);
@@ -232,6 +239,9 @@ export function OAuthExportImportModal({
           >
             <option value="antigravity">antigravity</option>
             <option value="agy">agy</option>
+            <option value="agy-acp" disabled>
+              agy-acp (sign in to each account on the provider page)
+            </option>
           </Select>
           {/* A file the picker filter would hide is read too: the parser says what is wrong. */}
           <FileTrigger

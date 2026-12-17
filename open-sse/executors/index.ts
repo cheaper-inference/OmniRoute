@@ -32,6 +32,8 @@ import { resolveProviderAlias } from "../services/providerAlias.ts";
 const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   antigravity: () => import("./antigravity.ts").then((m) => new m.AntigravityExecutor()),
   agy: () => import("./antigravity.ts").then((m) => new m.AntigravityExecutor()),
+  "agy-acp": () =>
+    import("./antigravity.ts").then((m) => new m.AntigravityExecutor({ provider: "agy-acp" })),
   github: () => import("./github.ts").then((m) => new m.GithubExecutor()),
   "ghe-copilot": () => import("./ghe-copilot.ts").then((m) => new m.GheCopilotExecutor()),
   qoder: () => import("./qoder.ts").then((m) => new m.QoderExecutor()),

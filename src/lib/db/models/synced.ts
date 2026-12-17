@@ -17,6 +17,8 @@ export interface SyncedAvailableModel {
    * the syncedAvailableModels snapshot.
    */
   catalogOrigin?: "registry";
+  /** Only CLI-listed ACP models count as account-specific routing evidence. */
+  offeredByAccount?: true;
   /** Upstream picker visibility; does not restrict explicit inference requests. */
   visibility?: "hide" | "list";
   supportedInApi?: boolean;
@@ -81,6 +83,7 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
     id,
     name,
     source: "imported",
+    ...(record.offeredByAccount === true ? { offeredByAccount: true as const } : {}),
     ...(record.visibility === "hide" || record.visibility === "list"
       ? { visibility: record.visibility }
       : {}),

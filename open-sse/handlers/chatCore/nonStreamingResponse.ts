@@ -13,6 +13,7 @@ import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBud
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
 import { recordNonStreamingKeyUsage } from "./nonStreamingUsageStats.ts";
+import { processingRequest } from "./providerRequestRegistration.ts";
 import {
   emitFamilyFallbackFailureEvent,
   resolveFamilyFallbackBillingModel,
@@ -1259,6 +1260,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       buyerCostMicro: okLeg.buyerCostMicro,
       responseBody,
       providerRequest: finalBody || translatedBody,
+      contextRequest: processingRequest(
+        provider,
+        finalBody,
+        okLeg.providerRequest ?? translatedBody
+      ),
       providerResponse: looksLikeSSE
         ? {
             _streamed: true,

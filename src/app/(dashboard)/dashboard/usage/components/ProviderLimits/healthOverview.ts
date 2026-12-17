@@ -1,3 +1,8 @@
+import {
+  antigravityRemainingPercentage,
+  hasMeasuredWindows,
+  isAntigravityQuotaProvider,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { resolveProviderAvailability, type ProviderAvailability } from "@/lib/providerAvailability";
 import { parseRuntimeTimestamp, runtimeCooldownEvidence } from "./runtimeCooldown";
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
@@ -14,6 +19,9 @@ export interface HealthQuota {
   used?: number;
   total?: number;
   remainingPercentage?: number;
+  remainingFraction?: number;
+  retainedUntil?: number;
+  quotaSource?: string;
   resetAt?: string | null;
   unlimited?: boolean;
   isCredits?: boolean;
@@ -121,7 +129,7 @@ export interface HealthReason {
 export interface HealthCell {
   name: string;
   displayName?: string;
-  percent: number;
+  percent: number | null;
   resetAt: string | null;
   scope: HealthScope;
   scopeId?: string;
@@ -171,15 +179,41 @@ export function normalizeHealthWindow(
   const duration = Date.parse(quota.resetAt || "") - Date.parse(fetchedAt || "");
   return named === "fiveHour" && duration > 5 * 3_600_000 + 60_000 ? "overall" : named;
 }
-function buildHealthQuotaMap(data: HealthData | undefined) {
+function awaitingReset(quota: HealthQuota, now: number) {
+  return !!quota.staleAfterReset || Date.parse(quota.resetAt || "") <= now;
+}
+
+function measuredPercent(quota: HealthQuota, now: number) {
+  return awaitingReset(quota, now) ? null : antigravityRemainingPercentage({ ...quota }, now);
+}
+
+function flatHealthQuotas(data: HealthData | undefined, measured: boolean) {
   const quotas = new Map<string, HealthQuota>();
   for (const quota of data?.quotas || []) quotas.set(quota.name, quota);
-  for (const [name, quota] of Object.entries(data?.raw?.quotas || {}))
-    quotas.set(name, { ...quotas.get(name), ...quota, name });
+  for (const [name, quota] of Object.entries(data?.raw?.quotas || {})) {
+    const parsed = quotas.get(name);
+    // Only copy labels from the display projection, never a percentage from a different source.
+    const labels = measured
+      ? { modelKey: parsed?.modelKey, displayName: parsed?.displayName }
+      : parsed;
+    quotas.set(name, { ...labels, ...quota, name });
+  }
+  return quotas;
+}
+function buildHealthQuotaMap(data: HealthData | undefined, provider: string, now: number) {
+  const measured = hasMeasuredWindows(provider);
+  const quotas = flatHealthQuotas(data, measured);
   for (const group of data?.raw?.quotaGroups || [])
     for (const [window, quota] of Object.entries(group.windows || {})) {
       const name = `${group.id}_${window}`;
-      quotas.set(name, { ...quotas.get(name), ...quota, name, window, quotaGroupId: group.id });
+      const flat = quotas.get(name);
+      const grouped = { ...quota, name };
+      const reading = measured
+        ? flat && measuredPercent(grouped, now) === null && measuredPercent(flat, now) !== null
+          ? flat
+          : grouped
+        : { ...flat, ...grouped };
+      quotas.set(name, { ...reading, window, quotaGroupId: group.id });
     }
   return quotas;
 }
@@ -241,8 +275,12 @@ function quotaScope(
   if (quota.quotaGroupId) return { scope: "group", scopeId: quota.quotaGroupId };
   if (connection.provider === "claude" && quota.modelScoped === true)
     return { scope: "scoped", scopeId: quota.name };
-  if (["antigravity", "agy"].includes(connection.provider) && quota.modelKey)
-    return { scope: "scoped", scopeId: quota.modelKey };
+  if (isAntigravityQuotaProvider(connection.provider)) {
+    const match = /^(gemini|gemini_4_argon|argon|claude_gpt)_(session|weekly)$/.exec(quota.name);
+    if (match)
+      return { scope: "group", scopeId: match[1] === "argon" ? "gemini_4_argon" : match[1] };
+    if (quota.modelKey) return { scope: "scoped", scopeId: quota.modelKey };
+  }
   if (connection.provider === "openrouter" && ["free_daily", "free_rpm"].includes(quota.name))
     return { scope: "scoped", scopeId: ":free" };
   if (connection.provider === "codex" && Object.hasOwn(CODEX_SCOPED_WINDOWS, quota.name))
@@ -269,11 +307,12 @@ function buildHealthCell(
   now: number
 ): HealthCell | null {
   if (!shouldDisplayQuota(connection, quota)) return null;
-  const percent = quotaPercentage(quota);
-  if (percent === null) return null;
+  const measured = hasMeasuredWindows(connection.provider);
+  const percent = measured ? measuredPercent(quota, now) : quotaPercentage(quota);
+  if (!measured && percent === null) return null;
   const { scope, scopeId } = quotaScope(connection, quota);
   if (scope === "group" && scopeId) groups.add(scopeId);
-  const awaitingSync = !!quota.staleAfterReset || Date.parse(quota.resetAt || "") <= now;
+  const awaitingSync = awaitingReset(quota, now);
   if (awaitingSync) reasons.push({ type: "awaitingSync", window: quota.name });
   return {
     name: quota.name,
@@ -284,7 +323,7 @@ function buildHealthCell(
     scopeId: scopeId || undefined,
     window: normalizeHealthWindow(quota, data?.raw?.fetchedAt),
     awaitingSync,
-    quotaUnknown: quota.fractionReported === false,
+    quotaUnknown: percent === null || quota.fractionReported === false,
     quotaIgnored: decisions.some(({ decision }) =>
       decision.allowanceReasons.some(
         (reason) =>
@@ -553,7 +592,7 @@ export function buildHealthAccount(
   now = Date.now(),
   evidence: AvailabilityEvidence = {}
 ): HealthAccount {
-  const quotas = buildHealthQuotaMap(data);
+  const quotas = buildHealthQuotaMap(data, connection.provider, now);
   const cells: HealthCell[] = [];
   const reasons: HealthReason[] = [];
   const blocked: HealthReason[] = [];

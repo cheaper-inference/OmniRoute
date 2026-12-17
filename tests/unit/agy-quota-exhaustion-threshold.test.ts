@@ -87,7 +87,7 @@ for (const provider of ["agy", "antigravity"]) {
 const advisoryFlag = "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY";
 const flashModel = "gemini-3.8-flash-high";
 
-for (const { name, enabled, remaining, exhausted } of [
+for (const [index, { name, enabled, remaining, exhausted }] of [
   {
     name: "advisory mode keeps an account with exact-model quota despite an exhausted weekly aggregate",
     enabled: true,
@@ -124,7 +124,7 @@ for (const { name, enabled, remaining, exhausted } of [
     remaining: { gemini_weekly: 50, "gemini-3.8-flash-tiered": 0 },
     exhausted: true,
   },
-]) {
+].entries()) {
   test(name, (t) => {
     const previous = process.env[advisoryFlag];
     process.env[advisoryFlag] = String(enabled);
@@ -133,9 +133,10 @@ for (const { name, enabled, remaining, exhausted } of [
       else process.env[advisoryFlag] = previous;
     });
 
+    const accountId = `advisory-account-${index}`;
     const resetAt = new Date(Date.now() + 86_400_000).toISOString();
     cache.setQuotaCache(
-      "advisory-account",
+      accountId,
       "agy",
       Object.fromEntries(
         Object.entries(remaining).map(([window, remainingPercentage]) => [
@@ -144,10 +145,7 @@ for (const { name, enabled, remaining, exhausted } of [
         ])
       )
     );
-    assert.equal(
-      cache.isQuotaExhaustedForRequest("advisory-account", "agy", flashModel),
-      exhausted
-    );
+    assert.equal(cache.isQuotaExhaustedForRequest(accountId, "agy", flashModel), exhausted);
   });
 }
 

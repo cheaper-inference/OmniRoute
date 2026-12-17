@@ -26,7 +26,8 @@ export type AntigravityQuotaWindow = UsageQuota & {
   window: AntigravityQuotaWindowName;
   quotaGroupId: AntigravityQuotaGroupId;
   quotaAggregate: true;
-  quotaSource: "retrieveUserQuotaSummary";
+  /** `retrieveUserQuotaSummary` on HTTP; `agyUsage` when the agy CLI read it. */
+  quotaSource: "retrieveUserQuotaSummary" | "agyUsage";
 };
 
 export type AntigravityQuotaGroup = {
@@ -218,20 +219,21 @@ function toQuotaWindow(
   if (rawFraction < 0) return null;
 
   const remainingFraction = Math.max(0, Math.min(1, rawFraction));
+  const remainingPercentage = remainingFraction * 100;
   const resetAt = parseResetTime(remainingData.resetTime ?? bucket.resetTime);
-  const unlimited = !resetAt && remainingFraction >= 1;
-  const total = 1000;
+  // Idle accounts can have a full window before the first reset is scheduled.
+  const total = resetAt ? 1000 : 100;
   const remaining = Math.round(total * remainingFraction);
 
   return {
     window,
     quotaGroupId: groupId,
     quotaAggregate: true,
-    used: unlimited ? 0 : Math.max(0, total - remaining),
-    total: unlimited ? 0 : total,
+    used: Math.max(0, total - remaining),
+    total,
     resetAt,
-    remainingPercentage: unlimited ? 100 : remainingFraction * 100,
-    unlimited,
+    remainingPercentage,
+    unlimited: false,
     fractionReported: true,
     quotaSource: "retrieveUserQuotaSummary",
   };
@@ -259,6 +261,24 @@ function collectGroupWindows(
   return windows;
 }
 
+function collectGroupModels(group: JsonRecord, buckets: unknown[]): string[] {
+  const seen = new Set<string>();
+  const add = (value: unknown) => {
+    if (typeof value === "string" && value.trim()) seen.add(value.trim());
+  };
+  if (Array.isArray(group.models)) group.models.forEach(add);
+  for (const rawBucket of buckets) {
+    const bucket = toRecord(rawBucket);
+    add(bucket.modelId);
+    if (Array.isArray(bucket.models)) {
+      for (const entry of bucket.models) {
+        add(typeof entry === "string" ? entry : toRecord(entry).id);
+      }
+    }
+  }
+  return [...seen];
+}
+
 /** Parse all supported family/window buckets, preserving the group structure and flat projection. */
 export function parseAntigravityQuotaSummary(
   summaryData: unknown,
@@ -277,7 +297,7 @@ export function parseAntigravityQuotaSummary(
     const windows = collectGroupWindows(normalized.id, buckets, quotas);
 
     if (Object.keys(windows).length > 0) {
-      groups.push({ ...normalized, windows, models: [] });
+      groups.push({ ...normalized, windows, models: collectGroupModels(group, buckets) });
     }
   }
 

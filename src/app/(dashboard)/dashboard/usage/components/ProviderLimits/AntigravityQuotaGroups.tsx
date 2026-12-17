@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { Progress } from "@omniroute/ui-kit/progress";
+import {
+  antigravityRemainingPercentage,
+  getAntigravityQuotaFamily,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 
 import { formatCountdown, getBarColor } from "./utils";
 import Button from "@/shared/components/Button";
@@ -9,6 +13,7 @@ import Button from "@/shared/components/Button";
 export type QuotaWindow = {
   remainingPercentage?: number;
   resetAt?: string | null;
+  retainedUntil?: number;
 };
 
 export type QuotaGroup = {
@@ -18,106 +23,73 @@ export type QuotaGroup = {
   models?: string[];
 };
 
+function measuredWindow(value: unknown, now = Date.now()): QuotaWindow | undefined {
+  if (!value || typeof value !== "object") return;
+  const row = value as Record<string, unknown>;
+  const resetAt = typeof row.resetAt === "string" ? row.resetAt : null;
+  if (resetAt && Date.parse(resetAt) <= now) return;
+  const remainingPercentage = antigravityRemainingPercentage(row, now);
+  if (remainingPercentage === null) return;
+  if (typeof row.retainedUntil === "number") {
+    return { remainingPercentage, resetAt, retainedUntil: row.retainedUntil };
+  }
+  return { remainingPercentage, resetAt };
+}
+
+function measuredQuotaGroups(rawGroups: Array<Record<string, unknown>> | undefined, now: number) {
+  const groups = new Map<string, QuotaGroup>();
+  for (const raw of rawGroups ?? []) {
+    if (typeof raw?.id !== "string") continue;
+    const windows = raw.windows as QuotaGroup["windows"];
+    groups.set(raw.id, {
+      id: raw.id,
+      displayName: typeof raw.displayName === "string" ? raw.displayName : raw.id,
+      windows: {
+        session: measuredWindow(windows?.session, now),
+        weekly: measuredWindow(windows?.weekly, now),
+      },
+      models: Array.isArray(raw.models) ? raw.models.filter((id) => typeof id === "string") : [],
+    });
+  }
+  return groups;
+}
+
 export function resolveAntigravityQuotaGroups(
   rawGroups?: Array<Record<string, unknown>>,
-  quotas?: any[]
+  quotas?: Array<Record<string, unknown>>,
+  now = Date.now()
 ): QuotaGroup[] {
-  if (Array.isArray(rawGroups) && rawGroups.length > 0) {
-    return rawGroups as QuotaGroup[];
+  const groups = measuredQuotaGroups(rawGroups, now);
+  const rows = new Map<string, Record<string, unknown>>();
+  for (const quota of quotas ?? []) {
+    const key = quota?.modelKey ?? quota?.name;
+    if (typeof key === "string") rows.set(key, quota);
   }
-
-  if (!Array.isArray(quotas) || quotas.length === 0) {
-    return [];
-  }
-
-  const geminiSession = quotas.find(
-    (q) => q.name === "gemini_session" || q.modelKey === "gemini_session"
-  );
-  const geminiWeekly = quotas.find(
-    (q) => q.name === "gemini_weekly" || q.modelKey === "gemini_weekly"
-  );
-  const claudeSession = quotas.find(
-    (q) => q.name === "claude_gpt_session" || q.modelKey === "claude_gpt_session"
-  );
-  const claudeWeekly = quotas.find(
-    (q) => q.name === "claude_gpt_weekly" || q.modelKey === "claude_gpt_weekly"
-  );
-
-  const isGeminiModel = (name: string) =>
-    name.includes("gemini") && name !== "gemini_session" && name !== "gemini_weekly";
-  const isClaudeModel = (name: string) =>
-    (name.includes("claude") || name.includes("gpt")) &&
-    name !== "claude_gpt_session" &&
-    name !== "claude_gpt_weekly";
-
-  const geminiModels = quotas.map((q) => q.modelKey || q.name || "").filter(isGeminiModel);
-  const claudeModels = quotas.map((q) => q.modelKey || q.name || "").filter(isClaudeModel);
-
-  const fallbackGeminiSession = !geminiSession
-    ? quotas.find((q) => isGeminiModel(q.modelKey || q.name || ""))
-    : undefined;
-  const fallbackClaudeSession = !claudeSession
-    ? quotas.find((q) => isClaudeModel(q.modelKey || q.name || ""))
-    : undefined;
-
-  const effectiveGeminiSession = geminiSession || fallbackGeminiSession;
-  const effectiveClaudeSession = claudeSession || fallbackClaudeSession;
-
-  const groups: QuotaGroup[] = [];
-
-  if (effectiveGeminiSession || geminiWeekly || geminiModels.length > 0) {
-    groups.push({
-      id: "gemini",
-      displayName: "Gemini Models",
-      windows: {
-        ...(effectiveGeminiSession
-          ? {
-              session: {
-                remainingPercentage: effectiveGeminiSession.remainingPercentage,
-                resetAt: effectiveGeminiSession.resetAt,
-              },
-            }
-          : {}),
-        ...(geminiWeekly
-          ? {
-              weekly: {
-                remainingPercentage: geminiWeekly.remainingPercentage,
-                resetAt: geminiWeekly.resetAt,
-              },
-            }
-          : {}),
-      },
-      models: geminiModels,
+  for (const [id, family, displayName] of [
+    ["gemini", "gemini", "Gemini Models"],
+    ["claude_gpt", "claude", "Claude Models"],
+    ["gemini_4_argon", "argon", "Gemini 4 Argon"],
+  ] as const) {
+    const group = groups.get(id);
+    const session = group?.windows?.session ?? measuredWindow(rows.get(`${id}_session`), now);
+    const weekly =
+      group?.windows?.weekly ??
+      measuredWindow(rows.get(`${id}_weekly`), now) ??
+      (family === "argon" ? measuredWindow(rows.get("argon_weekly"), now) : undefined);
+    if (!session && !weekly) continue;
+    const models = group?.models?.length
+      ? group.models
+      : [...rows.keys()].filter(
+          (key) => !/_(session|weekly)$/.test(key) && getAntigravityQuotaFamily(key) === family
+        );
+    groups.set(id, {
+      id,
+      displayName: group?.displayName ?? displayName,
+      windows: { session, weekly },
+      models,
     });
   }
-
-  if (effectiveClaudeSession || claudeWeekly || claudeModels.length > 0) {
-    groups.push({
-      id: "claude_gpt",
-      displayName: "Claude Models",
-      windows: {
-        ...(effectiveClaudeSession
-          ? {
-              session: {
-                remainingPercentage: effectiveClaudeSession.remainingPercentage,
-                resetAt: effectiveClaudeSession.resetAt,
-              },
-            }
-          : {}),
-        ...(claudeWeekly
-          ? {
-              weekly: {
-                remainingPercentage: claudeWeekly.remainingPercentage,
-                resetAt: claudeWeekly.resetAt,
-              },
-            }
-          : {}),
-      },
-      models: claudeModels,
-    });
-  }
-
-  return groups;
+  return [...groups.values()].filter((group) => group.windows?.session || group.windows?.weekly);
 }
 
 function formatModelName(model: string): string {
@@ -136,17 +108,17 @@ function QuotaWindowRow({
   window?: QuotaWindow;
   now?: number;
 }) {
-  if (!window) {
+  const remaining = measuredWindow(window, now)?.remainingPercentage;
+  if (!window || remaining === undefined) {
     return <p className="text-xs text-text-muted">{label}: unavailable from upstream</p>;
   }
 
-  const remaining = Math.max(0, Math.min(100, Number(window.remainingPercentage) || 0));
   const countdown = formatCountdown(window.resetAt || null, now);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-2xs text-text-main">
         <span>{label}</span>
-        <span className="font-medium">{Math.round(remaining)}% left</span>
+        <span className="font-medium">{Number(remaining.toFixed(2))}% left</span>
       </div>
       <Progress
         semantics="meter"

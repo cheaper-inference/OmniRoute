@@ -184,3 +184,28 @@ test("syncAllProviderLimits does not space local/API-key chunks when spacingMs=0
   assert.equal(result.succeeded, 3);
   assert.equal(result.failed, 0);
 });
+
+for (const options of [
+  { source: "manual" },
+  { source: "scheduled", allowAgyCli: false },
+] as const) {
+  test(`${options.source} quota sync excludes restricted ACP accounts and still refreshes API keys`, async (t) => {
+    const glm = await createGlmApiKeyConnection(0);
+    const acp = {
+      provider: "agy-acp",
+      authType: "none",
+      name: "Local ACP",
+      isActive: true,
+      providerSpecificData: { transport: "acp", agyHome: "abcdef0123456789" },
+    };
+    const saved = await providersDb.createProviderConnection(acp);
+    assert.equal(providerLimits.isSupportedUsageConnection({ ...acp, id: String(saved.id) }), true);
+    t.mock.method(globalThis, "fetch", async () => glmQuotaResponse());
+
+    const result = await providerLimits.syncAllProviderLimits(options);
+    assert.equal(result.total, 1);
+    assert.equal(result.succeeded, 1);
+    assert.equal(result.failed, 0);
+    assert.deepEqual(Object.keys(result.caches), [glm.id]);
+  });
+}

@@ -38,6 +38,16 @@ export function selectChatCredentials({
   forcedConnectionId: string | null;
   ownerConnectionId?: string;
 }) {
+  if (provider === "agy-acp" && options.explicitConnectionPin && forcedConnectionId) {
+    // Affinity and quota retries must stay inside the account selected for this request.
+    if (
+      excluded.has(forcedConnectionId) ||
+      (ownerConnectionId && ownerConnectionId !== forcedConnectionId) ||
+      (allowedConnections && !allowedConnections.includes(forcedConnectionId))
+    )
+      return Promise.resolve(null);
+    allowedConnections = [forcedConnectionId];
+  }
   const effectiveForcedId = resolveForcedConnectionForCredentialPool({
     forcedConnectionId,
     excludedConnectionIds: excluded,

@@ -14,6 +14,7 @@ import ProviderQuotaTotals from "./ProviderQuotaTotals";
 import { providerQuotaTotals } from "./providerQuotaTotal";
 import { useTranslations } from "next-intl";
 import {
+  hasQuotaPercentage,
   worstStatus,
   type CardStatus,
   compareProviderGroups,
@@ -88,8 +89,14 @@ function getLowestRemainingPercentage(quotas: any[] | undefined): number {
 }
 
 function hasUsableQuota(quotas: any[] | undefined): boolean {
-  if (!Array.isArray(quotas) || quotas.length === 0) return true;
-  return quotas.some((quota) => quota?.unlimited || getRemainingPercentage(quota) > 0);
+  if (!Array.isArray(quotas)) return true;
+  let measured = false;
+  for (const quota of quotas) {
+    if (!hasQuotaPercentage(quota)) continue;
+    measured = true;
+    if (getRemainingPercentage(quota) > 0) return true;
+  }
+  return !measured;
 }
 
 function getConnectionLabel(connection: any): string {

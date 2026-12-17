@@ -134,6 +134,20 @@ function sequenceField(body: Record<string, unknown>): "messages" | "input" | nu
   return null;
 }
 
+function isClaudeResult(block: unknown): block is Record<string, unknown> {
+  return (
+    !!block &&
+    typeof block === "object" &&
+    (block as Record<string, unknown>).type === "tool_result"
+  );
+}
+
+function claudeResults(item: Record<string, unknown>) {
+  return item.role === "user" && Array.isArray(item.content)
+    ? item.content.filter(isClaudeResult)
+    : [];
+}
+
 function isToolOutputItem(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
@@ -145,31 +159,42 @@ function isToolOutputItem(value: unknown): boolean {
     item.type === "local_shell_call_output" ||
     item.type === "apply_patch_call_output" ||
     item.type === "computer_call_output" ||
-    item.type === "tool_result"
+    item.type === "tool_result" ||
+    claudeResults(item).length > 0
   );
 }
 
 // Payload text may change, but role/type and all call linkage must retain their source slot.
 function itemIdentity(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return digest(
-    Object.fromEntries(
-      Object.entries(value).filter(
-        ([key]) => key !== "content" && key !== "output" && key !== "cache_control"
-      )
+  const item = value as Record<string, unknown>;
+  const identity = Object.fromEntries(
+    Object.entries(item).filter(
+      ([key]) => key !== "content" && key !== "output" && key !== "cache_control"
     )
   );
+  // A Claude user turn can mix several results with instructions. Only the result payloads may change.
+  if (Array.isArray(item.content) && claudeResults(item).length) {
+    identity.content = item.content.map((block) =>
+      isClaudeResult(block) ? { ...block, content: undefined, cache_control: undefined } : block
+    );
+  }
+  return digest(identity);
 }
 
-function toolLinkage(value: unknown): string | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+function toolLinks(value: unknown): string[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
   const item = value as Record<string, unknown>;
+  const nested = claudeResults(item);
+  if (nested.length) {
+    const ids = nested.map((block) => block.tool_use_id);
+    return ids.every((id) => typeof id === "string" && id) ? ids.map((id) => `call:${id}`) : [];
+  }
   const link = item.tool_call_id ?? item.call_id ?? item.tool_use_id ?? item.id;
-  if (typeof link === "string" && link.length > 0) return `call:${link}`;
-  // Legacy function results use the function name rather than a call ID.
+  if (typeof link === "string" && link.length > 0) return [`call:${link}`];
   return item.role === "function" && typeof item.name === "string" && item.name.length > 0
-    ? `function:${item.name}`
-    : null;
+    ? [`function:${item.name}`]
+    : [];
 }
 
 function makeKey(options: LiveZoneOptions, field: string): string | null {
@@ -412,7 +437,7 @@ function transformedMatchesContext(
   identities: Array<string | null>,
   liveToolIndexes: number[],
   originalToolDigests: Array<string | null>,
-  liveToolLinks: Array<string | null>,
+  liveToolLinks: string[][],
   toolLinkCounts: Map<string, number>
 ): boolean {
   if (transformed.length !== contextItems.length + noteOffset) return false;
@@ -427,8 +452,8 @@ function transformedMatchesContext(
   return !liveToolIndexes.some((liveIndex, index) => {
     const ti = noteOffset + liveOffset + liveIndex;
     if (digestItem(transformed[ti]) === originalToolDigests[index]) return false;
-    const link = liveToolLinks[index];
-    return link === null || toolLinkCounts.get(link) !== 1;
+    const links = liveToolLinks[index];
+    return !links.length || links.some((link) => toolLinkCounts.get(link) !== 1);
   });
 }
 
@@ -458,11 +483,12 @@ async function compressLiveToolOutputs(
   const identities = Array.from(contextItems, itemIdentity);
   const toolLinkCounts = new Map<string, number>();
   for (const item of contextItems) {
-    const link = isToolOutputItem(item) ? toolLinkage(item) : null;
-    if (link !== null) toolLinkCounts.set(link, (toolLinkCounts.get(link) ?? 0) + 1);
+    if (!isToolOutputItem(item)) continue;
+    for (const link of toolLinks(item))
+      toolLinkCounts.set(link, (toolLinkCounts.get(link) ?? 0) + 1);
   }
   const originalToolDigests = liveToolIndexes.map((index) => digestItem(transformedLive[index]));
-  const liveToolLinks = liveToolIndexes.map((index) => toolLinkage(transformedLive[index]));
+  const liveToolLinks = liveToolIndexes.map((index) => toolLinks(transformedLive[index]));
   const liveResult = await compress({ ...body, [field]: compressionItems });
   const transformed = liveResult.body[field];
   if (!Array.isArray(transformed)) {

@@ -9,16 +9,23 @@ import {
   formatCountdown,
   normalizePlanTier,
   buildProviderLimitsResolvedPlans,
-  calculatePercentage,
+  displayQuotaPercent,
   matchesProviderFilter,
   buildProviderOptions,
   compareQuotaConnections,
   quotaStatusLevel,
+} from "./utils";
+import {
   acceptQuotaObservation,
   beginAppServerResetObservation,
+  currentProfileQuotas,
+  preserveQuotaEntries,
   pruneAppServerCacheFloors,
+  quotaCardReading,
+  selectQuotaReadings,
   type AppServerCacheFloors,
-} from "./utils";
+} from "./quotaObservations";
+import { hasExpiredQuotaWindow } from "./quotaParsing";
 import { ToggleChip } from "@omniroute/ui-kit/toggle-chip";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -87,19 +94,26 @@ const LS_PROVIDER_FILTER = "omniroute:limits:providerFilter";
 
 const MIN_FETCH_INTERVAL_MS = 30000;
 
-type PurchaseTypeKey = "all" | "oauth-free" | "oauth-sub" | "apikey";
+type PurchaseTypeKey = "all" | "oauth-free" | "oauth-sub" | "trial" | "apikey";
 type StatusKey = "all" | "critical" | "alert" | "ok" | "empty" | "paused";
 
 const PURCHASE_TYPES: Array<{ key: PurchaseTypeKey; labelKey: string; fallback: string }> = [
   { key: "all", labelKey: "purchaseAll", fallback: "All" },
   { key: "oauth-sub", labelKey: "purchaseOauthSub", fallback: "Subscription" },
+  { key: "trial", labelKey: "tierTrial", fallback: "Trial" },
   { key: "oauth-free", labelKey: "purchaseOauthFree", fallback: "OAuth Free" },
   { key: "apikey", labelKey: "purchaseApiKey", fallback: "API Key" },
 ];
 
-function getPurchaseType(authType: string | undefined, tierKey: string): PurchaseTypeKey {
+function getPurchaseType(
+  authType: string | undefined,
+  tierKey: string,
+  provider: string
+): PurchaseTypeKey {
   if (authType === "apikey") return "apikey";
-  if (authType === "oauth") {
+  if (provider === "agy-acp" && tierKey === "unknown") return "all";
+  if (provider === "agy-acp" && tierKey === "trial") return "trial";
+  if (authType === "oauth" || provider === "agy-acp") {
     if (tierKey === "free" || tierKey === "unknown") return "oauth-free";
     return "oauth-sub";
   }
@@ -121,7 +135,8 @@ function getSoonestResetMs(quotas: any[] | undefined): number {
 function shouldAutoRefreshQuota(provider: string, cached: any): boolean {
   const quotas = cached?.quotas;
   if (!Array.isArray(quotas) || quotas.length === 0) return true;
-  if (provider !== "antigravity" && provider !== "agy") return false;
+  if (hasExpiredQuotaWindow(provider, cached.raw)) return true;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return false;
 
   return quotas.some(
     (q: any) =>
@@ -129,7 +144,8 @@ function shouldAutoRefreshQuota(provider: string, cached: any): boolean {
       typeof q.modelKey === "string" &&
       q.modelKey.startsWith("gemini-") &&
       !q.isCredits &&
-      q.quotaSource !== "retrieveUserQuota"
+      q.quotaSource !== "retrieveUserQuota" &&
+      q.quotaSource !== "agyUsage"
   );
 }
 
@@ -153,15 +169,6 @@ const QUOTA_TONE_CLASSES = {
 } as const;
 
 const getQuotaToneClasses = (pct: number) => QUOTA_TONE_CLASSES[quotaStatusLevel(pct)];
-
-function preserveQuotaEntries<T>(
-  next: Record<string, T>,
-  previous: Record<string, T>,
-  retained: string[]
-): Record<string, T> {
-  const preserved = retained.filter((id) => Object.hasOwn(previous, id));
-  return { ...next, ...Object.fromEntries(preserved.map((id) => [id, previous[id]])) };
-}
 
 async function requestQuota(connectionId: string) {
   const response = await fetch(`/api/usage/${connectionId}`);
@@ -301,7 +308,12 @@ export default function ProviderLimits({
   const notify = useNotificationStore();
   const [connections, setConnections] = useState<any[]>([]);
   const [togglingActiveId, setTogglingActiveId] = useState<string | null>(null);
-  const [quotaData, setQuotaData] = useState<Record<string, any>>({});
+  const [readings, setQuotaData] = useState<Record<string, any>>({});
+  const [times, setLastRefreshedAt] = useState<Record<string, string>>({});
+  const { quotaData, lastRefreshedAt } = useMemo(
+    () => currentProfileQuotas(connections, readings, times),
+    [connections, readings, times]
+  );
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [activeConfirmations, setActiveConfirmations] = useState<
@@ -312,7 +324,6 @@ export default function ProviderLimits({
     refreshAvailability,
     summaryFailed,
   } = useAvailability(connections, quotaData, errors, activeConfirmations);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Record<string, string>>({});
   const [refreshingAll, setRefreshingAll] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
@@ -460,33 +471,27 @@ export default function ProviderLimits({
   );
 
   const applyCachedQuotaState = useCallback(
-    (connectionList: any[], caches: Record<string, any>) => {
+    (
+      connectionList: any[],
+      caches: Record<string, any>,
+      atDispatch?: AppServerCacheFloors,
+      batchErrors?: Record<string, string | null>
+    ) => {
       const nextQuotaData: Record<string, any> = {};
       const nextLastRefreshedAt: Record<string, string> = {};
-      const retained: string[] = [];
-
-      for (const conn of connectionList) {
-        const cached = caches?.[conn.id];
-        if (
-          !acceptQuotaObservation(appServerCacheFloorsRef.current, conn.id, conn.provider, cached)
-        ) {
-          retained.push(conn.id);
-          continue;
-        }
-        if (!cached) continue;
-
-        nextQuotaData[conn.id] = {
-          quotas: parseQuotaData(conn.provider, cached),
-          plan: cached.plan || null,
-          message: cached.message || null,
-          raw: cached,
-        };
-
-        if (cached.fetchedAt) {
-          nextLastRefreshedAt[conn.id] = cached.fetchedAt;
-        }
+      const floors = appServerCacheFloorsRef.current;
+      const { accepted, retained, updateErrors } = selectQuotaReadings(
+        floors,
+        connectionList,
+        caches,
+        atDispatch,
+        batchErrors
+      );
+      for (const { id, provider, cached } of accepted) {
+        nextQuotaData[id] = quotaCardReading(cached, parseQuotaData(provider, cached));
+        if (cached.fetchedAt) nextLastRefreshedAt[id] = cached.fetchedAt;
       }
-
+      setErrors(updateErrors);
       setQuotaData((previous) => preserveQuotaEntries(nextQuotaData, previous, retained));
       setLastRefreshedAt((previous) =>
         preserveQuotaEntries(nextLastRefreshedAt, previous, retained)
@@ -504,13 +509,18 @@ export default function ProviderLimits({
         signal,
       });
       if (!response.ok) throw new Error("Failed");
-      const data = await response.json();
-      return data.caches || {};
+      const { caches } = await response.json();
+      return caches && typeof caches === "object" && !Array.isArray(caches) ? caches : null;
     } catch {
       return null;
     }
   }, []);
-  useCachedQuotaPolling(fetchConnections, fetchCachedProviderLimits, applyCachedQuotaState);
+  useCachedQuotaPolling(
+    fetchConnections,
+    fetchCachedProviderLimits,
+    applyCachedQuotaState,
+    appServerCacheFloorsRef
+  );
 
   const fetchQuota = useCallback(
     async (
@@ -519,7 +529,7 @@ export default function ProviderLimits({
       options: { force?: boolean; automatic?: boolean } = {}
     ) => {
       if (skipsQuotaFetch(provider, options.automatic, canRequestLive)) return;
-      const force = options?.force === true;
+      const force = options.force === true;
       const now = Date.now();
       const lastFetch = lastFetchTimeRef.current[connectionId] || 0;
       if (!force && now - lastFetch < MIN_FETCH_INTERVAL_MS) {
@@ -545,7 +555,9 @@ export default function ProviderLimits({
           return;
         const parsedQuotas = parseQuotaData(provider, data);
 
-        const hasStaleAfterReset = parsedQuotas.some((q: any) => q?.staleAfterReset === true);
+        const hasStaleAfterReset =
+          hasExpiredQuotaWindow(provider, data) ||
+          parsedQuotas.some((q: { staleAfterReset?: boolean }) => q?.staleAfterReset === true);
         if (hasStaleAfterReset && canRequestLive()) {
           const lastProbeAt = staleProbeRef.current[connectionId] || 0;
           if (Date.now() - lastProbeAt >= MIN_FETCH_INTERVAL_MS) {
@@ -558,17 +570,11 @@ export default function ProviderLimits({
 
         setQuotaData((prev) => ({
           ...prev,
-          [connectionId]: {
-            quotas: parsedQuotas,
-            plan: data.plan || null,
-            message: data.message || null,
-            raw: data,
-            stale: data._stale ? { since: data._staleSince, reason: data._staleReason } : null,
-          },
+          [connectionId]: quotaCardReading(data, parsedQuotas),
         }));
         setLastRefreshedAt((prev) => ({
           ...prev,
-          [connectionId]: new Date().toISOString(),
+          [connectionId]: data.fetchedAt ?? new Date().toISOString(),
         }));
       } catch (error: any) {
         setErrors((prev) => ({
@@ -601,6 +607,7 @@ export default function ProviderLimits({
       setAutoRefreshClock(now);
       setRefreshingAll(true);
       try {
+        const atDispatch = new Map(appServerCacheFloorsRef.current);
         const response = await fetch("/api/usage/provider-limits", { method: "POST" });
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
@@ -610,8 +617,8 @@ export default function ProviderLimits({
 
         const data = await response.json();
         const [connectionList] = await Promise.all([fetchConnections(), refreshAvailability()]);
-        applyCachedQuotaState(connectionList, data.caches || {});
-        setErrors(data.errors || {});
+        if (connectionList && data.caches)
+          applyCachedQuotaState(connectionList, data.caches, atDispatch, data.errors || {});
       } catch (error) {
         console.error("Error refreshing all:", error);
       } finally {
@@ -652,11 +659,12 @@ export default function ProviderLimits({
   useEffect(() => {
     const init = async () => {
       setInitialLoading(true);
+      const atDispatch = new Map(appServerCacheFloorsRef.current);
       const [connectionList, caches] = await Promise.all([
         fetchConnections(),
         fetchCachedProviderLimits(),
       ]);
-      applyCachedQuotaState(connectionList || [], caches || {});
+      if (connectionList && caches) applyCachedQuotaState(connectionList, caches, atDispatch);
       setInitialLoading(false);
     };
     init().catch(() => {
@@ -670,7 +678,9 @@ export default function ProviderLimits({
         (conn) =>
           isProviderQuotaVisible(conn) &&
           (conn.provider === "chatgpt" || supportsProviderQuota(conn.provider, conn)) &&
-          (conn.authType === "oauth" || conn.authType === "apikey")
+          (conn.provider === "agy-acp"
+            ? ["none", "cli", "oauth"].includes(conn.authType)
+            : conn.authType === "oauth" || conn.authType === "apikey")
       ),
     [connections]
   );
@@ -684,7 +694,7 @@ export default function ProviderLimits({
       })
     );
   }, [filteredConnections, providerLabels]);
-  const visibleQuotaData = useVisibleQuotaData(sortedConnections, quotaData);
+  const visibleQuotaData = useVisibleQuotaData(sortedConnections, quotaData, clockNow);
 
   const resolvedPlanByConnection = useMemo(
     () => buildProviderLimitsResolvedPlans(sortedConnections, quotaData),
@@ -723,7 +733,7 @@ export default function ProviderLimits({
     const out: Record<string, PurchaseTypeKey> = {};
     for (const conn of sortedConnections) {
       const tierKey = tierByConnection[conn.id]?.key || "unknown";
-      out[conn.id] = getPurchaseType(conn.authType, tierKey);
+      out[conn.id] = getPurchaseType(conn.authType, tierKey, conn.provider);
     }
     return out;
   }, [sortedConnections, tierByConnection]);
@@ -740,6 +750,7 @@ export default function ProviderLimits({
     const counts: Record<PurchaseTypeKey, number> = {
       all: sortedConnections.length,
       "oauth-sub": 0,
+      trial: 0,
       "oauth-free": 0,
       apikey: 0,
     };
@@ -885,9 +896,15 @@ export default function ProviderLimits({
     return (
       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-3xs text-text-muted">
         {quotas.slice(0, 3).map((q, index) => {
-          const pct = q.unlimited
-            ? 100
-            : Math.round(q.remainingPercentage ?? calculatePercentage(q.used, q.total));
+          if (q.retainedUntil <= clockNow) return null;
+          if (q.isCredits && q.name === "credits" && typeof q.creditCount === "number") {
+            return (
+              <span key={q.name}>
+                {t("creditsLabel")}: {q.creditCount}
+              </span>
+            );
+          }
+          const pct = displayQuotaPercent(q);
           const cd = formatCountdown(q.resetAt, clockNow);
           const tone = getQuotaToneClasses(pct);
           return (
@@ -1033,7 +1050,7 @@ export default function ProviderLimits({
                   count={tierCounts[tier.key] || 0}
                   onClick={() => setTierFilter(tier.key)}
                 >
-                  {t(tier.labelKey)}
+                  {tier.key === "trial" ? tr(tier.labelKey, "Trial") : t(tier.labelKey)}
                 </FilterChip>
               );
             })}
@@ -1102,7 +1119,9 @@ export default function ProviderLimits({
             <strong>
               {(() => {
                 const tier = TIER_FILTERS.find((tier) => tier.key === tierFilter);
-                return t(tier?.labelKey ?? "tierUnknown");
+                return tier?.key === "trial"
+                  ? tr(tier.labelKey, "Trial")
+                  : t(tier?.labelKey ?? "tierUnknown");
               })()}
             </strong>
             .

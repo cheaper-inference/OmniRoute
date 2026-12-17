@@ -1,3 +1,5 @@
+import { resolveAgyAcpTier } from "@omniroute/open-sse/services/agyAcpTier.ts";
+
 export { parseQuotaData } from "./quotaParsing";
 import { hasFixedQuotaOrder, hasCanonicalWindowOrder, sortQuotasByWindow } from "./quotaParsing";
 import { canonicalQuotaProviderGroup } from "./constants";
@@ -166,6 +168,7 @@ export function resolvePlanValue(plan, providerSpecificData, providerId) {
   if (String(providerId || "").toLowerCase() === "grok-cli") return livePlan || null;
 
   const psd = toRecord(providerSpecificData);
+  if (providerId === "agy-acp") return resolveAgyAcpTier(psd, livePlan).label;
   const persistedCandidates = [
     psd.workspacePlanType,
     psd.plan,
@@ -292,17 +295,26 @@ function matchTokenPlanTier(raw: string, upper: string) {
 }
 
 function matchFreePlanTier(raw: string, upper: string) {
-  return upper.includes("FREE") ||
-    upper.includes("BASIC") ||
-    upper.includes("TRIAL") ||
-    upper.includes("LEGACY")
+  return upper.includes("FREE") || upper.includes("BASIC") || upper.includes("LEGACY")
     ? { key: "free", label: "Free", variant: "default", rank: 1, raw }
     : null;
 }
 
+function matchPlanTier(raw: string, upper: string, provider?: string | null) {
+  // Match Anthropic bootstrap strings (claude_max, default_claude_max_20x, etc.)
+  // before the generic PRO/TEAM checks so underscored values don't fall through.
+  return (
+    (provider === "codex" ? matchCodexPlanTier(raw, upper) : null) ||
+    matchClaudePlanTier(raw, upper) ||
+    matchKeywordPlanTier(raw, upper) ||
+    matchTokenPlanTier(raw, upper) ||
+    matchFreePlanTier(raw, upper)
+  );
+}
+
 /**
  * Normalize provider-specific plan labels into a shared tier taxonomy.
- * Supported tiers: enterprise, business, team, ultra, pro, plus, lite, free, unknown.
+ * Supported tiers: enterprise, business, team, ultra, pro, plus, lite, trial, free, unknown.
  * Codex's Pro Standard/Extra/Max variants are only recognized when `provider === "codex"`;
  * a plain "Pro" of any other provider keeps the generic "Pro" label.
  */
@@ -311,18 +323,22 @@ export function normalizePlanTier(plan, provider?: string | null) {
   if (!raw) return unknownPlanTier(null);
 
   const upper = raw.toUpperCase();
+  if (upper.includes("TRIAL")) {
+    const label = hasTierToken(upper, "PRO") ? "Pro Trial" : "Trial";
+    return { key: "trial", label, variant: "warning", rank: 2, raw };
+  }
 
   // Provider names that are not real plan tiers — treat as unknown
   if (PROVIDER_PLAN_FALLBACKS.has(raw.toLowerCase())) return unknownPlanTier(raw);
 
-  // Match Anthropic bootstrap strings (claude_max, default_claude_max_20x, etc.)
-  // before the generic PRO/TEAM checks so underscored values don't fall through.
-  const matched =
-    (provider === "codex" ? matchCodexPlanTier(raw, upper) : null) ||
-    matchClaudePlanTier(raw, upper) ||
-    matchKeywordPlanTier(raw, upper) ||
-    matchTokenPlanTier(raw, upper) ||
-    matchFreePlanTier(raw, upper);
+  const matched = matchPlanTier(raw, upper, provider);
+  if (
+    provider === "agy-acp" &&
+    matched?.key === "pro" &&
+    (hasTierToken(upper, "PAID") || hasTierToken(upper, "BUNDLED"))
+  ) {
+    return { ...matched, label: raw };
+  }
   return matched || { ...unknownPlanTier(raw), label: formatUnknownPlanLabel(raw) || "Unknown" };
 }
 
@@ -406,133 +422,6 @@ export function computeCanRedeemResetCredit(
   return isClaudeResetCreditCountUnknown(provider, context);
 }
 
-type QuotaObservationTransport = "app-server" | "oauth";
-
-interface AppServerCacheFloor {
-  fetchedAt: number;
-  pending: boolean;
-  transport: QuotaObservationTransport;
-}
-
-export type AppServerCacheFloors = Map<string, AppServerCacheFloor>;
-
-interface QuotaObservation {
-  fetchedAt?: string | null;
-  source?: string | null;
-  resetCreditRedemptionAvailable?: boolean;
-  resetCreditRedemptionPending?: true;
-  oauthUsageFetchedAt?: string | null;
-}
-
-function recordAppServerCacheFloor(
-  floors: AppServerCacheFloors,
-  connectionId: string,
-  observedAt: string,
-  pending: boolean
-): boolean {
-  const fetchedAt = Date.parse(observedAt);
-  if (
-    !Number.isFinite(fetchedAt) ||
-    fetchedAt < (floors.get(connectionId)?.fetchedAt ?? -Infinity)
-  ) {
-    return false;
-  }
-  floors.set(connectionId, { fetchedAt, pending, transport: "app-server" });
-  return true;
-}
-
-export function beginAppServerResetObservation(floors: AppServerCacheFloors, connectionId: string) {
-  const dispatchFloor = floors.get(connectionId)?.fetchedAt ?? -Infinity;
-  return (observedAt: string, pending: boolean): boolean => {
-    const current = floors.get(connectionId);
-    // A real observation during the request may already include the redeemed credit.
-    const refreshedDuringReset = current && !current.pending && current.fetchedAt > dispatchFloor;
-    return (
-      recordAppServerCacheFloor(floors, connectionId, observedAt, pending) &&
-      !(pending && refreshedDuringReset)
-    );
-  };
-}
-
-export function pruneAppServerCacheFloors(
-  floors: AppServerCacheFloors,
-  connectionIds: ReadonlySet<unknown>
-): void {
-  for (const connectionId of floors.keys()) {
-    if (!connectionIds.has(connectionId)) floors.delete(connectionId);
-  }
-}
-
-function getQuotaObservationTransport(
-  provider: string,
-  usage: QuotaObservation,
-  previousTransport: QuotaObservationTransport
-): QuotaObservationTransport | null {
-  if (typeof usage.resetCreditRedemptionAvailable === "boolean") {
-    return usage.source === "upstream-response" ? null : "app-server";
-  }
-  if (provider !== "codex") return null;
-  if (previousTransport === "oauth") return "oauth";
-  const directRead = usage.source === "manual" || usage.source === "scheduled";
-  const projectedRead = usage.source === "upstream-response" && usage.oauthUsageFetchedAt;
-  return directRead || projectedRead ? "oauth" : null;
-}
-
-function getFreshQuotaObservationTime(
-  usage: QuotaObservation,
-  floor: AppServerCacheFloor,
-  transport: QuotaObservationTransport
-): number | null {
-  const fetchedAt = Date.parse(usage.fetchedAt ?? "");
-  const changedTransport = transport !== floor.transport;
-  const observedAt =
-    changedTransport && usage.source === "upstream-response"
-      ? Date.parse(usage.oauthUsageFetchedAt ?? "")
-      : fetchedAt;
-  if (!Number.isFinite(fetchedAt) || observedAt > fetchedAt) return null;
-  const mustBeNewer = floor.pending || changedTransport;
-  const stillPending =
-    floor.pending && usage.resetCreditRedemptionPending === true && !changedTransport;
-  const fresh =
-    mustBeNewer && !stillPending ? observedAt > floor.fetchedAt : fetchedAt >= floor.fetchedAt;
-  return fresh ? fetchedAt : null;
-}
-
-/** Use server observation time so an overlapping read cannot undo a redeemed credit. */
-export function acceptQuotaObservation(
-  floors: AppServerCacheFloors,
-  connectionId: string,
-  provider: string,
-  usage?: QuotaObservation | null
-): boolean {
-  const floor = floors.get(connectionId);
-  if (!floor) {
-    if (
-      typeof usage?.resetCreditRedemptionAvailable === "boolean" &&
-      usage.source !== "upstream-response"
-    ) {
-      recordAppServerCacheFloor(
-        floors,
-        connectionId,
-        usage.fetchedAt ?? "",
-        usage.resetCreditRedemptionPending === true
-      );
-    }
-    return true;
-  }
-  if (!usage) return false;
-  const transport = getQuotaObservationTransport(provider, usage, floor.transport);
-  if (!transport) return false;
-  const fetchedAt = getFreshQuotaObservationTime(usage, floor, transport);
-  if (fetchedAt === null) return false;
-  floors.set(connectionId, {
-    fetchedAt,
-    pending: usage.resetCreditRedemptionPending === true,
-    transport,
-  });
-  return true;
-}
-
 export function hasQuotaCutoffOverrides(connection: any): boolean {
   const overrides = (connection.quotaWindowThresholds as Record<string, number> | null) || null;
   return !!overrides && Object.keys(overrides).length > 0;
@@ -569,13 +458,20 @@ function quotaStatus(q: any): QuotaStatusLevel {
   return quotaStatusLevel(quotaRemainingPercent(q));
 }
 
+export function hasQuotaPercentage(q: {
+  isCredits?: boolean;
+  remainingPercentage?: number;
+}): boolean {
+  return !q?.isCredits || q.remainingPercentage !== undefined;
+}
+
 export function worstStatus(quotas: any[] | undefined): CardStatus {
-  if (!quotas || quotas.length === 0) return "empty";
-  let worst: "ok" | "alert" = "ok";
-  for (const q of quotas) {
-    const s = quotaStatus(q);
-    if (s === "critical") return "critical";
-    if (s === "alert" && worst === "ok") worst = "alert";
+  let worst: CardStatus = "empty";
+  for (const q of quotas ?? []) {
+    if (!hasQuotaPercentage(q)) continue;
+    const status = quotaStatus(q);
+    if (status === "critical") return status;
+    if (worst === "empty" || status === "alert") worst = status;
   }
   return worst;
 }
@@ -620,6 +516,11 @@ export function getQuotaRemainingPercentage(q: any): number {
   if (q?.unlimited) return 100;
   if (q?.remainingPercentage !== undefined) return Number(q.remainingPercentage);
   return calculatePercentage(q?.used, q?.total);
+}
+
+export function displayQuotaPercent(quota: { fractionReported?: boolean }): number {
+  const percent = getQuotaRemainingPercentage(quota);
+  return quota.fractionReported ? Number(percent.toFixed(2)) : Math.round(percent);
 }
 
 export function isPercentageOnlyQuota(q: any): boolean {

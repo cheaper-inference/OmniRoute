@@ -35,6 +35,7 @@ export type FetchedLimitsCache = {
   codexFence?: CodexConnectionFence | null;
   appServerBinding?: string;
   appServerAccountKey?: string;
+  agyHome?: string;
 };
 export type PendingLimitsCacheEntry = {
   connectionId: string;
@@ -42,6 +43,7 @@ export type PendingLimitsCacheEntry = {
   codexFence?: CodexConnectionFence | null;
   appServerBinding?: string;
   appServerAccountKey?: string;
+  agyHome?: string;
 };
 
 /** Drop batch entries whose Codex owner changed; record why instead of persisting them. */

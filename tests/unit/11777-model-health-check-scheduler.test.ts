@@ -13,6 +13,7 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-11777-health-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const core = await import("../../src/lib/db/core.ts");
 const marks = await import("../../src/lib/db/modelHealthAutoHidden.ts");
 const scheduler = await import("../../src/shared/services/modelHealthCheckScheduler.ts");
@@ -310,11 +311,45 @@ test("catalogs above the per-connection cap are walked across successive cycles"
   assert.equal(new Set([...first.probed, ...second.probed]).size, models.length);
 });
 
-test("start/stop scheduler arms and clears its timers", () => {
-  scheduler.startModelHealthCheckScheduler(60_000);
-  scheduler.stopModelHealthCheckScheduler();
-  // A second stop is a harmless no-op.
-  scheduler.stopModelHealthCheckScheduler();
+test("only explicit account offers survive catalog normalization for ACP health checks", async () => {
+  const { normalizeSyncedAvailableModels } = await import("../../src/lib/db/models/synced.ts");
+  const rows = normalizeSyncedAvailableModels(
+    [
+      { id: "offered", offeredByAccount: true },
+      { id: "catalog" },
+      { id: "unavailable", offeredByAccount: false },
+    ],
+    "agy-acp"
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["offered", "catalog", "unavailable"]
+  );
+  assert.deepEqual(
+    rows.map((row) => row.offeredByAccount),
+    [true, undefined, undefined]
+  );
+});
+
+test("restart waits for the full opt-in interval instead of probing the catalog at boot", (t) => {
+  const startup = t.mock.method(globalThis, "setTimeout");
+  const periodic = t.mock.method(globalThis, "setInterval");
+  const cancel = t.mock.method(globalThis, "clearInterval");
+  const interval = scheduler.resolveHealthCheckIntervalMs(process.env, 43_200_000);
+  try {
+    for (let start = 1; start <= 2; start++) {
+      scheduler.startModelHealthCheckScheduler(interval);
+      scheduler.startModelHealthCheckScheduler(interval);
+      assert.equal(startup.mock.callCount(), 0);
+      assert.equal(periodic.mock.callCount(), start);
+      assert.equal(periodic.mock.calls[start - 1].arguments[1], interval);
+      scheduler.stopModelHealthCheckScheduler();
+      scheduler.stopModelHealthCheckScheduler();
+      assert.equal(cancel.mock.callCount(), start);
+    }
+  } finally {
+    scheduler.stopModelHealthCheckScheduler();
+  }
 });
 
 // --- #21062 review: unattended hiding must not follow connection-level failures ---

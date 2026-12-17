@@ -120,6 +120,7 @@ export function detectCachingContext(
     targetFormat,
     isCachingProvider:
       (geminiPromptCacheMode === "implicit" ||
+        provider === "agy-acp" ||
         !isAntigravityGeminiCacheTarget(provider, resolvedModel)) &&
       providerSupportsCaching(
         provider,
@@ -145,6 +146,7 @@ export function mustKeepAutomaticPrefixHistoryVerbatim(
   const caching = detectCachingContext(body, context);
   if (!caching.usesAutomaticPrefixCaching) return false;
   if (isOpenCodeLane(caching.provider)) return true;
+  if (caching.provider === "agy-acp") return true;
   const model = context.model ?? normalizeString(isRecord(body) ? body.model : null);
   return (
     normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode) === "implicit" &&
@@ -153,6 +155,23 @@ export function mustKeepAutomaticPrefixHistoryVerbatim(
 }
 
 export { mustKeepAutomaticPrefixHistoryVerbatim as mustKeepOpenCodeHistoryVerbatim };
+
+export function resolveLiveZonePolicy(
+  body: unknown,
+  context: CachingDetectionContext,
+  enabled: boolean
+) {
+  const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(body, context);
+  const provider = context.provider?.toLowerCase();
+  const useLiveZone =
+    enabled ||
+    (preserveRawPrefixOnMiss &&
+      (isOpenCodeLane(provider) ||
+        provider === "agy-acp" ||
+        provider === "google-ai-ultra-hermes" ||
+        provider === "gau"));
+  return { useLiveZone, preserveRawPrefixOnMiss };
+}
 
 /**
  * Reactive compaction rewrites old messages on every turn above its proactive

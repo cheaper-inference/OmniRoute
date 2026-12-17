@@ -16,6 +16,9 @@ import {
   findExistingOAuthConnectionMatch,
   OAUTH_RELOGIN_UPDATE_OPTS,
 } from "@/lib/oauth/connectionPersistence";
+import { persistAgyAcpOAuthConnection } from "@/lib/oauth/utils/agyAcpAccounts";
+import { ensureAgyBinary } from "@omniroute/open-sse/services/agyCliPlatform.ts";
+import { AgyAuthFileError } from "@/lib/oauth/utils/agyAuthImport";
 import { createDeviceFlowTicket, getDeviceFlowTicketStatus } from "@/lib/oauth/deviceFlowTickets";
 import {
   createProviderConnection,
@@ -44,6 +47,7 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
   isQwenworkProvider,
   qwenworkEnterpriseDomainSchema,
@@ -589,11 +593,26 @@ export async function POST(
       // explicit connectionId from a re-auth (providers whose token response
       // has no email — kimi-coding — would otherwise DUPLICATE the connection
       // on every re-auth; #16984).
+      let match: Record<string, unknown> | undefined;
       if (tokenData.email || connectionId) {
         const existing = await getProviderConnections({ provider });
         // Codex accounts sharing an email require workspaceId/chatgptUserId
         // agreement to be treated as the same account (#7737).
-        const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
+        if (provider === "agy-acp" && connectionId) {
+          match = existing.find((row) => row.id === connectionId);
+          if (!match)
+            return NextResponse.json({ error: "ACP connection not found" }, { status: 404 });
+        } else {
+          match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
+        }
+      }
+      if (provider === "agy-acp") {
+        // The ACP executor spawns `agy` in the connection's home, so the token
+        // has to reach the CLI's token file — the row alone cannot carry it.
+        const local = request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) === "loopback";
+        const binary = local ? await ensureAgyBinary() : null;
+        connection = await persistAgyAcpOAuthConnection({ tokenData, existing: match, binary });
+      } else {
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
           connection = await updateProviderConnection(
@@ -606,17 +625,29 @@ export async function POST(
             OAUTH_RELOGIN_UPDATE_OPTS
           );
         }
-      }
-      if (!connection) {
-        connection = await createProviderConnection(
-          buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt, degradedProject)
-        );
+        if (!connection) {
+          connection = await createProviderConnection(
+            buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt, degradedProject)
+          );
+        }
       }
 
       // Auto sync to Cloud if enabled
       // A connection added here has no catalog until its first sync; the
       // scheduler only reaches it on the next six-hour tick.
-      triggerAutoModelSync(connection);
+      triggerAutoModelSync(
+        connection,
+        provider === "agy-acp"
+          ? {
+              mode: "import",
+              skipHeaderValue:
+                connection.isActive !== false &&
+                request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) === "loopback"
+                  ? undefined
+                  : "true",
+            }
+          : undefined
+      );
       await syncToCloudIfEnabled();
 
       return NextResponse.json({
@@ -1049,6 +1080,12 @@ export async function POST(
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
+    if (error instanceof AgyAuthFileError) {
+      return NextResponse.json(
+        { error: sanitizeErrorMessage(error), code: error.code },
+        { status: error.status }
+      );
+    }
     console.error("OAuth POST error:", error);
     const detail = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: detail || "Internal server error" }, { status: 500 });

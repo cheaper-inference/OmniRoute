@@ -1,3 +1,6 @@
+import { hasMeasuredWindows } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
+import { hasMeasuredQuotaReading } from "@/lib/usage/measuredQuotaReading";
+
 export interface QuotaRefreshState {
   status: "loading" | "fresh" | "partial" | "stale" | "error";
   missingWindows?: Array<"session" | "weekly">;
@@ -24,6 +27,11 @@ function validWindow(value: unknown): boolean {
   );
 }
 
+function hasEntries(value: unknown): boolean {
+  const entries = record(value);
+  return entries !== null && Object.keys(entries).length > 0;
+}
+
 /**
  * Classifies a live read's outcome, never a decision to release a backend cooldown. The state
  * carries no upstream text, and the payload itself is not displayed: panels read the canonical
@@ -32,8 +40,22 @@ function validWindow(value: unknown): boolean {
 export function classifyQuotaObservation(value: unknown, providerId?: string): QuotaRefreshState {
   const usage = record(value);
   if (!usage) return { status: "error" };
-  if (providerId !== "codex") return { status: "fresh" };
   if (usage._stale === true) return { status: "stale" };
+  if (hasMeasuredWindows(providerId)) {
+    return { status: hasMeasuredQuotaReading(usage) ? "fresh" : "error" };
+  }
+  if (providerId === "codex") return classifyCodexObservation(usage);
+  if (
+    (usage.error || usage.message) &&
+    !hasEntries(usage.quotas) &&
+    !hasEntries(usage.modelQuotas)
+  ) {
+    return { status: "error" };
+  }
+  return { status: "fresh" };
+}
+
+function classifyCodexObservation(usage: Record<string, unknown>): QuotaRefreshState {
   if (usage.error || usage.message) return { status: "error" };
   const quotas = record(usage.quotas) ?? {};
   const missingWindows = (["session", "weekly"] as const).filter(

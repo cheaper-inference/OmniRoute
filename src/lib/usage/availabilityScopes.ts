@@ -113,19 +113,26 @@ function hasFamilyEvidence(names: string[], familyCooldowns: unknown): boolean {
 }
 function inferredGroups(names: string[], catalog: Catalog, familyCooldowns: unknown) {
   if (!hasFamilyEvidence(names, familyCooldowns)) return [];
-  return ["gemini", "claude"].flatMap((family) => {
-    const familyModels = catalog.filter((model) => getAntigravityQuotaFamily(model) === family);
-    if (!familyModels.length) return [];
+  const families = ["gemini", "claude"];
+  if (names.some((name) => /^(gemini_4_argon|argon)_(session|weekly)$/.test(name))) {
+    families.push("argon");
+  }
+  return families.flatMap((family) => {
     const observed = names.filter(
-      (name) => !/^(gemini|claude_gpt)_/.test(name) && getAntigravityQuotaFamily(name) === family
+      (name) =>
+        !/^(gemini|claude_gpt|argon)_/.test(name) && getAntigravityQuotaFamily(name) === family
     );
-    return [
-      {
-        id: family === "claude" ? "claude_gpt" : family,
-        models: observed.length ? observed : familyModels,
-      },
-    ];
+    const models = observed.length
+      ? observed
+      : catalog.filter((model) => getAntigravityQuotaFamily(model) === family);
+    const id = family === "claude" ? "claude_gpt" : family === "argon" ? "gemini_4_argon" : family;
+    return models.length ? [{ id, models }] : [];
   });
+}
+function antigravityGroupFamily(id: string) {
+  if (id === "claude_gpt") return "claude";
+  if (id === "gemini_4_argon") return "argon";
+  return id;
 }
 function appendAntigravityScopes(
   scopes: AvailabilityScopeInput[],
@@ -134,7 +141,7 @@ function appendAntigravityScopes(
   catalog: Catalog,
   familyCooldowns: unknown
 ) {
-  if (provider !== "antigravity" && provider !== "agy") return;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return;
   const names = Object.keys(usage.quotas || {});
   const groups = usage.quotaGroups?.length
     ? usage.quotaGroups
@@ -144,7 +151,7 @@ function appendAntigravityScopes(
     const models = Array.isArray(group.models)
       ? group.models.filter((model): model is string => typeof model === "string")
       : [];
-    const family = id === "claude_gpt" ? "claude" : id;
+    const family = antigravityGroupFamily(id);
     const alternatives = [
       ...new Set(
         models.length
@@ -162,7 +169,11 @@ function appendAntigravityScopes(
         kind: "group",
         model,
         models: alternatives,
-        windows: names.filter((name) => name.startsWith(`${id}_`)),
+        windows: names.filter((name) => {
+          if (id === "gemini" && name.startsWith("gemini_4_argon_")) return false;
+          if (id === "gemini_4_argon" && name === "argon_weekly") return true;
+          return name.startsWith(`${id}_`);
+        }),
       });
   }
   for (const name of names) {

@@ -1,6 +1,11 @@
-import { resolveAssignedConnectionProxy } from "../services/connectionProxyFetch.ts";
+import { resolveAssignedConnectionDecision } from "../services/connectionProxyFetch.ts";
 import { proxyConfigToUrl } from "./proxyDispatcher.ts";
-import { runWithProxyContext } from "./proxyFetch.ts";
+import {
+  isAccountProxyLevel,
+  runWithDirectFetchContext,
+  runWithoutProxyContext,
+  runWithProxyContext,
+} from "./proxyFetch.ts";
 
 export const ASSIGNED_PROXY_UNAVAILABLE = {
   success: false,
@@ -15,22 +20,27 @@ export const ASSIGNED_PROXY_UNAVAILABLE = {
 export async function runWithAssignedConnectionProxy<T, F>(
   connectionId: string | null | undefined,
   execute: () => Promise<T>,
-  onUnavailable: () => F
+  onUnavailable: () => F,
+  options?: { pinAccountRoute?: boolean }
 ): Promise<T | F> {
   if (!connectionId) return execute();
 
-  let proxy: unknown;
+  let decision: Awaited<ReturnType<typeof resolveAssignedConnectionDecision>>;
   try {
-    proxy = await resolveAssignedConnectionProxy(connectionId);
-    if (proxy && !proxyConfigToUrl(proxy)) return onUnavailable();
+    decision = await resolveAssignedConnectionDecision(connectionId);
+    if (decision.proxy && !proxyConfigToUrl(decision.proxy)) return onUnavailable();
   } catch {
     return onUnavailable();
   }
 
-  if (!proxy) return execute();
+  if (decision.directBy) return runWithDirectFetchContext(execute);
+  const { proxy } = decision;
+  if (!proxy) return options?.pinAccountRoute ? runWithoutProxyContext(execute) : execute();
 
   try {
-    return await runWithProxyContext(proxy, execute);
+    return await runWithProxyContext(proxy, execute, {
+      accountPinned: options?.pinAccountRoute === true && isAccountProxyLevel(decision.level),
+    });
   } catch (error) {
     const code = (error as { code?: string } | null)?.code;
     if (code === "PROXY_UNREACHABLE" || code === "PROXY_FAMILY_UNAVAILABLE") {

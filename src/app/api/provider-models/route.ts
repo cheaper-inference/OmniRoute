@@ -1,4 +1,8 @@
-import { clearLegacyVisionOverride } from "@/lib/providerModels/visionOverrides";
+import {
+  clearLegacyVisionOverride,
+  persistManualVision,
+  resetCompatVisionOverrides,
+} from "@/lib/providerModels/visionOverrides";
 import {
   listProviderOutputOverrides,
   persistOutputTokenOverride,
@@ -408,6 +412,7 @@ export async function POST(request) {
       }
     );
 
+    persistManualVision(provider, storedModelId, model, source, supportsVision);
     return Response.json(
       withAddTimeContextOverride(provider, storedModelId, model, contextWindowOverride)
     );
@@ -633,9 +638,16 @@ export async function PUT(request) {
       );
     }
 
-    // Model request settings live in the compat overlay for custom rows too.
-    if (hasRequestSettings) {
-      mergeModelCompatOverride(provider, storedModelId, requestSettings);
+    // Sync can retire imported rows. Keep explicit vision choices in the durable overlay too.
+    if (
+      hasRequestSettings ||
+      typeof supportsVision === "boolean" ||
+      (supportsVision === null && storedModelId !== modelId)
+    ) {
+      mergeModelCompatOverride(provider, storedModelId, {
+        ...(hasRequestSettings ? requestSettings : {}),
+        ...(supportsVision !== undefined ? { supportsVision } : {}),
+      });
     }
 
     return Response.json({
@@ -864,36 +876,28 @@ export async function DELETE(request) {
 
     if (resetEndpoints) return await resetEndpointOverrideResponse(provider, modelId);
 
-    // Resetting a user-owned overlay must never delete the same-id synced base.
-    // The normal delete action retains its existing behavior for a standalone
-    // synced row, while the detail-page reset control uses resetOverride=true.
-    // Match the row the operator can see: the id as submitted, then its
-    // node-normalized form, so both legacy stacked rows and pasted prefixed
-    // ids resolve to the same delete.
-    const normalizedModelId = await normalizeNodeModelId(provider, modelId);
-    const modelIdForms = Array.from(new Set([modelId, normalizedModelId]));
-    const removedCustom = await tryEachIdForm(modelId, normalizedModelId, (id) =>
+    const normalized = await normalizeNodeModelId(provider, modelId);
+    const modelIdForms = Array.from(new Set([modelId, normalized]));
+    const removedCustom = await tryEachIdForm(modelId, normalized, (id) =>
       removeCustomModel(provider, id)
     );
-    const removedSynced =
-      removedCustom || resetOverride
-        ? false
-        : await tryEachIdForm(modelId, normalizedModelId, (id) =>
-            removeSyncedAvailableModel(provider, id)
-          );
-    const removed = removedCustom || removedSynced;
-    if (resetOverride && removedCustom) {
+    if (resetOverride) {
+      // Sync can retire the custom row while keeping the operator's vision choice.
+      if (!removedCustom) {
+        const removed = resetCompatVisionOverrides(provider, modelIdForms);
+        const aliasChanges = { removed: [], assigned: [] };
+        return Response.json({ removed, resetOverride, aliasChanges });
+      }
       modelIdForms.forEach((id) => removeModelContextOverride(provider, id));
       const aliasChanges = await syncManagedAvailableModelAliases(provider, modelIdForms, {
         pruneMissing: false,
       });
-      return Response.json({
-        removed,
-        resetOverride: true,
-        aliasChanges,
-      });
+      return Response.json({ removed: true, resetOverride, aliasChanges });
     }
 
+    const removed =
+      removedCustom ||
+      (await tryEachIdForm(modelId, normalized, (id) => removeSyncedAvailableModel(provider, id)));
     const removedAliases = await deleteManagedAvailableModelAliases(provider, modelIdForms);
     return Response.json({ removed, aliasChanges: { removed: removedAliases, assigned: [] } });
   } catch (error) {

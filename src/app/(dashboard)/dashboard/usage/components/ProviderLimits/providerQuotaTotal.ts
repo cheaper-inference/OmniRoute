@@ -1,3 +1,4 @@
+import { hasMeasuredWindows } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { filterQuotasByVisibility, type QuotaVisibilityMap } from "./utils";
 import { canonicalQuotaProviderGroup } from "./constants";
 
@@ -253,7 +254,9 @@ export function providerQuotaTotals(
         { connectionId: connection.id, provider: connection.provider },
         withRawUnlimitedFlag(
           quotaData[connection.id]?.quotas,
-          quotaData[connection.id]?.raw?.quotas
+          hasMeasuredWindows(connection.provider)
+            ? undefined
+            : quotaData[connection.id]?.raw?.quotas
         ),
         quotaVisibility
       ),

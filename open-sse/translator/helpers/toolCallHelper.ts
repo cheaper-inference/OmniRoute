@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { jsonSha256 } from "../../utils/jsonHash.ts";
-import { coerceToolCallArguments } from "./toolArguments.ts";
+import {
+  coerceHistoricalToolCallArguments,
+  coerceToolCallArguments,
+  createToolHistoryError,
+} from "./toolArguments.ts";
 
 // Tool call helper functions for translator
 
@@ -393,6 +397,78 @@ function respondedToolIds(msg: ToolMessage): string[] {
     if (block?.type === "tool_result" && block.tool_use_id) ids.push(String(block.tool_use_id));
   }
   return ids;
+}
+
+export function isToolCallOnlyMessage({ tool_calls, content }: JsonRecord): boolean {
+  return (
+    Array.isArray(tool_calls) &&
+    tool_calls.length > 0 &&
+    (content == null || content === "" || (Array.isArray(content) && content.length === 0))
+  );
+}
+
+function declareClientCalls(
+  message: ToolMessage,
+  declare: (id: unknown, name: unknown, args: unknown) => void
+) {
+  if (Array.isArray(message.tool_calls)) {
+    for (const call of message.tool_calls) {
+      declare(call?.id, call?.function?.name, call?.function?.arguments);
+    }
+  }
+  const blocks = Array.isArray(message.content) ? message.content : [message.content];
+  for (const block of blocks) {
+    if (block?.type === "tool_use") declare(block.id, block.name, block.input);
+  }
+}
+
+function answerUserTools(content: unknown, answer: (id: unknown) => void) {
+  const blocks = Array.isArray(content) ? content : [content];
+  for (const block of blocks) {
+    if (block?.type === "tool_result") answer(block.tool_use_id);
+  }
+}
+
+/** Client-executed tools require exactly one explicit result for each pending call. */
+export function validateClientToolResults(body: ToolCallBody): void {
+  if (!Array.isArray(body.messages)) return;
+  const pending = new Set<string>();
+  const invalid = () =>
+    createToolHistoryError(
+      "Tool results must match the pending calls exactly once.",
+      "invalid_tool_call_output"
+    );
+  const answer = (id: unknown) => {
+    if (typeof id !== "string" || !id.trim() || !pending.delete(id)) throw invalid();
+  };
+  const declare = (id: unknown, name: unknown, args: unknown) => {
+    if (typeof id !== "string" || !id.trim() || pending.has(id)) throw invalid();
+    if (typeof name !== "string" || !name.trim()) throw invalid();
+    coerceHistoricalToolCallArguments(args, id);
+    pending.add(id);
+  };
+  const answerChatTool = (message: ToolMessage) => {
+    if (message.content === undefined) throw invalid();
+    answer(message.tool_call_id);
+  };
+  let splitByHook = false;
+  for (const message of body.messages) {
+    if (message.role === "system" || message.role === "developer") {
+      splitByHook = pending.size > 0;
+      continue;
+    }
+    if (message.role === "assistant") {
+      // A Responses hook can split parallel calls into separate Chat assistant messages.
+      if (pending.size && !(splitByHook && isToolCallOnlyMessage(message))) throw invalid();
+      declareClientCalls(message, declare);
+    } else if (message.role === "tool") {
+      answerChatTool(message);
+    } else if (message.role === "user") {
+      answerUserTools(message.content, answer);
+    }
+    splitByHook = false;
+  }
+  if (pending.size) throw invalid();
 }
 
 // The run of tool-response messages that immediately follows messages[start - 1].

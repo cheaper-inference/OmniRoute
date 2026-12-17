@@ -1,4 +1,13 @@
+import {
+  antigravityRemainingPercentage,
+  hasMeasuredWindows,
+  isAntigravityQuotaProvider,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
+import { parseResetTime } from "@omniroute/open-sse/services/usage/quota.ts";
+import { ACTIVE_TTL_MS } from "@/domain/quotaCacheState";
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
+import { hasMeasuredQuotaReading } from "./measuredQuotaReading";
+import { isCompleteUsageReading } from "./usageReading";
 import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 import { sanitizeProviderBillingStatus } from "@/shared/utils/providerBilling";
@@ -65,12 +74,44 @@ function quotaReadTime(usage: JsonRecord): string {
 export function toProviderLimitsCacheEntry(
   usage: JsonRecord,
   source: string,
-  fetchedAt = quotaReadTime(usage)
+  fetchedAt = quotaReadTime(usage),
+  provider?: string
+): ProviderLimitsCacheEntry & { readFailed?: true } {
+  if (hasMeasuredWindows(provider) && !hasMeasuredQuotaReading(usage)) {
+    // This error envelope is for the caller only. There is no observation time to advance.
+    return {
+      readFailed: true,
+      quotaProvider: provider,
+      quotas: null,
+      plan: usage.plan ?? null,
+      message:
+        typeof usage.message === "string" && usage.message.trim()
+          ? usage.message
+          : "No quota reading was available.",
+      fetchedAt:
+        usage._stale === true && typeof usage._staleSince === "string" ? usage._staleSince : "",
+      source,
+    };
+  }
+  return cacheEntryFromReading(usage, source, fetchedAt, provider);
+}
+
+function cacheEntryFromReading(
+  usage: JsonRecord,
+  source: string,
+  fetchedAt: string,
+  provider: string | undefined
 ): ProviderLimitsCacheEntry {
   const bankedResetCredits = Number(usage.bankedResetCredits);
   const bankedResetExpirations = normalizeBankedResetExpirations(usage.bankedResetExpirations);
   return {
     quotas: isRecord(usage.quotas) ? usage.quotas : null,
+    ...(hasMeasuredWindows(provider)
+      ? {
+          quotaProvider: provider,
+          ...(isCompleteUsageReading(usage) && { quotasComplete: true as const }),
+        }
+      : {}),
     ...(isRecord(usage.modelQuotas) ? { modelQuotas: usage.modelQuotas } : {}),
     plan: usage.plan ?? null,
     message: typeof usage.message === "string" ? usage.message : null,
@@ -100,17 +141,92 @@ export function toProviderLimitsCacheEntry(
   };
 }
 
+function retainedWindow(
+  key: string,
+  row: unknown,
+  quotas: JsonRecord,
+  previous: ProviderLimitsCacheEntry,
+  now: number
+) {
+  if (!isRecord(row) || antigravityRemainingPercentage(row) === null) return null;
+  const current = quotas[key];
+  const previousReset = parseResetTime(row.resetAt);
+  if (
+    isRecord(current) &&
+    (antigravityRemainingPercentage(current) !== null ||
+      (current.resetAt && parseResetTime(current.resetAt) !== previousReset))
+  )
+    return null;
+  const observedAt =
+    typeof row.observedAt === "number"
+      ? row.observedAt
+      : Date.parse(typeof row.observedAt === "string" ? row.observedAt : previous.fetchedAt);
+  const reset = previousReset ? Date.parse(previousReset) : Infinity;
+  const retainedUntil = Math.min(
+    observedAt + ACTIVE_TTL_MS,
+    reset,
+    typeof row.retainedUntil === "number" ? row.retainedUntil : Infinity
+  );
+  if (!(observedAt <= now && now < retainedUntil)) return null;
+  return { ...row, observedAt, retainedUntil };
+}
+
+function keepMeasuredWindows(next: ProviderLimitsCacheEntry, previous: ProviderLimitsCacheEntry) {
+  if (!previous.quotas || next.quotasComplete || next.plan !== previous.plan) return next;
+  const now = Date.now();
+  const quotas = { ...next.quotas };
+  const groups = new Map((next.quotaGroups ?? []).map((group) => [group.id, group]));
+  let changed = false;
+  for (const [key, row] of Object.entries(previous.quotas)) {
+    const retained = retainedWindow(key, row, quotas, previous, now);
+    if (!retained) continue;
+    quotas[key] = retained;
+    changed = true;
+    const match = /^(gemini|gemini_4_argon|claude_gpt)_(session|weekly)$/.exec(key);
+    if (!match) continue;
+    const [, id, name] = match;
+    const group = groups.get(id) ?? previous.quotaGroups?.find((item) => item.id === id);
+    if (!group) continue;
+    // The old group's other windows have separate deadlines and must qualify independently.
+    const windows = groups.has(id) && isRecord(group.windows) ? group.windows : {};
+    groups.set(id, { ...group, windows: { ...windows, [name]: retained } });
+  }
+  return changed ? { ...next, quotas, quotaGroups: [...groups.values()] } : next;
+}
+
 export function mergeProviderLimitsCacheEntry(
   provider: string,
   next: ProviderLimitsCacheEntry,
   previous: ProviderLimitsCacheEntry | null | undefined
 ): ProviderLimitsCacheEntry {
-  if (!previous) return next;
+  if (!previous || (previous.quotaProvider && previous.quotaProvider !== provider)) return next;
+  if (hasMeasuredWindows(provider) && !hasMeasuredQuotaReading(next)) {
+    return hasMeasuredQuotaReading(previous) ? previous : next;
+  }
 
-  if (!next.quotas && next.message && hasUsableCachedData(provider, previous)) {
+  const hasNextQuotas = Boolean(
+    (next.quotas && Object.keys(next.quotas).length > 0) ||
+    (next.modelQuotas && Object.keys(next.modelQuotas).length > 0)
+  );
+  if (!hasNextQuotas && next.message && hasUsableCachedData(provider, previous)) {
     return previous;
   }
 
+  return carryForwardProviderLimits(provider, next, previous);
+}
+
+function carryForwardProviderLimits(
+  provider: string,
+  next: ProviderLimitsCacheEntry,
+  previous: ProviderLimitsCacheEntry
+): ProviderLimitsCacheEntry {
+  if (
+    isAntigravityQuotaProvider(provider) &&
+    previous.quotaProvider === provider &&
+    next.quotaProvider === provider
+  ) {
+    return keepMeasuredWindows(next, previous);
+  }
   if (provider === CODEX_PROVIDER) return withCarriedCodexResetExpirations(next, previous);
 
   // A GLM quota refresh omits `bankedResetCredits` when the auxiliary reset-card

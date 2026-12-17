@@ -238,3 +238,20 @@ test("saveImageErrorResult persists a redacted null-prototype error and preserve
   assert.ok(!logs[0].error.includes(SECRET), "credential persisted in generation call log");
   assert.ok(logs[0].error.includes("[REDACTED]"));
 });
+
+test("image setup errors keep diagnostic detail out of the account log", async () => {
+  const provider = "image-result-setup-regression";
+  const result = saveImageErrorResult({
+    provider,
+    model: "local",
+    status: 502,
+    startTime: Date.now(),
+    error: "Setup failed: disk full",
+    metadataError: "Local CLI installation failed.",
+  });
+  assert.equal(result.error, "Setup failed: disk full");
+  assert.ok(await waitForCallLogSaves(60_000));
+  const logs = await getCallLogs({ provider, limit: 5 });
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].error, "Local CLI installation failed.");
+});

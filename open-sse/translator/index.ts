@@ -4,6 +4,7 @@ import {
   fixMissingToolResponses,
   repairDisplacedToolResults,
   stripOrphanedToolResults,
+  validateClientToolResults,
 } from "./helpers/toolCallHelper.ts";
 import {
   NON_ANTHROPIC_THINKING_PLACEHOLDER,
@@ -48,7 +49,11 @@ import { hoistLeadingSystemMessage } from "./helpers/strictSystemHoist.ts";
 import { ensurePoeUserTurnHasText } from "./helpers/poeImageOnlyUserTurn.ts";
 import { acceptsInlineToolAdditions, hoistToolAdditions } from "./helpers/claudeDeferredTools.ts";
 import { ownMessages } from "./helpers/callerMessages.ts";
-import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHistory.ts";
+import {
+  isStrictResponsesToolHistoryEnabled,
+  isHermesTransport,
+  prepareClientResponsesToolHistory,
+} from "./helpers/responsesToolHistory.ts";
 import {
   buildAssistantMessageCacheKey,
   buildToolCallCacheKey,
@@ -473,17 +478,21 @@ export function translateRequest(
   });
   const preserveResponsesReasoning = sourceFormat === FORMATS.OPENAI_RESPONSES && isReasoner;
 
-  // In strict tool-history mode the Responses translator validates the history, so do not
-  // normalize malformed arguments or synthesize empty outputs before that boundary. Reordering
-  // a displaced tool result next to its call invents nothing, so it applies in both modes.
+  const acpTranscript = normalizedProvider === "agy-acp" && targetFormat === FORMATS.ANTIGRAVITY;
+  const hermesTranscript = targetFormat === FORMATS.OPENAI && isHermesTransport(normalizedProvider);
+  const clientTools = acpTranscript || hermesTranscript;
+  if (clientTools && sourceFormat === FORMATS.OPENAI_RESPONSES) {
+    result = prepareClientResponsesToolHistory(result, normalizedProvider);
+  } else if (clientTools) {
+    validateClientToolResults(result);
+  }
   const strictResponsesHistory =
-    targetFormat === FORMATS.OPENAI_RESPONSES && isStrictResponsesToolHistoryEnabled();
+    clientTools ||
+    (targetFormat === FORMATS.OPENAI_RESPONSES && isStrictResponsesToolHistoryEnabled());
 
-  // Ensure tool_calls have id; optionally normalize to 9-char for providers like Mistral
+  // Client tools keep hooks beside their replies, even across message boundaries.
   if (!strictResponsesHistory) ensureToolCallIds(result, { use9CharId });
-
-  // Fix missing tool responses (insert empty tool_result if needed)
-  repairDisplacedToolResults(result);
+  if (!clientTools) repairDisplacedToolResults(result);
   if (!strictResponsesHistory) fixMissingToolResponses(result);
 
   // Claude reconciliation preserves orphaned tool output as labelled user text.
@@ -625,6 +634,7 @@ export function translateRequest(
             (targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY) &&
             Array.isArray(result.messages)
           ) {
+            if (acpTranscript) validateClientToolResults(result);
             result.messages = normalizeRoles(
               result.messages,
               provider || "",
@@ -847,11 +857,14 @@ export function translateRequest(
     result.messages = injectEmptyReasoningContentForToolCalls(result.messages, provider, model);
   }
 
-  // Ensure unique tool_call ids on final payload (translators may have introduced duplicates)
-  ensureToolCallIds(result, { use9CharId });
-  repairDisplacedToolResults(result);
-  fixMissingToolResponses(result);
-  stripOrphanedToolResults(result);
+  if (hermesTranscript) {
+    validateClientToolResults(result);
+  } else if (!acpTranscript) {
+    ensureToolCallIds(result, { use9CharId });
+    repairDisplacedToolResults(result);
+    fixMissingToolResponses(result);
+    stripOrphanedToolResults(result);
+  }
 
   if (result.tools) {
     result.tools = coerceToolSchemas(result.tools);

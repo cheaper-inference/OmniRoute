@@ -44,14 +44,15 @@ test("selectAntigravityQuotaWindowNames maps gemini-4-neon and gemini-4-hydrogen
     selectAntigravityQuotaWindowNames(quotaNames, "antigravity/gemini-4-neon-high"),
     ["gemini_session", "gemini_weekly"]
   );
-  assert.deepEqual(
-    selectAntigravityQuotaWindowNames(quotaNames, "antigravity/gemini-4-neon"),
-    ["gemini-4-neon", "gemini_session", "gemini_weekly"]
-  );
-  assert.deepEqual(
-    selectAntigravityQuotaWindowNames(quotaNames, "agy/gemini-4-hydrogen-medium"),
-    ["gemini_session", "gemini_weekly"]
-  );
+  assert.deepEqual(selectAntigravityQuotaWindowNames(quotaNames, "antigravity/gemini-4-neon"), [
+    "gemini-4-neon",
+    "gemini_session",
+    "gemini_weekly",
+  ]);
+  assert.deepEqual(selectAntigravityQuotaWindowNames(quotaNames, "agy/gemini-4-hydrogen-medium"), [
+    "gemini_session",
+    "gemini_weekly",
+  ]);
   assert.deepEqual(
     selectAntigravityQuotaWindowNames(quotaNames, "antigravity/gpt-oss-120b-medium"),
     ["claude_gpt_session", "claude_gpt_weekly"]
@@ -190,7 +191,7 @@ test("quota scoping and helpers handle non-Antigravity providers and other model
       provider: "antigravity",
       requestedModel: "antigravity/claude-sonnet-4-5",
     }),
-    100
+    null
   );
   assert.equal(
     remainingPercentFromQuotaWindows(
@@ -219,29 +220,47 @@ test("selectAntigravityQuotaWindowNames handles exact model match and other fami
   );
 });
 
-test("quotaWindowNamesForScope keeps the shipped all-windows fallback for Gemini and Claude (only Argon fails open)", () => {
-  const geminiOnly = ["gemini_weekly", "gemini_session"];
-  const scopedClaude = quotaWindowNamesForScope(geminiOnly, {
-    provider: "antigravity",
-    requestedModel: "antigravity/claude-sonnet-4-5",
-  });
-  assert.equal(scopedClaude, geminiOnly);
+test("a missing family has unknown headroom, not a sibling's balance", () => {
+  for (const provider of ["antigravity", "agy", "agy-acp"]) {
+    const scope = { provider, requestedModel: `${provider}/gemini-4-neon` };
+    assert.deepEqual(quotaWindowNamesForScope(["claude_gpt_weekly"], scope), []);
+    assert.equal(
+      remainingPercentFromQuotaWindows({ claude_gpt_weekly: { percentUsed: 1 } }, scope),
+      null
+    );
+    assert.deepEqual(
+      quotaWindowNamesForScope(["gemini_weekly"], {
+        provider,
+        requestedModel: "claude-sonnet-4-5",
+      }),
+      []
+    );
+  }
+});
 
-  const claudeOnly = ["claude_gpt_weekly"];
-  assert.equal(
-    quotaWindowNamesForScope(claudeOnly, {
-      provider: "antigravity",
-      requestedModel: "antigravity/gemini-3.8-flash",
-    }),
-    claudeOnly
-  );
-  assert.equal(
-    remainingPercentFromQuotaWindows(
-      { claude_gpt_weekly: { percentUsed: 0.5 } },
-      { provider: "antigravity", requestedModel: "antigravity/gemini-3.8-flash" }
-    ),
-    50
-  );
+test("an expired or absent exact reading cannot hide an active tiered limit", async () => {
+  const { windowsForScope } = await import("../../../open-sse/services/quotaPreflight.ts");
+  const scope = { provider: "agy", requestedModel: "gemini-3.8-flash-high" };
+  const tiered = { percentUsed: 1, resetAt: null };
+  for (const invalid of [
+    { percentUsed: 0, resetAt: new Date(Date.now() - 1000).toISOString() },
+    { percentUsed: NaN, resetAt: null },
+  ]) {
+    const windows = { "gemini-3.8-flash-high": invalid, "gemini-3.8-flash-tiered": tiered };
+    assert.equal(remainingPercentFromQuotaWindows(windows, scope), 0);
+    assert.deepEqual(windowsForScope(windows, scope), { "gemini-3.8-flash-tiered": tiered });
+  }
+});
+
+test("a spent window no longer limits its family after its reset", () => {
+  const scope = { provider: "agy-acp", requestedModel: "gemini-4-carbon-high" };
+  const expired = { percentUsed: 1, resetAt: new Date(Date.now() - 1_000).toISOString() };
+  const windows = { gemini_4_argon_session: expired, gemini_4_argon_weekly: { percentUsed: 0.1 } };
+  assert.equal(remainingPercentFromQuotaWindows(windows, scope), 90);
+  assert.equal(remainingPercentFromQuotaWindows({ argon_weekly: expired }, scope), null);
+  assert.deepEqual(quotaWindowNamesForScope(["gemini-4-argon-high", "gemini_weekly"], scope), [
+    "gemini-4-argon-high",
+  ]);
 });
 
 test("remainingPercentFromQuotaWindows stays unknown (null) for unreported windows on non-Antigravity providers", () => {

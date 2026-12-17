@@ -56,9 +56,13 @@ import { resolvePlanCapacity } from "./quotaPlanCapacity.ts";
 import { isRecord } from "./comboData.ts";
 import { getInflight, reserveInflight } from "./quotaShareInflight.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "../antigravityProjectPersist.ts";
-import { getQuotaFetchScope, quotaWindowNamesForScope } from "../antigravityQuotaFamily.ts";
+import { getQuotaFetchScope, isAntigravityQuotaProvider } from "../antigravityQuotaFamily.ts";
+import { quotaForScoring } from "../genericQuotaFetcher.ts";
 import { getCodexQuotaWindowFilterForModel } from "../../config/codexQuotaScopes.ts";
+import { canServeAgyAcpModel } from "../agyAcpEligibility.ts";
+import { requiresAgySignIn } from "../agyCliPlatform.ts";
 import {
+  antigravityWindows,
   getQuotaSnapshotFetchedAt,
   getQuotaWeightedRemainingPercent,
   isQuotaExhaustedForRequest,
@@ -66,7 +70,8 @@ import {
   isQuotaRefusalMarked,
 } from "../../../src/domain/quotaCache.ts";
 
-export type SyncedAvailableModelEntry = string | { id?: unknown; name?: unknown; model?: unknown };
+export type SyncedAvailableModelEntry =
+  string | { id?: unknown; name?: unknown; model?: unknown; offeredByAccount?: boolean };
 
 export type SyncedAvailableModelsReader = (
   providerId: string
@@ -102,11 +107,13 @@ function extractSyncedModelEntryName(entry: unknown): string {
   return "";
 }
 
-function extractSyncedModelSet(entries: unknown): Set<string> | null {
+function extractSyncedModelSet(entries: unknown, provider: string): Set<string> | null {
   if (!Array.isArray(entries) || entries.length === 0) return null;
   const set = new Set<string>();
   for (const entry of entries) {
-    const normalized = normalizeSyncedModelId(extractSyncedModelEntryName(entry));
+    if (provider === "agy-acp" && (!isRecord(entry) || entry.offeredByAccount !== true)) continue;
+    const name = extractSyncedModelEntryName(entry);
+    const normalized = provider === "agy-acp" ? name.trim() : normalizeSyncedModelId(name);
     if (normalized) set.add(normalized);
   }
   return set.size > 0 ? set : null;
@@ -126,7 +133,7 @@ async function mergeSyncedModelsFromReader(
     if (!byConn || typeof byConn !== "object") return;
     for (const [connId, entries] of Object.entries(byConn)) {
       if (result.has(connId)) continue;
-      const modelSet = extractSyncedModelSet(entries);
+      const modelSet = extractSyncedModelSet(entries, key);
       if (modelSet) result.set(connId, modelSet);
     }
   } catch {
@@ -154,6 +161,8 @@ async function loadSyncedModelsByConnectionForProvider(
 function resolveSyncedProviderKey(target: ResolvedComboTarget): string | null {
   const targetProvider = getResetAwareProvider(target);
   const rawProvider = (target.providerId || target.provider || "").toLowerCase();
+  // Never union the CLI's per-account inventory with the HTTP providers' catalogs.
+  if (rawProvider === "agy-acp" || targetProvider === "agy-acp") return "agy-acp";
   if (rawProvider === "agy") return "agy";
   if (targetProvider === "antigravity" || targetProvider === "agy") return targetProvider;
   return rawProvider === "antigravity" ? "antigravity" : null;
@@ -163,6 +172,7 @@ async function buildSyncedModelExclusionSet(
   target: ResolvedComboTarget,
   connectionIds: string[],
   poolIds: Set<unknown>,
+  connectionById: ReadonlyMap<string, Record<string, unknown>>,
   syncedModelsCache: Map<string, Map<string, Set<string>>>
 ): Promise<Set<string> | null> {
   const syncedProviderKey = resolveSyncedProviderKey(target);
@@ -171,10 +181,21 @@ async function buildSyncedModelExclusionSet(
     syncedProviderKey,
     syncedModelsCache
   );
-  const requestedModel = normalizeSyncedModelId(
-    parseModel(target.modelStr).model || target.modelStr || ""
-  );
+  const model = parseModel(target.modelStr).model || target.modelStr || "";
+  const requestedModel = syncedProviderKey === "agy-acp" ? model : normalizeSyncedModelId(model);
   if (!requestedModel) return null;
+  if (syncedProviderKey === "agy-acp") {
+    return new Set(
+      connectionIds.filter(
+        (id) =>
+          !canServeAgyAcpModel(
+            requestedModel,
+            connectionById.get(id)?.providerSpecificData,
+            syncedByConn.get(id)
+          )
+      )
+    );
+  }
   const anyAdvertises = connectionIds.some(
     (id) => poolIds.has(id) && syncedByConn.get(id)?.has(requestedModel)
   );
@@ -233,6 +254,7 @@ async function getQuotaAwareConnectionsForTarget(
               ? (connections as Array<Record<string, unknown>>).filter(
                   (connection) =>
                     connection.isActive !== false &&
+                    (provider !== "agy-acp" || !requiresAgySignIn(connection)) &&
                     String(connection.testStatus || "")
                       .trim()
                       .toLowerCase() !== "banned"
@@ -368,6 +390,7 @@ export async function expandTargetsByQuotaAwareConnections(
       target,
       connectionIds,
       poolIds,
+      connectionById,
       syncedModelsCache
     );
 
@@ -481,7 +504,7 @@ async function scoreQuotaAwareTargets<TScore extends object>({
             })
           );
         }
-        quota = await quotaPromises.get(quotaKey)!;
+        quota = quotaForScoring(await quotaPromises.get(quotaKey)!, provider, target.modelStr);
       }
 
       return { target, index, ...scoreQuota(quota, target, connection) };
@@ -534,6 +557,32 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
+function resetAwareCacheKey(
+  provider: string,
+  connectionId: string,
+  connection?: Record<string, unknown>
+): string {
+  const requestedModel =
+    typeof connection?.requestedModel === "string" ? connection.requestedModel : null;
+  const cacheScope = getQuotaFetchScope(provider, requestedModel);
+  const settings = connection?.providerSpecificData;
+  const home = isAntigravityQuotaProvider(provider) && isRecord(settings) ? settings.agyHome : null;
+  return JSON.stringify([
+    provider,
+    connectionId,
+    cacheScope,
+    typeof home === "string" ? home : null,
+  ]);
+}
+
+function hasResetQuotaWindow(provider: string, quota: unknown, now: number): boolean {
+  if (!isAntigravityQuotaProvider(provider) || !isRecord(quota)) return false;
+  const windows = isRecord(quota.windows) ? Object.values(quota.windows) : [];
+  return [quota, ...windows].some(
+    (row) => isRecord(row) && typeof row.resetAt === "string" && Date.parse(row.resetAt) <= now
+  );
+}
+
 export async function fetchResetAwareQuotaWithCache({
   provider,
   connectionId,
@@ -551,10 +600,7 @@ export async function fetchResetAwareQuotaWithCache({
   log: { debug?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void };
   comboName: string;
 }): Promise<unknown> {
-  const requestedModel =
-    typeof connection?.requestedModel === "string" ? connection.requestedModel : null;
-  const cacheScope = getQuotaFetchScope(provider, requestedModel);
-  const cacheKey = `${provider}:${connectionId}:${cacheScope}`;
+  const cacheKey = resetAwareCacheKey(provider, connectionId, connection);
   const ttlMs = config.quotaCacheTtlMs;
   const maxStaleMs = config.quotaCacheMaxStaleMs;
   const now = Date.now();
@@ -634,6 +680,7 @@ export async function fetchResetAwareQuotaWithCache({
   };
 
   if (ttlMs > 0 && cached) {
+    if (hasResetQuotaWindow(provider, cached.quota, now)) return refresh();
     const age = now - cached.fetchedAt;
     if (age <= ttlMs) return cached.quota;
     if (maxStaleMs > 0 && age <= ttlMs + maxStaleMs) {
@@ -789,12 +836,6 @@ export async function orderTargetsByResetWindow(
   );
 }
 
-type CachedQuotaRow = {
-  remainingPercentage?: number;
-  resetAt?: string | null;
-  fractionReported?: boolean;
-};
-
 /**
  * Local coercion for a cached remaining-percentage value. open-sse must not
  * import from src/, so this mirrors src/shared/utils/numeric.ts `toNumber(v, NaN)`:
@@ -805,6 +846,12 @@ function coerceRemainingPercent(v: unknown): number {
   if (typeof v === "number") return v;
   if (typeof v === "string" && v.trim().length > 0) return Number(v.trim());
   return Number.NaN;
+}
+
+function expiryWindowResetAt(quota: { resetAt?: unknown } | undefined): string | null {
+  return typeof quota?.resetAt === "string" && quota.resetAt.trim().length > 0
+    ? quota.resetAt
+    : null;
 }
 
 /**
@@ -821,14 +868,12 @@ export function buildScopedExpiryQuotaView(
   provider: string | null | undefined,
   modelStr: string | null | undefined
 ): Record<string, unknown> | null {
-  const quotas = (getQuotaCache(connectionId) as { quotas?: Record<string, CachedQuotaRow> } | null)
-    ?.quotas;
-  if (!quotas) return null;
-
-  let names = quotaWindowNamesForScope(Object.keys(quotas), {
-    provider,
-    requestedModel: modelStr,
-  });
+  const entry = getQuotaCache(connectionId);
+  if (!entry?.quotas) return null;
+  const { quotas } = entry;
+  let names = isAntigravityQuotaProvider(provider)
+    ? antigravityWindows(entry, modelStr ?? null)
+    : Object.keys(quotas);
   if (provider === "codex") {
     const filter = getCodexQuotaWindowFilterForModel(modelStr);
     if (filter) names = names.filter(filter);
@@ -844,10 +889,7 @@ export function buildScopedExpiryQuotaView(
     if (!Number.isFinite(remainingPercent)) continue;
     windows[name.toLowerCase()] = {
       percentUsed: Math.min(1, Math.max(0, 1 - remainingPercent / 100)),
-      resetAt:
-        typeof quota?.resetAt === "string" && quota.resetAt.trim().length > 0
-          ? quota.resetAt
-          : null,
+      resetAt: expiryWindowResetAt(quota),
     };
   }
   return Object.keys(windows).length > 0 ? { windows } : null;
@@ -1260,12 +1302,16 @@ function readOpenPoolCachedQuota(
   provider: string,
   connectionId: string,
   modelStr: string,
-  config: OpenPoolConfig
+  config: OpenPoolConfig,
+  connection?: Record<string, unknown>
 ): unknown {
   if (!getQuotaFetcher(provider)) return null;
-  const cached = resetAwareQuotaCache.get(
-    `${provider}:${connectionId}:${getQuotaFetchScope(provider, modelStr)}`
+  const cacheKey = resetAwareCacheKey(
+    provider,
+    connectionId,
+    connection ? { ...connection, requestedModel: modelStr } : { requestedModel: modelStr }
   );
+  const cached = resetAwareQuotaCache.get(cacheKey);
   if (!cached) return null;
   const age = Date.now() - cached.fetchedAt;
   if (!(config.quotaCacheTtlMs > 0)) return null;
@@ -1293,7 +1339,7 @@ function isOpenPoolConnectionEligible(
   if (OPEN_POOL_TERMINAL_STATUSES.has(status)) return false;
 
   const scratchTarget = { ...target, connectionId: id };
-  const quota = readOpenPoolCachedQuota(provider, id, target.modelStr, config);
+  const quota = readOpenPoolCachedQuota(provider, id, target.modelStr, config, value);
   const [entry] = overlayQuotaSnapshot([
     {
       target: scratchTarget,

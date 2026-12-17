@@ -1,8 +1,36 @@
 import { getBooleanModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
-import { getModelCompatVisionOverride, mergeModelCompatOverride } from "@/lib/db/models/compat";
+import {
+  getModelCompatOverrides,
+  getModelCompatVisionOverride,
+  mergeModelCompatOverride,
+} from "@/lib/db/models/compat";
 import { getExactCustomModelVisionOverride } from "@/lib/db/models/customVisionOverride";
 import { getSyncedAvailableModelVision } from "@/lib/db/models/syncedAvailableModelVision";
 import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
+
+export function resetCompatVisionOverrides(provider: string, modelIds: readonly string[]): boolean {
+  let removed = false;
+  for (const { id, supportsVision } of getModelCompatOverrides(provider)) {
+    if (typeof supportsVision !== "boolean" || !modelIds.includes(id)) continue;
+    mergeModelCompatOverride(provider, id, { supportsVision: null });
+    removed = true;
+  }
+  return removed;
+}
+
+export function persistManualVision(
+  provider: string,
+  modelId: string,
+  model: { source?: unknown; supportsVision?: unknown },
+  source: unknown,
+  supportsVision: unknown
+): void {
+  // Adding an existing ID returns the stored row without changing its metadata.
+  if (source && source !== "manual") return;
+  if (model.source !== "manual" || model.supportsVision !== supportsVision) return;
+  if (typeof supportsVision === "boolean")
+    mergeModelCompatOverride(provider, modelId, { supportsVision });
+}
 
 /** Require explicit or synced vision evidence owned by the compatible provider node. */
 export function hasOwnedCompatibleNodeVision(

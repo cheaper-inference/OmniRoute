@@ -302,6 +302,9 @@ export function connectionMatchesProviderCard(
 ): boolean {
   if (!conn || !connectionBelongsToProviderPage(conn.provider, providerId)) return false;
   if (cardAuthType === "free") return true;
+  if (providerId === "agy-acp" && cardAuthType === "oauth") {
+    return conn.authType === "none" || conn.authType === "cli" || conn.authType === "oauth";
+  }
   // Bulk web-session imports persist authType "cookie", while the ordinary
   // Add flow stores "apikey". Both belong on the same Web Cookie provider card.
   // Keep this restricted to that catalog family; unrelated API-key providers

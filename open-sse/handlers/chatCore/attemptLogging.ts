@@ -272,6 +272,8 @@ export type PersistAttemptLogsArgs = {
   responseBody?: unknown;
   error?: string | null;
   providerRequest?: unknown;
+  /** Measurement only, never copied to the log when providerRequest is metadata-only. */
+  contextRequest?: unknown;
   providerResponse?: unknown;
   clientResponse?: unknown;
   claudeCacheMeta?: Record<string, unknown>;
@@ -748,7 +750,10 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     sessionTag: sessionTag || null,
     contextTokenCounts:
       status === 200 && cacheSource !== "semantic"
-        ? measureContextTokenCounts(providerRequest, ctx.contextTokenProvenance)
+        ? measureContextTokenCounts(
+            args.contextRequest ?? providerRequest,
+            ctx.contextTokenProvenance
+          )
         : undefined,
     clientSessionId: clientSessionIdFromRawRequest(clientRawRequest),
     responseId: extractResponsesId(sourceFormat, clientResponse),

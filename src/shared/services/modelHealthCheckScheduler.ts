@@ -21,7 +21,7 @@
  * stop rules as Test-all apply: stop a connection's pass after a 429 storm, and
  * after repeated bot/Cloudflare blocks on slow-probe providers.
  *
- * Modelled on `modelSyncScheduler.ts`: startup delay, fixed interval, timers
+ * Model probes can consume paid quota. Use only the fixed interval, with timers
  * unref'd, a single-flight guard so cycles never overlap.
  * Interval override: MODEL_HEALTH_CHECK_INTERVAL_HOURS (default 12h).
  */
@@ -52,8 +52,6 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 
 export const MODEL_HEALTH_CHECK_DEFAULT_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
-/** Start after model sync's first pass (90s) so the catalog is fresh. */
-export const MODEL_HEALTH_CHECK_STARTUP_DELAY_MS = 5 * 60 * 1000;
 /** Hard cap per connection per cycle so a huge catalog cannot run for hours. */
 export const MODEL_HEALTH_CHECK_MAX_MODELS_PER_CONNECTION = 200;
 
@@ -95,7 +93,11 @@ function defaultSleep(ms: number): Promise<void> {
 async function defaultListModelIds(provider: string, connectionId: string): Promise<string[]> {
   const { getSyncedAvailableModelsForConnection } = await import("@/lib/db/models");
   const models = await getSyncedAvailableModelsForConnection(provider, connectionId);
-  return models.map((m) => m.id).filter((id) => typeof id === "string" && id.length > 0);
+  // A model missing on a trial account must not hide the paid account's catalog.
+  return models
+    .filter((model) => provider !== "agy-acp" || model.offeredByAccount === true)
+    .map((m) => m.id)
+    .filter((id) => typeof id === "string" && id.length > 0);
 }
 
 /**
@@ -383,7 +385,6 @@ export async function runHealthCheckCycle(
   }
 }
 
-let startupTimer: ReturnType<typeof setTimeout> | null = null;
 let intervalTimer: ReturnType<typeof setInterval> | null = null;
 
 export function resolveHealthCheckIntervalMs(
@@ -400,25 +401,16 @@ export function resolveHealthCheckIntervalMs(
 export function startModelHealthCheckScheduler(
   intervalMs = MODEL_HEALTH_CHECK_DEFAULT_INTERVAL_MS
 ): void {
-  if (startupTimer || intervalTimer) return;
+  if (intervalTimer) return;
   const effectiveIntervalMs = resolveHealthCheckIntervalMs(process.env, intervalMs);
   console.log(
-    `[ModelHealthCheck] Scheduler started — interval: ${effectiveIntervalMs / 3_600_000}h (opt-in per connection)`
+    `[ModelHealthCheck] Scheduler started — first check in ${effectiveIntervalMs / 3_600_000}h (opt-in per connection)`
   );
-  startupTimer = setTimeout(() => {
-    startupTimer = null;
-    void runHealthCheckCycle();
-    intervalTimer = setInterval(() => void runHealthCheckCycle(), effectiveIntervalMs);
-    intervalTimer.unref?.();
-  }, MODEL_HEALTH_CHECK_STARTUP_DELAY_MS);
-  startupTimer.unref?.();
+  intervalTimer = setInterval(() => void runHealthCheckCycle(), effectiveIntervalMs);
+  intervalTimer.unref?.();
 }
 
 export function stopModelHealthCheckScheduler(): void {
-  if (startupTimer) {
-    clearTimeout(startupTimer);
-    startupTimer = null;
-  }
   if (intervalTimer) {
     clearInterval(intervalTimer);
     intervalTimer = null;

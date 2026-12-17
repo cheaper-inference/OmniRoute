@@ -11,6 +11,14 @@ import { startVisibleCachePolling } from "@/shared/utils/visiblePolling";
 import { classifyQuotaObservation, type QuotaRefreshState } from "./providerQuotaRefresh";
 
 const LIVE_READ_TIMEOUT_MS = 15000;
+const EXTENDED_LIVE_READ_TIMEOUT_MS = 50000;
+const EXTENDED_TIMEOUT_PROVIDERS = new Set(["agy-acp", "google-ai-ultra-hermes"]);
+
+function liveReadTimeoutMs(providerId?: string): number {
+  return providerId && EXTENDED_TIMEOUT_PROVIDERS.has(providerId)
+    ? EXTENDED_LIVE_READ_TIMEOUT_MS
+    : LIVE_READ_TIMEOUT_MS;
+}
 
 export interface ProviderQuotaCacheEntry {
   quotas?: Record<string, unknown> | null;
@@ -45,7 +53,7 @@ async function readObservation(
   const deadline = new AbortController();
   const abort = () => deadline.abort();
   signal.addEventListener("abort", abort, { once: true });
-  const timeout = setTimeout(abort, LIVE_READ_TIMEOUT_MS);
+  const timeout = setTimeout(abort, liveReadTimeoutMs(providerId));
   try {
     const response = await fetch(`/api/usage/${encodeURIComponent(id)}`, {
       cache: "no-store",

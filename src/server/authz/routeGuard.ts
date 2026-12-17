@@ -103,7 +103,10 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/resilience/connections", // Per-account resilience state. Spawns nothing, so it is in the default manage-scope bypass list below: a remote caller needs an authenticated dashboard session or a manage-scope key, and an anonymous one still gets 403 (KEA-9357). NOTE: prefix matching also gates future /api/resilience/connections-* paths.
   // Dashboard HTML stays out of this list: a reverse proxy is not loopback, so
   // gating the page logged the session out. The JSON API above stays local-only.
+  "/api/providers/agy-acp/images", // Runs the signed-in local CLI to generate images.
   "/api/providers/agy-auth/apply-local", // spawns `secret-tool` through detectLocalAgyTokenRaw() and reads host-local token files (Hard Rules #15 + #17). Exact entry on purpose: the sibling import, import-bulk and zip-extract routes only parse what the request carries, and tunnel-served dashboards use them.
+  "/api/providers/agy-auth/install-cli", // explicitly invokes the official agy CLI installer when OMNIROUTE_AGY_ALLOW_INSTALL=true (Hard Rules #15 + #17).
+  "/api/providers/agy-auth/acp-login/", // starts and finishes `agy acp --login` (open-sse/services/agyCliLogin.ts): a child process that must outlive the start request to hand over the link, then read the code. Prefix on purpose — start and complete spawn/hold it (Hard Rules #15 + #17).
   "/api/providers/cursor/agent-availability", // credential-free dashboard-nudge check: spawns `cursor-agent status --format json` via checkCursorAgentAvailability()/getCachedCursorAgentAvailability() (src/lib/cursor/renewal.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17). Narrow-scoped like /login and /refresh-cursor, not the whole /api/providers/ tree. Placed under /api/providers/ rather than /api/oauth/ because /api/oauth/ is PUBLIC-classified and never reaches this LOCAL_ONLY gate.
   "/api/modality-bridge/video/", // Video Bridge status + extraction broker; fixed ffmpeg/ffprobe subprocesses, strict loopback only (Hard Rules #15 + #17)
 ];
@@ -225,7 +228,9 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // a plain path because it carries no dynamic segment. Also LOCAL_ONLY above, for
   // the spawn; this entry keeps auth mandatory for loopback callers under
   // requireLogin=false.
+  "/api/providers/agy-acp/images", // Billable host actions always require management auth.
   "/api/providers/agy-auth/apply-local",
+  "/api/providers/agy-auth/install-cli",
   // Obsidian integration. POST /webdav points the WebDAV file service — served by
   // the custom Node layer BEFORE Next.js, outside this pipeline — at a
   // caller-chosen root and echoes freshly minted, reusable Basic credentials;

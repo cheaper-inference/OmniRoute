@@ -14,7 +14,7 @@ const SNAPSHOT_TTL_MS = 60_000;
 const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
 // Only these providers filter quota buckets against a model catalog; every other provider
 // short-circuits so the sync paths never pay a discovery lookup they cannot use.
-const CATALOG_FILTERED_PROVIDERS = new Set(["antigravity", "agy"]);
+const CATALOG_FILTERED_PROVIDERS = new Set(["antigravity", "agy", "agy-acp"]);
 
 type Snapshot = { ids: ReadonlySet<string>; at: number };
 
