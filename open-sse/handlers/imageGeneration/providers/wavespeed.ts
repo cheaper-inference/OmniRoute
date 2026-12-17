@@ -136,6 +136,82 @@ async function submitWavespeedPrediction({
   return id;
 }
 
+type TransientPollFailure = { error: WavespeedImageError; retryAfterMs: number };
+type PollRead = { payload: unknown; transient: TransientPollFailure | null; timedOut: boolean };
+
+// One result read, bounded by what is left of the deadline as well as by the caller's signal.
+// A failed read the docs ask to retry comes back as `transient`: the prediction is already
+// running upstream.
+async function readWavespeedResultOnce({ url, token, signal, remainingMs }): Promise<PollRead> {
+  const deadlineSignal = AbortSignal.timeout(remainingMs);
+  const readSignal = signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal;
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      signal: readSignal,
+    });
+    const payload = await readJson(response);
+    if (response.ok) return { payload, transient: null, timedOut: false };
+    const error = new WavespeedImageError(
+      response.status,
+      upstreamErrorText(payload, `WaveSpeedAI result request failed (${response.status})`)
+    );
+    if (!isRetryableWavespeedPollStatus(response.status)) throw error;
+    const retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
+    return { payload, transient: { error, retryAfterMs }, timedOut: false };
+  } catch (err) {
+    if (err instanceof WavespeedImageError) throw err;
+    if (signal?.aborted) throw new WavespeedImageError(499, "Request aborted");
+    if (deadlineSignal.aborted) return { payload: null, transient: null, timedOut: true };
+    const message = sanitizeErrorMessage((err as Error)?.message || err);
+    return {
+      payload: null,
+      transient: {
+        error: new WavespeedImageError(502, `WaveSpeedAI result request failed: ${message}`),
+        retryAfterMs: 0,
+      },
+      timedOut: false,
+    };
+  }
+}
+
+// A transient read failure, or a failure envelope the API marks as transient, is retried;
+// any other failure envelope ends the prediction.
+function transientPollFailure(read: PollRead): TransientPollFailure | null {
+  if (read.transient) return read.transient;
+  const failure = readWavespeedFailure(read.payload);
+  if (!failure) return null;
+  const error = new WavespeedImageError(failure.status, failure.message);
+  if (!failure.transient) throw error;
+  return { error, retryAfterMs: 0 };
+}
+
+type WavespeedResultData = { status?: unknown; outputs?: unknown } | undefined;
+
+function resultData(payload: unknown): WavespeedResultData {
+  return (payload as { data?: { status?: unknown; outputs?: unknown } } | null)?.data;
+}
+
+function completedOutputs(data: WavespeedResultData): string[] | null {
+  if (data?.status !== "completed") return null;
+  return Array.isArray(data.outputs)
+    ? data.outputs.filter((output): output is string => typeof output === "string")
+    : [];
+}
+
+// Waits out the delay before the next read, never past the deadline, and returns how long that
+// read may take (0 or less once the deadline has passed).
+async function waitForNextRead(delayMs: number, deadline: number, signal): Promise<number> {
+  await sleep(Math.min(delayMs, Math.max(0, deadline - Date.now())), signal);
+  if (signal?.aborted) throw new WavespeedImageError(499, "Request aborted");
+  return deadline - Date.now();
+}
+
+function logPollStatus(log, data: WavespeedResultData): void {
+  if (log) log.info("IMAGE", `wavespeed polling status: ${String(data?.status || "pending")}`);
+}
+
 async function pollWavespeedPrediction({ url, token, body, log, signal }): Promise<string[]> {
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
   const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
@@ -144,53 +220,13 @@ async function pollWavespeedPrediction({ url, token, body, log, signal }): Promi
   let delayMs = pollIntervalMs;
 
   while (Date.now() < deadline) {
-    await sleep(Math.min(delayMs, Math.max(0, deadline - Date.now())), signal);
-    if (signal?.aborted) throw new WavespeedImageError(499, "Request aborted");
-    const remainingMs = deadline - Date.now();
+    const remainingMs = await waitForNextRead(delayMs, deadline, signal);
     if (remainingMs <= 0) break;
 
-    // Each read is bounded by what is left of the deadline as well as by the caller's signal.
-    const deadlineSignal = AbortSignal.timeout(remainingMs);
-    const readSignal = signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal;
-    // A failed read the docs ask to retry; the prediction is already running upstream.
-    let transient: { error: WavespeedImageError; retryAfterMs: number } | null = null;
-    let payload: unknown = null;
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-        signal: readSignal,
-      });
-      payload = await readJson(response);
-      if (!response.ok) {
-        const error = new WavespeedImageError(
-          response.status,
-          upstreamErrorText(payload, `WaveSpeedAI result request failed (${response.status})`)
-        );
-        if (!isRetryableWavespeedPollStatus(response.status)) throw error;
-        transient = { error, retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")) };
-      }
-    } catch (err) {
-      if (err instanceof WavespeedImageError) throw err;
-      if (signal?.aborted) throw new WavespeedImageError(499, "Request aborted");
-      if (deadlineSignal.aborted) break;
-      const message = sanitizeErrorMessage((err as Error)?.message || err);
-      transient = {
-        error: new WavespeedImageError(502, `WaveSpeedAI result request failed: ${message}`),
-        retryAfterMs: 0,
-      };
-    }
+    const read = await readWavespeedResultOnce({ url, token, signal, remainingMs });
+    if (read.timedOut) break;
 
-    const failure = transient ? null : readWavespeedFailure(payload);
-    if (failure?.transient) {
-      transient = {
-        error: new WavespeedImageError(failure.status, failure.message),
-        retryAfterMs: 0,
-      };
-    } else if (failure) {
-      throw new WavespeedImageError(failure.status, failure.message);
-    }
-
+    const transient = transientPollFailure(read);
     if (transient) {
       if (transientFailures >= MAX_CONSECUTIVE_POLL_RETRIES) throw transient.error;
       transientFailures += 1;
@@ -200,17 +236,29 @@ async function pollWavespeedPrediction({ url, token, body, log, signal }): Promi
     transientFailures = 0;
     delayMs = pollIntervalMs;
 
-    const data = (payload as { data?: { status?: unknown; outputs?: unknown } } | null)?.data;
-    if (data?.status === "completed") {
-      return Array.isArray(data.outputs)
-        ? data.outputs.filter((output): output is string => typeof output === "string")
-        : [];
-    }
+    const data = resultData(read.payload);
+    const outputs = completedOutputs(data);
+    if (outputs) return outputs;
 
-    if (log) log.info("IMAGE", `wavespeed polling status: ${String(data?.status || "pending")}`);
+    logPollStatus(log, data);
   }
 
   throw new WavespeedImageError(504, `WaveSpeedAI polling timed out after ${timeoutMs}ms`);
+}
+
+// The status, the logged message and the recorded error of a failed or aborted generation.
+function wavespeedFailure(
+  err: unknown,
+  signal
+): { status: number; message: string; error: string } {
+  const ownError = err instanceof WavespeedImageError;
+  if (signal?.aborted) {
+    const message = "Request aborted";
+    return { status: 499, message, error: ownError ? message : `Image provider error: ${message}` };
+  }
+  const message = sanitizeErrorMessage((err as Error)?.message || err);
+  if (ownError) return { status: (err as WavespeedImageError).status, message, error: message };
+  return { status: 502, message, error: `Image provider error: ${message}` };
 }
 
 export async function handleWavespeedImageGeneration({
@@ -274,18 +322,14 @@ export async function handleWavespeedImageGeneration({
       images,
     });
   } catch (err) {
-    const aborted = Boolean(signal?.aborted);
-    const status = aborted ? 499 : err instanceof WavespeedImageError ? err.status : 502;
-    const message = aborted
-      ? "Request aborted"
-      : sanitizeErrorMessage((err as Error)?.message || err);
+    const { status, message, error } = wavespeedFailure(err, signal);
     if (log) log.error("IMAGE", `${provider} error ${status}: ${String(message).slice(0, 200)}`);
     return saveImageErrorResult({
       provider,
       model,
       status,
       startTime,
-      error: err instanceof WavespeedImageError ? message : `Image provider error: ${message}`,
+      error,
       requestBody: input,
     });
   }
