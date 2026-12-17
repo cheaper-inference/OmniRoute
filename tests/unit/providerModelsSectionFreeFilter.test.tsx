@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const FREE_ROW = "recursive/flint-v1.0:free";
 const PAID_ROW = "openai/gpt-4o";
 
-vi.mock("../components/ModelRow", () => ({
+vi.mock("../../src/app/(dashboard)/dashboard/providers/[id]/components/ModelRow", () => ({
   default: (props: { model: { id: string; isFree?: boolean } }) => (
     <div
       data-testid="model-row"
@@ -46,15 +46,18 @@ vi.mock("../components/ModelRow", () => ({
 
 import ProviderModelsSection, {
   type ProviderModelsSectionProps,
-} from "../components/ProviderModelsSection";
-import { FREE_BADGE_STRICT_FLAG, providerHasFreeModels } from "../../../../../../shared/utils/freeModels";
+} from "../../src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection";
+import { FREE_BADGE_STRICT_FLAG, providerHasFreeModels } from "../../src/shared/utils/freeModels";
 
 const t = ((key: string) => key) as ProviderModelsSectionProps["t"];
 
 const PROVIDER_ID = "kilocode";
 
 function buildProps(overrides: Partial<ProviderModelsSectionProps>): ProviderModelsSectionProps {
-  const rows = [{ id: FREE_ROW, name: "Recursive: Flint (free)" }, { id: PAID_ROW, name: "GPT-4o" }];
+  const rows = [
+    { id: FREE_ROW, name: "Recursive: Flint (free)" },
+    { id: PAID_ROW, name: "GPT-4o" },
+  ];
   return {
     providerId: PROVIDER_ID,
     providerAlias: PROVIDER_ID,
@@ -183,9 +186,7 @@ describe("ProviderModelsSection Free filter (#22041)", () => {
   });
 
   it("honors the strict flag: the :free heuristic drops for a provider without a free tier", async () => {
-    (
-      globalThis.fetch as unknown as ReturnType<typeof vi.fn>
-    ).mockResolvedValue({
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({
         flags: [{ key: FREE_BADGE_STRICT_FLAG, effectiveValue: "true" }],
