@@ -1,1 +1,0 @@
-- **perf(usage):** the scheduled provider-limits sweep no longer polls accounts marked banned, so it stops adding upstream rejections to them. Manual refreshes and the per-card read still poll these accounts live. ([#19718](https://github.com/cheaper-inference/OmniRoute/pull/19718))
