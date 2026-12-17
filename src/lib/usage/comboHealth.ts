@@ -112,11 +112,14 @@ type HistoricalTargetMetricView = {
 const SUCCESS_SQL = "(status >= 200 AND status < 400)";
 const CLIENT_ABORT_SQL = "(status = 499)";
 
-/** Share of judged calls (all minus client aborts) that succeeded; 1 when every call was an abort. */
+/**
+ * Share of judged calls (all minus client aborts) that succeeded. 0 when no call was judged: a
+ * combo whose upstream hangs until every client gives up must not look healthy, and the low
+ * success alerts of the combo health autopilot need to fire for it.
+ */
 function judgedSuccessRatio(total: number, successCount: number, clientAborts: number): number {
-  if (total <= 0) return 0;
   const judged = total - clientAborts;
-  return judged > 0 ? successCount / judged : 1;
+  return judged > 0 ? successCount / judged : 0;
 }
 
 const RANGE_MS: Record<UtilizationTimeRange, number> = {

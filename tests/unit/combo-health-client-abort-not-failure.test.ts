@@ -77,12 +77,14 @@ test("many client aborts do not hide provider errors", async () => {
   assert.equal(target?.successRate, 50);
 });
 
-test("a window of only client aborts reports no provider fault", async () => {
+test("a window of only client aborts has no judged call, so its success rate is 0", async () => {
   const { performance, target } = await seed([499, 499, 499, 499, 499]);
+  // Nothing was judged. A rate of 1 would make a combo whose upstream hangs until every client
+  // gives up look healthy and keep the low-success alerts quiet; the release branch reports 0.
   assert.equal(performance.totalRequests, 5);
-  assert.equal(performance.successRate, 1);
+  assert.equal(performance.successRate, 0);
   assert.equal(target?.requests, 5);
-  assert.equal(target?.successRate, 100);
+  assert.equal(target?.successRate, 0);
 });
 
 test("provider errors still lower the success rate", async () => {
