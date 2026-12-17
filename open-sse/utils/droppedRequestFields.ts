@@ -40,7 +40,7 @@ export function inheritDroppedRequestFields(source: Response, target: Response):
 /** Header value: sorted, de-duplicated field names; null when nothing was dropped. */
 export function formatDroppedRequestFields(fields: readonly string[]): string | null {
   const names = [...new Set(fields.filter((field) => SAFE_FIELD_NAME.test(field)))]
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .slice(0, MAX_FIELDS);
   return names.length > 0 ? names.join(", ") : null;
 }
