@@ -66,7 +66,19 @@
         "author": "HouMinXi",
         "labeledAt": "2026-12-17T17:38:25Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b461-4cb384f55c1a",
+      "requestedAt": "2026-12-17T18:25:18.206Z",
+      "afterMs": 1797531910000,
+      "runIds": [
+        50121109652
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (3/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -148,23 +160,11 @@
     "ciRuns": 339,
     "landedPrs": 775,
     "landedBatches": 309,
-    "redBatches": 33,
+    "redBatches": 34,
     "bisections": 7,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T20:41:23.400Z",
-      "type": "paused",
-      "detail": "infra: hadolint/semgrep docker pull recusado nos runners (authentication required) desde 20:19Z; b412/b413 Lint vermelho só nesse passo; retomar quando um run novo mostrar hadolint verde",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899841858"
-    },
-    {
-      "at": "2026-12-16T21:45:48.698Z",
-      "type": "resumed",
-      "detail": "manual resume (was manual)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49912592684"
-    },
     {
       "at": "2026-12-16T21:49:31.889Z",
       "type": "checks-green",
@@ -2910,9 +2910,42 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
+    },
+    {
+      "at": "2026-12-17T18:25:18.207Z",
+      "type": "checks-red",
+      "batchId": "b461",
+      "prs": [
+        20756
+      ],
+      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "detail": "Gate / CI, Unit Tests (3/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50125592306"
+    },
+    {
+      "at": "2026-12-17T18:25:18.207Z",
+      "type": "flaky-rerun",
+      "batchId": "b461",
+      "prs": [
+        20756
+      ],
+      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
+      "detail": "re-running the failed jobs of b461 once (Gate / CI, Unit Tests (3/16)) before dequeuing #20756",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50125592306"
     }
   ],
-  "updatedAt": "2026-12-17T18:20:45.766Z",
+  "updatedAt": "2026-12-17T18:25:29.150Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
