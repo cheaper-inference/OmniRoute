@@ -10,6 +10,7 @@ import { claudeEffortRemap } from "../../open-sse/translator/request/openai-to-c
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("claude-effort-remap");
+const providersDb = await import("../../src/lib/db/providers.ts");
 const { buildClaudeResponse, buildRequest, handleChat, resetStorage, seedConnection } = harness;
 
 test.beforeEach(async () => {
@@ -126,5 +127,69 @@ test("minimal sends no thinking upstream and says so", async () => {
 
 test("an effort that is kept as asked gets no header", async () => {
   const { response } = await send("claude/claude-sonnet-4-5-20250929", "high");
+  assert.equal(response.headers.get(HEADER), null);
+});
+
+// Paths that set the upstream effort on their own: the header would report a value
+// that was never sent, so they get none.
+type CapturedUpstream = { output_config?: { effort?: string } } | null;
+
+async function sendAndCapture(model: string, effort: string) {
+  let upstream: CapturedUpstream = null;
+  globalThis.fetch = async (_url, init) => {
+    try {
+      upstream = JSON.parse(String(init?.body));
+    } catch {
+      // not a JSON request body: keep the last captured one
+    }
+    return buildClaudeStreamResponse();
+  };
+  const response = await handleChat(
+    buildRequest({
+      body: {
+        model,
+        stream: true,
+        reasoning_effort: effort,
+        messages: [{ role: "user", content: "hi" }],
+      },
+    })
+  );
+  await response.text();
+  assert.equal(response.status, 200);
+  return { response, upstream: upstream as CapturedUpstream };
+}
+
+test("kimi-coding sends the effort as asked, so no effort header is reported", async () => {
+  await seedConnection("kimi-coding-apikey");
+  const { response, upstream } = await sendAndCapture(
+    "kimi-coding-apikey/kimi-for-coding",
+    "minimal"
+  );
+  assert.equal(upstream?.output_config?.effort, "minimal");
+  assert.equal(response.headers.get(HEADER), null);
+});
+
+test("the Claude Code compatible path maps the effort itself, so no effort header is reported", async () => {
+  const providerSpecificData = {
+    baseUrl: "https://gateway.example",
+    chatPath: "/v1/messages",
+    modelsPath: "/v1/models",
+  };
+  await providersDb.createProviderNode({
+    id: "anthropic-compatible-cc-effort",
+    type: "anthropic-compatible",
+    name: "Effort CC node",
+    prefix: "cceff",
+    ...providerSpecificData,
+  });
+  await seedConnection("anthropic-compatible-cc-effort", { providerSpecificData });
+  const { response, upstream } = await sendAndCapture(
+    "cceff/claude-sonnet-4-5-20250929",
+    "minimal"
+  );
+  assert.ok(
+    ["high", "xhigh"].includes(String(upstream?.output_config?.effort)),
+    `the bridge sends its own mapping, got ${upstream?.output_config?.effort}`
+  );
   assert.equal(response.headers.get(HEADER), null);
 });
