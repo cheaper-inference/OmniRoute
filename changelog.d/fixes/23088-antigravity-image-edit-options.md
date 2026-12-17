@@ -1,0 +1,1 @@
+- **fix(images):** preserve `aspect_ratio` / `image_size` and reject unsupported masks cleanly on Antigravity image edits ([#23088](https://github.com/cheaper-inference/OmniRoute/issues/23088)) — thanks @KiaroSama

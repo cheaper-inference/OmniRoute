@@ -6,6 +6,7 @@ import { generateConfig, redactGeneratedConfig } from "@/lib/cli-helper/config-g
 import { readPrivateConfigFile, writePrivateConfigFile } from "@/lib/cli-helper/privateConfigFile";
 import { guardCliConfigWrite } from "@/lib/api/cliConfigWriteGuard";
 import { getCliPrimaryConfigPath, normalizeCliToolId } from "@/shared/services/cliRuntime";
+import { recordClaudeGatewayUrlFromSettings } from "@/shared/services/claudeGatewayUrls";
 import {
   configRequestSchema,
   configError,
@@ -35,6 +36,19 @@ function ensureBackup(configPath: string): string | null {
   const backupPath = path.join(backupDir, path.basename(configPath) + ".bak");
   writePrivateConfigFile(backupPath, readPrivateConfigFile(configPath));
   return backupPath;
+}
+
+/**
+ * Lets every reader recognize the Claude Code base URL just written as OmniRoute's (#22815).
+ * The file is already written: a failure here costs only that recognition, not the apply.
+ */
+function recordClaudeGatewayAfterApply(toolId: string, content: string): void {
+  if (toolId !== "claude") return;
+  try {
+    recordClaudeGatewayUrlFromSettings(content);
+  } catch (error) {
+    console.warn("Could not record the Claude gateway URL:", error);
+  }
 }
 
 // POST /api/cli-tools/apply - Apply config for a specific tool
@@ -102,6 +116,7 @@ export async function POST(request: Request) {
     const backupPath = ensureBackup(configPath);
 
     writePrivateConfigFile(configPath, result.content!);
+    recordClaudeGatewayAfterApply(canonicalToolId, result.content!);
 
     return privateConfigResponse({
       success: true,

@@ -32,6 +32,8 @@ import { VNC_ROUTE_PREFIX } from "@/lib/vncSession/manifest";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
+  "/api/rosebud/", // Official local CLI process execution and account authorization.
+
   "/api/mcp/",
   "/api/cli-tools/runtime/",
   "/api/cli-tools/omp-settings", // spawns `which omp` to detect the CLI install (Hard Rules #15 + #17, #6318)
@@ -90,7 +92,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/headroom/stop", // Headroom token-saver proxy lifecycle: sends SIGTERM/SIGKILL to managed PID (Hard Rules #15 + #17)
   "/api/jobs", // JobRegistry control (enable/disable/run-now) + run history - runtime job administration, loopback-only (Hard Rules #15 + #17)
   "/api/jobs/", // sub-paths: /api/jobs/:id/{runs,enable,disable,run-now} (the bare `/api/jobs` above matches the list route; this matches children)
-  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment intentionally avoids a literal closing square bracket character — check-openapi-security-tiers.mjs's naive regex parser for this array stops at the first one it finds, silently truncating its view of every entry after this one.
+  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment avoids a literal closing square bracket character only as a leftover of an older parser; check-openapi-security-tiers.mjs now anchors on the closing line instead of the first bracket, so entries after this one are read reliably.
   "/api/oauth/kiro/auto-import", // reads host-local Kiro credential files (homedir kiro-cli data) — must reach the loopback-only gate, not the PUBLIC /api/oauth/ prefix (GHSA-wgwc-crjm-pmwv, GHSA-gxv4-955v-v6cm). Excluded from PUBLIC in publicApiRoutes.ts.
   "/api/skills/collect/", // Skill Collector CLI detection: GET .../detect probes getCliRuntimeStatus() per CLI_TOOL_IDS entry, which spawns a child process to check each tool — RCE-via-tunnel surface (Hard Rules #15 + #17, PR #6294 review).
   "/api/skills/install", // POST stores the request's handlerCode verbatim as the skill handler with no allowlist; a value equal to the built-in `execute_command` / `eval_code` name aliases the real sandboxed built-in (src/lib/skills/executor.ts -> builtins.ts -> sandbox.ts childProcess.spawn). Transitive spawn the 6A.8 source-scan cannot see. Same class as /api/acp/agents (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89)
@@ -495,5 +497,20 @@ export function isAlwaysProtectedPath(path: string): boolean {
   return (
     ALWAYS_PROTECTED_API_PATHS.some((p) => path === p || path.startsWith(p)) ||
     ALWAYS_PROTECTED_API_PATTERNS.some((re) => re.test(path))
+  );
+}
+
+/**
+ * Whether a caller that is not on loopback must authenticate on `path` even when login is
+ * off. LOCAL_ONLY lets private-LAN peers through, but being on the LAN says nothing about who
+ * the caller is: on the routes that spawn processes and on the MCP transport, open mode
+ * trusts only the loopback operator. The GETs that LOCAL_ONLY exempts stay open.
+ */
+export function requiresAuthOffLoopback(path: string, method?: string): boolean {
+  if (!isLocalOnlyPath(path, method)) return false;
+  return (
+    path.startsWith("/api/mcp/") ||
+    SPAWN_CAPABLE_PREFIXES.some((p) => path === p || path.startsWith(p)) ||
+    SPAWN_CAPABLE_PATTERNS.some((re) => re.test(path))
   );
 }
