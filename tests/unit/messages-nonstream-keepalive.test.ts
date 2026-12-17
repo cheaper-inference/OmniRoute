@@ -173,3 +173,59 @@ test("/v1/messages non-streaming: the keepalive also covers a slow Bifrost attem
     }
   }
 });
+
+test("/v1/messages non-streaming: the first keepalive byte reaches the client before the upstream answers", async () => {
+  process.env.OMNIROUTE_NONSTREAM_KEEPALIVE_MS = "50";
+  let releaseUpstream: () => void = () => {};
+  const upstreamGate = new Promise<void>((resolve) => (releaseUpstream = resolve));
+  let upstreamAnswered = false;
+  globalThis.fetch = async () => {
+    await upstreamGate;
+    upstreamAnswered = true;
+    return harness.buildOpenAIResponse("OK", "gpt-4.1");
+  };
+  try {
+    const pending = POST(
+      harness.buildRequest({
+        url: "http://localhost/v1/messages",
+        body: {
+          model: "openai/gpt-4.1",
+          max_tokens: 16,
+          messages: [{ role: "user", content: "hi" }],
+          stream: false,
+        },
+      })
+    );
+    // The upstream is held until the first byte is read: a route that reads the whole
+    // keepalive body before returning never resolves inside this window.
+    const outcome = await Promise.race([
+      pending.then((response) => ({ response })),
+      delay(5_000).then(() => null),
+    ]);
+    assert.ok(
+      outcome,
+      "the committed keepalive response must be returned while upstream is pending"
+    );
+    const { response } = outcome;
+    assert.equal(response.status, 200);
+    assert.ok(response.body);
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert.equal(first.done, false);
+    assert.equal(new TextDecoder().decode(first.value), " ");
+    assert.equal(upstreamAnswered, false, "the first byte must arrive before the upstream answers");
+
+    releaseUpstream();
+    const decoder = new TextDecoder();
+    let wire = decoder.decode(first.value, { stream: true });
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      wire += decoder.decode(next.value, { stream: true });
+    }
+    wire += decoder.decode();
+    const message = JSON.parse(wire);
+    assert.equal(message.type, "message");
+    assert.equal(message.content?.[0]?.text, "OK");
+  } finally {
+    releaseUpstream();
+  }
+});

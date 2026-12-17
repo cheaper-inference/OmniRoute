@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { handleChat } from "@/sse/handlers/chat";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -132,6 +133,9 @@ async function tryBifrostFastPath(
   return executeBifrostAttempt(request, body, bifrostConfig);
 }
 
+/** Per-call flag: set when the JSON keepalive committed the 200 for this request. */
+const keepaliveCall = new AsyncLocalStorage<{ committed: boolean }>();
+
 function applyBifrostHeaders(
   res: Response,
   bifrostConfig: BifrostRoutingConfig | null,
@@ -244,8 +248,12 @@ async function respondNonStreaming(
     const native = await handleChat(request, null, body, correlationId);
     return applyBifrostHeaders(native, bifrostConfig, relayBackend, fastPath.fallbackHeader);
   };
+  // Normalized here, before the keepalive: once the 200 is committed the late body is
+  // forwarded as is, so it must already be the Anthropic shape.
   const response = await withEarlyJsonKeepalive(
-    dispatch().then((res) => (state.dispatched = res)),
+    dispatch()
+      .then(toAnthropicErrorResponse)
+      .then((res) => (state.dispatched = res)),
     {
       thresholdMs: resolveJsonKeepaliveThresholdMs(),
       extraHeaders: { "X-Correlation-Id": correlationId },
@@ -253,6 +261,10 @@ async function respondNonStreaming(
   );
   // Returned before the threshold: the sidecar or native response, unchanged.
   if (response === state.dispatched) return response;
+  // The keepalive body is streaming whitespace: reading it again on the way out would
+  // hold every keepalive byte until the answer is ready and defeat the keepalive.
+  const call = keepaliveCall.getStore();
+  if (call) call.committed = true;
   // Keepalive committed early. The routing headers are known only when the Bifrost
   // attempt had already handed over; while it is still running, the sidecar may answer.
   const fallback = state.nativeFallback;
@@ -271,7 +283,12 @@ const guardedPost = withChatAdmission(withInjectionGuard(postHandler, { logger: 
 // Whatever leaves this route as a failure is an Anthropic error, with a status
 // that tells the client to back off: `{"type":"error","error":{"type":...,"message":...}}`.
 // Never a 200 that carries an error, and never an OpenAI-shaped body.
-export const POST = async (request: Request, context: unknown) =>
-  toAnthropicErrorResponse(
-    await (guardedPost as (r: Request, c: unknown) => Promise<Response>)(request, context)
+// A non-streaming response already committed by the JSON keepalive was normalized before
+// the commit and is passed through, so its keepalive bytes reach the client as they are written.
+export const POST = async (request: Request, context: unknown) => {
+  const call = { committed: false };
+  const response = await keepaliveCall.run(call, () =>
+    (guardedPost as (r: Request, c: unknown) => Promise<Response>)(request, context)
   );
+  return call.committed ? response : toAnthropicErrorResponse(response);
+};
