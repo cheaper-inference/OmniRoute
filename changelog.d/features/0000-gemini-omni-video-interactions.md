@@ -1,0 +1,1 @@
+- **feat(video):** add native Gemini Omni video generation (`gemini-omni-1.2-flash`, `gemini-omni-1.1-flash`, `gemini-omni-flash-preview`) via `POST /v1beta/interactions`

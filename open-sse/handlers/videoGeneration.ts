@@ -24,6 +24,7 @@ import { handleUcVideoGeneration } from "./videoGeneration/providers/ucVideo.ts"
 import { handleAdobeFireflyVideoGeneration } from "./videoGeneration/adobeFireflyHandler.ts";
 import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleGeminiOmniVideoGeneration } from "./videoGeneration/geminiOmniHandler.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -320,6 +321,19 @@ async function handleVideoGeneration({
 
   if (providerConfig.format === "vertex-veo") {
     return handleVertexVeoGeneration({ model, body, credentials, log });
+  }
+
+  if (providerConfig.format === "gemini-omni") {
+    return handleGeminiOmniVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      recordCall: recordVideoJobCall,
+    });
   }
 
   if (providerConfig.format === "fal-ai-video") {

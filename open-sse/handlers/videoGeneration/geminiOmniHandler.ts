@@ -1,0 +1,501 @@
+/**
+ * Official Gemini API Interactions video generation (`POST /v1beta/interactions`).
+ * Supports `gemini-omni-1.2-flash`, `gemini-omni-1.1-flash`, and `gemini-omni-flash-preview`
+ * for T2V, I2V, multi-reference (up to 6 labeled images), video input, multi-turn edits
+ * (`previous_interaction_id`), and first/last-frame interpolation using `x-goog-api-key`.
+ */
+
+import { resolveImageSource } from "../imageGeneration.ts";
+import type { RecordVideoJobCall, VideoJobResult } from "./job.ts";
+import { sleep } from "../../utils/sleep.ts";
+import { clampPollTimeoutMs, clampVideoPollIntervalMs } from "../../utils/pollBounds.ts";
+import {
+  isRetryablePollStatus,
+  MAX_CONSECUTIVE_POLL_RETRIES,
+  computePollRetryDelayMs,
+  parseRetryAfterMs,
+} from "./pollRetry.ts";
+import { abortedVideoResult } from "./abort.ts";
+import { sanitizeErrorMessage } from "../../utils/error.ts";
+
+type Body = Record<string, unknown>;
+type LoggerLike = {
+  info?: (tag: string, msg: string) => void;
+  error?: (tag: string, msg: string) => void;
+} | null;
+
+interface PollResponsePayload {
+  status?: unknown;
+  error?: { message?: unknown };
+  output_video?: { data?: unknown; uri?: unknown };
+  outputs?: Array<{ type?: unknown; data?: unknown; uri?: unknown }>;
+  steps?: Array<{
+    type?: unknown;
+    content?: Array<{ type?: unknown; data?: unknown; uri?: unknown }>;
+  }>;
+}
+
+const DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
+const START_IMAGE_KEYS = [
+  "image",
+  "image_url",
+  "imageUrl",
+  "start_image",
+  "first_frame",
+  "prompt_image",
+  "promptImage",
+];
+const END_IMAGE_KEYS = ["end_image", "endImage", "last_frame", "lastFrame"];
+const VIDEO_KEYS = ["video", "video_url", "videoUrl"];
+const REF_IMAGE_KEYS = ["image", "url", "data", "image_url"];
+const MAX_REFERENCE_IMAGES = 6;
+const MAX_DOWNLOAD_REDIRECTS = 3;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+function firstString(body: Body, keys: readonly string[]): string | null {
+  for (const key of keys) {
+    const val = body[key];
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return null;
+}
+
+function flattenErrorText(raw: string, fallback: string): string {
+  const collapsed = raw.replace(/\s+/g, " ").trim().slice(0, 500);
+  return sanitizeErrorMessage(collapsed || fallback);
+}
+
+function resolveAspectRatio(body: Body): "16:9" | "9:16" {
+  const ar =
+    typeof body.aspect_ratio === "string" && body.aspect_ratio.trim()
+      ? body.aspect_ratio.trim()
+      : typeof body.aspectRatio === "string" && body.aspectRatio.trim()
+        ? body.aspectRatio.trim()
+        : "";
+  if (ar === "16:9" || ar === "9:16") return ar;
+  const size = typeof body.size === "string" ? body.size.trim().toLowerCase() : "";
+  if (size === "1080x1920" || size === "720x1280" || size === "1024x1792") return "9:16";
+  return "16:9";
+}
+
+function resolveResolution(body: Body): "360p" | "720p" | "1080p" | "4k" {
+  const raw = typeof body.resolution === "string" ? body.resolution.trim().toLowerCase() : "";
+  if (raw === "360p" || raw === "720p" || raw === "1080p" || raw === "4k") return raw;
+  return "720p";
+}
+
+function resolveDurationString(body: Body, isTwoFrameInterpolation: boolean): string {
+  const rawVal = body.duration ?? body.durationSeconds ?? body.seconds;
+  let parsed = 5;
+  if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+    parsed = rawVal;
+  } else if (typeof rawVal === "string") {
+    const m = rawVal.trim().match(/^(\d+(?:\.\d+)?)s?$/i);
+    if (m) parsed = Number(m[1]);
+  }
+  const maxDur = isTwoFrameInterpolation ? 10 : 15;
+  const clamped = Math.max(3, Math.min(maxDur, Math.round(parsed)));
+  return `${clamped}s`;
+}
+
+function parseVideoDataUri(raw: string): { data: string; mimeType: string } | null {
+  const m = raw.match(/^data:(video\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!m) return null;
+  return { mimeType: m[1].toLowerCase(), data: m[2] };
+}
+
+function assertValidMp4(buf: Buffer): void {
+  if (buf.length < 12 || buf.subarray(4, 8).toString("ascii") !== "ftyp") {
+    throw new Error("Gemini Omni video payload is not a valid MP4 (missing ftyp header)");
+  }
+}
+
+function extractRefEntry(item: unknown): { src: string | null; label: string } {
+  if (typeof item === "string" && item.trim()) return { src: item.trim(), label: "" };
+  if (!item || typeof item !== "object") return { src: null, label: "" };
+  const obj = item as Record<string, unknown>;
+  const src = firstString(obj, REF_IMAGE_KEYS);
+  const label = typeof obj.label === "string" && obj.label.trim() ? obj.label.trim() : "";
+  return { src, label };
+}
+
+async function buildGeminiOmniInput(body: Body): Promise<{
+  input: Array<Record<string, unknown>>;
+  refCount: number;
+  isTwoFrameInterpolation: boolean;
+}> {
+  const input: Array<Record<string, unknown>> = [];
+  const rawRefs = Array.isArray(body.reference_images) ? body.reference_images : [];
+  let refCount = 0;
+  let isTwoFrameInterpolation = false;
+
+  if (rawRefs.length > 0) {
+    for (const item of rawRefs.slice(0, MAX_REFERENCE_IMAGES)) {
+      const { src, label } = extractRefEntry(item);
+      if (!src) continue;
+      if (label) input.push({ type: "text", text: label });
+      const img = await resolveImageSource(src);
+      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+      refCount += 1;
+    }
+  } else {
+    const startImage = firstString(body, START_IMAGE_KEYS);
+    if (startImage) {
+      const img = await resolveImageSource(startImage);
+      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+    }
+    const endImage = firstString(body, END_IMAGE_KEYS);
+    if (endImage) {
+      const img = await resolveImageSource(endImage);
+      input.push({ type: "image", data: img.base64, mime_type: img.contentType || "image/jpeg" });
+      isTwoFrameInterpolation = Boolean(startImage);
+    }
+  }
+
+  const videoSrc = firstString(body, VIDEO_KEYS);
+  const parsedVid = videoSrc ? parseVideoDataUri(videoSrc) : null;
+  if (parsedVid) {
+    input.push({ type: "video", data: parsedVid.data, mime_type: parsedVid.mimeType });
+  }
+  input.push({ type: "text", text: String(body.prompt ?? "") });
+  return { input, refCount, isTwoFrameInterpolation };
+}
+
+function isTrustedGeminiDownloadOrigin(url: URL, baseUrl: string): boolean {
+  if (url.protocol !== "https:") return false;
+  try {
+    if (url.origin === new URL(baseUrl).origin) return true;
+  } catch {
+    // ignore malformed baseUrl
+  }
+  const host = url.hostname.toLowerCase();
+  return host === "generativelanguage.googleapis.com" || host.endsWith(".googleapis.com");
+}
+
+async function downloadGeminiOmniVideo({
+  uri,
+  baseUrl,
+  apiKey,
+  signal,
+}: {
+  uri: string;
+  baseUrl: string;
+  apiKey: string;
+  signal: AbortSignal | null;
+}): Promise<{ buf: Buffer } | { result: VideoJobResult }> {
+  let currentUrl: URL;
+  try {
+    currentUrl = new URL(uri);
+  } catch {
+    return {
+      result: { success: false, status: 502, error: "Gemini Omni returned invalid video URI" },
+    };
+  }
+
+  for (let hop = 0; hop <= MAX_DOWNLOAD_REDIRECTS; hop += 1) {
+    if (currentUrl.protocol !== "https:") {
+      return {
+        result: { success: false, status: 502, error: "Gemini Omni video URI must use HTTPS" },
+      };
+    }
+    const headers: Record<string, string> = isTrustedGeminiDownloadOrigin(currentUrl, baseUrl)
+      ? { "x-goog-api-key": apiKey }
+      : {};
+    const dlRes = await fetch(currentUrl.toString(), {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: signal ?? undefined,
+    });
+    if (REDIRECT_STATUSES.has(dlRes.status)) {
+      const location = dlRes.headers.get("location");
+      if (!location || hop === MAX_DOWNLOAD_REDIRECTS) {
+        return {
+          result: { success: false, status: 502, error: "Gemini Omni download redirect failed" },
+        };
+      }
+      currentUrl = new URL(location, currentUrl);
+      continue;
+    }
+    if (!dlRes.ok) {
+      return {
+        result: {
+          success: false,
+          status: 502,
+          error: `Gemini Omni download failed (HTTP ${dlRes.status})`,
+        },
+      };
+    }
+    return { buf: Buffer.from(await dlRes.arrayBuffer()) };
+  }
+
+  return {
+    result: { success: false, status: 502, error: "Gemini Omni download redirect limit exceeded" },
+  };
+}
+
+function extractVideoOutput(pollData: PollResponsePayload): { b64: string; uri: string } {
+  let b64 = typeof pollData.output_video?.data === "string" ? pollData.output_video.data : "";
+  let uri =
+    typeof pollData.output_video?.uri === "string" ? pollData.output_video.uri.trim() : "";
+
+  const candidates = [
+    ...(Array.isArray(pollData.outputs) ? pollData.outputs : []),
+    ...(Array.isArray(pollData.steps)
+      ? pollData.steps.flatMap((s) => (Array.isArray(s.content) ? s.content : []))
+      : []),
+  ];
+  for (const item of candidates) {
+    if (item?.type !== "video") continue;
+    if (!b64 && typeof item.data === "string" && item.data) b64 = item.data;
+    if (!uri && typeof item.uri === "string" && item.uri.trim()) uri = item.uri.trim();
+  }
+  return { b64, uri };
+}
+
+async function submitGeminiOmniInteraction({
+  baseUrl,
+  apiKey,
+  payload,
+  signal,
+}: {
+  baseUrl: string;
+  apiKey: string;
+  payload: Record<string, unknown>;
+  signal: AbortSignal | null;
+}): Promise<{ interactionId: string } | { result: VideoJobResult }> {
+  const submitRes = await fetch(`${baseUrl}/interactions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(payload),
+    signal: signal ?? undefined,
+  });
+  if (!submitRes.ok) {
+    const errText = await submitRes.text().catch(() => "");
+    return {
+      result: {
+        success: false,
+        status: submitRes.status,
+        error: flattenErrorText(errText, `Gemini Omni HTTP ${submitRes.status}`),
+      },
+    };
+  }
+  const interaction = (await submitRes.json()) as { id?: unknown };
+  const interactionId = typeof interaction?.id === "string" ? interaction.id.trim() : "";
+  if (!interactionId) {
+    return {
+      result: {
+        success: false,
+        status: 502,
+        error: "Gemini Omni did not return an interaction id",
+      },
+    };
+  }
+  return { interactionId };
+}
+
+async function pollGeminiOmniInteraction({
+  baseUrl,
+  interactionId,
+  apiKey,
+  body,
+  signal,
+}: {
+  baseUrl: string;
+  interactionId: string;
+  apiKey: string;
+  body: Body;
+  signal: AbortSignal | null;
+}): Promise<{ data: PollResponsePayload } | { result: VideoJobResult }> {
+  const pollPath = interactionId.startsWith("interactions/")
+    ? interactionId
+    : `interactions/${encodeURIComponent(interactionId)}`;
+  const pollUrl = `${baseUrl}/${pollPath}`;
+  const intervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 5000);
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 360_000);
+  const deadline = Date.now() + timeoutMs;
+  let retries = 0;
+
+  while (Date.now() < deadline) {
+    await sleep(intervalMs);
+    if (signal?.aborted) return { result: abortedVideoResult() };
+
+    const pollRes = await fetch(pollUrl, {
+      method: "GET",
+      headers: { "x-goog-api-key": apiKey },
+      signal: signal ?? undefined,
+    });
+    if (!pollRes.ok) {
+      if (isRetryablePollStatus(pollRes.status) && retries < MAX_CONSECUTIVE_POLL_RETRIES) {
+        retries += 1;
+        await sleep(
+          computePollRetryDelayMs(
+            intervalMs,
+            retries,
+            parseRetryAfterMs(pollRes.headers.get("retry-after"))
+          )
+        );
+        continue;
+      }
+      const errText = await pollRes.text().catch(() => "");
+      return {
+        result: {
+          success: false,
+          status: pollRes.status,
+          error: flattenErrorText(errText, `Gemini Omni poll HTTP ${pollRes.status}`),
+        },
+      };
+    }
+    retries = 0;
+
+    const pollData = (await pollRes.json()) as PollResponsePayload;
+    const status = String(pollData?.status ?? "").toLowerCase();
+    if (status === "in_progress" || status === "queued" || status === "pending" || !status) {
+      continue;
+    }
+    if (status !== "completed") {
+      const msg = pollData?.error?.message
+        ? String(pollData.error.message)
+        : `Gemini Omni interaction ${interactionId} ${status}`;
+      return {
+        result: {
+          success: false,
+          status: 502,
+          error: flattenErrorText(msg, `Gemini Omni interaction ${status}`),
+        },
+      };
+    }
+    return { data: pollData };
+  }
+
+  return {
+    result: { success: false, status: 504, error: "Gemini Omni generation timed out" },
+  };
+}
+
+async function runGeminiOmni({
+  model,
+  providerConfig,
+  body,
+  credentials,
+  log,
+  signal,
+}: {
+  model: string;
+  providerConfig: { baseUrl: string };
+  body: Body;
+  credentials: { apiKey?: unknown; accessToken?: unknown } | null;
+  log?: LoggerLike;
+  signal: AbortSignal | null;
+}): Promise<VideoJobResult> {
+  const apiKey =
+    typeof credentials?.apiKey === "string" && credentials.apiKey
+      ? credentials.apiKey
+      : typeof credentials?.accessToken === "string" && credentials.accessToken
+        ? credentials.accessToken
+        : "";
+  if (!apiKey) return { success: false, status: 401, error: "Gemini API key is missing" };
+
+  const baseUrl = (providerConfig.baseUrl || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, "");
+  const { input, refCount, isTwoFrameInterpolation } = await buildGeminiOmniInput(body);
+  const aspectRatio = resolveAspectRatio(body);
+  const resolution = resolveResolution(body);
+  const duration = resolveDurationString(body, isTwoFrameInterpolation);
+
+  const payload: Record<string, unknown> = {
+    model,
+    background: true,
+    input,
+    response_format: {
+      type: "video",
+      aspect_ratio: aspectRatio,
+      resolution,
+      duration,
+      delivery: "inline",
+    },
+  };
+  if (typeof body.previous_interaction_id === "string" && body.previous_interaction_id.trim()) {
+    payload.previous_interaction_id = body.previous_interaction_id.trim();
+  }
+
+  log?.info?.(
+    "VIDEO",
+    `gemini/${model} | submitting interactions (${aspectRatio}, ${resolution}, ${duration}, refs=${refCount})`
+  );
+  const submitted = await submitGeminiOmniInteraction({ baseUrl, apiKey, payload, signal });
+  if ("result" in submitted) return submitted.result;
+
+  const polled = await pollGeminiOmniInteraction({
+    baseUrl,
+    interactionId: submitted.interactionId,
+    apiKey,
+    body,
+    signal,
+  });
+  if ("result" in polled) return polled.result;
+
+  const { b64, uri } = extractVideoOutput(polled.data);
+  let buf: Buffer;
+  if (b64) {
+    buf = Buffer.from(b64, "base64");
+  } else if (uri) {
+    const dl = await downloadGeminiOmniVideo({ uri, baseUrl, apiKey, signal });
+    if ("result" in dl) return dl.result;
+    buf = dl.buf;
+  } else {
+    return { success: false, status: 502, error: "Gemini Omni completed without video output" };
+  }
+
+  assertValidMp4(buf);
+  return {
+    success: true,
+    data: {
+      created: Math.floor(Date.now() / 1000),
+      interaction_id: submitted.interactionId,
+      data: [{ b64_json: buf.toString("base64"), format: "mp4" }],
+    },
+  };
+}
+
+export async function handleGeminiOmniVideoGeneration({
+  model,
+  provider,
+  providerConfig,
+  body,
+  credentials,
+  log,
+  signal = null,
+  recordCall,
+}: {
+  model: string;
+  provider: string;
+  providerConfig: { baseUrl: string };
+  body: Body;
+  credentials: { apiKey?: unknown; accessToken?: unknown } | null;
+  log?: LoggerLike;
+  signal?: AbortSignal | null;
+  recordCall?: RecordVideoJobCall;
+}): Promise<VideoJobResult> {
+  const startTime = Date.now();
+  let result: VideoJobResult;
+  try {
+    result = await runGeminiOmni({ model, providerConfig, body, credentials, log, signal });
+  } catch (err) {
+    if (signal?.aborted) {
+      result = abortedVideoResult();
+    } else {
+      const msg = flattenErrorText(
+        err instanceof Error ? err.message : String(err),
+        "Gemini Omni error"
+      );
+      log?.error?.("VIDEO", `gemini/${model} error: ${msg}`);
+      result = { success: false, status: 502, error: msg };
+    }
+  }
+  try {
+    await recordCall?.({ provider, model, result, durationMs: Date.now() - startTime });
+  } catch {
+    // ignore call-log errors
+  }
+  return result;
+}
