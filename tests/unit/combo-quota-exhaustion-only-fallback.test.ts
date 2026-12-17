@@ -827,3 +827,28 @@ test("weighted combo preserves 503 Retry-After for timed quota_exhausted availab
   assert.equal(result.status, 503);
   assert.ok(result.headers.get("retry-after"));
 });
+
+test("priority combo retains timed quota_exhausted retryAfter when backup returns 402", async () => {
+  const timedQuota = {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 45_000,
+  } as const;
+  const combo = {
+    name: `priority-timed-quota-${Math.random()}`,
+    strategy: "priority",
+    models: [model("codex/primary"), model("anthropic/backup")],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log: log(),
+    isModelAvailable: async (modelStr) => (modelStr === "codex/primary" ? timedQuota : true),
+    handleSingleModel: async () => response(402, "payment required"),
+  });
+  assert.equal(result.status, 429);
+  assert.ok(result.headers.get("retry-after"));
+});

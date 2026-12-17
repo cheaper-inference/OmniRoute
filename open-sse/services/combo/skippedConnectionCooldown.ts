@@ -9,10 +9,16 @@ export function recordSkippedConnectionCooldown(
   availability: ModelAvailabilityResult,
   now = Date.now()
 ): void {
-  if (typeof availability !== "object" || availability?.reason !== "connection_cooldown") return;
+  if (
+    typeof availability !== "object" ||
+    (availability?.reason !== "connection_cooldown" && availability?.reason !== "quota_exhausted")
+  ) {
+    return;
+  }
   const delay = availability.retryAfterMs;
+  if (typeof delay !== "number" || !Number.isFinite(delay) || delay <= 0) return;
   const until = now + delay;
-  if (!Number.isFinite(delay) || delay <= 0 || !Number.isFinite(until)) return;
+  if (!Number.isFinite(until)) return;
   const previous = state.skippedConnectionCooldownUntil ?? 0;
   state.skippedConnectionCooldownUntil = previous > now ? Math.min(previous, until) : until;
 }
