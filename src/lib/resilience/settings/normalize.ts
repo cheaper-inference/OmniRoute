@@ -346,6 +346,12 @@ export function normalizeQuotaPreflightSettings(
   return { enabled, defaultThresholdPercent, warnThresholdPercent, providerWindowDefaults };
 }
 
+/**
+ * #23110: Wait for Cooldown's total wait budget ceiling — 10 attempts x 300 s per attempt
+ * (50 min), the most the other two limits can ever wait. It used to stop at 5 minutes.
+ */
+export const WAIT_FOR_COOLDOWN_MAX_BUDGET_MS = 10 * 300 * 1000;
+
 export function normalizeWaitForCooldownSettings(
   next: unknown,
   fallback: WaitForCooldownSettings
@@ -359,10 +365,10 @@ export function normalizeWaitForCooldownSettings(
   const maxRetryWaitMs = maxRetryWaitSec * 1000;
   // Cumulative cap across all waits for one request (#7360 follow-up) — mirrors
   // comboCooldownWait.budgetMs. Floored at maxRetryWaitMs so at least one wait
-  // can always fire; ceiling matches the same 5-minute give-up point.
+  // can always fire; the ceiling lets every attempt use its longest wait (#23110).
   const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
     min: maxRetryWaitMs,
-    max: 5 * 60 * 1000,
+    max: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS,
   });
   const enabled =
     toBoolean(record.enabled, fallback.enabled) && maxRetries > 0 && maxRetryWaitSec > 0;

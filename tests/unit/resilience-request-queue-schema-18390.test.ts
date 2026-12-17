@@ -62,15 +62,15 @@ describe("#18390 requestQueue.globalConcurrentRequests", () => {
 });
 
 describe("#18390 waitForCooldown.budgetMs", () => {
-  it("accepts 0 through the 5 minute ceiling", () => {
-    for (const value of [0, 30_000, 300_000]) {
+  it("accepts 0 through the 50 minute ceiling", () => {
+    for (const value of [0, 30_000, 300_000, 900_000, 3_000_000]) {
       const result = updateResilienceSchema.safeParse({ waitForCooldown: { budgetMs: value } });
       assert.equal(result.success, true, `${value} should be accepted: ${JSON.stringify(result)}`);
     }
   });
 
   it("rejects out-of-range and non-integer values", () => {
-    for (const value of [-1, 300_001, 1000.5]) {
+    for (const value of [-1, 3_000_001, 1000.5]) {
       const result = updateResilienceSchema.safeParse({ waitForCooldown: { budgetMs: value } });
       assert.equal(result.success, false, `${value} should be rejected`);
     }

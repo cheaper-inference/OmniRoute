@@ -73,7 +73,7 @@ test("getCooldownAwareRetryDecision defaults budgetLeftMs to settings.budgetMs w
   assert.equal(exceedsDefaultBudget.shouldRetry, false);
 });
 
-test("resolveCooldownAwareRetrySettings floors budgetMs at maxRetryWaitMs and caps at 5 minutes", () => {
+test("resolveCooldownAwareRetrySettings floors budgetMs at maxRetryWaitMs and caps at 50 minutes", () => {
   const floored = resolveCooldownAwareRetrySettings({
     resilienceSettings: {
       waitForCooldown: { enabled: true, maxRetries: 3, maxRetryWaitSec: 90, budgetMs: 10000 },
@@ -91,7 +91,14 @@ test("resolveCooldownAwareRetrySettings floors budgetMs at maxRetryWaitMs and ca
       },
     },
   });
-  assert.equal(capped.budgetMs, 300000, "budgetMs is capped at 5 minutes");
+  assert.equal(capped.budgetMs, 3_000_000, "budgetMs is capped at 10 attempts x 300 s (#23110)");
+
+  const aboveFiveMinutes = resolveCooldownAwareRetrySettings({
+    resilienceSettings: {
+      waitForCooldown: { enabled: true, maxRetries: 9, maxRetryWaitSec: 120, budgetMs: 900_000 },
+    },
+  });
+  assert.equal(aboveFiveMinutes.budgetMs, 900_000, "a budget above 5 minutes is kept (#23110)");
 });
 
 test("resolveCooldownAwareRetrySettings defaults to a 5-minute-capable budget out of the box", () => {
