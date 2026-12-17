@@ -1,0 +1,1 @@
+- **fix(kiro):** the Kiro `stopReason` is read from `metadataEvent` and `messageStopEvent`: `MAX_TOKENS` and `MODEL_CONTEXT_WINDOW_EXCEEDED` finish as `length`, `CONTENT_FILTERED` and `GUARDRAIL_INTERVENED` as `content_filter`, and a `MALFORMED` stop ends the stream with a 502 error instead of a normal stop.
