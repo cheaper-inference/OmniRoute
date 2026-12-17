@@ -100,6 +100,15 @@ describe("2026 discontinued free tiers — providers.ts hasFree reconciliation",
       false,
       "logfare must not be classified for live /v1/models discovery"
     );
+    // The prefix stays reserved as a runtime-retired tombstone: stale
+    // "logfare/…" pins fail closed (410) instead of falling back to a combo
+    // by suffix or being claimed by a replacement custom node.
+    const { isRuntimeRetiredProviderId } =
+      await import("../../src/shared/constants/providerRetirement.ts");
+    const { isReservedProviderPrefix } =
+      await import("../../src/shared/constants/reservedProviderPrefixes.ts");
+    assert.equal(isRuntimeRetiredProviderId("logfare"), true, "logfare must stay runtime-retired");
+    assert.equal(isReservedProviderPrefix("logfare"), true, "logfare prefix must stay reserved");
   });
 
   it("intentionally-kept providers still advertise free (genuinely free / ToS-flagged, not flipped)", async () => {

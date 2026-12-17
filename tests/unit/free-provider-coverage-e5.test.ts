@@ -76,3 +76,11 @@ test("Z.AI's Flash models still use the standard API independently of the Coding
   }
   assert.equal(REGISTRY.bigmodel.baseUrl, "https://open.bigmodel.cn/api/paas/v4/chat/completions");
 });
+
+test("Logfare is absent after its 2026-12-17 shutdown (provider removed)", () => {
+  assert.equal(REGISTRY.logfare, undefined);
+  assert.equal(
+    FREE_MODEL_BUDGETS.some((row) => row.provider === "logfare"),
+    false
+  );
+});

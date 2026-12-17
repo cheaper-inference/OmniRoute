@@ -50,6 +50,10 @@ test("covers the remaining November providers and the largest pools", () => {
   ]) {
     assert.ok(providers.has(provider), `Missing probe for ${provider}`);
   }
+  assert.ok(
+    !manifest.probes.some((probe) => probe.provider === "logfare"),
+    "Logfare probes must be removed with the shut-down provider"
+  );
 });
 
 test("has the spec's public JSON assertions", () => {

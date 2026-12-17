@@ -46,6 +46,10 @@
   "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/logfare-registry.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/logfare/index.ts"],
+      "reason": "PR #23197 (#23196): Logfare shut down 2026-12-17; its registry module is deleted in the same PR, so the dedicated registry test has nothing left to cover. Absence is guarded by tests/unit/discontinued-providers-2026.test.ts (catalog/registry/free-catalog/discovery/runtime-retired tombstone) and the reserved-prefix guard in tests/unit/provider-node-reserved-prefix.test.ts. Feature removed, not masking. Prune after the release carrying #23197 merges to main."
+    },
     "tests/unit/radar-supporter-key-format.test.ts": {
       "sourceRemoved": ["src/lib/radar/supporterKey.ts"],
       "reason": "PR #21502: Radar is free for everyone (spec D35); the supporter-key format module is deleted, so its format test has nothing left to cover."

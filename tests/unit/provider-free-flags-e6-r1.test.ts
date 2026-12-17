@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
-import { getProviderById } from "@/shared/constants/providers.ts";
+import { APIKEY_PROVIDERS, getProviderById } from "@/shared/constants/providers.ts";
 
 const E6_OFF = ["freetheai", "grokified"];
 const R1_DEPRECATED = [
@@ -44,6 +44,11 @@ test("gitlawb-gmi is deprecated in favor of gitlawb", () => {
   assert.ok(provider);
   assert.equal(provider.deprecated, true);
   assert.match(provider.deprecationReason, /gitlawb/);
+});
+
+test("Logfare is absent after its 2026-12-17 shutdown (provider removed)", () => {
+  assert.equal(getProviderById("logfare"), undefined);
+  assert.ok(!("logfare" in APIKEY_PROVIDERS), "logfare must not be in APIKEY_PROVIDERS");
 });
 
 for (const id of ["llmgateway", "runcrate"]) {

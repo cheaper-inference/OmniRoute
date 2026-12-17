@@ -121,6 +121,18 @@ test("shared guard keeps retired Qwen Web ids reserved after registry removal", 
   assert.equal(isReservedProviderPrefix("\u00a0QW\uFEFF"), true);
 });
 
+test("shared guard keeps retired Logfare id reserved after registry removal", () => {
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("logfare"), true);
+  assert.equal(isReservedProviderPrefix("logfare"), true);
+  assert.equal(isReservedProviderPrefix(" LOGFARE "), true);
+  assert.equal(
+    createProviderNodeSchema.safeParse({ name: "Shadow", prefix: "logfare", apiType: "chat" })
+      .success,
+    false
+  );
+  assert.equal(updateProviderNodeSchema.safeParse({ prefix: "logfare" }).success, false);
+});
+
 test("clean-room ChatGPT Web and its retired alias stay reserved without capturing Codex variants", () => {
   assert.equal(isReservedProviderPrefix("chatgpt-web"), true);
   for (const prefix of ["cgpt-web", " CGPT-Web ", "CGPT-WEB"]) {
@@ -283,8 +295,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523), each id == alias (+6),
   // plus InfCode (#18820, id inf-code and alias infc, +2): 591 → 599.
   // Logfare shut down 2026-12-17 and is removed entirely; its id == alias was a
-  // single reserved prefix (599 → 598).
-  assert.equal(RESERVED_PREFIX_COUNT, 598);
+  // single reserved prefix (599 → 598), then the retirement tombstone in
+  // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
+  // stale pins fail closed instead of falling back to a combo or a custom node.
+  assert.equal(RESERVED_PREFIX_COUNT, 599);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
