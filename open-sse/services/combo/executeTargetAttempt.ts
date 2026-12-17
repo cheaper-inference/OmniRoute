@@ -20,6 +20,7 @@ import {
   recordProviderSuccess,
   selectLockoutCooldownMs,
 } from "../accountFallback.ts";
+import { isCodexChatgptUnsupportedModelRejection } from "../codexChatgptModelRejections.ts";
 import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../utils/error.ts";
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
@@ -381,7 +382,9 @@ export async function executeTargetAttempt(
       ...(retry > 0 && !state.orderedTargets[i + 1] ? { allowModelLockedConnection: true } : {}),
       emptyTurnConnectionId,
       effectiveComboStrategy: deps.strategy,
-      failoverBeforeRetry: deps.config.failoverBeforeRetry,
+      // The bounded cached-quota recovery attempt never retries upstream in-request.
+      failoverBeforeRetry:
+        targetForAttempt.ignoreCachedQuotaExhaustion === true || deps.config.failoverBeforeRetry,
     };
     const result = await dispatchHeldReasoning(
       opts,
@@ -548,14 +551,17 @@ export async function executeTargetAttempt(
         )
           return qualityValidationFailure(quality);
         familyTried.add(modelStr);
-        const familyNext = await getNextComboFamilyFallback({
-          model: modelStr,
-          tried: familyTried,
-          provider,
-          connectionId: effectiveConnectionId,
-          headers: deps.requestHeaders,
-          requestScoped: quality.upstreamFailure?.requestScoped,
-        });
+        // No quality-family hop for the bounded cached-quota recovery attempt.
+        const familyNext = targetForAttempt.ignoreCachedQuotaExhaustion
+          ? null
+          : await getNextComboFamilyFallback({
+              model: modelStr,
+              tried: familyTried,
+              provider,
+              connectionId: effectiveConnectionId,
+              headers: deps.requestHeaders,
+              requestScoped: quality.upstreamFailure?.requestScoped,
+            });
         if (familyNext && familyNext !== modelStr) {
           deps.log.info("COMBO", `Quality fail ${modelStr} -> family sibling ${familyNext}`);
           modelStr = familyNext;
@@ -1141,25 +1147,53 @@ export async function executeTargetAttempt(
       return { ok: false, response: result };
     }
 
-    // A model-scoped 400 ("The requested model is not supported" / "not
-    // available for integrator") is permanent for THIS connection — the
-    // account/integration will not gain support for the model mid-session.
-    // Combo still advances to the next target immediately (unchanged,
-    // preserves #5249's cross-provider fallback), but without a lockout
-    // here the SAME dead model gets retried on every future, separate
-    // request forever (observed: every auto-combo request wasted several
-    // upstream 400s on the same GitHub models, all day). isModelLocked()
-    // is checked before dispatch (see the pre-check above this loop), so
-    // this lockout is honored on the next request.
-    // A combo with a single target has no sibling to fall back to, so the lock would
-    // only turn every later request into a local refusal for the whole hour, even after
-    // the upstream serves the model again. Lock only when another target can take over.
+    // Codex + ChatGPT account: "The '<model>' model is not supported when using Codex with a
+    // ChatGPT account." would reach the generic branch below as a model-scoped 400, which locks
+    // through lockModelIfPerModelQuota() → getModelLockKey() → getCodexModelScope(), i.e. the
+    // whole `codex` quota family (every gpt-5* / spark model of the account) for an hour, for a
+    // refusal that is only about ONE model on ONE plan. Intercept it first.
     if (
+      provider === "codex" &&
+      isCodexChatgptUnsupportedModelRejection({
+        provider,
+        status: result.status,
+        model: rawModel,
+        errorText,
+      })
+    ) {
+      // Nothing is locked at this layer. The account loop (handleSingleModelChat) owns the
+      // refusal: markAccountUnavailable() learns the exact-model lock, in memory and on the
+      // connection row, when another codex account can take the request over. A raw refusal
+      // that reaches the combo means no other account did, and Codex can return it between
+      // successful calls on the same account, so a lock here would answer later requests locally.
+    } else if (
+      // A model-scoped 400 ("The requested model is not supported" / "not
+      // available for integrator") is permanent for THIS connection — the
+      // account/integration will not gain support for the model mid-session.
+      // Combo still advances to the next target immediately (unchanged,
+      // preserves #5249's cross-provider fallback), but without a lockout
+      // here the SAME dead model gets retried on every future, separate
+      // request forever (observed: every auto-combo request wasted several
+      // upstream 400s on the same GitHub models, all day). isModelLocked()
+      // is checked before dispatch (see the pre-check above this loop), so
+      // this lockout is honored on the next request.
+      // A combo with a single target has no sibling to fall back to, so the lock would
+      // only turn every later request into a local refusal for the whole hour, even after
+      // the upstream serves the model again. Lock only when another target can take over.
       result.status === 400 &&
       isModelScoped400(errorText) &&
       provider &&
       rawModel &&
-      state.orderedTargets.length > 1
+      state.orderedTargets.length > 1 &&
+      // #20266: once every codex account learned the exact-model rejection, the account loop
+      // answers with credentialCooldownResponse()'s synthesized
+      // `400 {"error":{...,"code":"model_not_supported"}}` ("The requested model is not
+      // supported."). That text matches isModelScoped400(), so without this guard we would
+      // re-read our own summary as upstream evidence and take the whole `codex` quota family
+      // down for an hour — the exact trap the codex branch above removes. The structured code
+      // is only ever produced by credentialCooldownResponse() (codexChatgptRejectionFlag /
+      // copilotRejectionFlag), never by a raw upstream body.
+      !(provider === "codex" && structuredError?.code === "model_not_supported")
     ) {
       lockModelIfPerModelQuota(
         provider,

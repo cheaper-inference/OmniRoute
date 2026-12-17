@@ -88,6 +88,11 @@ function toolOutputContentToString(output: unknown): string {
  * can carry them to the downstream model — the `tool` message itself is
  * text-only on Chat Completions, which is why the placeholder exists (#8459).
  */
+// "original" is a Responses detail level, not a Chat Completions detail level.
+function toChatImageDetail(detail: unknown): unknown {
+  return detail === "original" ? "high" : detail;
+}
+
 function toolOutputImagesToChatParts(
   output: unknown,
   droppedImages: Set<unknown>,
@@ -110,7 +115,7 @@ function toolOutputImagesToChatParts(
     }
     const part: JsonRecord = { type: "image_url", image_url: { url } };
     if (rec.detail !== undefined) {
-      (part.image_url as JsonRecord).detail = rec.detail;
+      (part.image_url as JsonRecord).detail = toChatImageDetail(rec.detail);
     }
     images.push(part);
   }
@@ -377,6 +382,7 @@ export function openaiResponsesToOpenAIRequest(
   let currentAssistantMsg: JsonRecord | null = null;
   let pendingToolResults: JsonRecord[] = [];
   let pendingReasoningContent = "";
+  let configurationUpdateEffort = "";
   // Call ids still waiting for their output, oldest first. Some clients send a
   // `*_output` item without `call_id`; pair it with the oldest pending call so the real
   // tool output reaches the model instead of an empty synthetic result.
@@ -467,7 +473,7 @@ export function openaiResponsesToOpenAIRequest(
                 image_url: { url: requireInputImageUrl(contentItem) },
               };
               if (contentItem.detail !== undefined) {
-                (imgResult.image_url as JsonRecord).detail = contentItem.detail;
+                (imgResult.image_url as JsonRecord).detail = toChatImageDetail(contentItem.detail);
               }
               return imgResult;
             }
@@ -722,6 +728,15 @@ export function openaiResponsesToOpenAIRequest(
 
     if (itemType === "additional_tools") {
       // Already consumed by collectResponsesTools() before message conversion.
+      continue;
+    }
+
+    // GPT-6 clients change the reasoning effort mid-conversation with a `configuration_update`
+    // item so the request-level effort (and the prompt cache) stays fixed. Chat Completions
+    // has no per-message effort: no message is emitted, the latest effort wins (applied below).
+    if (itemType === "configuration_update") {
+      const updateEffort = toString(toRecord(item.reasoning).effort);
+      if (updateEffort) configurationUpdateEffort = updateEffort;
       continue;
     }
 
@@ -1067,13 +1082,20 @@ export function openaiResponsesToOpenAIRequest(
   // every destination, OpenAI or not — a strict non-OpenAI upstream (NVIDIA) 400s on the
   // unrecognized field (#7533). Strip it for any non-OpenAI destination.
   // `conversation_id` is the same kind of session field (Codex reads it), so it follows the same gate.
+  // `prompt_cache_options` and `safety_identifier` are OpenAI-only Chat Completions parameters
+  // too, so they follow the same gate.
   if (!isOpenAIDestination) {
     delete result.prompt_cache_key;
     delete result.conversation_id;
+    delete result.prompt_cache_options;
+    delete result.safety_identifier;
   }
   delete result.input;
   delete result.instructions;
   delete result.include;
+  // Codex-only Responses fields (access programs, request country) have no Chat equivalent.
+  delete result.access_programs;
+  delete result.request_country;
   if (storeEnabled && root.store !== undefined) {
     result[RESPONSES_STORE_MARKER] = root.store;
   }
@@ -1101,10 +1123,16 @@ export function openaiResponsesToOpenAIRequest(
       result[COPILOT_REASONING_SUMMARY_MARKER] = "summarized";
     }
   }
+  if (configurationUpdateEffort) {
+    result.reasoning_effort = normalizeResponsesReasoningEffort(
+      configurationUpdateEffort,
+      model ?? root.model,
+      credentialRecord._targetFormat
+    );
+  }
   delete result.reasoning;
   // Strip Responses-API-only fields that Chat Completions rejects with 400.
-  // safety_identifier is sent by LobeHub and has no Chat Completions equivalent (#2770).
-  delete result.safety_identifier;
+  // safety_identifier is sent by LobeHub (#2770); it is dropped above for non-OpenAI destinations.
   // client_metadata is sent by Codex CLI and has no Chat Completions equivalent.
   // Strict upstreams (e.g. Mistral) reject it with HTTP 422 extra_forbidden.
   delete result.client_metadata;
@@ -1116,7 +1144,6 @@ export function openaiResponsesToOpenAIRequest(
   // Chat Completions has no equivalent and strict compatible endpoints reject them.
   delete result.max_tool_calls;
   delete result.conversation;
-  delete result.prompt_cache_options;
   delete result.prompt_cache_retention;
 
   mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools);

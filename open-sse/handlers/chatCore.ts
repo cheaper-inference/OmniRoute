@@ -195,6 +195,7 @@ import {
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "../utils/error.ts";
+import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import {
   reportMalformed200,
   detectMalformedNonStream,
@@ -2364,11 +2365,13 @@ async function handleChatCoreInner({
 
       // Adapt Responses `input[]` → messages so compressContext can run, then restore.
       const ctxAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+      // `threshold` only starts compaction. The fit target is the real window:
+      // a 70% budget deletes history the model can still hold, and reserveTokens: 0
+      // leaves no room for the reply.
       const compressionResult = compressContext(ctxAdapter.body, {
         provider,
         model: effectiveModel,
-        maxTokens: threshold,
-        reserveTokens: 0,
+        maxTokens: effectiveCompactionCeiling,
       });
 
       if (compressionResult.compressed && compressionResult.body) {
@@ -2519,6 +2522,8 @@ async function handleChatCoreInner({
       model: effectiveModel,
       maxTokens,
       reserveTokens: 0,
+      // messageBudget already leaves out system, tools and instructions.
+      countOverhead: false,
     });
     lastResortPasses += 1;
     if (!(lastResortResult.compressed && lastResortResult.body)) {
@@ -3492,9 +3497,12 @@ async function handleChatCoreInner({
     if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+    const isSafetyRefusal = isProviderSafetyRefusalBody(statusCode, upstreamErrorBody);
 
-    let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
-    if (statusCode === 429 && isModelScope()) {
+    let errorType = isSafetyRefusal
+      ? null
+      : classifyProviderError(statusCode, message, provider, upstreamErrorBody);
+    if (!isSafetyRefusal && statusCode === 429 && isModelScope()) {
       const decision = classifyModelScope429(message, normalizeHeaders(headers));
       errorType =
         decision.kind === "quota_exhausted"

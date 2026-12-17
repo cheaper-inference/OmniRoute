@@ -3185,6 +3185,7 @@
     "videoDescription": "Vytvářejte videa pomocí AnimateDiff, Stable Video Diffusion přes ComfyUI nebo SD WebUI.",
     "musicDescription": "Skládejte hudbu pomocí Stable Audio Open nebo MusicGen přes ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vkládání",
       "image": "Obrázek",
       "imageToText": "Obrázek na text",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Výsledky se zobrazí vedle sebe s latencí, cenou a překryvem URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Výchozí",
+    "ompRoleDefaultDesc": "Hlavní model pro každý chat a agenta",
+    "ompRoleSmol": "rychle (smol)",
+    "ompRoleSmolDesc": "Rychlá práce: Sonic subagent, prewalk, popisy dovedností; provést záložní",
+    "ompRoleSlow": "myšlení (pomalé)",
+    "ompRoleSlowDesc": "Model hlubokého uvažování (omp --slow / --model pomalý)",
+    "ompRolePlan": "architekt (plán)",
+    "ompRolePlanDesc": "Plánování a architektura (omp --plan / plánovací režim)",
+    "ompRoleVision": "Vidění",
+    "ompRoleVisionDesc": "Popisuje připojené obrázky, když je aktivní model pouze textový",
+    "ompRoleTask": "dílčí úkol (úkol)",
+    "ompRoleTaskDesc": "Univerzální podagenti vytvoření nástrojem úloh",
+    "ompRoleAdvisor": "poradce",
+    "ompRoleAdvisorDesc": "Runtime Advisor, který kontroluje každé otočení a vkládá poznámky",
+    "ompRoleCommit": "Spáchat",
+    "ompRoleCommitDesc": "generování zprávy potvrzení omp (spadá zpět na smol)",
+    "ompRoleTiny": "Maličký",
+    "ompRoleTinyDesc": "Názvy relací a klasifikace na pozadí (spadne zpět k odevzdání, pak smol)",
+    "ompRoleMemory": "Paměť",
+    "ompRoleMemoryDesc": "Úlohy paměti na pozadí (role omp paměti)",
+    "ompUnset": "Nenastaveno (omp záložní)",
+    "ompOnDisk": "Na disku",
+    "ompPending": "Čeká na vyřízení",
+    "ompVerified": "Ověřeno na disku",
+    "ompApply": "Aplikujte na Oh My Pi",
+    "ompConfirmApply": "Zapsat změny role {count} na {path}? Uchovává se záloha s časovým razítkem.",
+    "ompSavedVerified": "Uloženo do {path} a ověřeno na disku ( role(y){count} změněny). Nové relace OMP používají nové modely.",
+    "ompSavedUnverified": "Uloženo do {path}, ale zpětné čtení neodpovídalo — zkontrolovat soubor.",
+    "ompRolesWillUpdate": "Role {count} se aktualizují",
+    "ompNoModels": "Žádné aktivní modely OmniRoute na výběr. Nejprve připojte poskytovatele.",
+    "ompNotInstalled": "Konfigurace Oh My Pi nebyla na {path} nalezena.",
+    "ompSaveDescription": "Zapíše poskytovatele omniroute do ~/.omp/agent/models.yml a pouze hodnoty modelRoles vlastněné OmniRoute v ~/.omp/agent/config.yml (zálohy s časovým razítkem jsou zachovány; neanalyzovatelný soubor se nikdy nepřepíše). Role, které ukazují na jiné poskytovatele, zůstávají nedotčeny. Vlastní .omp/config.yml projektu je v rámci projektu stále přepisuje.",
     "title": "CLI Nástroje",
     "classifierCompatTitle": "Kompatibilita klasifikátoru automatických oprávnění",
     "classifierCompatDescription": "Obejít bezpečnostní klasifikátor <code>--permission-mode auto</code> nástroje Claude Code syntetickou odpovědí „povolit“, aby záložní trasy neskončily chybou (fail closed). Ve výchozím nastavení vypnuto.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Zkopírováno",
     "ccOnboardingKeyPlaceholder": "'<váš klíč API OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code předpokládá kontextové okno 200K pro jakýkoli model id, který nepozná. Pro model s jiným skutečným oknem přidejte CLAUDE_CODE_AUTO_COMPACT_WINDOW těsně pod něj, aby automatická komprese nenastala příliš brzy.",
+    "ccOnboardingWindowLabel": "Okno automatického zhutnění (tokeny, volitelné)",
+    "ccOnboardingWindowInvalid": "Zadejte celé číslo nad 0 nebo ponechte pole prázdné.",
     "failedSave": "Nepodařilo se uložit",
     "profileSyncTitle": "Automatická synchronizace profilů CLI",
     "profileSyncDescription": "Po synchronizaci modelů poskytovatelů automaticky regenerovat profily nástrojů CLI z živého katalogu. Ve výchozím nastavení vypnuto — zapisují se pouze soubory profilů; aktivní/výchozí konfigurace se nikdy nemění.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode vyžaduje nastavení API klíče.",
           "1": "Nastavte základní URL na váš OmniRoute endpoint."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Nainstalujte Oh My Pi",
+            "desc": "Instalace přes curl: curl -fsSL https://omp.sh/install | sh (nebo přes bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API klíč"
+          },
+          "3": {
+            "title": "Nakonfigurujte OmniRoute",
+            "desc": "Spustit: omniroute setup-omp — zapíše poskytovatele omniroute do ~/.omp/agent/models.yml a modelové role do ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Vyberte Model"
+          },
+          "5": {
+            "title": "Ověřte nastavení",
+            "desc": "Seznam modelů Oh My Pi objevených z OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Běh"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi čte vlastní poskytovatele kompatibilní s OpenAI z ~/.omp/agent/models.yml. OmniRoute se přidá jako poskytovatel s automatickým zjišťováním — modely se automaticky zobrazí v nabídce /model omp.",
+          "1": "Konfigurační cesty: ~/.omp/agent/models.yml (poskytovatelé) a ~/.omp/agent/config.yml (modelové role).",
+          "2": "Omp's /model picker zrcadlí OmniRoute's /v1/modely one-to-one (včetně komba a katalogů image/free-tier ). Zúžte jej pomocí `omp models find PATTERN` nebo připněte role pomocí `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} bod(ů) odebráno",
       "cleanupFailed": "Čištění se nezdařilo",
       "hostLabel": "Hostitel",
-      "collectionLabel": "Kolekce"
+      "collectionLabel": "Kolekce",
+      "searchTestRequired": "Před povolením spusťte test úspěšného vyhledávání. Ověřuje model vkládání a dimenzi kolekce.",
+      "collectionCompatible": "Kolekce je kompatibilní s vektory <strong>{vectorSize}</strong>-dimension. Konfigurovaný model musí mít stejný rozměr.",
+      "collectionVectorName": "Název vektoru: {vectorName}.",
+      "collectionMissing": "Sbírka zatím neexistuje. Bude vytvořen při prvním zápisu pomocí ověřeného modelu."
     },
     "rerank": {
       "enableLabel": "Povolit Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model již není poskytovatelem uváděn} few {# modely již nejsou poskytovatelem uváděny} other {# modelů již není poskytovatelem uváděno}}",
     "noNewModelsToImport": "Žádné nové modely k importu — všechny modely jsou již v registru nebo v seznamu vlastních modelů",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Není v živém katalogu",
+    "liveCatalogMissingHint": "Seznam živých modelů poskytovatele již tento model neobsahuje, takže žádosti o něj jsou zamítnuty.",
     "discoveryDegradedStatus": "Objevení modelu selhalo {time}",
     "skippingExistingModels": "Přeskakování {count} existujících modelů",
     "autoSync": "Automatická synchronizace",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Zaregistrujte se a vytvořte API klíč v konzoli Ant Ling API (https://chat.ant-ling.com/open), poté jej sem vložte. OmniRoute směruje chatový provoz na https://api.ant-ling.com/v1/chat/completions; poskytovatel je kompatibilní s OpenAI a také nabízí rozhraní kompatibilní s Anthropic.",
       "api-airforce": "Získejte svůj API klíč z https://panel.api.airforce — koncový bod kompatibilní s OpenAI na https://api.airforce/v1",
       "arcee-ai": "Získejte API klíč na arcee.ai",
+      "ashna": "Vytvořte klíč API na https://app.ashna.ai (Account → API) a vložte jej sem. OmniRoute směruje provoz chatu na https://api.ashna.ai/v1/api/chat/completions; hostitel také mluví antropickými zprávami a odpověďmi OpenAI a katalog živých /modelů (~ 88 ids) je objeven z upstreamu.",
+      "gapgpt": "Kupte si klíč API na https://gapgpt.app (perská výloha; klíče během několika minut) a vložte jej sem. OmniRoute směruje provoz chatu do https://api.gapgpt.app/v1/chat/completions; živý katalog ~ 129-id je objeven z upstreamu. Relay — hostované v Íránu použitelné z Íránu, kde je blokován přímý přístup OpenAI/Anthropic.",
+      "hooshyar": "Brána kompatibilní s OpenAI hostovaná v Íránu. Klíče vydává operátor služby (v době psaní tohoto článku není zdokumentována žádná veřejná samoobslužná registrace) a platnost vydaných tokenů vyprší, takže je obnovte, když volání vrátí 402. OmniRoute přesměruje provoz chatu na https://wqai.morvism.ir/v1/chat/completions; že z upstreamu je objeven živý katalog 10-id.",
       "azure-ai": "Foundry používá rozhraní OpenAI v1 s názvy nasazení jako modely. OmniRoute normalizuje kořenové URL prostředků na koncové body v1 chat a /models.",
       "azure-openai": "Použijte svůj API klíč pro Azure OpenAI. Základní URL by měla být koncovým bodem vašeho prostředku, například https://my-resource.openai.azure.com.",
       "bai": "Bearer API klíč pro LLM bránu b.ai kompatibilní s OpenAI (odlišnou od TheB.AI). Vytvořte klíč na https://docs.b.ai a poté použijte https://api.b.ai/v1 jako základní URL kompatibilní s OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Pole {name} musí obsahovat platný JSON.",
     "customJsonTemplateInvalidJson": "Šablona požadavku musí být platný JSON.",
     "customJsonConfigInvalid": "Neplatná konfigurace vlastního JSON: {detail}",
-    "customJsonFieldsModeUnavailable": "Tato šablona neodesílá výchozí pole model a messages; upravujte ji dál jako úplný JSON."
+    "customJsonFieldsModeUnavailable": "Tato šablona neodesílá výchozí pole model a messages; upravujte ji dál jako úplný JSON.",
+    "rosebudPanel": {
+      "title": "Předplatné Rosebud",
+      "description": "Autorizujte každý účet jednou. Vytváření obrázků, zvuku nebo videa utrácí stávající kredity Rosebud daného účtu.",
+      "connect": "Připojte účet Rosebud",
+      "approve": "Schválit na Rosebud",
+      "checkAccount": "Zkontrolujte autorizaci a kredity",
+      "reauthorize": "Znovu autorizovat",
+      "refreshModels": "Obnovit modely",
+      "defaultAccountName": "Účet Rosebud",
+      "balanceUnavailable": "nedostupný",
+      "accountStatus": "{status}: {account} — {balance} kredity",
+      "modelsDiscovered": "objeveny modely {count}. Ceny jsou uvedeny v kreditech Rosebud.",
+      "requestFailed": "Tento požadavek nelze dokončit. Autorizace Rosebud běží na serveru OmniRoute a vyžaduje místní nebo LAN přístup."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token se používá pouze během nasazení – nikdy se neukládá.",
     "denoRelayTokenRequired": "Token Deno Deploy je vyžadován",
     "denoRelayOrgDomainRequired": "Doména organizace je vyžadována",
+    "denoRelaySuccess": "Relé Deno nasazeno",
     "denoRelayDeployFailed": "Deno Deploy se nezdařil",
     "denoRelayTokenHint": "Token organizace (předpona ddo_) z console.deno.com → Organization → Settings → Organization Tokens. Použije se jednou pro nasazení a nikdy se neukládá.",
     "denoRelayOrgDomainHint": "Výchozí doména vaší organizace Deno Deploy (např. acme.deno.net). Relay bude dostupný na adrese https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "Klientské API",
         "PUBLIC": "Veřejné"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Trasy pouze se zpětnou vazbou. Založit podřízené procesy; jejich vystavení nelokálnímu provozu je známá třída CVE (GHSA-fhh6-4qxv-rpqj). Některé položky lze opt-in obejít přes rozsah správy (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth vyžadováno bezpodmínečně, i když requireLogin= nepravdivé. Pokrývá destruktivní / nevratné operace (vypnutí, nastavení databáze).",
+        "MANAGEMENT": "Výchozí úroveň pro koncové body správce /api/*. Je vyžadováno ověření, pokud není requireLogin= false. PATCHes dotykové klíče ovlivňující zabezpečení vyžadují opětovné ověření currentPassword.",
+        "CLIENT_API": "Vyvození z pohledu klienta APIs. Přijmout klíče API nosiče; není bráno relacemi řídicího panelu.",
+        "PUBLIC": "Neověřené cesty: zdravotní sondy, veřejný majetek, nástupní bootstrap."
+      },
       "bypass": {
         "section": "Obcházení v rozsahu správy",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Výchozí URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimenzí)",
     "semanticCacheDimensions": "Počet dimenzí: {count, number}",
+    "semanticCacheEmbeddingDimension": "Dimenze vložení",
+    "semanticCacheEmbeddingDimensionHint": "Velikost vektoru vrácená vaším modelem vkládání. Musí se přesně shodovat; test připojení hlásí skutečnou velikost.",
+    "semanticCacheDimensionEnvHint": "Přepsáno OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: běhové prostředí používá rozměry {count, number}. Změňte proměnnou prostředí a upravte ji.",
+    "semanticCacheDimensionDetected": "Pomocí rozměrů {count, number} zjištěných testem připojení.",
+    "semanticCacheDimensionMismatch": "Koncový bod vrátil rozměry {detected, number}, ale {configured, number} je nakonfigurováno. Nakonfigurovaná hodnota byla zachována; nastavte jej na {detected, number}, abyste se vyhnuli prázdným vektorovým shodám.",
     "semanticCacheMaxTokens": "Maximum tokenů: {count, number}",
     "semanticCacheInputTypes": "Vstup: {types}",
     "semanticCacheHideAdvanced": "Skrýt pokročilá přepsání endpointů",
@@ -10855,6 +10956,8 @@
     "installing": "Instalace…",
     "autoStart": "Automatické spuštění",
     "autoStartDescription": "Spustit {name} automaticky při spuštění OmniRoute",
+    "autoRestartAdopted": "Auto-restart přijatý proces",
+    "autoRestartAdoptedDescription": "Pokud je zjištěno, že tato služba již běží (přijata místo toho, aby byla spuštěna čerstvě), ukončete a restartujte ji automaticky, aby bylo možné zachytit protokoly. Ve výchozím nastavení vypnuto.",
     "apiKey": "Klíč API",
     "apiKeyDescription": "Klíč používaný OmniRoute k ověření vůči {name}",
     "keyRotated": "Klíč byl obměněn — {name} byl restartován pro použití nového klíče",
@@ -13296,6 +13399,10 @@
     "thinking": "Přemýšlení",
     "effort": "Úsilí",
     "effortDefault": "Výchozí",
+    "persistentMode": "Trvalý režim (24h)",
+    "persistentModeHint": "Rozšířené autonomní uvažování až na 24 hodin; deaktivuje fixní úsilí a zvyšuje využití.",
+    "persistentModeStatus": "Trvalé: {status}",
+    "persistentModeCancel": "Zrušit úkol",
     "seedPlaceholder": "Náhodně (ponechte prázdné)",
     "presetsLabel": "Předvolby",
     "loadPreset": "Načíst předvolbu",
@@ -15894,6 +16001,10 @@
         "label": "Zapůjčení účtu Antigravity",
         "description": "Rezervuje vybraný účet Antigravity po dobu životního cyklu streamování požadavku, který jej vybral, takže souběžný opakovaný pokus nebo předání přihlašovacích údajů nemůže znovu vybrat účet, který je již přiřazen k probíhajícímu streamu. Rozsah rezervace je vymezen na (connection, callable upstream model), takže jeden účet může stále obsluhovat dva různé modely současně. Pokud jsou pro daný model již zapůjčeny všechny způsobilé účty, požadavek vrátí strukturovanou chybu 503 POOL_BUSY s ohraničenou hlavičkou Retry-After namísto dalšího zatěžování vytíženého účtu. Ve výchozím stavu vypnuto: výběr účtu zůstává přesně jako dříve a žádná rezervace se neprovádí."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravitační doporučení pro rodinné kvóty",
+        "description": "Omezte automatické vyloučení účtu Antigravity na kvótu požadovaného modelu. Rodinné relace a týdenní celkové hodnoty se stávají poradními a 429 odpovědí před tím stále spouští cooldowny. Ve výchozím nastavení vypnuto. Když je zakázáno, může vyčerpané rodinné okno vyloučit účet."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatické prořezávání zastaralých kroků komba",
         "description": "Po úspěšné synchronizaci modelů vůči autoritativnímu živému katalogu odstraní kroky komba připnuté k modelům, které katalog již neuvádí, s jedním záznamem v auditu pro každý odstraněný krok. Nikdy neprořezává při neúspěšné, degradované nebo pouze bezplatné (free-only) synchronizaci a nikdy kombo zcela nevyprázdní. Ve výchozím stavu vypnuto: zastaralé kroky jsou pouze označeny."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Brána pro transport bez klíče",
         "description": "Drží z auto/* kandidátské poolu poskytovatele bez klíče (bez autentizace), jejichž transport vyžaduje místní prohlížeč (browserBacked) nebo lokálně nainstalovanou CLI (isLocalCli), takže zacylený člen nemůže zastavit automatickou požadavek až do vypršení časového limitu pro daný cíl (#17036). Výchozí stav je vypnuto: každý poskytovatel bez autentizace s emulovaným voláním nástrojů zůstává v poolu přesně jako dříve. Přímé volání '<alias>'/'<model>' funguje vždy."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Po úspěchu ponechte blokování Upstream-Reset",
+        "description": "Při úspěšné odpovědi chatu ponechte uzamčení modelu, jehož cooldown byl ověřený upstream reset (Retry-After, X-RateLimit-Reset nebo RetryInfo) až do deklarovaného okamžiku, a nechte interní sondy živého testu odstranit žádné uzamčení ani označit kvótu za zdravou. Ve výchozím nastavení vypnuto: každý úspěch vymaže uzamčení modelu a označí kvótu za zdravou, jako předtím."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Odpovědi: Fail Turns, které končí s důvodem přerušení",
         "description": "Ukončete tok odpovědí s response.failed (502 upstream_aborted), když tah upstream skončí důvodem přerušení, jako je Gemini FINISH_REASON_UNSPECIFIED nebo OTHER, namísto response.completed s částečným textem (#22154). Klient se může o tyto tahy pokusit znovu. Ve výchozím nastavení vypnuto: takové zatáčky stále končí jako dokončené, jako dříve."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Obnova souhrnu důvodů terminálu",
         "description": "Streamujte souhrny zdůvodnění, které se poprvé objeví ve snímku terminálu response.completed streamu OpenAI Responses, a na klientech ve formátu Claude uchovávají zdůvodnění, které přichází, když jsou otevřená volání nástrojů, dokud se bloky nástrojů nezavřou. Ve výchozím nastavení vypnuto: uvažování viděné pouze v response.completed není streamováno a klienti Claude dostávají při příchodu delty myšlení."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Záhlaví antropických účtů na nestreamovaných zprávách",
+        "description": "Také přepošlete upstream hlavičky antropické-ratelimit-* a antropické-organizace-id v nestreamovaných odpovědích /v1/messages, podle stejné zásady pro klíč jako u streamování (předat dál, auto nebo strip). Ve výchozím nastavení vypnuto: Nestreamované odpovědi nenesou žádná upstream hlavičky antropických účtů jako dříve."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Obnovení kvóty API a prahová dědičnost Kimi",
+        "description": "Obnovte kvótu na pozadí pro připojení s klíčem API, jejichž poskytovatel hlásí kvótu, jako je kimi-coding-apikey, místo toho, abyste je odstranili z mezipaměti kvót, a nechte kimi-coding-apikey zdědit prahové hodnoty kvóty kimi-coding na okno (vlastní prahové hodnoty vítězí). Ve výchozím nastavení vypnuto: obnovují se pouze připojení OAuth a kimi-coding-apikey používá pouze své vlastní prahové hodnoty."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline přehrávání úsudku",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Obnovení pozadí katalogu obrázků Hordy",
         "description": "Seznam obrázků AI Horde z posledního úspěšného snímku, zatímco se katalog obnovuje na pozadí. Modely obrázků AI Horde v seznamu chybí, dokud se první aktualizace nezdaří. Ve výchozím nastavení vypnuto."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Směrujte odchozí požadavky Antigravity CLI prostřednictvím volitelného postranního vozíku Go HTTP/1.1. Postranní vozík musí být k dispozici při spuštění. Standardní načítání se používá, když je postranní vozík nedostupný nebo je bezpečný opakování. Ve výchozím nastavení vypnuto."
       }
-    }
+    },
+    "envOnlyHint": "Přečtěte si z prostředí nasazení. Palubní deska to nemůže změnit."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Záhlaví po",
     "firstChunkAfter": "První část po",
     "servedBy": "Poskytováno",
-    "correlationId": "ID korelace"
+    "correlationId": "ID korelace",
+    "attemptNumber": "Pokus",
+    "attemptIssue": "{issue, select, served {sloužil} abandoned {opuštěný} other {—}}"
   },
   "requestTimeline": {
     "title": "Časová osa žádosti",
