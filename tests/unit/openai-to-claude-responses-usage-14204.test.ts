@@ -38,6 +38,7 @@ test("Responses-style trailing usage chunk reports real Claude token counts", ()
 
   assert.equal(events, null);
   assert.deepEqual(state.usage, {
+    prompt_tokens: 120,
     input_tokens: 120,
     output_tokens: 45,
   });
@@ -64,6 +65,7 @@ test("Responses-style cached details map to Claude cache counters", () => {
   );
 
   assert.deepEqual(state.usage, {
+    prompt_tokens: 200,
     input_tokens: 50,
     output_tokens: 30,
     cache_read_input_tokens: 150,
@@ -94,6 +96,7 @@ test("OpenAI naming still wins when both namings are present", () => {
   );
 
   assert.deepEqual(state.usage, {
+    prompt_tokens: 6103,
     input_tokens: 3,
     output_tokens: 16,
     cache_read_input_tokens: 6000,
@@ -123,6 +126,7 @@ test("classic OpenAI naming is unchanged (control)", () => {
   );
 
   assert.deepEqual(state.usage, {
+    prompt_tokens: 6103,
     input_tokens: 3,
     output_tokens: 16,
     cache_read_input_tokens: 6000,
