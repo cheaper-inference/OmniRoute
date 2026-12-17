@@ -1,15 +1,19 @@
 // A Codex request advertises the CALLER's own client version upstream when it sends one
-// (resolveCodexAdvertisedVersion). An older client can be refused a model that the account
-// serves to current clients, so that refusal must not teach the exact-model lock: every account
-// would learn it and current callers would lose the model for hours.
+// (resolveCodexAdvertisedVersion). A refusal caused by the caller's client version must not lock
+// the model on the accounts, so the lock is learned only when the caller sent no version or a
+// plain x.y.z at least as new as the one OmniRoute advertises by itself.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
+import ts from "typescript";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const h = await createChatPipelineHarness("codex-rejection-caller-version");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const locks = await import("../../open-sse/services/accountFallback.ts");
 const codexClient = await import("../../open-sse/config/codexClient.ts");
+const cliVersions = await import("../../open-sse/config/cliVersions.ts");
+const auth = await import("../../src/sse/services/auth.ts");
 const MODEL = "gpt-6.1-sol";
 const MESSAGE = `The '${MODEL}' model is not supported when using Codex with a ChatGPT account.`;
 const OLD_VERSION = "0.1.0";
@@ -139,19 +143,101 @@ test("a caller on a newer client than ours still teaches the lock for a real acc
   assert.deepEqual(rejectedModels(serving), []);
 });
 
-test("isCodexCallerVersionBehindDefault: only a caller version older than ours counts", () => {
+test("a caller version that cannot be compared with ours rotates without a lock", async () => {
+  const refusing = await seedCodex("version-uncomparable-refusing", TOK.refuse, 1);
+  const serving = await seedCodex("version-uncomparable-serving", TOK.b, 2);
+
+  for (const version of ["0.1.0-x", "0.1"]) {
+    const res = await h.handleChat(chatRequest(`caller ${version}`, { version }));
+    const text = await res.text();
+    assert.equal(res.status, 200, text);
+    assert.equal(res.headers.get("x-omniroute-selected-connection-id"), serving);
+    assert.equal(locks.isModelLocked("codex", refusing, MODEL), false, version);
+    assert.deepEqual(rejectedModels(refusing), [], version);
+  }
+  assert.equal(calls.refused, 2, "the refusing account was asked again: nothing was learned");
+});
+
+test("markAccountUnavailable rotates without a lock for an untrusted caller version and learns it without one", async () => {
+  const a = await seedCodex("version-direct-a", TOK.a, 1);
+  await seedCodex("version-direct-b", TOK.b, 2);
+
+  const skipped = await auth.markAccountUnavailable(a, 400, MESSAGE, "codex", MODEL, null, {
+    callerHeaders: { version: "0.1.0-x" },
+  });
+  assert.equal(skipped.shouldFallback, true);
+  assert.equal(skipped.cooldownMs, 0);
+  assert.equal(locks.isModelLocked("codex", a, MODEL), false);
+  assert.deepEqual(rejectedModels(a), []);
+
+  const learned = await auth.markAccountUnavailable(a, 400, MESSAGE, "codex", MODEL, null, {});
+  assert.equal(learned.shouldFallback, true);
+  assert.equal(locks.isModelLocked("codex", a, MODEL), true);
+  assert.deepEqual(rejectedModels(a), [MODEL]);
+});
+
+function exhaustionOptionObjects(relativePath: string): ts.ObjectLiteralExpression[] {
+  const source = fs.readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  const sourceFile = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true);
+  const objects: ts.ObjectLiteralExpression[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "buildExhaustionOptions" &&
+      node.arguments[1] &&
+      ts.isObjectLiteralExpression(node.arguments[1])
+    ) {
+      objects.push(node.arguments[1]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return objects;
+}
+
+function propertyText(object: ts.ObjectLiteralExpression, name: string): string | null {
+  for (const property of object.properties) {
+    if (ts.isPropertyAssignment(property) && property.name.getText() === name) {
+      return property.initializer.getText().replace(/\s+/g, "");
+    }
+  }
+  return null;
+}
+
+test("the upstream-failure and stream-failure senders forward the caller's headers", () => {
+  const chatSenders = exhaustionOptionObjects("../../src/sse/handlers/chat.ts").filter(
+    (object) => propertyText(object, "upstreamErrorBody") !== null
+  );
+  assert.equal(chatSenders.length, 1);
+  assert.equal(propertyText(chatSenders[0], "callerHeaders"), "clientRawRequest?.headers??null");
+
+  const streamSenders = exhaustionOptionObjects("../../src/sse/handlers/chatHelpers.ts");
+  assert.equal(streamSenders.length, 1);
+  assert.equal(propertyText(streamSenders[0], "callerHeaders"), "clientRawRequest?.headers??null");
+});
+
+test("isCodexCallerVersionUntrustedForLock: only no version or a plain x.y.z at least as new as ours may teach the lock", () => {
   const own = codexClient.getCodexClientVersion();
   assert.match(own, /^\d+\.\d+\.\d+$/);
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault(null), false);
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault({}), false);
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault({ version: OLD_VERSION }), true);
+  const untrusted = codexClient.isCodexCallerVersionUntrustedForLock;
+  assert.equal(untrusted(null), false);
+  assert.equal(untrusted({}), false);
+  assert.equal(untrusted({ version: "not a version!" }), false, "not sent upstream");
+  assert.equal(untrusted({ version: own }), false);
+  assert.equal(untrusted({ version: NEWER_VERSION }), false);
+  assert.equal(untrusted({ version: OLD_VERSION }), true);
   assert.equal(
-    codexClient.isCodexCallerVersionBehindDefault({
-      "user-agent": `codex_cli_rs/${OLD_VERSION} (Linux 6.8; x86_64) xterm`,
-    }),
+    untrusted({ "user-agent": `codex_cli_rs/${OLD_VERSION} (Linux 6.8; x86_64) xterm` }),
     true
   );
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault({ version: own }), false);
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault({ version: NEWER_VERSION }), false);
-  assert.equal(codexClient.isCodexCallerVersionBehindDefault({ version: "nightly" }), false);
+  for (const version of ["nightly", "0.1.0-x", "0.1", "0.1.0.0", "1"]) {
+    assert.equal(untrusted({ version }), true, version);
+  }
+  cliVersions.setCliVersionOverrides({ codex: OLD_VERSION });
+  try {
+    assert.equal(untrusted({ version: OLD_VERSION }), false, "an override replaces the caller");
+  } finally {
+    cliVersions.setCliVersionOverrides({});
+  }
 });

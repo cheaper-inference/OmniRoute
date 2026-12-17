@@ -161,7 +161,7 @@ import {
   lockCodexChatgptModelNotSupported,
   rehydrateCodexChatgptModelLocks,
 } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
-import { isCodexCallerVersionBehindDefault } from "@omniroute/open-sse/config/codexClient.ts";
+import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
@@ -3385,12 +3385,12 @@ export async function markAccountUnavailable(
       if (await shouldIsolateProbeFailures()) {
         return { shouldFallback: true, cooldownMs: 0 };
       }
-      // The upstream answered a client older than the one OmniRoute advertises by itself: the
-      // refusal can be about that client, and a lock would also turn current callers away.
-      if (isCodexCallerVersionBehindDefault(options.callerHeaders)) {
+      // The upstream answered the caller's own client version, and it is older than ours or
+      // cannot be compared: the refusal can be about that client, so it teaches no lock.
+      if (isCodexCallerVersionUntrustedForLock(options.callerHeaders)) {
         log.info(
           "AUTH",
-          `${connectionId.slice(0, 8)} codex chatgpt-model-unsupported 400 (${model}) from an older caller client, rotating without a lock`
+          `${connectionId.slice(0, 8)} codex chatgpt-model-unsupported 400 (${model}) for the caller's client version, rotating without a lock`
         );
         return { shouldFallback: true, cooldownMs: 0 };
       }
