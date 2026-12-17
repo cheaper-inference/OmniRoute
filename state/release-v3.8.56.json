@@ -2,147 +2,7 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b441",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b441-ee42e571ef8d",
-    "candidateSha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
-    "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-    "treeSha": "a4124d2634357b5050efcb8f2c9c22f7d8a7edc3",
-    "prs": [
-      {
-        "n": 20756,
-        "head": "c4a7354270f4496d44969ef25307aad7e868d41c",
-        "title": "fix(api): translate Portuguese and German service errors to English",
-        "author": "chirag127",
-        "labeledAt": "2026-12-17T11:23:38Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-17T11:31:25.017Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "a6f1a4d648d8c5c934060a488b0124ac17509203",
-    "chainPrs": [
-      {
-        "n": 21503,
-        "head": "c36108b86a1757ebe41ecc2e618752a64ef2dd2f",
-        "title": "refactor(skills): remove four unused skills modules and the unused maxRetries setting",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T10:56:31Z"
-      },
-      {
-        "n": 22324,
-        "head": "ed481a911bf692418a1f5c3cf79d3167022962fb",
-        "title": "fix(providers): declare MiniMax M4 image/video input",
-        "author": "fidelix",
-        "labeledAt": "2026-12-17T10:56:58Z"
-      },
-      {
-        "n": 20019,
-        "head": "e9bc1519d8d8c274846b683ae599076af20e66f2",
-        "title": "fix(cli): let setup-opencode's requested router override a stale omniroute provider baseURL",
-        "author": "krzemienski",
-        "labeledAt": "2026-12-17T10:57:28Z"
-      },
-      {
-        "n": 21141,
-        "head": "139b0350ae91a9d568d1ae3d30be9dc9c64adaf9",
-        "title": "fix(compression): preserve tool results in compression profiles",
-        "author": "jonxsong",
-        "labeledAt": "2026-12-17T10:58:19Z"
-      },
-      {
-        "n": 20782,
-        "head": "12f4b6998da2035d4e7ded5c5c5a77136fd0f71d",
-        "title": "fix(sse): stop writing the identity page dump on a console-login timeout",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-17T10:58:52Z"
-      },
-      {
-        "n": 20950,
-        "head": "4c37d6c655cd937cbdd6babc5e172d653410f12b",
-        "title": "perf(sse): resolve quota-share connection caps in one lookup wave",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-17T11:00:53Z"
-      },
-      {
-        "n": 20721,
-        "head": "7fb5c2f44da0fc96d2bdbe0269a4eca096a0bea8",
-        "title": "fix(quota): stop Codex preflight from blocking requests on routine quota refreshes",
-        "author": "gabrielalberton",
-        "labeledAt": "2026-12-17T11:01:27Z"
-      },
-      {
-        "n": 21931,
-        "head": "ed2e4622e6f788ccb29320d383cc34cd20b18d73",
-        "title": "fix(vision): share in-flight discovery for equivalent selections",
-        "author": "lumamax",
-        "labeledAt": "2026-12-17T11:02:02Z"
-      },
-      {
-        "n": 21200,
-        "head": "a802d047b711858f97106f2c825e08f7e473f632",
-        "title": "fix(usage): name custom provider nodes on the quota page",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-17T11:02:38Z"
-      },
-      {
-        "n": 22881,
-        "head": "28bd72cf549bdea3bc4d702335e5ede2e6444b49",
-        "title": "fix(windows): guard fileURLToPath(import.meta.url) in bundled modules (#22814)",
-        "author": "Prajeeth-12",
-        "labeledAt": "2026-12-17T11:03:16Z"
-      },
-      {
-        "n": 22938,
-        "head": "b066f5d96fd53aa74a913a1ae8919127a20bd449",
-        "title": "fix(dashboard): add missing media.kinds.llm i18n key to provider detail page (#22613)",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-17T11:05:00Z"
-      },
-      {
-        "n": 20499,
-        "head": "c99ec1c74edf8aef413e75a40302e2895b04c335",
-        "title": "test(cli-runtime): fix Windows-only failures in the 8036 and 7753 fixtures",
-        "author": "chirag127",
-        "labeledAt": "2026-12-17T11:05:10Z"
-      },
-      {
-        "n": 22129,
-        "head": "623b4ec5879e558e0ff8da1cc9e8dd1a7e94561c",
-        "title": "fix(providers): surface a FastAPI array detail on upstream 422 errors",
-        "author": "andrepontesmelo",
-        "labeledAt": "2026-12-17T11:05:50Z"
-      },
-      {
-        "n": 22776,
-        "head": "c153838bb8fac310d5117180b5331ee0a453540b",
-        "title": "fix(sse): route muse-ember to openai-responses and strip none-transport reasoning_details (#22684)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-17T11:06:28Z"
-      },
-      {
-        "n": 22879,
-        "head": "2e9dac1688334f4366cbb002d6d1fef76956f7ba",
-        "title": "fix(opencode-plugin-v2): include model limits and capabilities in catalogContentFingerprint (#22821)",
-        "author": "Prajeeth-12",
-        "labeledAt": "2026-12-17T11:06:37Z"
-      }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b441-ee42e571ef8d",
-      "requestedAt": "2026-12-17T11:55:18.951Z",
-      "afterMs": 1797508496000,
-      "runIds": [
-        50042847439
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Package Artifact"
-      ]
-    }
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
@@ -225,30 +85,9 @@
     "landedBatches": 293,
     "redBatches": 32,
     "bisections": 6,
-    "culprits": 6
+    "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-16T15:36:07.368Z",
-      "type": "land-blessed",
-      "batchId": "b394",
-      "prs": [
-        23045
-      ],
-      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
-    },
-    {
-      "at": "2026-12-16T15:36:11.237Z",
-      "type": "landed",
-      "batchId": "b394",
-      "prs": [
-        23045
-      ],
-      "sha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49834589781"
-    },
     {
       "at": "2026-12-16T15:37:11.477Z",
       "type": "batch-started",
@@ -3069,10 +2908,48 @@
       "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
       "detail": "re-running the failed jobs of b441 once (Gate / CI, Package Artifact) before dequeuing #20756",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50046878111"
+    },
+    {
+      "at": "2026-12-17T12:05:01.175Z",
+      "type": "checks-red",
+      "batchId": "b441",
+      "prs": [
+        20756
+      ],
+      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
+      "detail": "Gate / CI, Package Artifact",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Package Artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Package Artifact"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50048538456"
+    },
+    {
+      "at": "2026-12-17T12:05:03.762Z",
+      "type": "culprit-found",
+      "batchId": "b441",
+      "prs": [
+        20756
+      ],
+      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
+      "detail": "Gate / CI, Package Artifact",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50048538456"
     }
   ],
-  "updatedAt": "2026-12-17T12:00:31.421Z",
-  "batchWindow": 10,
+  "updatedAt": "2026-12-17T12:05:08.745Z",
+  "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3081,6 +2958,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T12:00:29.636Z"
+  }
 }
