@@ -26,6 +26,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -258,76 +259,6 @@ function truncateToolList(
     bodyToSend = applyToolCap(bodyToSend, bodyToSend.tools, effectiveToolLimit, provider, log);
   }
   return bodyToSend;
-}
-
-// OpenCode's AI SDK file-part serializer omits `image_url.detail`, which makes wide, text-dense
-// screenshots fall back to low-detail vision sampling upstream. Gated on `isOpencodeClient` (the
-// request's User-Agent / `x-opencode-*` header signal, not the `provider` field — `provider` is
-// the upstream target and can be anything regardless of which client sent the request) so this
-// override doesn't change the detail default for non-OpenCode callers on any provider.
-function defaultImageDetail(bodyToSend: Body, isOpencodeClient: boolean): Body {
-  if (!isOpencodeClient) return bodyToSend;
-
-  let nextBody = bodyToSend;
-
-  if (Array.isArray(bodyToSend.messages)) {
-    const messages = bodyToSend.messages.map((message) => {
-      if (!message || typeof message !== "object" || Array.isArray(message)) return message;
-      const messageRecord = message as Record<string, unknown>;
-      if (!Array.isArray(messageRecord.content)) return message;
-
-      let changed = false;
-      const content = messageRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        const imageUrl = partRecord.image_url;
-        if (
-          partRecord.type !== "image_url" ||
-          !imageUrl ||
-          typeof imageUrl !== "object" ||
-          Array.isArray(imageUrl)
-        ) {
-          return part;
-        }
-
-        const imageUrlRecord = imageUrl as Record<string, unknown>;
-        if (imageUrlRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, image_url: { ...imageUrlRecord, detail: "high" } };
-      });
-
-      return changed ? { ...messageRecord, content } : message;
-    });
-
-    if (messages.some((message, index) => message !== bodyToSend.messages?.[index])) {
-      nextBody = { ...nextBody, messages };
-    }
-  }
-
-  if (Array.isArray(bodyToSend.input)) {
-    const input = bodyToSend.input.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
-      const itemRecord = item as Record<string, unknown>;
-      if (!Array.isArray(itemRecord.content)) return item;
-
-      let changed = false;
-      const content = itemRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        if (partRecord.type !== "input_image" || partRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, detail: "high" };
-      });
-
-      return changed ? { ...itemRecord, content } : item;
-    });
-
-    if (input.some((item, index) => item !== bodyToSend.input?.[index])) {
-      nextBody = { ...nextBody, input };
-    }
-  }
-
-  return nextBody;
 }
 
 // OpenCode's model-derived cache support only describes implicit prefix caching. Nothing shows
