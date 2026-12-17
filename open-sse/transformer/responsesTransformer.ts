@@ -299,6 +299,9 @@ export function createResponsesApiTransformStream(
     msgItemDone: {},
     reasoningId: "",
     reasoningIndex: -1,
+    // Every output_index a reasoning item has used. A reopened reasoning item must not take
+    // the index (and so the id) of an earlier one that is already done.
+    reasoningIndexes: new Set<number>(),
     reasoningBuf: "",
     reasoningPartAdded: false,
     reasoningDone: false,
@@ -402,6 +405,7 @@ export function createResponsesApiTransformStream(
       }
       state.reasoningId = `rs_${state.responseId}_${idx}`;
       state.reasoningIndex = idx;
+      state.reasoningIndexes.add(normalizeOutputIndex(idx));
 
       emit(controller, "response.output_item.added", {
         type: "response.output_item.added",
@@ -488,9 +492,7 @@ export function createResponsesApiTransformStream(
       Object.values(state.funcOutputIndex || {}).map((v) => normalizeOutputIndex(v))
     );
     const claimed = (i) =>
-      state.msgItemAdded[i] ||
-      allocatedToolIndexes.has(i) ||
-      (state.reasoningId && i === normalizeOutputIndex(state.reasoningIndex));
+      state.msgItemAdded[i] || allocatedToolIndexes.has(i) || state.reasoningIndexes.has(i);
     while (claimed(candidate)) candidate += 1;
     return candidate;
   };
