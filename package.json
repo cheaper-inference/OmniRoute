@@ -563,7 +563,6 @@
     "esbuild": false,
     "fsevents": false,
     "keytar": true,
-    "libxmljs2": false,
     "onnxruntime-node": false,
     "opencode-ai": true,
     "protobufjs": false,
