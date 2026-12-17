@@ -46,6 +46,7 @@ import {
   addApiKeyAlias,
   buildApiKeyTotals,
   buildApiKeyUsage,
+  buildDailyCostByApiKey,
   makeApiKeyUsageGroup,
 } from "@/lib/usage/analyticsApiKeys";
 
@@ -264,7 +265,7 @@ async function computeAnalyticsResponse(
 
     const accountRows = getAccountUsageRows(accountCostWhereClause, params);
 
-    const apiKeyRows = getApiKeyUsageRows(apiKeyWhereClause, params);
+    const apiKeyRows = getApiKeyUsageRows(apiKeyWhereClause, params, timeZone);
 
     const serviceTierRows = dailyCostRows;
 
@@ -523,7 +524,7 @@ async function computeAnalyticsResponse(
       cost: roundCost(accountCostByAccount.get(toStringValue(row.accountKey, "unknown")) || 0),
     }));
 
-    const byApiKey = buildApiKeyUsage(apiKeyRows, apiKeyMetadata, currentApiKeyNames, (row) =>
+    const apiKeyRowCost = (row: (typeof apiKeyRows)[number]) =>
       computeUsageRowCost(
         row,
         pricingByProvider,
@@ -532,7 +533,21 @@ async function computeAnalyticsResponse(
         computeCostFromPricing,
         !includeFlatRateEstimates,
         pricingContext
-      )
+      );
+
+    const byApiKey = buildApiKeyUsage(
+      apiKeyRows,
+      apiKeyMetadata,
+      currentApiKeyNames,
+      apiKeyRowCost
+    );
+
+    const { dailyCostByApiKey, apiKeySeries } = buildDailyCostByApiKey(
+      apiKeyRows,
+      apiKeyMetadata,
+      currentApiKeyNames,
+      apiKeyRowCost,
+      dailyTrend.map((row) => toStringValue(row.date))
     );
 
     const serviceTierMap = new Map<
@@ -668,6 +683,8 @@ async function computeAnalyticsResponse(
       weeklyCounts,
       dailyByModel,
       modelNames,
+      dailyCostByApiKey,
+      apiKeySeries,
       errorBreakdown,
       range,
       hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),

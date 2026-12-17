@@ -149,6 +149,106 @@ describe("DailyTrendChart", () => {
     expect(container.querySelector(".rounded-full")).toBeNull();
     expect(container.querySelector('[class*="text-[10px]"]')).toBeNull();
   });
+
+  it("hides the Cost by API Key toggle when no positive per-key cost breakdown exists", async () => {
+    await render(
+      <DailyTrendChart
+        dailyTrend={trend}
+        dailyCostByApiKey={[{ date: "2026-11-01", "id:k1": 0 }]}
+        apiKeySeries={[{ key: "id:k1", apiKeyId: "k1", apiKeyName: "Zero Key", totalCost: 0 }]}
+      />
+    );
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+
+  it("switches to a stacked cost-by-API-key bar chart with masked labels and currency formatting", async () => {
+    await render(
+      <DailyTrendChart
+        dailyTrend={trend}
+        dailyCostByApiKey={[
+          { date: "2026-11-01", "id:key-alpha-1234": 1.25, "id:key-beta-5678": 0.5 },
+          { date: "2026-11-02", "id:key-alpha-1234": 0, "id:key-beta-5678": 0.75 },
+        ]}
+        apiKeySeries={[
+          {
+            key: "id:key-alpha-1234",
+            apiKeyId: "key-alpha-1234",
+            apiKeyName: "Hermes Agent",
+            totalCost: 1.25,
+          },
+          {
+            key: "id:key-beta-5678",
+            apiKeyId: "key-beta-5678",
+            apiKeyName: "OpenCode CLI",
+            totalCost: 1.25,
+          },
+        ]}
+      />
+    );
+
+    const radios = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    expect(radios.map((radio) => radio.textContent)).toEqual(["chartTokens", "chartCostByApiKey"]);
+    expect(radios[0].getAttribute("aria-checked")).toBe("true");
+    expect(radios[1].getAttribute("aria-checked")).toBe("false");
+
+    await act(async () => {
+      radios[1].click();
+    });
+
+    const props = barProps.at(-1)!;
+    expect(props.ariaLabel).toBe("chartCostByApiKey");
+    expect(props.lineSeries).toBeUndefined();
+    expect(props.series.map((item: any) => [item.key, item.label])).toEqual([
+      ["id:key-alpha-1234", "Hermes Agent (key-***1234)"],
+      ["id:key-beta-5678", "OpenCode CLI (key-***5678)"],
+    ]);
+    expect(props.data).toEqual([
+      {
+        id: "2026-11-01",
+        label: "11-01",
+        tooltipLabel: "2026-11-01",
+        values: { "id:key-alpha-1234": 1.25, "id:key-beta-5678": 0.5 },
+      },
+      {
+        id: "2026-11-02",
+        label: "11-02",
+        tooltipLabel: "2026-11-02",
+        values: { "id:key-alpha-1234": 0, "id:key-beta-5678": 0.75 },
+      },
+    ]);
+    expect(props.valueFormatter(1.25)).toBe("$1.25");
+  });
+
+  it("folds keys beyond the top 7 into an Other keys overflow series", async () => {
+    const apiKeySeries = Array.from({ length: 9 }, (_, i) => ({
+      key: `id:key-${i + 1}`,
+      apiKeyId: `key-0000000${i + 1}`,
+      apiKeyName: `Key ${i + 1}`,
+      totalCost: 10 - i,
+    }));
+    const row: Record<string, unknown> = { date: "2026-11-01" };
+    for (const entry of apiKeySeries) row[entry.key] = entry.totalCost;
+
+    await render(
+      <DailyTrendChart
+        dailyTrend={trend}
+        dailyCostByApiKey={[row as { date: string } & Record<string, unknown>]}
+        apiKeySeries={apiKeySeries}
+      />
+    );
+
+    const costRadio = container.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1];
+    await act(async () => {
+      costRadio.click();
+    });
+
+    const props = barProps.at(-1)!;
+    expect(props.series).toHaveLength(8);
+    expect(props.series[7].key).toBe("__other_api_keys__");
+    expect(props.series[7].label).toBe('chartOtherApiKeys:{"count":2}');
+    // Key 8 (totalCost 3) + Key 9 (totalCost 2) = 5
+    expect(props.data[0].values["__other_api_keys__"]).toBe(5);
+  });
 });
 
 describe("ModelOverTimeChart", () => {

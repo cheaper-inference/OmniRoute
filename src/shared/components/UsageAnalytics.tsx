@@ -517,7 +517,11 @@ export default function UsageAnalytics() {
 
       {/* Token & Cost Trend + Provider Cost Donut */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <DailyTrendChart dailyTrend={analytics?.dailyTrend} />
+        <DailyTrendChart
+          dailyTrend={analytics?.dailyTrend}
+          dailyCostByApiKey={analytics?.dailyCostByApiKey}
+          apiKeySeries={analytics?.apiKeySeries}
+        />
         <ProviderCostDonut byProvider={analytics?.byProvider} />
       </div>
 

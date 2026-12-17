@@ -465,6 +465,7 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
   const row = rows.find((r) => r.apiKeyId === "key-xyz");
 
   assert.ok(row, "key-xyz row present");
+  assert.equal(row!.date, ts.slice(0, 10), "row includes UTC date bucket");
   assert.ok(row!.requests >= 2, "at least 2 requests");
   assert.ok(row!.promptTokens >= 80, "promptTokens >= 80");
 });

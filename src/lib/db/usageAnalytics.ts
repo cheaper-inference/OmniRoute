@@ -464,6 +464,7 @@ export function getAccountUsageRows(
 // ---------------------------------------------------------------------------
 
 export interface ApiKeyUsageRow extends CostTokenFields {
+  date: string;
   apiKeyId: string | null;
   apiKeyGroupKey: string;
   provider: string;
@@ -481,20 +482,28 @@ export interface ApiKeyUsageRow extends CostTokenFields {
 }
 
 /**
- * Per-API-key usage aggregates from usage_history.
+ * Per-day, per-API-key usage aggregates from usage_history.
  *
  * @param apiKeyWhereClause - Full WHERE clause including api_key presence guard.
  * @param params            - Named params referenced inside `apiKeyWhereClause`.
+ * @param timeZone          - Viewer display IANA time zone for day bucketing (defaults to UTC).
  */
 export function getApiKeyUsageRows(
   apiKeyWhereClause: string,
-  params: AnalyticsParams
+  params: AnalyticsParams,
+  timeZone?: string
 ): ApiKeyUsageRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM usage_history ${apiKeyWhereClause}`;
+  return queryByDisplayDate<ApiKeyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
+        ${date} as date,
         NULLIF(api_key_id, '') as apiKeyId,
         COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown') as apiKeyGroupKey,
         LOWER(provider) as provider,
@@ -508,12 +517,12 @@ export function getApiKeyUsageRows(
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
         ${rawCostSums("usage_history")}
-      FROM usage_history
-      ${apiKeyWhereClause}
-      GROUP BY DATE(timestamp), COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown'), NULLIF(api_key_id, ''), LOWER(provider), LOWER(model), serviceTier
-    `
-    )
-    .all(params) as ApiKeyUsageRow[];
+      ${from}
+      GROUP BY ${date}, COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown'), NULLIF(api_key_id, ''), LOWER(provider), LOWER(model), serviceTier
+      ORDER BY date ASC
+    `,
+    false
+  );
 }
 
 export interface ApiKeyTotalsRow extends CostTokenFields {
