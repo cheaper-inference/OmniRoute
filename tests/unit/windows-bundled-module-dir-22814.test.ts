@@ -31,9 +31,11 @@ describe("#22814: safe module dir resolution when fileURLToPath throws on bundle
     }
   });
 
-  it("simulates a bundled Linux file:///home/runner/... URL in safeModuleDir fallback", () => {
+  it("falls back to null in safeModuleDir when fileURLToPath rejects the module URL", () => {
     if (process.platform === "win32") {
-      assert.throws(() => fileURLToPath("file:///home/runner/work/OmniRoute/OmniRoute/bin/cli/i18n.mjs"));
+      assert.throws(() =>
+        fileURLToPath("file:///home/runner/work/OmniRoute/OmniRoute/bin/cli/i18n.mjs")
+      );
     }
     const safeResolve = (url: string) => {
       try {
@@ -42,9 +44,10 @@ describe("#22814: safe module dir resolution when fileURLToPath throws on bundle
         return null;
       }
     };
-    assert.equal(
-      safeResolve("file:///home/runner/work/OmniRoute/OmniRoute/bin/cli/i18n.mjs"),
-      null
-    );
+    // A non-file URL is rejected by fileURLToPath on every platform, so this case
+    // exercises the fallback on the Linux runner too.
+    const invalidEverywhere = "https://example.invalid/OmniRoute/bin/cli/i18n.mjs";
+    assert.throws(() => fileURLToPath(invalidEverywhere), { code: "ERR_INVALID_URL_SCHEME" });
+    assert.equal(safeResolve(invalidEverywhere), null);
   });
 });
