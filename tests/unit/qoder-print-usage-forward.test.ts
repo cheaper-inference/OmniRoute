@@ -5,7 +5,9 @@ import os from "node:os";
 import path from "node:path";
 
 import { QoderExecutor } from "../../open-sse/executors/qoder.ts";
-import { parseQoderCliResult } from "../../open-sse/services/qoderCli.ts";
+import { buildQoderUsage, parseQoderCliResult } from "../../open-sse/services/qoderCli.ts";
+import { extractUsageFromResponse } from "../../open-sse/handlers/usageExtractor.ts";
+import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 
 // Synthetic `--print --output-format json` result in the Claude Code result-envelope shape.
 const withUsage = (usage: unknown) =>
@@ -124,4 +126,15 @@ test("without a usage block the completion keeps zero usage and the stream carri
     const body = await (await run(true)).response.text();
     assert.equal(body.includes('"usage"'), false);
   });
+});
+
+test("billing: the extracted usage keeps the cache write outside the prompt, so input 12 is priced as 12", () => {
+  // Input 12, cache read 8, cache write 5 -> prompt_tokens 20 with the write outside it.
+  const usage = buildQoderUsage({ input: 12, output: 3, cacheRead: 8, cacheCreation: 5 });
+  const extracted = extractUsageFromResponse({ usage }, "qoder");
+  assert.equal(extracted.prompt_tokens, 20);
+  // $1 per input token and nothing for the other buckets: the cost is the priced input tokens.
+  const pricing = { input: 1_000_000, cached: 0, cache_creation: 0, output: 0 };
+  assert.equal(computeCostFromPricing(pricing, extracted, { provider: "qoder" }), 12);
+  assert.equal(extracted.prompt_tokens_details?.cache_creation_in_prompt, false);
 });
