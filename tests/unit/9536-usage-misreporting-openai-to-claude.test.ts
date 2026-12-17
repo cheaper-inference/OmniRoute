@@ -142,6 +142,25 @@ describe("9536 - usage misreporting OpenAI->Claude (non-streaming)", () => {
     assert.equal(usage.cache_read_input_tokens, undefined);
   });
 
+  it("keeps an ambiguous cache read out of both Claude usage counts", () => {
+    const result = translateNonStreamingResponse(
+      {
+        ...RESPONSE_WITH_BUFFER,
+        usage: {
+          ...RESPONSE_WITH_BUFFER.usage,
+          prompt_tokens: 100,
+          prompt_tokens_details: { cached_tokens: 0.5 },
+          cache_read_input_tokens: 0,
+        },
+      },
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE
+    ) as { usage: Record<string, unknown> };
+
+    assert.equal(result.usage.input_tokens, 100);
+    assert.equal(result.usage.cache_read_input_tokens, undefined);
+  });
+
   it("Pass-through: same format returns usage unchanged", () => {
     // When source === target, the function returns the response as-is
     const result = translateNonStreamingResponse(

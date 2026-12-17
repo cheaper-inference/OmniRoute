@@ -1,0 +1,1 @@
+- **fix(usage):** Preserve measured cache-read subtotals when old usage is archived or late requests arrive. Treat malformed cache readings as unknown and keep Claude cache-read counts consistent with their input totals.
