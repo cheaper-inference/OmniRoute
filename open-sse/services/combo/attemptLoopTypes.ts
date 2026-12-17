@@ -28,6 +28,11 @@ export type ExecuteTargetResult = { ok: boolean; response?: Response } | null;
 
 export type AttemptLoopState = {
   orderedTargets: ResolvedComboTarget[];
+  /** Occupied queue-declaring accounts skipped this pass, by execution key, with their cap. */
+  accountQueueSkips?: Map<string, number>;
+  accountQueueCapacityStop?: Response;
+  accountQueueTarget?: string;
+  accountQueueTurn?: import("./accountQueueTurn.ts").AccountQueueTurn;
   fallbackCount: number;
   /** Readiness-deadline failures seen this run (sub-budget counter for
    *  OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES; only consulted when the env is
@@ -56,6 +61,10 @@ export type AttemptLoopState = {
   earliestCircuitOpenRetryMs: number;
   /** Mutable attempt budget shared with dispatchWithCooldownRetry (Task 4). */
   globalAttempts: number;
+  /** Target indices skipped only because of cached quota exhaustion in this set try. */
+  cachedQuotaFallbackCandidates?: Set<number>;
+  /** The single bounded cached-quota recovery attempt has been dispatched. */
+  cachedQuotaFallbackUsed?: boolean;
   /** Quota-trust accumulators; persist across set retries and cooldown re-dispatch. */
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;

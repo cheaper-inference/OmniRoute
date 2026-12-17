@@ -16,6 +16,7 @@ import {
 import { getWhyCodesConfigPath } from "@/lib/cli-helper/config-generator/whycodesHome";
 import { validateBaseUrl } from "@/lib/cli-helper/config-generator";
 import { getCliPrimaryConfigPath, getCliRuntimeStatus } from "@/shared/services/cliRuntime";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 
 const TOOL_ID = "whycodes";
 
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
 
   try {
     await fs.mkdir(path.dirname(configPath), { recursive: true });
-    await fs.writeFile(configPath, content, { encoding: "utf8", mode: 0o600 });
+    await writeOwnerOnlyFile(configPath, content);
     return NextResponse.json({
       success: true,
       configPath,

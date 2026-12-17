@@ -44,7 +44,10 @@ import {
   type RateLimitedCredentials,
 } from "@/app/api/v1/_shared/rateLimit";
 import { getSettings } from "@/lib/db/settings";
-import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import {
+  isProviderBlockedByIdOrAlias,
+  normalizeBlockedProviderSet,
+} from "@/shared/utils/noAuthProviders";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { saveCallLog } from "@/lib/usageDb";
 import { runWithCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
@@ -228,7 +231,11 @@ async function executeSearchBody(
 
   // Resolve provider and credentials
   if (body.provider) {
-    if (isProviderBlockedByIdOrAlias(body.provider, blockedProviders)) {
+    if (
+      body.provider === "moonshot"
+        ? normalizeBlockedProviderSet(blockedProviders).has("moonshot")
+        : isProviderBlockedByIdOrAlias(body.provider, blockedProviders)
+    ) {
       return errorResponse(
         HTTP_STATUS.FORBIDDEN,
         `Search provider ${body.provider} is blocked by security policy`
@@ -477,6 +484,8 @@ async function executeSearchBody(
       return result.data!;
     });
 
+    const usage = cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage;
+
     // A cache hit short-circuits handleSearch() entirely, so none of its
     // saveCallLog() calls (open-sse/handlers/search.ts) ever run — log this
     // hit's own call_logs row here, or it never gets counted (#13928).
@@ -490,6 +499,7 @@ async function executeSearchBody(
         duration: Date.now() - requestStartTime,
         requestType: "search",
         cacheSource: "semantic",
+        costUsd: usage.search_cost_usd,
         tokens: { prompt_tokens: 0, completion_tokens: 0 },
         requestBody: {
           query: body.query.slice(0, 200),
@@ -527,7 +537,7 @@ async function executeSearchBody(
       id: `search-${crypto.randomUUID()}`,
       ...searchResult,
       cached,
-      usage: cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage,
+      usage,
     };
 
     return new Response(JSON.stringify(response), {

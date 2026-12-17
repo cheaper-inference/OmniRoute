@@ -40,6 +40,139 @@
     "error": "Níorbh fhéidir na cuntais a lódáil. Oscail an t-eagarthóir arís chun triail eile a bhaint as.",
     "missing": "Cuntas neamh-inúsáidte ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Rialacha grúpa",
+    "tabPeople": "Daoine",
+    "loading": "Á lódáil…",
+    "retry": "Bain triail eile as",
+    "cancel": "Cealaigh",
+    "save": "Sábháil",
+    "close": "Dún",
+    "errorfailed": "Chuaigh rud éigin mícheart. Bain triail eile as.",
+    "errorunauthorized": "Tá do sheisiún imithe in éag. Sínigh isteach arís.",
+    "errorforbidden": "Níl cead agat é seo a dhéanamh.",
+    "errornotFound": "Níl an mhír sin ann a thuilleadh. Athnuaigh an leathanach.",
+    "errorconflict": "Tá riail don ghrúpa agus don tréimhse seo ann cheana féin.",
+    "unit_daily": "lá",
+    "unit_weekly": "seachtain",
+    "unit_monthly": "mí",
+    "unit_total": "san iomlán",
+    "resets_daily": "Gach lá",
+    "resets_weekly": "Gach seachtain",
+    "resets_monthly": "Gach mí",
+    "resets_total": "Riamh",
+    "periodOption_daily": "Gach lá",
+    "periodOption_weekly": "Gach seachtain",
+    "periodOption_monthly": "Gach mí",
+    "periodOption_total": "Iomlán amháin, ní resets",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} san iomlán",
+    "groupsIntro": "Tugann buiséad grúpa an liúntas céanna do gach ball, nó comhthiomsú amháin don ghrúpa iomlán.",
+    "addRule": "Cuir riail leis",
+    "editRule": "Cuir riail in eagar",
+    "deleteRule": "Scrios",
+    "edit": "Cuir in eagar",
+    "colGroup": "Baineann le",
+    "colType": "Cineál",
+    "colAmount": "Méid",
+    "colResets": "Athshocraigh",
+    "colMembers": "Baill",
+    "colActions": "Gníomhartha",
+    "kindPerMember": "gach duine",
+    "kindPooled": "Linn snámha roinnte",
+    "groupsEmpty": "Níl aon rialacha grúpa fós. Cuir ceann leis chun buiséad a thabhairt don ghrúpa iomlán.",
+    "groupsEmptyNoGroups": "Níl aon ghrúpa fós. Cruthaigh grúpa ar leathanach na heochracha API ar dtús.",
+    "formGroup": "Grúpa",
+    "formGroupPlaceholder": "Roghnaigh grúpa",
+    "formKind": "Cineál buiséid",
+    "formKindPerMember": "Is féidir le gach ball…",
+    "formKindPooled": "Grúpa iomlán (roinnte) …",
+    "formAmount": "Méid (USD)",
+    "formPeriod": "Athshocraigh",
+    "formMembers": "{count, plural, one {ball # sa ghrúpa seo} other {baill # sa ghrúpa seo}}",
+    "formGroupNote": "Rialaíonn grúpaí freisin cé na múnlaí is féidir lena mbaill a úsáid. Má dhéantar grúpa a mhúchadh, cuirfear as a bhuiséad freisin.",
+    "invalidGroup": "Roghnaigh grúpa.",
+    "invalidAmount": "Cuir isteach méid os cionn náid.",
+    "deleteTitle": "Scrios an riail seo?",
+    "deleteBody": "Ní bhfaighidh daoine i {group} an buiséad seo a thuilleadh.",
+    "deleteConfirm": "Scrios riail",
+    "inactiveOption": "{name} (as)",
+    "inactiveGroup": "Tá an grúpa as, mar sin tá an buiséad seo múchta",
+    "peopleIntro": "Féach cad is féidir le gach duine a chaitheamh. Socraigh buiséad pearsanta in ionad bhuiséad a ngrúpa.",
+    "search": "Cuardaigh daoine",
+    "filterLabel": "Taispeáin",
+    "filterAll": "gach duine",
+    "filterOverride": "Tá buiséad pearsanta aige",
+    "filterExpiring": "Críochnaíonn go luath",
+    "filterNear": "In aice leis an teorainn",
+    "filterBlocked": "Coiscthe",
+    "colPerson": "Duine",
+    "colUsage": "Chaith",
+    "colBudget": "Buiséad",
+    "colStatus": "Stádas",
+    "statusOk": "OK",
+    "statusNear": "In aice leis an teorainn",
+    "statusBlocked": "Coiscthe",
+    "statusExempt": "Gan teorainn",
+    "noBudget": "Gan bhuiséad",
+    "personal": "Pearsanta",
+    "selectPerson": "Roghnaigh {name}",
+    "selectAll": "Roghnaigh gach duine ar an leathanach seo",
+    "setBudget": "Socraigh buiséad pearsanta",
+    "removeBudget": "Bain buiséad pearsanta",
+    "removeTitle": "An bhfuil fonn ort buiséid phearsanta a bhaint?",
+    "removeBody": "{count, plural, one {caillfidh # duine a bhuiséad pearsanta} other {# caillfidh daoine a mbuiséad pearsanta}}. Tá feidhm arís ag riail a ngrúpa.",
+    "bulkSelected": "{count, plural, one {# duine roghnaithe} other {daoine # roghnaithe}}",
+    "bulkSet": "Socraigh buiséad",
+    "bulkClear": "Roghnú soiléir",
+    "peopleEmpty": "Ní mheaitseálann daoine.",
+    "peopleEmptyFilter": "Ní mheaitseálann éinne an scagaire seo. Bain triail as gach duine.",
+    "peopleEmptyNone": "Níl aon eochracha API ann fós.",
+    "prev": "Roimhe Seo",
+    "next": "Ar aghaidh",
+    "pageOf": "Leathanach {page} de {pages}",
+    "unnamed": "Eochair gan ainm",
+    "personTitle": "Buiséad pearsanta",
+    "personTitleBulk": "Buiséad pearsanta do dhaoine {count}",
+    "personFor": "Le haghaidh {name}",
+    "modeSet": "Socraigh buiséad",
+    "modeAdd": "Cuir leis an mbuiséad reatha",
+    "modeNone": "Gan teorainn",
+    "modeBlock": "Caiteachas bloc",
+    "modeNoneHint": "Is féidir leis an duine seo a chaitheamh faoi shaoirse, is cuma cad a deir riail a ngrúpa.",
+    "modeBlockHint": "Ní féidir leis an duine seo aon rud a chaitheamh go dtí go mbaintear an bloc.",
+    "modeAddHint": "Cuirtear an méid seo sa bhreis ar an méid is féidir leo a chaitheamh anois.",
+    "personMode": "Buiséad",
+    "thisPerson": "An duine seo",
+    "personAmount": "Méid (USD)",
+    "personAmountAdd": "Cuir leis (USD)",
+    "personPeriod": "Athshocraigh",
+    "personEndsAt": "Críochnaíonn ar (roghnach)",
+    "personEndsAtHint": "Tar éis an dáta seo beidh feidhm ag buiséad an ghrúpa arís.",
+    "invalidEndsAt": "Roghnaigh dáta sa todhchaí.",
+    "applied": "Sábháilte le haghaidh {count, plural, one {duine #} other {daoine #}}.",
+    "skipped": "{count} skip (eochair gan aimsiú).",
+    "removed": "Baineadh an buiséad pearsanta.",
+    "cardTitle": "Cad is féidir leis an duine seo a chaitheamh",
+    "cardEmpty": "Ní bhaineann aon bhuiséad leis an duine seo.",
+    "cardLoadError": "Níorbh fhéidir buiséad an duine seo a lódáil.",
+    "cardExempt": "níl aon teorainn caiteachais {name}.",
+    "cardCanSpend": "is féidir le {name} {amount} a chaitheamh",
+    "cardReplaces": "in ionad {label} {amount}",
+    "cardFrom": "ó {label}",
+    "cardSpent": "Chaith {amount}",
+    "cardRemaining": "{amount} fágtha",
+    "cardResets": "Athshocraigh {date}",
+    "cardNeverResets": "Ní athshocraíonn riamh",
+    "cardPool": "linn snámha roinnte {label} : {remaining} ar chlé de {amount}",
+    "cardPoolEmpty": "Úsáidtear linn snámha roinnte {label} suas",
+    "cardOthers": "Tá feidhm ag teorainneacha eile freisin: {list}",
+    "other_team_budget": "buiséad foirne",
+    "other_key_usage_limit": "teorainn úsáide ar an eochair",
+    "other_key_quota": "cuóta eochair",
+    "other_dollar_budget": "Teorainn leathanach Buiséid d'aois",
+    "personalLabel": "Buiséad pearsanta"
+  },
   "teamCosts": {
     "title": "Costais foirne",
     "subtitle": "Bainistigh buiséid bhog chomhroinnte agus meastacháin chostais an chatalóige.",
@@ -157,6 +290,7 @@
     "close": "Dún",
     "localOnlyTitle": "Ar fáil ar an meaisín áitiúil amháin",
     "localOnlyDescription": "Tá an ghné seo teoranta don ríomhaire ina bhfuil OmniRoute suiteáilte. Oscail an painéal ansin (localhost nó do líonra áitiúil) chun é a úsáid.",
+    "storeEditionUnavailable": "Níl sé ar fáil san eagrán Microsoft Store.",
     "dialogTitleFallback": "Dialóg",
     "previousPage": "Leathanach roimhe seo",
     "nextPage": "An chéad leathanach eile",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Sláinte Teaglama",
     "analyticsCompression": "Comhbhrú",
     "costsBudget": "Buiséad",
+    "costsBudgetRules": "Rialacha buiséid",
     "costsFreeTiers": "Buiséad na Sraithe Saor in Aisce",
     "costsFreeTiersSubtitle": "Liúntais mhíosúla comharthaí saor in aisce",
     "freeProviderRankings": "Ranguithe Soláthraithe Saor in Aisce",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Seiceáil sláinte an chórais",
     "costsPricingSubtitle": "Rialacha praghsála in aghaidh an mhúnla",
     "costsBudgetSubtitle": "Teorainneacha buiséid",
+    "costsBudgetRulesSubtitle": "Caiteachas in aghaidh an duine",
     "costsQuotaShareSubtitle": "Comhroinn cuótaí soláthraithe idir eochracha",
     "auditLogSubtitle": "Iniúchadh údaraithe",
     "auditMcpSubtitle": "Iniúchadh freastalaí MCP",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Sláinte agus feidhmíocht fíor-ama cumraíochtaí ródaithe comhcheangailte",
     "analyticsCompressionDescription": "Anailísíocht ar chomhbhrú comhthéacs agus coigilteas comharthaí",
     "costsBudgetDescription": "Teorainneacha buiséid agus foláirimh chaiteachais in aghaidh gach eochrach API agus soláthraí",
+    "costsBudgetRulesDescription": "Socraigh cé mhéad is féidir le gach duine a chaitheamh, ó rialacha grúpa nó ó bhuiséad pearsanta",
     "costsPricingDescription": "Cumraíocht praghsála saincheaptha le haghaidh ríomhanna chostas na gcomharthaí",
     "logsProxyDescription": "Logaí iarratas seachfhreastalaí réamhtheachtacha agus iniúchadh tráchta",
     "logsConsoleDescription": "Aschur consól feidhmchláir agus logaí dífhabhtaithe",
@@ -2582,9 +2719,9 @@
     "searchAnalyticsQueries": "fiosruithe",
     "searchAnalyticsEmptyDescription": "Úsáid <code>POST /v1/search</code> chun tús a chur le ródú cuardaigh gréasáin.",
     "searchAnalyticsFreeTier": "<strong>Tier saor in aisce ar fáil:</strong> Serper (2,500/mí), Brave (2,000/mí), Exa (1,000/mí), Tavily (1,000/mí) — 6,500+ cuardach saor in aisce in aghaidh na míosa le hathródú uathoibríoch.",
+    "searchAnalyticsFreeTierSummary": "Tairgeann na soláthraithe seo suas le {total} cuardaigh saor in aisce in aghaidh na míosa le chéile. {list}.",
     "autoRoutingNoDataAvailable": "Níl aon anailísíocht ródaithe uathoibríoch ar fáil. Déan iarratais agus an réimír auto/ á úsáid agat chun méadracht a fheiceáil.",
-    "defaultVariantLabel": "Réamhshocrú",
-    "freeTierAvailable": "Tier saor in aisce ar fáil"
+    "defaultVariantLabel": "Réamhshocrú"
   },
   "apiManager": {
     "tabGeneral": "Ginearálta",
@@ -2761,6 +2898,8 @@
     "restrictedComboCount": "Teoranta do {count, plural, one {# comhcheangal} other {# comhcheangail}}.",
     "preservedComboRules": "{count, plural, one {Níl # iontráil stóráilte ar an liosta comhcheangal seo (mar shampla rialacha ródaithe) agus coimeádfar í mar a sábháladh í.} other {Níl # iontrálacha stóráilte ar an liosta comhcheangal seo (mar shampla rialacha ródaithe) agus coimeádfar iad mar a sábháladh iad.}}",
     "preservedComboRuleHint": "Coimeádfar mar atá sí stóráilte. Ní comhcheangal í an iontráil seo sa liosta thuas, mar sin ní féidir í a athrú ach tríd an API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# ainmnithe teaglama díolmhaithe ó} other {# ainmnithe combos díolmhaithe ó}} samhlacha bactha an eochair seo. Bain teaglama chun na samhlacha blocáilte a chur i bhfeidhm air.",
+    "removeNamedCombo": "Bain {name}",
     "apiManagerCustomRateLimits": "Teorainneacha Ráta Saincheaptha",
     "apiManagerCustomRateLimitsDesc": "Sáraigh na teorainneacha réamhshocraithe domhanda. Fág bán chun na réamhshocruithe a úsáid.",
     "apiManagerRateLimitRequestsPlaceholder": "Iarratais",
@@ -2779,6 +2918,10 @@
     "keyExpiryPresetDays": "laethanta {days}",
     "keyExpiryEndOfDay": "Go dtí deireadh an lae",
     "keyExpiryEndOfDayDesc": "Críochnaíonn bailíocht an lae iomláin ag thart ar 23:59 ar a lá deiridh, i gcrios ama an bhrabhsálaí seo. As: go díreach N × 24 uair tar éis a chruthú.",
+    "mcpConnectEnabled": "Ceangail le MCP",
+    "mcpConnectEnabledDesc": "naisc MCP amháin; gan rochtain bhainistíochta.",
+    "compressionReadEnabled": "Léigh ábhar CCR",
+    "compressionReadEnabledDesc": "Léigh ábhar CCR an eochair seo; nasc MCP a chumasú ar leithligh.",
     "managementAccess": "Rochtain Bhainistíochta",
     "allowedConnections": "Naisc Cheadaithe",
     "searchPlaceholder": "Cuardaigh de réir ainm nó ceadchomhartha...",
@@ -3042,6 +3185,7 @@
     "videoDescription": "Cruthaigh físeáin le AnimateDiff, Stable Video Diffusion trí ComfyUI nó SD WebUI.",
     "musicDescription": "Cum ceol ag baint úsáide as Stable Audio Open nó MusicGen trí ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Leabú",
       "image": "Íomhá",
       "imageToText": "Íomhá go Téacs",
@@ -3286,6 +3430,37 @@
     "compareEmptyDescription": "Taispeánfar na torthaí taobh le taobh mar aon leis an aga folaigh, an costas agus forluí URLanna"
   },
   "cliTools": {
+    "ompRoleDefault": "Réamhshocrú",
+    "ompRoleDefaultDesc": "Príomhshamhail do gach comhrá omp agus casadh gníomhaire",
+    "ompRoleSmol": "tapa (smol)",
+    "ompRoleSmolDesc": "Obair thapa: an foghníomhaire sonach, réamhshiúl, cur síos ar scileanna; gealltanas a thabhairt ar ais",
+    "ompRoleSlow": "ag smaoineamh (mall)",
+    "ompRoleSlowDesc": "Múnla réasúnaíochta domhain (omp --slow / --model mall)",
+    "ompRolePlan": "Ailtire (plean)",
+    "ompRolePlanDesc": "Pleanáil agus ailtireacht (mód omp --plan / plean)",
+    "ompRoleVision": "Fís",
+    "ompRoleVisionDesc": "Cuireann sé síos ar íomhánna ceangailte nuair atá an tsamhail ghníomhach téacs-amháin",
+    "ompRoleTask": "Fothasc (tasc)",
+    "ompRoleTaskDesc": "Substaintí ilfheidhmeacha a sceith an tascuirlis",
+    "ompRoleAdvisor": "comhairleoir",
+    "ompRoleAdvisorDesc": "Am rite comhairleora a athbhreithníonn gach cas agus a instealladh nótaí",
+    "ompRoleCommit": "Geall",
+    "ompRoleCommitDesc": "omp tiomantas teachtaireachtaí a ghiniúint (titeann ar ais go smol)",
+    "ompRoleTiny": "beag bídeach",
+    "ompRoleTinyDesc": "Teidil seisiúin agus rangú cúlra (titeann sé ar ais le tiomantas, ansin smol)",
+    "ompRoleMemory": "Cuimhne",
+    "ompRoleMemoryDesc": "Tascanna cuimhne cúlra (ról cuimhne omp)",
+    "ompUnset": "Gan socraithe (omp backback)",
+    "ompOnDisk": "Ar diosca",
+    "ompPending": "Ar feitheamh",
+    "ompVerified": "Fíoraithe ar diosca",
+    "ompApply": "Déan iarratas ar Oh My Pi",
+    "ompConfirmApply": "Scríobh athrú(í) {count} go {path}? Coimeádtar cúltaca le stampa ama air.",
+    "ompSavedVerified": "Sábháilte go {path} agus fíoraithe ar diosca (ról(í){count} athraithe). Úsáideann seisiúin nua omp na samhlacha nua.",
+    "ompSavedUnverified": "Sábháilte go {path}, ach níor mheaitseáil an léamh siar — seiceáil an comhad.",
+    "ompNoModels": "Gan samhlacha gníomhacha OmniRoute le roghnú astu. Ceangail soláthraí ar dtús.",
+    "ompNotInstalled": "Níor aimsíodh cumraíocht Oh My Pi ag {path}.",
+    "ompSaveDescription": "Scríobhann an soláthraí omniroute chuig ~/.omp/agent/models.yml agus gan ach na luachanna modelRoles faoi úinéireacht OmniRoute i ~/.omp/agent/config.yml (coimeádtar cúltacaí le stampa ama orthu; ní dhéantar comhad do-parsaithe a fhorscríobh riamh). Fágtar róil a thaispeánann soláthraithe eile gan teagmháil. Sáraíonn .omp/config.yml tionscadail féin iad seo laistigh den tionscadal sin fós.",
     "title": "Uirlisí CLI",
     "classifierCompatTitle": "Comhoiriúnacht rangóir na gceadanna uathoibríocha",
     "classifierCompatDescription": "Gearrchiorclaigh rangóir slándála <code>--permission-mode auto</code> Claude Code le freagra ceada sintéiseach ionas nach dteipfidh ar bhealaí cúltaca ar bhealach dúnta. As de réir réamhshocraithe.",
@@ -3304,6 +3479,8 @@
     "ccOnboardingCopied": "Cóipeáilte",
     "ccOnboardingKeyPlaceholder": "'<d’eochair API OmniRoute>'",
     "ccOnboardingWindowNote": "Glacann Claude Code leis go bhfuil fuinneog chomhthéacs 200K ag aon aitheantóir samhla nach n-aithníonn sé. I gcás samhail a bhfuil fuinneog iarbhír dhifriúil aici, cuir CLAUDE_CODE_AUTO_COMPACT_WINDOW díreach fúithi ionas nach gcuirfear an t-uath-chomhbhrú i ngníomh ró-luath.",
+    "ccOnboardingWindowLabel": "Fuinneog uathdhlúite (tocráin, roghnach)",
+    "ccOnboardingWindowInvalid": "Cuir isteach slánuimhir os cionn 0, nó fág an réimse folamh.",
     "failedSave": "Theip ar shábháil",
     "profileSyncTitle": "Uath-shioncronú próifílí CLI",
     "profileSyncDescription": "Tar éis samhlacha soláthraithe a shioncronú, athghin próifílí uirlisí CLI go huathoibríoch ón gcatalóg bheo. As de réir réamhshocraithe — ní scríobhtar ach comhaid phróifíle; ní athraítear an chumraíocht ghníomhach/réamhshocraithe riamh.",
@@ -3627,6 +3804,36 @@
         "notes": {
           "0": "Ní mór eochair API a chumrú le haghaidh OpenCode.",
           "1": "Socraigh an bun-URL chuig do chríochphointe OmniRoute."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Suiteáil Oh My Pi",
+            "desc": "Suiteáil trí curl: curl -fsSL https://omp.sh/install | sh (nó via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API eochair"
+          },
+          "3": {
+            "title": "Cumraigh OmniRoute",
+            "desc": "Rith: omniroute setup-omp — scríobhann an soláthraí omniroute isteach ~/.omp/agent/models.yml agus róil samhail isteach ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Roghnaigh Múnla"
+          },
+          "5": {
+            "title": "Fíoraigh Socrú",
+            "desc": "Liostaigh na múnlaí Oh My Pi a d'aimsigh ó OmniRoute: samhlacha omp omniroute"
+          },
+          "6": {
+            "title": "Rith"
+          }
+        },
+        "notes": {
+          "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/. Cuireann omp/agent/models.yml. OmniRoute é féin leis mar sholáthraí le samhlacha auto-fionnachtain — le feiceáil go huathoibríoch sa roghchlár omp's /model.",
+          "1": "Cosáin cumraíochta: ~/.omp/agent/models.yml (soláthraithe) agus ~/.omp/agent/config.yml (róil mhúnla).",
+          "2": "scátháin omp's / roghnóir samhlacha OmniRoute's /v1/ samhlacha duine-le-duine (catalóga combos agus image/free-tier san áireamh). Caolaigh é le `omp models find PATTERN` nó bioráin róil le `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4623,6 +4830,8 @@
     "builderLegacyEntry": "Iontráil leagáide",
     "builderStaleModel": "Níl sé sa chatalóg beo",
     "builderHiddenModel": "i bhfolach",
+    "builderBatchOnlyModel": "Baisc amháin",
+    "builderBatchOnlyModelHint": "Múnla baisc-amháin: ní féidir é a chur ar aghaidh le haghaidh iarratais chomhrá",
     "reviewName": "Ainm",
     "reviewStrategy": "Straitéis",
     "reviewSteps": "Céimeanna",
@@ -5506,7 +5715,11 @@
       "cleanupSuccess": "{count} pointe bainte",
       "cleanupFailed": "Theip ar an nglanadh",
       "hostLabel": "Óstach",
-      "collectionLabel": "Bailiúchán"
+      "collectionLabel": "Bailiúchán",
+      "searchTestRequired": "Rith tástáil chuardaigh rathúil roimh chumasú. Déanann sé an tsamhail leabaithe agus gné an bhailiúcháin a bhailíochtú.",
+      "collectionCompatible": "Tá an bailiúchán comhoiriúnach le veicteoirí <strong>{vectorSize}</strong>-dimension. Caithfidh an tsamhail chumraithe an toise chéanna a tháirgeadh.",
+      "collectionVectorName": "Ainm veicteoir: {vectorName}.",
+      "collectionMissing": "Níl an bailiúchán ann fós. Cruthófar ar an gcéad scríobh é ag baint úsáide as an tsamhail bhailíochtaithe."
     },
     "rerank": {
       "enableLabel": "Cumasaigh athrangú",
@@ -6432,6 +6645,8 @@
     "modelsNoLongerListed": "{count, plural, one {Níl # samhail liostaithe ag an soláthraí a thuilleadh} two {Níl # shamhail liostaithe ag an soláthraí a thuilleadh} few {Níl # shamhail liostaithe ag an soláthraí a thuilleadh} many {Níl # samhail liostaithe ag an soláthraí a thuilleadh} other {Níl # samhail liostaithe ag an soláthraí a thuilleadh}}",
     "noNewModelsToImport": "Níl aon mhúnla nua le hiompórtáil — tá na múnlaí go léir sa chlárlann nó ar liosta na múnlaí saincheaptha",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Níl sé sa chatalóg beo",
+    "liveCatalogMissingHint": "Níl an múnla seo ar áireamh i liosta samhlacha beo an tsoláthraí a thuilleadh, mar sin diúltaítear d’iarratais air.",
     "discoveryDegradedStatus": "Theip ar fhionnachtain mionsamhail {time}",
     "skippingExistingModels": "Ag scipeáil {count} múnla atá ann cheana",
     "autoSync": "Sioncronú Uathoibríoch",
@@ -7061,6 +7276,10 @@
     "requireUserLastMessageLabel": "Éilíonn an comhrá chun deireadh a chur le teachtaireacht úsáideora",
     "strictChatHistoryDescription": "Deisíonn sé seichimh glaonna ar uirlisí a briseadh agus cumascann sé teachtaireachtaí comhleanúnacha an chúntóra sula seoltar chuig soláthraithe atá comhoiriúnach le OpenAI agus a chuireann rialacha dochta i bhfeidhm iad.",
     "strictChatHistoryLabel": "Deisiú stair an chomhrá do sholáthraithe dochta",
+    "cacheControlPassthroughLabel": "Pasfhocal rialaithe taisce",
+    "cacheControlPassthroughHint": "Coinnigh marcóirí cache_control cliant in iarratais i bhformáid OpenAI chuig sruthanna in aghaidh srutha a ghlacann leo, mar shampla LiteLLM nó seachvótálaithe atá comhoiriúnach le Antraipeach.",
+    "cacheControlPassthroughDefault": "Réamhshocrú (as)",
+    "cacheControlPassthroughOpenAIFormat": "formáid oscailte",
     "bulkPasteAdded": "{count, plural, one {1 eochair curtha leis} other {# eochracha curtha leis}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {1 dúblach scipeáilte} other {# dúblacha scipeáilte}}",
     "bulkPasteHint": "Greamaigh eochair API amháin in aghaidh an líne. Déantar neamhaird ar línte folmha agus scipeáiltear eochracha dúblacha.",
@@ -7471,6 +7690,9 @@
       "ant-ling": "Cláraigh agus cruthaigh eochair API ag consól API Ant Ling (https://chat.ant-ling.com/open), ansin greamaigh anseo í. Treoraíonn OmniRoute trácht comhrá chuig https://api.ant-ling.com/v1/chat/completions; tá an soláthraí comhoiriúnach le OpenAI agus cuireann sé comhéadan atá comhoiriúnach le Anthropic ar fáil freisin.",
       "api-airforce": "Faigh d'eochair API ó https://panel.api.airforce — críochphointe comhoiriúnach le OpenAI ag https://api.airforce/v1",
       "arcee-ai": "Faigh eochair API ag arcee.ai",
+      "ashna": "Cruthaigh eochair API ag https://app.ashna.ai ( Cuntas → API), ansin greamaigh anseo é. bealaí OmniRoute ag comhrá le trácht chuig https://api.ashna.ai/v1/api/chat/completions; labhraíonn an t-óstach Teachtaireachtaí Antraipeacha agus Freagraí OpenAI freisin, agus aimsítear an chatalóg beo / samhlacha (~ 88 ids ) ó réamhtheachtacha.",
+      "gapgpt": "Ceannaigh eochair API ag https://gapgpt.app (éadan siopa Peirsis; eochracha i nóiméid), ansin greamaigh anseo é. bealaí OmniRoute ag comhrá tráchta go https://api.gapgpt.app/v1/chat/completions; aimsítear an chatalóg beo ~ 129-id ó in aghaidh an tsrutha. Leaschraolacháin arna óstáil ag an Iaráin — inúsáidte ón Iaráin áit a bhfuil bac ar rochtain dhíreach OpenAI/Anthropic.",
+      "hooshyar": "Geata atá comhoiriúnach le OpenAI arna óstáil ag an Iaráin. Eisíonn an t-oibreoir seirbhíse na heochracha (níl aon chlárú poiblí féinseirbhíse doiciméadaithe ag am scríofa) agus téann comharthaí eisithe in éag, mar sin déan athnuachan nuair a fhilleann glaonna 402. Tá bealaí OmniRoute ag comhrá le trácht go https://wqai.morvism.ir/v1/chat/completions; aimsítear an chatalóg beo 10-id ó réamhtheachtacha.",
       "azure-ai": "Úsáideann Foundry dromchla OpenAI v1 le hainmneacha imlonnaithe mar shamhlacha. Déanann OmniRoute URLanna acmhainní fréimhe a normalú chuig críochphointí comhrá v1 agus /models.",
       "azure-openai": "Úsáid d'eochair API Azure OpenAI. Ba cheart gurbh é críochphointe d'acmhainne an URL bonn, mar shampla https://my-resource.openai.azure.com.",
       "bai": "Eochair API Bearer do gheata LLM b.ai atá comhoiriúnach le OpenAI (ar leith ó TheB.AI). Cruthaigh eochair ag https://docs.b.ai, ansin úsáid https://api.b.ai/v1 mar URL bonn comhoiriúnach le OpenAI.",
@@ -7908,7 +8130,21 @@
     "customJsonFieldInvalidJson": "Ní mór JSON bailí a bheith sa réimse {name}.",
     "customJsonTemplateInvalidJson": "Ní mór don teimpléad iarratais a bheith ina JSON bailí.",
     "customJsonConfigInvalid": "Cumraíocht JSON shaincheaptha neamhbhailí: {detail}",
-    "customJsonFieldsModeUnavailable": "Ní sheolann an teimpléad seo na réimsí réamhshocraithe model agus messages; lean ar aghaidh á chur in eagar mar JSON iomlán."
+    "customJsonFieldsModeUnavailable": "Ní sheolann an teimpléad seo na réimsí réamhshocraithe model agus messages; lean ar aghaidh á chur in eagar mar JSON iomlán.",
+    "rosebudPanel": {
+      "title": "Rosebud síntiús",
+      "description": "Údaraigh gach cuntas uair amháin. Má chruthaítear íomhánna, fuaim nó físeáin caitheann sé creidmheasanna Rosebud reatha an chuntais sin.",
+      "connect": "Ceangail cuntas Rosebud",
+      "approve": "Faomhadh ar Rosebud",
+      "checkAccount": "Seiceáil údarú agus creidmheasanna",
+      "reauthorize": "Athúdarú",
+      "refreshModels": "Samhlacha a athnuachan",
+      "defaultAccountName": "Cuntas Rosebud",
+      "balanceUnavailable": "ar fáil",
+      "accountStatus": "{status}: {account} — {balance} creidmheasanna",
+      "modelsDiscovered": "samhlacha {count} aimsithe. Tá na praghsanna i gcreidmheasanna Rosebud.",
+      "requestFailed": "Ní féidir an t-iarratas seo a chomhlánú. Ritheann údarú Rosebud ar an bhfreastalaí OmniRoute agus éilíonn sé rochtain áitiúil nó LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8665,7 @@
     "vercelRelayTokenHint": "Ní úsáidtear an comhartha ach amháin le linn imscartha — ní stóráiltear riamh é.",
     "denoRelayTokenRequired": "Tá comhartha Deno Deploy de dhíth",
     "denoRelayOrgDomainRequired": "Tá fearann eagraíochta de dhíth",
+    "denoRelaySuccess": "Deno sealaíochta imscartha",
     "denoRelayDeployFailed": "Theip ar imscaradh Deno Deploy",
     "denoRelayTokenHint": "Comhartha eagraíochta (réimír ddo_) ó console.deno.com → Organization → Settings → Organization Tokens. Úsáidtear uair amháin é le haghaidh imscartha agus ní stóráiltear riamh é.",
     "denoRelayOrgDomainHint": "Fearann réamhshocraithe d’eagraíocht Deno Deploy (m.sh. acme.deno.net). Beidh an t-athsheachadán inrochtana ag https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +9941,13 @@
         "CLIENT_API": "API Cliaint",
         "PUBLIC": "Poiblí"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Bealaí lúb droma amháin. Próisis leanaí sceite; is aicme CVE (GHSA-fhh6-4qxv-rpqj) ar a dtugtar iad a nochtadh do thrácht neamháitiúil. Is féidir le roinnt iontrálacha rogha an diúltaithe a sheachbhóthar tríd an scóip bainistithe (marbh-switch gated).",
+        "ALWAYS_PROTECTED": "Údar ag teastáil gan choinníoll, fiú nuair a requireLogin= bréagach. Clúdaíonn sé oibríochtaí millteach / do-aisiompaithe (múchadh, socruithe bunachar sonraí).",
+        "MANAGEMENT": "Sraith réamhshocraithe le haghaidh críochphointí riaracháin /api/*. Údar ag teastáil ach amháin má requireLogin= bréagach. Tá currentPassword re-auth ag teastáil ó eochracha a bhfuil tionchar acu ar shlándáil PATCHes.",
+        "CLIENT_API": "Tátail os comhair an chliaint APIs. Glac le hiompróir API eochracha; nach bhfuil faoi ghlas ag seisiúin deais.",
+        "PUBLIC": "Bealaí neamhfhíordheimhnithe: tóireadóirí sláinte, sócmhainní poiblí, strap tosaithe bordála."
+      },
       "bypass": {
         "section": "Seachaint raoin bainistíochta",
         "kill_switch": {
@@ -10058,9 +10302,11 @@
     "qdrantCollection": "Bailiúchán",
     "catalogVisibilityHint": "Is féidir aitheantóirí samhlacha folaithe a ghlaoch fós leis na ceadanna rochtana céanna.",
     "exposeCombosOnly": "Ná liostaigh ach teaglamaí in /v1/models",
+    "exposeCombosOnlyDesc": "Feiceann cliaint a aimsíonn samhlacha go huathoibríoch do theaglamaí (agus auto/* mura bhfuil siad i bhfolach) in ionad samhlacha amha na soláthraithe. Leanann aitheantais shainráite provider/model ar aghaidh á ródú.",
     "leanCatalog": "Catalóg lean i /v1/models",
     "leanCatalogDesc": "Lasc amháin le haghaidh liosta glan: folaíonn sé uathoibríoch/* , gan smaoineamh/* agus aitheantais iarmhír iarrachta (-low/-medium/-high) agus liostaítear gach samhail uair amháin faoina réimír soláthraí canónach. Fanann do combos féin. Coinníonn na haitheantais i bhfolach ródú nuair a sheoltar iad go sainráite.",
-    "exposeCombosOnlyDesc": "Feiceann cliaint a aimsíonn samhlacha go huathoibríoch do theaglamaí (agus auto/* mura bhfuil siad i bhfolach) in ionad samhlacha amha na soláthraithe. Leanann aitheantais shainráite provider/model ar aghaidh á ródú.",
+    "catalogProviderInName": "Taispeáin soláthraí in ainmneacha samhlacha",
+    "catalogProviderInNameDesc": "Críochnaíonn gach ainm samhail i /v1/models leis an soláthraí a fhreastalaíonn air, mar shampla \"Claude Haiku 5.5 · OpenRouter\". Cuidíonn sé le cliaint nach léiríonn ach an t-ainm. Níl aon athrú ar aitheantais agus ródú.",
     "catalogScopeTitle": "Liostú API na samhlacha",
     "catalogScopeDesc": "An méid a fhógraíonn GET /v1/models don eochair seo. Ní athraíonn cúngú an liosta na samhlacha ar féidir leis an eochair glaoch orthu.",
     "catalogScopeAll": "An dá cheann",
@@ -10114,6 +10360,11 @@
     "semanticCacheDefaultUrl": "URL réamhshocraithe",
     "semanticCacheModelDimensions": "{name} ({count, number} toise)",
     "semanticCacheDimensions": "Toisí: {count, number}",
+    "semanticCacheEmbeddingDimension": "Toise Leabú",
+    "semanticCacheEmbeddingDimensionHint": "Méid veicteora curtha ar ais ag do mhúnla leabaithe. Caithfidh sé a mheaitseáil go díreach; tuairiscíonn an tástáil nasc an méid fíor.",
+    "semanticCacheDimensionEnvHint": "Sáraithe ag OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: úsáideann an t-am rite toisí {count, number}. Athraigh an athróg timpeallachta chun é a chur in eagar.",
+    "semanticCacheDimensionDetected": "Ag baint úsáide as na toisí {count, number} braite ag an tástáil nasc.",
+    "semanticCacheDimensionMismatch": "D'aischuir an críochphointe toisí {detected, number} ach tá {configured, number} cumraithe. Coinníodh an luach cumraithe; socraigh go {detected, number} é chun meaitseanna veicteora folamha a sheachaint.",
     "semanticCacheMaxTokens": "Uasmhéid comharthaí: {count, number}",
     "semanticCacheInputTypes": "Ionchur: {types}",
     "semanticCacheHideAdvanced": "Folaigh Sáruithe Ardleibhéil an Chríochphointe",
@@ -10704,6 +10955,8 @@
     "installing": "Ag suiteáil…",
     "autoStart": "Tosú uathoibríoch",
     "autoStartDescription": "Cuir {name} ar siúl go huathoibríoch nuair a thosaíonn OmniRoute",
+    "autoRestartAdopted": "Uath-atosú próiseas glactha",
+    "autoRestartAdoptedDescription": "Má aimsítear go bhfuil an tseirbhís seo á rith cheana féin (arna nglacadh in áit úr tosaithe), maraigh agus atosaigh go huathoibríoch í ionas gur féidir logaí a ghabháil. Off de réir réamhshocraithe.",
     "apiKey": "Eochair API",
     "apiKeyDescription": "Eochair a úsáideann OmniRoute chun fíordheimhniú a dhéanamh le {name}",
     "keyRotated": "Rothlaíodh an eochair — atosaíodh {name} chun an eochair nua a chur i bhfeidhm",
@@ -11385,6 +11638,10 @@
     "purchaseOauthFree": "OAuth Saor in Aisce",
     "purchaseApiKey": "Eochair API",
     "creditsLabel": "Creidmheasanna",
+    "claudeMonthlySpendRemaining": "Caiteachas míosúil fágtha",
+    "claudeMonthlySpendUnavailable": "Gan tuairisc",
+    "claudeMonthlySpendUnavailableReason": "Teastaíonn teorainn mhíosúil tuairiscithe agus an méid a úsáidtear.",
+    "openClaudeUsageSettings": "Oscail socruithe úsáide Claude",
     "aiCreditsUsed": "{count} AI Credits úsáidte",
     "creditBalanceHint": "Iarmhéid atá fágtha",
     "unlimitedLabel": "Gan teorainn",
@@ -11394,6 +11651,7 @@
     "editCutoffs": "Cuir na tairseacha in eagar",
     "forceRefresh": "Athnuachan anois",
     "resetCreditsLabel": "Creidmheasanna athshocraithe",
+    "resetCreditsAwaitingRefresh": "Ag feitheamh ar athnuachan",
     "redeemResetCredit": "Fuascail athshocrú",
     "manageResetCredits": "Féach ar chreidmheasanna",
     "viewResetCredits": "Féach ar chreidmheasanna athshocraithe",
@@ -12314,8 +12572,10 @@
     "privacyDataApiKeysDesc": "criptithe agus stóráilte go háitiúil chun fíordheimhniú a dhéanamh le soláthraithe AI",
     "privacyDataUsageLogsDesc": "líon na n-iarratas, úsáid comharthaí, ainmneacha múnlaí, stampaí ama, agus amanna freagartha",
     "privacyDataApplicationSettingsDesc": "sainroghanna téama, straitéis ródála, agus cumraíochtaí teaglama",
+    "privacyDataRadarStar": "<strong>Díghlasáil réalta radar</strong>, ach amháin má dhíghlasáil tú: d'ainm úsáideora GitHub, an pas, agus an t-údarú GitHub, mar sin is féidir le OmniRoute an pas a athnuachan thart ar 7 lá sula dtéann sé in éag gan iarraidh ort arís. Tá an pas agus an t-údarú criptithe ar an mbealach céanna le dintiúir an tsoláthraí.",
     "privacySection3Title": "3. Gan Teiliméadracht",
     "privacySection3Text": "Ní bhailíonn OmniRoute teiliméadracht, anailísíocht ná tuairiscí tuairteála. Ní sheoltar aon sonraí chugainn ná chuig aon tríú páirtí. Fanann do phatrúin úsáide, glaonna API agus cumraíochtaí go hiomlán príobháideach.",
+    "privacyRadarStarSent": "Féadfaidh <strong>Díghlasáil Radar réalta (ach amháin má roghnaíonn tú díghlasáil).</strong> Radar réalta GitHub a iarraidh ar an stór OmniRoute sula seolann sé na fothaí beo. Má roghnaíonn tú díghlasáil, iarrann OmniRoute ort é a údarú ar github.com; ní iarrann sé ceadanna breise (gan scóip OAuth ), mar sin ní thugann an t-údarú ach rochtain léite ar fhaisnéis phoiblí. cuireann OmniRoute an t-údarú sin chuig radar.omniroute.online uair amháin chun do réalta a sheiceáil. Úsáideann ár bhfreastalaí é chun GitHub a iarraidh le haghaidh do chuntais ID, d'ainm úsáideora agus cibé an raibh réalta agat sa stór, agus ansin é a chaitheamh siar: ní stórálann nó ní logáileann ár mbogearraí é. Má rinne tú réalta, seolann ár bhfreastalaí pas sínithe ar ais ina bhfuil do chuntas GitHub ID agus ainm úsáideora, an stór, agus na hamanna ar eisíodh é agus a rachaidh in éag. Tá pas bailí ar feadh 30 lá. Ní choimeádann ár bhfreastalaí aon chóip de. Seolann do OmniRoute an pas i gceanntásc iarratais le gach iarratas beathaithe Radar, agus ní thaifeadann ár mbogearraí é. Coinníonn ár soláthraí óstála, Vercel, logaí caighdeánacha iarratais (modh iarratais, cosán, paraiméadair cheist, cód stádais, am, gníomhaire úsáideora agus réigiún) ar feadh suas le 1 lá; ní cuid de na logaí sin an t-údarú ná an pas. Féadfaidh Vercel do sheoladh IP a phróiseáil freisin chun an tseirbhís a sheachadadh agus a chosaint, faoina bheartas príobháideachais féin. Déanann GitHub an t-údarú a phróiseáil faoina ráiteas príobháideachais féin.",
     "privacySection4Title": "4. Soláthraithe AI Tríú Páirtí",
     "privacySection4Text": "Nuair a dhéanann tú glaonna API trí OmniRoute, seoltar d'iarratais ar aghaidh chuig na soláthraithe AI atá cumraithe agat (mar shampla: OpenAI, Anthropic, Google). Tá polasaithe príobháideachta acu féin a rialaíonn conas a láimhseálann siad do shonraí. Déan athbhreithniú le do thoil:",
     "privacyOpenAiPolicy": "Polasaí Príobháideachta OpenAI",
@@ -12328,6 +12588,7 @@
     "privacySection7Title": "7. Do Chearta",
     "privacySection7TextStart": "Ós rud é go stóráiltear na sonraí uile go háitiúil, tá smacht iomlán agat orthu. Is féidir leat do shonraí a scriosadh am ar bith tríd an",
     "privacySection7TextEnd": "chomhadlann a bhaint nó trí ghnéithe cúltaca agus athchóirithe an bhunachair sonraí sa deais a úsáid.",
+    "privacyRadarStarForget": "Má mhúchtar Radar, nó má ritheann <code>réalta radar omniway --forget</code>, scriostar an t-ainm úsáideora, an pas agus an t-údarú GitHub ó do ríomhaire. Chun an t-údarú ar GitHub a chúlghairm freisin, bain é i do shocruithe GitHub faoi Feidhmchláir.",
     "termsSection1Title": "1. Forbhreathnú",
     "termsSection1Text": "Is ródaire seachfhreastalaí API AI é OmniRoute atá áitiúil ar dtús agus a oibríonn go hiomlán ar do mheaisín. Ródálann sé iarratais chuig iliomad soláthraithe AI agus cuireann sé cothromú lóid, aistriú teipe agus rianú úsáide ar fáil.",
     "termsSection2Title": "2. Freagrachtaí Úsáideoirí",
@@ -13137,6 +13398,10 @@
     "thinking": "Smaointeoireacht",
     "effort": "Iarracht",
     "effortDefault": "Réamhshocrú",
+    "persistentMode": "Mód marthanach (24h)",
+    "persistentModeHint": "Réasúnaíocht uathrialach leathnaithe suas go dtí 24h; díchumasaíonn sé iarracht sheasta agus méadaíonn sé úsáid.",
+    "persistentModeStatus": "Seasmhach: {status}",
+    "persistentModeCancel": "Cealaigh tasc",
     "seedPlaceholder": "Randamach (fág folamh)",
     "presetsLabel": "Réamhshocruithe",
     "loadPreset": "Luchtaigh réamhshocrú",
@@ -15735,6 +16000,10 @@
         "label": "Léas Cuntais Antigravity",
         "description": "Cuir an cuntas Antigravity roghnaithe in áirithe le haghaidh shaolré sruthaithe an iarratais a roghnaigh é, ionas nach mbeidh athiarracht chomhreatha ná aistriú dintiúr in ann cuntas atá ceangailte cheana féin le sruth gníomhach a athroghnú. Tá scóip na háirithinte teoranta do (connection, callable upstream model), ionas gur féidir le cuntas amháin freastal fós ar dhá mhúnla dhifriúla ag an am céanna. Nuair a bhíonn gach cuntas incháilithe ar léas cheana féin don mhúnla sin, seolann an t-iarratas 503 POOL_BUSY struchtúrtha ar ais le Retry-After teorantach in ionad carnadh ar chuntas gnóthach. Díchumasaithe de réir réamhshocraithe: fanann roghnú na gcuntas díreach mar a bhí roimhe seo, agus ní chuirtear aon cheann in áirithe."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Comhairle Cuóta Teaghlaigh Antigravity",
+        "description": "Teorainn a chur le heisiamh uathoibríoch cuntas Antigravity chuig cuóta na samhla iarrtha. Éiríonn comhairleach as seisiúin teaghlaigh agus iomláin sheachtainiúla, agus spreagann 429 freagra in aghaidh an tsrutha fós fuarú. Off de réir réamhshocraithe. Nuair a bheidh sé díchumasaithe, féadfaidh fuinneog teaghlaigh ídithe an cuntas a eisiamh."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Uathbhearradh Céimeanna Combo As Dáta",
         "description": "Tar éis sioncronú rathúil múnlaí i gcoinne catalóige beo údarásaí, bain céimeanna combo atá bioraithe ar mhúnlaí nach bhfuil liostaithe sa chatalóg a thuilleadh, le hiontráil iniúchta amháin in aghaidh gach céime a bhaintear. Ní dhéantar bearradh riamh ar shioncronú ar theip air, atá díghrádaithe nó atá saor in aisce amháin, agus ní fholmhaítear combo riamh. Díchumasaithe de réir réamhshocraithe: ní chuirtear ach bratach ar chéimeanna as dáta."
@@ -15771,6 +16040,10 @@
         "label": "Mionchoigeartuithe ar Scátháin Chatalóige",
         "description": "Déan mionchoigeartú ar na scátháin fhionnachtana claude/ agus functional-gateway ar /v1/models. Múchta de réir réamhshocraithe: iompraíonn an dá phas scátháin díreach mar a bhí roimhe seo. Ar siúl: clúdaíonn scátháin fhionnachtana claude/ leaganacha liostaithe reasoning-effort freisin (-low/-medium/-high/-xhigh), fágann siad aitheantais auto/* ionsuite ar lár nach féidir le cosán an iarratais a chur i gcrích agus fágann siad ailias atá liostaithe cheana féin ar lár; fágann scátháin functional-gateway comhcheangail agus aitheantais sintéisithe ag OmniRoute (claude/, no-think/) ar lár, glacann siad an t-úinéir ó owned_by, ní úsáideann siad an t-úinéir mar gheata dá chuid féin riamh, fágann siad geataí atá díchumasaithe in blockedProviders agus samhlacha lasmuigh de chatalóg bheo údarásach geata ar lár."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Smaointeoireacht Oiriúnaitheach Éigeantach",
+        "description": "Le haghaidh iarratais MiniMax-M3.1-Flash, forfheidhmigh smaointeoireacht oiriúnaitheach amháin an tsamhail: titim Think.type \"míchumasaithe\" mar sin tá feidhm ag réamhshocrú oiriúnaitheach an mhúnla, athscríobh \"cumasaithe\" go \"oiriúnaitheach\", buail buiséad_tokens agus max_tokens ó smaoineamh, agus ardaigh reasoning_effort none, as nó íosta go híseal. Táirgeann an t-iarratas réasúnaíocht ansin fiú nuair nár iarr an cliant aon rud, rud a chuireann comharthaí aschuir, latency agus costas leis. As de réir réamhshocraithe: sroicheann an t-iarratas MiniMax leis an smaointeoireacht agus an réasúnaíocht_iarracht a sheol an cliant (tá ultra fós clampáilte go dtí an uasmhéid ceachtar bealach)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Sláinte Seachfhreastalaí: Athshocraíonn Diúltú Sraith Teipeanna",
         "description": "Sa scuabadh sláinte seachfhreastalaí, lig do thaiscéalaí a dhiúltaigh an sprioc (401/403/429: chuir an seachfhreastalaí ar aghaidh é, dhiúltaigh an ceann scríbe an IP aschuir seo) sraith teipeanna comhleanúnacha an tseachfhreastalaí a athshocrú, cosúil le taiscéalaí ar freastalaíodh air. Múchta de réir réamhshocraithe: fanann diúltú neodrach agus coinníonn sé an tsraith (#10654). Fanann 5xx neamhchinntitheach ar bhealach ar bith, agus ní bhainfidh, ní dhíchumasóidh ná ní athghníomhóidh diúltú seachfhreastalaí riamh."
@@ -15802,6 +16075,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Cinnseal Iompair Gan Eochraí",
         "description": "Coinnigh soláthairí gan eochair (gan aitheolaíocht) a theastaíonn brabhsálaí áitiúil (browserBacked) nó CLI suiteáilte go háitiúil (isLocalCli) as an iascair candíadach auto/*, ionas nach féidir le ball cloingte an iarratas auto a choinneáil go dtí an am teorann in aghaidh sprioc (#17036). Múchta de réir réamhshocraithe: fanann gach soláthraí gan aitheolaíocht le gléas cur i bhfeidhm sa iascair díreach mar a bhí roimhe. Oibreann glaoigh dhíreacha '<alias>'/'<model>' beag beann."
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Coinnigh Frithdhúnadh In Aghaidh an tSrutha-Athshocraigh Tar éis Ratha",
+        "description": "Ar fhreagra comhrá rathúil, coinnigh frithdhúnadh samhlacha ar athshocrú fíoraithe in aghaidh an tsrutha a bhí ann (Atriail Tar éis, X-RateLimit-Reset nó RetryInfo) go dtí an toirt dearbhaithe, agus lig do thaiscéalaithe beo-thástála inmheánacha aon frithdhúnadh ná cuóta a mharcáil sláintiúil. As de réir réamhshocraithe: glanann gach rath frithdhúnadh na samhla agus marcálann an cuóta sláintiúil, mar a rinneadh cheana."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Freagraí: Éiríonn Teip a Críochnaíonn le Críoch le Tomhilleadh",
+        "description": "Cuir deireadh le sruth Freagraí le response.failed (502 upstream_aborted) nuair a chríochnaíonn an casadh in aghaidh an tsrutha le críoch toirmiscthe ar nós Gemini FINISH_REASON_UNSPECIFIED nó OTHER, in ionad response.completed le téacs páirteach (#22154). Féadfaidh cliant triail a bhaint as na sealanna sin arís. Amach de réir réamhshocraithe: críochnaíonn casadh den sórt sin fós mar a críochnaíodh, mar a rinneadh cheana."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex athshocrú Freastalaí App scaoileadh cooldown",
+        "description": "Lig d’fhuascailt chreidmheasa athshocraithe Codex App Server fuascailt chuóta Codex áitiúil an naisc agus a ghlas samhail cuóta-teaghlaigh a ghlanadh go luath, a luaithe a deir léamh úr ón ndeamhan agus ón gcuntas céanna go gceadaítear gnáthúsáid arís. Lasmuigh: tá an taispeáint úsáide agus an fhuascailt fós ag obair, agus téann an fuarú in éag ar a shon féin."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web ceangailteach uirlis dian",
+        "description": "Glac le glao uirlis Gemini Web amháin mar chlúdach uirlisí ar a líne féin, lasmuigh de bhlocanna cód, ag iompar an uain reatha ceangailteach, ag ainmniú uirlis iarrtha, agus le hargóintí a théann thar Scéimre JSON dearbhaithe an uirlis. Cuirtear aon rud eile ar ais mar ghnáth-théacs. As: úsáidtear an parsálaí glao-uirlis roimhe seo. Baineann an t-aitheantas glaonna agus na réitigh téacs leis an dá bhealach."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Freagraí Teip Gearr Roimh an bhFráma Deiridh",
+        "description": "Déan freagra SYNTX a chríochnaíonn roimh a fhráma usage_final nó [DONE] mar léamh in aghaidh an tsrutha ar theip air: freagraíonn iarratas neamh-srutha 502 agus iarratas srutha earráidí, ionas gur féidir nasc thit a aisghabháil nó titim go dtí an chéad sprioc teaglama eile (#22162). As de réir réamhshocraithe: cuirtear freagra gearrtha ar ais mar fhreagra críochnaithe, mar a bhí roimhe seo."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Aisghabháil Achoimre ar Réasúnú Críochfort",
+        "description": "Achoimrí réasúnaíochta srutha a thaispeánfar den chéad uair sa fhreagra teirminéil. pictiúr críochnaithe de shruth Freagraí OpenAI, agus ar chliant i bhformáid Claude tá réasúnaíocht a thagann chun cinn agus glaonna uirlisí oscailte go dtí go ndúnann na bloic uirlisí sin. As de réir réamhshocraithe: ní shruthaítear an réasúnaíocht a fheictear ach in response.completed, agus faigheann cliaint Claude deilt smaointeoireachta de réir mar a thagann siad."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Ceanntásca Cuntas Antraipeach ar Theachtaireachtaí Neamhshruthaithe",
+        "description": "Chomh maith leis sin cuir na ceannteidil antraipeacha-ráta-teorainn-* agus antraipeach-eagraíocht-id ar aghaidh ar fhreagraí neamhshruthaithe /v1/teachtaireachtaí, faoin mbeartas per-eochair céanna le sruthú (ar aghaidh, uathoibríoch nó stiall). As de réir réamhshocraithe: ní bhíonn aon cheanntásca cuntais Antraipeacha réamhtheachtacha ag freagairtí neamhshruthaithe, mar a bhí roimhe seo."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh agus Kimi Threshold Oidhreacht",
+        "description": "Athnuaigh cuóta sa chúlra do naisc API-eochair a dtuairiscíonn a soláthraí cuóta, mar shampla kimi-coding-apikey, in ionad iad a scaoileadh ón taisce cuóta, agus lig do kimi-coding-apikey na tairseacha cuóta kimi-coding per-fuinneog a oidhreacht (buann a tairseacha féin). As de réir réamhshocraithe: ní dhéantar ach naisc OAuth a athnuachan agus ní úsáideann kimi-coding-apikey ach a tairseacha féin."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Athsheinmínithe Cúisithe",
@@ -15838,8 +16143,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Catalóg Íomhá Cúlra Athnuaigh",
         "description": "Liostaigh samhlacha íomhá AI Horde ón ngrianghraf rathúil deireanach agus athnuachan ar an gcatalóg sa chúlra. Tá samhlacha íomhá AI Horde as láthair ón liosta go dtí go n-éireoidh an chéad athnuachan. Off de réir réamhshocraithe."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Téigh crypto/tls HTTP/1.1 Iompar",
+        "description": "Iarratais Bealach Antigravity CLI amach tríd an taobhcharr Go HTTP/1.1 roghnach. Caithfidh an taobhcharr a bheith ar fáil ag am tosaithe. Úsáidtear beir caighdeánach nuair nach bhfuil an taobhcharr ar fáil nó nuair a bhíonn athiarracht sábháilte. Off de réir réamhshocraithe."
       }
-    }
+    },
+    "envOnlyHint": "Léigh ón timpeallacht imscartha. Ní féidir leis an deais é a athrú."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17380,9 @@
     "headersAfter": "Ceanntásca i ndiaidh",
     "firstChunkAfter": "An chéad slabhra i ndiaidh",
     "servedBy": "Freastalaithe ag",
-    "correlationId": "ID Comhoiriúnachta"
+    "correlationId": "ID Comhoiriúnachta",
+    "attemptNumber": "Iarracht",
+    "attemptIssue": "{issue, select, served {sheirbheáil} abandoned {tréigthe} other {—}}"
   },
   "requestTimeline": {
     "title": "Amlíne Iarratais",
