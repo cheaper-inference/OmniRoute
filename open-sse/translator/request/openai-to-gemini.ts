@@ -33,6 +33,7 @@ import {
   cleanJSONSchemaForAntigravity,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { allowedToolsMode, filterAllowedTools } from "../helpers/geminiAllowedTools.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   isAntigravityEffortTierSelectionEnabled,
@@ -144,6 +145,7 @@ function convertOpenAIToolChoiceToGemini(choice: unknown): GeminiFunctionCalling
     }
     if (c.type === "none") return { mode: "NONE" };
     if (c.type === "required" || c.type === "any") return { mode: "ANY" };
+    if (allowedToolsMode(choice) === "required") return { mode: "ANY" };
   }
   return { mode: "VALIDATED" };
 }
@@ -821,7 +823,10 @@ function openaiToGeminiBase(
   result.contents = normalizeGeminiToolCallIds(result.contents);
 
   // Convert tools
-  const bodyTools = body.tools as Array<Record<string, unknown>> | undefined;
+  const bodyTools = filterAllowedTools(
+    body.tools as Array<Record<string, unknown>> | undefined,
+    body.tool_choice
+  );
   // One `$ref` expansion budget for every schema of this request (tools + response).
   const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(bodyTools, {
