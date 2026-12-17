@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b429",
+    "batchId": "b430",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b429-afe08d8eb978",
-    "candidateSha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
-    "baseSha": "6b8e557873826f5481421230a44a59b146be985c",
-    "treeSha": "9703a42f93b641313cadb6065401bd5790fadcfe",
+    "candidateRef": "omni-queue/release-v3.8.56/b430-b21bf535f1ac",
+    "candidateSha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
+    "baseSha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+    "treeSha": "ce33d4ea45d5093ca6ed5101df30eb32ad44db60",
     "prs": [
       {
-        "n": 21431,
-        "head": "fe7eed5c995d0ff2a5686a8a2783c8cbbfbc1544",
-        "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-17T04:04:18Z"
+        "n": 23133,
+        "head": "a67caa28349dbf149d9460cc80aaf3c77f256e02",
+        "title": "deps: bump the development group across 1 directory with 28 updates",
+        "author": "dependabot[bot]",
+        "labeledAt": "2026-12-17T04:11:32Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T04:09:42.236Z",
+    "stage": "testing",
+    "startedAt": "2026-12-17T04:30:59.015Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a113cb131d91cbbf8dafb948629500d88df0a93d",
@@ -37,11 +37,24 @@
         "title": "fix(providers): run stored Kimi connection tests in the account's wire slot",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-17T04:03:37Z"
+      },
+      {
+        "n": 21431,
+        "head": "fe7eed5c995d0ff2a5686a8a2783c8cbbfbc1544",
+        "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-17T04:04:18Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "ref": "omni-queue/release-v3.8.56/b429-afe08d8eb978",
+      "status": "green",
+      "startedAt": "2026-12-17T04:09:42.236Z",
+      "signatures": []
+    },
     {
       "baseSha": "6b8e557873826f5481421230a44a59b146be985c",
       "ref": "omni-queue/release-v3.8.56/b428-6b8e55787382",
@@ -104,79 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-16T23:37:04.530Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-      "ref": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
-      "status": "green",
-      "startedAt": "2026-12-16T23:21:02.411Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 430,
-    "ciRuns": 307,
-    "landedPrs": 707,
-    "landedBatches": 281,
+    "batchSeq": 431,
+    "ciRuns": 308,
+    "landedPrs": 708,
+    "landedBatches": 282,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T12:42:38.382Z",
-      "type": "batch-started",
-      "batchId": "b384",
-      "prs": [
-        22515
-      ],
-      "sha": "0e332e401525c0a60a1d90cc609d0cc68e9fdb19",
-      "detail": "1 PR(s) on ec9fb4b14f4f; window 9; stacked on b383, compared with 593d25106f20",
-      "labeledAt": {
-        "22515": "2026-12-16T12:35:07Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49798888017"
-    },
-    {
-      "at": "2026-12-16T12:59:15.481Z",
-      "type": "checks-green",
-      "batchId": "b383",
-      "prs": [
-        19752,
-        22429,
-        23033,
-        21087,
-        19729,
-        22448,
-        23035,
-        22720
-      ],
-      "sha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
-    },
-    {
-      "at": "2026-12-16T13:00:01.038Z",
-      "type": "land-blessed",
-      "batchId": "b383",
-      "prs": [
-        19752,
-        22429,
-        23033,
-        21087,
-        19729,
-        22448,
-        23035,
-        22720
-      ],
-      "sha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
-    },
     {
       "at": "2026-12-16T13:00:03.960Z",
       "type": "landed",
@@ -3090,9 +3045,46 @@
       ],
       "sha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
+    },
+    {
+      "at": "2026-12-17T04:34:19.213Z",
+      "type": "land-blessed",
+      "batchId": "b429",
+      "prs": [
+        21431
+      ],
+      "sha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
+    },
+    {
+      "at": "2026-12-17T04:34:21.388Z",
+      "type": "landed",
+      "batchId": "b429",
+      "prs": [
+        21431
+      ],
+      "sha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
+    },
+    {
+      "at": "2026-12-17T04:34:55.222Z",
+      "type": "batch-started",
+      "batchId": "b431",
+      "prs": [
+        21866
+      ],
+      "sha": "246cc7d8f0b0b1d55ad446f2a5f92657142daabc",
+      "detail": "1 PR(s) on b21bf535f1ac; window 10; stacked on b430, compared with a113cb131d91",
+      "labeledAt": {
+        "21866": "2026-12-17T04:31:39Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
     }
   ],
-  "updatedAt": "2026-12-17T04:34:17.028Z",
+  "updatedAt": "2026-12-17T04:34:56.626Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3103,22 +3095,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T04:30:23.721Z",
+  "lastFullReadAt": "2026-12-17T04:34:27.300Z",
   "stack": [
     {
-      "batchId": "b430",
-      "candidateRef": "omni-queue/release-v3.8.56/b430-b21bf535f1ac",
-      "candidateSha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
-      "baseSha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
+      "batchId": "b431",
+      "candidateRef": "omni-queue/release-v3.8.56/b431-246cc7d8f0b0",
+      "candidateSha": "246cc7d8f0b0b1d55ad446f2a5f92657142daabc",
+      "baseSha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
       "compareSha": "a113cb131d91cbbf8dafb948629500d88df0a93d",
-      "treeSha": "ce33d4ea45d5093ca6ed5101df30eb32ad44db60",
+      "treeSha": "3b7e214d0dd3e54c60009ae9b3c2873d1cd4694f",
       "prs": [
         {
-          "n": 23133,
-          "head": "a67caa28349dbf149d9460cc80aaf3c77f256e02",
-          "title": "deps: bump the development group across 1 directory with 28 updates",
-          "author": "dependabot[bot]",
-          "labeledAt": "2026-12-17T04:11:32Z"
+          "n": 21866,
+          "head": "84eddb64e1610218bd1092b53a26e8771fdb18ad",
+          "title": "fix(translator): reject over-deep JSON schemas instead of overflowing the stack",
+          "author": "adevwithpurpose",
+          "labeledAt": "2026-12-17T04:31:39Z"
         }
       ],
       "chainPrs": [
@@ -3142,14 +3134,17 @@
           "title": "fix(middleware): load persisted pre-request hooks at startup and registry init",
           "author": "VIOLETee0",
           "labeledAt": "2026-12-17T04:04:18Z"
+        },
+        {
+          "n": 23133,
+          "head": "a67caa28349dbf149d9460cc80aaf3c77f256e02",
+          "title": "deps: bump the development group across 1 directory with 28 updates",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-17T04:11:32Z"
         }
       ],
-      "startedAt": "2026-12-17T04:30:59.015Z",
+      "startedAt": "2026-12-17T04:34:52.779Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-17T04:34:17.028Z"
-  }
+  ]
 }
