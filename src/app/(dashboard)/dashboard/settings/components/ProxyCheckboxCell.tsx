@@ -5,14 +5,23 @@ import { Checkbox } from "@/shared/components";
 
 interface ProxyCheckboxCellProps {
   checked: boolean;
-  onChange: () => void;
+  onChange: (checked: boolean, extend: boolean) => void;
   label: string;
 }
 
 export function ProxyCheckboxCell({ checked, onChange, label }: ProxyCheckboxCellProps) {
   return (
     <TableCell className="w-8">
-      <Checkbox checked={checked} onChange={onChange} aria-label={label} />
+      <Checkbox
+        checked={checked}
+        onChange={(event) =>
+          onChange(
+            event.target.checked,
+            event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey
+          )
+        }
+        aria-label={label}
+      />
     </TableCell>
   );
 }

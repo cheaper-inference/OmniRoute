@@ -128,89 +128,50 @@ custom filters، trust، verify، اور raw-output recovery کی آپریشنل
 RTK اپ اسٹریم کے مطابق command-output compression میں `60-90%` بچت حاصل ہوتی ہے۔ اس کی README مثال میں
 30 منٹ کا Claude Code سیشن `~118,000` ٹوکنز سے کم ہو کر `~23,900` رہ جاتا ہے، یعنی `79.7%` بچت۔
 
-## LLMLingua-2 (معنوی تراش خراش)
+## LLMLingua-2 (Semantic pruning)
 
-LLMLingua-2 موڈ ایک چھوٹے ONNX token classifier کے ذریعے نثر پر **semantic token pruning**
-انجام دیتا ہے، جو rule-based Caveman اور RTK engines کی تکمیل کرتا ہے:
+LLMLingua-2 موڈ انجام دیتا ہے۔** سیمنٹک ٹوکن کی کٹائی** اصول پر مبنی Caveman اور RTK انجنوں کی تکمیل کرتے ہوئے، ایک چھوٹا ONNX ٹوکن درجہ بندی کا استعمال کرتے ہوئے نثر پر:
 
-- صرف non-system پیغامات میں نثر کو compress کرتا ہے؛ fenced code blocks اور دیگر محفوظ
-  constructs میں کبھی تبدیلی نہیں کی جاتی
-- `@atjsh/llmlingua-2` backend (`@huggingface/transformers` کے ذریعے ONNX) کو
-  worker thread میں چلاتا ہے، لہٰذا model inference کبھی request event loop کو block نہیں کرتا
-- **stackable** ہے (`stackPriority` 35): stacked pipeline میں یہ structural engines
-  (CCR، session-dedup، headroom، Caveman) کے بعد مگر `ultra` سے پہلے چلتا ہے، کیونکہ
-  semantic pruning پہلے سے structurally compressed متن پر سب سے زیادہ مؤثر ہے — مثلاً
-  `rtk -> caveman -> llmlingua`
-- **کسی بھی خرابی پر fail-open ہوتا ہے** (غائب optional deps، worker spawn، model load، inference،
-  یا timeout) → اصل متن بغیر تبدیلی کے واپس کیا جاتا ہے، کبھی error نہیں
+- صرف نان سسٹم پیغامات میں نثر کو کمپریس کرتا ہے۔ باڑ والے کوڈ بلاکس اور دیگر محفوظ تعمیرات کو کبھی تبدیل نہیں کیا جاتا ہے۔
+- ورکر تھریڈ میں `@atjsh/llmlingua-2` بیک اینڈ (ONNX via `@huggingface/transformers`) چلاتا ہے، لہذا ماڈل کا اندازہ کبھی بھی درخواست کے ایونٹ لوپ کو بلاک نہیں کرتا
+- ہے** اسٹیک ایبل** (`stackPriority` 35): اسٹیک شدہ پائپ لائن میں یہ ساختی انجنوں کے بعد چلتی ہے (CCR، session-dedup، headroom، Caveman) لیکن `ultra` سے پہلے، کیونکہ سیمنٹک پرننگ پہلے سے ساختی طور پر کمپریسڈ ٹیکسٹ — مثلاً `rtk -> caveman -> llmlingua` پر سب سے زیادہ مؤثر ہے۔
+- **کسی بھی غلطی پر فیل کھلتا ہے۔** (اختیاری ڈیپس، ورکر سپون، ماڈل لوڈ، انفرنس، یا ٹائم آؤٹ غائب) → اصل متن کو بغیر تبدیلی کے واپس کر دیا جاتا ہے، کبھی غلطی نہیں ہوتی
 
-Engine کا مقام: `open-sse/services/compression/engines/llmlingua/`۔ ڈیش بورڈ میں اس کا مقام
-`Dashboard -> Context & Cache -> LLMLingua` ہے۔
+انجن کا مقام: `open-sse/services/compression/engines/llmlingua/` ڈیش بورڈ کی سطح `Dashboard -> Context & Cache -> LLMLingua` ہے۔
 
 ### ماڈلز
 
-ڈیفالٹ ماڈل **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`، ~57 MB،
-تیز) ہے۔ زیادہ درست **BERT-base** ماڈل (`Arcoldd/llmlingua4j-bert-base-onnx`،
-~710 MB) engine config کے `model` فیلڈ کے ذریعے دستیاب ہے۔ `@huggingface/transformers`
-پہلی کال پر منتخب ماڈل کو HuggingFace Hub سے
-`${DATA_DIR}/models/llmlingua` میں lazily ڈاؤن لوڈ کرتا ہے (`modelStore.ts`)؛ اس کے بجائے `modelPath` config
-override اسے مقامی copy کی جانب متوجہ کرتا ہے (offline / air-gapped تنصیبات)۔
+پہلے سے طے شدہ ماڈل ہے۔**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`، ~ 57 MB، تیز)۔ ایک اعلیٰ درستگی** BERT بیس** ماڈل (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) انجن کنفگ `model` فیلڈ کے ذریعے دستیاب ہے۔ `@huggingface/transformers` منتخب ماڈل کو HuggingFace Hub سے `${DATA_DIR}/models/llmlingua` میں پہلی کال پر سستی سے ڈاؤن لوڈ کرتا ہے (`modelStore.ts`); ایک `modelPath` config اوور رائڈ اس کی بجائے اسے مقامی کاپی پر پوائنٹ کرتا ہے (آف لائن / ایئر گیپڈ انسٹالز)۔
 
-### اختیاری dependencies اور حسبِ ضرورت تنصیب
+### اختیاری انحصار اور آن ڈیمانڈ انسٹال
 
-prunable LLMLingua runtime peer stack **اختیاری** ہے۔ دو packages کو
-`package.json` میں `optionalDependencies` کے طور پر درج کیا گیا ہے اور production build میں **external** رکھا گیا ہے
-(`scripts/build/prepublish.ts` انہیں bundle نہیں کرتا):
+prunable LLMLingua رن ٹائم پیئر اسٹیک ہے۔** اختیاری** . دو پیکجز کو `package.json` میں `optionalDependencies` قرار دیا جاتا ہے اور رکھا جاتا ہے۔** بیرونی** پروڈکشن بلڈ کے ذریعہ (`scripts/build/prepublish.ts` انہیں بنڈل نہیں کرتا ہے):
 
-| Package              | Version (pin) | Notes                                                |
-| -------------------- | ------------- | ---------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | بنیادی package؛ دیگر کو peers کے طور پر بیان کرتا ہے |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                            |
+| پیکج                 | ورژن (پن) | نوٹس                                         |
+| -------------------- | --------- | -------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | داخلہ پیکج؛ دوسروں کو ہم مرتبہ قرار دیتا ہے۔ |
+| `js-tiktoken`        | `^1.0.20` | ٹوکنائزر                                     |
 
-`@huggingface/transformers` کو `^4.2.0` پر pin کیا گیا ہے (مقامی embeddings path کے ساتھ مشترک اور
-standalone bundle میں بھی trace کیا گیا)؛ `@atjsh/llmlingua-2@2.0.5` اس پر
-`"^3.5.2 || ^4.0.0"` کے ساتھ peer کرتا ہے، اس لیے Transformers.js v3 اور v4 دونوں کی معاونت موجود ہے۔ 2.0.4 سے،
-`@atjsh/llmlingua-2` کو اب `@tensorflow/tfjs` درکار نہیں، جس سے SLM stack کا سب سے بڑا واحد
-حصہ (TensorFlow.js) ہٹ گیا۔ صرف اوپر دیے گئے دو packages ہی prunable SLM
-peers ہیں۔ معیاری `npm install` (dev) اختیاری stack خودکار طور پر install کرتا ہے، جب تک optional
-dependencies کو خارج نہ کیا جائے۔
+`@huggingface/transformers` کو `^4.2.0` پر پن کیا جاتا ہے (مقامی ایمبیڈنگس پاتھ کے ساتھ شیئر کیا جاتا ہے اور اسٹینڈ اسٹون بنڈل میں بھی ٹریس کیا جاتا ہے)؛ `@atjsh/llmlingua-2@2.0.5` اس پر `"^3.5.2 || ^4.0.0"` کے ساتھ پیئر کرتا ہے، لہذا Transformers.js v3 اور v4 دونوں معاون ہیں۔ 2.0.4 کے بعد سے، `@atjsh/llmlingua-2` اب `@tensorflow/tfjs` کی ضرورت نہیں ہے، جس نے SLM اسٹیک سے سب سے بڑا واحد تعاون کنندہ (TensorFlow.js) ہٹا دیا۔ اوپر صرف دو پیکجز قابل کٹائی SLM ساتھی ہیں۔ ایک معیاری `npm install` (dev) اختیاری اسٹیک کو خود بخود انسٹال کرتا ہے جب تک کہ اختیاری انحصار کو چھوڑ دیا جائے۔
 
-**حسبِ ضرورت کیوں:** npm پر شائع شدہ package، standalone bundle، اور Docker image
-کم حجم برقرار رکھنے کے لیے ان deps کے **بغیر** فراہم کیے جاتے ہیں۔ جب یہ موجود نہ ہوں تو worker کا dependency
-gate (`worker.ts` میں `@atjsh/llmlingua-2` resolve probe) ناکام ہو جاتا ہے اور engine
-**خاموشی سے fail-open ہوتا ہے** — LLMLingua منتخب کرنا no-op بن جاتا ہے (متن بغیر تبدیلی کے واپس آتا ہے، کوئی
-error log نہیں ہوتا)۔ اسے pruned environment میں فعال کرنے کے لیے optional stack install کریں:
+**کیوں آن ڈیمانڈ:** npm-شائع کردہ پیکیج، اسٹینڈ اسٹون بنڈل، اور Docker امیج شپ** بغیر** ان ڈیپس پتلا رہنے کے لئے. جب وہ غیر حاضر ہوتے ہیں، تو کارکن کا انحصار گیٹ ( `worker.ts` میں `@atjsh/llmlingua-2` ریزولوشن پروب) ناکام ہوجاتا ہے اور انجن** فیل - خاموشی سے کھلتا ہے۔** — کو منتخب کرنے سے LLMLingua ایک no-op بن جاتا ہے (متن میں کوئی تبدیلی نہیں ہوئی، کوئی غلطی لاگ ان نہیں ہوئی)۔ اسے کٹے ہوئے ماحول میں چالو کرنے کے لیے، اختیاری اسٹیک انسٹال کریں:
 
 ```bash
-# package.json کی optionalDependencies میں درج versions پر pin کریں
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` کا اخراج (2.0.4+) پہلے غالب ~800 MB
-حصے کو ختم کرتا ہے — باقی footprint transformers.js + onnxruntime-node runtimes،
-اور پہلی بار استعمال پر ڈاؤن لوڈ ہونے والا TinyBERT ماڈل (~57 MB) ہے (npm کے ذریعے نہیں)۔
+`@tensorflow/tfjs` ہٹانا (2.0.4 +) پہلے سے غالب ~ 800 MB کنٹریبیوٹر — ختم کر دیتا ہے باقی فوٹ پرنٹ transformers.js + onnxruntime-node رن ٹائمز ہے، نیز TinyBERT ماڈل (~ 57 MB پر پہلے ڈاؤن لوڈ کریں)۔
 
-ہر environment کے لیے:
+ماحول کے مطابق:
 
-- **Dev / `npm install`** — خودکار طور پر انسٹال ہو جاتا ہے، الا یہ کہ آپ نے `--omit=optional`
-  (یا `--no-optional`) استعمال کیا ہو۔ کسی کارروائی کی ضرورت نہیں۔
-- **عالمی npm (`npm i -g omniroute`) / اسٹینڈ الون** — اوپر دی گئی انسٹال کمانڈ کو
-  انسٹال شدہ پیکیج کی ڈائریکٹری کے اندر چلائیں، یا اختیاری dependencies کو خارج کیے بغیر دوبارہ انسٹال کریں۔
-- **Docker** — کسی اخذ کردہ امیج کی لیئر میں انسٹال کمانڈ شامل کریں؛ شائع شدہ امیج کو
-  دانستہ طور پر مختصر رکھا گیا ہے۔
-- **VPS (PM2)** — ایپ کے `node_modules` میں انسٹال کریں، پھر پراسیس کو دوبارہ شروع کریں تاکہ
-  worker، gate کو دوبارہ جانچ سکے۔
-- **خام Next اسٹینڈ الون (`npm run build` → `.build/next/standalone/server.js`)** — اسٹینڈ الون
-  ٹریس میں نہ worker شامل ہوتا ہے اور نہ ہی اختیاری dependencies، اس لیے engine خاموشی سے
-  fail-open ہو جاتا ہے۔ `scripts/build/colocate-standalone.mjs` دونوں کو دوبارہ لاگو کرتا ہے (worker esbuild +
-  اختیاری dependency closure کو اسٹینڈ الون tree میں)؛ یہ ہر build کے بعد
-  `postbuild` npm hook کے ذریعے خودکار طور پر چلتا ہے۔ Idempotent ہے، اور dependencies موجود نہ ہوں تو fail-soft رہتا ہے۔
+- **دیو/ `npm install`** — خود بخود انسٹال ہوجاتا ہے جب تک کہ آپ `--omit=optional` (یا `--no-optional`) کو پاس نہ کریں۔ کسی کارروائی کی ضرورت نہیں۔
+- **عالمی این پی ایم (`npm i -g omniroute`) / اسٹینڈ لون** — انسٹال کردہ پیکیج ڈائرکٹری کے اندر اوپر انسٹال کمانڈ چلائیں، یا اختیاری ڈیپس کو چھوڑے بغیر دوبارہ انسٹال کریں۔
+- **Docker** — ایک اخذ کردہ امیج لیئر میں انسٹال کمانڈ شامل کریں۔ شائع شدہ تصویر بحری جہاز ڈیزائن کے لحاظ سے پتلی ہے۔
+- **VPS (PM2)** — ایپ کے `node_modules` میں انسٹال کریں، پھر اس عمل کو دوبارہ شروع کریں تاکہ کارکن گیٹ کی دوبارہ تحقیقات کرے۔
+- **Next.js اسٹینڈ ایلون (`npm run build` → `.build/next/standalone/server.js`)** . کمانڈ مقامی انحصار کو چیک کرتی ہے، بناتی ہے Next.js، پھر تعمیر کامیاب ہونے کے بعد `scripts/build/colocate-standalone.mjs` چلاتی ہے۔ colocation اسکرپٹ کارکن کو esbuild کے ساتھ بنڈل کرتا ہے اور اس کے اختیاری انحصار کو اسٹینڈ اسٹون ٹری میں کاپی کرتا ہے کیونکہ Next.js ٹریس انہیں چھوڑ دیتا ہے۔ Colocation غیرمعمولی ہے، اور انجن اس وقت فیل ہو جاتا ہے جب اس پر انحصار نہ ہو۔
 
-**تصدیق کریں کہ یہ فعال ہے:** LLMLingua منتخب ہونے پر، حقیقی نثری متن واقعی مختصر ہو جاتا ہے (engine
-fail-open ہونا بند کر دیتا ہے)، اور پہلی درخواست model کو
-`${DATA_DIR}/models/llmlingua` میں download کرنے کا آغاز کرتی ہے۔ gate دانستہ طور پر صرف `@atjsh/llmlingua-2` کو probe کرتا ہے —
-دیگر peers صرف ESM ہیں اور موجود ہونے کے باوجود `require.resolve` ان پر error پھینکتا ہے — لہٰذا
-اگر `import()` کے وقت کوئی peer واقعی غائب ہو تو worker بدستور fail-open ہو جاتا ہے۔
+**تصدیق کریں کہ یہ فعال ہے:** LLMLingua منتخب ہونے کے ساتھ، حقیقی نثر دراصل سکڑ جاتا ہے (انجن فیل ہونے سے رک جاتا ہے)، اور پہلی درخواست `${DATA_DIR}/models/llmlingua` میں ماڈل ڈاؤن لوڈ کو متحرک کرتی ہے۔ گیٹ جان بوجھ کر صرف `@atjsh/llmlingua-2` — تحقیقات کرتا ہے دوسرے ساتھی صرف ESM ہیں اور `require.resolve` ان پر پھینک دیتا ہے یہاں تک کہ جب — موجود ہو تو کارکن پھر بھی فیل ہو جاتا ہے اگر کوئی ساتھی `import()` وقت پر حقیقی طور پر غائب ہو تو۔
 
 ## اسٹیک شدہ پائپ لائنز
 
@@ -322,7 +283,7 @@ CCR ہے a** دو درجے** اسٹور، صرف میموری میں نہیں:
 2. رن ٹائم کلاؤڈ رن ٹائم ہے (کوئی مقامی ڈسک نہیں)؛
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-لہذا "بلاک غائب ہو گیا" ایک کمبل دوبارہ شروع کرنے کی کہانی نہیں ہے: ایک مقامی، غیر کلاؤڈ رن ٹائم پر ایک sub-512 KB بلاک پائیدار ٹائر کے ذریعے دوبارہ شروع ہونے تک زندہ رہتا ہے جب تک کہ اس کا TTL ختم نہ ہو جائے۔ متغیر کے لیے [ماحولیات کا حوالہ](../reference/ENVIRONMENT.md) دیکھیں۔
+لہذا "بلاک غائب ہو گیا" ایک کمبل دوبارہ شروع کرنے کی کہانی نہیں ہے: ایک مقامی، غیر کلاؤڈ رن ٹائم پر ایک sub-512 KB بلاک پائیدار ٹائر کے ذریعے دوبارہ شروع ہونے تک زندہ رہتا ہے جب تک کہ اس کا TTL ختم نہ ہوجائے، بشرطیکہ اس کی پائیدار تحریر کامیاب ہوجائے۔ وہ تحریر بہترین کوشش ہے اور درخواست کے راستے سے ہٹ جاتی ہے: اسے چھوڑ دیا جاتا ہے جب کہ 1,000 پائیدار تحریریں پہلے ہی زیر التواء ہیں، SQLite لکھنے کی غلطی لاگ ان ہوتی ہے (`[ccr] durable persist failed`) اور دوبارہ کوشش نہیں کی جاتی ہے، اور التوا شدہ تحریر کے چلنے سے پہلے کریش اسے بھی کھو دیتا ہے۔ ایسا بلاک صرف میموری پر رہتا ہے اور دوبارہ شروع ہونے کے بعد چلا جاتا ہے۔ متغیر کے لیے [ماحولیات کا حوالہ](../reference/ENVIRONMENT.md) دیکھیں۔
 
 ### دو مارکر
 
@@ -331,13 +292,13 @@ CCR ہے a** دو درجے** اسٹور، صرف میموری میں نہیں:
 | `[CCR retrieve hash=<24hex> chars=N]` | ایک بڑا بلاک مواد کو ایڈریس کے ذریعے محفوظ کیا گیا تھا۔                                                                                          | کے ساتھ `omniroute_ccr_retrieve` کال کریں۔** 24-ہیکس ہیش لفظی طور پر نقل کی گئی۔** اصل متن واپس حاصل کرنے کے لیے۔                                                                                                         |
 | `[dedup:ref sha=…]`                   | `session-dedup` elided متن پہلے ہی اسی سیشن کے پہلے موڑ میں بھیجا گیا ہے۔ یہ ایک ہے** جان بوجھ کر پیچھے کی طرف دیکھنا** ، نقصان یا غلطی نہیں ہے۔ | کرو** نہیں** کسی بھی آلے کو کال کریں اور کریں۔** نہیں** اسے "دوبارہ تشکیل" کرنے کی کوشش کریں۔ متن کا پہلا واقعہ کینونیکل کاپی ہے۔ موجودہ موڑ کو کبھی بھی دوبارہ نہیں لکھا جاتا، یہ بعد میں آنے والے موڑ پر نکالا جاتا ہے۔ |
 
-`[dedup:ref]` نظر واپس ایک جان بوجھ کر پروٹوکول کا فیصلہ ہے — پہلے سے بھیجنے کی تعمیر نو نہیں ہے۔ اسے اس طرح سمجھیں کہ "یہ قطعی متن اس سیشن میں پہلے ہی تار پر موجود تھا۔"
+`[dedup:ref]` نظر واپس ایک جان بوجھ کر پروٹوکول کا فیصلہ ہے — اس میں پہلے سے بھیجی جانے والی تعمیر نو نہیں ہے۔ اسے اس طرح سمجھیں کہ "یہ قطعی متن اس سیشن میں پہلے ہی تار پر موجود تھا۔"
 
 ### کلائنٹ کی شرائط
 
 - **کلید (stdio):** ایک stdio کالر فی درخواست کی کوئی شناخت نہیں رکھتا ہے، لہذا یہ `OMNIROUTE_API_KEY` ( MCP سرور کے `env` میں سیٹ) کے ساتھ تصدیق کرتا ہے۔ اس کے بغیر کال کرنے والا گمنام ہوتا ہے اور ایسے ٹولز جن کے لیے پرنسپل کی ضرورت ہوتی ہے ان کی کمی ہو سکتی ہے۔
 - **`tools[]` is the injection precondition.** The CCR retrieve-protocol instruction (#8033) is injected **only** when the request's advertised `tools[]` proves the client can actually reach `omniroute_ccr_retrieve`. The match is a trailing-segment match bounded by a separator (`__`, `.`, `/`, `:`) — never a bare substring — so a namespaced name such as `mcp__gateway__omniroute_ccr_retrieve` still counts. An absent or non-matching `tools[]` means the instruction is _not_ injected, by design.
-- **`codemode:false` (OpenCode کلائنٹس)۔** OpenCode کوڈ موڈ پر ڈیفالٹ کرتا ہے، جو ماڈل میں صرف اپنے مقامی ٹولز کی تشہیر کرتا ہے اور** نہیں کرتا** مقامی `tools[]` فہرست میں MCP ٹولز ڈالیں۔ MCP سرور کے اندراج پر `codemode: false` سیٹ کریں تاکہ `omniroute_ccr_*` ٹولز کی تشہیر کی جائے۔ یہ ایک ہے** کلائنٹ** ترتیب، ایک OmniRoute نہیں. اس میں ابھی تک CCR انسٹرکشن نہیں لگایا گیا ہے: OpenCode ایک ٹول کو `<server>_<tool>` کا نام دیتا ہے، لہذا `omniroute` نامی سرور `omniroute_omniroute_ccr_retrieve` ظاہر کرتا ہے، اور `_` مماثل جداکاروں میں سے ایک نہیں ہے۔
+- **`codemode:false` (OpenCode کلائنٹس)۔** OpenCode کوڈ موڈ پر ڈیفالٹ کرتا ہے، جو ماڈل میں صرف اپنے مقامی ٹولز کی تشہیر کرتا ہے اور** نہیں کرتا** مقامی `tools[]` فہرست میں MCP ٹولز ڈالیں۔ MCP سرور کے اندراج پر `codemode: false` سیٹ کریں تاکہ `omniroute_ccr_*` ٹولز کی تشہیر کی جائے۔ یہ ایک ہے** کلائنٹ** ترتیب، ایک OmniRoute نہیں. OpenCode ایک ٹول کو `<server>_<tool>` نام دیتا ہے، لہذا `omniroute` نامی سرور `omniroute_omniroute_ccr_retrieve` بے نقاب کرتا ہے۔ `_` مماثل جداکاروں میں سے ایک ہے، لہذا CCR انسٹرکشن کو اس نام کے تحت انجکشن کیا جاتا ہے جب درخواست میں CCR مارکر ہوتا ہے۔
 - **پرنسپلز۔** ذخیرہ اور بازیافت فی توثیق شدہ پرنسپل (فی API کلید) الگ تھلگ ہے۔ ایک کلید صرف اپنے بلاکس کو دیکھتی ہے۔
 
 ### دائرہ کار فی ٹول
@@ -357,12 +318,12 @@ CCR ہے a** دو درجے** اسٹور، صرف میموری میں نہیں:
 
 ### کلائنٹ میٹرکس
 
-| کلائنٹ                     | ٹرانسپورٹ                             | استعمال کرنے کے لیے ترتیب                                                                                                                                                                                                                             | `tools[]` مشتہر؟ (→ CCR انسٹرکشن لگایا گیا)                                                                                                                                                       |
-| -------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude کوڈ                 | streamable-http                       | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                     | ہاں — MCP کے قابل؛ انجکشن                                                                                                                                                                         |
-| Cursor / Cline             | `stdio`** یا** `streamable-http`      | stdio: `omniroute --mcp` `env` میں `OMNIROUTE_API_KEY` کے ساتھ؛ یا `http://localhost:20128/api/mcp/stream` کی طرف اشارہ کرنے والا ریموٹ MCP اندراج (دیکھیں [سیٹ اپ گائیڈ → MCP کلائنٹ کنفیگریشن](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | ہاں — `omniroute_ccr_*` ٹولز کی تشہیر کرتا ہے۔                                                                                                                                                    |
-| OpenCode                   | streamable-http                       | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`، علاوہ `codemode: false`                                                                                                                                                     | ٹولز کی تشہیر صرف `codemode: false` کے ساتھ کی جاتی ہے۔ ہدایت ابھی تک انجکشن نہیں ہے، کیونکہ `omniroute_omniroute_ccr_retrieve` مماثل نہیں ہے ( [کلائنٹ کی شرطیں](#client-prerequisites) دیکھیں)۔ |
-| OpenAI سے مطابقت رکھتا ہے۔ | OpenAI سے ہم آہنگ HTTP (چیٹ کی تکمیل) | OpenAI کے موافق اختتامی نقطہ کے خلاف معیاری چیٹ تکمیل کلائنٹ                                                                                                                                                                                          | **کبھی نہیں۔** — ایک سادہ OpenAI-مطابقت رکھنے والے کالر کو کبھی بھی ٹول کو کال کرنے کے لیے نہیں کہا جاتا ہے، اور انسٹرکشن نہیں لگایا جاتا ہے۔                                                     |
+| کلائنٹ                     | ٹرانسپورٹ                             | استعمال کرنے کے لیے ترتیب                                                                                                                                                                                                                             | `tools[]` مشتہر؟ (→ CCR انسٹرکشن لگایا گیا)                                                                                                                                 |
+| -------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude کوڈ                 | streamable-http                       | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                     | ہاں — MCP کے قابل؛ انجکشن                                                                                                                                                   |
+| Cursor / Cline             | `stdio`** یا** `streamable-http`      | stdio: `omniroute --mcp` `env` میں `OMNIROUTE_API_KEY` کے ساتھ؛ یا `http://localhost:20128/api/mcp/stream` کی طرف اشارہ کرنے والا ریموٹ MCP اندراج (دیکھیں [سیٹ اپ گائیڈ → MCP کلائنٹ کنفیگریشن](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | ہاں — `omniroute_ccr_*` ٹولز کی تشہیر کرتا ہے۔                                                                                                                              |
+| OpenCode                   | streamable-http                       | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`، علاوہ `codemode: false`                                                                                                                                                     | ٹولز کی تشہیر صرف `codemode: false` کے ساتھ کی جاتی ہے۔ پھر انجکشن لگایا، `omniroute_omniroute_ccr_retrieve` کا نام دیا (دیکھیں [کلائنٹ کی شرطیں](#client-prerequisites) )۔ |
+| OpenAI سے مطابقت رکھتا ہے۔ | OpenAI سے ہم آہنگ HTTP (چیٹ کی تکمیل) | OpenAI سے مطابقت رکھنے والے اختتامی نقطہ کے خلاف معیاری چیٹ مکمل کرنے والا کلائنٹ                                                                                                                                                                     | **کبھی نہیں** — ایک سادہ OpenAI-مطابقت رکھنے والے کالر کو کبھی بھی ٹول کو کال کرنے کے لیے نہیں کہا جاتا ہے، اور انسٹرکشن نہیں لگایا جاتا ہے۔                                |
 
 ### بازیافت کی حدود اور صفحہ بندی
 
@@ -378,7 +339,7 @@ MCP ٹول ٹیکسٹ کے نتائج `mcpAccessibility.maxTextChars` (پہلے 
 
 ### ٹول کا نام دینا
 
-بازیافت ٹول کو فی الحال `omniroute_ccr_retrieve` کا نام دیا گیا ہے ( `omniroute_` کا سابقہ کراس سرور نام کے تصادم کے لئے ایک تاریخ والا کام ہے)۔ ایک کلینر باؤنڈڈ لاحقہ ٹول کا نام اور MCP JSON نتائج کے لیے ایک فکس تراشے ہوئے وسط سٹرنگ کو اپ اسٹریم فالو اپ کے طور پر ٹریک کیا جاتا ہے۔ یہ صفحہ صرف موجودہ، بھیجے گئے سلوک کو دستاویز کرتا ہے۔
+بازیافت ٹول کو فی الحال `omniroute_ccr_retrieve` کا نام دیا گیا ہے ( `omniroute_` کا سابقہ کراس سرور نام کے تصادم کے لئے ایک تاریخ والا کام ہے)۔ ایک کلینر باؤنڈڈ لاحقہ ٹول کا نام اور MCP JSON نتائج کے لیے ایک فکس تراشے ہوئے وسط سٹرنگ کو اپ اسٹریم فالو اپ کے طور پر ٹریک کیا جاتا ہے۔ یہ صفحہ صرف موجودہ، بھیجے گئے رویے کو دستاویز کرتا ہے۔
 
 ### سیشن لائف سائیکل
 

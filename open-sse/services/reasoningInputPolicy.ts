@@ -1,6 +1,6 @@
 import { REGISTRY } from "../config/providerRegistry.ts";
 import type { ReasoningTransport } from "../config/providerRegistry.ts";
-import { isValidResponsesItemId } from "./responsesItemId.ts";
+import { isCodexVideoReadCallId, isValidResponsesItemId } from "./responsesItemId.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -255,13 +255,32 @@ function dropIncompatibleResponsesReasoning(
   return stillActive || hasDisplaySummary(next) ? next : null;
 }
 
+/**
+ * The `vrc_` ID of a Codex `video_read_call` item is kept when either flag asks
+ * for it (#22723).
+ */
+function isOwnedCodexVideoReadCallId(
+  type: unknown,
+  id: unknown,
+  preserveMessageIds: boolean,
+  preserveCodexVideoReadIds: boolean
+): boolean {
+  return (preserveMessageIds || preserveCodexVideoReadIds) && isCodexVideoReadCallId(type, id);
+}
+
+/** Providers whose `video_read_call` items keep their `vrc_` ID on replay (#22723). */
+function preservesCodexVideoReadIds(provider: string | null | undefined): boolean {
+  return provider === "codex" || provider === "chatgpt-web-codex";
+}
+
 function sanitizeResponsesInput(
   input: unknown[],
   transport: ReasoningTransport,
   dropIncompatible: boolean,
   stripOrphanedSummaries: boolean,
   preserveWebSearchCalls: boolean,
-  preserveMessageIds: boolean = false
+  preserveMessageIds: boolean = false,
+  preserveCodexVideoReadIds: boolean = false
 ): unknown[] {
   const filtered: unknown[] = [];
   for (const item of input) {
@@ -314,7 +333,13 @@ function sanitizeResponsesInput(
       record.type === "message" &&
       typeof cloned.id === "string" &&
       cloned.id.startsWith("msg_");
-    if (cloned.id !== undefined && !ownedMessageId) delete cloned.id;
+    const ownedVideoReadCallId = isOwnedCodexVideoReadCallId(
+      record.type,
+      cloned.id,
+      preserveMessageIds,
+      preserveCodexVideoReadIds
+    );
+    if (cloned.id !== undefined && !ownedMessageId && !ownedVideoReadCallId) delete cloned.id;
     filtered.push(cloned);
   }
   return filtered;
@@ -367,7 +392,8 @@ export function applyReasoningInputPolicy(
       incompatibleReasoning || mixedState,
       body.store === false,
       options.preserveWebSearchCalls === true,
-      options.provider === "chatgpt-web-codex"
+      options.provider === "chatgpt-web-codex",
+      preservesCodexVideoReadIds(options.provider)
     );
   }
   return { incompatibleReasoning: false };

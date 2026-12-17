@@ -8,7 +8,7 @@
   },
   "fallback": {
     "className": "DefaultExecutor",
-    "configSource": "openai",
+    "configSource": "<custom-config>",
     "provider": "golden-test-unknown-provider"
   },
   "searchGuard": {
@@ -29,6 +29,11 @@
     },
     "context7": {
       "message": "Provider \"context7\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "desearch-search": {
+      "message": "Provider \"desearch-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },

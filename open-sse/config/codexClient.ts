@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { SafeOutboundFetchOptions } from "@/shared/network/safeOutboundFetch";
-import { canStartBackgroundRefresh } from "@/shared/utils/backgroundRefresh";
+import {
+  canStartBackgroundRefresh,
+  canStartClientVersionLookup,
+} from "@/shared/utils/backgroundRefresh";
 import {
   CODEX_CLI_RS_ORIGINATOR,
   DEFAULT_CODEX_CLIENT_VERSION,
@@ -209,7 +212,8 @@ export function getCodexClientVersion(): string {
     (!versionCache || now - versionCache.fetchedAt >= CODEX_VERSION_CACHE_TTL_MS) &&
     !versionInFlight &&
     !codexVersionRefresh &&
-    now - versionLookupFailedAt >= CODEX_VERSION_RETRY_AFTER_FAILURE_MS
+    now - versionLookupFailedAt >= CODEX_VERSION_RETRY_AFTER_FAILURE_MS &&
+    canStartClientVersionLookup("codex-cli")
   ) {
     void resolveCodexClientVersion();
   }

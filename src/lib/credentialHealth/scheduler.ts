@@ -24,6 +24,7 @@ import { getProviderConnections } from "@/lib/db/providers";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { setCredentialHealth, initCredentialCache } from "@/lib/credentialHealth/cache";
 import { runAutoDisabledRevalidation } from "@/lib/credentialHealth/autoDisabledRevalidation";
+import { runDailyQuotaRevalidation } from "@/lib/credentialHealth/quotaDailyRevalidationRunner";
 import {
   DEFAULT_SWEEP_INTERVAL_MS,
   isCredentialProbeInconclusive,
@@ -194,11 +195,13 @@ async function testConnection(
 
     // Deliberate skips never rewrite credential health or failure state.
     // Unsupported validation capability is stable enough to honor the
-    // connection's configured interval; an exclusive-lease skip intentionally
-    // remains due on the next global sweep so recovery is not delayed.
+    // connection's configured interval, and so is a Kimi probe the provider
+    // received and declined (provider_busy): it already spent an upstream
+    // attempt. An exclusive-lease skip intentionally remains due on the next
+    // global sweep so recovery is not delayed.
     if (result.skipped === true) {
       const diagnosis = result.diagnosis as { code?: string } | undefined;
-      if (diagnosis?.code === "unsupported") {
+      if (diagnosis?.code === "unsupported" || diagnosis?.code === "provider_busy") {
         getSchedulerState().perConnTiming.set(connectionId, {
           lastAttemptAt: startTime,
           nextAttemptAt: startTime + intervalMs,
@@ -298,7 +301,7 @@ async function testConnection(
       nextAttemptAt: Date.now() + nextBackoff,
     });
 
-    setCredentialHealth(connectionId, provider, "error", message);
+    setCredentialHealth(connectionId, provider, "error", message, "runtime_error", "scheduler");
 
     if (currentFailures <= 2) {
       console.log(
@@ -326,6 +329,30 @@ export async function sweep(): Promise<void> {
       globalIntervalMs = resolveCredentialHealthSweepInterval(settings);
     } catch {
       globalIntervalMs = resolveCredentialHealthSweepInterval(null);
+    }
+
+    // #20343: a quota lock that outlives a day gets one probe a day (opt-in), so
+    // an early upstream reset — or a lock derived from a bad parse — stops parking
+    // the model until the announced window ends. Runs before the active pass so a
+    // recovered model is already unlocked when that pass builds its candidate list.
+    try {
+      const quotaRevalidation = await runDailyQuotaRevalidation({
+        sweepIntervalMs: globalIntervalMs,
+      });
+      if (quotaRevalidation.recovered > 0) {
+        console.log(
+          LOG_PREFIX,
+          `♻️ Quota revalidation cleared ${quotaRevalidation.recovered} lock(s) that recovered early`
+        );
+      }
+    } catch (error) {
+      // Never let this pass break the sweep: the locks simply stay as they were.
+      console.warn(
+        LOG_PREFIX,
+        `Quota revalidation skipped (non-fatal): ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
 
     // #16190: connections the gateway switched off by itself get a slow, capped

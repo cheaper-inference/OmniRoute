@@ -93,7 +93,14 @@ export function isTextOnlyChatTransport(providerOrModel: string | null | undefin
   const provider = providerOrModel?.trim().toLowerCase().split("/")[0];
   // The Playground executor serializes text messages only, even when the
   // underlying model supports images through another provider's native API.
-  return provider === "cloudflare-playground" || provider === "cfp";
+  // DuckDuckGo AI Chat (ddgw / duckduckgo-web) is an anonymous text-only web
+  // chat endpoint that rejects image parts with 400 ERR_BAD_REQUEST (#21703).
+  return (
+    provider === "cloudflare-playground" ||
+    provider === "cfp" ||
+    provider === "duckduckgo-web" ||
+    provider === "ddgw"
+  );
 }
 
 /**
