@@ -103,6 +103,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // It borrows the operator's DeepSeek chat key and refuses country, offset and long
     // queries, so automatic search must not move to it just because a chat key exists.
     explicitOnly: true,
+    fixedBaseUrl: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
