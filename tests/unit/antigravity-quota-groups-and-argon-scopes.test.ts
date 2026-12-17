@@ -38,7 +38,7 @@ type QuotaGroupEntry = {
 };
 
 test("getAntigravityUsage preserves gemini_4_argon and additively synthesizes missing quotaGroups", async () => {
-  const resetTime = "2026-12-10T00:00:00Z";
+  const resetTime = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   await withMockedFetch(
     (async (url) => {
       const urlStr = String(url);
@@ -127,7 +127,7 @@ test("getAntigravityUsage preserves gemini_4_argon and additively synthesizes mi
 });
 
 test("getAntigravityUsage synthesizes gemini_4_argon only when argon models exist in quotas", async () => {
-  const resetTime = "2026-12-10T00:00:00Z";
+  const resetTime = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   await withMockedFetch(
     (async (url) => {
       const urlStr = String(url);
