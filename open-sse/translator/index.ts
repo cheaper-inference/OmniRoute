@@ -115,7 +115,9 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
-  normalized.tools = normalizeToolSchemaTypes({ tools: normalized.tools }).tools;
+  if (Array.isArray(normalized.tools)) {
+    normalized.tools = normalizeToolSchemaTypes({ tools: normalized.tools }).tools;
+  }
 
   flattenRequestToolsInPlace(normalized);
 
