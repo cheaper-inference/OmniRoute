@@ -200,7 +200,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   };
 }
 
-// Errors chatCore maps itself (lease fence 409, semaphore 429, queued account unavailable 409). Every send must surface them as is.
+// Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
   const code = (error as { code?: unknown } | null)?.code;
   if (
@@ -208,7 +208,10 @@ function rethrowIfOwnedByCaller(error: unknown): void {
     code === "SEMAPHORE_QUEUE_FULL" ||
     code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
     code === "MUSE_OWNERSHIP_REJECTED" ||
-    (typeof code === "string" && code.startsWith("LEASE_"))
+    code === "LEASE_REQUIRED" ||
+    code === "LEASE_FENCE_STALE" ||
+    code === "LEASE_AUTHORIZATION_MISMATCH" ||
+    code === "LEASE_CONNECTION_MISMATCH"
   ) {
     throw error;
   }
