@@ -11,6 +11,7 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { raiseResponsesOutputFloor } from "../utils/responsesOutputFloor.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import {
@@ -108,19 +109,6 @@ function promoteStrayReasoningEffort(body, model: unknown) {
   if (reasoning !== undefined) body.reasoning = reasoning;
   delete body.reasoning_effort;
   return body;
-}
-
-// OpenAI Responses answers 400 to max_output_tokens below 16. Title generation, probes and cache
-// warm-ups send 1-10, so raise a smaller value to the floor on the OpenAI-hosted Responses targets.
-const RESPONSES_MIN_OUTPUT_TOKENS = 16;
-const RESPONSES_FLOOR_PROVIDERS = new Set(["openai", "azure-openai"]);
-function raiseResponsesOutputFloor(body: unknown, provider: unknown): void {
-  if (typeof provider !== "string" || !RESPONSES_FLOOR_PROVIDERS.has(provider)) return;
-  const record = body as { max_output_tokens?: unknown } | null;
-  const value = record?.max_output_tokens;
-  if (record && typeof value === "number" && value > 0 && value < RESPONSES_MIN_OUTPUT_TOKENS) {
-    record.max_output_tokens = RESPONSES_MIN_OUTPUT_TOKENS;
-  }
 }
 
 function normalizeOpenAIResponsesRequest(body, model: unknown) {
