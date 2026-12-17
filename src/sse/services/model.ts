@@ -7,6 +7,10 @@ import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
 import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
+import {
+  applyCodexThinkingMetadata,
+  splitCodexGptReasoningSelector,
+} from "@/shared/reasoning/codexEfforts";
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
 import {
   getActiveSyncedCatalog,
@@ -175,7 +179,11 @@ function resolveRegistryModelIdAndEffort(
   }
 
   const selector =
-    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+    providerId === "codex"
+      ? splitCodexGptReasoningSelector(modelId)
+      : providerId === "openai"
+        ? splitGpt62ReasoningSelector(modelId)
+        : null;
   const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
     if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
@@ -567,6 +575,7 @@ async function lookupModelMeta(
       registryMatch,
       compatOverrideMatch
     );
+    applyCodexThinkingMetadata(metadata, providerId, resolvedModelId, Boolean(syncedMatch));
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
