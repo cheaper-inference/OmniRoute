@@ -29,7 +29,9 @@ const searchOptions = { query, provider, searchType: "web", maxResults: 3 };
 test.after(async () => {
   // The search route saves call logs in the background; a save that lands after the
   // reset reopens the database and writes call_logs/ while rmSync walks the directory.
+  // Each finished save also schedules a call-log rotation on the next immediate.
   assert.equal(await waitForCallLogSaves(5_000), true);
+  await new Promise((resolve) => setImmediate(resolve));
   resetDbInstance();
   rmSync(dataDir, { recursive: true, force: true });
 });
