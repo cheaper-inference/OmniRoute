@@ -1002,10 +1002,12 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') }}
     runs-on: ubuntu-latest
-    # issues: read lets the sensitive-content step read the PR's labels for its waiver.
+    # issues: read and statuses: read let the sensitive-content step read the PR's labels and
+    # timeline and the merge queue's approval status on the head, for its waiver.
     permissions:
       contents: read
       issues: read
+      statuses: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1053,8 +1055,9 @@ jobs:
       # taken from the base branch, or from the default branch when the base is older than the
       # script, so a pull request cannot change the check that judges it. Only while neither
       # branch has the script (the PR that adds it) does the PR's own copy run. The owner's
-      # protected-approved label waives the findings; the script reads the labels from the API,
-      # so a re-run after labelling sees it.
+      # protected-approved label waives the findings only on the head the merge queue approved
+      # (its omni-queue/protected-approval status on that head); the script reads labels,
+      # timeline and statuses from the API, so a re-run after labelling sees them.
       - name: Sensitive content, commit by commit
         if: ${{ !cancelled() }}
         env:
