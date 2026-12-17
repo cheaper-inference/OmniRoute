@@ -6,7 +6,7 @@
 //   400 "tools.N.custom.input_schema"     -> that tool without parameters
 //   429/529 on a request with speed:fast  -> the same request on standard speed
 // Each feature is dropped at most once per execute(); `dropped` lets a re-run keep it dropped.
-import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+import { readErrorBodyText } from "../../utils/error.ts";
 
 type Body = Record<string, unknown>;
 
@@ -221,7 +221,7 @@ export async function applyClaudeFeatureRecovery(
 
   const errText =
     status === 400 || status === 422
-      ? await readResponseTextWithinCap(response.clone()).catch(() => "")
+      ? await readErrorBodyText(response.clone()).catch(() => "")
       : "";
   const { next, applied } = stripRefused(record, refusedFeatures(record, status, errText), dropped);
   if (applied.length === 0) return unchanged;

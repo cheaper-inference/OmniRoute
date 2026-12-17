@@ -8,7 +8,7 @@
 //     and the citations are removed. Claude-format targets only.
 // Each is done once per execute(); `dropped` keeps it applied to a re-run or fallback URL.
 // Extracted from BaseExecutor.execute() (base.ts), like advisorRecovery.ts, for the file-size cap.
-import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+import { readErrorBodyText } from "../../utils/error.ts";
 
 type Body = Record<string, unknown>;
 
@@ -163,7 +163,7 @@ export async function applyHistoryRecovery(
   const unchanged = { response, body };
   if (!record || ![400, 413, 422].includes(status)) return unchanged;
 
-  const errText = await readResponseTextWithinCap(response.clone()).catch(() => "");
+  const errText = await readErrorBodyText(response.clone()).catch(() => "");
   const imagesRefused =
     !dropped.size || ![...dropped].some((key) => key.startsWith(IMAGES_KEY))
       ? status === 413 || MEDIA_WORDING_RE.test(errText)
