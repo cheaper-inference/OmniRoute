@@ -8,6 +8,8 @@ export interface AnalyticsTokenSummary {
   cachedInputTokensComplete?: boolean;
   /** Exact subtotal from rows with known, consistent cache reads. */
   knownFreshInputTokens?: number | null;
+  /** Proven inclusive input subtotal on records without cache-read measurements. */
+  unclassifiedInputTokens?: number | null;
 }
 
 /** Return a non-negative safe integer, or null for missing or invalid measurements. */
@@ -41,7 +43,18 @@ export function getAnalyticsTokenBreakdown(summary: AnalyticsTokenSummary) {
       : null;
   const inputTokens = exactInputTokens ?? partialInput;
   const inputTokensPartial = exactInputTokens === null && partialInput !== null;
+  const unclassified = tokenCount(summary.unclassifiedInputTokens);
+  const maximumUnclassified =
+    totalInputTokens === null
+      ? -1
+      : totalInputTokens - (cachedInputTokens ?? 0) - (knownFresh ?? 0);
   return {
+    ...(!cacheComplete &&
+    unclassified !== null &&
+    unclassified > 0 &&
+    unclassified <= maximumUnclassified
+      ? { unclassifiedInputTokens: unclassified }
+      : {}),
     totalTokens:
       totalInputTokens !== null && outputTokens !== null
         ? tokenCount(totalInputTokens + outputTokens)

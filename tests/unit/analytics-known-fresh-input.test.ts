@@ -183,3 +183,37 @@ test("shared model keeps provider-specific known input through archive and key f
   assert.equal(filteredRecent.byProviderModel.get("alpha:model")?.knownFreshInputTokens, 120);
   assert.equal(filteredRecent.byProviderModel.get("alpha:model")?.cachedInputTokensComplete, true);
 });
+
+test("unclassified input is exact for matched rows and omitted for ambiguous archives", () => {
+  const db = core.getDbInstance();
+  db.exec(`INSERT INTO usage_history
+    (provider, model, timestamp, tokens_input, tokens_output, tokens_cache_read, api_key_id)
+    VALUES ('fixture', 'known', '2020-03-01T12:00:00.000Z', 1000, 0, 400, 'fixture-key'),
+           ('fixture', 'unknown', '2020-03-01T12:00:00.000Z', 500, 0, NULL, 'fixture-key')`);
+  assert.equal(getCachedInputAnalytics(options).summary.unclassifiedInputTokens, 500);
+  assert.equal(
+    getCachedInputAnalytics({ ...options, sinceIso: "2020-03-01" }).summary.unclassifiedInputTokens,
+    500
+  );
+
+  const archive = db.prepare(`INSERT INTO daily_usage_summary
+    (provider, model, date, total_requests, total_input_tokens, total_output_tokens,
+     total_cost, total_cache_read_tokens, cached_input_unknown_requests)
+    VALUES ('archive', ?, '2020-01-01', 2, 250, 0, 0, ?, ?)`);
+  archive.run("unknown", null, 2);
+  assert.equal(getCachedInputAnalytics(options).summary.unclassifiedInputTokens, 750);
+  archive.run("mixed", 100, 1);
+  assert.equal(getCachedInputAnalytics(options).summary.unclassifiedInputTokens, undefined);
+  assert.equal(
+    getCachedInputAnalytics({
+      ...options,
+      apiKeyWhere: "api_key_id = @key",
+      apiKeyParams: { key: "fixture-key" },
+    }).summary.unclassifiedInputTokens,
+    undefined
+  );
+  db.exec(
+    "DELETE FROM daily_usage_summary; UPDATE usage_history SET tokens_cache_read = 2000 WHERE model = 'known';"
+  );
+  assert.equal(getCachedInputAnalytics(options).summary.unclassifiedInputTokens, undefined);
+});

@@ -159,3 +159,25 @@ test("shows the known fresh-input subtotal with incomplete or missing cache tota
     assert.equal(result.inputTokensPartial, true);
   }
 });
+
+test("displays only a verified positive unclassified subtotal within inclusive input", () => {
+  for (const [total, unclassified, complete, expected] of [
+    [1500, 500, false, 500],
+    [1500, null, false, undefined],
+    [1500, 0, false, undefined],
+    [1500, 1501, false, undefined],
+    [1500, 1450, false, undefined],
+    [1500, 200, true, undefined],
+    [null, 500, false, undefined],
+  ] as const) {
+    assert.equal(
+      getAnalyticsTokenBreakdown({
+        promptTokens: total,
+        cachedInputTokens: 100,
+        cachedInputTokensComplete: complete,
+        unclassifiedInputTokens: unclassified,
+      }).unclassifiedInputTokens,
+      expected
+    );
+  }
+});

@@ -19,7 +19,7 @@ export function getCachedInputAnalytics(
   options: BuildUnifiedSourceOptions,
   normalizeModel: (model: string) => string = (model) => model
 ): {
-  summary: CachedInputMeasurement;
+  summary: CachedInputMeasurement & { unclassifiedInputTokens?: number };
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
@@ -29,8 +29,13 @@ export function getCachedInputAnalytics(
     COALESCE(SUM(known_fresh_input), 0) as knownFreshInputTokens,
     COALESCE(SUM(cached_input_unknown_requests), 0) = 0 as cachedInputTokensComplete`;
   const summary = db
-    .prepare(`SELECT ${columns} FROM ${unifiedSource} AS _u`)
-    .get(unifiedParams) as MeasurementRow;
+    .prepare(
+      `SELECT ${columns},
+      CASE WHEN COUNT(unclassified_input_tokens) = COUNT(*) THEN TOTAL(unclassified_input_tokens)
+        ELSE NULL END as unclassifiedInputTokens
+      FROM ${unifiedSource} AS _u`
+    )
+    .get(unifiedParams) as MeasurementRow & { unclassifiedInputTokens: number | null };
   const rows = db
     .prepare(`SELECT model, ${columns} FROM ${unifiedSource} AS _u GROUP BY model`)
     .all(unifiedParams) as MeasurementRow[];
@@ -58,6 +63,12 @@ export function getCachedInputAnalytics(
   }
   return {
     summary: {
+      ...(!filteredHistoryMissing &&
+      summary.unclassifiedInputTokens !== null &&
+      Number.isSafeInteger(summary.unclassifiedInputTokens) &&
+      summary.unclassifiedInputTokens > 0
+        ? { unclassifiedInputTokens: summary.unclassifiedInputTokens }
+        : {}),
       cachedInputTokens: summary?.cachedInputTokens ?? null,
       knownFreshInputTokens: summary?.knownFreshInputTokens ?? 0,
       cachedInputTokensComplete:

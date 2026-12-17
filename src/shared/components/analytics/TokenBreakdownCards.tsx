@@ -125,7 +125,14 @@ export default function TokenBreakdownCards({
       icon: "input",
       value: tokens.inputTokens,
       suffix: tokens.inputTokensPartial ? partial : "",
-      hint: tokens.inputTokens === null ? t("inputSplitUnavailable") : t("inputTokensHint"),
+      hint: [
+        tokens.inputTokens === null ? t("inputSplitUnavailable") : t("inputTokensHint"),
+        tokens.unclassifiedInputTokens === undefined
+          ? null
+          : t("unclassifiedInputTokensHint", { count: fmtFull(tokens.unclassifiedInputTokens) }),
+      ]
+        .filter(Boolean)
+        .join(" "),
     },
     {
       key: "cached-input",
