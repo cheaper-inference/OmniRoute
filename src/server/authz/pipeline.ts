@@ -8,6 +8,8 @@ import {
   mintDashboardSessionToken,
   DASHBOARD_SESSION_COOKIE,
   getDashboardJwtSecret,
+  dashboardSessionMaxAgeSeconds,
+  DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS,
 } from "@/shared/utils/dashboardSessionToken";
 import { generateRequestId } from "../../shared/utils/requestId";
 import {
@@ -31,6 +33,8 @@ import {
 } from "./peerStamp";
 import { checkRequestIP } from "@omniroute/open-sse/services/ipFilter.ts";
 import { clientApiPolicy } from "./policies/clientApi";
+import { getPresentedApiKeyStatus } from "@/lib/db/apiKeys";
+import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver";
 import { managementPolicy } from "./policies/management";
 import { publicPolicy } from "./policies/public";
 import {
@@ -171,12 +175,23 @@ async function refreshDashboardSessionIfNeeded(
     }
     const exp = typeof payload.exp === "number" ? payload.exp : null;
     if (!exp) return;
+    // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session: an absolute cap, so no sliding refresh.
+    if (dashboardSessionMaxAgeSeconds() < DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS) return;
 
     const now = Math.floor(Date.now() / 1000);
     const refreshWindowSeconds = 7 * 24 * 60 * 60;
     if (exp - now >= refreshWindowSeconds) return;
 
-    const freshToken = await mintDashboardSessionToken(secret);
+    // Refresh the same session, not a new independently revocable login. Keep iat
+    // so a concurrent password-change cutoff still rejects every refreshed copy.
+    // Legacy cookies acquire an identity through a fresh sign-in, not silent renewal.
+    if (typeof payload.jti !== "string" || !payload.jti || typeof payload.iat !== "number") return;
+    // Carry the passkey binding over: deleting the passkey must still end a refreshed session.
+    const freshToken = await mintDashboardSessionToken(secret, {
+      jti: payload.jti,
+      iat: payload.iat,
+      passkeyId: payload.passkeyId,
+    });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {
       httpOnly: true,
@@ -184,8 +199,8 @@ async function refreshDashboardSessionIfNeeded(
       sameSite: "lax",
       path: "/",
     });
-  } catch (error) {
-    console.error("[Authz] JWT auto-refresh failed:", error);
+  } catch {
+    console.warn("[Authz] Dashboard session renewal unavailable; retry or sign in again");
   }
 }
 
@@ -410,6 +425,22 @@ export async function runAuthzPipeline(
   }
 
   if (!options.enforce) {
+    // Server-owned credentials are refused even when client auth is advisory.
+    if (classification.routeClass === "CLIENT_API") {
+      const path = classification.normalizedPath;
+      const allowUrl = path !== "/a2a" && !path.startsWith("/a2a/");
+      for (const credential of extractApiKeyCandidates(request, { allowUrl })) {
+        if ((await getPresentedApiKeyStatus(credential)) !== "system") continue;
+        const response = rejectionResponse(
+          { allow: false, status: 401, code: "AUTH_002", message: "Invalid API key" },
+          classification,
+          requestId
+        );
+        applyCorsHeaders(response, request, corsRelaxOrigin);
+        return response;
+      }
+    }
+
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set(AUTHZ_HEADER_REQUEST_ID, requestId);
     response.headers.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);

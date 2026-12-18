@@ -24,7 +24,11 @@ import {
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
 import type { JevOrderOutcome } from "./jevOrdering.ts";
 import { createJevAsk } from "./jevAsk.ts";
-import { applyPromptCacheAffinity, resolvePromptCacheAffinityKey } from "./promptCacheAffinity.ts";
+import {
+  applyPromptCacheAffinity,
+  resolveOccupancySessionKey,
+  resolvePromptCacheAffinityKey,
+} from "./promptCacheAffinity.ts";
 import { partitionJevTargetsForAsk } from "./jevBlockChecker.ts";
 import type { JevPartition } from "./jevEligibility.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
@@ -90,7 +94,13 @@ export async function orderByJevStrategy(
     !nativePinOwnsRequest &&
     resolvePromptCacheAffinityKey(body) !== null;
   const promptCacheAffinity = hasPromptCachePin
-    ? applyPromptCacheAffinity(eligible, body, true, "global", deps.relayOptions?.sessionId)
+    ? applyPromptCacheAffinity(
+        eligible,
+        body,
+        true,
+        "global",
+        resolveOccupancySessionKey(deps.relayOptions)
+      )
     : null;
   const promptCacheWinner = promptCacheAffinity?.targets[0];
   const promptCacheOrderedTargets = promptCacheWinner
@@ -105,6 +115,7 @@ export async function orderByJevStrategy(
     : promptCacheOrderedTargets;
   const ask = createJevAsk({
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+    instructions: combo.config?.jevInstructions,
     log,
     signal,
   });

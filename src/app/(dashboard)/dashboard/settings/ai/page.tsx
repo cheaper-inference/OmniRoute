@@ -30,6 +30,7 @@ export default function SettingsAiPage() {
       <CodexFastTierTab />
       <ConnectionTestSettings />
       <CodexAutoPingTab />
+      <CodexAutoPingTab provider="antigravity" />
       <BankedResetAutoApplyTab />
       <ClaudeFastModeTab />
       <MemorySkillsTab />

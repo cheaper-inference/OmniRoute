@@ -18,6 +18,7 @@ import {
   providerText,
   type HeaderDraftRow,
 } from "../providerPageHelpers";
+import { ModelRequestDefaultsSection } from "./ModelRequestDefaultsForm";
 
 // ---------------------------------------------------------------------------
 // Local helper — only used by this component
@@ -539,6 +540,14 @@ export default function ModelCompatPopover({
                 />
               )}
             </div>
+
+            <ModelRequestDefaultsSection
+              key={paramTargetKey}
+              providerId={providerId}
+              modelId={modelId}
+              t={t}
+              disabled={disabled}
+            />
 
             {/* Param filters — model-level block/allow (#6625) */}
             <div className="mt-4 space-y-2.5">

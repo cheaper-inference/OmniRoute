@@ -36,6 +36,7 @@ const cases = [
 for (const { endpoint, model, format } of cases) {
   test(`KEA-9624 ${endpoint} reports the original upstream cost on a cache hit`, async (t) => {
     clearCache();
+    const useAnthropicUpstream = model.startsWith("claude-");
     const useManager = format === "response";
     const reportedCost = useManager ? 0.00042 : undefined;
     if (!useManager) await updatePricing({ [provider]: { [model]: pricing } });
@@ -47,6 +48,24 @@ for (const { endpoint, model, format } of cases) {
       );
     }
     const upstream = t.mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+      if (useAnthropicUpstream) {
+        assert.equal(String(url), "https://api.cheaperinference.com/v1/messages");
+        return Response.json({
+          id: "msg_kea_9624",
+          type: "message",
+          role: "assistant",
+          model,
+          content: [{ type: "text", text: "The cache probe succeeded." }],
+          stop_reason: "end_turn",
+          stop_sequence: null,
+          usage: {
+            input_tokens: 30,
+            output_tokens: 20,
+            cache_read_input_tokens: 50,
+            cache_creation_input_tokens: 20,
+          },
+        });
+      }
       assert.equal(String(url), "https://api.cheaperinference.com/v1/chat/completions");
       return Response.json({
         id: "chatcmpl-kea-9624",
@@ -101,7 +120,9 @@ for (const { endpoint, model, format } of cases) {
     assert.equal(originalBody.type ?? originalBody.object, format);
     assert.equal(original.headers.get("x-omniroute-cache"), "MISS");
     const originalCost = original.headers.get("x-omniroute-response-cost");
-    assert.equal(originalCost, "0.0004200000");
+    // Claude reports 20 output tokens with no separate reasoning count.
+    // (30 * 2 + 50 * 0.2 + 20 * 2.5 + 20 * 10) / 1_000_000 = 0.00032 USD.
+    assert.equal(originalCost, useAnthropicUpstream ? "0.0003200000" : "0.0004200000");
 
     // Force each storage path independently of the other cache layers.
     if (useManager) {

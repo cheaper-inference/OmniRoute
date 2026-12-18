@@ -1,11 +1,37 @@
+import { ALIAS_TO_PROVIDER_ID } from "@omniroute/open-sse/services/providerAlias.ts";
 import { getDbInstance } from "../core";
 import { getModelCatalogCacheVersion } from "../readCache";
 import { normalizeSyncedAvailableModels } from "./synced";
 import { getKeyValue } from "./shared";
 import { CI_INPUT_MODALITIES } from "@/shared/constants/cheaperInferenceInputModalities";
 
+// ALIAS_TO_PROVIDER_ID defines agy as the short alias for antigravity. The two cards store
+// synced catalogs under different IDs, so each model is also indexed under its sibling ID (#22781).
+const AGY_ALIAS = "agy";
+const SIBLING_PROVIDER_IDS = new Map<string, string>([
+  [AGY_ALIAS, ALIAS_TO_PROVIDER_ID[AGY_ALIAS]],
+  [ALIAS_TO_PROVIDER_ID[AGY_ALIAS], AGY_ALIAS],
+]);
+
 export type InputModalityMap = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
 let cache: { version: number; values: InputModalityMap } | undefined;
+
+type AddModalities = (key: string, id: string, inputs: string[]) => void;
+
+/** Index modalities under the sibling account and provider keys. */
+function addUnderSiblingProvider(
+  add: AddModalities,
+  key: string,
+  provider: string,
+  id: string,
+  inputs: string[]
+): void {
+  const sibling = SIBLING_PROVIDER_IDS.get(provider);
+  if (!sibling) return;
+  const suffix = key.includes(":") ? key.slice(key.indexOf(":")) : "";
+  if (suffix) add(`${sibling}${suffix}`, id, inputs);
+  add(sibling, id, inputs);
+}
 
 /** Read model input declarations with both account-specific and provider-wide lookup keys. */
 export function listInputModalities(): InputModalityMap {
@@ -31,6 +57,7 @@ export function listInputModalities(): InputModalityMap {
       if (!model.supportedInputTypes) continue;
       add(key, model.id, model.supportedInputTypes);
       add(provider, model.id, model.supportedInputTypes);
+      addUnderSiblingProvider(add, key, provider, model.id, model.supportedInputTypes);
     }
   }
   return values;

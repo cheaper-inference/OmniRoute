@@ -156,9 +156,15 @@ export interface StreamStallCooldownSettings {
  * the rolling per-connection TTFB/error-rate signal can add to a p2c candidate
  * (open-sse/services/connectionLatencyTracker.ts). Default 0 = off, so p2c picks
  * exactly as before. Bounded 0-20, below the quota-blocked/exhausted penalties.
+ *
+ * `oneSidedFloorMs` (default 0 = off, bounded 0-600000) lets the term apply when only one
+ * candidate of the pair has enough samples: that candidate is penalized when its average
+ * TTFB is above the floor, so a slow proven account stops winning every tie against an
+ * account that has never been tried (#20445).
  */
 export interface P2CLatencySettings {
   weight: number;
+  oneSidedFloorMs: number;
 }
 
 export interface ProviderCooldownSettings {
@@ -242,6 +248,13 @@ export interface ProviderQuotaOverrideSettings {
    * `rotationOverrides.rateLimitResetSeconds` still wins. Missing = engine default ("Auto").
    */
   rateLimitCooldownSeconds?: number;
+  /**
+   * Internal ceiling (seconds, 1..2_592_000) on a NEW wait derived from this provider's upstream
+   * `Retry-After` header. Missing = no cap (legacy behavior). It never shortens waits already
+   * stored, explicit rule cooldowns, quota-window paths (daily/weekly/session) or a valid
+   * `X-RateLimit-Reset`, and it does not touch the client-facing Retry-After ceiling.
+   */
+  retryAfterHeaderMaxSeconds?: number;
 }
 
 export interface StreamRecoverySettings {

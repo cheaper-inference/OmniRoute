@@ -20,6 +20,8 @@ vi.mock("next-intl", () => ({
       quotaConnectionRefreshFailed:
         "Quota check finished, but the account list could not be refreshed.",
       quotaRefresh: "Refresh usage",
+      quotaDetails: "Usage details",
+      quotaNoData: "No usage data yet",
     };
     let text = labels[key] ?? key;
     for (const [name, value] of Object.entries(values ?? {}))
@@ -86,10 +88,10 @@ function rowProps(overrides: Partial<ConnectionRowProps> = {}): ConnectionRowPro
 }
 
 function refreshButtons(el: HTMLElement) {
-  return Array.from(el.querySelectorAll<HTMLButtonElement>("button")).filter(
-    (b) =>
-      b.textContent?.includes("Refresh current quota") || b.textContent?.includes("Checking quota…")
-  );
+  return Array.from(el.querySelectorAll<HTMLButtonElement>("button")).filter((button) => {
+    const name = button.getAttribute("aria-label") ?? button.textContent;
+    return name?.includes("Refresh current quota") || name?.includes("Checking quota…");
+  });
 }
 
 function listProps(tagged: boolean): Parameters<typeof ConnectionsListPanel>[0] {
@@ -179,6 +181,14 @@ describe("#16161 quota row action", () => {
       );
       const buttons = refreshButtons(el);
       expect(buttons).toHaveLength(1);
+      const details = el.querySelector("button[aria-label='Usage details']");
+      if (quotaVisible) {
+        expect(details?.parentElement?.contains(buttons[0])).toBe(true);
+        expect(buttons[0].getAttribute("aria-label")).toBe("Refresh current quota");
+      } else {
+        expect(details).toBeNull();
+        expect(buttons[0].textContent).toContain("Refresh current quota");
+      }
       // The hint is the kit tooltip of the button, not a native title.
       expect(await readButtonTooltip(buttons[0])).toContain("without spending reset credits");
       expect(el.querySelector("button[aria-label='Refresh usage']")).toBeNull();
@@ -187,6 +197,39 @@ describe("#16161 quota row action", () => {
       expect(click).toHaveBeenCalledTimes(1);
     }
   );
+
+  it("offers the first Codex read next to the empty usage message", async () => {
+    const click = vi.fn();
+    const el = await mount(
+      <ConnectionRow {...rowProps({ quotaCache: null, onRefreshQuota: click })} />
+    );
+    const buttons = refreshButtons(el);
+    expect(buttons).toHaveLength(1);
+    const message = Array.from(el.querySelectorAll("span")).find(
+      (span) => span.textContent === "No usage data yet"
+    );
+    expect(message?.parentElement?.contains(buttons[0])).toBe(true);
+    act(() => buttons[0].click());
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes only the selected Codex account from its usage strip", async () => {
+    const click = vi.fn();
+    const props = listProps(false);
+    props.connections = [
+      ...props.connections,
+      { ...account, id: "b", name: "Second Codex", priority: 2 },
+    ];
+    props.quotaByConnectionId = { a: valid, b: valid };
+    props.quotaRefreshingIds = new Set(["a"]);
+    props.handleRefreshQuota = click;
+    const el = await mount(<ConnectionsListPanel {...props} />);
+    const buttons = refreshButtons(el);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute("aria-busy")).toBe("true");
+    act(() => buttons[1].click());
+    expect(click).toHaveBeenCalledExactlyOnceWith("b");
+  });
 
   it("A10 exposes a disabled busy action and accessible status", async () => {
     const click = vi.fn();

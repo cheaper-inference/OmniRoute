@@ -19,6 +19,7 @@ const { createPreparedRequestLogger, runWithCapture, captureCurrentProviderBody 
 const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/attemptLogging.ts");
 const { runStreamingResponse } =
   await import("../../open-sse/handlers/chatCore/streamingResponse.ts");
+const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
 
 before(() => coreDb.ensureDbInitialized());
 after(async () => {
@@ -76,9 +77,10 @@ async function fixture(provider = "antigravity") {
   };
   const capture = createPreparedRequestLogger(reqLogger, pendingScope);
   const credentials = { connectionId };
-  const ctx = {
+  const ctx: Parameters<typeof persistAttemptLogs>[1] = {
     traceId: id,
     correlationId: id,
+    skillRequestId: id,
     provider,
     model,
     requestedModel: model,
@@ -89,9 +91,16 @@ async function fixture(provider = "antigravity") {
     pendingRequestId: pending.id,
     startTime: Date.now(),
     body,
+    clientRawRequest: undefined,
     sourceFormat: "openai",
     targetFormat: "openai",
-  } as Parameters<typeof persistAttemptLogs>[1];
+    comboName: undefined,
+    comboStepId: undefined,
+    comboExecutionKey: undefined,
+    tokensCompressed: undefined,
+    apiKeyInfo: undefined,
+    noLogEnabled: undefined,
+  };
   const deps = {
     body,
     translatedBody: body,
@@ -254,6 +263,36 @@ test("success preserves the wire request through the existing success logging pa
   } finally {
     f.cleanup();
   }
+});
+
+test("failed retry after credential refresh preserves the retry destination and response", async () => {
+  const f = await fixture();
+  const out = await runStreamingResponse({
+    ...f.deps,
+    executeProviderRequest: () =>
+      runWithCapture(f.capture, () => f.send("expired", new Response(null, { status: 403 }))),
+    getExecutionCredentials: () => f.deps.credentials,
+    getExecutorClientHeaders: () => ({}),
+    buildUpstreamHeadersForExecute: () => ({}),
+    resilienceSettings: { tokenRefreshBreaker: { scope: "connection" } },
+    executor: {
+      refreshCredentials: async () => ({ accessToken: "refreshed-token" }),
+      execute: async ({ credentials }: { credentials: { accessToken: string } }) => {
+        assert.equal(credentials.accessToken, "refreshed-token");
+        return f.send("refreshed", jsonResponse(400, "retry rejected"));
+      },
+    },
+  });
+
+  assert.equal(out.response.status, 400);
+  assert.equal(out.response.response.status, 400);
+  assert.match(out.response.error, /retry rejected/);
+  const persisted = await persistedPipeline(f);
+  assert.equal(new URL(String(persisted?.providerRequest?.url)).pathname, "/refreshed");
+  assert.equal(f.targetLogs(), 2);
+  assert.equal(out.carry.providerUrl, "https://synthetic.invalid/refreshed?key=url-secret");
+  assert.equal(out.carry.providerHeaders.get("x-attempt"), "refreshed");
+  assert.deepEqual(out.carry.finalBody, { model: f.deps.model, request: "refreshed" });
 });
 
 for (const beforeSend of [false, true]) {
@@ -465,4 +504,54 @@ test("explicit and fetch captures dedupe equivalent header casing, order and whi
     globalThis.fetch = originalFetch;
     f.cleanup();
   }
+});
+
+// B12: with a status restatement (agentrouter 403 quota text -> 429) the provider ceiling must
+// still bound the INTERNAL wait when the restatement only preserves the upstream Retry-After.
+// Only the rule's synthetic delay may replace the internal wait, and only when no upstream
+// hint was preserved. The client-facing Retry-After is never capped.
+async function restatedWaits(opts: { retryAfter?: string; capMs: number }) {
+  const f = await fixture("agentrouter");
+  const classified: Array<{ statusCode: number; retryAfterMs?: number | null }> = [];
+  try {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (opts.retryAfter !== undefined) headers["retry-after"] = opts.retryAfter;
+    const quota403 = new Response(JSON.stringify({ error: { message: "用户额度不足" } }), {
+      status: 403,
+      headers,
+    });
+    const out = await runStreamingResponse({
+      ...f.deps,
+      resilienceSettings: resolveResilienceSettings(null),
+      retryAfterHeaderMaxMs: opts.capMs,
+      applyProviderFailureClassification: async (args: {
+        statusCode: number;
+        retryAfterMs?: number | null;
+      }) => {
+        classified.push({ statusCode: args.statusCode, retryAfterMs: args.retryAfterMs });
+      },
+      executeProviderRequest: () =>
+        runWithCapture(f.capture, async () => f.send("restate", quota403)),
+    });
+    assert.equal(classified.length, 1);
+    assert.equal(classified[0].statusCode, 429, "the rule restates 403 to 429");
+    return {
+      internalMs: classified[0].retryAfterMs,
+      clientHeader: out?.response?.response?.headers.get("retry-after") ?? null,
+    };
+  } finally {
+    f.cleanup();
+  }
+}
+
+test("restatement that preserves the upstream Retry-After keeps the capped internal wait", async () => {
+  const waits = await restatedWaits({ retryAfter: "3600", capMs: 60_000 });
+  assert.equal(waits.internalMs, 60_000, "internal wait stays at the ceiling");
+  assert.equal(waits.clientHeader, "3600", "client Retry-After is never capped");
+});
+
+test("restatement without an upstream Retry-After applies its synthetic delay internally", async () => {
+  const waits = await restatedWaits({ capMs: 30_000 });
+  assert.equal(waits.internalMs, 60_000, "the rule's synthetic delay replaces the internal wait");
+  assert.equal(waits.clientHeader, "60");
 });

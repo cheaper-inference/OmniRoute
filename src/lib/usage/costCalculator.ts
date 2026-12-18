@@ -128,7 +128,7 @@ function stripCodexEffortSuffix(model: string): string {
 function getCodexEffortlessPricingKeys(model: string): string[] {
   const lowered = model.toLowerCase();
   const { baseModel, effort } = splitCodexReasoningSuffix(lowered);
-  if (effort && lowered === `${baseModel}(${effort})`) {
+  if (effort && lowered.endsWith(`(${effort})`)) {
     return [`${baseModel}-${effort}`, baseModel];
   }
   const stripped = stripCodexEffortSuffix(model);
@@ -150,8 +150,14 @@ function isCodexProvider(provider: string | null | undefined): boolean {
  */
 export function getPricingLookupModels(provider: string, model: string): string[] {
   const keys = [model];
+  // #18676: a prefixed nested id (`openrouter/black-forest-labs/flux.2-pro`) is priced
+  // under its provider-local id; the last path segment alone would miss it.
+  const providerPrefix = provider ? `${provider}/` : "";
+  if (providerPrefix && model.startsWith(providerPrefix)) {
+    keys.push(model.slice(providerPrefix.length));
+  }
   const normalized = normalizeModelName(model);
-  if (normalized !== model) keys.push(normalized);
+  if (!keys.includes(normalized)) keys.push(normalized);
   if (isCodexProvider(provider)) {
     keys.push(...getCodexEffortlessPricingKeys(normalized));
   } else {
@@ -255,9 +261,13 @@ export function computeCostFromPricing(
   options: CostCalculationOptions = {}
 ): number {
   if (!tokens) return 0;
-  // Trust an exact, provider-reported cost over the token × pricing estimate
-  // when one is present — works even when no local pricing row exists yet.
-  const exactCostUsd = extractExactCostUsd(tokens);
+  // #22760: a flat-rate subscription reports `usage.cost = 0` to mean "not billed
+  // per call". The exact-cost shortcut must not turn that into a stored/returned
+  // $0 that outranks the pricing table — drop only the zero (a positive reported
+  // cost is still authoritative) so the flat-rate paths below apply.
+  const reportedCostUsd = extractExactCostUsd(tokens);
+  const exactCostUsd =
+    reportedCostUsd === 0 && isFlatRateProvider(options.provider) ? null : reportedCostUsd;
   if (exactCostUsd !== null) return exactCostUsd;
   if (!pricing) return 0;
   // Flat-rate (subscription / cookie-web) providers don't bill per token — their
