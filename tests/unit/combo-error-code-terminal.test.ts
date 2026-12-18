@@ -88,9 +88,9 @@ for (const strategy of ["priority", "round-robin"]) {
     assert.equal(stream.status, 200);
     const frames = [...(await stream.text()).matchAll(/^data: (.+)$/gm)];
     const frame = JSON.parse(frames.at(-1)![1]);
-    assert.equal(frame.type, "error");
-    assert.equal(frame.code, "invalid_encrypted_content");
-    assert.match(frame.message, /encrypted content could not be verified/);
+    assert.equal(frame.type, "response.failed");
+    assert.equal(frame.response.error.code, "invalid_encrypted_content");
+    assert.match(frame.response.error.message, /encrypted content could not be verified/);
     if (strategy === "priority") assert.equal(frame.diagnostics.attempted, 1);
   });
 

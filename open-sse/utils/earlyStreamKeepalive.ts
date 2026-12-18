@@ -34,7 +34,6 @@
 import { recordEarlyKeepaliveBytes } from "./earlyKeepaliveByteBuffer.ts";
 import { classifyProviderSafetyError } from "./providerSafety.ts";
 import {
-  SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
   buildSyntheticResponsesFailedEvent,
   buildSyntheticResponsesFailureId,
 } from "./responsesSequence.ts";
@@ -89,23 +88,24 @@ export const OPENAI_CHAT_ERROR_FRAME = ENCODER.encode(
 // the `type` field INSIDE the JSON payload (matching every other Responses API
 // event — response.output_text.delta, response.completed, etc.), not an SSE
 // `event:` field.
+// The Responses error frame is a terminal `response.failed`, never a bare `error`:
+// the Responses wire protocol has no terminal `error` event, so a bare `error` frame
+// reads as a transport disconnect (see buildResponsesErrorDataLine).
 export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
-  `data: ${JSON.stringify({
-    type: "error",
-    code: null,
-    message: "Upstream stream failed before completion.",
-    param: null,
-    error: {
-      type: "stream_error",
-      code: "stream_error",
-      message: "Upstream stream failed before completion.",
-      param: null,
-    },
-    // #14330: was hardcoded to 0, colliding with the real per-stream emitter's
-    // first event (also numbered 1 from its own `state.seq` base of 0) — this
-    // frame is synthesized outside that counter, so it uses the shared seed.
-    sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
-  })}\n\n`
+  `data: ${JSON.stringify(
+    // RESPONSES_TERMINAL_ERROR_FRAME
+    buildSyntheticResponsesFailedEvent({
+      id: buildSyntheticResponsesFailureId(),
+      object: "response",
+      status: "failed",
+      error: {
+        type: "stream_error",
+        code: "stream_error",
+        message: "Upstream stream failed before completion.",
+        param: null,
+      },
+    })
+  )}\n\n`
 );
 
 const MAX_RETRY_AFTER_SECONDS = 3600;
@@ -205,20 +205,26 @@ function buildResponsesErrorDataLine(
       })
     );
   }
+  // RESPONSES_TERMINAL_ERROR_FRAME: the Responses wire protocol has no terminal
+  // `error` event — a bare `{"type":"error"}` frame reads as a transport disconnect
+  // to Codex (the finding already recorded for PROVIDER_SAFETY_STOPS_TERMINAL above),
+  // so the client reports "stream closed before response.completed" and replays the
+  // turn. A failed turn on this route must end with the format's terminal
+  // `response.failed` event, exactly as buildStreamErrorChunks() already does for a
+  // mid-stream failure on a Responses client.
   return JSON.stringify({
-    type: "error",
-    code,
-    message,
-    param,
-    error: {
-      type: errorType || "stream_error",
-      code: code || errorType || "stream_error",
-      message,
-      param,
-    },
-    // #14330: was hardcoded to 0 — see OPENAI_RESPONSES_ERROR_FRAME above.
-    sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
-    ...statusFields,
+    ...buildSyntheticResponsesFailedEvent({
+      id: buildSyntheticResponsesFailureId(),
+      object: "response",
+      status: "failed",
+      error: {
+        type: errorType || "stream_error",
+        code: code || errorType || "stream_error",
+        message,
+        param,
+        ...statusFields,
+      },
+    }),
     ...extras,
   });
 }
