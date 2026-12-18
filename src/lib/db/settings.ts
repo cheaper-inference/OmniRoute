@@ -32,6 +32,8 @@ import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { type JsonRecord, toRecord } from "./settings/shared";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
+import { clearSemanticCacheFlagCache } from "./databaseSettings";
+import { resetSemanticCacheManager } from "@omniroute/open-sse/services/cache/semanticCacheManager.ts";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
 import { createBankedResetAutoApplyDefaults } from "@/shared/constants/bankedResetAutoApply";
@@ -482,12 +484,9 @@ export async function updateSettings(
   });
   tx();
   if (updates.semanticCacheEnabled !== undefined) {
-    const { clearSemanticCacheFlagCache } = await import("./databaseSettings");
     clearSemanticCacheFlagCache();
     // Same as PUT /api/settings/cache-config: drop the in-memory manager so the next request
     // rebuilds it from the freshly-persisted master flag instead of a stale disabled config.
-    const { resetSemanticCacheManager } =
-      await import("@omniroute/open-sse/services/cache/semanticCacheManager.ts");
     resetSemanticCacheManager();
   }
   // learnedRateLimits is runtime-only (no catalog reader): keep the /v1/models cache for it.
