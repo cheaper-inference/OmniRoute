@@ -60,12 +60,13 @@ async function writeBackupFile(backupFile: string) {
 
 /**
  * A failed copy must not hold off the next routine backup for the whole throttle window:
- * pull the stamp back so the next try is due in BACKUP_RETRY_MS, unless a newer backup
- * has stamped the throttle since this copy started.
+ * pull the stamp back so the next try is due BACKUP_RETRY_MS after the failure (not after the
+ * copy started: a slow copy would otherwise leave no wait at all), unless a newer backup has
+ * stamped the throttle since this copy started.
  */
 function retryThrottleAfterFailure(throttleStamp: number) {
   if (_lastBackupAt === throttleStamp)
-    _lastBackupAt = throttleStamp - BACKUP_THROTTLE_MS + BACKUP_RETRY_MS;
+    _lastBackupAt = Date.now() - BACKUP_THROTTLE_MS + BACKUP_RETRY_MS;
 }
 
 function setStoredDbBackupInteger(key: string, value: number, options: { min: number }): void {

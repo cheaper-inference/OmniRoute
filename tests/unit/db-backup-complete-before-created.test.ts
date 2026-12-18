@@ -27,10 +27,11 @@ function resetStorage() {
 
 // better-sqlite3 creates the destination file when the copy STARTS, so a copy that fails midway
 // leaves a partial file behind. This stub does the same and then rejects.
-function failBackupAfterPartialWrite() {
+function failBackupAfterPartialWrite(onCopy?: () => void) {
   const db = core.getDbInstance();
   const original = db.backup;
   db.backup = async (destination: string) => {
+    onCopy?.();
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, Buffer.alloc(8192, "x"));
     throw new Error("disk full");
@@ -129,6 +130,44 @@ test("a failed routine backup is retried after a short pause, not after the 60-m
         retry,
         "the retry must run one minute later; the failed copy must not arm the hour"
       );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert.ok(backupNames().includes(retry.filename), "the retry produced a backup");
+    });
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("a copy that fails more than a minute after it started still waits a minute before the next try", async () => {
+  databaseSettings.updateDatabaseSettings({
+    backup: { autoBackupEnabled: true, autoBackupFrequency: "daily" },
+  });
+
+  const realNow = Date.now;
+  let offsetMs = 6 * 60 * 60 * 1000; // past any throttle left by an earlier test
+  Date.now = () => realNow() + offsetMs;
+  try {
+    await asProductionProcess(async () => {
+      // A large database or a full disk: the copy runs 61 s before it fails.
+      const restore = failBackupAfterPartialWrite(() => {
+        offsetMs += 61 * 1000;
+      });
+      try {
+        assert.ok(backupDb.backupDbFile("pre-write"), "the first routine backup is scheduled");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      } finally {
+        restore();
+      }
+
+      assert.equal(
+        backupDb.backupDbFile("pre-write"),
+        null,
+        "the wait counts from the failure, so the next write must not start another copy"
+      );
+
+      offsetMs += 61 * 1000;
+      const retry = backupDb.backupDbFile("pre-write");
+      assert.ok(retry, "the retry runs one minute after the failure");
       await new Promise((resolve) => setTimeout(resolve, 500));
       assert.ok(backupNames().includes(retry.filename), "the retry produced a backup");
     });
