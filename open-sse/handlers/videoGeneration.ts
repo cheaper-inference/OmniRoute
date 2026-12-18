@@ -32,6 +32,7 @@ import {
 import { abortedVideoResult, POLL_ABORTED, pollJsonAfter } from "./videoGeneration/abort.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
+import { MAX_VIDEO_POLL_TIMEOUT_MS, clampPollBody } from "../utils/pollOptions.ts";
 import {
   downloadResultVideo,
   extractRunwayFailureMessage,
@@ -234,6 +235,12 @@ async function handleVideoGeneration({
     const routing = await applyOpenRouterRouting(body, "video");
     if ("error" in routing) return { success: false, ...routing };
   }
+
+  // xAI validates its own timing and answers 400 for out-of-range values; clamping first
+  // would hide that. Every other provider gets the shared bounds.
+  if (getVideoProvider(provider)?.format !== "xai-video") {
+    body = clampPollBody(body, MAX_VIDEO_POLL_TIMEOUT_MS);
+  }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
     if (!resolvedProvider) {
@@ -357,7 +364,15 @@ async function handleVideoGeneration({
   }
 
   if (providerConfig.format === "kie-video") {
-    return handleKieVideoGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleKieVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "renderhour-video") {
@@ -432,6 +447,7 @@ async function handleVideoGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -443,6 +459,7 @@ async function handleVideoGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -863,6 +880,7 @@ async function handleKieVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -886,6 +904,7 @@ async function handleKieVideoGeneration({
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
@@ -936,6 +955,7 @@ async function handleKieVideoGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     if (state === "success") {

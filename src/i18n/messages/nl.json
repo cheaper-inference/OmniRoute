@@ -3185,6 +3185,7 @@
     "videoDescription": "Maak video's met AnimateDiff, Stable Video Diffusion via ComfyUI of SD WebUI.",
     "musicDescription": "Componeer muziek met Stable Audio Open of MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Inbedding",
       "image": "Afbeelding",
       "imageToText": "Afbeelding naar tekst",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Resultaten worden naast elkaar weergegeven met latentie, kosten en URL-overlap"
   },
   "cliTools": {
+    "ompRoleDefault": "Standaard",
+    "ompRoleDefaultDesc": "Hoofdmodel voor elke omp-chat en agent-beurt",
+    "ompRoleSmol": "Snel (smol)",
+    "ompRoleSmolDesc": "Snel werken: de sonische subagent, prewalk, vaardigheidsbeschrijvingen; terugval plegen",
+    "ompRoleSlow": "Denken (langzaam)",
+    "ompRoleSlowDesc": "Diep redeneermodel (omp --slow / --model langzaam)",
+    "ompRolePlan": "Architect (plan)",
+    "ompRolePlanDesc": "Planning en architectuur (omp --plan / planmodus)",
+    "ompRoleVision": "Visie",
+    "ompRoleVisionDesc": "Beschrijft bijgevoegde afbeeldingen wanneer het actieve model alleen tekst bevat",
+    "ompRoleTask": "Subtaak (taak)",
+    "ompRoleTaskDesc": "Subagenten voor algemene doeleinden, voortgebracht door de taaktool",
+    "ompRoleAdvisor": "Adviseur",
+    "ompRoleAdvisorDesc": "Advisor-runtime die elke beurt beoordeelt en aantekeningen toevoegt",
+    "ompRoleCommit": "Verbinden",
+    "ompRoleCommitDesc": "omp commit bericht genereren (valt terug naar smol)",
+    "ompRoleTiny": "Klein",
+    "ompRoleTinyDesc": "Sessietitels en achtergrondclassificatie (valt terug op commit en vervolgens op smol)",
+    "ompRoleMemory": "Geheugen",
+    "ompRoleMemoryDesc": "Achtergrondgeheugentaken (omp-geheugenrol)",
+    "ompUnset": "Niet ingesteld (omp fallback)",
+    "ompOnDisk": "Op schijf",
+    "ompPending": "In behandeling",
+    "ompVerified": "Geverifieerd op schijf",
+    "ompApply": "Solliciteer op Oh My Pi",
+    "ompConfirmApply": "Schrijf {count} rolwijziging(en) naar {path}? Er wordt een back-up met tijdstempel bewaard.",
+    "ompSavedVerified": "Opgeslagen in {path} en geverifieerd op schijf ({count} rol(len) gewijzigd). Nieuwe omp-sessies gebruiken de nieuwe modellen.",
+    "ompSavedUnverified": "Opgeslagen in {path}, maar het teruglezen kwam niet overeen met — controleer het bestand.",
+    "ompRolesWillUpdate": "{count} rol(len) worden bijgewerkt",
+    "ompNoModels": "Er zijn geen actieve OmniRoute modellen om uit te kiezen. Sluit eerst een provider aan.",
+    "ompNotInstalled": "Oh My Pi-configuratie niet gevonden op {path}.",
+    "ompSaveDescription": "Schrijft de omniroute-provider naar ~/.omp/agent/models.yml en alleen de modelRoles -waarden van OmniRoute in ~/.omp/agent/config.yml (back-ups met tijdstempel worden bewaard; een niet-parseerbaar bestand wordt nooit overschreven). Rollen die naar andere aanbieders verwijzen, blijven onaangeroerd. De eigen .omp/config.yml van een project overschrijft deze binnen dat project nog steeds.",
     "title": "CLI-hulpmiddelen",
     "classifierCompatTitle": "Compatibiliteit met auto-permission-classifier",
     "classifierCompatDescription": "Omzeil de beveiligingsclassificatie van Claude Code voor <code>--permission-mode auto</code> met een synthetische allow-respons zodat fallback-routes niet fail-closed gaan. Standaard uitgeschakeld.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Gekopieerd",
     "ccOnboardingKeyPlaceholder": "'<je OmniRoute API-sleutel>'",
     "ccOnboardingWindowNote": "Claude Code gaat uit van een contextvenster van 200K voor elk model-id dat het niet herkent. Voor een model met een ander echt venster, voeg CLAUDE_CODE_AUTO_COMPACT_WINDOW net eronder toe zodat automatische compactie niet te vroeg wordt geactiveerd.",
+    "ccOnboardingWindowLabel": "Automatisch compact venster (tokens, optioneel)",
+    "ccOnboardingWindowInvalid": "Voer een geheel getal boven de 0 in, of laat het veld leeg.",
     "failedSave": "Opslaan mislukt",
     "profileSyncTitle": "Automatische synchronisatie van CLI-profielen",
     "profileSyncDescription": "Nadat providermodellen zijn gesynchroniseerd, worden CLI-toolprofielen automatisch opnieuw gegenereerd vanuit de live catalogus. Standaard uitgeschakeld — alleen profielbestanden worden geschreven; de actieve/standaardconfiguratie wordt nooit gewijzigd.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode vereist API-sleutelconfiguratie.",
           "1": "Stel de basis-URL in op uw OmniRoute-eindpunt."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Installeer Oh My Pi",
+            "desc": "Installeren via curl: curl -fsSL https://omp.sh/install | sh (of via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API sleutel"
+          },
+          "3": {
+            "title": "Configureer OmniRoute",
+            "desc": "Uitvoeren: omniroute setup-omp — schrijft de omniroute-provider naar ~/.omp/agent/models.yml en modelrollen in ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Selecteer Model"
+          },
+          "5": {
+            "title": "Controleer de instellingen",
+            "desc": "Maak een lijst van de modellen die Oh My Pi heeft ontdekt van OmniRoute: omp-modellen omniroute"
+          },
+          "6": {
+            "title": "Loop"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi leest aangepaste OpenAI-compatibele providers van ~/.omp/agent/models.yml. OmniRoute voegt zichzelf toe als provider met automatische detectie. — -modellen verschijnen automatisch in het /model-menu van omp.",
+          "1": "Configuratiepaden: ~/.omp/agent/models.yml (aanbieders) en ~/.omp/agent/config.yml (modelrollen).",
+          "2": "omp's /model picker weerspiegelt OmniRoute's /v1/models één-op-één (inclusief combo's en image/free-tier catalogi). Beperk het met `omp models find PATTERN` of pin rollen met `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} punt(en) verwijderd",
       "cleanupFailed": "Opschonen mislukt",
       "hostLabel": "Host",
-      "collectionLabel": "Collectie"
+      "collectionLabel": "Collectie",
+      "searchTestRequired": "Voer een succesvolle zoektest uit voordat u deze inschakelt. Het valideert het inbeddingsmodel en de collectiedimensie.",
+      "collectionCompatible": "Verzameling is compatibel met <strong>{vectorSize}</strong>-dimension vectoren. Het geconfigureerde model moet dezelfde afmeting produceren.",
+      "collectionVectorName": "Vectornaam: {vectorName}.",
+      "collectionMissing": "De collectie bestaat nog niet. Het wordt bij de eerste keer schrijven gemaakt met behulp van het gevalideerde model."
     },
     "rerank": {
       "enableLabel": "Rerank inschakelen",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model wordt} other {# modellen worden}} niet langer door de provider vermeld",
     "noNewModelsToImport": "Geen nieuwe modellen om te importeren — alle modellen staan al in het register of de lijst met aangepaste modellen",
     "localCatalogFallbackStatus": "De modellijst van de provider is niet bereikbaar — de ingebouwde catalogus wordt getoond",
+    "liveCatalogMissing": "Niet in live catalogus",
+    "liveCatalogMissingHint": "De lijst met livemodellen van de aanbieder bevat dit model niet meer, dus verzoeken daartoe worden afgewezen.",
     "discoveryDegradedStatus": "Modeldetectie mislukt {time}",
     "skippingExistingModels": "{count} bestaande modellen overgeslagen",
     "autoSync": "Automatische synchronisatie",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Registreer en maak een API-sleutel aan in de Ant Ling API-console (https://chat.ant-ling.com/open), en plak deze hier. OmniRoute routeert chatverkeer naar https://api.ant-ling.com/v1/chat/completions; de provider is OpenAI-compatibel en biedt ook een Anthropic-compatibel oppervlak.",
       "api-airforce": "Haal je API-sleutel op via https://panel.api.airforce — OpenAI-compatibel eindpunt op https://api.airforce/v1",
       "arcee-ai": "Verkrijg API-sleutel op arcee.ai",
+      "ashna": "Maak een API sleutel op https://app.ashna.ai (Account → API) en plak deze hier. OmniRoute stuurt chatverkeer naar https://api.ashna.ai/v1/api/chat/completions; de host spreekt ook antropische berichten en OpenAI -reacties, en de live /models-catalogus (~ 88 ids) wordt stroomopwaarts ontdekt.",
+      "gapgpt": "Koop een API sleutel bij https://gapgpt.app (Perzische winkel; sleutels in minuten) en plak deze hier. OmniRoute routeert chatverkeer naar https://api.gapgpt.app/v1/chat/completions; De ~ 129-id live-catalogus wordt stroomopwaarts ontdekt. Door Iran gehoste relay — bruikbaar vanuit Iran waar directe OpenAI/Anthropic toegang is geblokkeerd.",
+      "hooshyar": "Door Iran gehoste OpenAI-compatibele gateway. Sleutels worden uitgegeven door de serviceoperator (op het moment van schrijven is er geen openbare selfservice-aanmelding gedocumenteerd) en uitgegeven tokens verlopen, dus vernieuwen wanneer oproepen terugkeren 402. OmniRoute routeert chatverkeer naar https://wqai.morvism.ir/v1/chat/completions; de 10-id live-catalogus wordt stroomopwaarts ontdekt.",
       "azure-ai": "Foundry gebruikt de OpenAI v1-interface met implementatienamen als modellen. OmniRoute normaliseert root-resource-URL's naar de v1-chat- en /models-eindpunten.",
       "azure-openai": "Gebruik je Azure OpenAI API-sleutel. De basis-URL moet je resource-eindpunt zijn, bijvoorbeeld https://my-resource.openai.azure.com.",
       "bai": "Bearer API-sleutel voor de b.ai OpenAI-compatibele LLM-gateway (verschillend van TheB.AI). Maak een sleutel aan op https://docs.b.ai en gebruik vervolgens https://api.b.ai/v1 as de OpenAI-compatibele basis-URL.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Veld {name} moet geldige JSON bevatten.",
     "customJsonTemplateInvalidJson": "Het verzoeksjabloon moet geldige JSON zijn.",
     "customJsonConfigInvalid": "Ongeldige aangepaste JSON-configuratie: {detail}",
-    "customJsonFieldsModeUnavailable": "Dit sjabloon verstuurt de standaardvelden model en messages niet; bewerk het verder als volledige JSON."
+    "customJsonFieldsModeUnavailable": "Dit sjabloon verstuurt de standaardvelden model en messages niet; bewerk het verder als volledige JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud-abonnement",
+      "description": "Autoriseer elk account één keer. Voor het maken van afbeeldingen, geluid of video worden de bestaande Rosebud-tegoeden van dat account uitgegeven.",
+      "connect": "Sluit Rosebud-account aan",
+      "approve": "Goedkeuren op Rosebud",
+      "checkAccount": "Controleer autorisatie en tegoeden",
+      "reauthorize": "Opnieuw autoriseren",
+      "refreshModels": "Modellen vernieuwen",
+      "defaultAccountName": "Rosebud-account",
+      "balanceUnavailable": "niet beschikbaar",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "{count} modellen ontdekt. Prijzen zijn in Rosebud-credits.",
+      "requestFailed": "Kan dit verzoek niet voltooien. Rosebud-autorisatie draait op de OmniRoute server en vereist lokale of LAN toegang."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token wordt alleen gebruikt tijdens de implementatie — nooit opgeslagen.",
     "denoRelayTokenRequired": "Deno Deploy-token is vereist",
     "denoRelayOrgDomainRequired": "Organisatiedomein is vereist",
+    "denoRelaySuccess": "Deno-relais ingezet",
     "denoRelayDeployFailed": "Deno Deploy mislukt",
     "denoRelayTokenHint": "Organisatietoken (voorvoegsel ddo_) van console.deno.com → Organization → Settings → Organization Tokens. Eenmalig gebruikt voor implementatie en nooit opgeslagen.",
     "denoRelayOrgDomainHint": "Het standaarddomein van uw Deno Deploy-organisatie (bijv. acme.deno.net). De relay is bereikbaar op https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "Client-API",
         "PUBLIC": "Openbaar"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Loopback-only routes. Spawn kindprocessen; het blootstellen ervan aan niet-lokaal verkeer is een bekende CVE klasse (GHSA-fhh6-4qxv-rpqj). Sommige vermeldingen zijn opt-in omzeilbaar via de beheerscope (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth onvoorwaardelijk vereist, zelfs als requireLogin= onwaar is. Omvat destructieve/onomkeerbare bewerkingen (afsluiten, database-instellingen).",
+        "MANAGEMENT": "Standaardlaag voor /api/* beheerderseindpunten. Verificatie vereist tenzij requireLogin= false is. Voor PATCHes -aanrakende sleutels die een impact hebben op de veiligheid is een herauthenticatie currentPassword vereist.",
+        "CLIENT_API": "Klantgerichte gevolgtrekking APIs. Accepteer Bearer API sleutels; niet afgesloten door dashboardsessies.",
+        "PUBLIC": "Niet-geverifieerde routes: gezondheidsonderzoeken, openbare activa, onboarding-bootstrap."
+      },
       "bypass": {
         "section": "Bypass voor manage-scope",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Standaard-URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensies)",
     "semanticCacheDimensions": "Dimensies: {count, number}",
+    "semanticCacheEmbeddingDimension": "Inbeddingsdimensie",
+    "semanticCacheEmbeddingDimensionHint": "Vectorgrootte geretourneerd door uw insluitingsmodel. Het moet exact overeenkomen; de verbindingstest rapporteert de werkelijke grootte.",
+    "semanticCacheDimensionEnvHint": "Overschreven door OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: de runtime gebruikt {count, number} dimensies. Wijzig de omgevingsvariabele om deze te bewerken.",
+    "semanticCacheDimensionDetected": "Met behulp van de {count, number} afmetingen die zijn gedetecteerd door de verbindingstest.",
+    "semanticCacheDimensionMismatch": "Het eindpunt heeft {detected, number} dimensies geretourneerd, maar {configured, number} is geconfigureerd. De geconfigureerde waarde werd behouden; stel het in op {detected, number} om lege vectorovereenkomsten te voorkomen.",
     "semanticCacheMaxTokens": "Maximumaantal tokens: {count, number}",
     "semanticCacheInputTypes": "Invoer: {types}",
     "semanticCacheHideAdvanced": "Geavanceerde endpoint-overschrijvingen verbergen",
@@ -10855,6 +10956,8 @@
     "installing": "Installeren…",
     "autoStart": "Automatisch starten",
     "autoStartDescription": "Start {name} automatisch wanneer OmniRoute start",
+    "autoRestartAdopted": "Automatisch opnieuw opstarten aangenomen proces",
+    "autoRestartAdoptedDescription": "Als blijkt dat deze service al actief is (geadopteerd in plaats van opnieuw gestart), sluit u deze automatisch af en start u deze opnieuw op, zodat logboeken kunnen worden vastgelegd. Standaard uitgeschakeld.",
     "apiKey": "API-sleutel",
     "apiKeyDescription": "Sleutel die door OmniRoute wordt gebruikt om te authenticeren bij {name}",
     "keyRotated": "Sleutel geroteerd — {name} herstart om de nieuwe sleutel toe te passen",
@@ -13296,6 +13399,10 @@
     "thinking": "Denken",
     "effort": "Inspanning",
     "effortDefault": "Standaard",
+    "persistentMode": "Persistente modus (24 uur)",
+    "persistentModeHint": "Uitgebreid autonoom redeneren tot 24 uur; schakelt vaste inspanning uit en verhoogt het gebruik.",
+    "persistentModeStatus": "Aanhoudend: {status}",
+    "persistentModeCancel": "Taak annuleren",
     "seedPlaceholder": "Willekeurig (leeg laten)",
     "presetsLabel": "Voorinstellingen",
     "loadPreset": "Voorinstelling laden",
@@ -15894,6 +16001,10 @@
         "label": "Antigravity-accountlease",
         "description": "Reserveer het geselecteerde Antigravity-account voor de streaming-levenscyclus van het verzoek dat het heeft gekozen, zodat een gelijktijdige retry of de overdracht van inloggegevens niet opnieuw een account kan kiezen dat al is toegewezen aan een actieve stream. De reservering is beperkt tot (connection, callable upstream model), waardoor één account nog steeds twee verschillende modellen tegelijkertijd kan bedienen. Wanneer elk in aanmerking komend account al is geleased voor dat model, retourneert het verzoek een gestructureerde 503 POOL_BUSY met een begrensde Retry-After in plaats van zich op te stapelen op een bezet account. Standaard uitgeschakeld: accountselectie blijft precies zoals voorheen en er wordt geen reservering gemaakt."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota-advies",
+        "description": "Beperk de automatische uitsluiting van Antigravity-accounts tot het quotum van het aangevraagde model. Familiesessies en wekelijkse totalen worden adviserend, en de 429 reacties stroomopwaarts veroorzaken nog steeds een afkoelperiode. Standaard uitgeschakeld. Indien uitgeschakeld, kan een uitgeput gezinsvenster het account uitsluiten."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Verouderde combo-stappen automatisch opschonen",
         "description": "Verwijder na een succesvolle modelsynchronisatie met een gezaghebbende live-catalogus combo-stappen die zijn vastgepind op modellen die niet meer in de catalogus voorkomen, met één audit-item per verwijderde stap. Schoont nooit op bij een mislukte, gedegradeerde of free-only synchronisatie en maakt een combo nooit leeg. Standaard uitgeschakeld: verouderde stappen worden alleen gemarkeerd."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Houd leveranciers met keyless (no-auth) transport die een lokale browser (browserBacked) of een lokaal geïnstalleerde CLI (isLocalCli) nodig houden buiten de auto/*-kandidaatpool, zodat een vastlopend lid een automatisch verzoek niet kan blokkeren tot de time-out per doel bereikt is (#17036). Standaard uitgeschakeld: elke no-auth-leverancier met geëmulatieerde tool calling blijft exact zoals voorheen in de pool. Directe ‘'<alias>'/'<model>'’-aanroepen werken in beide gevallen."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Blijf upstream-reset vergrendelingen na succes",
+        "description": "Bij een succesvolle chatreactie bewaart u modelvergrendelingen waarvan de cooldown een geverifieerde upstream-reset was (Retry-After, X-RateLimit-Reset of RetryInfo) tot het aangegeven moment, en laat interne live-testsondes geen vergrendeling opheffen of de quota als gezond markeren. Standaard uitgeschakeld: elk succes heft de modelvergrendeling op en markeert de quota als gezond, zoals voorheen."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Reacties: Mislukte beurten die eindigen met een reden voor het afbreken van de finish",
         "description": "Beëindig een Reactiestroom met response.failed (502 upstream_aborted) wanneer de stroomopwaartse beurt eindigt met een reden voor het afbreken van de finish, zoals Gemini FINISH_REASON_UNSPECIFIED of OTHER, in plaats van response.completed met gedeeltelijke tekst (#22154). Een cliënt mag deze beurten opnieuw proberen. Standaard uitgeschakeld: dergelijke beurten eindigen nog steeds als voltooid, zoals voorheen."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Redeneren Samenvatting Herstel",
         "description": "Samenvattingen van stroomredeneringen die voor het eerst verschijnen in de terminalrespons. Een voltooide momentopname van een OpenAI Responses-stroom, en in Claude-formaat houden clients de redenering vast die binnenkomt terwijl tooloproepen open zijn totdat die toolblokken sluiten. Standaard uitgeschakeld: de redenering wordt alleen gezien als antwoord. voltooid wordt niet gestreamd, en Claude-cliënten krijgen nadenkende delta's zodra ze binnenkomen."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropische accountheaders op niet-streamingberichten",
+        "description": "Stuur ook de stroomopwaartse headers anthropic-ratelimit-* en anthropic-organization-id door voor niet-streaming /v1/messages-antwoorden, onder hetzelfde beleid per sleutel als streaming (forward, auto of strip). Standaard uitgeschakeld: niet-streamingreacties hebben geen upstream Anthropic-accountheaders, zoals voorheen."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-sleutelquotumvernieuwing en Kimi -drempelovername",
+        "description": "Vernieuw de quota op de achtergrond voor API-sleutelverbindingen waarvan de provider quota rapporteert, zoals kimi-coding-apikey, in plaats van ze uit de quota-cache te verwijderen, en laat kimi-coding-apikey de kimi-coding quotumdrempels per venster overnemen (zijn eigen drempels winnen). Standaard uitgeschakeld: alleen OAuth verbindingen worden vernieuwd en kimi-coding-apikey gebruikt alleen zijn eigen drempels."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Afbeeldingencatalogus Achtergrond vernieuwen",
         "description": "Maak een lijst van AI Horde-beeldmodellen van de laatste succesvolle momentopname terwijl de catalogus op de achtergrond wordt vernieuwd. AI Horde-afbeeldingsmodellen ontbreken in de lijst totdat de eerste vernieuwing slaagt. Standaard uitgeschakeld."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antizwaartekracht CLI: Ga crypto/tls HTTP/1.1 Transport",
+        "description": "Routeer uitgaande verzoeken van Antigravity CLI via de optionele Go HTTP/1.1 zijspan. Het zijspan moet bij het opstarten aanwezig zijn. Standaard ophalen wordt gebruikt wanneer het zijspan niet beschikbaar is of een nieuwe poging veilig is. Standaard uitgeschakeld."
       }
-    }
+    },
+    "envOnlyHint": "Lezen vanuit de implementatieomgeving. Het dashboard kan dit niet veranderen."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Headers na",
     "firstChunkAfter": "Eerste chunk na",
     "servedBy": "Gediend door",
-    "correlationId": "Correlatie-ID"
+    "correlationId": "Correlatie-ID",
+    "attemptNumber": "Poging",
+    "attemptIssue": "{issue, select, served {geserveerd} abandoned {verlaten} other {—}}"
   },
   "requestTimeline": {
     "title": "Verzoek Tijdlijn",

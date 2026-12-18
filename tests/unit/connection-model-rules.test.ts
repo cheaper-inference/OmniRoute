@@ -26,6 +26,18 @@ test("isModelExcludedByConnection matches both provider-scoped and raw model ids
   assert.equal(isModelExcludedByConnection("claude-sonnet-4-5", providerSpecificData), false);
 });
 
+test("isModelExcludedByConnection matches saved dotted Claude ids against dashed ids and vice versa", () => {
+  const dottedPatterns = {
+    excludedModels: ["claude-opus-4.8", "anthropic/claude-sonnet-4.6"],
+  };
+  assert.equal(isModelExcludedByConnection("claude-opus-4-8", dottedPatterns), true);
+  assert.equal(isModelExcludedByConnection("anthropic/claude-sonnet-4-6", dottedPatterns), true);
+  assert.equal(isModelExcludedByConnection("claude-opus-4-9", dottedPatterns), false);
+
+  const dashedPattern = { excludedModels: ["claude-opus-4-8"] };
+  assert.equal(isModelExcludedByConnection("claude-opus-4.8", dashedPattern), true);
+});
+
 test("hasEligibleConnectionForModel only returns true when at least one connection can serve the model", () => {
   const connections = [
     { providerSpecificData: { excludedModels: ["gpt-4o*"] } },
