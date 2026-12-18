@@ -63,7 +63,19 @@
     "stage": "testing",
     "startedAt": "2026-12-18T18:27:09.207Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b515-30a008b2a417",
+      "requestedAt": "2026-12-18T18:49:33.730Z",
+      "afterMs": 1797619744000,
+      "runIds": [
+        50360577164
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (8/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -145,36 +157,11 @@
     "ciRuns": 396,
     "landedPrs": 921,
     "landedBatches": 353,
-    "redBatches": 44,
+    "redBatches": 45,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T19:25:18.094Z",
-      "type": "land-blessed",
-      "batchId": "b463",
-      "prs": [
-        22596,
-        22840,
-        23142
-      ],
-      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
-    },
-    {
-      "at": "2026-12-17T19:25:20.854Z",
-      "type": "landed",
-      "batchId": "b463",
-      "prs": [
-        22596,
-        22840,
-        23142
-      ],
-      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
-    },
     {
       "at": "2026-12-17T19:26:01.773Z",
       "type": "checks-red",
@@ -3281,9 +3268,54 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50363764944"
+    },
+    {
+      "at": "2026-12-18T18:49:33.730Z",
+      "type": "checks-red",
+      "batchId": "b515",
+      "prs": [
+        23322,
+        23320,
+        23323,
+        23324,
+        23318,
+        23341,
+        23342
+      ],
+      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+      "detail": "Gate / CI, Unit Tests (8/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50364570535"
+    },
+    {
+      "at": "2026-12-18T18:49:33.730Z",
+      "type": "flaky-rerun",
+      "batchId": "b515",
+      "prs": [
+        23322,
+        23320,
+        23323,
+        23324,
+        23318,
+        23341,
+        23342
+      ],
+      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+      "detail": "re-running the failed jobs of b515 once (Gate / CI, Unit Tests (8/16)) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50364570535"
     }
   ],
-  "updatedAt": "2026-12-18T18:45:47.161Z",
+  "updatedAt": "2026-12-18T18:49:51.223Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
