@@ -13,6 +13,7 @@ import {
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
+import { normalizeToolSchemaTypes } from "./helpers/toolSchemaTypeNormalizer.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -114,6 +115,9 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
+  if (Array.isArray(normalized.tools)) {
+    normalized.tools = normalizeToolSchemaTypes({ tools: normalized.tools }).tools;
+  }
 
   flattenRequestToolsInPlace(normalized);
 
