@@ -40,6 +40,139 @@
     "error": "تعذّر تحميل الحسابات. أعد فتح المحرر للمحاولة مرة أخرى.",
     "missing": "حساب غير متاح ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "قواعد المجموعة",
+    "tabPeople": "الناس",
+    "loading": "تحميل…",
+    "retry": "حاول ثانية",
+    "cancel": "يلغي",
+    "save": "يحفظ",
+    "close": "يغلق",
+    "errorfailed": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "errorunauthorized": "لقد انتهت صلاحية جلستك. قم بتسجيل الدخول مرة أخرى.",
+    "errorforbidden": "ليس لديك الإذن للقيام بذلك.",
+    "errornotFound": "هذا العنصر لم يعد موجودا. قم بتحديث الصفحة.",
+    "errorconflict": "توجد قاعدة لهذه المجموعة وهذه الفترة بالفعل.",
+    "unit_daily": "يوم",
+    "unit_weekly": "أسبوع",
+    "unit_monthly": "شهر",
+    "unit_total": "في المجموع",
+    "resets_daily": "كل يوم",
+    "resets_weekly": "كل أسبوع",
+    "resets_monthly": "كل شهر",
+    "resets_total": "أبداً",
+    "periodOption_daily": "كل يوم",
+    "periodOption_weekly": "كل أسبوع",
+    "periodOption_monthly": "كل شهر",
+    "periodOption_total": "إجمالي واحد، لا تتم إعادة ضبطه أبدًا",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} في المجموع",
+    "groupsIntro": "تمنح ميزانية المجموعة كل عضو نفس البدل، أو مجموعة مشتركة واحدة للمجموعة بأكملها.",
+    "addRule": "أضف القاعدة",
+    "editRule": "تحرير القاعدة",
+    "deleteRule": "يمسح",
+    "edit": "يحرر",
+    "colGroup": "ينطبق على",
+    "colType": "يكتب",
+    "colAmount": "كمية",
+    "colResets": "يعيد",
+    "colMembers": "أعضاء",
+    "colActions": "الإجراءات",
+    "kindPerMember": "كل شخص",
+    "kindPooled": "حمام سباحة مشترك",
+    "groupsEmpty": "لا توجد قواعد المجموعة حتى الآن. أضف واحدًا لمنح المجموعة بأكملها ميزانية.",
+    "groupsEmptyNoGroups": "لا توجد مجموعات بعد. أنشئ مجموعة على صفحة مفاتيح API أولاً.",
+    "formGroup": "مجموعة",
+    "formGroupPlaceholder": "اختر مجموعة",
+    "formKind": "نوع الميزانية",
+    "formKindPerMember": "يمكن لكل عضو أن ينفق…",
+    "formKindPooled": "مجموع المجموعة (مشتركة)...",
+    "formAmount": "المبلغ (USD)",
+    "formPeriod": "يعيد",
+    "formMembers": "{count, plural, one {# عضو في هذه المجموعة} other {أعضاء # في هذه المجموعة}}",
+    "formGroupNote": "تتحكم المجموعات أيضًا في النماذج التي يمكن لأعضائها استخدامها. يؤدي إيقاف تشغيل المجموعة إلى إيقاف ميزانيتها أيضًا.",
+    "invalidGroup": "اختر مجموعة.",
+    "invalidAmount": "أدخل مبلغًا أعلى من الصفر.",
+    "deleteTitle": "هل تريد حذف هذه القاعدة؟",
+    "deleteBody": "لن يحصل الناس في {group} على هذه الميزانية بعد الآن.",
+    "deleteConfirm": "حذف القاعدة",
+    "inactiveOption": "{name} (إيقاف)",
+    "inactiveGroup": "المجموعة معطلة، لذا فإن هذه الميزانية معطلة",
+    "peopleIntro": "انظر ما يمكن أن ينفقه كل شخص. قم بتعيين ميزانية شخصية لتحل محل ميزانية مجموعتهم.",
+    "search": "بحث الناس",
+    "filterLabel": "يعرض",
+    "filterAll": "الجميع",
+    "filterOverride": "لديه ميزانية شخصية",
+    "filterExpiring": "ينتهي قريبا",
+    "filterNear": "قريب من الحد",
+    "filterBlocked": "محظور",
+    "colPerson": "شخص",
+    "colUsage": "قضى",
+    "colBudget": "ميزانية",
+    "colStatus": "حالة",
+    "statusOk": "OK",
+    "statusNear": "قريب من الحد",
+    "statusBlocked": "محظور",
+    "statusExempt": "لا يوجد حد",
+    "noBudget": "لا ميزانية",
+    "personal": "شخصي",
+    "selectPerson": "اختر {name}",
+    "selectAll": "حدد الجميع في هذه الصفحة",
+    "setBudget": "تحديد الميزانية الشخصية",
+    "removeBudget": "إزالة الميزانية الشخصية",
+    "removeTitle": "هل تريد إزالة الميزانيات الشخصية؟",
+    "removeBody": "{count, plural, one {# سوف يفقد الشخص ميزانيته الشخصية} other {سوف يفقد الناس # ميزانيتهم الشخصية}}. تنطبق قاعدة مجموعتهم مرة أخرى.",
+    "bulkSelected": "{count, plural, one {تم اختيار شخص #} other {تم اختيار الأشخاص #}}",
+    "bulkSet": "تحديد الميزانية",
+    "bulkClear": "مسح التحديد",
+    "peopleEmpty": "لا يوجد أشخاص متطابقون.",
+    "peopleEmptyFilter": "لا أحد يطابق هذا الفلتر. حاول الجميع.",
+    "peopleEmptyNone": "لا توجد مفاتيح API حتى الآن.",
+    "prev": "سابق",
+    "next": "التالي",
+    "pageOf": "صفحة {page} من {pages}",
+    "unnamed": "مفتاح بدون اسم",
+    "personTitle": "الميزانية الشخصية",
+    "personTitleBulk": "الميزانية الشخصية لشعب {count}",
+    "personFor": "{name}",
+    "modeSet": "تحديد الميزانية",
+    "modeAdd": "أضف إلى الميزانية الحالية",
+    "modeNone": "لا يوجد حد",
+    "modeBlock": "منع الإنفاق",
+    "modeNoneHint": "يمكن لهذا الشخص أن ينفق بحرية، مهما كانت قاعدة مجموعته.",
+    "modeBlockHint": "لا يمكن لهذا الشخص إنفاق أي شيء حتى تتم إزالة الحظر.",
+    "modeAddHint": "يضيف هذا المبلغ فوق ما يمكنهم إنفاقه الآن.",
+    "personMode": "ميزانية",
+    "thisPerson": "هذا الشخص",
+    "personAmount": "المبلغ (USD)",
+    "personAmountAdd": "إضافة (USD)",
+    "personPeriod": "يعيد",
+    "personEndsAt": "ينتهي بتاريخ (اختياري)",
+    "personEndsAtHint": "بعد هذا التاريخ يتم تطبيق ميزانية المجموعة مرة أخرى.",
+    "invalidEndsAt": "اختر تاريخًا في المستقبل.",
+    "applied": "تم الحفظ ل {count, plural, one {شخص #} other {الناس #}}.",
+    "skipped": "تم تخطي {count} (لم يتم العثور على المفتاح).",
+    "removed": "تمت إزالة الميزانية الشخصية.",
+    "cardTitle": "ما يمكن أن ينفقه هذا الشخص",
+    "cardEmpty": "لا تنطبق أي ميزانية على هذا الشخص.",
+    "cardLoadError": "تعذر تحميل ميزانية هذا الشخص.",
+    "cardExempt": "{name} ليس له حد للإنفاق.",
+    "cardCanSpend": "{name} يمكن أن تنفق {amount}",
+    "cardReplaces": "يستبدل {label} {amount}",
+    "cardFrom": "من {label}",
+    "cardSpent": "قضى {amount}",
+    "cardRemaining": "{amount} اليسار",
+    "cardResets": "يعيد تعيين {date}",
+    "cardNeverResets": "لا يتم إعادة التعيين أبدًا",
+    "cardPool": "تجمع {label} المشترك: {remaining} يسار {amount}",
+    "cardPoolEmpty": "يتم استخدام تجمع {label} المشترك",
+    "cardOthers": "تنطبق الحدود الأخرى أيضًا: {list}",
+    "other_team_budget": "ميزانية الفريق",
+    "other_key_usage_limit": "حد الاستخدام على المفتاح",
+    "other_key_quota": "الحصة الرئيسية",
+    "other_dollar_budget": "حد صفحة الميزانية القديمة",
+    "personalLabel": "الميزانية الشخصية"
+  },
   "teamCosts": {
     "title": "تكاليف الفريق",
     "subtitle": "أدر الميزانيات المرنة المشتركة وتقديرات التكلفة من الكتالوج.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "صحة المجموعة",
     "analyticsCompression": "الضغط",
     "costsBudget": "الميزانية",
+    "costsBudgetRules": "قواعد الميزانية",
     "costsFreeTiers": "ميزانية الفئة المجانية",
     "costsFreeTiersSubtitle": "مخصصات الرموز المجانية الشهرية",
     "freeProviderRankings": "تصنيفات الموفرين المجانيين",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "فحص صحة النظام",
     "costsPricingSubtitle": "قواعد التسعير لكل نموذج",
     "costsBudgetSubtitle": "حدود الميزانية",
+    "costsBudgetRulesSubtitle": "الإنفاق لكل شخص",
     "costsQuotaShareSubtitle": "مشاركة حصص المزود عبر المفاتيح",
     "auditLogSubtitle": "تدقيق التخويل",
     "auditMcpSubtitle": "تدقيق خادم MCP",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "الحالة والأداء في الوقت الفعلي لإعدادات توجيه المجموعات",
     "analyticsCompressionDescription": "تحليلات ضغط السياق وتوفير الرمز المميز",
     "costsBudgetDescription": "حدود الميزانية وتنبيهات الإنفاق لكل مفتاح API وموفر",
+    "costsBudgetRulesDescription": "حدد المبلغ الذي يمكن لكل شخص إنفاقه، من قواعد المجموعة أو الميزانية الشخصية",
     "costsPricingDescription": "تكوين التسعير المخصص لحسابات تكلفة الرمز المميز",
     "logsProxyDescription": "سجلات طلبات البروكسي الأولية وتفتيش حركة المرور",
     "logsConsoleDescription": "إخراج وحدة تحكم التطبيق وسجلات التصحيح",
@@ -3049,6 +3185,7 @@
     "videoDescription": "أنشئ مقاطع فيديو باستخدام AnimateDiff أو Stable Video Diffusion عبر ComfyUI أو SD WebUI.",
     "musicDescription": "قم بتأليف الموسيقى باستخدام Stable Audio Open أو MusicGen عبر ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "التضمين",
       "image": "صورة",
       "imageToText": "صورة إلى نص",
@@ -3293,6 +3430,38 @@
     "compareEmptyDescription": "ستُعرض النتائج جنبًا إلى جنب مع زمن الاستجابة والتكلفة وتداخل عناوين URL"
   },
   "cliTools": {
+    "ompRoleDefault": "تقصير",
+    "ompRoleDefaultDesc": "النموذج الرئيسي لكل دردشة ودور الوكيل",
+    "ompRoleSmol": "سريع (سمول)",
+    "ompRoleSmolDesc": "العمل السريع: الوكيل الفرعي الصوتي، والمرحلة التمهيدية، وأوصاف المهارات؛ ارتكاب احتياطي",
+    "ompRoleSlow": "التفكير (بطيء)",
+    "ompRoleSlowDesc": "نموذج التفكير العميق (omp --slow / --model البطيء)",
+    "ompRolePlan": "مهندس معماري (خطة)",
+    "ompRolePlanDesc": "التخطيط والهندسة المعمارية (omp --plan / وضع الخطة)",
+    "ompRoleVision": "رؤية",
+    "ompRoleVisionDesc": "يصف الصور المرفقة عندما يكون النموذج النشط عبارة عن نص فقط",
+    "ompRoleTask": "مهمة فرعية (مهمة)",
+    "ompRoleTaskDesc": "الوكلاء الفرعيون للأغراض العامة الناتج عن أداة المهمة",
+    "ompRoleAdvisor": "مستشار",
+    "ompRoleAdvisorDesc": "وقت تشغيل المستشار الذي يراجع كل دور ويدخل الملاحظات",
+    "ompRoleCommit": "يقترف",
+    "ompRoleCommitDesc": "omp إنشاء رسالة الالتزام (يعود إلى smol)",
+    "ompRoleTiny": "صغير الحجم",
+    "ompRoleTinyDesc": "عناوين الجلسات وتصنيف الخلفية (يعود للالتزام، ثم smol)",
+    "ompRoleMemory": "ذاكرة",
+    "ompRoleMemoryDesc": "مهام ذاكرة الخلفية (دور ذاكرة omp)",
+    "ompUnset": "لم يتم التعيين (الرجوع الاحتياطي)",
+    "ompOnDisk": "على القرص",
+    "ompPending": "قيد الانتظار",
+    "ompVerified": "تم التحقق منها على القرص",
+    "ompApply": "تنطبق على أوه ماي بي",
+    "ompConfirmApply": "اكتب تغيير (تغييرات) دور {count} إلى {path}؟ يتم الاحتفاظ بنسخة احتياطية ذات طابع زمني.",
+    "ompSavedVerified": "تم الحفظ في {path} وتم التحقق منه على القرص (تم تغيير دور (أدوار){count} ). تستخدم جلسات opp الجديدة النماذج الجديدة.",
+    "ompSavedUnverified": "تم الحفظ في {path}، لكن إعادة القراءة لم تتطابق مع فحص الملف —.",
+    "ompRolesWillUpdate": "سيتم تحديث دور (أدوار){count}",
+    "ompNoModels": "لا توجد نماذج OmniRoute نشطة للاختيار من بينها. قم بتوصيل المزود أولاً.",
+    "ompNotInstalled": "لم يتم العثور على تكوين Oh My Pi في {path}.",
+    "ompSaveDescription": "يكتب موفر الطريق الشامل إلى ~/.omp/agent/models.yml وقيم modelRoles المملوكة لشركة OmniRoute فقط في ~/.omp/agent/config.yml (يتم الاحتفاظ بالنسخ الاحتياطية ذات الطابع الزمني، ولا يتم الكتابة فوق الملف غير القابل للتحليل مطلقًا). يتم ترك الأدوار التي تشير إلى مقدمي الخدمات الآخرين دون تغيير. لا يزال .omp/config.yml الخاص بالمشروع يتجاوز تلك الموجودة داخل هذا المشروع.",
     "title": "أدوات سطر الأوامر",
     "classifierCompatTitle": "توافق مصنف الأذونات التلقائي",
     "classifierCompatDescription": "تجاوز مصنف الأمان لـ Claude Code <code>--permission-mode auto</code> باستجابة سماح اصطناعية حتى لا تفشل مسارات الاحتياط في الإغلاق. معطل افتراضيًا.",
@@ -3311,6 +3480,8 @@
     "ccOnboardingCopied": "تم النسخ",
     "ccOnboardingKeyPlaceholder": "'<مفتاح واجهة برمجة تطبيقات OmniRoute الخاص بك>'",
     "ccOnboardingWindowNote": "يفترض Claude Code وجود نافذة سياق تبلغ 200K لأي معرف نموذج لا يتعرف عليه. بالنسبة لنموذج له نافذة حقيقية مختلفة، أضف CLAUDE_CODE_AUTO_COMPACT_WINDOW أسفلها مباشرة حتى لا يتم تشغيل الضغط التلقائي في وقت مبكر جدًا.",
+    "ccOnboardingWindowLabel": "نافذة مدمجة تلقائيًا (الرموز المميزة، اختيارية)",
+    "ccOnboardingWindowInvalid": "أدخل رقمًا صحيحًا أعلى من 0، أو اترك الحقل فارغًا.",
     "failedSave": "فشل الحفظ",
     "profileSyncTitle": "المزامنة التلقائية لملفات تعريف CLI",
     "profileSyncDescription": "بعد مزامنة نماذج الموفر، قم بإعادة إنشاء ملفات تعريف أداة CLI تلقائيًا من الكتالوج المباشر. معطل افتراضيًا — يتم كتابة ملفات التعريف فقط؛ لا يتم تغيير التكوين النشط/الافتراضي مطلقًا.",
@@ -3634,6 +3805,36 @@
         "notes": {
           "0": "يتطلب OpenCode تكوين مفتاح API.",
           "1": "قم بتعيين عنوان URL الأساسي إلى نقطة نهاية OmniRoute الخاصة بك."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "تثبيت يا ماي بي",
+            "desc": "التثبيت عبر الضفيرة: curl -fsSL https://omp.sh/install | sh (أو عبر الكعكة: Bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "مفتاح API"
+          },
+          "3": {
+            "title": "تكوين OmniRoute",
+            "desc": "تشغيل: omniroute setup-omp — يكتب موفر الطريق الشامل إلى ~/.omp/agent/models.yml والأدوار النموذجية في ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "حدد النموذج"
+          },
+          "5": {
+            "title": "التحقق من الإعداد",
+            "desc": "قم بإدراج النماذج التي اكتشفها Oh My Pi من OmniRoute: نماذج omp omniroute"
+          },
+          "6": {
+            "title": "يجري"
+          }
+        },
+        "notes": {
+          "0": "يقرأ Oh My Pi موفري الخدمات المخصصين المتوافقين مع OpenAI من ~/. يضيف omp/agent/models.yml. OmniRoute نفسه كمزود مع نماذج — للاكتشاف التلقائي التي تظهر تلقائيًا في قائمة /model الخاصة بـ omp.",
+          "1": "مسارات التكوين: ~/.omp/agent/models.yml (مقدمو الخدمات) و ~/.omp/agent/config.yml (الأدوار النموذجية).",
+          "2": "مرايا منتقي النماذج /model الخاصة بـ OmniRoute/v1/models واحد لواحد (المجموعات وكتالوجات image/free-tier متضمنة). قم بتضييق نطاقها باستخدام أدوار `omp models find PATTERN` أو pin باستخدام `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5515,7 +5716,11 @@
       "cleanupSuccess": "تمت إزالة {count} نقطة",
       "cleanupFailed": "فشل التنظيف",
       "hostLabel": "مضيف",
-      "collectionLabel": "مجموعة"
+      "collectionLabel": "مجموعة",
+      "searchTestRequired": "قم بإجراء اختبار بحث ناجح قبل التمكين. إنه يتحقق من صحة نموذج التضمين وبُعد المجموعة.",
+      "collectionCompatible": "المجموعة متوافقة مع ناقلات <strong>{vectorSize}</strong>-dimension. يجب أن ينتج النموذج الذي تم تكوينه نفس البعد.",
+      "collectionVectorName": "اسم المتجه : {vectorName}.",
+      "collectionMissing": "المجموعة غير موجودة بعد. سيتم إنشاؤه عند الكتابة الأولى باستخدام النموذج الذي تم التحقق من صحته."
     },
     "rerank": {
       "enableLabel": "تمكين إعادة الترتيب",
@@ -6441,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, zero {لم تعد أي نماذج مُدرجة لدى الموفر} one {لم يعد نموذج واحد مُدرجًا لدى الموفر} two {لم يعد نموذجان مُدرجين لدى الموفر} few {لم تعد # نماذج مُدرجة لدى الموفر} many {لم يعد # نموذجًا مُدرجًا لدى الموفر} other {لم تعد # من النماذج مُدرجة لدى الموفر}}",
     "noNewModelsToImport": "لا توجد نماذج جديدة لاستيرادها — جميعها موجودة في السجل أو قائمة النماذج المخصصة",
     "localCatalogFallbackStatus": "تعذّر الوصول إلى قائمة نماذج المزود — يتم عرض الكتالوج المضمّن",
+    "liveCatalogMissing": "ليس في الكتالوج المباشر",
+    "liveCatalogMissingHint": "لم تعد قائمة النماذج المباشرة للموفر تتضمن هذا النموذج، لذا تم رفض الطلبات المقدمة إليه.",
     "discoveryDegradedStatus": "فشل اكتشاف النموذج {time}",
     "skippingExistingModels": "تخطي {count} نموذج موجود",
     "autoSync": "المزامنة التلقائية",
@@ -7484,6 +7691,9 @@
       "ant-ling": "سجل وأنشئ مفتاح API في وحدة تحكم API الخاصة بـ Ant Ling (https://chat.ant-ling.com/open)، ثم الصقه هنا. يقوم OmniRoute بتوجيه حركة الدردشة إلى https://api.ant-ling.com/v1/chat/completions؛ المزود متوافق مع OpenAI ويعرض أيضًا واجهة متوافقة مع Anthropic.",
       "api-airforce": "احصل على مفتاح API الخاص بك من https://panel.api.airforce — نقطة نهاية متوافقة مع OpenAI على https://api.airforce/v1",
       "arcee-ai": "احصل على مفتاح API من arcee.ai",
+      "ashna": "أنشئ مفتاح API على https://app.ashna.ai (الحساب → API)، ثم الصقه هنا. يقوم OmniRoute بتوجيه حركة مرور الدردشة إلى https://api.ashna.ai/v1/api/chat/completions; ويتحدث المضيف أيضًا عن الرسائل الإنسانية واستجابات OpenAI ، ويتم اكتشاف كتالوج /models المباشر (~ 88 ids) من المنبع.",
+      "gapgpt": "قم بشراء مفتاح API من https://gapgpt.app (واجهة المتجر الفارسية؛ المفاتيح في دقائق)، ثم قم بلصقه هنا. تقوم OmniRoute بتوجيه حركة مرور الدردشة إلى https://api.gapgpt.app/v1/chat/completions; ، حيث يتم اكتشاف الكتالوج المباشر ~ 129-ID من المنبع. التتابع الذي تستضيفه إيران — قابل للاستخدام من إيران حيث يتم حظر الوصول المباشر OpenAI/Anthropic.",
+      "hooshyar": "بوابة متوافقة مع OpenAI تستضيفها إيران. يتم إصدار المفاتيح من قبل مشغل الخدمة (لم يتم توثيق أي اشتراك في الخدمة الذاتية العامة في وقت كتابة هذا التقرير) وتنتهي صلاحية الرموز المميزة الصادرة، لذا قم بالتجديد عندما تعود المكالمات 402. يقوم OmniRoute بتوجيه حركة مرور الدردشة إلى https://wqai.morvism.ir/v1/chat/completions; ويتم اكتشاف الكتالوج المباشر المكون من 10 معرفات من المنبع.",
       "azure-ai": "يستخدم Foundry واجهة OpenAI v1 مع أسماء النشر كنماذج. يقوم OmniRoute بتوحيد عناوين URL للموارد الجذرية إلى نقاط النهاية v1 chat و /models.",
       "azure-openai": "استخدم مفتاح Azure OpenAI API الخاص بك. يجب أن يكون عنوان URL الأساسي هو نقطة نهاية المورد الخاصة بك، على سبيل المثال https://my-resource.openai.azure.com.",
       "bai": "مفتاح Bearer API لبوابة b.ai المتوافقة مع OpenAI لنماذج اللغة الكبيرة (مختلفة عن TheB.AI). أنشئ مفتاحًا على https://docs.b.ai، ثم استخدم https://api.b.ai/v1 كعنوان URL أساسي متوافق مع OpenAI.",
@@ -7921,7 +8131,21 @@
     "customJsonFieldInvalidJson": "يجب أن يحتوي الحقل {name} على JSON صالح.",
     "customJsonTemplateInvalidJson": "يجب أن يكون قالب الطلب JSON صالحًا.",
     "customJsonConfigInvalid": "إعداد JSON مخصص غير صالح: {detail}",
-    "customJsonFieldsModeUnavailable": "هذا القالب لا يرسل الحقلين الافتراضيين model وmessages؛ تابع تحريره كـ JSON كامل."
+    "customJsonFieldsModeUnavailable": "هذا القالب لا يرسل الحقلين الافتراضيين model وmessages؛ تابع تحريره كـ JSON كامل.",
+    "rosebudPanel": {
+      "title": "اشتراك روزبود",
+      "description": "قم بتفويض كل حساب مرة واحدة. يؤدي إنشاء الصور أو الصوت أو الفيديو إلى إنفاق أرصدة Rosebud الموجودة في هذا الحساب.",
+      "connect": "ربط حساب Rosebud",
+      "approve": "الموافقة على روزبود",
+      "checkAccount": "التحقق من التفويض والاعتمادات",
+      "reauthorize": "إعادة التفويض",
+      "refreshModels": "تحديث النماذج",
+      "defaultAccountName": "حساب روزبود",
+      "balanceUnavailable": "غير متاح",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "تم اكتشاف نماذج {count}. الأسعار في اعتمادات Rosebud.",
+      "requestFailed": "غير قادر على إكمال هذا الطلب. يعمل ترخيص Rosebud على خادم OmniRoute ويتطلب الوصول المحلي أو الوصول إلى LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8666,7 @@
     "vercelRelayTokenHint": "يُستخدم الرمز المميز أثناء النشر فقط — ولا يتم تخزينه أبدًا.",
     "denoRelayTokenRequired": "رمز Deno Deploy المميز مطلوب",
     "denoRelayOrgDomainRequired": "نطاق المؤسسة مطلوب",
+    "denoRelaySuccess": "تم نشر تتابع دينو",
     "denoRelayDeployFailed": "فشل Deno Deploy",
     "denoRelayTokenHint": "رمز المؤسسة المميز (البادئة ddo_) من console.deno.com → Organization → Settings → Organization Tokens. يُستخدم مرة واحدة للنشر ولا يتم تخزينه أبدًا.",
     "denoRelayOrgDomainHint": "النطاق الافتراضي لمؤسسة Deno Deploy الخاصة بك (مثل acme.deno.net). سيكون المرحل متاحًا على https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9717,6 +9942,13 @@
         "CLIENT_API": "واجهة API للعميل",
         "PUBLIC": "عام"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "طرق الاسترجاع فقط. تفرخ عمليات الطفل. تعريضهم لحركة المرور غير المحلية هو فئة CVE المعروفة (GHSA-fhh6-4qxv-rpqj). يمكن تجاوز بعض الإدخالات عبر نطاق الإدارة (بوابة مفتاح القتل).",
+        "ALWAYS_PROTECTED": "المصادقة مطلوبة دون قيد أو شرط، حتى عندما requireLogin= كاذبة. يغطي العمليات المدمرة / التي لا رجعة فيها (إيقاف التشغيل، إعدادات قاعدة البيانات).",
+        "MANAGEMENT": "الطبقة الافتراضية لنقاط نهاية المشرف /api/*. المصادقة مطلوبة ما لم requireLogin= كاذبة. يتطلب لمس المفاتيح ذات التأثير الأمني PATCHes إعادة مصادقة currentPassword.",
+        "CLIENT_API": "الاستدلال الذي يواجه العميل APIs. قبول مفاتيح API لحاملها؛ لا بوابات من خلال جلسات لوحة القيادة.",
+        "PUBLIC": "الطرق غير المصادق عليها: التحقيقات الصحية، والأصول العامة، والتمهيد التمهيدي."
+      },
       "bypass": {
         "section": "تجاوز نطاق الإدارة",
         "kill_switch": {
@@ -10129,6 +10361,11 @@
     "semanticCacheDefaultUrl": "عنوان URL الافتراضي",
     "semanticCacheModelDimensions": "{name} (عدد الأبعاد: {count, number})",
     "semanticCacheDimensions": "الأبعاد: {count, number}",
+    "semanticCacheEmbeddingDimension": "تضمين البعد",
+    "semanticCacheEmbeddingDimensionHint": "حجم المتجه الذي تم إرجاعه بواسطة نموذج التضمين الخاص بك. يجب أن يتطابق تمامًا؛ يُبلغ اختبار الاتصال بالحجم الحقيقي.",
+    "semanticCacheDimensionEnvHint": "تم تجاوزه بواسطة OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: يستخدم وقت التشغيل أبعاد {count, number}. قم بتغيير متغير البيئة لتحريره.",
+    "semanticCacheDimensionDetected": "استخدام أبعاد {count, number} التي اكتشفها اختبار الاتصال.",
+    "semanticCacheDimensionMismatch": "أعادت نقطة النهاية أبعاد {detected, number} ولكن تم تكوين {configured, number}. تم الاحتفاظ بالقيمة المكوّنة؛ اضبطه على {detected, number} لتجنب تطابقات المتجهات الفارغة.",
     "semanticCacheMaxTokens": "الحد الأقصى للرموز: {count, number}",
     "semanticCacheInputTypes": "الإدخال: {types}",
     "semanticCacheHideAdvanced": "إخفاء خيارات تجاوز نقاط النهاية المتقدمة",
@@ -10719,6 +10956,8 @@
     "installing": "جاري التثبيت…",
     "autoStart": "بدء تشغيل تلقائي",
     "autoStartDescription": "تشغيل {name} تلقائيًا عند بدء OmniRoute",
+    "autoRestartAdopted": "عملية إعادة التشغيل التلقائي المعتمدة",
+    "autoRestartAdoptedDescription": "إذا تم العثور على هذه الخدمة قيد التشغيل بالفعل (تم اعتمادها بدلاً من تشغيلها من جديد)، فقم بإيقافها وإعادة تشغيلها تلقائيًا حتى يمكن التقاط السجلات. إيقاف بشكل افتراضي.",
     "apiKey": "مفتاح API",
     "apiKeyDescription": "المفتاح المستخدم بواسطة OmniRoute للمصادقة مع {name}",
     "keyRotated": "تم تدوير المفتاح — تمت إعادة تشغيل {name} لتطبيق المفتاح الجديد",
@@ -11413,6 +11652,7 @@
     "editCutoffs": "تحرير القطع",
     "forceRefresh": "قم بالتحديث الآن",
     "resetCreditsLabel": "أرصدة إعادة التعيين",
+    "resetCreditsAwaitingRefresh": "في انتظار التحديث",
     "redeemResetCredit": "استرداد إعادة التعيين",
     "manageResetCredits": "عرض الأرصدة",
     "viewResetCredits": "عرض أرصدة إعادة التعيين",
@@ -12333,8 +12573,10 @@
     "privacyDataApiKeysDesc": "مشفرة ومخزنة محليًا للمصادقة مع موفري الذكاء الاصطناعي",
     "privacyDataUsageLogsDesc": "عدد الطلبات واستخدام الرمز المميز وأسماء النماذج والطوابع الزمنية وأوقات الاستجابة",
     "privacyDataApplicationSettingsDesc": "تفضيلات السمة، وإستراتيجية التوجيه، وتكوينات التحرير والسرد",
+    "privacyDataRadarStar": "<strong>فتح نجمة الرادار</strong>، فقط إذا قمت بإلغاء قفل: اسم مستخدم GitHub الخاص بك، وتصريح المرور، وتفويض GitHub ، حتى يتمكن OmniRoute من تجديد تصريح المرور قبل حوالي 7 أيام من انتهاء صلاحيته دون مطالبتك مرة أخرى. يتم تشفير المرور والترخيص بنفس طريقة تشفير بيانات اعتماد الموفر.",
     "privacySection3Title": "3. لا يوجد قياس عن بعد",
     "privacySection3Text": "لا يقوم OmniRoute بجمع بيانات القياس عن بعد أو التحليلات أو تقارير الأعطال. لا يتم إرسال أي بيانات إلينا أو إلى أي طرف ثالث. تظل أنماط الاستخدام واستدعاءات API والتكوينات خاصة تمامًا.",
+    "privacyRadarStarSent": "قد يطلب <strong>فتح نجمة الرادار (فقط إذا اخترت فتح القفل).</strong> Radar نجمة GitHub في مستودع OmniRoute قبل أن يرسل البث المباشر. إذا اخترت إلغاء القفل، فإن OmniRoute يطلب منك ترخيصه على github.com؛ ولا يطلب أي أذونات إضافية (لا يوجد نطاقات OAuth )، وبالتالي فإن الترخيص يمنح فقط حق الوصول للقراءة إلى المعلومات العامة. يرسل OmniRoute هذا التفويض إلىdar.omniroute.online مرة واحدة للتحقق من نجمك. يستخدمه خادمنا ليطلب من GitHub حسابك ID واسم المستخدم الخاص بك وما إذا كنت قد قمت بتمييز المستودع بنجمة، ثم يتجاهله: لا يقوم برنامجنا بتخزينه أو تسجيله. إذا قمت بتمييز النجمة، فسيقوم خادمنا بإرجاع تمريرة موقعة تحتوي على حساب GitHub الخاص بك ID واسم المستخدم والمستودع وأوقات إصداره وانتهاء صلاحيته. تصريح صالح لمدة 30 يوما. خادمنا لا يحتفظ بنسخة منه. يرسل OmniRoute الخاص بك المرور في رأس الطلب مع كل طلب تغذية رادارية، ولا يقوم برنامجنا بتسجيله. يحتفظ مزود الاستضافة لدينا، Vercel، بسجلات الطلبات القياسية (طريقة الطلب، والمسار، ومعلمات الاستعلام، ورمز الحالة، والوقت، ووكيل المستخدم، والمنطقة) لمدة تصل إلى يوم واحد؛ لا يعد التفويض ولا المرور جزءًا من تلك السجلات. قد تقوم Vercel أيضًا بمعالجة عنوان IP الخاص بك لتقديم الخدمة وحمايتها، بموجب سياسة الخصوصية الخاصة بها. تقوم GitHub بمعالجة التفويض بموجب بيان الخصوصية الخاص بها.",
     "privacySection4Title": "4. موفرو الذكاء الاصطناعي التابعون لجهات خارجية",
     "privacySection4Text": "عند إجراء استدعاءات واجهة برمجة التطبيقات من خلال OmniRoute، تتم إعادة توجيه طلباتك إلى موفري الذكاء الاصطناعي الذين قمت بتكوينهم (على سبيل المثال: OpenAI، وAnthropic، وGoogle). لدى هؤلاء المزودين سياسات خصوصية خاصة بهم تحكم كيفية تعاملهم مع بياناتك. يرجى مراجعة:",
     "privacyOpenAiPolicy": "سياسة خصوصية OpenAI",
@@ -12347,6 +12589,7 @@
     "privacySection7Title": "7. حقوقك",
     "privacySection7TextStart": "وبما أن جميع البيانات مخزنة محليًا، فلديك السيطرة الكاملة. يمكنك حذف بياناتك في أي وقت عن طريق إزالة",
     "privacySection7TextEnd": "الدليل أو استخدام ميزات النسخ الاحتياطي واستعادة قاعدة البيانات في لوحة المعلومات.",
+    "privacyRadarStarForget": "يؤدي إيقاف تشغيل الرادار أو تشغيل <code>النجم الرادار الشامل --forget</code> إلى حذف اسم المستخدم وكلمة المرور وتفويض GitHub من جهازك. لإلغاء الترخيص على GitHub أيضًا، قم بإزالته في إعدادات GitHub ضمن التطبيقات.",
     "termsSection1Title": "1. نظرة عامة",
     "termsSection1Text": "OmniRoute هو أول جهاز توجيه وكيل محلي لواجهة برمجة التطبيقات (AI API) يعمل بالكامل على جهازك. يقوم بتوجيه الطلبات إلى العديد من موفري الذكاء الاصطناعي مع موازنة التحميل وتجاوز الفشل وتتبع الاستخدام.",
     "termsSection2Title": "2. مسؤوليات المستخدم",
@@ -13156,6 +13399,10 @@
     "thinking": "التفكير",
     "effort": "الجهد",
     "effortDefault": "الافتراضي",
+    "persistentMode": "الوضع المستمر (24 ساعة)",
+    "persistentModeHint": "التفكير الذاتي الممتد حتى 24 ساعة؛ يعطل الجهد الثابت ويزيد الاستخدام.",
+    "persistentModeStatus": "المستمر: {status}",
+    "persistentModeCancel": "إلغاء المهمة",
     "seedPlaceholder": "عشوائي (اتركه فارغًا)",
     "presetsLabel": "الإعدادات المسبقة",
     "loadPreset": "تحميل الإعداد المسبق",
@@ -15754,6 +16001,10 @@
         "label": "حجز حساب Antigravity",
         "description": "حجز حساب Antigravity المحدد طوال دورة حياة البث للطلب الذي اختاره، بحيث لا يمكن لإعادة محاولة متزامنة أو تسليم بيانات الاعتماد إعادة اختيار حساب مخصص بالفعل لبث قيد التشغيل. يقتصر نطاق الحجز على (connection, callable upstream model)، وبذلك يظل بإمكان الحساب الواحد خدمة نموذجين مختلفين في الوقت ذاته. عندما تكون جميع الحسابات المؤهلة محجوزة بالفعل لذلك النموذج، يعيد الطلب خطأ 503 POOL_BUSY مهيكلاً مع Retry-After محدد بدلاً من التراكم على حساب مشغول. معطل افتراضياً: يظل اختيار الحساب كما كان في السابق تماماً، ولا يتم إجراء أي حجز."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "استشارة الحصص العائلية المضادة للجاذبية",
+        "description": "قم بتقييد الاستبعاد التلقائي لحساب Antigravity بحصة النموذج المطلوب. تصبح الجلسات العائلية والإجماليات الأسبوعية استشارية، ولا تزال الردود الأولية البالغ عددها 429 تؤدي إلى حدوث فترات تباطؤ. إيقاف بشكل افتراضي. عند التعطيل، يمكن لنافذة العائلة المنهكة استبعاد الحساب."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "التشذيب التلقائي لخطوات Combo القديمة",
         "description": "بعد نجاح مزامنة النماذج مع كتالوج مباشر ومعتمد، تتم إزالة خطوات combo المرتبطة بنماذج لم يعد الكتالوج يدرجها، مع إنشاء إدخال تدقيق واحد لكل خطوة محذوفة. لا يتم التشذيب أبداً عند فشل المزامنة، أو تدهورها، أو عند اقتصارها على النماذج المجانية فقط، ولا يتم إفراغ الـ combo أبداً. معطل افتراضياً: يتم فقط تمييز الخطوات القديمة بعلامة."
@@ -15790,6 +16041,10 @@
         "label": "تحسينات مرايا الكتالوج",
         "description": "تحسين مرايا استكشاف claude/ ومرايا functional-gateway على /v1/models. معطل افتراضيًا: تتصرف كلتا مرحلتي المرآة تمامًا كما في السابق. مفعّل: تغطي مرايا استكشاف claude/ أيضًا متغيرات reasoning-effort المدرجة (-low/-medium/-high/-xhigh)، وتتخطى معرّفات auto/* المضمنة التي يتعذر على مسار الطلب إنشاؤها، وتتخطى أي اسم مستعار مدرج بالفعل؛ وتتخطى مرايا functional-gateway التوليفات ومعرّفات OmniRoute المركبة (claude/، وno-think/)، وتأخذ المالك من owned_by، ولا تستخدم المالك أبدًا كبوابة خاصة به، وتتخطى البوابات المعطلة في blockedProviders والنماذج الخارجة عن الكتالوج المباشر المعتمد للبوابة."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 التفكير التكيفي القسري",
+        "description": "بالنسبة لطلبات MiniMax-M3.1-Flash، قم بفرض التفكير التكيفي فقط للنموذج: قم بإسقاط التفكير. اكتب \"معطل\" بحيث يتم تطبيق الإعداد الافتراضي التكيفي للنموذج، وأعد كتابة \"ممكّن\" إلى \"متكيف\"، وقم بإسقاط رموز الميزانية ورموز الحد الأقصى من التفكير، وارفع جهد الاستدلال إلى لا شيء، أو إيقافه أو الحد الأدنى إلى منخفض. يقوم الطلب بعد ذلك بإنتاج المنطق حتى عندما لا يطلب العميل أي شيء، مما يضيف رموز الإخراج وزمن الوصول والتكلفة. معطل افتراضيًا: يصل الطلب إلى MiniMax من خلال التفكير والجهد الذي أرسله العميل (لا يزال Ultra مقيدًا بالحد الأقصى في كلتا الحالتين)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "صحة البروكسي: الرفض يعيد تعيين سلسلة الفشل المتتالي",
         "description": "في فحص صحة البروكسي، اسمح لعملية الفحص التي رفضها الهدف (401/403/429: قام البروكسي بالتمرير، ورفضت الوجهة عنوان IP الصادر هذا) بإعادة تعيين سلسلة الفشل المتتالي للبروكسي، تماماً كالفحص الناجح. معطّل افتراضياً: يظل الرفض محايداً ويُبقي على السلسلة (#10654). وتظل أخطاء 5xx غير حاسمة في الحالتين، ولا يؤدي الرفض أبداً إلى إزالة البروكسي أو تعطيله أو إعادة تفعيله."
@@ -15821,6 +16076,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "الاكتمال التلقائي: بوابة النقل بدون مفتاح",
         "description": "منع مزودي الخدمة بدون مصادقة (no-auth) الذين يتطلب نقلهم متصفحاً محلياً (browserBacked) أو واجهة سطر أوامر مثبتة محلياً (isLocalCli) من دخول مجموعة المرشحين تلقائياً auto/*، حتى لا يؤدي تعليق أحدهم إلى تعطيل طلب تلقائي حتى انتهاء مهلة الهدف المحدد (#17036). معطّل افتراضياً: يظل كل مزوّد خدمة بدون مصادقة مع استدعاءات الأدوات المحاكية في المجموعة تماماً كما كان من قبل. تعمل استدعاءات '<alias>'/'<model>' المباشرة في كلتا الحالتين."
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "حافظ على عمليات تأمين المنبع وإعادة التعيين بعد النجاح",
+        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. إيقاف التشغيل افتراضيًا: يؤدي كل نجاح إلى مسح تأمين النموذج ووضع علامة على الحصة النسبية سليمة، كما كان من قبل."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "الردود: فشل المنعطفات التي تنتهي بسبب إحباط الإنهاء",
+        "description": "قم بإنهاء تدفق الاستجابات باستخدام Response.failed (502 upstream_aborted) عندما ينتهي المنعطف العلوي بسبب إنهاء الإجهاض مثل Gemini FINISH_REASON_UNSPECIFIED أو OTHER، بدلاً من Response.Completed بنص جزئي (#22154). يجوز للعميل إعادة محاولة تلك المنعطفات. معطل بشكل افتراضي: تستمر هذه المنعطفات في الانتهاء كما كانت من قبل."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "إصدارات إعادة تعيين خادم التطبيقات Codex فترة التهدئة",
+        "description": "اسمح لاسترداد إعادة تعيين رصيد Codex App Server المؤكد بمسح فترة التباطؤ لحصة Codex المحلية للاتصال وقفل نموذج عائلة الحصص الخاص به مبكرًا، بمجرد أن تشير قراءة جديدة من نفس البرنامج الخفي والحساب إلى السماح بالاستخدام العادي مرة أخرى. متوقف: لا يزال عرض الاستخدام والاسترداد يعملان، وتنتهي فترة التهدئة من تلقاء نفسها."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "أداة ربط صارمة لـ Gemini Web",
+        "description": "اقبل استدعاء أداة Gemini Web فقط كغلاف أداة على السطر الخاص بها، خارج كتل التعليمات البرمجية، التي تحمل رابط الدورة الحالية، وتسمية الأداة المطلوبة، ومع الوسائط التي تمرر مخطط JSON المعلن للأداة. يتم إرجاع أي شيء آخر كنص عادي. إيقاف: يتم استخدام محلل استدعاء الأداة السابق. يتم تطبيق معرف المكالمة والإصلاحات النصية في كلتا الحالتين."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: قطع الردود الفاشلة قبل الإطار النهائي",
+        "description": "تعامل مع رد SYNTX الذي ينتهي قبل إطار use_final أو [DONE] كقراءة أولية فاشلة: يجيب طلب غير دفق على 502 وأخطاء طلب دفق، لذلك يمكن إعادة محاولة الاتصال المسقط أو الانتقال إلى هدف التحرير والسرد التالي (#22162). معطل افتراضيًا: يتم إرجاع الرد المقطوع كإجابة نهائية، كما كان من قبل."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "استعادة ملخص المنطق النهائي",
+        "description": "دفق ملخصات الاستدلال التي تظهر لأول مرة في الاستجابة الطرفية. لقطة مكتملة لتدفق استجابات OpenAI ، وعلى عملاء تنسيق Claude يحتفظون بالاستدلال الذي يصل بينما تكون استدعاءات الأداة مفتوحة حتى يتم إغلاق كتل الأدوات هذه. يتم إيقاف التشغيل افتراضيًا: لا يتم بث المنطق الذي يظهر فقط في Response.Completed، ويفكر عملاء Claude في دلتا التفكير عند وصولهم."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "رؤوس الحسابات الإنسانية على الرسائل غير المتدفقة",
+        "description": "Also forward the upstream anthropic-ratelimit-* and anthropic-organization-id headers on non-streaming /v1/messages responses, under the same per-key policy as streaming (forward, auto or strip). معطل افتراضيًا: لا تحمل الاستجابات غير المتدفقة أي رؤوس حساب إنساني أولي، كما كان من قبل."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "تحديث حصة API-Key ووراثة عتبة Kimi",
+        "description": "Refresh quota in the background for API-key connections whose provider reports quota, such as kimi-coding-apikey, instead of dropping them from the quota cache, and let kimi-coding-apikey inherit the kimi-coding per-window quota thresholds (its own thresholds win). معطل افتراضيًا: يتم تحديث اتصالات OAuth فقط ويستخدم kimi-coding-apikey الحدود الخاصة به فقط."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: إعادة عرض الاستدلال المضمن",
@@ -15857,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "تحديث خلفية كتالوج الصور AI Horde",
         "description": "قم بإدراج نماذج صور AI Horde من آخر لقطة ناجحة أثناء تحديث الكتالوج في الخلفية. نماذج صور AI Horde غائبة عن القائمة حتى ينجح التحديث الأول. إيقاف بشكل افتراضي."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "مكافحة الجاذبية CLI: اذهب crypto/tls HTTP/1.1 النقل",
+        "description": "قم بتوجيه الطلبات الصادرة لـ Antigravity CLI من خلال السيارة الجانبية Go HTTP/1.1 الاختيارية. يجب أن تكون السيارة الجانبية متاحة عند بدء التشغيل. يتم استخدام الجلب القياسي عندما تكون العربة الجانبية غير متاحة أو تكون إعادة المحاولة آمنة. إيقاف بشكل افتراضي."
       }
-    }
+    },
+    "envOnlyHint": "القراءة من بيئة النشر. لا يمكن للوحة القيادة تغييره."
   },
   "combo": {
     "sort": {
@@ -17089,7 +17381,9 @@
     "headersAfter": "الرؤوس بعد",
     "firstChunkAfter": "الكتلة الأولى بعد",
     "servedBy": "مقدم بواسطة",
-    "correlationId": "معرف التوافق"
+    "correlationId": "معرف التوافق",
+    "attemptNumber": "محاولة",
+    "attemptIssue": "{issue, select, served {خدم} abandoned {متروك} other {—}}"
   },
   "requestTimeline": {
     "title": "جدول زمني للطلب",

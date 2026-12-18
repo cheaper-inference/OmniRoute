@@ -21,7 +21,11 @@ import { getSyncedCapability } from "@/lib/modelsDevSync";
 import { ciTransportSupportsInput } from "@omniroute/open-sse/utils/ciTransportInput.ts";
 import { knownReasoningEffortTiers, MODELS_DEV_PROVIDER_MAP } from "@/lib/modelsDevSync/transform";
 import { isModelsDevEffortTiersEnabled } from "@/shared/utils/featureFlags";
-import { getModelContextOverride } from "@/lib/db/modelContextOverrides";
+import {
+  getModelContextOverride,
+  getModelContextOverrideRecord,
+  type ModelContextOverrideSource,
+} from "@/lib/db/modelContextOverrides";
 import {
   getModelCapabilityOverride,
   getReasoningEffortsOverride,
@@ -45,6 +49,7 @@ import {
   type ModelLimitSources,
 } from "@/lib/modelCapabilityLimits";
 import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSiblings";
+import { getObservedOutputCeiling } from "@omniroute/open-sse/config/observedOutputCeilings.ts";
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
@@ -306,6 +311,15 @@ function stripOwnProviderPrefix(provider: string, model: string | null): string 
     current = scopedModel;
   }
   return current;
+}
+
+/** Output ceiling measured on the live upstream for the resolved model (variant id first). */
+function observedOutputCeilingFor(resolved: {
+  provider: string | null;
+  model: string | null;
+  rawModel: string | null;
+}): number | null {
+  return getObservedOutputCeiling(resolved.provider, resolved.model ?? resolved.rawModel);
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -811,6 +825,23 @@ export function getResolvedModelContextOverride(
   return getContextOverride(resolveCapabilityInput(input), snapshot);
 }
 
+/**
+ * Where the override `getResolvedModelContextOverride` resolves for `input` came from:
+ * `manual` (operator-declared) or `auto:discovery` (written by the context-window
+ * reconciler), or null when none is set. Same lookup order: canonical id, then the exact
+ * raw alias.
+ */
+export function getResolvedModelContextOverrideSource(
+  input: CapabilityInput
+): ModelContextOverrideSource | null {
+  const resolved = resolveCapabilityInput(input);
+  const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
+  if (canonical) return canonical.source;
+  return resolved.rawModel && resolved.rawModel !== resolved.model
+    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    : null;
+}
+
 function getInputTokenCapabilityOverride(resolved: {
   provider: string | null;
   model: string | null;
@@ -957,6 +988,12 @@ export function getExplicitModelOutputCap(
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
 
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
+
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
     resolved.model,
@@ -1102,6 +1139,7 @@ export function getResolvedModelCapabilities(
     registryModel,
     spec,
     authoritativeContextWindow,
+    observedMaxOutputTokens: observedOutputCeilingFor(resolved),
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

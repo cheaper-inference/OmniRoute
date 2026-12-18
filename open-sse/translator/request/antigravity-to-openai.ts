@@ -1,12 +1,16 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
+import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -52,19 +56,18 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     if (config.topK !== undefined) {
       result.top_k = config.topK;
     }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
+    }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined && config.thinkingConfig) {
-      const budget = config.thinkingConfig.thinkingBudget || 0;
-      if (budget > 0) {
-        if (budget <= 2048) {
-          result.reasoning_effort = "low";
-        } else if (budget <= 16384) {
-          result.reasoning_effort = "medium";
-        } else {
-          result.reasoning_effort = "high";
-        }
-      }
+      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+      if (effort) result.reasoning_effort = effort;
     }
   }
 
@@ -85,7 +88,7 @@ export function antigravityToOpenAIRequest(model, body, stream) {
   // Convert contents to messages
   if (req.contents && Array.isArray(req.contents)) {
     const toolCallIds = createGeminiToolCallIdPairing(
-      () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      createStableGeminiCallIdFactory(req.contents)
     );
     for (const content of req.contents) {
       toolCallIds.beginContent(content);

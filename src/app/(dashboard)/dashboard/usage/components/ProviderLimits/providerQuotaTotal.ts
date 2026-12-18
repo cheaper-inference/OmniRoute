@@ -1,4 +1,5 @@
 import { filterQuotasByVisibility, type QuotaVisibilityMap } from "./utils";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 /**
  * One combined reading for a single provider. Callers pass accounts of that
@@ -233,7 +234,7 @@ export function withRawUnlimitedFlag<T extends ProviderQuotaRow>(
   });
 }
 
-type QuotaTotalConnection = { id: string; provider?: string | null };
+type QuotaTotalConnection = { id: string; provider?: string | null; isActive?: boolean | null };
 type QuotaTotalEntry = {
   quotas?: readonly ProviderQuotaRow[] | null;
   raw?: { quotas?: unknown } | null;
@@ -244,8 +245,10 @@ export function providerQuotaTotals(
   quotaData: Record<string, QuotaTotalEntry | undefined>,
   quotaVisibility?: QuotaVisibilityMap
 ): ProviderQuotaTotal[] {
+  // A deactivated account takes no traffic, so its quota is not capacity the provider can use (#22420).
+  const active = connections.filter((connection) => connection.isActive ?? true);
   return aggregateProviderQuotas(
-    connections.map((connection) => ({
+    active.map((connection) => ({
       quotas: filterQuotasByVisibility(
         { connectionId: connection.id, provider: connection.provider },
         withRawUnlimitedFlag(
@@ -265,8 +268,9 @@ export function providerQuotaTotalsByProvider(
 ): Map<string, ProviderQuotaTotal[]> {
   const grouped = new Map<string, QuotaTotalConnection[]>();
   for (const connection of connections) {
-    const provider = text(connection?.provider);
-    if (!provider) continue;
+    const rawProvider = text(connection?.provider);
+    if (!rawProvider) continue;
+    const provider = canonicalQuotaProviderGroup(rawProvider);
     const list = grouped.get(provider) ?? [];
     list.push(connection);
     grouped.set(provider, list);
