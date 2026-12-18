@@ -1,0 +1,1 @@
+- **fix(responses):** the Responses to Chat translation drops `context_management`, refuses a stored `prompt` with `unsupported_feature` instead of dropping it silently, accepts a custom tool in `allowed_tools`, and shows a short note for a file in a tool output instead of inlining its data. ([#23313](https://github.com/cheaper-inference/OmniRoute/pull/23313))
