@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -2065,39 +2066,13 @@ async function prepareCatalogBuild(
   ];
   for (const decisionModel of getAllSystemOneModels()) {
     await maybeYieldCatalogBuild();
-    const { id, provider } = decisionModel;
-    const model = getSpecialtyModelRelativeId(id, provider);
+    const { provider } = decisionModel;
+    const model = getSpecialtyModelRelativeId(decisionModel.id, provider);
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
     if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
     if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
 
-    const fields = {
-      type: "decisions",
-      api_format: "systemone",
-      supported_endpoints: ["decisions"],
-      context_length: decisionModel.contextLength,
-      max_input_tokens: decisionModel.maxInputTokens,
-      max_output_tokens: decisionModel.maxOutputTokens,
-      input_modalities: decisionModel.supportsVision ? ["text", "image"] : ["text"],
-      output_modalities: ["text"],
-    };
-    // Live discovery can emit both short and canonical provider prefixes.
-    const existing = models.filter(
-      (row) => row?.id === id || (row?.owned_by === provider && row?.root === model)
-    );
-    if (existing.length > 0) {
-      for (const row of existing) Object.assign(row, fields);
-      continue;
-    }
-    models.push({
-      id,
-      object: "model",
-      created: timestamp,
-      owned_by: provider,
-      root: model,
-      name: decisionModel.name,
-      ...fields,
-    });
+    upsertDecisionCatalogModel(models, decisionModel, model, timestamp);
   }
 
   for (const { provider, id: model, name } of nativeDecisionsModels) {
