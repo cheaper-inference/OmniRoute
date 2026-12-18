@@ -17,6 +17,7 @@ export function geminiToOpenAIRequest(model, body, stream) {
     max_tokens?: number;
     temperature?: number;
     top_p?: number;
+    stop?: string[];
     tools?: Array<Record<string, unknown>>;
   } = {
     model: model,
@@ -36,6 +37,13 @@ export function geminiToOpenAIRequest(model, body, stream) {
     }
     if (config.topP !== undefined) {
       result.top_p = config.topP;
+    }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
     }
   }
 
@@ -126,7 +134,7 @@ function splitCoLocatedFunctionResponses(contents) {
  * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
  * role-less multi-turn text.
  */
-function geminiTurnRole(content): "user" | "assistant" {
+export function geminiTurnRole(content): "user" | "assistant" {
   const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
   if (role === "user" || role === "function" || role === "tool") return "user";
   if (role) return "assistant";

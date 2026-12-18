@@ -95,7 +95,7 @@ test('mode "noop" when plaintext relayAuth already present', async () => {
   assert.deepEqual(body, { repaired: false, mode: "noop" });
 });
 
-test('mode "recovered" re-derives plaintext from the encrypted blob', async () => {
+test('mode "noop" preserves the readable encrypted blob', async () => {
   const enc = encrypt("recoverable-token");
   const id = await createRelay(JSON.stringify({ relayAuthEnc: enc }));
   const res = await repairRelayRoute.POST(
@@ -106,11 +106,13 @@ test('mode "recovered" re-derives plaintext from the encrypted blob', async () =
   );
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.deepEqual(body, { repaired: true, mode: "recovered" });
+  assert.deepEqual(body, { repaired: false, mode: "noop" });
 
   const updated = await proxiesDb.getProxyById(id, { includeSecrets: true });
   const parsed = JSON.parse(updated?.notes ?? "{}");
-  assert.equal(parsed.relayAuth, "recoverable-token");
+  assert.equal(parsed.relayAuth, undefined);
+  assert.equal(parsed.relayAuthEnc, enc);
+  assert.equal(proxiesDb.extractRelayAuth(updated?.notes), "recoverable-token");
 });
 
 test('mode "redeploy" (409) when no recoverable auth exists', async () => {

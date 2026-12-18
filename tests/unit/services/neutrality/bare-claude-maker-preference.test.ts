@@ -1,4 +1,5 @@
-// Check that the bare Claude dotted-id fallback treats a sponsor peer like any other peer.
+// Check that a bare Claude id stays on Anthropic (or resolves neutrally) regardless of
+// whether a peer is a sponsor provider.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,7 +25,8 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-const DOTTED = ["claude-sonnet-4.6", "claude-opus-4.6"];
+const DOTTED = ["claude-sonnet-5.5"];
+const DASHED = ["claude-sonnet-5-5"];
 // zenmux serves the dotted Claude ids only through a synced catalog, like any non-sponsor peer.
 const NON_SPONSOR_PEER = "zenmux";
 
@@ -37,10 +39,11 @@ async function connect(provider: string) {
     isActive: true,
     testStatus: "active",
   })) as { id: string };
+  const syncedIds = provider === "anthropic" ? DASHED : DOTTED;
   await modelsDb.replaceSyncedAvailableModelsForConnection(
     provider,
     connection.id,
-    DOTTED.map((id) => ({ id, name: id, source: "imported" }))
+    syncedIds.map((id) => ({ id, name: id, source: "imported" }))
   );
 }
 
@@ -49,7 +52,7 @@ async function resolveWith(providers: string[]) {
     await deletion.deleteProviderConnectionsByProvider(provider);
   }
   for (const provider of providers) await connect(provider);
-  const info = (await getModelInfoCore("claude-sonnet-4-6", null)) as Record<string, unknown>;
+  const info = (await getModelInfoCore("claude-sonnet-5-5", null)) as Record<string, unknown>;
   return { provider: info.provider, model: info.model, errorType: info.errorType };
 }
 
@@ -59,7 +62,7 @@ test("Anthropic keeps a bare Claude id whether its peer is the sponsor or not", 
   assert.deepEqual(withSponsor, withPeer);
   assert.deepEqual(withSponsor, {
     provider: "anthropic",
-    model: "claude-sonnet-4.6",
+    model: "claude-sonnet-5-5",
     errorType: undefined,
   });
 });

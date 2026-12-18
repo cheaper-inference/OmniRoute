@@ -7,8 +7,14 @@
  *
  * @module lib/db/cleanup/usagePurge
  */
+import { rmdirSync } from "node:fs";
 import { getDbInstance } from "../core";
-import { cleanupEmptyCallLogDirs, deleteCallArtifact } from "@/lib/usage/callLogArtifacts";
+import {
+  cleanupEmptyCallLogDirs,
+  deleteCallArtifact,
+  getCallLogsDir,
+  listCallLogArtifactFiles,
+} from "@/lib/usage/callLogArtifacts";
 import { recordUsagePurgedBefore } from "@/lib/usage/usagePurgedBefore";
 
 export type DeleteByPeriodTarget = {
@@ -55,6 +61,34 @@ export function deleteFromTableBefore(target: DeleteByPeriodTarget, cutoffIso: s
     .run(cutoffValue(target, cutoffIso)).changes;
 }
 
+export async function deleteAllFromTableInBatches(
+  table: string,
+  options: { batchSize?: number; progress?: DeleteProgress } = {}
+): Promise<number> {
+  const batchSize = options.batchSize ?? DELETE_BATCH_SIZE;
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new RangeError(`batchSize must be a positive integer, got ${batchSize}`);
+  }
+  if (!tableExists(table)) return 0;
+
+  const statement = getDbInstance().prepare(
+    `DELETE FROM ${table}
+     WHERE rowid IN (
+       SELECT rowid FROM ${table}
+       LIMIT ?
+     )`
+  );
+  let deleted = 0;
+
+  while (true) {
+    const batch = statement.run(batchSize).changes;
+    deleted += batch;
+    if (options.progress) options.progress.deleted += batch;
+    if (batch < batchSize) return deleted;
+    await yieldToEventLoop();
+  }
+}
+
 /**
  * Running total for the batched deletes below. A statement can fail after
  * earlier ones committed; the caller reads `deleted` to report what is
@@ -64,6 +98,37 @@ export type DeleteProgress = { deleted: number };
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+export async function deleteWhereInBatches(
+  table: string,
+  whereClause: string,
+  params: unknown[],
+  options: { batchSize?: number; progress?: DeleteProgress } = {}
+): Promise<number> {
+  const batchSize = options.batchSize ?? DELETE_BATCH_SIZE;
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new RangeError(`batchSize must be a positive integer, got ${batchSize}`);
+  }
+  if (!tableExists(table)) return 0;
+
+  const statement = getDbInstance().prepare(
+    `DELETE FROM ${table}
+     WHERE rowid IN (
+       SELECT rowid FROM ${table}
+       WHERE ${whereClause}
+       LIMIT ?
+     )`
+  );
+  let deleted = 0;
+
+  while (true) {
+    const batch = statement.run(...params, batchSize).changes;
+    deleted += batch;
+    if (options.progress) options.progress.deleted += batch;
+    if (batch < batchSize) return deleted;
+    await yieldToEventLoop();
+  }
 }
 
 export async function deleteFromTableBeforeInBatches(
@@ -213,5 +278,29 @@ export function deleteCallLogArtifacts(relativePaths: string[]): {
   }
 
   cleanupEmptyCallLogDirs();
+  return result;
+}
+
+/** Remove orphaned files without touching artifacts referenced by surviving rows. */
+export function deleteUnreferencedCallLogArtifacts() {
+  const rows = tableExists("call_logs")
+    ? (getDbInstance()
+        .prepare("SELECT artifact_relpath FROM call_logs WHERE artifact_relpath IS NOT NULL")
+        .all() as Array<{ artifact_relpath: string }>)
+    : [];
+  const surviving = new Set(rows.map((row) => row.artifact_relpath));
+  const orphaned = listCallLogArtifactFiles()
+    .map((file) => file.relativePath)
+    .filter((relPath) => !surviving.has(relPath));
+  const result = deleteCallLogArtifacts(orphaned);
+  const logsDir = getCallLogsDir();
+  if (logsDir) {
+    try {
+      rmdirSync(logsDir); // Never remove a nonempty directory, even if a writer just recreated a file.
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTEMPTY" && code !== "EEXIST") result.errors++;
+    }
+  }
   return result;
 }

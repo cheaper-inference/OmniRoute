@@ -1,0 +1,1 @@
+- **feat(providers):** add BharatCode (bharatcode.ai) as an OpenAI-compatible API-key gateway provider (`bc_live_` Bearer keys) with `glm-5.3-flash` (262144 ctx) and `deepseek-v4.1-flash` (1000000 ctx) seeded and live discovery via `GET /api/model/v1/models`.

@@ -248,8 +248,18 @@ test("Next still reads NEXT_MANUAL_SIG_HANDLE synchronously in its listening han
     MOVED
   );
   const awaits = (s: string) => (s.match(/\bawait\b/g) ?? []).length;
+  const beforeStartLogGuard = src.indexOf("if (serverOptions.beforeStartLog)", listening);
+  const optionalBeforeStartLogAwait = src.indexOf("await serverOptions.beforeStartLog", listening);
+  assert.ok(
+    beforeStartLogGuard > listening && beforeStartLogGuard < optionalBeforeStartLogAwait,
+    MOVED
+  );
+  assert.ok(optionalBeforeStartLogAwait > listening && optionalBeforeStartLogAwait < check, MOVED);
+  const withoutOptionalBeforeStartLog = (s: string) =>
+    s.replace("await serverOptions.beforeStartLog", "");
   assert.equal(
-    awaits(src.slice(listening, cleanupDef)) + awaits(src.slice(afterCleanupDef, check)),
+    awaits(withoutOptionalBeforeStartLog(src.slice(listening, cleanupDef))) +
+      awaits(src.slice(afterCleanupDef, check)),
     1,
     MOVED
   );

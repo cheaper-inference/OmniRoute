@@ -2435,6 +2435,8 @@
     "inputTokens": "输入 Token",
     "outputTokens": "输出 Token",
     "estCost": "预估成本",
+    "costSplit": "报告的{reported} · 估计的{estimated}",
+    "costSplitUnverified": "报告的{reported} · 估计的{estimated} · 未经验证的{unknown}",
     "infraTitle": "基础设施",
     "usedInPeriodTitle": "这一时期使用的",
     "usedInPeriodHint": "在选定时间段内至少处理过一个请求的帐户、提供者、 API密钥和模型。没有流量的连接和密钥不计算在内。",
@@ -3185,6 +3187,7 @@
     "videoDescription": "通过 ComfyUI 或 SD WebUI 使用 AnimateDiff、Stable Video Diffusion 创建视频。",
     "musicDescription": "通过 ComfyUI 使用 Stable Audio Open 或 MusicGen 生成音乐。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "向量嵌入",
       "image": "图像",
       "imageToText": "图像转文字",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "结果将并排显示，包含延迟、成本和 URL 重合度"
   },
   "cliTools": {
+    "ompRoleDefault": "默认",
+    "ompRoleDefaultDesc": "每次 OMP 聊天和代理回合的主要模型",
+    "ompRoleSmol": "快速（smol）",
+    "ompRoleSmolDesc": "快速工作：声波子代理、预走、技能描述；提交回退",
+    "ompRoleSlow": "思考（慢）",
+    "ompRoleSlowDesc": "深度推理模型（omp --slow / --model慢）",
+    "ompRolePlan": "建筑师（计划）",
+    "ompRolePlanDesc": "规划和架构（omp --plan / 规划模式）",
+    "ompRoleVision": "想象",
+    "ompRoleVisionDesc": "当活动模型为纯文本时描述附加图像",
+    "ompRoleTask": "子任务（任务）",
+    "ompRoleTaskDesc": "由任务工具生成的通用子代理",
+    "ompRoleAdvisor": "顾问",
+    "ompRoleAdvisorDesc": "Advisor 运行时会检查每个回合并注入注释",
+    "ompRoleCommit": "犯罪",
+    "ompRoleCommitDesc": "omp 提交消息生成（回退到 smol）",
+    "ompRoleTiny": "微小的",
+    "ompRoleTinyDesc": "会议标题和背景分类（回退到提交，然后是 smol）",
+    "ompRoleMemory": "记忆",
+    "ompRoleMemoryDesc": "后台内存任务（omp内存角色）",
+    "ompUnset": "未设置（omp 后备）",
+    "ompOnDisk": "在磁盘上",
+    "ompPending": "待办的",
+    "ompVerified": "在磁盘上验证",
+    "ompApply": "申请Oh My Pi",
+    "ompConfirmApply": "将{count}角色变更写入{path}？保留带时间戳的备份。",
+    "ompSavedVerified": "保存到{path}并在磁盘上验证（{count}角色已更改）。新的 omp 会话使用新模型。",
+    "ompSavedUnverified": "保存到{path}，但回读与—检查文件不匹配。",
+    "ompRolesWillUpdate": "{count}角色将更新",
+    "ompNoModels": "没有可用的OmniRoute模型可供选择。首先连接提供者。",
+    "ompNotInstalled": "噢，我的 Pi 配置在{path}上找不到。",
+    "ompSaveDescription": "将全路由提供者写入~/。omp/agent/models.yml和~/ 中仅 OmniRoute 拥有的modelRoles值。omp/agent/config.yml （保留带时间戳的备份；不可解析的文件永远不会被覆盖）。指向其他提供者的角色保持不变。项目自己的.omp/config.yml仍然会覆盖该项目内的这些。",
     "title": "CLI 工具",
     "classifierCompatTitle": "自动权限分类器兼容性",
     "classifierCompatDescription": "使用合成的允许响应短路 Claude Code 的 <code>--permission-mode auto</code> 安全分类器，避免回退路由故障关闭。默认关闭。",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "已复制",
     "ccOnboardingKeyPlaceholder": "'<你的 OmniRoute API 密钥>'",
     "ccOnboardingWindowNote": "Claude Code 对所有不认识的模型 ID 都假设 200K 上下文窗口。如果模型的实际窗口不同，请在下方添加 CLAUDE_CODE_AUTO_COMPACT_WINDOW，这样自动压缩就不会过早触发。",
+    "ccOnboardingWindowLabel": "自动压缩窗口（令牌，可选）",
+    "ccOnboardingWindowInvalid": "输入 0 以上的整数，或将该字段留空。",
     "failedSave": "保存失败",
     "profileSyncTitle": "CLI 配置文件自动同步",
     "profileSyncDescription": "在提供者模型同步后，自动从实时目录重新生成 CLI 工具配置文件。默认关闭 — 仅写入配置文件；绝不会更改活动/默认配置。",
@@ -3651,6 +3688,7 @@
       "hermes": "当您需要轻量级终端原生 AI 助手来处理快速任务时使用。",
       "hermes-agent": "需要使用 Hermes Agent (by Nousresearch) 时使用,默认、委派、视觉与辅助模型均通过 OmniRoute 路由。",
       "whycodes": "需要将 WhyCodes 作为通用自主 CLI 智能体(TUI、命名智能体、记忆、swarm)并指向 OmniRoute 时使用。",
+      "mistral-vibe": "当您希望Mistral Vibe CLI (`vibe` / `vibe-acp`) 通过OmniRoute的本地端点路由时使用。",
       "custom": "用于自定义工具实现或通用 OpenAI 兼容配置。"
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck 多智能体编排器",
       "5dive": "5dive — 自托管的编码智能体集群；一个认证配置即可将全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 智能体,使用兼容 OpenAI 的 Base URL",
+      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 编码代理—通过~/ 定制提供程序。vibe/config.toml",
       "zed": "Zed 代码编辑器 — 通过 OpenAI 兼容提供者使用内置智能体"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x：使用自己的命令设置提供程序",
+            "desc": "Cline CLI 3.x 将其提供程序保留在data/settings/providers.json中（默认情况下位于~/.cline 下）。在启动时，它仅针对providers.json尚无的提供程序导入较旧的globalState.json和secrets.json ，因此上述设置可能不会更改它使用的提供程序。要在Cline自己的文件中设置提供程序，请运行此命令一次。将OMNIROUTE_API_KEY设置为您的OmniRoute API密钥，并将MODEL_ID替换为OmniRoute中的模型 ID。"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "使用该功能需要 Cursor Pro 账户。",
@@ -3772,6 +3819,36 @@
           "1": "将基础 URL 设置为您的 OmniRoute 端点。"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "安装 Oh My Pi",
+            "desc": "通过curl安装：curl -fsSL https://omp.sh/install | sh（或通过bun安装：bun install -g @oh-my-pi/pi-coding-agent）"
+          },
+          "2": {
+            "title": "API密钥"
+          },
+          "3": {
+            "title": "配置OmniRoute",
+            "desc": "运行：omniroute setup-omp —将omniroute 提供程序写入~/。omp/agent/models.yml和模型角色转换为~/。omp/agent/config.yml."
+          },
+          "4": {
+            "title": "选择型号"
+          },
+          "5": {
+            "title": "验证设置",
+            "desc": "列出从OmniRoute发现的 Oh My Pi 型号：omp modelsomniroute"
+          },
+          "6": {
+            "title": "跑步"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi 从~/ 读取自定义 OpenAI 兼容提供程序。omp/agent/models.yml. OmniRoute将自己添加为具有自动发现功能的提供者—模型自动出现在 omp 的 /model 菜单中。",
+          "1": "配置路径： ~/.omp/agent/models.yml （提供者）和~/。omp/agent/config.yml （模型角色）。",
+          "2": "omp 的 /model 选择器一对一地镜像OmniRoute的 /v1/models （包括组合和image/free-tier目录）。使用`omp models find PATTERN`缩小范围或使用`omniroute setup-omp --role ROLE=MODEL_ID`固定角色。"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro 需要 Amazon 账户。"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "安装粉碎",
+            "desc": "brew install charmbracelet/tap/crush或 npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API密钥",
+            "desc": "将密钥导出为OMNIROUTE_API_KEY。提供者块将其称为$OMNIROUTE_API_KEY，因此密钥不在crush.json之外。"
+          },
+          "3": {
+            "title": "基地URL",
+            "desc": "openai-compat 提供者将此URL与 /v1 一起使用。"
+          },
+          "4": {
+            "title": "写提供者",
+            "desc": "运行omniroute setup-crush。它将一个名为omniroute 的openai-compat 提供程序添加到~/。config/crush/crush.json并保留文件的其余部分。然后开始crush并选择一个OmniRoute模型。"
+          }
+        },
+        "notes": {
+          "0": "anthropic（或消息）类型的 Crush 提供程序将 /v1/messages 附加到其 base_url，因此为其提供不带 /v1 的OmniRoute根URL 。以 /v1 结尾的 base_url 会发出 Crush 请求 /v1/v1/messages， OmniRoute也提供服务。 setup-crush 编写的 openai-compat 提供程序保留 /v1。"
         }
       },
       "windsurf": {
@@ -3971,6 +4071,8 @@
     "useDefaultKey": "使用 OmniRoute 默认密钥",
     "mainModelAria": "主模型",
     "manualConfigTitle": "Grok Build 手动配置",
+    "mistralVibeInstallHint": "直接应用需要此计算机上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手动配置保持可用。",
+    "mistralVibeManualConfigTitle": "Mistral Vibe 手动配置",
     "removeMapping": "移除映射"
   },
   "modelCatalog": {
@@ -5651,7 +5753,11 @@
       "cleanupSuccess": "已移除 {count} 个数据点",
       "cleanupFailed": "清理失败",
       "hostLabel": "主机",
-      "collectionLabel": "集合"
+      "collectionLabel": "集合",
+      "searchTestRequired": "在启用之前运行成功的搜索测试。它验证嵌入模型和集合维度。",
+      "collectionCompatible": "集合与<strong>{vectorSize}</strong>-dimension向量兼容。配置的模型必须产生相同的尺寸。",
+      "collectionVectorName": "矢量名称： {vectorName}。",
+      "collectionMissing": "该集合尚不存在。它将在第一次写入时使用经过验证的模型创建。"
     },
     "rerank": {
       "enableLabel": "启用重新排序",
@@ -6577,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# 个模型已不再由提供者列出} other {# 个模型已不再由提供者列出}}",
     "noNewModelsToImport": "没有新模型可导入 — 所有模型已在注册表或自定义模型列表中",
     "localCatalogFallbackStatus": "无法获取提供者的模型列表，正在显示内置目录",
+    "liveCatalogMissing": "不在实时目录中",
+    "liveCatalogMissingHint": "提供者的实时模型列表不再包含该模型，因此对其的请求将被拒绝。",
     "discoveryDegradedStatus": "模型发现失败 {time}",
     "skippingExistingModels": "跳过 {count} 个已有模型",
     "autoSync": "自动同步",
@@ -6778,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "自定义模型",
     "customModelsHint": "添加默认列表中没有的模型 ID，这些模型也能参与路由。",
+    "discoveredModel": "发现",
+    "discoveredModelHint": "从提供者的型号列表中导入，而不是由您输入",
     "normalizeToolCallIdLabel": "将工具调用 ID 规范为 9 位（如 Mistral）",
     "preserveDeveloperRoleLabel": "保留 Responses 的 developer 角色（不映射为 system）",
     "compatAdjustmentsTitle": "兼容性",
@@ -6962,6 +7072,42 @@
     "exportClaudeAuthFile": "导出授权",
     "importClaudeAuth": "导入授权",
     "importAgyAuth": "导入授权",
+    "importMistralVibeAuth": "导入授权",
+    "mistralVibeSectionTitle": "Mistral Vibe 传输和运行时",
+    "mistralVibePlanBadge": "计划： {planType}",
+    "mistralVibeTransportLabel": "运输方式",
+    "mistralVibeTransportAcp": "ACP安全带（推荐 vibe-acp — ）",
+    "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "运行Mistral的官方 vibe-acp stdio 工具，因此请求将计入您的 Vibe 订阅预算。",
+    "mistralVibeTransportHintHttp": "向 api.mistral.ai 发送直接 /v1/chat/completions 请求（除非启用 Vibe 归因，否则根据 api_budget 计费）。",
+    "mistralVibeRuntimeReady": "vivi-acp 就绪 ({command})",
+    "mistralVibeRuntimeMissing": "在PATH或默认安装路径上未检测到 vivi-acp 二进制文件。安装 Mistra-vibe，或在服务器上将VIBE_ACP_BIN设置为其他位置。",
+    "mistralVibeAcpBinaryLabel": "ACP二进制覆盖",
+    "mistralVibeAcpBinaryPlaceholder": "vivi-acp（自动检测）",
+    "mistralVibeHomeLabel": "VIBE_HOME覆盖",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "标记metadata.call_source = vivi_code（选择加入）",
+    "mistralVibeCallSourceHint": "仅当MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED开启且 whoami 报告 plan_type =聊天时适用于HTTP模式。",
+    "mistralVibeCallSourceFlagOffNotice": "当前在此OmniRoute实例上禁用全局功能标志MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ，因此HTTP call_source 标记将保持关闭状态。",
+    "mistralVibeImportTitle": "导入Mistral Vibe Auth",
+    "mistralVibeImportDescription": "从<envPath>$VIBE_HOME/.env</envPath>导入您的Mistral Vibe CLI密钥或从 console.mistral.ai 粘贴 Vibe API密钥。",
+    "mistralVibeTabAutoDetect": "一键本地CLI",
+    "mistralVibeTabUpload": "上传.env",
+    "mistralVibeTabPaste": "粘贴密钥/.env",
+    "mistralVibeLocalEnvFound": "在{envPath}中找到MISTRAL_API_KEY 。",
+    "mistralVibeLocalEnvMissing": "在{envPath}处未找到MISTRAL_API_KEY 。",
+    "mistralVibeAutoImportButton": "从本地CLI导入",
+    "mistralVibeAutoImportFailed": "无法自动导入Mistral Vibe 凭证",
+    "mistralVibeAutoImportSuccess": "从本地CLI导入的Mistral Vibe 凭证",
+    "mistralVibeUploadLabel": "上传.env文件",
+    "mistralVibePasteLabel": "粘贴MISTRAL_API_KEY或 .env 内容",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=...或原始密钥",
+    "mistralVibeInvalidInput": "找不到有效的MISTRAL_API_KEY值。",
+    "mistralVibeValidKeyDetected": "检测到有效的Mistral Vibe 密钥。",
+    "mistralVibeImportFailed": "无法导入Mistral Vibe 密钥",
+    "mistralVibeImportSuccess": "Mistral Vibe 连接已成功导入",
+    "mistralVibeSaving": "保存…",
+    "mistralVibeSaveConnection": "保存连接",
     "agyImportTitle": "连接Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "一键本地CLI",
     "agyImportTabSingle": "文件/粘贴令牌",
@@ -7620,6 +7766,9 @@
       "ant-ling": "在 Ant Ling API 控制台 (https://chat.ant-ling.com/open) 注册并创建 API 密钥，然后粘贴到这里。OmniRoute 将聊天流量路由到 https://api.ant-ling.com/v1/chat/completions；该提供者兼容 OpenAI 并暴露了 Anthropic 兼容接口。",
       "api-airforce": "从 https://panel.api.airforce 获取您的 API 密钥 — 兼容 OpenAI 的端点位于 https://api.airforce/v1",
       "arcee-ai": "在 arcee.ai 获取 API 密钥",
+      "ashna": "在https://app.ashna.ai （账户→ API）处创建API密钥，然后将其粘贴到此处。 OmniRoute将聊天流量路由到https://api.ashna.ai/v1/api/chat/completions;主机也讲人性消息和OpenAI响应，并且从上游发现实时 /models 目录 (~ 88 ids)。",
+      "gapgpt": "在https://gapgpt.app （波斯语店面；几分钟内获得密钥）购买API密钥，然后将其粘贴到此处。 OmniRoute将聊天流量路由到https://api.gapgpt.app/v1/chat/completions; ， ~ 129-id 实时目录是从上游发现的。伊朗托管的中继—可从伊朗使用，但直接OpenAI/Anthropic访问被阻止。",
+      "hooshyar": "伊朗托管的 OpenAI 兼容网关。密钥由服务运营商颁发（在撰写本文时没有记录公共自助服务注册），并且颁发的令牌会过期，因此当调用返回 402 时需要更新。 OmniRoute将聊天流量路由到https://wqai.morvism.ir/v1/chat/completions;从上游发现 10-id 实时目录。",
       "azure-ai": "Foundry 使用 OpenAI v1 接口，并将部署名称作为模型。OmniRoute 会将根资源 URL 规范化为 v1 chat 和 /models 端点。",
       "azure-openai": "使用您的 Azure OpenAI API 密钥。Base URL 应为您的资源端点，例如 https://my-resource.openai.azure.com。",
       "bai": "b.ai 兼容 OpenAI 的 LLM 网关（与 TheB.AI 不同）的 Bearer API 密钥。在 https://docs.b.ai 创建密钥，然后使用 https://api.b.ai/v1 作为兼容 OpenAI 的 base URL。",
@@ -7807,6 +7956,7 @@
       "codex": "使用现有的 OAuth 流程连接 OpenAI Codex。",
       "qwen": "使用现有的 OAuth 流程连接 Qwen Code。",
       "github-models": "在 github.com/settings/tokens 创建具有 'models: read' 作用域的 GitHub PAT",
+      "mistral-vibe": "通过浏览器PKCE登录连接Mistral Vibe CLI ，导入你本地的~/。vibe/.env键，或粘贴 Vibe API键。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} 接受供应商本机模型 ID。从 /models 导入或添加用于路由的自定义 ID。",
@@ -8057,7 +8207,21 @@
     "customJsonFieldInvalidJson": "字段 {name} 必须包含有效的 JSON。",
     "customJsonTemplateInvalidJson": "请求模板必须是有效的 JSON。",
     "customJsonConfigInvalid": "自定义 JSON 配置无效：{detail}",
-    "customJsonFieldsModeUnavailable": "此模板未发送默认的 model 和 messages 字段，请继续以完整 JSON 编辑。"
+    "customJsonFieldsModeUnavailable": "此模板未发送默认的 model 和 messages 字段，请继续以完整 JSON 编辑。",
+    "rosebudPanel": {
+      "title": "玫瑰花蕾订阅",
+      "description": "每个帐户授权一次。创建图像、声音或视频会花费该帐户现有的 Rosebud 积分。",
+      "connect": "连接玫瑰花蕾帐户",
+      "approve": "在 Rosebud 上批准",
+      "checkAccount": "检查授权和信用",
+      "reauthorize": "重新授权",
+      "refreshModels": "刷新模型",
+      "defaultAccountName": "玫瑰花蕾帐户",
+      "balanceUnavailable": "不可用",
+      "accountStatus": "{status}: {account} — {balance}积分",
+      "modelsDiscovered": "{count}模型被发现。价格以玫瑰花蕾积分表示。",
+      "requestFailed": "无法完成此请求。 Rosebud 授权在OmniRoute服务器上运行，需要本地或LAN访问。"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8742,7 @@
     "vercelRelayTokenHint": "令牌仅在部署期间使用——从不存储。",
     "denoRelayTokenRequired": "Deno Deploy 令牌为必填项",
     "denoRelayOrgDomainRequired": "组织域名为必填项",
+    "denoRelaySuccess": "部署 Deno 中继",
     "denoRelayDeployFailed": "Deno Deploy 失败",
     "denoRelayTokenHint": "来自 console.deno.com → Organization → Settings → Organization Tokens 的组织令牌（前缀为 ddo_）。仅用于部署一次，绝不存储。",
     "denoRelayOrgDomainHint": "您的 Deno Deploy 组织默认域名（例如 acme.deno.net）。中继将可通过 https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net 访问。",
@@ -9853,6 +10018,13 @@
         "CLIENT_API": "客户端 API",
         "PUBLIC": "公开"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "仅环回路由。生成子进程；将它们暴露给非本地流量是已知的CVE类 (GHSA-fhh6-4qxv-rpqj)。有些条目可以通过管理范围（终止开关门控）选择加入。",
+        "ALWAYS_PROTECTED": "即使requireLogin= false，也无条件需要身份验证。涵盖破坏性/不可逆操作（关闭、数据库设置）。",
+        "MANAGEMENT": "/api/* 管理端点的默认层。需要身份验证，除非requireLogin= false。 PATCHes接触影响安全的密钥需要currentPassword重新验证。",
+        "CLIENT_API": "面向客户端的推理APIs。接受 Bearer API密钥；不受仪表板会话控制。",
+        "PUBLIC": "未经身份验证的路线：运行状况探测、公共资产、引导程序。"
+      },
       "bypass": {
         "section": "管理范围绕过",
         "kill_switch": {
@@ -10265,6 +10437,11 @@
     "semanticCacheDefaultUrl": "默认 URL",
     "semanticCacheModelDimensions": "{name}（{count, number} 维）",
     "semanticCacheDimensions": "维度：{count, number}",
+    "semanticCacheEmbeddingDimension": "嵌入维度",
+    "semanticCacheEmbeddingDimensionHint": "嵌入模型返回的矢量大小。必须完全匹配；连接测试报告实际大小。",
+    "semanticCacheDimensionEnvHint": "被OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION覆盖：运行时使用{count, number}维度。更改环境变量以对其进行编辑。",
+    "semanticCacheDimensionDetected": "使用连接测试检测到的{count, number}维度。",
+    "semanticCacheDimensionMismatch": "端点返回了{detected, number}维度，但配置了{configured, number} 。保留配置值；将其设置为{detected, number}以避免空向量匹配。",
     "semanticCacheMaxTokens": "词元上限：{count, number}",
     "semanticCacheInputTypes": "输入：{types}",
     "semanticCacheHideAdvanced": "隐藏高级端点覆盖设置",
@@ -10855,6 +11032,8 @@
     "installing": "正在安装…",
     "autoStart": "自动启动",
     "autoStartDescription": "在 OmniRoute 启动时自动启动 {name}",
+    "autoRestartAdopted": "自动重启采用流程",
+    "autoRestartAdoptedDescription": "如果发现该服务已经在运行（采用而不是重新启动），请自动终止并重新启动它，以便可以捕获日志。默认关闭。",
     "apiKey": "API 密钥",
     "apiKeyDescription": "OmniRoute 用于向 {name} 进行身份验证的密钥",
     "keyRotated": "密钥已轮换 — {name} 已重启以应用新密钥",
@@ -12879,6 +13058,7 @@
     "errorClearSavedProxy": "清除已保存代理失败",
     "errorSaveProxy": "保存代理配置失败",
     "errorClearProxy": "清除代理配置失败",
+    "errorRedactedCredentials": "保存的用户名和密码是隐藏的。再次输入它们以测试或在此处保存此代理。",
     "errorSocks5Hidden": "SOCKS5 已配置但已隐藏，因为 NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false。"
   },
   "oauthModal": {
@@ -12989,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "刷新令牌",
     "antigravityRefreshTokenDescription": "粘贴Antigravity的Google OAuth刷新令牌。 OmniRoute在保存之前验证并交换它。",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "粘贴您的Mistral Vibe API密钥（来自 console.mistral.ai →代码→ Vibe CLI或~/.vibe/.env中的MISTRAL_API_KEY ）。 OmniRoute在保存之前根据Mistral的 whoami 端点对其进行验证。",
+    "mistralVibeTokenPlaceholder": "贴MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "连接 Cursor IDE",
@@ -13296,6 +13478,10 @@
     "thinking": "思考",
     "effort": "努力程度",
     "effortDefault": "默认",
+    "persistentMode": "持续模式（24小时）",
+    "persistentModeHint": "自主推理时间延长至24小时；禁用固定工作量并增加使用量。",
+    "persistentModeStatus": "持久： {status}",
+    "persistentModeCancel": "取消任务",
     "seedPlaceholder": "随机（留空）",
     "presetsLabel": "预设",
     "loadPreset": "加载预设",
@@ -15894,6 +16080,10 @@
         "label": "Antigravity 账户租用",
         "description": "把选中的 Antigravity 账户为挑选它的请求的流式生命周期保留，使并发重试或凭据交接不能重选已承诺给在飞流的账户。租用按（连接、可调用上游模型）限定范围，一个账户仍可同时服务两个不同模型。当该模型的所有合格账户都已租出时，请求返回带有限 Retry-After 的结构化 503 POOL_BUSY，而不是堆到繁忙账户上。默认关闭：账户选择与之前完全一致，不做任何保留。"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "反重力家庭配额咨询",
+        "description": "将自动反重力帐户排除限制为所请求模型的配额。家庭会议和每周总数变为建议性的，上游 429 响应仍然会触发冷却。默认关闭。禁用后，耗尽的家庭窗口可以排除该帐户。"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "自动清理过期组合步骤",
         "description": "对权威实时目录的模型同步成功后，移除钉在目录已不再列出的模型上的组合步骤，每个被移除步骤记一条审计。同步失败、降级或仅免费层时绝不清理，也绝不清空组合。默认关闭：过期步骤只做标记。"
@@ -15966,6 +16156,10 @@
         "label": "自动组合：无 key 传输门",
         "description": "把传输需要本地浏览器（browserBacked）或本地安装 CLI（isLocalCli）的无 key（免认证）提供者挡在 auto/* 候选池外，避免卡住的成员把 auto 请求拖到单目标超时（#17036）。默认关闭：每个支持模拟工具调用的免认证提供者与之前一样留在池中。直接 '<alias>'/'<model>' 调用两种方式都可用。"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "成功后保持上游重置锁定",
+        "description": "在成功的聊天响应中，保留冷却时间为经过验证的上游重置（Retry-After、X-RateLimit-Reset 或RetryInfo）的模型锁定，直到声明的时刻，并让内部实时测试探针清除锁定或将配额标记为正常。默认关闭：每次成功都会清除模型锁定并将配额标记为正常，就像以前一样。"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "响应：以中止完成原因结束的失败回合",
         "description": "当上游转向以中止完成原因（例如 Gemini FINISH_REASON_UNSPECIFIED或OTHER）结束时，以 response.failed (502 upload_aborted) 结束响应流，而不是使用部分文本 (#22154) 的 response.completed 。客户端可以重试这些回合。默认关闭：此类转弯仍像以前一样以完成的方式结束。"
@@ -15986,9 +16180,21 @@
         "label": "终端推理总结恢复",
         "description": "流推理摘要首先出现在OpenAI响应流的终端 response.completed 快照中，并且在 Claude 格式客户端上保留工具调用打开时到达的推理，直到这些工具块关闭。默认情况下关闭：仅在response.completed中看到的推理不会被流式传输，并且Claude客户在到达时会得到思考增量。"
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "非流消息上的人为帐户标头",
+        "description": "还在非流式 /v1/messages 响应上转发上游 anthropic-ratelimit-* 和 anthropic-organization-id 标头，采用与流式传输相同的每键策略（转发、自动或剥离）。默认情况下关闭：与以前一样，非流式响应不携带上游 Anthropic 帐户标头。"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key 配额刷新和Kimi阈值继承",
+        "description": "在后台刷新其提供者报告配额的 API 密钥连接的配额，例如 kimi-coding-apikey，而不是从配额缓存中删除它们，并让 kimi-coding-apikey 继承 kimi-coding 每个窗口配额阈值（它自己的阈值获胜）。默认关闭：仅刷新OAuth连接，并且 kimi-coding-apikey 仅使用其自己的阈值。"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN：内联推理重放",
         "description": "对需要推理重放的 codebuddy-cn 思考模型（DeepSeek-V4 / Kimi-K2 家族），把每个重放的 assistant reasoning_content 作为可见 '<thought>' 块内联到消息内容前面，使其在丢弃 reasoning_content 字段的网关下也能存活（#13632）。默认关闭：codebuddy-cn 请求原样发送；reasoning_content 字段本身始终保留。"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport：提示缓存标记",
+        "description": "将提示缓存标记（cache_control 临时、5m、无 ttl 字段）添加到发送到 glm 提供者的 Z.ai Anthropic 端点的请求：最后一个系统块、最后一个工具、倒数第二个用户轮次和最后一个助手轮次，最多四个。 ZCode向该端点发送相同类型的标记。默认情况下关闭：像以前一样，从 glm Anthropic 请求中删除每个标记。 Z.ai 的缓存命中率尚未确定。"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "提供者安全停止：终态",
@@ -16021,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI部落图像目录背景刷新",
         "description": "列出上次成功快照中的AI Horde 图像模型，同时目录在后台刷新。 AI部落图像模型在第一次刷新成功之前不会出现在列表中。默认关闭。"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "反重力CLI: Go crypto/tls HTTP/1.1运输",
+        "description": "通过可选的 Go HTTP/1.1 sidecar 路由 Antigravity CLI出站请求。 Sidecar 必须在启动时可用。当 sidecar 不可用或重试安全时，使用标准获取。默认关闭。"
       }
-    }
+    },
+    "envOnlyHint": "从部署环境中读取。仪表板无法更改它。"
   },
   "combo": {
     "sort": {
@@ -17253,7 +17464,9 @@
     "headersAfter": "响应头返回耗时",
     "firstChunkAfter": "首个数据块返回耗时",
     "servedBy": "由...提供",
-    "correlationId": "关联 ID"
+    "correlationId": "关联 ID",
+    "attemptNumber": "试图",
+    "attemptIssue": "{issue, select, served {服务} abandoned {弃} other {—}}"
   },
   "requestTimeline": {
     "title": "请求时间线",
