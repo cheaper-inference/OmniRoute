@@ -46,7 +46,7 @@ import {
   scheduleWriteRetry,
   type UsageWriteOptions,
 } from "./usageWriteRetry";
-import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -62,6 +62,9 @@ export type PendingRequestMetadata = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  /** API key the request authenticated with (id + display name, never the secret). */
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
 };
 export type PendingRequestDetail = {
   tokens?: PendingUsageTokens;
@@ -89,6 +92,8 @@ export type PendingRequestDetail = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -96,6 +101,8 @@ export type PendingRequestDetail = {
     openai?: string[];
     client?: string[];
   } | null;
+  /** Cached estimatePendingBytes(streamChunks) for delta accounting on sync. */
+  streamChunksBytes?: number;
 };
 
 export type PendingRequestOwner = Readonly<{
@@ -124,6 +131,12 @@ function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingReq
 
   if (metadata.clientEndpoint !== undefined) {
     normalized.clientEndpoint = toStringOrNull(metadata.clientEndpoint) || null;
+  }
+  if (metadata.apiKeyId !== undefined) {
+    normalized.apiKeyId = toStringOrNull(metadata.apiKeyId) || null;
+  }
+  if (metadata.apiKeyName !== undefined) {
+    normalized.apiKeyName = toStringOrNull(metadata.apiKeyName) || null;
   }
   if (metadata.providerUrl !== undefined) {
     // Live pending detail is served to the dashboard: never retain `?key=`-style credentials.
@@ -425,6 +438,7 @@ export function sweepStalePendingRequests(
       detail.providerResponse = undefined;
       detail.clientResponse = undefined;
       detail.streamChunks = undefined;
+      detail.streamChunksBytes = undefined;
       detail.stage = undefined;
       detail.stageUpdatedAt = undefined;
       detail.error = undefined;
@@ -827,13 +841,17 @@ export function updatePendingRequestStreamChunksById(
 ): boolean {
   const entry = pendingById.get(id);
   if (!entry) return false;
-  const before = pendingDetailBytes(entry);
+  // Charge only the streamChunks delta instead of re-walking the whole
+  // detail before+after every 64 KB sync (was O(stream²) over a long stream).
+  const before = entry.streamChunksBytes ?? estimatePendingBytes(entry.streamChunks);
   entry.streamChunks = streamChunks
     ? Object.fromEntries(
         Object.entries(streamChunks).map(([key, chunks]) => [key, chunks?.slice()])
       )
     : streamChunks;
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(entry) - before;
+  const after = estimatePendingBytes(entry.streamChunks);
+  entry.streamChunksBytes = after;
+  pendingState.totalPendingDetailBytes += after - before;
   enforcePendingByteCeiling();
   return true;
 }
@@ -869,6 +887,11 @@ export function getPendingRequests(): {
 
 export function getPendingById(): Map<string, PendingRequestDetail> {
   return pendingById;
+}
+
+/** Live in-flight request count for the healthz stall sampler. */
+export function getInflightRequestCount(): number {
+  return pendingById.size;
 }
 
 /**
@@ -951,9 +974,31 @@ export interface SaveRequestUsageOptions {
   deduplicate?: boolean;
 }
 
-/**
- * Save request usage entry to SQLite.
- */
+function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext["mediaWrites"]) {
+  if (
+    mediaWrites &&
+    entry.success === true &&
+    (entry.endpoint === mediaWrites.endpoint ||
+      (entry.endpoint === "video" && mediaWrites.endpoint === "/v1/videos/generations"))
+  ) {
+    mediaWrites.usage = true;
+  }
+}
+
+function resolveUsageAttribution(entry: UsageEntry) {
+  const apiKeyContext = getCallLogApiKeyContext();
+  const mediaWrites = apiKeyContext?.mediaWrites;
+  observeMediaUsage(entry, mediaWrites);
+  return {
+    ...entry,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+  };
+}
+
+/** Save request usage entry to SQLite. */
 export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUsageOptions = {}) {
   if (!shouldPersistToDisk) return;
 
@@ -966,13 +1011,7 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
   // call-log row came out attributed. Attribution matters here more than in call_logs:
   // this table is what the per-key usage aggregation reads. Resolved before the write
   // so a deferred retry (outside the request's async context) keeps the attribution.
-  const apiKeyContext = getCallLogApiKeyContext();
-  const frozenEntry = {
-    ...entry,
-    timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
-    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-  };
+  const frozenEntry = resolveUsageAttribution(entry);
 
   // Agent-session counters are priced before the write (pricing is async) and replayed
   // unchanged by the deferred retry; requests without an agent identity skip the await.

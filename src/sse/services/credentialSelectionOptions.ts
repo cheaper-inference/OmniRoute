@@ -1,14 +1,55 @@
+import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
+import type {
+  ModelAvailabilityConnection,
+  ModelAvailabilityObserver,
+} from "@omniroute/open-sse/utils/modelAvailabilityTypes.ts";
 import type { CredentialLeaseSelectionContext } from "./exclusiveConnectionLeasePolicy";
 import type { ConnectionRestrictionSource } from "./credentialSelectionDiagnostics.ts";
 
+export const MODEL_UNAVAILABLE_SELECTION: {
+  modelUnavailable: true;
+  connectionId?: never;
+  allRateLimited?: never;
+  allExpired?: never;
+} = { modelUnavailable: true };
+
+/** Supplied by the chat entry point so generic credential selection can stay executor-independent. */
+export interface ModelAvailabilitySelectionHooks {
+  probe: boolean;
+  shouldFilter(): boolean;
+  stampCredentials(connection: ProviderConnectionView): {
+    modelAvailabilityConnection?: ModelAvailabilityConnection;
+    modelAvailabilityProbe?: boolean;
+    createModelAvailabilityObserver?: ModelAvailabilityObserver;
+  };
+  filterConnections(input: {
+    connections: ProviderConnectionView[];
+    excludedIds: Set<string>;
+    provider: string;
+    model: string;
+  }): Promise<{ connections: ProviderConnectionView[]; exhausted: boolean }>;
+}
+
 export interface CredentialSelectionOptions {
+  serviceKind?: ConnectionMediaKind;
+  modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];
   /** Exclude credential-specific transports that cannot serve caller tools or image input. */
   requireToolCalling?: boolean;
+  /** Qoder Cloud Agents only accepts a raw PAT on the selected connection. */
+  requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;
   allowRateLimitedConnections?: boolean;
+  /**
+   * Keep connections whose requested model is locked. Set only for a combo's
+   * same-model retry on its last target; terminal, cooldown and quota filters stay.
+   */
+  allowModelLockedConnections?: boolean;
   bypassQuotaPolicy?: boolean;
+  /** Internal combo recovery: ignore cached quota exhaustion only; configured quota policy and other gates still apply. */
+  ignoreCachedQuotaExhaustion?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;
   forcedConnectionId?: string | null;
@@ -16,8 +57,14 @@ export interface CredentialSelectionOptions {
   preferredConnectionIds?: string[] | null;
   /** The pin was chosen by the operator for this request (x-omniroute-connection), not derived by a combo. */
   explicitConnectionPin?: boolean;
+  /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
+  comboExpandedConnection?: boolean;
+  /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+  comboStickyConnection?: boolean;
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
+  /** Candidate availability checks must not create, touch or replace session bindings. */
+  affinityReadOnly?: boolean;
   sessionAffinityTtlMs?: number | null;
   reserveOAuthSession?: boolean;
   lease?: CredentialLeaseSelectionContext;
@@ -27,6 +74,8 @@ export interface CredentialSelectionOptions {
   _leaseRetryWithLockHeld?: boolean;
   /** Internal: freeze the original policy-valid candidate set across lease race/preflight retry. */
   _leaseCandidateIds?: string[];
+  /** Internal: quota-preflight wrapper owns the final quota rejection side effect. */
+  _deferQuotaLeaseInvalidation?: boolean;
   /** Antigravity account lease (#10011): only the final chat dispatch opts in. */
   reserveAntigravityLease?: boolean;
   routingRequestId?: string | null;
