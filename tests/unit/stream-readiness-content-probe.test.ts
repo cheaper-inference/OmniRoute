@@ -102,6 +102,7 @@ test("a signature-only Claude turn that ends normally is released, not turned in
 
   assert.equal(result.ok, true);
   if (!result.ok) assert.fail("a signature-only turn with end_turn is a legitimate answer");
+  assert.equal(result.response.status, 200);
   assert.match(await result.response.text(), /"stop_reason":"end_turn"/);
 });
 
