@@ -31,11 +31,15 @@ export function resolveLiveHarnessConfig(env: NodeJS.ProcessEnv = process.env): 
   runComboLive: boolean;
   vpsSshHost: string | null;
   vpsDbPath: string;
+  vpsEnvPath: string;
 } {
+  const vpsDbPath = env.OMNIROUTE_TEST_VPS_DB_PATH?.trim() || DEFAULT_VPS_DB_PATH;
+  const vpsEnvPath = path.posix.join(path.posix.dirname(vpsDbPath), ".env");
   return {
     runComboLive: env.RUN_COMBO_LIVE === "1",
     vpsSshHost: env.OMNIROUTE_TEST_VPS_HOST?.trim() || null,
-    vpsDbPath: env.OMNIROUTE_TEST_VPS_DB_PATH?.trim() || DEFAULT_VPS_DB_PATH,
+    vpsDbPath,
+    vpsEnvPath,
   };
 }
 
@@ -132,7 +136,7 @@ export type LiveHarnessEnabled = {
 // ---------------------------------------------------------------------------
 
 export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
-  const { runComboLive, vpsSshHost, vpsDbPath } = resolveLiveHarnessConfig();
+  const { runComboLive, vpsSshHost, vpsDbPath, vpsEnvPath } = resolveLiveHarnessConfig();
   if (!runComboLive || !vpsSshHost) {
     return { LIVE_ENABLED: false };
   }
@@ -150,9 +154,10 @@ export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
   let apiKeySecret = "";
 
   try {
+    const quotedEnvPath = `'${vpsEnvPath.replace(/'/g, "'\\''")}'`;
     const output = execFileSync(
       "ssh",
-      [vpsSshHost, 'grep -E "^(STORAGE_ENCRYPTION_KEY|API_KEY_SECRET)=" ~/.omniroute/.env'],
+      [vpsSshHost, `grep -E "^(STORAGE_ENCRYPTION_KEY|API_KEY_SECRET)=" -- ${quotedEnvPath}`],
       { encoding: "utf8", timeout: 15_000 }
     );
 

@@ -24,6 +24,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
+import { isIP } from "node:net";
 
 // ---------------------------------------------------------------------------
 // Config (all stand coordinates come from env — never hardcode a concrete host)
@@ -41,6 +42,30 @@ export function getComboLiveConfig(env = process.env) {
 export function isLiveVpsConfigured(env = process.env) {
   const { baseUrl, vpsSshHost } = getComboLiveConfig(env);
   return Boolean(baseUrl && vpsSshHost);
+}
+
+/**
+ * Guard against accidentally mutating an SSH SQLite store on a different IP than
+ * COMBO_LIVE_BASE_URL. Only compares when both sides resolve to literal IPs so
+ * SSH config aliases and hostnames continue to work.
+ */
+export function assertMatchingStandHosts(baseUrl, vpsSshHost) {
+  if (!baseUrl || !vpsSshHost) return;
+  let baseHost;
+  try {
+    baseHost = new URL(baseUrl).hostname.replace(/^\[|\]$/g, "");
+  } catch {
+    return;
+  }
+  const sshTarget = vpsSshHost.includes("@")
+    ? vpsSshHost.slice(vpsSshHost.lastIndexOf("@") + 1)
+    : vpsSshHost;
+  const sshHost = sshTarget.replace(/^\[|\]$/g, "");
+  if (isIP(baseHost) && isIP(sshHost) && baseHost !== sshHost) {
+    throw new Error(
+      `Stand host mismatch: COMBO_LIVE_BASE_URL targets ${baseHost} while OMNIROUTE_TEST_VPS_HOST targets ${sshHost}.`
+    );
+  }
 }
 
 const initialConfig = getComboLiveConfig();
@@ -130,12 +155,13 @@ export async function chat(model, { maxTokens = 16, content } = {}) {
 // Combo create/delete via SSH sqlite
 // ---------------------------------------------------------------------------
 function sshSqlite(sql) {
-  const { vpsSshHost, vpsDbPath } = getComboLiveConfig();
+  const { baseUrl, vpsSshHost, vpsDbPath } = getComboLiveConfig();
   if (!vpsSshHost) {
     throw new Error(
       "OMNIROUTE_TEST_VPS_HOST is not set — configure the test stand before calling sshSqlite()."
     );
   }
+  assertMatchingStandHosts(baseUrl, vpsSshHost);
   // Pipe SQL via stdin to avoid shell quoting issues with complex SQL statements.
   // ssh + sqlite3 reads from stdin when no trailing SQL arg is given.
   return execFileSync("ssh", [vpsSshHost, "sqlite3", vpsDbPath], {
@@ -264,6 +290,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
       );
       process.exit(0);
     }
+    assertMatchingStandHosts(baseUrl, vpsSshHost);
 
     console.log("=== OmniRoute VPS Phase-3 Preflight ===");
     console.log(`Base URL: ${baseUrl}`);

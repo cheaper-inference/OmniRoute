@@ -21,9 +21,11 @@
  */
 
 import {
+  assertMatchingStandHosts,
   chat,
   createCombo,
   deleteCombo,
+  getComboLiveConfig,
   isLiveVpsConfigured,
   listHealthyProviders,
   nonce,
@@ -608,6 +610,8 @@ async function main() {
     );
     process.exit(0);
   }
+  const { baseUrl, vpsSshHost } = getComboLiveConfig();
+  assertMatchingStandHosts(baseUrl, vpsSshHost);
 
   console.log("=== OmniRoute combo-live-vps scenario driver ===");
   if (onlyScenario) console.log(`Filtering to scenario: ${onlyScenario}`);

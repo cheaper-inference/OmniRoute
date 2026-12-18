@@ -5,7 +5,11 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { getComboLiveConfig, isLiveVpsConfigured } from "../../scripts/test/_vpsClient.mjs";
+import {
+  assertMatchingStandHosts,
+  getComboLiveConfig,
+  isLiveVpsConfigured,
+} from "../../scripts/test/_vpsClient.mjs";
 import {
   buildHomologPlaywrightConfig,
   resolveHomologBaseUrl,
@@ -50,6 +54,15 @@ test("_vpsClient reads stand coordinates strictly from env with no hardcoded hos
     }),
     true
   );
+
+  assert.doesNotThrow(() =>
+    assertMatchingStandHosts("http://192.168.1.23:20128", "ops@192.168.1.23")
+  );
+  assert.doesNotThrow(() => assertMatchingStandHosts("http://192.168.1.23:20128", "my-ssh-alias"));
+  assert.throws(
+    () => assertMatchingStandHosts("http://192.168.1.23:20128", "ops@192.168.1.99"),
+    /Stand host mismatch/
+  );
 });
 
 test("combo-live-vps and _vpsClient CLI preflight skip cleanly when stand env vars are unset", () => {
@@ -79,7 +92,21 @@ test("_liveHarness requires both RUN_COMBO_LIVE=1 and OMNIROUTE_TEST_VPS_HOST", 
     runComboLive: false,
     vpsSshHost: null,
     vpsDbPath: ".omniroute/storage.sqlite",
+    vpsEnvPath: ".omniroute/.env",
   });
+  assert.deepEqual(
+    resolveLiveHarnessConfig({
+      RUN_COMBO_LIVE: "1",
+      OMNIROUTE_TEST_VPS_HOST: "ops@stand.example",
+      OMNIROUTE_TEST_VPS_DB_PATH: "/srv/omniroute-staging/storage.sqlite",
+    }),
+    {
+      runComboLive: true,
+      vpsSshHost: "ops@stand.example",
+      vpsDbPath: "/srv/omniroute-staging/storage.sqlite",
+      vpsEnvPath: "/srv/omniroute-staging/.env",
+    }
+  );
   assert.equal(isLiveHarnessEnabled({}), false);
   assert.equal(isLiveHarnessEnabled({ RUN_COMBO_LIVE: "1" }), false);
   assert.equal(isLiveHarnessEnabled({ OMNIROUTE_TEST_VPS_HOST: "ops@stand.example" }), false);
