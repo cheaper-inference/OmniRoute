@@ -442,6 +442,27 @@ export async function main() {
         );
       }
 
+      // Package only this invocation's output. A separate local Go build can
+      // continue to use the source tree's build directory for development.
+      const { buildAntigravityGoTlsNative, stageAntigravityGoTlsBinary } =
+        await import("./build-antigravity-go-tls.mjs");
+      let goOutputDir;
+      try {
+        goOutputDir = await fs.mkdtemp(path.join(distDir, "antigravity-go-"));
+        const res = buildAntigravityGoTlsNative(projectRoot, { outputDir: goOutputDir });
+        stageAntigravityGoTlsBinary(standaloneDir, res.built ? res.outputPath : undefined);
+        console.log(
+          res.built
+            ? "[build-next-isolated] Built Antigravity Go TLS sidecar binary"
+            : `[build-next-isolated] Antigravity Go TLS sidecar skipped: ${res.reason}`
+        );
+      } catch (goErr) {
+        stageAntigravityGoTlsBinary(standaloneDir);
+        console.warn("[build-next-isolated] Antigravity Go TLS sidecar skipped:", goErr?.message);
+      } finally {
+        if (goOutputDir) await fs.rm(goOutputDir, { recursive: true, force: true });
+      }
+
       try {
         console.log(
           "[build-next-isolated] Assembling standalone bundle (static + public + natives + extras)..."

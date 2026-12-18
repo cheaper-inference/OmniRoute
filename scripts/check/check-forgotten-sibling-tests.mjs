@@ -11,6 +11,7 @@ import {
   resolveImport,
 } from "../quality/build-test-impact-map.mjs";
 import { realpathSync } from "node:fs";
+import { resolvePullRequestComparison } from "./pullRequestComparison.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE_ROOTS = ["src/", "open-sse/", "bin/"];
@@ -193,7 +194,29 @@ function git(root, args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
-function changedEntries(root, base) {
+/**
+ * On a pull_request run HEAD is GitHub's merge of the PR onto the CURRENT base tip, while
+ * GITHUB_BASE_SHA (event base.sha) is the base recorded at the branch's last push. For an old
+ * PR `${base}...HEAD` then lists everything the base branch changed since, and the impact-map
+ * cross-product ran this step out of heap (#21340: 11 519 files). When the given base is the
+ * event's own base and the checkout is a verified merge of the event head, compare against the
+ * merge's first parent instead. Anything else keeps the given base, as before.
+ */
+export function resolveDiffBase({ root, base, env = process.env }) {
+  if (env.GITHUB_EVENT_NAME !== "pull_request" || !env.GITHUB_EVENT_PATH) return base;
+  try {
+    const pr = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, "utf8")).pull_request;
+    if (pr?.base?.sha !== base) return base;
+    return resolvePullRequestComparison({ pr, cwd: root, env }).baseSha;
+  } catch (error) {
+    console.error(
+      `forgotten-sibling-tests: keeping base ${base} (${error instanceof Error ? error.message : String(error)})`
+    );
+    return base;
+  }
+}
+
+export function changedEntries(root, base) {
   return git(root, ["diff", "--name-status", "--diff-filter=ACMRD", `${base}...HEAD`])
     .trim()
     .split(/\r?\n/)
@@ -279,11 +302,14 @@ export function markdown(result, base) {
 
 function main() {
   const root = DEFAULT_ROOT;
-  const base = arg(
-    "--base",
-    process.env.GITHUB_BASE_SHA ||
-      (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1")
-  );
+  const base = resolveDiffBase({
+    root,
+    base: arg(
+      "--base",
+      process.env.GITHUB_BASE_SHA ||
+        (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1")
+    ),
+  });
   const mapPath = arg("--impact-map", defaultTestImpactMapPath(root));
   const allowlistPath = arg(
     "--allowlist",

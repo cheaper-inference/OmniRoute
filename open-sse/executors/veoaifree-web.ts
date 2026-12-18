@@ -20,6 +20,8 @@ import {
 const BASE_URL = "https://veoaifree.com";
 const AJAX_URL = `${BASE_URL}/wp-admin/admin-ajax.php`;
 const TTS_URL = `${BASE_URL}/video/googletts.php`;
+const VEO_LOGIN_HINT =
+  "Add or refresh your veoaifree.com wordpress_logged_in cookie as an optional connection on the veoaifree-web provider page.";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
 const POLL_INTERVAL_MS = 20_000;
@@ -411,7 +413,7 @@ async function handleImage(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate images",
+      `Authentication required: login to veoaifree.com to generate images. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -507,7 +509,7 @@ async function handleEnhance(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to enhance prompts",
+      `Authentication required: login to veoaifree.com to enhance prompts. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -792,7 +794,7 @@ export function validateSceneDataResponse(sceneData: string): Response | null {
   }
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate videos",
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -852,7 +854,7 @@ async function pollFinalVideoResults(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate videos",
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );

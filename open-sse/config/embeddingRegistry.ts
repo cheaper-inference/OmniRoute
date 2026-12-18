@@ -30,8 +30,11 @@ export interface EmbeddingModel {
   /**
    * Model-level default request parameters injected into the upstream body when
    * the client did not already supply them. Used for asymmetric embedding models
-   * that require a mandatory parameter — e.g. NVIDIA NIM `nv-embedqa-*` models
-   * reject requests without `input_type` ("query" | "passage"). See issue #1378.
+   * that require a mandatory parameter, e.g. the verified NVIDIA NIM asymmetric
+   * models (`nv-embedqa-e5-v5`, `llama-nemotron-embed-1b-v2`, `nemotron-3-embed-1b`,
+   * `nemotron-3.5-embed-1b`, `nemotron-3.5-embed-8b`), which reject requests
+   * without `input_type` ("query" | "passage"). The default is "query"; clients
+   * indexing passages must send "passage". See issue #1378.
    */
   defaultParams?: Record<string, unknown>;
 }
@@ -315,14 +318,37 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     baseUrl: "https://integrate.api.nvidia.com/v1/embeddings",
     authType: "apikey",
     authHeader: "bearer",
-    // nv-embedqa-* are asymmetric models: NVIDIA NIM rejects requests without an
-    // `input_type` ("query" | "passage") with 400 "'input_type' parameter is
-    // required". Default to "query" when the client omits it (issue #1378).
+    // The verified NVIDIA NIM asymmetric models below (nv-embedqa-e5-v5,
+    // llama-nemotron-embed-1b-v2, nemotron-3-embed-1b, nemotron-3.5-embed-1b,
+    // nemotron-3.5-embed-8b) reject requests without an `input_type`
+    // ("query" | "passage") with 400 "'input_type' parameter is required".
+    // Default to "query" when the client omits it; clients indexing passages
+    // must send "passage" (issue #1378).
     models: [
       {
         id: "nvidia/nv-embedqa-e5-v5",
         name: "NV EmbedQA E5 v5",
         dimensions: 1024,
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-8b",
+        name: "Nemotron 3.5 Embed 8B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3.5-embed-1b",
+        name: "Nemotron 3.5 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/nemotron-3-embed-1b",
+        name: "Nemotron 3 Embed 1B",
+        defaultParams: { input_type: "query" },
+      },
+      {
+        id: "nvidia/llama-nemotron-embed-1b-v2",
+        name: "Llama Nemotron Embed 1B v2",
         defaultParams: { input_type: "query" },
       },
     ],
@@ -346,6 +372,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "intfloat/e5-large-v2", name: "E5 Large v2", dimensions: 1024 },
       { id: "thenlper/gte-large", name: "GTE Large", dimensions: 1024 },
     ],
+  },
+
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "bge-m3", name: "BGE-M3", dimensions: 1024 }],
   },
 
   // #6976 — OpenRouter serves embeddings via a dedicated OpenAI-compatible
@@ -428,6 +462,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
         modalities: ["text", "image", "audio", "video", "document"],
       },
       { id: "gemini-embedding-001", name: "Gemini Embedding 001", dimensions: 768 },
+    ],
+  },
+
+  // AssetFeed — OpenAI-compatible /embeddings. The upstream model id carries the vendor
+  // prefix, so it stays in the registry id (normalizeProviderScopedModelId keeps it).
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "assetfeed/assetfeed-embed-v1.3", name: "AssetFeed Embed v1.3", dimensions: 768 },
     ],
   },
 
@@ -634,6 +680,61 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [{ id: "multilingual-e5-small", name: "Multilingual E5 Small", dimensions: 384 }],
+  },
+
+  // TrustedRouter — OpenAI-compatible /v1/embeddings behind the chat API key.
+  trustedrouter: {
+    id: "trustedrouter",
+    baseUrl: "https://api.trustedrouter.com/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      {
+        id: "openai/text-embedding-3-small",
+        name: "OpenAI Text Embedding 3 Small (TrustedRouter)",
+        dimensions: 1536,
+      },
+      {
+        id: "openai/text-embedding-3-large",
+        name: "OpenAI Text Embedding 3 Large (TrustedRouter)",
+        dimensions: 3072,
+      },
+      {
+        id: "qwen/qwen3-embedding-8b",
+        name: "Qwen3 Embedding 8B (TrustedRouter)",
+        dimensions: 4096,
+      },
+      {
+        id: "qwen/qwen3-embedding-4b",
+        name: "Qwen3 Embedding 4B (TrustedRouter)",
+        dimensions: 2560,
+      },
+      {
+        id: "google/gemini-embedding-001",
+        name: "Gemini Embedding 001 (TrustedRouter)",
+        dimensions: 3072,
+      },
+      {
+        id: "cohere/embed-v4.0",
+        name: "Cohere Embed v4.0 (TrustedRouter)",
+        dimensions: 1536,
+      },
+      {
+        id: "voyage/voyage-3-large",
+        name: "Voyage 3 Large (TrustedRouter)",
+        dimensions: 1024,
+      },
+      {
+        id: "intfloat/multilingual-e5-large-instruct",
+        name: "Multilingual E5 Large Instruct (TrustedRouter)",
+        dimensions: 1024,
+      },
+      {
+        id: "nomic-ai/nomic-embed-text",
+        name: "Nomic Embed Text (TrustedRouter)",
+        dimensions: 768,
+      },
+    ],
   },
 };
 

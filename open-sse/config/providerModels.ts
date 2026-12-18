@@ -1,5 +1,6 @@
 import { generateModels, generateAliasMap, type RegistryModel } from "./providerRegistry.ts";
 import { getVertexModelTargetFormat } from "./vertexModels.ts";
+import { isCheaperInferenceBatchVariant } from "./providers/registry/cheaperinference/modelPolicy.ts";
 import {
   getPublishedModelNpm,
   surfaceTargetFormatForNpm,
@@ -97,6 +98,7 @@ function initAliases(): Record<string, string> {
 
 // Helper functions
 export function getProviderModels(aliasOrId: string): RegistryModel[] {
+  if (aliasOrId === "moonshot") aliasOrId = "kimi";
   // Accept either the public alias (the /v1/models prefix, e.g. "gh") or the raw
   // provider id (e.g. "github") and resolve id→alias before reading the namespace
   // map — so callers don't need to know which form they hold. We resolve here rather
@@ -108,7 +110,7 @@ export function getProviderModels(aliasOrId: string): RegistryModel[] {
 }
 
 export function getDefaultModel(aliasOrId: string): string | null {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   return models?.[0]?.id || null;
 }
 
@@ -232,7 +234,7 @@ function scanRegistryScoresAs(modelId: string): string | undefined {
 }
 
 export function getProviderModel(aliasOrId: string, modelId: string): RegistryModel | undefined {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return getGlobalModel(modelId);
   return models.find((model) => model.id === modelId) || getGlobalModel(modelId);
 }
@@ -243,21 +245,21 @@ export function isValidModel(
   passthroughProviders = new Set<string>()
 ): boolean {
   if (passthroughProviders.has(aliasOrId)) return true;
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return !!getGlobalModel(modelId);
   return models.some((m) => m.id === modelId) || !!getGlobalModel(modelId);
 }
 
 export function findModelName(aliasOrId: string, modelId: string): string {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models) return getGlobalModel(modelId)?.name || modelId;
   const found = models.find((m) => m.id === modelId) || getGlobalModel(modelId);
   return found?.name || modelId;
 }
 
-// OpenCode's Muse Spark family is Responses-only. Keep this rule provider-scoped
-// and version-agnostic so a newly published Muse Spark model is routed correctly
-// before the static catalog is refreshed.
+// OpenCode's Muse Spark and Muse Ember families are Responses-only. Keep this rule
+// provider-scoped and version-agnostic so a newly published model of either family
+// is routed correctly before the static catalog is refreshed.
 const OPENCODE_MUSE_SPARK_ALIASES = new Set([
   "opencode-zen",
   "opencode-go",
@@ -265,7 +267,7 @@ const OPENCODE_MUSE_SPARK_ALIASES = new Set([
   "ocg",
   "ocz",
 ]);
-const MUSE_SPARK_MODEL_PATTERN = /^muse-spark(?:-|$)/i;
+const MUSE_RESPONSES_MODEL_PATTERN = /^muse-(?:spark|ember)(?:-|$)/i;
 
 const OPENCODE_MODEL_PREFIXES = ["opencode/", "opencode-zen/", "opencode-go/"] as const;
 
@@ -293,15 +295,15 @@ function publishedCatalogFormat(aliasOrId: string, bareModelId: string): string 
 }
 
 /**
- * OpenCode's Muse Spark family is Responses-only. Resolved models can still carry
- * an extra provider segment (for example "opencode/muse-spark-1.3-contributor-free"
- * under opencode-zen): match the family against the final model segment so both
- * forms work.
+ * OpenCode's Muse Spark and Muse Ember families are Responses-only. Resolved models
+ * can still carry an extra provider segment (for example
+ * "opencode/muse-spark-1.3-contributor-free" under opencode-zen): match the family
+ * against the final model segment so both forms work.
  */
-function museSparkTargetFormat(alias: string, bareModelId: string): string | null {
+function museResponsesTargetFormat(alias: string, bareModelId: string): string | null {
   if (!OPENCODE_MUSE_SPARK_ALIASES.has(alias)) return null;
   const modelFamilyId = bareModelId.split("/").pop() || bareModelId;
-  if (!MUSE_SPARK_MODEL_PATTERN.test(modelFamilyId)) return null;
+  if (!MUSE_RESPONSES_MODEL_PATTERN.test(modelFamilyId)) return null;
   return "openai-responses";
 }
 
@@ -354,6 +356,37 @@ function digitalOceanTargetFormat(alias: string, bareModelId: string): string | 
   return DIGITALOCEAN_RESPONSES_MODELS.has(bareModelId) ? "openai-responses" : "openai";
 }
 
+/**
+ * Cheaper Inference serves every non-batch `claude-*` id on the native Messages API, the
+ * only surface that carries the client's `cache_control` breakpoints. The seed catalog
+ * lags the live one (claude-fable-5.2, claude-opus-5.5, ... are synced or passthrough ids),
+ * and without this an unlisted Claude id goes out as Chat Completions with no prompt cache.
+ * `-batch` ids are served only by the batch endpoint and keep the default format.
+ */
+function cheaperInferenceTargetFormat(alias: string, bareModelId: string): string | null {
+  if (alias !== "cinf" && alias !== "cheaperinference") return null;
+  if (!bareModelId.toLowerCase().startsWith("claude-")) return null;
+  return isCheaperInferenceBatchVariant(alias, bareModelId) ? null : "claude";
+}
+
+const OPENAI_RESPONSES_FAMILY = /^gpt-(?:[6-9]|5\.[6-9])(?:[.-]|$)/i;
+const OPENAI_NON_CHAT_MODEL = /(?:audio|realtime|transcribe|tts|image|search)/i;
+
+function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
+  const baseFormat = effortBaseTargetFormat(alias, bareModelId);
+  if (baseFormat) return baseFormat;
+  // #22705: new GPT-6 and GPT-5.6+ chat ids can sync before their catalog rows land.
+  // OpenAI rejects tools with reasoning effort on Chat Completions for these families.
+  if (
+    alias === "openai" &&
+    OPENAI_RESPONSES_FAMILY.test(bareModelId) &&
+    !OPENAI_NON_CHAT_MODEL.test(bareModelId)
+  ) {
+    return "openai-responses";
+  }
+  return cheaperInferenceTargetFormat(alias, bareModelId);
+}
+
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
@@ -367,10 +400,10 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   if (curatedFormat) return curatedFormat;
   const catalogFormat = publishedCatalogFormat(aliasOrId, bareModelId);
   if (catalogFormat) return catalogFormat;
-  const sparkFormat = museSparkTargetFormat(alias, bareModelId);
-  if (sparkFormat) return sparkFormat;
-  const effortFormat = effortBaseTargetFormat(alias, bareModelId);
-  if (effortFormat) return effortFormat;
+  const museFormat = museResponsesTargetFormat(alias, bareModelId);
+  if (museFormat) return museFormat;
+  const uncataloguedFormat = uncataloguedIdTargetFormat(alias, bareModelId);
+  if (uncataloguedFormat) return uncataloguedFormat;
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by
   // the native /v1/responses endpoint — /v1/chat/completions 404s ("only supported
   // in v1/responses"). Curated catalog entries are tagged explicitly; this heuristic
@@ -427,7 +460,7 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   return null;
 }
 export function getModelStripTypes(aliasOrId: string, modelId: string): string[] {
-  const models = PROVIDER_MODELS[aliasOrId];
+  const models = PROVIDER_MODELS[aliasOrId === "moonshot" ? "kimi" : aliasOrId];
   if (!models)
     return Array.isArray(getGlobalModel(modelId)?.strip)
       ? [...getGlobalModel(modelId)!.strip!]
@@ -437,6 +470,7 @@ export function getModelStripTypes(aliasOrId: string, modelId: string): string[]
 }
 
 export function getModelsByProviderId(providerId: string): RegistryModel[] {
+  if (providerId === "moonshot") providerId = "kimi";
   const alias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
   return PROVIDER_MODELS[alias] || [];
 }
@@ -468,28 +502,50 @@ const CLAUDE_MAX_EFFORT_MIN_VERSION: ReadonlyMap<string, number> = new Map([
   ["sonnet", 406],
   ["haiku", 505],
 ]);
-// The docs also list Sonnet 5.5, but it returned a 400 on `max` when it was added
-// (#15035), so it stays capped at xhigh until that is re-verified.
-const CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS: ReadonlySet<string> = new Set(["sonnet:505"]);
+// Same page, `xhigh` row: Fable and Mythos, Opus 4.7+, Sonnet 5+ and Haiku 5.5+.
+const CLAUDE_XHIGH_EFFORT_MIN_VERSION: ReadonlyMap<string, number> = new Map([
+  ["fable", 0],
+  ["mythos", 0],
+  ["opus", 407],
+  ["sonnet", 500],
+  ["haiku", 505],
+]);
 const CLAUDE_FAMILY_VERSION_PATTERN =
   /^claude[._-]([a-z]+)(?:[._-](\d{1,2})(?:[._-](\d{1,2}))?)?(?=[._-]|$)/;
 // Pre-4 ids put the version first (claude-3-5-haiku, claude-2.1); none supports effort.
 const CLAUDE_LEGACY_ID_PATTERN = /^claude[._-]\d/;
 const ANTHROPIC_COMPATIBLE_PREFIX = "anthropic-compatible-";
 
-export function supportsClaudeMaxEffort(modelId: string | null | undefined): boolean {
-  if (typeof modelId !== "string" || modelId.length === 0) return false;
+type ClaudeFamilyVersion = { family?: string; version?: number };
+
+// Undefined for an id that is not a Claude model, "legacy" for a version-first id.
+function parseClaudeFamilyVersion(modelId: string): ClaudeFamilyVersion | "legacy" | undefined {
   const normalized = modelId.toLowerCase();
   const claudeMatch = normalized.match(CLAUDE_MODEL_PATTERN);
-  if (!claudeMatch) return false;
+  if (!claudeMatch) return undefined;
   const claudeScopedId = normalized.slice(claudeMatch.index ?? 0).replace(/^[\/._-]/, "");
-  if (CLAUDE_LEGACY_ID_PATTERN.test(claudeScopedId)) return false;
+  if (CLAUDE_LEGACY_ID_PATTERN.test(claudeScopedId)) return "legacy";
   const familyMatch = claudeScopedId.match(CLAUDE_FAMILY_VERSION_PATTERN);
-  const minVersion = familyMatch ? CLAUDE_MAX_EFFORT_MIN_VERSION.get(familyMatch[1]) : undefined;
-  if (minVersion === undefined || familyMatch?.[2] === undefined) return true;
-  const version = Number(familyMatch[2]) * 100 + Number(familyMatch[3] ?? 0);
-  if (CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS.has(`${familyMatch[1]}:${version}`)) return false;
-  return version >= minVersion;
+  if (familyMatch?.[2] === undefined) return { family: familyMatch?.[1] };
+  return {
+    family: familyMatch[1],
+    version: Number(familyMatch[2]) * 100 + Number(familyMatch[3] ?? 0),
+  };
+}
+
+function meetsClaudeMinVersion(
+  parsed: ClaudeFamilyVersion,
+  minVersions: ReadonlyMap<string, number>
+): boolean {
+  const minVersion = parsed.family ? minVersions.get(parsed.family) : undefined;
+  return minVersion === undefined || parsed.version === undefined || parsed.version >= minVersion;
+}
+
+export function supportsClaudeMaxEffort(modelId: string | null | undefined): boolean {
+  if (typeof modelId !== "string" || modelId.length === 0) return false;
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return false;
+  return meetsClaudeMinVersion(parsed, CLAUDE_MAX_EFFORT_MIN_VERSION);
 }
 
 // Reasoning-effort suffixes the Claude/Claude-Code model picker appends to a base
@@ -576,7 +632,8 @@ function resolveProviderModelList(aliasOrId: string): {
   return { alias, models };
 }
 
-export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean {
+// The flag a catalog declares: the provider's entry, a global entry or the claude catalog entry.
+function catalogXHighEffort(aliasOrId: string, modelId: string): boolean | undefined {
   const { models: providerModels } = resolveProviderModelList(aliasOrId);
   const model = providerModels?.find((entry) => entry.id === modelId) || getGlobalModel(modelId);
   if (model?.supportsXHighEffort !== undefined) {
@@ -587,17 +644,29 @@ export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean
   if (canonicalClaudeModel?.supportsXHighEffort !== undefined) {
     return canonicalClaudeModel.supportsXHighEffort !== false;
   }
-
-  // Keep explicit false entries as the unsupported-model list. Unlisted models
-  // and models without an explicit flag pass through unchanged. Unknown
-  // providers follow the same rule except for canonical Claude aliases above.
-  return true;
+  return undefined;
 }
 
-/** @deprecated Use supportsXHighEffort(); max normalization now follows the same opt-out policy. */
+export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean {
+  const catalogued = catalogXHighEffort(aliasOrId, modelId);
+  if (catalogued !== undefined) return catalogued;
+
+  // A claude-<family>-<version> id outside the claude catalog follows the published
+  // version rule. Other unlisted models and models without an explicit flag pass through.
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return true;
+  return meetsClaudeMinVersion(parsed, CLAUDE_XHIGH_EFFORT_MIN_VERSION);
+}
+
+// Max normalization lowers max when this is false. A claude-<family>-<version> id outside
+// the catalogs keeps max where the effort docs list max, not where they list xhigh.
 export function supportsXHighEffortForMaxNormalization(
   aliasOrId: string,
   modelId: string
 ): boolean {
-  return supportsXHighEffort(aliasOrId, modelId);
+  const catalogued = catalogXHighEffort(aliasOrId, modelId);
+  if (catalogued !== undefined) return catalogued;
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return true;
+  return meetsClaudeMinVersion(parsed, CLAUDE_MAX_EFFORT_MIN_VERSION);
 }
