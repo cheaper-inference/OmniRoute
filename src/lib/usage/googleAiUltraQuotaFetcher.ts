@@ -23,6 +23,7 @@ import {
 } from "@omniroute/open-sse/services/quotaPreflight.ts";
 import { registerMonitorFetcher } from "@omniroute/open-sse/services/quotaMonitor.ts";
 import { throttleQuotaFetch } from "@omniroute/open-sse/services/quotaFetchThrottle.ts";
+import { parseTokenExpiryMs } from "@omniroute/open-sse/utils/tokenExpiry.ts";
 
 export const ULTRA_USAGE_URL =
   "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota";
@@ -89,71 +90,94 @@ export function parseGoogleAiUltraUsageResponse(data: unknown): GoogleAiUltraQuo
   };
 }
 
-async function requestUsage(connectionId: string): Promise<GoogleAiUltraQuota | null> {
-  const { getProviderConnectionById } = await import("../db/providers");
-  const { getAccessToken } = await import("@omniroute/open-sse/services/tokenRefresh.ts");
-  const { updateProviderCredentials } = await import("../../sse/services/tokenRefresh");
+type UsageCredentials = {
+  connectionId: string;
+  accessToken: string | null;
+  refreshToken: string | null;
+  expiresAt: unknown;
+  providerSpecificData: Record<string, unknown>;
+};
 
-  const row = (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
-  if (!row) return null;
-  const psd = toRecord(row.providerSpecificData);
-  const persist = async (result: unknown): Promise<void> => {
-    await updateProviderCredentials(connectionId, result as Record<string, unknown>);
-  };
-  const credentials = (force: boolean) => ({
-    connectionId,
-    accessToken: typeof psd.accessToken === "string" ? psd.accessToken : null,
-    refreshToken: typeof psd.refreshToken === "string" ? psd.refreshToken : null,
-    expiresAt: force ? 0 : (psd.tokenExpiresAt ?? psd.expiresAt ?? null),
-    providerSpecificData: psd,
-  });
+type UsageDependencies = {
+  loadConnection: (connectionId: string) => Promise<Record<string, unknown> | null>;
+  refresh: (credentials: UsageCredentials) => Promise<string | null>;
+  request: (accessToken: string) => Promise<Response>;
+};
 
-  let token = (await getAccessToken(
-    "google-ai-ultra-hermes",
-    credentials(false),
-    null,
-    null,
-    persist
-  )) as { accessToken?: string } | string | null;
-  let accessToken = typeof token === "string" ? token : token?.accessToken;
-
-  for (const force of [false, true]) {
-    if (force || !accessToken) {
-      token = (await getAccessToken(
-        "google-ai-ultra-hermes",
-        credentials(true),
-        null,
-        null,
-        persist
-      )) as { accessToken?: string } | string | null;
-      accessToken = typeof token === "string" ? token : token?.accessToken;
-    }
-    if (!accessToken) return null;
+const usageDependencies: UsageDependencies = {
+  async loadConnection(connectionId) {
+    const { getProviderConnectionById } = await import("../db/providers");
+    return (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
+  },
+  async refresh(credentials) {
+    const { getAccessToken } = await import("@omniroute/open-sse/services/tokenRefresh.ts");
+    const { updateProviderCredentials } = await import("../../sse/services/tokenRefresh");
+    const token = (await getAccessToken(
+      "google-ai-ultra-hermes",
+      credentials,
+      null,
+      null,
+      async (result) => {
+        await updateProviderCredentials(credentials.connectionId, result as Record<string, unknown>);
+      }
+    )) as { accessToken?: string } | string | null;
+    return (typeof token === "string" ? token : token?.accessToken) || null;
+  },
+  async request(accessToken) {
     await throttleQuotaFetch();
-    const response = await fetch(ULTRA_USAGE_URL, {
+    return fetch(ULTRA_USAGE_URL, {
       method: "GET",
       headers: { Authorization: `Bearer ${accessToken}`, "User-Agent": "Hermes-Agent" },
       signal: AbortSignal.timeout(8_000),
     });
-    if (response.status !== 401) {
-      if (!response.ok) return null;
-      return parseGoogleAiUltraUsageResponse(await response.json());
-    }
+  },
+};
+
+const QUOTA_REFRESH_LEAD_MS = 60_000;
+
+async function requestUsage(
+  connectionId: string,
+  deps: UsageDependencies
+): Promise<GoogleAiUltraQuota | null> {
+  const row = await deps.loadConnection(connectionId);
+  if (!row) return null;
+  const credentials: UsageCredentials = {
+    connectionId,
+    accessToken: typeof row.accessToken === "string" ? row.accessToken : null,
+    refreshToken: typeof row.refreshToken === "string" ? row.refreshToken : null,
+    expiresAt: row.expiresAt,
+    providerSpecificData: toRecord(row.providerSpecificData),
+  };
+  const expiresAt = parseTokenExpiryMs(credentials.expiresAt);
+  const refreshBeforeRead =
+    !credentials.accessToken || (expiresAt > 0 && expiresAt <= Date.now() + QUOTA_REFRESH_LEAD_MS);
+  const token = refreshBeforeRead
+    ? credentials.refreshToken && (await deps.refresh(credentials))
+    : credentials.accessToken;
+  if (!token) return null;
+
+  let response = await deps.request(token);
+  // A poll can rotate once, not once proactively and again immediately on 401.
+  if (response.status === 401 && !refreshBeforeRead && credentials.refreshToken) {
+    const refreshed = await deps.refresh({ ...credentials, expiresAt: 0 });
+    if (!refreshed) return null;
+    response = await deps.request(refreshed);
   }
-  return null;
+  if (!response.ok) return null;
+  return parseGoogleAiUltraUsageResponse(await response.json());
 }
 
 export async function fetchGoogleAiUltraQuota(
   connectionId: string,
-  connection?: Record<string, unknown>
+  _connection?: Record<string, unknown>,
+  deps: UsageDependencies = usageDependencies
 ): Promise<QuotaInfo | null> {
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.quota;
   try {
-    const quota = (await requestUsage(connectionId)) ?? null;
+    const quota = (await requestUsage(connectionId, deps)) ?? null;
     if (!quota) return null;
     quotaCache.set(connectionId, { quota, fetchedAt: Date.now() });
-    void connection;
     return quota;
   } catch {
     return null;

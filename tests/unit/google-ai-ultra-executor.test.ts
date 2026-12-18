@@ -320,3 +320,19 @@ test("the caller's reasoning_effort wins on a bare model and is clamped to its l
   const clamped = calls[1].body.generation_config as Record<string, unknown>;
   assert.equal(clamped.thinking_level, "low");
 });
+
+test("a failed non-stream interaction does not return a successful empty completion", async () => {
+  stubFetch(() =>
+    Response.json({ status: "failed", errors: [{ message: "provider failed the interaction" }] })
+  );
+  const response = await execute({ messages: [{ role: "user", content: "hello" }] });
+  assert.equal(response.status, 502);
+  assert.match(await response.text(), /provider failed the interaction/);
+});
+
+test("invalid non-stream JSON does not return a successful empty completion", async () => {
+  stubFetch(() => new Response("{invalid json", { status: 200 }));
+  const response = await execute({ messages: [{ role: "user", content: "hello" }] });
+  assert.equal(response.status, 502);
+  assert.match(await response.text(), /invalid JSON/);
+});

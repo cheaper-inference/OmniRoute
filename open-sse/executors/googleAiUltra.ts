@@ -783,7 +783,25 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
     }
     if (!response.ok) return upstreamError(response);
     if (input.stream) return sseResponse(response, input.model);
-    const interaction = record(await response.json().catch(() => ({})));
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      return errorResponse(502, "Google AI Ultra returned invalid JSON");
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return errorResponse(502, "Google AI Ultra returned an invalid interaction");
+    }
+    const interaction = record(payload);
+    if (interaction.status === "failed") {
+      const first = record(
+        Array.isArray(interaction.errors) ? interaction.errors[0] : interaction.errors
+      );
+      return errorResponse(
+        502,
+        sanitizeErrorMessage(String(first.message ?? "Gemini interaction failed"))
+      );
+    }
     return completionResponse(input.model, interaction);
   }
 }
