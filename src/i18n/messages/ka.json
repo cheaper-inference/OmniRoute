@@ -2435,6 +2435,8 @@
     "inputTokens": "შემავალი ტოკენები",
     "outputTokens": "გამავალი ტოკენები",
     "estCost": "სავარაუდო ღირებულება",
+    "costSplit": "მოხსენებული {reported} · სავარაუდო {estimated}",
+    "costSplitUnverified": "მოხსენებული {reported} · სავარაუდო {estimated} · გადაუმოწმებელი {unknown}",
     "infraTitle": "ინფრასტრუქტურა",
     "usedInPeriodTitle": "გამოიყენება ამ პერიოდში",
     "usedInPeriodHint": "ანგარიშები, პროვაიდერები, API გასაღებები და მოდელები, რომლებმაც შეასრულეს მინიმუმ ერთი მოთხოვნა არჩეულ პერიოდში. კავშირები და გასაღებები ტრაფიკის გარეშე არ ითვლება.",
@@ -3686,6 +3688,7 @@
       "hermes": "გამოიყენეთ, როცა სწრაფი ამოცანებისთვის მსუბუქი, უშუალოდ ტერმინალში მომუშავე AI-ასისტენტი გჭირდებათ.",
       "hermes-agent": "გამოიყენეთ, როცა გჭირდებათ Hermes Agent (Nousresearch-ისგან), რომლის ნაგულისხმევი, დელეგირების, ხედვისა და დამხმარე მოდელები OmniRoute-ის მეშვეობით მარშრუტდება.",
       "whycodes": "გამოიყენეთ, როცა გსურთ WhyCodes, როგორც ზოგადი დანიშნულების ავტონომიური CLI აგენტი (TUI, სახელდებული აგენტები, მეხსიერება, swarm), მიმართული OmniRoute-ზე.",
+      "mistral-vibe": "გამოიყენეთ, როდესაც გსურთ Mistral Vibe CLI (`vibe` / `vibe-acp`) გაუშვათ OmniRoute ს ლოკალური ბოლო წერტილიდან.",
       "custom": "გამოიყენეთ ხელსაწყოების ინდივიდუალური რეალიზაციებისთვის ან ზოგადი OpenAI-თან თავსებადი კონფიგურაციებისთვის."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck მრავალაგენტიანი ორკესტრატორი",
       "5dive": "5dive — კოდირების აგენტების თვითჰოსტირებადი ფლოტი; ავთენტიფიკაციის ერთი პროფილი ყველა მათგანს OmniRoute-თან აკავშირებს",
       "whycodes": "WhyCodes ავტონომიური CLI აგენტი OpenAI-თან თავსებადი საბაზისო URL-ით",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — საბაჟო პროვაიდერი ~/-ით.vibe/config.toml",
       "zed": "Zed კოდის რედაქტორი — ჩაშენებული აგენტი OpenAI-თან თავსებადი პროვაიდერის მეშვეობით"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: დააყენეთ პროვაიდერი საკუთარი ბრძანებით",
+            "desc": "Cline CLI 3.x ინახავს თავის პროვაიდერს data/settings/providers.json ში (ნაგულისხმევად ~/.cline-ში). გაშვებისას ის იმპორტირებს უფრო ძველ globalState.json და secrets.json მხოლოდ პროვაიდერებისთვის, რომლებსაც providers.json ჯერ არ აქვს, ამიტომ ზემოთ მოცემულმა პარამეტრებმა შეიძლება არ შეცვალოს მის მიერ გამოყენებული პროვაიდერი. პროვაიდერის Cline ის საკუთარ ფაილში დასაყენებლად, ერთხელ გაუშვით ეს ბრძანება. დააყენეთ OMNIROUTE_API_KEY თქვენს OmniRoute API კლავიშზე და შეცვალეთ MODEL_ID მოდელის ID-ით OmniRoute დან."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ამ ფუნქციის გამოსაყენებლად საჭიროა Cursor Pro-ის ანგარიში.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro საჭიროებს Amazon-ის ანგარიშს."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "დააინსტალირეთ Crush",
+            "desc": "brew install charmbracelet/tap/crush, ან npm დააინსტალირე -g @charmland/crush"
+          },
+          "2": {
+            "title": "API გასაღები",
+            "desc": "გასაღების ექსპორტი, როგორც OMNIROUTE_API_KEY. პროვაიდერის ბლოკი მას მოიხსენიებს როგორც $OMNIROUTE_API_KEY, ამიტომ გასაღები რჩება crush.json გარეთ."
+          },
+          "3": {
+            "title": "ბაზა URL",
+            "desc": "openai-compat პროვაიდერი იყენებს ამ URL /v1-ით."
+          },
+          "4": {
+            "title": "დაწერეთ პროვაიდერს",
+            "desc": "გაუშვით omniroute setup-crush. ის ამატებს openai-compat პროვაიდერს სახელად omniroute ~/-ში.config/crush/crush.json და ინახავს ფაილის დანარჩენ ნაწილს. შემდეგ დაიწყეთ Crush და შეარჩიეთ OmniRoute მოდელი."
+          }
+        },
+        "notes": {
+          "0": "Crush-ის ტიპის anthropic (ან შეტყობინებები) პროვაიდერი ანიჭებს /v1/messages-ს მის base_url-ს, ამიტომ მიეცით OmniRoute root URL /v1-ის გარეშე. base_url, რომელიც მთავრდება /v1-ით, აკეთებს Crush მოთხოვნას /v1/v1/messages, რომელსაც OmniRoute ასევე ემსახურება. openai-compat პროვაიდერი, რომელსაც setup-crush წერს, ინახავს /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "გადაამხსიარეთ OmniRoute-ის ნაგულისხმობი კლავში",
     "mainModelAria": "მთავარი მოდელი",
     "manualConfigTitle": "Grok Build მანუალური კონფიგურაცია",
+    "mistralVibeInstallHint": "Direct Apply-ს სჭირდება Mistral Vibe CLI (`vibe` / `vibe-acp`) ამ კომპიუტერზე. ხელით კონფიგურაცია რჩება ხელმისაწვდომი.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe სახელმძღვანელო კონფიგურაცია",
     "removeMapping": "მაპინგის წაშლა"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "მორგებული მოდელები",
     "customModelsHint": "დაამატეთ მოდელების ID-ები, რომლებიც ნაგულისხმევ სიაში არ არის. ისინი მარშრუტიზაციისთვის ხელმისაწვდომი იქნება.",
+    "discoveredModel": "აღმოაჩინა",
+    "discoveredModelHint": "იმპორტირებულია პროვაიდერის მოდელების სიიდან, თქვენ მიერ არ არის აკრეფილი",
     "normalizeToolCallIdLabel": "ხელსაწყოს გამოძახების ID-ების ზუსტად 9 სიმბოლოზე ნორმალიზება (მაგ., Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses-ის developer როლის შენარჩუნება (არ გარდაქმნათ system-ად)",
     "compatAdjustmentsTitle": "თავსებადობა",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "ავტორიზაციის ექსპორტი",
     "importClaudeAuth": "ავტორიზაციის იმპორტი",
     "importAgyAuth": "ავტორიზაციის იმპორტი",
+    "importMistralVibeAuth": "იმპორტი ავტ",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "გეგმა: {planType}",
+    "mistralVibeTransportLabel": "ტრანსპორტის რეჟიმი",
+    "mistralVibeTransportAcp": "ACP აღკაზმულობა (რეკომენდებულია vibe-acp — )",
+    "mistralVibeTransportHttp": "პირდაპირი HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "მართავს Mistral ს ოფიციალურ Vibe-acp stdio აღკაზმულობას, ასე რომ, მოთხოვნები ითვლის თქვენი Vibe გამოწერის ბიუჯეტში.",
+    "mistralVibeTransportHintHttp": "აგზავნის პირდაპირ /v1/chat/completions მოთხოვნებს api.mistral.ai-ზე (გადასახადები api_budget-ის წინააღმდეგ, თუ არ არის ჩართული Vibe attribution).",
+    "mistralVibeRuntimeReady": "vibe-acp მზად ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ორობითი არ არის აღმოჩენილი PATH ან ნაგულისხმევი ინსტალაციის ბილიკებზე. დააინსტალირეთ mistral-vibe, ან დააყენეთ VIBE_ACP_BIN სერვერზე სხვა მდებარეობისთვის.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ავტომატურად გამოვლენილი)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "მარკის მეტამონაცემები.call_source = vibe_code (დათანხმება)",
+    "mistralVibeCallSourceHint": "გამოიყენება მხოლოდ HTTP რეჟიმში, როცა MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ჩართულია და whoami აცნობებს plan_type = ჩეთს.",
+    "mistralVibeCallSourceFlagOffNotice": "გლობალური ფუნქციის დროშა MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ამჟამად გამორთულია ამ OmniRoute მაგალითზე, ამიტომ HTTP call_source თეგი გამორთული დარჩება.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth-ის იმპორტი",
+    "mistralVibeImportDescription": "შემოიტანეთ თქვენი Mistral Vibe CLI გასაღები <envPath>$VIBE_HOME/.env</envPath> დან ან ჩასვით Vibe API გასაღები console.mistral.ai-დან.",
+    "mistralVibeTabAutoDetect": "1-დააწკაპუნეთ Local CLI",
+    "mistralVibeTabUpload": "ატვირთვა .env",
+    "mistralVibeTabPaste": "ჩასმა გასაღები / .env",
+    "mistralVibeLocalEnvFound": "ნაპოვნია MISTRAL_API_KEY {envPath} ში.",
+    "mistralVibeLocalEnvMissing": "{envPath} ზე MISTRAL_API_KEY ვერ მოიძებნა.",
+    "mistralVibeAutoImportButton": "იმპორტი ადგილობრივი CLI დან",
+    "mistralVibeAutoImportFailed": "Mistral Vibe სერთიფიკატების ავტომატური იმპორტი ვერ მოხერხდა",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe სერთიფიკატები იმპორტირებულია ადგილობრივი CLI დან",
+    "mistralVibeUploadLabel": "ატვირთეთ .env ფაილი",
+    "mistralVibePasteLabel": "ჩასვით MISTRAL_API_KEY ან .env შიგთავსი",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ან ნედლეული გასაღები",
+    "mistralVibeInvalidInput": "ვერ მოიძებნა სწორი MISTRAL_API_KEY მნიშვნელობა.",
+    "mistralVibeValidKeyDetected": "აღმოჩენილია მოქმედი Mistral Vibe გასაღები.",
+    "mistralVibeImportFailed": "Mistral Vibe გასაღების იმპორტი ვერ მოხერხდა",
+    "mistralVibeImportSuccess": "Mistral Vibe კავშირი წარმატებით იმპორტირებულია",
+    "mistralVibeSaving": "მიმდინარეობს შენახვა…",
+    "mistralVibeSaveConnection": "კავშირის შენახვა",
     "agyImportTitle": "Შეაერთეთ Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-დააწკაპუნეთ Local CLI",
     "agyImportTabSingle": "Ფაილი / ჩასმა ჟეტონი",
@@ -7881,6 +7956,7 @@
       "codex": "დააკავშირეთ OpenAI Codex არსებული OAuth პროცესით.",
       "qwen": "დააკავშირეთ Qwen Code არსებული OAuth პროცესით.",
       "github-models": "შექმენით GitHub PAT 'models: read' წვდომის სფეროთი მისამართზე github.com/settings/tokens",
+      "mistral-vibe": "დააკავშირეთ Mistral Vibe CLI ბრაუზერის PKCE შესვლის საშუალებით, შემოიტანეთ თქვენი ადგილობრივი ~/.vibe/.env გასაღები, ან ჩასვით Vibe API გასაღები.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} იღებს პროვაიდერის ნატიურ მოდელის ID-ებს. შემოიტანეთ ისინი /models განყოფილებიდან ან მარშრუტიზაციისთვის დაამატეთ მორგებული ID-ები.",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "შენახული პროქსის გასუფთავება ვერ მოხერხდა",
     "errorSaveProxy": "პროქსის კონფიგურაციის შენახვა ვერ მოხერხდა",
     "errorClearProxy": "პროქსის კონფიგურაციის გასუფთავება ვერ მოხერხდა",
+    "errorRedactedCredentials": "შენახული მომხმარებლის სახელი და პაროლი დამალულია. ხელახლა შეიყვანეთ ისინი ამ პროქსის აქ შესამოწმებლად ან შესანახად.",
     "errorSocks5Hidden": "SOCKS5 კონფიგურირებულია, მაგრამ დამალულია, რადგან NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "განაახლეთ ჟეტონი",
     "antigravityRefreshTokenDescription": "ჩასვით თქვენი Google OAuth განახლების ჟეტონი Antigravity სთვის. OmniRoute ამოწმებს და ცვლის მას შენახვამდე.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ჩასვით თქვენი Mistral Vibe API გასაღები (consol.mistral.ai → Code → Vibe CLI, ან MISTRAL_API_KEY ~/.vibe/.env ში). OmniRoute ამოწმებს მას Mistral ის whoami ბოლო წერტილის შენახვამდე.",
+    "mistralVibeTokenPlaceholder": "ჩასვით MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Cursor-ის დაკავშირება",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ინლაინ ლოგიკური განმარტების ხელახლა ჩვენება",
         "description": "კოდბაიდი-CN-ის სუფთავი მოდელებისთვის (DeepSeek-V4 / Kimi-K2 ოჯახები, რომლებიც საჭიროებს გამოთვლითი პროცესის რეპლი), ჩართეთ ყოველი რეპლი შესრულებული ასისტენტის reasoning_content ხილვად '<thought>' ბლოკად შეტყობინების შემცველობის თავში, რომ ის გადარჩეს ბურთზე, რომელიც ღალავს reasoning_content ველს (#13632). ნაგულისხმევად გამორთულია: codebuddy-cn მოთხოვნები გაიგზავნება უცვლელად; reasoning_content ველი ყოველთვის ინახება."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache მარკერები",
+        "description": "დაამატეთ სწრაფი ქეში მარკერები (cache_control ეფემერული, 5 მ, ttl ველის გარეშე) Glm პროვაიდერის Z.ai Anthropic ბოლო წერტილში გაგზავნილ მოთხოვნებს: სისტემის ბოლო ბლოკი, ბოლო ხელსაწყო, მეორე-ბოლო მომხმარებლის შებრუნება და ბოლო ასისტენტის შემობრუნება, მაქსიმუმ ოთხი. ZCode აგზავნის იმავე ტიპის მარკერებს ამ ბოლო წერტილში. ნაგულისხმევად გამორთულია: ყველა მარკერი ამოღებულია glm Anthropic მოთხოვნებიდან, როგორც ადრე. ქეშის დარტყმის მაჩვენებელი Z.ai-ზე ჯერ არ არის დადასტურებული."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "პროვაიდერის უსაფრთხოების შეჩერებები: ტერმინალური",

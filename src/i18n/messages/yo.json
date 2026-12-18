@@ -2435,6 +2435,8 @@
     "inputTokens": "Àwọn Tókìnì Àbáwọlé",
     "outputTokens": "Àwọn Tókìnì Àbájáde",
     "estCost": "Ìdíwọ̀n Iye Owó",
+    "costSplit": "Iroyin {reported} · ifoju {estimated}",
+    "costSplitUnverified": "{reported} ti a royin · ifoju {estimated} · {unknown} ti a ko rii daju",
     "infraTitle": "Amáyédẹrùn",
     "usedInPeriodTitle": "Ti a lo ni akoko yii",
     "usedInPeriodHint": "Awọn akọọlẹ, awọn olupese, awọn bọtini API ati awọn awoṣe ti o tọju o kere ju ibeere kan ni akoko ti o yan. Awọn asopọ ati awọn bọtini laisi ijabọ ko ni ka.",
@@ -3686,6 +3688,7 @@
       "hermes": "Lò ó nígbà tí o bá nílò olùrànlọ́wọ́ AI inú terminal tó fẹ́ẹ́rẹ́ fún àwọn iṣẹ́ kíákíá.",
       "hermes-agent": "Lò ó nígbà tí o bá nílò Hermes Agent (láti ọwọ́ Nousresearch), tí àwọn módẹ́lì àkọ́kọ́, fífi iṣẹ́ lé aṣojú, ìríran àti olùrànlọ́wọ́ rẹ̀ sì ń gba OmniRoute kọjá.",
       "whycodes": "Lò ó nígbà tí o bá fẹ́ WhyCodes gẹ́gẹ́ bí aṣojú CLI adáṣe fún onírúurú ìlò (TUI, àwọn aṣojú tí a dárúkọ, ìrántí, swarm) tí a darí sí OmniRoute.",
+      "mistral-vibe": "Lo nigba ti o ba fẹ Mistral Vibe CLI (`vibe` / `vibe-acp`) ipasẹ nipasẹ aaye ipari agbegbe OmniRoute.",
       "custom": "Lò ó fún àwọn ìmúlò irinṣẹ́ àdáni tàbí àwọn ìṣètò gbogbogbò tí ó bá OpenAI mu."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Olùṣètò ọ̀pọ̀ aṣojú Agent Deck",
       "5dive": "5dive — agbo àwọn aṣojú kíkó kóòdù tí o ń gbàlejò fúnra rẹ; prófáìlì ìfàṣẹsí kan ń darí gbogbo wọn sí OmniRoute",
       "whycodes": "Aṣojú CLI adáṣe WhyCodes pẹ̀lú base URL tó bá OpenAI mu",
+      "mistral-vibe": "Mistral Vibe CLI & oluranlowo ifaminsi vibe-acp — olupese aṣa nipasẹ ~/.vibe/config.toml",
       "zed": "Olùṣàtúnṣe kóòdù Zed — aṣojú tí a kọ́ sínú rẹ̀ nípasẹ̀ olùpèsè tí ó bá OpenAI mu"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ṣeto olupese pẹlu aṣẹ tirẹ",
+            "desc": "Cline CLI 3.x ntọju olupese rẹ ni data/settings/providers.json (labẹ ~/.cline nipasẹ aiyipada). Ni ibẹrẹ o gbejade globalState.json agbalagba ati secrets.json nikan fun awọn olupese ti providers.json ko ni sibẹsibẹ, nitorina awọn eto ti o wa loke le ma yi olupese ti o nlo pada. Lati ṣeto olupese ni faili Cline tirẹ, ṣiṣe aṣẹ yii ni ẹẹkan. Ṣeto OMNIROUTE_API_KEY si bọtini API OmniRoute rẹ ki o rọpo MODEL_ID pẹlu id awoṣe lati OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "A nílò àkántì Cursor Pro láti lo ẹ̀yà yìí.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro nílò àkọọ́lẹ̀ Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Fi Crush sori ẹrọ",
+            "desc": "pọnti fi charmbracelet/tap/crush sori ẹrọ, tabi npm fi -g @charmland/crush sori ẹrọ"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Ṣe okeere bọtini bi OMNIROUTE_API_KEY. Bulọọki olupese n tọka si $OMNIROUTE_API_KEY, nitorinaa bọtini ma duro ni crush.json."
+          },
+          "3": {
+            "title": "Ipilẹ URL",
+            "desc": "Olupese openai-compat nlo URL yii pẹlu /v1."
+          },
+          "4": {
+            "title": "Kọ olupese",
+            "desc": "Ṣiṣe omniroute setup-funfun. O ṣe afikun olupese openai-compat ti a npè ni omniroute si ~/.config/crush/crush.json ati ki o tọju iyokù faili naa. Lẹhinna bẹrẹ fifun pa ati mu awoṣe OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Olupese Crush ti iru anthropic (tabi awọn ifiranṣẹ) ṣe afikun / v1 / awọn ifiranṣẹ si base_url rẹ, nitorinaa fun ni OmniRoute root URL laisi / v1. Abase_url ti o pari ni / v1 ṣe ibeere Crush / v1/v1/awọn ifiranṣẹ, eyiti OmniRoute tun ṣe iranṣẹ. Olupese openai-compat ti setup-crush kọ ntọju /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "Lo aṣẹ ti a gbe silẹ ni OmniRoute",
     "mainModelAria": "Model pataki",
     "manualConfigTitle": "Apẹrẹ iṣeto ọwọ-ọwọ fun Grok Build",
+    "mistralVibeInstallHint": "Ohun elo Taara nilo Mistral Vibe CLI (`vibe` / `vibe-acp`) lori kọnputa yii. Afọwọṣe Config duro wa.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe Afowoyi konfigi",
     "removeMapping": "Yọ ìbáṣepọ̀ náà kúrò"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Àwọn Awoṣe Àkànṣe",
     "customModelsHint": "Ṣàfikún àwọn ID awoṣe tí kò sí nínú àtòjọ àiyipada. Wọn yóò wà fún ìtọ́sọ́nà.",
+    "discoveredModel": "Awari",
+    "discoveredModelHint": "Ti ko wọle lati inu atokọ awoṣe olupese, kii ṣe titẹ nipasẹ rẹ",
     "normalizeToolCallIdLabel": "Mú àwọn ID ìpè irinṣẹ́ bá ìwọ̀n àmì 9 mu (fún àpẹẹrẹ Mistral)",
     "preserveDeveloperRoleLabel": "Pa ipa olùgbéejáde OpenAI Responses mọ́ (má ṣe yí i sí system)",
     "compatAdjustmentsTitle": "Ìbámu",
@@ -7033,6 +7072,41 @@
     "exportClaudeAuthFile": "Gbé auth jáde",
     "importClaudeAuth": "Gbé auth wọlé",
     "importAgyAuth": "Gbé auth wọlé",
+    "importMistralVibeAuth": "gbe wọle afọwọsi",
+    "mistralVibeSectionTitle": "Mistral gbigbọn Transport & asiko isise",
+    "mistralVibePlanBadge": "Eto: {planType}",
+    "mistralVibeTransportLabel": "Ipo gbigbe",
+    "mistralVibeTransportAcp": "ACP ijanu (vibe-acp — niyanju)",
+    "mistralVibeTransportHttp": "HTTP taara (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Nṣiṣẹ Mistral's osise vibe-acp stdio harness nitorina awọn ibeere ka si isuna ṣiṣe alabapin Vibe rẹ.",
+    "mistralVibeTransportHintHttp": "Firanṣẹ awọn ibeere taara /v1/chat/awọn ipari si api.mistral.ai (awọn iwe-owo lodi si api_budget ayafi ti ifaramọ Vibe ti ṣiṣẹ).",
+    "mistralVibeRuntimeReady": "vibe-acp setan ({command})",
+    "mistralVibeRuntimeMissing": "alakomeji vibe-acp ko rii lori PATH tabi awọn ọna fifi sori ẹrọ aiyipada. Fi mistral-vibe sori ẹrọ, tabi ṣeto VIBE_ACP_BIN sori olupin fun ipo miiran.",
+    "mistralVibeAcpBinaryLabel": "ACP Alakomeji idojuk",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (awari-laifọwọyi)",
+    "mistralVibeHomeLabel": "VIBE_HOME Yiyọ",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (ijade-inu)",
+    "mistralVibeCallSourceHint": "Nikan kan ni ipo HTTP nigbati mejeeji MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED wa ni titan ati awọn ijabọ whoami plan_type = iwiregbe.",
+    "mistralVibeImportTitle": "Gbe wọle Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Ṣe agbewọle bọtini Mistral Vibe CLI rẹ lati <envPath>$VIBE_HOME/.env</envPath> tabi lẹẹmọ bọtini Vibe API lati console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Tẹ Agbegbe CLI",
+    "mistralVibeTabUpload": "Ṣe igbasilẹ .env",
+    "mistralVibeTabPaste": "Lẹẹmọ Key / .env",
+    "mistralVibeLocalEnvFound": "Ti ri MISTRAL_API_KEY ni {envPath}.",
+    "mistralVibeLocalEnvMissing": "Ko si MISTRAL_API_KEY ti a rii ni {envPath}.",
+    "mistralVibeAutoImportButton": "Gbe wọle lati agbegbe CLI",
+    "mistralVibeAutoImportFailed": "Kuna lati gbe awọn iwe-ẹri Mistral Vibe wọle laifọwọyi",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ẹrí wole lati agbegbe CLI",
+    "mistralVibeUploadLabel": "Gbe .env faili",
+    "mistralVibePasteLabel": "Lẹẹmọ awọn akoonu MISTRAL_API_KEY tabi .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... tabi bọtini aise",
+    "mistralVibeInvalidInput": "Ko le ri iye MISTRAL_API_KEY to wulo.",
+    "mistralVibeValidKeyDetected": "Ti ṣe awari bọtini Mistral Vibe to wulo.",
+    "mistralVibeImportFailed": "Kuna lati gbe bọtini Mistral Vibe wọle",
+    "mistralVibeImportSuccess": "Mistral Vibe asopọ wole ni aṣeyọri",
+    "mistralVibeSaving": "Nfipamọ…",
+    "mistralVibeSaveConnection": "Fi Asopọmọra pamọ",
     "agyImportTitle": "So Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Tẹ Agbegbe CLI",
     "agyImportTabSingle": "Faili / Lẹẹ Tokini",
@@ -7881,6 +7955,7 @@
       "codex": "So OpenAI Codex pọ̀ pẹ̀lú ìṣàn OAuth tó wà tẹ́lẹ̀.",
       "qwen": "So Qwen Code pọ̀ pẹ̀lú ìṣàn OAuth tó wà tẹ́lẹ̀.",
       "github-models": "Ṣẹ̀dá GitHub PAT kan pẹ̀lú àyè 'models: read' ní github.com/settings/tokens",
+      "mistral-vibe": "So Mistral Vibe CLI pọ nipasẹ iwọle PKCE aṣawakiri, gbe ~/ agbegbe rẹ wọle. bọtini vibe/.env, tabi lẹẹmọ bọtini Vibe API kan.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ń gba àwọn ID model abinibi-provider. Gbé wọlé láti /models tàbí fi àwọn ID àdáni kún un fún ìdarí ipa-ọ̀nà.",
@@ -12982,6 +13057,7 @@
     "errorClearSavedProxy": "Kò ṣeé yọ prọ́ọ̀ksì tí a fipamọ́ kúrò",
     "errorSaveProxy": "Kò ṣeé fi ìṣètò prọ́ọ̀ksì pamọ́",
     "errorClearProxy": "Pípa ìṣètò prọ́ọ̀ksì náà kùnà",
+    "errorRedactedCredentials": "Orukọ olumulo ti o fipamọ ati ọrọ igbaniwọle ti wa ni pamọ. Tẹ wọn sii lẹẹkansi lati ṣe idanwo tabi fi aṣoju yii pamọ nibi.",
     "errorSocks5Hidden": "A ti ṣètò SOCKS5 ṣùgbọ́n ó farapamọ́ nítorí pé NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13168,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Sọ àmi",
     "antigravityRefreshTokenDescription": "Lẹẹmọ ami isọdọtun OAuth Google rẹ fun Antigravity. OmniRoute fọwọsi ati paarọ rẹ ṣaaju fifipamọ.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Lẹẹmọ bọtini Mistral Vibe API rẹ (lati console.mistral.ai → Code → Vibe CLI, tabi MISTRAL_API_KEY ni ~/.vibe/.env). OmniRoute jẹri rẹ lodi si aaye ipari Mistral's whoami ṣaaju fifipamọ.",
+    "mistralVibeTokenPlaceholder": "Lẹẹmọ MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "So Cursor pọ̀",
@@ -16112,6 +16190,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Tunnunṣe Atunṣe Tẹlẹ (Inline)",
         "description": "Fun awọn imọ-ọgọ codebuddy-cn (awọn ẹgbẹ DeepSeek-V4 / Kimi-K2 ti a nilo tunṣe tunṣe), fi agbara ẹda aṣiri ti o tẹ lẹhin ti a tunṣe gbe kọdi-ẹgbẹ gẹgẹbi agbegbe '<thought>' ti o ṣe-ṣe ni apakan alaye itẹka naa, ki o ba ni irọrun si ọna-ọna ti o le foju ni apakan reasoning_content (#13632). Ó wà ní pípa ní àkọ́kọ́: awọn ibeere codebuddy-cn ni a fi silẹ kọ ni kọ; apakan reasoning_content ara rẹ n wa ni aaye ni gbogbo igba."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Tọ-kaṣe asami",
+        "description": "Ṣafikun awọn asami kaṣe kiakia (ephemeral cache_control, 5m, ko si aaye ttl) si awọn ibeere ti a firanṣẹ si aaye ipari Z.ai Anthropic ti olupese glm: bulọọki eto ti o kẹhin, ọpa ti o kẹhin, iyipada olumulo-si-kẹhin ati iyipada oluranlọwọ ikẹhin, ni pupọ julọ mẹrin. ZCode firanṣẹ iru awọn asami kanna si aaye ipari yẹn. Paa nipasẹ aiyipada: gbogbo asami ni a yọkuro lati awọn ibeere Anthropic glm, bi tẹlẹ. Oṣuwọn kọlu kaṣe ni Z.ai ko tii jẹrisi sibẹsibẹ."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Ipari Aabo Imẹlọ: Ebi-Ọpa",

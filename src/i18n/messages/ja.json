@@ -2435,6 +2435,8 @@
     "inputTokens": "入力トークン数",
     "outputTokens": "出力トークン数",
     "estCost": "推定コスト",
+    "costSplit": "報告された{reported} · 推定{estimated}",
+    "costSplitUnverified": "報告された{reported} 、推定{estimated} 、未検証の{unknown}",
     "infraTitle": "インフラストラクチャ",
     "usedInPeriodTitle": "この時代に使われていた",
     "usedInPeriodHint": "選択した期間に少なくとも 1 つのリクエストを処理したアカウント、プロバイダー、 APIキー、およびモデル。トラフィックのない接続とキーはカウントされません。",
@@ -3686,6 +3688,7 @@
       "hermes": "素早いタスクのために軽量のターミナル ネイティブ AI アシスタントが必要な場合に使用します。",
       "hermes-agent": "OmniRouteを経由してルーティングされるデフォルト、委譲、ビジョン、および補助モデルを備えたHermes Agent (by Nousresearch)が必要な場合に使用します。",
       "whycodes": "WhyCodesをOmniRouteに向けた汎用の自律型CLIエージェント(TUI、名前付きエージェント、メモリ、swarm)として使いたい場合に使用します。",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) をOmniRouteのローカル エンドポイント経由でルーティングする場合に使用します。",
       "custom": "カスタム ツールの実装または汎用の OpenAI 互換構成に使用します。"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deckマルチエージェントオーケストレーター",
       "5dive": "5dive — セルフホスト型のコーディングエージェント群。1つの認証プロファイルで全体をOmniRouteに向けます",
       "whycodes": "OpenAI互換ベースURLを備えたWhyCodes自律型CLIエージェント",
+      "mistral-vibe": "Mistral Vibe CLIおよび vibe-acp コーディング エージェント~/ 経由の—カスタム プロバイダー。vibe/config.toml",
       "zed": "Zed コードエディター — OpenAI 互換プロバイダー経由の内蔵エージェント"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: 独自のコマンドでプロバイダーを設定します",
+            "desc": "Cline CLI 3.x は、プロバイダーをdata/settings/providers.json (デフォルトでは~/.cline の下) に保持します。起動時に、 providers.jsonまだ持っていないプロバイダーに対してのみ古いglobalState.jsonおよびsecrets.jsonをインポートするため、上記の設定では使用するプロバイダーが変更されない可能性があります。 Cline独自のファイルにプロバイダーを設定するには、このコマンドを 1 回実行します。 OMNIROUTE_API_KEY OmniRoute APIキーに設定し、 MODEL_ID OmniRouteのモデル ID に置き換えます。"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "この機能を使用するには、Cursor Pro アカウントが必要です。",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "KiroはAmazonアカウントが必要です。"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "クラッシュをインストールする",
+            "desc": "brew install charmbracelet/tap/crush、または npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "APIキー",
+            "desc": "キーをOMNIROUTE_API_KEYとしてエクスポートします。プロバイダー ブロックはそれを$OMNIROUTE_API_KEYとして参照するため、キーはcrush.jsonの外に留まります。"
+          },
+          "3": {
+            "title": "ベースURL",
+            "desc": "openai-compat プロバイダーは、このURL /v1 とともに使用します。"
+          },
+          "4": {
+            "title": "プロバイダーを書きます",
+            "desc": "オムニルートのセットアップ-クラッシュを実行します。これは、omniroute という名前の openai-compat プロバイダーを~/ に追加します。config/crush/crush.json保存され、ファイルの残りの部分が保持されます。次に、クラッシュを開始し、 OmniRouteモデルを選択します。"
+          }
+        },
+        "notes": {
+          "0": "anthropic (またはmessages) タイプの Crush プロバイダーは、base_url に /v1/messages を追加するため、/v1 なしのOmniRouteルートURL指定します。 /v1 で終わる Base_url は Crush リクエスト /v1/v1/messages を作成し、 OmniRouteもこれを処理します。 setup-crush が書き込む openai-compat プロバイダーは /v1 を保持します。"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "OmniRouteデフォルトキーを使用",
     "mainModelAria": "メインモデル",
     "manualConfigTitle": "Grok Build 手動設定",
+    "mistralVibeInstallHint": "直接適用には、このコンピューター上のMistral Vibe CLI (`vibe` / `vibe-acp`) が必要です。手動構成は引き続き利用可能です。",
+    "mistralVibeManualConfigTitle": "Mistral Vibe 手動設定",
     "removeMapping": "マッピングを削除"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "人間的/クロード-3-作品",
     "customModels": "カスタムモデル",
     "customModelsHint": "デフォルトのリストにないモデル ID を追加します。これらはルーティングに使用できるようになります。",
+    "discoveredModel": "発見した",
+    "discoveredModelHint": "ユーザーが入力したものではなく、プロバイダーのモデル リストからインポートされました",
     "normalizeToolCallIdLabel": "ツール呼び出しIDを9文字に正規化（例: Mistral）",
     "preserveDeveloperRoleLabel": "OpenAI Responsesのdeveloperロールを維持（systemにマッピングしない）",
     "compatAdjustmentsTitle": "互換性",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "エクスポート認証",
     "importClaudeAuth": "インポート認証",
     "importAgyAuth": "インポート認証",
+    "importMistralVibeAuth": "インポート認証",
+    "mistralVibeSectionTitle": "Mistralバイブトランスポートとランタイム",
+    "mistralVibePlanBadge": "企画： {planType}",
+    "mistralVibeTransportLabel": "トランスポートモード",
+    "mistralVibeTransportAcp": "ACPハーネス (vibe-acp —推奨)",
+    "mistralVibeTransportHttp": "ダイレクトHTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistralの公式 vibe-acp stdio ハーネスを実行するため、リクエストは Vibe サブスクリプション予算にカウントされます。",
+    "mistralVibeTransportHintHttp": "/v1/chat/completions リクエストを api.mistral.ai に直接送信します (Vibe アトリビューションが有効になっていない限り、api_budget に対して請求します)。",
+    "mistralVibeRuntimeReady": "バイブ ACP 対応 ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp バイナリがPATHまたはデフォルトのインストール パスで検出されません。 misstral-vibe をインストールするか、サーバー上の別の場所にVIBE_ACP_BINを設定します。",
+    "mistralVibeAcpBinaryLabel": "ACPバイナリ オーバーライド",
+    "mistralVibeAcpBinaryPlaceholder": "バイブ ACP (自動検出)",
+    "mistralVibeHomeLabel": "VIBE_HOMEオーバーライド",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "スタンプ メタデータ.call_source = vibe_code (オプトイン)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLEDがオンであり、whoami が plan_type =チャットを報告する場合に、 HTTPモードでのみ適用されます。",
+    "mistralVibeCallSourceFlagOffNotice": "グローバル機能フラグMISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLEDは現在、このOmniRouteインスタンスでは無効になっているため、 HTTP call_source タグ付けはオフのままになります。",
+    "mistralVibeImportTitle": "Mistral Vibe 認証をインポートする",
+    "mistralVibeImportDescription": "<envPath>$VIBE_HOME/.env</envPath>からMistral Vibe CLIキーをインポートするか、console.mistral.ai から Vibe APIキーを貼り付けます。",
+    "mistralVibeTabAutoDetect": "1-Click ローカルCLI",
+    "mistralVibeTabUpload": ".envをアップロードする",
+    "mistralVibeTabPaste": "キー/.envを貼り付け",
+    "mistralVibeLocalEnvFound": "{envPath}でMISTRAL_API_KEYが見つかりました。",
+    "mistralVibeLocalEnvMissing": "{envPath}にMISTRAL_API_KEYが見つかりません。",
+    "mistralVibeAutoImportButton": "ローカルCLIからインポート",
+    "mistralVibeAutoImportFailed": "Mistral Vibe 資格情報の自動インポートに失敗しました",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe 認証情報がローカルCLIからインポートされました",
+    "mistralVibeUploadLabel": ".env ファイルをアップロードする",
+    "mistralVibePasteLabel": "MISTRAL_API_KEYまたは .env の内容を貼り付けます",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... または生のキー",
+    "mistralVibeInvalidInput": "有効なMISTRAL_API_KEY値が見つかりませんでした。",
+    "mistralVibeValidKeyDetected": "有効なMistral Vibe キーが検出されました。",
+    "mistralVibeImportFailed": "Mistral Vibe キーのインポートに失敗しました",
+    "mistralVibeImportSuccess": "Mistral Vibe 接続が正常にインポートされました",
+    "mistralVibeSaving": "保存中…",
+    "mistralVibeSaveConnection": "接続の保存",
     "agyImportTitle": "Antigravity (Google Cloud Code) を接続します",
     "agyImportTabLocal": "1-Click ローカルCLI",
     "agyImportTabSingle": "ファイル/トークンの貼り付け",
@@ -7880,6 +7955,7 @@
       "codex": "既存のOAuthフローを使用してOpenAI Codexに接続します。",
       "qwen": "既存のOAuthフローを使用してQwen Codeに接続します。",
       "github-models": "github.com/settings/tokens で 'models: read' スコープを持つGitHub PATを作成",
+      "mistral-vibe": "ブラウザーPKCEサインイン経由でMistral Vibe CLIに接続し、ローカル~/ をインポートします。vibe/.envキーを押すか、Vibe APIキーを貼り付けます。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} は、プロバイダーネイティブのモデル ID を受け入れます。 /models からインポートするか、ルーティング用のカスタム ID を追加します。",
@@ -12981,6 +13057,7 @@
     "errorClearSavedProxy": "保存されたプロキシをクリアできませんでした",
     "errorSaveProxy": "プロキシ構成の保存に失敗しました",
     "errorClearProxy": "プロキシ設定のクリアに失敗しました",
+    "errorRedactedCredentials": "保存されたユーザー名とパスワードは非表示になります。再度入力してこのプロキシをテストするか、ここに保存します。",
     "errorSocks5Hidden": "SOCKS5 は構成されていますが、NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false のため非表示になっています。"
   },
   "oauthModal": {
@@ -13091,7 +13168,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "リフレッシュトークン",
     "antigravityRefreshTokenDescription": "AntigravityのGoogle OAuthリフレッシュ トークンを貼り付けます。 OmniRoute 、保存する前にそれを検証して交換します。",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Mistral Vibe APIキーを貼り付けます ( console.mistral.ai → Code → Vibe CLI、または~/.vibe/.envのMISTRAL_API_KEYから)。 OmniRoute 、保存する前にMistralの whoami エンドポイントに対してそれを検証します。",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEYを貼り付けます..."
   },
   "cursorAuthModal": {
     "title": "カーソルIDEの接続",
@@ -16111,6 +16190,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: インライン 推論 再生",
         "description": "codebuddy-cn の思考モデル(推論の再生が必要な DeepSeek-V4 / Kimi-K2 ファミリ)では、再生される各アシスタントの reasoning_content を、メッセージコンテンツの先頭に可視の '<thought>' ブロックとしてインライン挿入し、reasoning_content フィールドを破棄するゲートウェイでも残るようにします(#13632)。デフォルトでは無効: codebuddy-cn のリクエストは変更なしで送信され、reasoning_content フィールド自体は常に保持されます。"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: プロンプトキャッシュマーカー",
+        "description": "glm プロバイダーの Z.ai Anthropic エンドポイントに送信されるリクエストに、プロンプト キャッシュ マーカー (cache_control ephemeral、5 分、ttl フィールドなし) を追加します: 最後のシステム ブロック、最後のツール、最後から 2 番目のユーザー ターン、および最後のアシスタント ターン (最大 4 つ)。 ZCode同じ種類のマーカーをそのエンドポイントに送信します。デフォルトではオフ: 以前と同様に、すべてのマーカーが glm Anthropic リクエストから削除されます。 Z.aiでのキャッシュヒット率は未確認です。"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "プロバイダーセーフティストップ: 終端処理",

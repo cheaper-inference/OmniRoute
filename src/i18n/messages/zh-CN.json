@@ -2435,6 +2435,8 @@
     "inputTokens": "输入 Token",
     "outputTokens": "输出 Token",
     "estCost": "预估成本",
+    "costSplit": "报告的{reported} · 估计的{estimated}",
+    "costSplitUnverified": "报告的{reported} · 估计的{estimated} · 未经验证的{unknown}",
     "infraTitle": "基础设施",
     "usedInPeriodTitle": "这一时期使用的",
     "usedInPeriodHint": "在选定时间段内至少处理过一个请求的帐户、提供者、 API密钥和模型。没有流量的连接和密钥不计算在内。",
@@ -3686,6 +3688,7 @@
       "hermes": "当您需要轻量级终端原生 AI 助手来处理快速任务时使用。",
       "hermes-agent": "需要使用 Hermes Agent (by Nousresearch) 时使用,默认、委派、视觉与辅助模型均通过 OmniRoute 路由。",
       "whycodes": "需要将 WhyCodes 作为通用自主 CLI 智能体(TUI、命名智能体、记忆、swarm)并指向 OmniRoute 时使用。",
+      "mistral-vibe": "当您希望Mistral Vibe CLI (`vibe` / `vibe-acp`) 通过OmniRoute的本地端点路由时使用。",
       "custom": "用于自定义工具实现或通用 OpenAI 兼容配置。"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck 多智能体编排器",
       "5dive": "5dive — 自托管的编码智能体集群；一个认证配置即可将全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 智能体,使用兼容 OpenAI 的 Base URL",
+      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 编码代理—通过~/ 定制提供程序。vibe/config.toml",
       "zed": "Zed 代码编辑器 — 通过 OpenAI 兼容提供者使用内置智能体"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x：使用自己的命令设置提供程序",
+            "desc": "Cline CLI 3.x 将其提供程序保留在data/settings/providers.json中（默认情况下位于~/.cline 下）。在启动时，它仅针对providers.json尚无的提供程序导入较旧的globalState.json和secrets.json ，因此上述设置可能不会更改它使用的提供程序。要在Cline自己的文件中设置提供程序，请运行此命令一次。将OMNIROUTE_API_KEY设置为您的OmniRoute API密钥，并将MODEL_ID替换为OmniRoute中的模型 ID。"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "使用该功能需要 Cursor Pro 账户。",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro 需要 Amazon 账户。"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "安装粉碎",
+            "desc": "brew install charmbracelet/tap/crush或 npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API密钥",
+            "desc": "将密钥导出为OMNIROUTE_API_KEY。提供者块将其称为$OMNIROUTE_API_KEY，因此密钥不在crush.json之外。"
+          },
+          "3": {
+            "title": "基地URL",
+            "desc": "openai-compat 提供者将此URL与 /v1 一起使用。"
+          },
+          "4": {
+            "title": "写提供者",
+            "desc": "运行omniroute setup-crush。它将一个名为omniroute 的openai-compat 提供程序添加到~/。config/crush/crush.json并保留文件的其余部分。然后开始crush并选择一个OmniRoute模型。"
+          }
+        },
+        "notes": {
+          "0": "anthropic（或消息）类型的 Crush 提供程序将 /v1/messages 附加到其 base_url，因此为其提供不带 /v1 的OmniRoute根URL 。以 /v1 结尾的 base_url 会发出 Crush 请求 /v1/v1/messages， OmniRoute也提供服务。 setup-crush 编写的 openai-compat 提供程序保留 /v1。"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "使用 OmniRoute 默认密钥",
     "mainModelAria": "主模型",
     "manualConfigTitle": "Grok Build 手动配置",
+    "mistralVibeInstallHint": "直接应用需要此计算机上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手动配置保持可用。",
+    "mistralVibeManualConfigTitle": "Mistral Vibe 手动配置",
     "removeMapping": "移除映射"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "自定义模型",
     "customModelsHint": "添加默认列表中没有的模型 ID，这些模型也能参与路由。",
+    "discoveredModel": "发现",
+    "discoveredModelHint": "从提供者的型号列表中导入，而不是由您输入",
     "normalizeToolCallIdLabel": "将工具调用 ID 规范为 9 位（如 Mistral）",
     "preserveDeveloperRoleLabel": "保留 Responses 的 developer 角色（不映射为 system）",
     "compatAdjustmentsTitle": "兼容性",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "导出授权",
     "importClaudeAuth": "导入授权",
     "importAgyAuth": "导入授权",
+    "importMistralVibeAuth": "导入授权",
+    "mistralVibeSectionTitle": "Mistral Vibe 传输和运行时",
+    "mistralVibePlanBadge": "计划： {planType}",
+    "mistralVibeTransportLabel": "运输方式",
+    "mistralVibeTransportAcp": "ACP安全带（推荐 vibe-acp — ）",
+    "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "运行Mistral的官方 vibe-acp stdio 工具，因此请求将计入您的 Vibe 订阅预算。",
+    "mistralVibeTransportHintHttp": "向 api.mistral.ai 发送直接 /v1/chat/completions 请求（除非启用 Vibe 归因，否则根据 api_budget 计费）。",
+    "mistralVibeRuntimeReady": "vivi-acp 就绪 ({command})",
+    "mistralVibeRuntimeMissing": "在PATH或默认安装路径上未检测到 vivi-acp 二进制文件。安装 Mistra-vibe，或在服务器上将VIBE_ACP_BIN设置为其他位置。",
+    "mistralVibeAcpBinaryLabel": "ACP二进制覆盖",
+    "mistralVibeAcpBinaryPlaceholder": "vivi-acp（自动检测）",
+    "mistralVibeHomeLabel": "VIBE_HOME覆盖",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "标记metadata.call_source = vivi_code（选择加入）",
+    "mistralVibeCallSourceHint": "仅当MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED开启且 whoami 报告 plan_type =聊天时适用于HTTP模式。",
+    "mistralVibeCallSourceFlagOffNotice": "当前在此OmniRoute实例上禁用全局功能标志MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ，因此HTTP call_source 标记将保持关闭状态。",
+    "mistralVibeImportTitle": "导入Mistral Vibe Auth",
+    "mistralVibeImportDescription": "从<envPath>$VIBE_HOME/.env</envPath>导入您的Mistral Vibe CLI密钥或从 console.mistral.ai 粘贴 Vibe API密钥。",
+    "mistralVibeTabAutoDetect": "一键本地CLI",
+    "mistralVibeTabUpload": "上传.env",
+    "mistralVibeTabPaste": "粘贴密钥/.env",
+    "mistralVibeLocalEnvFound": "在{envPath}中找到MISTRAL_API_KEY 。",
+    "mistralVibeLocalEnvMissing": "在{envPath}处未找到MISTRAL_API_KEY 。",
+    "mistralVibeAutoImportButton": "从本地CLI导入",
+    "mistralVibeAutoImportFailed": "无法自动导入Mistral Vibe 凭证",
+    "mistralVibeAutoImportSuccess": "从本地CLI导入的Mistral Vibe 凭证",
+    "mistralVibeUploadLabel": "上传.env文件",
+    "mistralVibePasteLabel": "粘贴MISTRAL_API_KEY或 .env 内容",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=...或原始密钥",
+    "mistralVibeInvalidInput": "找不到有效的MISTRAL_API_KEY值。",
+    "mistralVibeValidKeyDetected": "检测到有效的Mistral Vibe 密钥。",
+    "mistralVibeImportFailed": "无法导入Mistral Vibe 密钥",
+    "mistralVibeImportSuccess": "Mistral Vibe 连接已成功导入",
+    "mistralVibeSaving": "保存…",
+    "mistralVibeSaveConnection": "保存连接",
     "agyImportTitle": "连接Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "一键本地CLI",
     "agyImportTabSingle": "文件/粘贴令牌",
@@ -7881,6 +7956,7 @@
       "codex": "使用现有的 OAuth 流程连接 OpenAI Codex。",
       "qwen": "使用现有的 OAuth 流程连接 Qwen Code。",
       "github-models": "在 github.com/settings/tokens 创建具有 'models: read' 作用域的 GitHub PAT",
+      "mistral-vibe": "通过浏览器PKCE登录连接Mistral Vibe CLI ，导入你本地的~/。vibe/.env键，或粘贴 Vibe API键。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} 接受供应商本机模型 ID。从 /models 导入或添加用于路由的自定义 ID。",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "清除已保存代理失败",
     "errorSaveProxy": "保存代理配置失败",
     "errorClearProxy": "清除代理配置失败",
+    "errorRedactedCredentials": "保存的用户名和密码是隐藏的。再次输入它们以测试或在此处保存此代理。",
     "errorSocks5Hidden": "SOCKS5 已配置但已隐藏，因为 NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false。"
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "刷新令牌",
     "antigravityRefreshTokenDescription": "粘贴Antigravity的Google OAuth刷新令牌。 OmniRoute在保存之前验证并交换它。",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "粘贴您的Mistral Vibe API密钥（来自 console.mistral.ai →代码→ Vibe CLI或~/.vibe/.env中的MISTRAL_API_KEY ）。 OmniRoute在保存之前根据Mistral的 whoami 端点对其进行验证。",
+    "mistralVibeTokenPlaceholder": "贴MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "连接 Cursor IDE",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN：内联推理重放",
         "description": "对需要推理重放的 codebuddy-cn 思考模型（DeepSeek-V4 / Kimi-K2 家族），把每个重放的 assistant reasoning_content 作为可见 '<thought>' 块内联到消息内容前面，使其在丢弃 reasoning_content 字段的网关下也能存活（#13632）。默认关闭：codebuddy-cn 请求原样发送；reasoning_content 字段本身始终保留。"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport：提示缓存标记",
+        "description": "将提示缓存标记（cache_control 临时、5m、无 ttl 字段）添加到发送到 glm 提供者的 Z.ai Anthropic 端点的请求：最后一个系统块、最后一个工具、倒数第二个用户轮次和最后一个助手轮次，最多四个。 ZCode向该端点发送相同类型的标记。默认情况下关闭：像以前一样，从 glm Anthropic 请求中删除每个标记。 Z.ai 的缓存命中率尚未确定。"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "提供者安全停止：终态",
