@@ -47,21 +47,26 @@ function longContext(row: z.infer<typeof model>): PricingEntry["long_context"] {
   const quoted = row.above_threshold;
   // A supplier-dependent surcharge cannot be estimated by a fixed token threshold.
   if (quoted && quoted.applies_when !== "prompt_tokens_above_threshold") return;
-  const threshold = quoted?.input_token_price_threshold ?? row.input_token_price_threshold;
-  const input = quoted?.input_per_million ?? row.input_per_million_above_threshold;
-  const output = quoted?.output_per_million ?? row.output_per_million_above_threshold;
+  if (quoted) {
+    if (!quoted.input_token_price_threshold) return;
+    return {
+      threshold: quoted.input_token_price_threshold,
+      input: quoted.input_per_million,
+      output: quoted.output_per_million,
+      reasoning: quoted.output_per_million,
+      ...(quoted.cache_read_input_per_million != null
+        ? { cached: quoted.cache_read_input_per_million }
+        : {}),
+      ...(quoted.cache_write_input_per_million != null
+        ? { cache_creation: quoted.cache_write_input_per_million }
+        : {}),
+    };
+  }
+  const threshold = row.input_token_price_threshold;
+  const input = row.input_per_million_above_threshold;
+  const output = row.output_per_million_above_threshold;
   if (!threshold || input == null || output == null) return;
-  return {
-    threshold,
-    input,
-    output,
-    ...(quoted?.cache_read_input_per_million != null
-      ? { cached: quoted.cache_read_input_per_million }
-      : {}),
-    ...(quoted?.cache_write_input_per_million != null
-      ? { cache_creation: quoted.cache_write_input_per_million }
-      : {}),
-  };
+  return { threshold, input, output, reasoning: output };
 }
 
 function mediaCosts(row: z.infer<typeof model>): Partial<PricingEntry> {
@@ -110,6 +115,8 @@ export async function fetchCheaperInferencePricing(): Promise<Record<string, Pri
     const entry: PricingEntry = {
       input: row.input_per_million,
       output: row.output_per_million,
+      // Keep a stale default reasoning price from overriding the output rate.
+      reasoning: row.output_per_million,
       ...(row.cache_read_per_million != null ? { cached: row.cache_read_per_million } : {}),
       ...(row.cache_write_per_million != null
         ? { cache_creation: row.cache_write_per_million }

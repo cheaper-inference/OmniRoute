@@ -106,6 +106,18 @@ function buildPricingSourceMap(layers: {
   return sourceMap;
 }
 
+// Merge provider ID and alias within each layer before applying precedence.
+// Otherwise an exact provider-ID match in defaults masks every synced cinf quote.
+function normalizePricingLayer(layer: PricingByProvider): PricingByProvider {
+  const normalized = normalizeKimiPricingLayer(layer);
+  if (!normalized.cheaperinference) return normalized;
+  const { cheaperinference, cinf, ...rest } = normalized;
+  return {
+    ...rest,
+    cinf: cinf ? mergePricingLayers([{ cinf: cheaperinference }, { cinf }]).cinf : cheaperinference,
+  };
+}
+
 async function getPricingLayers() {
   const db = getDbInstance();
 
@@ -114,10 +126,10 @@ async function getPricingLayers() {
   const litellm = readPricingNamespace(db, "pricing_synced");
   remapHistoricalLitellmRows(litellm);
   return {
-    defaults: normalizeKimiPricingLayer(getDefaultPricing()),
-    litellm: normalizeKimiPricingLayer(litellm),
-    modelsDev: normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing")),
-    user: normalizeKimiPricingLayer(readPricingNamespace(db, "pricing")),
+    defaults: normalizePricingLayer(getDefaultPricing()),
+    litellm: normalizePricingLayer(litellm),
+    modelsDev: normalizePricingLayer(readPricingNamespace(db, "models_dev_pricing")),
+    user: normalizePricingLayer(readPricingNamespace(db, "pricing")),
   };
 }
 
@@ -245,15 +257,19 @@ export async function updatePricing(pricingData: PricingByProvider) {
     existing[key] = toRecord(JSON.parse(rawValue)) as PricingModels;
   }
 
-  const nativeUpdate = Object.hasOwn(pricingData, "kimi") || Object.hasOwn(pricingData, "moonshot");
-  const previous = nativeUpdate ? normalizeKimiPricingLayer(existing) : existing;
-  const incoming = normalizeKimiPricingLayer(pricingData);
+  const previous = normalizePricingLayer(existing);
+  const incoming = normalizePricingLayer(pricingData);
   const tx = db.transaction(() => {
     for (const [provider, models] of Object.entries(incoming)) {
       insert.run(provider, JSON.stringify({ ...(previous[provider] || {}), ...models }));
     }
-    if (nativeUpdate) {
+    if (Object.hasOwn(incoming, "kimi")) {
       db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = 'moonshot'").run();
+    }
+    if (Object.hasOwn(incoming, "cinf")) {
+      db.prepare(
+        "DELETE FROM key_value WHERE namespace = 'pricing' AND key = 'cheaperinference'"
+      ).run();
     }
   });
   tx();
@@ -271,10 +287,16 @@ export async function updatePricing(pricingData: PricingByProvider) {
   return updated;
 }
 
+function pricingKeysForReset(provider: string) {
+  if (canonicalKimiProvider(provider) === "kimi") return ["kimi", "moonshot"];
+  if (provider === "cheaperinference" || provider === "cinf") return ["cheaperinference", "cinf"];
+  return [provider];
+}
+
 export async function resetPricing(provider: string, model?: string) {
   const db = getDbInstance();
 
-  const providers = canonicalKimiProvider(provider) === "kimi" ? ["kimi", "moonshot"] : [provider];
+  const providers = pricingKeysForReset(provider);
   db.transaction(() => {
     for (const targetProvider of providers) {
       if (model) {

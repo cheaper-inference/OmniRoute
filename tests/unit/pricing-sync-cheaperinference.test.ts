@@ -73,9 +73,17 @@ test("Cheaper Inference sync reads quoted USD per million, cache, long context a
   assert.deepEqual(result.data?.cinf[row.id], {
     input: 0.123456,
     output: 2,
+    reasoning: 2,
     cached: 0,
     cache_creation: 0.25,
-    long_context: { threshold: 128000, input: 3, output: 4, cached: 0.3, cache_creation: 3.75 },
+    long_context: {
+      threshold: 128000,
+      input: 3,
+      output: 4,
+      reasoning: 4,
+      cached: 0.3,
+      cache_creation: 3.75,
+    },
   });
   assert.equal(result.data?.cinf.image.output_cost_per_image, 0.04);
   assert.equal(result.data?.cinf.video.output_cost_per_second, 0.07);
@@ -147,11 +155,16 @@ test("conditional tiers and unsupported billing units do not turn into unconditi
   const data = result.data?.cinf;
   assert.ok(data);
   assert.equal(data.conditional.long_context, undefined);
-  assert.deepEqual(data.legacy.long_context, { threshold: 15000, input: 6, output: 9 });
+  assert.deepEqual(data.legacy.long_context, {
+    threshold: 15000,
+    input: 6,
+    output: 9,
+    reasoning: 9,
+  });
   assert.equal(data.speech.input_cost_per_character, 0.00005);
   assert.equal(data.search.search_unit_cost, 0.02);
   assert.equal(data.unknown, undefined);
-  assert.deepEqual(data.free, { input: 0, output: 0 });
+  assert.deepEqual(data.free, { input: 0, output: 0, reasoning: 0 });
 });
 
 test("invalid or unavailable catalogs do not erase the last good prices", async () => {
@@ -163,4 +176,27 @@ test("invalid or unavailable catalogs do not erase the last good prices", async 
     assert.equal((await pricing.syncPricingFromSources({ sources })).success, false);
     assert.equal(pricing.getSyncedPricing().cinf[row.id].input, 0.123456);
   }
+});
+
+test("billing resolves fresh and previously hardcoded quotes by provider ID or alias", async () => {
+  const { getPricingForModel, updatePricing, resetPricing } =
+    await import("../../src/lib/db/settings/pricing.ts");
+  const known = "claude-opus-5.5";
+  serve([row, { ...row, id: known }]);
+  const result = await pricing.syncPricingFromSources({ sources: ["cheaperinference"] });
+  assert.equal(result.success, true, result.error);
+  for (const provider of ["cheaperinference", "cinf"]) {
+    for (const model of [known, row.id]) {
+      const price = await getPricingForModel(provider, model);
+      assert.equal(price?.input, 0.123456);
+      assert.equal(price?.output, 2);
+      assert.equal(price?.reasoning, 2);
+      assert.equal(pricing.getSyncedPricing()[provider][model].input, 0.123456);
+    }
+  }
+  await updatePricing({ cheaperinference: { [known]: { input: 9 } } });
+  assert.equal((await getPricingForModel("cinf", known))?.input, 9);
+  assert.equal((await getPricingForModel("cheaperinference", known))?.output, 2);
+  await resetPricing("cinf", known);
+  assert.equal((await getPricingForModel("cheaperinference", known))?.input, 0.123456);
 });

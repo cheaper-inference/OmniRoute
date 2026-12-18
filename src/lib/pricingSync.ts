@@ -23,12 +23,14 @@ import { syncedPricingRepositories } from "./db/repositories/syncedPricingReposi
 export type PricingEntry = {
   input: number;
   output: number;
+  reasoning?: number;
   cached?: number;
   cache_creation?: number;
   long_context?: {
     threshold: number;
     input: number;
     output: number;
+    reasoning?: number;
     cached?: number;
     cache_creation?: number;
   };
@@ -264,6 +266,9 @@ export function getSyncedPricing(): PricingByProvider {
 
   const synced = readStoredPricingRows();
   remapHistoricalLitellmRows(synced);
+  // Catalog enrichment looks up the public alias or the canonical provider ID
+  // directly. Mirror the native feed in memory only, never in stored counts.
+  if (synced.cinf) synced.cheaperinference = { ...synced.cheaperinference, ...synced.cinf };
   pricingMemo = synced;
   pricingMemoVersion = currentVersion;
   return synced;
@@ -331,6 +336,31 @@ function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
 
 // ─── Main sync function ─────────────────────────────────
 
+function persistRefresh(
+  aggregated: PricingByProvider,
+  syncLiteLLM: boolean,
+  syncCheaperInference: boolean
+) {
+  // replaceAll covers both sources. Read after the fetches so a concurrent
+  // refresh of the other source is retained. Guard each feed independently.
+  const { cinf, ...storedLiteLLM } = readStoredPricingRows();
+  const directCount = Object.keys(aggregated.cinf ?? {}).length;
+  if (syncLiteLLM) {
+    assertFetchedPriceMapNotTruncated(
+      countPricingModels(aggregated) - directCount,
+      countPricingModels(storedLiteLLM)
+    );
+  }
+  if (syncCheaperInference) {
+    assertFetchedPriceMapNotTruncated(directCount, Object.keys(cinf ?? {}).length);
+  }
+  saveSyncedPricing({
+    ...(syncLiteLLM ? {} : storedLiteLLM),
+    ...(!syncCheaperInference && cinf ? { cinf } : {}),
+    ...aggregated,
+  });
+}
+
 /**
  * Fetch, transform, and save pricing from external sources.
  */
@@ -379,24 +409,7 @@ export async function syncPricingFromSources(opts?: {
     const providerCount = Object.keys(aggregated).length;
 
     if (!dryRun) {
-      // replaceAll covers both sources. Read after the fetches so a concurrent
-      // refresh of the other source is retained. Guard each feed independently.
-      const { cinf, ...storedLiteLLM } = readStoredPricingRows();
-      const directCount = Object.keys(aggregated.cinf ?? {}).length;
-      if (syncLiteLLM) {
-        assertFetchedPriceMapNotTruncated(
-          modelCount - directCount,
-          countPricingModels(storedLiteLLM)
-        );
-      }
-      if (syncCheaperInference) {
-        assertFetchedPriceMapNotTruncated(directCount, Object.keys(cinf ?? {}).length);
-      }
-      saveSyncedPricing({
-        ...(syncLiteLLM ? {} : storedLiteLLM),
-        ...(!syncCheaperInference && cinf ? { cinf } : {}),
-        ...aggregated,
-      });
+      persistRefresh(aggregated, syncLiteLLM, syncCheaperInference);
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;
       writePersistedSyncStatus(lastSyncTime, modelCount);
