@@ -23,6 +23,8 @@ const { getLastSessionModel } = await import("../../../src/lib/db/contextHandoff
 const { scopeHandoffSessionId } =
   await import("../../../open-sse/services/combo/handoffSessionScope.ts");
 const auth = await import("../../../src/sse/services/auth.ts");
+const { filterFreshSessionAdmission } =
+  await import("../../../src/sse/services/freshSessionAdmission.ts");
 const { clearAllModelLockouts, lockModel } =
   await import("../../../open-sse/services/accountFallback.ts");
 const { __setAccountQueuePoliciesForTests } =
@@ -1278,5 +1280,56 @@ test("pinned explicit connection that is model-locked and full does not wait for
   } finally {
     clearAllModelLockouts();
     releaseA();
+  }
+});
+
+test("filterFreshSessionAdmission excludes the request's own held AccountQueueTurn permit", async () => {
+  const provider = "fresh-turn-prov";
+  const connId = await seedConnection(provider, "c1", 3);
+  const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey: connId });
+  const connView = {
+    id: connId,
+    provider,
+    maxConcurrent: 3,
+    rateLimitOverrides: { maxConcurrent: 3, newSessionMaxConcurrent: 1 },
+  } as unknown as Parameters<typeof filterFreshSessionAdmission>[0][number];
+
+  const acquired = await acquireTargetConcurrencyTurn({
+    targetExecutionKey: "ek-fresh",
+    candidates: [{ connectionId: connId, provider, key, cap: 3 }],
+    queueDepth: 0,
+    queueTimeoutMs: 500,
+    deadline: Date.now() + 500,
+  });
+  assert.equal(acquired.kind, "acquired");
+  if (acquired.kind !== "acquired") return;
+
+  try {
+    await dispatchWithAccountQueueTurn(acquired.turn, "ek-fresh", async () => {
+      // Only our own permit is running (running=1); newSessionMaxConcurrent=1 must admit.
+      const admitted = await filterFreshSessionAdmission(
+        [connView],
+        provider,
+        { forcedConnectionId: connId, comboExpandedConnection: true },
+        0
+      );
+      assert.equal(admitted.length, 1);
+
+      // With another concurrent caller also running (running=2), fresh admission must reject.
+      const releaseOther = await semaphore.acquire(key, { maxConcurrency: 3, failFast: true });
+      try {
+        const rejected = await filterFreshSessionAdmission(
+          [connView],
+          provider,
+          { forcedConnectionId: connId, comboExpandedConnection: true },
+          0
+        );
+        assert.equal(rejected.length, 0);
+      } finally {
+        releaseOther();
+      }
+    });
+  } finally {
+    acquired.turn.dispose();
   }
 });

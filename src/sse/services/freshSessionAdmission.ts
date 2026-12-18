@@ -2,6 +2,10 @@ import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionVi
 import { getSessionAffinityStore } from "@/lib/db/sessionAccountAffinity";
 import { resolveSessionAffinityConnection } from "@/lib/db/sessionAffinity/accountIdentity";
 import { isAccountSemaphoreFull } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { isRateLimitEnabled } from "@omniroute/open-sse/services/rateLimitManager/protectionState";
 import { resolveAccountSemaphoreMaxConcurrency } from "@omniroute/open-sse/handlers/chatCore/executorHelpers.ts";
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields";
@@ -68,6 +72,25 @@ function hardCapOf(connection: ProviderConnectionView): number | null | undefine
 }
 
 /**
+ * Checks whether an account has reached `limit` concurrent requests from OTHER callers.
+ * When this request already holds an unadopted `AccountQueueTurn` permit for the account,
+ * its own slot is already counted in `gate.running`, so compare against `limit + 1`.
+ */
+function isAccountFullForRequest(
+  provider: string,
+  connection: Pick<ProviderConnectionView, "id" | "provider">,
+  limit: number | null | undefined
+): boolean {
+  if (limit == null || limit <= 0) return false;
+  const activeTurn = getActiveAccountQueueTurn();
+  const holdsOwnPermit = Boolean(
+    activeTurn?.isHeld() &&
+    accountQueueTurnMatchesConnection(activeTurn, provider, connection.id, connection.provider)
+  );
+  return isAccountSemaphoreFull(provider, connection.id, holdsOwnPermit ? limit + 1 : limit);
+}
+
+/**
  * A session-affinity pin may redirect a combo-expanded target to the session's account.
  * When that account is already at its hard cap, keep the target's own account instead:
  * the pinned account would be rejected by admission on every expanded target of the step,
@@ -90,7 +113,7 @@ export function keepExpandedTargetWhenPinFull(
   }
   const pinned = connections.find((connection) => connection.id === selectedConnectionId);
   const hard = pinned ? hardCapOf(pinned) : null;
-  return hard != null && hard > 0 && isAccountSemaphoreFull(provider, selectedConnectionId, hard)
+  return pinned && isAccountFullForRequest(provider, pinned, hard)
     ? targetConnectionId
     : selectedConnectionId;
 }
@@ -157,6 +180,6 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
     const hard = hardCapOf(connection);
     const ceiling = hard != null && hard > 0 ? Math.min(configured, hard) : configured;
     const limit = continuing.has(connection.id) ? hard : ceiling;
-    return !isAccountSemaphoreFull(provider, connection.id, limit);
+    return !isAccountFullForRequest(provider, connection, limit);
   });
 }
