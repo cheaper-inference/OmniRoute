@@ -4,12 +4,9 @@
 
 ---
 
-> **Ilisasishwa mwisho:** 2026-08-28 — v3.8.51
-> Mtiririko uliorahisishwa wa utoaji unaotumia ujuzi wa Claude Code kwa uendeshaji otomatiki.
+> Mtiririko wa toleo uliorahisishwa ambao huongeza ujuzi wa Msimbo Claude kwa otomatiki.
 >
-> **Dumisha foleni/tawi katika hali nzuri kati ya matoleo:** tazama [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (familia ya `/green-prs` + `npm run check:release-green` + `/babysit` + utekelezaji wa kila usiku). Kutekeleza
-> hili mara kwa mara — na hasa **kabla ya** orodha hii ya ukaguzi — hufanya PR ya toleo ianze ikiwa katika hali nzuri.
+> **Weka queue/branch ya kijani kati ya matoleo:** tazama [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + usiku). Kuendesha hii mara kwa mara — na haswa** kabla** orodha hii — hufanya toleo PR kuanza kijani.
 
 ## Kwa ufupi
 
@@ -41,6 +38,8 @@ npm run test:e2e           # si lazima lakini inapendekezwa
 
 **Usanidi wa mara moja (mmiliki):** npmjs.com → kifurushi `omniroute` → Mipangilio → _Mchapishaji Anayeaminika_ → GitHub: mmiliki `diegosouzapw`, repo `OmniRoute`, mtiririko wa kazi `npm-publish.yml` (mazingira: hakuna). Hadi hiyo ipo, hatua ya kiotomatiki itashindwa na `ENEEDAUTH`: tuma tena na `publish_mode=staged` (chini) au `direct`.
 
+Tuma `npm-publish.yml` kwenye ref ya mgombea na `dry_run=true` ili kuthibitisha tarball yake na kusakinisha matrix bila uchapishaji. Muhtasari wa kukimbia unarekodi SHA-256.
+
 ### Uchapishaji kwa hatua (kwa ombi — `publish_mode=staged`)
 
 Mtiririko wa kazi wa npm-publish hauchapishi tena moja kwa moja: hupakia tarball (`check:pack-boot`) na kisha kukimbia `npm stage publish` — byte haswa zimeegeshwa kwenye sajili,** haiwezi kusakinishwa** mpaka mmiliki aidhinishe. Lango la 2FA la kibinadamu lilihamia AFTER uthibitisho, sio kabla yake.
@@ -58,9 +57,11 @@ Mtiririko wa kazi wa npm-publish hauchapishi tena moja kwa moja: hupakia tarball
 
 **Kitabu cha kucheza cha vizalia vilivyovunjwa (hakijabadilika):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kama reflex chaguo-msingi (dakika, inayoweza kutenduliwa); `npm unpublish` tu ndani ya dirisha 72h/no-dependents na kamwe kama hoja ya kwanza. Docker: usiwahi kuandika upya lebo ya toleo — urudishaji nyuma unaelekeza `latest` kwenye muhtasari mzuri wa mwisho.
 
-**Docker Hub `latest` (inahitajika kwa kila uchapishaji SemVer thabiti):** mtiririko wa kazi `docker-publish` lazima uweke alama** zote mbili** `X.Y.Z` na, `should-promote-latest.sh` inapokubali hii ndiyo SemVer imara zaidi, `:latest` pamoja na** digest sawa** . Baada ya kazi: Muhtasari wa Hub `latest` unalingana na muhtasari mpya SemVer na `last_updated` kusogezwa. Usiache `:latest` kwenye muundo wa zamani wakati maelezo ya kutolewa yanazungumza juu ya marekebisho ambayo yanapatikana tu kwenye git. Tunga vianzio vya haraka tumia `:latest`; GitOps inapaswa kuendelea kubana `X.Y.Z`. Tazama [njia za kutolewa za Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
+**Docker Hub `latest` (inahitajika kwa kila uchapishaji SemVer thabiti):** mtiririko wa kazi `docker-publish` lazima uweke alama** zote mbili** `X.Y.Z` na, `should-promote-latest.sh` inapokubali hii ndiyo SemVer imara zaidi, `:latest` pamoja na** digest sawa** . Baada ya kazi: Hub `latest` digest ni sawa na SemVer digest na `last_updated` kusogezwa. Usiache `:latest` kwenye muundo wa zamani wakati maelezo ya kutolewa yanazungumza juu ya marekebisho ambayo yanapatikana tu kwenye git. Tunga vianzio vya haraka tumia `:latest`; GitOps inapaswa kuendelea kubana `X.Y.Z`. Tazama [njia za kutolewa za Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
 
-**Docker Hub hazina ya shirika (`cheaperinference/omniroute`):** Docker Hub haiwezi kuhamisha hazina kati ya nafasi za majina, kwa hivyo `diegosouzapw/omniroute` huhifadhi historia yake ya kuvuta na kila toleo, na kazi ya `mirror-org-dockerhub` ya nakala za `docker-publish` kila toleo lililotolewa (na `:latest` linapokuzwa) kutoka `ghcr.io/cheaper-inference/omniroute` hadi hazina ya shirika. Inahitaji siri za `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bila wao kazi inabaki kuwa ya kijani na onyo la "Docker Hub org mirror" na sajili zingine huchapisha kawaida. Ili kuchapisha toleo lililotolewa hapo baadaye, endesha** Vitendo → Vioo Docker picha kwa Docker Hub org → Endesha mtiririko wa kazi** na `version=X.Y.Z` (na `promote_latest` kwa toleo thabiti zaidi): inakili picha zilizopo, hakuna uundaji upya.
+**Docker Hub hazina ya shirika (`cheaperinference/omniroute`):** Docker Hub haiwezi kuhamisha hazina kati ya nafasi za majina, kwa hivyo `diegosouzapw/omniroute` huhifadhi historia yake ya kuvuta na kila toleo, na kazi ya `mirror-org-dockerhub` ya nakala za `docker-publish` kila toleo lililotolewa (na `:latest` linapokuzwa) kutoka `ghcr.io/cheaper-inference/omniroute` hadi hazina ya shirika. Inahitaji siri za `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bila wao kazi inabaki kuwa ya kijani na onyo la "Docker Hub org mirror" na sajili zingine huchapisha kawaida. Ili kuchapisha toleo lililotolewa hapo baadaye, endesha** Vitendo → Vioo Docker picha kwa Docker Hub org → Endesha mtiririko wa kazi** na `version=X.Y.Z` (na `promote_latest` kwa toleo thabiti zaidi): inakili picha zilizopo, hakuna uundaji upya. Muhtasari wa Docker Hub ya hazina hiyo umewekwa kwa mkono: API ambazo huihariri hukataa Ishara za Ufikiaji wa Shirika.
+
+Mtiririko sawa wa kazi pia hunakili kila toleo kwenye kifurushi cha zamani cha GHCR `ghcr.io/diegosouzapw/omniroute` hadi 2027-06-30, kwa hivyo usakinishaji ambao bado umebandikwa uendelee kusasishwa; faharisi yake hubeba maelezo ya "kuhamishwa hadi `ghcr.io/cheaper-inference/omniroute`". Inahitaji siri `GHCR_LEGACY_TOKEN` (ishara ya kawaida ya ufikiaji wa kibinafsi ya `diegosouzapw` na `write:packages`); bila hiyo kazi hiyo inaruka na onyo la "Legacy GHCR rukaruka" onyo.
 
 ## Njia ya Haraka ya Hotfix (lebo `hotfix`)
 
@@ -121,7 +122,7 @@ kiotomatiki, bila lebo yoyote.
 - [ ] `npm run test:vitest` — kupita ( seva ya MCP, autoCombo, kache)
 - [ ] `npm run test:coverage` — lango 60/60/60/60 limeridhika (statements/lines/functions/branches)
 - [ ] `npm run test:integration` — kupita (ikiwa mabadiliko gusa DB / vidhibiti)
-- [ ] `npm run test:combo:matrix` — pass (matriki ya mkakati wa mchanganyiko: huthibitisha maamuzi yote 22 ya mikakati ya uelekezaji wa umma kwa kubainisha; endesha unapogusa uelekezaji wa mseto, utatuzi wa mkakati, au mantiki mbadala)
+- [ ] `npm run test:combo:matrix` — pass (matriki ya mkakati wa mchanganyiko: inathibitisha maamuzi yote 22 ya mikakati ya uelekezaji wa umma kwa kubainisha; endesha unapogusa uelekezaji wa mseto, utatuzi wa mkakati, au mantiki mbadala)
 - [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (moshi halisi wa juu wa mkondo; vyanzo vya muhtasari wa DB wa kusoma pekee kutoka VPS `root@192.168.0.15`; hugusa watoa huduma halisi, hugharimu mikopo; kamwe haifanyi kazi katika CI; kuruka kwa usafi bila lango)
 - [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS moshi wa moja kwa moja: matukio ya HTTP 7 dhidi ya seva `.15` ya moja kwa moja kupitia Node ESM; inahitaji `ssh root@192.168.0.15`; creates/deletes michanganyiko `__live_test__*` pekee; hugonga watoa huduma halisi; haitumiki kamwe katika CI)
 - [ ] kupita `npm run test:e2e` — ( mabadiliko UI )
@@ -151,7 +152,7 @@ Mabadiliko yanayovunja: ongeza `BREAKING CHANGE:` footer au `!` baada ya upeo (k
 ### Nyaraka
 
 - [ ] `npm run check:docs-sync` hupita (inaendeshwa otomatiki na ahadi ya awali)
-- [ ] `npm run check:docs-all` hupita (mwavuli: hati-sawazisha + -hesabu za hati + env-doc-sync + matoleo yaliyoacha kutumika + viungo vya hati)
+- [ ] `npm run check:docs-all` hupita. Matoleo yake ya ushauri `check:deprecated-versions` hualamisha yanayohusishwa kwa uwazi na OmniRoute (3.6.x na awali) na hupuuza tarehe.
 - [ ] `npm run check:env-doc-sync` inatoka 0 msimbo wa — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env mkataba haujakamilika
 - [ ] `npm run check:doc-links` inatoka kwa — 0 hakuna marejeleo ya alama ya ndani yaliyovunjika baada ya urekebishaji
 - [ ] `docs/architecture/ARCHITECTURE.md` ilipitiwa upya kwa storage/runtime drift
@@ -276,8 +277,8 @@ Ujuzi wa kupeleka tumia mtiririko mwepesi wa rsync — no `npm pack`, hakuna `np
 Tangazo la Rada limetolewa kwa makusudi na `active: false`. Uamilisho ni badiliko tofauti baada ya kila kitu hapa chini kuthibitishwa:
 
 - [ ] PRs zote za Rada zilizopangwa zimeunganishwa na ncha CI ya kutolewa ni ya kijani
-- [ ] Sambaza na ufute njia za OSS Rada na `RADAR_ENABLED` bado imezimwa kwa chaguo-msingi
-- [ ] Moshi `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` juu ya mwenyeji aitwaye Rada
+- [ ] Tekeleza na uthibitishe kuwa skrini za Rada zinaonekana kwa chaguomsingi na usawazishaji wa mipasho hukaa bila kufanya kazi hadi ujijumuishe
+- [ ] Moshi `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` kwenye mwenyeji aliyeitwa Rada
 - [ ] Rekodi opereta identity/contact/address na ukaguzi wa kisheria ulioidhinishwa na mmiliki katika huduma ya kibinafsi
 - [ ] Zoezi la Malipo ya Mistari na kifaa cha wavuti kilichotiwa saini katika hali ya majaribio pekee
 - [ ] Zoezi la uwasilishaji wa barua pepe ya malipo iliyosimbwa kwa njia fiche na sender/domain iliyoidhinishwa
@@ -355,111 +356,70 @@ Kabla ya kutoa toleo lolote la v3.8.x, thibitisha vipengele hivi vya ziada:
 
 ---
 
-## Ukataji wa 3.9.0 LTS (uliofanyiwa mazoezi katika 3.8.58)
+## 3.9.0 LTS kata (imekaririwa katika 3.8.58)
 
-Baada ya v3.8.59 toleo linalofuata ni 3.9.0, na kilele chake kinakuwa matawi mawili ya muda mrefu:
-`stable/v3` (mkondo wa v3 LTS, npm `latest`) na `develop` (v4, lililopandishwa hadi 4.0.0, npm
-`nightly`). Muundo wa matawi/vituo, usogezaji mbele na lebo ziko katika
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); mpango uko katika [ROADMAP](../../ROADMAP.md) (Awamu ya 3). Ukataji unafanyika mara moja;
-3.8.58 unaufanyia mazoezi kutoka mwanzo hadi mwisho kwenye fork, na 3.8.59 unahitimishwa kwa
-[orodha hakiki ya GO/NO-GO](./LTS_GO_NO_GO.md).
+Baada ya v3.8.59 toleo linalofuata ni 3.9.0, na ncha yake inakuwa matawi mawili ya muda mrefu: `stable/v3` (mstari wa v3 LTS, npm `latest`) na `develop` (v4, bumped hadi 4.0.0, npm `nightly`). Muundo wa branch/channel, bandari ya mbele na lebo ziko katika [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; mpango upo katika [ROADMAP](../../ROADMAP.md) (Awamu ya 3). Kata inaendesha mara moja; 3.8.58 huifanyia mazoezi mwisho hadi mwisho kwenye uma, na 3.8.59 hufunga kwa [orodha hakiki GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Jaribio kavu (kusoma pekee, salama wakati wowote)
+### Dry-run (kusoma-tu, salama wakati wowote)
 
 ```bash
-npm run release:dry-run-lts-cut                       # ukataji halisi: 3.9.0 kutoka HEAD, tag iliyotangulia v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # bainisha commit chanzo
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` haitekelezi chochote: inasoma git na `gh` na kuchapisha
-mfuatano mzima — masharti ya awali (chanzo kinatambulika, hazina chanzo ina historia kamili —
-shallow clone haiwezi kusukuma `stable/v3`, upande unaopokea unakataa kifurushi kwenye mzazi wa kwanza
-aliyeunganishwa, kwa hiyo kata kutoka full clone au tekeleza `git fetch --unshallow origin` kwanza —
-tag iliyotangulia ipo, `package.json` ina toleo lengwa, issue ya `release-freeze` iko wazi, hakuna
-issue iliyo wazi ya `Release branch not green`
-kwenye tawi la toleo lililopo — tawi ambalo halipo huripoti `?` isiyojulikana, kamwe
-si kijani — foleni ya Mergify `release` imesanidiwa (G11: `queue_rules`, `checks_timeout`,
-lebo `queue`), ruleset ya `release/*` bado inazuia ufutaji na force-push, na
-`stable/v3` na `develop` bado hazipo), hatua mbili za matawi, vichochezi gani vya workflow
-zilizositishwa na masharti ya `if:` yanakuwa kweli (na yapi yanaendelea kuzuiwa na variable ya hazina au
-yamebainishwa kwenye hazina rasmi), dist-tags zinazotarajiwa (`latest` → 3.9.0, `next` na
-`nightly` tupu) na urejeshaji nyuma. Exit `0` = `RESULT: READY`, `1` = sharti la awali linalozuia
-halikutimizwa (`✗`), `2` = hitilafu ya matumizi. `--advisory <id,...>` hushusha ukaguzi kuwa onyo (`!`)
-bila kuuficha.
+`scripts/release/dry-run-lts-cut.mjs` haitekelezi chochote: inasoma git na `gh` na kuchapisha mlolongo mzima wa masharti ya — (chanzo hutatuliwa, hazina ya chanzo ina historia kamili — clone isiyo na kina haiwezi kushinikiza `stable/v3`, upande wa kupokea unakataa pakiti kwa mzazi wa kwanza aliyepandikizwa, kwa hivyo kata kutoka kwa clone kamili au `git fetch --unshallow origin` — la awali lipo, `package.json` tag ya kwanza iko, tag ya kwanza iko. Suala la `release-freeze` limefunguliwa, hakuna toleo `Release branch not green` lililo wazi kwenye tawi la toleo lililopo — tawi ambalo halipo linaripoti `?` haijulikani, kamwe foleni ya — ya kijani isiyoweza kuachilia PRs (G11: `config/merge-queue/config.json` halali, `bases` yake inasimamia tawi la kutolewa, `mode` `live`, lebo yake ipo), sheria za `release/*` bado na kulazimisha `stable/v3` `develop` bado haipo), hatua mbili za tawi, ambazo husababisha mtiririko wa kazi tulivu na hali ya `if:` kugeuka kuwa kweli (na ambayo hukaa kwenye lango la kibadilishaji cha hazina au kubandikwa kwenye hazina ya kisheria), tagi za dist zinazotarajiwa (`latest` → 3.9.0, `next` na `nightly` tupu) na urejeshaji. Ondoka `0` = `RESULT: READY`, `1` = sharti la kuzuia halikufaulu (`✗`), `2` = hitilafu ya matumizi. `--advisory <id,...>` inapunguza hundi hadi onyo (`!`) bila kuificha.
 
-Endesha jaribio kavu la ukataji halisi wakati release freeze ya 3.9.0 bado iko wazi — matawi
-huundwa baada ya tag na kabla ya Awamu ya 12c kuondoa freeze.
+Endesha ukataji halisi wakati kigandishi cha 3.9.0 bado kiko wazi — matawi huundwa baada ya lebo na kabla ya Awamu ya 12c kuinua kugandisha.
 
-### Mazoezi ya 3.8.58 (fork pekee)
+### 3.8.58 mazoezi (uma pekee)
 
 ```bash
-# 1. Jaribio kavu kwenye kilele cha sasa kwa kutumia vigezo vya mazoezi
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Tekeleza dhidi ya remote ya FORK (origin, au remote yoyote ambayo URL yake ni ya hazina
-#    rasmi, inakataliwa; kila hatua huomba uthibitisho kwenye terminal)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Jaribu workflow zilizosimamishwa kwenye fork (workflow_dispatch pale ambapo jaribio kavu
-#    huripoti ubainishaji kwenye hazina rasmi), kisha rejesha nyuma
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Commit ya kupandisha toleo la develop hujengwa kwa git plumbing (working tree haiguswi) na hupandisha matoleo ya
-faili zilezile tano kama commit ya kufungua mzunguko: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` na `docs/openapi.yaml`. Sehemu ya `[4.0.0]`
-ya CHANGELOG na nakala zake za i18n hufunguliwa kwenye `develop` baadaye, kabla ya PR yake ya kwanza.
-Script haibadilishi kamwe npm dist-tags — zifanyie mazoezi kwenye kifurushi cha majaribio.
+Ahadi ya kuendeleza bump imejengwa na git plumbing (hakuna mti unaofanya kazi unaoguswa) na hugonga faili tano sawa na ahadi ya kufunguliwa kwa mzunguko: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` na `docs/openapi.yaml`. Sehemu ya `[4.0.0]` CHANGELOG na vioo vyake vya i18n hufunguliwa kwenye `develop` baadaye, kabla ya PR yake ya kwanza. Hati haibadilishi npm dist-tags — jizoeze zile zilizo kwenye kifurushi cha mwanzo.
 
-### Artifact ya uhakiki wa PR (jenga mara moja, kuza bytes zilezile)
+### PR onyesho la kukagua vizalia vya programu (jenga mara moja, tangaza baiti sawa)
 
-`.github/workflows/preview-artifact.yml` hujenga tarball moja ya uzalishaji kutoka kichwa cha PR na
-kuthibitisha build hiyo kamili (sehemu ya (a) ya #8084). PR za hazina hiyo hiyo pekee; hakuna kinachochapishwa.
+`.github/workflows/preview-artifact.yml` huunda tarball moja ya uzalishaji kutoka kwa kichwa cha PR na inadhibitisha muundo huo (#8084 kipande (a)). PRs ya hazina moja pekee; hakuna kinachochapishwa.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # au ongeza lebo ya `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # usakinishaji wa uhakiki
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Utekelezaji hufanya `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, hufungasha
-tarball, huendesha `npm run check:pack-boot` (siri bandia, saraka ya data ya muda), hufungasha upya na
-hushindwa isipokuwa digest iwe sawa, kisha hurekodi `artifact-identity.json` (SHA ya kichwa, SHA ya msingi,
-hash ya lockfile, jukwaa, arch, node ABI, bundler, sera ya build —
-`scripts/release/artifact-identity.mjs`) na kuthibitisha tarball katika job tofauti. Kukuza
-uhakiki kunamaanisha kusakinisha tarball hiyo: usijenge upya kamwe kutoka kwenye chanzo.
+Uendeshaji hufanya `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, hupakia tarball, huendesha `npm run check:pack-boot` (siri bandia, ephemeral data dir), hupakia tena na kutofaulu isipokuwa muhtasari unafanana, kisha hurekodi `artifact-identity.json` (head SHA, base SHA, lockfile ABI, jukwaa, arch, — `scripts/release/artifact-identity.mjs`, node ) na inathibitisha tarball katika kazi tofauti. Kukuza onyesho la kukagua kunamaanisha kusakinisha tarball hiyo: usijenge tena kutoka kwa chanzo.
 
-### Ukataji (3.9.0, baada ya GO)
+### Kata (3.9.0, baada ya GO)
 
-1. GO imerekodiwa katika [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` huchapisha `RESULT: READY`.
-3. Unda matawi kwenye `origin` kwa mkono ukitumia amri zinazochapishwa na jaribio kavu —
-   script inakataa kusukuma kwenye `origin`. Ili kutumia tena commit ya develop iliyokaguliwa, endesha
-   mazoezi ya `--execute` kwenye kilele cha 3.9.0 dhidi ya fork yako kwanza; inachapisha SHA zote mbili, na
-   commit zilezile zinaweza kusukumwa:
+1. GO iliyorekodiwa katika [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` huchapa `RESULT: READY`.
+3. Unda matawi kwenye `origin` kwa mkono na maagizo dry-run chapa — hati inakataa kusukuma kwa `origin`. Ili kutumia tena ahadi ya usanidi iliyohakikiwa, endesha mazoezi `--execute` kwenye kidokezo cha 3.9.0 dhidi ya uma yako kwanza; inachapisha zote mbili SHAs, na ahadi zile zile zinaweza kusukumwa:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Linda `stable/v3` na `develop` (mikusanyo ya kanuni + foleni ya kuunganisha) kabla ya PR ya kwanza kuwasilishwa.
-5. Mitiririko ya kazi iliyositishwa huwashwa kulingana na kuwepo kwa tawi: `forward-port.yml` (push kwenda
-   `stable/v3`), `validate-stable-pr.yml` (PR zinazoenda `stable/v3`) na `nightly-v4-build.yml`
-   (hujenga `develop`). Kabla ya kuanza kutumika, weka siri ya hazina `secrets.FORWARD_PORT_TOKEN` (ili CI iendeshwe kwenye
-   PR za forward-port); uchapishaji wa kila usiku hubaki umezimwa hadi mmiliki aweke kigezo cha hazina
-   `vars.NIGHTLY_PUBLISH` kuwa `true` na npm Trusted Publishing ikubali
-   `nightly-v4-build.yml`. Utatuzi wa chaneli unafanywa na `scripts/release/dist-tag.mjs`, kitatuzi kilekile
-   kinachotumiwa na `npm-publish.yml`.
-6. Thibitisha chaneli: `npm view omniroute dist-tags --json` huonyesha `latest` = 3.9.0 na hakuna
-   `next` / `nightly` hadi v4 ichapishwe.
-7. Rejesha hali ya awali, ikihitajika: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   na `npm dist-tag add omniroute@3.8.59 latest`.
+4. Linda `stable/v3` na `develop` (rulesets + unganisha foleni) kabla ya PR ya kwanza kutua.
+5. Mitiririko ya kazi tulivu huwashwa kwa kuwepo kwa tawi: `forward-port.yml` (shinikiza hadi `stable/v3`), `validate-stable-pr.yml` (PRs hadi `stable/v3`) na `nightly-v4-build.yml` (hujenga `develop`). Kabla ya kwenda moja kwa moja, weka siri ya hazina `secrets.FORWARD_PORT_TOKEN` (ili CI iendeshe bandari ya mbele PRs); uchapishaji wa kila usiku husalia hadi mmiliki aweke kigezo cha hazina `vars.NIGHTLY_PUBLISH` hadi `true` na npm Uchapishaji Unaoaminika ukubali `nightly-v4-build.yml`. Azimio la kituo ni `scripts/release/dist-tag.mjs`, kisuluhishi sawa na `npm-publish.yml` hutumia.
+6. Thibitisha vituo: `npm view omniroute dist-tags --json` inaonyesha `latest` = 3.9.0 na hakuna `next` / `nightly` hadi v4 itakapochapisha.
+7. Kurudisha nyuma, ikiwa inahitajika: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` na `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

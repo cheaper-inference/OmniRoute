@@ -4,12 +4,9 @@
 
 ---
 
-> **கடைசியாகப் புதுப்பிக்கப்பட்டது:** 2026-08-28 — v3.8.51
-> தானியக்கமாக்கலுக்காக Claude Code திறன்களைப் பயன்படுத்தும் எளிமைப்படுத்தப்பட்ட வெளியீட்டுச் செயல்முறை.
+> ஆட்டோமேஷனுக்கான Claude குறியீடு திறன்களை மேம்படுத்தும் நெறிப்படுத்தப்பட்ட வெளியீட்டு ஓட்டம்.
 >
-> **வெளியீடுகளுக்கு இடையில் queue/branch-ஐப் பச்சை நிலையில் வைத்திருங்கள்:** [RELEASE_GREEN.md](./RELEASE_GREEN.md)-ஐப் பார்க்கவும்
-> (`/green-prs` குடும்பம் + `npm run check:release-green` + `/babysit` + இரவுநேர இயக்கம்). இதைக்
-> குறிப்பிட்ட கால இடைவெளிகளில் — குறிப்பாக இந்தச் சரிபார்ப்புப் பட்டியலுக்கு **முன்** — இயக்குவது, வெளியீட்டு PR பச்சை நிலையில் தொடங்குவதை உறுதிசெய்கிறது.
+> **வெளியீடுகளுக்கு இடையே queue/branch பச்சை நிறத்தில் வைத்திருங்கள்:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` குடும்பம் + `npm run check:release-green` + `/babysit` + இரவுக்கு) பார்க்கவும். இதை அவ்வப்போது — மற்றும் குறிப்பாக இயக்குகிறது** முன்** இந்த சரிபார்ப்பு பட்டியல் — வெளியீட்டை PR பச்சை நிறத்தில் தொடங்க வைக்கிறது.
 
 ## சுருக்கம்
 
@@ -41,6 +38,8 @@ npm run test:e2e           # விருப்பத்திற்குரி
 
 **ஒரு முறை அமைவு (உரிமையாளர்):** npmjs.com → தொகுப்பு `omniroute` → அமைப்புகள் → _Trusted Publisher_ → GitHub: உரிமையாளர் `diegosouzapw`, repo `OmniRoute`, பணிப்பாய்வு `npm-publish.yml` (சுற்றுச்சூழல்: எதுவுமில்லை). அது இருக்கும் வரை, `ENEEDAUTH` உடன் தானியங்கி படி தோல்வியடையும்: `publish_mode=staged` (கீழே) அல்லது `direct` உடன் மீண்டும் அனுப்பவும்.
 
+கேண்டிடேட் ரெஃபரை `dry_run=true` உடன் `npm-publish.yml`, அதன் டார்பால் சரிபார்க்கவும் மற்றும் வெளியிடாமல் மேட்ரிக்ஸை நிறுவவும். ரன் சுருக்கம் SHA-256 ஐ பதிவு செய்கிறது.
+
 ### நிலை வெளியீடு (கோரிக்கை — `publish_mode=staged`)
 
 npm-publish பணிப்பாய்வு நேரடியாக வெளியிடாது: இது நிரம்பிய டார்பாலை (`check:pack-boot`) துவக்கி, பின்னர் `npm stage publish` — இயக்குகிறது, பதிவேட்டில் நிறுத்தப்பட்டுள்ள சரியான பைட்டுகள்,** நிறுவ முடியாது** உரிமையாளர் அங்கீகரிக்கும் வரை. மனித 2FA கேட் ஆதாரத்தை AFTER க்கு நகர்த்தியது, அதற்கு முன் அல்ல.
@@ -58,9 +57,11 @@ npm-publish பணிப்பாய்வு நேரடியாக வெள
 
 **உடைந்த கலைப்புத்தகம் (மாறாமல்):** இயல்புநிலை அனிச்சையாக `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (நிமிடங்கள், மீளக்கூடியது); `npm unpublish` 72h/no-dependents சாளரத்தின் உள்ளே மட்டுமே மற்றும் முதல் நகர்வாக இல்லை. Docker: பதிப்பு குறிச்சொல்லை மீண்டும் எழுத வேண்டாம் — ரோல்பேக் என்பது `latest` கடைசி நல்ல டைஜெஸ்டுக்கு மீண்டும் சுட்டிக்காட்டுகிறது.
 
-**Docker Hub `latest` (ஒவ்வொரு நிலையான SemVer வெளியீட்டிலும் தேவை):** `docker-publish` பணிப்பாய்வு குறியிட வேண்டும்** இரண்டும்** `X.Y.Z` மற்றும், `should-promote-latest.sh` ஒப்புக்கொண்டால், இது மிக உயர்ந்த நிலையான SemVer ஆகும், `:latest` உடன்** அதே செரிமானம்** . வேலைக்குப் பிறகு: Hub `latest` digest என்பது புதிய SemVer டைஜஸ்ட் மற்றும் `last_updated` நகர்த்தப்பட்டது. `:latest` பழைய கட்டமைப்பில் விடாதீர்கள், வெளியீட்டு குறிப்புகள் ஜிட்டில் மட்டுமே இருக்கும் திருத்தங்களைப் பற்றி பேசுகின்றன. `:latest` பயன்படுத்த விரைவு தொடக்கங்களை எழுதுங்கள்; GitOps `X.Y.Z` ஐப் பின்னிங் செய்ய வேண்டும். [Docker வெளியீட்டு சேனல்கள்](../guides/DOCKER_GUIDE.md#release-channels) மற்றும் #10317 ஐப் பார்க்கவும்.
+**Docker Hub `latest` (ஒவ்வொரு நிலையான SemVer வெளியீட்டிலும் தேவை):** `docker-publish` பணிப்பாய்வு குறியிட வேண்டும்** இரண்டும்** `X.Y.Z` மற்றும், `should-promote-latest.sh` ஒப்புக்கொண்டால், இது மிக உயர்ந்த நிலையான SemVer ஆகும், `:latest` உடன்** அதே செரிமானம்** . வேலைக்குப் பிறகு: Hub `latest` digest ஆனது புதிய SemVer டைஜஸ்ட் மற்றும் `last_updated` நகர்த்தப்பட்டது. `:latest` பழைய கட்டமைப்பில் விடாதீர்கள், வெளியீட்டு குறிப்புகள் ஜிட்டில் மட்டுமே இருக்கும் திருத்தங்களைப் பற்றி பேசுகின்றன. `:latest` பயன்படுத்த விரைவு தொடக்கங்களை எழுதுங்கள்; GitOps `X.Y.Z` ஐப் பின்னிங் செய்ய வேண்டும். [Docker வெளியீட்டு சேனல்கள்](../guides/DOCKER_GUIDE.md#release-channels) மற்றும் #10317 ஐப் பார்க்கவும்.
 
-**Docker Hub அமைப்பு களஞ்சியம் (`cheaperinference/omniroute`):** Docker Hub ஆனது பெயர்வெளிகளுக்கு இடையில் ஒரு களஞ்சியத்தை நகர்த்த முடியாது, எனவே `diegosouzapw/omniroute` அதன் இழுக்கும் வரலாற்றையும் ஒவ்வொரு வெளியீட்டையும் வைத்திருக்கிறது, மேலும் `docker-publish` இன் `mirror-org-dockerhub` வேலை ஒவ்வொரு வெளியிடப்பட்ட பதிப்பையும் (மேலும் `:latest` ஐ மேம்படுத்தும்போது) `ghcr.io/cheaper-inference/omniroute` இலிருந்து நிறுவன களஞ்சியத்திற்கு நகலெடுக்கிறது. இதற்கு `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ரகசியங்கள் தேவை; அவர்கள் இல்லாமல் "Docker Hub org மிரர் ஸ்கிப்ட்" எச்சரிக்கையுடன் வேலை பச்சையாக இருக்கும், மற்ற பதிவுகள் பொதுவாக வெளியிடப்படும். வெளியிடப்பட்ட பதிப்பை பின்னர் வெளியிட, இயக்கவும்** செயல்கள் → மிரர் Docker படத்தை Docker Hub org → க்கு இயக்கு பணிப்பாய்வு** `version=X.Y.Z` உடன் (மற்றும் மிக உயர்ந்த நிலையான பதிப்பிற்கு `promote_latest` ): இது ஏற்கனவே உள்ள படங்களை நகலெடுக்கிறது, மறுகட்டமைப்பு இல்லை.
+**Docker Hub அமைப்பு களஞ்சியம் (`cheaperinference/omniroute`):** Docker Hub ஆனது பெயர்வெளிகளுக்கு இடையில் ஒரு களஞ்சியத்தை நகர்த்த முடியாது, எனவே `diegosouzapw/omniroute` அதன் இழுக்கும் வரலாற்றையும் ஒவ்வொரு வெளியீட்டையும் வைத்திருக்கிறது, மேலும் `docker-publish` இன் `mirror-org-dockerhub` வேலை ஒவ்வொரு வெளியிடப்பட்ட பதிப்பையும் (மேலும் `:latest` ஐ மேம்படுத்தும்போது) `ghcr.io/cheaper-inference/omniroute` இலிருந்து நிறுவன களஞ்சியத்திற்கு நகலெடுக்கிறது. இதற்கு `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ரகசியங்கள் தேவை; அவர்கள் இல்லாமல் "Docker Hub org மிரர் ஸ்கிப்ட்" எச்சரிக்கையுடன் வேலை பச்சையாக இருக்கும், மற்ற பதிவுகள் பொதுவாக வெளியிடப்படும். வெளியிடப்பட்ட பதிப்பை பின்னர் வெளியிட, இயக்கவும்** செயல்கள் → மிரர் Docker படத்தை Docker Hub org → க்கு இயக்கு பணிப்பாய்வு** `version=X.Y.Z` உடன் (மற்றும் மிக உயர்ந்த நிலையான பதிப்பிற்கு `promote_latest` ): இது ஏற்கனவே உள்ள படங்களை நகலெடுக்கிறது, மறுகட்டமைப்பு இல்லை. அந்த களஞ்சியத்தின் Docker Hub மேலோட்டம் கைமுறையாக அமைக்கப்பட்டுள்ளது: அதைத் திருத்தும் API நிறுவன அணுகல் டோக்கன்களை நிராகரிக்கிறது.
+
+அதே பணிப்பாய்வு 2027-06-30 வரை லெகசி GHCR தொகுப்பு `ghcr.io/diegosouzapw/omniroute` க்கு ஒவ்வொரு வெளியீட்டையும் நகலெடுக்கிறது, எனவே அதில் பொருத்தப்பட்ட நிறுவல்கள் தொடர்ந்து புதுப்பிக்கப்படுகின்றன; அதன் குறியீடு " `ghcr.io/cheaper-inference/omniroute` க்கு நகர்த்தப்பட்டது" என்ற விளக்கத்தைக் கொண்டுள்ளது. இதற்கு `GHCR_LEGACY_TOKEN` ரகசியம் தேவை ( `write:packages` உடன் `diegosouzapw` இன் உன்னதமான தனிப்பட்ட அணுகல் டோக்கன் ); அது இல்லாமல் "Legacy GHCR கண்ணாடி தவிர்க்கப்பட்டது" என்ற எச்சரிக்கையுடன் வேலை தவிர்க்கப்படுகிறது.
 
 ## ஹாட்ஃபிக்ஸ் விரைவுப் பாதை (`hotfix` லேபிள்)
 
@@ -151,7 +152,7 @@ Tests மட்டும் கொண்ட diffs (`tests/`-இன் கீழ�
 ### ஆவணப்படுத்தல்
 
 - [ ] `npm run check:docs-sync` பாஸ்கள் (முன்-கமிட் மூலம் தானாக இயக்கப்படும்)
-- [ ] `npm run check:docs-all` பாஸ்கள் (குடை: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` கடந்து செல்கிறது. அதன் ஆலோசனை `check:deprecated-versions` பதிப்புகளை OmniRoute (3.6.x மற்றும் அதற்கு முந்தையது) வெளிப்படையாகக் கூறுகிறது மற்றும் தேதிகளைப் புறக்கணிக்கிறது.
 - [ ] `npm run check:env-doc-sync` வெளியேறுகிறது 0 — குறியீடு ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ஒப்பந்தம் அப்படியே உள்ளது
 - [ ] `npm run check:doc-links` வெளியேறுகிறது 0 — மறுகட்டமைப்பிற்குப் பிறகு உடைந்த உள் மார்க் டவுன் குறிப்புகள் இல்லை
 - [ ] storage/runtime டிரிஃப்ட்டிற்காக `docs/architecture/ARCHITECTURE.md` மதிப்பாய்வு செய்யப்பட்டது
@@ -193,10 +194,10 @@ Tests மட்டும் கொண்ட diffs (`tests/`-இன் கீழ�
 
 ### டெஸ்க்டாப் (Electron)
 
-`electron/` மாறினால்:
+`electron/` மாறியிருந்தால்:
 
 - [ ] `npm run electron:smoke:packaged` கடந்து செல்கிறது
-- [ ] பில்ட்கள் குறைந்தது `:win`, `:mac`, `:linux` ஆகியவற்றில் ஒன்றுக்கு சோதிக்கப்பட்டது
+- [ ] `:win`, `:mac`, `:linux` ஆகியவற்றில் குறைந்தபட்சம் ஒன்றிற்காக உருவாக்கப்படும் சோதனைகள்
 - [ ] குறியீடு கையொப்பமிடும் சான்றிதழ்கள் காலாவதியாகவில்லை (கையொப்பமிட்டால்)
 - [ ] `electron/package.json` பதிப்பு ரூட் `package.json` உடன் பொருந்துகிறது
 - [ ] `stable` க்கு வெளியிடப்பட்டால், தானியங்கு புதுப்பிப்பு சேனல் சுட்டிக்காட்டி புதுப்பிக்கப்படும்
@@ -229,7 +230,7 @@ NOT இயக்கவும் `npm run build` தொடர்ந்து — 
 
 - [ ] `npm run build:release` வெற்றியடைந்து `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` சுத்தமான — இல்லை `app.__qa_backup`, `scripts/scratch`, `package-lock.json` அல்லது பிற உள்ளூர் எச்சங்கள்
-- [ ] `dist/server.js` கட்டிய பிறகு உள்ளது
+- [ ] `dist/server.js` கட்டப்பட்ட பிறகு உள்ளது
 - [ ] விருப்பமான உள்ளூர் தொகுக்கப்பட்ட-இயக்க நேர புகை: `npm run dev:candidate -- build` க்குப் பிறகு `npm run dev:candidate -- validate` தனிமைப்படுத்தப்பட்ட `DATA_DIR` இல் பேக் செய்யப்பட்ட டார்பாலை பூட் செய்து `/api/health` + `/v1/models` சரிபார்க்கிறது ( [பங்களிப்பின் கோல்டன் பாதையைப்](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) பார்க்கவும்)
 
 ### குறியிடுதல் & வெளியீடு
@@ -276,7 +277,7 @@ NOT இயக்கவும் `npm run build` தொடர்ந்து — 
 ரேடார் அறிவிப்பு வேண்டுமென்றே `active: false` உடன் செய்யப்பட்டுள்ளது. கீழே உள்ள ஒவ்வொரு உருப்படியும் சான்றுப்படுத்தப்பட்ட பிறகு செயல்படுத்தல் என்பது ஒரு தனி மாற்றமாகும்:
 
 - [ ] அனைத்து அடுக்கப்பட்ட ரேடார் PRs ஒன்றிணைக்கப்பட்டது மற்றும் வெளியீட்டு முனை CI பச்சை நிறத்தில் உள்ளது
-- [ ] OSS ரேடார் வழிகளை வரிசைப்படுத்தவும் மற்றும் `RADAR_ENABLED`
+- [ ] ரேடார் திரைகள் முன்னிருப்பாகத் தெரியும் என்பதையும், தேர்வு செய்யும் வரை ஊட்ட ஒத்திசைவு செயலற்ற நிலையில் இருப்பதையும் வரிசைப்படுத்தி உறுதிப்படுத்தவும்
 - [ ] பெயரிடப்பட்ட ரேடார் ஹோஸ்டில் `GET /planos`, `/termos`, `/privacidade` மற்றும் `/reembolso` புகை
 - [ ] பதிவு ஆபரேட்டர் identity/contact/address மற்றும் தனியார் சேவையில் உரிமையாளரால் அங்கீகரிக்கப்பட்ட சட்ட மதிப்பாய்வு
 - [ ] ஸ்ட்ரைப் செக் அவுட் மற்றும் கையொப்பமிடப்பட்ட வெப்ஹூக்கை சோதனை முறையில் மட்டும் உடற்பயிற்சி செய்யவும்
@@ -355,111 +356,70 @@ NOT இயக்கவும் `npm run build` தொடர்ந்து — 
 
 ---
 
-## 3.9.0 LTS பிரிப்பு (3.8.58 இல் ஒத்திகை செய்யப்பட்டது)
+## 3.9.0 LTS வெட்டு (3.8.58 இல் ஒத்திகை செய்யப்பட்டது)
 
-v3.8.59-க்குப் பிறகு அடுத்த பதிப்பு 3.9.0 ஆகும்; அதன் முனை நீண்டகாலம் நிலைத்திருக்கும் இரண்டு கிளைகளாக மாறும்:
-`stable/v3` (v3 LTS வரிசை, npm `latest`) மற்றும் `develop` (v4, 4.0.0 ஆக உயர்த்தப்பட்டது, npm
-`nightly`). கிளை/channel மாதிரி, forward-port மற்றும் labels ஆகியவை
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md)-இல் உள்ளன; திட்டம் [ROADMAP](../../ROADMAP.md)-இல் (Phase 3) உள்ளது. பிரிப்பு ஒருமுறை மட்டுமே இயங்கும்;
-3.8.58 அதை ஒரு fork-இல் தொடக்கம் முதல் முடிவு வரை ஒத்திகை செய்கிறது, மேலும் 3.8.59
-[GO/NO-GO சரிபார்ப்புப் பட்டியல்](./LTS_GO_NO_GO.md) உடன் நிறைவடைகிறது.
+v3.8.59 க்குப் பிறகு அடுத்த பதிப்பு 3.9.0 ஆகும், மேலும் அதன் முனை இரண்டு நீண்ட கிளைகளாக மாறும்: `stable/v3` (v3 LTS வரி, npm `latest`) மற்றும் `develop` (v4, 4.0.0 க்கு பம்ப், npm `nightly`). branch/channel மாதிரி, முன்னோக்கி-போர்ட் மற்றும் லேபிள்கள் [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) இல் உள்ளன; திட்டம் [ROADMAP](../../ROADMAP.md) இல் உள்ளது (கட்டம் 3). வெட்டு ஒரு முறை ஓடுகிறது; 3.8.58 முட்கரண்டியில் முடிவடைவதை ஒத்திகை பார்க்கிறது, மேலும் 3.8.59 [GO/NO-GO சரிபார்ப்புப் பட்டியலுடன்](./LTS_GO_NO_GO.md) முடிவடைகிறது.
 
-### Dry-run (படிக்க மட்டும், எந்த நேரத்திலும் பாதுகாப்பானது)
+### உலர் ஓட்டம் (படிக்க மட்டும், எந்த நேரத்திலும் பாதுகாப்பானது)
 
 ```bash
-npm run release:dry-run-lts-cut                       # உண்மையான பிரிப்பு: HEAD இலிருந்து 3.9.0, முந்தைய tag v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # மூல commit-ஐ நிலைநிறுத்தவும்
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` எதையும் செயல்படுத்தாது: அது git மற்றும் `gh`-ஐப் படித்து,
-முழு வரிசையையும் அச்சிடுகிறது — முன்நிபந்தனைகள் (மூலம் resolve ஆகிறது, மூல repository-யில் முழு வரலாறு உள்ளது —
-ஒரு shallow clone-ஆல் `stable/v3`-ஐ push செய்ய முடியாது; பெறும் பக்கம் முதல்
-grafted parent-இலேயே pack-ஐ நிராகரிக்கும், எனவே முதலில் முழு clone-இலிருந்து பிரிக்கவும் அல்லது `git fetch --unshallow origin` இயக்கவும் —
-முந்தைய tag உள்ளது, `package.json` இலக்கு பதிப்பாக உள்ளது, ஒரு `release-freeze` issue திறந்துள்ளது, ஏற்கனவே உள்ள release branch-இல்
-திறந்த `Release branch not green` issue எதுவும் இல்லை —
-இல்லாத branch ஒன்று `?` unknown எனத் தெரிவிக்கும், ஒருபோதும்
-green என அல்ல — Mergify `release` queue உள்ளமைக்கப்பட்டுள்ளது (G11: `queue_rules`, `checks_timeout`,
-label `queue`), `release/*` ruleset இன்னும் deletion மற்றும் force-push-ஐத் தடுக்கிறது, மேலும்
-`stable/v3` மற்றும் `develop` இன்னும் இல்லை), இரண்டு branch படிகள், எந்த dormant-workflow
-triggers மற்றும் `if:` நிபந்தனைகள் true ஆகின்றன (மேலும் எவை repository variable-ஆல் இன்னும் தடுக்கப்பட்டுள்ளன அல்லது
-canonical repository-க்கு நிலைநிறுத்தப்பட்டுள்ளன), எதிர்பார்க்கப்படும் dist-tags (`latest` → 3.9.0, `next` மற்றும்
-`nightly` காலி) மற்றும் rollback. Exit `0` = `RESULT: READY`, `1` = தடுக்கும் முன்நிபந்தனை
-தோல்வியடைந்தது (`✗`), `2` = பயன்பாட்டுப் பிழை. `--advisory <id,...>` ஒரு சரிபார்ப்பை மறைக்காமல்,
-அதை எச்சரிக்கையாக (`!`) தரமிறக்குகிறது.
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
 
-3.9.0 release freeze இன்னும் திறந்திருக்கும் போதே உண்மையான பிரிப்பின் dry-run-ஐ இயக்கவும் — tag-க்குப் பிறகும்
-Phase 12c freeze-ஐ நீக்குவதற்கு முன்பும் branches உருவாக்கப்படுகின்றன.
+3.9.0 வெளியீட்டு முடக்கம் — திறந்திருக்கும் போது உண்மையான வெட்டு ட்ரை-ரன் இயக்கவும்.
 
-### 3.8.58 ஒத்திகை (fork மட்டும்)
+### 3.8.58 ஒத்திகை (முட்கரண்டி மட்டும்)
 
 ```bash
-# 1. ஒத்திகை அளவுருக்களுடன் தற்போதைய முனையில் dry-run செய்யவும்
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. ஒரு FORK remote-க்கு எதிராகச் செயல்படுத்தவும் (origin அல்லது canonical
-#    repository-யின் URL கொண்ட எந்த remote-உம் மறுக்கப்படும்; ஒவ்வொரு படியும் terminal-இல் உறுதிப்படுத்தலைக் கேட்கும்)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. fork-இல் dormant workflows-ஐச் சோதிக்கவும் (dry-run ஒரு canonical-repository
-#    pin-ஐத் தெரிவிக்கும் இடத்தில் workflow_dispatch), பின்னர் rollback செய்யவும்
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-develop bump commit, git plumbing-ஐப் பயன்படுத்தி உருவாக்கப்படுகிறது (எந்த working tree-யும் தொடப்படாது), மேலும்
-ஒரு cycle-open commit மாற்றும் அதே ஐந்து கோப்புகளின் பதிப்பையும் உயர்த்துகிறது: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` மற்றும் `docs/openapi.yaml`. `[4.0.0]`
-CHANGELOG பிரிவும் அதன் i18n பிரதிகளும், அதன் முதல் PR-க்கு முன்பாக `develop`-இல் பின்னர் திறக்கப்படுகின்றன.
-இந்த script ஒருபோதும் npm dist-tags-ஐ மாற்றாது — அவற்றை ஒரு scratch package-இல் ஒத்திகை செய்யவும்.
+டெவலப் பம்ப் கமிட் ஆனது ஜிட் பிளம்பிங் மூலம் கட்டமைக்கப்பட்டுள்ளது (எந்த வேலை செய்யும் மரமும் தொடப்படாது) மற்றும் சுழற்சி-திறந்த கமிட் போன்ற அதே ஐந்து கோப்புகளை பம்ப் செய்கிறது: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` மற்றும் `docs/openapi.yaml`. `[4.0.0]` CHANGELOG பிரிவு மற்றும் அதன் i18n கண்ணாடிகள் அதன் முதல் PR க்கு முன் `develop` இல் திறக்கப்படும். ஸ்கிரிப்ட் ஒருபோதும் npm dist-tags மாற்றாது — ஒரு கீறல் தொகுப்பில் உள்ளவற்றை ஒத்திகை பார்க்கவும்.
 
-### PR preview artifact (ஒருமுறை build செய்து, அதே bytes-ஐ promote செய்யவும்)
+### PR முன்னோட்ட கலைப்பொருள் (ஒருமுறை உருவாக்கவும், அதே பைட்டுகளை விளம்பரப்படுத்தவும்)
 
-`.github/workflows/preview-artifact.yml` ஒரு PR head-இலிருந்து ஒரே ஒரு production tarball-ஐ உருவாக்கி,
-அந்தத் துல்லியமான build-ஐச் சரிபார்க்கிறது (#8084 slice (a)). ஒரே repository-க்குள் உள்ள PR-கள் மட்டும்; எதுவும் publish செய்யப்படாது.
+`.github/workflows/preview-artifact.yml` ஒரு PR தலையிலிருந்து ஒரு உற்பத்தி டார்பாலை உருவாக்குகிறது மற்றும் அந்த துல்லியமான கட்டமைப்பை சரிபார்க்கிறது (#8084 ஸ்லைஸ் (அ)). ஒரே களஞ்சியமான PRs மட்டும்; எதுவும் வெளியிடப்படவில்லை.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # அல்லது `preview-artifact` label-ஐச் சேர்க்கவும்
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # preview நிறுவல்
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-இந்த run `npm ci`, `npm run build:release`, `npm run check:pack-artifact` ஆகியவற்றைச் செய்து, tarball-ஐ pack செய்து,
-`npm run check:pack-boot`-ஐ (போலி secrets, தற்காலிக data dir) இயக்கி, மீண்டும் pack செய்து,
-digest ஒரே மாதிரியாக இல்லாவிட்டால் தோல்வியடைகிறது; பின்னர் `artifact-identity.json`-ஐப் பதிவு செய்கிறது (head SHA, base
-SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
-`scripts/release/artifact-identity.mjs`) மற்றும் ஒரு தனி job-இல் tarball-ஐ attest செய்கிறது. ஒரு preview-ஐ
-promote செய்வது என்பது அந்த tarball-ஐ நிறுவுவதாகும்: source-இலிருந்து ஒருபோதும் மீண்டும் build செய்ய வேண்டாம்.
+ரன் `npm ci` செய்கிறது , `npm run build:release`, `npm run check:pack-artifact`, டார்பால் பேக் செய்கிறது, `npm run check:pack-boot` (போலி ரகசியங்கள், எபிமரல் டேட்டா dir), ரீ-பேக் மற்றும் டைஜெஸ்ட் ஒரே மாதிரியாக இல்லாவிட்டால், `artifact-identity.json` பதிவு செய்கிறது (head SHA, base SHA, lockfile பில்ட், ப்ளாட்ஃபார்ம், ABI, ப்ளாட்ஃபார்ம், ப்ளாட்ஃபார்ம் இல்லை — `scripts/release/artifact-identity.mjs`) மற்றும் ஒரு தனி வேலையில் டார்பால் சான்றளிக்கிறது. முன்னோட்டத்தை விளம்பரப்படுத்துவது என்பது அந்த டார்பாலை நிறுவுவதாகும்: மூலத்திலிருந்து மீண்டும் உருவாக்க வேண்டாம்.
 
-### பிரிப்பு (3.9.0, GO-க்குப் பிறகு)
+### வெட்டு (3.9.0, GO க்குப் பிறகு)
 
-1. GO [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md)-இல் பதிவு செய்யப்பட்டது.
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` என்பது `RESULT: READY` என அச்சிடுகிறது.
-3. dry-run அச்சிடும் commands-ஐப் பயன்படுத்தி `origin`-இல் branches-ஐக் கைமுறையாக உருவாக்கவும் —
-   script `origin`-க்கு push செய்ய மறுக்கும். மதிப்பாய்வு செய்யப்பட்ட develop commit-ஐ மீண்டும் பயன்படுத்த, முதலில்
-   உங்கள் fork-க்கு எதிராக 3.9.0 முனையில் `--execute` ஒத்திகையை இயக்கவும்; அது இரு SHA-களையும் அச்சிடும், மேலும்
-   அதே commits-ஐ push செய்யலாம்:
+1. GO [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) இல் பதிவு செய்யப்பட்டது.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` அச்சிடுகிறது `RESULT: READY`.
+3. கையால் `origin` இல் — உருவாக்கவும் `origin` மதிப்பாய்வு செய்யப்பட்ட டெவலப் கமிட்டை மீண்டும் பயன்படுத்த, முதலில் உங்கள் ஃபோர்க்கிற்கு எதிராக 3.9.0 முனையில் `--execute` ஒத்திகையை இயக்கவும்; இது SHAs இரண்டையும் அச்சிடுகிறது, அதே கமிட்களை அழுத்தலாம்:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. முதல் PR இணைக்கப்படுவதற்கு முன் `stable/v3` மற்றும் `develop` கிளைகளைப் பாதுகாக்கவும் (விதித்தொகுப்புகள் + இணைப்பு வரிசை).
-5. செயலற்ற பணிப்பாய்வுகள் கிளை இருப்பதன் அடிப்படையில் இயங்கத் தொடங்கும்: `forward-port.yml` (`stable/v3`-க்கான push),
-   `validate-stable-pr.yml` (`stable/v3`-க்கான PR-கள்) மற்றும் `nightly-v4-build.yml`
-   (`develop`-ஐ உருவாக்கும்). நேரலைக்குச் செல்வதற்கு முன், `secrets.FORWARD_PORT_TOKEN` களஞ்சிய ரகசியத்தை அமைக்கவும் (இதனால்
-   forward-port PR-களில் CI இயங்கும்); உரிமையாளர் `vars.NIGHTLY_PUBLISH` களஞ்சிய
-   மாறியை `true` என அமைத்து, npm நம்பகமான வெளியீடு
-   `nightly-v4-build.yml`-ஐ ஏற்கும் வரை இரவுநேர வெளியீடு முடக்கப்பட்டிருக்கும். சேனல் தீர்மானம் `scripts/release/dist-tag.mjs`-இல் உள்ளது; இதே
-   தீர்மானிப்பானைத்தான் `npm-publish.yml` பயன்படுத்துகிறது.
-6. சேனல்களைச் சரிபார்க்கவும்: `npm view omniroute dist-tags --json` என்பது `latest` = 3.9.0 என்றும்,
-   v4 வெளியிடப்படும் வரை `next` / `nightly` இல்லை என்றும் காட்டும்.
-7. தேவைப்பட்டால், பின்னோக்கி மீட்டமைக்கவும்: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   மற்றும் `npm dist-tag add omniroute@3.8.59 latest`.
+4. முதல் PR தரையிறங்குவதற்கு முன் `stable/v3` மற்றும் `develop` (ரூல்செட் + மெர்ஜ் வரிசை) ஆகியவற்றைப் பாதுகாக்கவும்.
+5. செயலற்ற பணிப்பாய்வுகள் கிளை இருப்பின் மூலம் மாறுகின்றன: `forward-port.yml` ( `stable/v3` க்கு தள்ளவும்), `validate-stable-pr.yml` (PRs to `stable/v3`) மற்றும் `nightly-v4-build.yml` ( `develop` உருவாக்குகிறது). கோ-லைவ்க்கு முன், `secrets.FORWARD_PORT_TOKEN` களஞ்சிய ரகசியத்தை அமைக்கவும் (எனவே CI முன்னோக்கி-போர்ட் PRs இல் இயங்குகிறது); உரிமையாளர் களஞ்சிய மாறி `vars.NIGHTLY_PUBLISH` ஐ `true` ஆக அமைக்கும் வரை இரவு வெளியீடு நிறுத்தப்படும் மற்றும் npm நம்பகமான பதிப்பகம் `nightly-v4-build.yml` ஏற்கும். சேனல் தெளிவுத்திறன் `scripts/release/dist-tag.mjs` ஆகும், அதே தீர்வு `npm-publish.yml` பயன்படுத்துகிறது.
+6. சேனல்களைச் சரிபார்க்கவும்: `npm view omniroute dist-tags --json` `latest` = 3.9.0 ஐக் காட்டுகிறது மற்றும் v4 வெளியிடும் வரை `next` / `nightly` இல்லை.
+7. ரோல்பேக், தேவைப்பட்டால்: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` மற்றும் `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

@@ -21,3 +21,5 @@ Standardpolitikken på tværs af udbydere tillader op til tre udbyderforsøg, ge
   - Et præfikset id (`provider/model`) omdirigeres aldrig til en anden udbyder.
 
 Kredsløbstilstande er `closed`, `open` og `half_open`. En nedkøling planlægger en afgrænset sonde; en vellykket sonde lukker kredsløbet, og en fejlbehæftet sonde genåbner det.
+
+Provider failover kører inde i gatewayen. Se [Når OmniRoute selv er utilgængelig](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) for klientadfærd under en gateway-afbrydelse.

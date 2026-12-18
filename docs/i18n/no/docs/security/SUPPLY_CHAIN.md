@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute publiserer npm + Docker-artefakter. Disse portene gir proveniens, inventar (SBOM) og CVE-skanning, alt OSS, integrert i utgivelsesarbeidsflyter. **Rådgivende-først** holdning — de rapporterer nå, og fremmer til blokkering etter den første grønne utgivelsen.
+OmniRoute publiserer npm + Docker -artefakter. Disse portene gir herkomst, inventar (SBOM) og CVE skanning, alle OSS, koblet til utgivelsesarbeidsflyter.** Rådgivende-først** posture — de rapporterer nå, fremme til blokkering etter den første grønne utgivelsen.
 
-| Port                  | Verktøy                                        | Hvor                          | Blokkerer?                  | Utdata                                     |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :-------------------------- | :----------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | kun hvis publisering feiler | merke npmjs / `npm audit signatures`       |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | kun hvis generering feiler  | Utgivelsesressurs + artefakt               |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | rådgivende                  | CycloneDX-artefakt                         |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | rådgivende                  | SARIF (HIGH+CRITICAL) → Sikkerhetsfane     |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blokkerende**             | `exit-code: '1'` ved fiksbar KRITISK       |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blokkerende**             | justerer `metrics.vulnCount` (retning:ned) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | rådgivende                  | SARIF → Sikkerhet + merke                  |
+| Port                     | Verktøy                                                                            | Hvor                                          | Blokker?                          | Produksjon                                       |
+| ------------------------ | ---------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- | ------------------------------------------------ |
+| SLSA herkomst (npm)      | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                             | bare hvis publiseringen mislykkes | merke npmjs / `npm audit signatures`             |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                             | bare hvis generasjonen mislykkes  | Slipp aktivum + artefakt                         |
+| SBOM bilde               | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (slå sammen)             | rådgivende                        | CycloneDX artefakt                               |
+| SBOM bildeattestering    | BuildKit via `docker/build-push-action` (`sbom: generator=…`, festet syft-skanner) | `docker-publish.yml` (bygg, alle 4 varianter) | bare hvis byggingen mislykkes     | SPDX SBOM knyttet til bildeindeksen i registeret |
+| Herkomstbildeattestering | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (bygg, alle 4 varianter) | bare hvis byggingen mislykkes     | SLSA herkomst vedlagt bildeindeksen i registeret |
+| Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (slå sammen)             | rådgivende                        | SARIF (HIGH+CRITICAL) → Sikkerhet-fanen          |
+| Trivy CRITICAL gate      | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (slå sammen)             | **blokkering**                    | `exit-code: '1'` på fikserbar CRITICAL           |
+| osv. vulnCount           | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                     | `ci.yml` (`quality-extended`)                 | **blokkering**                    | ratchets `metrics.vulnCount` (retning:ned)       |
+| OpenSSF resultatkort     | `ossf/scorecard-action`                                                            | `scorecard.yml` (cron)                        | rådgivende                        | SARIF → Security + merke                         |
 
-Bilde-CVE-justeringen bruker **to trinn** i `docker-publish.yml`: SARIF-trinnet (`HIGH,CRITICAL`, `exit-code: 0`) holder HIGH+CRITICAL synlig i Sikkerhetsfanen uten å blokkere; _KRITISK-port_ trinnet (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) feiler utgivelsen ved en KRITISK CVE **med en tilgjengelig fiks**. `ignore-unfixed` forhindrer blokkering av utgivelsen for en base-bilde-CVE uten en oppstrøms patch.
+Både `audit:deps` og `check:vuln-ratchet` hopper over rådene som dekkes av en gjennomgått, utløpende oppføring i `config/quality/dependency-audit-exceptions.json` (bare dev-baner, oppførte og ikke-kritiske råd). Se `docs/architecture/QUALITY_GATES.md` → "Unntak for avhengighetsrådgivning".
+
+Bildet CVE ratchet bruker** to trinn** i `docker-publish.yml`: SARIF trinnet (`HIGH,CRITICAL`, `exit-code: 0`) holder HIGH+CRITICAL synlig i Sikkerhet-fanen uten å blokkere; trinnet _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) mislykkes i utgivelsen på en CRITICAL CVE** med en løsning tilgjengelig** . `ignore-unfixed` forhindrer blokkering av utgivelsen for en base-image CVE uten en oppstrøms patch.
+
+## Verifisering av bildeattester
+
+Den attesterte SPDX SBOM dekker det siste bildestadiet, som er BuildKit standarden. `merge` jobben bruker fortsatt `anchore/sbom-action` til å publisere en komplementær CycloneDX SBOM som en artefakt for arbeidsflytkjøring for andre versjoner enn `main`.
+
+Erstatt `<version>` med en publisert versjon som inkluderer attester og kjør disse kommandoene.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+De samme kommandoene fungerer med suffiksene `-web`, `-bun` og `-web-bun` og med `diegosouzapw/omniroute` bildet på Docker Hub.
 
 ## ⚠️ CVE-varians (blokkerende osv/Trivy-porter)
 

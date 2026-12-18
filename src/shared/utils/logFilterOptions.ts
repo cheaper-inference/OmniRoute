@@ -4,12 +4,15 @@
  * that appeared after the options were fetched still show up.
  */
 
+import type { CallLogAccountOption } from "@/lib/usage/callLogFilterOptions";
+
 type ApiKeyRef = { id?: string | null; name?: string | null };
 
 export type LogFilterOptionsSource = {
   providers?: string[];
   models?: string[];
   accounts?: string[];
+  accountConnections?: CallLogAccountOption[];
   apiKeys?: ApiKeyRef[];
 };
 
@@ -18,6 +21,7 @@ type LogRowLike = {
   model?: string | null;
   requestedModel?: string | null;
   account?: string | null;
+  connectionId?: string | null;
   apiKeyId?: string | null;
   apiKeyName?: string | null;
 };
@@ -46,6 +50,31 @@ function sortedUnique(...lists: unknown[][]): string[] {
     for (const value of list) if (isRealValue(value)) values.add(value);
   }
   return [...values].sort();
+}
+
+export function getLogAccountOptions(
+  server: LogFilterOptionsSource | null,
+  logs: LogRowLike[],
+  provider: string
+) {
+  const options = new Map<string, { value: string; name: string; id: string | null }>();
+  const addAccount = ({ id, name, provider: accountProvider }: CallLogAccountOption) => {
+    if (provider && accountProvider !== provider) return;
+    const label = isRealValue(name) ? name : id;
+    if (!label) return;
+    // Keep the fallback for older logs that only stored a name.
+    const value = id ? `id:${id}` : `name:${label}`;
+    if (!options.has(value)) options.set(value, { value, name: label, id });
+  };
+  for (const account of server?.accountConnections ?? []) addAccount(account);
+  for (const log of logs) {
+    addAccount({
+      id: log.connectionId || null,
+      provider: log.provider ?? null,
+      name: log.account ?? null,
+    });
+  }
+  return [...options.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function mergeLogFilterOptions(

@@ -1,4 +1,4 @@
-import { handleSearch } from "@omniroute/open-sse/handlers/search.ts";
+import { handleSearch, SearchBaseUrlOverrideError } from "@omniroute/open-sse/handlers/search.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   extractApiKey,
@@ -44,9 +44,14 @@ import {
   type RateLimitedCredentials,
 } from "@/app/api/v1/_shared/rateLimit";
 import { getSettings } from "@/lib/db/settings";
-import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import {
+  isProviderBlockedByIdOrAlias,
+  normalizeBlockedProviderSet,
+} from "@/shared/utils/noAuthProviders";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { saveCallLog } from "@/lib/usageDb";
+import { runWithCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
+import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
 import type { z } from "zod";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { runWebEndpointCombo } from "@/lib/combos/webEndpointCombo";
@@ -102,9 +107,9 @@ async function resolveSearchCredentials(
   allowedConnections: string[] | null
 ): Promise<SearchCredentialLookup> {
   const credentials = withoutKeyScopeBlocked(
-    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections).catch(
-      () => null
-    )
+    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections, null, {
+      serviceKind: "webSearch",
+    }).catch(() => null)
   );
   if (credentials && !isAllRateLimitedCredentials(credentials)) {
     if (
@@ -121,7 +126,8 @@ async function resolveSearchCredentials(
         fallbackId,
         null,
         allowedConnections,
-        searchKeyLockModel(providerId)
+        searchKeyLockModel(providerId),
+        { serviceKind: "webSearch" }
       ).catch(() => null)
     );
     if (fallbackCredentials && !isAllRateLimitedCredentials(fallbackCredentials)) {
@@ -225,7 +231,11 @@ async function executeSearchBody(
 
   // Resolve provider and credentials
   if (body.provider) {
-    if (isProviderBlockedByIdOrAlias(body.provider, blockedProviders)) {
+    if (
+      body.provider === "moonshot"
+        ? normalizeBlockedProviderSet(blockedProviders).has("moonshot")
+        : isProviderBlockedByIdOrAlias(body.provider, blockedProviders)
+    ) {
       return errorResponse(
         HTTP_STATUS.FORBIDDEN,
         `Search provider ${body.provider} is blocked by security policy`
@@ -234,6 +244,12 @@ async function executeSearchBody(
     const explicitProvider = resolveSearchProvider(body.provider);
     if (!explicitProvider) {
       return errorResponse(HTTP_STATUS.BAD_REQUEST, `Unknown search provider: ${body.provider}`);
+    }
+    if (isProviderBlockedByIdOrAlias(explicitProvider.id, blockedProviders)) {
+      return errorResponse(
+        HTTP_STATUS.FORBIDDEN,
+        `Search provider ${body.provider} is blocked by security policy`
+      );
     }
     if (!supportsSearchType(explicitProvider, body.search_type)) {
       return errorResponse(
@@ -252,6 +268,7 @@ async function executeSearchBody(
     const unblockedCandidate = Object.values(SEARCH_PROVIDERS)
       .filter(
         (p) =>
+          !p.explicitOnly &&
           !p.fallbackOnly &&
           supportsSearchType(p, body.search_type) &&
           !isProviderBlockedByIdOrAlias(p.id, blockedProviders)
@@ -423,36 +440,42 @@ async function executeSearchBody(
   );
 
   const ttl = providerConfig.cacheTTLMs ?? SEARCH_CACHE_DEFAULT_TTL_MS;
+  const identity = {
+    apiKeyId: policy.apiKeyInfo?.id ?? null,
+    apiKeyName: policy.apiKeyInfo?.name ?? null,
+  };
 
   try {
     const { data: searchResult, cached } = await getOrCoalesce(cacheKey, ttl, async () => {
-      const result = await handleSearch({
-        query: body.query,
-        provider: providerConfig.id,
-        maxResults: clampedMaxResults,
-        searchType: body.search_type,
-        country: body.country,
-        language: body.language,
-        timeRange: body.time_range,
-        offset: body.offset,
-        domainFilter: buildDomainFilter(body.filters),
-        contentOptions: body.content,
-        strictFilters: body.strict_filters,
-        providerOptions: body.provider_options,
-        credentials,
-        alternateProvider: alternateProviderId,
-        alternateCredentials,
-        log,
-        connectionId: credentials?.connectionId || undefined,
-        apiKeyId: policy.apiKeyInfo?.id || undefined,
-        timeoutMs:
-          typeof settings?.searchTimeoutMs === "number" ? settings.searchTimeoutMs : undefined,
-        providerTimeoutsMs:
-          settings?.searchProviderTimeoutsMs &&
-          typeof settings.searchProviderTimeoutsMs === "object"
-            ? settings.searchProviderTimeoutsMs
-            : undefined,
-      });
+      const result = await runWithCallLogApiKeyContext(identity, () =>
+        handleSearch({
+          query: body.query,
+          provider: providerConfig.id,
+          maxResults: clampedMaxResults,
+          searchType: body.search_type,
+          country: body.country,
+          language: body.language,
+          timeRange: body.time_range,
+          offset: body.offset,
+          domainFilter: buildDomainFilter(body.filters),
+          contentOptions: body.content,
+          strictFilters: body.strict_filters,
+          providerOptions: body.provider_options,
+          credentials,
+          alternateProvider: alternateProviderId,
+          alternateCredentials,
+          log,
+          connectionId: credentials?.connectionId || undefined,
+          apiKeyId: identity.apiKeyId ?? undefined,
+          timeoutMs:
+            typeof settings?.searchTimeoutMs === "number" ? settings.searchTimeoutMs : undefined,
+          providerTimeoutsMs:
+            settings?.searchProviderTimeoutsMs &&
+            typeof settings.searchProviderTimeoutsMs === "object"
+              ? settings.searchProviderTimeoutsMs
+              : undefined,
+        })
+      );
 
       if (!result.success) {
         throw new SearchError(result.error || "Search failed", result.status || 502);
@@ -460,6 +483,8 @@ async function executeSearchBody(
 
       return result.data!;
     });
+
+    const usage = cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage;
 
     // A cache hit short-circuits handleSearch() entirely, so none of its
     // saveCallLog() calls (open-sse/handlers/search.ts) ever run — log this
@@ -469,11 +494,12 @@ async function executeSearchBody(
         method: "POST",
         path: "/v1/search",
         status: 200,
-        model: providerConfig.id,
-        provider: providerConfig.id,
+        model: searchResult.provider,
+        provider: searchResult.provider,
         duration: Date.now() - requestStartTime,
         requestType: "search",
         cacheSource: "semantic",
+        costUsd: usage.search_cost_usd,
         tokens: { prompt_tokens: 0, completion_tokens: 0 },
         requestBody: {
           query: body.query.slice(0, 200),
@@ -481,7 +507,7 @@ async function executeSearchBody(
           max_results: clampedMaxResults,
         },
         responseBody: { results_count: searchResult.results?.length ?? 0, cached: true },
-        apiKeyId: policy.apiKeyInfo?.id || undefined,
+        ...identity,
       }).catch(() => {
         /* non-critical — logging must not block search response */
       });
@@ -496,11 +522,22 @@ async function executeSearchBody(
       }
     }
 
+    await recordSpecialtyRequestUsage({
+      ...identity,
+      endpoint: "/v1/search",
+      provider: searchResult.provider,
+      model: searchResult.provider,
+      startTime: requestStartTime,
+      calculatedCostUsd: cached ? 0 : (searchResult.usage?.search_cost_usd ?? null),
+      billingUnit: "query",
+      billingQuantity: cached ? 0 : (searchResult.usage?.queries_used ?? null),
+    });
+
     const response = {
       id: `search-${crypto.randomUUID()}`,
       ...searchResult,
       cached,
-      usage: cached ? { queries_used: 0, search_cost_usd: 0 } : searchResult.usage,
+      usage,
     };
 
     return new Response(JSON.stringify(response), {
@@ -508,6 +545,9 @@ async function executeSearchBody(
       headers: { "Content-Type": "application/json", ...CORS_HEADERS },
     });
   } catch (err: any) {
+    if (providerConfig.fixedBaseUrl && err instanceof SearchBaseUrlOverrideError) {
+      return errorResponse(HTTP_STATUS.BAD_REQUEST, err.message);
+    }
     if (err instanceof SearchError) {
       const errorPayload = toJsonErrorPayload(err.message, "Search provider error");
       return new Response(JSON.stringify(errorPayload), {
