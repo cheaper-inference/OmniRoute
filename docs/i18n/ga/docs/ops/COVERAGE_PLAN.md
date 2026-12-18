@@ -4,9 +4,7 @@
 
 ---
 
-Nuashonraithe go deireanach: 2026-06-28
-
-> Stádas tomhaiste ar 2026-05-13: línte 82.58%, ráitis 82.58%, feidhmeanna 84.23%, craobhacha 75.22%. Tá Céimeanna 1-5 curtha i gcrích. Tá an fócas reatha ar Chéim 6 (>=85%) agus ar Chéim 7 (>=90%).
+> Stádas tomhaiste ar 2026-05-13: línte 82.58%, ráitis 82.58%, feidhmeanna 84.23%, brainsí 75.22%. Tá céimeanna 1-5 críochnaithe. Dírítear faoi láthair ar Chéim 6 (>= 85%) agus Céim 7 (>= 90%).
 
 ## Bunchairt
 

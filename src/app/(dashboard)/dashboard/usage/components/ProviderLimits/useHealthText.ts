@@ -123,8 +123,7 @@ export function useHealthText() {
   const recovery = (value: string) => formatRecovery(value, now, relative, format);
   const poolLabel = (id: string) =>
     t("healthPool", {
-      name:
-        id === "gemini" ? "Gemini" : id === "claude_gpt" ? "Claude / GPT" : formatQuotaLabel(id),
+      name: id === "gemini" ? "Gemini" : id === "claude_gpt" ? "Claude" : formatQuotaLabel(id),
     });
   return { t, all, format, relative, recovery, reason, primary, windowLabel, poolLabel };
 }

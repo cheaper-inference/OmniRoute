@@ -4,7 +4,7 @@
 
 ---
 
-> **Izvor istine:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Posljednje ažurirano:** 2026-06-28 — v3.8.40
+> **Izvor istine:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute hvata pomoćnika `reasoning_content` proizvedenog u modelima u načinu razmišljanja i reprodukuje ga transparentno na zahtjeve za više okreta kada to zahtijeva upstream provajder. Ovo eliminiše HTTP 400 greške koje strogi provajderi podižu kada klijentovoj istoriji razgovora nedostaje obrazloženje prethodnog poteza.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) vraća neprozirno razmišljanje vezano za pozivatelja (`encry
 - Svi `muse-code` zahtjevi zaobilaze čitanje i pisanje semantičke keš memorije, uključujući strimovanje upisivanja, tako da keširani neprozirni izlaz ne može dobiti drugog vlasnika sesije.
 
 Regresijski čuvari: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` i `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Nastavak prekida prijenosa na sljedećoj meti (uključite se)
+
+Kombinacija urezuje cilj striminga čim proizvede izlaz, tako da se rez koji dolazi kasnije koristi da dođe do klijenta kao neuspjeh. Za kombinacije koje se odluče, sama kombinacija može nastaviti s odgovorom na svom sljedećem cilju. Ovo je odvojeno od gornje keš memorije (nikada ne upisuje u nju) i od oporavka istog cilja u `open-sse/services/streamRecovery.ts`.
+
+- **Omogući:** zastavica funkcije `COMBO_STREAM_CHECKPOINT_ENABLED` (podrazumevano** off** ) i u kombinacijama** vlastiti** config, `resumeStreamFromCheckpoint: true` plus neprazan `reasoningCheckpointProviders`. Postavke → Combo zadane postavke nikada ne odobravaju ni jedno ni drugo.
+- **Opseg:** zahtjev za striming, sa jednim izborom Završetaka ćaskanja s istorijom u obliku običnog teksta (bez alata, rezultata alata ili medija), bez vezane sesije ili zakačenog modela, sekvencijalno slanje (bez hedžinga, bez zaštićenog cilja prioriteta) i kasnijim ciljem čiji je provajder naveden. Sve ostalo zadržava današnje ponašanje. Odgovori, poruke i Gemini izvorni tokovi se ne nastavljaju.
+- **kontrolna tačka:** dok tok teče, svaki kompletan događaj se prosljeđuje nepromijenjen, a njegov tekst i jednostavno razmišljanje čuvaju se u memoriji (najviše** 64 KiB** , nikad evidentiran). Potpisano, šifrirano ili skriveno obrazloženje označava kontrolnu tačku kao nepotpunu i nepotpunu kontrolnu tačku nikada ne prosljeđuje.
+- **rez:** `stream_error` okvir gatewaya, greška u transportu ili tijelo koje se završava bez terminala. Taj neuspjeh se zadržava sve dok kombinacija ne sazna da li je nastavak funkcionirao. Poziv alata, odbijanje, nekoliko izbora, legitimni terminal, prekid veze klijenta ili bilo koji okvir koji kombinacija ne prepoznaje okončava zahtjev: tok se nastavlja netaknut.
+- **Zamjena:** jedno otpremanje, na sljedeću navedenu metu koju dozvoljavaju normalne kapije kombinacije, koristeći jedan slot budžeta za zajednički pokušaj i bez ponovnog pokušaja kombinacije, porodice ili transporta. Prima dostavljeni tekst i obrazloženje kao citirane nepouzdane podatke u vodećoj sistemskoj poruci (redogovani nizovi u obliku akreditiva) i tačan** sidro** : zadnje 64 kodne tačke dostavljenog teksta. Ako tekst nije dostavljen, zamjena jednostavno odgovara iz obrazloženja.
+- **šav:** cijela zamjena se prvo čita (najviše** 64 KiB** i** 30 s** iz reza) i mora imati poznat terminal (`stop` ili `length`), bez poziva alata i jedan izbor. Kada je tekst isporučen, njegovi prvi znakovi moraju tačno biti jednaki sidru (bez Unicode ili normalizacije razmaka); eho se uklanja jednom. Klijent tada prima samo riječi nakon sidra, u identitetu (`id`, `model`, `created`) toka koji je već čitao, jedan terminalski komad, prikolicu korištenja zamjene ako je poslao i jedan `[DONE]`. Sopstveno obrazloženje zamjene se ne prosljeđuje.
+- **Kada ne radi:** nema navedene mete, nedostaje sidro, neuspješna ili prevelika zamjena ili nekompletna kontrolna točka. Klijent zadržava prefiks koji već ima i prima originalnu, već saniranu grešku.
+- **Prednost:** ako je oporavak istog cilja već riješio rez, kombinacija ne vidi rez i ne radi ništa. Za rez, kombinacija se može nastaviti, nastavak kombinacije ima prednost nad istim ciljnim nastavkom srednjeg toka (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinacija označava otpremu unutrašnjim poljem tijela koje je skinuto prije upstream zahtjeva, a uzvodni rukovalac preskače taj nastavak (ponovni pokušaj prije nego što bilo koji izlaz ostane nepromijenjen).
+- **računovodstvo:** svaki pravi pokušaj, uključujući zamjenu koja ne daje ništa za klijenta, šalje se kroz normalnu stazu jednog modela i bilježi kao kombinirani zahtjev.
+
+Regresioni čuvar: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Vidi također
 

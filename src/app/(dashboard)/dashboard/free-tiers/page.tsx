@@ -6,6 +6,7 @@ import { PageHeader } from "@omniroute/ui-kit/page-header";
 import FreeBudgetCard, {
   FreeBudgetPlaceholder,
 } from "@/app/(dashboard)/dashboard/usage/components/FreeBudgetCard";
+import { showStarUnlockCard, StarUnlockCard } from "@/shared/components/StarUnlockCard";
 import type { FreeTierSummary } from "@/shared/types/freeTierSummary";
 import { FreeTierHeadline, getFreeTierHeadlineLabels } from "./FreeTierHeadline";
 import { FreeTierSourceLine } from "./FreeTierSourceLine";
@@ -91,7 +92,9 @@ function FreeTiersContent({
   const t = useTranslations("freeBudget");
   const locale = useLocale();
   const [refreshing, setRefreshing] = useState(false);
+  const [justUnlocked, setJustUnlocked] = useState(false);
   const { summary, radarStatus, nowMs } = snapshot;
+  const star = radarStatus.body?.star;
   const sourceState = resolveFreeTierSourceState({ source: summary.source, radarStatus });
 
   async function refresh() {
@@ -99,6 +102,12 @@ function FreeTiersContent({
     await requestRadarSync();
     reload();
     setRefreshing(false);
+  }
+
+  function handleUnlocked() {
+    setJustUnlocked(true);
+    if (sourceState.canRefresh) void refresh();
+    else reload();
   }
 
   return (
@@ -111,7 +120,22 @@ function FreeTiersContent({
         refreshing={refreshing}
         onRefresh={refresh}
       />
-      <FreeTierHeadline summary={summary} locale={locale} labels={getFreeTierHeadlineLabels(t)} />
+      <FreeTierHeadline
+        summary={summary}
+        locale={locale}
+        labels={getFreeTierHeadlineLabels(t)}
+        unlockCard={
+          showStarUnlockCard(star, justUnlocked) ? (
+            <StarUnlockCard
+              key={star.login ?? "authorization"}
+              state={star.state}
+              enforceAfter={star.enforceAfter}
+              login={star.login}
+              onUnlocked={handleUnlocked}
+            />
+          ) : undefined
+        }
+      />
       <p className="text-sm text-text-muted">{t("live.decideNote")}</p>
       <FreeBudgetCard data={summary} nowMs={nowMs} />
     </>

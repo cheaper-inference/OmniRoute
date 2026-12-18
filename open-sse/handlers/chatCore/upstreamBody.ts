@@ -26,6 +26,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -52,12 +53,14 @@ import {
   stripGpt5ReasoningWhenTools,
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
-import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { wireAdaptiveEffort, type AdaptiveEffortContext } from "./adaptiveEffortWiring.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
 import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
 import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import { applySessionPromptCacheKey } from "./sessionPromptCacheKey.ts";
+import { getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -68,6 +71,7 @@ type CredentialsLike =
   | {
       apiKey?: unknown;
       accessToken?: unknown;
+      connectionId?: unknown;
       providerSpecificData?: Record<string, unknown> | null;
     }
   | null
@@ -404,6 +408,8 @@ type PrepareUpstreamBodyOptions = {
   rawBody?: Body;
   modelRequestDefaultsOutputLimit?: number;
   modelRequestDefaultsById?: ReadonlyMap<string, ModelRequestDefaults>;
+  /** Authenticated OmniRoute key ID, never an inbound identity hint. */
+  cachePrincipalId?: string | null;
   /** Incoming client request — read for the x-omniroute-effort header (#13448). */
   clientRawRequest?: { headers?: unknown; body?: unknown } | undefined;
   /** Opt-in relevance-based tool selection (settings.toolDisclosure); null/absent = off. */
@@ -435,7 +441,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     targetFormat === FORMATS.OPENAI &&
     modelToCall === opts.originModel &&
     opts.resolvedThinkingEffort;
-  return applyModelRequestDefaults(body, {
+  const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
     model: modelToCall,
@@ -450,13 +456,16 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
       hasChatEffortSuffix
     ),
   });
+  // A saved `maxTokens` default is written after the translation floored the value.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) raiseResponsesOutputFloor(withDefaults, provider);
+  return withDefaults;
 }
 
 function hasClaudeOutputEffort(body?: Body): boolean {
   return (body?.output_config as Body | undefined)?.effort !== undefined;
 }
 
-function applyClaudeDefaultThinking(body: Body, effortBody: Body, model: string): void {
+function applyClaudeEffortThinking(body: Body, effortBody: Body, model: string): void {
   const toolChoice = body.tool_choice;
   const choiceType = (toolChoice as Body | undefined)?.type;
   if (toolChoice === "any" || choiceType === "any" || choiceType === "tool") return;
@@ -476,7 +485,7 @@ function applyClaudeDefaultThinking(body: Body, effortBody: Body, model: string)
   delete body.temperature;
 }
 
-function canDefaultCheaperInferenceThinking(
+function canApplyCheaperInferenceVariantThinking(
   { provider, targetFormat, translatedBody, rawBody }: PrepareUpstreamBodyOptions,
   hadExplicitReasoning: boolean
 ): boolean {
@@ -490,22 +499,36 @@ function canDefaultCheaperInferenceThinking(
   );
 }
 
-function maybeApplyCheaperInferenceDefaultThinking(
+function maybeApplyCheaperInferenceVariantThinking(
   body: Body,
   opts: PrepareUpstreamBodyOptions,
-  shouldDefaultThinking: boolean
+  canApplyVariantThinking: boolean
 ): void {
-  if (!shouldDefaultThinking) return;
+  if (!canApplyVariantThinking) return;
 
-  const { modelToCall } = opts;
-  const isOriginModel = modelToCall === opts.originModel;
-  const effortBody = applyDefaultReasoningEffort<Body>(
-    {},
-    modelToCall,
-    isOriginModel ? opts.resolvedThinkingEffort : undefined,
-    isOriginModel ? opts.defaultThinkingEffort : undefined
-  );
-  applyClaudeDefaultThinking(body, effortBody, modelToCall);
+  // Only the effort an effort-variant id (`<model>-high`) resolved to becomes thinking: it
+  // is the client's explicit choice. Catalog and model-spec default efforts add no thinking,
+  // as for every other provider that receives Claude-format requests.
+  const { modelToCall, resolvedThinkingEffort } = opts;
+  if (modelToCall !== opts.originModel || !resolvedThinkingEffort) return;
+  applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
+}
+
+function buildAdaptiveEffortContext(
+  opts: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): AdaptiveEffortContext {
+  return {
+    rawBody: opts.rawBody as AdaptiveEffortContext["rawBody"],
+    clientRawRequest: opts.clientRawRequest,
+    // Constraints can strip an explicit control. Suppress only header inference,
+    // not resolution of an explicit auto effort that survived normalization.
+    headerEffort: hadExplicitReasoning ? null : undefined,
+    targetFormat: opts.targetFormat,
+    provider: opts.provider,
+    model: opts.modelToCall,
+    codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
+  };
 }
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
@@ -528,7 +551,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       typeof templateKwargs?.enable_thinking === "boolean");
   const hadExplicitReasoning =
     hasExplicitReasoningField(translatedBody) || hasExplicitTemplateReasoning;
-  const shouldDefaultThinking = canDefaultCheaperInferenceThinking(opts, hadExplicitReasoning);
+  const canApplyVariantThinking = canApplyCheaperInferenceVariantThinking(
+    opts,
+    hadExplicitReasoning
+  );
   // Codex's Responses transform normalizes input into new item records before
   // mutation and independently copies its mutable tools/reasoning fields.
   // Keep the potentially huge input history shared until that boundary: the
@@ -540,7 +566,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
-  maybeApplyCheaperInferenceDefaultThinking(bodyToSend, opts, shouldDefaultThinking);
+  maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
@@ -556,14 +582,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   }
   // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
-    bodyToSend = wireAdaptiveEffort(bodyToSend, {
-      rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
-      clientRawRequest: opts.clientRawRequest,
-      targetFormat,
-      provider,
-      model: modelToCall,
-      codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
-    });
+    bodyToSend = wireAdaptiveEffort(
+      bodyToSend,
+      buildAdaptiveEffortContext(opts, hadExplicitReasoning)
+    );
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
   if (isOpencodeGoProvider(provider)) bodyToSend = stripBooleanReasoning(bodyToSend);
@@ -600,6 +622,46 @@ function applyAttemptModelModifiers(opts: PrepareUpstreamBodyOptions): Body {
   );
   if (getForcedReasoningEffort(credentials)) return withTier;
   return applyModelReasoningEffort(withTier, modelServiceTier.effort, targetFormat);
+}
+
+/**
+ * A Codex connection on the opt-in `thread` prompt-cache scope gets its key aligned to the
+ * converged thread-id by the executor; a synthesized session key would override it (#21317).
+ */
+function codexThreadScopeOwnsCacheKey(
+  provider: string | null | undefined,
+  credentials: CredentialsLike
+): boolean {
+  return (
+    provider === "codex" &&
+    getCodexPromptCacheKeyScope(credentials?.providerSpecificData) === "thread"
+  );
+}
+
+function applyPreparedSessionCacheKey(
+  bodyToSend: Body,
+  opts: PrepareUpstreamBodyOptions,
+  finalWireModel: string,
+  connectionCacheOverride: ConnectionCacheOverride | null
+): Body {
+  const { provider, targetFormat, credentials } = opts;
+  if (codexThreadScopeOwnsCacheKey(provider, credentials)) return bodyToSend;
+  if (
+    [FORMATS.OPENAI, FORMATS.CODEX, FORMATS.OPENAI_RESPONSES].includes(targetFormat) &&
+    (provider === "codex" || provider === "openai" || provider?.startsWith("openai-compatible-")) &&
+    providerSupportsCaching(provider, undefined, connectionCacheOverride, finalWireModel) &&
+    !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
+  ) {
+    return applySessionPromptCacheKey(bodyToSend, {
+      rawBody: opts.rawBody,
+      headers: opts.clientRawRequest?.headers,
+      principalId: opts.cachePrincipalId,
+      provider,
+      connectionId: credentials?.connectionId,
+      model: finalWireModel,
+    });
+  }
+  return bodyToSend;
 }
 
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
@@ -699,6 +761,12 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log
   );
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
+  bodyToSend = applyPreparedSessionCacheKey(
+    bodyToSend,
+    opts,
+    finalWireModel,
+    connectionCacheOverride
+  );
   bodyToSend = await injectPromptCacheKey(
     bodyToSend,
     provider,

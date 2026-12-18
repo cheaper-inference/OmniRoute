@@ -21,6 +21,15 @@ import {
 import Button from "@/shared/components/Button";
 import { FORMAT_META } from "../exampleTemplates";
 
+// Events from an earlier day carry the date: time alone made a newest-first list look
+// out of order across days (KEA-9583).
+function formatEventTime(timestamp: string | number, now = new Date()): string {
+  const date = new Date(timestamp);
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString()
+    : date.toLocaleString();
+}
+
 interface MonitorTabProps {
   // F9 passes callback for empty state CTA.
   onGoToTranslate?: () => void;
@@ -298,9 +307,7 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
                     return (
                       <TableRow key={event.id ?? i} data-testid="monitor-event-row">
                         <TableCell className="text-xs text-text-muted whitespace-nowrap">
-                          {event.timestamp
-                            ? new Date(event.timestamp).toLocaleTimeString()
-                            : notAvailable}
+                          {event.timestamp ? formatEventTime(event.timestamp) : notAvailable}
                         </TableCell>
                         <TableCell className="min-w-[220px]">
                           <div className="flex flex-col gap-1">

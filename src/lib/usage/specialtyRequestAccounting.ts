@@ -1,4 +1,5 @@
 import { recordCost, recordUnpricedBudgetUsage } from "@/domain/costRules";
+import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
 import { isFlatRateProvider } from "./flatRateProviders";
 import { calculateCostDetailed } from "./costCalculator";
 import { saveRequestUsage, type UsageEntry } from "./usageHistory";
@@ -15,6 +16,7 @@ type Identity = {
   connectionId?: string | null;
   startTime: number;
   requestId?: string | null;
+  serviceTier?: string | null;
 };
 
 function recordBill(input: Identity, costUsd: number | null, tokens?: unknown): void {
@@ -59,6 +61,29 @@ export async function recordSpecialtyCallLog(input: SpecialtyRequest): Promise<v
     status: 200,
     duration: Date.now() - input.startTime,
   });
+}
+
+/** Persist a Cortecs rerank response that was explicitly requested in USD. */
+export async function recordCortecsRerankUsd(
+  input: Omit<Identity, "provider">,
+  bill: { costUsd: number | null; tokens: Record<string, number> }
+): Promise<void> {
+  const identity = { ...input, provider: "cortecs" };
+  // Keep the paid provider response usable even if local accounting fails.
+  try {
+    await recordSpecialtyRequestUsage({
+      ...identity,
+      endpoint: "/v1/rerank",
+      billingUnit: "request",
+      // Missing provider USD is an unpriced request, not a token-priced one.
+      // Keep reported token counts in request logs, not tariff-eligible usage rows.
+      tokens: bill.costUsd === null ? {} : bill.tokens,
+      billingQuantity: 1,
+    });
+  } catch {
+    console.error("[Specialty accounting] Failed to record rerank usage");
+  }
+  recordBill({ ...identity, serviceTier: MODAL_LEDGER_SERVICE_TIER }, bill.costUsd, bill.tokens);
 }
 
 /** Attribute a request whose endpoint has no dollar tariff. */

@@ -291,7 +291,7 @@ test("a rate-limited dashboard groq account is not replaced by the env key", asy
   }
 });
 
-test("a banned dashboard groq account is not replaced by the env key", async () => {
+test("a banned dashboard groq account blocks env routing and catalog models", async () => {
   clearTrackedEnv();
   await clearProvider("groq");
   process.env.GROQ_API_KEY = GROQ_SECRET;
@@ -310,6 +310,10 @@ test("a banned dashboard groq account is not replaced by the env key", async () 
     assert.ok(creds);
     assert.equal(creds.allExpired, true);
     assert.notEqual(creds.apiKey, GROQ_SECRET);
+
+    const listed = await catalogIds();
+    assert.equal(listed.status, 200);
+    assert.equal(listed.ids.has(GROQ_MODEL_ID), false, "catalog advertised an unroutable model");
   } finally {
     await clearProvider("groq");
   }
@@ -331,6 +335,10 @@ test("an inactive non-terminal groq row still allows the env key", async () => {
     assert.ok(creds);
     assert.equal(creds.apiKey, GROQ_SECRET);
     assert.equal(creds.connectionId, "env:GROQ_API_KEY");
+
+    const listed = await catalogIds();
+    assert.equal(listed.status, 200);
+    assert.equal(listed.ids.has(GROQ_MODEL_ID), true);
   } finally {
     await clearProvider("groq");
   }

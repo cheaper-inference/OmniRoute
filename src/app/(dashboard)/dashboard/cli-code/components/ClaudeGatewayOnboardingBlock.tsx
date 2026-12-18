@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
-import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
+import NumberInput from "@/shared/components/NumberInput";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 
 /**
  * ClaudeGatewayOnboardingBlock — the copy-paste `settings.json` fragment that points
@@ -19,32 +21,47 @@ import Card from "@/shared/components/Card";
  */
 export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: string }) {
   const t = useTranslations("cliTools");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
+  // null means "not set": an empty field has no number.
+  const [compactWindow, setCompactWindow] = useState<number | null>(null);
+
+  // Only a positive whole number is a usable window; anything else (0) is flagged and left out.
+  const windowValid =
+    compactWindow !== null && Number.isInteger(compactWindow) && compactWindow > 0;
+  const windowInvalid = compactWindow !== null && !windowValid;
 
   const snippet = buildClaudeDiscoverySettingsSnippet({
     baseUrl,
     apiKeyPlaceholder: t("ccOnboardingKeyPlaceholder"),
+    autoCompactWindow: windowValid ? compactWindow : undefined,
   });
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard denied (insecure origin / permission) — the snippet stays selectable.
-    }
-  };
+  // The copied id is the snippet itself, so "Copied" shows only while it is still the preview.
+  const showCopied = copied === snippet;
 
   return (
     <Card.Section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-text-main">{t("ccOnboardingTitle")}</span>
-        <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1">
-          <Icon name={copied ? "check" : "content_copy"} size={14} />
-          {copied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void copy(snippet, snippet)}
+          className="gap-1"
+        >
+          <Icon name={showCopied ? "check" : "content_copy"} size={14} />
+          {showCopied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
         </Button>
       </div>
+
+      <NumberInput
+        label={t("ccOnboardingWindowLabel")}
+        min={0}
+        value={compactWindow}
+        onValueChange={setCompactWindow}
+        error={windowInvalid ? t("ccOnboardingWindowInvalid") : undefined}
+        className="mb-2"
+      />
 
       <pre className="overflow-x-auto rounded-md bg-bg-subtle p-2 font-mono text-xs leading-relaxed text-text-main">
         {snippet}

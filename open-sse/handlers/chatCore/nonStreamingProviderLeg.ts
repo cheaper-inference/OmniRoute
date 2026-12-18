@@ -37,6 +37,7 @@ import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
+import { getSafeErrorMetadata } from "./streamErrorResult.ts";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
@@ -115,6 +116,8 @@ export interface ProviderLegInput {
   customToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
+  /** Canonical requested model used by the read-side translation; defaults to `model`. */
+  reasoningCacheModel?: string;
   videoTranscriptSensitive?: boolean;
   /** Normalized OpenAI transcript reported by translateRequest for Responses-API
    *  targets (their body has `input`, not `messages`) — the replay-cache write
@@ -193,12 +196,13 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   };
 }
 
-// Errors chatCore maps itself (lease fence 409, semaphore 429). Every send must surface them as is.
+// Errors chatCore maps itself (lease fence 409, semaphore 429, queued account unavailable 409). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||
     code === "SEMAPHORE_QUEUE_FULL" ||
+    code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
     code === "MUSE_OWNERSHIP_REJECTED"
   ) {
     throw error;
@@ -361,6 +365,8 @@ function finishOk(
   // it also carries provider-reported cost/credit fields and the estimate marker.
   const billingUsage = extractUsageFromResponse(body, params.provider);
   const usage = summarizeUsage(billingUsage);
+  const inputModel = input.model;
+  const paramsModel = params.model;
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,
     responsePayloadFormat: params.responsePayloadFormat,
@@ -379,6 +385,7 @@ function finishOk(
     customToolNames: input.customToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
+    reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
     videoTranscriptSensitive: input.videoTranscriptSensitive,
     clientHeaders: input.clientHeaders ?? null,
     isClaudeCodeCompatible: input.isClaudeCodeCompatible ?? false,
@@ -606,11 +613,16 @@ export async function runNonStreamingProviderLeg(
     // isLocalStreamLifecycleError before this leg took over the first send; mirror it.
     const isRequestAborted = isLocalStreamLifecycleError(error);
     upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
+    // Same order as the streaming leg: an executor error keeps its own HTTP error status
+    // (a revoked login stays 401, not a retryable 502).
+    const errorStatus = getSafeErrorMetadata(error).status;
     const failureStatus = isRequestAborted
       ? 499
       : error instanceof Error && error.name === "TimeoutError"
         ? 504
-        : 502;
+        : errorStatus && errorStatus >= 400 && errorStatus <= 599
+          ? errorStatus
+          : 502;
     // A client abort is not a provider failure: formatProviderError would stamp the raw
     // upstream text as `[499]: <reason>`, leaking it to the client. chatCore has always
     // normalized this to the fixed "Request aborted".
@@ -1288,10 +1300,10 @@ export async function runNonStreamingProviderLeg(
               connectionId: input.getCurrentConnectionId?.() ?? connectionId,
               model: nextModel,
             });
-            const errorResult = legError(502, errMsg, new Error(errMsg));
+            const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
             return {
               kind: "error",
-              upstreamHttpSelection,
+              upstreamHttpSelection: fallbackResult.upstreamHttpSelection ?? null,
               result: errorResult as ChatCoreErrorResult,
               buyerCostMicro,
               receipt,
@@ -1312,7 +1324,7 @@ export async function runNonStreamingProviderLeg(
             connectionId,
             model: currentModel,
           });
-          const errorResult = legError(502, errMsg, new Error(errMsg));
+          const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
           return {
             kind: "error",
             upstreamHttpSelection,
@@ -1335,7 +1347,7 @@ export async function runNonStreamingProviderLeg(
           connectionId,
           model: currentModel,
         });
-        const errorResult = legError(502, errMsg, new Error(errMsg));
+        const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
         return {
           kind: "error",
           upstreamHttpSelection,
@@ -1358,7 +1370,7 @@ export async function runNonStreamingProviderLeg(
         connectionId,
         model: currentModel,
       });
-      const errorResult = legError(502, errMsg, new Error(errMsg));
+      const errorResult = legError(502, errMsg, new Error(errMsg), null, "empty_content");
       return {
         kind: "error",
         upstreamHttpSelection,

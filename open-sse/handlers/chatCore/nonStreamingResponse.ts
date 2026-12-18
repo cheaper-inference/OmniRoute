@@ -5,6 +5,10 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
  * deps, and the values the barrel reads afterwards leave through carry.
  */
 
+import {
+  formatDroppedRequestFields,
+  getDroppedRequestFields,
+} from "../../utils/droppedRequestFields.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -60,12 +64,20 @@ import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailCont
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { PIPELINE_ACCOUNT_BLOCK_MS } from "../../services/accountSemaphore.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
 import {
   createRequestFamilyFallback,
   modelAfterFamilyFallback,
 } from "../../services/modelFamilyFallbackPolicy.ts";
 import { runNonStreamingProviderLeg } from "../chatCore/nonStreamingProviderLeg.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
+import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MalformedToolCallArgumentsError,
+} from "../chatCore/malformedToolCallArguments.ts";
+import { UPSTREAM_RESPONDED_ERROR_TYPE } from "../../utils/diagnostics.ts";
 import type { NonStreamingProviderLegResult } from "@/lib/skills/toolLoopTypes.ts";
 import { finalizeToolLoopError } from "../chatCore/nonStreamingFinalization.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
@@ -299,6 +311,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               connectionId: nextConnectionId,
               provider,
               model,
+              signal: clientRawRequest?.signal,
             }),
         },
         wire: {
@@ -327,7 +340,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           lockModel,
           recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
           markAccountSemaphoreBlocked: (key) => {
-            markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+            markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
           },
           isolateProbeFailures: () => shouldIsolateProbeFailures(),
           onCodexScopeRateLimited: async (params) => {
@@ -408,6 +421,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       customToolNames,
       requestToolIdentityMap,
       reasoningCacheScope,
+      reasoningCacheModel: model,
       reasoningReplayHistory,
       videoTranscriptSensitive: videoBridgeObserved,
       clientHeaders: clientRawRequest?.headers ?? null,
@@ -477,6 +491,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId,
         status: `FAILED ${err.status}`,
       }).catch(() => {});
+      await captureQuotaFailureForCallLog(provider, err.status, errUpstreamBody);
       persistAttemptLogs({
         servedModel: billingModel,
         upstreamHttpSelection,
@@ -616,6 +631,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillsModelId: getSkillsModelIdForFormat(sourceFormat),
       executionContext: {
         apiKeyId: memoryOwnerId || "local",
+        requestApiKeyId: apiKeyInfo?.id ?? null,
         sessionId: pipelineSessionId,
         requestId: skillRequestId,
         requestIdentity: postInjectionRequestIdentity,
@@ -693,6 +709,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               customToolNames,
               requestToolIdentityMap: followUpFinalized.requestToolIdentityMap,
               reasoningCacheScope,
+              reasoningCacheModel: model,
               reasoningReplayHistory,
               videoTranscriptSensitive: videoBridgeObserved,
               clientHeaders: clientRawRequest?.headers ?? null,
@@ -912,6 +929,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         getSkillsModelIdForFormat(sourceFormat),
         {
           apiKeyId: memoryOwnerId || "local",
+          requestApiKeyId: apiKeyInfo?.id ?? null,
           sessionId: skillSessionId,
           requestId: skillRequestId,
           builtinToolNames,
@@ -1284,8 +1302,12 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       estimatedCost,
       requestId: skillRequestId,
       compressionResponseMeta,
+      droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
       comboStrategy,
       fallbackAttempts,
+      sourceFormat,
+      providerHeaders,
+      apiKeyInfo,
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
@@ -1402,6 +1424,76 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           pipelineRecovered,
         },
       };
+    // The provider answered, but its tool-call arguments cannot be translated
+    // into an object. Surface a safe terminal error without treating the
+    // connection or provider as unavailable.
+    if (error instanceof MalformedToolCallArgumentsError) {
+      log?.warn?.(
+        "TOOL_ARGS",
+        `${provider}/${model} returned malformed tool-call arguments (${MALFORMED_TOOL_CALL_ARGUMENTS_CODE})`
+      );
+      appendRequestLog({
+        model,
+        provider,
+        connectionId,
+        status: `FAILED ${MALFORMED_TOOL_CALL_ARGUMENTS_CODE}`,
+      }).catch(() => {});
+      const result = createErrorResult(
+        HTTP_STATUS.BAD_GATEWAY,
+        MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+        null,
+        MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+        UPSTREAM_RESPONDED_ERROR_TYPE
+      );
+      persistAttemptLogs({
+        status: HTTP_STATUS.BAD_GATEWAY,
+        error: result.error,
+        providerRequest: finalBody || translatedBody,
+        clientResponse: buildErrorBody(
+          HTTP_STATUS.BAD_GATEWAY,
+          MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+          undefined,
+          { code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE, type: UPSTREAM_RESPONDED_ERROR_TYPE }
+        ),
+        claudeCacheMeta: claudePromptCacheLogMeta,
+        cacheSource: "upstream",
+      });
+      persistFailureUsage(HTTP_STATUS.BAD_GATEWAY, MALFORMED_TOOL_CALL_ARGUMENTS_CODE);
+      void emitRoutingEvent(
+        createRoutingEvent({
+          requestId: traceId || pendingRequestId || "unknown",
+          provider: provider || "unknown",
+          model: model || "unknown",
+          strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          latencyMs: Date.now() - startTime,
+          ttftMs: null,
+          inputTokens: null,
+          outputTokens: null,
+          cost: null,
+          retries: 0,
+          fallbackUsed: false,
+          outcome: "malformed",
+          status: HTTP_STATUS.BAD_GATEWAY,
+          finishReason: null,
+          connectionId: credentials?.connectionId ?? null,
+          apiKeyId: apiKeyInfo?.id ?? null,
+        })
+      );
+      return {
+        response: result,
+        carry: {
+          translatedBody,
+          currentModel,
+          finalBody,
+          providerResponse,
+          providerHeaders,
+          effectiveServiceTier,
+          claudePromptCacheLogMeta,
+          reasoningReplayHistory,
+          pipelineRecovered,
+        },
+      };
+    }
     // isSemaphoreCapacityError already reads the code through getSafeErrorMetadata,
     // so a hostile rejection cannot escape this classification.
     if (isSemaphoreCapacityError(error)) {
