@@ -12,7 +12,10 @@
 ARG OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next
 FROM ${OMNIROUTE_IMAGE} AS app
 
-FROM dhi.io/node:26.13.1-debian13@sha256:dee992f8941d9123721a20ca8260bcb31e9665f2583820735f6f7a9ab4fde9cb AS runner-hardened
+# This image is the runtime, so its Node ships in the container. 26.15.1 is the first release with
+# the CVE-2026-143945 fix (V8 JSON.parse() use-after-free); tests/unit/build/dockerfile-hardened-dhi.test.mjs
+# keeps the pin from going below it.
+FROM dhi.io/node:26.15.1-debian13@sha256:87cb15582899ad05dd4b3bccfffbbe6e95df242a97b4df87ffd41c19048633b5 AS runner-hardened
 WORKDIR /app
 COPY --from=app --chown=1000:1000 /app /app
 

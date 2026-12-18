@@ -34,6 +34,22 @@ test("hardened runtime uses a tagged and digest-pinned DHI Node image", () => {
   assert.match(dockerfile, /^FROM dhi\.io\/node:[^@\s]+@sha256:[a-f0-9]{64} AS runner-hardened$/m);
 });
 
+// The DHI image is the runtime here, so its Node ships inside the container. Node 26.0.0 to
+// 26.15.0 carry CVE-2026-143945 (V8 JSON.parse() use-after-free); 26.15.1 is the first fix.
+const RUNTIME_NODE_FLOOR = [26, 15, 1];
+
+test("hardened runtime pins a DHI Node release with the CVE-2026-143945 fix", () => {
+  const tag = /^FROM dhi\.io\/node:([^@\s]+)@sha256:/m.exec(dockerfile)?.[1];
+  assert.ok(tag, "runner-hardened must pin dhi.io/node:<version>@sha256:<digest>");
+  const version = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(tag)?.slice(1).map(Number);
+  assert.ok(version, `dhi.io/node:${tag} must pin a full x.y.z version`);
+  const differs = version.findIndex((part, i) => part !== RUNTIME_NODE_FLOOR[i]);
+  assert.ok(
+    differs === -1 || version[differs] > RUNTIME_NODE_FLOOR[differs],
+    `dhi.io/node:${tag} is below ${RUNTIME_NODE_FLOOR.join(".")} (CVE-2026-143945)`
+  );
+});
+
 test("hardened runtime has no RUN instruction and uses UID and GID 1000", () => {
   assert.doesNotMatch(hardened, /^[ \t]*RUN\b/im);
   const users = [...hardened.matchAll(/^[ \t]*USER[ \t]+(\S+)[ \t]*$/gim)];
