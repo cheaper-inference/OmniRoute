@@ -606,6 +606,11 @@ export function createStreamContentWatcher(
   };
 }
 
+// Executors that write a classified failure (mapped status, code, type) as the first frame of a
+// 200 stream. The gate returns that status instead of the STREAM_EARLY_EOF 502, so a throttled
+// account is not retried on the same connection. Kiro maps its AWS exception frames this way.
+const CLASSIFIED_FAILURE_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "kiro", "amazon-q"]);
+
 type StreamReadinessSignalState = {
   currentEvent: string;
   dataLines: string[];
@@ -927,7 +932,9 @@ export async function ensureStreamReadiness(
     dataLines: [],
     pendingLine: "",
     upstreamDiagnostic: null,
-    ...(options.provider === "cursor" ? { cursorFailure: null } : {}),
+    ...(options.provider && CLASSIFIED_FAILURE_PROVIDERS.has(options.provider)
+      ? { cursorFailure: null }
+      : {}),
     upstreamErrorFields: null,
   };
   const startedAt = Date.now();
@@ -1263,7 +1270,14 @@ export async function ensureStreamReadiness(
       if (appendStreamReadinessSignal(readinessState, decodedChunk)) {
         const failure = readinessState.cursorFailure;
         if (failure) {
-          void reader.cancel(failure.message).catch(() => {});
+          // cancel() throws synchronously on a terminated TransformStream that still queues a
+          // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
+          // failure below must not depend on it.
+          try {
+            void reader.cancel(failure.message).catch(() => {});
+          } catch {
+            /* the stream is already finished */
+          }
           const code = failure.code || "upstream_error";
           const type = failure.type || "api_error";
           return {

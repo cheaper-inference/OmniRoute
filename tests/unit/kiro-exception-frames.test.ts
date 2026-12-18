@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { KiroExecutor } from "../../open-sse/executors/kiro.ts";
-import { hasStreamReadinessSignal } from "../../open-sse/utils/streamReadiness.ts";
+import {
+  ensureStreamReadiness,
+  hasStreamReadinessSignal,
+} from "../../open-sse/utils/streamReadiness.ts";
+import { shouldRetryStreamEarlyEof } from "../../src/sse/handlers/chatHelpers.ts";
 
 const enc = new TextEncoder();
 
@@ -152,4 +156,113 @@ test("normal event frames still finish with stop and no error", async () => {
   assert.deepEqual(out.errors, []);
   assert.deepEqual(out.finishes, ["stop"]);
   assert.equal(out.done, true);
+});
+
+// The readiness gate holds the response until it sees a content frame. An error-only first frame
+// used to leave it as STREAM_EARLY_EOF 502, which buys a same-connection retry of a throttled
+// account. The mapped status has to reach the gate's result.
+const log = { info() {}, warn() {}, debug() {}, error() {} };
+
+async function throughGate(frames: Uint8Array[], provider: string) {
+  const response = new Response(
+    new ReadableStream({
+      start(c) {
+        for (const f of frames) c.enqueue(f);
+        c.close();
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "application/vnd.amazon.eventstream" } }
+  );
+  const sse = new KiroExecutor(provider).transformEventStreamToSSE(response, "kiro-model");
+  return ensureStreamReadiness(sse, { timeoutMs: 2_000, provider, model: "kiro-model", log });
+}
+
+const exceptionFrame = (type: string, message: string) =>
+  frame({ ":message-type": "exception", ":exception-type": type }, { message });
+
+for (const provider of ["kiro", "amazon-q"]) {
+  test(`${provider}: an error-only first frame keeps its 429 through the readiness gate`, async () => {
+    const result = await throughGate(
+      [exceptionFrame("ThrottlingException", "Slow down")],
+      provider
+    );
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.response.status, 429);
+    assert.equal(result.code, "ThrottlingException");
+    assert.equal(result.type, "rate_limit_error");
+    assert.equal(result.upstreamFailure, true);
+    assert.equal(shouldRetryStreamEarlyEof(result.code, 0), false, "no same-connection retry");
+    const body = (await result.response.json()) as { error?: { code?: string; message?: string } };
+    assert.equal(body.error?.code, "rate_limit_exceeded");
+    assert.match(body.error?.message ?? "", /Slow down/);
+  });
+}
+
+test("kiro: a validation exception and an error frame keep their mapped statuses at the gate", async () => {
+  const validation = await throughGate(
+    [exceptionFrame("ValidationException", "Bad input")],
+    "kiro"
+  );
+  assert.equal(validation.ok, false);
+  if (!validation.ok) {
+    assert.equal(validation.response.status, 400);
+    assert.equal(validation.code, "ValidationException");
+  }
+  const failure = await throughGate(
+    [
+      frame({
+        ":message-type": "error",
+        ":error-code": "InternalFailure",
+        ":error-message": "Backend broke",
+      }),
+    ],
+    "kiro"
+  );
+  assert.equal(failure.ok, false);
+  if (!failure.ok) {
+    assert.equal(failure.response.status, 502);
+    assert.equal(failure.code, "InternalFailure");
+    assert.equal(shouldRetryStreamEarlyEof(failure.code, 0), false);
+  }
+});
+
+test("kiro: an exception after partial text is past the gate, so the stream is handed off", async () => {
+  const result = await throughGate(
+    [
+      event("assistantResponseEvent", { content: "partial" }),
+      exceptionFrame("ThrottlingException", "Rate exceeded"),
+    ],
+    "kiro"
+  );
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const text = await result.response.text();
+  assert.match(text, /"code":"ThrottlingException"/);
+});
+
+test("guard: another provider's error-only frame keeps the STREAM_EARLY_EOF classification", async () => {
+  const response = new Response(
+    new ReadableStream({
+      start(c) {
+        c.enqueue(
+          enc.encode(
+            `data: ${JSON.stringify({ error: { message: "slow down", status: 429 } })}\n\n`
+          )
+        );
+        c.close();
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "text/event-stream" } }
+  );
+  const result = await ensureStreamReadiness(response, {
+    timeoutMs: 2_000,
+    provider: "openai-compatible-chat",
+    model: "probe",
+    log,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_EARLY_EOF");
+  assert.equal(result.response.status, 502);
 });
