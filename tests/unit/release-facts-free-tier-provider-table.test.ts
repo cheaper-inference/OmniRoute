@@ -341,7 +341,16 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
   };
-  if (oldRows.size === 86) {
+  if (oldRows.size === 87) {
+    // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
+    // Logfare shut down the same day, so its row is the only difference until the next refresh.
+    assert.deepEqual(differences, {
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 86) {
     // A derived refresh wrote the generated table through the W23 rows.
     // Logfare shut down 2026-12-17: its catalog row leaves, so the hand-written
     // table (still carrying the row until the next derived refresh) differs by it.
