@@ -203,6 +203,32 @@ test("an upstream error body that echoes the prompt leaves only the provider nam
   assert.ok(!detailError.includes(ECHO_KEY), detailError);
 });
 
+test("an upstream provider_name is kept on one line and cut at 64 characters in the summary (#23272)", async () => {
+  const id = "call-log-23272-provider-name";
+  const firstLine = `Cohere ${"padding ".repeat(9)}leak.me@example.com`;
+  const providerName = `${firstLine}\n${"tail ".repeat(40)}`.slice(0, 200);
+  assert.equal(providerName.length, 200);
+  assert.ok(providerName.indexOf("leak.me@example.com") > 64);
+  persistAttemptLogs(
+    {
+      status: 422,
+      error: "[422]: Provider returned error",
+      providerResponse: openRouterRejection({ provider_name: providerName, raw: "rejected" }),
+    },
+    ctx(id)
+  );
+  const summary = await pollForSummary(id);
+  assert.ok(summary, "call log row was written");
+  const error = String(summary.error);
+  const prefix = "[422]: Provider returned error (";
+  assert.ok(error.startsWith(prefix) && error.endsWith(")"), error);
+  const name = error.slice(prefix.length, -1);
+  assert.ok(name.length <= 64, `provider name is ${name.length} characters`);
+  assert.equal(name, `Cohere ${"padding ".repeat(9)}`.slice(0, 64).trimEnd());
+  assert.ok(!/[\r\n]/.test(error), error);
+  assert.ok(!error.includes("leak.me@example.com"), error);
+});
+
 test("a log export without bodies carries only the provider name, not the upstream error body (#23272)", async () => {
   const id = "call-log-23272-export";
   persistAttemptLogs(

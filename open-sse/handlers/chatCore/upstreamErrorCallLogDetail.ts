@@ -31,10 +31,25 @@ function readUpstreamMetadata(providerResponse: unknown): Record<string, unknown
   return asRecord(asRecord(asRecord(providerResponse)?.error)?.metadata);
 }
 
+/**
+ * Longest provider name kept in the call log. `provider_name` is upstream-controlled text: an
+ * OpenAI-compatible upstream can put anything there, even an echo of the request, and the
+ * summary column carries it to every log export (#23272).
+ */
+const MAX_UPSTREAM_PROVIDER_NAME_CHARS = 64;
+/** Bounds the whitespace pass on a pathological provider name before it is cut. */
+const PROVIDER_NAME_SCAN_CHARS = 1024;
+
 function readProviderName(metadata: Record<string, unknown>): string {
-  return typeof metadata.provider_name === "string"
-    ? sanitizeErrorMessage(metadata.provider_name.trim())
-    : "";
+  if (typeof metadata.provider_name !== "string") return "";
+  // One line: every whitespace run, line breaks included, becomes a single space. The cut
+  // comes after the sanitizer, so a credential is never split below its pattern's length.
+  const singleLine = metadata.provider_name
+    .slice(0, PROVIDER_NAME_SCAN_CHARS)
+    .split(/\s/)
+    .filter(Boolean)
+    .join(" ");
+  return sanitizeErrorMessage(singleLine).slice(0, MAX_UPSTREAM_PROVIDER_NAME_CHARS).trimEnd();
 }
 
 /**
