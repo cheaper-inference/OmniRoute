@@ -109,89 +109,50 @@ Chi tiết vận hành về bộ lọc tùy chỉnh, độ tin cậy, xác minh 
 Dự án RTK thượng nguồn báo cáo mức tiết kiệm `60-90%` khi nén đầu ra lệnh. Ví dụ trong README cho thấy một
 phiên Claude Code kéo dài 30 phút giảm từ `~118,000` token xuống còn `~23,900`, tương đương tiết kiệm `79.7%`.
 
-## LLMLingua-2 (Lược bỏ theo ngữ nghĩa)
+## LLMLingua-2 (Cắt tỉa ngữ nghĩa)
 
-Chế độ LLMLingua-2 thực hiện **lược bỏ token theo ngữ nghĩa** trên văn xuôi bằng một bộ
-phân loại token ONNX nhỏ, bổ trợ cho các engine Caveman và RTK dựa trên quy tắc:
+chế độ LLMLingua-2 thực hiện** cắt tỉa mã thông báo ngữ nghĩa** về văn xuôi sử dụng bộ phân loại mã thông báo ONNX nhỏ, bổ sung cho các công cụ Caveman và RTK dựa trên quy tắc:
 
-- chỉ nén văn xuôi trong các thông điệp không thuộc hệ thống; các khối mã có hàng rào và những
-  cấu trúc được giữ nguyên khác không bao giờ bị thay đổi
-- chạy backend `@atjsh/llmlingua-2` (ONNX thông qua `@huggingface/transformers`) trong một
-  worker thread, vì vậy quá trình suy luận mô hình không bao giờ chặn vòng lặp sự kiện của yêu cầu
-- có thể **xếp chồng** (`stackPriority` 35): trong một pipeline xếp chồng, nó chạy sau các
-  engine cấu trúc (CCR, session-dedup, headroom, Caveman) nhưng trước `ultra`, vì
-  việc lược bỏ theo ngữ nghĩa hiệu quả nhất trên văn bản đã được nén về mặt cấu trúc — ví dụ:
-  `rtk -> caveman -> llmlingua`
-- **chuyển sang chế độ cho qua khi có bất kỳ lỗi nào** (thiếu dependency tùy chọn, khởi tạo worker, tải mô hình, suy luận
-  hoặc hết thời gian chờ) → văn bản gốc được trả về mà không thay đổi, không bao giờ trả về lỗi
+- chỉ nén văn xuôi trong các tin nhắn không thuộc hệ thống; khối mã có rào chắn và các cấu trúc được bảo tồn khác không bao giờ bị thay đổi
+- chạy phần phụ trợ `@atjsh/llmlingua-2` (ONNX qua `@huggingface/transformers`) trong một luồng công việc, do đó suy luận mô hình không bao giờ chặn vòng lặp sự kiện yêu cầu
+- là** có thể xếp chồng lên nhau** (`stackPriority` 35): trong một đường dẫn xếp chồng, nó chạy sau các công cụ cấu trúc (CCR, session-dedup, headroom, Caveman) nhưng trước `ultra`, vì việc cắt tỉa ngữ nghĩa có hiệu quả nhất trên văn bản đã được nén về mặt cấu trúc — ví dụ `rtk -> caveman -> llmlingua`
+- **không mở được khi có bất kỳ lỗi nào** (thiếu deps tùy chọn, sinh sản của nhân viên, tải mô hình, suy luận hoặc hết thời gian chờ) → văn bản gốc được trả về không thay đổi, không bao giờ có lỗi
 
-Vị trí engine: `open-sse/services/compression/engines/llmlingua/`. Giao diện trên bảng điều khiển
-nằm tại `Dashboard -> Context & Cache -> LLMLingua`.
+Vị trí động cơ: `open-sse/services/compression/engines/llmlingua/`. Bề mặt bảng điều khiển là `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Mô hình
+### Người mẫu
 
-Mô hình mặc định là **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-nhanh). Một mô hình **BERT-base** có độ chính xác cao hơn (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) khả dụng thông qua trường `model` trong cấu hình engine. `@huggingface/transformers`
-tải mô hình được chọn theo cơ chế lazy từ HuggingFace Hub vào
-`${DATA_DIR}/models/llmlingua` trong lần gọi đầu tiên (`modelStore.ts`); tùy chọn ghi đè cấu hình `modelPath`
-sẽ trỏ đến một bản sao cục bộ thay thế (dành cho cài đặt ngoại tuyến / cách ly mạng).
+Mô hình mặc định là**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, nhanh). Độ chính xác cao hơn** Cơ sở BERT** mô hình (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) có sẵn thông qua trường `model` cấu hình động cơ. `@huggingface/transformers` tải xuống mô hình đã chọn một cách lười biếng từ HuggingFace Hub vào `${DATA_DIR}/models/llmlingua` trong cuộc gọi đầu tiên (`modelStore.ts`); Thay vào đó, ghi đè cấu hình `modelPath` sẽ trỏ nó vào một bản sao cục bộ (cài đặt ngoại tuyến/không bị chặn).
 
-### Dependency tùy chọn và cài đặt theo nhu cầu
+### Phụ thuộc tùy chọn & cài đặt theo yêu cầu
 
-Ngăn xếp peer runtime LLMLingua có thể loại bỏ là **tùy chọn**. Hai package được khai báo dưới dạng
-`optionalDependencies` trong `package.json` và được giữ ở trạng thái **external** trong bản dựng production
-(`scripts/build/prepublish.ts` không đóng gói chúng):
+Ngăn xếp ngang hàng thời gian chạy LLMLingua có thể cắt bớt là** không bắt buộc** . Hai gói được khai báo là `optionalDependencies` trong `package.json` và được giữ** bên ngoài** bởi bản dựng sản xuất (`scripts/build/prepublish.ts` không gói chúng):
 
-| Package              | Phiên bản (được ghim) | Ghi chú                                            |
-| -------------------- | --------------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`               | Package đầu vào; khai báo các package khác là peer |
-| `js-tiktoken`        | `^1.0.20`             | Bộ tách token                                      |
+| Bưu kiện             | Phiên bản (pin) | Ghi chú                                               |
+| -------------------- | --------------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`         | Gói đầu vào; tuyên bố những người khác là đồng nghiệp |
+| `js-tiktoken`        | `^1.0.20`       | Mã thông báo                                          |
 
-`@huggingface/transformers` được ghim ở `^4.2.0` (dùng chung với đường dẫn embedding cục bộ và
-cũng được truy vết vào bundle độc lập); `@atjsh/llmlingua-2@2.0.5` khai báo peer dependency với
-`"^3.5.2 || ^4.0.0"`, vì vậy cả Transformers.js v3 và v4 đều được hỗ trợ. Kể từ 2.0.4,
-`@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs`, qua đó loại bỏ thành phần riêng lẻ lớn nhất
-(TensorFlow.js) khỏi ngăn xếp SLM. Chỉ hai package ở trên là các peer SLM có thể loại bỏ.
-Một lệnh `npm install` tiêu chuẩn (dev) sẽ tự động cài đặt ngăn xếp tùy chọn, trừ khi các dependency tùy chọn
-bị bỏ qua.
+`@huggingface/transformers` được ghim tại `^4.2.0` (được chia sẻ với đường dẫn nhúng cục bộ và cũng được truy tìm vào gói độc lập); `@atjsh/llmlingua-2@2.0.5` ngang hàng với nó với `"^3.5.2 || ^4.0.0"`, vì vậy cả Transformers.js v3 và v4 đều được hỗ trợ. Kể từ phiên bản 2.0.4, `@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs` nữa, điều này đã loại bỏ thành phần đóng góp lớn nhất (TensorFlow.js) khỏi ngăn xếp SLM. Chỉ có hai gói ở trên là các gói SLM có thể cắt tỉa được. `npm install` (dev) tiêu chuẩn sẽ tự động cài đặt ngăn xếp tùy chọn trừ khi bỏ qua các phần phụ thuộc tùy chọn.
 
-**Lý do cài đặt theo nhu cầu:** package được phát hành trên npm, bundle độc lập và image Docker
-được phân phối **không kèm** các dependency này để duy trì kích thước nhỏ gọn. Khi chúng không tồn tại, bước
-kiểm tra dependency của worker (một phép thử phân giải `@atjsh/llmlingua-2` trong `worker.ts`) sẽ thất bại và engine
-**âm thầm chuyển sang chế độ cho qua** — việc chọn LLMLingua sẽ không tạo ra tác động nào (văn bản được trả về không thay đổi,
-không ghi nhật ký lỗi). Để kích hoạt nó trong một môi trường đã được tinh giản, hãy cài đặt ngăn xếp tùy chọn:
+**Tại sao theo yêu cầu:** gói được xuất bản npm, gói độc lập và tàu hình ảnh Docker** không có** những thứ này để giữ dáng thon gọn. Khi chúng vắng mặt, cổng phụ thuộc của công nhân (đầu dò giải quyết `@atjsh/llmlingua-2` trong `worker.ts`) không thành công và động cơ** không mở được âm thầm** — việc chọn LLMLingua sẽ trở thành không hoạt động (văn bản được trả về không thay đổi, không có lỗi được ghi lại). Để kích hoạt nó trong môi trường được cắt bớt, hãy cài đặt ngăn xếp tùy chọn:
 
 ```bash
-# ghim theo các phiên bản được khai báo trong optionalDependencies của package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Việc loại bỏ `@tensorflow/tfjs` (2.0.4+) giúp loại trừ thành phần ~800 MB từng chiếm dung lượng lớn nhất
-trước đây — phần dung lượng còn lại gồm các runtime transformers.js + onnxruntime-node,
-cùng với mô hình TinyBERT (~57 MB) được tải xuống trong lần sử dụng đầu tiên (không thông qua npm).
+Việc loại bỏ `@tensorflow/tfjs` (2.0.4 +) sẽ loại bỏ — đóng góp ~ 800 MB chiếm ưu thế trước đó, dấu chân còn lại là thời gian chạy nút transformers.js + onnxruntime, cộng với mô hình TinyBERT (~ 57 MB) được tải xuống ở lần sử dụng đầu tiên (không qua npm).
 
-Theo từng môi trường:
+Mỗi môi trường:
 
-- **Môi trường phát triển / `npm install`** — được cài đặt tự động trừ khi bạn đã truyền `--omit=optional`
-  (hoặc `--no-optional`). Không cần thực hiện thêm thao tác nào.
-- **npm toàn cục (`npm i -g omniroute`) / bản độc lập** — chạy lệnh cài đặt ở trên bên trong
-  thư mục gói đã cài đặt, hoặc cài đặt lại mà không bỏ qua các dependency tùy chọn.
-- **Docker** — thêm lệnh cài đặt vào một lớp image dẫn xuất; image được phát hành
-  được thiết kế theo hướng tinh gọn.
-- **VPS (PM2)** — cài đặt vào `node_modules` của ứng dụng, sau đó khởi động lại tiến trình để
-  worker kiểm tra lại cổng.
-- **Next độc lập nguyên bản (`npm run build` → `.build/next/standalone/server.js`)** — bản
-  trace độc lập KHÔNG chứa worker lẫn các dependency tùy chọn, vì vậy engine âm thầm
-  chuyển sang trạng thái cho phép khi lỗi. `scripts/build/colocate-standalone.mjs` áp dụng lại cả hai (esbuild worker +
-  tập hợp đầy đủ dependency tùy chọn vào cây độc lập); tập lệnh này tự động chạy thông qua hook npm
-  `postbuild` sau mỗi lần build. Có tính lũy đẳng và tiếp tục an toàn khi thiếu dependency.
+- **Dev / `npm install`** — được cài đặt tự động trừ khi bạn vượt qua `--omit=optional` (hoặc `--no-optional`). Không cần hành động.
+- **Npm toàn cầu (`npm i -g omniroute`) / độc lập** — chạy lệnh cài đặt ở trên bên trong thư mục gói đã cài đặt hoặc cài đặt lại mà không bỏ qua các phần tùy chọn.
+- **Docker** — thêm lệnh cài đặt vào lớp hình ảnh dẫn xuất; hình ảnh được công bố có thiết kế mỏng.
+- **VPS (PM2)** — cài đặt vào `node_modules` của ứng dụng, sau đó khởi động lại quy trình để nhân viên thăm dò lại cổng.
+- **Next.js độc lập (`npm run build` → `.build/next/standalone/server.js`)** . Lệnh kiểm tra các phần phụ thuộc gốc, xây dựng Next.js, sau đó chạy `scripts/build/colocate-standalone.mjs` sau khi quá trình xây dựng thành công. Tập lệnh colocation gói trình chạy với esbuild và sao chép các phần phụ thuộc tùy chọn của nó vào cây độc lập vì dấu vết Next.js bỏ qua chúng. Colocation không có tác dụng và công cụ không mở được khi không có phần phụ thuộc của nó.
 
-**Xác minh tính năng đang hoạt động:** khi chọn LLMLingua, văn bản thực tế sẽ được rút gọn (engine
-không còn chuyển sang trạng thái cho phép khi lỗi), và yêu cầu đầu tiên sẽ kích hoạt việc tải model xuống
-`${DATA_DIR}/models/llmlingua`. Cổng chủ ý chỉ kiểm tra `@atjsh/llmlingua-2` —
-các peer khác chỉ hỗ trợ ESM và `require.resolve` sẽ ném lỗi đối với chúng ngay cả khi chúng hiện diện — vì vậy
-worker vẫn chuyển sang trạng thái cho phép khi lỗi nếu thực sự thiếu bất kỳ peer nào tại thời điểm `import()`.
+**Xác minh nó đang hoạt động:** với LLMLingua được chọn, văn xuôi thực sự thực sự co lại (động cơ dừng mở không thành công) và yêu cầu đầu tiên kích hoạt tải xuống mô hình vào `${DATA_DIR}/models/llmlingua`. Cổng cố tình chỉ thăm dò `@atjsh/llmlingua-2` — các đồng nghiệp khác chỉ có ESM và `require.resolve` ném vào chúng ngay cả khi có —, vì vậy nhân viên vẫn không mở được nếu bất kỳ đồng nghiệp nào thực sự bị thiếu tại thời điểm `import()`.
 
 ## Pipeline Xếp chồng
 
@@ -294,7 +255,7 @@ Có thể truy cập máy chủ MCP hiển thị các công cụ CCR theo ba cá
 
 CCR là một** hai tầng** lưu trữ, không chỉ trong bộ nhớ:
 
-- **Cấp nóng trong bộ nhớ** — giới hạn mỗi khối 2 MiB, mỗi gốc 16 MiB, 64 MiB toàn cầu. Các mục nhập mặc định là 24 giờ TTL (tối đa 7 ngày). Việc truy xuất MCP đầy đủ từ bộ nhớ bị giới hạn ở mức 256 KiB; mọi thứ lớn hơn vẫn có thể truy cập được thông qua chế độ ranged/grep.
+- **Cấp nóng trong bộ nhớ** — giới hạn mỗi khối 2 MiB, mỗi gốc 16 MiB, toàn cầu 64 MiB. Các mục nhập mặc định là 24 giờ TTL (tối đa 7 ngày). Việc truy xuất MCP đầy đủ từ bộ nhớ bị giới hạn ở mức 256 KiB; mọi thứ lớn hơn vẫn có thể truy cập được thông qua chế độ ranged/grep.
 - **Cấp SQLite bền bỉ** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, bật theo mặc định) — sao lưu tầng trong bộ nhớ để một khối tồn tại sau khi bị trục xuất LRU, khởi động lại hoặc truy xuất trên một phiên bản khác. Hàng giữ TTL của khối, do đó, một khối vượt qua TTL của nó sẽ bị loại khỏi cả hai tầng.
 
 Ba người bảo vệ giữ cho lớp — được giới hạn bền vững một khối chỉ tồn tại trong bộ nhớ khi:
@@ -303,11 +264,11 @@ Ba người bảo vệ giữ cho lớp — được giới hạn bền vững m�
 2. thời gian chạy là thời gian chạy trên đám mây (không có đĩa cục bộ);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Vì vậy, "khối biến mất" không phải là một câu chuyện khởi động lại toàn diện: khối sub-512 KB trên thời gian chạy cục bộ, không có đám mây sẽ tồn tại sau khi khởi động lại thông qua cấp độ bền cho đến khi hết TTL. Xem [Tài liệu tham khảo môi trường](../reference/ENVIRONMENT.md) để biết biến.
+Vì vậy, "khối biến mất" không phải là một câu chuyện khởi động lại toàn diện: khối sub-512 KB trên thời gian chạy cục bộ, không có đám mây sẽ tồn tại sau khi khởi động lại thông qua tầng bền vững cho đến khi hết TTL, miễn là quá trình ghi bền bỉ của nó thành công. Việc ghi đó là nỗ lực tốt nhất và chạy chệch khỏi đường dẫn yêu cầu: nó bị loại bỏ trong khi 1.000 lần ghi lâu dài đang chờ xử lý, một lỗi ghi SQLite được ghi lại (`[ccr] durable persist failed`) và không được thử lại, đồng thời xảy ra sự cố trước khi quá trình ghi bị trì hoãn chạy cũng làm mất nó. Khối như vậy chỉ tồn tại trong bộ nhớ và biến mất sau khi khởi động lại. Xem [Tài liệu tham khảo môi trường](../reference/ENVIRONMENT.md) để biết biến.
 
 ### Hai điểm đánh dấu
 
-| Điểm đánh dấu                         | Nghĩa                                                                                                                                                | Người mẫu nên làm gì                                                                                                                                                                                 |
+| điểm đánh dấu                         | Nghĩa                                                                                                                                                | Người mẫu nên làm gì                                                                                                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `[CCR retrieve hash=<24hex> chars=N]` | Một khối lớn được lưu trữ theo địa chỉ nội dung.                                                                                                     | Gọi `omniroute_ccr_retrieve` bằng** Băm 24-hex được sao chép nguyên văn** để lấy lại văn bản gốc.                                                                                                    |
 | `[dedup:ref sha=…]`                   | văn bản `session-dedup` elided đã được gửi trong lượt trước đó của cùng một phiên. Đây là một** cố ý nhìn lại** , không phải là mất mát hay sai sót. | LÀM** không** gọi bất kỳ công cụ nào và làm** không** cố gắng "tái tạo" nó. Lần xuất hiện đầu tiên của văn bản là bản kinh điển; lượt hiện tại không bao giờ được viết lại, nó sẽ bị trừ ở lượt sau. |
@@ -316,16 +277,16 @@ Việc xem lại `[dedup:ref]` là một quyết định giao thức có chủ �
 
 ### Điều kiện tiên quyết của khách hàng
 
-- **Chìa khóa (stdio):** người gọi stdio không mang danh tính theo yêu cầu, do đó, nó xác thực bằng `OMNIROUTE_API_KEY` (được đặt trong `env` của máy chủ MCP ). Nếu không có nó, người gọi sẽ ẩn danh và các công cụ yêu cầu hiệu trưởng có thể bị suy giảm.
+- **Chìa khóa (stdio):** người gọi stdio không mang danh tính theo yêu cầu, do đó, nó xác thực bằng `OMNIROUTE_API_KEY` (được đặt trong `env` của máy chủ MCP ). Nếu không có nó, người gọi sẽ ẩn danh và các công cụ yêu cầu tiền gốc có thể bị suy giảm.
 - **`tools[]` là điều kiện tiên quyết để tiêm.** Lệnh truy xuất giao thức CCR (#8033) được đưa vào** chỉ một** khi `tools[]` được quảng cáo của yêu cầu chứng minh rằng khách hàng thực sự có thể tiếp cận `omniroute_ccr_retrieve`. Trận đấu là một trận đấu phân đoạn cuối được giới hạn bởi một dấu phân cách (`__`, `.`, `/`, `:`) — không bao giờ là một chuỗi con trần — nên một tên được đặt tên như `mcp__gateway__omniroute_ccr_retrieve` vẫn được tính. `tools[]` vắng mặt hoặc không khớp có nghĩa là lệnh không được đưa vào theo thiết kế.
-- **`codemode:false` (máy khách OpenCode ).** OpenCode mặc định ở Chế độ mã, chế độ này chỉ quảng cáo các công cụ gốc của nó cho mô hình và** không** đưa các công cụ MCP vào danh sách `tools[]` gốc. Đặt `codemode: false` trên mục nhập máy chủ MCP để các công cụ `omniroute_ccr_*` được quảng cáo. Đây là một** khách hàng** cài đặt, không phải là OmniRoute. Nó chưa nhận được hướng dẫn CCR : OpenCode đặt tên cho một công cụ `<server>_<tool>`, do đó, một máy chủ có tên `omniroute` hiển thị `omniroute_omniroute_ccr_retrieve` và `_` không phải là một trong những dấu phân cách phù hợp.
+- **`codemode:false` (máy khách OpenCode ).** OpenCode mặc định ở Chế độ mã, chế độ này chỉ quảng cáo các công cụ gốc của nó cho mô hình và** không** đưa các công cụ MCP vào danh sách `tools[]` gốc. Đặt `codemode: false` trên mục máy chủ MCP để các công cụ `omniroute_ccr_*` được quảng cáo. Đây là một** khách hàng** cài đặt, không phải là OmniRoute. OpenCode đặt tên cho một công cụ `<server>_<tool>`, do đó, một máy chủ có tên `omniroute` sẽ hiển thị `omniroute_omniroute_ccr_retrieve`; `_` là một trong những dấu phân cách phù hợp, do đó lệnh CCR được đưa vào dưới tên đó khi một yêu cầu mang dấu CCR.
 - **Hiệu trưởng.** Việc lưu trữ và truy xuất được cách ly theo từng hiệu trưởng được xác thực (mỗi khóa API ). Một khóa chỉ nhìn thấy các khối của chính nó.
 
 ### Phạm vi cho mỗi công cụ
 
-Việc thực thi phạm vi luôn được áp dụng đối với người gọi HTTP/SSE ở phạm vi hẹp. Các công cụ `omniroute_` CCR yêu cầu:
+Việc thực thi phạm vi luôn được áp dụng đối với những người gọi HTTP/SSE có phạm vi hẹp. Các công cụ `omniroute_` CCR yêu cầu:
 
-| Dụng cụ                  | phạm vi             |
+| Dụng cụ                  | Phạm vi             |
 | ------------------------ | ------------------- |
 | `omniroute_ccr_store`    | `write:compression` |
 | `omniroute_ccr_delete`   | `write:compression` |
@@ -338,19 +299,19 @@ Một phạm vi bị thiếu sẽ trả về một** kết quả lỗi công c�
 
 ### Ma trận khách hàng
 
-| Khách hàng         | Chuyên chở                                          | Cấu hình để sử dụng                                                                                                                                                                                                                             | `tools[]` được quảng cáo? ( lệnh → CCR được chèn)                                                                                                                                                        |
-| ------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude             | có thể phát trực tuyến-http                         | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Có — MCP có khả năng; được tiêm.                                                                                                                                                                         |
-| Cursor / Cline     | `stdio`** hoặc** `streamable-http`                  | stdio: `omniroute --mcp` với `OMNIROUTE_API_KEY` trong `env`; hoặc một mục MCP từ xa trỏ vào `http://localhost:20128/api/mcp/stream` (xem [Hướng dẫn thiết lập → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Có — quảng cáo các công cụ `omniroute_ccr_*`.                                                                                                                                                            |
-| OpenCode           | có thể phát trực tuyến-http                         | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, cộng với `codemode: false`                                                                                                                                            | Công cụ chỉ được quảng cáo với `codemode: false`; hướng dẫn vẫn chưa được đưa vào, vì `omniroute_omniroute_ccr_retrieve` không khớp (xem [Điều kiện tiên quyết của khách hàng](#client-prerequisites) ). |
-| Tương thích OpenAI | HTTP tương thích với OpenAI (hoàn thành trò chuyện) | ứng dụng khách hoàn thành trò chuyện tiêu chuẩn dựa trên điểm cuối tương thích với OpenAI                                                                                                                                                       | **Không bao giờ** — người gọi tương thích với OpenAI đơn giản không bao giờ được yêu cầu gọi công cụ và hướng dẫn không được đưa vào.                                                                    |
+| Khách hàng         | Chuyên chở                                          | Cấu hình để sử dụng                                                                                                                                                                                                                             | `tools[]` được quảng cáo? ( lệnh → CCR được chèn)                                                                                                                                      |
+| ------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude             | có thể phát trực tuyến-http                         | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Có — MCP có khả năng; được tiêm.                                                                                                                                                       |
+| Cursor / Cline     | `stdio`** hoặc** `streamable-http`                  | stdio: `omniroute --mcp` với `OMNIROUTE_API_KEY` trong `env`; hoặc một mục MCP từ xa trỏ vào `http://localhost:20128/api/mcp/stream` (xem [Hướng dẫn thiết lập → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Có — quảng cáo các công cụ `omniroute_ccr_*`.                                                                                                                                          |
+| OpenCode           | có thể phát trực tuyến-http                         | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, cộng với `codemode: false`                                                                                                                                            | Công cụ chỉ được quảng cáo với `codemode: false`; sau đó được chèn, đặt tên là `omniroute_omniroute_ccr_retrieve` (xem [Điều kiện tiên quyết của khách hàng](#client-prerequisites) ). |
+| Tương thích OpenAI | HTTP tương thích với OpenAI (hoàn thành trò chuyện) | ứng dụng khách hoàn thành trò chuyện tiêu chuẩn dựa trên điểm cuối tương thích với OpenAI                                                                                                                                                       | **Không bao giờ** — người gọi tương thích với OpenAI đơn giản không bao giờ được yêu cầu gọi công cụ và hướng dẫn không được đưa vào.                                                  |
 
 ### Giới hạn truy xuất và phân trang
 
 kết quả văn bản của công cụ MCP được cắt bớt xung quanh `mcpAccessibility.maxTextChars` ( `50000` mặc định). Truy xuất `full` của một khối được giới hạn ở 256 KiB —** không có truy xuất đầy đủ không giới hạn** . Khi `chars=N` của một khối lớn, hãy phân trang nó thay vì kéo toàn bộ nội dung:
 
 - Quy tắc ngón tay cái:**`chars > 40000` → sử dụng `mode`** , không bao giờ đầy đủ.
-- `mode:"grep"` — Regex `pattern` khớp từng dòng, tối đa 1.000 dòng khớp (`unique: true` giảm lặp lại), rẻ nhất để "tìm một dòng tôi cần".
+- `mode:"grep"` — Regex `pattern` khớp từng dòng, lên tới 1.000 dòng khớp (`unique: true` giảm lặp lại), rẻ nhất để "tìm một dòng tôi cần".
 - `mode:"lines"` — một phạm vi dòng có 1 chỉ mục; cần cả `start` và `end`.
 - `mode:"head"` / `mode:"tail"` — first/last `n`.
 - số dòng, ký tự và byte `mode:"stats"` — không có phần thân.
@@ -363,7 +324,7 @@ Công cụ truy xuất hiện được đặt tên là `omniroute_ccr_retrieve` 
 
 ### Vòng đời phiên
 
-Các phiên HTTP có thể phát trực tuyến không hoạt động và máy chủ sẽ thu thập chúng; cửa sổ nhàn rỗi được đặt bởi `OMNIROUTE_MCP_SESSION_IDLE_MS` (mặc định là 5 phút; được tham chiếu theo tên, không phải giá trị được mã hóa cứng, vì vậy trang này không bị trôi khi thay đổi). Triệu chứng của phiên không hoạt động là HTTP 404 với `Unknown Mcp-Session-Id` — biện pháp khắc phục là kết nối lại hoặc khởi động lại phiên,** không** để xoay một phím, thay đổi phạm vi hoặc đổi tên một công cụ.
+Các phiên HTTP có thể phát trực tuyến không hoạt động và máy chủ sẽ thu thập chúng; cửa sổ nhàn rỗi được đặt bởi `OMNIROUTE_MCP_SESSION_IDLE_MS` (mặc định là 5 phút; được tham chiếu theo tên, không phải giá trị được mã hóa cứng, vì vậy trang này không bị trôi khi thay đổi). Triệu chứng của phiên không hoạt động là HTTP 404 với `Unknown Mcp-Session-Id` — Biện pháp khắc phục là kết nối lại hoặc khởi động lại phiên,** không** để xoay một phím, thay đổi phạm vi hoặc đổi tên một công cụ.
 
 ## Bề mặt API
 

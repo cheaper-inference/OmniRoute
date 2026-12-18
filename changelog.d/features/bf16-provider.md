@@ -1,0 +1,1 @@
+- **feat(providers):** add bf16.ai as a prepaid OpenAI-compatible API-key gateway provider (Chat Completions, Responses, and Anthropic Messages alternate format).

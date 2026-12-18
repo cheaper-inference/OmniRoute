@@ -20,8 +20,11 @@ export function assembleStreamingResponseHeaders(
     providerHeaders: Headers;
     provider: string | null | undefined;
     model: string | null | undefined;
+    contextWindow?: number;
     pendingRequestId: string;
     compressionResponseMeta?: string | null | undefined;
+    /** Request fields the upstream never received (formatDroppedRequestFields). */
+    droppedFields?: string | null;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     // #14116: combo/pool account-identity triple, forwarded straight into
@@ -41,6 +44,7 @@ export function assembleStreamingResponseHeaders(
     ...buildStreamingResponseHeaders(args.providerHeaders, {
       provider: args.provider,
       model: args.model,
+      contextWindow: args.contextWindow,
       cacheHit: false,
       latencyMs: 0,
       usage: null,
@@ -59,6 +63,9 @@ export function assembleStreamingResponseHeaders(
   };
   if (args.compressionResponseMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
+  }
+  if (args.droppedFields) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
   }
   return responseHeaders;
 }

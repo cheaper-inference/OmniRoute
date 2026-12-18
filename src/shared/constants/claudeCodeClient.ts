@@ -1,7 +1,7 @@
 /**
  * Wire-version data captured from the signed Claude Code binary.
  *
- * Keep this leaf dependency-free (no project imports) so server executors,
+ * Keep this module free of server-only dependencies so server executors,
  * compatibility bridges, and client-facing identity presets can share one
  * source of truth.
  *
@@ -13,19 +13,20 @@
  * (`cliVersions.ts`) wins over everything, then the env override. The lookup is fire-and-forget; a cold or failed fetch stays on the pin.
  */
 import {
-  BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS,
-  canStartBackgroundRefresh,
-} from "../utils/backgroundRefresh";
-import {
   getCliVersionOverride,
   type CliVersionSource,
 } from "@omniroute/open-sse/config/cliVersions.ts";
+import {
+  BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS,
+  canStartBackgroundRefresh,
+  canStartClientVersionLookup,
+} from "../utils/backgroundRefresh";
 
-export const CLAUDE_CODE_CLIENT_VERSION = "2.1.280";
-export const CLAUDE_CODE_CLIENT_BUILD_REVISION = "1e2";
+export const CLAUDE_CODE_CLIENT_VERSION = "2.1.347";
+export const CLAUDE_CODE_CLIENT_BUILD_REVISION = "fc7";
 export const CLAUDE_CODE_CLIENT_BILLING_VERSION = `${CLAUDE_CODE_CLIENT_VERSION}.${CLAUDE_CODE_CLIENT_BUILD_REVISION}`;
-export const CLAUDE_CODE_SDK_PACKAGE_VERSION = "0.112.1";
-export const CLAUDE_CODE_RUNTIME_VERSION = "v26.3.0";
+export const CLAUDE_CODE_SDK_PACKAGE_VERSION = "0.128.0";
+export const CLAUDE_CODE_RUNTIME_VERSION = "v26.12.1";
 
 export type ClaudeCodeEntrypoint = "cli" | "sdk-cli";
 
@@ -104,7 +105,8 @@ export function getClaudeCodeClientVersion(): string {
     shouldAutoRefreshClaudeCodeVersion() &&
     !readFreshCache() &&
     !inFlight &&
-    Date.now() >= nextBackgroundRefreshAt
+    Date.now() >= nextBackgroundRefreshAt &&
+    canStartClientVersionLookup("claude-code")
   ) {
     void refreshClaudeCodeClientVersion();
   }

@@ -13,6 +13,7 @@ import { applyCustomUserAgent, buildBearerHeaders } from "./headers";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
 import { validateDirectChatProvider } from "./directChatProbe";
 import { getGigachatAccessToken } from "@omniroute/open-sse/services/gigachatAuth.ts";
+import { GIGACHAT_DEFAULT_BASE_URL } from "@omniroute/open-sse/config/providers/registry/gigachat/index.ts";
 import {
   AZURE_AI_DEFAULT_BASE_URL,
   buildAzureAiChatUrl,
@@ -159,8 +160,7 @@ export async function validateSnowflakeProvider({ apiKey, providerSpecificData =
 }
 
 export async function validateGigachatProvider({ apiKey, providerSpecificData = {} }: any) {
-  const baseUrl =
-    normalizeBaseUrl(providerSpecificData.baseUrl) || "https://gigachat.devices.sberbank.ru/api/v1";
+  const baseUrl = normalizeBaseUrl(providerSpecificData.baseUrl) || GIGACHAT_DEFAULT_BASE_URL;
 
   let token;
   try {

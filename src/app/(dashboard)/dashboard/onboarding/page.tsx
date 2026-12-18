@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
-import { CodePreview } from "@omniroute/ui-kit/code-preview";
+import CodePreview from "@/shared/components/CodePreview";
 import { ChoiceCard } from "@omniroute/ui-kit/onboarding-patterns";
 import { RadioGroup } from "@omniroute/ui-kit/radio-group";
 import Button from "@/shared/components/Button";
@@ -252,13 +252,15 @@ export default function OnboardingWizard() {
         return;
       }
       const testRes = await fetch(`/api/providers/${conn.id}/test`, { method: "POST" });
-      if (testRes.ok) {
+      const result = await testRes.json().catch(() => ({}));
+      // The test answers 200 whenever it ran: a rejected key comes back as valid:false, and a
+      // probe that could not check the key as skipped:true. Only a verified key is a success.
+      if (testRes.ok && result.valid === true) {
         setTestStatus("success");
         setTestMessage(t("connectionSuccessful"));
       } else {
-        const err = await testRes.json().catch(() => ({}));
         setTestStatus("error");
-        setTestMessage(err.error || t("testFailed"));
+        setTestMessage(result.error || t("testFailed"));
       }
     } catch {
       setTestStatus("error");
@@ -366,7 +368,7 @@ export default function OnboardingWizard() {
               )}
             />
             {/* The step title is the page heading (the wizard has no PageHeader). */}
-            <h1 className="text-2xl font-semibold text-text-main">{currentStep.title}</h1>
+            <h1 className="text-2xl text-text-main">{currentStep.title}</h1>
             {currentStep.id === "tiers" && (
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-text-muted text-balance">
                 {t("tier.subtitle")}
@@ -502,7 +504,7 @@ export default function OnboardingWizard() {
                 )}
                 {!skipSecurity && <FreeProviderOnboardingCard />}
                 {!skipSecurity && (
-                  <div className="flex items-center gap-3 text-[11px] text-text-muted">
+                  <div className="flex items-center gap-3 text-2xs text-text-muted">
                     <span className="h-px flex-1 bg-border" />
                     <span>{t("freeProviders.orUseApiKey")}</span>
                     <span className="h-px flex-1 bg-border" />
