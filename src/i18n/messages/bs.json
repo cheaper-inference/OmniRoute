@@ -3185,6 +3185,7 @@
     "videoDescription": "Kreirajte video zapise pomoću AnimateDiff, Stable Video Diffusion putem ComfyUI ili SD WebUI.",
     "musicDescription": "Komponujte muziku koristeći Stable Audio Open ili MusicGen putem ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Ugrađivanje",
       "image": "Slika",
       "imageToText": "Slika u tekst",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Rezultati će biti prikazani jedan pored drugog sa latencijom, troškovima i preklapanjem URL-ova"
   },
   "cliTools": {
+    "ompRoleDefault": "Default",
+    "ompRoleDefaultDesc": "Glavni model za svaki Omp chat i okretanje agenta",
+    "ompRoleSmol": "brzo (smol)",
+    "ompRoleSmolDesc": "Brzi rad: zvučni subagent, prehod, opisi vještina; commit rezervni",
+    "ompRoleSlow": "Razmišljanje (sporo)",
+    "ompRoleSlowDesc": "Model dubokog rasuđivanja (omp --slow / --model spor)",
+    "ompRolePlan": "arhitekta (plan)",
+    "ompRolePlanDesc": "Planiranje i arhitektura (omp --plan / plan mod)",
+    "ompRoleVision": "Vision",
+    "ompRoleVisionDesc": "Opisuje priložene slike kada je aktivni model samo tekst",
+    "ompRoleTask": "podzadatak (zadatak)",
+    "ompRoleTaskDesc": "Podagenti opće namjene koje pokreće alatka zadataka",
+    "ompRoleAdvisor": "Savjetnik",
+    "ompRoleAdvisorDesc": "Vrijeme izvođenja savjetnika koje pregleda svako okretanje i ubacuje bilješke",
+    "ompRoleCommit": "Počinite",
+    "ompRoleCommitDesc": "omp generiranje poruke urezivanja (vraća se na smol)",
+    "ompRoleTiny": "Tiny",
+    "ompRoleTinyDesc": "Naslovi sesija i pozadinska klasifikacija (vrati se na urezivanje, a zatim smol)",
+    "ompRoleMemory": "Memorija",
+    "ompRoleMemoryDesc": "Zadaci pozadinske memorije (omp memorijska uloga)",
+    "ompUnset": "Nije postavljeno (omp rezervni)",
+    "ompOnDisk": "Na disku",
+    "ompPending": "Na čekanju",
+    "ompVerified": "Provjereno na disku",
+    "ompApply": "Primijenite na Oh My Pi",
+    "ompConfirmApply": "Napisati promjenu(e) uloge {count} u {path}? Čuva se sigurnosna kopija s vremenskim žigom.",
+    "ompSavedVerified": "Spremljeno u {path} i potvrđeno na disku (promijenjene uloge {count} ). Nove omp sesije koriste nove modele.",
+    "ompSavedUnverified": "Sačuvano u {path}, ali ponovno čitanje nije odgovaralo — provjerite datoteku.",
+    "ompRolesWillUpdate": "{count} uloge će se ažurirati",
+    "ompNoModels": "Nema aktivnih OmniRoute modela za izbor. Prvo povežite provajdera.",
+    "ompNotInstalled": "Oh My Pi konfiguracija nije pronađena na {path}.",
+    "ompSaveDescription": "Upisuje omniroute provajdera u ~/.omp/agent/models.yml i samo modelRoles vrijednosti koje posjeduje OmniRoute u ~/.omp/agent/config.yml (čuvaju se sigurnosne kopije s vremenskim oznakama; datoteka koja se ne može analizirati nikada se ne prepisuje). Uloge koje upućuju na druge provajdere ostaju netaknute. Vlastiti .omp/config.yml projekta još uvijek nadjačava ove unutar tog projekta.",
     "title": "CLI alati",
     "classifierCompatTitle": "Kompatibilnost klasifikatora auto-dozvola",
     "classifierCompatDescription": "Zaobiđite sigurnosni klasifikator <code>--permission-mode auto</code> u Claude Code-u pomoću sintetičkog odgovora za dozvolu, kako rezervne rute ne bi automatski bile odbijene. Isključeno po zadanim postavkama.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Kopirano",
     "ccOnboardingKeyPlaceholder": "'<vaš OmniRoute API ključ>'",
     "ccOnboardingWindowNote": "Claude Code pretpostavlja kontekstni prozor od 200K za bilo koji ID modela koji ne prepoznaje. Za model sa drugačijim stvarnim prozorom, dodajte CLAUDE_CODE_AUTO_COMPACT_WINDOW odmah ispod njega kako auto-kompaktacija ne bi bila pokrenuta prerano.",
+    "ccOnboardingWindowLabel": "Automatski kompaktni prozor (žetoni, opciono)",
+    "ccOnboardingWindowInvalid": "Unesite cijeli broj iznad 0 ili ostavite polje praznim.",
     "failedSave": "Greška pri spremanju",
     "profileSyncTitle": "Auto-sinhronizacija CLI profila",
     "profileSyncDescription": "Nakon što su modeli provajdera sinhronizovani, automatski ponovo generišite CLI profile alata iz aktivnog kataloga. Isključeno po zadanim postavkama — zapisuju se samo datoteke profila; aktivna/podrazumijevana konfiguracija se nikada ne mijenja.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode zahtijeva konfiguraciju API ključa.",
           "1": "Postavite base URL na vaš OmniRoute endpoint."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Instalirajte Oh My Pi",
+            "desc": "Instaliraj preko curl: curl -fsSL https://omp.sh/install | sh (ili preko bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Key"
+          },
+          "3": {
+            "title": "Konfigurišite OmniRoute",
+            "desc": "Pokreni: omniroute setup-omp — upisuje omniroute provajdera ~/.omp/agent/models.yml i model uloge u ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Odaberite Model"
+          },
+          "5": {
+            "title": "Verify Setup",
+            "desc": "Navedite modele koje je Oh My Pi otkrio iz OmniRoute: omp modeli omniroute"
+          },
+          "6": {
+            "title": "Trči"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi čita prilagođene OpenAI kompatibilne provajdere iz ~/.omp/agent/models.yml. OmniRoute se dodaje kao provajder sa automatskim otkrivanjem — modeli se automatski pojavljuju u omp-ovom /model meniju.",
+          "1": "Putanja konfiguracije: ~/.omp/agent/models.yml (provajderi) i ~/.omp/agent/config.yml (uloge modela).",
+          "2": "omp-ov /model birač preslikava OmniRoute-ove /v1/modele jedan-na-jedan (uključene kombinacije i image/free-tier katalozi). Suzite ga sa `omp models find PATTERN` ili zakačite uloge sa `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "Uklonjeno {count} tačka(e)",
       "cleanupFailed": "Čišćenje nije uspjelo",
       "hostLabel": "Host",
-      "collectionLabel": "Kolekcija"
+      "collectionLabel": "Kolekcija",
+      "searchTestRequired": "Pokrenite uspješan test pretraživanja prije omogućavanja. On potvrđuje model ugradnje i dimenziju kolekcije.",
+      "collectionCompatible": "Kolekcija je kompatibilna sa <strong>{vectorSize}</strong>-dimension vektorima. Konfigurirani model mora proizvesti istu dimenziju.",
+      "collectionVectorName": "Naziv vektora: {vectorName}.",
+      "collectionMissing": "Kolekcija još ne postoji. Bit će kreiran pri prvom upisu koristeći validirani model."
     },
     "rerank": {
       "enableLabel": "Omogući Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model više nije na listi pružaoca} few {# modela više nisu na listi pružaoca} other {# modela više nisu na listi pružaoca}}",
     "noNewModelsToImport": "Nema novih modela za uvoz — svi modeli su već u registru ili listi prilagođenih modela",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Nema u živom katalogu",
+    "liveCatalogMissingHint": "Provajdereva lista modela uživo više ne uključuje ovaj model, tako da se zahtjevi prema njemu odbijaju.",
     "discoveryDegradedStatus": "Otkrivanje modela nije uspjelo {time}",
     "skippingExistingModels": "Preskaču se {count} postojećih modela",
     "autoSync": "Auto-sinkronizacija",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Registrujte se i kreirajte API ključ na Ant Ling API konzoli (https://chat.ant-ling.com/open), zatim ga zalijepite ovdje. OmniRoute usmjerava chat saobraćaj na https://api.ant-ling.com/v1/chat/completions; provajder je OpenAI-kompatibilan i također nudi Anthropic-kompatibilni interfejs.",
       "api-airforce": "Preuzmite svoj API ključ sa https://panel.api.airforce — OpenAI-kompatibilna krajnja tačka na https://api.airforce/v1",
       "arcee-ai": "Preuzmite API ključ na arcee.ai",
+      "ashna": "Kreirajte API ključ na https://app.ashna.ai (račun → API), a zatim ga zalijepite ovdje. OmniRoute usmjerava promet ćaskanja na https://api.ashna.ai/v1/api/chat/completions; domaćin također govori Antropske poruke i OpenAI odgovore, a katalog uživo /models (~ 88 ids) je otkriven uzvodno.",
+      "gapgpt": "Kupite API ključ u https://gapgpt.app (perzijski izlog; ključevi za nekoliko minuta), a zatim ga zalijepite ovdje. OmniRoute usmjerava promet chata do https://api.gapgpt.app/v1/chat/completions; ~ 129-id katalog uživo je otkriven od uzvodno. Relej — sa iranskim domaćinom koji se može koristiti iz Irana gdje je direktan pristup OpenAI/Anthropic blokiran.",
+      "hooshyar": "OpenAI kompatibilan gateway koji se nalazi u Iranu. Ključeve izdaje operater usluge (u vrijeme pisanja nije dokumentirana javna samouslužna registracija) i izdani tokeni ističu, pa ih obnovite kada se pozivi vrate 402. OmniRoute usmjerava promet četovanja na https://wqai.morvism.ir/v1/chat/completions; 10-id katalog uživo je otkriven od uzvodnog.",
       "azure-ai": "Foundry koristi OpenAI v1 interfejs sa nazivima deploymenta kao modelima. OmniRoute normalizuje root URL-ove resursa na v1 chat i /models krajnje tačke.",
       "azure-openai": "Koristite svoj Azure OpenAI API ključ. Bazni URL treba biti krajnja tačka vašeg resursa, na primjer https://my-resource.openai.azure.com.",
       "bai": "Bearer API ključ za b.ai OpenAI-kompatibilni LLM gateway (različit od TheB.AI). Kreirajte ključ na https://docs.b.ai, zatim koristite https://api.b.ai/v1 kao OpenAI-kompatibilni bazni URL.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Polje {name} mora sadržavati važeći JSON.",
     "customJsonTemplateInvalidJson": "Šablon zahtjeva mora biti važeći JSON.",
     "customJsonConfigInvalid": "Nevažeća prilagođena JSON konfiguracija: {detail}",
-    "customJsonFieldsModeUnavailable": "Ovaj šablon ne šalje zadana polja model i messages; nastavite ga uređivati kao cijeli JSON."
+    "customJsonFieldsModeUnavailable": "Ovaj šablon ne šalje zadana polja model i messages; nastavite ga uređivati kao cijeli JSON.",
+    "rosebudPanel": {
+      "title": "Pretplata na Rosebud",
+      "description": "Autorizirajte svaki račun jednom. Kreiranje slika, zvuka ili videa troši postojeće Rosebud kredite tog računa.",
+      "connect": "Povežite Rosebud nalog",
+      "approve": "Odobre na Rosebud",
+      "checkAccount": "Provjerite autorizaciju i kredite",
+      "reauthorize": "Ponovno ovlasti",
+      "refreshModels": "Osvježite modele",
+      "defaultAccountName": "Rosebud account",
+      "balanceUnavailable": "nedostupan",
+      "accountStatus": "{status}: {account} — {balance} krediti",
+      "modelsDiscovered": "otkriveni {count} modeli. Cijene su u Rosebud kreditima.",
+      "requestFailed": "Nije moguće dovršiti ovaj zahtjev. Rosebud autorizacija radi na OmniRoute serveru i zahtijeva lokalni ili LAN pristup."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token se koristi samo tokom implementacije — nikada se ne sprema.",
     "denoRelayTokenRequired": "Deno Deploy token je obavezan",
     "denoRelayOrgDomainRequired": "Domena organizacije je obavezna",
+    "denoRelaySuccess": "Deno relej je aktiviran",
     "denoRelayDeployFailed": "Deno Deploy nije uspio",
     "denoRelayTokenHint": "Token organizacije (prefiks ddo_) sa console.deno.com → Organization → Settings → Organization Tokens. Koristi se jednom za implementaciju i nikada se ne sprema.",
     "denoRelayOrgDomainHint": "Podrazumijevana domena vaše Deno Deploy organizacije (npr. acme.deno.net). Relay će biti dostupan na https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "Klijentski API",
         "PUBLIC": "Javno"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Rute samo za povratnu petlju. Spawn child procese; izlaganje ne-lokalnom saobraćaju je poznata CVE klasa (GHSA-fhh6-4qxv-rpqj). Neki unosi se mogu zaobići putem opsega upravljanja (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth je bezuvjetno potreban, čak i kada requireLogin= lažno. Pokriva destruktivne / nepovratne operacije (gašenje, postavke baze podataka).",
+        "MANAGEMENT": "Podrazumevani nivo za /api/* admin krajnje tačke. Auth je potreban osim ako requireLogin= nije lažno. PATCHes dodirivanje ključeva koji utječu na sigurnost zahtijevaju currentPassword ponovnu autentifikaciju.",
+        "CLIENT_API": "Zaključak okrenut klijentu APIs. Prihvatite API ključeve nosioca; nije zatvoren sesijama kontrolne table.",
+        "PUBLIC": "Rute bez autentifikacije: zdravstvene sonde, javna sredstva, inboarding bootstrap."
+      },
       "bypass": {
         "section": "Zaobilaženje opsega upravljanja",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Podrazumijevani URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimenzija)",
     "semanticCacheDimensions": "Dimenzije: {count, number}",
+    "semanticCacheEmbeddingDimension": "Embedding Dimension",
+    "semanticCacheEmbeddingDimensionHint": "Veličina vektora koju vraća vaš model za ugrađivanje. Mora se tačno podudarati; test veze pokazuje pravu veličinu.",
+    "semanticCacheDimensionEnvHint": "Nadjašnjeno od strane OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: vrijeme izvođenja koristi {count, number} dimenzije. Promijenite varijablu okruženja da je uredite.",
+    "semanticCacheDimensionDetected": "Korištenje {count, number} dimenzija otkrivenih testom veze.",
+    "semanticCacheDimensionMismatch": "Krajnja točka je vratila {detected, number} dimenzije, ali {configured, number} je konfiguriran. Konfigurirana vrijednost je zadržana; postavite ga na {detected, number} kako biste izbjegli prazna podudaranja vektora.",
     "semanticCacheMaxTokens": "Najveći broj tokena: {count, number}",
     "semanticCacheInputTypes": "Ulaz: {types}",
     "semanticCacheHideAdvanced": "Sakrij napredne zamjenske postavke krajnje tačke",
@@ -10855,6 +10956,8 @@
     "installing": "Instaliranje…",
     "autoStart": "Automatsko pokretanje",
     "autoStartDescription": "Automatski pokreni {name} kada OmniRoute startuje",
+    "autoRestartAdopted": "Usvojen proces automatskog ponovnog pokretanja",
+    "autoRestartAdoptedDescription": "Ako se utvrdi da je ova usluga već pokrenuta (usvojena umjesto da je pokrenuta svježe), automatski je ukinite i ponovo pokrenite kako bi se zapisnici mogli snimiti. Podrazumevano isključeno.",
     "apiKey": "API ključ",
     "apiKeyDescription": "Ključ koji OmniRoute koristi za autentifikaciju sa {name}",
     "keyRotated": "Ključ rotiran — {name} je ponovo pokrenut kako bi se primijenio novi ključ",
@@ -13296,6 +13399,10 @@
     "thinking": "Razmišljanje",
     "effort": "Trud",
     "effortDefault": "Podrazumijevano",
+    "persistentMode": "Trajni način rada (24h)",
+    "persistentModeHint": "Produženo autonomno razmišljanje do 24h; onemogućava fiksni napor i povećava upotrebu.",
+    "persistentModeStatus": "Uporno: {status}",
+    "persistentModeCancel": "Otkaži zadatak",
     "seedPlaceholder": "Nasumično (ostavite prazno)",
     "presetsLabel": "Preset-i",
     "loadPreset": "Učitaj preset",
@@ -15894,6 +16001,10 @@
         "label": "Zakup Antigravity računa",
         "description": "Rezervišite odabrani Antigravity račun za životni ciklus strimovanja zahtjeva koji ga je odabrao, tako da istovremeni ponovni pokušaj ili primopredaja akreditiva ne mogu ponovo odabrati račun koji je već dodijeljen aktivnom strimu. Rezervacija je ograničena na opseg (connection, callable upstream model), tako da jedan račun i dalje može opsluživati dva različita modela istovremeno. Kada su svi kvalifikovani računi već zakupljeni za taj model, zahtjev vraća strukturirani 503 POOL_BUSY sa ograničenim Retry-After umjesto nagomilavanja na zauzeti račun. Podrazumijevano isključeno: odabir računa ostaje tačno kao i prije i rezervacija se ne vrši."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota Advisory",
+        "description": "Ograničite automatsko izuzimanje računa Antigravitacije na kvotu traženog modela. Porodična sesija i sedmični ukupni podaci postaju savjetodavni, a odgovora na uzvodno 429 i dalje pokreću hlađenje. Podrazumevano isključeno. Kada je onemogućeno, iscrpljeni porodični prozor može isključiti račun."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatsko uklanjanje zastarjelih Combo koraka",
         "description": "Nakon uspješne sinhronizacije modela s mjerodavnim katalogom uživo, uklonite combo korake prikvačene na modele koje katalog više ne navodi, uz jedan revizijski zapis po uklonjenom koraku. Nikada ne uklanja korake pri neuspjeloj, degradiranoj ili sinhronizaciji samo besplatnih modela, i nikada ne prazni combo. Podrazumijevano isključeno: zastarjeli koraci se samo označavaju."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Ključni transportni portal",
         "description": "Zadržava providere bez ključa (bez autifikacije) koji za prenošenje podataka trebaju lokalni pregledač (browserBacked) ili lokalno instaliranu komandnu liniju (isLocalCli) iz automatske (*/*) candidate pool, tako da zakašnjeli član ne može zadržati automatski zahtjev do isteka vremena po cilju (#17036). Isključeno po zadanoj: svaki providera bez autifikacije s emuliranim pozivima alata ostaje u poolu tačno kao ranije. Direktni pozivi '<alias>'/'<model>' rade na oba načina."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Zadržite upstream-Reset Lockouts nakon uspjeha",
+        "description": "Nakon uspješnog odgovora na chat, zadržite zaključavanja modela čije je hlađenje bilo verificirano uzvodno resetiranje (Retry-After, X-RateLimit-Reset ili RetryInfo) do deklariranog trenutka, i pustite interne sonde za testiranje uživo da ponište blokadu niti označi kvotu zdravom. Isključeno prema zadanim postavkama: svaki uspjeh briše zaključavanje modela i označava kvotu zdravom, kao i prije."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Odgovori: Neuspjeh pretvara taj kraj s razlogom za prekid završetka",
         "description": "Završite tok Responses sa response.failed (502 upstream_aborted) kada se uzvodno skretanje završi razlogom završetka prekida kao što je Gemini FINISH_REASON_UNSPECIFIED ili OTHER, umjesto odgovora.dovršeno djelomičnim tekstom (#22154). Klijent može ponovo pokušati te okrete. Isključeno prema zadanim postavkama: takvi okreti se i dalje završavaju kao završeni, kao i prije."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Reasoning Reasoning Summary Recovery",
         "description": "Stream rezimea koji se prvi put pojavljuju u terminal response.completenom snimku OpenAI Responses toka, a na klijentima Claude formata zadržavaju razmišljanje koje stiže dok su pozivi alata otvoreni dok se ti blokovi alata ne zatvore. Podrazumevano isključeno: obrazloženje koje se vidi samo u response.completed se ne prenosi, a Claude klijenti dobijaju delte razmišljanja kako stignu."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropska zaglavlja naloga na porukama koje se ne emituju",
+        "description": "Također proslijedite upstream anthropic-ratelimit-* i anthropic-organization-id zaglavlja na nestreaming /v1/messages odgovore, pod istom politikom po ključu kao i streaming (proslijedi, automatski ili strip). Isključeno prema zadanim postavkama: odgovori koji se ne emituju ne sadrže upstream Anthropic zaglavlja računa, kao prije."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Osvježavanje kvote API-ključa i nasljeđivanje praga Kimi",
+        "description": "Osvježite kvotu u pozadini za veze s API ključem čiji provajder prijavljuje kvotu, kao što je kimi-coding-apikey, umjesto da ih ispušta iz keša kvota, i pustite kimi-coding-apikey da naslijedi pragove kvote za kimi-coding po prozoru (svoji vlastiti pragovi pobjeđuju). Isključeno po defaultu: osvježavaju se samo OAuth veze i kimi-coding-apikey koristi samo svoje vlastite pragove."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Replay logičkog razumijevanja",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Osvježi pozadinu",
         "description": "Navedite modele slika AI Horde iz posljednjeg uspješnog snimka dok se katalog osvježava u pozadini. AI Horde modeli slika su odsutni sa liste dok prvo osvježavanje ne uspije. Podrazumevano isključeno."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravitacija CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Usmjerite odlazne zahtjeve Antigravity CLI kroz opcioni Go HTTP/1.1 sidecar. Prikolica mora biti dostupna pri pokretanju. Standardno preuzimanje se koristi kada je prikolica nedostupna ili je ponovni pokušaj siguran. Podrazumevano isključeno."
       }
-    }
+    },
+    "envOnlyHint": "Čitanje iz okruženja implementacije. Kontrolna tabla to ne može promijeniti."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Zaglavlja nakon",
     "firstChunkAfter": "Prvi dio nakon",
     "servedBy": "Posluženo od",
-    "correlationId": "ID korelacije"
+    "correlationId": "ID korelacije",
+    "attemptNumber": "Pokušaj",
+    "attemptIssue": "{issue, select, served {služio} abandoned {napušteno} other {—}}"
   },
   "requestTimeline": {
     "title": "Vremenska linija zahtjeva",

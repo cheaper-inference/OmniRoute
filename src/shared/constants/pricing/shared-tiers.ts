@@ -153,12 +153,14 @@ export const GEMINI_3_8_FLASH_PROMO_PRICING = {
   cache_creation: 0.75,
 };
 
+// Fable 5 — https://platform.claude.com/docs/en/about-claude/pricing:
+// $10 / $50, cache reads $1, 5-minute cache writes $12.50.
 export const CLAUDE_FABLE_5_PRICING = {
-  input: 15.0,
-  output: 75.0,
-  cached: 7.5,
-  reasoning: 112.5,
-  cache_creation: 15.0,
+  input: 10.0,
+  output: 50.0,
+  cached: 1.0,
+  reasoning: 50.0,
+  cache_creation: 12.5,
 };
 
 // https://docs.anthropic.com/en/docs/about-claude/pricing
@@ -194,36 +196,23 @@ export const CLAUDE_OPUS_5_PRICING = {
   cache_creation: 6.25,
 };
 
-export const CLAUDE_OPUS_4_PRICING = {
-  input: 15.0,
-  output: 75.0,
-  cached: 7.5,
-  reasoning: 112.5,
-  cache_creation: 15.0,
-};
-
-export const CLAUDE_SONNET_4_PRICING = {
-  input: 3.0,
-  output: 15.0,
-  cached: 1.5,
-  reasoning: 15.0,
-  cache_creation: 3.0,
-};
-
+// Opus 4.6 to 4.8 — https://platform.claude.com/docs/en/about-claude/pricing:
+// $5 / $25, cache reads $0.50, 5-minute cache writes $6.25.
 export const CLAUDE_OPUS_46_PRICING = {
   input: 5.0,
   output: 25.0,
-  cached: 2.5,
-  reasoning: 37.5,
-  cache_creation: 5.0,
+  cached: 0.5,
+  reasoning: 25.0,
+  cache_creation: 6.25,
 };
 
+// Sonnet 4.6 — same page: $3 / $15, cache reads $0.30, 5-minute cache writes $3.75.
 export const CLAUDE_SONNET_46_PRICING = {
   input: 3.0,
   output: 15.0,
-  cached: 1.5,
-  reasoning: 22.5,
-  cache_creation: 3.0,
+  cached: 0.3,
+  reasoning: 15.0,
+  cache_creation: 3.75,
 };
 
 // Claude Sonnet 5 / 5.5 — platform.claude.com, 2026-09-28.
@@ -236,6 +225,13 @@ export const CLAUDE_SONNET_5_PRICING = {
   cached: 0.2,
   reasoning: 10.0,
   cache_creation: 2.5,
+};
+
+// Claude Sonnet 5.5 — https://platform.claude.com/docs/en/about-claude/pricing:
+// Sonnet 5 rates, except that cache reads are 0.05x the input price ($0.10).
+export const CLAUDE_SONNET_5_5_PRICING = {
+  ...CLAUDE_SONNET_5_PRICING,
+  cached: 0.1,
 };
 
 // Claude Haiku 5 / 5.5 — length-tiered pricing, source:

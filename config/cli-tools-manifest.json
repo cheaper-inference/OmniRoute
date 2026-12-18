@@ -24,6 +24,7 @@
       "jcode": [".jcode/config.toml"],
       "kilo": [".local/share/kilo/auth.json"],
       "letta": [".letta/lc-local-backend/providers/auth.json"],
+      "mistral-vibe": ["config.toml"],
       "omp": [".omp/agent/models.yml"],
       "openclaw": [".openclaw/openclaw.json"],
       "opencode": [".config/opencode/opencode.json", ".config/opencode/opencode.jsonc"],
@@ -558,6 +559,26 @@
         "configure": false,
         "generate": false,
         "launch": false
+      }
+    },
+    "mistral-vibe": {
+      "displayName": "Mistral Vibe CLI",
+      "aliases": ["vibe", "mvibe"],
+      "binaries": ["vibe", "vibe-acp"],
+      "surfaces": {
+        "catalog": true,
+        "detect": true,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      },
+      "agentBackend": {
+        "mode": "acp",
+        "binary": "vibe-acp",
+        "versionArgs": ["--version"],
+        "spawnArgs": [],
+        "providerAlias": "mistral-vibe"
       }
     },
     "omp": {
