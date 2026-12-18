@@ -1,0 +1,1 @@
+- **fix(db):** roll up and delete the expired usage_history backlog one day at a time at boot, and price rollup groups in bounded chunks ([#22752](https://github.com/cheaper-inference/OmniRoute/pull/22752)) — thanks @kambleakash0

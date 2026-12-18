@@ -45,7 +45,9 @@ test("SEARCH_PROVIDERS has all registered providers", () => {
   assert.ok(SEARCH_PROVIDERS["parallel-search"], "parallel-search should exist");
   assert.ok(SEARCH_PROVIDERS["keenable-search"], "keenable-search should exist");
   assert.ok(SEARCH_PROVIDERS["codex-search"], "codex-search should exist");
-  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 24);
+  assert.ok(SEARCH_PROVIDERS["aimlapi-search"], "AI/ML API Toolbox should exist");
+  assert.ok(SEARCH_PROVIDERS["desearch-search"], "desearch-search should exist");
+  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 26);
 });
 
 test("duckduckgo-free config is a no-key, fallback-only provider", () => {
@@ -64,7 +66,7 @@ test("serper-search config is correct", () => {
   assert.equal(s.method, "POST");
   assert.equal(s.authHeader, "x-api-key");
   assert.equal(s.costPerQuery, 0.001);
-  assert.equal(s.freeMonthlyQuota, 2500);
+  assert.equal(s.freeMonthlyQuota, 0); // https://serper.dev/ lists a signup grant.
   assert.deepEqual(s.searchTypes, ["web", "news"]);
 });
 
@@ -74,7 +76,7 @@ test("brave-search config is correct", () => {
   assert.equal(b.method, "GET");
   assert.equal(b.authHeader, "x-subscription-token");
   assert.equal(b.costPerQuery, 0.005);
-  assert.equal(b.freeMonthlyQuota, 1000);
+  assert.equal(b.freeMonthlyQuota, 0); // https://brave.com/search/api/#pricing requires a card.
 });
 
 test("perplexity-search config is correct", () => {
@@ -179,9 +181,11 @@ test("zai-search config is correct", () => {
 
 test("getAllSearchProviders returns flat list", () => {
   const all = getAllSearchProviders();
-  assert.equal(all.length, 24);
+  assert.equal(all.length, 26);
+  assert.ok(all.some((p) => p.id === "desearch-search"));
   assert.ok(all.some((p) => p.id === "parallel-search"));
   assert.ok(all.some((p) => p.id === "keenable-search"));
+  assert.ok(all.some((p) => p.id === "aimlapi-search"));
   assert.ok(all.some((p) => p.id === "codex-search"));
   assert.ok(all.some((p) => p.id === "duckduckgo-free"));
   assert.ok(all.some((p) => p.id === "jina-search"));
@@ -435,6 +439,7 @@ test("v1SearchSchema accepts new search providers", async () => {
     "xquik-search",
     "anysearch-search",
     "keenable-search",
+    "desearch-search",
   ] as const;
 
   for (const provider of providers) {

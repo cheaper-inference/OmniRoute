@@ -258,7 +258,14 @@ export function ModelVisibilityToolbar({
 // ---------------------------------------------------------------------------
 
 export interface ModelRowProps {
-  model: { id: string; name?: string; source?: string; isHidden?: boolean };
+  model: {
+    id: string;
+    name?: string;
+    source?: string;
+    isHidden?: boolean;
+    /** Built-in model absent from the provider's authoritative synced catalog. */
+    liveCatalogMissing?: boolean;
+  };
   fullModel: string;
   provider: string;
   alias?: string;
@@ -389,6 +396,19 @@ export default function ModelRow({
           (the actions drop to their own row) instead of spilling into the next card (#19543). */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
+        {model.liveCatalogMissing && (
+          <Badge
+            variant="warning"
+            size="sm"
+            title={providerText(
+              t,
+              "liveCatalogMissingHint",
+              "The provider's live model list no longer includes this model, so requests to it are rejected."
+            )}
+          >
+            {providerText(t, "liveCatalogMissing", "Not in live catalog")}
+          </Badge>
+        )}
         {onSaveContextWindowOverride && (
           <ContextWindowOverrideField
             editor={contextEditor}
@@ -429,7 +449,7 @@ export default function ModelRow({
             )}
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
           {onToggleHidden && testStatus === "error" && (
             <Button
               variant="ghost"
@@ -475,7 +495,7 @@ export default function ModelRow({
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
                       : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
+                        ? `${t("testModel")} (${providerText(t, "modelTestFailed", "Model test failed")})`
                         : t("testModel")
               }
               aria-label={
@@ -485,9 +505,7 @@ export default function ModelRow({
                     ? "OK"
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
-                      : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
-                        : t("testModel")
+                      : t("testModel")
               }
             >
               {testingModel ? (
@@ -496,8 +514,6 @@ export default function ModelRow({
                 <Icon name="check_circle" size={14} />
               ) : testStatus === "quota" ? (
                 <Icon name="warning" size={14} />
-              ) : testStatus === "error" ? (
-                <Icon name="error" size={14} />
               ) : (
                 <Icon name="play_circle" size={14} />
               )}

@@ -12,15 +12,9 @@
  * answers (null when a pre-migration cache row carries none — never the
  * download time standing in for it), the curation date when the baseline does.
  *
- * Entitlement: the feed server decides community vs live at DOWNLOAD time
- * (supporter key). The local instance may re-serve what it legitimately holds,
- * but must not become a free relay of premium content when it is exposed to a
- * network:
- *   - community tier  => served to every caller (it is the free public feed);
- *   - live tier       => served to authenticated callers only; anonymous
- *                        callers keep the release-frozen baseline;
- *   - flag off / no cache / corrupt cache => exactly today's behaviour
- *     (the mirror of radar-inertia.test.ts).
+ * A current, verified public catalog overlay serves every caller. Local usage
+ * remains visible only to authenticated callers. Flag-off, missing, malformed,
+ * and older caches retain the release fallback.
  */
 
 import test from "node:test";
@@ -155,6 +149,7 @@ function resetState() {
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
   delete process.env.RADAR_ENABLED;
   clearAllFeatureFlagOverrides();
+  radarDb.setRadarOptIn(true);
 }
 
 function seedCache(tier: "community" | "live", opts: { generatedAt?: string | null } = {}) {
@@ -182,6 +177,8 @@ async function getBody(authenticated = false): Promise<Record<string, unknown>> 
 
 test("flag off => the baseline answers, unchanged contract, honest source tag", async () => {
   resetState();
+  process.env.RADAR_ENABLED = "false";
+  seedCache("community");
   const body = await getBody();
 
   const expected = computeFreeModelTotals();
@@ -202,7 +199,7 @@ test("excludeTosAvoid still filters on the baseline path", async () => {
   assert.equal(body.steadyRecurringTokens, expected.steadyRecurringTokens);
 });
 
-// --- community tier: the free public feed serves everyone --------------------
+// --- community cache: the public catalog serves everyone --------------------
 
 test("community tier, anonymous caller => the overlay answers, honestly dated", async () => {
   resetState();
@@ -250,6 +247,58 @@ test("an entry the feed disables is excluded from the served totals", async () =
   );
 });
 
+test("rate-only overlay entries preserve shared signup credits in the summary", async () => {
+  resetState();
+  const baseline = await getBody();
+  assert.equal(baseline.catalogSource, "baseline");
+
+  const payload = feedPayload("community");
+  // Plan 05 W03 (2026-11-27) ended DeepInfra's signup credit ("To get started, add a card or
+  // pre-pay." https://deepinfra.com/pricing), so the shared-credit fixture now uses Scaleway's
+  // live one-time pool ("Every new customer gets 1,000,000 free tokens").
+  const credits = FREE_MODEL_BUDGETS.filter(
+    (entry) =>
+      entry.poolKey === "scaleway" &&
+      entry.freeType === "one-time-initial" &&
+      entry.creditTokens > 0
+  ).slice(0, 2);
+  assert.equal(credits.length, 2);
+  const models = credits.map(({ provider, modelId, displayName, freeType, tos }) => ({
+    ...payload.models[0],
+    provider,
+    modelId,
+    displayName,
+    freeType,
+    tosRisk: tos,
+    budget: { kind: "rate_only" },
+    capabilities: { tools: null, vision: null, thinking: null },
+    metadataEvidenceUrls: [],
+  }));
+  radarDb.setRadarCache({
+    version: payload.version,
+    generatedAt: GEN_AT,
+    tier: "community",
+    payload: JSON.stringify({
+      ...payload,
+      schemaVersion: 2,
+      providers: [{ id: "scaleway", name: "Scaleway" }],
+      models,
+      counts: { providers: 1, models: models.length },
+      totals: { dedupedTokensPerMonth: 0, modelCount: models.length, poolCount: 0 },
+    }),
+    signature: "test-signature-not-verified-on-read",
+    fetchedAt: FETCHED_AT,
+  });
+  setFeatureFlagOverride("RADAR_ENABLED", "true");
+  const overlay = await getBody();
+
+  assert.equal(overlay.catalogSource, "radar-overlay");
+  assert.equal(overlay.steadyRecurringTokens, baseline.steadyRecurringTokens);
+  assert.equal(overlay.modelCount, baseline.modelCount);
+  assert.equal(overlay.poolCount, baseline.poolCount);
+  assert.equal(overlay.firstMonthRealisticTokens, baseline.firstMonthRealisticTokens);
+});
+
 test("a pre-migration cache row serves the overlay with an UNKNOWN date, not the fetch time", async () => {
   resetState();
   setFeatureFlagOverride("RADAR_ENABLED", "true");
@@ -263,21 +312,27 @@ test("a pre-migration cache row serves the overlay with an UNKNOWN date, not the
   assert.equal(body.catalogUpdatedAt, FREE_CATALOG_CURATED_AT);
 });
 
-// --- live tier: paid content stays behind this instance's sessions ----------
+// --- live cache: the same public catalog and private usage contract ----------
 
-test("live tier, ANONYMOUS caller => the baseline answers, never the premium feed", async () => {
+test("live tier, anonymous caller => current overlay with local usage withheld", async () => {
   resetState();
   setFeatureFlagOverride("RADAR_ENABLED", "true");
   seedCache("live");
 
   const body = await getBody(false);
 
-  assert.equal(body.catalogSource, "baseline");
-  assert.equal(body.catalogUpdatedAt, FREE_CATALOG_CURATED_AT);
-  assert.equal(body.steadyRecurringTokens, computeFreeModelTotals().steadyRecurringTokens);
+  assert.equal(body.catalogSource, "radar-overlay");
+  assert.equal((body.source as { kind: string }).kind, "radar");
+  assert.equal(body.catalogUpdatedAt, GEN_AT);
+  assert.equal(
+    body.steadyRecurringTokens,
+    (computeFreeModelTotals().steadyRecurringTokens as number) + OVERLAY_TOKENS
+  );
+  assert.equal(body.usedThisMonth, null);
+  assert.equal(body.remaining, null);
 });
 
-test("live tier, authenticated caller => this install's earned overlay", async () => {
+test("live tier, authenticated caller => same overlay", async () => {
   resetState();
   setFeatureFlagOverride("RADAR_ENABLED", "true");
   seedCache("live");
@@ -413,5 +468,29 @@ test("a gated overlay entry lands in gatedRecurringTokens, never in the steady h
     body.steadyRecurringTokens,
     (computeFreeModelTotals().steadyRecurringTokens as number) + OVERLAY_TOKENS,
     "the gated pool must not move the steady headline"
+  );
+});
+
+// --- catalog rows with eligibility gates keep them on the overlay path -------
+
+test("a catalog row gated behind a card stays out of the steady headline when the overlay answers", async () => {
+  // Aion's daily allowance needs card verification (plan 05, W02): the catalog row carries
+  // gates: ["card"], which the Radar feed does not repeat. The overlay must keep it gated.
+  const gatedRows = FREE_MODEL_BUDGETS.filter(
+    (m) => (m.gates?.length ?? 0) > 0 && m.monthlyTokens > 0 && m.freeType !== "discontinued"
+  );
+  assert.ok(gatedRows.length > 0, "the shipped catalog has at least one gated recurring row");
+  resetState();
+  setFeatureFlagOverride("RADAR_ENABLED", "true");
+  seedCache("community");
+
+  const body = await getBody(false);
+  const baseline = computeFreeModelTotals();
+
+  assert.equal(body.catalogSource, "radar-overlay");
+  assert.equal(body.gatedRecurringTokens, baseline.gatedRecurringTokens);
+  assert.equal(
+    body.steadyRecurringTokens,
+    (baseline.steadyRecurringTokens as number) + OVERLAY_TOKENS
   );
 });

@@ -15,6 +15,7 @@ import { codex } from "./codex";
 import { antigravity } from "./antigravity";
 import { agy } from "./agy";
 import { qoder } from "./qoder";
+import { createQwenworkProvider } from "./qwenwork";
 import { kimiCoding } from "./kimi-coding";
 import { github } from "./github";
 import { gheCopilot } from "./ghe-copilot";
@@ -29,6 +30,7 @@ import { devinCli, devinDesktop } from "./devin-desktop";
 import { grokCli } from "./grok-cli";
 import { xaiOauth } from "./xai-oauth";
 import { openference } from "./openference";
+import { infCode } from "./inf-code";
 import { renderhour } from "./renderhour";
 import { codebuddyCn } from "./codebuddy-cn";
 import { freebuff } from "./freebuff";
@@ -46,6 +48,8 @@ export const PROVIDERS = {
   antigravity,
   agy,
   qoder,
+  qwenwork: createQwenworkProvider("qwenwork"),
+  "qwenwork-enterprise": createQwenworkProvider("qwenwork-enterprise"),
   "kimi-coding": kimiCoding,
   github,
   "ghe-copilot": gheCopilot,
@@ -69,6 +73,7 @@ export const PROVIDERS = {
   "grok-cli": grokCli,
   "xai-oauth": xaiOauth,
   openference,
+  "inf-code": infCode,
   renderhour,
   "codebuddy-cn": codebuddyCn,
   freebuff,

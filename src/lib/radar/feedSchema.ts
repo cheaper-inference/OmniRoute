@@ -14,7 +14,13 @@ import { z } from "zod";
 // Enums
 // ---------------------------------------------------------------------------
 
-const FreeTypeEnum = z.enum([
+function tolerantEnum<const T extends readonly [string, ...string[]]>(
+  values: T
+): z.ZodType<T[number] | "other"> {
+  return z.string().transform((value) => (values.includes(value) ? (value as T[number]) : "other"));
+}
+
+const FreeTypeEnum = tolerantEnum([
   "recurring-daily",
   "recurring-monthly",
   "recurring-uncapped",
@@ -24,7 +30,20 @@ const FreeTypeEnum = z.enum([
   "discontinued",
 ]);
 
-const TosRiskEnum = z.enum(["ok", "caution", "avoid"]);
+const TosRiskEnum = tolerantEnum(["ok", "caution", "avoid"]);
+
+const GateEnum = tolerantEnum([
+  "card",
+  "deposit",
+  "kyc",
+  "phone",
+  "telegram",
+  "discord",
+  "region",
+  "invite",
+  "waitlist",
+  "new-accounts-only",
+]);
 
 const SeverityEnum = z.enum(["info", "warn"]);
 
@@ -183,7 +202,10 @@ const ModelV1Schema = z.object({
   trainsOnPrompts: z.boolean().nullable(),
   tosRisk: TosRiskEnum,
   /** Real quota, but behind a regional identity verification (counted apart on the client). */
-  eligibilityGate: z.enum(["regional-identity"]).nullable().optional(),
+  eligibilityGate: tolerantEnum(["regional-identity"]).nullable().optional(),
+  gates: z.array(GateEnum).optional().catch(undefined),
+  gatedTokensPerMonth: z.number().int().nonnegative().optional().catch(undefined),
+  gatedPoolId: z.string().min(1).optional().catch(undefined),
   setup: SetupSchema,
   enabled: z.boolean(),
 });
@@ -231,6 +253,19 @@ const QuirkSchema = z.object({
 // Top-level feed schema
 // ---------------------------------------------------------------------------
 
+const RowSumSchema = z.object({
+  method: z.string(),
+  liveTokensPerMonth: z.number().int().nonnegative(),
+  retiredTokensPerMonth: z.number().int().nonnegative(),
+  totalTokensPerMonth: z.number().int().nonnegative(),
+});
+
+const PriceReferenceSchema = z.object({
+  yearlyUsd: z.number().positive(),
+  lifetimeUsd: z.number().positive(),
+  checkedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
 const RadarFeedV1Schema = z.object({
   feed: z.literal("omniroute-radar"),
   schemaVersion: z.literal(1),
@@ -253,10 +288,13 @@ const RadarFeedV1Schema = z.object({
   models: z.array(ModelV1Schema),
   quirks: z.array(QuirkSchema),
   referrals: RadarReferralsSchema,
+  priceReference: PriceReferenceSchema.optional().catch(undefined),
   totals: z.object({
     dedupedTokensPerMonth: z.number().int(),
     modelCount: z.number().int(),
     poolCount: z.number().int(),
+    rowSum: RowSumSchema.optional().catch(undefined),
+    socialGatedTokensPerMonth: z.number().int().nonnegative().optional().catch(undefined),
   }),
 });
 
@@ -298,3 +336,5 @@ export type RadarProvider = z.infer<typeof ProviderSchema>;
 export type RadarQuirk = z.infer<typeof QuirkSchema>;
 export type RadarBudget = z.infer<typeof BudgetSchema>;
 export type RadarReferral = z.infer<typeof RadarReferralSchema>;
+export type RadarFeedRowSum = z.infer<typeof RowSumSchema>;
+export type RadarFeedPriceReference = z.infer<typeof PriceReferenceSchema>;
