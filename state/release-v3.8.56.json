@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-18T09:14:16Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-18T09:15:19.436Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,32 +109,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T17:54:29.357Z",
-      "type": "batch-started",
-      "batchId": "b460",
-      "prs": [
-        20876,
-        20129,
-        20087,
-        22576,
-        23192,
-        19753
-      ],
-      "sha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
-      "detail": "6 PR(s) on d8de729bc031; window 8",
-      "labeledAt": {
-        "19753": "2026-12-17T17:38:25Z",
-        "20087": "2026-12-17T17:10:03Z",
-        "20129": "2026-12-17T17:07:47Z",
-        "20876": "2026-12-17T17:06:30Z",
-        "22576": "2026-12-17T17:11:20Z",
-        "23192": "2026-12-17T17:13:44Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50119126544"
-    },
     {
       "at": "2026-12-17T18:02:42.257Z",
       "type": "batch-started",
@@ -3222,9 +3197,19 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50264209934"
+    },
+    {
+      "at": "2026-12-18T09:40:15.609Z",
+      "type": "checks-green",
+      "batchId": "b511",
+      "prs": [
+        23315
+      ],
+      "sha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50268352249"
     }
   ],
-  "updatedAt": "2026-12-18T09:39:32.842Z",
+  "updatedAt": "2026-12-18T09:40:31.040Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3235,5 +3220,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T09:39:29.007Z"
+  "lastFullReadAt": "2026-12-18T09:39:29.007Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T09:40:31.040Z"
+  }
 }
