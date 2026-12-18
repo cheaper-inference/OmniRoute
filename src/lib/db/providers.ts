@@ -730,8 +730,7 @@ export async function createProviderConnection(data: JsonRecord) {
           matchedExistingCodexByWorkspace: true,
         });
       }
-      _updateConnectionRow(db, existingId, encryptConnectionFields(persistence));
-      revokeSavingsOnCredentialEdit(db, existingId, rawExisting, data);
+      persistConnectionEdit(db, existingId, persistence, rawExisting, data);
     })();
     backupDbFile("pre-write");
     invalidateDbCache("connections");
@@ -1033,6 +1032,19 @@ function _buildUpdateConnectionRowParams(id: string, data: JsonRecord, now: unkn
   };
 }
 
+// Edits and re-imports must retire approvals for a replaced credential
+// in the same transaction that stores its replacement.
+function persistConnectionEdit(
+  db: DbLike,
+  id: string,
+  merged: JsonRecord,
+  previous: JsonRecord,
+  changes: JsonRecord
+) {
+  _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+  revokeSavingsOnCredentialEdit(db, id, previous, changes);
+}
+
 function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
   const now = data.updatedAt || new Date().toISOString();
   db.prepare(
@@ -1260,8 +1272,7 @@ export async function updateProviderConnection(
       existing: existingRecord,
       merged,
     });
-    _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
-    revokeSavingsOnCredentialEdit(db, id, existingCamel, updateData);
+    persistConnectionEdit(db, id, merged, existingCamel, updateData);
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);

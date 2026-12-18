@@ -212,8 +212,9 @@ export function buildSavingsReport(
   }
   // Bind consent to exact routes, connection, rates and revision. Traffic can keep
   // arriving during review without invalidating an otherwise identical plan.
+  plan.sort((a, b) => a.localeCompare(b, "en"));
   const digest = createHash("sha256")
-    .update(JSON.stringify([issuedAt, range, state.revision, connectionId, plan.sort()]))
+    .update(JSON.stringify([issuedAt, range, state.revision, connectionId, plan]))
     .digest("hex");
   const savings = currentCost - estimatedCost;
   return {
