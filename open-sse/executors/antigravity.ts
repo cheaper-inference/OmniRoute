@@ -88,6 +88,7 @@ import {
   resolveAntigravityClientVersion,
   storedAuthMethod,
 } from "../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import {
   buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
@@ -275,6 +276,17 @@ export function markConnectionQuotaExhausted(
  * tests (the markdown / candidate-parts extraction branches). @internal
  */
 
+/** Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument"); use low. */
+function downgradeGemini4MinimalThinking(
+  thinkingConfig: Record<string, unknown> | null,
+  modelId?: string | null
+): void {
+  if (!thinkingConfig) return;
+  if (typeof thinkingConfig.thinkingLevel !== "string") return;
+  if (thinkingConfig.thinkingLevel.trim().toUpperCase() !== "MINIMAL") return;
+  if (!/gemini-4/i.test(String(modelId || ""))) return;
+  thinkingConfig.thinkingLevel = "low";
+}
 function applyAntigravityGenerationDefaults(
   request: Record<string, unknown>,
   modelId?: string | null
@@ -297,6 +309,7 @@ function applyAntigravityGenerationDefaults(
       : null;
   const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
   const maxOutputTokens = Number(generationConfig.maxOutputTokens);
+  downgradeGemini4MinimalThinking(thinkingConfig, modelId);
   if (
     Number.isFinite(thinkingBudget) &&
     thinkingBudget > 0 &&
@@ -834,10 +847,11 @@ export class AntigravityExecutor extends BaseExecutor {
     // here — the helper memoizes per access-token, so this is a one-time round-trip.
     let requiresManualProject = false;
     if (!projectId && credentials?.accessToken) {
+      const clientProfile = getAntigravityClientProfile(credentials);
       const discovered = await ensureAntigravityProjectAssigned(
         credentials.accessToken,
-        fetch,
-        getAntigravityClientProfile(credentials),
+        createAntigravityCliFetch(clientProfile, { provider: this.provider }),
+        clientProfile,
         signal,
         undefined,
         storedAuthMethod(credentials)
@@ -1093,7 +1107,9 @@ export class AntigravityExecutor extends BaseExecutor {
       if (this.config.clientId) bodyParams.client_id = this.config.clientId;
       if (this.config.clientSecret) bodyParams.client_secret = this.config.clientSecret;
 
-      const response = await fetch(OAUTH_ENDPOINTS.google.token, {
+      const clientProfile = getAntigravityClientProfile(credentials);
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: this.provider });
+      const response = await cliFetch(OAUTH_ENDPOINTS.google.token, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
@@ -1134,8 +1150,8 @@ export class AntigravityExecutor extends BaseExecutor {
         try {
           const discovered = await ensureAntigravityProjectAssigned(
             newAccessToken,
-            fetch,
-            getAntigravityClientProfile(credentials),
+            cliFetch,
+            clientProfile,
             AbortSignal.timeout(8_000),
             undefined,
             storedAuthMethod(credentials)

@@ -25,6 +25,7 @@ import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
   getAntigravityOnboardUrls,
 } from "../config/antigravityUpstream.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 
 const LOAD_CODE_ASSIST_PATH = "/v1internal:loadCodeAssist";
 const BOOTSTRAP_TIMEOUT_MS = 8_000;
@@ -339,6 +340,15 @@ function isOnboardOnBackoff(key: string): boolean {
   return true;
 }
 
+function createProjectBootstrapFetch(
+  fetchImpl: FetchLike,
+  clientProfile: AntigravityClientProfile
+) {
+  return clientProfile === "cli" && fetchImpl === fetch
+    ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
+    : fetchImpl;
+}
+
 /**
  * Ensure a project is assigned to the given access token by calling
  * loadCodeAssist if not already cached. Idempotent — repeated calls
@@ -358,6 +368,7 @@ export async function ensureAntigravityProjectAssigned(
   onAgeRestriction?: OnAgeRestriction,
   authMethod?: unknown
 ): Promise<string | undefined> {
+  const effectiveFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;
@@ -368,7 +379,14 @@ export async function ensureAntigravityProjectAssigned(
   }
 
   const loadCodeAssist = () =>
-    tryLoadCodeAssist(accessToken, fetchImpl, clientProfile, signal, onAgeRestriction, authMethod);
+    tryLoadCodeAssist(
+      accessToken,
+      effectiveFetch,
+      clientProfile,
+      signal,
+      onAgeRestriction,
+      authMethod
+    );
   const { projectId, tierId, ageRestricted } = await loadCodeAssist();
   if (ageRestricted) return undefined;
 
@@ -394,7 +412,7 @@ export async function ensureAntigravityProjectAssigned(
         try {
           const status = await tryOnboardUser(
             accessToken,
-            fetchImpl,
+            effectiveFetch,
             clientProfile,
             tierId,
             signal,

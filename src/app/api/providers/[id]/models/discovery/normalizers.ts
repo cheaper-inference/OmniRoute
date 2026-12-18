@@ -26,6 +26,7 @@ import {
   isUsableAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { requiresLiveFreeEvidence } from "@/shared/utils/freeModels";
@@ -227,12 +228,13 @@ export function mapAntigravityModelForClient(
 
 function discoverAntigravityProject(
   accessToken: string,
+  fetchImpl: Parameters<typeof ensureAntigravityProjectAssigned>[1],
   profile: AntigravityClientProfile,
   authMethod: unknown
 ) {
   return ensureAntigravityProjectAssigned(
     accessToken,
-    fetch,
+    fetchImpl,
     profile,
     undefined,
     undefined,
@@ -264,7 +266,8 @@ export async function fetchAntigravityDiscoveryModelsCached(
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await discoverAntigravityProject(accessToken, profile, authMethod);
+    const cliFetch = createAntigravityCliFetch(profile, { provider });
+    const discovered = await discoverAntigravityProject(accessToken, cliFetch, profile, authMethod);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -290,6 +293,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
           method: "POST",
           headers: getAntigravityContentHeaders(profile, accessToken, authMethod),
           body: JSON.stringify({}),
+          ...(profile === "cli" ? { fetchFn: cliFetch } : {}),
         });
 
         if (!response.ok) {

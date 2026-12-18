@@ -2435,6 +2435,8 @@
     "inputTokens": "ఇన్‌పుట్ టోకెన్లు",
     "outputTokens": "అవుట్‌పుట్ టోకెన్లు",
     "estCost": "అంచనా వ్యయం",
+    "costSplit": "నివేదించబడిన {reported} · అంచనా వేసిన {estimated}",
+    "costSplitUnverified": "నివేదించబడిన {reported} · అంచనా వేయబడిన {estimated} · ధృవీకరించబడని {unknown}",
     "infraTitle": "మౌలిక సదుపాయాలు",
     "usedInPeriodTitle": "ఈ కాలంలో ఉపయోగించబడుతుంది",
     "usedInPeriodHint": "ఎంచుకున్న వ్యవధిలో కనీసం ఒక అభ్యర్థనను నిర్వహించే ఖాతాలు, ప్రొవైడర్లు, API కీలు మరియు మోడల్లు. ట్రాఫిక్ లేని కనెక్షన్లు మరియు కీలు లెక్కించబడవు.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "ComfyUI లేదా SD WebUI ద్వారా AnimateDiff, Stable Video Diffusion తో వీడియోలను సృష్టించండి.",
     "musicDescription": "ComfyUI ద్వారా Stable Audio Open లేదా MusicGen ఉపయోగించి సంగీతాన్ని స్వరపరచండి.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ఎంబెడ్డింగ్",
       "image": "చిత్రం",
       "imageToText": "చిత్రం నుండి వచనం",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "లేటెన్సీ, ఖర్చు మరియు URL ఓవర్‌లాప్‌తో ఫలితాలు పక్కపక్కనే చూపబడతాయి"
   },
   "cliTools": {
+    "ompRoleDefault": "డిఫాల్ట్",
+    "ompRoleDefaultDesc": "ప్రతి omp చాట్ మరియు ఏజెంట్ టర్న్ కోసం ప్రధాన మోడల్",
+    "ompRoleSmol": "ఫాస్ట్ (స్మోల్)",
+    "ompRoleSmolDesc": "త్వరిత పని: సోనిక్ సబ్జెక్ట్, ప్రీవాక్, నైపుణ్యం వివరణలు; ఫాల్బ్యాక్కు పాల్పడతారు",
+    "ompRoleSlow": "ఆలోచించడం (నెమ్మదిగా)",
+    "ompRoleSlowDesc": "డీప్ రీజనింగ్ మోడల్ (omp --slow / --model స్లో)",
+    "ompRolePlan": "ఆర్కిటెక్ట్ (ప్రణాళిక)",
+    "ompRolePlanDesc": "ప్లానింగ్ మరియు ఆర్కిటెక్చర్ (omp --plan / ప్లాన్ మోడ్)",
+    "ompRoleVision": "విజన్",
+    "ompRoleVisionDesc": "సక్రియ మోడల్ టెక్స్ట్-మాత్రమే అయినప్పుడు జోడించిన చిత్రాలను వివరిస్తుంది",
+    "ompRoleTask": "సబ్ టాస్క్ (పని)",
+    "ompRoleTaskDesc": "టాస్క్ టూల్ ద్వారా పుట్టుకొచ్చిన సాధారణ-ప్రయోజన సబ్జెంట్లు",
+    "ompRoleAdvisor": "సలహాదారు",
+    "ompRoleAdvisorDesc": "సలహాదారు రన్టైమ్ ప్రతి మలుపును సమీక్షిస్తుంది మరియు గమనికలను ఇంజెక్ట్ చేస్తుంది",
+    "ompRoleCommit": "కట్టుబడి",
+    "ompRoleCommitDesc": "omp కమిట్ మెసేజ్ జనరేషన్ (స్మోల్కి తిరిగి వస్తుంది)",
+    "ompRoleTiny": "చిన్నది",
+    "ompRoleTinyDesc": "సెషన్ శీర్షికలు మరియు నేపథ్య వర్గీకరణ (కమిట్ చేయడానికి వెనుకకు వస్తుంది, ఆపై smol)",
+    "ompRoleMemory": "జ్ఞాపకశక్తి",
+    "ompRoleMemoryDesc": "బ్యాక్గ్రౌండ్ మెమరీ టాస్క్లు (ఓంప్ మెమరీ పాత్ర)",
+    "ompUnset": "సెట్ చేయబడలేదు (ఓంప్ ఫాల్బ్యాక్)",
+    "ompOnDisk": "డిస్క్లో",
+    "ompPending": "పెండింగ్లో ఉంది",
+    "ompVerified": "డిస్క్లో ధృవీకరించబడింది",
+    "ompApply": "ఓహ్ మై పైకి వర్తించండి",
+    "ompConfirmApply": "{count} పాత్ర మార్పు(లు)ని {path} కి వ్రాయాలా? టైమ్స్టాంప్ చేయబడిన బ్యాకప్ ఉంచబడుతుంది.",
+    "ompSavedVerified": "{path} కి సేవ్ చేయబడింది మరియు డిస్క్లో ధృవీకరించబడింది ({count} పాత్ర(లు) మార్చబడింది). కొత్త omp సెషన్లు కొత్త మోడల్లను ఉపయోగిస్తాయి.",
+    "ompSavedUnverified": "{path} కి సేవ్ చేయబడింది, కానీ రీడ్-బ్యాక్ ఫైల్ను తనిఖీ చేయడం — సరిపోలలేదు.",
+    "ompRolesWillUpdate": "{count} పాత్ర(లు) నవీకరించబడతాయి",
+    "ompNoModels": "ఎంచుకోవడానికి క్రియాశీల OmniRoute మోడల్లు లేవు. ముందుగా ప్రొవైడర్ని కనెక్ట్ చేయండి.",
+    "ompNotInstalled": "ఓహ్ మై పై కాన్ఫిగర్ {path} వద్ద కనుగొనబడలేదు.",
+    "ompSaveDescription": "ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది.omp/agent/models.yml మరియు ~/లో OmniRoute యాజమాన్యంలోని modelRoles విలువలు మాత్రమే.omp/agent/config.yml (టైమ్స్టాంప్ చేయబడిన బ్యాకప్లు ఉంచబడతాయి; అన్పార్సబుల్ ఫైల్ ఎప్పుడూ ఓవర్రైట్ చేయబడదు). ఇతర ప్రొవైడర్లను సూచించే పాత్రలు తాకబడవు. ప్రాజెక్ట్ యొక్క స్వంత .omp/config.yml ఇప్పటికీ ఆ ప్రాజెక్ట్లో వీటిని భర్తీ చేస్తుంది.",
     "title": "CLI సాధనాలు",
     "classifierCompatTitle": "ఆటో-పర్మిషన్ క్లాసిఫైయర్ అనుకూలత",
     "classifierCompatDescription": "ఫాల్‌బ్యాక్ రూట్‌లు ఫెయిల్ క్లోజ్ కాకుండా ఉండేందుకు సింథటిక్ అలౌ రెస్పాన్స్‌తో Claude Code యొక్క <code>--permission-mode auto</code> సెక్యూరిటీ క్లాసిఫైయర్‌ను షార్ట్-సర్క్యూట్ చేయండి. డిఫాల్ట్‌గా ఆఫ్ చేయబడి ఉంటుంది.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "కాపీ చేయబడింది",
     "ccOnboardingKeyPlaceholder": "'<మీ OmniRoute API కీ>'",
     "ccOnboardingWindowNote": "Claude Code గుర్తించని ఏ మోడల్ ఐడికి 200K సందర్భం కిటికీని అనుకుంటుంది. వేరే వాస్తవ కిటికీ ఉన్న మోడల్ కోసం, ఆటో-కంపాక్షన్ చాలా త్వరగా జరగకుండా ఉండటానికి దాని కింద CLAUDE_CODE_AUTO_COMPACT_WINDOWని జోడించండి.",
+    "ccOnboardingWindowLabel": "ఆటో-కాంపాక్ట్ విండో (టోకెన్లు, ఐచ్ఛికం)",
+    "ccOnboardingWindowInvalid": "0 పైన పూర్తి సంఖ్యను నమోదు చేయండి లేదా ఫీల్డ్ను ఖాళీగా ఉంచండి.",
     "failedSave": "సేవ్ చేయడం విఫలమైంది",
     "profileSyncTitle": "CLI ప్రొఫైల్ ఆటో-సింక్",
     "profileSyncDescription": "ప్రొవైడర్ మోడల్స్ సింక్రొనైజ్ అయిన తర్వాత, లైవ్ క్యాటలాగ్ నుండి CLI టూల్ ప్రొఫైల్‌లను ఆటోమేటిక్‌గా మళ్లీ రూపొందించండి. డిఫాల్ట్‌గా ఆఫ్ చేయబడి ఉంటుంది — ప్రొఫైల్ ఫైల్‌లు మాత్రమే వ్రాయబడతాయి; యాక్టివ్/డిఫాల్ట్ కాన్ఫిగరేషన్ ఎప్పటికీ మార్చబడదు.",
@@ -3651,6 +3688,7 @@
       "hermes": "త్వరిత పనుల కోసం తేలికపాటి టెర్మినల్-నేటివ్ AI సహాయకుడు అవసరమైనప్పుడు ఉపయోగించండి.",
       "hermes-agent": "మీకు OmniRoute ద్వారా రూట్ చేయబడిన డిఫాల్ట్, డెలిగేషన్, విజన్ మరియు ఆక్సిలరీ మోడళ్లతో Hermes Agent (Nousresearch ద్వారా) అవసరమైనప్పుడు ఉపయోగించండి.",
       "whycodes": "WhyCodes ను OmniRoute వైపు నిర్దేశించిన బహుళ ప్రయోజన అటానమస్ CLI ఏజెంట్‌గా (TUI, పేరున్న ఏజెంట్లు, మెమరీ, swarm) కావాలనుకున్నప్పుడు ఉపయోగించండి.",
+      "mistral-vibe": "మీరు Mistral Vibe CLI (`vibe` / `vibe-acp`)ని OmniRoute యొక్క లోకల్ ఎండ్పాయింట్ ద్వారా మళ్లించాలనుకున్నప్పుడు ఉపయోగించండి.",
       "custom": "కస్టమ్ టూల్ అమలులు లేదా సాధారణ OpenAI-అనుకూల కాన్ఫిగరేషన్ల కోసం ఉపయోగించండి."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck మల్టీ-ఏజెంట్ ఆర్కెస్ట్రేటర్",
       "5dive": "5dive — స్వీయ-హోస్టెడ్ కోడింగ్ ఏజెంట్ల సముదాయం; ఒక auth ప్రొఫైల్ అన్నింటినీ OmniRoute వైపు మళ్లిస్తుంది",
       "whycodes": "OpenAI-అనుకూల base URL తో WhyCodes అటానమస్ CLI ఏజెంట్",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp కోడింగ్ ఏజెంట్ — కస్టమ్ ప్రొవైడర్ ~/ ద్వారా.vibe/config.toml",
       "zed": "Zed కోడ్ ఎడిటర్ — OpenAI-అనుకూల ప్రొవైడర్ ద్వారా అంతర్నిర్మిత ఏజెంట్"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ప్రొవైడర్ను దాని స్వంత ఆదేశంతో సెట్ చేయండి",
+            "desc": "Cline CLI 3.x దాని ప్రొవైడర్ను data/settings/providers.json లో ఉంచుతుంది (డిఫాల్ట్గా ~/.cline కింద). ప్రారంభంలో ఇది పాత globalState.json మరియు secrets.json ఇంకా providers.json కలిగి లేని ప్రొవైడర్ల కోసం మాత్రమే దిగుమతి చేస్తుంది, కాబట్టి పై సెట్టింగ్లు అది ఉపయోగించే ప్రొవైడర్ను మార్చకపోవచ్చు. ప్రొవైడర్ను Cline యొక్క స్వంత ఫైల్లో సెట్ చేయడానికి, ఈ ఆదేశాన్ని ఒకసారి అమలు చేయండి. OMNIROUTE_API_KEY మీ OmniRoute API కీకి సెట్ చేయండి మరియు MODEL_ID OmniRoute నుండి మోడల్ ఐడితో భర్తీ చేయండి."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ఈ ఫీచర్ను ఉపయోగించడానికి Cursor Pro ఖాతా అవసరం.",
@@ -3772,6 +3819,36 @@
           "1": "బేస్ URLను మీ OmniRoute ఎండ్పాయింట్కు సెట్ చేయండి."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ఓహ్ మై పైని ఇన్స్టాల్ చేయండి",
+            "desc": "కర్ల్ ద్వారా ఇన్స్టాల్ చేయండి: కర్ల్ -fsSL https://omp.sh/install | sh (లేదా బన్ ద్వారా: బన్ ఇన్స్టాల్ -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API కీ"
+          },
+          "3": {
+            "title": "OmniRoute ని కాన్ఫిగర్ చేయండి",
+            "desc": "అమలు చేయండి: omniroute setup-omp — ఓమ్నిరౌట్ ప్రొవైడర్ను ~/కి వ్రాస్తుంది. ~/ లోకిomp/agent/models.yml మరియు మోడల్ పాత్రలు.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "మోడల్ని ఎంచుకోండి"
+          },
+          "5": {
+            "title": "సెటప్ని ధృవీకరించండి",
+            "desc": "OmniRoute నుండి కనుగొనబడిన Oh My Pi మోడల్లను జాబితా చేయండి : omp మోడల్స్ omniroute"
+          },
+          "6": {
+            "title": "పరుగు"
+          }
+        },
+        "notes": {
+          "0": "ఓహ్ మై పై ~/ నుండి అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను చదువుతుంది.omp/agent/models.yml. OmniRoute ఆటో-డిస్కవరీ — మోడల్లతో ప్రొవైడర్గా జోడించబడుతుంది, omp యొక్క / మోడల్ మెనులో స్వయంచాలకంగా కనిపిస్తుంది.",
+          "1": "కాన్ఫిగర్ మార్గాలు: ~/.omp/agent/models.yml (ప్రొవైడర్లు) మరియు ~/.omp/agent/config.yml (నమూనా పాత్రలు).",
+          "2": "omp's /model picker మిర్రర్స్ OmniRoute's /v1/models one-to-one (combos మరియు image/free-tier కేటలాగ్లు చేర్చబడ్డాయి). దీన్ని `omp models find PATTERN` తో కుదించండి లేదా `omniroute setup-omp --role ROLE=MODEL_ID` తో పాత్రలను పిన్ చేయండి."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiroకు Amazon ఖాతా అవసరం."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "క్రష్ను ఇన్స్టాల్ చేయండి",
+            "desc": "బ్రూ ఇన్స్టాల్ charmbracelet/tap/crush, లేదా npm ఇన్స్టాల్ -g @charmland/crush"
+          },
+          "2": {
+            "title": "API కీ",
+            "desc": "కీని OMNIROUTE_API_KEY గా ఎగుమతి చేయండి. ప్రొవైడర్ బ్లాక్ దీనిని $OMNIROUTE_API_KEY గా సూచిస్తుంది, కాబట్టి కీ crush.json నుండి దూరంగా ఉంటుంది."
+          },
+          "3": {
+            "title": "బేస్ URL",
+            "desc": "openai-compat ప్రొవైడర్ ఈ URL /v1తో ఉపయోగిస్తుంది."
+          },
+          "4": {
+            "title": "ప్రొవైడర్ను వ్రాయండి",
+            "desc": "omniroute సెటప్-క్రష్ని అమలు చేయండి. ఇది ~/కి omniroute అనే openai-compat ప్రొవైడర్ని జోడిస్తుంది.config/crush/crush.json మరియు మిగిలిన ఫైల్ను ఉంచుతుంది. ఆపై క్రష్ ప్రారంభించి, OmniRoute మోడల్ని ఎంచుకోండి."
+          }
+        },
+        "notes": {
+          "0": "ఆంత్రోపిక్ (లేదా సందేశాలు) రకం క్రష్ ప్రొవైడర్ /v1/messagesని దాని base_urlకి జోడిస్తుంది, కాబట్టి దీనికి /v1 లేకుండా OmniRoute రూట్ URL ఇవ్వండి. /v1తో ముగిసే బేస్_url క్రష్ అభ్యర్థన /v1/v1/messages చేస్తుంది, ఇది OmniRoute కూడా పనిచేస్తుంది. సెటప్-క్రష్ వ్రాసే openai-compat ప్రొవైడర్ /v1ని ఉంచుతుంది."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,8 @@
     "useDefaultKey": "OmniRoute డిఫాల్ట్ కీని ఉపయోగించండి",
     "mainModelAria": "ప్రధాన మాడల్",
     "manualConfigTitle": "గ్రాక్ బిల్డ్ మాన్యువల్ కాన్ఫిగ్",
+    "mistralVibeInstallHint": "డైరెక్ట్ అప్లై చేయడానికి ఈ కంప్యూటర్లో Mistral Vibe CLI (`vibe` / `vibe-acp`) అవసరం. మాన్యువల్ కాన్ఫిగర్ అందుబాటులో ఉంటుంది.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe మాన్యువల్ కాన్ఫిగర్",
     "removeMapping": "మ్యాపింగ్ను తీసివేయండి"
   },
   "modelCatalog": {
@@ -5651,7 +5753,11 @@
       "cleanupSuccess": "{count} పాయింట్(లు) తీసివేయబడ్డాయి",
       "cleanupFailed": "క్లీనప్ విఫలమైంది",
       "hostLabel": "హోస్ట్",
-      "collectionLabel": "సేకరణ"
+      "collectionLabel": "సేకరణ",
+      "searchTestRequired": "ప్రారంభించే ముందు విజయవంతమైన శోధన పరీక్షను అమలు చేయండి. ఇది పొందుపరిచే మోడల్ మరియు సేకరణ పరిమాణాన్ని ధృవీకరిస్తుంది.",
+      "collectionCompatible": "సేకరణ <strong>{vectorSize}</strong>-dimension వెక్టర్లకు అనుకూలంగా ఉంటుంది. కాన్ఫిగర్ చేయబడిన మోడల్ తప్పనిసరిగా అదే పరిమాణాన్ని ఉత్పత్తి చేయాలి.",
+      "collectionVectorName": "వెక్టర్ పేరు: {vectorName}.",
+      "collectionMissing": "సేకరణ ఇంకా ఉనికిలో లేదు. ఇది ధృవీకరించబడిన నమూనాను ఉపయోగించి మొదటి వ్రాతలో సృష్టించబడుతుంది."
     },
     "rerank": {
       "enableLabel": "Rerank ని ప్రారంభించండి",
@@ -6577,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# మోడల్ ఇకపై ప్రొవైడర్ ద్వారా జాబితా చేయబడలేదు} other {# మోడళ్లు ఇకపై ప్రొవైడర్ ద్వారా జాబితా చేయబడలేదు}}",
     "noNewModelsToImport": "దిగుమతి చేయడానికి కొత్త మోడళ్లు లేవు — అన్ని మోడళ్లు ఇప్పటికే రిజిస్ట్రీ లేదా అనుకూల మోడళ్ల జాబితాలో ఉన్నాయి",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "లైవ్ కేటలాగ్లో లేదు",
+    "liveCatalogMissingHint": "ప్రొవైడర్ యొక్క లైవ్ మోడల్ జాబితాలో ఇకపై ఈ మోడల్ ఉండదు, కాబట్టి దీనికి అభ్యర్థనలు తిరస్కరించబడ్డాయి.",
     "discoveryDegradedStatus": "మోడల్ డిస్కవరీ విఫలమైంది {time}",
     "skippingExistingModels": "ఇప్పటికే ఉన్న {count} మోడళ్లను దాటవేస్తోంది",
     "autoSync": "ఆటో-సింక్",
@@ -6778,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "కస్టమ్ మోడళ్లు",
     "customModelsHint": "డిఫాల్ట్ జాబితాలో లేని మోడల్ IDలను జోడించండి. ఇవి రూటింగ్ కోసం అందుబాటులో ఉంటాయి.",
+    "discoveredModel": "కనుగొన్నారు",
+    "discoveredModelHint": "ప్రొవైడర్ మోడల్ జాబితా నుండి దిగుమతి చేయబడింది, మీరు టైప్ చేయలేదు",
     "normalizeToolCallIdLabel": "టూల్ కాల్ IDలను 9 అక్షరాలకు సాధారణీకరించండి (ఉదా. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses డెవలపర్ పాత్రను అలాగే ఉంచండి (systemకు మ్యాప్ చేయవద్దు)",
     "compatAdjustmentsTitle": "అనుకూలత",
@@ -6962,6 +7072,42 @@
     "exportClaudeAuthFile": "ఎగుమతి ప్రమాణం",
     "importClaudeAuth": "ధృవీకరణను దిగుమతి చేయండి",
     "importAgyAuth": "ధృవీకరణను దిగుమతి చేయండి",
+    "importMistralVibeAuth": "ధృవీకరణను దిగుమతి చేయండి",
+    "mistralVibeSectionTitle": "Mistral వైబ్ రవాణా & రన్టైమ్",
+    "mistralVibePlanBadge": "ప్రణాళిక: {planType}",
+    "mistralVibeTransportLabel": "రవాణా మోడ్",
+    "mistralVibeTransportAcp": "ACP జీను (vibe-acp — సిఫార్సు చేయబడింది)",
+    "mistralVibeTransportHttp": "డైరెక్ట్ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral యొక్క అధికారిక vibe-acp stdio హార్నెస్ని అమలు చేస్తుంది కాబట్టి మీ Vibe సబ్స్క్రిప్షన్ బడ్జెట్తో అభ్యర్థనలు లెక్కించబడతాయి.",
+    "mistralVibeTransportHintHttp": "api.mistral.aiకి నేరుగా /v1/chat/పూర్తి అభ్యర్థనలను పంపుతుంది (వైబ్ అట్రిబ్యూషన్ ఎనేబుల్ చేయకపోతే api_budgetకి వ్యతిరేకంగా బిల్లులు).",
+    "mistralVibeRuntimeReady": "vibe-acp సిద్ధంగా ఉంది ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp బైనరీ PATH లేదా డిఫాల్ట్ ఇన్స్టాల్ పాత్లలో కనుగొనబడలేదు. mistral-vibeని ఇన్స్టాల్ చేయండి లేదా మరొక స్థానం కోసం సర్వర్లో VIBE_ACP_BIN సెట్ చేయండి.",
+    "mistralVibeAcpBinaryLabel": "ACP బైనరీ ఓవర్రైడ్",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ఆటో-డిటెక్టెడ్)",
+    "mistralVibeHomeLabel": "VIBE_HOME ఓవర్రైడ్",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "స్టాంప్ మెటాడేటా.call_source = vibe_code (ఆప్ట్-ఇన్)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED రెండూ ఆన్లో ఉన్నప్పుడు మరియు whoami plan_type = చాట్ని నివేదించినప్పుడు మాత్రమే HTTP మోడ్లో వర్తిస్తుంది.",
+    "mistralVibeCallSourceFlagOffNotice": "గ్లోబల్ ఫీచర్ ఫ్లాగ్ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ప్రస్తుతం ఈ OmniRoute సందర్భంలో నిలిపివేయబడింది, కాబట్టి HTTP కాల్_సోర్స్ ట్యాగింగ్ ఆఫ్లో ఉంటుంది.",
+    "mistralVibeImportTitle": "Mistral Vibe Authని దిగుమతి చేయండి",
+    "mistralVibeImportDescription": "<envPath>$VIBE_HOME/.env</envPath> నుండి మీ Mistral Vibe CLI కీని దిగుమతి చేయండి లేదా console.mistral.ai నుండి Vibe API కీని అతికించండి.",
+    "mistralVibeTabAutoDetect": "1-స్థానిక CLI క్లిక్ చేయండి",
+    "mistralVibeTabUpload": "అప్లోడ్ .env",
+    "mistralVibeTabPaste": "అతికించు కీ / .env",
+    "mistralVibeLocalEnvFound": "{envPath} లో MISTRAL_API_KEY కనుగొనబడింది.",
+    "mistralVibeLocalEnvMissing": "{envPath} వద్ద MISTRAL_API_KEY కనుగొనబడలేదు.",
+    "mistralVibeAutoImportButton": "స్థానిక CLI నుండి దిగుమతి",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ఆధారాలను స్వయంచాలకంగా దిగుమతి చేయడంలో విఫలమైంది",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ఆధారాలు స్థానిక CLI నుండి దిగుమతి చేయబడ్డాయి",
+    "mistralVibeUploadLabel": ".env ఫైల్ను అప్లోడ్ చేయండి",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY లేదా .env కంటెంట్లను అతికించండి",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... లేదా ముడి కీ",
+    "mistralVibeInvalidInput": "చెల్లుబాటు అయ్యే MISTRAL_API_KEY విలువను కనుగొనడం సాధ్యపడలేదు.",
+    "mistralVibeValidKeyDetected": "చెల్లుబాటు అయ్యే Mistral Vibe కీ కనుగొనబడింది.",
+    "mistralVibeImportFailed": "Mistral Vibe కీని దిగుమతి చేయడంలో విఫలమైంది",
+    "mistralVibeImportSuccess": "Mistral Vibe కనెక్షన్ విజయవంతంగా దిగుమతి చేయబడింది",
+    "mistralVibeSaving": "సేవ్ చేస్తోంది...",
+    "mistralVibeSaveConnection": "కనెక్షన్ని సేవ్ చేయండి",
     "agyImportTitle": "Antigravity (Google Cloud Code)ని కనెక్ట్ చేయండి",
     "agyImportTabLocal": "1-స్థానిక CLI క్లిక్ చేయండి",
     "agyImportTabSingle": "ఫైల్ / పేస్ట్ టోకెన్",
@@ -7620,6 +7766,9 @@
       "ant-ling": "Ant Ling API కాన్సోల్‌లో (https://chat.ant-ling.com/open) నమోదు చేసుకుని API కీని సృష్టించండి, తరువాత ఇక్కడ పేస్ట్ చేయండి. OmniRoute చాట్ ట్రాఫిక్‌ను https://api.ant-ling.com/v1/chat/completions కు మార్గనిర్దేశం చేస్తుంది; ప్రొవైడర్ OpenAI-తో అనుకూలంగా ఉంది మరియు Anthropic-తో అనుకూలమైన ఉపరితలాన్ని కూడా అందిస్తుంది.",
       "api-airforce": "https://panel.api.airforce నుండి మీ API కీని పొందండి — OpenAI-అనుకూల ఎండ్‌పాయింట్ https://api.airforce/v1 వద్ద ఉంది",
       "arcee-ai": "arcee.ai వద్ద API కీని పొందండి",
+      "ashna": "https://app.ashna.ai (ఖాతా → API) వద్ద API కీని సృష్టించండి, ఆపై దాన్ని ఇక్కడ అతికించండి. OmniRoute మార్గాలు https://api.ashna.ai/v1/api/chat/completions; కి ట్రాఫిక్ను చాట్ చేస్తాయి, హోస్ట్ ఆంత్రోపిక్ సందేశాలు మరియు OpenAI ప్రతిస్పందనలను కూడా మాట్లాడుతుంది మరియు లైవ్ /మోడల్స్ కేటలాగ్ (~ 88 ids) అప్స్ట్రీమ్ నుండి కనుగొనబడింది.",
+      "gapgpt": "https://gapgpt.app (పర్షియన్ స్టోర్ ఫ్రంట్; నిమిషాల్లో కీలు) వద్ద API కీని కొనుగోలు చేయండి, ఆపై దాన్ని ఇక్కడ అతికించండి. OmniRoute మార్గాలు https://api.gapgpt.app/v1/chat/completions; కి ట్రాఫిక్ను చాట్ చేస్తాయి ~ 129-id లైవ్ కేటలాగ్ అప్స్ట్రీమ్ నుండి కనుగొనబడింది. ఇరాన్-హోస్ట్ చేసిన రిలే — ప్రత్యక్ష OpenAI/Anthropic యాక్సెస్ బ్లాక్ చేయబడిన ఇరాన్ నుండి ఉపయోగించవచ్చు.",
+      "hooshyar": "ఇరానియన్-హోస్ట్ చేసిన OpenAI-అనుకూల గేట్వే. సర్వీస్ ఆపరేటర్ ద్వారా కీలు జారీ చేయబడతాయి (వ్రాసే సమయంలో పబ్లిక్ సెల్ఫ్-సర్వీస్ సైన్అప్ డాక్యుమెంట్ చేయబడదు) మరియు జారీ చేయబడిన టోకెన్ల గడువు ముగుస్తుంది, కాబట్టి కాల్లు 402 తిరిగి వచ్చినప్పుడు పునరుద్ధరించబడతాయి. OmniRoute మార్గాలు https://wqai.morvism.ir/v1/chat/completions; కి చాట్ ట్రాఫిక్ను 10-id లైవ్ కేటలాగ్ అప్స్ట్రీమ్ నుండి కనుగొనబడింది.",
       "azure-ai": "Foundry మోడళ్లుగా డిప్లాయ్‌మెంట్ పేర్లతో OpenAI v1 సర్ఫేస్‌ను ఉపయోగిస్తుంది. OmniRoute రూట్ రిసోర్స్ URLలను v1 చాట్ మరియు /models ఎండ్‌పాయింట్‌లకు సాధారణీకరిస్తుంది.",
       "azure-openai": "మీ Azure OpenAI API కీని ఉపయోగించండి. బేస్ URL మీ రిసోర్స్ ఎండ్‌పాయింట్ అయి ఉండాలి, ఉదాహరణకు https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI-అనుకూల LLM గేట్‌వే కోసం బేరర్ API కీ (TheB.AI కంటే భిన్నమైనది). https://docs.b.ai వద్ద కీని సృష్టించండి, ఆపై https://api.b.ai/v1ని OpenAI-అనుకూల బేస్ URLగా ఉపయోగించండి.",
@@ -7807,6 +7956,7 @@
       "codex": "ప్రస్తుత OAuth flowతో OpenAI Codexని కనెక్ట్ చేయండి.",
       "qwen": "ప్రస్తుత OAuth flowతో Qwen Codeని కనెక్ట్ చేయండి.",
       "github-models": "github.com/settings/tokens వద్ద 'models: read' స్కోప్‌తో GitHub PATని సృష్టించండి",
+      "mistral-vibe": "బ్రౌజర్ PKCE సైన్-ఇన్ ద్వారా Mistral Vibe CLI కనెక్ట్ చేయండి, మీ స్థానిక ~/ని దిగుమతి చేయండి.vibe/.env కీ, లేదా Vibe API కీని అతికించండి.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ప్రొవైడర్-స్థానిక మోడల్ IDలను అంగీకరిస్తుంది. /మోడల్స్ నుండి దిగుమతి చేయండి లేదా రూటింగ్ కోసం అనుకూల IDలను జోడించండి.",
@@ -8057,7 +8207,21 @@
     "customJsonFieldInvalidJson": "{name} ఫీల్డ్‌లో చెల్లుబాటు అయ్యే JSON ఉండాలి.",
     "customJsonTemplateInvalidJson": "అభ్యర్థన టెంప్లేట్ చెల్లుబాటు అయ్యే JSON అయి ఉండాలి.",
     "customJsonConfigInvalid": "చెల్లని అనుకూల JSON కాన్ఫిగరేషన్: {detail}",
-    "customJsonFieldsModeUnavailable": "ఈ టెంప్లేట్ డిఫాల్ట్ model మరియు messages ఫీల్డ్‌లను పంపదు; దీన్ని పూర్తి JSONగా సవరిస్తూ ఉండండి."
+    "customJsonFieldsModeUnavailable": "ఈ టెంప్లేట్ డిఫాల్ట్ model మరియు messages ఫీల్డ్‌లను పంపదు; దీన్ని పూర్తి JSONగా సవరిస్తూ ఉండండి.",
+    "rosebudPanel": {
+      "title": "రోజ్బడ్ చందా",
+      "description": "ప్రతి ఖాతాకు ఒకసారి అధికారం ఇవ్వండి. చిత్రాలు, ధ్వని లేదా వీడియోని సృష్టించడం వలన ఆ ఖాతా యొక్క ఇప్పటికే ఉన్న రోజ్బడ్ క్రెడిట్లు ఖర్చవుతాయి.",
+      "connect": "Rosebud ఖాతాను కనెక్ట్ చేయండి",
+      "approve": "రోజ్బడ్పై ఆమోదించండి",
+      "checkAccount": "అధికారం మరియు క్రెడిట్లను తనిఖీ చేయండి",
+      "reauthorize": "తిరిగి అధికారం ఇవ్వండి",
+      "refreshModels": "మోడల్లను రిఫ్రెష్ చేయండి",
+      "defaultAccountName": "రోజ్బడ్ ఖాతా",
+      "balanceUnavailable": "అందుబాటులో లేదు",
+      "accountStatus": "{status}: {account} — {balance} క్రెడిట్స్",
+      "modelsDiscovered": "{count} నమూనాలు కనుగొనబడ్డాయి. ధరలు రోజ్బడ్ క్రెడిట్లలో ఉన్నాయి.",
+      "requestFailed": "ఈ అభ్యర్థనను పూర్తి చేయడం సాధ్యపడలేదు. Rosebud అధికారీకరణ OmniRoute సర్వర్పై నడుస్తుంది మరియు స్థానిక లేదా LAN యాక్సెస్ అవసరం."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8742,7 @@
     "vercelRelayTokenHint": "టోకెన్ డిప్లాయ్ సమయంలో మాత్రమే ఉపయోగించబడుతుంది — ఎప్పటికీ నిల్వ చేయబడదు.",
     "denoRelayTokenRequired": "Deno Deploy టోకెన్ అవసరం",
     "denoRelayOrgDomainRequired": "సంస్థ డొమైన్ అవసరం",
+    "denoRelaySuccess": "డెనో రిలే అమలు చేయబడింది",
     "denoRelayDeployFailed": "Deno Deploy విఫలమైంది",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens నుండి సంస్థ టోకెన్ (ప్రిఫిక్స్ ddo_). డిప్లాయ్ కోసం ఒకసారి ఉపయోగించబడుతుంది మరియు ఎప్పటికీ నిల్వ చేయబడదు.",
     "denoRelayOrgDomainHint": "మీ Deno Deploy సంస్థ యొక్క డిఫాల్ట్ డొమైన్ (ఉదా. acme.deno.net). రిలే https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net వద్ద అందుబాటులో ఉంటుంది.",
@@ -9853,6 +10018,13 @@
         "CLIENT_API": "క్లయింట్ API",
         "PUBLIC": "పబ్లిక్"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "లూప్బ్యాక్-మాత్రమే మార్గాలు. స్పాన్ పిల్లల ప్రక్రియలు; వాటిని స్థానికేతర ట్రాఫిక్కు గురిచేయడం అనేది తెలిసిన CVE క్లాస్ (GHSA-fhh6-4qxv-rpqj). కొన్ని ఎంట్రీలు మేనేజ్ స్కోప్ (కిల్-స్విచ్ గేటెడ్) ద్వారా బైపాస్ చేయదగినవి.",
+        "ALWAYS_PROTECTED": "requireLogin= తప్పుగా ఉన్నప్పటికీ, ప్రమాణం బేషరతుగా అవసరం. విధ్వంసక / కోలుకోలేని కార్యకలాపాలను కవర్ చేస్తుంది (షట్డౌన్, డేటాబేస్ సెట్టింగ్లు).",
+        "MANAGEMENT": "/api/* అడ్మిన్ ఎండ్ పాయింట్ల కోసం డిఫాల్ట్ టైర్. requireLogin= తప్పు అయితే తప్ప ప్రామాణీకరణ అవసరం. PATCHes టచ్ సెక్యూరిటీ-ఇంపాక్టింగ్ కీలకు currentPassword రీ-ఆథ్ అవసరం.",
+        "CLIENT_API": "క్లయింట్-ఫేసింగ్ అనుమితి APIs. బేరర్ API కీలను అంగీకరించండి; డాష్బోర్డ్ సెషన్ల ద్వారా గేట్ చేయబడలేదు.",
+        "PUBLIC": "ప్రామాణీకరించబడని మార్గాలు: ఆరోగ్య పరిశోధనలు, పబ్లిక్ ఆస్తులు, ఆన్బోర్డింగ్ బూట్స్ట్రాప్."
+      },
       "bypass": {
         "section": "మేనేజ్-స్కోప్ బైపాస్",
         "kill_switch": {
@@ -10265,6 +10437,11 @@
     "semanticCacheDefaultUrl": "డిఫాల్ట్ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} డైమెన్షన్‌లు)",
     "semanticCacheDimensions": "డైమెన్షన్‌లు: {count, number}",
+    "semanticCacheEmbeddingDimension": "ఎంబెడ్డింగ్ డైమెన్షన్",
+    "semanticCacheEmbeddingDimensionHint": "మీ ఎంబెడ్డింగ్ మోడల్ ద్వారా వెక్టర్ పరిమాణం తిరిగి ఇవ్వబడింది. ఇది ఖచ్చితంగా సరిపోలాలి; కనెక్షన్ పరీక్ష నిజమైన పరిమాణాన్ని నివేదిస్తుంది.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ద్వారా భర్తీ చేయబడింది: రన్టైమ్ {count, number} కొలతలను ఉపయోగిస్తుంది. ఎడిట్ చేయడానికి ఎన్విరాన్మెంట్ వేరియబుల్ని మార్చండి.",
+    "semanticCacheDimensionDetected": "కనెక్షన్ పరీక్ష ద్వారా కనుగొనబడిన {count, number} కొలతలు ఉపయోగించడం.",
+    "semanticCacheDimensionMismatch": "ఎండ్పాయింట్ {detected, number} కొలతలు అందించింది కానీ {configured, number} కాన్ఫిగర్ చేయబడింది. కాన్ఫిగర్ చేయబడిన విలువ ఉంచబడింది; ఖాళీ వెక్టార్ సరిపోలికలను నివారించడానికి దీన్ని {detected, number} కి సెట్ చేయండి.",
     "semanticCacheMaxTokens": "గరిష్ఠ టోకెన్‌లు: {count, number}",
     "semanticCacheInputTypes": "ఇన్‌పుట్: {types}",
     "semanticCacheHideAdvanced": "అధునాతన ఎండ్‌పాయింట్ ఓవర్‌రైడ్‌లను దాచు",
@@ -10855,6 +11032,8 @@
     "installing": "ఇన్‌స్టాల్ అవుతోంది…",
     "autoStart": "ఆటో-స్టార్ట్",
     "autoStartDescription": "OmniRoute ప్రారంభమైనప్పుడు {name}ను స్వయంచాలకంగా ప్రారంభించండి",
+    "autoRestartAdopted": "స్వయంచాలకంగా పునఃప్రారంభించబడిన ప్రక్రియ",
+    "autoRestartAdoptedDescription": "ఈ సేవ ఇప్పటికే అమలవుతున్నట్లు గుర్తించబడితే (తాజాగా ప్రారంభించిన దానికి బదులుగా స్వీకరించబడింది), చంపి, దాన్ని స్వయంచాలకంగా పునఃప్రారంభించండి, తద్వారా లాగ్లను సంగ్రహించవచ్చు. డిఫాల్ట్గా ఆఫ్.",
     "apiKey": "API కీ",
     "apiKeyDescription": "{name}తో ప్రామాణీకరించడానికి OmniRoute ఉపయోగించే కీ",
     "keyRotated": "కీ మార్చబడింది — కొత్త కీని వర్తింపజేయడానికి {name} పునఃప్రారంభించబడింది",
@@ -12879,6 +13058,7 @@
     "errorClearSavedProxy": "సేవ్ చేసిన ప్రాక్సీని తొలగించడం విఫలమైంది",
     "errorSaveProxy": "ప్రాక్సీ కాన్ఫిగరేషన్ను సేవ్ చేయడం విఫలమైంది",
     "errorClearProxy": "ప్రాక్సీ కాన్ఫిగరేషన్ను క్లియర్ చేయడం విఫలమైంది",
+    "errorRedactedCredentials": "సేవ్ చేయబడిన వినియోగదారు పేరు మరియు పాస్వర్డ్ దాచబడ్డాయి. ఈ ప్రాక్సీని పరీక్షించడానికి లేదా ఇక్కడ సేవ్ చేయడానికి వాటిని మళ్లీ నమోదు చేయండి.",
     "errorSocks5Hidden": "SOCKS5 కాన్ఫిగర్ చేయబడింది, కానీ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false కావడంతో దాచబడింది."
   },
   "oauthModal": {
@@ -12989,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "టోకెన్ని రిఫ్రెష్ చేయండి",
     "antigravityRefreshTokenDescription": "Antigravity కోసం మీ Google OAuth రిఫ్రెష్ టోకెన్ను అతికించండి. OmniRoute ఆదా చేయడానికి ముందు దానిని ధృవీకరిస్తుంది మరియు మార్పిడి చేస్తుంది.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "మీ Mistral Vibe API కీని అతికించండి (console.mistral.ai → కోడ్ నుండి → Vibe CLI, లేదా MISTRAL_API_KEY ~/.vibe/.env). OmniRoute సేవ్ చేసే ముందు Mistral's whoami ముగింపు పాయింట్కి వ్యతిరేకంగా ధృవీకరిస్తుంది.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY అతికించండి..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13296,6 +13478,10 @@
     "thinking": "ఆలోచన",
     "effort": "ప్రయత్నం",
     "effortDefault": "డిఫాల్ట్",
+    "persistentMode": "పెర్సిస్టెంట్ మోడ్ (24గం)",
+    "persistentModeHint": "24గం వరకు విస్తరించిన స్వయంప్రతిపత్త తార్కికం; స్థిర ప్రయత్నాన్ని నిలిపివేస్తుంది మరియు వినియోగాన్ని పెంచుతుంది.",
+    "persistentModeStatus": "నిరంతర: {status}",
+    "persistentModeCancel": "టాస్క్ని రద్దు చేయండి",
     "seedPlaceholder": "యాదృచ్ఛికం (ఖాళీగా వదలండి)",
     "presetsLabel": "ప్రీసెట్లు",
     "loadPreset": "ప్రీసెట్ను లోడ్ చేయండి",
@@ -15894,6 +16080,10 @@
         "label": "Antigravity ఖాతా లీజ్",
         "description": "ఎంచుకున్న Antigravity ఖాతాను, దానిని ఎంచుకున్న అభ్యర్థన స్ట్రీమింగ్ లైఫ్‌సైకిల్ పూర్తయ్యే వరకు రిజర్వ్ చేయండి, తద్వారా ఏకకాల రీట్రై లేదా క్రెడెన్షియల్ హ్యాండ్‌ఆఫ్ ఇప్పటికే నడుస్తున్న స్ట్రీమ్‌కు కేటాయించిన ఖాతాను మళ్లీ ఎంచుకోలేవు. రిజర్వేషన్ (కనెక్షన్, పిలవగల అప్‌స్ట్రీమ్ మోడల్) పరిధికి పరిమితం, కాబట్టి ఒక ఖాతా ఒకేసారి రెండు వేర్వేరు మోడల్‌లకు సేవ చేయగలదు. ఆ మోడల్ కోసం అర్హత గల ప్రతి ఖాతా ఇప్పటికే లీజ్‌లో ఉంటే, బిజీ ఖాతాపై అభ్యర్థనలను పోగు చేసే బదులు అభ్యర్థన పరిమిత Retry-After‌తో నిర్మాణాత్మక 503 POOL_BUSY‌ను తిరిగి ఇస్తుంది. డిఫాల్ట్‌గా ఆఫ్: ఖాతా ఎంపిక మునుపటిలాగే ఉంటుంది, ఏ రిజర్వేషనూ తీసుకోబడదు."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "యాంటీగ్రావిటీ కుటుంబ కోటా సలహా",
+        "description": "అభ్యర్థించిన మోడల్ కోటాకు ఆటోమేటిక్ యాంటీగ్రావిటీ ఖాతా మినహాయింపును పరిమితం చేయండి. కుటుంబ సెషన్ మరియు వారపు మొత్తాలు సలహాగా మారతాయి మరియు అప్స్ట్రీమ్ 429 ప్రతిస్పందనలు ఇప్పటికీ కూల్డౌన్లను ప్రేరేపిస్తాయి. డిఫాల్ట్గా ఆఫ్. డిసేబుల్ చేసినప్పుడు, అయిపోయిన ఫ్యామిలీ విండో ఖాతాని మినహాయించవచ్చు."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "పాత కాంబో దశలను ఆటోమేటిక్‌గా తొలగించండి",
         "description": "అధికారిక లైవ్ కేటలాగ్‌తో మోడల్ సింక్ విజయవంతమైన తర్వాత, కేటలాగ్‌లో ఇకపై లేని మోడల్‌లకు పిన్ చేసిన కాంబో దశలను తొలగించండి; తొలగించిన ప్రతి దశకు ఒక ఆడిట్ ఎంట్రీ నమోదు అవుతుంది. విఫలమైన, క్షీణించిన లేదా ఉచిత-మాత్రమే సింక్‌పై ఎప్పుడూ తొలగించదు, మరియు కాంబోను ఎప్పుడూ ఖాళీ చేయదు. డిఫాల్ట్‌గా ఆఫ్: పాత దశలు గుర్తించబడతాయి మాత్రమే."
@@ -15966,6 +16156,10 @@
         "label": "ఆటో-కాంబో: కీ లేని ట్రాన్స్‌పోర్ట్ గేట్",
         "description": "ట్రాన్స్‌పోర్ట్ కోసం స్థానిక బ్రౌజర్ (browserBacked) లేదా స్థానికంగా ఇన్‌స్టాల్ చేసిన CLI (isLocalCli) అవసరమయ్యే కీ లేని (no-auth) ప్రొవైడర్‌లను auto/* అభ్యర్థి పూల్ నుండి దూరంగా ఉంచండి, తద్వారా నిలిచిపోయిన సభ్యుడు ఆటో అభ్యర్థనను per-target timeout (#17036) వరకు నిలిపివేయలేడు. డిఫాల్ట్‌గా ఆఫ్: ఎమ్యులేట్ చేసిన టూల్ కాలింగ్ ఉన్న ప్రతి no-auth ప్రొవైడర్ మునుపటిలాగే పూల్‌లో ఉంటుంది. నేరుగా చేసే '<alias>'/'<model>' కాల్‌లు ఏ సందర్భంలోనైనా పనిచేస్తాయి."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "విజయవంతమైన తర్వాత అప్స్ట్రీమ్-రీసెట్ లాకౌట్లను కొనసాగించండి",
+        "description": "విజయవంతమైన చాట్ ప్రతిస్పందనలో, డిక్లేర్డ్ తక్షణం వరకు ధృవీకరించబడిన అప్స్ట్రీమ్ రీసెట్ (మళ్లీ ప్రయత్నించండి-తర్వాత, X-RateLimit-Reset లేదా RetryInfo) మోడల్ లాకౌట్లను ఉంచండి మరియు అంతర్గత ప్రత్యక్ష-పరీక్ష ప్రోబ్లు ఎటువంటి లాకౌట్ను క్లియర్ చేయనివ్వండి లేదా కోటా ఆరోగ్యంగా ఉన్నట్లు గుర్తించనివ్వండి. డిఫాల్ట్గా ఆఫ్: ప్రతి విజయం మోడల్ లాకౌట్ను క్లియర్ చేస్తుంది మరియు మునుపటిలాగా కోటాను హెల్దీగా సూచిస్తుంది."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ప్రతిస్పందనలు: విఫలమైన మలుపులు అబార్ట్ ఫినిష్ కారణంతో ముగుస్తాయి",
         "description": "ప్రతిస్పందనతో ప్రతిస్పందనల స్ట్రీమ్ను ముగించండి. విఫలమైనప్పుడు (502 upstream_aborted) అప్స్ట్రీమ్ మలుపు జెమిని FINISH_REASON_UNSPECIFIED లేదా OTHER వంటి అబార్ట్ ముగింపు కారణంతో ముగిసినప్పుడు, ప్రతిస్పందనకు బదులుగా. పాక్షిక వచనంతో (#22154) పూర్తి చేయబడింది. క్లయింట్ ఆ మలుపులను మళ్లీ ప్రయత్నించవచ్చు. డిఫాల్ట్గా ఆఫ్: అటువంటి మలుపులు మునుపటిలాగా పూర్తయినట్లే ముగుస్తాయి."
@@ -15986,9 +16180,21 @@
         "label": "టెర్మినల్ రీజనింగ్ సారాంశం రికవరీ",
         "description": "టెర్మినల్ ప్రతిస్పందనలో మొదట కనిపించే స్ట్రీమ్ రీజనింగ్ సారాంశాలు. OpenAI ప్రతిస్పందనల స్ట్రీమ్ యొక్క పూర్తి స్నాప్షాట్, మరియు క్లౌడ్-ఫార్మాట్ క్లయింట్లు టూల్ బ్లాక్లు మూసివేయబడే వరకు టూల్ కాల్లు తెరిచి ఉన్నప్పుడు వచ్చే తార్కికతను కలిగి ఉంటాయి. డిఫాల్ట్గా ఆఫ్: ప్రతిస్పందనలో మాత్రమే కనిపించే తార్కికం.పూర్తిగా ప్రసారం చేయబడదు మరియు క్లాడ్ క్లయింట్లు వచ్చినప్పుడు డెల్టాలు గురించి ఆలోచిస్తారు."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "స్ట్రీమింగ్ కాని సందేశాలపై ఆంత్రోపిక్ ఖాతా శీర్షికలు",
+        "description": "స్ట్రీమింగ్ (ఫార్వర్డ్, ఆటో లేదా స్ట్రిప్) వంటి ప్రతి-కీ విధానం ప్రకారం, నాన్-స్ట్రీమింగ్ /v1/messages ప్రతిస్పందనలపై అప్స్ట్రీమ్ ఆంత్రోపిక్-రేట్లిమిట్-* మరియు ఆంత్రోపిక్-ఆర్గనైజేషన్-ఐడి హెడర్లను ఫార్వార్డ్ చేయండి. డిఫాల్ట్గా ఆఫ్: స్ట్రీమింగ్ కాని ప్రతిస్పందనలు మునుపటిలాగా అప్స్ట్రీమ్ ఆంత్రోపిక్ ఖాతా హెడర్లను కలిగి ఉండవు."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-కీ కోటా రిఫ్రెష్ మరియు Kimi థ్రెషోల్డ్ వారసత్వం",
+        "description": "kimi-coding-apikey వంటి kimi-coding-apikey వంటి కోటాని రిపోర్ట్ చేసే API-కీ కనెక్షన్ల కోసం బ్యాక్గ్రౌండ్లో కోటాను రిఫ్రెష్ చేయండి మరియు kimi-coding-apikeyని kimi-coding per-window కోటా థ్రెషోల్డ్లను వారసత్వంగా పొందనివ్వండి (దాని స్వంత థ్రెషోల్డ్లు). డిఫాల్ట్గా ఆఫ్: OAuth కనెక్షన్లు మాత్రమే రిఫ్రెష్ చేయబడతాయి మరియు kimi-coding-apikey దాని స్వంత థ్రెషోల్డ్లను మాత్రమే ఉపయోగిస్తుంది."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ఇన్‌లైన్ రీజనింగ్ రీప్లే",
         "description": "codebuddy-cn థింకింగ్ మోడల్‌ల కోసం (reasoning replay అవసరమయ్యే DeepSeek-V4 / Kimi-K2 కుటుంబాలు), మళ్లీ పంపిన ప్రతి assistant reasoning_content‌ను సందేశ కంటెంట్ ప్రారంభంలో కనిపించే '<thought>' బ్లాక్‌గా ఇన్‌లైన్ చేయండి, తద్వారా reasoning_content ఫీల్డ్‌ను తొలగించే గేట్‌వే దాటినా అది నిలిచి ఉంటుంది (#13632). డిఫాల్ట్‌గా ఆఫ్: codebuddy-cn అభ్యర్థనలు మారకుండా పంపబడతాయి; reasoning_content ఫీల్డ్ ఎల్లప్పుడూ ఉంచబడుతుంది."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ఆంత్రోపిక్ ట్రాన్స్పోర్ట్: ప్రాంప్ట్-కాష్ మార్కర్స్",
+        "description": "glm ప్రొవైడర్ యొక్క Z.ai ఆంత్రోపిక్ ఎండ్పాయింట్కు పంపిన అభ్యర్థనలకు ప్రాంప్ట్-కాష్ మార్కర్లను (cache_control ఎఫిమెరల్, 5m, ttl ఫీల్డ్ లేదు) జోడించండి: చివరి సిస్టమ్ బ్లాక్, చివరి టూల్, రెండవ నుండి చివరి వినియోగదారు టర్న్ మరియు చివరి అసిస్టెంట్ టర్న్, గరిష్టంగా నాలుగు. ZCode అదే రకమైన గుర్తులను ఆ ముగింపు బిందువుకు పంపుతుంది. డిఫాల్ట్గా ఆఫ్: ప్రతి మార్కర్ మునుపటిలాగే glm ఆంత్రోపిక్ అభ్యర్థనల నుండి తీసివేయబడుతుంది. Z.ai వద్ద కాష్ హిట్ రేటు ఇంకా నిర్ధారించబడలేదు."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "ప్రొవైడర్ సేఫ్టీ స్టాప్‌లు: తుది ఆపివేత",
@@ -16021,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI హోర్డ్ ఇమేజ్ కేటలాగ్ బ్యాక్గ్రౌండ్ రిఫ్రెష్",
         "description": "కేటలాగ్ నేపథ్యంలో రిఫ్రెష్ అయినప్పుడు చివరి విజయవంతమైన స్నాప్షాట్ నుండి AI హోర్డ్ ఇమేజ్ మోడల్లను జాబితా చేయండి. మొదటి రిఫ్రెష్ విజయవంతమయ్యే వరకు AI హోర్డ్ ఇమేజ్ మోడల్లు జాబితా నుండి ఉండవు. డిఫాల్ట్గా ఆఫ్."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "యాంటీగ్రావిటీ CLI: గో crypto/tls HTTP/1.1 రవాణా",
+        "description": "ఐచ్ఛిక Go HTTP/1.1 సైడ్కార్ ద్వారా యాంటీగ్రావిటీ CLI అవుట్బౌండ్ అభ్యర్థనలను రూట్ చేయండి. సైడ్కార్ స్టార్టప్లో తప్పనిసరిగా అందుబాటులో ఉండాలి. సైడ్కార్ అందుబాటులో లేనప్పుడు లేదా మళ్లీ ప్రయత్నించినప్పుడు సురక్షితంగా ఉన్నప్పుడు ప్రామాణిక పొందడం ఉపయోగించబడుతుంది. డిఫాల్ట్గా ఆఫ్."
       }
-    }
+    },
+    "envOnlyHint": "విస్తరణ వాతావరణం నుండి చదవండి. డాష్బోర్డ్ దానిని మార్చలేదు."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17464,9 @@
     "headersAfter": "శీర్షికలు తర్వాత",
     "firstChunkAfter": "మొదటి భాగం తర్వాత",
     "servedBy": "సేవ అందించినది",
-    "correlationId": "సంబంధ ID"
+    "correlationId": "సంబంధ ID",
+    "attemptNumber": "ప్రయత్నం",
+    "attemptIssue": "{issue, select, served {పనిచేశారు} abandoned {విడిచిపెట్టారు} other {—}}"
   },
   "requestTimeline": {
     "title": "అభ్యర్థన సమయరేఖ",
