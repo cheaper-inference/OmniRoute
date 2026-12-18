@@ -29,10 +29,6 @@ import { getAccountSemaphoreFullReason } from "../accountSemaphore.ts";
 import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import { resolveOrderedComboQueueDepth } from "../comboConfig.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
-import {
-  getTargetPoolFullReason,
-  resolveTargetConcurrencyCandidates,
-} from "./concurrencySpillover.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
 import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
@@ -539,48 +535,6 @@ export async function evaluateExecuteTargetGates(opts: {
       const result = stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`);
       if (queueableBusy && result?.response) state.accountQueueCapacityStop = result.response;
       return { kind: "skip", result };
-    }
-  } else if (
-    !strategyTraits.quotaShareConcurrencySlot &&
-    (state.saturatedPinnedModel === target.modelStr ||
-      (!hasAccountQueue(provider) && resolveOrderedComboQueueDepth(deps.config) === 0))
-  ) {
-    // #22421: dynamic targets without an explicit connectionId (e.g. "omlx/qwen3-coder")
-    // still have per-connection max_concurrent ceilings in the provider's active pool.
-    // When every eligible active connection is at cap and queueDepth is 0 (or unset),
-    // skip immediately so the combo cascades to the next candidate. Account-queue
-    // providers (e.g. kimi-coding) keep their executor-level queue unless their pinned
-    // bounded wait already saturated.
-    const pool = await resolveTargetConcurrencyCandidates({
-      provider,
-      allowedConnectionIds: target.allowedConnectionIds,
-      apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
-      model: rawModel,
-      allowRateLimitedConnection,
-      ignoreCachedQuotaExhaustion: opts.ignoreCachedQuotaExhaustion,
-    });
-    if (pool.gated) {
-      const fullReason = getTargetPoolFullReason(pool.candidates);
-      if (fullReason) {
-        if (fullReason === "occupied") {
-          state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
-        }
-        deps.log.info(
-          "COMBO",
-          `Skipping ${modelStr} — all active ${provider} connections are at max concurrency cap`
-        );
-        recordComboDecision(deps.traceInvocationId, {
-          step: target.executionKey,
-          target: modelStr,
-          decision: "skipped_before_dispatch",
-          reason: "concurrency_cap",
-        });
-        bumpFallback();
-        return {
-          kind: "skip",
-          result: stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`),
-        };
-      }
     }
   }
 

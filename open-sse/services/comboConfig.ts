@@ -321,59 +321,39 @@ export function resolveComboQueueDepth(config: Record<string, unknown> | null | 
   return Math.min(Math.floor(raw), MAX_COMBO_QUEUE_DEPTH);
 }
 
-function isExplicitQueueDepth(value: unknown): boolean {
+function isExplicitNumber(value: unknown, strictlyPositive = false): boolean {
   if (value === undefined || value === null || value === "") return false;
   const raw = Number(value);
-  return Number.isFinite(raw) && raw >= 0;
+  return Number.isFinite(raw) && (strictlyPositive ? raw > 0 : raw >= 0);
 }
 
-function isExplicitQueueTimeoutMs(value: unknown): boolean {
-  if (value === undefined || value === null || value === "") return false;
-  const raw = Number(value);
-  return Number.isFinite(raw) && raw > 0;
-}
-
-/**
- * Effective pre-spillover queue depth for unpinned requests in ordered strategies (#22421).
- * When an operator explicitly sets `queueDepth` (including `0`), that exact value is honored.
- * When unset (inherited from the round-robin default of 20), ordered strategies fail fast (`0`)
- * so excess traffic above `max_concurrent` spills over immediately to the next candidate.
- */
+/** Ordered-strategy unpinned queue depth: fail-fast `0` unless explicitly configured (#22421). */
 export function resolveOrderedComboQueueDepth(
   config: Record<string, unknown> | null | undefined
 ): number {
-  if (!isRecord(config) || config.queueDepthExplicit !== true) return 0;
-  return resolveComboQueueDepth(config);
+  return isRecord(config) && config.queueDepthExplicit === true
+    ? resolveComboQueueDepth(config)
+    : 0;
 }
 
-/**
- * Effective bounded queue depth for already-pinned `context_cache_protection` sessions (#22421).
- * Pinned sessions already hold a warm KV/prompt cache on their target and should absorb brief
- * contention even when the combo configures `queueDepth: 0` for unpinned spillover.
- */
+/** Pinned-session bounded queue depth: absorbs brief contention even when unpinned `queueDepth: 0`. */
 export function resolvePinnedComboQueueDepth(
   config: Record<string, unknown> | null | undefined
 ): number {
-  if (isRecord(config) && config.queueDepthExplicit === true) {
-    const explicit = resolveComboQueueDepth(config);
-    if (explicit > 0) return explicit;
-  }
-  return DEFAULT_COMBO_QUEUE_DEPTH;
+  const explicit =
+    isRecord(config) && config.queueDepthExplicit === true ? resolveComboQueueDepth(config) : 0;
+  return explicit > 0 ? explicit : DEFAULT_COMBO_QUEUE_DEPTH;
 }
 
-/**
- * Effective queue wait timeout for ordered-strategy spillover and pinned-session contention
- * (#22421). Honors explicit `queueTimeoutMs` when configured; otherwise defaults to
- * `DEFAULT_ORDERED_QUEUE_TIMEOUT_MS` (30s).
- */
+/** Queue wait timeout for ordered spillover and pinned sessions; defaults to 30s (#22421). */
 export function resolveOrderedComboQueueTimeoutMs(
   config: Record<string, unknown> | null | undefined
 ): number {
-  if (isRecord(config) && config.queueTimeoutMsExplicit === true) {
-    const explicit = normalizePositiveTimeoutMs(config.queueTimeoutMs);
-    if (explicit > 0) return explicit;
-  }
-  return DEFAULT_ORDERED_QUEUE_TIMEOUT_MS;
+  const explicit =
+    isRecord(config) && config.queueTimeoutMsExplicit === true
+      ? normalizePositiveTimeoutMs(config.queueTimeoutMs)
+      : 0;
+  return explicit > 0 ? explicit : DEFAULT_ORDERED_QUEUE_TIMEOUT_MS;
 }
 
 /**
@@ -426,13 +406,13 @@ export function resolveComboConfig(
     cleanProviderOverride.failoverBeforeRetry === true ||
     cleanGlobal.failoverBeforeRetry === true;
   const queueDepthExplicit =
-    isExplicitQueueDepth(cleanComboConfig.queueDepth) ||
-    isExplicitQueueDepth(cleanProviderOverride.queueDepth) ||
-    isExplicitQueueDepth(cleanGlobal.queueDepth);
+    isExplicitNumber(cleanComboConfig.queueDepth) ||
+    isExplicitNumber(cleanProviderOverride.queueDepth) ||
+    isExplicitNumber(cleanGlobal.queueDepth);
   const queueTimeoutMsExplicit =
-    isExplicitQueueTimeoutMs(cleanComboConfig.queueTimeoutMs) ||
-    isExplicitQueueTimeoutMs(cleanProviderOverride.queueTimeoutMs) ||
-    isExplicitQueueTimeoutMs(cleanGlobal.queueTimeoutMs);
+    isExplicitNumber(cleanComboConfig.queueTimeoutMs, true) ||
+    isExplicitNumber(cleanProviderOverride.queueTimeoutMs, true) ||
+    isExplicitNumber(cleanGlobal.queueTimeoutMs, true);
 
   return {
     ...merged,
@@ -485,7 +465,7 @@ export function resolveComboSetupConfig(combo: ComboConfigLike, settings: ComboS
     // distinction applies here (no `settings`, so only the combo's own config
     // can opt in).
     failoverBeforeRetryExplicit: comboConfig.failoverBeforeRetry === true,
-    queueDepthExplicit: isExplicitQueueDepth(comboConfig.queueDepth),
-    queueTimeoutMsExplicit: isExplicitQueueTimeoutMs(comboConfig.queueTimeoutMs),
+    queueDepthExplicit: isExplicitNumber(comboConfig.queueDepth),
+    queueTimeoutMsExplicit: isExplicitNumber(comboConfig.queueTimeoutMs, true),
   };
 }

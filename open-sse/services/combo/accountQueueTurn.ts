@@ -50,12 +50,10 @@ const registry = globalThis as typeof globalThis & {
 };
 const storage = (registry[storageKey] ??= new AsyncLocalStorage<AccountQueueTurn>());
 
-/** Read the active request-scoped concurrency turn, if any. */
 export function getActiveAccountQueueTurn(): AccountQueueTurn | undefined {
   return storage.getStore();
 }
 
-/** True when `turn` currently holds an unadopted permit for `(provider, connectionId)`. */
 export function accountQueueTurnMatchesConnection(
   turn: AccountQueueTurn | undefined,
   provider: string,
@@ -63,24 +61,22 @@ export function accountQueueTurnMatchesConnection(
   connectionProvider?: string | null
 ): boolean {
   if (!turn?.isHeld() || !connectionId) return false;
-  if (turn.key === buildAccountSemaphoreKey({ provider, accountKey: connectionId })) return true;
-  if (
-    connectionProvider &&
-    connectionProvider !== provider &&
-    turn.key ===
-      buildAccountSemaphoreKey({ provider: connectionProvider, accountKey: connectionId })
-  ) {
-    return true;
-  }
-  return false;
+  return (
+    turn.key === buildAccountSemaphoreKey({ provider, accountKey: connectionId }) ||
+    (Boolean(connectionProvider && connectionProvider !== provider) &&
+      turn.key ===
+        buildAccountSemaphoreKey({ provider: connectionProvider!, accountKey: connectionId }))
+  );
 }
 
 export function dispatchWithAccountQueueTurn<T>(
   turn: AccountQueueTurn | undefined,
   target: string,
-  dispatch: () => Promise<T>
+  dispatch: () => Promise<T>,
+  disposeAfter = false
 ): Promise<T> {
-  return turn?.target === target ? storage.run(turn, dispatch) : dispatch();
+  const run = turn?.target === target ? storage.run(turn, dispatch) : dispatch();
+  return disposeAfter && turn ? run.finally(() => turn.dispose()) : run;
 }
 
 /** Adopt the account's FIFO position while acquiring the remaining hierarchy, without holding a child behind a full parent. */

@@ -5,10 +5,7 @@ import {
   resolveOrderedComboQueueDepth,
   resolveOrderedComboQueueTimeoutMs,
 } from "../comboConfig.ts";
-import {
-  acquireTargetConcurrencyTurn,
-  resolveTargetConcurrencyCandidates,
-} from "./concurrencySpillover.ts";
+import { combineAbortSignals, resolveAndAcquireConcurrencyTurn } from "./concurrencySpillover.ts";
 /**
  * Set-try + speculative dispatch loop for handleComboChatInner.
  * Extracted from combo.ts dispatchWithCooldownRetry (#11804 finally lives here).
@@ -241,22 +238,14 @@ type SpilloverTurnAcquisition =
   | { kind: "proceed"; turn: AccountQueueTurn | undefined }
   | { kind: "skip"; result: ExecuteTargetResult };
 
-function buildTargetWaitSignal(
-  requestSignal: AbortSignal | null | undefined,
-  targetSignal: AbortSignal | undefined
-): AbortSignal | null {
-  if (requestSignal && targetSignal) return AbortSignal.any([requestSignal, targetSignal]);
-  return requestSignal ?? targetSignal ?? null;
-}
-
-function handleSpilloverSaturated(args: {
-  code: "SEMAPHORE_QUEUE_FULL" | "SEMAPHORE_TIMEOUT";
-  target: ResolvedComboTarget;
-  protectedPriorityTarget: boolean;
-  state: AttemptLoopState;
-  deps: AttemptLoopDeps;
-}): SpilloverTurnAcquisition {
-  const { code, target, protectedPriorityTarget, state, deps } = args;
+function handleSpilloverSaturated(
+  code: "SEMAPHORE_QUEUE_FULL" | "SEMAPHORE_TIMEOUT",
+  blocked: boolean,
+  target: ResolvedComboTarget,
+  protectedPriorityTarget: boolean,
+  state: AttemptLoopState,
+  deps: AttemptLoopDeps
+): SpilloverTurnAcquisition {
   deps.log.warn(
     "COMBO",
     `Concurrency ${code === "SEMAPHORE_TIMEOUT" ? "timeout" : "queue full"} for ${target.modelStr}, trying next target`
@@ -268,7 +257,7 @@ function handleSpilloverSaturated(args: {
     reason: "concurrency_cap",
   });
   state.fallbackCount++;
-  state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
+  if (!blocked) state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
   if (!protectedPriorityTarget) return { kind: "skip", result: null };
   return {
     kind: "skip",
@@ -289,66 +278,46 @@ function shouldBypassSpilloverTurn(
 ): boolean {
   if (state.accountQueueTurn?.target === target.executionKey) return true;
   if (getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) return true;
-  const usesAccountQueue =
+  return (
     Boolean(target.provider && target.provider !== "unknown" && hasAccountQueue(target.provider)) &&
-    state.saturatedPinnedModel !== target.modelStr;
-  return usesAccountQueue;
+    state.saturatedPinnedModel !== target.modelStr
+  );
 }
 
-/**
- * #22421: atomically acquire the target's per-connection concurrency slot before
- * entering executeTargetAttempt so burst traffic honors max_concurrent + combo
- * queueDepth/queueTimeoutMs and spills over immediately when full.
- */
-async function acquireSpilloverTurnForTarget(args: {
-  index: number;
-  target: ResolvedComboTarget;
-  protectedPriorityTarget: boolean;
-  ignoreCachedQuotaExhaustion: boolean;
-  state: AttemptLoopState;
-  deps: AttemptLoopDeps;
-  extra: DispatchWithCooldownRetryExtra;
-}): Promise<SpilloverTurnAcquisition> {
-  const {
-    index,
-    target,
-    protectedPriorityTarget,
-    ignoreCachedQuotaExhaustion,
-    state,
-    deps,
-    extra,
-  } = args;
-  if (shouldBypassSpilloverTurn(target, state, deps)) {
-    return { kind: "proceed", turn: undefined };
-  }
+/** #22421: atomically acquire the target's concurrency slot before dispatch or spill over. */
+async function acquireSpilloverTurnForTarget(
+  index: number,
+  target: ResolvedComboTarget,
+  protectedPriorityTarget: boolean,
+  ignoreCachedQuotaExhaustion: boolean,
+  state: AttemptLoopState,
+  deps: AttemptLoopDeps,
+  extra: DispatchWithCooldownRetryExtra
+): Promise<SpilloverTurnAcquisition> {
+  if (shouldBypassSpilloverTurn(target, state, deps)) return { kind: "proceed", turn: undefined };
 
-  const allowRateLimitedConnection =
-    Boolean(target.provider && target.provider !== "unknown") &&
-    state.transientRateLimitedProviders.has(target.provider);
-  const pool = await resolveTargetConcurrencyCandidates({
+  const acquired = await resolveAndAcquireConcurrencyTurn({
     provider: target.provider,
     connectionId: target.connectionId,
     allowedConnectionIds: target.allowedConnectionIds,
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
     model: parseModel(target.modelStr).model || target.modelStr,
-    allowRateLimitedConnection,
+    allowRateLimitedConnection:
+      Boolean(target.provider && target.provider !== "unknown") &&
+      state.transientRateLimitedProviders.has(target.provider),
     ignoreCachedQuotaExhaustion,
-  });
-  if (!pool.gated) return { kind: "proceed", turn: undefined };
-
-  const queueDepth =
-    state.saturatedPinnedModel === target.modelStr ? 0 : resolveOrderedComboQueueDepth(deps.config);
-  const deadline =
-    extra.comboStartTime +
-    (extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS);
-  const acquired = await acquireTargetConcurrencyTurn({
     targetExecutionKey: target.executionKey,
-    candidates: pool.candidates,
-    queueDepth,
+    queueDepth:
+      state.saturatedPinnedModel === target.modelStr
+        ? 0
+        : resolveOrderedComboQueueDepth(deps.config),
     queueTimeoutMs: resolveOrderedComboQueueTimeoutMs(deps.config),
-    deadline,
-    signal: buildTargetWaitSignal(deps.signal, state.abortControllers.get(index)?.signal),
+    deadline:
+      extra.comboStartTime +
+      (extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS),
+    signal: combineAbortSignals(deps.signal, state.abortControllers.get(index)?.signal),
   });
+  if (acquired.kind === "ungated") return { kind: "proceed", turn: undefined };
   if (acquired.kind === "aborted") {
     return {
       kind: "skip",
@@ -358,13 +327,14 @@ async function acquireSpilloverTurnForTarget(args: {
     };
   }
   if (acquired.kind === "saturated") {
-    return handleSpilloverSaturated({
-      code: acquired.code,
+    return handleSpilloverSaturated(
+      acquired.code,
+      acquired.blocked,
       target,
       protectedPriorityTarget,
       state,
-      deps,
-    });
+      deps
+    );
   }
   return { kind: "proceed", turn: acquired.turn };
 }
@@ -583,56 +553,51 @@ export async function dispatchWithCooldownRetry(opts: {
         if (recovery) state.cachedQuotaFallbackUsed = true;
 
         const target = state.orderedTargets[i];
-        const spillover = await acquireSpilloverTurnForTarget({
-          index: i,
+        const spillover = await acquireSpilloverTurnForTarget(
+          i,
           target,
-          protectedPriorityTarget: gate.protectedPriorityTarget,
-          ignoreCachedQuotaExhaustion: recovery,
+          gate.protectedPriorityTarget,
+          recovery,
           state,
           deps,
-          extra,
-        });
+          extra
+        );
         if (spillover.kind === "skip") return spillover.result;
 
-        const spilloverTurn = spillover.turn;
-        const activeTurn = spilloverTurn ?? state.accountQueueTurn;
-        try {
-          const attempted = await dispatchWithAccountQueueTurn(
-            activeTurn,
-            target.executionKey,
-            () =>
-              extra.executeAttempt({
-                index: i,
-                state,
-                deps: {
-                  ...deps,
-                  ...(recovery ? { maxRetries: 0 } : {}),
-                  retryCooldownWait: {
-                    attempt: extra.comboCooldownAttempt,
-                    budgetLeftMs: extra.comboCooldownBudgetLeftMs,
-                    deadline:
-                      extra.comboStartTime +
-                      (extra.comboTimeoutMs > 0
-                        ? extra.comboTimeoutMs
-                        : COMBO_LOOP_SAFETY_TIMEOUT_MS),
-                  },
+        const attempted = await dispatchWithAccountQueueTurn(
+          spillover.turn ?? state.accountQueueTurn,
+          target.executionKey,
+          () =>
+            extra.executeAttempt({
+              index: i,
+              state,
+              deps: {
+                ...deps,
+                ...(recovery ? { maxRetries: 0 } : {}),
+                retryCooldownWait: {
+                  attempt: extra.comboCooldownAttempt,
+                  budgetLeftMs: extra.comboCooldownBudgetLeftMs,
+                  deadline:
+                    extra.comboStartTime +
+                    (extra.comboTimeoutMs > 0
+                      ? extra.comboTimeoutMs
+                      : COMBO_LOOP_SAFETY_TIMEOUT_MS),
                 },
-                targetForAttempt: gate.targetForAttempt,
-                profile: gate.profile,
-                protectedPriorityTarget: gate.protectedPriorityTarget,
-              })
-          );
-          return wrapComboAttemptForResume(attempted, {
-            index: i,
-            state,
-            deps,
-            targetForAttempt: gate.targetForAttempt,
-            protectedPriorityTarget: gate.protectedPriorityTarget,
-            evaluateGates: extra.evaluateGates,
-          });
-        } finally {
-          spilloverTurn?.dispose();
-        }
+              },
+              targetForAttempt: gate.targetForAttempt,
+              profile: gate.profile,
+              protectedPriorityTarget: gate.protectedPriorityTarget,
+            }),
+          Boolean(spillover.turn)
+        );
+        return wrapComboAttemptForResume(attempted, {
+          index: i,
+          state,
+          deps,
+          targetForAttempt: gate.targetForAttempt,
+          protectedPriorityTarget: gate.protectedPriorityTarget,
+          evaluateGates: extra.evaluateGates,
+        });
       };
 
       for (

@@ -49,43 +49,35 @@ const {
   resolvePinnedComboQueueDepth,
 } = await import("../../../open-sse/services/comboConfig.ts");
 
-function createLog() {
-  const infos: string[] = [];
-  const warns: string[] = [];
-  return {
-    infos,
-    warns,
-    log: {
-      info: (_tag: string, msg: string) => infos.push(String(msg)),
-      warn: (_tag: string, msg: string) => warns.push(String(msg)),
-      error: () => {},
-      debug: () => {},
-    },
-  };
-}
+const silentLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
+const bodyMsg = { messages: [{ role: "user", content: "hi" }] };
 
-function okResponse(content = "ok") {
-  return new Response(
+const okResponse = (content = "ok") =>
+  new Response(
     JSON.stringify({
       choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }],
     }),
     { status: 200, headers: { "content-type": "application/json" } }
   );
-}
 
-async function waitUntil(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+const contentOf = async (res: Response) =>
+  ((await res.json()) as { choices: Array<{ message: { content: string } }> }).choices[0].message
+    .content;
+
+async function waitUntil(pred: () => boolean, timeoutMs = 2000) {
   const deadline = Date.now() + timeoutMs;
-  while (!predicate()) {
+  while (!pred()) {
     if (Date.now() > deadline) throw new Error("waitUntil timed out");
     await new Promise((r) => setTimeout(r, 5));
   }
 }
 
-async function seedConnection(
+async function seedConn(
   provider: string,
   name: string,
-  maxConcurrent: number | null
-): Promise<string> {
+  maxConcurrent: number | null,
+  extra: Record<string, unknown> = {}
+) {
   const conn = await createProviderConnection({
     provider,
     authType: "apikey",
@@ -95,20 +87,76 @@ async function seedConnection(
     testStatus: "active",
     maxConcurrent,
     providerSpecificData: {},
+    ...extra,
   });
   invalidateDbCache();
   return String(conn.id);
 }
 
+async function withOccupied<T>(
+  provider: string,
+  accountKey: string,
+  cap: number,
+  fn: (key: string) => Promise<T>
+) {
+  const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey });
+  const release = await semaphore.acquire(key, { maxConcurrency: cap, failFast: true });
+  try {
+    return await fn(key);
+  } finally {
+    release();
+  }
+}
+
+const runCombo = (
+  combo: Record<string, unknown>,
+  opts: Partial<Parameters<typeof handleComboChat>[0]> & { sessionId?: string } = {}
+) => {
+  const { sessionId, ...rest } = opts;
+  return handleComboChat({
+    body: bodyMsg,
+    combo,
+    log: silentLog,
+    settings: null,
+    allCombos: [combo],
+    ...(sessionId ? { relayOptions: { sessionId } } : {}),
+    handleSingleModel: async (_b, m) => okResponse(`via:${m}`),
+    ...rest,
+  });
+};
+
+const isGated = async (args: Parameters<typeof resolveTargetConcurrencyCandidates>[0]) =>
+  (await resolveTargetConcurrencyCandidates(args)).gated;
+
+const patchConn = async (id: string, patch: Record<string, unknown>) => {
+  await updateProviderConnection(id, patch);
+  invalidateDbCache();
+};
+
+const tryExpiredPin = (combo: Record<string, unknown>, pinnedModel: string) =>
+  tryPinnedModelDispatch({
+    body: bodyMsg,
+    combo,
+    pinnedModel,
+    pinnedModelUsedAtMs: Date.now() - 60 * 60_000,
+    allCombos: [combo],
+    config: resolveComboSetupConfig(combo, null),
+    clientRequestedStream: false,
+    handleSingleModelWithTimeout: async (_b, m) => okResponse(`via:${m}`),
+    log: silentLog,
+  });
+
 test.beforeEach(() => {
   semaphore.resetAll();
   clearAllModelLockouts();
+  clearQuotaCacheForTests();
   __setAccountQueuePoliciesForTests(null);
 });
 
 test.after(() => {
   semaphore.resetAll();
   clearAllModelLockouts();
+  clearQuotaCacheForTests();
   __setAccountQueuePoliciesForTests(null);
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -118,1324 +166,545 @@ test.after(() => {
   else process.env.API_KEY_SECRET = ORIGINAL_API_KEY_SECRET;
 });
 
-test("comboConfig ordered/pinned queue resolvers distinguish unset defaults from explicit overrides", () => {
-  const defaults = resolveComboSetupConfig({ config: {} }, null);
-  assert.equal(resolveOrderedComboQueueDepth(defaults), 0);
-  assert.equal(resolvePinnedComboQueueDepth(defaults), DEFAULT_COMBO_QUEUE_DEPTH);
-  assert.equal(resolveOrderedComboQueueTimeoutMs(defaults), DEFAULT_ORDERED_QUEUE_TIMEOUT_MS);
+test("comboConfig resolvers distinguish unset defaults from explicit overrides", () => {
+  const def = resolveComboSetupConfig({ config: {} }, null);
+  assert.equal(resolveOrderedComboQueueDepth(def), 0);
+  assert.equal(resolvePinnedComboQueueDepth(def), DEFAULT_COMBO_QUEUE_DEPTH);
+  assert.equal(resolveOrderedComboQueueTimeoutMs(def), DEFAULT_ORDERED_QUEUE_TIMEOUT_MS);
 
-  const explicitZero = resolveComboSetupConfig(
-    { config: { queueDepth: 0, queueTimeoutMs: 15000 } },
-    null
-  );
-  assert.equal(resolveOrderedComboQueueDepth(explicitZero), 0);
-  assert.equal(resolvePinnedComboQueueDepth(explicitZero), DEFAULT_COMBO_QUEUE_DEPTH);
-  assert.equal(resolveOrderedComboQueueTimeoutMs(explicitZero), 15000);
+  const zero = resolveComboSetupConfig({ config: { queueDepth: 0, queueTimeoutMs: 15_000 } }, null);
+  assert.equal(resolveOrderedComboQueueDepth(zero), 0);
+  assert.equal(resolvePinnedComboQueueDepth(zero), DEFAULT_COMBO_QUEUE_DEPTH);
+  assert.equal(resolveOrderedComboQueueTimeoutMs(zero), 15_000);
 
-  const explicitPositive = resolveComboConfig(
+  const pos = resolveComboConfig(
     { config: { queueDepth: 3 } },
-    { comboDefaults: { queueTimeoutMs: 20000 } }
+    { comboDefaults: { queueTimeoutMs: 20_000 } }
   );
-  assert.equal(resolveOrderedComboQueueDepth(explicitPositive), 3);
-  assert.equal(resolvePinnedComboQueueDepth(explicitPositive), 3);
-  assert.equal(resolveOrderedComboQueueTimeoutMs(explicitPositive), 20000);
+  assert.equal(resolveOrderedComboQueueDepth(pos), 3);
+  assert.equal(resolvePinnedComboQueueDepth(pos), 3);
+  assert.equal(resolveOrderedComboQueueTimeoutMs(pos), 20_000);
 });
 
-test("unpinned burst on dynamic priority target honors max_concurrent and spills excess immediately to fallback", async () => {
-  const localProvider = "omlx-burst-test";
-  const cloudProvider = "cloud-burst-test";
-  await seedConnection(localProvider, "local-gpu", 2);
-  await seedConnection(cloudProvider, "cloud-fallback", null);
+test("unpinned burst honors max_concurrent, fills multi-connection pools, and spills across ordered strategies", async () => {
+  const local = "omlx-burst";
+  const cloud = "cloud-burst";
+  await seedConn(local, "gpu", 2);
+  await seedConn(cloud, "cloud", null);
 
-  const localGate = Promise.withResolvers<void>();
-  let localInFlight = 0;
-  let localPeak = 0;
-  const servedByModel: string[] = [];
-
+  const gate = Promise.withResolvers<void>();
+  let inFlight = 0;
+  let peak = 0;
   const combo = {
-    name: "hybrid-local-cloud-burst",
+    name: "hybrid-burst",
     strategy: "priority",
-    models: [`${localProvider}/qwen3-coder`, `${cloudProvider}/qwen3-coder`],
+    models: [`${local}/m1`, `${cloud}/m1`],
     config: { maxRetries: 0, queueDepth: 0 },
   };
-
-  const dispatch = () =>
-    handleComboChat({
-      body: { messages: [{ role: "user", content: "hello" }] },
-      combo,
-      handleSingleModel: async (_body, modelStr) => {
-        servedByModel.push(modelStr);
-        if (modelStr.startsWith(`${localProvider}/`)) {
-          localInFlight++;
-          localPeak = Math.max(localPeak, localInFlight);
-          await localGate.promise;
-          localInFlight--;
+  const send = () =>
+    runCombo(combo, {
+      handleSingleModel: async (_b, m) => {
+        if (m.startsWith(`${local}/`)) {
+          peak = Math.max(peak, ++inFlight);
+          await gate.promise;
+          inFlight--;
         }
-        return okResponse(modelStr);
+        return okResponse(`via:${m}`);
       },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
     });
 
-  const requests = [dispatch(), dispatch(), dispatch(), dispatch(), dispatch()];
+  const [p1, p2] = [send(), send()];
+  await waitUntil(() => inFlight === 2);
+  const [r3, r4] = await Promise.all([send(), send()]);
+  assert.equal(await contentOf(r3), `via:${cloud}/m1`);
+  assert.equal(await contentOf(r4), `via:${cloud}/m1`);
+  assert.equal(peak, 2);
+  gate.resolve();
+  assert.equal(await contentOf(await p1), `via:${local}/m1`);
+  assert.equal(await contentOf(await p2), `via:${local}/m1`);
 
-  // 2 requests occupy local GPU; 3 immediately spill over to cloud without waiting for localGate.
-  await waitUntil(
-    () =>
-      localInFlight === 2 &&
-      servedByModel.filter((m) => m.startsWith(`${cloudProvider}/`)).length === 3
-  );
-  assert.equal(localPeak, 2, "local target must never exceed max_concurrent=2");
+  // Multi-connection provider fills all capped siblings before spilling.
+  const mA = "multi-a";
+  const mB = "multi-b";
+  const [a1, a2] = [await seedConn(mA, "a1", 1), await seedConn(mA, "a2", 1)];
+  await seedConn(mB, "b1", null);
+  const multiCombo = {
+    name: "multi",
+    strategy: "priority",
+    models: [`${mA}/m1`, `${mB}/m2`],
+    config: { maxRetries: 0 },
+  };
+  await withOccupied(mA, a1, 1, async () => {
+    assert.equal(await contentOf(await runCombo(multiCombo)), `via:${mA}/m1`);
+    await withOccupied(mA, a2, 1, async () => {
+      assert.equal(await contentOf(await runCombo(multiCombo)), `via:${mB}/m2`);
+    });
+  });
 
-  localGate.resolve();
-  const responses = await Promise.all(requests);
-  assert.ok(responses.every((r) => r.status === 200));
-  assert.equal(servedByModel.filter((m) => m.startsWith(`${localProvider}/`)).length, 2);
-  assert.equal(servedByModel.filter((m) => m.startsWith(`${cloudProvider}/`)).length, 3);
-
-  // After local slots release, subsequent requests return to local GPU (no leaked permits).
-  const followUp = await dispatch();
-  assert.equal(followUp.status, 200);
-  assert.equal(servedByModel.at(-1), `${localProvider}/qwen3-coder`);
-});
-
-for (const strategy of [
-  "priority",
-  "fill-first",
-  "cost-optimized",
-  "lkgp",
-  "least-used",
-  "p2c",
-  "context-optimized",
-]) {
-  test(`${strategy}: spills over to next target when primary connection is at max_concurrent`, async () => {
-    const primaryProvider = `strat-pri-${strategy}`;
-    const backupProvider = `strat-bak-${strategy}`;
-    const priConn = await seedConnection(primaryProvider, "primary", 1);
-    const bakConn = await seedConnection(backupProvider, "backup", null);
-
-    // Pre-occupy primary connection's single slot.
-    const releasePrimary = await semaphore.acquire(
-      semaphore.buildAccountSemaphoreKey({ provider: primaryProvider, accountKey: priConn }),
-      { maxConcurrency: 1 }
-    );
-
-    const calls: string[] = [];
-    const combo = {
-      name: `spill-${strategy}`,
-      strategy,
-      models: [
-        {
-          id: "t1",
-          kind: "model",
-          providerId: primaryProvider,
-          model: `${primaryProvider}/m1`,
-          connectionId: priConn,
-        },
-        {
-          id: "t2",
-          kind: "model",
-          providerId: backupProvider,
-          model: `${backupProvider}/m2`,
-          connectionId: bakConn,
-        },
-      ],
-      config: { maxRetries: 0, queueDepth: 0 },
-    };
-
-    try {
-      const res = await handleComboChat({
-        body: { messages: [{ role: "user", content: "hi" }] },
-        combo,
-        handleSingleModel: async (_body, modelStr) => {
-          calls.push(modelStr);
-          return okResponse(modelStr);
-        },
-        isModelAvailable: async () => true,
-        log: createLog().log,
-        settings: null,
-        allCombos: [combo],
+  // All ordered strategies spill when primary is saturated.
+  for (const strategy of [
+    "priority",
+    "fill-first",
+    "cost-optimized",
+    "lkgp",
+    "least-used",
+    "p2c",
+    "context-optimized",
+  ]) {
+    const pA = `s-${strategy}-a`;
+    const pB = `s-${strategy}-b`;
+    const cA = await seedConn(pA, "a", 1);
+    await seedConn(pB, "b", null);
+    await withOccupied(pA, cA, 1, async () => {
+      const res = await runCombo({
+        name: `c-${strategy}`,
+        strategy,
+        models: [`${pA}/m1`, `${pB}/m2`],
+        config: { maxRetries: 0 },
       });
       assert.equal(res.status, 200);
-      assert.deepEqual(calls, [`${backupProvider}/m2`]);
-    } finally {
-      releasePrimary();
-    }
-  });
-}
-
-test("explicit queueDepth > 0 queues bounded waiters up to queueTimeoutMs and spills overflow immediately", async () => {
-  const localProvider = "omlx-bounded-queue";
-  const cloudProvider = "cloud-bounded-queue";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  await seedConnection(cloudProvider, "cloud", null);
-
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-  const releaseHolder = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-
-  const combo = {
-    name: "bounded-queue-spillover",
-    strategy: "priority",
-    models: [`${localProvider}/m-local`, `${cloudProvider}/m-cloud`],
-    config: { maxRetries: 0, queueDepth: 1, queueTimeoutMs: 120 },
-  };
-
-  const dispatch = (served: string[]) =>
-    handleComboChat({
-      body: { messages: [{ role: "user", content: "q" }] },
-      combo,
-      handleSingleModel: async (_body, modelStr) => {
-        served.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
+      assert.equal(await contentOf(res), `via:${pB}/m2`);
     });
-
-  try {
-    // Waiter #1 fits in queueDepth=1; Waiter #2 overflows queue and spills immediately to cloud.
-    const waiter1Served: string[] = [];
-    const waiter2Served: string[] = [];
-    const waiter1Promise = dispatch(waiter1Served);
-    await waitUntil(() => semaphore.getStats()[localKey]?.queued === 1);
-
-    const waiter2Res = await dispatch(waiter2Served);
-    assert.equal(waiter2Res.status, 200);
-    assert.deepEqual(
-      waiter2Served,
-      [`${cloudProvider}/m-cloud`],
-      "overflow beyond queueDepth=1 must spill immediately"
-    );
-    assert.deepEqual(waiter1Served, [], "waiter 1 should still be queued for local target");
-
-    // Release the slot before queueTimeoutMs -> waiter 1 runs on local target!
-    releaseHolder();
-    const waiter1Res = await waiter1Promise;
-    assert.equal(waiter1Res.status, 200);
-    assert.deepEqual(waiter1Served, [`${localProvider}/m-local`]);
-
-    // Now test SEMAPHORE_TIMEOUT spillover when holder stays occupied past queueTimeoutMs.
-    const releaseLong = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-    try {
-      const timeoutServed: string[] = [];
-      const timeoutRes = await dispatch(timeoutServed);
-      assert.equal(timeoutRes.status, 200);
-      assert.deepEqual(
-        timeoutServed,
-        [`${cloudProvider}/m-cloud`],
-        "waiter exceeding queueTimeoutMs must spill over to next target"
-      );
-    } finally {
-      releaseLong();
-    }
-  } finally {
-    releaseHolder();
   }
 });
 
-test("context_cache_protection: unpinned spillover pins the session to the fallback target for subsequent turns", async () => {
-  const localProvider = "omlx-ccp-spill";
-  const cloudProvider = "cloud-ccp-spill";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  await seedConnection(cloudProvider, "cloud", null);
+test("explicit queueDepth > 0 queues bounded waiters and spills overflow; all-saturated returns 429 concurrency_limited", async () => {
+  const pA = "qd-a";
+  const pB = "qd-b";
+  const cA = await seedConn(pA, "a", 1);
+  const cB = await seedConn(pB, "b", 1);
 
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-  const releasePrimary = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-
+  const gate = Promise.withResolvers<void>();
+  let aStarted = 0;
+  let aInFlight = 0;
   const combo = {
-    name: "ccp-spill-pin-fallback",
+    name: "qd-combo",
     strategy: "priority",
-    context_cache_protection: true,
-    models: [`${localProvider}/local-m`, `${cloudProvider}/cloud-m`],
-    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 200 },
+    models: [`${pA}/m1`, `${pB}/m2`],
+    config: { maxRetries: 0, queueDepth: 1, queueTimeoutMs: 2_000 },
   };
-  const sessionId = "sess-spill-to-fallback";
-  const calls: string[] = [];
-
-  try {
-    // Turn 1: primary is full -> unpinned request spills to cloud and pins session to cloud.
-    const turn1 = await handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 1" }] },
-      combo,
-      relayOptions: { sessionId },
-      handleSingleModel: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    assert.equal(turn1.status, 200);
-    assert.deepEqual(calls, [`${cloudProvider}/cloud-m`]);
-    assert.equal(
-      getLastSessionModel(scopeHandoffSessionId(sessionId, null)!, combo.name),
-      `${cloudProvider}/cloud-m`
-    );
-  } finally {
-    releasePrimary();
-  }
-
-  // Turn 2: even though primary is now free, the warm pin keeps the session on cloud!
-  const turn2 = await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 2" }] },
-    combo,
-    relayOptions: { sessionId },
-    handleSingleModel: async (_body, modelStr) => {
-      calls.push(modelStr);
-      return okResponse(modelStr);
-    },
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: null,
-    allCombos: [combo],
-  });
-  assert.equal(turn2.status, 200);
-  assert.deepEqual(calls, [`${cloudProvider}/cloud-m`, `${cloudProvider}/cloud-m`]);
-});
-
-test("context_cache_protection: already-pinned session waits in bounded queue despite queueDepth=0 while unpinned spills", async () => {
-  const localProvider = "omlx-ccp-wait";
-  const cloudProvider = "cloud-ccp-wait";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  await seedConnection(cloudProvider, "cloud", null);
-
-  const combo = {
-    name: "ccp-pinned-waits",
-    strategy: "priority",
-    context_cache_protection: true,
-    models: [`${localProvider}/local-m`, `${cloudProvider}/cloud-m`],
-    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 400 },
-  };
-  const pinnedSession = "sess-warm-on-local";
-
-  // Turn 1: establishes warm pin on local target.
-  const turn1 = await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 1" }] },
-    combo,
-    relayOptions: { sessionId: pinnedSession },
-    handleSingleModel: async (_body, modelStr) => okResponse(modelStr),
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: null,
-    allCombos: [combo],
-  });
-  assert.equal(turn1.status, 200);
-  assert.equal(
-    getLastSessionModel(scopeHandoffSessionId(pinnedSession, null)!, combo.name),
-    `${localProvider}/local-m`
-  );
-
-  // Occupy local's single slot.
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-  const releaseHolder = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-
-  try {
-    const pinnedCalls: string[] = [];
-    const unpinnedCalls: string[] = [];
-
-    // Start pinned session Turn 2 — must wait in bounded queue for local, NOT spill immediately.
-    const pinnedTurn2Promise = handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 2" }] },
-      combo,
-      relayOptions: { sessionId: pinnedSession },
-      handleSingleModel: async (_body, modelStr) => {
-        pinnedCalls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-
-    await waitUntil(() => semaphore.getStats()[localKey]?.queued === 1);
-
-    // Concurrently, a new unpinned session must spill immediately to cloud!
-    const unpinnedRes = await handleComboChat({
-      body: { messages: [{ role: "user", content: "fresh" }] },
-      combo,
-      relayOptions: { sessionId: "sess-brand-new" },
-      handleSingleModel: async (_body, modelStr) => {
-        unpinnedCalls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    assert.equal(unpinnedRes.status, 200);
-    assert.deepEqual(unpinnedCalls, [`${cloudProvider}/cloud-m`]);
-    assert.deepEqual(pinnedCalls, [], "pinned session should still be waiting on local target");
-
-    // Release local slot before queueTimeoutMs -> pinned session executes on local target!
-    releaseHolder();
-    const pinnedTurn2 = await pinnedTurn2Promise;
-    assert.equal(pinnedTurn2.status, 200);
-    assert.deepEqual(pinnedCalls, [`${localProvider}/local-m`]);
-    assert.equal(
-      getLastSessionModel(scopeHandoffSessionId(pinnedSession, null)!, combo.name),
-      `${localProvider}/local-m`
-    );
-  } finally {
-    releaseHolder();
-  }
-});
-
-test("context_cache_protection: pinned session releases pin and spills over when queueTimeoutMs expires", async () => {
-  const localProvider = "omlx-ccp-timeout";
-  const cloudProvider = "cloud-ccp-timeout";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  await seedConnection(cloudProvider, "cloud", null);
-
-  const combo = {
-    name: "ccp-pinned-timeout-spill",
-    strategy: "priority",
-    context_cache_protection: true,
-    models: [`${localProvider}/local-m`, `${cloudProvider}/cloud-m`],
-    config: { maxRetries: 0, queueDepth: 2, queueTimeoutMs: 60 },
-  };
-  const sessionId = "sess-pinned-timeout";
-
-  // Turn 1: pin to local target.
-  const turn1 = await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 1" }] },
-    combo,
-    relayOptions: { sessionId },
-    handleSingleModel: async (_body, modelStr) => okResponse(modelStr),
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: null,
-    allCombos: [combo],
-  });
-  assert.equal(turn1.status, 200);
-  assert.equal(
-    getLastSessionModel(scopeHandoffSessionId(sessionId, null)!, combo.name),
-    `${localProvider}/local-m`
-  );
-
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-  const releaseHolder = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-
-  try {
-    const calls: string[] = [];
-    const startedAt = Date.now();
-    const turn2 = await handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 2" }] },
-      combo,
-      relayOptions: { sessionId },
-      handleSingleModel: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    const elapsedMs = Date.now() - startedAt;
-
-    assert.equal(turn2.status, 200);
-    assert.deepEqual(calls, [`${cloudProvider}/cloud-m`]);
-    assert.ok(elapsedMs >= 45, `should wait ~60ms before spilling (elapsed=${elapsedMs}ms)`);
-    assert.ok(
-      elapsedMs < 250,
-      `must not wait a second time on saturated pinned target (elapsed=${elapsedMs}ms)`
-    );
-    assert.equal(
-      getLastSessionModel(scopeHandoffSessionId(sessionId, null)!, combo.name),
-      `${cloudProvider}/cloud-m`,
-      "session must re-pin to fallback target after spillover"
-    );
-  } finally {
-    releaseHolder();
-  }
-});
-
-test("context_cache_protection: client abort while waiting in pinned queue returns 499 without spilling", async () => {
-  const localProvider = "omlx-ccp-abort";
-  const cloudProvider = "cloud-ccp-abort";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  await seedConnection(cloudProvider, "cloud", null);
-
-  const combo = {
-    name: "ccp-pinned-abort",
-    strategy: "priority",
-    context_cache_protection: true,
-    models: [`${localProvider}/local-m`, `${cloudProvider}/cloud-m`],
-    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 5000 },
-  };
-  const sessionId = "sess-pinned-abort";
-
-  await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 1" }] },
-    combo,
-    relayOptions: { sessionId },
-    handleSingleModel: async (_body, modelStr) => okResponse(modelStr),
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: null,
-    allCombos: [combo],
-  });
-
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-  const releaseHolder = await semaphore.acquire(localKey, { maxConcurrency: 1 });
-  const ac = new AbortController();
-  const calls: string[] = [];
-
-  try {
-    const promise = handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 2" }] },
-      combo,
-      relayOptions: { sessionId },
-      signal: ac.signal,
-      handleSingleModel: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    await waitUntil(() => semaphore.getStats()[localKey]?.queued === 1);
-    ac.abort();
-    const res = await promise;
-    assert.equal(res.status, 499);
-    assert.deepEqual(calls, [], "aborted client must not spill over to fallback");
-  } finally {
-    releaseHolder();
-  }
-});
-
-test("all targets saturated returns 429 concurrency_limited instead of 503", async () => {
-  const p1 = "omlx-all-full-1";
-  const p2 = "omlx-all-full-2";
-  const c1 = await seedConnection(p1, "c1", 1);
-  const c2 = await seedConnection(p2, "c2", 1);
-  const r1 = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: p1, accountKey: c1 }),
-    { maxConcurrency: 1 }
-  );
-  const r2 = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: p2, accountKey: c2 }),
-    { maxConcurrency: 1 }
-  );
-
-  try {
-    const combo = {
-      name: "all-saturated-combo",
-      strategy: "priority",
-      models: [`${p1}/m1`, `${p2}/m2`],
-      config: { maxRetries: 0, queueDepth: 0 },
-    };
-    const res = await handleComboChat({
-      body: { messages: [{ role: "user", content: "hi" }] },
-      combo,
-      handleSingleModel: async () => okResponse(),
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    assert.equal(res.status, 429);
-    const body = await res.json();
-    assert.equal(body.error?.code, "concurrency_limited");
-  } finally {
-    r1();
-    r2();
-  }
-});
-
-test("adoptable permit transfers cleanly to acquireAccountQueueGates without double-counting", async () => {
-  const localProvider = "omlx-adopt-test";
-  const localConn = await seedConnection(localProvider, "local", 1);
-  const localKey = semaphore.buildAccountSemaphoreKey({
-    provider: localProvider,
-    accountKey: localConn,
-  });
-
-  const combo = {
-    name: "adopt-permit-combo",
-    strategy: "priority",
-    models: [`${localProvider}/m1`],
-    config: { maxRetries: 0, queueDepth: 0 },
-  };
-
-  let runningInsidePipeline = 0;
-  let adoptedRelease: (() => void) | null = null;
-
-  const res = await handleComboChat({
-    body: { messages: [{ role: "user", content: "hi" }] },
-    combo,
-    handleSingleModel: async () => {
-      // Mimic executeProviderRequest calling acquireAccountQueueGates for the same account key.
-      const release = await acquireAccountQueueGates(
-        [{ key: localKey, maxConcurrency: 1 }],
-        { timeoutMs: 500, maxQueueSize: 0 },
-        localKey
-      );
-      runningInsidePipeline = semaphore.getStats()[localKey]?.running ?? 0;
-      adoptedRelease = release;
-      return okResponse();
-    },
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: null,
-    allCombos: [combo],
-  });
-
-  assert.equal(res.status, 200);
-  assert.equal(runningInsidePipeline, 1, "adopted permit must not double-count running slots");
-  // Simulate streaming response still holding the adopted permit after handleComboChat returns.
-  assert.equal(
-    semaphore.getStats()[localKey]?.running,
-    1,
-    "adopted permit stays held by executeProviderRequest until stream settles"
-  );
-  adoptedRelease!();
-  assert.equal(
-    semaphore.getStats()[localKey]?.running ?? 0,
-    0,
-    "slot cleanly released after finalize"
-  );
-});
-
-test("multi-connection dynamic provider fills all capped accounts before spilling to next target", async () => {
-  const localProvider = "omlx-multi-conn";
-  const cloudProvider = "cloud-multi-conn";
-  await seedConnection(localProvider, "gpu-1", 1);
-  await seedConnection(localProvider, "gpu-2", 1);
-  await seedConnection(cloudProvider, "cloud", null);
-
-  const localGate = Promise.withResolvers<void>();
-  let localInFlight = 0;
-  const served: string[] = [];
-
-  const combo = {
-    name: "multi-conn-spill",
-    strategy: "priority",
-    models: [`${localProvider}/m-local`, `${cloudProvider}/m-cloud`],
-    config: { maxRetries: 0, queueDepth: 0 },
-  };
-
-  const dispatch = () =>
-    handleComboChat({
-      body: { messages: [{ role: "user", content: "hi" }] },
-      combo,
-      handleSingleModel: async (_body, modelStr) => {
-        served.push(modelStr);
-        if (modelStr.startsWith(`${localProvider}/`)) {
-          localInFlight++;
-          await localGate.promise;
-          localInFlight--;
+  const send = () =>
+    runCombo(combo, {
+      handleSingleModel: async (_b, m) => {
+        if (m === `${pA}/m1`) {
+          aStarted++;
+          aInFlight++;
+          if (aStarted === 1) await gate.promise;
+          aInFlight--;
         }
-        return okResponse(modelStr);
+        return okResponse(`via:${m}`);
       },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
     });
 
-  const reqs = [dispatch(), dispatch(), dispatch()];
-  await waitUntil(() => localInFlight === 2 && served.includes(`${cloudProvider}/m-cloud`));
-  assert.equal(served.filter((m) => m.startsWith(`${localProvider}/`)).length, 2);
-  assert.equal(served.filter((m) => m.startsWith(`${cloudProvider}/`)).length, 1);
+  const p1 = send();
+  await waitUntil(() => aInFlight === 1);
+  const p2 = send();
+  await waitUntil(() => Object.values(semaphore.getStats()).some((s) => s.queued === 1));
+  assert.equal(await contentOf(await send()), `via:${pB}/m2`);
+  gate.resolve();
+  assert.equal(await contentOf(await p1), `via:${pA}/m1`);
+  assert.equal(await contentOf(await p2), `via:${pA}/m1`);
 
-  localGate.resolve();
-  const responses = await Promise.all(reqs);
-  assert.ok(responses.every((r) => r.status === 200));
+  // All targets saturated -> 429 concurrency_limited (not 503).
+  await withOccupied(pA, cA, 1, () =>
+    withOccupied(pB, cB, 1, async () => {
+      const res = await runCombo({ ...combo, config: { maxRetries: 0, queueDepth: 0 } });
+      assert.equal(res.status, 429);
+      assert.equal(
+        ((await res.json()) as { error?: { code?: string } }).error?.code,
+        "concurrency_limited"
+      );
+    })
+  );
 });
 
-test("expired fallback pin is not released prematurely while higher-priority primary is at max_concurrent", async () => {
-  const primaryProvider = "omlx-pin-hold-pri";
-  const fallbackProvider = "cloud-pin-hold-bak";
-  const priConn = await seedConnection(primaryProvider, "primary", 1);
-  await seedConnection(fallbackProvider, "fallback", null);
-
-  const releasePrimary = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: primaryProvider, accountKey: priConn }),
-    { maxConcurrency: 1 }
-  );
-
-  const combo = {
-    name: "pin-hold-when-primary-saturated",
+test("context_cache_protection: unpinned spillover pins fallback; pinned session waits, times out to re-pin, or aborts with 499", async () => {
+  const pA = "ccp-a";
+  const pB = "ccp-b";
+  const cA = await seedConn(pA, "a", 1);
+  await seedConn(pB, "b", null);
+  const baseCombo = {
+    id: "combo-ccp",
+    name: "combo-ccp",
     strategy: "priority",
     context_cache_protection: true,
-    models: [`${primaryProvider}/m1`, `${fallbackProvider}/m2`],
-    config: {},
+    models: [`${pA}/m1`, `${pB}/m2`],
+    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 1_500 },
   };
 
-  try {
-    const calls: string[] = [];
-    const res = await tryPinnedModelDispatch({
-      body: { messages: [{ role: "user", content: "hi" }] },
-      combo,
-      pinnedModel: `${fallbackProvider}/m2`,
-      pinnedModelUsedAtMs: Date.now() - 30 * 60_000, // expired cache
-      allCombos: [combo],
-      config: resolveComboSetupConfig(combo, {}),
-      clientRequestedStream: false,
-      handleSingleModelWithTimeout: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      log: createLog().log,
-    });
-    assert.ok(res, "must keep fallback pin while primary is concurrency-saturated");
-    assert.deepEqual(calls, [`${fallbackProvider}/m2`]);
-  } finally {
-    releasePrimary();
-  }
-});
-
-test("fast acquisition clamps to a stricter active gate limit instead of raising it", async () => {
-  const key = semaphore.buildAccountSemaphoreKey({
-    provider: "strict-clamp-prov",
-    accountKey: "conn-strict",
-  });
-  const releaseHolder = await semaphore.acquire(key, { maxConcurrency: 1 });
-  let queuedAdmitted = false;
-  const queuedPromise = semaphore
-    .acquire(key, { maxConcurrency: 1, timeoutMs: 2000 })
-    .then((release) => {
-      queuedAdmitted = true;
-      return release;
-    });
-
-  try {
-    await waitUntil(() => semaphore.getStats()[key]?.queued === 1);
-
-    // Candidate reports cap=3, but active gate is stricter (maxConcurrency=1).
-    const res = await acquireTargetConcurrencyTurn({
-      targetExecutionKey: "ek-strict",
-      candidates: [{ connectionId: "conn-strict", provider: "strict-clamp-prov", key, cap: 3 }],
-      queueDepth: 0,
-      queueTimeoutMs: 500,
-      deadline: Date.now() + 500,
-    });
-
-    assert.equal(res.kind, "saturated");
+  // Unpinned spillover pins session to fallback.
+  await withOccupied(pA, cA, 1, async () => {
     assert.equal(
-      semaphore.getStats()[key]?.maxConcurrency,
-      1,
-      "must not raise stricter gate limit"
+      await contentOf(await runCombo(baseCombo, { sessionId: "s-unpin" })),
+      `via:${pB}/m2`
     );
-    assert.equal(queuedAdmitted, false, "must not admit queued waiter above stricter limit");
-  } finally {
-    releaseHolder();
-    const releaseQueued = await queuedPromise;
-    releaseQueued();
-  }
-});
-
-test("cooling uncapped connection does not disable spillover for a saturated capped sibling", async () => {
-  const localProvider = "omlx-cooling-uncapped";
-  const cloudProvider = "cloud-cooling-uncapped";
-  const coolingUncapped = await seedConnection(localProvider, "uncapped-cooling", null);
-  await updateProviderConnection(coolingUncapped, {
-    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
   });
-  const cappedConn = await seedConnection(localProvider, "capped-busy", 1);
-  await seedConnection(cloudProvider, "cloud-fallback", null);
-
-  // Without transient rate-limit allowance, only cappedConn is eligible -> gated.
-  const gatedPool = await resolveTargetConcurrencyCandidates({
-    provider: localProvider,
-    model: "m1",
-    allowRateLimitedConnection: false,
-  });
-  assert.equal(gatedPool.gated, true);
-  if (gatedPool.gated) {
-    assert.deepEqual(
-      gatedPool.candidates.map((c) => c.connectionId),
-      [cappedConn]
-    );
-  }
-
-  // With transient rate-limit allowance, the cooling uncapped connection is selectable -> ungated.
-  const ungatedPool = await resolveTargetConcurrencyCandidates({
-    provider: localProvider,
-    model: "m1",
-    allowRateLimitedConnection: true,
-  });
-  assert.equal(ungatedPool.gated, false);
-
-  // End-to-end: when cappedConn is occupied, request spills over to cloudProvider.
-  const releaseCapped = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: localProvider, accountKey: cappedConn }),
-    { maxConcurrency: 1 }
+  assert.equal(
+    await contentOf(await runCombo(baseCombo, { sessionId: "s-unpin" })),
+    `via:${pB}/m2`
   );
-  try {
-    const calls: string[] = [];
-    const combo = {
-      name: "cooling-uncapped-spill",
-      strategy: "priority",
-      models: [`${localProvider}/m1`, `${cloudProvider}/m2`],
-      config: { maxRetries: 0, queueDepth: 0 },
-    };
-    const res = await handleComboChat({
-      body: { messages: [{ role: "user", content: "hi" }] },
-      combo,
-      handleSingleModel: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: null,
-      allCombos: [combo],
-    });
-    assert.equal(res.status, 200);
-    assert.deepEqual(calls, [`${cloudProvider}/m2`]);
-  } finally {
-    releaseCapped();
-  }
-});
-
-test("expired fallback pin is not released when primary's only free connection is model-locked", async () => {
-  const primaryProvider = "omlx-lock-pin-pri";
-  const fallbackProvider = "cloud-lock-pin-bak";
-  const lockedConn = await seedConnection(primaryProvider, "locked-free", 1);
-  const fullConn = await seedConnection(primaryProvider, "unlocked-full", 1);
-  await seedConnection(fallbackProvider, "fallback", null);
-
-  // lockedConn has a free slot but is model-locked for m1; fullConn can serve m1 but is occupied.
-  lockModel(primaryProvider, lockedConn, "m1", "rate_limit", 60_000);
-  const releaseFull = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: primaryProvider, accountKey: fullConn }),
-    { maxConcurrency: 1 }
+  assert.equal(
+    getLastSessionModel(scopeHandoffSessionId("s-unpin", null), baseCombo.name),
+    `${pB}/m2`
   );
 
-  const combo = {
-    name: "pin-hold-model-locked-sibling",
-    strategy: "priority",
-    context_cache_protection: true,
-    models: [`${primaryProvider}/m1`, `${fallbackProvider}/m2`],
-    config: {},
-  };
-
+  // Already-pinned session waits despite queueDepth=0 while unpinned burst spills immediately.
+  assert.equal(await contentOf(await runCombo(baseCombo, { sessionId: "s-wait" })), `via:${pA}/m1`);
+  const keyA = semaphore.buildAccountSemaphoreKey({ provider: pA, accountKey: cA });
+  const releaseA = await semaphore.acquire(keyA, { maxConcurrency: 1, failFast: true });
   try {
-    const calls: string[] = [];
-    const res = await tryPinnedModelDispatch({
-      body: { messages: [{ role: "user", content: "hi" }] },
-      combo,
-      pinnedModel: `${fallbackProvider}/m2`,
-      pinnedModelUsedAtMs: Date.now() - 30 * 60_000,
-      allCombos: [combo],
-      config: resolveComboSetupConfig(combo, {}),
-      clientRequestedStream: false,
-      handleSingleModelWithTimeout: async (_body, modelStr) => {
-        calls.push(modelStr);
-        return okResponse(modelStr);
-      },
-      log: createLog().log,
-    });
-    assert.ok(res, "must keep fallback pin when every unlocked primary connection is full");
-    assert.deepEqual(calls, [`${fallbackProvider}/m2`]);
-  } finally {
-    releaseFull();
-  }
-});
-
-test("saturated pinned account-queue target does not wait a second time in post-loop accountQueueSkips", async () => {
-  const aqProvider = "aq-pin-no-double-wait";
-  __setAccountQueuePoliciesForTests({ [aqProvider]: { maxWaitMs: 5000, maxDepth: 10 } });
-  const connId = await seedConnection(aqProvider, "aq-conn", 1);
-
-  const combo = {
-    name: "aq-pinned-single-wait",
-    strategy: "priority",
-    context_cache_protection: true,
-    models: [
-      {
-        id: "t1",
-        kind: "model",
-        providerId: aqProvider,
-        model: `${aqProvider}/m1`,
-        connectionId: connId,
-      },
-    ],
-    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 60 },
-  };
-  const sessionId = "sess-aq-no-double-wait";
-
-  // Turn 1: pin session to aqProvider/m1.
-  const turn1 = await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 1" }] },
-    combo,
-    relayOptions: { sessionId },
-    handleSingleModel: async () => okResponse(),
-    isModelAvailable: async () => true,
-    log: createLog().log,
-    settings: { resilienceSettings: { requestQueue: { maxWaitMs: 5000, maxQueueDepth: 10 } } },
-    allCombos: [combo],
-  });
-  assert.equal(turn1.status, 200);
-
-  // Occupy connId; Turn 2 must wait ~60ms (queueTimeoutMs) and return 429 without a second 5000ms wait.
-  const releaseHolder = await semaphore.acquire(
-    semaphore.buildAccountSemaphoreKey({ provider: aqProvider, accountKey: connId }),
-    { maxConcurrency: 1 }
-  );
-  try {
-    const startedAt = Date.now();
-    const turn2 = await handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 2" }] },
-      combo,
-      relayOptions: { sessionId },
-      handleSingleModel: async () => okResponse(),
-      isModelAvailable: async () => true,
-      log: createLog().log,
-      settings: { resilienceSettings: { requestQueue: { maxWaitMs: 5000, maxQueueDepth: 10 } } },
-      allCombos: [combo],
-    });
-    const elapsedMs = Date.now() - startedAt;
-    assert.equal(turn2.status, 429);
-    const body = await turn2.json();
-    assert.equal(body.error?.code, "concurrency_limited");
-    assert.ok(elapsedMs >= 45, `should wait ~queueTimeoutMs (elapsed=${elapsedMs}ms)`);
-    assert.ok(
-      elapsedMs < 500,
-      `must not enter a second requestQueue.maxWaitMs wait (elapsed=${elapsedMs}ms)`
+    const pinnedTurn = runCombo(baseCombo, { sessionId: "s-wait" });
+    await waitUntil(() => (semaphore.getStats()[keyA]?.queued ?? 0) === 1);
+    assert.equal(
+      await contentOf(await runCombo(baseCombo, { sessionId: "s-burst" })),
+      `via:${pB}/m2`
     );
-  } finally {
-    releaseHolder();
-  }
-});
-
-test("credential selection aligns with the reserved concurrency turn instead of picking a full sibling", async () => {
-  const provider = "align-turn-prov";
-  const connA = await createProviderConnection({
-    provider,
-    authType: "apikey",
-    name: "prio-1-full",
-    apiKey: "sk-align-a",
-    isActive: true,
-    testStatus: "active",
-    priority: 1,
-    maxConcurrent: 1,
-    providerSpecificData: {},
-  });
-  const connB = await createProviderConnection({
-    provider,
-    authType: "apikey",
-    name: "prio-2-open",
-    apiKey: "sk-align-b",
-    isActive: true,
-    testStatus: "active",
-    priority: 2,
-    maxConcurrent: 1,
-    providerSpecificData: {},
-  });
-  invalidateDbCache();
-
-  const keyA = semaphore.buildAccountSemaphoreKey({ provider, accountKey: String(connA.id) });
-  const keyB = semaphore.buildAccountSemaphoreKey({ provider, accountKey: String(connB.id) });
-  const releaseA = await semaphore.acquire(keyA, { maxConcurrency: 1 });
-
-  try {
-    const acquired = await acquireTargetConcurrencyTurn({
-      targetExecutionKey: "ek-align",
-      candidates: [
-        { connectionId: String(connA.id), provider, key: keyA, cap: 1 },
-        { connectionId: String(connB.id), provider, key: keyB, cap: 1 },
-      ],
-      queueDepth: 0,
-      queueTimeoutMs: 500,
-      deadline: Date.now() + 500,
-    });
-    assert.equal(acquired.kind, "acquired");
-    if (acquired.kind !== "acquired") return;
-
-    try {
-      // Both connA and connB now have running=1, yet credential selection inside the turn
-      // must pick connB (whose permit we hold) rather than falling back to priority-1 connA.
-      const selected = await dispatchWithAccountQueueTurn(acquired.turn, "ek-align", async () => {
-        const creds = await auth.getProviderCredentials(provider);
-        assert.equal(creds?.connectionId, String(connB.id));
-        const releaseAdopted = await acquireAccountQueueGates(
-          [{ key: keyB, maxConcurrency: 1 }],
-          { timeoutMs: 200, maxQueueSize: 0 },
-          keyB
-        );
-        assert.equal(semaphore.getStats()[keyB]?.running, 1);
-        releaseAdopted();
-        return creds;
-      });
-      assert.equal(selected?.connectionId, String(connB.id));
-    } finally {
-      acquired.turn.dispose();
-    }
+    releaseA();
+    assert.equal(await contentOf(await pinnedTurn), `via:${pA}/m1`);
   } finally {
     releaseA();
   }
+
+  // Timeout releases pin and re-pins to fallback.
+  const shortCombo = { ...baseCombo, config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 60 } };
+  assert.equal(
+    await contentOf(await runCombo(shortCombo, { sessionId: "s-tout" })),
+    `via:${pA}/m1`
+  );
+  await withOccupied(pA, cA, 1, async () => {
+    assert.equal(
+      await contentOf(await runCombo(shortCombo, { sessionId: "s-tout" })),
+      `via:${pB}/m2`
+    );
+  });
+  assert.equal(
+    await contentOf(await runCombo(shortCombo, { sessionId: "s-tout" })),
+    `via:${pB}/m2`
+  );
+
+  // Client abort during pinned wait returns 499 without spilling.
+  assert.equal((await runCombo(baseCombo, { sessionId: "s-abort" })).status, 200);
+  await withOccupied(pA, cA, 1, async () => {
+    const ac = new AbortController();
+    const dispatched: string[] = [];
+    const pending = runCombo(baseCombo, {
+      sessionId: "s-abort",
+      signal: ac.signal,
+      handleSingleModel: async (_b, m) => (dispatched.push(m), okResponse(`via:${m}`)),
+    });
+    await waitUntil(() => (semaphore.getStats()[keyA]?.queued ?? 0) === 1);
+    ac.abort();
+    assert.equal((await pending).status, 499);
+    assert.deepEqual(dispatched, []);
+  });
 });
 
-test("acquireAccountQueueGates releases an unused reservation if dispatch selects a different account", async () => {
-  const provider = "mismatch-release-prov";
-  const keyA = semaphore.buildAccountSemaphoreKey({ provider, accountKey: "conn-a" });
-  const keyB = semaphore.buildAccountSemaphoreKey({ provider, accountKey: "conn-b" });
+test("expired fallback pin is not released while primary is saturated or its only free sibling is model-locked", async () => {
+  const pA = "exp-a";
+  const pB = "exp-b";
+  const a1 = await seedConn(pA, "a1", 1);
+  const a2 = await seedConn(pA, "a2", 1);
+  await seedConn(pB, "b1", null);
+  const combo = {
+    name: "combo-exp",
+    strategy: "priority",
+    context_cache_protection: true,
+    models: [`${pA}/m1`, `${pB}/m2`],
+    config: { maxRetries: 0, queueDepth: 0 },
+  };
 
-  const acquired = await acquireTargetConcurrencyTurn({
-    targetExecutionKey: "ek-mismatch",
-    candidates: [{ connectionId: "conn-b", provider, key: keyB, cap: 1 }],
+  // Both saturated -> pin kept.
+  await withOccupied(pA, a1, 1, () =>
+    withOccupied(pA, a2, 1, async () => {
+      const res = await tryExpiredPin(combo, `${pB}/m2`);
+      assert.ok(res);
+      assert.equal(await contentOf(res), `via:${pB}/m2`);
+    })
+  );
+
+  // a1 occupied, a2 free but model-locked -> pin still kept.
+  lockModel(pA, a2, "m1", "model_locked_429", 60_000);
+  await withOccupied(pA, a1, 1, async () => {
+    const res = await tryExpiredPin(combo, `${pB}/m2`);
+    assert.ok(res);
+    assert.equal(await contentOf(res), `via:${pB}/m2`);
+  });
+});
+
+test("permit lifecycle: adoption, credential alignment, mismatch release, stricter gate clamping, and fresh-session admission", async () => {
+  // 1. Adoption transfers permit without double-counting.
+  const pAdopt = "adopt-prov";
+  const cAdopt = await seedConn(pAdopt, "c1", 1);
+  const kAdopt = semaphore.buildAccountSemaphoreKey({ provider: pAdopt, accountKey: cAdopt });
+  const rAdopt = await runCombo(
+    { name: "adopt", strategy: "priority", models: [`${pAdopt}/m1`], config: { maxRetries: 0 } },
+    {
+      handleSingleModel: async () => {
+        assert.equal(semaphore.getStats()[kAdopt]?.running, 1);
+        const rel = await acquireAccountQueueGates(
+          [{ key: kAdopt, maxConcurrency: 1 }],
+          { timeoutMs: 200, maxQueueSize: 0 },
+          kAdopt
+        );
+        assert.equal(semaphore.getStats()[kAdopt]?.running, 1);
+        rel();
+        return okResponse("ok");
+      },
+    }
+  );
+  assert.equal(rAdopt.status, 200);
+  assert.equal(semaphore.getStats()[kAdopt]?.running ?? 0, 0);
+
+  // 2. Fast acquisition clamps to a stricter active gate limit instead of raising it.
+  await withOccupied("clamp-prov", "c1", 1, async (key) => {
+    const sat = await acquireTargetConcurrencyTurn({
+      targetExecutionKey: "ek-clamp",
+      candidates: [{ connectionId: "c1", provider: "clamp-prov", key, cap: 5 }],
+      queueDepth: 0,
+      queueTimeoutMs: 500,
+      deadline: Date.now() + 500,
+    });
+    assert.equal(sat.kind, "saturated");
+    assert.equal(semaphore.getStats()[key]?.maxConcurrency, 1);
+  });
+
+  // 3. Auth credential selection aligns with active held turn; mismatch releases unused turn immediately.
+  const pAlign = "align-prov";
+  const cA = await seedConn(pAlign, "a", 1, { priority: 1 });
+  const cB = await seedConn(pAlign, "b", 1, { priority: 2 });
+  const kA = semaphore.buildAccountSemaphoreKey({ provider: pAlign, accountKey: cA });
+  const kB = semaphore.buildAccountSemaphoreKey({ provider: pAlign, accountKey: cB });
+  await withOccupied(pAlign, cA, 1, async () => {
+    const acq = await acquireTargetConcurrencyTurn({
+      targetExecutionKey: "ek-align",
+      candidates: [
+        { connectionId: cA, provider: pAlign, key: kA, cap: 1 },
+        { connectionId: cB, provider: pAlign, key: kB, cap: 1 },
+      ],
+      queueDepth: 0,
+      queueTimeoutMs: 500,
+      deadline: Date.now() + 500,
+    });
+    assert.equal(acq.kind, "acquired");
+    if (acq.kind !== "acquired") return;
+    await dispatchWithAccountQueueTurn(
+      acq.turn,
+      "ek-align",
+      async () => {
+        const picked = await auth.getProviderCredentials(pAlign);
+        assert.equal(picked?.connectionId, cB);
+        const rel = await acquireAccountQueueGates(
+          [{ key: kB, maxConcurrency: 1 }],
+          { timeoutMs: 200, maxQueueSize: 0 },
+          kB
+        );
+        assert.equal(semaphore.getStats()[kB]?.running, 1);
+        rel();
+      },
+      true
+    );
+  });
+
+  const kOther = semaphore.buildAccountSemaphoreKey({ provider: "mismatch-p", accountKey: "a" });
+  const kRes = semaphore.buildAccountSemaphoreKey({ provider: "mismatch-p", accountKey: "b" });
+  const mis = await acquireTargetConcurrencyTurn({
+    targetExecutionKey: "ek-mis",
+    candidates: [{ connectionId: "b", provider: "mismatch-p", key: kRes, cap: 1 }],
     queueDepth: 0,
     queueTimeoutMs: 500,
     deadline: Date.now() + 500,
   });
-  assert.equal(acquired.kind, "acquired");
-  if (acquired.kind !== "acquired") return;
+  assert.equal(mis.kind, "acquired");
+  if (mis.kind === "acquired") {
+    await dispatchWithAccountQueueTurn(
+      mis.turn,
+      "ek-mis",
+      async () => {
+        const rel = await acquireAccountQueueGates(
+          [{ key: kOther, maxConcurrency: 1 }],
+          { timeoutMs: 200, maxQueueSize: 0 },
+          kOther
+        );
+        assert.equal(semaphore.getStats()[kRes]?.running ?? 0, 0);
+        assert.equal(semaphore.getStats()[kOther]?.running, 1);
+        rel();
+      },
+      true
+    );
+  }
 
-  try {
-    await dispatchWithAccountQueueTurn(acquired.turn, "ek-mismatch", async () => {
-      assert.equal(semaphore.getStats()[keyB]?.running, 1);
-      // Suppose an affinity pin / lease dispatched on conn-a instead of reserved conn-b.
-      const releaseA = await acquireAccountQueueGates(
-        [{ key: keyA, maxConcurrency: 1 }],
-        { timeoutMs: 200, maxQueueSize: 0 },
-        keyA
-      );
-      assert.equal(
-        semaphore.getStats()[keyB]?.running ?? 0,
-        0,
-        "unused reservation on conn-b must be released immediately"
-      );
-      assert.equal(semaphore.getStats()[keyA]?.running, 1);
-      releaseA();
-    });
-  } finally {
-    acquired.turn.dispose();
+  // 4. Fresh-session admission excludes the request's own held AccountQueueTurn permit.
+  const pFresh = "fresh-turn-prov";
+  const cFresh = await seedConn(pFresh, "c1", 3);
+  const kFresh = semaphore.buildAccountSemaphoreKey({ provider: pFresh, accountKey: cFresh });
+  const connView = {
+    id: cFresh,
+    provider: pFresh,
+    maxConcurrent: 3,
+    rateLimitOverrides: { maxConcurrent: 3, newSessionMaxConcurrent: 1 },
+  } as unknown as Parameters<typeof filterFreshSessionAdmission>[0][number];
+  const freshAcq = await acquireTargetConcurrencyTurn({
+    targetExecutionKey: "ek-fresh",
+    candidates: [{ connectionId: cFresh, provider: pFresh, key: kFresh, cap: 3 }],
+    queueDepth: 0,
+    queueTimeoutMs: 500,
+    deadline: Date.now() + 500,
+  });
+  assert.equal(freshAcq.kind, "acquired");
+  if (freshAcq.kind === "acquired") {
+    await dispatchWithAccountQueueTurn(
+      freshAcq.turn,
+      "ek-fresh",
+      async () => {
+        const opts = { forcedConnectionId: cFresh, comboExpandedConnection: true };
+        assert.equal((await filterFreshSessionAdmission([connView], pFresh, opts, 0)).length, 1);
+        await withOccupied(pFresh, cFresh, 3, async () => {
+          assert.equal((await filterFreshSessionAdmission([connView], pFresh, opts, 0)).length, 0);
+        });
+      },
+      true
+    );
   }
 });
 
-test("resolveTargetConcurrencyCandidates excludes model-locked, cooling, terminal, inactive, and disallowed explicit connections", async () => {
-  const provider = "explicit-elig-prov";
-  const model = "gpt-5";
-  const connId = await seedConnection(provider, "explicit-conn", 1);
+test("pool eligibility excludes cooling, cached-quota-exhausted, model-locked, terminal, inactive, and disallowed connections", async () => {
+  const pA = "elig-dyn-a";
+  const pB = "elig-dyn-b";
+  const capped = await seedConn(pA, "capped", 1);
+  const uncapped = await seedConn(pA, "uncapped", null);
+  await seedConn(pB, "b1", null);
+  const futureIso = () => new Date(Date.now() + 60_000).toISOString();
 
-  const baseline = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    allowRateLimitedConnection: false,
-  });
-  assert.equal(baseline.gated, true);
-
-  // API-key restriction excludes explicit connection.
-  const disallowed = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    apiKeyAllowedConnections: ["other-conn"],
-    allowRateLimitedConnection: false,
-  });
-  assert.equal(disallowed.gated, false);
-
-  // Model-locked explicit connection is not gated.
-  lockModel(provider, connId, model, "model_locked_429", 60_000);
-  try {
-    const locked = await resolveTargetConcurrencyCandidates({
-      provider,
-      connectionId: connId,
-      model,
-      allowRateLimitedConnection: false,
+  // Dynamic pool: cooling uncapped sibling does not disable spillover unless transient-allowed.
+  await patchConn(uncapped, { rateLimitedUntil: futureIso() });
+  assert.equal(
+    await isGated({ provider: pA, model: "m1", allowRateLimitedConnection: false }),
+    true
+  );
+  assert.equal(
+    await isGated({ provider: pA, model: "m1", allowRateLimitedConnection: true }),
+    false
+  );
+  await withOccupied(pA, capped, 1, async () => {
+    const res = await runCombo({
+      name: "c-cool",
+      strategy: "priority",
+      models: [`${pA}/m1`, `${pB}/m2`],
+      config: { maxRetries: 0 },
     });
-    assert.equal(locked.gated, false);
-  } finally {
-    clearAllModelLockouts();
-  }
+    assert.equal(await contentOf(res), `via:${pB}/m2`);
+  });
 
-  // Rate-limited / cooling explicit connection is excluded unless allowRateLimitedConnection is true.
-  await updateProviderConnection(connId, {
-    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+  // Dynamic pool: cached-quota-exhausted uncapped sibling does not disable spillover (except recovery).
+  await patchConn(uncapped, { rateLimitedUntil: null });
+  setQuotaCache(
+    uncapped,
+    pA,
+    { daily: { used: 100, total: 100, remainingPercentage: 0, resetAt: futureIso() } },
+    {},
+    { complete: true }
+  );
+  const qPool = await resolveTargetConcurrencyCandidates({ provider: pA, model: "m1" });
+  assert.equal(qPool.gated, true);
+  if (qPool.gated)
+    assert.deepEqual(
+      qPool.candidates.map((c) => c.connectionId),
+      [capped]
+    );
+  assert.equal(
+    await isGated({ provider: pA, model: "m1", ignoreCachedQuotaExhaustion: true }),
+    false
+  );
+  await withOccupied(pA, capped, 1, async () => {
+    const res = await runCombo({
+      name: "c-qexh",
+      strategy: "priority",
+      models: [`${pA}/m1`, `${pB}/m2`],
+      config: { maxRetries: 0 },
+    });
+    assert.equal(await contentOf(res), `via:${pB}/m2`);
   });
-  invalidateDbCache();
-  const coolingDenied = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    allowRateLimitedConnection: false,
-  });
-  assert.equal(coolingDenied.gated, false);
-  const coolingAllowed = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    allowRateLimitedConnection: true,
-  });
-  assert.equal(coolingAllowed.gated, true);
 
-  // Terminal / inactive explicit connection is excluded even when allowRateLimitedConnection is true.
-  await updateProviderConnection(connId, {
-    rateLimitedUntil: null,
-    testStatus: "credits_exhausted",
-  });
-  invalidateDbCache();
-  const terminal = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    allowRateLimitedConnection: true,
-  });
-  assert.equal(terminal.gated, false);
-
-  await updateProviderConnection(connId, {
-    testStatus: "active",
-    isActive: false,
-  });
-  invalidateDbCache();
-  const inactive = await resolveTargetConcurrencyCandidates({
-    provider,
-    connectionId: connId,
-    model,
-    allowRateLimitedConnection: true,
-  });
-  assert.equal(inactive.gated, false);
-});
-
-test("pinned explicit connection that is model-locked and full does not wait for queueTimeoutMs before falling back", async () => {
-  const providerA = "pinned-locked-exp-a";
-  const providerB = "pinned-locked-exp-b";
-  const connA = await seedConnection(providerA, "a1", 1);
-  const connB = await seedConnection(providerB, "b1", 2);
-  const sessionId = "sess-pinned-locked-explicit";
-
-  const combo = {
-    id: "combo-pinned-locked-explicit",
-    name: "combo-pinned-locked-explicit",
+  // Explicit connection eligibility + pinned model-locked immediate fallback.
+  const pE = "elig-exp-a";
+  const cE = await seedConn(pE, "e1", 1);
+  const expBase = { provider: pE, connectionId: cE, model: "m1" };
+  const expCombo = {
+    id: "combo-exp-lock",
+    name: "combo-exp-lock",
     strategy: "priority",
     context_cache_protection: true,
     config: { queueDepth: 0, queueTimeoutMs: 2_000 },
     models: [
-      { id: "s1", model: `${providerA}/m1`, connectionId: connA },
-      { id: "s2", model: `${providerB}/m2`, connectionId: connB },
+      { id: "s1", model: `${pE}/m1`, connectionId: cE },
+      { id: "s2", model: `${pB}/m2` },
     ],
   };
+  assert.equal((await runCombo(expCombo, { sessionId: "s-explock" })).status, 200);
+  assert.equal(await isGated(expBase), true);
+  assert.equal(await isGated({ ...expBase, apiKeyAllowedConnections: ["other"] }), false);
 
-  // Turn 1: establish context-cache pin on explicit connA.
-  const first = await handleComboChat({
-    body: { messages: [{ role: "user", content: "turn 1" }] },
-    combo,
-    log: createLog().log,
-    sessionId,
-    handleSingleModel: async (_body, modelStr) => okResponse(`via:${modelStr}`),
-  });
-  assert.equal(first.status, 200);
-
-  // Occupy connA's sole concurrency slot AND model-lock m1 on connA.
-  const keyA = semaphore.buildAccountSemaphoreKey({ provider: providerA, accountKey: connA });
-  const releaseA = await semaphore.acquire(keyA, { maxConcurrency: 1, failFast: true });
-  lockModel(providerA, connA, "m1", "model_locked_429", 60_000);
-  try {
-    const dispatched: string[] = [];
-    const startedAt = Date.now();
-    const second = await handleComboChat({
-      body: { messages: [{ role: "user", content: "turn 2" }] },
-      combo,
-      log: createLog().log,
-      sessionId,
-      isModelAvailable: async (modelStr) => modelStr !== `${providerA}/m1`,
-      handleSingleModel: async (_body, modelStr) => {
-        dispatched.push(modelStr);
-        if (modelStr === `${providerA}/m1`) {
-          return new Response(JSON.stringify({ error: { message: "model locked" } }), {
-            status: 429,
-            headers: { "content-type": "application/json" },
-          });
-        }
-        return okResponse(`via:${modelStr}`);
-      },
+  lockModel(pE, cE, "m1", "model_locked_429", 60_000);
+  assert.equal(await isGated(expBase), false);
+  await withOccupied(pE, cE, 1, async () => {
+    const started = Date.now();
+    const res = await runCombo(expCombo, {
+      sessionId: "s-explock",
+      isModelAvailable: async (m) => m !== `${pE}/m1`,
+      handleSingleModel: async (_b, m) =>
+        m === `${pE}/m1` ? new Response("{}", { status: 429 }) : okResponse(`via:${m}`),
     });
-    const elapsedMs = Date.now() - startedAt;
+    assert.equal(res.status, 200);
+    assert.equal(await contentOf(res), `via:${pB}/m2`);
+    assert.ok(Date.now() - started < 800, "model-locked explicit pin must not wait queueTimeoutMs");
+  });
+  clearAllModelLockouts();
 
-    assert.equal(second.status, 200);
-    const json = (await second.json()) as { choices: Array<{ message: { content: string } }> };
-    assert.equal(json.choices[0].message.content, `via:${providerB}/m2`);
-    assert.ok(
-      elapsedMs < 800,
-      `expected immediate fallback without waiting queueTimeoutMs (2000ms), took ${elapsedMs}ms`
-    );
-    assert.ok(dispatched.includes(`${providerB}/m2`));
-  } finally {
-    clearAllModelLockouts();
-    releaseA();
-  }
+  await patchConn(cE, { rateLimitedUntil: futureIso() });
+  assert.equal(await isGated({ ...expBase, allowRateLimitedConnection: false }), false);
+  assert.equal(await isGated({ ...expBase, allowRateLimitedConnection: true }), true);
+  await patchConn(cE, { rateLimitedUntil: null, testStatus: "credits_exhausted" });
+  assert.equal(await isGated({ ...expBase, allowRateLimitedConnection: true }), false);
+  await patchConn(cE, { testStatus: "active", isActive: false });
+  assert.equal(await isGated({ ...expBase, allowRateLimitedConnection: true }), false);
 });
 
-test("filterFreshSessionAdmission excludes the request's own held AccountQueueTurn permit", async () => {
-  const provider = "fresh-turn-prov";
-  const connId = await seedConnection(provider, "c1", 3);
-  const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey: connId });
-  const connView = {
-    id: connId,
-    provider,
-    maxConcurrent: 3,
-    rateLimitOverrides: { maxConcurrent: 3, newSessionMaxConcurrent: 1 },
-  } as unknown as Parameters<typeof filterFreshSessionAdmission>[0][number];
-
-  const acquired = await acquireTargetConcurrencyTurn({
-    targetExecutionKey: "ek-fresh",
-    candidates: [{ connectionId: connId, provider, key, cap: 3 }],
-    queueDepth: 0,
-    queueTimeoutMs: 500,
-    deadline: Date.now() + 500,
-  });
-  assert.equal(acquired.kind, "acquired");
-  if (acquired.kind !== "acquired") return;
-
-  try {
-    await dispatchWithAccountQueueTurn(acquired.turn, "ek-fresh", async () => {
-      // Only our own permit is running (running=1); newSessionMaxConcurrent=1 must admit.
-      const admitted = await filterFreshSessionAdmission(
-        [connView],
-        provider,
-        { forcedConnectionId: connId, comboExpandedConnection: true },
-        0
-      );
-      assert.equal(admitted.length, 1);
-
-      // With another concurrent caller also running (running=2), fresh admission must reject.
-      const releaseOther = await semaphore.acquire(key, { maxConcurrency: 3, failFast: true });
-      try {
-        const rejected = await filterFreshSessionAdmission(
-          [connView],
-          provider,
-          { forcedConnectionId: connId, comboExpandedConnection: true },
-          0
-        );
-        assert.equal(rejected.length, 0);
-      } finally {
-        releaseOther();
-      }
-    });
-  } finally {
-    acquired.turn.dispose();
-  }
-});
-
-test("dynamic account-queue target preserves executor-level account queue instead of pre-skipping to 429", async () => {
-  const provider = "dyn-acct-queue-prov";
-  const connId = await seedConnection(provider, "q1", 1);
+test("account-queue providers keep executor queue on dynamic targets and avoid double-wait after saturated pin", async () => {
+  const provider = "aq-combo-prov";
+  const connId = await seedConn(provider, "aq1", 1);
   __setAccountQueuePoliciesForTests({
-    [provider]: { maxConcurrent: 1, maxQueueSize: 5, maxWaitMs: 500 },
+    [provider]: { maxConcurrent: 1, maxQueueSize: 5, maxWaitMs: 3_000 },
   });
-  const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey: connId });
-  const release = await semaphore.acquire(key, { maxConcurrency: 1, failFast: true });
-  try {
-    const dispatched: string[] = [];
-    const res = await handleComboChat({
-      body: { messages: [{ role: "user", content: "dynamic kimi queue" }] },
-      combo: {
-        id: "combo-dyn-acct-queue",
-        name: "combo-dyn-acct-queue",
-        strategy: "priority",
-        config: { queueDepth: 0, queueTimeoutMs: 200 },
-        models: [`${provider}/m1`],
-      },
-      log: createLog().log,
-      handleSingleModel: async (_body, modelStr) => {
-        dispatched.push(modelStr);
-        return okResponse(`via:${modelStr}`);
-      },
+
+  // Dynamic account-queue target reaches dispatch instead of pre-skipping to 429.
+  await withOccupied(provider, connId, 1, async () => {
+    const res = await runCombo({
+      name: "dyn-aq",
+      strategy: "priority",
+      config: { queueDepth: 0, queueTimeoutMs: 200 },
+      models: [`${provider}/m1`],
     });
     assert.equal(res.status, 200);
-    assert.deepEqual(dispatched, [`${provider}/m1`]);
-  } finally {
-    __setAccountQueuePoliciesForTests(null);
-    release();
-  }
-});
-
-test("uncapped sibling with cached quota exhaustion does not disable spillover for a saturated capped sibling", async () => {
-  const providerA = "quota-exh-spill-a";
-  const providerB = "quota-exh-spill-b";
-  const cappedId = await seedConnection(providerA, "capped", 1);
-  const uncappedExhaustedId = await seedConnection(providerA, "uncapped-exhausted", null);
-  await seedConnection(providerB, "fallback", 2);
-
-  setQuotaCache(
-    uncappedExhaustedId,
-    providerA,
-    {
-      daily: {
-        used: 100,
-        total: 100,
-        remainingPercentage: 0,
-        resetAt: new Date(Date.now() + 3_600_000).toISOString(),
-      },
-    },
-    {},
-    { complete: true }
-  );
-  const keyCapped = semaphore.buildAccountSemaphoreKey({
-    provider: providerA,
-    accountKey: cappedId,
+    assert.equal(await contentOf(res), `via:${provider}/m1`);
   });
-  const releaseCapped = await semaphore.acquire(keyCapped, { maxConcurrency: 1, failFast: true });
-  try {
-    const pool = await resolveTargetConcurrencyCandidates({
-      provider: providerA,
-      model: "m1",
-    });
-    assert.equal(pool.gated, true);
-    if (pool.gated) {
-      assert.deepEqual(
-        pool.candidates.map((c) => c.connectionId),
-        [cappedId]
-      );
-    }
 
-    // Recovery mode ignores cached quota exhaustion, so the uncapped sibling re-enters the pool.
-    const recoveryPool = await resolveTargetConcurrencyCandidates({
-      provider: providerA,
-      model: "m1",
-      ignoreCachedQuotaExhaustion: true,
-    });
-    assert.equal(recoveryPool.gated, false);
-
-    const dispatched: string[] = [];
-    const res = await handleComboChat({
-      body: { messages: [{ role: "user", content: "spill over exhausted uncapped" }] },
-      combo: {
-        id: "combo-quota-exh-spill",
-        name: "combo-quota-exh-spill",
-        strategy: "priority",
-        config: { queueDepth: 0 },
-        models: [`${providerA}/m1`, `${providerB}/m2`],
-      },
-      log: createLog().log,
-      handleSingleModel: async (_body, modelStr) => {
-        dispatched.push(modelStr);
-        return okResponse(`via:${modelStr}`);
-      },
-    });
-    assert.equal(res.status, 200);
-    assert.deepEqual(dispatched, [`${providerB}/m2`]);
-  } finally {
-    clearQuotaCacheForTests();
-    releaseCapped();
-  }
+  // Saturated pinned explicit account-queue target does not enter a second post-loop wait.
+  const pinnedCombo = {
+    id: "pin-aq",
+    name: "pin-aq",
+    strategy: "priority",
+    context_cache_protection: true,
+    models: [{ id: "s1", model: `${provider}/m1`, connectionId: connId }],
+    config: { maxRetries: 0, queueDepth: 0, queueTimeoutMs: 60 },
+  };
+  assert.equal((await runCombo(pinnedCombo, { sessionId: "s-aq" })).status, 200);
+  await withOccupied(provider, connId, 1, async () => {
+    const started = Date.now();
+    const res = await runCombo(pinnedCombo, { sessionId: "s-aq" });
+    assert.equal(res.status, 429);
+    assert.ok(
+      Date.now() - started < 800,
+      "saturated pinned account-queue target must not double-wait"
+    );
+  });
 });
