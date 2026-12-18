@@ -49,6 +49,7 @@ function assertNoStaleEntries(
 // prefixes documented in routeGuard.ts (SPAWN_CAPABLE_PREFIXES) and CLAUDE.md
 // Hard Rules #15/#17 for the dirs that physically exist under src/app/api/.
 export const SPAWN_CAPABLE_ROUTE_ROOTS: ReadonlyArray<string> = [
+  "src/app/api/rosebud", // Every action runs the official Rosebud CLI.
   "src/app/api/services",
   "src/app/api/mcp",
   "src/app/api/cli-tools/runtime",
@@ -241,6 +242,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "spawnSync(process.execPath, ['-e', require('better-sqlite3')]) native-driver probe when the DB opens; fixed argv.",
   "src/lib/db/healthCheckRunner.ts":
     "fork()s the in-repo src/lib/db/healthCheckWorker for the DB health check; fixed script.",
+  "src/lib/db/cleanup/backupPrune.ts":
+    "fork()s the in-repo src/lib/db/cleanup/vacuumSnapshotWorker for VACUUM INTO snapshot hashing; fixed script.",
   "src/shared/utils/machineId.ts":
     "execFileSync of fixed OS commands to read the machine id; no request input.",
   "open-sse/utils/kimiDevice.ts":
@@ -308,6 +311,13 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "src/shared/services/cliRuntime.ts": `${G09_BASELINE} (child_process)`,
   "src/shared/services/cliRuntimeNpmPrefix.ts": `${G09_BASELINE} (child_process)`,
   "src/shared/services/loginShellPath.ts": `${G09_BASELINE} (child_process)`,
+  // The Rosebud integration adds this sink. Review its call-site guards with the integration.
+  "open-sse/services/rosebud/cli.ts":
+    "#18577: provider-conditional Rosebud CLI spawn on routes that must stay remote-reachable for every " +
+    "other provider, so they cannot be path-classified. Gated at each call site on the trusted peer " +
+    "verdict and fail-closed: /v1/images/generations returns 403 before binding or discovery, the " +
+    "connection-test routes pass allowLocalSpawn from getRequestPeerLocality, and sync-models refuses " +
+    "remote peers. Fixed argv, no shell, executable taken from server configuration only.",
 };
 
 /** Recursively collect every `route.ts` under `dir` (returns [] if dir absent). */

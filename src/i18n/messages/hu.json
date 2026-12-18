@@ -3185,6 +3185,7 @@
     "videoDescription": "Videók készítése AnimateDiff és Stable Video Diffusion használatával ComfyUI-n vagy SD WebUI-n keresztül.",
     "musicDescription": "Zene komponálása Stable Audio Open vagy MusicGen használatával ComfyUI-n keresztül.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Beágyazás",
       "image": "Kép",
       "imageToText": "Képből szöveg",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Az eredmények egymás mellett jelennek meg a késleltetéssel, a költséggel és az URL-átfedéssel együtt"
   },
   "cliTools": {
+    "ompRoleDefault": "Alapértelmezett",
+    "ompRoleDefaultDesc": "Fő modell minden omp chathez és ügynöki körhöz",
+    "ompRoleSmol": "gyors (smol)",
+    "ompRoleSmolDesc": "Gyors munka: a sonic subagent, előjárás, készségleírások; visszaesés végrehajtása",
+    "ompRoleSlow": "Gondolkodás (lassú)",
+    "ompRoleSlowDesc": "Mély gondolkodási modell (omp --slow / --model lassú)",
+    "ompRolePlan": "építész (terv)",
+    "ompRolePlanDesc": "Tervezés és architektúra (omp --plan / terv mód)",
+    "ompRoleVision": "Látomás",
+    "ompRoleVisionDesc": "Leírja a csatolt képeket, ha az aktív modell csak szöveges",
+    "ompRoleTask": "Részfeladat (feladat)",
+    "ompRoleTaskDesc": "A feladateszköz által létrehozott általános célú segédanyagok",
+    "ompRoleAdvisor": "Tanácsadó",
+    "ompRoleAdvisorDesc": "Tanácsadó futtatókörnyezet, amely minden kört felülvizsgál és jegyzeteket ír be",
+    "ompRoleCommit": "Elkötelezett",
+    "ompRoleCommitDesc": "omp commit üzenetgenerálás (visszaesik a smol-ra)",
+    "ompRoleTiny": "Apró",
+    "ompRoleTinyDesc": "A munkamenetek címei és a háttérbesorolás (visszaesik a commit-ig, majd smol-ig)",
+    "ompRoleMemory": "Memória",
+    "ompRoleMemoryDesc": "Háttérmemória feladatok (omp memória szerepkör)",
+    "ompUnset": "Nincs beállítva (omp tartalék)",
+    "ompOnDisk": "lemezen",
+    "ompPending": "Függőben levő",
+    "ompVerified": "Lemezre igazolva",
+    "ompApply": "Jelentkezzen az Oh My Pi-re",
+    "ompConfirmApply": "Írja be {count} szerepváltozás(oka)t a {path}? Időbélyegzett biztonsági másolat készül.",
+    "ompSavedVerified": "Mentve {path}, és ellenőrizve a lemezen ({count} szerep(ek) megváltoztak). Az új omp munkamenetek az új modelleket használják.",
+    "ompSavedUnverified": "Mentve {path} mappába, de a visszaolvasás nem egyezik a — ellenőrzésével.",
+    "ompRolesWillUpdate": "{count} szerepkör(ek) frissülnek",
+    "ompNoModels": "Nincsenek aktív OmniRoute modellek. Először csatlakoztasson egy szolgáltatót.",
+    "ompNotInstalled": "Az Oh My Pi konfiguráció nem található a {path}.",
+    "ompSaveDescription": "Beírja az omniroute szolgáltatót a ~/-ba.omp/agent/models.yml és csak az OmniRoute tulajdonában lévő modelRoles értékek ~/-ben.omp/agent/config.yml (az időbélyegzett biztonsági mentések megmaradnak; a nem értelmezhető fájl soha nem kerül felülírásra). A más szolgáltatókra mutató szerepek érintetlenül maradnak. A projekt saját .omp/config.yml továbbra is felülírja ezeket a projekten belül.",
     "title": "CLI eszközök",
     "classifierCompatTitle": "Automatikus engedélyosztályozó kompatibilitás",
     "classifierCompatDescription": "Kerülje meg a Claude Code <code>--permission-mode auto</code> biztonsági osztályozóját egy szintetikus engedélyezési válasszal, hogy a tartalék útvonalak ne záródjanak be hiba esetén. Alapértelmezés szerint kikapcsolva.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Másolt",
     "ccOnboardingKeyPlaceholder": "'<az OmniRoute API kulcsod>'",
     "ccOnboardingWindowNote": "A Claude Code 200K kontextusablakot feltételez bármely olyan modellazonosító esetén, amelyet nem ismer fel. Ha a modellnek eltérő valós ablaka van, add hozzá a CLAUDE_CODE_AUTO_COMPACT_WINDOW-t közvetlenül alá, hogy az automatikus tömörítés ne lépjen működésbe túl korán.",
+    "ccOnboardingWindowLabel": "Automatikus ablaktömörítés (tokenek, opcionális)",
+    "ccOnboardingWindowInvalid": "Írjon be egy egész számot 0 fölé, vagy hagyja üresen a mezőt.",
     "failedSave": "Nem sikerült menteni",
     "profileSyncTitle": "CLI-profil automatikus szinkronizálása",
     "profileSyncDescription": "A szolgáltatói modellek szinkronizálása után automatikusan újragenerálja a CLI-eszközprofilokat az élő katalógusból. Alapértelmezés szerint kikapcsolva — csak a profilfájlok íródnak; az aktív/alapértelmezett konfiguráció soha nem változik.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "Az OpenCode API-kulcs-konfigurációt igényel.",
           "1": "Állítsa be az alap URL-t az OmniRoute végpontra."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Telepítse az Oh My Pi-t",
+            "desc": "Telepítés curl segítségével: curl -fsSL https://omp.sh/install | sh (vagy bun: bun install -g @oh-my-pi/pi-coding-agent segítségével)"
+          },
+          "2": {
+            "title": "API kulcs"
+          },
+          "3": {
+            "title": "Konfigurálja OmniRoute",
+            "desc": "Futtatás: omniroute setup-omp — beírja az omniroute szolgáltatót a ~/ fájlba.omp/agent/models.yml és modell szerepek ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Válassza a Model lehetőséget"
+          },
+          "5": {
+            "title": "Ellenőrizze a beállítást",
+            "desc": "Sorolja fel az Oh My Pi által felfedezett modelleket OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Fut"
+          }
+        },
+        "notes": {
+          "0": "Az Oh My Pi beolvassa ~/ egyedi OpenAI-kompatibilis szolgáltatóit.omp/agent/models.yml. OmniRoute hozzáadja magát szolgáltatóként az automatikus felfedezéssel. — modellek automatikusan megjelennek az omp /model menüjében.",
+          "1": "Konfigurációs útvonalak: ~/.omp/agent/models.yml (szolgáltatók) és ~/.omp/agent/config.yml (modell szerepek).",
+          "2": "Az omp /model picker egyenként tükrözi OmniRoute/v1/models-ét (kombinált és image/free-tier katalógusokat tartalmaz). Szűkítse `omp models find PATTERN` vel, vagy rögzítse a szerepköröket `omniroute setup-omp --role ROLE=MODEL_ID` vel."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} pont eltávolítva",
       "cleanupFailed": "A tisztítás sikertelen",
       "hostLabel": "Gazda",
-      "collectionLabel": "Gyűjtemény"
+      "collectionLabel": "Gyűjtemény",
+      "searchTestRequired": "Az engedélyezés előtt futtasson egy sikeres keresési tesztet. Érvényesíti a beágyazási modellt és a gyűjteménydimenziót.",
+      "collectionCompatible": "A gyűjtemény kompatibilis a <strong>{vectorSize}</strong>-dimension vektorokkal. A konfigurált modellnek ugyanazt a méretet kell előállítania.",
+      "collectionVectorName": "Vektor neve: {vectorName}.",
+      "collectionMissing": "A gyűjtemény még nem létezik. Az első íráskor létrejön az érvényesített modell használatával."
     },
     "rerank": {
       "enableLabel": "Rerank engedélyezése",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# modell már nem szerepel a szolgáltató listáján} other {# modell már nem szerepel a szolgáltató listáján}}",
     "noNewModelsToImport": "Nincs új modell az importáláshoz — minden modell már a nyilvántartásban vagy az egyéni modellek listájában van",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Nincs élő katalógusban",
+    "liveCatalogMissingHint": "A szolgáltató élő modelllistája már nem tartalmazza ezt a modellt, így a hozzá intézett kérések elutasításra kerülnek.",
     "discoveryDegradedStatus": "Modell felfedezése sikertelen {time}",
     "skippingExistingModels": "{count} meglévő modell kihagyása",
     "autoSync": "Automatikus szinkronizálás",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Regisztrálj és hozz létre egy API kulcsot az Ant Ling API konzolon (https://chat.ant-ling.com/open), majd illeszd be ide. Az OmniRoute a chat forgalmat a https://api.ant-ling.com/v1/chat/completions címre irányítja; a szolgáltató OpenAI-kompatibilis, és egy Anthropic-kompatibilis felületet is biztosít.",
       "api-airforce": "Szerezze be API-kulcsát a https://panel.api.airforce oldalról — OpenAI-kompatibilis végpont a https://api.airforce/v1 címen",
       "arcee-ai": "Szerezzen API-kulcsot az arcee.ai oldalon",
+      "ashna": "Hozzon létre egy API kulcsot https://app.ashna.ai ben (Account → API), majd illessze be ide. OmniRoute a csevegési forgalmat https://api.ashna.ai/v1/api/chat/completions; re irányítja, a gazdagép az antropikus üzeneteket és OpenAI válaszokat is beszéli, és az élő /models katalógust (~ 88 ids) az upstreamről fedezték fel.",
+      "gapgpt": "Vásároljon API kulcsot https://gapgpt.app (perzsa kirakat; a kulcsok percek alatt), majd illessze be ide. OmniRoute a csevegési forgalmat https://api.gapgpt.app/v1/chat/completions; irányítja a ~ 129-id élő katalógusát az upstreamről fedezték fel. Iráni hosztolt — relé Iránból használható, ahol a közvetlen OpenAI/Anthropic hozzáférés le van tiltva.",
+      "hooshyar": "Iráni üzemeltetésű OpenAI-kompatibilis átjáró. A kulcsokat a szolgáltatás üzemeltetője állítja ki (az írás idején nincs dokumentálva nyilvános önkiszolgáló regisztráció) OmniRoute és a kiadott tokenek lejárnak, ezért meg kell újítani, amikor a hívások visszaérkeznek https://wqai.morvism.ir/v1/chat/completions; 402-es számra.",
       "azure-ai": "A Foundry az OpenAI v1 felületet használja a telepítési nevekkel mint modellekkel. Az OmniRoute normalizálja a gyökér erőforrás-URL-eket a v1 chat és /models végpontokra.",
       "azure-openai": "Használja az Azure OpenAI API-kulcsát. Az alap URL-nek az erőforrás végpontjának kell lennie, például https://my-resource.openai.azure.com.",
       "bai": "Bearer API-kulcs a b.ai OpenAI-kompatibilis LLM-átjáróhoz (nem azonos a TheB.AI-val). Hozzon létre egy kulcsot a https://docs.b.ai oldalon, majd használja a https://api.b.ai/v1 címet OpenAI-kompatibilis alap URL-ként.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "A(z) {name} mezőnek érvényes JSON-t kell tartalmaznia.",
     "customJsonTemplateInvalidJson": "A kéréssablonnak érvényes JSON-nak kell lennie.",
     "customJsonConfigInvalid": "Érvénytelen egyéni JSON-konfiguráció: {detail}",
-    "customJsonFieldsModeUnavailable": "Ez a sablon nem küldi az alapértelmezett model és messages mezőket; szerkessze tovább teljes JSON-ként."
+    "customJsonFieldsModeUnavailable": "Ez a sablon nem küldi az alapértelmezett model és messages mezőket; szerkessze tovább teljes JSON-ként.",
+    "rosebudPanel": {
+      "title": "Rosebud előfizetés",
+      "description": "Minden fiókot egyszer engedélyezzen. A képek, hangok vagy videók létrehozása a fiók meglévő Rosebud-jóváírásait költi el.",
+      "connect": "Csatlakoztassa a Rosebud fiókot",
+      "approve": "Jóváhagyás a Rosebudon",
+      "checkAccount": "Ellenőrizze a jogosultságot és a jóváírásokat",
+      "reauthorize": "Engedélyezze újra",
+      "refreshModels": "Modellek frissítése",
+      "defaultAccountName": "Rosebud fiók",
+      "balanceUnavailable": "nem elérhető",
+      "accountStatus": "{status}: {account} — {balance} kredit",
+      "modelsDiscovered": "{count} modelleket fedeztek fel. Az árak Rosebud kreditben értendők.",
+      "requestFailed": "Ezt a kérést nem lehet teljesíteni. A Rosebud engedélyezés a OmniRoute szerveren fut, és helyi vagy LAN hozzáférést igényel."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "A tokent csak a telepítés során használjuk — soha nem tároljuk.",
     "denoRelayTokenRequired": "Deno Deploy token megadása kötelező",
     "denoRelayOrgDomainRequired": "Szervezeti tartomány megadása kötelező",
+    "denoRelaySuccess": "Deno relé üzembe helyezve",
     "denoRelayDeployFailed": "A Deno Deploy sikertelen",
     "denoRelayTokenHint": "Szervezeti token (ddo_ előtaggal) a console.deno.com → Organization → Settings → Organization Tokens menüpontból. Csak egyszer használatos a telepítéshez, és soha nem tároljuk.",
     "denoRelayOrgDomainHint": "A Deno Deploy szervezetének alapértelmezett tartománya (pl. acme.deno.net). A relay a következő címen lesz elérhető: https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "Kliens API",
         "PUBLIC": "Nyilvános"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Csak visszahurkolt útvonalak. Spawn gyermek folyamatok; a nem helyi forgalomnak való kitételük egy ismert CVE osztály (GHSA-fhh6-4qxv-rpqj). Egyes bejegyzések kihagyhatók a kezelési hatókörön keresztül (kill-switch kapuzott).",
+        "ALWAYS_PROTECTED": "Feltétel nélkül hitelesítés szükséges, még akkor is, ha requireLogin= false. A destruktív / visszafordíthatatlan műveletekre vonatkozik (leállás, adatbázis-beállítások).",
+        "MANAGEMENT": "Az /api/* rendszergazdai végpontok alapértelmezett szintje. Hitelesítés szükséges, kivéve, ha requireLogin= false. PATCHes biztonságot befolyásoló kulcsok érintéséhez currentPassword újrahitelesítés szükséges.",
+        "CLIENT_API": "Ügyfél-szempontú következtetés APIs. Bearer API kulcsok elfogadása; nem zárják le a műszerfali munkamenetek.",
+        "PUBLIC": "Hitelesítetlen útvonalak: egészségügyi szondák, közvagyon, onboarding bootstrap."
+      },
       "bypass": {
         "section": "Manage-scope megkerülés",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Alapértelmezett URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimenzió)",
     "semanticCacheDimensions": "Dimenziók: {count, number}",
+    "semanticCacheEmbeddingDimension": "Beágyazási dimenzió",
+    "semanticCacheEmbeddingDimensionHint": "A beágyazott modell által visszaadott vektorméret. Pontosan meg kell egyeznie; a csatlakozási teszt a valós méretet jelzi.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION felülbírálja: a futási idő {count, number} dimenziókat használ. A szerkesztéshez módosítsa a környezeti változót.",
+    "semanticCacheDimensionDetected": "A csatlakozási teszt által észlelt {count, number} méretek felhasználásával.",
+    "semanticCacheDimensionMismatch": "A végpont {detected, number} méreteket adott vissza, de {configured, number} konfigurálva van. A beállított érték megmaradt; állítsa {detected, number} re, hogy elkerülje az üres vektoregyezéseket.",
     "semanticCacheMaxTokens": "Tokenek maximális száma: {count, number}",
     "semanticCacheInputTypes": "Bemenet: {types}",
     "semanticCacheHideAdvanced": "Speciális végpont-felülírások elrejtése",
@@ -10855,6 +10956,8 @@
     "installing": "Telepítés…",
     "autoStart": "Automatikus indítás",
     "autoStartDescription": "A(z) {name} automatikus indítása az OmniRoute indulásakor",
+    "autoRestartAdopted": "Automatikus újraindítás elfogadott folyamat",
+    "autoRestartAdoptedDescription": "Ha a szolgáltatás már fut (az újonnan elindított helyett elfogadva), automatikusan le kell állítani, majd újraindítani a naplók rögzítése érdekében. Alapértelmezés szerint ki.",
     "apiKey": "API-kulcs",
     "apiKeyDescription": "Az OmniRoute által a(z) {name} szolgáltatással való hitelesítéshez használt kulcs",
     "keyRotated": "Kulcs lecserélve — a(z) {name} újraindult az új kulcs alkalmazásához",
@@ -12470,8 +12573,10 @@
     "privacyDataApiKeysDesc": "titkosítva és helyben tárolva az AI-szolgáltatókkal való hitelesítéshez",
     "privacyDataUsageLogsDesc": "kérések száma, tokenhasználat, modellnevek, időbélyegek és válaszidők",
     "privacyDataApplicationSettingsDesc": "témabeállítások, útválasztási stratégia és kombinált konfigurációk",
+    "privacyDataRadarStar": "<strong>Radar csillag feloldás</strong>, csak akkor, ha feloldottad: GitHub felhasználóneved, a bérlet és a GitHub jogosultság, így OmniRoute körülbelül 7 nappal a lejárat előtt megújíthatja a bérletet anélkül, hogy újra megkérdezné. Az igazolvány és az engedélyezés ugyanúgy titkosításra kerül, mint a szolgáltatói hitelesítő adatok.",
     "privacySection3Title": "3. Nincs telemetria",
     "privacySection3Text": "Az OmniRoute nem gyűjt telemetriai, elemzési vagy összeomlási jelentéseket. Semmilyen adatot nem küldünk nekünk vagy harmadik félnek. A használati minták, az API-hívások és a konfigurációk teljesen privátak maradnak.",
+    "privacyRadarStarSent": "<strong>Radar csillag feloldás (csak akkor, ha a feloldást választja).</strong> Radar kérhet egy GitHub csillagot a OmniRoute adattárban, mielőtt elküldi az élő hírfolyamot. Ha a feloldást választja, OmniRoute felkéri, hogy engedélyezze a github.com webhelyen; nem kér extra engedélyeket (nincs OAuth hatókör), így a jogosultság csak olvasási hozzáférést ad nyilvános információkhoz. OmniRoute egyszer elküldi ezt a felhatalmazást a radar.omniroute.online címre, hogy ellenőrizze a csillagot. Szerverünk ezzel kéri GitHub től a fiókját ID, a felhasználónevét és azt, hogy csillaggal jelölte-e meg a tárolót, majd eldobja: szoftverünk nem tárolja és nem naplózza. Ha csillaggal jelölte meg, szerverünk egy aláírt igazolványt ad vissza, amely tartalmazza GitHub ID -fiókját és a felhasználónevét, a tárat, valamint a kiadás és a lejárat időpontját. A bérlet 30 napig érvényes. Szerverünk nem őriz másolatot róla. Az Ön OmniRoute minden radar hírfolyam-kéréssel egy kérésfejlécben küldi el a belépést, és a szoftverünk nem rögzíti azt. Tárhelyszolgáltatónk, Vercel szabványos kérési naplókat (kérési mód, elérési út, lekérdezési paraméterek, állapotkód, idő, felhasználói ügynök és régió) tárol legfeljebb 1 napig; sem az engedély, sem a belépő nem része ezeknek a naplóknak. Vercel saját adatvédelmi szabályzatának megfelelően feldolgozhatja az Ön IP -címét is a szolgáltatás nyújtása és védelme érdekében. GitHub a felhatalmazást saját adatvédelmi nyilatkozata szerint dolgozza fel.",
     "privacySection4Title": "4. Harmadik fél AI-szolgáltatók",
     "privacySection4Text": "Amikor API-hívásokat kezdeményez az OmniRoute-on keresztül, kéréseit a rendszer az Ön által konfigurált AI-szolgáltatókhoz továbbítja (például: OpenAI, Anthropic, Google). Ezek a szolgáltatók saját adatvédelmi szabályzattal rendelkeznek, amelyek szabályozzák az Ön adatainak kezelését. Kérjük, tekintse át:",
     "privacyOpenAiPolicy": "OpenAI adatvédelmi szabályzat",
@@ -12484,6 +12589,7 @@
     "privacySection7Title": "7. Az Ön jogai",
     "privacySection7TextStart": "Mivel az összes adatot helyben tárolják, az Ön teljes ellenőrzése alatt áll. Adatait bármikor törölheti, ha eltávolítja a",
     "privacySection7TextEnd": "könyvtárat vagy az irányítópult adatbázis biztonsági mentési és visszaállítási funkcióit használja.",
+    "privacyRadarStarForget": "A Radar kikapcsolása vagy <code>omniroute radarcsillag --forget</code> futtatása törli a felhasználónevet, a belépést és a GitHub jogosultságot a gépről. A GitHub engedélyének visszavonásához távolítsa el azt GitHub beállításai között az Alkalmazások alatt.",
     "termsSection1Title": "1. Áttekintés",
     "termsSection1Text": "Az OmniRoute egy helyileg első AI API-proxy router, amely teljes egészében az Ön gépén működik. A kéréseket több mesterségesintelligencia-szolgáltatóhoz irányítja terheléselosztással, feladatátvétellel és a használat nyomon követésével.",
     "termsSection2Title": "2. Felhasználó kötelezettségei",
@@ -13293,6 +13399,10 @@
     "thinking": "Gondolkodás",
     "effort": "Erőfeszítés",
     "effortDefault": "Alapértelmezett",
+    "persistentMode": "Állandó üzemmód (24 óra)",
+    "persistentModeHint": "Kibővített autonóm érvelés 24 óráig; letiltja a rögzített erőfeszítést és növeli a használatot.",
+    "persistentModeStatus": "Kitartó: {status}",
+    "persistentModeCancel": "Feladat megszakítása",
     "seedPlaceholder": "Véletlenszerű (hagyja üresen)",
     "presetsLabel": "Előbeállítások",
     "loadPreset": "Előbeállítás betöltése",
@@ -15891,6 +16001,10 @@
         "label": "Antigravity fiókbérlet",
         "description": "Lefoglalja a kiválasztott Antigravity fiókot az azt kiválasztó kérés streaming életciklusának idejére, így egy egyidejű újrapróbálkozás vagy a hitelesítési adatok átadása nem választhat ki újra egy olyan fiókot, amely már egy folyamatban lévő streamhez van rendelve. A foglalás hatóköre a (connection, callable upstream model) párra korlátozódik, így egy fiók továbira is kiszolgálhat egyszerre két különböző modellt. Ha az adott modellhez már minden alkalmas fiók bérlés alatt áll, a kérés egy strukturált 503 POOL_BUSY választ ad vissza korlátos Retry-After értékkel ahelyett, hogy tovább terhelné a foglalt fiókot. Alapértelmezés szerint ki van kapcsolva: a fiókválasztás pontosan a korábbiak szerint működik, és nem történik foglalás."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravitációs családi kvóta-tanácsadó",
+        "description": "Korlátozza az automatikus Antigravity fiók kizárását a kért modell kvótájára. A családi munkamenet és a heti összesítés tájékoztató jellegűvé válik, és az upstream 429 válasz továbbra is lehűlést vált ki. Alapértelmezés szerint ki. Ha letiltja, a kimerült családi ablak kizárhatja a fiókot."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Elavult combo-lépések automatikus eltávolítása",
         "description": "Egy hiteles élő katalógussal végzett sikeres modellszinkronizálás után eltávolítja azokat a combo-lépéseket, amelyek olyan modellekhez vannak rögzítve, amelyeket a katalógus már nem tartalmaz, eltávolított lépésenként egy auditbejegyzést készítve. Sikertelen, degradált vagy csak ingyenes szinkronizálás esetén soha nem távolít el lépéseket, és soha nem ürít ki teljesen egy combót. Alapértelmezés szerint ki van kapcsolva: az elavult lépések csak megjelölésre kerülnek."
@@ -15963,6 +16077,10 @@
         "label": "Automatikus kombináció: kulcstalan transportszabályozás",
         "description": "Kizárja az auto/* jelöltkészletből azokat a kulcs nélküli (hitelesítés nélküli) szolgáltatókat, amelyek átvitele helyi böngészőt (browserBacked) vagy helyileg telepített CLI-t (isLocalCli) igényel, hogy egy lefagyott tag ne akaszthasson meg egy auto kérést a célonkénti időtúllépésig (#17036). Alapértelmezés szerint kikapcsolva: minden emulált eszközhívást használó, hitelesítés nélküli szolgáltató pontosan úgy marad a készletben, mint eddig. A közvetlen '<alias>'/'<model>' hívások mindkét esetben működnek."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Tartsa meg az upstream-visszaállítási zárolásokat a siker után",
+        "description": "Sikeres csevegési válasz esetén tartsa meg azokat a modellzárásokat, amelyek lehűtése ellenőrzött upstream visszaállítás (Retry-After, X-RateLimit-Reset vagy RetryInfo) volt a deklarált pillanatig, és hagyja, hogy a belső élő tesztszondák ne zárjanak ki, és ne jelöljék meg a kvótát egészségesnek. Alapértelmezés szerint kikapcsolva: minden siker törli a modellzárlatot, és a kvótát egészségesnek jelöli, mint korábban."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Válaszok: Sikertelen fordulatok, amelyek megszakítással végződnek Ok",
         "description": "A Responses adatfolyam lezárása a response.failed (502 upstream_aborted) szöveggel, amikor a felfelé irányuló kanyar megszakítási befejezési okkal végződik, például Gemini FINISH_REASON_UNSPECIFIED vagy OTHER, a válasz.completed részleges szöveggel (#22154) helyett. Az ügyfél újra megpróbálhatja ezeket a köröket. Alapértelmezés szerint kikapcsolva: az ilyen körök továbbra is befejezettnek számítanak, mint korábban."
@@ -15982,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminál indoklási összefoglaló helyreállítása",
         "description": "Adatfolyam érvelési összefoglalók, amelyek először a terminál response.completed pillanatképében jelennek meg egy OpenAI Responses adatfolyamról, és a Claude-formátumú ügyfelek olyan érvelést tartanak, amely akkor érkezik, amikor az eszközhívások nyitva vannak, amíg ezek az eszközblokkok bezáródnak. Alapértelmezés szerint ki: az érvelés csak a response.completed fájlban látható, és a Claude-kliensek gondolkodási deltákat kapnak érkezésükkor."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropikus fiókfejlécek nem streamelt üzeneteknél",
+        "description": "Továbbá továbbítsa az upstream anthropic-ratelimit-* és anthropic-organisation-id fejlécet a nem adatfolyamos /v1/messages válaszoknál, ugyanazon kulcsonkénti szabályzat szerint, mint a streamelésnél (továbbítás, automatikus vagy szalag). Alapértelmezés szerint kikapcsolva: a nem streaming válaszok nem tartalmaznak felfelé irányuló Anthropic fiókfejlécet, mint korábban."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-kulcs kvóta frissítése és Kimi küszöb öröklése",
+        "description": "Frissítse a háttérben a kvótát az olyan API-kulcsos kapcsolatoknál, amelyek szolgáltatója jelenti a kvótát, például a kimi-coding-apikey, ahelyett, hogy kidobná őket a kvóta-gyorsítótárból, és hagyja, hogy a kimi-coding-apikey örökölje a kimi-kódolás ablakonkénti kvóta küszöbértékeit (saját küszöbértékei nyernek). Alapértelmezés szerint ki: csak OAuth kapcsolatok frissülnek, és a kimi-coding-apikey csak a saját küszöbértékeit használja."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: belső következtetési újrafuttatás",
@@ -16018,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Képkatalógus Háttérfrissítés",
         "description": "Sorolja fel AI Horde képmodelleket az utolsó sikeres pillanatfelvételről, miközben a katalógus a háttérben frissül. AI Horde képmodellek az első frissítés sikeréig hiányoznak a listáról. Alapértelmezés szerint ki."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravitációs CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Az Antigravity CLI kimenő kérelmeket az opcionális Go HTTP/1.1 oldalkocsin keresztül irányítsa. Az oldalkocsinak indításkor rendelkezésre kell állnia. A szabványos lekérést akkor használják, ha az oldalkocsi nem elérhető, vagy az újrapróbálkozás biztonságos. Alapértelmezés szerint ki."
       }
-    }
+    },
+    "envOnlyHint": "Olvasás a telepítési környezetből. A műszerfal nem tudja megváltoztatni."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17381,9 @@
     "headersAfter": "Fejlécek után",
     "firstChunkAfter": "Első darab után",
     "servedBy": "Szolgáltatva általa",
-    "correlationId": "Korelációs azonosító"
+    "correlationId": "Korelációs azonosító",
+    "attemptNumber": "Kísérlet",
+    "attemptIssue": "{issue, select, served {szolgált} abandoned {elhagyatott} other {—}}"
   },
   "requestTimeline": {
     "title": "Kérelem Idővonal",

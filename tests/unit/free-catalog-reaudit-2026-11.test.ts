@@ -401,11 +401,13 @@ test("catalog counts after the re-audit", () => {
   // The annual anonymous limit removes OVHcloud's keyless offer from the catalog.
   // W15 adds one API-key offer for Nabh Cloud.
   // W23 adds the Merkium and Gonka Broker API-key offers.
-  assert.equal(c.providersWithFreeOffer.total, 78);
+  // #22966 adds kilocode as a tool-account offer and six live NVIDIA NIM models to the
+  // existing api-key nvidia offer.
+  assert.equal(c.providersWithFreeOffer.total, 79);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
     "api-key": 76,
     keyless: 1,
-    "tool-account": 1,
+    "tool-account": 2,
     "web-chat": 0,
   });
   // E1b added 35 access rows. E2 removes 65 on net, representing 48 unique model IDs.
@@ -429,8 +431,9 @@ test("catalog counts after the re-audit", () => {
   // AI Horde removes one access row and swaps one unique model ID for another.
   // W15 adds one row and restores gpt-oss-20b to the distinct count after OVHcloud retires it.
   // W23 adds ten rows: seven new Merkium model IDs and three Gonka Broker IDs already counted.
-  assert.equal(c.accessRows, 352);
-  assert.equal(c.freeModels, 304);
+  // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
+  assert.equal(c.accessRows, 370);
+  assert.equal(c.freeModels, 311);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -724,7 +727,8 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // W09 verifies its offers on December 6. The agy rows were reread against the Antigravity
   // model selector on December 5.
   // W23 verifies its offers on December 13.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-13");
+  // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-16");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

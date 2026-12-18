@@ -588,3 +588,137 @@ test("malformed or unsupported supplied masks cannot produce unmasked OpenAI edi
   }
   assert.equal(calls.length, 0);
 });
+
+const OPENROUTER_MODEL = "openrouter/google/gemini-3.1-flash-image-preview";
+
+function seedOpenRouterConnection() {
+  return createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    name: "openrouter-masked-edit",
+    apiKey: "openrouter-edits-fixture",
+    isActive: true,
+    testStatus: "active",
+  });
+}
+
+// OpenAI answers with `openAIStatus`; any other upstream (OpenRouter) returns an image.
+function mockMixedUpstream(t: TestContext, openAIStatus: number) {
+  const urls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL | string) => {
+    urls.push(String(url));
+    if (String(url) === ENDPOINT && openAIStatus !== 200) {
+      return Response.json(
+        { error: { message: "Temporarily unavailable" } },
+        { status: openAIStatus }
+      );
+    }
+    return Response.json(UPSTREAM_RESPONSE);
+  });
+  return urls;
+}
+
+test("a masked edit Combo with an OpenAI target never falls back to a target that drops the mask", async (t) => {
+  await seedConnection();
+  await seedOpenRouterConnection();
+  await createCombo({
+    name: "masked-mixed-edit",
+    strategy: "priority",
+    models: [MODEL, OPENROUTER_MODEL],
+  });
+  const urls = mockMixedUpstream(t, 503);
+
+  const response = await POST(
+    request(jsonBody({ model: "masked-mixed-edit", mask: dataUrl(MASK_PNG) }))
+  );
+  const result = await response.json();
+
+  assert.deepEqual(urls, [ENDPOINT], "only the OpenAI target, which sends the mask, is tried");
+  assert.equal(response.status, 503, JSON.stringify(result));
+  assert.equal(result.data, undefined, "no unmasked edit comes back");
+});
+
+test("a masked edit Combo with an OpenAI target still falls back between OpenAI targets", async (t) => {
+  const first = await seedConnection({
+    name: "First masked account",
+    apiKey: "first-mask-fixture",
+  });
+  const next = await seedConnection({ name: "Next masked account", apiKey: "next-mask-fixture" });
+  await seedOpenRouterConnection();
+  await createCombo({
+    name: "masked-openai-fallback",
+    strategy: "priority",
+    models: [
+      { model: MODEL, connectionId: first.id },
+      OPENROUTER_MODEL,
+      { model: `openai/${SUNBURST}`, connectionId: next.id },
+    ],
+  });
+  const calls = mockUpstream(t, 503);
+
+  await expectImage(jsonBody({ model: "masked-openai-fallback", mask: dataUrl(MASK_PNG) }));
+  assert.deepEqual(
+    calls.map(({ url, auth }) => [url, auth]),
+    [
+      [ENDPOINT, "Bearer first-mask-fixture"],
+      [ENDPOINT, "Bearer next-mask-fixture"],
+    ]
+  );
+  for (const { form } of calls) {
+    await expectFile(form.get("mask"), "mask\\.png", "image/png", MASK_PNG);
+  }
+});
+
+test("an edit Combo without an OpenAI target keeps ignoring the mask, as before #21031", async (t) => {
+  await seedOpenRouterConnection();
+  await createCombo({
+    name: "masked-openrouter-only",
+    strategy: "priority",
+    models: [OPENROUTER_MODEL],
+  });
+  const urls = mockMixedUpstream(t, 200);
+
+  await expectImage(jsonBody({ model: "masked-openrouter-only", mask: dataUrl(MASK_PNG) }));
+  assert.equal(urls.length, 1);
+  assert.notEqual(urls[0], ENDPOINT);
+});
+
+test("invalid native OpenAI edit options are rejected with 400 before the upstream call", async (t) => {
+  await seedConnection();
+  const calls = mockUpstream(t);
+  const invalid: Array<Record<string, unknown>> = [
+    { output_format: "bmp" },
+    { output_format: 7 },
+    { output_format: "gif", frame_count: 2.5 },
+    { output_format: "gif", frame_count: "four" },
+    { output_format: "gif", frame_duration_ms: 12.5 },
+  ];
+  for (const options of invalid) {
+    const response = await POST(request(jsonBody(options)));
+    const result = await response.json();
+    assert.equal(response.status, 400, JSON.stringify({ options, result }));
+    assert.match(result.error.message, /Invalid OpenAI image edit options/);
+  }
+
+  const form = new FormData();
+  form.set("model", MODEL);
+  form.set("prompt", "add a red hat");
+  form.set("image", new File([PNG], "image.png", { type: "image/png" }));
+  form.set("output_format", "gif");
+  form.set("frame_count", "3.5");
+  const multipart = await POST(request(form));
+  assert.equal(multipart.status, 400);
+
+  assert.equal(calls.length, 0, "no invalid option reaches OpenAI");
+});
+
+test("valid native OpenAI edit options still pass, and a blank output_format stays ignored", async (t) => {
+  await seedConnection();
+  const calls = mockUpstream(t);
+  await expectImage(jsonBody({ output_format: " WebP ", output_compression: 40 }));
+  await expectImage(jsonBody({ output_format: "", frame_count: null }));
+  assert.equal(calls[0].form.get("output_format"), "webp");
+  assert.equal(calls[0].form.get("output_compression"), "40");
+  assert.equal(calls[1].form.has("output_format"), false);
+  assert.equal(calls[1].form.has("frame_count"), false);
+});

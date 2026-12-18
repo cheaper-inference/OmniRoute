@@ -1,5 +1,6 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
@@ -74,7 +75,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
     if (Array.isArray(record.choices)) continue;
 
     const err = record.error;
-    if (err == null) continue;
+    if (err == null) {
+      // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
+      const frame = classifyChoicelessErrorFrame(record);
+      const text = frame && sanitizeErrorMessage(frame.message);
+      if (frame && text) return { message: text, status: frame.status };
+      continue;
+    }
 
     let message = "";
     if (typeof err === "string") {
