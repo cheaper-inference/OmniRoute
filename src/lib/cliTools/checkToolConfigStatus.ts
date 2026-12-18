@@ -1,6 +1,8 @@
 // DRY: shared between /api/cli-tools/status and /api/cli-tools/all-statuses (plan 14 F2)
 
 import fs from "fs/promises";
+import path from "path";
+import { parse as parseJsonc } from "jsonc-parser";
 import { getCliConfigHome, getCliPrimaryConfigPath } from "@/shared/services/cliRuntime";
 import { hasOmniRouteQwenCodeConfig } from "@/shared/services/qwenCodeConfig";
 import {
@@ -13,6 +15,7 @@ import {
   readPiModelsJson,
 } from "@/shared/services/piConfig";
 import { isOmniRouteCustomModel } from "@/shared/services/droidCustomModels";
+import { isOmniRouteClaudeBaseUrl } from "@/shared/services/claudeGatewayUrls";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 
 const { apiPort } = getRuntimePorts();
@@ -29,6 +32,49 @@ function pointsAtThisOmniRoute(url: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+/** The kilo settings route keeps the OmniRoute provider in kilo.jsonc, not in auth.json. */
+const kiloConfigPath = () => path.join(getCliConfigHome(), ".config", "kilo", "kilo.jsonc");
+
+/** The base URL of the omniroute provider in a kilo.jsonc (JSONC). */
+async function readKiloProviderBaseUrl(file: string): Promise<unknown> {
+  const text = await fs.readFile(file, "utf-8").catch(() => null);
+  const config = text
+    ? (parseJsonc(text, [], { allowTrailingComma: true }) as {
+        provider?: { omniroute?: { options?: { baseURL?: unknown } } };
+      } | null)
+    : null;
+  return config?.provider?.omniroute?.options?.baseURL;
+}
+
+/** The base URL of the router entry an older kilo settings route wrote to auth.json. */
+async function readLegacyKiloBaseUrl(file: string | null): Promise<unknown> {
+  try {
+    const auth = JSON.parse(await fs.readFile(file as string, "utf-8")) as Record<
+      string,
+      { baseUrl?: unknown; baseURL?: unknown } | undefined
+    >;
+    const entry = auth["openai-compatible"] || auth["omniroute"];
+    return entry?.baseUrl || entry?.baseURL;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Same rule as the kilo settings route: the omniroute provider in kilo.jsonc. An older
+ * version wrote the router entry, with its base URL, to auth.json, and that still counts.
+ */
+async function kiloConfigStatus(
+  configPathOverride?: string
+): Promise<"configured" | "not_configured"> {
+  const providerBaseUrl = await readKiloProviderBaseUrl(configPathOverride ?? kiloConfigPath());
+  if (pointsAtThisOmniRoute(providerBaseUrl)) return "configured";
+  const legacyBaseUrl = await readLegacyKiloBaseUrl(
+    configPathOverride ?? getCliPrimaryConfigPath("kilo")
+  );
+  return pointsAtThisOmniRoute(legacyBaseUrl) ? "configured" : "not_configured";
 }
 
 /** An OmniRoute-owned entry: "configured" when it points here, "other" when it points elsewhere. */
@@ -48,6 +94,8 @@ export async function checkToolConfigStatus(
   _configPathOverride?: string
 ): Promise<"configured" | "not_configured" | "not_installed" | "unknown" | "other"> {
   try {
+    if (toolId === "kilo") return await kiloConfigStatus(_configPathOverride);
+
     const configPath =
       _configPathOverride ??
       (toolId === "grok-build"
@@ -127,8 +175,11 @@ export async function checkToolConfigStatus(
     // Each tool stores OmniRoute config differently
     switch (toolId) {
       case "claude": {
+        // Same test as the claude-settings route and `omniroute config disconnect claude`:
+        // a remote, tunnel or cloud URL OmniRoute wrote counts too (#22815).
         const baseUrl = (config?.env as Record<string, unknown> | undefined)?.ANTHROPIC_BASE_URL;
-        return baseUrl ? entryStatus(baseUrl) : "not_configured";
+        if (!baseUrl) return "not_configured";
+        return isOmniRouteClaudeBaseUrl(baseUrl) ? "configured" : "other";
       }
       case "qwen":
         return hasOmniRouteQwenCodeConfig(config) ? "configured" : "not_configured";
@@ -151,14 +202,6 @@ export async function checkToolConfigStatus(
           pointsAtThisOmniRoute(config.openAiBaseUrl)
           ? "configured"
           : "not_configured";
-      case "kilo": {
-        // Same rule as the kilo settings route: the router entry in auth.json.
-        const auth = config as Record<string, { baseUrl?: unknown; baseURL?: unknown } | undefined>;
-        const entry = auth["openai-compatible"] || auth["omniroute"];
-        return pointsAtThisOmniRoute(entry?.baseUrl || entry?.baseURL)
-          ? "configured"
-          : "not_configured";
-      }
       default:
         return "unknown";
     }

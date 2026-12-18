@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (76 today: 74 with an API key, 1 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (79 today: 76 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -89,8 +89,8 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 Three figures come from the same catalog, audited on 2026-11-23:
 
 - **The real figure, ~135M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. Signup credits add nothing to it today.
-- **The big figure, ~11.8B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.3% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
-- **The live catalog, ~677M summed per live row**: the same row-by-row sum without the ended offers.
+- **The big figure, ~11.8B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.2% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
+- **The live catalog, ~680M summed per live row**: the same row-by-row sum without the ended offers.
 
 The row-by-row method (`row-sum-v1`) follows four rules:
 
@@ -204,7 +204,7 @@ purpose.
 ## Methodology & caveats
 
 - Numbers are **upper-bound estimates** from each provider's documented free-tier limits, last checked on **2026-11-23** for every row with a quota. Free tiers change constantly — re-verify before relying on a figure.
-- **What an entry actually vouches for.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Two facts are different, because they are curated by hand rather than inferred: 89 entries carry an independently documented hard stop (39 of them the xKiro rows, which all share one daily allowance), and 46 entries carry a prompt-training disclosure. `hardStopGuaranteed` is set only when the provider's own terms say that exceeding the free allowance refuses the request rather than silently starting to bill you, with the source in a comment next to the entry; it is never defaulted to `true`, and an entry nobody has verified stays unset. So a missing hard-stop flag means "not established", not "known to bill you". **STRICT mode** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
+- **What an entry actually vouches for.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Two facts are different, because they are curated by hand rather than inferred: 89 entries carry an independently documented hard stop (39 of them the xKiro rows, which all share one daily allowance), and 64 entries carry a prompt-training disclosure. `hardStopGuaranteed` is set only when the provider's own terms say that exceeding the free allowance refuses the request rather than silently starting to bill you, with the source in a comment next to the entry; it is never defaulted to `true`, and an entry nobody has verified stays unset. So a missing hard-stop flag means "not established", not "known to bill you". **STRICT mode** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
 - `estMonthlyFreeTokens` = recurring monthly tokens only. **One-time signup credits do not recur** and count as 0. Discontinued tiers are also 0.
 - Daily token cap → `monthly = daily × 30`. Only RPD documented → `RPD × ~800 output tokens × 30`. Only RPM/TPM (no daily cap) → **uncapped** (see below).
 - **Free access, but no published token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): these are rate/concurrency-limited. We classify them `recurring-uncapped` and **never sum them** — multiplying `RPM × 24/7 × 30d` would produce a fantasy ceiling (the inflation we reject). NVIDIA's API is trial-use only; see its ToS caveat below.
@@ -331,7 +331,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ---
 
-## Per-provider free-tier (catalog audited 2026-12-10)
+## Per-provider free-tier (catalog audited 2026-12-16)
 
 > Generated from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) by the derived refresh. To change a row, change the catalog; edits here are overwritten. Rows with a public monthly token total come first, highest total first. Then come uncapped offers by highest first-month credit, recurring offers without a public monthly total by provider ID, recurring-credit offers by provider ID, signup credits by highest first-month credit, and keyless offers by provider ID. Equal amounts are ordered by provider ID, with missing credits last. `uncapped*` means recurring free access without a published token cap and contributes no monthly tokens to the public total. `not counted` means a recurring offer has no positive public monthly quota in the catalog. `not counted` followed by (`avoid`) marks recurring quotas excluded by their ToS verdict. `behind a … check` means every free record for the provider is gated, with the first applicable gate shown. `—` means the catalog has no public token amount for that cell. Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier).
 
@@ -378,10 +378,12 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `iflytek`        | uncapped      | uncapped\*                       | —                  | avoid     | 1      |
 | `infron`         | uncapped      | uncapped\*                       | —                  | caution   | 1      |
 | `kilo-gateway`   | uncapped      | uncapped\*                       | —                  | caution   | 4      |
+| `kilocode`       | uncapped      | uncapped\*                       | —                  | caution   | 12     |
 | `llm-kiwi`       | uncapped      | uncapped\*                       | —                  | caution   | 1      |
+| `merkium`        | uncapped      | uncapped\*                       | —                  | ok        | 7      |
 | `mixlayer`       | uncapped      | uncapped\*                       | —                  | ok        | 1      |
 | `nlpcloud`       | uncapped      | uncapped\*                       | —                  | avoid     | 1      |
-| `nvidia`         | uncapped      | uncapped\*                       | —                  | caution   | 1      |
+| `nvidia`         | uncapped      | uncapped\*                       | —                  | caution   | 7      |
 | `opper`          | uncapped      | uncapped\*                       | —                  | ok        | 4      |
 | `sealion`        | uncapped      | uncapped\*                       | —                  | ok        | 5      |
 | `siliconflow-cn` | uncapped      | behind a KYC check               | —                  | caution   | 2      |
@@ -392,6 +394,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `zro`            | uncapped      | uncapped\*                       | —                  | ok        | 1      |
 | `aion`           | recurring     | behind a card check              | —                  | ok        | 6      |
 | `gigachat`       | recurring     | behind a phone check             | —                  | caution   | 2      |
+| `gonka-broker`   | recurring     | behind a phone check             | —                  | ok        | 3      |
 | `kiro`           | recurring     | not counted (`avoid`)            | —                  | avoid     | 7      |
 | `logfare`        | recurring     | behind a Discord check           | —                  | caution   | 4      |
 | `modelscope`     | recurring     | behind a regional identity check | —                  | caution   | 2      |
@@ -475,7 +478,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 - **`muse-spark-web`** — The shipped freeNote ("Free with login — Meta AI platform with Llama models") is broadly accurate regarding login requirement and Llama model access. No tightening of the free tier was detected; it r…
 - **`nlpcloud`** — The shipped freeNote says "Trial credits for new accounts," which implies a one-time trial. In reality, NLP Cloud's free tier is a recurring monthly free plan (10,000 requests/month), not trial credi…
 - **`nomic`** — Our shipped freeNote says "Free Nomic Embed API" with no qualification, implying ongoing free access. Reality is a one-time 1M-token trial credit only — after that token budget is consumed, paid subs…
-- **`nous-research`** — Rechecked 2026-10-15: the [Nous Portal Free plan](https://portal.nousresearch.com/) offers free models with $0 monthly credits, but does not establish free access for Hermes-4-405B or Hermes-4-70B. Both unverified entries are excluded from the shipped free catalog. This does not establish that Nous has no free models.
+- **`nous-research`** — Rechecked 2026-10-15: the [Nous Portal Free plan](https://portal.nousresearch.com/) offers free models with $0 monthly credits, but does not establish free access for Hermes-4-405B or Hermes-4-70B. Both unverified entries are excluded from the shipped free catalog. This does not establish that Nous has no free models. Since #19562 the free-only import reads Nous's live model list the same way as SiliconFlow's (#17028): a model whose live id ends in `:free` is imported as free, and an explicit paid flag or a positive price in the same entry vetoes it. Hermes-4 is free only if Nous's own model list marks it so.
 - **`nvidia`** — The two active free-catalog endpoints (Gemma 4 31B and Nemotron 3.5 Super VL) are classified as `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) grants Developer Program members free API access for prototyping, and their model pages advertise free endpoints. An account and API key are required. The [catalog rate-limit notice](https://build.nvidia.com/search) publishes up to 40 RPM and 10,000 requests/day, subject to model and traffic throttling; it publishes no numeric token allowance. Zero token/credit amounts mean unquantified access, not unlimited throughput or a billing guarantee. Trial-use restrictions remain (`tos: caution`); the trial terms may permit credits. The retired `openai/gpt-oss-120b` legacy row is handled separately in [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) and is excluded from the two active models above.
 - **`ollama-cloud`** — Re-audited 2026-11-09 (#19334): Ollama ended its free tier and transitioned all cloud models to pay-as-you-go per token (https://ollama.com/pricing). Removed from the free-tier catalog.
 - **`openrouter`** — RPD tightened from 200 to 50 for zero-credit accounts (RPM unchanged at 20). The catalog note was accurate on RPM but overstated the RPD by 4x for the no-credits baseline tier. **Runtime tracking (#6842)**: this is no longer just a static note — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` for per-key credit cap/remaining/reset and daily/weekly/monthly USD spend, and `open-sse/services/openrouterFreeWindow.ts` locally tracks the `:free`-model 50-or-1000-per-day + 20 RPM windows described above (corrected from `X-RateLimit-*` response headers on 429s), surfaced in Dashboard → Provider Quota.

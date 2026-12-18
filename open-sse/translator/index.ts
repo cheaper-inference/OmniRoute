@@ -11,6 +11,10 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { raiseResponsesOutputFloor } from "../utils/responsesOutputFloor.ts";
+import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
+import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
+import { normalizeToolSchemaTypes } from "./helpers/toolSchemaTypeNormalizer.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -31,7 +35,11 @@ import { getRequestTranslator, getResponseTranslator } from "./registry.ts";
 import { bootstrapTranslatorRegistry } from "./bootstrap.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 import { extractResponsesWebSearchEvidence } from "./response/openai-responses/pureHelpers.ts";
-import { hasThinkingConfig, normalizeThinkingConfig } from "../services/provider.ts";
+import {
+  hasThinkingConfig,
+  normalizeThinkingConfig,
+  shouldPreserveClaudeThinkingSignatures,
+} from "../services/provider.ts";
 import { applyThinkingBudget } from "../services/thinkingBudget.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { getModelPreserveVideoUrl } from "@/lib/db/models/modelPreserveVideoUrl";
@@ -108,6 +116,11 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
+  if (Array.isArray(normalized.tools)) {
+    normalized.tools = normalizeToolSchemaTypes({ tools: normalized.tools }).tools;
+  }
+
+  flattenRequestToolsInPlace(normalized);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
@@ -115,18 +128,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
     normalized.input = normalized.messages;
     delete normalized.messages;
   }
-  if (normalized.max_output_tokens == null) {
-    if (normalized.max_completion_tokens != null) {
-      normalized.max_output_tokens = normalized.max_completion_tokens;
-      delete normalized.max_completion_tokens;
-    } else if (normalized.max_tokens != null) {
-      normalized.max_output_tokens = normalized.max_tokens;
-      delete normalized.max_tokens;
-    }
-  } else {
-    delete normalized.max_tokens;
-    delete normalized.max_completion_tokens;
-  }
+  foldResponsesOutputLimit(normalized);
   if (normalized.response_format != null && normalized.text == null) {
     normalized.text = { format: normalized.response_format };
     delete normalized.response_format;
@@ -225,6 +227,67 @@ type OpenAIReplayOptions = {
   videoTranscriptSensitive?: boolean;
 };
 
+function replayCacheKeyForMessage(
+  messages: Array<Record<string, unknown>>,
+  messageIndex: number,
+  options: OpenAIReplayOptions,
+  toolCalls: unknown[],
+  hasToolCalls: boolean,
+  scoped: boolean
+): string {
+  if (hasToolCalls) {
+    const first = toolCalls[0];
+    const id =
+      first && typeof first === "object" && !Array.isArray(first)
+        ? (first as Record<string, unknown>).id
+        : undefined;
+    if (typeof id !== "string") return "";
+    return scoped
+      ? buildToolCallCacheKey(options.reasoningCacheScope, id, options.provider, options.model)
+      : buildToolCallCacheKey(options.reasoningCacheScope, id);
+  }
+  return scoped
+    ? buildAssistantMessageCacheKey(
+        options.reasoningCacheScope,
+        messages,
+        messageIndex,
+        options.provider,
+        options.model
+      )
+    : buildAssistantMessageCacheKey(options.reasoningCacheScope, messages, messageIndex);
+}
+
+function lookupOpenAIReplayReasoning(
+  messages: Array<Record<string, unknown>>,
+  messageIndex: number,
+  options: OpenAIReplayOptions,
+  toolCalls: unknown[]
+): string | null {
+  if (options.videoTranscriptSensitive) return null;
+  const hasToolCalls = toolCalls.length > 0;
+  const cacheKey = replayCacheKeyForMessage(
+    messages,
+    messageIndex,
+    options,
+    toolCalls,
+    hasToolCalls,
+    true
+  );
+  if (!cacheKey) return null;
+  const cached = lookupReasoning(cacheKey, options.provider, options.model);
+  if (cached) return cached;
+  const legacyKey = replayCacheKeyForMessage(
+    messages,
+    messageIndex,
+    options,
+    toolCalls,
+    hasToolCalls,
+    false
+  );
+  if (!legacyKey || legacyKey === cacheKey) return null;
+  return lookupReasoning(legacyKey, options.provider, options.model);
+}
+
 function replayOpenAIReasoningMessage(
   messages: Array<Record<string, unknown>>,
   messageIndex: number,
@@ -274,22 +337,11 @@ function replayOpenAIReasoningMessage(
     delete message.reasoning_content;
   }
 
-  const firstToolCall =
-    toolCalls[0] && typeof toolCalls[0] === "object" && !Array.isArray(toolCalls[0])
-      ? (toolCalls[0] as Record<string, unknown>)
-      : null;
-  const cacheKey = hasToolCalls
-    ? typeof firstToolCall?.id === "string"
-      ? buildToolCallCacheKey(options.reasoningCacheScope, firstToolCall.id)
-      : ""
-    : buildAssistantMessageCacheKey(options.reasoningCacheScope, messages, messageIndex);
-  if (cacheKey && !options.videoTranscriptSensitive) {
-    const cached = lookupReasoning(cacheKey);
-    if (cached) {
-      message.reasoning_content = cached;
-      recordReplay();
-      return;
-    }
+  const cached = lookupOpenAIReplayReasoning(messages, messageIndex, options, toolCalls);
+  if (cached) {
+    message.reasoning_content = cached;
+    recordReplay();
+    return;
   }
 
   if (options.requiresExplicitReasoningReplay) {
@@ -785,15 +837,21 @@ export function translateRequest(
   if (targetFormat === FORMATS.CLAUDE) {
     const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE;
     const preserveCache = isClaudePassthrough || options?.preserveCacheControl === true;
+    const preserveThinkingSignatures = shouldPreserveClaudeThinkingSignatures(
+      provider,
+      (credentials as { providerSpecificData?: unknown } | null)?.providerSpecificData ?? null
+    );
     result = prepareClaudeRequest(result, provider, preserveCache, model, {
       fallbackToHeuristicWhenNoMarkers: true,
       reasoningCacheScope: options?.reasoningCacheScope,
+      preserveThinkingSignatures,
     });
   }
 
   // Normalize openai-responses input shape for providers that require list input.
   if (targetFormat === FORMATS.OPENAI_RESPONSES) {
     result = normalizeOpenAIResponsesRequest(result, model);
+    raiseResponsesOutputFloor(result, provider);
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
@@ -929,9 +987,21 @@ export function translateRequest(
         // Client reasoning wins above. Otherwise try authentic replay before
         // retaining Kimi Code's empty protocol marker as the final fallback.
         if (firstToolUseId && !options?.videoTranscriptSensitive) {
-          const cached = lookupReasoning(
-            buildToolCallCacheKey(options?.reasoningCacheScope, firstToolUseId)
+          const toolCacheKey = buildToolCallCacheKey(
+            options?.reasoningCacheScope,
+            firstToolUseId,
+            normalizedProvider,
+            normalizedModel
           );
+          const legacyToolCacheKey = buildToolCallCacheKey(
+            options?.reasoningCacheScope,
+            firstToolUseId
+          );
+          const cached =
+            lookupReasoning(toolCacheKey, normalizedProvider, normalizedModel) ??
+            (legacyToolCacheKey !== toolCacheKey
+              ? lookupReasoning(legacyToolCacheKey, normalizedProvider, normalizedModel)
+              : null);
           if (cached) {
             if (thinkingBlock) {
               thinkingBlock.type = "thinking";

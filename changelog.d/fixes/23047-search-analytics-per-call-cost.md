@@ -1,0 +1,1 @@
+- **fix(api):** Search analytics now bills each call at its recorded cost (per-mode prices and extra results included) and no longer charges semantic cache hits or failed calls; older calls without a stored cost fall back to the registry price ([#23047](https://github.com/cheaper-inference/OmniRoute/pull/23047), closes #17397) — thanks @yourspraveen for the report and the design

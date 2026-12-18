@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import {
@@ -12,17 +16,21 @@ import {
   hasNativeCodexTurnBinding,
   isCodexOriginatedHeaders,
   isVerifiedNativeCodexRequest,
+  projectCodexRequestTraceMetadata,
 } from "../../open-sse/config/codexIdentity.ts";
 import { chatgpt_web_codexProvider } from "../../open-sse/config/providers/registry/chatgpt-web-codex/index.ts";
 import {
   decodeChatGptWebCodexSecrets,
   encodeChatGptWebCodexSecrets,
+  replaceChatGptWebCodexRuntimeKey,
+  requireRuntimeKeyForTunnelChange,
 } from "../../open-sse/executors/chatgpt-web-codex/credentials.ts";
 import {
   reasoningEffortOf,
   requireChatGptWebCodexRoute,
 } from "../../open-sse/executors/chatgpt-web-codex/models.ts";
 import {
+  connectionRuntimePaths,
   ensureConnectionStorageState,
   readConnectionStorageState,
 } from "../../open-sse/executors/chatgpt-web-codex/storageState.ts";
@@ -32,6 +40,7 @@ import {
   CHATGPT_WEB_CODEX_TUNNEL_VERSION,
   parseTunnelChecksum,
   parseTunnelRuntimeStatus,
+  ensureTunnelRuntimeReady,
   tunnelClientInstallAction,
   tunnelPlatformAsset,
 } from "../../open-sse/executors/chatgpt-web-codex/tunnelClient.ts";
@@ -58,6 +67,8 @@ import {
   CHATGPT_BIGGER_CONTEXT_PARTS,
   compileChatGptWebPrompt,
 } from "../../open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/prompt.ts";
+import { bridgeToResponsesSSE } from "../../open-sse/vendor/codex-chatgpt-web/bridge.ts";
+import { AsyncEventQueue } from "../../open-sse/vendor/codex-chatgpt-web/event-queue.ts";
 import { parseRequest } from "../../open-sse/vendor/codex-chatgpt-web/responses/parser.ts";
 import {
   CHATGPT_EFFORT_SLIDER_SELECTOR,
@@ -69,10 +80,15 @@ import {
   rememberResponseState,
   resetResponseStateForTests,
 } from "../../open-sse/vendor/codex-chatgpt-web/responses/state.ts";
-import type { CodexParsedRequest } from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
+import type {
+  AdapterEvent,
+  CodexParsedRequest,
+} from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
 import {
+  ChatGptWebCodexExecutor,
   inputHasSelfContainedCodexContinuation,
   resolveChatGptWebCodexPreviousResponse,
+  toolModeRequired,
 } from "../../open-sse/executors/chatgpt-web-codex.ts";
 import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
 import {
@@ -128,7 +144,7 @@ test("#12024 Docker browser find pattern matches both chrome-linux and chrome-li
   const matcher = new RegExp(
     `^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`
   );
-  // playwright:v1.62.0-noble ships Chrome for Testing, which extracts to chrome-linux64/.
+  // playwright:v1.65.2-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
   assert.match("/ms-playwright/chromium-1234/chrome-linux64/chrome", matcher);
   // Older images keep the legacy chrome-linux/ directory.
   assert.match("/ms-playwright/chromium-1234/chrome-linux/chrome", matcher);
@@ -184,6 +200,17 @@ test("loads the TypeScript MCP entrypoint through the Node 26-compatible tsx imp
   assert.ok(entry?.endsWith(".ts"));
   const module = await loadChatGptWebCodexMcpModule(entry, process.cwd());
   assert.equal(typeof module.runChatGptMcpServer, "function");
+});
+
+test("reports an MCP startup failure in English on stderr and exits 1", () => {
+  const script = fileURLToPath(new URL("../../bin/chatgpt-web-codex-mcp.mjs", import.meta.url));
+  // No --broker-socket: startup fails before any entrypoint is resolved or loaded.
+  const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.equal(
+    result.stderr.trim(),
+    "ChatGPT Web (Codex) MCP failed to start: --broker-socket is required"
+  );
 });
 
 test("plain-text composer insertion establishes a caret when focus has no selection", () => {
@@ -458,6 +485,125 @@ test("legacy Cookie credentials remain decodable for one-time validation", () =>
   );
 });
 
+test("rotating a tunnel ID requires its new key and runtime-key-only saves preserve browser state", () => {
+  assert.throws(
+    () => requireRuntimeKeyForTunnelChange("tunnel_old", "tunnel_new", ""),
+    /requires its matching new runtime key/
+  );
+  assert.doesNotThrow(() => requireRuntimeKeyForTunnelChange("tunnel_same", "tunnel_same", ""));
+
+  const saved = encodeChatGptWebCodexSecrets({
+    storageState: { cookies: [{ name: "session", value: "private-cookie" }], origins: [] },
+    runtimeKey: "stale-key",
+  });
+  const updated = decodeChatGptWebCodexSecrets(
+    replaceChatGptWebCodexRuntimeKey(saved, "matching-new-key")
+  );
+  assert.equal(updated.runtimeKey, "matching-new-key");
+  assert.deepEqual(updated.storageState, decodeChatGptWebCodexSecrets(saved).storageState);
+});
+
+test("title generation stays browser-only while an actual Codex tool turn requires the tunnel", () => {
+  const title = parseRequest({
+    model: "gpt-5.6-sol",
+    thread_source: "thread_title",
+    input: [{ role: "user", content: "title request" }],
+  });
+  const userTurn = parseRequest({
+    model: "gpt-5.6-sol",
+    input: [{ role: "user", content: "actual user turn" }],
+    tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
+  });
+  assert.equal(toolModeRequired(title), false);
+  assert.equal(toolModeRequired(userTurn), true);
+});
+
+test("a completed title request cannot mask failure of its separately correlated user turn", async () => {
+  const headers = { originator: "codex_cli_rs" };
+  const titleBody = {
+    model: "chatgpt-web-codex/think",
+    input: [{ role: "user", content: "title-only synthetic instruction" }],
+    client_metadata: {
+      thread_source: "thread_title",
+      session_id: "synthetic-session",
+      "x-codex-turn-metadata": { thread_id: "synthetic-thread", turn_id: "synthetic-turn" },
+    },
+    text: {
+      format: {
+        type: "json_schema",
+        name: "thread_title",
+        strict: true,
+        schema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+      },
+    },
+    tools: [],
+  };
+  const userBody = {
+    model: "chatgpt-web-codex/think",
+    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] }],
+    client_metadata: {
+      thread_source: "user",
+      session_id: "synthetic-session",
+      "x-codex-turn-metadata": { thread_id: "synthetic-thread", turn_id: "synthetic-turn" },
+    },
+    tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
+  };
+  const titleTrace = projectCodexRequestTraceMetadata(titleBody, headers);
+  const userTrace = projectCodexRequestTraceMetadata(userBody, headers);
+  assert.ok(titleTrace && userTrace);
+  assert.equal(titleTrace.requestKind, "thread_title");
+  assert.equal(titleTrace.toolCount, 0);
+  assert.equal(titleTrace.strictJson, true);
+  assert.equal(userTrace.requestKind, "user_turn");
+  assert.equal(userTrace.toolCount, 1);
+  assert.equal(titleTrace.threadTag, userTrace.threadTag);
+  assert.equal(titleTrace.turnTag, userTrace.turnTag);
+  assert.equal(titleTrace.sessionTag, userTrace.sessionTag);
+
+  const titleEvents = new AsyncEventQueue<AdapterEvent>();
+  titleEvents.push({ type: "text_delta", text: '{"title":"synthetic title"}' });
+  titleEvents.push({ type: "done" });
+  titleEvents.close();
+  const titleSse = await new Response(
+    bridgeToResponsesSSE(titleEvents, "chatgpt-web-codex/think")
+  ).text();
+  assert.match(titleSse, /event: response\.completed/);
+  assert.doesNotMatch(titleSse, /response\.failed/);
+
+  const previousRuntimeKey = process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+  delete process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+  try {
+    const result = await new ChatGptWebCodexExecutor().execute({
+      model: "chatgpt-web-codex/think",
+      clientResponseFormat: "openai-responses",
+      body: {
+        _nativeCodexPassthrough: true,
+        model: "gpt-5.6-sol",
+        ...userBody,
+      },
+      stream: false,
+      credentials: {
+        connectionId: "test-missing-tunnel-key",
+        apiKey: encodeChatGptWebCodexSecrets({ storageState: { cookies: [], origins: [] } }),
+        providerSpecificData: { tunnelId: `tunnel_${"a".repeat(32)}` },
+      },
+      clientHeaders: headers,
+      correlationId: "synthetic-user-request",
+    } as never);
+    const response = result instanceof Response ? result : result.response;
+    assert.equal(response.status, 400);
+    const body = await response.text();
+    assert.match(
+      body,
+      /Tool-enabled ChatGPT Web \(Codex\) turns require a saved Tunnel ID and matching runtime key/
+    );
+    assert.doesNotMatch(body, /hello|read_file|synthetic title|response\.completed/);
+  } finally {
+    if (previousRuntimeKey === undefined) delete process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+    else process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY = previousRuntimeKey;
+  }
+});
+
 test("tunnel status is ready only when the process is running and healthy", () => {
   const ready = parseTunnelRuntimeStatus(
     JSON.stringify({ process_running: true, healthy: true, ready: true, runtime_state: "ready" })
@@ -468,6 +614,131 @@ test("tunnel status is ready only when the process is running and healthy", () =
       .ok,
     false
   );
+});
+
+function mockTunnelChild() {
+  const child = new EventEmitter() as EventEmitter & {
+    stderr: PassThrough;
+    stdout: PassThrough;
+    kill: (signal?: NodeJS.Signals | number) => boolean;
+  };
+  child.stderr = new PassThrough();
+  child.stdout = new PassThrough();
+  child.kill = () => true;
+  return child;
+}
+
+function testTunnelConfig(runtimeKey: string) {
+  return {
+    tunnelId: `tunnel_${"a".repeat(32)}`,
+    runtimeKey,
+    brokerSocketPath: "mock-broker-socket",
+  };
+}
+
+test("a valid saved tunnel configuration starts the client and reaches ready", async () => {
+  const child = mockTunnelChild();
+  let statusCalls = 0;
+  const started = ensureTunnelRuntimeReady(testTunnelConfig("test-valid-runtime-key"), 100, {
+    start: async () => {
+      setImmediate(() => child.emit("exit", 0, null));
+      return child as never;
+    },
+    status: async () => {
+      statusCalls += 1;
+      return statusCalls === 1
+        ? {
+            ok: false,
+            processRunning: false,
+            healthy: false,
+            ready: false,
+            detail: "state=starting",
+          }
+        : {
+            ok: true,
+            processRunning: true,
+            healthy: true,
+            ready: true,
+            detail: "ready",
+          };
+    },
+    sleep: async () => {},
+  });
+  await started;
+  assert.equal(statusCalls, 2);
+});
+
+test("rotating a runtime key cannot reuse the readiness result for the previous key", async () => {
+  let startCalls = 0;
+  const dependencies = {
+    start: async () => {
+      startCalls += 1;
+      const child = mockTunnelChild();
+      setImmediate(() => child.emit("exit", 0, null));
+      return child as never;
+    },
+    status: async () => ({
+      ok: true,
+      processRunning: true,
+      healthy: true,
+      ready: true,
+      detail: "ready",
+    }),
+  };
+  await ensureTunnelRuntimeReady(testTunnelConfig("test-key-rotation-a"), 100, dependencies);
+  await ensureTunnelRuntimeReady(testTunnelConfig("test-key-rotation-b"), 100, dependencies);
+  assert.equal(startCalls, 2);
+});
+
+test("a missing runtime key fails before tunnel-client startup with an actionable error", async () => {
+  let startCalls = 0;
+  assert.throws(
+    () =>
+      ensureTunnelRuntimeReady(testTunnelConfig(""), 100, {
+        start: async () => {
+          startCalls += 1;
+          throw new Error("must not start");
+        },
+      }),
+    /runtime key is missing.*matches the configured Tunnel ID/i
+  );
+  assert.equal(startCalls, 0);
+});
+
+test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async () => {
+  const runtimeKey = "private-runtime-key-for-test";
+  const child = mockTunnelChild();
+  const started = ensureTunnelRuntimeReady(testTunnelConfig(runtimeKey), 100, {
+    start: async () => {
+      setImmediate(() => {
+        child.stderr.write(`authentication rejected for ${runtimeKey}`);
+        child.emit("exit", 1, null);
+      });
+      return child as never;
+    },
+    status: async () => {
+      throw new Error("status must not run after startup failure");
+    },
+  });
+  await assert.rejects(started, (error: Error) => {
+    assert.match(error.message, /authentication rejected/);
+    assert.doesNotMatch(error.message, new RegExp(runtimeKey));
+    return true;
+  });
+});
+
+test("timed-out tunnel-client startup reports a sanitized recovery hint", async () => {
+  const child = mockTunnelChild();
+  const started = ensureTunnelRuntimeReady(testTunnelConfig("test-timeout-runtime-key"), 10, {
+    start: async () => child as never,
+  });
+  await assert.rejects(started, /timed out.*Tunnel ID and runtime key match/i);
+});
+
+test("tool broker uses a Windows named pipe endpoint on Windows", () => {
+  const paths = connectionRuntimePaths("synthetic-connection", "win32");
+  assert.match(paths.brokerSocketPath, /^\\\\\.\\pipe\\codex-chatgpt-web-[a-f0-9]{20}$/);
+  assert.doesNotMatch(paths.brokerSocketPath, /turn-broker\.sock$/);
 });
 
 test("tunnel runtime status and stop use only flags accepted by alias commands", () => {

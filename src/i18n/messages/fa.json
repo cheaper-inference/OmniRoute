@@ -40,6 +40,139 @@
     "error": "بارگیری حساب‌ها ممکن نشد. برای تلاش دوباره، ویرایشگر را دوباره باز کنید.",
     "missing": "حساب در دسترس نیست ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "قوانین گروه",
+    "tabPeople": "مردم",
+    "loading": "در حال بارگیری…",
+    "retry": "دوباره امتحان کنید",
+    "cancel": "لغو کنید",
+    "save": "ذخیره کنید",
+    "close": "بستن",
+    "errorfailed": "مشکلی پیش آمد. لطفا دوباره امتحان کنید.",
+    "errorunauthorized": "جلسه شما به پایان رسیده است. دوباره وارد شوید.",
+    "errorforbidden": "شما اجازه این کار را ندارید.",
+    "errornotFound": "آن مورد دیگر وجود ندارد. صفحه را رفرش کنید.",
+    "errorconflict": "یک قانون برای این گروه و دوره از قبل وجود دارد.",
+    "unit_daily": "روز",
+    "unit_weekly": "هفته",
+    "unit_monthly": "ماه",
+    "unit_total": "در مجموع",
+    "resets_daily": "هر روز",
+    "resets_weekly": "هر هفته",
+    "resets_monthly": "هر ماه",
+    "resets_total": "هرگز",
+    "periodOption_daily": "هر روز",
+    "periodOption_weekly": "هر هفته",
+    "periodOption_monthly": "هر ماه",
+    "periodOption_total": "یک کل، هرگز بازنشانی نمی شود",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "در مجموع {amount}",
+    "groupsIntro": "بودجه گروه به هر عضو کمک هزینه یکسانی یا یک استخر مشترک برای کل گروه می دهد.",
+    "addRule": "قانون اضافه کنید",
+    "editRule": "ویرایش قانون",
+    "deleteRule": "حذف کنید",
+    "edit": "ویرایش کنید",
+    "colGroup": "اعمال می شود",
+    "colType": "تایپ کنید",
+    "colAmount": "مقدار",
+    "colResets": "بازنشانی می کند",
+    "colMembers": "اعضا",
+    "colActions": "اقدامات",
+    "kindPerMember": "هر فرد",
+    "kindPooled": "استخر مشترک",
+    "groupsEmpty": "هنوز قوانین گروهی وجود ندارد. یکی اضافه کنید تا به کل گروه بودجه بدهید.",
+    "groupsEmptyNoGroups": "هنوز هیچ گروهی وجود ندارد. ابتدا یک گروه در صفحه کلیدهای API ایجاد کنید.",
+    "formGroup": "گروه",
+    "formGroupPlaceholder": "یک گروه را انتخاب کنید",
+    "formKind": "نوع بودجه",
+    "formKindPerMember": "هر عضو می تواند هزینه…",
+    "formKindPooled": "مجموع گروه (به اشتراک گذاشته شده) …",
+    "formAmount": "مقدار (USD)",
+    "formPeriod": "بازنشانی می کند",
+    "formMembers": "{count, plural, one {عضو # در این گروه} other {اعضای # در این گروه}}",
+    "formGroupNote": "گروه ها همچنین کنترل می کنند که اعضای آنها از کدام مدل ها استفاده کنند. خاموش کردن یک گروه، بودجه آن را نیز خاموش می کند.",
+    "invalidGroup": "یک گروه را انتخاب کنید.",
+    "invalidAmount": "مقدار بالای صفر را وارد کنید.",
+    "deleteTitle": "این قانون حذف شود؟",
+    "deleteBody": "مردم در {group} دیگر این بودجه را دریافت نخواهند کرد.",
+    "deleteConfirm": "حذف قانون",
+    "inactiveOption": "{name} (خاموش)",
+    "inactiveGroup": "گروه خاموش است، بنابراین این بودجه کم است",
+    "peopleIntro": "ببینید هر فرد چه چیزی می تواند خرج کند. یک بودجه شخصی برای جایگزینی بودجه گروه خود تعیین کنید.",
+    "search": "افراد را جستجو کنید",
+    "filterLabel": "نمایش دهید",
+    "filterAll": "همه",
+    "filterOverride": "دارای بودجه شخصی",
+    "filterExpiring": "به زودی تمام می شود",
+    "filterNear": "نزدیک به حد",
+    "filterBlocked": "مسدود شده است",
+    "colPerson": "شخص",
+    "colUsage": "صرف کرد",
+    "colBudget": "بودجه",
+    "colStatus": "وضعیت",
+    "statusOk": "OK",
+    "statusNear": "نزدیک به حد",
+    "statusBlocked": "مسدود شده است",
+    "statusExempt": "بدون محدودیت",
+    "noBudget": "بدون بودجه",
+    "personal": "شخصی",
+    "selectPerson": "{name} را انتخاب کنید",
+    "selectAll": "همه افراد در این صفحه را انتخاب کنید",
+    "setBudget": "تنظیم بودجه شخصی",
+    "removeBudget": "حذف بودجه شخصی",
+    "removeTitle": "بودجه شخصی حذف شود؟",
+    "removeBody": "{count, plural, one {شخص # بودجه شخصی خود را از دست خواهد داد} other {افراد # بودجه شخصی خود را از دست خواهند داد}}. قانون گروه آنها دوباره اعمال می شود.",
+    "bulkSelected": "{count, plural, one {شخص # انتخاب شد} other {افراد # انتخاب شدند}}",
+    "bulkSet": "تنظیم بودجه",
+    "bulkClear": "پاک کردن انتخاب",
+    "peopleEmpty": "هیچ فردی مطابقت ندارد.",
+    "peopleEmptyFilter": "هیچ کس با این فیلتر مطابقت ندارد. همه را امتحان کنید.",
+    "peopleEmptyNone": "هنوز هیچ کلید API وجود ندارد.",
+    "prev": "قبلی",
+    "next": "بعدی",
+    "pageOf": "صفحه {page} {pages}",
+    "unnamed": "کلید بی نام",
+    "personTitle": "بودجه شخصی",
+    "personTitleBulk": "بودجه شخصی برای افراد {count}",
+    "personFor": "برای {name}",
+    "modeSet": "بودجه تعیین کنید",
+    "modeAdd": "به بودجه جاری اضافه کنید",
+    "modeNone": "بدون محدودیت",
+    "modeBlock": "مسدود کردن هزینه ها",
+    "modeNoneHint": "این شخص می تواند آزادانه خرج کند، هر چه قانون گروهش بگوید.",
+    "modeBlockHint": "این شخص تا زمانی که بلوک برداشته نشود نمی تواند چیزی خرج کند.",
+    "modeAddHint": "این مبلغ را به آنچه اکنون می توانند خرج کنند اضافه می کند.",
+    "personMode": "بودجه",
+    "thisPerson": "این شخص",
+    "personAmount": "مقدار (USD)",
+    "personAmountAdd": "افزودن (USD)",
+    "personPeriod": "بازنشانی می کند",
+    "personEndsAt": "به پایان می رسد (اختیاری)",
+    "personEndsAtHint": "پس از این تاریخ، بودجه گروه دوباره اعمال می شود.",
+    "invalidEndsAt": "تاریخ را در آینده انتخاب کنید",
+    "applied": "ذخیره شده برای {count, plural, one {شخص #} other {مردم #}}.",
+    "skipped": "{count} پرش شد (کلید پیدا نشد).",
+    "removed": "بودجه شخصی حذف شد.",
+    "cardTitle": "آنچه این شخص می تواند خرج کند",
+    "cardEmpty": "هیچ بودجه ای به این شخص تعلق نمی گیرد.",
+    "cardLoadError": "بودجه این شخص بارگیری نشد.",
+    "cardExempt": "{name} محدودیت خرج ندارد.",
+    "cardCanSpend": "{name} می تواند {amount} خرج کند",
+    "cardReplaces": "جایگزین {label} {amount} می شود",
+    "cardFrom": "از {label}",
+    "cardSpent": "صرف {amount}",
+    "cardRemaining": "{amount} رفت",
+    "cardResets": "{date} را بازنشانی می کند",
+    "cardNeverResets": "هرگز ریست نمی شود",
+    "cardPool": "استخر مشترک {label} : {remaining} سمت چپ {amount}",
+    "cardPoolEmpty": "استخر مشترک {label} تمام شده است",
+    "cardOthers": "محدودیت های دیگر نیز اعمال می شود: {list}",
+    "other_team_budget": "بودجه تیم",
+    "other_key_usage_limit": "محدودیت استفاده روی کلید",
+    "other_key_quota": "سهمیه کلیدی",
+    "other_dollar_budget": "محدودیت صفحه بودجه قدیمی",
+    "personalLabel": "بودجه شخصی"
+  },
   "teamCosts": {
     "title": "هزینه‌های تیم",
     "subtitle": "بودجه‌های نرم مشترک و برآورد هزینه کاتالوگ را مدیریت کنید.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "سلامت ترکیبها",
     "analyticsCompression": "فشردهسازی",
     "costsBudget": "بودجه",
+    "costsBudgetRules": "قوانین بودجه",
     "costsFreeTiers": "بودجهٔ سطح رایگان",
     "costsFreeTiersSubtitle": "سهمیههای ماهانهٔ توکن رایگان",
     "freeProviderRankings": "رتبهبندی ارائهدهندگان رایگان",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "بررسی سلامت سیستم",
     "costsPricingSubtitle": "قواعد قیمتگذاری برای هر مدل",
     "costsBudgetSubtitle": "محدودیتهای بودجه",
+    "costsBudgetRulesSubtitle": "هزینه برای هر نفر",
     "costsQuotaShareSubtitle": "اشتراکگذاری سهمیهٔ ارائهدهندگان میان کلیدها",
     "auditLogSubtitle": "ممیزی مجوزدهی",
     "auditMcpSubtitle": "ممیزی سرور MCP",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "سلامت و عملکرد لحظهای پیکربندیهای مسیریابی ترکیبی",
     "analyticsCompressionDescription": "تحلیل فشردهسازی زمینه و صرفهجویی در توکنها",
     "costsBudgetDescription": "محدودیتهای بودجه و هشدارهای هزینه برای هر کلید API و ارائهدهنده",
+    "costsBudgetRulesDescription": "با توجه به قوانین گروه یا بودجه شخصی، تعیین کنید که هر فرد چقدر می تواند هزینه کند",
     "costsPricingDescription": "پیکربندی قیمتگذاری سفارشی برای محاسبه هزینه توکنها",
     "logsProxyDescription": "گزارشهای درخواست پروکسی بالادستی و بازرسی ترافیک",
     "logsConsoleDescription": "خروجی کنسول برنامه و گزارشهای اشکالزدایی",
@@ -3049,6 +3185,7 @@
     "videoDescription": "با AnimateDiff و Stable Video Diffusion از طریق ComfyUI یا SD WebUI ویدیو بسازید.",
     "musicDescription": "با استفاده از Stable Audio Open یا MusicGen از طریق ComfyUI موسیقی بسازید.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "جاسازی",
       "image": "تصویر",
       "imageToText": "تصویر به متن",
@@ -3293,6 +3430,38 @@
     "compareEmptyDescription": "نتایج در کنار هم به همراه تاخیر، هزینه و هم‌پوشانی URL نمایش داده خواهند شد"
   },
   "cliTools": {
+    "ompRoleDefault": "پیش فرض",
+    "ompRoleDefaultDesc": "مدل اصلی برای هر چت Omp و نوبت نماینده",
+    "ompRoleSmol": "سریع (smol)",
+    "ompRoleSmolDesc": "کار سریع: عامل فرعی صوتی، پیش راه رفتن، توضیحات مهارت. مرتکب بازگشت مجدد",
+    "ompRoleSlow": "تفکر (آهسته)",
+    "ompRoleSlowDesc": "مدل استدلال عمیق (omp --slow / --model slow)",
+    "ompRolePlan": "معمار (پلان)",
+    "ompRolePlanDesc": "برنامه ریزی و معماری (omp --plan / حالت پلان)",
+    "ompRoleVision": "چشم انداز",
+    "ompRoleVisionDesc": "هنگامی که مدل فعال فقط متنی باشد، تصاویر پیوست را توصیف می کند",
+    "ompRoleTask": "وظیفه فرعی (وظیفه)",
+    "ompRoleTaskDesc": "عوامل فرعی همه منظوره که توسط ابزار وظیفه ایجاد می شوند",
+    "ompRoleAdvisor": "مشاور",
+    "ompRoleAdvisorDesc": "زمان اجرا مشاور که هر نوبت را بررسی می کند و یادداشت ها را تزریق می کند",
+    "ompRoleCommit": "متعهد شوید",
+    "ompRoleCommitDesc": "تولید پیام omp commit (به smol برمی گردد)",
+    "ompRoleTiny": "کوچک",
+    "ompRoleTinyDesc": "عناوین جلسات و طبقه بندی پس زمینه (برگشت به commit، سپس smol)",
+    "ompRoleMemory": "حافظه",
+    "ompRoleMemoryDesc": "وظایف حافظه پس زمینه (نقش حافظه Omp)",
+    "ompUnset": "تنظیم نشده (معادل بازگشتی)",
+    "ompOnDisk": "روی دیسک",
+    "ompPending": "در انتظار",
+    "ompVerified": "تایید شده روی دیسک",
+    "ompApply": "برای Oh My Pi اعمال کنید",
+    "ompConfirmApply": "تغییر نقش {count} به {path} بنویسید؟ یک نسخه پشتیبان با مهر زمانی نگهداری می شود.",
+    "ompSavedVerified": "در {path} ذخیره شد و روی دیسک تأیید شد (نقش(های){count} تغییر کرد). جلسات Omp جدید از مدل های جدید استفاده می کنند.",
+    "ompSavedUnverified": "در {path} ذخیره شد، اما بازخوانی — مطابقت نداشت فایل را بررسی کنید.",
+    "ompRolesWillUpdate": "نقش(های){count} به روز می شود",
+    "ompNoModels": "هیچ مدل OmniRoute فعالی برای انتخاب وجود ندارد. ابتدا یک ارائه دهنده را وصل کنید.",
+    "ompNotInstalled": "پیکربندی Oh My Pi در {path} یافت نشد.",
+    "ompSaveDescription": "ارائه دهنده omniroute را به ~/ می نویسد.omp/agent/models.yml و فقط مقادیر modelRoles متعلق به OmniRoute در ~/.omp/agent/config.yml (پشتیبانهای دارای مهر زمانی نگهداری میشوند؛ یک فایل غیرقابل تجزیه هرگز رونویسی نمیشود). نقش هایی که به سایر ارائه دهندگان اشاره می کنند دست نخورده باقی می مانند. .omp/config.yml خود یک پروژه هنوز اینها را در داخل آن پروژه لغو می کند.",
     "title": "ابزارهای CLI",
     "classifierCompatTitle": "سازگاری طبقه‌بندی‌کننده مجوز خودکار",
     "classifierCompatDescription": "دور زدن طبقه‌بندی‌کننده امنیتی <code>--permission-mode auto</code> در Claude Code با یک پاسخ allow ساختگی تا مسیرهای fallback مسدود نشوند. به‌طور پیش‌فرض خاموش است.",
@@ -3311,6 +3480,8 @@
     "ccOnboardingCopied": "کپی شد",
     "ccOnboardingKeyPlaceholder": "'<کلید API OmniRoute شما>'",
     "ccOnboardingWindowNote": "Claude Code فرض می‌کند که یک پنجره متنی 200K برای هر شناسه مدلی که شناسایی نمی‌کند وجود دارد. برای مدلی با پنجره واقعی متفاوت، CLAUDE_CODE_AUTO_COMPACT_WINDOW را درست زیر آن اضافه کنید تا فشرده‌سازی خودکار خیلی زود فعال نشود.",
+    "ccOnboardingWindowLabel": "پنجره فشرده خودکار (توکن ها، اختیاری)",
+    "ccOnboardingWindowInvalid": "یک عدد کامل بالای 0 وارد کنید یا فیلد را خالی بگذارید.",
     "failedSave": "ذخیره‌سازی ناموفق بود",
     "profileSyncTitle": "همگام‌سازی خودکار پروفایل CLI",
     "profileSyncDescription": "پس از همگام‌سازی مدل‌های ارائه‌دهنده، پروفایل‌های ابزار CLI به‌طور خودکار از کاتالوگ زنده بازتولید می‌شوند. به‌طور پیش‌فرض خاموش است — فقط فایل‌های پروفایل نوشته می‌شوند؛ پیکربندی فعال/پیش‌فرض هرگز تغییر نمی‌کند.",
@@ -3634,6 +3805,36 @@
         "notes": {
           "0": "OpenCode به پیکربندی کلید API نیاز دارد.",
           "1": "نشانی پایه را روی نقطه پایانی OmniRoute خود تنظیم کنید."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi را نصب کنید",
+            "desc": "نصب از طریق curl: curl -fsSL https://omp.sh/install | sh (یا از طریق bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "کلید API"
+          },
+          "3": {
+            "title": "OmniRoute را پیکربندی کنید",
+            "desc": "اجرا: omniroute setup-omp — ارائه دهنده omniroute را در ~/ می نویسد.omp/agent/models.yml و مدل نقش ها به ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Model را انتخاب کنید"
+          },
+          "5": {
+            "title": "تأیید تنظیمات",
+            "desc": "مدل های Oh My Pi کشف شده از OmniRoute را فهرست کنید: omp models omniroute"
+          },
+          "6": {
+            "title": "اجرا کنید"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ارائه دهندگان سفارشی سازگار با OpenAI را از ~/ می خواند.omp/agent/models.yml. OmniRoute خود را بهعنوان یک ارائهدهنده با کشف خودکار مدلهای — اضافه میکند که بهطور خودکار در منوی /model omp ظاهر میشوند.",
+          "1": "مسیرهای پیکربندی: ~/.omp/agent/models.yml (ارائه دهندگان) و ~/.omp/agent/config.yml (نقش های مدل).",
+          "2": "انتخابگر / مدل omp، /v1/ مدلهای OmniRoute یک به یک منعکس میکند (کامبوها و کاتالوگهای image/free-tier شامل). آن را با `omp models find PATTERN` باریک کنید یا نقش ها را با `omniroute setup-omp --role ROLE=MODEL_ID` پین کنید."
         }
       },
       "kiro": {
@@ -5515,7 +5716,11 @@
       "cleanupSuccess": "{count} نقطه حذف شد",
       "cleanupFailed": "پاک‌سازی ناموفق بود",
       "hostLabel": "میزبان",
-      "collectionLabel": "مجموعه"
+      "collectionLabel": "مجموعه",
+      "searchTestRequired": "قبل از فعال کردن، یک تست جستجوی موفقیت آمیز اجرا کنید. این مدل تعبیه و بعد مجموعه را تأیید می کند.",
+      "collectionCompatible": "مجموعه با وکتورهای <strong>{vectorSize}</strong>-dimension سازگار است. مدل پیکربندی شده باید همان ابعاد را تولید کند.",
+      "collectionVectorName": "نام وکتور: {vectorName}.",
+      "collectionMissing": "مجموعه هنوز وجود ندارد. در اولین نوشتن با استفاده از مدل معتبر ایجاد می شود."
     },
     "rerank": {
       "enableLabel": "فعال‌سازی Rerank",
@@ -6441,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# مدل دیگر توسط ارائه‌دهنده فهرست نشده است} other {# مدل دیگر توسط ارائه‌دهنده فهرست نشده‌اند}}",
     "noNewModelsToImport": "مدل جدیدی برای وارد کردن وجود ندارد — همه مدلها از قبل در رجیستری یا فهرست مدلهای سفارشی هستند",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "در کاتالوگ زنده نیست",
+    "liveCatalogMissingHint": "لیست مدل زنده ارائهدهنده دیگر شامل این مدل نمیشود، بنابراین درخواستهای آن رد میشود.",
     "discoveryDegradedStatus": "شکست در کشف مدل {time}",
     "skippingExistingModels": "از {count} مدل موجود صرفنظر میشود",
     "autoSync": "همگامسازی خودکار",
@@ -7484,6 +7691,9 @@
       "ant-ling": "در کنسول API آنت لینگ (https://chat.ant-ling.com/open) ثبت‌نام کرده و یک کلید API ایجاد کنید، سپس آن را اینجا بچسبانید. OmniRoute ترافیک چت را به https://api.ant-ling.com/v1/chat/completions هدایت می‌کند؛ این ارائه‌دهنده با OpenAI سازگار است و همچنین یک سطح سازگار با Anthropic را ارائه می‌دهد.",
       "api-airforce": "کلید API خود را از https://panel.api.airforce دریافت کنید — نقطه پایانی سازگار با OpenAI در https://api.airforce/v1",
       "arcee-ai": "کلید API را از arcee.ai دریافت کنید",
+      "ashna": "یک کلید API در https://app.ashna.ai (حساب → API) ایجاد کنید، سپس آن را در اینجا جایگذاری کنید. OmniRoute ترافیک چت را به https://api.ashna.ai/v1/api/chat/completions; هدایت میکند که میزبان پیامهای Anthropic و پاسخهای OpenAI را نیز بیان میکند، و کاتالوگ مدلهای زنده (~ 88 ID) از بالادست کشف میشود.",
+      "gapgpt": "یک کلید API را در https://gapgpt.app بخرید (ویترین فارسی، کلیدها در عرض چند دقیقه)، سپس آن را اینجا بچسبانید. OmniRoute ترافیک چت را به https://api.gapgpt.app/v1/chat/completions; کاتالوگ زنده ~ 129-id از بالادست کشف می کند. رله — میزبان ایران قابل استفاده از ایران که دسترسی مستقیم OpenAI/Anthropic مسدود شده است.",
+      "hooshyar": "دروازه سازگار با OpenAI با میزبانی ایران. کلیدها توسط اپراتور خدمات صادر میشوند (هیچ ثبتنام عمومی سلفسرویس در زمان نگارش مقاله ثبت نشده است) و نشانههای صادر شده منقضی میشوند، بنابراین زمانی که تماسها به شماره 402 برگشتند، آن را تمدید کنید. OmniRoute ترافیک گپ را به https://wqai.morvism.ir/v1/chat/completions; هدایت میکند.",
       "azure-ai": "Foundry از رابط OpenAI v1 با نام‌های استقرار به عنوان مدل استفاده می‌کند. OmniRoute آدرس‌های URL منبع ریشه را به نقاط پایانی v1 chat و /models نرمال‌سازی می‌کند.",
       "azure-openai": "از کلید API Azure OpenAI خود استفاده کنید. URL پایه باید نقطه پایانی منبع شما باشد، به عنوان مثال https://my-resource.openai.azure.com.",
       "bai": "کلید API Bearer برای درگاه LLM سازگار با OpenAI b.ai (متمایز از TheB.AI). یک کلید در https://docs.b.ai ایجاد کنید، سپس از https://api.b.ai/v1 به عنوان URL پایه سازگار با OpenAI استفاده کنید.",
@@ -7921,7 +8131,21 @@
     "customJsonFieldInvalidJson": "فیلد {name} باید JSON معتبر داشته باشد.",
     "customJsonTemplateInvalidJson": "قالب درخواست باید JSON معتبر باشد.",
     "customJsonConfigInvalid": "پیکربندی JSON سفارشی نامعتبر است: {detail}",
-    "customJsonFieldsModeUnavailable": "این قالب فیلدهای پیش‌فرض model و messages را ارسال نمی‌کند؛ ویرایش آن را به‌صورت JSON کامل ادامه دهید."
+    "customJsonFieldsModeUnavailable": "این قالب فیلدهای پیش‌فرض model و messages را ارسال نمی‌کند؛ ویرایش آن را به‌صورت JSON کامل ادامه دهید.",
+    "rosebudPanel": {
+      "title": "اشتراک Rosebud",
+      "description": "هر حساب را یک بار مجاز کنید. ایجاد تصاویر، صدا یا ویدیو اعتبارات موجود Rosebud آن حساب را خرج می کند.",
+      "connect": "حساب Rosebud را وصل کنید",
+      "approve": "تایید در Rosebud",
+      "checkAccount": "مجوز و اعتبار را بررسی کنید",
+      "reauthorize": "مجدداً مجوز دهید",
+      "refreshModels": "رفرش کردن مدل ها",
+      "defaultAccountName": "حساب Rosebud",
+      "balanceUnavailable": "در دسترس نیست",
+      "accountStatus": "{status}: {account} — {balance} اعتبارات",
+      "modelsDiscovered": "مدل های {count} کشف شد. قیمت ها به اعتبار Rosebud می باشد.",
+      "requestFailed": "نمی توان این درخواست را تکمیل کرد. مجوز Rosebud روی سرور OmniRoute اجرا می شود و به دسترسی محلی یا LAN نیاز دارد."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8666,7 @@
     "vercelRelayTokenHint": "توکن فقط در حین استقرار استفاده می‌شود — هرگز ذخیره نمی‌شود.",
     "denoRelayTokenRequired": "توکن Deno Deploy الزامی است",
     "denoRelayOrgDomainRequired": "دامنه سازمان الزامی است",
+    "denoRelaySuccess": "رله دنو مستقر شد",
     "denoRelayDeployFailed": "استقرار Deno Deploy ناموفق بود",
     "denoRelayTokenHint": "توکن سازمان (با پیشوند ddo_) از console.deno.com → Organization → Settings → Organization Tokens. یک‌بار برای استقرار استفاده می‌شود و هرگز ذخیره نمی‌شود.",
     "denoRelayOrgDomainHint": "دامنه پیش‌فرض سازمان Deno Deploy شما (مانند acme.deno.net). رله در https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net در دسترس خواهد بود.",
@@ -9717,6 +9942,13 @@
         "CLIENT_API": "API کلاینت",
         "PUBLIC": "عمومی"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "مسیرهای فقط با حلقه برگشتی تخم ریزی فرآیندهای فرزند. قرار دادن آنها در معرض ترافیک غیر محلی یک کلاس CVE شناخته شده (GHSA-fhh6-4qxv-rpqj) است. برخی از ورودیها از طریق مدیریت دامنه (kill-switch gated) قابل دور زدن هستند.",
+        "ALWAYS_PROTECTED": "احراز هویت بدون قید و شرط لازم است، حتی زمانی که requireLogin= نادرست است. عملیات مخرب / غیر قابل برگشت (خاموش کردن، تنظیمات پایگاه داده) را پوشش می دهد.",
+        "MANAGEMENT": "سطح پیشفرض برای /api/* نقاط پایانی مدیریت. تأیید لازم است مگر اینکه requireLogin= false باشد. لمس کردن کلیدهای امنیتی تأثیرگذار PATCHes به تأیید مجدد currentPassword نیاز دارد.",
+        "CLIENT_API": "استنتاج رو به مشتری APIs. کلیدهای API حامل را بپذیرید. توسط جلسات داشبورد بسته نشده است.",
+        "PUBLIC": "مسیرهای احراز هویت نشده: کاوشگرهای سلامت، دارایی های عمومی، بوت استرپ سوار شدن."
+      },
       "bypass": {
         "section": "گذر از محدوده مدیریت",
         "kill_switch": {
@@ -10129,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL پیش‌فرض",
     "semanticCacheModelDimensions": "{name} ({count, number} بُعد)",
     "semanticCacheDimensions": "ابعاد: {count, number}",
+    "semanticCacheEmbeddingDimension": "ابعاد تعبیه شده",
+    "semanticCacheEmbeddingDimensionHint": "اندازه برداری که توسط مدل جاسازی شما برگردانده شده است. باید دقیقاً مطابقت داشته باشد. تست اتصال اندازه واقعی را گزارش می دهد.",
+    "semanticCacheDimensionEnvHint": "رد شده توسط OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: زمان اجرا از ابعاد {count, number} استفاده می کند. متغیر محیط را تغییر دهید تا آن را ویرایش کنید.",
+    "semanticCacheDimensionDetected": "با استفاده از ابعاد {count, number} شناسایی شده توسط تست اتصال.",
+    "semanticCacheDimensionMismatch": "نقطه پایانی ابعاد {detected, number} را برگرداند اما {configured, number} پیکربندی شده است. مقدار پیکربندی شده حفظ شد. برای جلوگیری از تطابق بردار خالی، آن را روی {detected, number} تنظیم کنید.",
     "semanticCacheMaxTokens": "حداکثر توکن‌ها: {count, number}",
     "semanticCacheInputTypes": "ورودی: {types}",
     "semanticCacheHideAdvanced": "پنهان کردن تنظیمات پیشرفتهٔ جایگزینی نقطهٔ پایانی",
@@ -10719,6 +10956,8 @@
     "installing": "در حال نصب…",
     "autoStart": "شروع خودکار",
     "autoStartDescription": "راه‌اندازی خودکار {name} هنگام شروع OmniRoute",
+    "autoRestartAdopted": "راه اندازی مجدد خودکار فرآیند پذیرفته شده",
+    "autoRestartAdoptedDescription": "اگر این سرویس از قبل در حال اجرا یافت شد (به جای شروع جدید، آن را بکشید و مجدداً راه اندازی کنید تا لاگ ها ضبط شوند. به طور پیش فرض خاموش است.",
     "apiKey": "کلید API",
     "apiKeyDescription": "کلید مورد استفاده OmniRoute برای احراز هویت با {name}",
     "keyRotated": "کلید بازنشانی شد — {name} برای اعمال کلید جدید مجدداً راه‌اندازی شد",
@@ -11413,6 +11652,7 @@
     "editCutoffs": "برش ها را ویرایش کنید",
     "forceRefresh": "اکنون بازخوانی کنید",
     "resetCreditsLabel": "اعتبارهای بازنشانی",
+    "resetCreditsAwaitingRefresh": "در انتظار تجدید",
     "redeemResetCredit": "بازخرید بازنشانی",
     "manageResetCredits": "مشاهده اعتبارها",
     "viewResetCredits": "مشاهده اعتبارهای بازنشانی",
@@ -12333,8 +12573,10 @@
     "privacyDataApiKeysDesc": "برای احراز هویت نزد ارائهدهندگان هوش مصنوعی، رمزگذاری و بهصورت محلی ذخیره میشوند",
     "privacyDataUsageLogsDesc": "تعداد درخواستها، میزان مصرف توکن، نام مدلها، مُهرهای زمانی و زمان پاسخدهی",
     "privacyDataApplicationSettingsDesc": "ترجیحات پوسته، راهبرد مسیریابی و پیکربندیهای ترکیبی",
+    "privacyDataRadarStar": "<strong>باز کردن قفل ستاره رادار</strong>، فقط در صورتی که قفل: نام کاربری GitHub ، پاس، و مجوز GitHub را باز کرده باشید، بنابراین OmniRoute میتواند گذرنامه را حدود 7 روز قبل از انقضای آن بدون درخواست مجدد از شما تمدید کند. گذرنامه و مجوز به همان روشی که اعتبار ارائه دهنده رمزگذاری می شود.",
     "privacySection3Title": "۳. بدون تلهمتری",
     "privacySection3Text": "OmniRoute هیچگونه دادهٔ تلهمتری، تحلیلی یا گزارش خرابی جمعآوری نمیکند. هیچ دادهای برای ما یا اشخاص ثالث ارسال نمیشود. الگوهای استفاده، فراخوانیهای API و پیکربندیهای شما کاملاً خصوصی باقی میمانند.",
+    "privacyRadarStarSent": "<strong>باز کردن قفل ستاره رادار (فقط در صورت انتخاب باز کردن قفل).</strong> Radar ممکن است قبل از ارسال فیدهای زنده، یک ستاره GitHub در مخزن OmniRoute درخواست کند. اگر باز کردن قفل را انتخاب کنید، OmniRoute از شما می خواهد که آن را در github.com مجوز دهید. هیچ مجوز اضافی درخواست نمی کند (بدون دامنه OAuth )، بنابراین مجوز فقط به اطلاعات عمومی دسترسی خواندن می دهد. OmniRoute آن مجوز را یک بار به radar.omniroute.online می فرستد تا ستاره شما را بررسی کند. سرور ما از آن برای درخواست GitHub برای حساب ID شما، نام کاربری شما و اینکه آیا مخزن را ستارهدار کردهاید، استفاده میکند، و سپس آن را دور میاندازد: نرمافزار ما آن را ذخیره یا ثبت نمیکند. اگر ستاره زده باشید، سرور ما یک مجوز امضا شده را برمیگرداند که حاوی GitHub حساب ID و نام کاربری، مخزن و زمانهای صدور و منقضی شدن آن است. گذرنامه به مدت 30 روز معتبر است. سرور ما هیچ کپی از آن را نگه نمی دارد. OmniRoute شما با هر درخواست فید Radar پاس را در یک هدر درخواست ارسال می کند و نرم افزار ما آن را ضبط نمی کند. ارائه دهنده میزبانی ما، Vercel، گزارش های درخواست استاندارد (روش درخواست، مسیر، پارامترهای پرس و جو، کد وضعیت، زمان، عامل کاربر و منطقه) را تا 1 روز نگه می دارد. نه مجوز و نه مجوز بخشی از این گزارشها نیستند. Vercel همچنین ممکن است آدرس IP شما را برای ارائه و محافظت از سرویس تحت خط مشی رازداری خود پردازش کند. GitHub مجوز را تحت بیانیه حریم خصوصی خود پردازش می کند.",
     "privacySection4Title": "۴. ارائهدهندگان هوش مصنوعی شخص ثالث",
     "privacySection4Text": "هنگامی که از طریق OmniRoute فراخوانی API انجام میدهید، درخواستهای شما به ارائهدهندگان هوش مصنوعی پیکربندیشده (برای مثال: OpenAI، Anthropic و Google) هدایت میشوند. نحوهٔ رسیدگی این ارائهدهندگان به دادههای شما تابع سیاستهای حریم خصوصی خودشان است. لطفاً موارد زیر را بررسی کنید:",
     "privacyOpenAiPolicy": "سیاست حریم خصوصی OpenAI",
@@ -12347,6 +12589,7 @@
     "privacySection7Title": "۷. حقوق شما",
     "privacySection7TextStart": "ازآنجاکه همه دادهها بهصورت محلی ذخیره میشوند، کنترل کامل آنها در اختیار شماست. میتوانید در هر زمان با حذف دایرکتوری",
     "privacySection7TextEnd": "یا استفاده از قابلیتهای پشتیبانگیری و بازیابی پایگاه داده در داشبورد، دادههای خود را حذف کنید.",
+    "privacyRadarStarForget": "خاموش کردن Radar یا اجرای <code>ستاره رادار omniroute --forget</code>، نام کاربری، مجوز و مجوز GitHub را از دستگاه شما حذف می کند. برای لغو مجوز در GitHub نیز، آن را در تنظیمات GitHub خود در بخش برنامهها حذف کنید.",
     "termsSection1Title": "۱. نمای کلی",
     "termsSection1Text": "OmniRoute یک مسیریاب پراکسی محلیمحور برای API هوش مصنوعی است که کاملاً روی دستگاه شما اجرا میشود. این نرمافزار درخواستها را با قابلیت توازن بار، انتقال در زمان خرابی و ردیابی مصرف به چندین ارائهدهنده هوش مصنوعی هدایت میکند.",
     "termsSection2Title": "۲. مسئولیتهای کاربر",
@@ -13156,6 +13399,10 @@
     "thinking": "تفکر",
     "effort": "تلاش",
     "effortDefault": "پیش‌فرض",
+    "persistentMode": "حالت پایدار (24 ساعت)",
+    "persistentModeHint": "استدلال مستقل گسترده تا 24 ساعت؛ تلاش ثابت را غیرفعال می کند و استفاده را افزایش می دهد.",
+    "persistentModeStatus": "ماندگار: {status}",
+    "persistentModeCancel": "لغو کار",
     "seedPlaceholder": "تصادفی (خالی بگذارید)",
     "presetsLabel": "پیشتنظیمها",
     "loadPreset": "بارگذاری پیشتنظیم",
@@ -15754,6 +16001,10 @@
         "label": "اجاره حساب Antigravity",
         "description": "حساب انتخابی Antigravity را برای چرخه حیات استریم درخواستی که آن را انتخاب کرده رزرو می‌کند تا تلاش مجدد هم‌زمان یا انتقال اعتبار نتواند حسابی را که قبلاً به یک استریم در حال اجرا متعهد شده است مجدداً انتخاب کند. دامنه این رزرو محدود به (connection, callable upstream model) است، بنابراین یک حساب همچنان می‌تواند هم‌زمان به دو مدل مختلف سرویس دهد. زمانی که همه حساب‌های واجد شرایط قبلاً برای آن مدل اجاره شده باشند، درخواست به‌جای ازدحام روی یک حساب شلوغ، یک خطای ساختاریافته 503 POOL_BUSY با Retry-After محدود بازمی‌گرداند. به‌طور پیش‌فرض غیرفعال است: انتخاب حساب دقیقاً مثل قبل باقی می‌ماند و هیچ رزروی انجام نمی‌شود."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "مشاوره سهمیه خانواده ضد جاذبه",
+        "description": "حذف خودکار حساب Antigravity را به سهمیه مدل درخواستی محدود کنید. جلسات خانواده و مجموع هفتگی تبدیل به مشاوره می شود و 429 پاسخ بالادستی همچنان باعث سرد شدن می شوند. به طور پیش فرض خاموش است. وقتی غیرفعال است، یک پنجره خانواده خسته میتواند حساب را حذف کند."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "هرس خودکار مراحل قدیمی Combo",
         "description": "پس از یک همگام‌سازی موفق مدل با یک کاتالوگ زنده و معتبر، مراحلی از combo را که به مدل‌های ناموجود در کاتالوگ پین شده‌اند حذف می‌کند و به ازای هر مرحله حذف‌شده یک مورد بازرسی (audit entry) ثبت می‌نماید. هرگز در همگام‌سازی‌های ناموفق، تضعیف‌شده (degraded) یا فقط-رایگان هرس انجام نمی‌دهد و هرگز یک combo را کاملاً خالی نمی‌کند. به‌طور پیش‌فرض غیرفعال است: مراحل قدیمی تنها نشانه‌گذاری می‌شوند."
@@ -15790,6 +16041,10 @@
         "label": "بهبودهای میرور کاتالوگ",
         "description": "بهبود میرورهای اکتشاف claude/ و functional-gateway در /v1/models. به‌طور پیش‌فرض خاموش است: هر دو مرحله میرور دقیقاً مانند قبل عمل می‌کنند. روشن: میرورهای اکتشاف claude/ واریانت‌های تلاش استدلال فهرست‌شده (-low/-medium/-high/-xhigh) را نیز پوشش می‌دهند، از شناسه‌های داخلی auto/* که مسیر درخواست نمی‌تواند ایجاد کند صرف‌نظر کرده و نام‌های مستعاری را که قبلاً فهرست شده‌اند نادیده می‌گیرند؛ میرورهای functional-gateway از ترکیب‌ها و شناسه‌های تولیدشده توسط OmniRoute (مانند claude/، no-think/) صرف‌نظر می‌کنند، مالک را از owned_by می‌گیرند، هرگز از مالک به‌عنوان گیت‌وی خودش استفاده نمی‌کنند، گیت‌وی‌های غیرفعال‌شده در blockedProviders و مدل‌های خارج از کاتالوگ زنده و معتبر گیت‌وی را نادیده می‌گیرند."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "برای درخواستهای MiniMax-M3.1-Flash، تفکر فقط تطبیقی مدل را اجرا کنید: thinking.type \"disabled\" را رها کنید تا پیشفرض تطبیقی مدل اعمال شود، \"enabled\" را به \"تطبیقپذیر\" بازنویسی کنید، بودجه_توکنها و max_tokens را از تفکر حذف کنید، و تلاش_ استدلال را به هیچ، خاموش یا حداقل برسانید. پس از آن درخواست حتی زمانی که مشتری هیچ درخواستی نمیکند، استدلال ایجاد میکند، که توکنهای خروجی، تأخیر و هزینه را اضافه میکند. به طور پیشفرض خاموش: درخواست با تفکر و استدلال_تلاشی که مشتری ارسال میکند به MiniMax میرسد (هنوز در هر صورت Ultra به حداکثر بسته میشود)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "سلامت پروکسی: رد شدن، توالی شکست را بازنشانی می‌کند",
         "description": "در بررسی سلامت پروکسی، به پروبی که هدف آن را رد کرده است (401/403/429: پروکسی رله کرد، مقصد این IP خروجی را رد کرد) اجازه می‌دهد توالی شکست‌های متوالی پروکسی را، مانند یک پروب پاسخ‌داده‌شده، بازنشانی کند. به‌طور پیش‌فرض خاموش است: رد شدن، خنثی باقی می‌ماند و توالی را حفظ می‌کند (#10654). وضعیت 5xx در هر صورت نامشخص باقی می‌ماند، و رد شدن هرگز یک پروکسی را حذف، غیرفعال یا دوباره فعال نمی‌کند."
@@ -15821,6 +16076,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: دروازهٔ انتقال بدون کلید",
         "description": "پیش‌فرض: ارائه‌دهندگان بدون کلید (بدون احراز هویت) که انتقال آن‌ها به مرورگر محلی (browserBacked) یا CLI نصب‌شده در محیط محلی (isLocalCli) نیاز دارد، از استخر نامزدهای auto/* خارج می‌شوند تا یک عضو گیرکرده، درخواست auto را تا زمان مهلت هدف خاص (per-target timeout) متوقف نکند (#17036). پیش‌فرض: همه ارائه‌دهندگان بدون احراز هویت که فراخوانی ابزار شبیه‌سازی‌شده دارند، دقیقاً مانند قبل در استخر باقی می‌مانند. فراخوانی مستقیم '<alias>'/'<model>' در هر دو حالت کار می‌کند."
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "پس از موفقیت، قفلهای Upstream-Reset را حفظ کنید",
+        "description": "در یک پاسخ چت موفق، قفلهای مدلی را که خنکدان آنها بازنشانی تأییدشده بالادستی بود (دوباره-پس از آن، X-RateLimit-Reset یا RetryInfo) تا لحظه اعلامشده نگه دارید و اجازه دهید کاوشگرهای تست زنده داخلی هیچ قفلی را پاک کنند یا سهمیهای را سالم علامتگذاری کنند. به طور پیشفرض خاموش: هر موفقیتی قفل مدل را پاک میکند و سهمیه را مانند قبل سالم نشان میدهد."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "پاسخها: شکستها به پایان میرسند با یک دلیل پایان ناکام",
+        "description": "پایان دادن به جریان پاسخها با answer.failed (502 upstream_aborted) هنگامی که چرخش بالادست با یک دلیل پایان پایان مانند Gemini FINISH_REASON_UNSPECIFIED یا OTHER به پایان میرسد، به جای پاسخ. تکمیل شده با متن جزئی (#22154). یک مشتری ممکن است آن نوبت ها را دوباره امتحان کند. به طور پیشفرض خاموش: این چرخشها همچنان مانند قبل به پایان میرسند."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "بازنشانی سرور برنامه Codex سیستم خنک کننده را آزاد می کند",
+        "description": "اجازه دهید یک بازخرید اعتبار بازنشانی سرور برنامه Codex تأیید شده، کاهش سهمیه Codex محلی اتصال را پاک کند و مدل خانواده سهمیه آن زودتر قفل شود، زمانی که یک مطالعه جدید از همان دیمون و حساب نشان دهد که استفاده معمولی دوباره مجاز است. خاموش: نمایش استفاده و بازخرید همچنان کار میکنند و زمان خنکسازی خود به خود منقضی میشود."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "جمینی وب سخت ابزار الزام آور",
+        "description": "یک فراخوانی ابزار Gemini Web را فقط بهعنوان یک پاکت ابزار در خط خودش، بلوکهای کد خارجی، حامل اتصال نوبت فعلی، نامگذاری ابزار درخواستی، و با آرگومانهایی که طرح JSON اعلام شده ابزار را ارسال میکند، بپذیرید. هر چیز دیگری به صورت متن ساده برگردانده می شود. خاموش: از تجزیه کننده فراخوانی ابزار قبلی استفاده می شود. تصحیح شناسه تماس و متن در هر صورت اعمال می شود."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: پاسخهای ناموفق قبل از فریم نهایی قطع میشوند",
+        "description": "پاسخ SYNTX را که قبل از usage_final یا فریم [DONE] به پایان می رسد به عنوان یک خوانده بالادستی ناموفق در نظر بگیرید: یک درخواست غیر جریانی به 502 پاسخ می دهد و یک درخواست جریانی خطا می کند، بنابراین یک اتصال قطع شده می تواند دوباره امتحان شود یا به هدف ترکیبی بعدی (#22162) بیفتد. خاموش به طور پیش فرض: یک پاسخ قطع شده به عنوان یک پاسخ تمام شده، مانند قبل برگردانده می شود."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "بازیابی خلاصه استدلال پایانی",
+        "description": "خلاصههای استدلال جریانی را که برای اولین بار در پاسخ پایانه ظاهر میشوند. عکس فوری کامل شده از جریان پاسخهای OpenAI ، و در کلاینتهای قالب کلود استدلالی را نگه میدارند که زمانی که تماسهای ابزار باز هستند تا زمانی که آن بلوکهای ابزار بسته میشوند، به دست میآیند. به طور پیشفرض خاموش است: استدلالی که فقط در answer.completed دیده میشود پخش جریانی نمیشود و مشتریان کلود به محض رسیدن، دلتاهای فکری دریافت میکنند."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "سرصفحه های حساب Anthropic در پیام های غیر جریانی",
+        "description": "همچنین هدرهای بالادست anthropic-ratelimit-* و anthropic-organization-id را در پاسخهای پیامهای /v1/غیر جریانی، تحت همان خطمشی هر کلید مانند جریان (به جلو، خودکار یا نوار) ارسال کنید. بهطور پیشفرض خاموش: پاسخهای غیر جریانی مانند قبل فاقد سرصفحه حساب بالادستی Anthropic هستند."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh و Kimi Threshold Heritance",
+        "description": "سهمیه را در پسزمینه برای اتصالات کلید API که ارائهدهنده آنها سهمیه را گزارش میکند، مانند kimi-coding-apikey، به جای حذف آنها از حافظه پنهان سهمیه، و اجازه دهید kimi-coding-apikey آستانههای سهمیه kimi-coding در هر پنجره را به ارث ببرد (آستانههای خودش برنده است). به طور پیشفرض خاموش: فقط اتصالات OAuth بهروزرسانی میشوند و kimi-coding-apikey فقط از آستانههای خود استفاده میکند."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: پخش تکراری استدلال درون‌خطی",
@@ -15857,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "بازخوانی پس زمینه کاتالوگ تصویر AI Horde",
         "description": "در حالی که کاتالوگ در پسزمینه تازه میشود، مدلهای تصویر AI Horde را از آخرین عکس فوری موفق فهرست کنید. مدلهای تصویر AI Horde تا زمانی که اولین بهروزرسانی انجام نشود، از لیست غایب هستند. به طور پیش فرض خاموش است."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "درخواستهای خروجی Antigravity CLI را از طریق کارگاه جانبی اختیاری Go HTTP/1.1 مسیریابی کنید. ماشین جانبی باید در هنگام راه اندازی در دسترس باشد. واکشی استاندارد زمانی استفاده میشود که ماشین کناری در دسترس نباشد یا امتحان مجدد ایمن باشد. به طور پیش فرض خاموش است."
       }
-    }
+    },
+    "envOnlyHint": "از محیط استقرار بخوانید. داشبورد نمی تواند آن را تغییر دهد."
   },
   "combo": {
     "sort": {
@@ -17089,7 +17381,9 @@
     "headersAfter": "سرفصل‌ها پس از",
     "firstChunkAfter": "اولین بخش پس از",
     "servedBy": "توسط ارائه شده",
-    "correlationId": "شناسه همبستگی"
+    "correlationId": "شناسه همبستگی",
+    "attemptNumber": "تلاش",
+    "attemptIssue": "{issue, select, served {خدمت کرده است} abandoned {رها شده است} other {—}}"
   },
   "requestTimeline": {
     "title": "زمان‌بندی درخواست",

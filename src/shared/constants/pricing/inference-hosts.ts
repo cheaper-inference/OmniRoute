@@ -67,6 +67,8 @@ export const DEFAULT_PRICING_INFERENCE = {
     "jev-latest": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
     "jev-preview": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
     "jev-1.13.0": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
+    // Not a published TypeSafe rate: copied from jev-latest, which resolves to jev-1.14.0 (#22901).
+    "jev-1.14.0": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
   },
   agentrouter: {
     auto: { input: 2.0, output: 8.0 },
@@ -330,6 +332,12 @@ export const DEFAULT_PRICING_INFERENCE = {
     // orcarouter/auto has no fixed published rate. Keep it unpriced so budget
     // callers can fail closed; absent cache-write prices are not invented.
   },
+  nodecode: {
+    // Nodecode's own USD/1M rates, verified 2026-12-15 at https://nodecode.ai/pricing
+    // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
+    "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
+  },
+
   synthetic: {
     "hf:openai/gpt-oss-120b": {
       input: 0.1,

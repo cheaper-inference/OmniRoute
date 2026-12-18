@@ -1,0 +1,1 @@
+- **fix(deploy):** The Kustomize namespace now enforces the `restricted` Pod Security Admission level (with audit and warn at the same level), and the pod no longer mounts the `default` ServiceAccount token it never uses. ([#21641](https://github.com/cheaper-inference/OmniRoute/pull/21641) — thanks @abhisheksharma2411)
