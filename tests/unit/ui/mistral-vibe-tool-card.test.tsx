@@ -184,6 +184,101 @@ describe("MistralVibeToolCard", () => {
     expect(modal?.textContent).toContain("OMNIROUTE_API_KEY");
   });
 
+  function stubSavedEndpoint(savedApiBase: string) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const json = (body: unknown) =>
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      if (url.includes("/api/cli-tools/vibe-settings")) {
+        if (init?.method === "POST") return json({ success: true });
+        return json({
+          installed: true,
+          runnable: true,
+          hasOmniRoute: true,
+          config: {
+            activeModel: "omniroute",
+            provider: { api_base: savedApiBase },
+            model: { name: "mvibe/devstral-latest" },
+          },
+        });
+      }
+      if (url.includes("/api/settings")) return json({ apiPort: 20128 });
+      if (url.includes("/api/tunnels/cloudflared")) {
+        return json({ publicUrl: "https://vibe-tunnel.example" });
+      }
+      return json({ backups: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  function appliedBaseUrls(fetchMock: ReturnType<typeof vi.fn>): string[] {
+    return fetchMock.mock.calls
+      .filter(([, init]) => (init as RequestInit | undefined)?.method === "POST")
+      .map(([, init]) => JSON.parse(String((init as RequestInit).body)).baseUrl as string);
+  }
+
+  async function changeModelAndApply(model: string) {
+    const modelInput = [...document.querySelectorAll("input")].find(
+      (input) => input.value === "mvibe/devstral-latest" || input.value === "mvibe/codestral-latest"
+    );
+    expect(modelInput).toBeDefined();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    act(() => {
+      setValue?.call(modelInput, model);
+      modelInput!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const applyBtn = [...document.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Apply")
+    );
+    expect(applyBtn?.disabled).toBe(false);
+    await act(async () => {
+      applyBtn!.click();
+    });
+    await flushEffects();
+  }
+
+  it("opens on the saved endpoint, so changing only the model keeps the address", async () => {
+    const fetchMock = stubSavedEndpoint("https://vibe-tunnel.example/v1");
+    mountCard();
+    await flushEffects();
+
+    await changeModelAndApply("mvibe/codestral-latest");
+    expect(appliedBaseUrls(fetchMock)).toEqual(["https://vibe-tunnel.example/v1"]);
+    const select = document.querySelector<HTMLSelectElement>("#mistral-vibe-endpoint");
+    expect(select?.value).toBe("cloudflared");
+
+    // An endpoint the operator picks afterwards wins over the saved one.
+    act(() => {
+      select!.value = "local";
+      select!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await changeModelAndApply("mvibe/devstral-latest");
+    expect(appliedBaseUrls(fetchMock)).toEqual([
+      "https://vibe-tunnel.example/v1",
+      "http://127.0.0.1:20128/v1",
+    ]);
+  });
+
+  it("opens on Custom with the saved address when no listed endpoint matches it", async () => {
+    const fetchMock = stubSavedEndpoint("https://gateway.internal.example/v1");
+    mountCard();
+    await flushEffects();
+
+    const select = document.querySelector<HTMLSelectElement>("#mistral-vibe-endpoint");
+    expect(select?.value).toBe("__custom__");
+    const customInput = [...document.querySelectorAll("input")].find(
+      (input) => input.value === "https://gateway.internal.example/v1"
+    );
+    expect(customInput).toBeDefined();
+
+    await changeModelAndApply("mvibe/codestral-latest");
+    expect(appliedBaseUrls(fetchMock)).toEqual(["https://gateway.internal.example/v1"]);
+  });
+
   it("applies and resets Mistral Vibe settings via /api/cli-tools/vibe-settings", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);

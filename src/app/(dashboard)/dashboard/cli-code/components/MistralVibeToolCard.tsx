@@ -172,10 +172,28 @@ function parseEndpointOptions(bodies: unknown[]): EndpointOption[] {
   return next;
 }
 
-function useMistralVibeEndpoints() {
+/**
+ * The endpoint the saved config points at: the listed option with that URL, or
+ * Custom when none has it. Empty when the CLI is not configured for OmniRoute.
+ */
+function findSavedEndpoint(endpoints: EndpointOption[], savedBaseUrl: string): string {
+  if (!savedBaseUrl) return "";
+  const listed = endpoints.find(
+    (endpoint) => endpoint.id !== CUSTOM_ENDPOINT && endpoint.url === savedBaseUrl
+  );
+  return listed?.id ?? CUSTOM_ENDPOINT;
+}
+
+function useMistralVibeEndpoints(savedApiBase: string) {
   const [endpoints, setEndpoints] = useState<EndpointOption[]>([]);
-  const [selectedEndpoint, setSelectedEndpoint] = useState("");
-  const [customEndpoint, setCustomEndpoint] = useState("");
+  // Only what the operator picked or typed. Until then the card shows the saved
+  // endpoint, so applying another model does not move the CLI to the first option.
+  const [pickedEndpoint, setSelectedEndpoint] = useState("");
+  const [typedEndpoint, setCustomEndpoint] = useState<string | null>(null);
+  const savedBaseUrl = ensureV1(savedApiBase);
+  const savedEndpoint = findSavedEndpoint(endpoints, savedBaseUrl);
+  const selectedEndpoint = pickedEndpoint || savedEndpoint || endpoints[0]?.id || CUSTOM_ENDPOINT;
+  const customEndpoint = typedEndpoint ?? (savedEndpoint === CUSTOM_ENDPOINT ? savedBaseUrl : "");
 
   const refreshEndpoints = useCallback(async () => {
     const requests = [
@@ -188,9 +206,7 @@ function useMistralVibeEndpoints() {
     const bodies = await Promise.all(
       results.map(async (r) => (r.status === "fulfilled" && r.value.ok ? r.value.json() : null))
     );
-    const next = parseEndpointOptions(bodies);
-    setEndpoints(next);
-    setSelectedEndpoint((current) => current || next[0]?.id || CUSTOM_ENDPOINT);
+    setEndpoints(parseEndpointOptions(bodies));
   }, []);
 
   const baseUrl = useMemo(() => {
@@ -286,8 +302,8 @@ function useMistralVibeCardState(isExpanded: boolean, apiKeys: ApiKeyOption[]) {
   const [resetting, setResetting] = useState(false);
   const [selectedKeyId, setSelectedKeyId] = useState("");
   const [restoringBackup, setRestoringBackup] = useState<string | null>(null);
-  const ep = useMistralVibeEndpoints();
   const sb = useMistralVibeStatusAndBackups();
+  const ep = useMistralVibeEndpoints(sb.status?.config?.provider?.api_base ?? "");
   const effectiveKeyId = selectedKeyId || apiKeys[0]?.id || "";
 
   const { refreshEndpoints } = ep;
