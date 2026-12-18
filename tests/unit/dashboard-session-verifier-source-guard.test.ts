@@ -17,7 +17,6 @@ const VERIFIERS = [
   "src/server/ws/liveServer.ts",
   "src/app/api/settings/require-login/route.ts",
   "src/app/api/auth/status/route.ts",
-  "open-sse/mcp-server/httpAuthContext.ts",
 ];
 
 const ALLOWED_JWT_VERIFY_FILES = [

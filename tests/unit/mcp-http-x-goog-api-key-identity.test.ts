@@ -14,8 +14,15 @@ process.env.OMNIROUTE_DISABLE_REDIS_AUTH_CACHE = "1";
 
 const core = await import("../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
-const { resolveMcpCallerAuthInfo, withMcpHttpAuthContext, getMcpHttpAuthHeadersForInternalFetch } =
-  await import("../../open-sse/mcp-server/httpAuthContext.ts");
+const {
+  resolveMcpCallerAuthInfo,
+  withMcpHttpAuthContext,
+  getMcpHttpAuthHeadersForInternalFetch,
+  setMcpDashboardSessionVerifier,
+} = await import("../../open-sse/mcp-server/httpAuthContext.ts");
+const { isDashboardSessionAuthenticated } = await import("../../src/shared/utils/apiAuth.ts");
+// The MCP routes inject the dashboard session verifier; a direct caller has to do the same.
+setMcpDashboardSessionVerifier(isDashboardSessionAuthenticated);
 const { resolvePrincipalFromHeaders, resolveMcpCallerApiKeyId, resolveMcpAuditCallerApiKeyId } =
   await import("../../open-sse/mcp-server/mcpCallerIdentity.ts");
 const { mintDashboardSessionToken, DASHBOARD_SESSION_COOKIE } =

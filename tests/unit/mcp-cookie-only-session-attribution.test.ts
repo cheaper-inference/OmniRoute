@@ -23,7 +23,11 @@ process.env.JWT_SECRET = "mcp-cookie-audit-test-secret";
 
 const REQUEST_URL = "http://localhost/api/mcp/stream";
 
-const { withMcpHttpAuthContext } = await import("../../open-sse/mcp-server/httpAuthContext.ts");
+const { withMcpHttpAuthContext, setMcpDashboardSessionVerifier } =
+  await import("../../open-sse/mcp-server/httpAuthContext.ts");
+const { isDashboardSessionAuthenticated } = await import("../../src/shared/utils/apiAuth.ts");
+// The MCP routes inject the dashboard session verifier; a direct caller has to do the same.
+setMcpDashboardSessionVerifier(isDashboardSessionAuthenticated);
 const { resolveMcpCallerApiKeyId, resolveMcpAuditCallerApiKeyId, resolveMcpToolOwnerId } =
   await import("../../open-sse/mcp-server/mcpCallerIdentity.ts");
 const { mintDashboardSessionToken, DASHBOARD_SESSION_COOKIE } =
@@ -143,6 +147,15 @@ test("an unverified, forged or missing session cookie is never labelled dashboar
   assert.equal(await auditCallerFor(cookieRequest(`auth_token=${forgedToken}`)), undefined);
   assert.equal(await auditCallerFor(cookieRequest()), undefined);
   assert.equal(await auditCallerFor(cookieRequest("session=abc")), undefined);
+});
+
+test("with no injected verifier a verified cookie-only call is never labelled dashboard-session", async () => {
+  setMcpDashboardSessionVerifier(undefined);
+  try {
+    assert.equal(await auditCallerFor(cookieRequest(validCookie)), undefined);
+  } finally {
+    setMcpDashboardSessionVerifier(isDashboardSessionAuthenticated);
+  }
 });
 
 test("only an exact auth_token cookie name is accepted", async () => {

@@ -1,8 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  DASHBOARD_SESSION_COOKIE,
-  verifyDashboardSessionToken,
-} from "../../src/shared/utils/dashboardSessionToken.ts";
 
 type McpHttpAuthContext = {
   peerLocality?: string;
@@ -84,22 +80,26 @@ export function getMcpHttpAuthSource(): "dashboard-session" | undefined {
   return mcpHttpAuthContext.getStore()?.authSource;
 }
 
-function readCookieValue(cookieHeader: string, name: string): string | undefined {
-  for (const part of cookieHeader.split(";")) {
-    const separator = part.indexOf("=");
-    if (separator <= 0) continue;
-    if (part.substring(0, separator).trim() !== name) continue;
-    const value = part.substring(separator + 1).trim();
-    if (value.length > 0) return value;
-  }
-  return undefined;
+/**
+ * Checks a request's dashboard `auth_token` cookie. The MCP routes inject
+ * `isDashboardSessionAuthenticated` from src/shared/utils/apiAuth.ts, so the engine never
+ * imports src/ for it (open-sse → src boundary ratchet). With nothing injected, no
+ * request is labelled `dashboard-session`.
+ */
+type DashboardSessionVerifier = (request: Request) => Promise<boolean>;
+
+let dashboardSessionVerifier: DashboardSessionVerifier | undefined;
+
+export function setMcpDashboardSessionVerifier(
+  verifier: DashboardSessionVerifier | undefined
+): void {
+  dashboardSessionVerifier = verifier;
 }
 
-async function hasVerifiedDashboardSessionCookie(cookieHeader: string): Promise<boolean> {
-  const token = readCookieValue(cookieHeader, DASHBOARD_SESSION_COOKIE);
-  if (!token) return false;
+async function hasVerifiedDashboardSession(request: Request): Promise<boolean> {
+  if (!dashboardSessionVerifier) return false;
   try {
-    return (await verifyDashboardSessionToken(token)) !== null;
+    return await dashboardSessionVerifier(request);
   } catch {
     return false;
   }
@@ -171,7 +171,7 @@ export async function withMcpHttpAuthContext<T>(
     !xApiKey &&
     !xGoogleApiKey &&
     cookie &&
-    (await hasVerifiedDashboardSessionCookie(cookie))
+    (await hasVerifiedDashboardSession(request))
   ) {
     context.authSource = "dashboard-session";
   }
