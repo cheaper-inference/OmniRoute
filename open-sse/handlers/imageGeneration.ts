@@ -85,6 +85,7 @@ import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
@@ -733,6 +734,36 @@ export async function handleImageGeneration({
       credentials,
       log,
       signal,
+    });
+  }
+
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return saveImageErrorResult({
+        ...record,
+        status: result.status,
+        error: result.error,
+        metadataError: result.error,
+        retryable: false,
+      });
+    }
+    // Use the existing guarded image downloader for b64_json. Never pass the API key to the CDN.
+    try {
+      const images = await normalizeProviderImagePayload({ url: result.url }, body, log, "url");
+      if (images.length) return saveImageSuccessResult({ ...record, metadataOnly: true, images });
+    } catch {
+      // A completed generation may already be billed. Do not fan out another request.
+    }
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return saveImageErrorResult({
+      ...record,
+      status: 502,
+      error,
+      metadataError: error,
+      retryable: false,
     });
   }
 

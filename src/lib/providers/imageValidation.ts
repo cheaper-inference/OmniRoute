@@ -31,6 +31,10 @@ const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
   wavespeed: {
     path: "/api/v3/balance",
   },
+  // /models is public. The free balance read requires an authenticated key in either mode.
+  pixelrouter: {
+    path: "/balance",
+  },
   recraft: {
     path: "/v1/users/me",
   },
@@ -141,9 +145,19 @@ export async function validateImageProviderApiKey({
     return { valid: false, error: "Provider validation not supported", unsupported: true };
   }
 
+  const pixelRouter = imageProvider.id === "pixelrouter";
+  if (
+    pixelRouter &&
+    (typeof apiKey !== "string" || !/^pr_(?:test_[0-9a-f]{48}|live_[0-9a-f]{64})$/.test(apiKey))
+  ) {
+    return { valid: false, error: "Invalid API key", method: "image-provider" };
+  }
+
   try {
     const baseUrl = normalizeBaseUrl(
-      providerSpecificData?.baseUrl || validationConfig.baseUrl || imageProvider.baseUrl
+      (!pixelRouter && providerSpecificData?.baseUrl) ||
+        validationConfig.baseUrl ||
+        imageProvider.baseUrl
     );
     const url = `${baseUrl}${validationConfig.path}`;
     const response = await validationRead(url, {
@@ -152,6 +166,16 @@ export async function validateImageProviderApiKey({
     });
 
     if (response.ok) {
+      if (pixelRouter) {
+        const balance = await response.json().catch(() => null);
+        if (
+          balance?.sandbox !== apiKey.startsWith("pr_test_") ||
+          !Number.isFinite(balance.available_usd) ||
+          typeof balance.frozen !== "boolean"
+        ) {
+          return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
+        }
+      }
       return { valid: true, error: null, method: "image-provider" };
     }
 
