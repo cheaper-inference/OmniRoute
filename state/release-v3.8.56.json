@@ -2,7 +2,114 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b497",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b497-580f1f7b0f93",
+    "candidateSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+    "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+    "treeSha": "5d33e69343ab1bdd1fd60a8ba390a337fd7bd49c",
+    "prs": [
+      {
+        "n": 22594,
+        "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
+        "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T02:40:48Z"
+      },
+      {
+        "n": 23240,
+        "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
+        "title": "fix(api): rank the validated candidates in routing previews",
+        "author": "backryun",
+        "labeledAt": "2026-12-18T02:40:49Z"
+      },
+      {
+        "n": 23241,
+        "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
+        "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
+        "author": "backryun",
+        "labeledAt": "2026-12-18T02:40:49Z"
+      },
+      {
+        "n": 23242,
+        "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
+        "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T02:40:49Z"
+      },
+      {
+        "n": 23250,
+        "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
+        "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T02:40:49Z"
+      },
+      {
+        "n": 22916,
+        "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
+        "title": "fix(api): limit request bodies by the bytes read",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T02:41:27Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-18T03:11:21.677Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b492",
+      "segments": [
+        [
+          {
+            "n": 22594,
+            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
+            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-18T02:40:48Z"
+          },
+          {
+            "n": 23240,
+            "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
+            "title": "fix(api): rank the validated candidates in routing previews",
+            "author": "backryun",
+            "labeledAt": "2026-12-18T02:40:49Z"
+          },
+          {
+            "n": 23241,
+            "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
+            "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
+            "author": "backryun",
+            "labeledAt": "2026-12-18T02:40:49Z"
+          },
+          {
+            "n": 23242,
+            "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
+            "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-18T02:40:49Z"
+          },
+          {
+            "n": 23250,
+            "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
+            "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-18T02:40:49Z"
+          },
+          {
+            "n": 22916,
+            "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
+            "title": "fix(api): limit request bodies by the bytes read",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-18T02:41:27Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false
+    }
+  },
   "baseChecks": [
     {
       "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
@@ -79,8 +186,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 496,
-    "ciRuns": 375,
+    "batchSeq": 497,
+    "ciRuns": 376,
     "landedPrs": 862,
     "landedBatches": 335,
     "redBatches": 43,
@@ -88,71 +195,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T12:48:53.102Z",
-      "type": "batch-started",
-      "batchId": "b445",
-      "prs": [
-        23141
-      ],
-      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
-      "detail": "1 PR(s) on 790506aac275; window 9; stacked on b444, compared with 1810f2bf5738",
-      "labeledAt": {
-        "23141": "2026-12-17T12:43:59Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50056238429"
-    },
-    {
-      "at": "2026-12-17T13:06:03.748Z",
-      "type": "checks-green",
-      "batchId": "b444",
-      "prs": [
-        23154,
-        23162,
-        23165,
-        23160,
-        22882,
-        21216,
-        23156
-      ],
-      "sha": "790506aac2758dc0a6182726bfa40d2756630979",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50059687079"
-    },
-    {
-      "at": "2026-12-17T13:06:40.275Z",
-      "type": "land-blessed",
-      "batchId": "b444",
-      "prs": [
-        23154,
-        23162,
-        23165,
-        23160,
-        22882,
-        21216,
-        23156
-      ],
-      "sha": "790506aac2758dc0a6182726bfa40d2756630979",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50059687079"
-    },
-    {
-      "at": "2026-12-17T13:06:43.887Z",
-      "type": "landed",
-      "batchId": "b444",
-      "prs": [
-        23154,
-        23162,
-        23165,
-        23160,
-        22882,
-        21216,
-        23156
-      ],
-      "sha": "790506aac2758dc0a6182726bfa40d2756630979",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50059687079"
-    },
     {
       "at": "2026-12-17T13:07:50.606Z",
       "type": "batch-started",
@@ -3119,9 +3161,77 @@
       "sha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
       "detail": "round of 3 prefixes of 7 PRs (2, 4, 5), all on 0e65fbe29df2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50213594950"
+    },
+    {
+      "at": "2026-12-18T03:10:47.085Z",
+      "type": "checks-red",
+      "batchId": "b494",
+      "prs": [
+        22500,
+        22594
+      ],
+      "sha": "e7922fb657b3ec32d60cbb6ee1493009d6b2f951",
+      "detail": "prefix 2 of 7 (parallel round); failed: Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
+    },
+    {
+      "at": "2026-12-18T03:10:51.760Z",
+      "type": "bisect-split",
+      "batchId": "b494",
+      "prs": [
+        22500,
+        22594,
+        23240,
+        23241,
+        23242,
+        23250,
+        22916
+      ],
+      "sha": "e7922fb657b3ec32d60cbb6ee1493009d6b2f951",
+      "detail": "no prefix green; the culprit is within #22500, #22594; abandoned b495, b496",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
+    },
+    {
+      "at": "2026-12-18T03:10:56.554Z",
+      "type": "pr-dequeued",
+      "batchId": "b492",
+      "prs": [
+        22500
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
+    },
+    {
+      "at": "2026-12-18T03:11:26.167Z",
+      "type": "batch-started",
+      "batchId": "b497",
+      "prs": [
+        22594,
+        23240,
+        23241,
+        23242,
+        23250,
+        22916
+      ],
+      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+      "detail": "bisect of b492: 6 PR(s) on 0e65fbe29df2; merged leftover: #22500 withdrawn",
+      "labeledAt": {
+        "22594": "2026-12-18T02:40:48Z",
+        "22916": "2026-12-18T02:41:27Z",
+        "23240": "2026-12-18T02:40:49Z",
+        "23241": "2026-12-18T02:40:49Z",
+        "23242": "2026-12-18T02:40:49Z",
+        "23250": "2026-12-18T02:40:49Z"
+      },
+      "kind": "segment",
+      "root": "b492",
+      "mergedAfter": [
+        22500
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50214940379"
     }
   ],
-  "updatedAt": "2026-12-18T03:05:42.757Z",
+  "updatedAt": "2026-12-18T03:11:36.619Z",
   "batchWindow": 6,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3132,244 +3242,20 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "round": {
-    "rootBatchId": "b492",
-    "segment": [
-      {
-        "n": 22500,
-        "head": "b086dc918a6455aa0c32ea518cecd3df851a281c",
-        "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-18T02:40:48Z"
-      },
-      {
-        "n": 22594,
-        "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-        "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:40:48Z"
-      },
-      {
-        "n": 23240,
-        "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-        "title": "fix(api): rank the validated candidates in routing previews",
-        "author": "backryun",
-        "labeledAt": "2026-12-18T02:40:49Z"
-      },
-      {
-        "n": 23241,
-        "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-        "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-        "author": "backryun",
-        "labeledAt": "2026-12-18T02:40:49Z"
-      },
-      {
-        "n": 23242,
-        "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
-        "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:40:49Z"
-      },
-      {
-        "n": 23250,
-        "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
-        "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T02:40:49Z"
-      },
-      {
-        "n": 22916,
-        "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
-        "title": "fix(api): limit request bodies by the bytes read",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:41:27Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b492",
-      "segments": [
-        [
-          {
-            "n": 22500,
-            "head": "b086dc918a6455aa0c32ea518cecd3df851a281c",
-            "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-            "author": "Ardem2025",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 22594,
-            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 23240,
-            "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-            "title": "fix(api): rank the validated candidates in routing previews",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23241,
-            "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-            "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23242,
-            "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
-            "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23250,
-            "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
-            "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 22916,
-            "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
-            "title": "fix(api): limit request bodies by the bytes read",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:41:27Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
-        22500,
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ]
+  "abandoned": [
+    {
+      "batchId": "b495",
+      "candidateRef": "omni-queue/release-v3.8.56/b495-ff3354d7e3d8",
+      "candidateSha": "ff3354d7e3d8ec30d02eaff87da0a0fc4412bfe5",
+      "at": "2026-12-18T03:10:51.759Z",
+      "why": "round decided at prefix 2"
     },
-    "onto": null,
-    "startedAt": "2026-12-18T03:00:33.838Z",
-    "probes": [
-      {
-        "batchId": "b494",
-        "candidateRef": "omni-queue/release-v3.8.56/b494-e7922fb657b3",
-        "candidateSha": "e7922fb657b3ec32d60cbb6ee1493009d6b2f951",
-        "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-        "treeSha": "53902c9947e5f3cfa6740e0ad572c51a14bc424f",
-        "prs": [
-          {
-            "n": 22500,
-            "head": "b086dc918a6455aa0c32ea518cecd3df851a281c",
-            "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-            "author": "Ardem2025",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 22594,
-            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-18T02:59:52.433Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b495",
-        "candidateRef": "omni-queue/release-v3.8.56/b495-ff3354d7e3d8",
-        "candidateSha": "ff3354d7e3d8ec30d02eaff87da0a0fc4412bfe5",
-        "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-        "treeSha": "f0e10355a3bdcb1821dd67c266df0e3dd2966b06",
-        "prs": [
-          {
-            "n": 22500,
-            "head": "b086dc918a6455aa0c32ea518cecd3df851a281c",
-            "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-            "author": "Ardem2025",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 22594,
-            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 23240,
-            "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-            "title": "fix(api): rank the validated candidates in routing previews",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23241,
-            "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-            "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          }
-        ],
-        "size": 4,
-        "startedAt": "2026-12-18T03:00:11.269Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b496",
-        "candidateRef": "omni-queue/release-v3.8.56/b496-714a53819b7b",
-        "candidateSha": "714a53819b7b80157d5c21f4e5f6468483f39c78",
-        "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-        "treeSha": "338a58b211d84b4c7b59103c61d6e121368980f2",
-        "prs": [
-          {
-            "n": 22500,
-            "head": "b086dc918a6455aa0c32ea518cecd3df851a281c",
-            "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-            "author": "Ardem2025",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 22594,
-            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 23240,
-            "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-            "title": "fix(api): rank the validated candidates in routing previews",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23241,
-            "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-            "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23242,
-            "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
-            "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-12-18T03:00:30.184Z",
-        "status": "testing"
-      }
-    ]
-  }
+    {
+      "batchId": "b496",
+      "candidateRef": "omni-queue/release-v3.8.56/b496-714a53819b7b",
+      "candidateSha": "714a53819b7b80157d5c21f4e5f6468483f39c78",
+      "at": "2026-12-18T03:10:51.759Z",
+      "why": "round decided at prefix 2"
+    }
+  ]
 }
