@@ -1,0 +1,1 @@
+- **fix(deps):** Update the transitive `semver` copy in the OpenCode plugin v2 lockfile to 7.8.6 to fix the range-parsing ReDoS (GHSA-rfgr-cjwv-66j6).

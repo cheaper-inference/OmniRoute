@@ -4,9 +4,7 @@
 
 ---
 
-See dokument talletab lahenduse juurutamise otsuse
-[probleemi #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) kohta. Avalikud tooted on
-esitatud nelja teenusepakkujate perekonnana. Piirkond on ühenduse teave, mitte eraldiseisev toode.
+Selles dokumendis on kirjas [#7854 väljaande](https://github.com/cheaper-inference/OmniRoute/issues/7854) rakendusotsus. Avalikud tooted on esindatud nelja pakkujaperena. Piirkond on ühenduse andmed, mitte eraldi toode.
 
 ## Otsus
 
@@ -27,17 +25,16 @@ saavad võtmed ja haldavad kontosid erinevate tooteliideste kaudu. Alibaba ja Qw
 tooted kasutavad erinevaid lõpp-punktide perekondi, mistõttu kõik neli toodet jäävad eraldi
 teenusepakkuja ID-deks.
 
-## Lõpp-punktide maatriks
+## Lõpp-punkti maatriks
 
-| Teenusepakkuja perekond | `global-sg`                                                              | `china-beijing`                                                      | Andmevorming |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| Pakkuja perekond        | `global-sg`                                                              | `china-beijing`                                                      | Traadi formaat |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-API-võti ja lõpp-punkt peavad kuuluma samale tootele ja piirkonnale. Piirkonna valimine muudab
-eelseadistatud lõpp-punkti, mida kasutatakse valideerimisel ja tavapärastes päringutes.
+API võti ja lõpp-punkt peavad kuuluma samasse tootesse ja piirkonda. Piirkonna valimine muudab valideerimise ja tavapäringute jaoks kasutatavat eelseadistatud lõpp-punkti.
 
 ## Ühenduse leping
 

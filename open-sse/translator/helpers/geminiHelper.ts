@@ -1,9 +1,10 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
+import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
-import { createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
+import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
 import type { SchemaBudget, SchemaMeter } from "./schemaBudget.ts";
 import { mergeLiteralUnions } from "./schemaLiteralUnions.ts";
 
@@ -375,10 +376,11 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // but Gemini's Part schema natively accepts `fileData: { fileUri }` for
           // HTTP/HTTPS sources — the model fetches the asset itself. Pass the URL
           // through instead of dropping it (#2807; ported from upstream PR #344).
-          // The MIME type is intentionally `image/*` because we do not block on
-          // a HEAD request to sniff it; Gemini infers the concrete type on fetch.
+          // `fileData.mimeType` is an IANA media type, so infer a concrete one from
+          // the URL path (no HEAD request: this helper is synchronous). A literal
+          // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
           parts.push({
-            fileData: { fileUri: fileData, mimeType: "image/*" },
+            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
@@ -1060,6 +1062,10 @@ export function cleanJSONSchemaForAntigravity(
   if (!schema || typeof schema !== "object") return schema;
 
   const location = options.location ?? "schema";
+  // Depth first: cloneSchemaValue() below recurses per nesting level, and the `$ref`
+  // meter never charges a plain nested schema, so an unbounded deep body used to reach
+  // V8's stack limit and surface as a 500 instead of this 400.
+  assertSchemaNestingDepth(schema, location);
   const meter = createSchemaMeter(options.budget ?? createSchemaBudget(), location);
   const root = cloneSchemaValue(schema);
   let cleaned = inlineLocalSchemaRefs(root, root, new Set<string>(), meter);

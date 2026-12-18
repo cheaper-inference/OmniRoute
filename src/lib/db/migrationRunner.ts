@@ -1,3 +1,4 @@
+import { migrateCanonicalKimi } from "./migrationRunner/kimiCanonical";
 /**
  * Migration Runner — Versioned SQL Migrations for SQLite
  *
@@ -763,6 +764,14 @@ function isSchemaAlreadyApplied(
         hasColumn(db, "usage_history", "billing_quantity") &&
         hasColumn(db, "usage_history", "billing_unit_price_usd")
       );
+    case "20261130222148":
+      // The call-log column healer may have installed these ahead of the migration ledger.
+      return (
+        migration.name === "call_logs_quota_metadata" &&
+        ["quota_id", "quota_window", "retry_delay_ms", "reset_at"].every((column) =>
+          hasColumn(db, "call_logs", column)
+        )
+      );
     default:
       return false;
   }
@@ -1301,6 +1310,11 @@ function runMigrationsLeased(
         console.warn(
           `[Migration] Skipped executing ${migration.version}_${migration.name} as schema changes are already present (Idempotency check).`
         );
+      } else if (
+        migration.version === "20261115232030" &&
+        migration.name === "canonical_kimi_provider"
+      ) {
+        migrateCanonicalKimi(db);
       } else if (migration.version === "032") {
         applyApiKeyLifecycleMigration(db);
       } else if (migration.version === "041" && migration.name === "compression_receipts") {

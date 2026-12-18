@@ -1,9 +1,14 @@
+import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
-import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
+import { buildErrorBody, readErrorBodyText, sanitizeErrorMessage } from "./error.ts";
 import { classifyProviderSafetyError, isProviderSafetyStopsEnabled } from "./providerSafety.ts";
 import { projectResponsesFailureOutput } from "./responsesFailureOutput.ts";
-import { SYNTHETIC_RESPONSES_SEQUENCE_NUMBER } from "./responsesSequence.ts";
+import {
+  SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
+  withResponsesFailureContext,
+  type ResponsesStreamContext,
+} from "./responsesSequence.ts";
 
 /**
  * Upstream stream-failure normalization + client-format error framing.
@@ -26,6 +31,8 @@ export type StreamFailurePayload = {
   type?: string;
   /** The stream had already forwarded text/reasoning/tool output to the client. */
   outputEmitted?: boolean;
+  /** Detected only after the stream had already been recorded as completed (#22014). */
+  afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
 };
 
@@ -252,11 +259,117 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
   };
 }
 
+// The public codes the stream pipeline writes into an in-band error frame (buildErrorBody's
+// ERROR_TYPES, plus streamHandler's "invalid_authentication"), mapped back to their status.
+const STREAM_ERROR_STATUS_BY_CODE: ReadonlyMap<string, number> = new Map([
+  ...Object.entries(ERROR_TYPES).map(([status, info]) => [info.code, Number(status)] as const),
+  ["invalid_authentication", 401],
+]);
+
+/**
+ * HTTP status of an in-band error frame the stream pipeline already wrote for an
+ * OpenAI-format client. Its `code` is usually textual ("rate_limit_exceeded"), so a
+ * reader that only accepts a numeric code turns a real 429 into a 502.
+ */
+export function resolveStreamErrorFrameStatus(error: unknown): number {
+  const record = asRecord(error);
+  const explicit = toStreamFailureStatus(record.code) ?? toStreamFailureStatus(record.status);
+  if (explicit !== null) return explicit;
+  const byCode =
+    typeof record.code === "string" ? STREAM_ERROR_STATUS_BY_CODE.get(record.code) : undefined;
+  return byCode ?? normalizeStreamFailurePayload({ error: record })?.status ?? 502;
+}
+
+// A gateway controls the frame: the walk over `detail` is bounded in depth, in entries and in length.
+const CHOICELESS_TEXT_MAX_DEPTH = 4;
+const CHOICELESS_TEXT_MAX_ITEMS = 20;
+const CHOICELESS_TEXT_MAX_CHARS = 1000;
+
+/** Readable text of an error field that may be a string, a list (FastAPI `detail`) or an object. */
+function choicelessErrorText(value: unknown, depth = 0): string | undefined {
+  if (value == null || depth > CHOICELESS_TEXT_MAX_DEPTH) return undefined;
+  if (Array.isArray(value)) {
+    const parts = value
+      .slice(0, CHOICELESS_TEXT_MAX_ITEMS)
+      .map((item) => choicelessErrorText(item, depth + 1))
+      .filter((part): part is string => Boolean(part));
+    return parts.length > 0 ? parts.join("; ").slice(0, CHOICELESS_TEXT_MAX_CHARS) : undefined;
+  }
+  if (typeof value === "object") {
+    const { msg, message } = value as JsonRecord;
+    const named = choicelessErrorText(msg ?? message, depth + 1);
+    if (named) return named;
+    try {
+      return JSON.stringify(value).slice(0, CHOICELESS_TEXT_MAX_CHARS);
+    } catch {
+      return undefined;
+    }
+  }
+  return String(value).trim().slice(0, CHOICELESS_TEXT_MAX_CHARS) || undefined;
+}
+
+/**
+ * Error signal of a choice-less SSE frame: a status of 400-599 in `status`, `statusCode` or `code`
+ * (Azure APIM answers a rate limit with `{"statusCode":429,"message":...}` on HTTP 200), an
+ * `object` or `type` of "error", or a FastAPI `detail`. Prose alone is not a signal: gateways also
+ * send informational frames such as `{"message":"processing"}`. Frames with a `choices` key (even an
+ * empty one) or an `error` key are not classified here.
+ */
+type ChoicelessFrame = { message: string; status?: number; code?: string; type?: string };
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value : undefined;
+
+export function classifyChoicelessErrorFrame(frame: unknown): ChoicelessFrame | null {
+  const record = asRecord(frame);
+  if ("choices" in record || record.error != null) return null;
+  const status = [record.status, record.statusCode, record.code]
+    .map(toStreamFailureStatus)
+    .find((value) => value !== null);
+  const typed = record.object === "error" || record.type === "error";
+  if (status == null && record.detail == null && !typed) return null;
+  const message =
+    choicelessErrorText(record.message) ??
+    choicelessErrorText(record.detail) ??
+    (status ? `Gateway returned status ${status} mid-stream` : "Unknown server error");
+  // The provider's own textual code and type: they pick the error class when no status is given.
+  const code = nonEmptyString(record.code);
+  const type = record.type === "error" ? undefined : nonEmptyString(record.type);
+  return {
+    message,
+    ...(status ? { status } : {}),
+    ...(code ? { code } : {}),
+    ...(type ? { type } : {}),
+  };
+}
+
+/** The `{ error }` record a classified choice-less frame is rebuilt as. */
+function choicelessFrameRecord(frame: ChoicelessFrame): JsonRecord {
+  return {
+    error: {
+      message: frame.message,
+      ...(frame.status ? { status_code: frame.status } : {}),
+      ...(frame.code ? { code: frame.code } : {}),
+      ...(frame.type ? { type: frame.type } : {}),
+    },
+  };
+}
+
 export function prepareTranslatedStreamFailure(
-  payload: unknown
+  payload: unknown,
+  choicelessErrors = false
 ): PreparedTranslatedStreamFailure | null {
-  const record = asRecord(payload);
-  const projected = projectStreamFailureEvent(record);
+  let record = asRecord(payload);
+  let projected = projectStreamFailureEvent(record);
+  // OpenAI-format gateways report in-stream failures without a `choices` array. A bare
+  // `{ type: "error" }` frame is read as a Claude failure above, which ignores `statusCode` and a
+  // numeric `code`, so it takes this path too.
+  const classify = choicelessErrors && (!projected || record.type === "error");
+  const choiceless = classify ? classifyChoicelessErrorFrame(record) : null;
+  if (choiceless) {
+    record = choicelessFrameRecord(choiceless);
+    projected = projectStreamFailureEvent(record);
+  }
   if (!projected && !record.error) return null;
   return {
     record,
@@ -355,7 +468,11 @@ function toAnthropicErrorType(type: unknown, status: number): string {
   return "api_error";
 }
 
-export function formatTranslatedStreamError(payload: unknown, sourceFormat?: string): string {
+export function formatTranslatedStreamError(
+  payload: unknown,
+  sourceFormat?: string,
+  responsesContext?: ResponsesStreamContext
+): string {
   const failure = normalizeStreamFailurePayload(payload) ?? {
     status: 502,
     message: "Upstream stream error",
@@ -383,7 +500,7 @@ export function formatTranslatedStreamError(payload: unknown, sourceFormat?: str
       // earlyStreamKeepalive.ts for why this collided with the real emitter's first event.
       sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
     };
-    return `event: response.failed\ndata: ${JSON.stringify(failed)}\n\n`;
+    return `event: response.failed\ndata: ${JSON.stringify(withResponsesFailureContext(failed, responsesContext))}\n\n`;
   }
 
   if (sourceFormat === FORMATS.CLAUDE) {
@@ -392,4 +509,51 @@ export function formatTranslatedStreamError(payload: unknown, sourceFormat?: str
   }
 
   return `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
+}
+
+function readStartupFrameContext(frame: Uint8Array): ResponsesStreamContext | undefined {
+  const text = new TextDecoder().decode(frame);
+  if (!text.startsWith("data: ")) return;
+  // The route supplies its own complete response.in_progress event or a transport heartbeat.
+  const event = JSON.parse(text.slice("data: ".length));
+  return {
+    id: event.response.id,
+    createdAt: event.response.created_at,
+    lastSequenceNumber: event.sequence_number,
+  };
+}
+
+/** Frame the final Responses context rejection once account and combo routing have settled. */
+export async function formatResponsesContextOverflow(
+  response: Response,
+  startupFrame: Uint8Array
+): Promise<Response> {
+  if (
+    response.status !== 400 ||
+    !response.headers.get("content-type")?.includes("application/json")
+  ) {
+    return response;
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(await readErrorBodyText(response.clone()));
+  } catch {
+    return response;
+  }
+  const error = asRecord(asRecord(body).error);
+  if (error.code !== CONTEXT_LENGTH_EXCEEDED_CODE) return response;
+
+  const frame = formatTranslatedStreamError(
+    { status: response.status, error },
+    FORMATS.OPENAI_RESPONSES,
+    readStartupFrameContext(startupFrame)
+  );
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  void response.body?.cancel().catch(() => undefined);
+  return new Response(frame, { headers });
 }

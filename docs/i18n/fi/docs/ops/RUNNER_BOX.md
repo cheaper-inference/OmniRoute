@@ -4,37 +4,27 @@
 
 ---
 
-Itse ylläpidetty pooli toimii **.113**-palvelimella (`tomni-proxmox-113`). Jokaisella
-OmniRoute-suorittajalla on 2026-10-18 lähtien **yksi rooli**, yksi tunniste sekä sen työkuormalle
-mitoitettu muisti- ja CPU-budjetti. Turbopack-paikka saa koonnin tarvitsemat resurssit; muut paikat
-on mitoitettu niiden mitattujen huippujen mukaan. Palvelimen resurssit ylivarataan vain silloin, kun
-Turbopack-koonti osuu samanaikaisesti Release-Green-webpack-koonnin ja lint-työn kanssa; palvelimen
-sivutustila (16 GB) tasaa tilanteen. Koska pull request -koonnit suoritetaan ylläpidetyillä
-suorittajilla, Turbopack-paikka on suurimman osan ajasta käyttämättömänä:
+Itsenäinen uima-allas toimii** .113** laatikko (`tomni-proxmox-113`). Vuodesta 2026-10-18 jokaisella OmniRoute juoksijalla on ollut** yksi rooli** , yksi tarra ja memory/CPU -budjetti, joka on mitoitettu sen työmäärän mukaan. Turbopack -paikka saa sen, mitä rakennelma tarvitsee; muut raot mitoitetaan niiden mitattujen huippujen mukaan. Laatikko ylisitoutuu vain, kun Turbopack versio osuu Release-Green-verkkopaketin koontiversion ja nukkatyön kanssa; isäntäswap (16 GB) absorboi tämän, ja koska pull-request Buildit toimivat isännöitynä, Turbopack paikka on käyttämättömänä suurimman osan ajasta:
 
-| suorittaja           | tunniste       | rooli                                                                                                                                                 | `MemoryHigh` / `MemoryMax` | `CPUQuota`     |
-| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------- |
-| `omniroute-113-5`    | `omni-build`   | Turbopack-koonnit: `ci.yml` `Build` (vain push/dispatch), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, yöaikainen a11y-koonti | 56 GB / 60 GB (swap 0)     | 1600 %         |
-| `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), webpack-koonti                                                                                        | 20 GB / 24 GB (swap 4 GB)  | 800 %          |
-| `omniroute-113-2`    | `omni-light`   | yöajot (Schemathesis, promptfoo, garak, k6) ja `quality.yml`-tiedoston `lint-guard`                                                                   | 12 GB / 16 GB (swap 4 GB)  | 600 %          |
-| `omniroute-113`      | `omni-light`   | sama pooli kuin yllä                                                                                                                                  | 8 GB / 12 GB               | 400 %          |
-| OmniHeuris, OmniMind | (omat repot)   | vain Dependabot (kummankin huippu 155 MB, 2026-10-18)                                                                                                 | 4 GB / 6 GB                | 200 % kumpikin |
+| juoksija             | etiketti         | rooli                                                                                                                                                      | `MemoryHigh` / `MemoryMax`  | `CPUQuota`  |
+| -------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------- |
+| `omniroute-113-5`    | `omni-build`     | Turbopack -koontiversiot: `ci.yml` `Build` (vain push/dispatch ), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, öinen a11y-rakennus | 56 GB / 60 GB (vaihto 0)    | 1600 %      |
+| `omniroute-113-6`    | `omni-release`   | Release-Green (`release-green` + `main-green`), webpack-versio                                                                                             | 20 GB / 24 GB (vaihda 4 GB) | 800 %       |
+| `omniroute-113-2`    | `omni-light`     | yöpuvut (Schemathesis, promptfoo, garak, k6)                                                                                                               | 12 GB / 16 GB (vaihda 4 GB) | 600 %       |
+| `omniroute-113`      | `omni-light`     | sama allas kuin yllä                                                                                                                                       | 8 GB / 12 GB                | 400 %       |
+| OmniHeuris, OmniMind | (heidän reponsa) | Vain Dependabot (huippu 155 MB kukin, 18.10.2026)                                                                                                          | 4 GB / 6 GB                 | 200 % kukin |
 
-Mitattu 2026-10-18:
+Mitattu 18.10.2026:
 
-| resurssi    | arvo                              | merkitys ajoitukselle                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU   | **78 GB / 32 ydintä**             | Turbopack-tuotantokoonti saavutti ilman rajoitusta 49 GB:n huipun (`tests/unit/ci-build-bundler-webpack.test.ts`); Next 16.3.8:ssa pelkkä käännösvaihe pitää käytössä ~40 GB (36 GB RSS prosessissa `next-build` sekä 17 lataustyöntekijää 3 GB:lla, mitattu 2026-10-18); webpack-koonti käyttää ~14–16 GB. Yksi Turbopack- ja yksi webpack-koonti mahtuvat ajettaviksi yhdessä; kaksi Turbopack-koontia eivät mahdu |
-| swap        | 16 GB                             | `omniroute-113-5` toimii ilman sivutusta (`MemorySwapMax=0`), joten hallitsemattomasti kasvava koonti katkaistaan sen saavuttaessa rajansa sen sijaan, että koko palvelin alkaisi käyttää sivutusta                                                                                                                                                                                                                  |
-| `/tmp`      | **12 GB tmpfs = RAM**             | kaikki sinne tallennettu kuluttaa muistia; jäänteet poistetaan 3 tunnin kuluttua                                                                                                                                                                                                                                                                                                                                     |
-| CPU         | kuormaksi havaittu 60 32 ytimellä | ennen kiintiöitä yksi Turbopack-koonti (~1166 % CPU) sekä samalla palvelimella ajettu kattavuustestikokonaisuus estivät muita kuuntelijoita lähettämästä heartbeat-signaalejaan (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                |
-| suorittajat | **7 kuuntelijaa** (2026-10-28)    | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` kantaa myös tunnistetta `omni-build`; `omniroute-113-3/-4/-8` poistettiin repositoriosta (2026-10-28)                                                                                                                                                                                                                                                         |
+| resurssi  | arvo                              | mitä se tarkoittaa aikataulun suhteen                                                                                                                                                                                                                                                                                                                                                           |
+| --------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU | **78 GB / 32 ydintä**             | Turbopack -tuotannon rakentaminen saavutti huippunsa 49 GB ssä ilman rajoituksia (`tests/unit/ci-build-bundler-webpack.test.ts`); Seuraavana 16.3.8 pelkkä käännösvaihe sisältää ~ 40 GB (36 GB RSS in `next-build` plus 17 kuormaustyöntekijää 3 GB, mitattuna 18.10.2026); webpack-koonti ~ 14–16 GB. Yksi Turbopack + yksi verkkopakettirakenne sopii yhteen; kaksi Turbopack -rakennusta ei |
+| vaihtaa   | 16 GB                             | `omniroute-113-5` toimii swap off (`MemorySwapMax=0`) kanssa , joten karannut rakenne leikataan sen korkista sen sijaan , että laatikko vaihdettaisiin                                                                                                                                                                                                                                          |
+| `/tmp`    | **12 GB tmpfs = RAM**             | kaikki sinne pysäköity on muistia; ylijäämät lakaistaan 3 tunnin kuluttua                                                                                                                                                                                                                                                                                                                       |
+| CPU       | havaittu kuormitus 60 32 ytimessä | ennen kiintiöitä yksi Turbopack -versio (~ 1166 % CPU) ja samassa laatikossa oleva coverage-paketti nälkivät muiden kuuntelijoiden sydämenlyönnit (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                         |
+| juoksijat | **7 kuuntelijaa** (28.10.2026)    | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` sisältää myös `omni-build`; `omniroute-113-3/-4/-8` poistettiin reposta (28.10.2026)                                                                                                                                                                                                                                                     |
 
-Rajat sijaitsevat kunkin yksikön tiedostossa `/etc/systemd/system/actions.runner.<…>.service.d/override.conf`
-(aiemmat arvot on säilytetty nimellä `override.conf.bak-20261018`), ja ne otettiin käyttöön ajon aikana komennolla
-`systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — ilman uudelleenkäynnistystä, joten
-käynnissä oleviin töihin ei puututtu. Tunnisteet muutetaan runners API:n kautta (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` /
-`gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), niin ikään ajon aikana.
+Rajat ovat jokaisen yksikön `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` ssa (aiemmat arvot pidettiin muodossa `override.conf.bak-20261018`) ja niitä sovellettiin livenä `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — ei uudelleenkäynnistystä, joten käynnissä olevaan työhön ei koskettu. Tarrat vaihdetaan juoksujen API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`) kautta, myös livenä.
 
 ## Asenna siivousohjelma (kerran palvelimelle)
 
@@ -78,64 +68,20 @@ jossa on `KillMode=mixed`: ensin SIGTERM kuuntelijalle ja sitten SIGKILL koko cg
 `TimeoutStop`-ajan kohdalla. Se tulee voimaan yksikön seuraavan uudelleenkäynnistyksen yhteydessä — käynnistä uudelleen **yksi suoritusagentti
 kerrallaan ja vain sen ollessa käyttämätön** siten, että käyttämättömyystarkistus ja uudelleenkäynnistys ovat samassa komennossa.
 
-## Käyttösäännöt
+## Toimintasäännöt
 
-- **Vain yksi Turbopack-koonti kerrallaan — rajoitus toteutetaan tunnisteella.** Jokainen täydellisen Turbopack-
-  `next build` -komennon suorittava työ kohdistuu tunnisteisiin `[self-hosted, omni-build]`, ja vain **`omniroute-113-5`** sisältää tämän
-  tunnisteen: `ci.yml`-tiedoston `Build`, `npm-publish.yml`-tiedoston `publish`, `nightly-v4-build`, `preview-artifact`,
-  öinen a11y-koonti (#16853) ja `docker-publish.yml`-tiedoston **amd64** (webpack BuildKitin sisällä —
-  Turbopack kaatui siellä paniikkivirheeseen, suoritus 33253576569). Dockerin arm64-osuus pysyy ympäristössä `ubuntu-24.04-arm`.
-  `docker-publish`-työn amd64-osuus käyttää samaa `heavy-build-main`-rinnakkaisuusryhmää kuin `ci.yml`-tiedoston `Build`
-  (`cancel-in-progress: false`). Docker Enginen on oltava palvelimella `omniroute-113-5`. Toinen Turbopack-
-  paikka ei mahdu 78 gigatavuun (2 × 33–37 Gt sekä palvelimen muut kuormat); toinen paikka on turvallinen vain
-  webpack-koonneille.
-- **Vetopyyntöjen koonnit suoritetaan ylläpidetyillä suorittajilla (2026-10-18).** `ci.yml`-tiedoston `Build` käyttää `omni-build`-ympäristöä vain
-  `push`- ja `workflow_dispatch`-tapahtumissa; jokaisen `pull_request`-tapahtuman (omasta alkuperästä tai forkista) ja `merge_group`-tapahtuman Build
-  suoritetaan ympäristössä `ubuntu-latest` webpackilla. Kun jokainen omasta alkuperästä tullut PR ohjattiin tähän paikkaan, Turbopack-
-  Build varasi sen 29–58 minuutiksi, 18 Build-työtä jonotti jopa 18 tuntia, ja julkaisuhaaran oma push-Build
-  sai paikan kerran 40 työstä. Ylläpidetyllä suorittajalla sama PR:n Build kestää 8–12 minuuttia PR:n muiden
-  töiden rinnalla. Turbopackia, jota `npm-publish` käyttää julkaistavassa paketissa, käytetään edelleen julkaisuhaarassa:
-  oletushaaran öisessä a11y-koonnissa (04.41 UTC), jokaisessa paikkaan pääsevässä push- tai dispatch-Buildissa
-  sekä itse `npm-publish`-työssä. `tests/unit/build/heavy-build-queue.test.ts`
-  lukitsee neliehtoiset pääsyvaatimukset.
-- **Älä koskaan mitoita Turbopack-paikkaa mitattua tarvetta pienemmäksi.** 2026-10-18 klo 18.06 paikan
-  rajoja pienennettiin arvoista 56G/60G arvoihin 40G/44G, jotta `omni-release`-ympäristölle saatiin tilaa. Käännösvaihe pysyi
-  koko suorituksensa ajan `MemoryHigh`-rajalla (muistin PSI:n `full` 30–43 %), eikä saman cgroup-ryhmän jakava
-  `Runner.Listener` pystynyt uusimaan työvaraustaan. Omistajan 2026-10-17 määrittämät arvot 56G/60G palautettiin
-  samana päivänä. Näitä arvoja pienemmillä rajoilla koonti ei epäonnistu vaan alkaa käyttää resursseja tehottomasti, ja työ menetetään.
-- **Release-Greenillä on oma paikkansa (2026-10-18).** Siihen asti molemmat Release-Green-tarkistukset suoritettiin
-  `omni-build`-ympäristössä: jokaisella push-tapahtumalla (~10 tunnissa; yhden päivän aikana 97 suoritusta sadasta peruttiin kesken työn)
-  sekä kolmessa noin kahden tunnin täydellisessä tarkistuksessa päivässä (klo 05.29 alkanut tarkistus odotti paikkaa kuusi tuntia) —
-  yksittäiseen koontipaikkaan kohdistui moninkertainen ylikuormitus, ja omasta alkuperästä tulleiden PR:ien Build-työt odottivat tuntikausia.
-  `release-green` ja `main-green` kohdistuvat nyt ympäristöön `omni-release` (vain `omniroute-113-6`) käyttäen asetusta
-  `OMNIROUTE_USE_TURBOPACK=0`, eikä aloitettua suoritusta enää peruta uudemman push-tapahtuman vuoksi (odottava
-  paikka yhdistää edelleen tapahtumaryöpyn). `tests/unit/build/runner-capacity-routing.test.ts`
-  lukitsee reitityksen, webpack-valinnan sekä sen, ettei mikään `omni-release`-ympäristössä käytä koontiin Turbopackia.
-- **Kevyt pooli: `omni-light`.** `omniroute-113` ja `omniroute-113-2` suorittavat öiset työt, jotka tarvitsevat
-  vain taustajärjestelmän `next build` -koonnin (~5–6 Gt; webpack), sekä `quality.yml`-tiedoston `lint-guard`-työn. Palvelimella `omniroute-113`
-  oli `MemoryHigh=4G` päivään 2026-10-18 asti — promptfoo-koonti käytti 54 minuuttia muistinhallinnan aiheuttamaan hidasteluun;
-  8 Gt poistaa rajoittamisen.
-- **Tarkoituksella vähemmän kuuntelijoita.** Neljä OmniRoute-yksikköä poistettiin käytöstä 2026-08-29 — jokainen ylimääräinen
-  kuuntelija kuluttaa osansa edellä mainitusta muistibudjetista. Siivoojan yläraja on 8 (`MAX_ACTIVE_RUNNERS=8` cronissa): se laskee
-  kaikki palvelimen `Runner.Listener`-prosessit, ja OmniHeuris sekä OmniMind lisäävät kaksi kuuntelijaa meidän viiden kuuntelijamme lisäksi.
-- **Unit- ja Vitest-työt pysyvät GitHub-hostattuina.** `ci.yml` lähettää unit-shardinsa ja Vitest-työn kohteeseen
-  `[self-hosted, omni-ci]` vain, kun repositoriomuuttuja `vars.USE_VPS_TEST_RUNNER` on
-  `true`, ja silloinkin vain saman repositorion `pull_request`-suorituksille; forkit, `merge_group` ja push-tapahtumat
-  pysyvät `ubuntu-latest`-ympäristössä (`tests/unit/vps-runner-variable-scope.test.ts`). Muuttujan arvo on
-  `false`. 2026-10-28 kolmelta 4-ytimiseltä `omni-ci`-kuuntelijalta kului 250–270 s komentoon `npm ci`, ja jokainen
-  unit-shard osui 30 minuutin työrajaan, kun GitHub-hostattu shard vei noin 634 s, palvelimen kuorman ollessa
-  17–24. Kuuntelijat poistettiin. Älä ota muuttujaa takaisin käyttöön ilman kuuntelijoita, jotka on mitoitettu
-  unit-shardille.
-- **Älä koskaan siivoa `/tmp`- tai `_work`-hakemistoa käsin, kun jokin suorittaja on varattuna.**
-  Tarkistuksen ja poistamisen suorittaminen erikseen niin, että niiden väliin jää tauko, johti käynnissä olevan Build-työn
-  `_work`-hakemiston menettämiseen 2026-08-27. Siivooja tekee tarkistuksen ja poiston yhdessä vaiheessa;
-  anna sen hoitaa tehtävä.
-- Suorittajan pysäyttäminen kesken työn peruu työn (havaittu käytännössä): käytä komentoa `systemctl stop` vain,
-  kun sen kuuntelijalla ei ole `Runner.Worker`-lapsiprosessia — ja tee tarkistus sekä pysäytys yhdellä komennolla.
-- Työnkulut eivät saa varastoida artefakteja hakemistoon `/tmp` (se sijaitsee RAM-muistissa). Lataa ne hakemistoon
-  `$RUNNER_TEMP` (levyllä, suorittajakohtainen) — 1,3 Gt:n `next-build`-artefaktin tallentaminen tmpfs:ään kesti 27–32
-  minuuttia, kun taas sen lähettäminen levyltä kesti 2 minuuttia.
-- `.15`-VPS on tarkoitettu vain homologointiin — siinä ei koskaan suoriteta CI-suorittajia.
+- **Yksi Turbopack rakennus kerrallaan — -merkintä pakottaa.** Jokainen työ, joka suorittaa täyden Turbopack `next build` kohdistuu `[self-hosted, omni-build]` ja vain**`omniroute-113-5`** kantaa tätä nimiötä: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, öinen a11y build (#16853) ja `docker-publish.yml`** amd64** (webpack sisällä BuildKit — Turbopack panikoi siellä, aja 33253576569). Arm64 Docker -jalka pysyy `ubuntu-24.04-arm` ssä . `docker-publish` amd64 jakaa `heavy-build-main` samanaikaisuusryhmän `ci.yml` `Build` (`cancel-in-progress: false`) kanssa. Docker Moottorin on oltava `omniroute-113-5` ssä. Toinen Turbopack paikka ei sovi 78 GB :iin (2 × 33–37 GB plus laatikon loput); toinen paikka on turvallinen vain verkkopakettien rakentamiseen.
+- **Pull-request Builds ajetaan isännöitynä (2026-10-18).** `ci.yml` `Build` saavuttaa `omni-build` n vain `push` ja `workflow_dispatch`; jokainen `pull_request` (oma-alkuperäinen tai haarukka) ja `merge_group` Build toimii `ubuntu-latest` ssa verkkopaketin kanssa. Kun jokainen omaperäinen PR reititettiin paikkaan, Turbopack Build piti sen 29–58 minuuttia, 18 Buildia jonossa jopa 18 tuntia ja julkaisulinjan oma push Build sai paikan kerran 40 työstä. Isännöity, sama PR Build kestää 8–12 minuuttia PR:n muiden töiden ohella. Turbopack, niputtaja `npm-publish` toimittaa, pysyy julkaisulinjalla oletushaaran öisellä a11y-koontiversiolla (04:41 UTC), jokaisella push- tai lähetysrakenteella, joka saavuttaa paikan, ja itse `npm-publish` llä. `tests/unit/build/heavy-build-queue.test.ts` kiinnittää neljän lauseen portin.
+- **Älä koskaan kokoa Turbopack paikkaa sen mitatun tarpeen alapuolelle.** 18.10.2026 klo 18:06 paikka laskettiin 56G/60G :stä 40G/44G, jotta `omni-release` jäisi tilaa. Käännösvaihe istui `MemoryHigh` ssä koko ajon ajan (muisti PSI `full` 30–43 %), eikä c-ryhmän jakava `Runner.Listener` pystynyt uusimaan työtään. Omistajan 56G/60G 2026-10-17 kunnostettiin samana päivänä. Tämän arvon alapuolella rakennus ei epäonnistu; se puskee, ja työ menetetään.
+- **Release-Greenillä on oma paikka (2026-10-18).** Siihen asti molemmat Release-Green-vahvistukset suoritettiin `omni-build` lla: jokaisella painalluksella (~10/hour, 97 100 työntöajosta peruuntui keskentyön aikana yhdessä päivässä) ja kolme ~ 2h täydellistä pyyhkäisyä päivässä (05:29 pyyhkäisy — 6 tuntia omaa versiota ja yhden tilausajan yli useita kertoja) PR Builds odotti tunteja. `release-green` ja `main-green` kohdistavat nyt `omni-release` (vain `omniroute-113-6` ) komennolla `OMNIROUTE_USE_TURBOPACK=0`, eikä aloitettua ajoa enää peruuteta uudemmalla työntöllä (odottava paikka kaataa edelleen myrskyn). `tests/unit/build/runner-capacity-routing.test.ts` kiinnittää reitityksen, verkkopaketin kytkimen ja sen, että mikään `omni-release` ssä ei rakenna Turbopack kanssa.
+- **Kevyt allas: `omni-light`.** `omniroute-113` ja `omniroute-113-2` pyörittävät yölehdet, jotka tarvitsevat vain backend- `next build` (~ 5–6 GB; webpack). `omniroute-113` llä oli `MemoryHigh=4G` 18.10.2026 asti. — Promptfoo-versio saavutti 54 minuutin ajan; 8 GB poistaa kuristuksen.
+- **Vähemmän kuuntelijoita tarkoituksella.** Neljä OmniRoute yksikköä poistettiin käytöstä 2026-08-29 — Jokainen ylimääräinen kuuntelija on toinen yllä olevan muistibudjetin vuokralainen. Talonmieskatto on 8 (`MAX_ACTIVE_RUNNERS=8` kronissa): se laskee jokaisen laatikon `Runner.Listener`, ja OmniHeuris + OmniMind lisää kaksi viiteen.
+- **Yksikkö- ja Vitest -työpaikat pysyvät isännöityinä.** `ci.yml` lähettää yksikkösirpaleensa ja Vitest -työn `[self-hosted, omni-ci]` vain, kun arkistomuuttuja `vars.USE_VPS_TEST_RUNNER` on `true`, ja sitten vain saman arkiston `pull_request` ajoille; haarukat, `merge_group` ja työnnät pysyvät `ubuntu-latest` ssä (`tests/unit/vps-runner-variable-scope.test.ts`). Muuttuja on `false`. 28.10.2026 kolme 4-ytimistä `omni-ci` kuuntelijaa kesti 250–270 s `npm ci` lle ja jokainen yksikön sirpale saavutti 30 minuutin työrajan, kun taas isännöity sirpale ~ 634 s laatikon kuormituksen ollessa 17–24. Kuuntelijat poistettiin. Älä kytke muuttujaa takaisin päälle ilman yksikön sirpaleen kokoisia kuuntelijoita.
+- **Yksikön kattavuus tarvitsee jokaisen sirpaleen yhdellä kassapolulla.** Jokainen yksikön sirpale yhdistää oman V8-peittonsa osittaiseksi ja `Coverage` -työ taittaa 16 osaa (`docs/architecture/QUALITY_GATES.md`, "Yksikkökattavuus: yhdistetty per sirpale"). Osittainen ei sisällä muunnostodisteita, joten `prepare-v8-coverage.mjs combine` hylkää osiot, jotka on yhdistetty eri kassajuurien alle (`partial-checkout-roots-differ`). Kun muuttuja on päällä, saman arkiston vetopyynnön sirpaleet ajavat itseisännöityissä paikoissa omien `_work` polkujensa alla, ja jokaisen tällaisen vetopyynnön `Coverage` tarkistus epäonnistuu tällä kieltäytymisellä. Ennen kuin otat muuttujan käyttöön, joko muuta `ci.yml` niin, että yksikön sirpaleet pysyvät isännöityinä (muuttuja siirtää myös Vitest työtä), tai aseta osiot kuljettamaan muunnostodisteita, joita `combine` tarvitsee projisoidakseen asettelun toiseen.
+- **Älä koskaan puhdista `/tmp` tai `_work` käsin, kun joku juoksija on kiireinen.** Tarkista ja poista -toiminto, jossa on aukko näiden kahden välillä, on se, kuinka elävä Build-työ menetti `_work` n 27.8.2026. Talonmies suorittaa tarkistuksen ja poiston yhdessä vaiheessa; anna sen.
+- Juoksijan pysäyttäminen kesken työn peruuttaa työn (havaittu livenä): `systemctl stop` vain, kun sen kuuntelijalla ei ole `Runner.Worker` lapsia — ja tee se yhdellä komennolla.
+- Työnkulut eivät saa pysäköidä artefakteja `/tmp` (se on RAM). Lataa `$RUNNER_TEMP` hen (levylle, juoksijaa kohti) — 1,3 GB `next-build` -artefaktin laskeutuminen tmpfs-tiedostoon kesti 27–32 minuuttia ja 2 minuuttia levyltä lataamiseen.
+- `.15` VPS on vain hyväksyntä. — ei koskaan suorita CI juoksijia.
 
 ## Isännöity kaista (GitHubin isännöimät juoksijat)
 

@@ -104,6 +104,8 @@ export function supportsDeviceCodeLogin(providerId: unknown): boolean {
  * this compatibility map.
  */
 export const PROVIDER_CONNECTION_FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   alibaba: ["alibaba-cn"],
   "kimi-coding": ["kimi-coding-apikey"],
   xai: ["xai-oauth", "xao"],
@@ -134,9 +136,74 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "wavespeed",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
+  "gizmo",
+  "kiosapi",
+  "plugsky",
+  "septor",
+  "meldport",
+  "lucidity",
+  "cherryin",
+  "neosantara",
+  "shengsuanyun",
+  "nabh-cloud",
+  "apertis",
+  "modelverse",
+  "kymaapi",
+  "aihubmix",
+  "infron",
+  "impossibl",
+  "vectoree",
+  "routerplex",
+  "standardcompute",
+  "the-grid",
+  "cometapi",
+  "edenai-run",
+  "cortecs",
+  "hanzo",
+  "unisound",
+  "infini-ai",
+  "router9",
+  "inferbase",
+  "jamaibase",
+  "helicone",
+  "therouter",
+  "hostinger",
+  "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
+  "crazyrouter",
+  "dreamprompting",
+  "rewind",
+  "netwrck",
+  "amux",
+  "apimart",
+  "ospreyai",
+  "refuseless",
+  "cubence",
+  "fenno",
+  "packycode",
+  "closeai-proxy",
+  "dmxapi",
+  "88api",
+  "aicodewith",
+  "aigocode",
+  "aigc2d",
+  "aicoming-top",
+  "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -167,6 +234,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
@@ -200,10 +268,19 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "seekai",
   "tokenmarket",
   "tokenharbor",
+  "jembatanai",
+  "aigrow",
+  "dagon",
   "demonroute",
   "daoxe",
   "gisoo",
   "atlascloud",
+  "llmtr",
+  "martllm",
+  "cheapaimodel",
+  "iteracompute",
+  "modapi",
+  "trustedrouter",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -236,6 +313,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "segmind",
   "novita",
   "deapi",
+  "wavespeed",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
@@ -243,7 +321,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
 
 // Local / Self-Hosted Providers
 
@@ -287,6 +365,11 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "docker-model-runner",
   "xinference",
   "oobabooga",
+  "jan",
+  "koboldcpp",
+  "gpt4all",
+  "sglang",
+  "tabbyapi",
   "opencode-server",
 ]);
 
@@ -305,6 +388,8 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "huggingchat",
   "gitlawb",
   "gitlawb-gmi",
+  "vertex",
+  "vertex-partner",
 ]);
 
 export function providerAllowsOptionalApiKey(providerId: unknown): boolean {
@@ -432,6 +517,7 @@ function getOrCreateIdToAlias(): Record<string, string> {
 }
 
 export function getProviderById(id: string) {
+  if (id === "moonshot") id = "kimi";
   return (
     (NOAUTH_PROVIDERS as Record<string, any>)[id] ??
     (OAUTH_PROVIDERS as Record<string, any>)[id] ??
@@ -509,6 +595,7 @@ function getOrCreateProviderByKey(): Map<string, AiProviderDefinition> {
 }
 
 export function getProviderByAlias(alias: string): AiProviderDefinition | null {
+  if (alias === "moonshot") alias = "kimi";
   return getOrCreateProviderByKey().get(alias) ?? null;
 }
 
