@@ -88,6 +88,7 @@ import {
   type ResilienceSettings,
 } from "@/lib/resilience/settings";
 import { updatePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
+import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
@@ -192,6 +193,7 @@ export type ExecuteProviderRequestDeps = {
   stream: boolean;
   streamController: { signal: AbortSignal };
   targetFormat: string;
+  automaticOpenAIResponses?: boolean;
   trace: (label: string, extra?: Record<string, unknown>) => void;
   traceId: string;
   translatedBody: Record<string, unknown>;
@@ -361,6 +363,12 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          if (
+            deps.automaticOpenAIResponses &&
+            !isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+          ) {
+            bodyToSend.store = false;
+          }
           const executionConnectionId = getExecutionConnectionId(execCreds);
           const attemptConnectionId = executionConnectionId || connectionId;
           const ownerFence =

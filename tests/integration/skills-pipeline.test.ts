@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("skills-pipeline");
@@ -434,7 +435,7 @@ test("responses input context participates in AUTO skill injection", async () =>
   const fetchBodies = [];
   globalThis.fetch = async (_url, init = {}) => {
     fetchBodies.push(init.body ? JSON.parse(String(init.body)) : null);
-    return buildOpenAIResponse("AUTO skill selection via responses input");
+    return nativeResponsesReply("gpt-4o-mini", "AUTO skill selection via responses input");
   };
 
   const response = await handleChat(
@@ -458,7 +459,7 @@ test("responses input context participates in AUTO skill injection", async () =>
   assert.ok(Array.isArray(fetchBodies[0].tools));
 
   const names = fetchBodies[0].tools
-    .map((tool) => decodeSkillToolName(tool?.function?.name ?? ""))
+    .map((tool) => decodeSkillToolName(tool.name ?? ""))
     .filter((name) => typeof name === "string" && name.length > 0);
 
   assert.ok(names.includes("issueSearch@1.0.0"));

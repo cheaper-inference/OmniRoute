@@ -21,7 +21,7 @@ import { FORMATS } from "../../translator/formats.ts";
 
 const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol"]);
 
-export function resolveChatCoreTargetFormat(opts: {
+type TargetFormatOptions = {
   provider: string;
   resolvedModel: string;
   apiFormat: string | undefined;
@@ -32,7 +32,38 @@ export function resolveChatCoreTargetFormat(opts: {
   supportedFormats?: readonly string[];
   nativeXaiResponsesPassthrough?: boolean;
   nativeOpenAICompatibleResponsesPassthrough?: boolean;
-}) {
+};
+
+export function isPublicOpenAIConnection(providerSpecificData: unknown): boolean {
+  const connection = providerSpecificData as Record<string, unknown> | null | undefined;
+  return !connection?.targetFormat && !connection?.apiType && !connection?.baseUrl;
+}
+
+function preferOpenAIResponses(opts: TargetFormatOptions): boolean {
+  if (opts.provider !== "openai" || !opts.isResponsesRequest) return false;
+  if (
+    opts.sourceFormat !== FORMATS.OPENAI_RESPONSES ||
+    opts.apiFormat ||
+    opts.customModelTargetFormat
+  )
+    return false;
+  return (
+    isPublicOpenAIConnection(opts.providerSpecificData) &&
+    getRegistryEntry("openai")?.models?.some(
+      (model) => model.id === opts.resolvedModel && model.supportsResponses
+    ) === true
+  );
+}
+
+export function resolveChatCoreTargetFormat(opts: TargetFormatOptions): ChatCoreTargetFormat {
+  const configured = resolveConfiguredTargetFormat(opts);
+  if (configured.targetFormat !== FORMATS.OPENAI || !preferOpenAIResponses(opts)) {
+    return configured;
+  }
+  return { ...configured, targetFormat: FORMATS.OPENAI_RESPONSES, automaticOpenAIResponses: true };
+}
+
+function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
     resolvedModel,
@@ -45,8 +76,9 @@ export function resolveChatCoreTargetFormat(opts: {
   } = opts;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
   const modelTargetFormat = getModelTargetFormat(alias, resolvedModel);
-  const connection = providerSpecificData as Record<string, unknown> | null | undefined;
-  const explicitConnectionTargetFormat = connection?.targetFormat;
+  const explicitConnectionTargetFormat = (
+    providerSpecificData as { targetFormat?: unknown } | null | undefined
+  )?.targetFormat;
   if (provider === "dothoosh") {
     return {
       alias,
@@ -70,18 +102,11 @@ export function resolveChatCoreTargetFormat(opts: {
           : undefined
       : undefined;
   const providerTargetFormat = getTargetFormat(provider, providerSpecificData);
-  const entry = getRegistryEntry(provider);
-  const declaredConnectionAlternate = resolveAlternateFormat(entry, providerSpecificData);
+  const declaredConnectionAlternate = resolveAlternateFormat(
+    getRegistryEntry(provider),
+    providerSpecificData
+  );
   const customOpenAICompatible = provider.startsWith("openai-compatible-");
-  const preferOpenAIResponses =
-    provider === "openai" &&
-    opts.isResponsesRequest &&
-    sourceFormat === FORMATS.OPENAI_RESPONSES &&
-    !apiFormat &&
-    !explicitConnectionTargetFormat &&
-    !connection?.apiType &&
-    !connection?.baseUrl &&
-    entry?.models?.some((model) => model.id === resolvedModel && model.supportsResponses);
   // #8994: model-level targetFormat overrides (from registry or custom-model DB override)
   // take precedence over apiFormat="responses" — otherwise Vertex Claude models with
   // targetFormat="claude" get wrongly routed to OpenAI Responses format.
@@ -93,7 +118,7 @@ export function resolveChatCoreTargetFormat(opts: {
     modelTargetFormat ||
     customModelTargetFormat ||
     declaredConnectionAlternate?.format ||
-    (preferOpenAIResponses || (apiFormat === "responses" && !customOpenAICompatible)
+    (apiFormat === "responses" && !customOpenAICompatible
       ? FORMATS.OPENAI_RESPONSES
       : inferredAgentRouterTargetFormat || providerTargetFormat);
   if (nativeXaiResponsesPassthrough || nativeOpenAICompatibleResponsesPassthrough) {
@@ -112,4 +137,6 @@ export function resolveChatCoreTargetFormat(opts: {
   return { alias, targetFormat };
 }
 
-export type ChatCoreTargetFormat = ReturnType<typeof resolveChatCoreTargetFormat>;
+export type ChatCoreTargetFormat = ReturnType<typeof resolveConfiguredTargetFormat> & {
+  automaticOpenAIResponses?: boolean;
+};

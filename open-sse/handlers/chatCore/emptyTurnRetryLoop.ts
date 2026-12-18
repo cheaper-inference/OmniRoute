@@ -26,6 +26,7 @@ import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
 import { TRANSIENT_FINISH_RETRY_REASON } from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isPublicOpenAIConnection } from "./targetFormat.ts";
 
 type LoggerLike = {
   info?: (...args: unknown[]) => void;
@@ -36,6 +37,7 @@ type LoggerLike = {
 type Verdict = ReturnType<typeof judgeBufferedTurn>;
 
 export interface EmptyTurnRetryDeps {
+  automaticOpenAIResponses?: boolean;
   upstreamHttpSelection?: HttpAttemptSelection | null;
   providerResponse: Response;
   credentials: Record<string, unknown>;
@@ -193,8 +195,10 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-  })) as { connectionId?: string } | null;
+  })) as { connectionId?: string; providerSpecificData?: unknown } | null;
   if (!nextCreds?.connectionId) return null;
+  if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))
+    return null;
 
   const snapshot = { ...deps.credentials };
   // Swap, not merge: a key only the old connection defines (routing, lease, a Copilot session

@@ -14,7 +14,8 @@ process.env.OMNIROUTE_WS_BRIDGE_SECRET = crypto.randomUUID();
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createApiKey, resetApiKeyState } = await import("../../src/lib/db/apiKeys.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
 const { createProviderNode } = await import("../../src/lib/db/providers/nodes.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { POST } = await import("../../src/app/api/v1/responses/route.ts");
@@ -51,6 +52,7 @@ const output = [
 const delta = { type: "response.custom_tool_call_input.delta", output_index: 1, delta: "ok" };
 const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
 let key: string;
+let openaiConnectionId: string;
 
 function sse(events: object[]) {
   return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
@@ -119,7 +121,7 @@ test.before(async () => {
   });
   key = (await createApiKey("routing", "fixture")).key;
   for (const provider of ["openai", "codex"]) {
-    await createProviderConnection({
+    const connection = await createProviderConnection({
       provider,
       name: provider,
       isActive: true,
@@ -132,6 +134,7 @@ test.before(async () => {
           }
         : { authType: "apikey", apiKey: "fixture" }),
     });
+    if (provider === "openai") openaiConnectionId = String(connection.id);
   }
   for (const apiType of ["chat", "responses"]) {
     const prefix = `mock-${apiType}`;
@@ -210,7 +213,7 @@ test.after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-async function invoke(model: string, stream: boolean) {
+async function invoke(model: string, stream: boolean, store?: boolean) {
   requests.length = 0;
   const response = await POST(
     new Request("http://localhost/v1/responses", {
@@ -223,7 +226,8 @@ async function invoke(model: string, stream: boolean) {
       body: JSON.stringify({
         model,
         stream,
-        input: [{ role: "user", content: `hello ${model} ${stream}` }],
+        store,
+        input: [{ role: "user", content: `hello ${model} ${stream} ${store}` }],
         tools,
         reasoning,
         include: ["reasoning.encrypted_content"],
@@ -365,3 +369,26 @@ test("WS HTTP-fallback signal leaves combo selection to the Responses route", as
   assert.equal(requests[0].body.model, "gpt-5.4");
   assert.deepEqual(result.output, output);
 });
+
+for (const enabled of [false, true]) {
+  for (const store of [undefined, false, true]) {
+    test(`native public OpenAI storage follows connection opt-in=${enabled}, store=${store}`, async () => {
+      await updateProviderConnection(openaiConnectionId, {
+        providerSpecificData: { openaiStoreEnabled: enabled },
+      });
+      const combo = `storage-${enabled}-${store}`;
+      await createCombo({
+        name: combo,
+        strategy: "priority",
+        models: [`mock-chat/unavailable-${combo}`, "openai/gpt-5.4"],
+      });
+      for (const model of ["openai/gpt-5.4", combo]) {
+        await invoke(model, model === "openai/gpt-5.4", store);
+        const index = model === combo ? 1 : 0;
+        if (index === 1) assertChat(0);
+        assertNative(index);
+        assert.equal(requests[index].body.store, enabled ? store : false, model);
+      }
+    });
+  }
+}

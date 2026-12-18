@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
@@ -165,6 +166,8 @@ test("reasoning routing works through Responses and Anthropic Messages transport
       headers: toPlainHeaders(init.headers),
       body: init.body ? JSON.parse(String(init.body)) : null,
     });
+    if (String(url).endsWith("/responses"))
+      return nativeResponsesReply("gpt-4.1-mini", "transport reasoning ok");
     return buildOpenAIResponse("transport reasoning ok");
   };
 
@@ -195,7 +198,8 @@ test("reasoning routing works through Responses and Anthropic Messages transport
   assert.equal(responses.status, 200);
   assert.equal(messages.status, 200);
   assert.equal(fetchCalls.length, 2);
-  assert.equal(fetchCalls[0].body.reasoning_effort, "high");
+  assert.match(fetchCalls[0].url, /\/responses$/);
+  assert.equal(fetchCalls[0].body.reasoning.effort, "high");
   assert.equal(fetchCalls[1].body.reasoning_effort, "high");
 });
 

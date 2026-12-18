@@ -380,6 +380,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
     if (flushEmptyRetryArmed) {
       const retried = await runEmptyTurnRetryLoop({
+        automaticOpenAIResponses: deps.automaticOpenAIResponses,
         upstreamHttpSelection,
         providerResponse,
         credentials,

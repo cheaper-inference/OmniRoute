@@ -498,16 +498,18 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
   return headers;
 }
 
-// Get target format for provider
-export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+function usesConfiguredResponses(provider: string, providerSpecificData: unknown): boolean {
   const connection = providerSpecificData as { apiType?: unknown; baseUrl?: string } | null;
-  if (
+  return (
     connection?.apiType === "responses" &&
     (provider === "oci" ||
       (provider === "azure-ai" && detectAzureUrlFormat(connection.baseUrl) === "foundry"))
-  ) {
-    return "openai-responses";
-  }
+  );
+}
+
+// Get target format for provider
+export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+  if (usesConfiguredResponses(provider, providerSpecificData)) return "openai-responses";
   if (isOpenAICompatible(provider)) {
     // Callers pass connection.providerSpecificData, which is untyped JSON from the DB.
     const settings =

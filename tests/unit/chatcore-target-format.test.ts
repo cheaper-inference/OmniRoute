@@ -70,6 +70,11 @@ test("OpenAI dual-protocol models require a native request and the unmodified pu
     providerSpecificData: undefined,
   };
   assert.equal(resolveChatCoreTargetFormat(request).targetFormat, FORMATS.OPENAI_RESPONSES);
+  assert.equal(resolveChatCoreTargetFormat(request).automaticOpenAIResponses, true);
+  assert.equal(
+    resolveChatCoreTargetFormat({ ...request, apiFormat: "responses" }).automaticOpenAIResponses,
+    undefined
+  );
   for (const override of [
     { isResponsesRequest: false },
     { sourceFormat: FORMATS.OPENAI },

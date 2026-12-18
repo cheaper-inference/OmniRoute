@@ -1050,7 +1050,7 @@ async function handleChatCoreInner({
   const dotHooshModel = provider === "dothoosh"
     ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
     : undefined;
-  const { alias, targetFormat } = resolveChatCoreTargetFormat({
+  const { alias, targetFormat, automaticOpenAIResponses } = resolveChatCoreTargetFormat({
     provider,
     resolvedModel,
     apiFormat,
@@ -3176,6 +3176,7 @@ async function handleChatCoreInner({
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
   const executeProviderRequestDeps = {
+    automaticOpenAIResponses,
     trustedComboLiveTest,
     cachePrincipalId,
     agentGoalPolicy,
@@ -4151,6 +4152,7 @@ async function handleChatCoreInner({
   }
 
   const streamingTailOutcome = await runStreamingTail({
+    automaticOpenAIResponses,
     agentContext,
     upstreamHttpSelection,
     geminiPromptCacheMode,
