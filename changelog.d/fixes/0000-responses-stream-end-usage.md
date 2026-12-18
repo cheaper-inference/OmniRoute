@@ -1,1 +1,0 @@
-- **fix(responses):** the Chat to Responses stream converter ignores zero or empty usage placeholders (judging the usage the client will see, so cache writes kept out of `input_tokens` still count) and completes on `[DONE]` when it waits for trailing usage.
