@@ -51,6 +51,10 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import {
+  hasGeminiTransientFinish,
+  wantsGeminiTransientFinishRetry,
+} from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../../services/geminiThoughtSignatureStore.ts";
 import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
@@ -1045,6 +1049,74 @@ export async function runNonStreamingProviderLeg(
   let responseBody = parsed.responseBody;
   const responsePayloadFormat = parsed.responsePayloadFormat;
   const looksLikeSSE = parsed.looksLikeSSE;
+
+  // -- Gemini transient finish: one retry before the client sees the synthetic failure ------
+  // MALFORMED_FUNCTION_CALL / UNEXPECTED_TOOL_CALL / MALFORMED_RESPONSE mean Gemini's parser
+  // rejected the turn; Gemini clients retry it once. A second transient finish keeps the
+  // synthetic failed tool call, and a failed retry keeps the first answer.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientResponseFormat) &&
+    hasGeminiTransientFinish(responseBody)
+  ) {
+    log?.warn?.("RETRY", "gemini turn ended with a transient finish, retrying once");
+    try {
+      const mismatchBefore = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "before_gemini_transient_retry"
+      );
+      if (mismatchBefore) return mismatchBefore;
+      const retryResult = await input.executeProviderRequest(currentModel, false);
+      const mismatchAfter = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "after_gemini_transient_retry"
+      );
+      if (mismatchAfter) return mismatchAfter;
+      if (retryResult?.response?.ok) {
+        const retryParsed = await parseNonStreamingResponseBody({
+          providerResponse: retryResult.response,
+          upstreamStream: undefined,
+          providerHeaders: new Headers(retryResult.headers),
+          finalBody: retryResult.transformedBody as Record<string, unknown> | null,
+          targetFormat,
+          model: currentModel,
+          log,
+        });
+        if (retryParsed.kind !== "invalid_sse" && retryParsed.kind !== "invalid_json") {
+          return finishOk(input, {
+            responseBody: retryParsed.responseBody,
+            responsePayloadFormat: retryParsed.responsePayloadFormat,
+            looksLikeSSE: retryParsed.looksLikeSSE,
+            requestBody: (retryResult.transformedBody ||
+              input.translatedBody ||
+              input.sourceBody) as Record<string, unknown>,
+            transformedBody: retryResult.transformedBody,
+            model: currentModel,
+            connectionId: input.getCurrentConnectionId?.() ?? connectionId,
+            headers: new Headers(retryResult.headers),
+            startMs,
+            startedAt,
+            sourceFormat,
+            targetFormat,
+            clientResponseFormat,
+            provider,
+            upstreamResponse: retryResult.response,
+            upstreamHttpSelection: retryResult.upstreamHttpSelection ?? null,
+            requestHeaders: retryResult.headers,
+            requestUrl: retryResult.url,
+          });
+        }
+      }
+    } catch (resendError) {
+      rethrowIfResendMustStop(resendError);
+      // the retry failed: keep the first answer
+    }
+  }
 
   // -- ClinePass envelope unwrap + retry --------------------------------------
   if (provider === "clinepass") {

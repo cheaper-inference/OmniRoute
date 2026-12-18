@@ -2,7 +2,11 @@
  * Extract usage from non-streaming response body
  * Handles different provider response formats
  */
-import { carryEstimatedUsageMarker, pickReportedCostUsd } from "../utils/usageTracking.ts";
+import {
+  carryCacheCreationMarker,
+  carryEstimatedUsageMarker,
+  pickReportedCostUsd,
+} from "../utils/usageTracking.ts";
 import { cacheCreationFields, readCacheWriteUsage } from "../utils/cacheWriteUsage.ts";
 
 /**
@@ -93,7 +97,12 @@ export function extractUsageFromResponse(responseBody, provider) {
       // OpenRouter's provider-billed USD cost (`usage.cost`); only set when reported.
       ...(reportedCostUsd !== undefined ? { cost_usd: reportedCostUsd } : {}),
     };
-    return carryEstimatedUsageMarker(responseBody.usage, openAiUsage);
+    // Keep `cache_creation_in_prompt`: without it the cost step subtracts a cache write that
+    // sits outside `prompt_tokens` a second time.
+    return carryCacheCreationMarker(
+      responseBody.usage,
+      carryEstimatedUsageMarker(responseBody.usage, openAiUsage)
+    );
   }
 
   // Claude format: known Anthropic provider ids, or any Anthropic Messages body.

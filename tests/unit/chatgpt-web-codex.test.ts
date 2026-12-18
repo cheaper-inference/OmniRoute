@@ -636,7 +636,10 @@ function testTunnelConfig(runtimeKey: string) {
   };
 }
 
-test("a valid saved tunnel configuration starts the client and reaches ready", async () => {
+test("a valid saved tunnel configuration starts the client and reaches ready", async (t) => {
+  // Simulated clock: the 100 ms startup timer and readiness deadline only move when the test
+  // ticks, so a busy runner cannot time the startup out before the mocked client exits.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const child = mockTunnelChild();
   let statusCalls = 0;
   const started = ensureTunnelRuntimeReady(testTunnelConfig("test-valid-runtime-key"), 100, {
@@ -668,7 +671,10 @@ test("a valid saved tunnel configuration starts the client and reaches ready", a
   assert.equal(statusCalls, 2);
 });
 
-test("rotating a runtime key cannot reuse the readiness result for the previous key", async () => {
+test("rotating a runtime key cannot reuse the readiness result for the previous key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let startCalls = 0;
   const dependencies = {
     start: async () => {
@@ -705,7 +711,10 @@ test("a missing runtime key fails before tunnel-client startup with an actionabl
   assert.equal(startCalls, 0);
 });
 
-test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async () => {
+test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's failed exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const runtimeKey = "private-runtime-key-for-test";
   const child = mockTunnelChild();
   const started = ensureTunnelRuntimeReady(testTunnelConfig(runtimeKey), 100, {

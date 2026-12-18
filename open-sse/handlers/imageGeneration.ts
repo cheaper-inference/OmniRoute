@@ -28,6 +28,7 @@ import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import { codexReferenceImageUrl } from "./imageGeneration/providers/codexReferences.ts";
 export { shrinkCodexReferenceImage } from "./imageGeneration/providers/codexReferences.ts";
 import {
@@ -132,6 +133,7 @@ interface KieImageOptions {
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }
 
 // KIE Market catalog ids are namespaced for OmniRoute's catalog
@@ -405,6 +407,8 @@ const FAL_PRESET_SIZES = {
   "1024x576": "landscape_16_9",
 };
 
+const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui", "comfyui"]);
+
 /**
  * Handle image generation request
  * @param {object} options
@@ -438,6 +442,7 @@ export async function handleImageGeneration({
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
 }) {
+  body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
   // the `<provider>/` prefix (or the whole model when it carries no slash) covers both the
   // `provider/model` and bare-id request shapes.
@@ -552,6 +557,10 @@ export async function handleImageGeneration({
   }
 
   const requestedCount = resolveRequestedImageCount(body.n);
+  // These builders send body.n upstream unchecked; the others validate it and answer 400 themselves.
+  if (body.n !== undefined && UNVALIDATED_N_FORMATS.has(providerConfig.format)) {
+    body = { ...body, n: Math.min(requestedCount, IMAGE_FANOUT_MAX_N) };
+  }
   if (requestedCount > 1 && SINGLE_IMAGE_FANOUT_FORMATS.has(providerConfig.format)) {
     const count = Math.min(requestedCount, IMAGE_FANOUT_MAX_N);
     if (count < requestedCount && typeof log?.warn === "function")
@@ -747,6 +756,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -858,6 +868,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -869,6 +880,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -932,6 +944,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -1051,6 +1064,7 @@ async function handleKieImageGeneration({
   body,
   credentials,
   log,
+  signal,
 }: KieImageOptions) {
   const startTime = Date.now();
   const token = credentials?.apiKey || credentials?.accessToken;
@@ -1174,6 +1188,7 @@ async function handleKieImageGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     const kieUrls = state === "success" ? normalizeKieImageResult(recordData) : [];
@@ -3013,6 +3028,7 @@ async function handleNanoBananaImageGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
@@ -3164,7 +3180,9 @@ async function handleNanoBananaImageGeneration({
     const deadline = Date.now() + timeoutMs;
 
     while (Date.now() < deadline) {
+      if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
       const pollResp = await fetch(`${statusUrl}?taskId=${encodeURIComponent(taskId)}`, {
+        ...(signal ? { signal } : {}),
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -3225,8 +3243,9 @@ async function handleNanoBananaImageGeneration({
         return { success: false, status: 502, error: errorText };
       }
 
-      await sleep(pollIntervalMs);
+      await sleep(pollIntervalMs, signal);
     }
+    if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
 
     const timeoutError = `NanoBanana task timeout after ${timeoutMs}ms (taskId=${taskId}, successFlag=${String(lastTaskData?.successFlag ?? "unknown")})`;
     saveCallLog({
@@ -3242,6 +3261,7 @@ async function handleNanoBananaImageGeneration({
 
     return { success: false, status: 504, error: timeoutError };
   } catch (err) {
+    if (signal?.aborted) return { success: false, status: 499, error: "Request aborted" };
     if (log) log.error("IMAGE", `${provider} fetch error: ${err.message}`);
     saveCallLog({
       method: "POST",

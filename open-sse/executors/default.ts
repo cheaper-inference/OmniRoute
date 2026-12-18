@@ -77,6 +77,7 @@ import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
 import {
   AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
@@ -862,6 +863,8 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
+
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
