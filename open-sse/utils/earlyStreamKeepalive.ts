@@ -47,9 +47,12 @@ const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
 // Some OpenAI-compatible clients parse every non-empty SSE line as JSON and
 // reject legal SSE comments before their first provider chunk arrives.
 // An empty delta before the assistant role creates an untyped LangChain message
-// and drops later tool calls (#18410). No choices also avoids claiming its ID.
+// and drops later tool calls (#18410). No choices means no application message.
+// Clients that keep the first chunk's id and model (pi, omp, Hermes) read them before they
+// skip an empty-choices chunk, so id and model are empty strings: a falsy value is skipped
+// by those readers, and a typed parser (Grok Build) still finds both required strings.
 export const OPENAI_KEEPALIVE_FRAME = ENCODER.encode(
-  'data: {"id":"chatcmpl-keepalive","object":"chat.completion.chunk","created":0,"model":"keepalive","choices":[]}\n\n'
+  'data: {"id":"","object":"chat.completion.chunk","created":0,"model":"","choices":[]}\n\n'
 );
 // The first slow-path frame must be a valid OpenAI chunk without creating
 // visible reasoning that clients persist into the conversation.
@@ -60,6 +63,11 @@ export const OPENAI_STARTUP_FRAME = OPENAI_KEEPALIVE_FRAME;
 // token the comment frame lets the client abort and retry the stream. Anthropic's own
 // API emits `event: ping` for exactly this reason; the /v1/messages route mirrors it.
 export const ANTHROPIC_PING_FRAME = ENCODER.encode('event: ping\ndata: {"type":"ping"}\n\n');
+// The HTTP status is gone once the stream is committed to 200, and several clients (pi, omp)
+// decide on a retry from the error text alone. "stream was interrupted" is a transient-failure
+// phrase those retry lists match; the frames keep their `stream_error` type.
+const STREAM_FAILED_MESSAGE =
+  "Upstream stream failed before completion. The stream was interrupted; retry the request.";
 // Anthropic Messages API default — Anthropic's own spec really does use a named
 // `event: error` SSE frame, so this is correct there. It is WRONG for the OpenAI-
 // format routes below: Chat Completions and Responses streaming never use the SSE
@@ -72,7 +80,7 @@ export const ANTHROPIC_PING_FRAME = ENCODER.encode('event: ping\ndata: {"type":"
 // for the per-format-correct alternatives.
 const ERROR_FRAME = ENCODER.encode(
   `event: error\ndata: ${JSON.stringify({
-    error: { message: "Upstream stream failed before completion.", type: "stream_error" },
+    error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );
 // Chat Completions convention: a plain `data:` line, no `event:` field. This
@@ -82,7 +90,7 @@ const ERROR_FRAME = ENCODER.encode(
 // streams never send `event:` lines).
 export const OPENAI_CHAT_ERROR_FRAME = ENCODER.encode(
   `data: ${JSON.stringify({
-    error: { message: "Upstream stream failed before completion.", type: "stream_error" },
+    error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );
 // Responses API convention: also a plain `data:` line, but the discriminator is
@@ -93,12 +101,12 @@ export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
   `data: ${JSON.stringify({
     type: "error",
     code: null,
-    message: "Upstream stream failed before completion.",
+    message: STREAM_FAILED_MESSAGE,
     param: null,
     error: {
       type: "stream_error",
       code: "stream_error",
-      message: "Upstream stream failed before completion.",
+      message: STREAM_FAILED_MESSAGE,
       param: null,
     },
     // #14330: was hardcoded to 0, colliding with the real per-stream emitter's
@@ -162,7 +170,7 @@ function buildResponsesErrorDataLine(
     (typeof errorObj?.message === "string" && errorObj.message) ||
       (typeof parsed?.message === "string" && parsed.message) ||
       trimmed ||
-      "Upstream stream failed before completion.",
+      STREAM_FAILED_MESSAGE,
     parsed?.upstream_details
   );
   const code = (typeof errorObj?.code === "string" && errorObj.code) || null;
@@ -235,17 +243,19 @@ function buildChatErrorDataLine(
   text: string,
   meta: { status: number; retryAfterSeconds: number | null }
 ): string {
-  const fallback = () =>
+  const fallback = (message = "stream_error") =>
     JSON.stringify({
       error: {
-        message: "stream_error",
+        message,
         type: "stream_error",
         status: meta.status,
         ...(meta.retryAfterSeconds !== null ? { retry_after: meta.retryAfterSeconds } : {}),
       },
     });
   const trimmed = text.trim();
-  if (!trimmed) return fallback();
+  // An empty body carries no text for a client that retries on the message alone (see
+  // STREAM_FAILED_MESSAGE); a body that is not an error object keeps the bare marker.
+  if (!trimmed) return fallback(STREAM_FAILED_MESSAGE);
 
   try {
     const parsed: unknown = JSON.parse(trimmed);
@@ -855,7 +865,9 @@ export async function withEarlyStreamKeepalive(
                         retryAfterSeconds: readRetryAfterSeconds(response.headers),
                       })
                     : text.trim() ||
-                      JSON.stringify({ error: { message: "stream_error", type: "stream_error" } });
+                      JSON.stringify({
+                        error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
+                      });
               const framed =
                 errorFrameFormat === "anthropic"
                   ? `event: error\ndata: ${dataLine}\n\n`
