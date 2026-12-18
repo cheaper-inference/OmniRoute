@@ -45,6 +45,7 @@ import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConn
 const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "oidcClientSecret",
   "entraGraphClientSecret",
+  "qdrantApiKey",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
