@@ -71,6 +71,14 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
       "registry/opencode/index.ts",
     ],
   },
+  {
+    // Cookie-based web provider retired by owner decision (#21021): its chat endpoint
+    // answers HTTP 405 with an HTML page.
+    id: "tencent-aistudio-web",
+    alias: "tasw",
+    domains: ["aistudio.tencent.ai"],
+    removalPr: null,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.
