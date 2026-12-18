@@ -755,6 +755,16 @@ export class KiroExecutor extends BaseExecutor {
     ) => {
       const error = { error: { message, type: "server_error", code, status_code: status } };
       state.finishEmitted = true;
+      // The call is billed and logged from the usage Kiro sent: put it ahead of the error frame.
+      ensureKiroUsage(state, model);
+      if (state.usage) {
+        const usageChunk = { id: responseId, object: "chat.completion.chunk", created, model };
+        controller.enqueue(
+          encodeSse(
+            `data: ${JSON.stringify({ ...usageChunk, choices: [], usage: state.usage })}\n\n`
+          )
+        );
+      }
       controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
       controller.enqueue(encodeSse("data: [DONE]\n\n"));
       controller.terminate();

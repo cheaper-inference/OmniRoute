@@ -108,3 +108,40 @@ test("a MALFORMED stopReason is an error", async () => {
   assert.equal(out.error?.status_code, 502);
   assert.equal(out.finish, undefined);
 });
+
+// The error frame ends the stream; the usage must reach the caller before it, or the call is
+// recorded without the provider usage that Kiro already sent.
+function usageBeforeError(chunks: Array<Record<string, unknown>>) {
+  const usageAt = chunks.findIndex((c) => c.usage);
+  const errorAt = chunks.findIndex((c) => c.error);
+  assert.ok(usageAt >= 0, "a usage chunk is emitted on a MALFORMED stop");
+  assert.ok(usageAt < errorAt, "the usage chunk comes before the error frame");
+  return chunks[usageAt].usage as Record<string, number>;
+}
+
+test("a MALFORMED stop still emits the usage Kiro sent, before the error frame", async () => {
+  const out = await run([
+    text("a"),
+    event("metadataEvent", {
+      stopReason: "MALFORMED_TOOL_USE",
+      usage: { inputTokens: 11, outputTokens: 7 },
+    }),
+  ]);
+  assert.equal(out.error?.status_code, 502);
+  const usage = usageBeforeError(out.chunks);
+  assert.deepEqual([usage.prompt_tokens, usage.completion_tokens, usage.total_tokens], [11, 7, 18]);
+});
+
+test("a MALFORMED stop emits the estimated usage when Kiro sent no token counts", async () => {
+  const out = await run([
+    text("abcdefgh"),
+    event("contextUsageEvent", { contextUsagePercentage: 1 }),
+    event("meteringEvent", { unit: "credit", usage: 0.2 }),
+    event("metadataEvent", { stopReason: "MALFORMED_MODEL_OUTPUT" }),
+  ]);
+  assert.equal(out.error?.status_code, 502);
+  const usage = usageBeforeError(out.chunks);
+  assert.ok(usage.total_tokens > 0, "the estimate from contextUsagePercentage is there");
+  assert.equal(usage.completion_tokens, 2);
+  assert.equal(usage.provider_credits, 0.2);
+});
