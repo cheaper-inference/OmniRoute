@@ -141,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 515,
-    "ciRuns": 395,
+    "batchSeq": 516,
+    "ciRuns": 396,
     "landedPrs": 921,
     "landedBatches": 353,
     "redBatches": 44,
@@ -150,24 +150,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T19:24:42.256Z",
-      "type": "checks-green",
-      "batchId": "b463",
-      "prs": [
-        22596,
-        22840,
-        23142
-      ],
-      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "detail": "green after re-running Gate / CI, Unit Tests (7/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137595435"
-    },
     {
       "at": "2026-12-17T19:25:18.094Z",
       "type": "land-blessed",
@@ -3279,9 +3261,29 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50360438573"
+    },
+    {
+      "at": "2026-12-18T18:45:45.385Z",
+      "type": "batch-started",
+      "batchId": "b516",
+      "prs": [
+        23338,
+        23339,
+        23343
+      ],
+      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
+      "detail": "3 PR(s) on 30a008b2a417; window 9; stacked on b515, compared with 8e0c9039377e",
+      "labeledAt": {
+        "23338": "2026-12-18T18:39:04Z",
+        "23339": "2026-12-18T18:39:08Z",
+        "23343": "2026-12-18T18:39:12Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50363764944"
     }
   ],
-  "updatedAt": "2026-12-18T18:35:41.142Z",
+  "updatedAt": "2026-12-18T18:45:47.161Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3292,5 +3294,91 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T18:35:32.957Z"
+  "lastFullReadAt": "2026-12-18T18:45:05.530Z",
+  "stack": [
+    {
+      "batchId": "b516",
+      "candidateRef": "omni-queue/release-v3.8.56/b516-f7d8dd159a39",
+      "candidateSha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
+      "baseSha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+      "compareSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
+      "treeSha": "38392a4127df7292bc125c826491bcd98453ebf0",
+      "prs": [
+        {
+          "n": 23338,
+          "head": "8163284c6d104d2e69cca3cc7c55fa5ff277a130",
+          "title": "perf(scripts): measure stream TTFT at the first semantic event in the LTS baseline",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:39:04Z"
+        },
+        {
+          "n": 23339,
+          "head": "fb13a2c577c2d29c03b0f123b27a64fee658947f",
+          "title": "fix(routing): release the provider slot of a response body nobody finishes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:39:08Z"
+        },
+        {
+          "n": 23343,
+          "head": "a651ade6bc62b8dcf4c66ae17e717e59cc354af3",
+          "title": "fix(sse): edit copies of the client's Claude messages in the system-role builders",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:39:12Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23322,
+          "head": "2da17e920694c5c7f437f6bf0faed44bdda85ad9",
+          "title": "fix(sse): cancel the discarded body of a WAF content_blocked retry",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:15:28Z"
+        },
+        {
+          "n": 23320,
+          "head": "c81a60c35df3655d8936bdbb63609ad841148e6d",
+          "title": "fix(combos): leave client disconnects out of the combo health success rate",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:15:33Z"
+        },
+        {
+          "n": 23323,
+          "head": "1c82648e8de5e376fc4a88f1e8c579d155ddb729",
+          "title": "fix(responses): keep max_output_tokens as max_tokens when translating to Chat or Claude",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:15:38Z"
+        },
+        {
+          "n": 23324,
+          "head": "628f1b795e7360affe3a91190619f4dffe0f3857",
+          "title": "fix(usage): skip banned accounts in the scheduled provider-limits sweep",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T18:15:41Z"
+        },
+        {
+          "n": 23318,
+          "head": "a0cf7410cb769b67a8650b28a913af33a746b919",
+          "title": "fix(docker): bump Node 26 base images and runtime floor to 26.15.1 (CVE-2026-143945)",
+          "author": "yichen11818",
+          "labeledAt": "2026-12-18T18:15:49Z"
+        },
+        {
+          "n": 23341,
+          "head": "d3185399e668c10d5fa7e67e9af5b68ee1b0dc26",
+          "title": "docs(agentbridge): record the Antigravity 2.25.0 language server CA limitation",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T18:15:53Z"
+        },
+        {
+          "n": 23342,
+          "head": "e450fa11a66171d59e168f46eb459dc414fad473",
+          "title": "chore(deps): bump electron to 45.8.2",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T18:15:57Z"
+        }
+      ],
+      "startedAt": "2026-12-18T18:45:42.288Z",
+      "status": "testing"
+    }
+  ]
 }
