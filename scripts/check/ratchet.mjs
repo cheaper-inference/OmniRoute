@@ -155,14 +155,13 @@ export function programFiles(root, config, maxOldSpaceSizeMb) {
  * Reads a tsconfig the way the compiler does. A regex that strips comments also
  * eats the `/*` inside a string like `"@/*"` and silently corrupts the config.
  */
-function readTsConfig(root, file) {
-  const require = createRequire(import.meta.url);
-  const ts = require(path.join(root, "node_modules/typescript"));
-  const { config, error } = ts.readConfigFile(file, ts.sys.readFile);
+function readTsConfig(root, file, reader) {
+  const { config, error } = reader.sys
+    ? reader.readConfigFile(file, reader.sys.readFile)
+    : reader.readConfigFile(file);
   if (error) {
-    throw new Error(
-      `cannot read ${path.relative(root, file)}: ${ts.flattenDiagnosticMessageText(error.messageText, " ")}`
-    );
+    const message = error.text ?? reader.flattenDiagnosticMessageText(error.messageText, " ");
+    throw new Error(`cannot read ${path.relative(root, file)}: ${message}`);
   }
   return config;
 }
@@ -172,14 +171,27 @@ function readTsConfig(root, file) {
  * to satisfy a ratchet is not to silence a file but to shrink the program.
  */
 export function programFingerprint(root, configPath, fileCount) {
-  const build = readTsConfig(root, configPath);
-  const base = build.extends ? readTsConfig(root, path.resolve(path.dirname(configPath), build.extends)) : {};
-  return {
-    files: fileCount,
-    include: build.include || [],
-    exclude: build.exclude || [],
-    compilerOptions: { ...(base.compilerOptions || {}), ...(build.compilerOptions || {}) },
-  };
+  // Older checkouts and isolated gate fixtures have only the classic API.
+  // An installed native reader must surface its own load and parse failures.
+  const require = createRequire(path.join(root, "package.json"));
+  const native = fs.existsSync(path.join(root, "node_modules/typescript-7"))
+    ? new (require("typescript-7/sync").API)()
+    : null;
+  const reader = native ?? require(path.join(root, "node_modules/typescript"));
+  try {
+    const build = readTsConfig(root, configPath, reader);
+    const base = build.extends
+      ? readTsConfig(root, path.resolve(path.dirname(configPath), build.extends), reader)
+      : {};
+    return {
+      files: fileCount,
+      include: build.include || [],
+      exclude: build.exclude || [],
+      compilerOptions: { ...(base.compilerOptions || {}), ...(build.compilerOptions || {}) },
+    };
+  } finally {
+    native?.close();
+  }
 }
 
 export function fingerprintDrift(recorded, current) {
