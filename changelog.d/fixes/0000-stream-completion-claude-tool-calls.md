@@ -1,1 +1,0 @@
-- **fix(sse):** a streamed OpenAI or Responses answer sent to a Claude client now saves the same tool calls, with full arguments, that the client received. Before, the saved and cached copy could lose the arguments.
