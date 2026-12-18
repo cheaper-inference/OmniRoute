@@ -7,6 +7,7 @@
  * @module lib/usage/costCalculator
  */
 
+import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { toNumber } from "@/shared/utils/numeric";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveClaudeEffortVariantBase } from "@omniroute/open-sse/handlers/chatCore/claudeEffortVariant.ts";
@@ -246,9 +247,12 @@ function applyLongContextTier(
 
 /**
  * Extra cost of provider-reported 1-hour cache writes over the single `cache_creation` price
- * (the 5-minute rate). An explicit `cache_creation_1h` rate wins; native Claude otherwise bills
- * 2x input. Other routes keep the single price. An unsplit remainder stays 5-minute, and
- * invalid or inconsistent tier counters price nothing extra.
+ * (the 5-minute rate). Opt-in: nothing is added unless `OMNIROUTE_BILL_CACHE_WRITE_1H` is on,
+ * because the premium changes what every Claude request costs against key budgets and quotas
+ * (tier pricing stays out of billing by default, see `cacheWriteEstimate.ts`). When on, an
+ * explicit `cache_creation_1h` rate wins; native Claude otherwise bills 2x input. Other routes
+ * keep the single price. An unsplit remainder stays 5-minute, and invalid or inconsistent
+ * tier counters price nothing extra.
  */
 function oneHourCacheWritePremium(
   rates: Record<string, unknown>,
@@ -258,6 +262,7 @@ function oneHourCacheWritePremium(
   options: CostCalculationOptions
 ): number {
   if (cacheCreationTokens <= 0) return 0;
+  if (!parseEnvBoolean(process.env.OMNIROUTE_BILL_CACHE_WRITE_1H, false)) return 0;
   const { oneHour, status } = readCacheWriteUsage(tokens);
   if (!oneHour || status === "invalid" || status === "inconsistent") return 0;
   const explicit = rates.cache_creation_1h;

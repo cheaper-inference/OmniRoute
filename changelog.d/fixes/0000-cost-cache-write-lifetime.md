@@ -1,1 +1,1 @@
-- **fix(usage):** Native Claude 1-hour cache writes are now billed at 2x the input rate (or the model's `cache_creation_1h` rate) instead of the 5-minute write price; unsplit and untiered writes keep the existing price.
+- **fix(usage):** Opt-in `OMNIROUTE_BILL_CACHE_WRITE_1H` bills provider-reported 1-hour Claude cache writes at the model's `cache_creation_1h` rate, or 2x the input rate for native Claude, instead of the 5-minute write price. Off by default: with the setting unset every cache write keeps the single price.
