@@ -115,6 +115,16 @@ test("a Reset whose .env write fails keeps the OmniRoute entries", async (t) => 
   assert.equal(readOrNull(ENV_PATH), before.env, "and so is its key");
 });
 
+test("two Applies in the same instant both succeed", async () => {
+  const [first, second] = await Promise.all([
+    apply("https://alpha.example", "omni-key-alpha"),
+    apply("https://beta.example", "omni-key-beta"),
+  ]);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+});
+
 test("two Applies at once never pair one request's endpoint with the other's key", async (t) => {
   // Hold the first `.env` commit until the other request has committed its own,
   // or until it is clear that the other request is waiting for its turn.
@@ -133,10 +143,15 @@ test("two Applies at once never pair one request's endpoint with the other's key
     await realRename(from, to);
     otherCommitted();
   });
+  // The second request arrives while the first is between its two writes.
+  const applyShortlyAfter = async (baseUrl: string, apiKey: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    return apply(baseUrl, apiKey);
+  };
 
   const [first, second] = await Promise.all([
     apply("https://alpha.example", "omni-key-alpha"),
-    apply("https://beta.example", "omni-key-beta"),
+    applyShortlyAfter("https://beta.example", "omni-key-beta"),
   ]);
 
   assert.equal(first.status, 200);
