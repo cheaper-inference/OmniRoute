@@ -3,51 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b483",
+    "batchId": "b484",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b483-f8e40a8ea39d",
-    "candidateSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
-    "baseSha": "df1eeb9b57ed07fdc5e340b3ea3b5263443cc6b6",
-    "treeSha": "e96571d889f9cee6555064a42d175ffa995dbfb2",
+    "candidateRef": "omni-queue/release-v3.8.56/b484-fe52632db1ed",
+    "candidateSha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
+    "baseSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+    "treeSha": "18d43de937e52da6be0c79eacfb39a55c802514f",
     "prs": [
       {
-        "n": 23226,
-        "head": "77069e327eb8dc42bd352b16f78c0609c67d59fa",
-        "title": "test(catalog): keep the lean-mode catalog test off the live AI Horde network",
+        "n": 23230,
+        "head": "2fb971d322887de72d7da5202cfce1fdeee8ffc5",
+        "title": "test(chatgpt-web-codex): run the tunnel startup tests on a simulated clock",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T00:36:33Z"
+        "labeledAt": "2026-12-18T00:43:46Z"
       },
       {
-        "n": 23228,
-        "head": "ffcc2c3f20d66f227856ec80e52364e5413acdf0",
-        "title": "fix(quality): diff forgotten sibling tests against the PR merge's first parent",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T00:36:33Z"
-      },
-      {
-        "n": 23198,
-        "head": "95789c20cd1e9f7afa024058d46a7a24e1abc972",
-        "title": "fix(translator): keep client cache markers on Claude targets when preserving client cache",
+        "n": 22926,
+        "head": "86fd981cc37edbe62ddc90038294ab8b960e801e",
+        "title": "fix(media): clamp image counts and bound caller poll timing",
         "author": "serenity-X",
-        "labeledAt": "2026-12-18T00:36:34Z"
+        "labeledAt": "2026-12-18T00:43:47Z"
       },
       {
-        "n": 23229,
-        "head": "26ed36ba292eb7ea1b80b78739ee57803c9c0175",
-        "title": "test(providers): measure the body-read deadline on a simulated clock",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T00:36:34Z"
-      },
-      {
-        "n": 23236,
-        "head": "a78d86f1a434d6d716c0c36c882801f90ffa4cb7",
-        "title": "fix(sse): do not learn the Codex model lock from a refusal caused by the caller's client version",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T00:36:34Z"
+        "n": 22927,
+        "head": "8de241e15c6ca088bc9362e69b4fd4e39a8a481d",
+        "title": "fix(providers): classify client-allowlist and Go-plan 403s as project_route_error (#22785, #22914)",
+        "author": "DevEstacion",
+        "labeledAt": "2026-12-18T00:43:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T00:42:59.757Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T01:00:42.125Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -114,11 +100,52 @@
         "title": "chore(release): prov4 train of 2 PRs for v3.8.56 (2026-12-17)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-18T00:23:44Z"
+      },
+      {
+        "n": 23226,
+        "head": "77069e327eb8dc42bd352b16f78c0609c67d59fa",
+        "title": "test(catalog): keep the lean-mode catalog test off the live AI Horde network",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:36:33Z"
+      },
+      {
+        "n": 23228,
+        "head": "ffcc2c3f20d66f227856ec80e52364e5413acdf0",
+        "title": "fix(quality): diff forgotten sibling tests against the PR merge's first parent",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:36:33Z"
+      },
+      {
+        "n": 23198,
+        "head": "95789c20cd1e9f7afa024058d46a7a24e1abc972",
+        "title": "fix(translator): keep client cache markers on Claude targets when preserving client cache",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T00:36:34Z"
+      },
+      {
+        "n": 23229,
+        "head": "26ed36ba292eb7ea1b80b78739ee57803c9c0175",
+        "title": "test(providers): measure the body-read deadline on a simulated clock",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:36:34Z"
+      },
+      {
+        "n": 23236,
+        "head": "a78d86f1a434d6d716c0c36c882801f90ffa4cb7",
+        "title": "fix(sse): do not learn the Codex model lock from a refusal caused by the caller's client version",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:36:34Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "ref": "omni-queue/release-v3.8.56/b483-f8e40a8ea39d",
+      "status": "green",
+      "startedAt": "2026-12-18T00:42:59.757Z",
+      "signatures": []
+    },
     {
       "baseSha": "df1eeb9b57ed07fdc5e340b3ea3b5263443cc6b6",
       "ref": "omni-queue/release-v3.8.56/b482-df1eeb9b57ed",
@@ -181,59 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-17T21:50:38.713Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6e1fb2acef2d4e626129aaee2933c51444fcb0f4",
-      "ref": "omni-queue/release-v3.8.56/b471-6e1fb2acef2d",
-      "status": "green",
-      "startedAt": "2026-12-17T21:40:45.030Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 484,
-    "ciRuns": 363,
-    "landedPrs": 834,
-    "landedBatches": 327,
+    "batchSeq": 485,
+    "ciRuns": 364,
+    "landedPrs": 839,
+    "landedBatches": 328,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T06:23:51.922Z",
-      "type": "checks-green",
-      "batchId": "b434",
-      "prs": [
-        23147
-      ],
-      "sha": "6373f893c959685a076a38af26548c1b0a827970",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
-    },
-    {
-      "at": "2026-12-17T06:24:09.681Z",
-      "type": "land-blessed",
-      "batchId": "b434",
-      "prs": [
-        23147
-      ],
-      "sha": "6373f893c959685a076a38af26548c1b0a827970",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
-    },
-    {
-      "at": "2026-12-17T06:24:13.215Z",
-      "type": "landed",
-      "batchId": "b434",
-      "prs": [
-        23147
-      ],
-      "sha": "6373f893c959685a076a38af26548c1b0a827970",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49991555222"
-    },
     {
       "at": "2026-12-17T06:25:03.749Z",
       "type": "batch-started",
@@ -3206,9 +3195,62 @@
       ],
       "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
+    },
+    {
+      "at": "2026-12-18T01:07:58.965Z",
+      "type": "land-blessed",
+      "batchId": "b483",
+      "prs": [
+        23226,
+        23228,
+        23198,
+        23229,
+        23236
+      ],
+      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
+    },
+    {
+      "at": "2026-12-18T01:08:01.141Z",
+      "type": "landed",
+      "batchId": "b483",
+      "prs": [
+        23226,
+        23228,
+        23198,
+        23229,
+        23236
+      ],
+      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
+    },
+    {
+      "at": "2026-12-18T01:08:56.918Z",
+      "type": "batch-started",
+      "batchId": "b485",
+      "prs": [
+        22758,
+        23038,
+        23224,
+        23232,
+        23234
+      ],
+      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "detail": "5 PR(s) on fe52632db1ed; window 8; stacked on b484, compared with bb8a9244b14b",
+      "labeledAt": {
+        "22758": "2026-12-18T01:01:37Z",
+        "23038": "2026-12-18T01:01:37Z",
+        "23224": "2026-12-18T01:01:37Z",
+        "23232": "2026-12-18T01:01:37Z",
+        "23234": "2026-12-18T01:01:37Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
     }
   ],
-  "updatedAt": "2026-12-18T01:07:56.918Z",
+  "updatedAt": "2026-12-18T01:08:58.377Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3219,36 +3261,50 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T01:00:01.528Z",
+  "lastFullReadAt": "2026-12-18T01:08:16.230Z",
   "stack": [
     {
-      "batchId": "b484",
-      "candidateRef": "omni-queue/release-v3.8.56/b484-fe52632db1ed",
-      "candidateSha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
-      "baseSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "batchId": "b485",
+      "candidateRef": "omni-queue/release-v3.8.56/b485-fff0e3af791f",
+      "candidateSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "baseSha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
       "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "18d43de937e52da6be0c79eacfb39a55c802514f",
+      "treeSha": "e11f4ebf2ffaaa5df893118bf9a4b71ce5102382",
       "prs": [
         {
-          "n": 23230,
-          "head": "2fb971d322887de72d7da5202cfce1fdeee8ffc5",
-          "title": "test(chatgpt-web-codex): run the tunnel startup tests on a simulated clock",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:43:46Z"
+          "n": 22758,
+          "head": "eb514c5b0d7f2801ee438387fc338df46043574d",
+          "title": "fix(openai): send GPT-6.3 Astra and later GPT families to Responses",
+          "author": "fidelix",
+          "labeledAt": "2026-12-18T01:01:37Z"
         },
         {
-          "n": 22926,
-          "head": "86fd981cc37edbe62ddc90038294ab8b960e801e",
-          "title": "fix(media): clamp image counts and bound caller poll timing",
+          "n": 23038,
+          "head": "1032c22c27dc3c8fb1126e92ed3c4f272d3ceffa",
+          "title": "fix(cli): keep the gateway key out of the Codex launch arguments",
           "author": "serenity-X",
-          "labeledAt": "2026-12-18T00:43:47Z"
+          "labeledAt": "2026-12-18T01:01:37Z"
         },
         {
-          "n": 22927,
-          "head": "8de241e15c6ca088bc9362e69b4fd4e39a8a481d",
-          "title": "fix(providers): classify client-allowlist and Go-plan 403s as project_route_error (#22785, #22914)",
-          "author": "DevEstacion",
-          "labeledAt": "2026-12-18T00:43:47Z"
+          "n": 23224,
+          "head": "b45b8d10d94e3bd148d06cbe839ae88336434e94",
+          "title": "fix(translator): drop a repeated tool result for the same tool call",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T01:01:37Z"
+        },
+        {
+          "n": 23232,
+          "head": "df1b36ab51773b99c8de6f67ce745eebc4a5a85c",
+          "title": "fix(codex): send the client session as the dashed session-id header too",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T01:01:37Z"
+        },
+        {
+          "n": 23234,
+          "head": "626b2b899998ca60435153f7404579b6cea00150",
+          "title": "fix(alibaba): send enable_thinking and drop forced tool_choice under thinking",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T01:01:37Z"
         }
       ],
       "chainPrs": [
@@ -3349,14 +3405,31 @@
           "title": "fix(sse): do not learn the Codex model lock from a refusal caused by the caller's client version",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-18T00:36:34Z"
+        },
+        {
+          "n": 23230,
+          "head": "2fb971d322887de72d7da5202cfce1fdeee8ffc5",
+          "title": "test(chatgpt-web-codex): run the tunnel startup tests on a simulated clock",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:43:46Z"
+        },
+        {
+          "n": 22926,
+          "head": "86fd981cc37edbe62ddc90038294ab8b960e801e",
+          "title": "fix(media): clamp image counts and bound caller poll timing",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T00:43:47Z"
+        },
+        {
+          "n": 22927,
+          "head": "8de241e15c6ca088bc9362e69b4fd4e39a8a481d",
+          "title": "fix(providers): classify client-allowlist and Go-plan 403s as project_route_error (#22785, #22914)",
+          "author": "DevEstacion",
+          "labeledAt": "2026-12-18T00:43:47Z"
         }
       ],
-      "startedAt": "2026-12-18T01:00:42.125Z",
+      "startedAt": "2026-12-18T01:08:52.736Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T01:07:56.918Z"
-  }
+  ]
 }
