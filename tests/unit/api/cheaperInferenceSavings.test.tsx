@@ -18,8 +18,12 @@ const stubs = vi.hoisted(() => ({
   connect: vi.fn(),
   keyCheck: vi.fn(),
   connections: vi.fn(),
+  leased: vi.fn(),
 }));
 vi.mock("@/lib/api/requireManagementAuth", () => ({ requireManagementAuth: stubs.auth }));
+vi.mock("@/lib/exclusiveLeaseIsolation", () => ({
+  isConnectionUnavailableToAuxiliaryActivity: stubs.leased,
+}));
 vi.mock("@/lib/db/core", () => ({ getDbInstance: stubs.db }));
 vi.mock("@/lib/db/providers", () => ({
   assertApiKeyIsNotManagementPassword: stubs.keyCheck,
@@ -162,4 +166,23 @@ test("usage failures do not disclose raw errors or stack traces", async () => {
   const response = await GET(new Request(url));
   expect(response.status).toBe(503);
   expect(await response.text()).not.toContain(key);
+});
+
+test("exclusive leases block benchmarks and a lease acquired during a probe blocks switching", async () => {
+  stubs.connections.mockResolvedValue([{ id: "reserved", apiKey: key }]);
+  const review = async () => savingsReportSchema.parse(await (await GET(new Request(url))).json());
+  const { range, quoteId } = await review();
+  expect(quoteId).toBeTruthy();
+  const approval = { action: "switch", approved: true, range, quoteId };
+  stubs.leased.mockResolvedValue(true);
+  expect((await post(approval)).status).toBe(409);
+  expect(stubs.leased).toHaveBeenCalledWith("reserved");
+  expect(stubs.probe).not.toHaveBeenCalled();
+
+  stubs.leased.mockResolvedValueOnce(false);
+  stubs.probe.mockResolvedValue({ model, passed: true, cost: null, latencyMs: 20 });
+  expect((await post(approval)).status).toBe(409);
+  expect(stubs.probe).toHaveBeenCalledTimes(1);
+  expect(stubs.connect).not.toHaveBeenCalled();
+  expect((await review()).active).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
+import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { getDbInstance } from "@/lib/db/core";
 import {
   assertApiKeyIsNotManagementPassword,
@@ -20,7 +21,7 @@ import { savingsRangeSchema } from "@/shared/types/cheaperInferenceSavings";
 export const dynamic = "force-dynamic";
 const provider = "cheaperinference";
 
-function service() {
+function service(mode: "preview" | "approve") {
   return savingsService({
     store: savingsRouteStore(getDbInstance()),
     usage: getCheaperInferenceUsage,
@@ -30,6 +31,14 @@ function service() {
         { provider, isActive: true, authType: "apikey" },
         1
       );
+      // Recheck on both approval reads: before probes and again before enabling routes.
+      if (
+        mode === "approve" &&
+        connection &&
+        (await isConnectionUnavailableToAuxiliaryActivity(connection.id))
+      ) {
+        throw new SavingsConflict();
+      }
       return connection ?? null;
     },
     validateKey: async (apiKey) => {
@@ -69,7 +78,7 @@ export async function GET(request: Request) {
   );
   if (!range.success) return json({ error: "Invalid comparison period." }, 400);
   try {
-    return json(await service().report(range.data));
+    return json(await service("preview").report(range.data));
   } catch {
     return json({ error: "Could not load usage for this period." }, 503);
   }
@@ -91,7 +100,7 @@ export async function POST(request: Request) {
   if (!body.success)
     return json({ error: "Explicit approval and a valid review are required." }, 400);
   try {
-    const result = await service().approve(body.data);
+    const result = await service("approve").approve(body.data);
     try {
       logAuditEvent({
         ...getAuditRequestContext(request),
