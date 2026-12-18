@@ -16,6 +16,7 @@ export interface RelayTestResult {
   proxyUrl: string;
   error?: string;
   relay?: RelayAwareness;
+  authStatus?: "missing" | "undecryptable" | "rejected" | "unknown" | "accepted";
 }
 
 // Echoed from the relay response headers so the dashboard can show which
@@ -37,17 +38,29 @@ export function buildRelayTestResult(input: {
   latencyMs: number;
   relayUrl: string;
   relayAuthPresent: boolean;
+  authCheck?: "accepted" | "rejected";
   relayResponseHeaders?: HeaderAccessor;
 }): RelayTestResult {
   const { statusCode, publicIp, latencyMs, relayUrl, relayAuthPresent } = input;
   const success = statusCode === 200;
-  const result: RelayTestResult = { success, publicIp, latencyMs, proxyUrl: relayUrl };
+  const result: RelayTestResult = {
+    success,
+    publicIp: success ? publicIp : null,
+    latencyMs,
+    proxyUrl: relayUrl,
+  };
   if (!success) {
     let error = `Relay returned HTTP ${statusCode}`;
     if (statusCode === 401 || statusCode === 403) {
-      error += relayAuthPresent
-        ? " — the relay rejected the auth token; redeploy the relay so its token matches, or check STORAGE_ENCRYPTION_KEY"
-        : " — no relay auth token was found; redeploy the relay, or check for a STORAGE_ENCRYPTION_KEY rotation";
+      result.authStatus = !relayAuthPresent ? "missing" : (input.authCheck ?? "unknown");
+      const messages = {
+        missing: "No usable local relay auth credential. Recover the selected relay.",
+        rejected: "The relay rejected its credential. Recover the selected relay.",
+        accepted:
+          "The relay accepted its credential. Check the upstream service or hosting policy.",
+        unknown: "Rejection source unknown. Check the relay, hosting access and upstream service.",
+      };
+      error += " — " + messages[result.authStatus];
     }
     result.error = error;
   } else if (input.relayResponseHeaders) {

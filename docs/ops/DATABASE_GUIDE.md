@@ -347,7 +347,10 @@ return { encrypted, iv, authTag };
 - `provider_connections.api_key` — encrypted at application level
 - `provider_connections.access_token`, `refresh_token`, `id_token` — encrypted at application level
 - `key_value` entries with `namespace = "secrets"` — encrypted at application level
-- `proxy_registry.auth` — encrypted at application level (if present)
+- `proxy_registry.password` — encrypted at application level
+- `webhooks.secret` — encrypted at application level (the key the webhook signature is made with)
+
+Proxy passwords and webhook secrets are encrypted when they are saved with `STORAGE_ENCRYPTION_KEY` set. Rows saved before the key was set are not rewritten at startup: they stay plaintext until they are edited and saved again, and they keep working in the meantime. To encrypt an old row, open the proxy or webhook in the dashboard and save it again.
 
 ### Encryption Key
 

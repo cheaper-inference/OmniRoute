@@ -2,6 +2,9 @@ import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/cred
 import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -17,6 +20,12 @@ import {
   WEB_COOKIE_PROVIDERS,
 } from "@/shared/constants/providers";
 import { MODAL_DEFAULT_VALIDATION_MODEL_ID } from "@/shared/constants/modal";
+import {
+  INFOMANIAK_BASE_URL_EXAMPLE,
+  INFOMANIAK_DEFAULT_VALIDATION_MODEL_ID,
+  INFOMANIAK_HTTPS_REQUIRED_MESSAGE,
+  isHttpsBaseUrl,
+} from "@/shared/constants/infomaniak";
 import { validateImageProviderApiKey } from "@/lib/providers/imageValidation";
 import { usesCcWireImage } from "@omniroute/open-sse/services/ccWireImageBuiltins.ts";
 import {
@@ -32,7 +41,7 @@ import {
   addModelsSuffix,
   resolveBaseUrl,
 } from "./validation/urlHelpers";
-import { toValidationErrorResult } from "./validation/transport";
+import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
@@ -72,6 +81,7 @@ import {
 } from "./validation/cloudProviders";
 import {
   validateDeepgramProvider,
+  validateAzureSpeechProvider,
   validateAssemblyAIProvider,
   validateRevAiProvider,
   validateSonioxProvider,
@@ -119,13 +129,22 @@ import {
 import { validateAiHordeProvider } from "./validation/aihorde";
 import { validateDifyProvider } from "./validation/dify";
 import { validateZyloApiProvider } from "./validation/zylo";
+import { validateDotHooshProvider } from "./validation/dothoosh";
 import { validateInceptionProvider } from "./validation/inception";
+import { validateLlmtrProvider } from "./validation/llmtr";
+import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
+import {
+  validateDatalabProvider,
+  validateLlamaParseProvider,
+  validateOcrWithoutKeyProbe,
+  validateUnstructuredProvider,
+} from "./validation/mediaCoverageProviders";
 import {
   validateV0VercelProvider,
   validateAuggieProvider,
@@ -142,6 +161,13 @@ import {
   validateXiaomiMimoTokenPlanProvider,
   buildGitlawbValidators,
 } from "./validation/specialtyInline";
+import {
+  buildValidationLogRecord,
+  recordValidationResponse,
+  refineValidationResult,
+  runWithValidationTrace,
+} from "./validation/upstreamRejection";
+import { createLogger } from "@/shared/utils/logger";
 // validateCommandCodeProvider + validateClaudeCodeCompatibleProvider have external importers
 // (provider-nodes/validate route + tests) — re-export to preserve the historical public surface.
 export { validateCommandCodeProvider, validateClaudeCodeCompatibleProvider };
@@ -174,6 +200,8 @@ export async function validateFreebuffProvider({ apiKey }: { apiKey: string }) {
       body: JSON.stringify({}),
       signal: AbortSignal.timeout(15000),
     });
+    // Direct fetch (not the shared transport): record it explicitly.
+    await recordValidationResponse("https://www.codebuff.com/api/v1/freebuff/session", res);
 
     if (res.ok || res.status === 409) {
       return { valid: true, error: null };
@@ -193,7 +221,60 @@ export async function validateFreebuffProvider({ apiKey }: { apiKey: string }) {
   }
 }
 
-export async function validateProviderApiKey({
+async function validateMartllmProvider({ apiKey }: { apiKey: string }) {
+  // The public catalog returns 200 for invalid keys too. Only probe the authenticated balance.
+  const response = await validationRead(`${MARTLLM_API_BASE_URL}/balance`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  if (response.ok) return { valid: true, error: null };
+  if (response.status === 401 || response.status === 403) {
+    return { valid: false, error: "Invalid API key" };
+  }
+  return { valid: false, error: `Validation failed: ${response.status}` };
+}
+
+const validationLog = createLogger("provider-validation");
+
+/**
+ * Validate a provider credential.
+ *
+ * The provider-specific dispatcher runs inside an upstream-response trace (fed by the shared
+ * validation transport) so that a provider-side access refusal — 403 / 451 / geo-block / egress
+ * HTML page — is reported as such instead of the canned "Invalid API key", for every validator
+ * that goes through the transport. One sanitized log line per validation records provider,
+ * endpoint (no query), status and a truncated body — never the key. See ./validation/upstreamRejection.
+ */
+export async function validateProviderApiKey(args: any) {
+  const provider = args?.provider;
+  const apiKey = args?.apiKey;
+  const { value, responses } = await runWithValidationTrace(apiKey, () =>
+    dispatchProviderValidation(args)
+  );
+  const { result, outcome, decisive } = refineValidationResult(
+    value,
+    responses,
+    typeof apiKey === "string" && apiKey ? apiKey : null
+  );
+
+  const rejection =
+    decisive && (decisive.status < 200 || decisive.status >= 400) ? decisive : undefined;
+  const record = buildValidationLogRecord({
+    provider,
+    apiKey,
+    outcome,
+    rejection,
+    probes: responses.length,
+  });
+  if (result && (result as { valid?: boolean }).valid) {
+    validationLog.info(record, "provider key validation passed");
+  } else {
+    validationLog.warn(record, "provider key validation failed");
+  }
+  return result;
+}
+
+async function dispatchProviderValidation({
   provider,
   apiKey,
   providerSpecificData = {},
@@ -258,6 +339,12 @@ export async function validateProviderApiKey({
 
   // ── Specialty provider validation ──
   const SPECIALTY_VALIDATORS = {
+    "ocr-space": validateOcrWithoutKeyProbe,
+    llamaparse: validateLlamaParseProvider,
+    datalab: validateDatalabProvider,
+    unstructured: validateUnstructuredProvider,
+    nutrient: validateOcrWithoutKeyProbe,
+    "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
@@ -303,6 +390,12 @@ export async function validateProviderApiKey({
     // Inception Labs serves GET /v1/models without authentication (200 for any key), so the
     // generic OpenAI-like probe greened bogus keys. Probe the authenticated chat route instead.
     inception: validateInceptionProvider,
+    dothoosh: validateDotHooshProvider,
+    llmtr: validateLlmtrProvider,
+    // Pareto Inference serves GET /v1/models without authentication, so the generic probe
+    // would green any key. Its chat route authenticates first (401) and refuses a non-streamed
+    // request with 400 streaming_only before holding credits, so the probe is never billed.
+    pareto: validateParetoProvider,
     // Cline and ClinePass serve unauthenticated GET /v1/models (open catalog returning 200 for any key)
     // and require streaming + Cline client headers on /chat/completions. Probe the authenticated route.
     cline: validateClineProvider,
@@ -318,6 +411,7 @@ export async function validateProviderApiKey({
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
+    martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
@@ -330,6 +424,8 @@ export async function validateProviderApiKey({
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "black-forest-labs", apiKey, providerSpecificData }),
+    wavespeed: ({ apiKey, providerSpecificData }: any) =>
+      validateImageProviderApiKey({ provider: "wavespeed", apiKey, providerSpecificData }),
     recraft: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "recraft", apiKey, providerSpecificData }),
     topaz: ({ apiKey, providerSpecificData }: any) =>
@@ -370,6 +466,41 @@ export async function validateProviderApiKey({
         providerSpecificData,
         baseUrl: normalizeBaseUrl(baseUrl),
         modelId: MODAL_DEFAULT_VALIDATION_MODEL_ID,
+        isLocal,
+      });
+    },
+    /**
+     * Infomaniak AI Tools: the account's product id lives in the Base URL path, so a missing
+     * or non-https Base URL is rejected without a request; otherwise probes `<baseUrl>/models`.
+     */
+    infomaniak: ({ apiKey, providerSpecificData }: any) => {
+      // The endpoint path carries the account's AI Tools product id; without a Base URL
+      // the probe would hit the registry placeholder.
+      const baseUrl = (providerSpecificData?.baseUrl || "").trim();
+      if (!baseUrl) {
+        return {
+          valid: false,
+          error: `Infomaniak requires a Base URL with your AI Tools product id (e.g. ${INFOMANIAK_BASE_URL_EXAMPLE}).`,
+        };
+      }
+      // The API key goes out as a Bearer token, so never probe over plain http.
+      if (!isHttpsBaseUrl(baseUrl)) {
+        return { valid: false, error: INFOMANIAK_HTTPS_REQUIRED_MESSAGE };
+      }
+      // A models URL override replaces the probe endpoint verbatim, so it needs the same check.
+      const modelsUrl =
+        typeof providerSpecificData?.modelsUrl === "string"
+          ? providerSpecificData.modelsUrl.trim()
+          : "";
+      if (modelsUrl && !isHttpsBaseUrl(modelsUrl)) {
+        return { valid: false, error: INFOMANIAK_HTTPS_REQUIRED_MESSAGE };
+      }
+      return validateOpenAILikeProvider({
+        provider: "infomaniak",
+        apiKey,
+        providerSpecificData,
+        baseUrl: normalizeBaseUrl(baseUrl),
+        modelId: INFOMANIAK_DEFAULT_VALIDATION_MODEL_ID,
         isLocal,
       });
     },
@@ -418,6 +549,15 @@ export async function validateProviderApiKey({
         providerSpecificData,
         url: embeddingProvider?.baseUrl,
         modelId: embeddingProvider?.models?.[0]?.id || "voyage-4-lite",
+      });
+    },
+    assetfeed: ({ apiKey, providerSpecificData }: any) => {
+      const embeddingProvider = getEmbeddingProvider("assetfeed");
+      return validateEmbeddingApiProvider({
+        apiKey,
+        providerSpecificData,
+        url: embeddingProvider?.baseUrl,
+        modelId: embeddingProvider?.models?.[0]?.id || "assetfeed/assetfeed-embed-v1.3",
       });
     },
     "jina-ai": ({ apiKey, providerSpecificData }: any) =>
@@ -522,7 +662,12 @@ export async function validateProviderApiKey({
       return await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
-        headers: entry.headers || {},
+        headers: {
+          ...entry.headers,
+          ...(provider === "jamaibase"
+            ? buildJamaiBaseProjectHeaders(providerSpecificData?.projectId)
+            : {}),
+        },
         providerSpecificData,
         modelId,
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
@@ -552,7 +697,16 @@ export async function validateProviderApiKey({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const stockMessagesUrl = `${entry.baseUrl || ""}${entry.urlSuffix || ""}`;
+      const requestBaseUrl =
+        provider === "anthropic"
+          ? resolveAnthropicMessagesUrl(
+              typeof providerSpecificData?.baseUrl === "string"
+                ? providerSpecificData.baseUrl
+                : null,
+              stockMessagesUrl
+            )
+          : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };

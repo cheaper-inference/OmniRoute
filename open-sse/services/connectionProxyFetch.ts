@@ -49,6 +49,22 @@ export const connectionProxyTestOverride: {
 } = { resolveProxyForConnection: null };
 
 /**
+ * The whole connection proxy decision (the proxy and, for a direct result, why), for callers
+ * that must tell "no proxy of its own" from "proxying turned off" (gemini-web, #20796).
+ */
+export async function resolveConnectionProxyDecision(
+  connectionId: string
+): Promise<{ proxy?: ProxyValue; directBy?: string } | null> {
+  const override = connectionProxyTestOverride.resolveProxyForConnection;
+  if (override) return override(connectionId);
+  const { resolveProxyForConnection } = await import("@/lib/db/settings");
+  return (await resolveProxyForConnection(connectionId)) as {
+    proxy?: ProxyValue;
+    directBy?: string;
+  } | null;
+}
+
+/**
  * Resolve the proxy assigned to a quota connection. Null means no proxy is
  * assigned and the fetch runs unchanged.
  */

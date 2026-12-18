@@ -4,9 +4,9 @@
 
 ---
 
-> **Zdroj pravdy:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Posledná aktualizácia:** 2026-06-28 — v3.8.40
+> **Zdroj pravdy:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute zachytáva pomocnú `reasoning_content` produkovanú modelmi v režime myslenia a transparentne ju prehráva pri viacnásobných požiadavkách, keď to poskytovateľ upstream vyžaduje. To eliminuje chyby HTTP 400, ktoré prísni poskytovatelia upozorňujú, keď v histórii konverzácie klienta chýba zdôvodnenie predchádzajúceho kola.
+OmniRoute zachytáva pomocnú `reasoning_content` produkovanú modelmi v režime myslenia a transparentne ju prehráva pri viacnásobných požiadavkách, keď si to poskytovateľ upstream vyžaduje. To eliminuje chyby HTTP 400, ktoré prísni poskytovatelia upozorňujú, keď v histórii konverzácie klienta chýba zdôvodnenie predchádzajúceho kola.
 
 ## Prečo toto existuje
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) vracia nepriehľadné uvažovanie viazané na volajúceho (`e
 - Všetky požiadavky `muse-code` obchádzajú čítania a zápisy sémantickej vyrovnávacej pamäte, vrátane streamovaných zápisov, takže nepriehľadný výstup uložený vo vyrovnávacej pamäti nemôže získať iného vlastníka relácie.
 
 Ochrany regresie: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` a `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Obnovenie prerušeného prúdu pri ďalšom cieli (prihlásenie)
+
+Kombinácia odovzdá cieľ streamovania hneď, ako vyprodukuje výstup, takže strih, ktorý príde neskôr, sa použije na dosiahnutie klienta ako zlyhanie. V prípade kombinácií, ktoré sa prihlásia, môže samotné kombo obnoviť odpoveď na svojom ďalšom cieli. Toto je oddelené od vyrovnávacej pamäte na uvažovanie vyššie (nikdy do nej nezapisuje) a od obnovy rovnakého cieľa v `open-sse/services/streamRecovery.ts`.
+
+- **Povoliť:** príznak funkcie `COMBO_STREAM_CHECKPOINT_ENABLED` (predvolené** vypnuté** ) a v kombináciách** vlastné** config, `resumeStreamFromCheckpoint: true` plus neprázdne `reasoningCheckpointProviders`. Predvolené nastavenia → Combo nikdy neudeľujú ani jedno.
+- **Rozsah:** streamovanie, žiadosť o dokončenie chatu s jedným výberom s históriou vo forme čistého textu (žiadne nástroje, výsledky nástrojov alebo médií), žiadna viazaná relácia alebo pripnutý model, sekvenčné odosielanie (žiadne zaistenie, žiadny chránený prioritný cieľ) a neskorší cieľ, ktorého poskytovateľ je uvedený. Čokoľvek iné zachováva dnešné správanie. Odpovede, správy a natívne streamy Gemini sa neobnovia.
+- **Kontrolný bod:** kým prúd prúdi, každá úplná udalosť sa prepošle nezmenená a jej text a jednoduché zdôvodnenie sa uchovávajú v pamäti (nanajvýš** 64 KiB** , nikdy neprihlásený). Podpísané, zašifrované alebo skryté zdôvodnenie označí kontrolný bod za neúplný a neúplný kontrolný bod sa nikdy nepošle ďalej.
+- **Strih:** rám `stream_error` brány, chyba transportu alebo telo, ktoré končí bez terminálu. Toto zlyhanie sa zadrží, kým kombo nezistí, či obnovenie fungovalo. Zavolanie nástroja, odmietnutie, niekoľko možností, legitímny terminál, odpojenie klienta alebo akýkoľvek rámec, ktorý combo nerozpozná, ukončí nárok: stream pokračuje bez zmeny.
+- **Náhrada:** jedno odoslanie na ďalší uvedený cieľ, ktorý bežné brány komba pripúšťajú, s použitím jedného slotu rozpočtu zdieľaného pokusu a bez opakovania komba, rodiny alebo transportu. Doručený text a odôvodnenie dostane ako citované nedôveryhodné údaje v hlavnej systémovej správe (reťazce v tvare poverení boli zredigované) a presné** kotva** : posledných 64 kódových bodov doručeného textu. Ak nebol doručený žiadny text, náhradník jednoducho odpovie z odôvodnenia.
+- **Šev:** najprv sa prečíta celá náhrada (maximálne** 64 KiB** a** 30 s** z rezu) a musí mať známy terminál (`stop` alebo `length`), žiadne volanie nástroja a jeden výber. Keď bol text doručený, jeho prvé znaky sa musia presne rovnať kotve (žiadne Unicode alebo normalizácia bielych znakov); ozvena sa raz odstráni. Klient potom dostane iba slová za kotvou, v identite (`id`, `model`, `created`) streamu, ktorý už čítal, jeden terminálový blok, upútavku na použitie náhrady, ak ju odoslal, a jeden `[DONE]`. Vlastné zdôvodnenie nahradenia sa neuvádza.
+- **Keď to nefunguje:** žiadny uvedený cieľ, chýbajúca kotva, zlyhaná alebo nadrozmerná náhrada alebo neúplný kontrolný bod. Klient si ponechá prefix, ktorý už má, a dostane pôvodné, už dezinfikované zlyhanie.
+- **Prednosť:** ak obnovenie rovnakého cieľa už vyriešilo strih, kombo neuvidí žiadny strih a neurobí nič. V prípade strihu, v ktorom sa môže kombo obnoviť, má obnovenie komba prednosť pred pokračovaním v strednom toku s rovnakým cieľom (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombo označí odoslanie vnútorným poľom tela, ktoré sa pred prvou požiadavkou odstráni a obslužný program v smere upstream toto pokračovanie preskočí (opakovaný pokus predtým, než bude akýkoľvek výstup ovplyvnený).
+- **účtovníctvo:** každý skutočný pokus, vrátane náhrady, ktorá klientovi nič neprináša, sa odošle cez normálnu cestu jedného modelu a zaznamená sa ako kombinovaná požiadavka.
+
+Regresná stráž: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Pozri tiež
 

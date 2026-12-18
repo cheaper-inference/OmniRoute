@@ -4,7 +4,7 @@
 
 ---
 
-> **Fuente de la verdad:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Última actualización:** 2026-06-28 —
+> **Fuente de la verdad:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute captura el asistente `reasoning_content` producido por modelos en modo de pensamiento y lo reproduce de forma transparente en solicitudes de múltiples turnos cuando el proveedor ascendente lo requiere. Esto elimina los errores HTTP 400 que los proveedores estrictos generan cuando al historial de conversaciones de un cliente le falta el razonamiento del turno anterior.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) devuelve un razonamiento opaco vinculado a la persona que lla
 - Todas las solicitudes `muse-code` omiten las lecturas y escrituras de la caché semántica, incluidas las escrituras en streaming, por lo que la salida opaca almacenada en caché no puede adquirir un propietario de sesión diferente.
 
 Guardias de regresión: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` y `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Reanudar una transmisión cortada en el siguiente objetivo (optar por participar)
+
+Un combo confirma un objetivo de transmisión tan pronto como ha producido una salida, por lo que un corte que llega más tarde se utiliza para llegar al cliente como un fracaso. Para los combos que optan por participar, el combo en sí puede reanudar la respuesta en su siguiente objetivo. Esto es independiente del caché de razonamiento anterior (nunca escribe en él) y de la recuperación del mismo objetivo en `open-sse/services/streamRecovery.ts`.
+
+- **Permitir:** la bandera de característica `COMBO_STREAM_CHECKPOINT_ENABLED` (predeterminada** apagado** ) y, en el combo** propio** config, `resumeStreamFromCheckpoint: true` más un `reasoningCheckpointProviders` no vacío. Los valores predeterminados → Combo nunca otorgan ninguno de los dos.
+- **Alcance:** una solicitud de finalización de chat de opción única en streaming con un historial de texto sin formato (sin herramientas, resultados de herramientas ni medios), sin sesión vinculada ni modelo fijado, envío secuencial (sin cobertura, sin objetivo prioritario protegido) y un objetivo posterior cuyo proveedor figura en la lista. Todo lo demás mantiene el comportamiento actual. Las respuestas, los mensajes y las transmisiones nativas Gemini no se reanudan.
+- **Control:** Mientras fluye la corriente, cada evento completo se reenvía sin cambios y su texto y razonamiento simple se mantienen en la memoria (como máximo).** 64 KiB** , nunca registrado). El razonamiento firmado, cifrado u oculto marca el punto de control como incompleto y un punto de control incompleto nunca se reenvía.
+- **El corte:** la trama `stream_error` de la puerta de enlace, un error de transporte o un cuerpo que termina sin terminal. Ese fracaso se retrasa hasta que el combo sepa si la reanudación funcionó. Una llamada de herramienta, un rechazo, varias opciones, un terminal legítimo, una desconexión de un cliente o cualquier cuadro que el combo no reconozca pone fin al reclamo: la transmisión continúa intacta.
+- **El reemplazo:** un envío, al siguiente objetivo listado que admitan las puertas normales del combo, usando un espacio del presupuesto de intento compartido y ningún reintento de combo, familia o transporte. Recibe el texto entregado y el razonamiento como datos citados que no son de confianza en un mensaje inicial del sistema (cadenas en forma de credencial redactadas) y un mensaje exacto.** ancla** : los últimos 64 puntos de código del texto entregado. Si no se hubiera entregado ningún texto, el sustituto simplemente responde basándose en el razonamiento.
+- **La costura:** el reemplazo completo se lee primero (como máximo** 64 KiB** y** 30 segundos** desde el corte) y debe tener un terminal conocido (`stop` o `length`), sin llamada a herramienta y una única elección. Cuando se entrega el texto, sus primeros caracteres deben ser iguales exactamente al ancla (sin normalización Unicode ni espacios en blanco); el eco se elimina una vez. Luego, el cliente recibe solo las palabras después del ancla, en la identidad (`id`, `model`, `created`) de la transmisión que ya estaba leyendo, un fragmento de terminal, el avance de uso del reemplazo si envió uno y un único `[DONE]`. No se remite el propio razonamiento del sustituto.
+- **Cuando no funciona:** ningún objetivo en la lista, un ancla faltante, un reemplazo fallido o de gran tamaño, o un punto de control incompleto. El cliente conserva el prefijo que ya tiene y recibe el fallo original, ya desinfectado.
+- **Precedencia:** Si la recuperación del mismo objetivo ya resolvió el corte, el combo no ve ningún corte y no hace nada. Para un corte que el combo puede reanudar, la reanudación del combo tiene prioridad sobre la continuación a mitad de camino del mismo objetivo (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): el combo marca el envío con un campo de cuerpo interno que se elimina antes de la solicitud ascendente, y el controlador ascendente omite esa continuación (un reintento antes de que cualquier salida no se vea afectada).
+- **Contabilidad:** Cada intento real, incluido un reemplazo que no produce nada para el cliente, se envía a través de la ruta normal de un solo modelo y se registra como una solicitud combinada.
+
+Guardia de regresión: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Ver también
 

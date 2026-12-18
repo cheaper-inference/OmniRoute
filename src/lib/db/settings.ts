@@ -1,3 +1,4 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * db/settings.js — Settings, pricing, and proxy config.
  */
@@ -14,6 +15,7 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
+import { decryptSecretColumn } from "./secretColumns";
 import {
   getProxyRegistryGeneration,
   hasBlockingProxyAssignment,
@@ -43,6 +45,7 @@ import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConn
 const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "oidcClientSecret",
   "entraGraphClientSecret",
+  "qdrantApiKey",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
@@ -51,6 +54,9 @@ type ProxyResolutionResult = {
   level: string;
   levelId: string | null;
   source?: string;
+  // Set when "direct" is a decision rather than the absence of a proxy, so a
+  // consumer that has a fallback scope knows not to override the decision.
+  directBy?: "global-disabled" | "connection-disabled";
   // Present only when a pool's `session` strategy chose the member from a session key.
   rotationStrategy?: "session";
 };
@@ -231,6 +237,8 @@ export async function getSettings() {
     requestRetry: 3,
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
+    // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
+    antigravityCreditsMode: null,
     requireLogin: true,
     // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
     passkeyMode: "off",
@@ -254,6 +262,15 @@ export async function getSettings() {
     entraDefaultKeyGroupId: null, // null = users matching no mapping are denied
     entraGraphFallbackEnabled: false,
     entraGraphClientSecret: "",
+    // Generic OIDC inference auth for /v1/* (see
+    // src/server/authz/oidcInference/). Off by default: enabling only ADDS a
+    // way to authenticate — static API keys keep working.
+    oidcInferenceEnabled: false,
+    oidcInferenceIssuer: "",
+    oidcInferenceAudience: "",
+    oidcInferenceAllowedAzp: [],
+    oidcInferenceRoleMappings: [],
+    oidcInferenceDefaultKeyGroupId: null, // null = users with no mapped role are denied
     mcpEnabled: false,
     a2aEnabled: false,
     hiddenSidebarItems: [],
@@ -348,6 +365,9 @@ export async function getSettings() {
     // hideNoThinkVariants + no effort-suffix variants + canonical-only prefixes to
     // /v1/models. Catalog-only — hidden ids still route when sent explicitly.
     leanCatalog: false,
+    // Opt-in: end every provider row's `name` with " · <Provider>" in /v1/models so
+    // name-only clients show which route a row uses. Default off = output unchanged.
+    catalogProviderInName: false,
     // #11481: Opt-in explicit model exposure allow/deny list, mirrored into the
     // auto/* combo candidate pool (open-sse/services/autoCombo/modelExposureFilter.ts)
     // so a denied model can't sneak back in via combo routing — the same trap
@@ -467,7 +487,11 @@ export async function updateSettings(
     insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
   });
   tx();
-  invalidateDbCache("settings"); // Bust the read cache immediately
+  // learnedRateLimits is runtime-only (no catalog reader): keep the /v1/models cache for it.
+  const updateKeys = Object.keys(updates);
+  const skipModelCatalog =
+    updateKeys.length > 0 && updateKeys.every((k) => k === "learnedRateLimits");
+  invalidateDbCache("settings", undefined, { skipModelCatalog }); // Bust the read cache immediately
 
   // Bust proxy resolution cache when proxy toggle settings change
   const PROXY_TOGGLE_KEYS = ["proxyEnabled", "perKeyProxyEnabled"];
@@ -525,7 +549,7 @@ function resolveProviderAliasOrId(providerOrAlias: string): string {
 
 function getComboModelProvider(modelEntry: unknown): string | null {
   const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? resolveProviderAliasOrId(providerOrAlias) : null;
+  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
 }
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
@@ -748,7 +772,12 @@ export async function resolveProxyForConnection(
   }
 
   if (!globalProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "global-disabled",
+    };
     // Do not cache the "direct" result when global toggle is off so that
     // toggling it back on takes effect immediately without a generation bump.
     return result;
@@ -767,7 +796,9 @@ export async function resolveProxyForConnection(
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
-      typeof connectionRecord.provider === "string" ? connectionRecord.provider : null;
+      typeof connectionRecord.provider === "string"
+        ? canonicalKimiProvider(connectionRecord.provider)
+        : null;
     connectionProxyEnabled = connectionRecord.proxy_enabled !== 0;
     connectionPerKeyProxyEnabled = connectionRecord.per_key_proxy_enabled === 1;
   }
@@ -776,7 +807,12 @@ export async function resolveProxyForConnection(
   // source for this connection, including account, provider, global, and automatic
   // fallback candidates from the proxy pool.
   if (connectionRecord && !connectionProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "connection-disabled",
+    };
     cacheProxyResolution(cacheKey, stamp, result);
     return result;
   }
@@ -831,7 +867,7 @@ export async function resolveProxyForConnection(
                 host: proxyRow.host,
                 port: proxyRow.port,
                 username: proxyRow.username,
-                password: proxyRow.password,
+                password: decryptSecretColumn(proxyRow.password) ?? "",
                 family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
               },
               level: "apiKey" as const,

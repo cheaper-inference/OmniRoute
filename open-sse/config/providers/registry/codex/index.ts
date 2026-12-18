@@ -29,6 +29,10 @@ export const codexProvider: RegistryEntry = {
   },
   models: [
     // Default Codex windows: https://learn.chatgpt.com/docs/models
+    // One connection (2026-12-04) completed 880,018 input tokens on both models and rejected a
+    // 1.06M-token probe on Astra. An operator whose account serves the larger window raises the
+    // cap with a per-model context override (model_context_overrides, set from the provider's
+    // model list); the defaults stay at the documented values.
     {
       id: "gpt-6.2-sol",
       name: "GPT 6.2 Sol",

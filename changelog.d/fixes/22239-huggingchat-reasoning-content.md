@@ -1,0 +1,1 @@
+- **fix(huggingchat):** HuggingChat thinking tokens (`reasoning` events) now reach the client as `reasoning_content`, in the stream and in the non-stream response; before they were dropped ([#22239](https://github.com/cheaper-inference/OmniRoute/pull/22239))

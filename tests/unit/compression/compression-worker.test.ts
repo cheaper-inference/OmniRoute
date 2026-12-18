@@ -13,6 +13,7 @@ import {
   applyCompression,
   applyCompressionAsync,
 } from "../../../open-sse/services/compression/strategySelector.ts";
+import { clearMemoStore, getMemoStats } from "../../../open-sse/services/compression/resultMemo.ts";
 import type { CompressionConfig } from "../../../open-sse/services/compression/types.ts";
 
 const body = {
@@ -62,7 +63,8 @@ function comparable<T extends { stats: { durationMs?: number; timestamp: number 
 after(() => closeCompressionWorkerPoolForTests());
 
 describe("compression worker eligibility", () => {
-  it("accepts standard, rtk, heuristic ultra, and approved rtk+caveman stacks", () => {
+  it("accepts lite, standard, rtk, heuristic ultra, and approved rtk+caveman stacks", () => {
+    assert.equal(isCompressionWorkerEligible(body, "lite", { config }), true);
     // #22018: the default `session-dedup` + `lite` preset (and pure `headroom`) must reach
     // the worker; `session-dedup` only stays in-process when its opt-in fuzzy pass is on.
     assert.equal(
@@ -130,7 +132,7 @@ describe("compression worker eligibility", () => {
       }),
       false
     );
-    for (const mode of ["off", "lite", "aggressive", "omniglyph"] as const) {
+    for (const mode of ["off", "aggressive", "omniglyph"] as const) {
       assert.equal(isCompressionWorkerEligible(body, mode, { config }), false);
     }
     for (const engine of ["llmlingua", "omniglyph", "ccr", "ultra"]) {
@@ -355,5 +357,104 @@ describe("compression worker execution", () => {
     await tick;
     assert.equal(ticked, true);
     await jobs;
+  });
+
+  it("runs lite mode in the worker and matches synchronous output", async () => {
+    const liteBody = {
+      model: "gpt-test",
+      messages: [
+        { role: "system", content: "Answer accurately." },
+        { role: "user", content: "Hello\n\n\n\nworld   " },
+        { role: "tool", tool_call_id: "t1", content: "x".repeat(3000) },
+      ],
+    };
+    const liteConfig = { ...config, defaultMode: "lite" } as CompressionConfig;
+    let posted = 0;
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args) {
+      posted++;
+      return originalPostMessage.apply(this, args);
+    };
+    try {
+      const sync = applyCompression(liteBody, "lite", { config: liteConfig });
+      const asyncRes = await applyCompressionAsync(liteBody, "lite", { config: liteConfig });
+      assert.deepEqual(comparable(asyncRes), comparable(sync));
+      assert.ok(posted >= 1, "lite mode must be dispatched to a worker thread");
+    } finally {
+      Worker.prototype.postMessage = originalPostMessage;
+    }
+  });
+
+  it("forwards cachingContext override to worker so QuantumLock matches sync applyCompression", async () => {
+    const qlBody = {
+      model: "anthropic/claude-sonnet-4-5",
+      messages: [
+        { role: "system", content: "Answer accurately." },
+        {
+          role: "user",
+          content: "Check request id 123e4567-e89b-12d3-a456-426614174000 at 2026-12-08T10:00:00Z.",
+        },
+      ],
+    };
+    const qlConfig = {
+      ...config,
+      defaultMode: "lite",
+      quantumLock: { enabled: true },
+    } as CompressionConfig;
+    const cachingContext = {
+      provider: "anthropic",
+      connectionCacheOverride: { supportsPromptCaching: false },
+    };
+    const sync = applyCompression(qlBody, "lite", {
+      model: "anthropic/claude-sonnet-4-5",
+      config: qlConfig,
+      cachingContext,
+    });
+    const asyncRes = await applyCompressionAsync(qlBody, "lite", {
+      model: "anthropic/claude-sonnet-4-5",
+      config: qlConfig,
+      cachingContext,
+    });
+    assert.deepEqual(comparable(asyncRes), comparable(sync));
+    assert.equal(asyncRes.stats?.quantumLock, undefined);
+  });
+
+  it("does not memoize the uncompressed body a timed-out worker hands back", async () => {
+    const memoBody = {
+      model: "gpt-test",
+      messages: [
+        { role: "system", content: "Answer accurately." },
+        { role: "user", content: "Hello\n\n\n\nworld   " },
+        { role: "tool", tool_call_id: "t1", content: "x".repeat(3000) },
+      ],
+    };
+    const memoOptions = {
+      config: {
+        ...config,
+        defaultMode: "lite",
+        memoizeCompressionResults: true,
+      } as CompressionConfig,
+      principalId: "worker-timeout-principal",
+    };
+    const previousTimeout = process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+    clearMemoStore();
+    // The shared pool reads the timeout when it is created, so start from a fresh pool.
+    await closeCompressionWorkerPoolForTests();
+    process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = "1";
+    try {
+      const timedOut = await applyCompressionAsync(memoBody, "lite", memoOptions);
+      assert.equal(timedOut.compressed, false, "a 1 ms budget must time the worker out");
+      assert.equal(getMemoStats().size, 0, "a timed-out worker result must not be memoized");
+    } finally {
+      if (previousTimeout === undefined) delete process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+      else process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = previousTimeout;
+      await closeCompressionWorkerPoolForTests();
+    }
+    try {
+      const retried = await applyCompressionAsync(memoBody, "lite", memoOptions);
+      assert.equal(retried.compressed, true, "the next identical request must be compressed");
+    } finally {
+      clearMemoStore();
+    }
   });
 });
