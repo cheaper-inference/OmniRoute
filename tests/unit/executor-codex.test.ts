@@ -459,13 +459,16 @@ test("CodexExecutor.transformRequest applies flex request default service tier",
   assert.equal(result.service_tier, "flex");
 });
 
-test("CodexExecutor.transformRequest preserves store-enabled responses state when explicitly enabled", () => {
+// The ChatGPT Codex backend answers store=true with "Store must be set to false" on every
+// request, so a stored or imported openaiStoreEnabled flag must not reach the wire (#23348).
+test("CodexExecutor.transformRequest sends store=false on native passthrough even when openaiStoreEnabled is set", () => {
   const executor = new CodexExecutor();
   const body = {
     _nativeCodexPassthrough: true,
     _omnirouteResponsesStore: true,
     instructions: "keep this",
     previous_response_id: "resp_prev_123",
+    store: true,
     stream: false,
   };
 
@@ -478,8 +481,26 @@ test("CodexExecutor.transformRequest preserves store-enabled responses state whe
   });
 
   assert.equal(result._omnirouteResponsesStore, undefined);
-  assert.equal(result.store, true);
+  assert.equal(result.store, false);
   assert.equal(result.previous_response_id, "resp_prev_123");
+});
+
+test("CodexExecutor.transformRequest sends store=false on translated requests even when openaiStoreEnabled is set", () => {
+  const executor = new CodexExecutor();
+  const body = {
+    _omnirouteResponsesStore: true,
+    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hi" }] }],
+    store: true,
+    stream: false,
+  };
+
+  const result = executor.transformRequest("gpt-5.3-codex", body, false, {
+    requestEndpointPath: "/responses",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+
+  assert.equal(result._omnirouteResponsesStore, undefined);
+  assert.equal(result.store, false);
 });
 test("CodexExecutor.transformRequest strips store from compact requests even when store is enabled", () => {
   const executor = new CodexExecutor();
@@ -620,7 +641,7 @@ test("CodexExecutor.transformRequest preserves active opaque reasoning with a su
   assert.deepEqual(result.input, [reasoning]);
 });
 
-test("CodexExecutor.transformRequest preserves orphan summaries when store is enabled", () => {
+test("CodexExecutor.transformRequest strips orphan summaries even when openaiStoreEnabled is set", () => {
   const executor = new CodexExecutor();
   const reasoning = {
     type: "reasoning",
@@ -641,8 +662,13 @@ test("CodexExecutor.transformRequest preserves orphan summaries when store is en
     }
   );
 
-  assert.equal(result.store, true);
-  assert.deepEqual(result.input, [reasoning]);
+  // The wire is store=false, so a summary-only reasoning item has nothing to resolve
+  // against upstream and is dropped like it is for any other Codex connection.
+  assert.equal(result.store, false);
+  assert.equal(
+    result.input.some((item: { type?: string }) => item.type === "reasoning"),
+    false
+  );
 });
 
 test("CodexExecutor.transformRequest still strips assistant commentary outside native passthrough", () => {

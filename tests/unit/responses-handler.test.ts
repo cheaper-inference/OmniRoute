@@ -302,7 +302,7 @@ test("handleResponsesCore strips previous_response_id only when input is non-emp
   assert.equal(call.body.stream, true);
 });
 
-test("handleResponsesCore preserves store for Codex responses when connection opt-in is enabled", async () => {
+test("handleResponsesCore sends store=false to Codex even when the connection opt-in is enabled", async () => {
   const { call, result } = await invokeResponsesCore({
     body: {
       model: "gpt-5.3-codex",
@@ -321,10 +321,10 @@ test("handleResponsesCore preserves store for Codex responses when connection op
   });
 
   assert.equal(result.success, true);
-  // When openaiStoreEnabled=true, the request keeps previous_response_id and
-  // store=true so the upstream Codex Responses session continues from prior turn.
+  // openaiStoreEnabled still keeps previous_response_id, but the ChatGPT Codex
+  // backend rejects store=true on every request, so the wire carries store=false (#23348).
   assert.equal(call.body.previous_response_id, "resp_prev_store");
-  assert.equal(call.body.store, true);
+  assert.equal(call.body.store, false);
   assert.equal(call.body.stream, true);
 });
 

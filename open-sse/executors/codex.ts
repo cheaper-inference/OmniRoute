@@ -1425,7 +1425,15 @@ export class CodexExecutor extends BaseExecutor {
   }
 
   /**
-   * Transform request before sending - inject default instructions if missing
+   * Shape a request body for the ChatGPT Codex Responses backend: default
+   * instructions for translated clients, `store: false` on regular requests,
+   * stream and tool normalization, and the Responses field allowlist.
+   *
+   * @param model - Codex model id the request targets.
+   * @param bodyInput - Request body from the translator or a native passthrough.
+   * @param stream - Unused; Codex /responses is always streamed upstream.
+   * @param credentials - Connection credentials, including providerSpecificData and the request endpoint path.
+   * @returns The body to send upstream.
    */
   transformRequest(
     model: string,
@@ -1551,21 +1559,14 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. This executor only talks to the ChatGPT Codex
+    // backend, so a connection's openaiStoreEnabled flag (meant for compatible
+    // Responses providers, and kept through edits and imports) is ignored here:
+    // honoring it made every request on that connection fail (#23348).
     // Ref: sub2api openai_codex_transform.go line 75-80
-    const explicitStoreSetting =
-      credentials?.providerSpecificData &&
-      typeof credentials.providerSpecificData === "object" &&
-      !Array.isArray(credentials.providerSpecificData)
-        ? credentials.providerSpecificData.openaiStoreEnabled
-        : undefined;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
-      body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
       body.store = false;
     }
 
