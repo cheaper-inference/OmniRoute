@@ -60,7 +60,7 @@
         "labeledAt": "2026-12-17T22:42:28Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-17T23:30:40.388Z",
     "attempts": 0,
     "bisect": {
@@ -137,7 +137,8 @@
         "Gate / CI",
         "Unit Tests (8/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -224,16 +225,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T04:34:21.388Z",
-      "type": "landed",
-      "batchId": "b429",
-      "prs": [
-        21431
-      ],
-      "sha": "afe08d8eb97813d85ab66e3a434ce2f5e6222ed6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
-    },
     {
       "at": "2026-12-17T04:34:55.222Z",
       "type": "batch-started",
@@ -3173,9 +3164,31 @@
       "sha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
       "detail": "re-running the failed jobs of b479 once (Gate / CI, Unit Tests (8/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50187030345"
+    },
+    {
+      "at": "2026-12-18T00:08:14.861Z",
+      "type": "checks-green",
+      "batchId": "b479",
+      "prs": [
+        22518,
+        21340,
+        20530,
+        23221,
+        22857,
+        22866,
+        22953
+      ],
+      "sha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+      "detail": "green after re-running Gate / CI, Unit Tests (8/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
     }
   ],
-  "updatedAt": "2026-12-17T23:52:16.442Z",
+  "updatedAt": "2026-12-18T00:08:46.614Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3186,5 +3199,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-17T23:28:52.233Z"
+  "lastFullReadAt": "2026-12-17T23:28:52.233Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T00:08:46.614Z"
+  }
 }
