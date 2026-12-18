@@ -27,7 +27,12 @@ export { readConnectionForCooldownGate };
 import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliproxyManagementPreflight.ts";
 import { getAccountSemaphoreFullReason } from "../accountSemaphore.ts";
 import { hasAccountQueue } from "../accountQueuePolicy.ts";
+import { resolveOrderedComboQueueDepth } from "../comboConfig.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
+import {
+  getTargetPoolFullReason,
+  resolveTargetConcurrencyCandidates,
+} from "./concurrencySpillover.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
 import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
@@ -497,13 +502,26 @@ export async function evaluateExecuteTargetGates(opts: {
     const maxConcurrentCap = await lookupPositiveCap(connectionId);
     const fullReason =
       maxConcurrentCap && getAccountSemaphoreFullReason(provider, connectionId, maxConcurrentCap);
+    // #22421: when the operator explicitly configured a positive queueDepth on an
+    // ordered combo (for a non-account-queue provider), do not pre-skip an occupied
+    // target here — let comboAttemptLoop's concurrency spillover acquire wait in the
+    // bounded queue up to queueTimeoutMs before cascading to the next target.
+    const allowBoundedQueue =
+      fullReason === "occupied" &&
+      !hasAccountQueue(provider) &&
+      !strategyTraits.quotaShareConcurrencySlot &&
+      state.saturatedPinnedModel !== target.modelStr &&
+      resolveOrderedComboQueueDepth(deps.config) > 0;
     if (
       fullReason &&
+      !allowBoundedQueue &&
       !(fullReason === "occupied" && state.accountQueueTarget === target.executionKey)
     ) {
       const queueableBusy = fullReason === "occupied" && hasAccountQueue(provider);
       if (queueableBusy)
         (state.accountQueueSkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
+      else if (fullReason === "occupied")
+        state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
       deps.log.info(
         "COMBO",
         `Skipping ${modelStr} — connection ${connectionId} is at max concurrency cap (${maxConcurrentCap})`
@@ -518,6 +536,43 @@ export async function evaluateExecuteTargetGates(opts: {
       const result = stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`);
       if (queueableBusy && result?.response) state.accountQueueCapacityStop = result.response;
       return { kind: "skip", result };
+    }
+  } else if (
+    !strategyTraits.quotaShareConcurrencySlot &&
+    (state.saturatedPinnedModel === target.modelStr ||
+      resolveOrderedComboQueueDepth(deps.config) === 0)
+  ) {
+    // #22421: dynamic targets without an explicit connectionId (e.g. "omlx/qwen3-coder")
+    // still have per-connection max_concurrent ceilings in the provider's active pool.
+    // When every eligible active connection is at cap and queueDepth is 0 (or unset),
+    // skip immediately so the combo cascades to the next candidate.
+    const pool = await resolveTargetConcurrencyCandidates({
+      provider,
+      allowedConnectionIds: target.allowedConnectionIds,
+      apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+    });
+    if (pool.gated) {
+      const fullReason = getTargetPoolFullReason(pool.candidates);
+      if (fullReason) {
+        if (fullReason === "occupied") {
+          state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
+        }
+        deps.log.info(
+          "COMBO",
+          `Skipping ${modelStr} — all active ${provider} connections are at max concurrency cap`
+        );
+        recordComboDecision(deps.traceInvocationId, {
+          step: target.executionKey,
+          target: modelStr,
+          decision: "skipped_before_dispatch",
+          reason: "concurrency_cap",
+        });
+        bumpFallback();
+        return {
+          kind: "skip",
+          result: stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`),
+        };
+      }
     }
   }
 

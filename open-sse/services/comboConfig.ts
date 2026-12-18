@@ -112,6 +112,14 @@ export const DEFAULT_COMBO_QUEUE_DEPTH = 20;
 /** Upper bound for the configurable combo queue depth (defensive clamp). */
 export const MAX_COMBO_QUEUE_DEPTH = 100;
 
+/**
+ * Default bounded concurrency queue wait for ordered strategies and context-cache-pinned
+ * sessions when `queueTimeoutMs` is not explicitly set (#22421). Shorter than the 120s
+ * round-robin default (#9407, raised for browser-automation providers) so pinned sessions
+ * absorb brief contention without stalling clients for two minutes before spilling over.
+ */
+export const DEFAULT_ORDERED_QUEUE_TIMEOUT_MS = 30_000;
+
 const DEFAULT_COMBO_CONFIG = {
   strategy: "priority",
   maxRetries: 1,
@@ -302,8 +310,8 @@ export function resolveComboTargetTimeoutMs(
 }
 
 /**
- * Resolve the effective pre-cascade semaphore queue depth for a round-robin combo
- * (#3872). Falls back to `DEFAULT_COMBO_QUEUE_DEPTH` for missing/invalid/negative
+ * Resolve the effective pre-cascade semaphore queue depth for a combo
+ * (#3872 / #22421). Falls back to `DEFAULT_COMBO_QUEUE_DEPTH` for missing/invalid/negative
  * values and clamps to `MAX_COMBO_QUEUE_DEPTH`. `0` is valid and meaningful: it makes
  * a saturated combo member fail over to the next member immediately instead of queueing.
  */
@@ -311,6 +319,61 @@ export function resolveComboQueueDepth(config: Record<string, unknown> | null | 
   const raw = isRecord(config) ? Number(config.queueDepth) : Number.NaN;
   if (!Number.isFinite(raw) || raw < 0) return DEFAULT_COMBO_QUEUE_DEPTH;
   return Math.min(Math.floor(raw), MAX_COMBO_QUEUE_DEPTH);
+}
+
+function isExplicitQueueDepth(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  const raw = Number(value);
+  return Number.isFinite(raw) && raw >= 0;
+}
+
+function isExplicitQueueTimeoutMs(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  const raw = Number(value);
+  return Number.isFinite(raw) && raw > 0;
+}
+
+/**
+ * Effective pre-spillover queue depth for unpinned requests in ordered strategies (#22421).
+ * When an operator explicitly sets `queueDepth` (including `0`), that exact value is honored.
+ * When unset (inherited from the round-robin default of 20), ordered strategies fail fast (`0`)
+ * so excess traffic above `max_concurrent` spills over immediately to the next candidate.
+ */
+export function resolveOrderedComboQueueDepth(
+  config: Record<string, unknown> | null | undefined
+): number {
+  if (!isRecord(config) || config.queueDepthExplicit !== true) return 0;
+  return resolveComboQueueDepth(config);
+}
+
+/**
+ * Effective bounded queue depth for already-pinned `context_cache_protection` sessions (#22421).
+ * Pinned sessions already hold a warm KV/prompt cache on their target and should absorb brief
+ * contention even when the combo configures `queueDepth: 0` for unpinned spillover.
+ */
+export function resolvePinnedComboQueueDepth(
+  config: Record<string, unknown> | null | undefined
+): number {
+  if (isRecord(config) && config.queueDepthExplicit === true) {
+    const explicit = resolveComboQueueDepth(config);
+    if (explicit > 0) return explicit;
+  }
+  return DEFAULT_COMBO_QUEUE_DEPTH;
+}
+
+/**
+ * Effective queue wait timeout for ordered-strategy spillover and pinned-session contention
+ * (#22421). Honors explicit `queueTimeoutMs` when configured; otherwise defaults to
+ * `DEFAULT_ORDERED_QUEUE_TIMEOUT_MS` (30s).
+ */
+export function resolveOrderedComboQueueTimeoutMs(
+  config: Record<string, unknown> | null | undefined
+): number {
+  if (isRecord(config) && config.queueTimeoutMsExplicit === true) {
+    const explicit = normalizePositiveTimeoutMs(config.queueTimeoutMs);
+    if (explicit > 0) return explicit;
+  }
+  return DEFAULT_ORDERED_QUEUE_TIMEOUT_MS;
 }
 
 /**
@@ -362,10 +425,20 @@ export function resolveComboConfig(
     cleanComboConfig.failoverBeforeRetry === true ||
     cleanProviderOverride.failoverBeforeRetry === true ||
     cleanGlobal.failoverBeforeRetry === true;
+  const queueDepthExplicit =
+    isExplicitQueueDepth(cleanComboConfig.queueDepth) ||
+    isExplicitQueueDepth(cleanProviderOverride.queueDepth) ||
+    isExplicitQueueDepth(cleanGlobal.queueDepth);
+  const queueTimeoutMsExplicit =
+    isExplicitQueueTimeoutMs(cleanComboConfig.queueTimeoutMs) ||
+    isExplicitQueueTimeoutMs(cleanProviderOverride.queueTimeoutMs) ||
+    isExplicitQueueTimeoutMs(cleanGlobal.queueTimeoutMs);
 
   return {
     ...merged,
     failoverBeforeRetryExplicit,
+    queueDepthExplicit,
+    queueTimeoutMsExplicit,
     shadowRouting: {
       ...DEFAULT_COMBO_CONFIG.shadowRouting,
       ...(isRecord(global.shadowRouting) ? clean(global.shadowRouting) : {}),
@@ -391,6 +464,8 @@ export function getDefaultComboConfig() {
     // default stays consistent (#10217 round-4 fix). With no cascade layer
     // setting the flag, it is a genuine non-opt-in → false.
     failoverBeforeRetryExplicit: false,
+    queueDepthExplicit: false,
+    queueTimeoutMsExplicit: false,
   };
 }
 
@@ -410,5 +485,7 @@ export function resolveComboSetupConfig(combo: ComboConfigLike, settings: ComboS
     // distinction applies here (no `settings`, so only the combo's own config
     // can opt in).
     failoverBeforeRetryExplicit: comboConfig.failoverBeforeRetry === true,
+    queueDepthExplicit: isExplicitQueueDepth(comboConfig.queueDepth),
+    queueTimeoutMsExplicit: isExplicitQueueTimeoutMs(comboConfig.queueTimeoutMs),
   };
 }
