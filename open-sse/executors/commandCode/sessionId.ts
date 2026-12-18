@@ -90,6 +90,70 @@ function conversationPrefix(params: CommandCodeSessionInput["params"]): string |
   return `${system}\0${firstUserContent}`;
 }
 
+function extractMessageText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(
+      (part): part is JsonRecord =>
+        !!part &&
+        typeof part === "object" &&
+        !Array.isArray(part) &&
+        (part as JsonRecord).type === "text" &&
+        typeof (part as JsonRecord).text === "string"
+    )
+    .map((part) => part.text as string)
+    .join("\n");
+}
+
+/**
+ * Normalize a provider-path request body (Chat, Messages, or Responses) into
+ * the `{ system, messages }` shape consumed by `commandCodeSessionId()`.
+ */
+export function providerConversationParams(body: unknown): {
+  system?: unknown;
+  messages: unknown[];
+} {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { messages: [] };
+  }
+  const input = body as JsonRecord;
+
+  if (Array.isArray(input.messages)) {
+    const systemParts: string[] = [];
+    for (const message of input.messages) {
+      if (!message || typeof message !== "object" || Array.isArray(message)) continue;
+      const msg = message as JsonRecord;
+      if (msg.role === "system" || msg.role === "developer") {
+        const text = extractMessageText(msg.content);
+        if (text) systemParts.push(text);
+      }
+    }
+    if (typeof input.system === "string" && input.system) {
+      systemParts.push(input.system);
+    }
+    const system = systemParts.join("\n\n");
+    return system ? { system, messages: input.messages } : { messages: input.messages };
+  }
+
+  if (input.input !== undefined) {
+    const system = typeof input.instructions === "string" ? input.instructions : undefined;
+    let messages: unknown[] = [];
+    if (typeof input.input === "string") {
+      messages = [{ role: "user", content: input.input }];
+    } else if (Array.isArray(input.input)) {
+      messages = input.input
+        .filter(
+          (item): item is JsonRecord => !!item && typeof item === "object" && !Array.isArray(item)
+        )
+        .map((item) => ({ role: item.role, content: item.content }));
+    }
+    return system !== undefined ? { system, messages } : { messages };
+  }
+
+  return { messages: [] };
+}
+
 /**
  * The id to send as both `x-session-id` and envelope `threadId` on the CLI fallback.
  * Same conversation + same tenant ⇒ same id; anything else ⇒ a different id.
