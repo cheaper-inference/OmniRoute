@@ -752,6 +752,47 @@ type AntigravityAttemptOutcome =
   | { action: "return"; result: SsePassthroughResult }
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
 
+// Discover projectId if the stored value is empty. The initial OAuth exchange may have failed to
+// populate it (network timeout, account not yet onboarded to Gemini Code Assist). The runtime
+// transformRequest path already does this, but a proactive discovery here prevents 422 errors on
+// the next request when the per-token memoization cache is invalidated by the new access token.
+async function discoverProjectAfterRefresh(
+  credentials: AntigravityCredentials,
+  newAccessToken: string | undefined,
+  cliFetch: ReturnType<typeof createAntigravityCliFetch>,
+  clientProfile: ReturnType<typeof getAntigravityClientProfile>,
+  log?: ExecutorLog | null
+): Promise<string> {
+  let projectId = credentials.projectId?.trim() || "";
+  if (projectId === ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) projectId = "";
+  if (projectId || !newAccessToken) return projectId;
+  try {
+    const discovered = await ensureAntigravityProjectAssigned(
+      newAccessToken,
+      cliFetch,
+      clientProfile,
+      AbortSignal.timeout(8_000),
+      undefined,
+      storedAuthMethod(credentials)
+    );
+    if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
+      projectId = discovered;
+      await persistDiscoveredAntigravityProjectId(
+        credentials.connectionId,
+        discovered,
+        credentials.providerSpecificData
+      );
+      const okMsg = `Antigravity projectId discovered during refresh: ${discovered}`;
+      log?.info?.("TOKEN", okMsg);
+    }
+  } catch (discoveryError) {
+    // Best-effort: if discovery fails, the runtime path will retry on next request.
+    const msg = discoveryError instanceof Error ? discoveryError.message : String(discoveryError);
+    log?.warn?.("TOKEN", `Antigravity projectId discovery during refresh failed: ${msg}`);
+  }
+  return projectId;
+}
+
 export class AntigravityExecutor extends BaseExecutor {
   streamReadinessTimeoutMs?: number;
 
@@ -1139,40 +1180,13 @@ export class AntigravityExecutor extends BaseExecutor {
       const newAccessToken =
         typeof tokens.access_token === "string" ? tokens.access_token : undefined;
 
-      // Discover projectId if the stored value is empty. The initial OAuth exchange
-      // may have failed to populate it (network timeout, account not yet onboarded to
-      // Gemini Code Assist). The runtime transformRequest path already does this, but
-      // a proactive discovery here prevents 422 errors on the next request when the
-      // per-token memoization cache is invalidated by the new access token.
-      let projectId = credentials.projectId?.trim() || "";
-      if (projectId === ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) projectId = "";
-      if (!projectId && newAccessToken) {
-        try {
-          const discovered = await ensureAntigravityProjectAssigned(
-            newAccessToken,
-            cliFetch,
-            clientProfile,
-            AbortSignal.timeout(8_000),
-            undefined,
-            storedAuthMethod(credentials)
-          );
-          if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
-            projectId = discovered;
-            await persistDiscoveredAntigravityProjectId(
-              credentials.connectionId,
-              discovered,
-              credentials.providerSpecificData
-            );
-            const okMsg = `Antigravity projectId discovered during refresh: ${discovered}`;
-            log?.info?.("TOKEN", okMsg);
-          }
-        } catch (discoveryError) {
-          // Best-effort: if discovery fails, the runtime path will retry on next request.
-          const msg =
-            discoveryError instanceof Error ? discoveryError.message : String(discoveryError);
-          log?.warn?.("TOKEN", `Antigravity projectId discovery during refresh failed: ${msg}`);
-        }
-      }
+      const projectId = await discoverProjectAfterRefresh(
+        credentials,
+        newAccessToken,
+        cliFetch,
+        clientProfile,
+        log
+      );
 
       return {
         accessToken: newAccessToken,

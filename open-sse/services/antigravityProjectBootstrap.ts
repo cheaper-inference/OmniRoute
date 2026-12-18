@@ -368,7 +368,7 @@ export async function ensureAntigravityProjectAssigned(
   onAgeRestriction?: OnAgeRestriction,
   authMethod?: unknown
 ): Promise<string | undefined> {
-  const effectiveFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
+  const bootFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;
@@ -379,14 +379,7 @@ export async function ensureAntigravityProjectAssigned(
   }
 
   const loadCodeAssist = () =>
-    tryLoadCodeAssist(
-      accessToken,
-      effectiveFetch,
-      clientProfile,
-      signal,
-      onAgeRestriction,
-      authMethod
-    );
+    tryLoadCodeAssist(accessToken, bootFetch, clientProfile, signal, onAgeRestriction, authMethod);
   const { projectId, tierId, ageRestricted } = await loadCodeAssist();
   if (ageRestricted) return undefined;
 
@@ -412,7 +405,7 @@ export async function ensureAntigravityProjectAssigned(
         try {
           const status = await tryOnboardUser(
             accessToken,
-            effectiveFetch,
+            bootFetch,
             clientProfile,
             tierId,
             signal,

@@ -1536,13 +1536,8 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
-// The scheduled sweep leaves an idle Antigravity/agy account alone (see antigravityQuotaPollGate).
-function skipsIdleAntigravitySweep(connection: ProviderConnectionLike, source: SyncSource) {
-  return (
-    source === "scheduled" &&
-    shouldSkipIdleAntigravityPoll(connection, getQuotaCache(connection.id))
-  );
-}
+const skipsIdleAntigravitySweep = (c: ProviderConnectionLike, source: SyncSource) =>
+  source === "scheduled" && shouldSkipIdleAntigravityPoll(c, getQuotaCache(c.id));
 
 function filterConnectionsById(
   connections: ProviderConnectionLike[],
