@@ -34,19 +34,20 @@ const OK = { status: 200, body: JSON.stringify({ id: "msg_ok", type: "message", 
 const schema = { type: "object", properties: { q: { type: "string", pattern: "(?<=a)b" } } };
 const tool = (name, input_schema = schema) => ({ name, description: `${name} tool`, input_schema });
 
-// One execute() on an anthropic-compatible relay; `replies` answer the upstream calls in order.
-async function send(body, replies) {
+// One execute() on an anthropic-compatible relay (or the given provider); `replies` answer the
+// upstream calls in order.
+async function send(body, replies, provider = "anthropic-compatible-relay") {
   const sent = [];
   globalThis.fetch = async (_url, init = {}) => {
     sent.push(JSON.parse(String(init.body)));
     const reply = replies[Math.min(sent.length - 1, replies.length - 1)];
     return new Response(reply.body, {
       status: reply.status,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...reply.headers },
     });
   };
   try {
-    const { response } = await new DefaultExecutor("anthropic-compatible-relay").execute({
+    const { response } = await new DefaultExecutor(provider).execute({
       model: "claude-sonnet-4-5",
       body: structuredClone(body),
       stream: false,
@@ -174,13 +175,15 @@ test("pins: no resend when the wording or the feature is absent", async () => {
   ]);
   assert.equal(r.sent.length, 1);
   assert.equal(r.status, 400);
-  // 429 without speed:fast is not ours (the intra-URL 429 retry is another mechanism, so only count the bodies)
-  r = await send(base(), [
-    err(429, "rate limited"),
-    err(429, "rate limited"),
-    err(429, "rate limited"),
+  // a 429 on a request that is not on fast speed is not ours: `speed` stays, nothing is resent.
+  // The retry hint longer than the intra-URL window skips the executor's own 429 retry.
+  const hint = { "retry-after": "60" };
+  r = await send({ ...base(), speed: "standard" }, [
+    { ...err(429, "rate limited"), headers: hint },
+    OK,
   ]);
-  assert.ok(r.sent.every((b) => !Object.hasOwn(b, "speed")));
+  assert.equal(r.sent.length, 1);
+  assert.equal(r.sent[0].speed, "standard");
   assert.equal(r.status, 429);
   // an unrelated input tag
   r = await send(withToolSearch(), [
@@ -213,4 +216,79 @@ test("a resend that is refused again is not resent a third time", async () => {
   ]);
   assert.equal(sent.length, 2);
   assert.equal(status, 400);
+});
+
+// The resends are for Anthropic-format endpoints. Another provider's refusal is final: the same
+// request, with the feature the error names still in it, goes out once and the client sees the error.
+const searchHistory = () => ({
+  ...base(),
+  messages: [
+    { role: "user", content: [{ type: "text", text: "search" }] },
+    {
+      role: "assistant",
+      content: [
+        { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "q" } },
+        {
+          type: "web_search_tool_result",
+          tool_use_id: "srvtoolu_1",
+          content: [{ type: "web_search_result", url: "https://a.example", encrypted_content: "" }],
+        },
+        { type: "text", text: "answer" },
+      ],
+    },
+    { role: "user", content: [{ type: "text", text: "and more?" }] },
+  ],
+});
+const stays = { "retry-after": "60" }; // skips the executor's own 429 retry
+
+const provider = "openai-compatible-relay";
+
+test(`${provider}: a tool_reference refusal is sent once, with the tool search still in it`, async () => {
+  const refusal = err(400, "Input tag 'tool_reference' found using 'type' does not match");
+  const { sent, status } = await send(withToolSearch(), [refusal, OK], provider);
+  assert.equal(sent.length, 1);
+  assert.equal(status, 400);
+  assert.equal(sent[0].tools.length, 3);
+  assert.equal(sent[0].messages[2].content[0].content[0].type, "tool_reference");
+});
+
+test(`${provider}: an advisor refusal is sent once`, async () => {
+  const body = {
+    ...base(),
+    tools: [{ type: "advisor_20260301", name: "advisor", model: "claude-opus-5-5" }, tool("plain")],
+  };
+  const refusal = err(400, "tools.0: Input tag 'advisor_20260301' found using 'type'");
+  const { sent, status } = await send(body, [refusal, OK], provider);
+  assert.equal(sent.length, 1);
+  assert.equal(status, 400);
+});
+
+test(`${provider}: an input_schema refusal is sent once, with every schema still in it`, async () => {
+  const body = { ...base(), tools: [tool("a"), tool("b")] };
+  const { sent, status } = await send(
+    body,
+    [err(400, "tools.1.custom.input_schema: regex pattern is not supported"), OK],
+    provider
+  );
+  assert.equal(sent.length, 1);
+  assert.equal(status, 400);
+  assert.deepEqual(sent[0].tools[1].input_schema, schema);
+});
+
+for (const status of [429, 529]) {
+  test(`${provider}: a speed:fast ${status} is sent once, still on fast speed`, async () => {
+    const refusal = { ...err(status, "overloaded"), headers: stays };
+    const r = await send({ ...base(), speed: "fast" }, [refusal, OK], provider);
+    assert.equal(r.sent.length, 1);
+    assert.equal(r.status, status);
+    assert.equal(r.sent[0].speed, "fast");
+  });
+}
+
+test(`${provider}: the web-search wording is sent once, with the search blocks still in it`, async () => {
+  const refusal = err(400, "failed to decrypt web search result content");
+  const { sent, status } = await send(searchHistory(), [refusal, OK], provider);
+  assert.equal(sent.length, 1);
+  assert.equal(status, 400);
+  assert.ok(JSON.stringify(sent[0]).includes("web_search_tool_result"));
 });
