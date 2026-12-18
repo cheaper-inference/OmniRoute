@@ -3,65 +3,58 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b501",
+    "batchId": "b502",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b501-96a37bac029f",
-    "candidateSha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
-    "baseSha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
-    "treeSha": "1c866b6bf0de25730106965e7aadd05f1e03faa1",
+    "candidateRef": "omni-queue/release-v3.8.56/b502-79c9ab25f414",
+    "candidateSha": "79c9ab25f414ea4cdd23689fa3725f3076f5022c",
+    "baseSha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
+    "treeSha": "0e17790123246bd49de7dee7c1a9cdeb8ddfee3b",
     "prs": [
       {
-        "n": 23256,
-        "head": "60b23eebc4c92bb64d723db2a89b9b3a9622957b",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "n": 23277,
+        "head": "1fc6369b79ce7543ca022217f65bc49bf3aff6b8",
+        "title": "fix(routing): order the auto-combo latency fallback tail by speed",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T04:13:15Z"
-      },
-      {
-        "n": 20678,
-        "head": "4c414bd354ecfb56ec4c800de48d22b87d67d163",
-        "title": "fix(scripts): resolve symlinks in entry-point guards so checkers actually run",
-        "author": "HouMinXi",
         "labeledAt": "2026-12-18T04:14:23Z"
       },
       {
-        "n": 22919,
-        "head": "096575c34a843626babeefe33559b9cbeef9936f",
-        "title": "fix(billing): record spend for video combos, two edit branches and ElevenLabs proxy routes",
+        "n": 23278,
+        "head": "88724a5b53c4775ed95e69f0b97d62a8afec0f7c",
+        "title": "fix(ci): stop coverage verification workers by request instead of terminate()",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23279,
+        "head": "757d0ec8b778e6b89d4ffa6686d187e57edbf737",
+        "title": "test(pii): prove phone redaction through the real streaming pipeline",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23268,
+        "head": "1ec647a3dc8650ecf6b04c1596e817fe699b6180",
+        "title": "fix(sse): clear the stream idle watchdog when the transform throws",
         "author": "serenity-X",
-        "labeledAt": "2026-12-18T04:14:23Z"
+        "labeledAt": "2026-12-18T04:14:26Z"
       },
       {
-        "n": 23266,
-        "head": "c7cddb9828ac8a3fa8fb7cc8fc582446fd3b7378",
-        "title": "fix(sse): drain batched frames when a failure terminates the stream",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T04:14:23Z"
-      },
-      {
-        "n": 23270,
-        "head": "55a7a4ec66e3f4cad80c33a306025001f802061a",
-        "title": "fix(kiro): repair malformed tool_call wrappers on non-streaming requests",
+        "n": 23267,
+        "head": "291f9040b7f847e0cdc1767884bf1ed9aab7e718",
+        "title": "fix(mistral-vibe): stop advertising images and tools on ACP, and three related fixes",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T04:14:23Z"
+        "labeledAt": "2026-12-18T04:23:32Z"
       },
       {
-        "n": 23271,
-        "head": "d7d04aef8c72e36db86f573876c23601c6b78686",
-        "title": "fix(resilience): read \"Try again in N seconds\" as a retry hint for every provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T04:14:23Z"
-      },
-      {
-        "n": 23273,
-        "head": "9d02ec95a4ca430e7534e4be6a43eb2ca2ff5172",
-        "title": "fix(sse): route GitHub Copilot mai-code models to /responses",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T04:14:23Z"
+        "n": 23265,
+        "head": "6886e91d558c4bd9775af977960e003c837afa62",
+        "title": "docs(ops): translate worktree pruning comments into English",
+        "author": "ywt-helloworld",
+        "labeledAt": "2026-12-18T04:26:52Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T04:20:12.109Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T04:31:12.231Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
@@ -142,11 +135,66 @@
         "title": "fix(sse): apply backpressure in the early keepalive wrapper",
         "author": "serenity-X",
         "labeledAt": "2026-12-18T03:54:45Z"
+      },
+      {
+        "n": 23256,
+        "head": "60b23eebc4c92bb64d723db2a89b9b3a9622957b",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:13:15Z"
+      },
+      {
+        "n": 20678,
+        "head": "4c414bd354ecfb56ec4c800de48d22b87d67d163",
+        "title": "fix(scripts): resolve symlinks in entry-point guards so checkers actually run",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 22919,
+        "head": "096575c34a843626babeefe33559b9cbeef9936f",
+        "title": "fix(billing): record spend for video combos, two edit branches and ElevenLabs proxy routes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23266,
+        "head": "c7cddb9828ac8a3fa8fb7cc8fc582446fd3b7378",
+        "title": "fix(sse): drain batched frames when a failure terminates the stream",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23270,
+        "head": "55a7a4ec66e3f4cad80c33a306025001f802061a",
+        "title": "fix(kiro): repair malformed tool_call wrappers on non-streaming requests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23271,
+        "head": "d7d04aef8c72e36db86f573876c23601c6b78686",
+        "title": "fix(resilience): read \"Try again in N seconds\" as a retry hint for every provider",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:14:23Z"
+      },
+      {
+        "n": 23273,
+        "head": "9d02ec95a4ca430e7534e4be6a43eb2ca2ff5172",
+        "title": "fix(sse): route GitHub Copilot mai-code models to /responses",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:14:23Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
+      "ref": "omni-queue/release-v3.8.56/b501-96a37bac029f",
+      "status": "green",
+      "startedAt": "2026-12-18T04:20:12.109Z",
+      "signatures": []
+    },
     {
       "baseSha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
       "ref": "omni-queue/release-v3.8.56/b500-18c54adf8236",
@@ -209,74 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-18T01:27:20.175Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
-      "ref": "omni-queue/release-v3.8.56/b485-fff0e3af791f",
-      "status": "green",
-      "startedAt": "2026-12-18T01:08:52.736Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 502,
-    "ciRuns": 381,
-    "landedPrs": 879,
-    "landedBatches": 339,
+    "batchSeq": 503,
+    "ciRuns": 382,
+    "landedPrs": 886,
+    "landedBatches": 340,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T14:23:07.337Z",
-      "type": "landed",
-      "batchId": "b449",
-      "prs": [
-        23176
-      ],
-      "sha": "b788034ecdbeefcbc608dfb75b184b337c85db48",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50074711335"
-    },
-    {
-      "at": "2026-12-17T15:12:29.318Z",
-      "type": "batch-started",
-      "batchId": "b450",
-      "prs": [
-        23178
-      ],
-      "sha": "f824da42d8001569b55403128d0133dad27265cb",
-      "detail": "1 PR(s) on b788034ecdbe; window 9",
-      "labeledAt": {
-        "23178": "2026-12-17T15:11:41Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50085096743"
-    },
-    {
-      "at": "2026-12-17T15:19:13.436Z",
-      "type": "batch-started",
-      "batchId": "b451",
-      "prs": [
-        23152,
-        23159,
-        23139
-      ],
-      "sha": "5e9c2e49c8e48315fa689eb06af657db861e1fa9",
-      "detail": "3 PR(s) on f824da42d800; window 9; stacked on b450, compared with b788034ecdbe",
-      "labeledAt": {
-        "23139": "2026-12-17T15:16:36Z",
-        "23152": "2026-12-17T15:15:28Z",
-        "23159": "2026-12-17T15:16:01Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50086500069"
-    },
     {
       "at": "2026-12-17T15:36:15.506Z",
       "type": "checks-green",
@@ -3348,10 +3343,61 @@
       ],
       "sha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50227047187"
+    },
+    {
+      "at": "2026-12-18T04:46:29.728Z",
+      "type": "land-blessed",
+      "batchId": "b501",
+      "prs": [
+        23256,
+        20678,
+        22919,
+        23266,
+        23270,
+        23271,
+        23273
+      ],
+      "sha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50227047187"
+    },
+    {
+      "at": "2026-12-18T04:46:33.384Z",
+      "type": "landed",
+      "batchId": "b501",
+      "prs": [
+        23256,
+        20678,
+        22919,
+        23266,
+        23270,
+        23271,
+        23273
+      ],
+      "sha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50227047187"
+    },
+    {
+      "at": "2026-12-18T04:47:37.898Z",
+      "type": "batch-started",
+      "batchId": "b503",
+      "prs": [
+        23260,
+        23262
+      ],
+      "sha": "e7f462cf0eaa9f746bb7da27aa40c68401726f25",
+      "detail": "2 PR(s) on 79c9ab25f414; window 8; stacked on b502, compared with 580f1f7b0f93",
+      "labeledAt": {
+        "23260": "2026-12-18T04:42:32Z",
+        "23262": "2026-12-18T04:42:32Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50227047187"
     }
   ],
-  "updatedAt": "2026-12-18T04:46:27.650Z",
-  "batchWindow": 7,
+  "updatedAt": "2026-12-18T04:47:39.180Z",
+  "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3361,57 +3407,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T04:30:06.609Z",
+  "lastFullReadAt": "2026-12-18T04:46:52.782Z",
   "stack": [
     {
-      "batchId": "b502",
-      "candidateRef": "omni-queue/release-v3.8.56/b502-79c9ab25f414",
-      "candidateSha": "79c9ab25f414ea4cdd23689fa3725f3076f5022c",
-      "baseSha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
+      "batchId": "b503",
+      "candidateRef": "omni-queue/release-v3.8.56/b503-e7f462cf0eaa",
+      "candidateSha": "e7f462cf0eaa9f746bb7da27aa40c68401726f25",
+      "baseSha": "79c9ab25f414ea4cdd23689fa3725f3076f5022c",
       "compareSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "treeSha": "0e17790123246bd49de7dee7c1a9cdeb8ddfee3b",
+      "treeSha": "154f672681280440effbb0f7a958af2dd1427251",
       "prs": [
         {
-          "n": 23277,
-          "head": "1fc6369b79ce7543ca022217f65bc49bf3aff6b8",
-          "title": "fix(routing): order the auto-combo latency fallback tail by speed",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23278,
-          "head": "88724a5b53c4775ed95e69f0b97d62a8afec0f7c",
-          "title": "fix(ci): stop coverage verification workers by request instead of terminate()",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23279,
-          "head": "757d0ec8b778e6b89d4ffa6686d187e57edbf737",
-          "title": "test(pii): prove phone redaction through the real streaming pipeline",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23268,
-          "head": "1ec647a3dc8650ecf6b04c1596e817fe699b6180",
-          "title": "fix(sse): clear the stream idle watchdog when the transform throws",
+          "n": 23260,
+          "head": "7a53a3e251f0de83052b1ea3a037babbe45c72e6",
+          "title": "fix(responses): keep required empty tool arguments in the Chat to Responses stream converter",
           "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:14:26Z"
+          "labeledAt": "2026-12-18T04:42:32Z"
         },
         {
-          "n": 23267,
-          "head": "291f9040b7f847e0cdc1767884bf1ed9aab7e718",
-          "title": "fix(mistral-vibe): stop advertising images and tools on ACP, and three related fixes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:23:32Z"
-        },
-        {
-          "n": 23265,
-          "head": "6886e91d558c4bd9775af977960e003c837afa62",
-          "title": "docs(ops): translate worktree pruning comments into English",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-18T04:26:52Z"
+          "n": 23262,
+          "head": "18590b7dff19d6af07bcfd2ddbd759711b0ab270",
+          "title": "fix(responses): ignore zero usage placeholders and complete on [DONE] in the Chat to Responses converter",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T04:42:32Z"
         }
       ],
       "chainPrs": [
@@ -3540,14 +3558,52 @@
           "title": "fix(sse): route GitHub Copilot mai-code models to /responses",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-18T04:14:23Z"
+        },
+        {
+          "n": 23277,
+          "head": "1fc6369b79ce7543ca022217f65bc49bf3aff6b8",
+          "title": "fix(routing): order the auto-combo latency fallback tail by speed",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T04:14:23Z"
+        },
+        {
+          "n": 23278,
+          "head": "88724a5b53c4775ed95e69f0b97d62a8afec0f7c",
+          "title": "fix(ci): stop coverage verification workers by request instead of terminate()",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T04:14:23Z"
+        },
+        {
+          "n": 23279,
+          "head": "757d0ec8b778e6b89d4ffa6686d187e57edbf737",
+          "title": "test(pii): prove phone redaction through the real streaming pipeline",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T04:14:23Z"
+        },
+        {
+          "n": 23268,
+          "head": "1ec647a3dc8650ecf6b04c1596e817fe699b6180",
+          "title": "fix(sse): clear the stream idle watchdog when the transform throws",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T04:14:26Z"
+        },
+        {
+          "n": 23267,
+          "head": "291f9040b7f847e0cdc1767884bf1ed9aab7e718",
+          "title": "fix(mistral-vibe): stop advertising images and tools on ACP, and three related fixes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T04:23:32Z"
+        },
+        {
+          "n": 23265,
+          "head": "6886e91d558c4bd9775af977960e003c837afa62",
+          "title": "docs(ops): translate worktree pruning comments into English",
+          "author": "ywt-helloworld",
+          "labeledAt": "2026-12-18T04:26:52Z"
         }
       ],
-      "startedAt": "2026-12-18T04:31:12.231Z",
+      "startedAt": "2026-12-18T04:47:32.652Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T04:46:27.649Z"
-  }
+  ]
 }
