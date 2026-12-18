@@ -184,7 +184,9 @@
     "quota": {
       "description": "Εμφάνιση χρήσης ποσοστώσεων παρόχου",
       "provider": "Φιλτράρισμα κατά αναγνωριστικό παρόχου",
-      "check": "Εμφάνιση διαθεσιμότητας ποσοστώσεων για νέο αίτημα"
+      "check": "Εμφάνιση διαθεσιμότητας ποσοστώσεων για νέο αίτημα",
+      "subscriptionWindows": "Αποθηκευμένη συνδρομή Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (επαναφορά {resetAt})"
     },
     "agy": {
       "description": "Εμφάνιση ορίου για τον τοπικά συνδεδεμένο λογαριασμό Antigravity CLI",

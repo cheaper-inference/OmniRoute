@@ -10,7 +10,7 @@ import { hashInput, summarizeOutput } from "./schemas/audit.ts";
 import { runtimeRequire } from "../../src/lib/db/adapters/runtimeRequire.ts";
 import { isNativeSqliteLoadError } from "../../src/lib/db/core.ts";
 import { isTestContext } from "../../src/lib/dataPaths.ts";
-import { resolveMcpCallerApiKeyId } from "./mcpCallerIdentity.ts";
+import { resolveMcpAuditCallerApiKeyId } from "./mcpCallerIdentity.ts";
 
 // ============ Database Connection ============
 
@@ -226,7 +226,7 @@ export function __setAuditCallerIdResolverForTests(
 }
 
 async function resolveAuditCallerId(): Promise<string | null> {
-  const resolver = auditCallerIdResolverForTests ?? resolveMcpCallerApiKeyId;
+  const resolver = auditCallerIdResolverForTests ?? resolveMcpAuditCallerApiKeyId;
   const raw = await resolver();
   return raw ? raw : null;
 }

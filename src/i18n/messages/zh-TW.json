@@ -2435,6 +2435,8 @@
     "inputTokens": "輸入 Token",
     "outputTokens": "輸出 Token",
     "estCost": "預估成本",
+    "costSplit": "報告的{reported} · 估計的{estimated}",
+    "costSplitUnverified": "報告的{reported} · 估計的{estimated} · 未經驗證的{unknown}",
     "infraTitle": "基礎設施",
     "usedInPeriodTitle": "這段時期使用的",
     "usedInPeriodHint": "在選定時間內至少處理過一個請求的帳戶、提供者、 API金鑰和模型。沒有流量的連線和金鑰不計算在內。",
@@ -3686,6 +3688,7 @@
       "hermes": "當您需要輕量級終端原生 AI 助手來處理快速任務時使用。",
       "hermes-agent": "需要使用 Hermes Agent (by Nousresearch) 時使用,預設、委派、視覺與輔助模型均通過 OmniRoute 路由。",
       "whycodes": "需要將 WhyCodes 作為通用自主 CLI 代理(TUI、具名代理、記憶、swarm)並指向 OmniRoute 時使用。",
+      "mistral-vibe": "當您希望Mistral Vibe CLI (`vibe` / `vibe-acp`) 透過OmniRoute的本地端點路由時使用。",
       "custom": "用於自定義工具實現或通用 OpenAI 相容設定。"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck 多代理協調器",
       "5dive": "5dive — 自架的編碼代理機群；一個認證設定檔即可將全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 代理,使用相容 OpenAI 的 Base URL",
+      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 編碼代理—透過~/ 客製化提供者。vibe/config.toml",
       "zed": "Zed 程式碼編輯器 — 透過 OpenAI 相容提供者使用內建代理"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x：使用自己的指令設定提供者",
+            "desc": "Cline CLI 3.x 將其提供者保留在data/settings/providers.json中（預設位於~/.cline 下）。在啟動時，它僅針對providers.json尚無的提供者匯入較舊的globalState.json和secrets.json ，因此上述設定可能不會變更它使用的提供者。要在Cline自己的檔案中設定提供程序，請執行此命令一次。將OMNIROUTE_API_KEY設定為您的OmniRoute API鑰，並將MODEL_ID替換為OmniRoute中的模型 ID。"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "使用該功能需要 Cursor Pro 帳戶。",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro 需要 Amazon 帳戶。"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "安裝粉碎",
+            "desc": "brew install charmbracelet/tap/crush或 npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API密鑰",
+            "desc": "將金鑰匯出為OMNIROUTE_API_KEY。提供者區塊將其稱為$OMNIROUTE_API_KEY，因此金鑰不在crush.json之外。"
+          },
+          "3": {
+            "title": "基地URL",
+            "desc": "openai-compat 提供者將此URL與 /v1 一起使用。"
+          },
+          "4": {
+            "title": "寫提供者",
+            "desc": "執行omniroute setup-crush。它將一個名為omniroute 的openai-compat 提供者新增至~/。config/crush/crush.json並保留文件的其餘部分。然後開始crush並選擇一個OmniRoute模型。"
+          }
+        },
+        "notes": {
+          "0": "anthropic（或訊息）類型的 Crush 提供者將 /v1/messages 附加到其 base_url，因此為其提供不帶 /v1 的OmniRoute根URL 。以 /v1 結尾的 base_url 會發出 Crush 請求 /v1/v1/messages， OmniRoute也提供服務。 setup-crush 所寫的 openai-compat 提供者保留 /v1。"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "使用 OmniRoute 預設金鑰",
     "mainModelAria": "主模型",
     "manualConfigTitle": "Grok Build 手動設定",
+    "mistralVibeInstallHint": "直接應用需要此計算機上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手動配置保持可用。",
+    "mistralVibeManualConfigTitle": "Mistral Vibe 手動配置",
     "removeMapping": "移除對應"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "自定義模型",
     "customModelsHint": "新增預設列表中沒有的模型 ID，這些模型也能參與路由。",
+    "discoveredModel": "發現",
+    "discoveredModelHint": "從提供者的型號清單中匯入，而不是由您輸入",
     "normalizeToolCallIdLabel": "將工具呼叫 ID 規範為 9 位（如 Mistral）",
     "preserveDeveloperRoleLabel": "保留 Responses 的 developer 角色（不對映為 system）",
     "compatAdjustmentsTitle": "相容性",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "匯出授權",
     "importClaudeAuth": "匯入授權",
     "importAgyAuth": "匯入授權",
+    "importMistralVibeAuth": "導入授權",
+    "mistralVibeSectionTitle": "Mistral Vibe 傳輸與運行時",
+    "mistralVibePlanBadge": "計劃： {planType}",
+    "mistralVibeTransportLabel": "運輸方式",
+    "mistralVibeTransportAcp": "ACP安全帶（建議 vibe-acp — ）",
+    "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "運行Mistral的官方 vibe-acp stdio 工具，因此請求將計入您的 Vibe 訂閱預算。",
+    "mistralVibeTransportHintHttp": "向 api.mistral.ai 發送直接 /v1/chat/completions 請求（除非啟用 Vibe 歸因，否則根據 api_budget 計費）。",
+    "mistralVibeRuntimeReady": "vivi-acp 就緒 ({command})",
+    "mistralVibeRuntimeMissing": "在PATH或預設安裝路徑上未偵測到 vivi-acp 二進位。安裝 Mistra-vibe，或在伺服器上將VIBE_ACP_BIN設定為其他位置。",
+    "mistralVibeAcpBinaryLabel": "ACP二進位覆蓋",
+    "mistralVibeAcpBinaryPlaceholder": "vivi-acp（自動檢測）",
+    "mistralVibeHomeLabel": "VIBE_HOME覆蓋",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "標記metadata.call_source = vivi_code（選擇加入）",
+    "mistralVibeCallSourceHint": "僅當MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED開啟且 whoami 報告 plan_type =聊天時適用於HTTP模式。",
+    "mistralVibeCallSourceFlagOffNotice": "目前在此OmniRoute實例上停用全域功能標誌MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ，因此HTTP call_source 標記將保持關閉狀態。",
+    "mistralVibeImportTitle": "導入Mistral Vibe Auth",
+    "mistralVibeImportDescription": "從<envPath>$VIBE_HOME/.env</envPath>匯入您的Mistral Vibe CLI鑰或從 console.mistral.ai 貼上 Vibe API鑰。",
+    "mistralVibeTabAutoDetect": "一鍵本地CLI",
+    "mistralVibeTabUpload": "上傳.env",
+    "mistralVibeTabPaste": "貼上金鑰/.env",
+    "mistralVibeLocalEnvFound": "在{envPath}找到MISTRAL_API_KEY 。",
+    "mistralVibeLocalEnvMissing": "在{envPath}處未找到MISTRAL_API_KEY 。",
+    "mistralVibeAutoImportButton": "從本地CLI導入",
+    "mistralVibeAutoImportFailed": "無法自動匯入Mistral Vibe 憑證",
+    "mistralVibeAutoImportSuccess": "從本地CLI匯入的Mistral Vibe 憑證",
+    "mistralVibeUploadLabel": "上傳.env文件",
+    "mistralVibePasteLabel": "貼上MISTRAL_API_KEY或 .env 內容",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=...或原始金鑰",
+    "mistralVibeInvalidInput": "找不到有效的MISTRAL_API_KEY值。",
+    "mistralVibeValidKeyDetected": "偵測到有效的Mistral Vibe 金鑰。",
+    "mistralVibeImportFailed": "無法導入Mistral Vibe 金鑰",
+    "mistralVibeImportSuccess": "Mistral Vibe 連線已成功匯入",
+    "mistralVibeSaving": "保存…",
+    "mistralVibeSaveConnection": "儲存連接",
     "agyImportTitle": "連接Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "一鍵本地CLI",
     "agyImportTabSingle": "檔案/貼上令牌",
@@ -7881,6 +7956,7 @@
       "codex": "使用現有的 OAuth 流程連線 OpenAI Codex。",
       "qwen": "使用現有的 OAuth 流程連線 Qwen Code。",
       "github-models": "在 github.com/settings/tokens 建立具有 'models: read' 範圍的 GitHub PAT",
+      "mistral-vibe": "透過瀏覽器PKCE登入連線Mistral Vibe CLI ，匯入你本地的~/。vibe/.env鍵，或貼上 Vibe API鍵。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} 接受提供者本機模型 ID。從 /models 匯入或新增用於路由的自定義 ID。",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "清除已儲存代理失敗",
     "errorSaveProxy": "儲存代理設定失敗",
     "errorClearProxy": "清除代理設定失敗",
+    "errorRedactedCredentials": "保存的用戶名和密碼是隱藏的。再次輸入它們以測試或在此處保存此代理。",
     "errorSocks5Hidden": "SOCKS5 已設定但已隱藏，因為 NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false。"
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "刷新令牌",
     "antigravityRefreshTokenDescription": "貼上Antigravity的Google OAuth刷新令牌。 OmniRoute在保存之前驗證並交換它。",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "貼上您的Mistral Vibe API鑰（來自 console.mistral.ai →代碼→ Vibe CLI或~/.vibe/.env中的MISTRAL_API_KEY ）。 OmniRoute在保存之前根據Mistral的 whoami 端點對其進行驗證。",
+    "mistralVibeTokenPlaceholder": "貼MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "連線 Cursor IDE",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN：內聯推理重放",
         "description": "對需要推理重放的 codebuddy-cn 思考模型（DeepSeek-V4 / Kimi-K2 家族），把每個重放的 assistant reasoning_content 作為可見 '<thought>' 塊內聯到訊息內容前面，使其在丟棄 reasoning_content 欄位的閘道器下也能存活（#13632）。預設關閉：codebuddy-cn 請求原樣傳送；reasoning_content 欄位本身始終保留。"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport：提示快取標記",
+        "description": "將提示快取標記（cache_control 臨時、5m、無 ttl 欄位）新增至傳送至 glm 提供者的 Z.ai Anthropic 端點的請求：最後一個系統區塊、最後一個工具、倒數第二個使用者輪次和最後一個助理輪次，最多四個。 ZCode向該端點發送相同類型的標記。預設關閉：像以前一樣，從 glm Anthropic 請求中刪除每個標記。 Z.ai 的快取命中率尚未確定。"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "提供者安全停止：終態",

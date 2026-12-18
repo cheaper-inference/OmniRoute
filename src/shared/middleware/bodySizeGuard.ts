@@ -18,6 +18,8 @@ import {
   parseRequestBodyLimitBytes,
   requestBodyLimitMbToBytes,
 } from "../constants/bodySize";
+import { getCachedBodySizeSettings } from "@/lib/db/readCache";
+import { classifyRoute } from "@/server/authz/classify";
 
 /** Larger limit for backup/import routes: 100 MB */
 export const MAX_BODY_BYTES_IMPORT = 100 * 1024 * 1024;
@@ -101,7 +103,9 @@ export function getSavedBodySizeLimitBytes(settings?: Record<string, unknown>): 
  */
 export function getBodySizeLimit(pathname: string, settings?: Record<string, unknown>): number {
   const configuredLimit = getConfiguredBodySizeLimitBytes(settings);
-  if (PROVIDER_IMAGE_GENERATION_ROUTE.test(pathname)) return MAX_BODY_BYTES_MEDIA;
+  if (PROVIDER_IMAGE_GENERATION_ROUTE.test(pathname)) {
+    return Math.max(MAX_BODY_BYTES_MEDIA, configuredLimit);
+  }
   const customRule = ROUTE_LIMITS.find((rule) =>
     rule.exactPath ? pathname === rule.prefix : pathname.startsWith(rule.prefix)
   );
@@ -120,26 +124,29 @@ export function checkBodySize(request: Request, limit: number = MAX_BODY_BYTES):
 
   if (contentLength) {
     const bytes = Number.parseInt(contentLength, 10);
-    if (!Number.isNaN(bytes) && bytes > limit) {
-      return new Response(
-        JSON.stringify({
-          error: {
-            message: `Request body too large. Maximum allowed: ${formatBytes(limit)}`,
-            type: "payload_too_large",
-            code: "PAYLOAD_TOO_LARGE",
-          },
-        }),
-        {
-          status: 413,
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-    }
+    if (!Number.isNaN(bytes) && bytes > limit) return bodyTooLargeResponse(limit);
   }
 
   return null;
+}
+
+/** The 413 answer for a body over `limit`, whether it was refused by header or by bytes read. */
+export function bodyTooLargeResponse(limit: number): Response {
+  return new Response(
+    JSON.stringify({
+      error: {
+        message: `Request body too large. Maximum allowed: ${formatBytes(limit)}`,
+        type: "payload_too_large",
+        code: "PAYLOAD_TOO_LARGE",
+      },
+    }),
+    {
+      status: 413,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }
+  );
 }
 
 export class RequestBodyTooLargeError extends Error {
@@ -172,7 +179,9 @@ export async function readRequestBodyWithLimit(
       if (done) break;
       total += value.byteLength;
       if (total > limit) {
-        await reader.cancel("request body too large");
+        // Do not await: on a cloned request (the prompt guard reads a clone) the cancel promise
+        // settles only when both tee branches are cancelled, so awaiting it would never return.
+        void reader.cancel("request body too large").catch(() => {});
         throw new RequestBodyTooLargeError(limit);
       }
       chunks.push(value);
@@ -188,6 +197,42 @@ export async function readRequestBodyWithLimit(
     offset += chunk.byteLength;
   }
   return output;
+}
+
+/**
+ * Read a route's body against the limit for its own path and the saved settings. The path goes
+ * through the same alias normalization the admission step uses, so `/v1/...` and `/api/v1/...`
+ * get the same limit. Throws RequestBodyTooLargeError.
+ */
+export async function readRouteBodyBytes(request: Request): Promise<Uint8Array<ArrayBuffer>> {
+  let settings: Record<string, unknown> | undefined;
+  try {
+    settings = await getCachedBodySizeSettings();
+  } catch {
+    settings = undefined;
+  }
+  const { normalizedPath } = classifyRoute(new URL(request.url).pathname, request.method);
+  return readRequestBodyWithLimit(request, getBodySizeLimit(normalizedPath, settings));
+}
+
+/** Parse a JSON body read through the streamed byte counter. Throws SyntaxError on bad JSON. */
+export function parseJsonBytes(bytes: Uint8Array): unknown {
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/**
+ * Read a route's JSON body under its route limit. Returns the parsed body, or the Response that
+ * `onError` builds for a too-large or invalid body.
+ */
+export async function readRouteJsonBody(
+  request: Request,
+  onError: (tooLarge: boolean) => Response
+): Promise<any> {
+  try {
+    return parseJsonBytes(await readRouteBodyBytes(request));
+  } catch (error) {
+    return onError(error instanceof RequestBodyTooLargeError);
+  }
 }
 
 /** Format bytes as human-readable string */

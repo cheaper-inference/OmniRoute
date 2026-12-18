@@ -2435,6 +2435,8 @@
     "inputTokens": "Մուտքային թոքեններ",
     "outputTokens": "Ելքային թոքեններ",
     "estCost": "Մոտավոր արժեք",
+    "costSplit": "Հաղորդվել է {reported} · գնահատված {estimated}",
+    "costSplitUnverified": "Հաղորդվել է {reported} · գնահատված {estimated} · չստուգված {unknown}",
     "infraTitle": "Ենթակառուցվածք",
     "usedInPeriodTitle": "Օգտագործվել է այս ժամանակահատվածում",
     "usedInPeriodHint": "Հաշիվներ, մատակարարներ, API ստեղներ և մոդելներ, որոնք ընտրված ժամանակահատվածում կատարել են առնվազն մեկ հարցում: Առանց երթևեկության միացումներն ու բանալիները չեն հաշվվում:",
@@ -3686,6 +3688,7 @@
       "hermes": "Օգտագործեք, երբ արագ առաջադրանքների համար անհրաժեշտ է թեթև, տերմինալում աշխատող AI օգնական։",
       "hermes-agent": "Օգտագործեք, երբ անհրաժեշտ է Hermes Agent-ը (Nousresearch-ի կողմից)՝ OmniRoute-ի միջոցով ուղղորդվող լռելյայն, պատվիրակման, տեսողական և օժանդակ մոդելներով։",
       "whycodes": "Օգտագործեք, երբ ցանկանում եք WhyCodes-ը որպես բազմանպատակ ինքնավար CLI գործակալ (TUI, անվանված գործակալներ, հիշողություն, swarm)՝ ուղղված OmniRoute-ին։",
+      "mistral-vibe": "Օգտագործեք, երբ ցանկանում եք, Mistral Vibe CLI (`vibe` / `vibe-acp`) անցվի OmniRoute ի տեղական վերջնակետով:",
       "custom": "Օգտագործեք գործիքների հատուկ իրականացումների կամ ընդհանուր OpenAI-ի հետ համատեղելի կազմաձևումների համար։"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck բազմագործակալային համակարգող",
       "5dive": "5dive — ինքնուրույն հոսթավորվող կոդավորման գործակալների խումբ․ նույնականացման մեկ պրոֆիլը բոլորին ուղղորդում է դեպի OmniRoute",
       "whycodes": "WhyCodes ինքնավար CLI գործակալ՝ OpenAI-համատեղելի հիմնական URL-ով",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp կոդավորման գործակալ — մաքսային մատակարար ~/-ի միջոցով:vibe/config.toml",
       "zed": "Zed կոդի խմբագիր — ներկառուցված գործակալ OpenAI-համատեղելի մատակարարի միջոցով"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x. դրեք մատակարարին իր հրամանով",
+            "desc": "Cline CLI 3.x-ը պահում է իր մատակարարին data/settings/providers.json ում (լռելյայնորեն ~/.cline-ի տակ): Գործարկման ժամանակ այն ներմուծում է ավելի հին globalState.json և secrets.json միայն այն մատակարարների համար, որոնք providers.json դեռ չունի, ուստի վերը նշված կարգավորումները կարող են չփոխել իր օգտագործած մատակարարին: Պրովայդերը Cline ի սեփական ֆայլում տեղադրելու համար գործարկեք այս հրամանը մեկ անգամ: Սահմանեք OMNIROUTE_API_KEY ձեր OmniRoute API ստեղնին և փոխարինեք MODEL_ID OmniRoute ի մոդելի ID-ով:"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Այս գործառույթն օգտագործելու համար անհրաժեշտ է Cursor Pro հաշիվ։",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro-ն պահանջում է Amazon հաշիվ։"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Տեղադրեք Crush",
+            "desc": "brew install charmbracelet/tap/crush, կամ npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API բանալի",
+            "desc": "Արտահանել բանալին որպես OMNIROUTE_API_KEY: Պրովայդերի բլոկը նրան անվանում է $OMNIROUTE_API_KEY, ուստի բանալին մնում է crush.json ից դուրս:"
+          },
+          "3": {
+            "title": "Հիմք URL",
+            "desc": "Openai-compat մատակարարն օգտագործում է այս URL /v1-ով:"
+          },
+          "4": {
+            "title": "Գրեք մատակարարին",
+            "desc": "Գործարկել omniroute setup-crush-ը: Այն ~/-ին ավելացնում է omniroute անունով openai-compat մատակարար:config/crush/crush.json և պահպանում է ֆայլի մնացած մասը: Այնուհետև սկսեք ջախջախել և ընտրել OmniRoute մոդելը:"
+          }
+        },
+        "notes": {
+          "0": "Anthropic (կամ հաղորդագրությունների) տիպի Crush մատակարարը կցում է /v1/messages-ը իր base_url-ին, այնպես որ նրան տվեք OmniRoute արմատը URL առանց /v1-ի: Base_url-ը, որն ավարտվում է /v1-ով, կատարում է Crush հարցումը /v1/v1/messages, որը նաև OmniRoute է ծառայում: Openai-compat մատակարարը, որը գրում է setup-crush-ը, պահպանում է /v1-ը:"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "Օգտագործեք OmniRoute-ի անկանխորոշ բանալին",
     "mainModelAria": "Հիմնական մոդել",
     "manualConfigTitle": "Grok Build-ի ձեռքով կազմաձևում",
+    "mistralVibeInstallHint": "Direct Apply-ին անհրաժեշտ է Mistral Vibe CLI (`vibe` / `vibe-acp`) այս համակարգչում: Manual Config-ը մնում է հասանելի:",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ձեռնարկի կազմաձևում",
     "removeMapping": "Հեռացնել համապատասխանեցումը"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Հատուկ մոդելներ",
     "customModelsHint": "Ավելացրեք մոդելների ID-ներ, որոնք չկան լռելյայն ցանկում։ Դրանք հասանելի կլինեն երթուղավորման համար։",
+    "discoveredModel": "Հայտնաբերվել է",
+    "discoveredModelHint": "Ներմուծված է մատակարարի մոդելների ցանկից, ձեր կողմից մուտքագրված չէ",
     "normalizeToolCallIdLabel": "Գործիքի կանչերի ID-ները նորմալացնել՝ դարձնելով 9 նիշ (օրինակ՝ Mistral)",
     "preserveDeveloperRoleLabel": "Պահպանել OpenAI Responses-ի մշակողի դերը (չփոխակերպել համակարգայինի)",
     "compatAdjustmentsTitle": "Համատեղելիություն",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "Արտահանել նույնականացումը",
     "importClaudeAuth": "Ներմուծել նույնականացումը",
     "importAgyAuth": "Ներմուծել նույնականացումը",
+    "importMistralVibeAuth": "Ներմուծման հեղինակ",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Պլան՝ {planType}",
+    "mistralVibeTransportLabel": "Տրանսպորտի ռեժիմ",
+    "mistralVibeTransportAcp": "ACP զրահ (խորհուրդ է տրվում vibe-acp — )",
+    "mistralVibeTransportHttp": "Ուղիղ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Աշխատում է Mistral ի պաշտոնական vibe-acp stdio զրահը, այնպես որ հարցումները հաշվի են առնվում ձեր Vibe բաժանորդագրության բյուջեում:",
+    "mistralVibeTransportHintHttp": "Ուղարկում է ուղղակի /v1/chat/completions հարցումներ api.mistral.ai հասցեին (api_budget-ի դեմ հաշիվներ, եթե Vibe-ի վերագրումը միացված չէ):",
+    "mistralVibeRuntimeReady": "vibe-acp պատրաստ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp երկուականը չի հայտնաբերվել PATH կամ լռելյայն տեղադրման ուղիներում: Տեղադրեք mistral-vibe կամ տեղադրեք VIBE_ACP_BIN սերվերի վրա մեկ այլ վայրում:",
+    "mistralVibeAcpBinaryLabel": "ACP Երկուական շրջանցում",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ավտոհայտնաբերված)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Նամականիշ metadata.call_source = vibe_code (ընտրել)",
+    "mistralVibeCallSourceHint": "Կիրառվում է միայն HTTP ռեժիմում, երբ և՛ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED միացված է, և՛ whoami-ն հաղորդում է plan_type = chat-ը:",
+    "mistralVibeCallSourceFlagOffNotice": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED գլոբալ հատկանիշի դրոշը ներկայումս անջատված է OmniRoute այս օրինակում, ուստի HTTP call_source հատկորոշումն անջատված կմնա:",
+    "mistralVibeImportTitle": "Ներմուծեք Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Ներմուծեք ձեր Mistral Vibe CLI ստեղնը <envPath>$VIBE_HOME/.env</envPath> ից կամ տեղադրեք Vibe API ստեղնը console.mistral.ai-ից:",
+    "mistralVibeTabAutoDetect": "1-Սեղմեք Local CLI",
+    "mistralVibeTabUpload": "Վերբեռնել .env",
+    "mistralVibeTabPaste": "Տեղադրել բանալի / .env",
+    "mistralVibeLocalEnvFound": "Գտնվել է MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "{envPath} ում MISTRAL_API_KEY չի գտնվել:",
+    "mistralVibeAutoImportButton": "Ներմուծում տեղական CLI ից",
+    "mistralVibeAutoImportFailed": "Չհաջողվեց ավտոմատ ներմուծել Mistral Vibe հավատարմագրերը",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe հավատարմագրերը ներմուծվել են տեղական CLI ից",
+    "mistralVibeUploadLabel": "Վերբեռնեք .env ֆայլը",
+    "mistralVibePasteLabel": "Տեղադրեք MISTRAL_API_KEY կամ .env բովանդակությունը",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... կամ հում բանալի",
+    "mistralVibeInvalidInput": "Չհաջողվեց գտնել վավեր MISTRAL_API_KEY արժեք:",
+    "mistralVibeValidKeyDetected": "Հայտնաբերվել է վավեր Mistral Vibe բանալին:",
+    "mistralVibeImportFailed": "Չհաջողվեց ներմուծել Mistral Vibe բանալին",
+    "mistralVibeImportSuccess": "Mistral Vibe կապը հաջողությամբ ներմուծվեց",
+    "mistralVibeSaving": "Պահվում է…",
+    "mistralVibeSaveConnection": "Պահպանել կապը",
     "agyImportTitle": "Միացնել Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Սեղմեք Local CLI",
     "agyImportTabSingle": "Ֆայլ / տեղադրեք նշան",
@@ -7881,6 +7956,7 @@
       "codex": "Միացրեք OpenAI Codex-ը առկա OAuth հոսքով։",
       "qwen": "Միացրեք Qwen Code-ը առկա OAuth հոսքով։",
       "github-models": "Ստեղծեք GitHub PAT՝ 'models: read' տիրույթով, github.com/settings/tokens հասցեում",
+      "mistral-vibe": "Միացրեք Mistral Vibe CLI զննարկիչի PKCE մուտքի միջոցով, ներմուծեք ձեր տեղական ~/-ը:vibe/.env ստեղնը կամ տեղադրեք Vibe API ստեղնը:",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider}-ն ընդունում է մատակարարին բնորոշ մոդելների ID-ներ։ Ներմուծեք /models-ից կամ երթուղավորման համար ավելացրեք հատուկ ID-ներ։",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "Չհաջողվեց մաքրել պահված պրոքսին",
     "errorSaveProxy": "Չհաջողվեց պահել պրոքսիի կազմաձևումը",
     "errorClearProxy": "Չհաջողվեց մաքրել պրոքսիի կազմաձևումը",
+    "errorRedactedCredentials": "Պահված օգտվողի անունը և գաղտնաբառը թաքնված են: Կրկին մուտքագրեք դրանք՝ այս վստահված անձը այստեղ փորձարկելու կամ պահպանելու համար:",
     "errorSocks5Hidden": "SOCKS5-ը կազմաձևված է, սակայն թաքցված է, քանի որ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false։"
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Թարմացնել նշանը",
     "antigravityRefreshTokenDescription": "Տեղադրեք ձեր Google OAuth թարմացման նշանը Antigravity համար: OmniRoute վավերացնում և փոխանակում է այն նախքան պահպանելը:",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Տեղադրեք ձեր Mistral Vibe API ստեղնը (consol.mistral.ai → Code → Vibe CLI, կամ MISTRAL_API_KEY ~/.vibe/.env): OmniRoute ստուգում է այն Mistral ի whoami-ի վերջնակետի հետ նախքան պահպանումը:",
+    "mistralVibeTokenPlaceholder": "Paste MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Միացնել Cursor-ը",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ներկապուրված տրամաբանական հերթափոխություն",
         "description": "codebuddy-cn մտածողության մոդելների համար (DeepSeek-V4 / Kimi-K2 ընտանիքները, որոնք պահանջում են տրամաբանական հերթափոխություն), ներկապուրեք յուրաքանչյուր կրկնվող օգնողի reasoning_content թելը որպես ներկայացված '<thought>' բալոկախառնում, բաղայական ծավալի առջևի մասում, որպեսզի ինը հարթակ, որը մեկուսացնում է reasoning_content դաշախտ, կոտրվի (#13632)։ Լռելյայն անջատված է. codebuddy-cn հարցումները ուղարկվում են փոփոխված ոչ ըստ պարագայի. reasoning_content դաշախտը միշտ պահպանվում է։"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport. Prompt-Cache Մարկերներ",
+        "description": "Glm մատակարարի Z.ai Anthropic վերջնակետին ուղարկված հարցումներին ավելացրեք հուշման քեշի նշիչներ (cache_control ժամանակավոր, 5 մ, առանց ttl դաշտի)՝ համակարգի վերջին բլոկը, վերջին գործիքը, երկրորդից վերջին շրջադարձը և վերջին օգնականի շրջադարձը, առավելագույնը չորս: ZCode ուղարկում է նույն տեսակի մարկերներ այդ վերջնակետին: Լռելյայն անջատված է. յուրաքանչյուր նշիչ հանվում է glm Anthropic հարցումներից, ինչպես նախկինում: Z.ai-ում քեշի հարվածների մակարդակը դեռ հաստատված չէ:"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Մատակարարի անվտանգության կանգառներ. Վերջնական",
