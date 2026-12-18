@@ -428,6 +428,7 @@ import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { trustedrouterProvider } from "./registry/trustedrouter/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
 import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
+import { genmagicProvider } from "./registry/genmagic/index.ts";
 import { subqProvider } from "./registry/subq/index.ts";
 import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
@@ -867,6 +868,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   trustedrouter: trustedrouterProvider,
   ttoken: ttokenProvider,
   cloudgpu: cloudgpuProvider,
+  genmagic: genmagicProvider,
   subq: subqProvider,
   nace: naceProvider,
   llmtr: llmtrProvider,

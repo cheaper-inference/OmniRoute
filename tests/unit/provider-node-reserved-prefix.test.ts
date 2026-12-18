@@ -299,7 +299,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
   // stale pins fail closed instead of falling back to a combo or a custom node.
   // Mistral Vibe (#21601) registers id "mistral-vibe" and alias "mvibe" (+2: 599 → 601).
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // GenMagic registers id and alias "genmagic" (+1: 601 -> 602).
+  assert.equal(RESERVED_PREFIX_COUNT, 602);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("genmagic"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
