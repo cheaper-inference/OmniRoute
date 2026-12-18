@@ -86,6 +86,19 @@ describe("Cheaper Inference savings", () => {
     expect(button("Approve benchmark")?.getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("hides an offer for a model that is missing from the eligible routes", async () => {
+    request.mockResolvedValueOnce(
+      Response.json({
+        ...report,
+        freeBenchmark: { model: "another-model", creditUsd: 1, url: "https://example.org" },
+      })
+    );
+    await mount();
+    expect(container.querySelector('a[href*="/agent/benchmark"]')).toBeNull();
+    expect(button("Approve benchmark")).toBeDefined();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it("only reads on mount, then uses the reviewed quote once and supports undo", async () => {
     const active = { active: [route], revision: "new" };
     request

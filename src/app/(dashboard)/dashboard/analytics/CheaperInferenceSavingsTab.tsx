@@ -323,6 +323,35 @@ interface ApprovalPanelProps {
   approve: Review["approve"];
 }
 
+function FreeBenchmark({
+  offer,
+  eligible,
+}: {
+  offer: SavingsReport["freeBenchmark"];
+  eligible: SavingsRow[];
+}) {
+  const label = useLabel();
+  if (!offer || !eligible.some((row) => row.model === offer.model)) return null;
+  return (
+    <div className="mt-3 border-t border-border pt-4 text-sm">
+      <a
+        href={freeBenchmarkFor(offer.model).url}
+        rel="noopener noreferrer"
+        target="_blank"
+        className="break-all font-medium text-primary underline"
+      >
+        {label("savingsFreeTest", "Try a free benchmark for")} {offer.model}
+      </a>
+      <p className="mt-1 text-text-muted">
+        {label(
+          "savingsFreeDetails",
+          "Eligible accounts get $1 for one hour. Test chat, streaming and tools with sample prompts. No deposit or API key is needed. Your routes stay unchanged."
+        )}
+      </p>
+    </div>
+  );
+}
+
 function ApprovalPanel({ report, eligible, busy, approve }: ApprovalPanelProps) {
   const label = useLabel();
   const [apiKey, setApiKey] = useState("");
@@ -339,25 +368,7 @@ function ApprovalPanel({ report, eligible, busy, approve }: ApprovalPanelProps) 
   return (
     <Card title={label("savingsEligible", "Routes that cost less")}>
       <Comparison rows={eligible} />
-      {report.freeBenchmark &&
-        eligible.some((row) => row.model === report.freeBenchmark?.model) && (
-          <div className="mt-3 border-t border-border pt-4 text-sm">
-            <a
-              href={freeBenchmarkFor(report.freeBenchmark.model).url}
-              rel="noopener noreferrer"
-              target="_blank"
-              className="break-all font-medium text-primary underline"
-            >
-              {label("savingsFreeTest", "Try a free benchmark for")} {report.freeBenchmark.model}
-            </a>
-            <p className="mt-1 text-text-muted">
-              {label(
-                "savingsFreeDetails",
-                "Eligible accounts get $1 for one hour. Test chat, streaming and tools with sample prompts. No deposit or API key is needed. Your routes stay unchanged."
-              )}
-            </p>
-          </div>
-        )}
+      <FreeBenchmark offer={report.freeBenchmark} eligible={eligible} />
       <div className="mt-3 flex flex-col gap-3 border-t border-border pt-4">
         <div>
           {label("savingsBatch", "Estimated savings for these routes")}{" "}
