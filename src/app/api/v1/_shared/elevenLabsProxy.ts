@@ -17,7 +17,10 @@ import {
   type MediaBillingUnit,
 } from "@/lib/usage/mediaRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
-import { recordSpecialtyCallLog } from "@/lib/usage/specialtyRequestAccounting";
+import {
+  recordSpecialtyCallLog,
+  recordUnpricedSpecialtyRequest,
+} from "@/lib/usage/specialtyRequestAccounting";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import {
   isKeyScopeBlockedCredentials,
@@ -96,34 +99,49 @@ function transcriptSeconds(text: string): number | null {
   }
 }
 
+type ElevenLabsCall = {
+  pathname: string;
+  method?: string;
+  model?: string;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
+  connectionId?: string | null;
+};
+
+/** Accounting off: the unpriced usage row and call log every successful POST has always written. */
+async function recordUnpricedElevenLabsCall(call: ElevenLabsCall, startTime: number) {
+  await recordUnpricedSpecialtyRequest({
+    endpoint: `/v1${call.pathname}`,
+    provider: "elevenlabs",
+    model: call.model ?? call.pathname,
+    apiKeyId: call.apiKeyId,
+    apiKeyName: call.apiKeyName,
+    connectionId: call.connectionId,
+    startTime,
+  });
+}
+
 /**
- * Usage and spend of one successful paid call, so a key's budget fills from these routes (on by
- * default; OMNIROUTE_ELEVENLABS_ACCOUNTING=0 opts out). Text, sound and music are priced from the
+ * Usage and spend of one successful paid call, so a key's budget fills from these routes. Opt-in:
+ * only with OMNIROUTE_ELEVENLABS_ACCOUNTING=1; without it the call keeps the unpriced usage row and
+ * call log, and the key's budget is left alone. Text, sound and music are priced from the
  * `character-cost` header, speech-to-text from the audio seconds in its JSON reply (that body is
  * small, so it is read and handed on). A call with nothing measurable is recorded unpriced and the
  * key's budget fails closed for the period. Returns the body to send on to the client.
  */
 async function accountElevenLabsCall(
   upstream: Response,
-  call: {
-    pathname: string;
-    method?: string;
-    model?: string;
-    apiKeyId?: string | null;
-    apiKeyName?: string | null;
-    connectionId?: string | null;
-  },
+  call: ElevenLabsCall,
   startTime: number
 ): Promise<BodyInit | null> {
-  // shortcut: /music/plan is treated as free (it reports no character-cost); confirm with the
-  // ElevenLabs price list, and drop this test if composition plans turn out to be billed.
-  if (
-    process.env.OMNIROUTE_ELEVENLABS_ACCOUNTING === "0" ||
-    call.method !== "POST" ||
-    call.pathname === "/music/plan"
-  ) {
+  if (call.method !== "POST") return upstream.body;
+  if (process.env.OMNIROUTE_ELEVENLABS_ACCOUNTING !== "1") {
+    await recordUnpricedElevenLabsCall(call, startTime);
     return upstream.body;
   }
+  // shortcut: /music/plan is treated as free (it reports no character-cost); confirm with the
+  // ElevenLabs price list, and drop this test if composition plans turn out to be billed.
+  if (call.pathname === "/music/plan") return upstream.body;
   const route = call.pathname.split("/")[1] ?? "elevenlabs";
   const model = call.model ?? route;
   let unit: MediaBillingUnit = "character";

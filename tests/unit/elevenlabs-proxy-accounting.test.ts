@@ -1,6 +1,7 @@
 /**
- * Native ElevenLabs proxy routes: every successful paid upstream call debits the calling key's
- * budget and writes one usage row, by default. OMNIROUTE_ELEVENLABS_ACCOUNTING=0 opts out.
+ * Native ElevenLabs proxy routes: with OMNIROUTE_ELEVENLABS_ACCOUNTING=1, every successful paid
+ * upstream call debits the calling key's budget and writes one priced usage row. Without it (the
+ * default), each successful POST keeps the unpriced usage row and call log it always wrote.
  * Characters come from the `character-cost` header, seconds (speech-to-text) from the response.
  * A call with no measurable quantity or no price row is recorded unpriced, so the key's budget
  * fails closed for the period instead of letting paid traffic through for free.
@@ -26,13 +27,16 @@ const costRules = await import("../../src/domain/costRules.ts");
 const ttsRoute = await import("../../src/app/api/v1/text-to-speech/[voiceId]/route.ts");
 const sttRoute = await import("../../src/app/api/v1/speech-to-text/route.ts");
 const planRoute = await import("../../src/app/api/v1/music/plan/route.ts");
+const soundRoute = await import("../../src/app/api/v1/sound-generation/route.ts");
 const voicesRoute = await import("../../src/app/api/v1/voices/route.ts");
+const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const { proxyElevenLabsRequest } = await import("../../src/app/api/v1/_shared/elevenLabsProxy.ts");
 
 const originalFetch = globalThis.fetch;
 const FLAG = "OMNIROUTE_ELEVENLABS_ACCOUNTING";
 const CHAR_RATE = 0.001; // USD per character
 const SECOND_RATE = 0.002; // USD per second
+const SOUND_RATE = 0.0005; // USD per character, sound generation
 
 test.beforeEach(async () => {
   costRules.resetCostData();
@@ -56,7 +60,8 @@ test.beforeEach(async () => {
       "speech-to-text": { input_cost_per_second: SECOND_RATE },
     },
   });
-  delete process.env[FLAG];
+  // Priced accounting is opt-in; the tests that check it run with it on.
+  process.env[FLAG] = "1";
 });
 
 test.afterEach(() => {
@@ -129,7 +134,7 @@ function usageRows(keyId: string) {
     .all(keyId) as Array<Record<string, unknown>>;
 }
 
-test("by default a successful text-to-speech call writes one usage row and debits the budget", async () => {
+test("with OMNIROUTE_ELEVENLABS_ACCOUNTING=1 a successful text-to-speech call writes one usage row and debits the budget", async () => {
   const key = await newKey(10);
   stubUpstream(200, "audio-bytes", audio(120));
 
@@ -141,6 +146,35 @@ test("by default a successful text-to-speech call writes one usage row and debit
   assert.equal(usageRows(key.id).length, 1);
   const spent = costRules.getCostSummary(key.id).totalCostToday;
   assert.ok(Math.abs(spent - 120 * CHAR_RATE) < 1e-9, `expected ${120 * CHAR_RATE}, got ${spent}`);
+});
+
+test("a priced /v1/sound-generation call is billed from the price row of its model_id", async () => {
+  await updatePricing({
+    elevenlabs: { eleven_text_to_sound_v2: { input_cost_per_character: SOUND_RATE } },
+  });
+  const key = await newKey(10);
+  const calls = stubUpstream(200, "sound-bytes", audio(300));
+
+  const response = await soundRoute.POST(
+    new Request("http://localhost/v1/sound-generation", {
+      method: "POST",
+      headers: { ...auth(key.key), "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "rain on a tin roof" }),
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "sound-bytes");
+  await settle();
+
+  assert.deepEqual(calls, ["https://api.elevenlabs.io/v1/sound-generation"]);
+  const rows = usageRows(key.id);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].endpoint, "/v1/sound-generation");
+  const spent = costRules.getCostSummary(key.id).totalCostToday;
+  assert.ok(
+    Math.abs(spent - 300 * SOUND_RATE) < 1e-9,
+    `expected ${300 * SOUND_RATE}, got ${spent}`
+  );
 });
 
 test("the next call is refused with 429 once recorded spend reaches the budget", async () => {
@@ -272,14 +306,46 @@ test("a music composition plan (no character-cost) is not billed and does not cl
   assert.equal((await speak(key.key)).status, 200, "the budget is still open");
 });
 
-test("OMNIROUTE_ELEVENLABS_ACCOUNTING=0 opts out: nothing is recorded", async () => {
-  process.env[FLAG] = "0";
-  const key = await newKey(10);
-  stubUpstream(200, "audio-bytes", audio(120));
+function callLogPaths(keyId: string) {
+  return (
+    core
+      .getDbInstance()
+      .prepare("SELECT path FROM call_logs WHERE api_key_id = ?")
+      .all(keyId) as Array<{ path: string }>
+  ).map((row) => row.path);
+}
+
+test("accounting is off unless OMNIROUTE_ELEVENLABS_ACCOUNTING=1: a priced call leaves the budget alone", async () => {
+  delete process.env[FLAG];
+  const key = await newKey(0.1);
+  const calls = stubUpstream(200, "audio-bytes", audio(120)); // $0.12 > $0.10 if it were billed
 
   assert.equal((await speak(key.key)).status, 200);
   await settle();
-
-  assert.equal(usageRows(key.id).length, 0);
   assert.equal(costRules.getCostSummary(key.id).totalCostToday, 0);
+
+  assert.equal((await speak(key.key)).status, 200, "the budget stays open");
+  assert.equal(calls.length, 2);
 });
+
+for (const value of [undefined, "0"]) {
+  const label = value === undefined ? "unset" : `=${value}`;
+  test(`with accounting off (${label}) a successful call keeps the unpriced usage row and the call log`, async () => {
+    if (value === undefined) delete process.env[FLAG];
+    else process.env[FLAG] = value;
+    const key = await newKey(10);
+    stubUpstream(200, "audio-bytes", audio(120));
+
+    assert.equal((await speak(key.key)).status, 200);
+    await settle();
+    assert.equal(await callLogs.waitForCallLogSaves(5_000), true, "call log writes should settle");
+
+    const rows = usageRows(key.id);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].endpoint, "/v1/text-to-speech/voice_1");
+    assert.equal(rows[0].billing_unit, "request");
+    assert.equal(rows[0].calculated_cost_usd, null);
+    assert.deepEqual(callLogPaths(key.id), ["/v1/text-to-speech/voice_1"]);
+    assert.equal(costRules.getCostSummary(key.id).totalCostToday, 0);
+  });
+}
