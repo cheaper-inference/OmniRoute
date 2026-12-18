@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** מוסיף כל מודל ש-OmniRoute שלכם מספק אל בורר המודלים _המובנה_ של GitHub Copilot Chat.
-ללא סרגל צד נוסף וללא ממשק צ'אט נפרד — מצב הסוכן של Copilot, קריאה לכלים,
-שרתי MCP והוראות מותאמות אישית ממשיכים כולם לעבוד, רק על המודל שתבחרו.
+**OmniCopilot** מוסיף את דגמי הצ'אט והשילובים של OmniRoute שלך לבורר המודלים המקורי Copilot Chat. השתמש בצ'אט ובזרימות העבודה הקיימות של העורך, עם קריאת כלי וחזון כאשר הם נתמכים על ידי המודל הנבחר.
 
-|                      |                                                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **התקנה (VS Code)**  | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **התקנה (פיצולים)**  | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **קוד מקור / בעיות** | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **דרישות**           | VS Code 1.104+                                                                                                                                  |
+|                    |                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| **התקן (קוד VS )** | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) |
+| **התקן (פתח VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — דורש ספק מודל שפה תואם וצ'אט APIs                  |
+| **מקור / בעיות**   | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                       |
+| **דורש**           | קוד VS 1.104 + (1.122 + כדי להשתמש בו ללא כניסה של GitHub או תוכנית Copilot )                                            |
+| **שחרור נוכחי**    | OmniCopilot v1.5.3 בשתי החנויות (פורסם ב-2026-11-29)                                                                     |
 
-> **אין צורך במינוי Copilot.** מאז VS Code 1.122, ספק מודל שפה פועל
-> ללא כניסה ל-GitHub וללא תוכנית Copilot כלשהי. השלמות בתוך השורה ותכונות
-> המבוססות על embeddings אינן חלק מ-API הספק ועדיין דורשות Copilot.
+אחסן את תמונת המצב** 2026-12-02 (13:25 UTC)** , מהדורה נוכחית:** 54,469 התקנות ב-Marketplace** ו** 23,856 הורדות VSX פתוחות** . אלו מדדי חנות שונים, לא ספירת משתמשים משולבת. מקורות: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ו- [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+זמינות VSX פתוחה אינה כשלעצמה קובעת תאימות לכל עורך המשתמש ברישום זה. בדוק את הצ'אט של העורך ואת תמיכת API במודל השפה.
+
+> **אין צורך במנוי Copilot לצ'אט BYOK בקוד VS 1.122 +.** Microsoft תומך בצ'אט, בכלים וב- MCP ללא כניסה עם GitHub כאשר ספק מוגדר. בקוד VS 1.104–1.121 התוסף עדיין עובד, אבל VS Code דורש תוכנית Copilot מחוברת. הצעות מוטבעות ותכונות מבוססות הטמעות נשארות מחוץ לספק API ועדיין דורשות Copilot; מנהלי Copilot Business/Enterprise יכולים להשבית ספקי מודלים של צד שלישי לפי מדיניות; מזלג מציג את הדגמים רק אם הוא מיישם את ספק הצ'אט API. שימוש בספקים במעלה הזרם עדיין עלול לגרור חיובים. עיין [בהערות הגרסה של VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ובמדריך [מודל השפה](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## הגדרה
 
-1. **הפעילו את OmniRoute** — `npm install -g omniroute && omniroute` (לוח הבקרה ב-`http://localhost:20128`).
-2. **התקינו את ההרחבה** — חפשו "OmniRoute" בתצוגת ההרחבות.
-3. **בחרו מודל** — Copilot Chat → בורר המודלים → **ניהול מודלים…** → **OmniRoute**, ואז סמנו
-   את המודלים הרצויים.
+1. **רץ OmniRoute** — `npm install -g omniroute && omniroute` (לוח מחוונים ב- `http://localhost:20128`).
+2. **התקן את התוסף** — חפש "OmniRoute" בתצוגת הרחבות.
+3. **לְחַבֵּר** — שמור על ברירת המחדל `http://localhost:20128` או הגדר את השרת שלך URL ומפתח API**OmniRoute: נהל חיבור** .
+4. **בחר דגם** — Copilot Chat → דגם בוחר →** נהל דגמים...** →**OmniRoute** , ואז סמן את מה שאתה רוצה.
 
-אין צורך להגדיר דבר כאשר OmniRoute פועל ביציאת ברירת המחדל. עבור מופע מרוחק, פתחו את
-**סמל OmniRoute בסרגל הפעילות** (או הפעילו את `OmniRoute: Manage Connection`) והגדירו:
+להגדרות חיבור, פתח את ה** סמל OmniRoute בסרגל הפעילויות** (או הפעל `OmniRoute: Manage Connection`) והגדר:
 
-- **כתובת URL של השרת** — שורש השרת, לדוגמה `http://192.168.0.15:20128`. הסיומת `/v1`
-  נוספת על ידי ההרחבה; אל תכללו אותה.
-- **מפתח API** — רק כאשר השרת מגדיר את `REQUIRE_API_KEY`. נשמר בצרור המפתחות של מערכת ההפעלה באמצעות
-  VS Code SecretStorage, ולעולם לא ב-`settings.json`.
+- **שרת URL** — שורש השרת, למשל `http://omniroute.example.com:20128`. הסיומת `/v1` מצורפת על ידי ההרחבה; לא לכלול את זה.
+- **API** — נדרש כאשר מדיניות אימות ההסקות של השרת דורשת אחד. מאוחסן דרך VS Code SecretStorage, לעולם לא ב- `settings.json`; זמינים מקשים ספציפיים לסביבת עבודה. השתמש במפתח מורשה עבור הדגמים שברצונך לחשוף.
+
+התוסף מספק גם מחוון חיבור, רענון מודל, הקשר מודל ומטא-נתונים של תמחור (שילובים כלולים), הנמקה זורמת עם** מאמץ חשיבה** תפריט על VS Code 1.120 +, מחוון מגבלה יומית ולוח שימוש בשורת המצב (OmniRoute 3.8.50 +), תצורת CLI וכרטיסיית לוח מחוונים אופציונלית. המודל ומדיניות השרת שנבחרו קובעים את היכולות שבהן תוכל להשתמש.
 
 ---
 
-## מה יוצג בבורר
+## מה הבוחר יראה
 
-ההרחבה אינה מציגה את המטען הגולמי של `GET /v1/models` — היא מעבדת אותו, והמספר
-שתראו נמוך מגודל הקטלוג משתי סיבות מכוונות.
+התוסף לא מראה את מטען `GET /v1/models` הגולמי — הוא מעצב אותו, והספירה שאתה רואה נמוכה מגודל הקטלוג משתי סיבות מכוונות.
 
-### היא מבקשת מזהה אחד לכל מודל
+### הוא מבקש מזהה אחד לכל דגם
 
-ברירת המחדל של `MODELS_CATALOG_PREFIX_MODE` היא **`dual`**, המפרסמת כל מודל פעמיים — פעם אחת
-תחת קידומת הכינוי הקצר ופעם אחת תחת קידומת הספק הקנונית — כך שתצורות לקוח
-ישנות ימשיכו לזהות את שתי הצורות:
+ברירת המחדל של `MODELS_CATALOG_PREFIX_MODE` היא**`dual`** , שמפרסם כל דגם פעמיים — פעם אחת תחת הקידומת הכינוי הקצרה ופעם אחת תחת קידומת הספק הקנונית — כך שתצורות לקוח ישנות יותר ימשיכו לפתור כל אחד מהצורים:
 
 ```
-cc/claude-sonnet-4-6        ← קידומת כינוי
-claude/claude-sonnet-4-6    ← קידומת קנונית, אותו מודל
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-ההרחבה מבקשת **`GET /v1/models?prefix=alias`** כדי שיגיע מזהה אחד לכל מודל, מבלי
-לשנות את ההגדרה הכלל-שרתית עבור הלקוחות האחרים שלכם. במופע ייחוס, פעולה זו צמצמה
-**2345 רשומות ל-1396 — 949 כפילויות, ללא אובדן מודלים.**
+הבקשות להארכה**`GET /v1/models?prefix=alias`** כך שמזהה אחד מגיע לכל דגם, מבלי לשנות את ההגדרה של כל השרת עבור הלקוחות האחרים שלך. מספר הערכים תלוי בספקים המוגדרים ובהרשאות המפתח שלך.
 
-אם תעדיפו לתקן זאת ברמת השרת עבור _כל_ לקוח, הגדירו בדשבורד את דגל התכונה
-`MODELS_CATALOG_PREFIX_MODE` לערך `alias`. ראו
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) לפרטים על
-פרמטר השאילתה והטבלה לכל מצב.
+אם אתה מעדיף לתקן את זה בכל השרת עבור _כל_ לקוח, הגדר את דגל ה- `MODELS_CATALOG_PREFIX_MODE` ל- `alias` בלוח המחוונים. עיין [בקידומת API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) עבור פרמטר השאילתה והטבלה לכל מצב.
 
-### היא מסתירה מודלים שאינם יכולים לנהל צ'אט
+### זה מסתיר דגמים שלא יכולים לשוחח
 
-הקטלוג מפרט גם מודלים לתמונות, וידאו, שמע, דירוג מחדש, embeddings ומודרציה. אלה
-ממילא נדחים בבקשת צ'אט:
+הקטלוג מפרט גם מודלים של תמונה, וידאו, אודיו, דירוג מחדש, הטמעה ומנחה. אלה נדחים בכל מקרה בבקשת צ'אט:
 
 ```
-HTTP 400 — המודל '<id>' הוא מודל ליצירת תמונות ולא ניתן להשתמש בו עם
-/v1/chat/completions. השתמשו במקום זאת ב-POST /v1/images/generations.
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
 ```
 
-ולכן הם מסוננים לפי שדה ה-`type` שלהם לפני שהם מגיעים לבורר. **מודלים של Responses-API
-נשמרים** — כל רשומת Codex / GPT-5.x מפרסמת `supported_endpoints: ["responses"]`,
-ו-OmniRoute מתרגם אותם עבור `/v1/chat/completions`, כך שאפשר להשתמש בהם ללא כל בעיה.
+אז הם מסוננים על ידי שדה `type` שלהם לפני שהם מגיעים לבורר. תגובות עם יכולת צ'אט מודלים של API יכולים להישאר בבורר: OmniRoute מתרגם את הבקשות התואמות עבור נקודת הקצה של הצ'אט שלו.
 
 ### ספקים שמעולם לא הגדרתם
 
-הקטלוג מפרט מודלים מספקים בעלי **חיבור פעיל** _וכן_ כל ספק **noAuth** —
-הספקים שאינם דורשים מפתח ומהווים חלק גדול מהשכבה החינמית. זה מכוון. כדי להסתיר
-אותם, הוסיפו אותם ל-`blockedProviders` בהגדרות לוח הבקרה; אין צורך לשנות דבר
-בהרחבה.
+הקטלוג הגלוי עוקב אחר החיבורים המוגדרים של השרת שלך, ספקים מתאימים ללא מפתח ומדיניות מפתח API. רישום קטלוג ללא מפתח אינו מבטיח שהשירות במעלה הזרם שלו זמין כעת. ניהול חשיפה בשרת; התוסף משתמש בקטלוג המוחזר לצורך החיבור שלו. עיין [במדריך החשיפה של הדגם](../routing/MODEL_EXPOSURE_LIST.md) ובמדריך [השכבות החופשיות](../getting-started/FREE-TIERS-GUIDE.md).
 
 ---
 
-## לוח הבקרה בתוך לשונית של VS Code
+## לוח מחוונים בתוך לשונית VS Code
 
-`omnicopilot.dashboardOpen: "editor"` מציג את לוח הבקרה של OmniRoute בלשונית עורך באמצעות
-Simple Browser במקום בדפדפן חיצוני. ההטמעה היא **בהצטרפות מפורשת בצד השרת** באמצעות
-`DASHBOARD_ALLOW_EMBED=vscode`, שמגיש את דפי ה-HTML עם
-`frame-ancestors 'self' vscode-webview:` במקום ברירת המחדל `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. ממשק ה-API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) שומר על
-הכותרות המחמירות בכל מקרה.
+`omnicopilot.dashboardOpen: "editor"` מעבד את לוח המחוונים OmniRoute בלשונית עורך דרך הדפדפן הפשוט במקום דפדפן חיצוני. הטבעה היא** הצטרפות בשרת** דרך `DASHBOARD_ALLOW_EMBED=vscode`, המשרת את דפי HTML עם `frame-ancestors 'self' vscode-webview:` במקום ברירת המחדל `frame-ancestors 'none'` + `X-Frame-Options: DENY`. משטח API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) שומר על הכותרות המחמירות בכל מקרה.
 
-> ⚠️ **זהו דגל של זמן הבנייה, לא של זמן הריצה.** Next.js מקמפל את `headers()` לתוך מניפסט
-> הנתיבים, ולכן `next.config.mjs` קורא את המשתנה בזמן בניית החבילה
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> ייצוא שלו לפני שרת שכבר נבנה לא משנה דבר — הכותרות מוטמעות מראש.
+> **הטבעה דורשת דגל זמן בנייה.** Next.js מרכיב `headers()` למניפסט של המסלול, אז `next.config.mjs` קורא את המשתנה בזמן שהצרור נבנה (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). ייצוא שלו מול שרת שכבר נבנה לא משנה כלום — אפויות.
 
 ```bash
-# המשתנה חייב להיות קיים בפקודת הבנייה
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # או npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| אופן ההתקנה                | האם ניתן להפעיל הטמעה?                                                                                                              |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| מקוד המקור                 | ✅ הגדירו את המשתנה בפקודת הבנייה, כפי שמוצג למעלה                                                                                  |
-| `npm install -g omniroute` | ❌ החבילה שפורסמה כוללת חבילה שנבנתה מראש — במקום זאת, בנו מקוד המקור                                                               |
-| תמונת Docker               | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — התמונה שנבנתה מראש ב-Docker Hub אינה תומכת בהטמעה |
+| איך התקנת                  | האם אתה יכול לאפשר הטמעה?                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ממקור                      | הגדר את המשתנה בפקודה build, כמו לעיל                                                                                       |
+| `npm install -g omniroute` | החבילה שפורסמה שולחת במקום זאת חבילת — בנויה מראש מהמקור                                                                    |
+| תמונת Docker               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — התמונה הבנויה מראש ב- Docker Hub אינה מופעלת |
 
-ללא גרסה שנבנתה עם תמיכה בהטמעה, הדף מסרב להיטען במסגרת, התוסף מזהה זאת מכותרות
-התגובה וחוזר לדפדפן החיצוני — דבר אינו נשבר, ומוצגת על כך הודעה פעם אחת.
-ראו [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ואת הבעיה
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+ללא מבנה התומך ב-Embed העמוד מסרב לבצע מסגרת, התוסף מזהה שמכותרות התגובה ונופל חזרה לדפדפן החיצוני — שום דבר לא נשבר, והוא אומר זאת פעם אחת. ראה [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) והנפקת [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## הגדרת הכלים האחרים שלכם מתוך VS Code
+## הגדרת הכלים האחרים שלך מתוך קוד VS
 
-**`OmniRoute: Configure Coding CLI`** מפעיל את ה-CLI של `omniroute` כדי לכתוב פרופילים מוכנים לשימוש
-עבור Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo ו-Roo — אותן תצורות שמתוארות ב-
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). מפתח ה-API מועבר ל-CLI דרך משתנה הסביבה
-`OMNIROUTE_API_KEY`, ולעולם לא בשורת הפקודה.
+**`OmniRoute: Configure Coding CLI`** מניע את ה- `omniroute` CLI לכתוב פרופילים מוכנים לשימוש עבור 16 כלים: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes ו-5dive. התוסף מפעיל פקודות `setup-*` בטרמינל המשולב; התקן גרסה של OmniRoute CLI הכוללת את הפקודה שנבחרה. עיין [במדריך השילוב של CLI](CLI-INTEGRATIONS.md) עבור הקבצים והדגלים שבהם כל מתכון משתמש ואת [רישום הכלים של התוסף](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+מקש API נמסר ל- CLI דרך `OMNIROUTE_API_KEY`, לעולם לא בשורת הפקודה. מתכוני הגדרה יכולים להחזיק אישורים בתצורת כלי היעד. בעת שיתוף מפתח ספציפי לסביבת עבודה עם תצורה ברמת המשתמש של הכלי, התוסף מבקש אישור תחילה.
 
 ---
 
 ## פתרון בעיות
 
-| תסמין                                       | סיבה / פתרון                                                                                                                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| אין מודלים של OmniRoute בבורר               | לא ניתן להגיע לשרת. הנקודה בשורת המצב הופכת לאפורה; הפעילו את `OmniRoute: Check Connection`. הגילוי שקט במכוון ואינו מוסיף מודלים במקום להציג בקשה.                                                                                   |
-| כל מודל מופיע פעמיים                        | אתם משתמשים בגרסת OmniCopilot ישנה מ-1.0.1 — עדכנו אותה. התוסף מבקש כעת `?prefix=alias`.                                                                                                                                              |
-| מודל תמונה/שמע שהיה מופיע בעבר נעלם         | מכוון החל מ-1.0.1 — הוא ממילא לא היה יכול לענות לבקשת צ'אט.                                                                                                                                                                           |
-| הלוח חסר מסרגל הפעילות                      | VS Code מעביר מכלי תצוגה נוספים לתפריט הגלישה **"…"** בתחתית סרגל הפעילות, ומכל שהוסתר באמצעות לחיצה ימנית נשאר מוסתר. לחצו לחיצה ימנית על סרגל הפעילות → סמנו את **OmniRoute**, או פתחו אותו באמצעות `OmniRoute: Manage Connection`. |
-| לוח הבקרה נפתח בדפדפן למרות מצב `editor`    | השרת לא **נבנה** עם `DASHBOARD_ALLOW_EMBED=vscode` (ראו למעלה) — הגדרתו בזמן ההפעלה בהתקנה שנבנתה מראש לא משנה דבר. המעבר החלופי הוא מכוון.                                                                                           |
-| רשימת המודלים אינה מעודכנת לאחר שינוי ספקים | `OmniRoute: Refresh Models`, או הקישור ↻ בלוח.                                                                                                                                                                                        |
+| סִימפּטוֹם                                   | סיבה/תיקון                                                                                                                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| אין דגמי OmniRoute בבורר                     | לא ניתן להגיע לשרת. נקודת שורת המצב הופכת לאפורה; לרוץ `OmniRoute: Check Connection`. דיסקברי שותק בעיצובו ואינו תורם דגמים במקום הנחיה.                                                                                     |
+| כל דגם מופיע פעמיים                          | אתה נמצא בעדכון OmniCopilot ישן מ-1.0.1 —. התוסף מבקש כעת `?prefix=alias`.                                                                                                                                                   |
+| דגם image/audio היה רשום בעבר והוא נעלם      | בכוונה מאז 1.0.1 — הוא לעולם לא יכול לענות על בקשת צ'אט.                                                                                                                                                                     |
+| חלונית חסרה בסרגל הפעילות                    | קוד VS מעביר מיכלי תצוגה נוספים לתוך** "..."** הצפת בתחתית סרגל הפעילות, ומיכל מוסתר באמצעות לחיצה ימנית נשאר מוסתר. לחץ לחיצה ימנית על הסימון בסרגל הפעילות →**OmniRoute** , או פתח אותו עם `OmniRoute: Manage Connection`. |
+| לוח המחוונים נפתח בדפדפן למרות מצב `editor`  | השרת לא היה** בנוי** עם `DASHBOARD_ALLOW_EMBED=vscode` (ראה למעלה) — להגדיר אותו בהפעלה בהתקנה מראש לא עושה כלום. הנסיגה היא מכוונת.                                                                                         |
+| רשימת הדגמים מעופשת לאחר החלפת ספקים         | `OmniRoute: Refresh Models`, או הקישור ↻ בחלונית.                                                                                                                                                                            |
+| הלוח אומר _Online (דגמים חסומים)_, הבורר ריק | השרת דוחה את המפתח. שמור את המפתח הימני עם** שמור ובדוק** . אם המפתח תוקן במקום זאת בשרת (מופעל, או קיבל גישה לדגמים), התוסף לא שם לב בעצמו: הפעל `OmniRoute: Refresh Models` או פתח את פאנל OmniRoute.                      |
 
 ---
 
-## ראו גם
+## ראה גם
 
 - [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — כל כלי קידוד אחר
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — שליטה ב-OmniRoute מרוחק
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — החוזה של `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — הערות הקטלוג של התוסף עצמו
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — נוהג בשלט OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — חוזה `/v1/models`
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — הערות הקטלוג של התוסף עצמו

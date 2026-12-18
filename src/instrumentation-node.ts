@@ -8,6 +8,8 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isNextBuildPhase } from "@/lib/buildPhase";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 
@@ -171,34 +173,17 @@ async function ensureSecrets(): Promise<void> {
 }
 
 /**
- * Warm the model catalog's durable, apiKey-independent sub-caches at startup
- * so real /v1/models traffic (any client, any API key) avoids paying their
- * cold-build cost on first use. Fire-and-forget from the caller, non-fatal.
+ * Build and cache the default /v1/models base at startup so callers with new
+ * API keys can reuse it. The internal warmup skips request authentication
+ * and works on password-protected installs. The OpenRouter disk cache is
+ * also warmed when an active OpenRouter connection exists.
  *
- * getUnifiedModelsResponse()'s own top-level Response cache (`catalogCache`
- * in catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a burst-dedup window added for #6408 to coalesce
- * concurrent SDK/dashboard requests, not a startup-warm cache). Warming that
- * cache with an unauthenticated dummy request has essentially no lasting
- * effect: real traffic almost never arrives within 1.5s of this warmup
- * completing, regardless of whether its cache key happens to match a real
- * client's apiKey. The one genuinely durable, apiKey-independent cost in the
- * catalog build is getOpenRouterCatalog()'s 24h disk-cached network fetch
- * (src/lib/catalog/openrouterCatalog.ts) — buildUnifiedModelsResponseCore()
- * calls it unconditionally whenever an OpenRouter connection is configured,
- * decoupled from the per-key Response cache entirely, so warming it directly
- * here benefits every subsequent /v1/models request regardless of that
- * request's own apiKey. Only fetched when an OpenRouter connection actually
- * exists, so deployments that never use OpenRouter don't pay an unconditional
- * third-party network call at every boot.
- *
- * Exported (rather than left inline in registerNodejs()) so it can be unit
- * tested directly without exercising the rest of the startup sequence.
+ * Called without awaiting it at startup; failures are non-fatal.
  */
 export async function warmModelCatalogCache(): Promise<void> {
   try {
-    const { getUnifiedModelsResponse } = await import("@/app/api/v1/models/catalog");
-    await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
+    const { warmUnifiedModelsCatalogBase } = await import("@/app/api/v1/models/catalog");
+    await warmUnifiedModelsCatalogBase({ refreshAiHorde: !isStoreEdition() });
     console.log("[STARTUP] Model catalog cache warmed");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -306,6 +291,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerCrofUsageFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
+    { registerSensenovaQuotaFetcher, registerSensenovaFetchersForNodes },
     { registerOpenrouterQuotaFetcher },
     { registerOpencodeQuotaFetcher },
     { registerGrokWebQuotaFetcher },
@@ -317,6 +303,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     import("@omniroute/open-sse/services/crofUsageFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
+    import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
     import("@omniroute/open-sse/services/openrouterQuotaFetcher"),
     import("@omniroute/open-sse/services/opencodeQuotaFetcher"),
     import("@omniroute/open-sse/services/grokQuotaFetcher"),
@@ -329,18 +316,19 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();
+  registerSensenovaQuotaFetcher();
   try {
     const { getProviderNodes } = await import("@/lib/db/providers");
     const nodes = await getProviderNodes();
-    registerMoonshotFetchersForNodes(
-      (Array.isArray(nodes) ? nodes : []).map((node) => ({
-        id: typeof node.id === "string" ? node.id : null,
-        prefix: typeof node.prefix === "string" ? node.prefix : null,
-        baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
-      }))
-    );
+    const nodeList = (Array.isArray(nodes) ? nodes : []).map((node) => ({
+      id: typeof node.id === "string" ? node.id : null,
+      prefix: typeof node.prefix === "string" ? node.prefix : null,
+      baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
+    }));
+    registerMoonshotFetchersForNodes(nodeList);
+    registerSensenovaFetchersForNodes(nodeList);
   } catch (error) {
-    console.warn("[STARTUP] Moonshot custom-node fetcher scan skipped:", error);
+    console.warn("[STARTUP] Custom-node quota fetcher scan skipped:", error);
   }
   registerOpenrouterQuotaFetcher();
   registerOpencodeQuotaFetcher();
@@ -452,8 +440,8 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
         }),
   },
   // OpenRouter provider stats sync: provider directory + popularity enrichment
-  // for the dashboard Providers page. On by default; opt out with
-  // OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
+  // for the dashboard Providers page. On by default outside the Store edition;
+  // opt out with OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
   {
     name: "openrouter-provider-stats",
     start: () =>
@@ -516,6 +504,20 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
           );
         }),
   },
+  // Host wake recovery: opt-in (OMNIROUTE_WAKE_RECOVERY=1). Flushes pooled upstream sockets once
+  // after the host resumes from sleep. Self-gated: the flag-off boot stays timer-free.
+  {
+    name: "wake-recovery",
+    start: () =>
+      import("@/lib/wakeRecovery")
+        .then((m) => {
+          if (m.startWakeRecovery()) console.log("[STARTUP] Wake recovery heartbeat started");
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] Wake recovery failed to start (non-fatal):", msg);
+        }),
+  },
 ];
 
 /**
@@ -544,6 +546,15 @@ export async function startOptionalBootSubsystems(
     .map((subsystem) => subsystem.name);
 }
 
+async function startAntigravityGoTls(): Promise<void> {
+  if (isNextBuildPhase()) return;
+  // Install the DB-backed resolver before startup reads the flag.
+  await import("@/shared/utils/featureFlags");
+  const { startAntigravityGoTlsAtBoot } =
+    await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
+  await startAntigravityGoTlsAtBoot();
+}
+
 export async function registerNodejs(): Promise<void> {
   markServerStarting();
 
@@ -562,8 +573,9 @@ export async function registerNodejs(): Promise<void> {
   // in the boot graph (requestDedup never imports healthzLag — 0d proof).
   try {
     const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
-    const { getInflightCount } = await import("@omniroute/open-sse/services/requestDedup.ts");
-    startEventLoopStallRecorder({ sampler: () => getInflightCount() });
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
@@ -581,6 +593,10 @@ export async function registerNodejs(): Promise<void> {
   await import("@omniroute/open-sse/utils/proxyFetch.ts");
   console.log("[STARTUP] Global fetch proxy patch initialized");
 
+  void import("@/lib/observability/usageMetrics")
+    .then(({ startUsageMetrics }) => startUsageMetrics())
+    .catch(() => console.warn("[STARTUP] Usage metrics failed to start"));
+
   // Subscribe the proxy set-aside webhook bridge (side-effect import only).
   await import("@/lib/proxyEvents/proxyTransitionBridge");
 
@@ -594,11 +610,10 @@ export async function registerNodejs(): Promise<void> {
   // scoring for generic providers in the App Router production runtime.
   await registerQuotaFetchers();
 
-  // Readiness probes that keep local-CLI no-auth providers (devin-cli-agentic) out of
-  // the auto/* pools until confirmed (#15446). Unregistered probes fail closed.
+  // Register local CLI and browser runtime readiness before serving auto/* requests.
   const { registerNoAuthAutoRoutingReadiness } =
     await import("@/lib/providers/noAuthAutoRoutingReadiness");
-  registerNoAuthAutoRoutingReadiness();
+  await registerNoAuthAutoRoutingReadiness();
 
   // Guarantee the SQLite singleton — including a sql.js WASM pre-init when
   // both synchronous drivers (better-sqlite3, node:sqlite) are unavailable —
@@ -613,7 +628,22 @@ export async function registerNodejs(): Promise<void> {
   // free no-op re-read of the same connection — no double-init cost.
   await ensureDbReadyForBoot();
 
+  if (isStoreEdition()) {
+    try {
+      const { registerStoreEditionClientVersionLookupGate } =
+        await import("@/lib/storeEdition/clientVersionLookupGate");
+      registerStoreEditionClientVersionLookupGate();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(
+        "[STARTUP] Could not register the Store client version lookup gate (non-fatal):",
+        msg
+      );
+    }
+  }
+
   await ensureSecrets();
+  await startAntigravityGoTls();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
     // Warn loudly at boot if STORAGE_ENCRYPTION_KEY is missing in production.
@@ -639,16 +669,43 @@ export async function registerNodejs(): Promise<void> {
   // Terminal states (banned / expired / credits_exhausted) are intentionally kept.
   // See: https://github.com/cheaper-inference/OmniRoute/issues/3625 (Part A)
   try {
-    const { clearStaleCrashCooldowns } = await import("@/lib/db/providers");
+    const { clearStaleCrashCooldowns, clearCoolingForOptedOutConnections } =
+      await import("@/lib/db/providers");
     const { cleared } = clearStaleCrashCooldowns();
     if (cleared > 0) {
       console.log(
         `[STARTUP] Cleared ${cleared} stale transient connection cooldown(s) from prior crash (#3625)`
       );
     }
+    const optedOut = clearCoolingForOptedOutConnections().cleared;
+    if (optedOut > 0) {
+      console.log(
+        `[STARTUP] Cleared transient cooling on ${optedOut} disableCooling connection(s)`
+      );
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Could not clear stale crash cooldowns (non-fatal):", msg);
+  }
+
+  // Restore in-memory model lockouts from the persisted snapshot, then keep it
+  // refreshed. Lockout maps are module state — without this, every restart
+  // wiped them and the first request after boot re-entered each still-cooling
+  // target once (wasted upstream call, escalation reset to failureCount 1).
+  // Connection-level cooldowns already survive via DB rate_limited_until
+  // (#3625); this is the model-level counterpart. Non-fatal: a failed restore
+  // only costs the one re-hit the old behavior already paid.
+  try {
+    const { restoreModelLockoutsFromDb, startModelLockoutSnapshotInterval } =
+      await import("@/sse/services/modelLockoutPersistence");
+    const restored = restoreModelLockoutsFromDb();
+    if (restored > 0) {
+      console.log(`[STARTUP] Restored ${restored} model lockout(s) from persisted state`);
+    }
+    startModelLockoutSnapshotInterval();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[STARTUP] Could not restore model lockouts (non-fatal):", msg);
   }
 
   await scanComboModelNameCollisionsAtBoot();
@@ -660,6 +717,13 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not scan provider-prefix collisions (non-fatal).");
   }
   await warmAdaptiveVirtualLanesIntoRuntime();
+  try {
+    const { warnResilienceEnvOverridesAtBoot } =
+      await import("@/lib/resilience/envOverrideWarning");
+    await warnResilienceEnvOverridesAtBoot();
+  } catch {
+    console.warn("[STARTUP] Could not check resilience env overrides (non-fatal).");
+  }
 
   const [
     { initGracefulShutdown },
@@ -676,6 +740,7 @@ export async function registerNodejs(): Promise<void> {
     { ensurePersistentManagementPasswordHash },
     { skillExecutor },
     { registerBuiltinSkills },
+    { initPreRequestRegistry },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -691,6 +756,7 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/auth/managementPassword"),
     import("@/lib/skills/executor"),
     import("@/lib/skills/builtins"),
+    import("@/lib/middleware/registry"),
   ]);
 
   // Proxy health scheduler (auto-removes dead proxies on interval)
@@ -707,9 +773,11 @@ export async function registerNodejs(): Promise<void> {
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);
+  initPreRequestRegistry();
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
   console.log("[STARTUP] Builtin skill handlers registered");
+  console.log("[STARTUP] Pre-request middleware registry initialized");
   // Request-path gate (not a background service): with "auto-apply banked resets" off it
   // defers to the per-account autoLimitReset toggle, so behavior is unchanged.
   const { registerClaudeSessionResetPolicy } = await import("@/lib/usage/claudeSessionResetPolicy");
@@ -726,6 +794,8 @@ export async function registerNodejs(): Promise<void> {
     const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
     startQuotaAutoPing();
     console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+    startDailyCheckIn();
     const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
     startBankedResetAutoApply();
     console.log(
@@ -852,6 +922,10 @@ export async function registerNodejs(): Promise<void> {
   // open-sse handlers renew OAuth tokens through a registered refresher (the Grok media
   // routes load no other src/sse module), so it must be in place before the first request.
   await import("@/sse/services/tokenRefresh");
+  // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
+  await import("@/shared/network/safeOutboundFetch");
+  // chatCore resolves DotHoosh model formats and limits through a registered lookup.
+  await import("@/lib/providerModels/dothoosh");
 
   // Proactively start the credential-health sweep at boot so stale web-session
   // connections (cookies that expired overnight) get re-probed and recovered on
@@ -921,9 +995,8 @@ export async function registerNodejs(): Promise<void> {
   }
 
   if (!isBackgroundServicesDisabled()) {
-    // Warm the model catalog's durable, apiKey-independent sub-caches at
-    // startup — see warmModelCatalogCache() for why the top-level Response
-    // cache alone doesn't deliver this. Fire-and-forget, non-fatal.
+    // Warm the catalog base shared by API keys and the OpenRouter disk cache.
+    // Fire-and-forget, non-fatal.
     void warmModelCatalogCache();
 
     // All services are independent — run in parallel for faster cold start.
@@ -992,6 +1065,14 @@ export async function registerNodejs(): Promise<void> {
       startOptionalBootSubsystems(),
     ]);
   }
+
+  // Loading the dispatcher registers the open-sse refresh-failure alert (no open-sse -> src import).
+  await import("@/lib/webhookDispatcher").catch(() =>
+    console.warn("[STARTUP] Webhook dispatcher failed to load")
+  );
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
 }

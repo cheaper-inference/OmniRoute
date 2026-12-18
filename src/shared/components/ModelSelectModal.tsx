@@ -48,8 +48,13 @@ import {
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useModelCapabilityProbes } from "@/shared/hooks/useModelCapabilityProbes";
 import { fetchProviderModels, type ProviderDegradation } from "./modelSelectDiscovery";
 import { DiscoveryDegradedNotice } from "./DiscoveryDegradedNotice";
+import {
+  ModelCapabilityProbeBadge,
+  ModelCapabilityProbeControls,
+} from "./ModelCapabilityProbeControls";
 
 // Model/combo chips: compact pill on the kit outline Button (toggle via aria-pressed).
 const CHIP_CLASS = "h-auto min-h-0 rounded-xl px-2 py-1 text-xs font-medium";
@@ -505,13 +510,6 @@ export default function ModelSelectModal({
     hiddenModelsByProvider,
   ]);
 
-  // Filter combos by search query
-  const filteredCombos = useMemo(() => {
-    if (!searchQuery.trim()) return combos;
-    const query = searchQuery.toLowerCase();
-    return combos.filter((c) => c.name.toLowerCase().includes(query));
-  }, [combos, searchQuery]);
-
   // Filter models by search query
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return groupedModels;
@@ -542,7 +540,7 @@ export default function ModelSelectModal({
   }, [groupedModels, searchQuery]);
 
   // Filter models by connection eligibility when toggle is on
-  const connectionFilteredGroups = useMemo(() => {
+  const eligibleGroups = useMemo(() => {
     if (!showConfiguredOnly) return filteredGroups;
 
     const result: Record<string, any> = {};
@@ -559,6 +557,17 @@ export default function ModelSelectModal({
     });
     return result;
   }, [filteredGroups, showConfiguredOnly, activeProviders]);
+
+  const probes = useModelCapabilityProbes(isOpen, eligibleGroups, activeProviders);
+  const connectionFilteredGroups = probes.groups;
+
+  // Filter combos by search query
+  const filteredCombos = useMemo(() => {
+    if (probes.filters.size > 0) return [];
+    if (!searchQuery.trim()) return combos;
+    const query = searchQuery.toLowerCase();
+    return combos.filter((c) => c.name.toLowerCase().includes(query));
+  }, [combos, probes.filters.size, searchQuery]);
 
   // Flat list of currently visible provider models (respects search + configured-only).
   // Used by Select all / Unselect all — does not include the Combos section.
@@ -896,12 +905,16 @@ export default function ModelSelectModal({
               {allVisibleSelected
                 ? labelOrFallback("unselectAll", "Unselect all")
                 : labelOrFallback("selectAll", "Select all")}
-              <span className="ml-1 text-[10px] text-text-muted font-normal">
+              <span className="ml-1 text-3xs text-text-muted font-normal">
                 ({visibleModels.length})
               </span>
             </Button>
           )}
         </div>
+
+        {probes.showControls && (
+          <ModelCapabilityProbeControls {...probes} ready={probes.ready && !testingProviders} />
+        )}
 
         {showProviderTestControls && (
           <div
@@ -917,7 +930,7 @@ export default function ModelSelectModal({
 
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] text-text-muted">
+                <span className="text-2xs text-text-muted">
                   {labelOrFallback(
                     "providersSelectedCount",
                     `${selectedProviderIds.size} providers checked`,
@@ -932,7 +945,7 @@ export default function ModelSelectModal({
                   }
                   disabled={visibleProviderIds.length === 0 || testingProviders}
                   data-testid="model-select-toggle-all-providers"
-                  className="text-[11px]"
+                  className="text-2xs"
                 >
                   {allProvidersChecked
                     ? labelOrFallback("clearProviderSelection", "Uncheck providers")
@@ -982,7 +995,7 @@ export default function ModelSelectModal({
                       ? labelOrFallback("unselectWorkingModels", "Unselect working")
                       : labelOrFallback("selectWorkingModels", "Add working")}
                     <span
-                      className={`ml-1 text-[10px] font-normal ${
+                      className={`ml-1 text-3xs font-normal ${
                         canRemoveWorking ? "opacity-80" : "text-text-muted"
                       }`}
                     >
@@ -1008,7 +1021,7 @@ export default function ModelSelectModal({
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 z-10 bg-surface py-1">
               <Icon name="layers" size={14} className="text-primary" />
               <span className="text-xs font-medium text-primary">{t("combos")}</span>
-              <span className="text-[10px] text-text-muted">({filteredCombos.length})</span>
+              <span className="text-3xs text-text-muted">({filteredCombos.length})</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {filteredCombos.map((combo) => {
@@ -1074,7 +1087,7 @@ export default function ModelSelectModal({
                         <span className="text-xs font-medium text-primary truncate">
                           {group.name}
                         </span>
-                        <span className="text-[10px] text-text-muted shrink-0">
+                        <span className="text-3xs text-text-muted shrink-0">
                           ({group.models.length})
                         </span>
                       </span>
@@ -1087,7 +1100,7 @@ export default function ModelSelectModal({
                       style={{ backgroundColor: group.color }}
                     />
                     <span className="text-xs font-medium text-primary">{group.name}</span>
-                    <span className="text-[10px] text-text-muted">({group.models.length})</span>
+                    <span className="text-3xs text-text-muted">({group.models.length})</span>
                   </>
                 )}
               </div>
@@ -1097,6 +1110,7 @@ export default function ModelSelectModal({
                   const isSelected = isValueSelected(model.value);
                   const isAdded = addedModelValues.includes(model.value);
                   const testStatus = modelTestStatus[model.value];
+                  const evidence = probes.evidenceFor(providerId, model.value);
                   return (
                     <Button
                       key={model.id}
@@ -1120,19 +1134,22 @@ export default function ModelSelectModal({
                       {isAdded && <span className="mr-0.5 opacity-70">✓</span>}
                       {model.name}
                       {model.source && (
-                        <span className="ml-1 text-[10px] uppercase opacity-70">
+                        <span className="ml-1 text-3xs uppercase opacity-70">
                           {getModelCatalogSourceLabel(model.source)}
                         </span>
                       )}
                       {testStatus === "ok" && (
-                        <span className="ml-1 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-success/20 text-success">
+                        <span className="ml-1 rounded px-1 py-px text-3xs font-semibold uppercase tracking-wide bg-success/20 text-success">
                           ok
                         </span>
                       )}
                       {testStatus === "error" && (
-                        <span className="ml-1 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-error/20 text-error">
+                        <span className="ml-1 rounded px-1 py-px text-3xs font-semibold uppercase tracking-wide bg-error/20 text-error">
                           fail
                         </span>
+                      )}
+                      {evidence && (
+                        <ModelCapabilityProbeBadge capabilities={evidence} now={probes.now} />
                       )}
                     </Button>
                   );

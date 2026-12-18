@@ -480,7 +480,7 @@ Two OmniRoute defaults can silently sabotage multi-hour Codex CLI sessions. Neit
 | Session keeps switching accounts / prompt-cache continuity is lost between turns | Session affinity TTL is `0` (disabled)                             | `sessionAffinityTtlMs`   |
 | Connection dies mid-reasoning with no client-facing prompt                       | Stream idle watchdog fired after 10 minutes with no upstream chunk | `STREAM_IDLE_TIMEOUT_MS` |
 
-Related discussions: [#7126](https://github.com/diegosouzapw/OmniRoute/discussions/7126) (long task drops), [#5718](https://github.com/diegosouzapw/OmniRoute/discussions/5718) (why affinity defaults off). Tracking: [#7287](https://github.com/diegosouzapw/OmniRoute/issues/7287).
+Related discussions: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (long task drops), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (why affinity defaults off). Tracking: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Session affinity — pin one conversation to one account
 
@@ -492,6 +492,8 @@ Related discussions: [#7126](https://github.com/diegosouzapw/OmniRoute/discussio
 - Or PATCH settings with `sessionAffinityTtlMs` in **milliseconds** (Zod range `0`–`86_400_000`, i.e. up to 24 hours)
 
 > Renamed in #7274 from the Codex-only `codexSessionAffinityTtlMs`. The legacy key is still accepted as a read-only alias; new configs should use `sessionAffinityTtlMs`. Affinity now applies to **any** provider once the TTL is above `0`, not only Codex — see [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinity.
+
+> **Qoder and other providers.** The setting is global and the pin is kept per provider, so a TTL above `0` also keeps one Qoder account for one session. OmniRoute takes the session key from a session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), from the body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), or else from a hash of the first user message. With the TTL at `0` (the default), a combo can send each turn to a different Qoder account, and a turn that moves to another account loses the prompt cache of the first one. On the PAT transport OmniRoute starts a new `qodercli` process for each request, so affinity keeps the account but not a Qoder client session. See [Qoder in the Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **What breaks when it stays at 0**
 

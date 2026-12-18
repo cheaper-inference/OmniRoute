@@ -1,0 +1,1 @@
+- **fix(codex):** A Codex `client_metadata` that would pass the 8096-character limit of the Responses API after the identity keys are added is now sent as the client built it, with no identity keys added, instead of being refused ([#23209](https://github.com/cheaper-inference/OmniRoute/pull/23209))

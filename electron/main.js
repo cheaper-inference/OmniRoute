@@ -27,11 +27,14 @@ const {
   shell,
   session,
   Notification,
+  dialog,
 } = require("electron");
 const path = require("path");
 const { spawn } = require("child_process");
 const fs = require("fs");
-const { autoUpdater } = require("electron-updater");
+const { isStoreEdition } = require("./lib/storeEdition");
+const storeEdition = isStoreEdition();
+const { autoUpdater } = storeEdition ? {} : require("electron-updater");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
@@ -44,7 +47,16 @@ const {
 } = require("./lib/remoteServerPreferences");
 const { buildReadinessUrl, probeServer, waitForServer } = require("./lib/serverReadiness");
 const { shouldRestartHealthCheck } = require("./lib/healthWatchdog");
+const {
+  ATTEMPT_TOKEN_ENV,
+  PORT_FALLBACK_SPAN,
+  bundleReportsBind,
+  describeStartupFailure,
+  resolveFallbackPolicy,
+  startLocalEmbeddedServer,
+} = require("./lib/localServerStartup");
 const { shouldStartHidden, showOrCreateWindow } = require("./lib/windowLifecycle");
+const { navigationDecision, isTrustedAppSender, isSenderWindow } = require("./lib/rendererTrust");
 const {
   CLOSE_BEHAVIOR_KEEP_LOADED,
   CLOSE_BEHAVIOR_UNLOAD,
@@ -65,6 +77,12 @@ app.on("second-instance", () => {
     process.argv.includes("--cli") ||
     process.env.OMNIROUTE_HEADLESS === "true";
   if (isHeadless) return;
+  // Port search in flight: serverPort still holds the default, which a foreign program may own.
+  // Keep the request and serve it once the child's own bind is confirmed.
+  if (embeddedStartup && !embeddedPortConfirmed) {
+    secondInstanceDeferred = true;
+    return;
+  }
   showMainWindow();
 });
 
@@ -85,6 +103,13 @@ let isServerStopped = false;
 let remoteServerPromptWindow = null;
 let keepAliveWithoutWindows = false;
 let lastRendererUrl = null;
+// Port search (ELECTRON_LOCAL_PORT_FALLBACK_ENABLED, opt-in): see lib/localServerStartup.js.
+// Only the very first local start may search; every later restart keeps the confirmed port.
+let initialStartPending = true;
+let portDiscoveryEngaged = false;
+let embeddedStartup = null;
+let embeddedPortConfirmed = false;
+let secondInstanceDeferred = false;
 
 // ── Remote Server Mode ──────────────────────────────────────
 // Lets the desktop shell attach to an already-running OmniRoute server (e.g. a
@@ -102,8 +127,29 @@ let remoteServerUrl = resolveRemoteServerUrl({
   prefsPath: REMOTE_SERVER_PREFS_PATH,
 });
 
+// The window and the browser stay on localhost: the dashboard's auth_token cookie and
+// localStorage belong to that origin. The app's own network stack resolves localhost to IPv4
+// loopback only (LOCALHOST_RESOLVER_RULE below), where the embedded server listens.
 const getServerUrl = () => remoteServerUrl || `http://localhost:${serverPort}`;
-const getServerReadinessUrl = () => buildReadinessUrl(getServerUrl());
+// Probes go to IPv4 loopback (127.0.0.1) to match HOSTNAME: "127.0.0.1" below and avoid
+// Windows IPv6 ::1 -> IPv4 fallback delays (~2s) on "localhost" that previously caused
+// readiness probes and health checks to time out.
+const getProbeBaseUrl = () => remoteServerUrl || `http://127.0.0.1:${serverPort}`;
+const getServerReadinessUrl = () => buildReadinessUrl(getProbeBaseUrl());
+
+// The embedded server is pinned to 127.0.0.1 (HOSTNAME below). Chromium resolves "localhost" to
+// ::1 as well and may try it first, so without this rule the window could connect to another
+// listener on IPv6 loopback at the same port. Command-line switches only apply before "ready".
+const LOCALHOST_RESOLVER_RULE = "MAP localhost 127.0.0.1";
+app.commandLine.appendSwitch("host-resolver-rules", LOCALHOST_RESOLVER_RULE);
+
+function isHeadlessMode() {
+  return (
+    process.argv.includes("--headless") ||
+    process.argv.includes("--cli") ||
+    process.env.OMNIROUTE_HEADLESS === "true"
+  );
+}
 
 function resolveNodeExecutable(env = process.env) {
   // #1081: Ensure Next.js standalone runs using Electron's Node runtime
@@ -274,9 +320,12 @@ function getPreferredEnvFilePath(env = process.env) {
 }
 
 // ── Auto-Updater Configuration ──────────────────────────────
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
-autoUpdater.logger = console;
+const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
+if (!storeEdition) {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = console;
+}
 
 // ── Helper: Send IPC event to renderer (#5) ────────────────
 function sendToRenderer(channel, data) {
@@ -307,6 +356,7 @@ async function waitForServerExit(proc, timeoutMs = 5000) {
 
 // ── Auto-Updater Event Handlers ─────────────────────────────
 function setupAutoUpdater() {
+  if (storeEdition) return;
   autoUpdater.on("checking-for-update", () => {
     sendToRenderer("update-status", { status: "checking" });
     console.log("[Electron] Checking for updates...");
@@ -354,6 +404,13 @@ function setupAutoUpdater() {
 }
 
 async function checkForUpdates(silent = false) {
+  if (storeEdition) {
+    console.info(`[Electron] ${STORE_UPDATE_MESSAGE}`);
+    if (!silent) {
+      sendToRenderer("update-status", { status: "error", message: STORE_UPDATE_MESSAGE });
+    }
+    return;
+  }
   if (isDev) {
     console.log("[Electron] Dev mode — skipping auto-update");
     if (!silent) {
@@ -376,10 +433,12 @@ async function checkForUpdates(silent = false) {
 }
 
 async function downloadUpdate() {
+  if (storeEdition) throw new Error(STORE_UPDATE_MESSAGE);
   await autoUpdater.downloadUpdate();
 }
 
 function installUpdate() {
+  if (storeEdition) return;
   if (nextServer) {
     // #3347: tree-kill before quitAndInstall — a surviving server child (and its
     // grandchildren) keeps omniroute.exe locked and the updater fails with "file in use".
@@ -496,6 +555,23 @@ function createWindow({ showWhenReady = true } = {}) {
     return { action: "deny" };
   });
 
+  // Keep the dashboard window on the app origin: another http(s) origin opens in the system
+  // browser, any other scheme is dropped. Subframes are left alone; IPC answers top frames only.
+  const guardNavigation = (event, url, _isInPlace, isMainFrame) => {
+    if ((event?.isMainFrame ?? isMainFrame) === false) return;
+    const target = event?.url || url;
+    const decision = navigationDecision(target, getServerUrl());
+    if (decision === "allow") return;
+    event.preventDefault();
+    if (decision === "external") {
+      void shell.openExternal(target);
+    } else {
+      console.warn("[Electron] Blocked navigation to an unsupported URL");
+    }
+  };
+  window.webContents.on("will-navigate", guardNavigation);
+  window.webContents.on("will-redirect", guardNavigation);
+
   // Keep the server alive while either hiding the renderer for a fast reopen or
   // unloading it to reclaim memory, according to the persisted tray preference.
   window.on("close", (event) => {
@@ -538,6 +614,10 @@ function setCloseBehavior(nextBehavior) {
 
 // ── System Tray ────────────────────────────────────────────
 function createTray() {
+  // Port search in flight: the tray shows the port, so it waits for the confirmed bind (the
+  // publish callback of startEmbeddedWithPortSearch builds it).
+  if (embeddedStartup && !embeddedPortConfirmed) return;
+
   // Fix #4: Destroy old tray before recreating
   if (tray) {
     tray.destroy();
@@ -746,6 +826,9 @@ async function setRemoteServerUrl(nextUrl) {
 
 // ── Server Lifecycle (#1, #5, #10) ─────────────────────────
 function startNextServer() {
+  const isInitialStart = initialStartPending;
+  initialStartPending = false;
+
   if (remoteServerUrl) {
     console.log("[Electron] Remote server mode — connecting to", remoteServerUrl);
     sendToRenderer("server-status", {
@@ -806,6 +889,10 @@ function startNextServer() {
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
   const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  // Only the main process selects the child's edition. Windows env keys are case-insensitive.
+  for (const key of Object.keys(serverEnv)) {
+    if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];
+  }
   let changed = false;
 
   if (!serverEnv.JWT_SECRET) {
@@ -882,6 +969,45 @@ function startNextServer() {
     return `${existing} --max-old-space-size=${heapMb}`.trim();
   })();
 
+  // Env for one spawn. PORT is always the port this spawn must bind; OMNIROUTE_PORT (read by the
+  // server's own port helpers) follows it only once the port search is in play, so the default
+  // startup environment stays exactly what it was.
+  const buildChildEnv = (port) => ({
+    ...serverEnv,
+    // Always explicit, so an env file the server loads by itself cannot flip the edition.
+    OMNIROUTE_STORE_EDITION: storeEdition ? "1" : "0",
+    DATA_DIR: dataDir,
+    PORT: String(port),
+    ...(portDiscoveryEngaged ? { OMNIROUTE_PORT: String(port) } : {}),
+    // Pin the embedded server to loopback. Next.js standalone binds to
+    // `process.env.HOSTNAME || '0.0.0.0'`, and Windows always exports
+    // HOSTNAME as the machine name — which resolves to the LAN address, so
+    // the server listens only there and 127.0.0.1 stays closed. The renderer
+    // then fails to load `http://localhost:<port>`, "ready-to-show" never
+    // fires, and the window (created with `show: false`) is never shown.
+    // Mirrors scripts/dev/run-next-playwright.mjs, which already pins this.
+    HOSTNAME: "127.0.0.1",
+    NODE_ENV: "production",
+    ELECTRON_RUN_AS_NODE: "1",
+    NODE_PATH: resolveServerNodePath(serverEnv, resolvePackNodePaths(dataDir)),
+    NODE_OPTIONS: serverNodeOptions,
+  });
+
+  const fallbackPolicy = isInitialStart
+    ? resolveFallbackPolicy({
+        env: serverEnv,
+        requestedPort: serverPort,
+        remoteServerUrl,
+        isDev,
+        isHeadless: isHeadlessMode(),
+        bundleReportsBind: () => bundleReportsBind(readTextQuietly(serverScript)),
+      })
+    : { enabled: false, reason: "not-initial-start" };
+  if (fallbackPolicy.enabled) {
+    startEmbeddedWithPortSearch({ nodeExecutable, serverScript, buildChildEnv });
+    return;
+  }
+
   console.log("[Electron] Starting Next.js server on port", serverPort);
   console.log("[Electron] Using Node executable:", nodeExecutable);
   console.log("[Electron] Server NODE_OPTIONS:", serverNodeOptions);
@@ -890,42 +1016,24 @@ function startNextServer() {
   // Fix #10: Use pipe instead of inherit for logging & readiness detection
   // windowsHide prevents a visible console window from spawning alongside the GUI app.
   // shell: false avoids launching via a shell wrapper which can flash a terminal on macOS.
-  nextServer = spawn(nodeExecutable, [serverScript], {
+  const child = spawn(nodeExecutable, [serverScript], {
     cwd: NEXT_SERVER_PATH,
-    env: {
-      ...serverEnv,
-      DATA_DIR: dataDir,
-      PORT: String(serverPort),
-      // Pin the embedded server to loopback. Next.js standalone binds to
-      // `process.env.HOSTNAME || '0.0.0.0'`, and Windows always exports
-      // HOSTNAME as the machine name — which resolves to the LAN address, so
-      // the server listens only there and 127.0.0.1 stays closed. The renderer
-      // then fails to load `http://localhost:<port>`, "ready-to-show" never
-      // fires, and the window (created with `show: false`) is never shown.
-      // Mirrors scripts/dev/run-next-playwright.mjs, which already pins this.
-      HOSTNAME: "127.0.0.1",
-      NODE_ENV: "production",
-      ELECTRON_RUN_AS_NODE: "1",
-      NODE_PATH: resolveServerNodePath(serverEnv, resolvePackNodePaths(dataDir)),
-      NODE_OPTIONS: serverNodeOptions,
-    },
+    env: buildChildEnv(serverPort),
     stdio: "pipe",
     windowsHide: true,
     shell: false,
   });
+  nextServer = child;
 
   // Capture server output for logging
-  nextServer.stdout?.on("data", (data) => {
+  child.stdout?.on("data", (data) => {
     const text = data.toString();
     process.stdout.write(`[Server] ${text}`);
 
     // Detect server ready
     if (text.includes("Ready") || text.includes("started") || text.includes("listening")) {
       sendToRenderer("server-status", { status: "running", port: serverPort });
-      const isHeadless =
-        process.argv.includes("--headless") ||
-        process.argv.includes("--cli") ||
-        process.env.OMNIROUTE_HEADLESS === "true";
+      const isHeadless = isHeadlessMode();
       if (isHeadless && !global.loggedHeadlessReady) {
         global.loggedHeadlessReady = true;
         console.log("\n\x1b[32m✔ OmniRoute Headless CLI Server is ready and listening!\x1b[0m");
@@ -936,23 +1044,103 @@ function startNextServer() {
     }
   });
 
-  nextServer.stderr?.on("data", (data) => {
+  child.stderr?.on("data", (data) => {
     process.stderr.write(`[Server:err] ${data}`);
   });
 
-  nextServer.on("error", (err) => {
+  child.on("error", (err) => {
     console.error("[Electron] Failed to start server:", err);
     sendToRenderer("server-status", { status: "error", port: serverPort });
   });
 
-  nextServer.on("exit", (code) => {
+  child.on("exit", (code) => {
     console.log("[Electron] Server exited with code:", code);
     sendToRenderer("server-status", { status: "stopped", port: serverPort });
-    nextServer = null;
+    // A restart may already have replaced nextServer; never clear the new child's handle.
+    if (nextServer === child) nextServer = null;
+  });
+}
+
+function readTextQuietly(filePath) {
+  try {
+    return fs.readFileSync(filePath, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+// ── Port search: start on the next free port, trust only the child's own bind ──────────
+// The child reports `listening` / `EADDRINUSE` over a private IPC channel. Nothing below
+// adopts a port, opens a window, builds a tray or answers get-app-info until that child's bind
+// is confirmed AND its health check passes; a foreign service answering 200 proves nothing.
+function startEmbeddedWithPortSearch({ nodeExecutable, serverScript, buildChildEnv }) {
+  portDiscoveryEngaged = true;
+  const controller = new AbortController();
+  const startup = { controller, promise: null };
+  embeddedStartup = startup;
+
+  console.log(
+    `[Electron] Port search enabled — trying ${serverPort} and up to ${PORT_FALLBACK_SPAN} more`
+  );
+  console.log("[Electron] Using Node executable:", nodeExecutable);
+
+  startup.promise = startLocalEmbeddedServer({
+    requestedPort: serverPort,
+    allowFallback: true,
+    signal: controller.signal,
+    spawnChild: (port, token) => {
+      const child = spawn(nodeExecutable, [serverScript], {
+        cwd: NEXT_SERVER_PATH,
+        env: { ...buildChildEnv(port), [ATTEMPT_TOKEN_ENV]: token },
+        stdio: ["pipe", "pipe", "pipe", "ipc"],
+        windowsHide: true,
+        shell: false,
+      });
+      nextServer = child;
+      child.stdout?.on("data", (data) => process.stdout.write(`[Server] ${data.toString()}`));
+      child.stderr?.on("data", (data) => process.stderr.write(`[Server:err] ${data}`));
+      child.on("error", (err) => console.error("[Electron] Failed to start server:", err));
+      child.on("exit", (code) => {
+        console.log(`[Electron] Server (port ${port}) exited with code:`, code);
+        if (nextServer === child) {
+          nextServer = null;
+          // Only the confirmed child is the active server; a failed search attempt is silent.
+          if (embeddedPortConfirmed) sendToRenderer("server-status", { status: "stopped", port });
+        }
+      });
+      return child;
+    },
+    stopChild: (child, signal = "SIGTERM") => {
+      try {
+        killProcessTree(child, { signal });
+      } catch {
+        /* already dead */
+      }
+    },
+    waitUntilReady: (port, timeoutMs) =>
+      waitForServer(buildReadinessUrl(`http://127.0.0.1:${port}`), timeoutMs),
+    publish: (port) => {
+      const previousPort = serverPort;
+      serverPort = port;
+      embeddedPortConfirmed = true;
+      lastRendererUrl = getServerUrl();
+      if (!isHeadlessMode()) createTray();
+      if (port !== previousPort) sendToRenderer("port-changed", port);
+      sendToRenderer("server-status", { status: "running", port });
+      console.log(`[Electron] Embedded server confirmed on port ${port}`);
+    },
+  }).then((result) => {
+    if (embeddedStartup === startup) embeddedStartup = null;
+    return result;
   });
 }
 
 function stopNextServer() {
+  // A close or restart during the port search cancels it and stops its child.
+  if (embeddedStartup) {
+    embeddedStartup.controller.abort();
+    embeddedStartup = null;
+  }
   if (nextServer) {
     // #3347: kill the whole tree, not just the direct child. On Windows the server
     // (omniroute.exe-as-node) spawns grandchildren that a bare SIGTERM leaves alive,
@@ -1017,6 +1205,11 @@ function startHealthWatchdog() {
   healthWatchdogTimer = setInterval(() => {
     void runHealthWatchdogTick();
   }, HEALTH_WATCHDOG_INTERVAL_MS);
+}
+
+function reportStoreAutostartUnavailable() {
+  console.info("[Electron] Autostart is unavailable in the Microsoft Store edition.");
+  return false;
 }
 
 // Linux-specific autostart helpers using standard .desktop entry placement
@@ -1086,8 +1279,38 @@ function isLinuxDesktopAutostartEnabled() {
 }
 
 // ── IPC Handlers ───────────────────────────────────────────
+// Dashboard channels answer only a top-level frame on the app origin; the remote-server prompt
+// channels answer only the prompt window. Anything else is refused and logged.
+function refuseIpc(channel) {
+  console.warn(`[Electron] Refused IPC "${channel}" from an untrusted sender`);
+}
+
+function onlyFrom(isTrusted, channel, fn, onRefuse) {
+  return (event, ...args) => {
+    if (isTrusted(event)) return fn(event, ...args);
+    refuseIpc(channel);
+    return onRefuse();
+  };
+}
+
+const fromApp = (event) => isTrustedAppSender(event, getServerUrl());
+const fromPrompt = (event) => isSenderWindow(event, remoteServerPromptWindow);
+const rejectInvoke = () => {
+  throw new Error("Untrusted IPC sender");
+};
+const ignoreSend = () => undefined;
+
+const appHandle = (channel, handler) =>
+  ipcMain.handle(channel, onlyFrom(fromApp, channel, handler, rejectInvoke));
+const appOn = (channel, listener) =>
+  ipcMain.on(channel, onlyFrom(fromApp, channel, listener, ignoreSend));
+const promptHandle = (channel, handler) =>
+  ipcMain.handle(channel, onlyFrom(fromPrompt, channel, handler, rejectInvoke));
+const promptOn = (channel, listener) =>
+  ipcMain.on(channel, onlyFrom(fromPrompt, channel, listener, ignoreSend));
+
 function setupIpcHandlers() {
-  ipcMain.handle("get-app-info", () => ({
+  appHandle("get-app-info", () => ({
     name: app.getName(),
     version: app.getVersion(),
     platform: process.platform,
@@ -1098,18 +1321,18 @@ function setupIpcHandlers() {
 
   // ── Remote Server Mode: prompt window IPC (main-process-only trust
   // boundary — this window never loads remote/untrusted content) ──
-  ipcMain.handle("remote-server-prompt:get-initial-url", () => remoteServerUrl || "");
+  promptHandle("remote-server-prompt:get-initial-url", () => remoteServerUrl || "");
 
-  ipcMain.on("remote-server-prompt:submit", (_event, url) => {
+  promptOn("remote-server-prompt:submit", (_event, url) => {
     remoteServerPromptWindow?.close();
     void setRemoteServerUrl(url);
   });
 
-  ipcMain.on("remote-server-prompt:cancel", () => {
+  promptOn("remote-server-prompt:cancel", () => {
     remoteServerPromptWindow?.close();
   });
 
-  ipcMain.handle("open-external", (_event, url) => {
+  appHandle("open-external", (_event, url) => {
     try {
       const parsedUrl = new URL(url);
       if (["http:", "https:"].includes(parsedUrl.protocol)) {
@@ -1120,10 +1343,10 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("get-data-dir", () => app.getPath("userData"));
+  appHandle("get-data-dir", () => app.getPath("userData"));
 
   // Fix #2: Add timeout to restart
-  ipcMain.handle("restart-server", async () => {
+  appHandle("restart-server", async () => {
     const serverToStop = nextServer;
     stopNextServer();
     await waitForServerExit(serverToStop);
@@ -1133,18 +1356,18 @@ function setupIpcHandlers() {
   });
 
   // Window controls
-  ipcMain.on("window-minimize", () => mainWindow?.minimize());
+  appOn("window-minimize", () => mainWindow?.minimize());
 
-  ipcMain.on("window-maximize", () => {
+  appOn("window-maximize", () => {
     if (mainWindow) {
       mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     }
   });
 
-  ipcMain.on("window-close", () => mainWindow?.close());
+  appOn("window-close", () => mainWindow?.close());
 
   // Auto-update IPC handlers
-  ipcMain.handle("check-for-updates", async () => {
+  appHandle("check-for-updates", async () => {
     try {
       await checkForUpdates(false);
       return { success: true };
@@ -1155,7 +1378,7 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("download-update", async () => {
+  appHandle("download-update", async () => {
     try {
       await downloadUpdate();
       return { success: true };
@@ -1166,22 +1389,24 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("install-update", () => {
+  appHandle("install-update", () => {
     installUpdate();
     // No return value — app will quit and restart
   });
 
-  ipcMain.handle("get-app-version", () => app.getVersion());
+  appHandle("get-app-version", () => app.getVersion());
 
   // Autostart management handlers
-  ipcMain.handle("get-autostart-status", () => {
+  appHandle("get-autostart-status", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return isLinuxDesktopAutostartEnabled();
     }
     return app.getLoginItemSettings().openAtLogin;
   });
 
-  ipcMain.handle("enable-autostart", () => {
+  appHandle("enable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return enableLinuxDesktopAutostart();
     }
@@ -1197,7 +1422,8 @@ function setupIpcHandlers() {
     }
   });
 
-  ipcMain.handle("disable-autostart", () => {
+  appHandle("disable-autostart", () => {
+    if (storeEdition) return reportStoreAutostartUnavailable();
     if (process.platform === "linux") {
       return disableLinuxDesktopAutostart();
     }
@@ -1243,6 +1469,28 @@ app.whenReady().then(async () => {
     createTray();
   }
 
+  // Port search: wait for the child's own confirmed bind. The tray was built (and the port
+  // adopted) by its publish callback; on failure nothing may open a window on a foreign service.
+  if (embeddedStartup) {
+    const outcome = await embeddedStartup.promise;
+    const embeddedStartupFailed = outcome.kind !== "ready";
+    if (embeddedStartupFailed) {
+      if (!app.isQuitting) {
+        console.error("[Electron] Embedded server did not start:", JSON.stringify(outcome));
+        const failure = describeStartupFailure(outcome, serverPort);
+        dialog.showErrorBox(failure.title, failure.message);
+        app.isQuitting = true;
+        app.quit();
+      }
+      return;
+    }
+  }
+
+  // A second launch that arrived during the port search is served now that the port is known;
+  // the normal path below already shows the window unless this launch is hidden.
+  const showForDeferredSecondInstance = secondInstanceDeferred && !isHeadless && startHidden;
+  secondInstanceDeferred = false;
+
   let serverReady = true;
   if (!isDev) {
     // Probe the lightweight auth-exempt endpoint instead of aggregating full monitoring state.
@@ -1251,6 +1499,9 @@ app.whenReady().then(async () => {
 
   if (isHeadless) {
     console.log("[Electron] Headless mode active — UI window and tray icon skipped");
+  } else if (startHidden && showForDeferredSecondInstance) {
+    console.log("[Electron] Showing the window a second launch asked for during the port search");
+    showMainWindow();
   } else if (startHidden) {
     console.log("[Electron] Launched hidden in background tray without a renderer");
   } else {
@@ -1272,7 +1523,7 @@ app.whenReady().then(async () => {
   }
 
   // Check for updates after a short delay (don't block startup)
-  if (!isDev) {
+  if (!isDev && !storeEdition) {
     setTimeout(() => {
       checkForUpdates(true);
     }, 3000);

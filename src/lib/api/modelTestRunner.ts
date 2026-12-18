@@ -32,6 +32,8 @@ import { runAsProbe } from "@/shared/utils/probeOrigin";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
+import { buildChatGptWebCodexProbe } from "@omniroute/open-sse/executors/chatgpt-web-codex/probe";
+import { DEFAULT_CONNECTION_TEST_PROMPT } from "@/shared/constants/connectionTest";
 
 const INTERNAL_ORIGIN = "http://omniroute.internal";
 export const DEFAULT_MODEL_TEST_TIMEOUT_MS = 30_000;
@@ -40,11 +42,18 @@ const DOUBAO_WEB_PROVIDER_ID = "doubao-web";
 const ZAI_WEB_PROVIDER_ID = "zai-web";
 const ZAI_WEB_TEST_TIMEOUT_MS = 60_000;
 const CHATGPT_WEB_PROVIDER_ID = "chatgpt-web";
+const CHATGPT_WEB_CODEX_PROVIDER_ID = "chatgpt-web-codex";
 const CHATGPT_WEB_TEST_TIMEOUT_MS = 90_000;
 const XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID = "xiaomi-mimo-token-plan";
 const XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS = 60_000;
 const SLOW_WEB_TEST_MODELS = new Set(["dola-pro"]);
-const STREAMING_CHAT_TEST_MAX_TOKENS = 64;
+// 64 was too small for a thinking model: the probe asks for no thinking, but a model that
+// cannot express "minimal" falls back to its own default level, and hidden thinking then
+// consumes the whole budget. The stream ends with `finish_reason: length`, no visible text,
+// and a healthy model is reported as "HTTP 200 but no text content". Measured against
+// Antigravity Gemini 4 (hydrogen/neon/carbon): 64 gave 1/5, 0/5 and 5/5 on the same prompt,
+// 256 gave 18/18 across the three.
+const STREAMING_CHAT_TEST_MAX_TOKENS = 256;
 // Responses calls the same budget `max_output_tokens`; `max_tokens` is silently
 // ignored on that endpoint, which would let a reasoning model spend the whole
 // default budget before emitting any visible text.
@@ -137,12 +146,20 @@ export function resolveModelTestTimeoutMs(
     return Math.max(requestedTimeoutMs, ZAI_WEB_TEST_TIMEOUT_MS);
   }
 
-  if (normalizedProviderId === CHATGPT_WEB_PROVIDER_ID) {
+  if (
+    normalizedProviderId === CHATGPT_WEB_PROVIDER_ID ||
+    normalizedProviderId === CHATGPT_WEB_CODEX_PROVIDER_ID
+  ) {
     return Math.max(requestedTimeoutMs, CHATGPT_WEB_TEST_TIMEOUT_MS);
   }
 
   if (normalizedProviderId === XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID) {
     return Math.max(requestedTimeoutMs, XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS);
+  }
+
+  // Muse Ember free endpoints can exceed the 60s probe timeout under load.
+  if (modelLeafId.includes("muse-ember")) {
+    return Math.max(requestedTimeoutMs, 180_000);
   }
 
   return requestedTimeoutMs;
@@ -215,11 +232,13 @@ export function buildInternalChatRequest(
 export function buildInternalResponsesRequest(
   testBody: Record<string, unknown>,
   signal: AbortSignal,
-  connectionId?: string
+  connectionId?: string,
+  extraHeaders: Record<string, string> = {}
 ) {
   return new Request(`${INTERNAL_ORIGIN}/v1/responses`, {
     method: "POST",
     headers: {
+      ...extraHeaders,
       "Content-Type": "application/json",
       // Same in-process authentication and memory opt-out as buildInternalChatRequest.
       Authorization: `Bearer ${resolveSelfLoopBearer()}`,
@@ -437,6 +456,19 @@ export interface RunSingleModelTestOptions {
   streamChat?: boolean;
   /** A manual connection message; only supported for chat models. */
   prompt?: string;
+  /**
+   * Cap the answer length of a chat / Responses probe (chat `max_tokens`, Responses
+   * `max_output_tokens`). Used by background probes that only need the upstream to
+   * accept the request, e.g. the daily quota revalidation (one token).
+   */
+  maxOutputTokens?: number;
+  /** A 2xx with no text still proves the upstream accepted the request (tiny caps). */
+  acceptEmptyOutput?: boolean;
+  /**
+   * Keep every failure of this probe off the connection's state (cooldowns, terminal
+   * status, lockouts) even when the operator opted into `probeCanDisable`.
+   */
+  isolateFailures?: boolean;
 }
 
 export interface SingleModelTestResult {
@@ -566,6 +598,11 @@ export async function runSingleModelTest(
     timeoutMs = DEFAULT_MODEL_TEST_TIMEOUT_MS,
     streamChat = true,
   } = options;
+  const probeOptions = { isolateFailures: options.isolateFailures === true };
+  const maxOutputTokens =
+    typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0
+      ? Math.floor(options.maxOutputTokens)
+      : undefined;
 
   if (connectionId && (await isConnectionUnavailableToAuxiliaryActivity(connectionId))) {
     const fullModelId = modelId.includes("/") ? modelId : `${providerId}/${modelId}`;
@@ -640,7 +677,11 @@ export async function runSingleModelTest(
     };
   }
 
-  const testBody = isRerank
+  const codexProbe =
+    providerId === CHATGPT_WEB_CODEX_PROVIDER_ID
+      ? buildChatGptWebCodexProbe(fullModelStr, options.prompt ?? DEFAULT_CONNECTION_TEST_PROMPT)
+      : null;
+  const defaultTestBody = isRerank
     ? {
         model: fullModelStr,
         query: "What is OmniRoute?",
@@ -658,7 +699,7 @@ export async function runSingleModelTest(
             model: fullModelStr,
             // Responses takes `input`, not `messages`.
             input: buildComboTestPrompt(),
-            max_output_tokens: RESPONSES_TEST_MAX_OUTPUT_TOKENS,
+            max_output_tokens: maxOutputTokens ?? RESPONSES_TEST_MAX_OUTPUT_TOKENS,
             // Non-streaming on purpose: the SSE reader below understands Chat
             // Completions deltas and the `output_text`/`output[]` shapes, but not
             // Responses stream events (`response.output_text.delta`), so a
@@ -667,8 +708,11 @@ export async function runSingleModelTest(
           }
         : buildComboTestRequestBody(fullModelStr, isEmbedding, {
             stream: !isEmbedding && streamChat,
-            maxTokens: !isEmbedding && streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined,
+            maxTokens: isEmbedding
+              ? undefined
+              : (maxOutputTokens ?? (streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined)),
           });
+  const testBody: Record<string, unknown> = codexProbe?.body ?? defaultTestBody;
 
   if (options.prompt !== undefined && "messages" in testBody) {
     testBody.messages = [{ role: "user", content: options.prompt }];
@@ -703,6 +747,11 @@ export async function runSingleModelTest(
         buildInternalAudioTranscriptionRequest(fullModelStr, signal, connectionId)
       );
     }
+    if (codexProbe) {
+      return postResponses(
+        buildInternalResponsesRequest(testBody, signal, connectionId, codexProbe.headers)
+      );
+    }
     if (isResponses) {
       return postResponses(buildInternalResponsesRequest(testBody, signal, connectionId));
     }
@@ -719,11 +768,11 @@ export async function runSingleModelTest(
         // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
         // queued Bottleneck job executes from its own async resource and
         // would otherwise run outside the probe context below.
-        (signal) => runAsProbe(() => runInner(signal)),
+        (signal) => runAsProbe(() => runInner(signal), probeOptions),
         controller.signal
       );
     } else {
-      res = await runAsProbe(() => runInner(controller.signal));
+      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
     }
   } catch (error: unknown) {
     clearTimeout(timeoutHandle);
@@ -809,12 +858,14 @@ export async function runSingleModelTest(
       // error frame inside a 200 stream (Sentinel blocks, "account
       // deactivated") would run outside runAsProbe and could still reach
       // markAccountUnavailable (#9817).
-      const parsedResponse = await runAsProbe(() =>
-        extractModelTestResponseText(
-          res,
-          !isEmbedding && !isRerank && !isResponses && streamChat,
-          isAudioSpeech
-        )
+      const parsedResponse = await runAsProbe(
+        () =>
+          extractModelTestResponseText(
+            res,
+            !isEmbedding && !isRerank && !isResponses && !codexProbe && streamChat,
+            isAudioSpeech
+          ),
+        probeOptions
       );
       responseText = parsedResponse.text;
       streamError = parsedResponse.error;
@@ -845,7 +896,11 @@ export async function runSingleModelTest(
         ...(quotaFlags.isQuota ? { isQuota: true } : {}),
       };
     }
-    const outputState = classifyModelTestOutput(timedOut, responseText, isEmbedding || isRerank);
+    const outputState = classifyModelTestOutput(
+      timedOut,
+      responseText,
+      isEmbedding || isRerank || options.acceptEmptyOutput === true
+    );
     // A streaming response can yield partial text just as the test timeout
     // aborts the underlying request. Partial output does not make an aborted
     // request healthy: the call log correctly records that race as 499, so
