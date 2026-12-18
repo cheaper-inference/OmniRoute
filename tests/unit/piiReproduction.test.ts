@@ -115,10 +115,23 @@ test("PII Reproduction Tests", async (t) => {
       "16-digit numeric identifier should not be redacted as Credit Card"
     );
 
-    // 11-digit database ID — now caught as phone number by sanitizer
+    // 11-digit database ID — no longer falsely flagged as phone number without formatting or phone cue
     const dbId11 = "12345678901";
     const resultCpf = sanitizePII(dbId11);
-    assert.ok(resultCpf.text !== dbId11, "11-digit numeric identifier is redacted (as phone)");
+    assert.strictEqual(
+      resultCpf.text,
+      dbId11,
+      "11-digit numeric identifier should not be redacted as phone without formatting or cue"
+    );
+
+    // Formatted US phone number is still redacted
+    const formattedPhone = "+1-234-567-8901";
+    const resultPhone = sanitizePII(formattedPhone);
+    assert.strictEqual(
+      resultPhone.text,
+      "[PHONE_REDACTED]",
+      "Formatted US phone number should still be redacted"
+    );
   });
 
   await t.test("THEORY-004: Data Loss in Unknown Stream Fallbacks", async () => {
