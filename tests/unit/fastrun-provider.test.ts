@@ -10,9 +10,20 @@ import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { fastrunProvider } from "../../open-sse/config/providers/registry/fastrun/index.ts";
 import { sanitizeReasoningEffortForProvider } from "../../open-sse/executors/base/reasoningEffort.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { resolveBuiltinAutoMaterialization } from "../../open-sse/services/autoCombo/builtinCatalog.ts";
+import { buildAutoCandidateFilter } from "../../open-sse/services/autoCombo/suffixComposition.ts";
+import {
+  attachPreparedCapabilityValues,
+  selectVirtualAutoCandidatePool,
+  type VirtualAutoComboCandidate,
+} from "../../open-sse/services/autoCombo/virtualFactory.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { deriveConfigFromRegistryModelsUrl } from "../../src/app/api/providers/[id]/models/discoveryConfig.ts";
+import {
+  createModelCapabilityResolutionSnapshot,
+  getResolvedModelCapabilities,
+} from "../../src/lib/modelCapabilities.ts";
 import { providerEnvApiKeyName } from "../../src/lib/providers/envApiKey.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
@@ -158,7 +169,7 @@ test("fastrun seeds its eight models with documented limits behind the provider 
     assert.deepEqual(model.supportedThinkingEfforts, expected.efforts, `${expected.id} efforts`);
     assert.equal(model.alwaysReasons === true, expected.alwaysReasons, `${expected.id} always`);
     // Text in, text out.
-    assert.notEqual(model.supportsVision, true, `${expected.id} supportsVision`);
+    assert.equal(model.supportsVision, false, `${expected.id} supportsVision`);
     assert.notEqual(model.supportsAudio, true, `${expected.id} supportsAudio`);
     assert.notEqual(model.supportsVideo, true, `${expected.id} supportsVideo`);
   }
@@ -173,6 +184,60 @@ test("fastrun seeds its eight models with documented limits behind the provider 
   assert.equal(parseModel("fastrun/google/gemma-4-31b-it").model, "google/gemma-4-31b-it");
   assert.equal(isValidModel("fastrun", "qwen/qwen4-35b-a3b"), true);
   assert.equal(isValidModel("fastrun", "vendor/a-model-added-after-this-seed"), true);
+});
+
+test("fastrun models stay out of the vision Auto pool and in the text pools", async () => {
+  // Kimi K3.1 Pro and GLM 5.3 Flash read images elsewhere (static specs), and GLM 5.3 Flash
+  // also matches the shared vision-id heuristic. fastrun serves both text-only.
+  const vision = { provider: "openai", model: "gpt-4o" };
+  const raw: VirtualAutoComboCandidate[] = [
+    ...MODELS.map(({ id }) => ({ provider: "fastrun", model: id })),
+    vision,
+  ].map(({ provider, model }) => ({
+    provider,
+    model,
+    modelStr: `${provider}/${model}`,
+    connectionId: null,
+    costPer1MTokens: 1,
+  }));
+  const resolved = await attachPreparedCapabilityValues(raw, {
+    byTarget: new Map(),
+    resolvedSinceYield: 0,
+    resolutionSnapshot: createModelCapabilityResolutionSnapshot(),
+  });
+
+  const visionFilter = buildAutoCandidateFilter("vision");
+  assert.ok(visionFilter);
+  for (const { id } of MODELS) {
+    const caps = getResolvedModelCapabilities({ provider: "fastrun", model: id });
+    assert.equal(caps.supportsVision, false, `${id} resolved supportsVision`);
+    const candidate = resolved.find((entry) => entry.model === id);
+    assert.equal(candidate?.resolvedSupportsVision, false, `${id} prepared supportsVision`);
+    // Both filter branches: pre-resolved (catalog build) and on-demand (request path).
+    assert.equal(visionFilter(candidate!), false, `${id} pre-resolved vision filter`);
+    assert.equal(visionFilter({ provider: "fastrun", model: id }), false, `${id} vision filter`);
+  }
+
+  const poolFor = async (autoId: string, candidates: readonly VirtualAutoComboCandidate[]) => {
+    const materialization = resolveBuiltinAutoMaterialization(autoId, autoId.slice(5));
+    assert.ok(materialization, autoId);
+    const { effectivePool } = await selectVirtualAutoCandidatePool(
+      { regularCandidates: candidates, familyCandidates: [] },
+      materialization.spec
+    );
+    return effectivePool.map((candidate) => candidate.modelStr);
+  };
+  const fastrunIds = MODELS.map(({ id }) => `fastrun/${id}`);
+  for (const candidates of [resolved, raw]) {
+    assert.deepEqual(await poolFor("auto/best-vision", candidates), ["openai/gpt-4o"]);
+    assert.deepEqual(await poolFor("auto/vision", candidates), ["openai/gpt-4o"]);
+    const coding = await poolFor("auto/coding", candidates);
+    const reasoning = await poolFor("auto/reasoning", candidates);
+    for (const id of fastrunIds) {
+      assert.ok(coding.includes(id), `${id} in auto/coding`);
+      assert.ok(reasoning.includes(id), `${id} in auto/reasoning`);
+    }
+  }
 });
 
 test("fastrun maps reasoning_effort onto each model's documented vocabulary", () => {
