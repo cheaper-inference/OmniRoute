@@ -602,6 +602,10 @@ export function applyCodexClientIdentityHeaders(
   );
 }
 
+// The Responses API rejects a client_metadata above this many characters (Codex CLI 0.174,
+// codex-rs core/src/responses_metadata.rs).
+const MAX_CLIENT_METADATA_CHARS = 8096;
+
 export function applyCodexClientMetadata(
   body: Record<string, unknown>,
   identity?: CodexClientIdentity | null
@@ -634,6 +638,14 @@ export function applyCodexClientMetadata(
     );
   }
 
+  // The added keys (and the identity merged into the turn metadata) must not push a request over
+  // the limit: keep the client's own metadata as it came when they do not fit.
+  if (
+    body.client_metadata !== undefined &&
+    JSON.stringify(existing).length > MAX_CLIENT_METADATA_CHARS
+  ) {
+    return;
+  }
   body.client_metadata = existing;
 }
 

@@ -3185,6 +3185,7 @@
     "videoDescription": "יצירת סרטונים באמצעות AnimateDiff ו-Stable Video Diffusion דרך ComfyUI או SD WebUI.",
     "musicDescription": "הלחנת מוזיקה באמצעות Stable Audio Open או MusicGen דרך ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "הטמעה",
       "image": "תמונה",
       "imageToText": "תמונה לטקסט",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "התוצאות יוצגו זו לצד זו עם השהיה, עלות וחפיפת כתובות URL"
   },
   "cliTools": {
+    "ompRoleDefault": "בְּרִירַת מֶחדָל",
+    "ompRoleDefaultDesc": "מודל עיקרי לכל צ'אט ותור של סוכן",
+    "ompRoleSmol": "מהיר (סמול)",
+    "ompRoleSmolDesc": "עבודה מהירה: המשנה הקולי, prewalk, תיאורי מיומנויות; לבצע נסיגה",
+    "ompRoleSlow": "חשיבה (איטית)",
+    "ompRoleSlowDesc": "מודל חשיבה עמוקה (omp --slow / --model איטי)",
+    "ompRolePlan": "אדריכל (תוכנית)",
+    "ompRolePlanDesc": "תכנון ואדריכלות (אומפ --plan / מצב תוכנית)",
+    "ompRoleVision": "חָזוֹן",
+    "ompRoleVisionDesc": "מתאר תמונות מצורפות כאשר הדגם הפעיל הוא טקסט בלבד",
+    "ompRoleTask": "משימה משנה (משימה)",
+    "ompRoleTaskDesc": "תת-סוכנים למטרות כלליות שהולידה על ידי כלי המשימות",
+    "ompRoleAdvisor": "יועץ",
+    "ompRoleAdvisorDesc": "זמן ריצה של יועץ שסוקר כל סיבוב ומזריק הערות",
+    "ompRoleCommit": "לְבַצֵעַ",
+    "ompRoleCommitDesc": "omp commit generation message (נופל בחזרה ל-smol)",
+    "ompRoleTiny": "זָעִיר",
+    "ompRoleTinyDesc": "כותרות הפעלות וסיווג הרקע (נופל אחורה להתחייב, ואז סמול)",
+    "ompRoleMemory": "זֵכֶר",
+    "ompRoleMemoryDesc": "משימות זיכרון רקע (תפקיד זיכרון אומפ)",
+    "ompUnset": "לא מוגדר (אומפ סתירה)",
+    "ompOnDisk": "על דיסק",
+    "ompPending": "תָלוּי וְעוֹמֵד",
+    "ompVerified": "מאומת בדיסק",
+    "ompApply": "החל על Oh My Pi",
+    "ompConfirmApply": "לכתוב שינוי(ים) בתפקיד {count} ל- {path}? גיבוי עם חותמת זמן נשמר.",
+    "ompSavedVerified": "נשמר ב- {path} ואומת בדיסק (תפקידי {count} השתנו). הפעלות חדשות של אומפ משתמשות במודלים החדשים.",
+    "ompSavedUnverified": "נשמר ב- {path}, אך החזרת הקריאה לא התאימה — בדוק את הקובץ.",
+    "ompRolesWillUpdate": "תפקידי {count} יתעדכנו",
+    "ompNoModels": "אין דגמי OmniRoute פעילים לבחירה. חבר קודם ספק.",
+    "ompNotInstalled": "Oh My Pi config לא נמצא ב- {path}.",
+    "ompSaveDescription": "כותב את ספק ה-omniroute ל- ~/.omp/agent/models.yml ורק ערכי modelRoles שבבעלות OmniRoute ב- ~/.omp/agent/config.yml (גיבויים עם חותמת זמן נשמרים; קובץ בלתי ניתן לניתוח לעולם לא מוחלף). תפקידים שמצביעים על ספקים אחרים נותרים ללא נגיעה. .omp/config.yml של פרויקט עצמו עדיין עוקף אותם בתוך הפרויקט הזה.",
     "title": "כלי CLI",
     "classifierCompatTitle": "תאימות מסווג הרשאות אוטומטי",
     "classifierCompatDescription": "עקיפת מסווג האבטחה <code>--permission-mode auto</code> של Claude Code באמצעות תגובת אישור סינתטית כדי שנתיבי גיבוי לא ייכשלו במצב סגור. כבוי כברירת מחדל.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "הועתק",
     "ccOnboardingKeyPlaceholder": "'<מפתח ה-API של OmniRoute שלך>'",
     "ccOnboardingWindowNote": "Claude Code מניח חלון הקשר של 200K עבור כל מזהה מודל שהוא לא מזהה. עבור מודל עם חלון אמיתי שונה, הוסף CLAUDE_CODE_AUTO_COMPACT_WINDOW מיד מתחתיו כך שהדחיסה האוטומטית לא תתבצע מוקדם מדי.",
+    "ccOnboardingWindowLabel": "חלון קומפקטי אוטומטי (אסימונים, אופציונלי)",
+    "ccOnboardingWindowInvalid": "הזן מספר שלם מעל 0, או השאר את השדה ריק.",
     "failedSave": "השמירה נכשלה",
     "profileSyncTitle": "סנכרון אוטומטי של פרופילי CLI",
     "profileSyncDescription": "לאחר סנכרון מודלי הספקים, ייצור מחדש באופן אוטומטי של פרופילי כלי ה-CLI מתוך הקטלוג הפעיל. כבוי כברירת מחדל — רק קובצי הפרופיל נכתבים; תצורת הפעיל/ברירת המחדל לעולם אינה משתנה.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode דורש תצורת מפתח API.",
           "1": "הגדר את כתובת האתר הבסיסית לנקודת הקצה של OmniRoute שלך."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "התקן את Oh My Pi",
+            "desc": "התקן באמצעות curl: curl -fsSL https://omp.sh/install | sh (או באמצעות bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "מפתח API"
+          },
+          "3": {
+            "title": "הגדר את OmniRoute",
+            "desc": "הפעלה: omniroute setup-omp — כותב את ספק ה-omniroute לתוך ~/.omp/agent/models.yml ומודל תפקידים לתוך ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "בחר דגם"
+          },
+          "5": {
+            "title": "אמת את ההגדרה",
+            "desc": "רשום את הדגמים ש- Oh My Pi גילה מ- OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "לָרוּץ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi קורא ספקים מותאמים אישית תואמי OpenAI מ- ~/.omp/agent/models.yml. OmniRoute מוסיף את עצמו כספק עם דגמי — לגילוי אוטומטי מופיעים אוטומטית בתפריט /model של omp.",
+          "1": "נתיבי תצורה: ~/.omp/agent/models.yml (ספקים) ו- ~/.omp/agent/config.yml (תפקידי מודל).",
+          "2": "בורר /דגם של omp משקף את /v1/מודלים של OmniRoute אחד לאחד (שילובים וקטלוגים image/free-tier כלולים). צמצם אותו עם `omp models find PATTERN` או הצמד תפקידים עם `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} נקודות הוסרו",
       "cleanupFailed": "הניקוי נכשל",
       "hostLabel": "מארח",
-      "collectionLabel": "אוסף"
+      "collectionLabel": "אוסף",
+      "searchTestRequired": "הפעל בדיקת חיפוש מוצלחת לפני ההפעלה. זה מאמת את מודל ההטמעה ואת ממד האיסוף.",
+      "collectionCompatible": "האוסף תואם לוקטורים של <strong>{vectorSize}</strong>-dimension. המודל המוגדר חייב לייצר את אותו ממד.",
+      "collectionVectorName": "שם וקטור: {vectorName}.",
+      "collectionMissing": "האוסף עדיין לא קיים. זה ייווצר בכתיבה הראשונה באמצעות המודל המאומת."
     },
     "rerank": {
       "enableLabel": "הפעל Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {מודל אחד אינו מופיע עוד אצל הספק} other {# מודלים אינם מופיעים עוד אצל הספק}}",
     "noNewModelsToImport": "אין דגמים חדשים לייבוא — כל הדגמים כבר קיימים ברישום או ברשימת הדגמים המותאמים",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "לא בקטלוג חי",
+    "liveCatalogMissingHint": "רשימת הדגמים החיים של הספק כבר לא כוללת את הדגם הזה, ולכן הבקשות אליו נדחות.",
     "discoveryDegradedStatus": "גילוי מודלים נכשל {time}",
     "skippingExistingModels": "מדלג על {count} דגמים קיימים",
     "autoSync": "סנכרון אוטומטי",
@@ -7620,6 +7691,9 @@
       "ant-ling": "הרשם וצור מפתח API בקונסולת ה-API של Ant Ling (https://chat.ant-ling.com/open), ואז הדבק אותו כאן. OmniRoute מנתב את תנועת הצ'אט ל-https://api.ant-ling.com/v1/chat/completions; הספק תואם ל-OpenAI וגם מציע ממשק תואם ל-Anthropic.",
       "api-airforce": "קבל את מפתח ה-API שלך מ-https://panel.api.airforce — נקודת קצה תואמת OpenAI ב-https://api.airforce/v1",
       "arcee-ai": "קבל מפתח API ב-arcee.ai",
+      "ashna": "צור מפתח API ב- https://app.ashna.ai (Account → API), ולאחר מכן הדבק אותו כאן. OmniRoute מנתב תעבורת צ'אט ל- https://api.ashna.ai/v1/api/chat/completions; המארח גם מדבר הודעות אנטרופיות ו- OpenAI Responses, והקטלוג החי /מודלים (~ 88 ids) מתגלה ממעלה הזרם.",
+      "gapgpt": "קנה מפתח API ב- https://gapgpt.app (חלון ראווה פרסי; מפתחות תוך דקות), ולאחר מכן הדבק אותו כאן. OmniRoute מנתב תעבורת צ'אט ל- https://api.gapgpt.app/v1/chat/completions; הקטלוג החי של ~ 129-id מתגלה ממעלה הזרם. ממסר — המתארח באיראן שמיש מאיראן שבו חסומה גישה ישירה OpenAI/Anthropic.",
+      "hooshyar": "שער תואם OpenAI המתארח באיראן. מפתחות מונפקים על ידי מפעיל השירות (אין הרשמה ציבורית לשירות עצמי מתועדת בזמן כתיבת שורות אלו) ותוקפם של אסימונים שהונפקו פג, אז יש לחדש כאשר השיחות חוזרות 402. OmniRoute מנתב תעבורת צ'אט ל- https://wqai.morvism.ir/v1/chat/completions; הקטלוג החי 10-ID מתגלה ממעלה הזרם.",
       "azure-ai": "Foundry משתמש בממשק OpenAI v1 עם שמות פריסה כמודלים. OmniRoute מנרמל כתובות URL של משאבי שורש לנקודות הקצה v1 chat ו-/models.",
       "azure-openai": "השתמש במפתח ה-API שלך עבור Azure OpenAI. כתובת ה-URL הבסיסית צריכה להיות נקודת הקצה של המשאב שלך, לדוגמה https://my-resource.openai.azure.com.",
       "bai": "מפתח API מסוג Bearer עבור שער ה-LLM התואם ל-OpenAI של b.ai (נבדל מ-TheB.AI). צור מפתח ב-https://docs.b.ai, ולאחר מכן השתמש ב-https://api.b.ai/v1 ככתובת ה-URL הבסיסית התואמת ל-OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "השדה {name} חייב להכיל JSON תקין.",
     "customJsonTemplateInvalidJson": "תבנית הבקשה חייבת להיות JSON תקין.",
     "customJsonConfigInvalid": "תצורת JSON מותאמת לא תקינה: {detail}",
-    "customJsonFieldsModeUnavailable": "תבנית זו אינה שולחת את שדות ברירת המחדל model ו-messages; המשיכו לערוך אותה כ-JSON מלא."
+    "customJsonFieldsModeUnavailable": "תבנית זו אינה שולחת את שדות ברירת המחדל model ו-messages; המשיכו לערוך אותה כ-JSON מלא.",
+    "rosebudPanel": {
+      "title": "מנוי Rosebud",
+      "description": "אשר כל חשבון פעם אחת. יצירת תמונות, סאונד או וידאו מוציאה את הזיכויים הקיימים של החשבון ל-Rosebud.",
+      "connect": "חבר את חשבון Rosebud",
+      "approve": "אשר על Rosebud",
+      "checkAccount": "בדוק הרשאות וזיכויים",
+      "reauthorize": "הרשאה מחדש",
+      "refreshModels": "רענון דגמים",
+      "defaultAccountName": "חשבון Rosebud",
+      "balanceUnavailable": "לא זמין",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "התגלו דגמי {count}. המחירים הם בזיכויים של Rosebud.",
+      "requestFailed": "לא ניתן להשלים בקשה זו. הרשאת Rosebud פועלת על שרת OmniRoute ודורשת גישה מקומית או LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "האסימון משמש רק במהלך הפריסה — ואינו נשמר לעולם.",
     "denoRelayTokenRequired": "נדרש אסימון Deno Deploy",
     "denoRelayOrgDomainRequired": "נדרש דומיין של הארגון",
+    "denoRelaySuccess": "ממסר Deno נפרס",
     "denoRelayDeployFailed": "Deno Deploy נכשל",
     "denoRelayTokenHint": "אסימון ארגון (קידומת ddo_) מתוך console.deno.com → Organization → Settings → Organization Tokens. משמש פעם אחת לפריסה ואינו נשמר לעולם.",
     "denoRelayOrgDomainHint": "דומיין ברירת המחדל של ארגון ה-Deno Deploy שלך (למשל acme.deno.net). הממסר יהיה נגיש בכתובת https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API ללקוח",
         "PUBLIC": "ציבורי"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "מסלולים עם לולאה בלבד. הולידו תהליכי ילד; חשיפתם לתנועה לא מקומית היא מחלקה ידועה CVE (GHSA-fhh6-4qxv-rpqj). חלק מהערכים ניתנים לעקיפה באמצעות טווח הניהול (הסגר עם מתג הרג).",
+        "ALWAYS_PROTECTED": "אישור נדרש ללא תנאי, גם כאשר requireLogin= שקר. מכסה פעולות הרסניות / בלתי הפיכות (כיבוי, הגדרות מסד נתונים).",
+        "MANAGEMENT": "שכבת ברירת מחדל עבור /api/* נקודות קצה לניהול. נדרש אישור אלא אם כן requireLogin= false. נגיעת מפתחות המשפיעים על האבטחה PATCHes דורשת אימות מחדש currentPassword.",
+        "CLIENT_API": "מסקנות מול לקוח APIs. קבל מפתחות API נושאת; לא סגור על ידי הפעלות של לוח המחוונים.",
+        "PUBLIC": "מסלולים לא מאומתים: בדיקות בריאות, נכסים ציבוריים, רצועת אתחול."
+      },
       "bypass": {
         "section": "מעקף manage-scope",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL ברירת מחדל",
     "semanticCacheModelDimensions": "{name} ({count, number} ממדים)",
     "semanticCacheDimensions": "ממדים: {count, number}",
+    "semanticCacheEmbeddingDimension": "מימד הטמעה",
+    "semanticCacheEmbeddingDimensionHint": "גודל וקטור שהוחזר על ידי דגם ההטמעה שלך. זה חייב להתאים בדיוק; בדיקת החיבור מדווחת על הגודל האמיתי.",
+    "semanticCacheDimensionEnvHint": "עוקף על ידי OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: זמן הריצה משתמש במידות {count, number}. שנה את משתנה הסביבה כדי לערוך אותו.",
+    "semanticCacheDimensionDetected": "שימוש במידות {count, number} שזוהו בבדיקת החיבור.",
+    "semanticCacheDimensionMismatch": "נקודת הקצה החזירה ממדי {detected, number} אבל {configured, number} מוגדר. הערך המוגדר נשמר; הגדר אותו ל- {detected, number} כדי להימנע מהתאמות וקטוריות ריקות.",
     "semanticCacheMaxTokens": "מספר טוקנים מרבי: {count, number}",
     "semanticCacheInputTypes": "קלט: {types}",
     "semanticCacheHideAdvanced": "הסתרת הגדרות מתקדמות לדריסת נקודת קצה",
@@ -10855,6 +10956,8 @@
     "installing": "מתקין…",
     "autoStart": "הפעלה אוטומטית",
     "autoStartDescription": "הפעל את {name} באופן אוטומטית כאשר OmniRoute מופעל",
+    "autoRestartAdopted": "תהליך שאומץ להפעלה מחדש אוטומטית",
+    "autoRestartAdoptedDescription": "אם השירות הזה נמצא כבר פועל (אומץ במקום התחיל מחדש), הרוג והפעל אותו מחדש באופן אוטומטי כדי שניתן יהיה ללכוד יומנים. כבוי כברירת מחדל.",
     "apiKey": "מפתח API",
     "apiKeyDescription": "המפתח המשמש את OmniRoute לאימות מול {name}",
     "keyRotated": "המפתח הוחלף — {name} הופעל מחדש כדי להחיל את המפתח החדש",
@@ -13296,6 +13399,10 @@
     "thinking": "חשיבה",
     "effort": "מאמץ",
     "effortDefault": "ברירת מחדל",
+    "persistentMode": "מצב מתמשך (24 שעות)",
+    "persistentModeHint": "חשיבה אוטונומית מורחבת עד 24 שעות; משבית מאמץ קבוע ומגביר את השימוש.",
+    "persistentModeStatus": "מתמיד: {status}",
+    "persistentModeCancel": "בטל משימה",
     "seedPlaceholder": "אקראי (יש להשאיר ריק)",
     "presetsLabel": "הגדרות קבועות מראש",
     "loadPreset": "טעינת הגדרה קבועה מראש",
@@ -15894,6 +16001,10 @@
         "label": "חכירת חשבון Antigravity",
         "description": "שומר את חשבון ה-Antigravity שנבחר למשך מחזור חיי ההזרמה של הבקשה שבחרה בו, כך שניסיון חוזר מקבילי או העברת אישורים לא יוכלו לבחור שוב חשבון שכבר מחויב להזרמה פעילה (in-flight stream). השמירה מוגבלת ל-(connection, callable upstream model), כך שחשבון יחיד עדיין יכול לשרת שני מודלים שונים בו-זמנית. כאשר כל חשבון מתאים כבר חכור עבור אותו מודל, הבקשה מחזירה שגיאת 503 POOL_BUSY מובנית עם Retry-After תָּחום במקום להעמיס על חשבון עמוס. מושבת כברירת מחדל: בחירת החשבונות נשארת בדיוק כפי שהייתה קודם, ולא מתבצעת שמירה."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ייעוץ מכסות משפחתיות נגד כבידה",
+        "description": "הגבל החרגה אוטומטית של חשבון Antigravity למכסה של הדגם המבוקש. הפגישה המשפחתית והסיכומים השבועיים הופכים לייעוץ, ו-429 תגובות במעלה הזרם עדיין מעוררות צינון. כבוי כברירת מחדל. כשהוא מושבת, חלון משפחתי מוצה יכול לא לכלול את החשבון."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "גיזום אוטומטי של שלבי קומבו לא עדכניים",
         "description": "לאחר סנכרון מודלים מוצלח מול קטלוג חי ומוסמך, מסיר שלבי קומבו המוצמדים למודלים שכבר אינם מופיעים בקטלוג, עם רשומת ביקורת אחת עבור כל שלב שהוסר. לעולם אינו גוזם במקרה של סנכרון שנכשל, סנכרון במצב מנוון (degraded) או סנכרון של מודלים חינמיים בלבד, ולעולם אינו מרוקן קומבו. מושבת כברירת מחדל: שלבים לא עדכניים מסומנים בלבד."
@@ -15966,6 +16077,10 @@
         "label": "שילוב אוטומטי: שער תעבורה ללא מפתח",
         "description": "שומר על ספקים ללא מפתח (ללא אימות) שדורשים תעבורה הדורשת דפדפן מקומי (browserBacked) או CLI מותקן מקומית (isLocalCli) מחוץ לפואול המועמדים של auto/*, כך שאיבר תקוע לא יכול לשבש בקשת אוטומטית עד לטוהוֹמַט־הסיום לספק הספציפי (#17036). כבה כברירת מחדל: כל ספק ללא אימות עם הקריאה לכלים מדומה נשאר בפואול בדיוק כמו קודם. קריאות ישירות של '<alias>'/'<model>' עובדות בכל מקרה."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "שמור על נעילות איפוס במעלה הזרם לאחר הצלחה",
+        "description": "בתגובת צ'אט מוצלחת, שמור על נעילות מודל שההתקררות שלהן הייתה איפוס מאומת במעלה הזרם (Retry-After, X-RateLimit-Reset או RetryInfo) עד הרגע המוצהר, ואפשר לבדיקות פנימיות של בדיקה חיה לנקות ללא נעילה או לסמן את המכסה כתקינה. כבוי כברירת מחדל: כל הצלחה מנקה את נעילת הדגם ומסמנת את המכסה בריאה, כמו קודם."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "תגובות: תפניות נכשלות שמסתיימות עם סיבת הפסקת סיום",
         "description": "סיים זרם תגובות עם response.failed (502 upstream_aborted) כאשר הפנייה במעלה הזרם מסתיימת עם סיבת סיום ביטול כגון Gemini FINISH_REASON_UNSPECIFIED או OTHER, במקום response.completed עם טקסט חלקי (#22154). לקוח יכול לנסות שוב את הפניות הללו. כבוי כברירת מחדל: פניות כאלה עדיין מסתיימות כמו שהושלמו, כמו קודם."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "שחזור סיכום נימוקים מסוף",
         "description": "זרם סיכומי חשיבה המופיעים לראשונה בתצלום המסוף response.completed של זרם תגובות OpenAI, ובלקוחות בפורמט קלוד מחזיקים נימוקים שמגיעים בזמן קריאות הכלים פתוחות עד שבלוקים הכלים האלה נסגרים. כבוי כברירת מחדל: ההיגיון הנראה רק ב-response.completed אינו זורם, ולקוחות קלוד מקבלים דלתות חשיבה כשהם מגיעים."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "כותרות חשבון אנתרופיות בהודעות שאינן זורמות",
+        "description": "העבר גם את הכותרות anthropic-ratelimit-* ו-anthropic-organization-id בתגובות /v1/messages שאינן זורמות, תחת אותה מדיניות לכל מפתח כמו סטרימינג (העבר, אוטומטי או רצועה). כבוי כברירת מחדל: תגובות שאינן זורמות אינן נושאות כותרות של חשבון Anthropic במעלה הזרם, כמו קודם."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh ו- Kimi Threshold Heritation",
+        "description": "רענן מכסה ברקע עבור חיבורי מפתח API שהספק שלהם מדווח על מכסה, כגון kimi-coding-apikey, במקום להוריד אותם ממטמון המכסה, ואפשר ל-kimi-coding-apikey לרשת את ספי מכסת הקימי-קימי לחלון (הסף שלו מנצח). כבוי כברירת מחדל: רק חיבורי OAuth מתרעננים ו-kimi-coding-apikey משתמש רק בספים משלו."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ניסוי חזרה של התחביר המקומי",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image קטלוג רענון רקע",
         "description": "רשום דגמי תמונה AI Horde מתמונת המצב המוצלחת האחרונה בזמן שהקטלוג מתרענן ברקע. דגמי התמונות AI Horde נעדרים מהרשימה עד שהרענון הראשון יצליח. כבוי כברירת מחדל."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "נתב בקשות יוצאות של Antigravity CLI דרך הצד האופציונלי של Go HTTP/1.1. רכב הצד חייב להיות זמין בעת ההפעלה. אחזור סטנדרטי משמש כאשר הקרון הצדדי אינו זמין או ניסיון חוזר בטוח. כבוי כברירת מחדל."
       }
-    }
+    },
+    "envOnlyHint": "קרא מסביבת הפריסה. לוח המחוונים לא יכול לשנות את זה."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "כותרות אחרי",
     "firstChunkAfter": "החלק הראשון אחרי",
     "servedBy": "מוגש על ידי",
-    "correlationId": "מזהה קורלציה"
+    "correlationId": "מזהה קורלציה",
+    "attemptNumber": "לְנַסוֹת",
+    "attemptIssue": "{issue, select, served {מוגש} abandoned {נָטוּשׁ} other {—}}"
   },
   "requestTimeline": {
     "title": "ציר זמן הבקשה",

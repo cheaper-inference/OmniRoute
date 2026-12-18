@@ -15,9 +15,9 @@
       {
         "path": "node_modules/@parcel/watcher",
         "name": "@parcel/watcher",
-        "version": "2.5.6",
-        "integrity": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==",
-        "resolved": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.5.6.tgz",
+        "version": "2.6.0",
+        "integrity": "sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==",
+        "resolved": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.6.0.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "Use the optional platform binary for the Next Intl development watcher."
@@ -35,9 +35,9 @@
       {
         "path": "node_modules/better-sqlite3",
         "name": "better-sqlite3",
-        "version": "13.0.3",
-        "integrity": "sha512-RbOBxmLBG8uvFUc15X9+9SFemKcQ0WBuISBVkpuiaUB2qblC8UWlHEjdWVoZ8AdhSwmoEgsiXKfopX0CQxaACQ==",
-        "resolved": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.0.3.tgz",
+        "version": "13.2.0",
+        "integrity": "sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==",
+        "resolved": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.2.0.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "The reviewed tarball ships Node-API prebuilds and sets gypfile to false. A Docker source build is a separate operation."
@@ -45,9 +45,9 @@
       {
         "path": "node_modules/bun",
         "name": "bun",
-        "version": "1.4.2",
-        "integrity": "sha512-TrSXo6HJfIEaczpb3kjX82I2pL47vK1QUNmHRCUdz9IzaOwa9lzOXSWwu2l18YHE3sNfGRapVLd4nNm+22vVVA==",
-        "resolved": "https://registry.npmjs.org/bun/-/bun-1.4.2.tgz",
+        "version": "1.4.5",
+        "integrity": "sha512-SWOAncfhwiqIyaZ3uyuUD/6o8aWbG8QtU6SChlz4u6U/C89gTZafLDCmbUvyNjx+ccxLLHV+lSsWqE1OBN8bBw==",
+        "resolved": "https://registry.npmjs.org/bun/-/bun-1.4.5.tgz",
         "decision": "allow",
         "profiles": ["root-dev", "ci-bun-gates"],
         "platforms": ["darwin", "linux", "android", "freebsd", "win32"],
