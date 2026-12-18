@@ -84,6 +84,19 @@ export function isCommandCodeProvider(provider: string): boolean {
   return provider === "command-code" || provider === "cmd" || provider === "command_code";
 }
 
+/**
+ * Command Code models whose chat endpoint accepts `reasoning_effort: "off"` and
+ * then returns reasoning_tokens 0 (probed live 2026-12-15, #22965). Models that
+ * cannot turn thinking off answer `"off"` with a 400 that names no accepted set
+ * (`Model "Qwen/Qwen3.7-Flash" does not support reasoning_effort "off"`), so
+ * nothing outside this list is sent `off`.
+ */
+const COMMAND_CODE_THINKING_OFF_MODELS = new Set(["xiaomi/mimo-v2.6-flash", "tencent/hy4-flash"]);
+
+function commandCodeCanTurnThinkingOff(model: string): boolean {
+  return COMMAND_CODE_THINKING_OFF_MODELS.has(model.trim().toLowerCase());
+}
+
 export function isOllamaCloudProvider(provider: string): boolean {
   return provider === "ollama-cloud" || provider === "ollamacloud" || provider === "ollama_cloud";
 }
@@ -203,7 +216,9 @@ export function supportsMaxEffortForProvider(provider: string, model: string): b
   const resolvedModelId = getProviderModel(provider, model)?.id || model;
 
   const isClaude =
-    (provider === PROVIDER_CLAUDE || isClaudeCodeCompatible(provider)) &&
+    (provider === PROVIDER_CLAUDE ||
+      provider === "anthropic" ||
+      isClaudeCodeCompatible(provider)) &&
     supportsClaudeMaxEffort(resolvedModelId);
   const isOpencodeGo = isOpencodeGoProvider(provider);
   const isOllamaCloud = isOllamaCloudProvider(provider);
@@ -792,8 +807,24 @@ export function sanitizeReasoningEffortForProvider(
   // /provider/v1/responses (#14692), which DOES honor `reasoning.effort: "none"`
   // (verified live 2026-09-24: reasoning_tokens 0) — keep `none` there, or a
   // no-thinking request silently turns reasoning back on.
+  // The chat endpoint's own no-thinking value is `off`, accepted only by models
+  // that can turn thinking off (#22965). For those, `none` maps to `off`; `low`
+  // would leave thinking on. `minimal` still asks for some reasoning, so it
+  // stays on `low`.
   const commandCodeResponsesNone =
     effortStr === "none" && b.input !== undefined && b.messages === undefined;
+  if (
+    isCommandCodeProvider(provider) &&
+    effortStr === "none" &&
+    !commandCodeResponsesNone &&
+    commandCodeCanTurnThinkingOff(modelStr)
+  ) {
+    log?.info?.(
+      "REASONING_SANITIZE",
+      `${provider}/${modelStr}: mapped reasoning_effort none → off (model can turn thinking off)`
+    );
+    return writeEffortValue(working, "off", c);
+  }
   if (
     isCommandCodeProvider(provider) &&
     (effortStr === "minimal" || effortStr === "none") &&

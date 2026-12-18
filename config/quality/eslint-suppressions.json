@@ -54,11 +54,6 @@
       "count": 1
     }
   },
-  "open-sse/executors/claude-web.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/cliproxyapi.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -72,11 +67,6 @@
   "open-sse/executors/deepseek-web.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 12
-    }
-  },
-  "open-sse/executors/default.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "open-sse/executors/devin-cli.ts": {
@@ -813,11 +803,6 @@
       "count": 1
     }
   },
-  "src/app/api/cli-tools/kilo-settings/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/combos/duplicate/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -861,11 +846,6 @@
   "src/app/api/memory/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    }
-  },
-  "src/app/api/middleware/hooks/[name]/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/app/api/oauth/[provider]/[action]/route.ts": {
@@ -950,11 +930,6 @@
   },
   "src/app/api/v1/images/edits/route.ts": {
     "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/images/generations/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -1338,24 +1313,9 @@
       "count": 1
     }
   },
-  "src/lib/skills/a2a.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/lib/skills/builtin/browser.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/skills/githubCollector.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "src/lib/skills/hybrid.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 7
     }
   },
   "src/lib/skills/memoryBuiltins.ts": {
@@ -1599,11 +1559,6 @@
   "src/sse/handlers/chat.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 8
-    }
-  },
-  "src/sse/handlers/chatHelpers.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "tests/benchmarks/pipeline-accuracy.test.ts": {
@@ -1935,11 +1890,6 @@
     }
   },
   "tests/integration/traffic-inspector-error-sanitization.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/integration/upstream-cli-smoke.int.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -2550,7 +2500,7 @@
   },
   "tests/unit/cli-openapi-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -3350,11 +3300,6 @@
       "count": 1
     }
   },
-  "tests/unit/field-400-downgrade.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/unit/file-expiration-policy.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -3985,9 +3930,6 @@
   "tests/unit/proxy-registry.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 54
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/unit/proxy-resolution-status-filter.test.ts": {

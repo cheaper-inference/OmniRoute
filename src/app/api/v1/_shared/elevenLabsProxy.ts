@@ -162,7 +162,7 @@ async function accountElevenLabsCall(
 export async function proxyElevenLabsRequest(
   request: Request,
   pathname: string,
-  init: Omit<RequestInit, "headers"> = {},
+  init: Omit<RequestInit, "headers"> & { duplex?: "half" } = {},
   options: ElevenLabsProxyOptions = {}
 ): Promise<Response> {
   const startTime = Date.now();

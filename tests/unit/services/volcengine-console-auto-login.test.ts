@@ -1,11 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, unlinkSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
+import os from "node:os";
+import { join } from "node:path";
 
 import {
   VolcengineConsoleAutoLoginService,
   maskPhone,
   normalizePhone,
 } from "../../../open-sse/services/volcengineConsoleAutoLogin.ts";
+
+const IDENTITY_PAGE_URL = "https://console.volcengine.com/auth/login/select_identity/";
+const dumpPathFor = (sessionId: string) =>
+  join(os.tmpdir(), `omniroute-volc-select-identity-${sessionId.slice(0, 8)}.html`);
 
 // ─── Fake playwright ────────────────────────────────────────────────────────
 
@@ -91,6 +100,9 @@ function makeFakePlaywright() {
     }
     async screenshot() {
       return Buffer.from("fake-page-png");
+    }
+    async content() {
+      return "<html>identity</html>";
     }
   }
 
@@ -800,4 +812,105 @@ test("withBinding returns the view unchanged before success", async () => {
   });
   assert.equal(bindCalls, 0);
   assert.equal(view?.phase, "waiting_code");
+});
+
+// ─── No identity page dump on disk ─────────────────────────────────────────
+
+test("a timeout on the identity page writes no file and names the selection stage", async (t) => {
+  const fake = makeFakePlaywright();
+  happyPathVisible(fake);
+  const service = fastService(fake);
+  const started = (await service.startLogin("13800000000")) as {
+    session: { sessionId: string };
+  };
+  const dumpPath = dumpPathFor(started.session.sessionId);
+  fake.__state.url = IDENTITY_PAGE_URL;
+
+  // Spy on the builtin and resync the ESM named exports so any import of
+  // fs/promises inside the service sees the spy.
+  const writeFile = t.mock.method(fsPromises, "writeFile");
+  syncBuiltinESMExports();
+
+  try {
+    const session = await service.submitCode(started.session.sessionId, "123456", undefined, {
+      timeout: 60,
+    });
+    assert.equal(session?.phase, "timeout");
+    assert.ok(
+      session?.error?.includes("stage=identity-selection"),
+      "the diagnostic must name the identity-selection stage"
+    );
+    assert.ok(
+      !session?.error?.includes("identityPageHtml"),
+      "the diagnostic must not point at a page dump"
+    );
+    assert.equal(writeFile.mock.calls.length, 0, "the timeout path must not write any file");
+    assert.equal(existsSync(dumpPath), false, "no identity dump may exist after the timeout");
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+    try {
+      unlinkSync(dumpPath);
+    } catch {
+      /* best-effort cleanup */
+    }
+  }
+});
+
+test("a successful login never creates an identity dump", async () => {
+  const fake = makeFakePlaywright();
+  happyPathVisible(fake);
+  const service = fastService(fake);
+  const started = (await service.startLogin("13800000000")) as {
+    session: { sessionId: string };
+  };
+  const dumpPath = dumpPathFor(started.session.sessionId);
+  fake.__state.cookiesFn = () => FULL_COOKIES;
+
+  try {
+    const session = await service.submitCode(started.session.sessionId, "123456", undefined, {
+      timeout: 200,
+    });
+    assert.equal(session?.phase, "success");
+    assert.equal(existsSync(dumpPath), false, "no dump file exists for a successful login");
+  } finally {
+    try {
+      unlinkSync(dumpPath);
+    } catch {
+      /* best-effort cleanup */
+    }
+  }
+});
+
+test("repeated identity timeouts leave no dump files behind", async () => {
+  const dumpPaths: string[] = [];
+  try {
+    for (let i = 0; i < 3; i++) {
+      const fake = makeFakePlaywright();
+      happyPathVisible(fake);
+      const service = fastService(fake);
+      const started = (await service.startLogin("13800000000")) as {
+        session: { sessionId: string };
+      };
+      const dumpPath = dumpPathFor(started.session.sessionId);
+      dumpPaths.push(dumpPath);
+      fake.__state.url = IDENTITY_PAGE_URL;
+
+      const session = await service.submitCode(started.session.sessionId, "123456", undefined, {
+        timeout: 30,
+      });
+      assert.equal(session?.phase, "timeout");
+    }
+    for (const dumpPath of dumpPaths) {
+      assert.equal(existsSync(dumpPath), false, `no residue at ${dumpPath}`);
+    }
+  } finally {
+    for (const dumpPath of dumpPaths) {
+      try {
+        unlinkSync(dumpPath);
+      } catch {
+        /* best-effort cleanup */
+      }
+    }
+  }
 });
