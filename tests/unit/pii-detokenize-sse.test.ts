@@ -407,3 +407,77 @@ test("Ollama NDJSON (converted after handleChat) carries the restored text", asy
   const text = lines.map((l) => str(at(l, "message", "content"))).join("");
   assert.equal(text, "ok jane@example.com");
 });
+
+/** Joins the streamed Chat Completions `delta.content` of choice 0 across every data frame. */
+const chatContent = (out: string) =>
+  dataFrames(out)
+    .map((f) => str(at(f, "choices", 0, "delta", "content")))
+    .join("");
+
+// #23281: a Chat Completions finish_reason ends one choice, not the stream. A surrogate whose
+// prefix arrives on (or before) the finish frame must still join the suffix sent before [DONE].
+test("restores a split surrogate when finish_reason arrives early", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  const out = await run(
+    vault,
+    sse([
+      {
+        data: {
+          choices: [{ index: 0, delta: { content: token.slice(0, 12) }, finish_reason: "stop" }],
+        },
+      },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(12) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(chatContent(out), original);
+});
+
+test("restores a split surrogate when an empty finish frame sits between the pieces", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  const out = await run(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: token.slice(0, 9) } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(9) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(chatContent(out), original);
+  assert.equal(dataFrames(out).filter((f) => at(f, "choices", 0, "finish_reason")).length, 1);
+});
+
+test("an early finish_reason restores the surrogate at every split point", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  for (let cut = 1; cut < token.length; cut++) {
+    const out = await run(
+      vault,
+      sse([
+        {
+          data: {
+            choices: [{ index: 0, delta: { content: token.slice(0, cut) }, finish_reason: "stop" }],
+          },
+        },
+        { data: { choices: [{ index: 0, delta: { content: token.slice(cut) } }] } },
+        { data: "[DONE]" },
+      ])
+    );
+    assert.equal(chatContent(out), original, `split at ${cut}`);
+  }
+});
+
+test("a prefix that never completes after an early finish_reason is still released at the end", async () => {
+  const { vault } = vaultWith("jane@example.com");
+  const frames = [
+    { data: { choices: [{ index: 0, delta: { content: "tail <<PI" }, finish_reason: "stop" }] } },
+  ];
+  const withDone = await run(vault, sse(frames) + "data: [DONE]\n\n");
+  assert.equal(chatContent(withDone), "tail <<PI");
+  assert.ok(withDone.trimEnd().endsWith("data: [DONE]"));
+  const withoutDone = await run(vault, sse(frames));
+  assert.equal(chatContent(withoutDone), "tail <<PI");
+});
