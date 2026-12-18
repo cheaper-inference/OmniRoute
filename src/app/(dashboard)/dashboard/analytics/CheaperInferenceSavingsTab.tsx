@@ -346,7 +346,7 @@ function ApprovalPanel({ report, eligible, busy, approve }: ApprovalPanelProps) 
         <p className="text-sm text-text-muted">
           {label(
             "savingsConsent",
-            "OmniRoute sends one short test per listed model. Tests may incur charges. No past prompts are replayed. For routes that pass, future direct, unpinned text-only Chat Completions from all users go to Cheaper Inference. Other routes stay unchanged."
+            "OmniRoute sends one short test per listed model. Tests may incur charges. No past prompts are replayed. For models that pass, all users’ direct, unpinned Chat Completions go to Cheaper Inference when the request contains only text. Requests with media stay on their original routes."
           )}
         </p>
         {report.connected ? (
