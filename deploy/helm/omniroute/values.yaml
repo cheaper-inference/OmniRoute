@@ -10,7 +10,11 @@ image:
   # Pin a real SemVer (or a digest) for anything you care about. `latest` only
   # moves when a stable release promotes it, so it silently lags merged fixes.
   tag: "latest"
-  pullPolicy: IfNotPresent
+  # Always while `tag` is mutable: IfNotPresent lets a node keep serving a
+  # cached `latest` after the tag moves. Set this back to IfNotPresent once you
+  # pin an immutable tag or digest above — at that point it cannot go stale and
+  # Always only costs a registry round-trip per pod start.
+  pullPolicy: Always
 
 imagePullSecrets: []
 nameOverride: ""

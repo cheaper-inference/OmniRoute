@@ -94,7 +94,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     "src/app/api/v1/images/edits/route.ts": 7,
-    "src/app/api/v1/images/generations/route.ts": 3,
+    // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
+    // the model and to any pinned retry account. Same quota-preflight lookup (class B).
+    "src/app/api/v1/images/generations/route.ts": 4,
     "src/app/api/v1/images/upscale/route.ts": 1,
     "src/app/api/v1/messages/count_tokens/route.ts": 1,
     "src/app/api/v1/moderations/route.ts": 1,
@@ -197,9 +199,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // volcengine-plan binding/auto-sync services query connections the same
     // way as their classified siblings.
     // v3.8.51 #12746 (6b587d004) split executeTarget out of combo.ts; the
-    // persisted-cooldown gate's connection read moved here byte-identically
-    // (readConnectionForCooldownGate), so this is the same site, renamed.
-    "open-sse/services/combo/executeTargetGates.ts": 1,
+    // persisted-cooldown gate's connection read (readConnectionForCooldownGate)
+    // moved into open-sse/services/providerConnectionPool.ts (#21499), so this is
+    // the same site, renamed.
+    "open-sse/services/providerConnectionPool.ts": 1,
     // #15927: providerWildcard.ts no longer queries connections itself — the Alibaba
     // free-tier drained-model filter now reads through getCachedProviderPoolConnections()
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
@@ -249,10 +252,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
-    // #15130: the connection test re-reads the row uncached right before its write so an
-    // operator disable that landed mid-probe is honored — a state re-read of the connection
-    // under test, never a connection selection (class C).
-    "src/app/api/providers/[id]/test/route.ts": 1,
+    // #15130 / #21499: the connection test re-reads the row uncached before/during/after
+    // the probe so an operator disable, ban, or active exclusive lease is honored — state
+    // re-reads of the connection under test, never a connection selection (class C).
+    // #23119: one more re-read decides whether a deferred Kimi probe may switch on a
+    // never-tested connection, the same row under test.
+    "src/app/api/providers/[id]/test/route.ts": 4,
     "src/app/api/providers/bulk/route.ts": 1,
     "src/app/api/providers/client/route.ts": 1,
     "src/app/api/providers/free-onboarding/route.ts": 2,
@@ -359,6 +364,14 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
+    // #23090: Persistent background lifecycle GET/cancel re-reads the exact bound
+    // connection_id recorded for an owned response_id; it never selects across accounts
+    // or runs inference fallback dispatch (class C).
+    "src/lib/responses/persistentLifecycle.ts": 1,
+    // #18577: reads a Rosebud connection's profile, activation and cached catalog. It selects nothing
+    // for dispatch: paid image requests run only on the connection the route's fenced lookup returned,
+    // so this is a state read (class C).
+    "src/lib/rosebud/provider.ts": 6,
     // #18630: the opt-in reset-credit auto-spend sweep lists the active Codex OAuth
     // connections only to hand each id to spendExpiringResetCredits() in
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
@@ -433,7 +446,16 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // owner's connection id — so this is a state read (class C). Two reads: the claim, and
     // `museSessionIsOwned` deciding whether provider failover may change provider.
     "src/sse/handlers/chat/museOwnership.ts": 2,
+    // #23016: the opt-in revokedCredentialFailover guard lists the provider's connections only
+    // to find the revoked account's workspace siblings and add them to the selection exclusions.
+    // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
+    "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
+    // #22515: right before an explicit-pin probe turns a recovered connection back on,
+    // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off
+    // made while the probe was in flight wins. The caller already names the connection:
+    // state read guarding a state write; no selection or dispatch (class C).
+    "src/sse/services/explicitInactiveProbe.ts": 1,
     "src/sse/services/auth.ts": 4,
     // #20525: Codex OAuth refresh reads the *already-selected* connection's row
     // before persisting a rotated token, solely to reject an owner mismatch.
@@ -473,7 +495,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/handlers/chatCore/streamingResponse.ts",
         "open-sse/services/alibabaFreeTier.ts",
         "open-sse/services/alibabaFreeTierQuotaFetcher.ts",
-        "open-sse/services/combo/executeTargetGates.ts",
+        "open-sse/services/providerConnectionPool.ts",
         "open-sse/services/tokenRefresh.ts",
         "src/app/api/translator/send/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",

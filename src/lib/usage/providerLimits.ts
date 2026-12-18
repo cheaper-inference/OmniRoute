@@ -26,7 +26,6 @@ import { getSettings, resolveProxyForConnection, updateSettings } from "@/lib/db
 import {
   getAllProviderLimitsCache,
   getProviderLimitsCache,
-  setProviderLimitsCache,
   setProviderLimitsCacheBatch,
   assertAppServerQuotaBindingCurrent,
   type ProviderLimitsCacheEntry,
@@ -34,6 +33,14 @@ import {
 import { syncToCloud } from "@/lib/cloudSync";
 import { getProviderLimitsSyncSpacingMs } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
+import {
+  registerCodexQuotaRecoveryRefresh,
+  runCodexQuotaRefresh,
+} from "@/sse/services/codexQuotaRecoveryRecheck";
+import {
+  cacheReadObservedAt,
+  persistMergedProviderLimitsCache,
+} from "./providerLimits/cachePersistence";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
@@ -100,7 +107,11 @@ import {
   type CredentialRefreshOptions,
   type ProviderConnectionLike,
 } from "./providerLimits/credentialRefresh";
+import { getProviderLimitsConcurrency } from "./providerLimits/concurrency";
 export { shouldAttemptRotatingRefresh } from "./providerLimits/credentialRefresh";
+export { getProviderLimitsConcurrency };
+import { usageUnavailableMessage } from "./providerLimits/usageUnavailableMessage";
+export { usageUnavailableMessage };
 import {
   captureObservedAntigravityLocks,
   clearRecoveredAntigravityFamilyLocks,
@@ -220,6 +231,9 @@ export function notifyProviderUsageRecorded(
 // this module (and its executors/translator import graph). This module is loaded by
 // the provider-limits route and the background auto-sync scheduler at server boot.
 onUsageRecorded(notifyProviderUsageRecorded);
+registerCodexQuotaRecoveryRefresh((id) =>
+  fetchAndPersistProviderLimits(id, "manual", { allowRotatingRefresh: true })
+);
 
 function hasRetrieveUserQuotaSource(
   provider: string,
@@ -1064,6 +1078,7 @@ async function fetchLiveProviderLimitsWithOptions(
     bypassQuotaCache?: boolean;
     allowRotatingRefresh?: boolean;
     includeResetCredits?: boolean;
+    readStartedAt?: string;
   } = {}
 ): Promise<{
   connection: ProviderConnectionLike;
@@ -1072,6 +1087,7 @@ async function fetchLiveProviderLimitsWithOptions(
   appServerBinding?: string;
   appServerAccountKey?: string;
 }> {
+  const readStartedAt = options.readStartedAt ?? new Date().toISOString();
   let connection = (await getProviderConnectionById(
     connectionId
   )) as unknown as ProviderConnectionLike | null;
@@ -1080,7 +1096,7 @@ async function fetchLiveProviderLimitsWithOptions(
   }
 
   if (!isSupportedUsageConnection(connection)) {
-    throw withStatus(new Error("Usage not available for this connection"), 400);
+    throw withStatus(new Error(usageUnavailableMessage(connection)), 400);
   }
 
   if (isCodexAppServerQuotaConnection(connection)) {
@@ -1288,7 +1304,8 @@ async function fetchLiveProviderLimitsWithOptions(
       const data = await syncCodexQuotaObservation(
         connection.id,
         result.usage,
-        connection.providerSpecificData
+        connection.providerSpecificData,
+        readStartedAt
       );
       if (data) connection = { ...connection, providerSpecificData: data };
       connection = await syncCodexPlanFromUsage(connection, result.usage, (id, fields) => {
@@ -1296,13 +1313,16 @@ async function fetchLiveProviderLimitsWithOptions(
         return mergeConnectionProviderSpecificData(id, fields);
       });
     }
-    if (isRecord(result.usage.quotas)) {
+    if (!result.usage._stale && !result.usage.message && isRecord(result.usage.quotas)) {
       setQuotaCache(
         connectionId,
         connection.provider,
         result.usage.quotas,
         isRecord(result.usage.modelQuotas) ? result.usage.modelQuotas : {},
-        { complete: isCompleteUsageReading(result.usage) }
+        {
+          complete: isCompleteUsageReading(result.usage),
+          ...(connection.provider === "codex" ? { observedAt: Date.parse(readStartedAt) } : {}),
+        }
       );
     }
     connection = await syncExpiredStatusIfNeeded(connection, result.usage);
@@ -1334,56 +1354,17 @@ async function fetchLiveProviderLimitsWithOptions(
   });
 }
 
-function cacheReadObservedAt(
-  connection: ProviderConnectionLike,
-  usage: JsonRecord,
-  readStartedAt: string
-): string | undefined {
-  const timedProvider = ["codex", "codex-app-server"].includes(connection.provider);
-  return timedProvider && usage._stale !== true ? readStartedAt : undefined;
-}
-
-// An error-only read must not replace the last usable balance or publish a stale Claude count.
-function serveQuotaAfterReadFailure(
-  connection: ProviderConnectionLike,
-  usage: JsonRecord,
-  newCache: ProviderLimitsCacheEntry,
-  previous: ProviderLimitsCacheEntry
+export function fetchAndPersistProviderLimits(
+  connectionId: string,
+  source: SyncSource = "manual",
+  opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
 ) {
-  const connectionId = connection.id;
-  if (previous.resetCreditRedemptionPending)
-    return { connection, usage: { ...previous }, cache: previous };
-  // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
-  // so a cached count — e.g. from before a redeem — must not come back through here.
-  const isClaude = connection.provider === "claude";
-  const bankedResetCredits = isClaude ? newCache.bankedResetCredits : previous.bankedResetCredits;
-  let served = previous;
-  if (isClaude && previous.bankedResetCredits !== bankedResetCredits) {
-    const { bankedResetCredits: _cached, ...rest } = previous;
-    served = setProviderLimitsCache(
-      connectionId,
-      bankedResetCredits === undefined ? rest : { ...rest, bankedResetCredits }
-    );
-  }
-  const staleUsage: JsonRecord = {
-    ...usage,
-    quotas: previous.quotas,
-    modelQuotas: previous.modelQuotas,
-    plan: previous.plan ?? usage.plan ?? null,
-    bankedResetCredits,
-    paidCredits: previous.paidCredits,
-    resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
-    billing: previous.billing,
-    message: null,
-    _stale: true,
-    _staleSince: previous.fetchedAt,
-    _staleReason: newCache.message,
-  };
-  if (bankedResetCredits === undefined) delete staleUsage.bankedResetCredits;
-  return { connection, usage: staleUsage, cache: served };
+  return runCodexQuotaRefresh(connectionId, () =>
+    persistLiveProviderLimits(connectionId, source, opts)
+  );
 }
 
-export async function fetchAndPersistProviderLimits(
+async function persistLiveProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
   opts: { allowRotatingRefresh?: boolean; includeResetCredits?: boolean } = {}
@@ -1400,51 +1381,33 @@ export async function fetchAndPersistProviderLimits(
       forceRefresh: source === "manual",
       allowRotatingRefresh: opts.allowRotatingRefresh,
       includeResetCredits: opts.includeResetCredits,
+      readStartedAt,
     });
   return runWithCodexConnectionFence(codexFence ?? null, () => {
     assertCodexOperationCurrent(connectionId);
-    const newCache = toProviderLimitsCacheEntry(
+    return persistMergedProviderLimitsCache(
+      connectionId,
+      connection,
       usage,
       source,
-      cacheReadObservedAt(connection, usage, readStartedAt)
+      readStartedAt,
+      {
+        appServerBinding,
+        appServerAccountKey,
+      }
     );
-    const previous = getProviderLimitsCache(connectionId);
-    const cache = mergeProviderLimitsCacheEntry(connection.provider, newCache, previous);
-
-    if (cache === previous && newCache.message) {
-      return serveQuotaAfterReadFailure(connection, usage, newCache, previous);
-    }
-
-    const mergedUsage = cache.billing ? { ...usage, billing: cache.billing } : usage;
-    const stored = setProviderLimitsCache(
-      connectionId,
-      cache,
-      appServerBinding,
-      appServerAccountKey
-    );
-    if (
-      typeof stored.resetCreditRedemptionAvailable === "boolean" ||
-      typeof cache.resetCreditRedemptionAvailable === "boolean"
-    ) {
-      return { connection, usage: { ...stored }, cache: stored };
-    }
-    if (connection.provider === "codex") {
-      const current = getProviderLimitsCache(connectionId) ?? cache;
-      const { quotas, fetchedAt, source: cacheSource, oauthUsageFetchedAt } = current;
-      const observedUsage = {
-        ...mergedUsage,
-        quotas,
-        fetchedAt,
-        source: cacheSource,
-        oauthUsageFetchedAt,
-      };
-      return { connection, usage: observedUsage, cache: current };
-    }
-    return { connection, usage: mergedUsage, cache };
   });
 }
 
 async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source: SyncSource) {
+  if (connection.provider === "codex") {
+    const { cache } = await fetchAndPersistProviderLimits(connection.id, source);
+    return {
+      connectionId: connection.id,
+      cache,
+      codexFence: captureCodexConnectionFence(connection as unknown as JsonRecord),
+    };
+  }
   const existingCache = getProviderLimitsCache(connection.id);
   await refreshLiveModelIds(connection.provider);
   const forceRefresh =
@@ -1475,7 +1438,7 @@ export async function syncAllProviderLimits(
   caches: Record<string, ProviderLimitsCacheEntry>;
   errors: Record<string, string>;
 }> {
-  const { source = "manual", concurrency = 5 } = options;
+  const { source = "manual", concurrency = getProviderLimitsConcurrency() } = options;
   const connectionRows = (await getProviderConnections({
     isActive: true,
   })) as unknown as ProviderConnectionLike[];

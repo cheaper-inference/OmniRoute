@@ -22,8 +22,27 @@ const {
   GITHUB_COPILOT_MODEL_ALLOWLIST,
   GITHUB_COPILOT_STATIC_FALLBACK_MODELS,
   parseGitHubCopilotModels,
+  parseGheCopilotModels,
   fetchGitHubCopilotModels,
 } = await import("../../open-sse/services/githubCopilotModels.ts");
+const { normalizeDiscoveredModels } =
+  await import("../../src/lib/providerModels/modelDiscovery.ts");
+const { getModelSpec } = await import("../../src/shared/constants/modelSpecs.ts");
+const { getModelContextLimit } = await import("../../src/lib/modelCapabilities.ts");
+const { resolveTokenLimit } = await import("../../open-sse/services/contextManager.ts");
+import type { ModelCapabilityResolutionSnapshot } from "../../src/lib/modelCapabilityResolutionSnapshot.ts";
+
+const EMPTY_CAPABILITY_SNAPSHOT: ModelCapabilityResolutionSnapshot = {
+  synced: new Map(),
+  maxTokenOverrides: new Map(),
+  maxInputTokenOverrides: new Map(),
+  reasoningEffortsOverrides: new Map(),
+  booleanCapabilityOverrides: new Map(),
+  contextOverrides: new Map(),
+  customVisionOverrides: new Map(),
+  compatVisionOverrides: new Map(),
+  syncedAvailableModelVision: new Map(),
+};
 
 // A representative slice of a real Copilot /models response. The upstream list
 // includes selectable chat models plus utility/legacy models; discovery now
@@ -377,4 +396,139 @@ test("Copilot HTTP diagnostics retain status and safe shape but redact body and 
     upstreamStatus: 502,
   });
   assert.doesNotMatch(JSON.stringify(malformedHeaderResult), /private-header-detail|private body/);
+});
+
+test("parseGitHubCopilotModels preserves capabilities.limits and capabilities.supports", () => {
+  const payload = {
+    data: [
+      {
+        id: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1048576,
+            max_prompt_tokens: 1000000,
+            max_output_tokens: 65536,
+          },
+          supports: {
+            vision: true,
+            tool_calls: true,
+            reasoning_effort: ["low", "medium", "high", "xhigh"],
+          },
+        },
+      },
+      {
+        id: "future-1m-model",
+        name: "Future 1M Model",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1000000,
+            max_prompt_tokens: 0,
+            max_output_tokens: -1,
+          },
+          supports: {
+            vision: false,
+            tool_calls: false,
+            max_thinking_budget: 32768,
+          },
+        },
+      },
+    ],
+  };
+
+  const models = parseGitHubCopilotModels(payload);
+  assert.deepEqual(models, [
+    {
+      id: "gemini-4-neon",
+      name: "Gemini 4 Neon",
+      owned_by: "github",
+      max_context_window_tokens: 1048576,
+      max_input_tokens: 1000000,
+      max_output_tokens: 65536,
+      supportsVision: true,
+      supportsTools: true,
+      supportsThinking: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+    },
+    {
+      id: "future-1m-model",
+      name: "Future 1M Model",
+      owned_by: "github",
+      max_context_window_tokens: 1000000,
+      supportsTools: false,
+      supportsThinking: true,
+    },
+  ]);
+
+  const normalized = normalizeDiscoveredModels(models, "github");
+  const neon = normalized.find((m) => m.id === "gemini-4-neon");
+  assert.ok(neon);
+  assert.equal(neon.inputTokenLimit, 1048576);
+  assert.equal(neon.outputTokenLimit, 65536);
+  assert.equal(neon.supportsVision, true);
+  assert.equal(neon.supportsTools, true);
+  assert.equal(neon.supportsThinking, true);
+  assert.deepEqual(neon.supportedThinkingEfforts, ["low", "medium", "high", "xhigh"]);
+});
+
+test("parseGheCopilotModels preserves capabilities.limits and capabilities.supports", () => {
+  const payload = {
+    data: [
+      {
+        id: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1048576,
+            max_prompt_tokens: 1000000,
+            max_output_tokens: 65536,
+          },
+          supports: {
+            vision: true,
+            tool_calls: true,
+            reasoning_effort: ["low", "medium", "high", "xhigh"],
+          },
+        },
+      },
+    ],
+  };
+
+  const models = parseGheCopilotModels(payload);
+  assert.deepEqual(models, [
+    {
+      id: "gemini-4-neon",
+      name: "Gemini 4 Neon",
+      owned_by: "ghe-copilot",
+      max_context_window_tokens: 1048576,
+      max_input_tokens: 1000000,
+      max_output_tokens: 65536,
+      supportsVision: true,
+      supportsTools: true,
+      supportsThinking: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+    },
+  ]);
+});
+
+test("gemini-4-neon resolves to 1M context window in specs, capabilities, and contextManager", () => {
+  const spec = getModelSpec("gemini-4-neon");
+  assert.ok(spec, "MODEL_SPECS must include gemini-4-neon");
+  assert.equal(spec.contextWindow, 1048576);
+  assert.equal(spec.maxOutputTokens, 65536);
+  assert.equal(spec.supportsVision, true);
+  assert.equal(spec.supportsTools, true);
+  assert.equal(spec.supportsThinking, true);
+  assert.deepEqual(spec.geminiThinkingLevels, ["low", "medium", "high", "xhigh"]);
+
+  assert.equal(getModelContextLimit("github", "gemini-4-neon", EMPTY_CAPABILITY_SNAPSHOT), 1048576);
+  assert.deepEqual(resolveTokenLimit("github", "gemini-4-neon", EMPTY_CAPABILITY_SNAPSHOT), {
+    limit: 1048576,
+    specific: true,
+  });
 });

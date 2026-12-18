@@ -49,6 +49,7 @@ import {
   type AntigravityQuotaGroup,
 } from "./antigravityWeeklyQuota.ts";
 import { getAntigravityQuotaFamily } from "../antigravityQuotaFamily.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SubscriptionCacheEntry = {
@@ -213,12 +214,13 @@ async function fetchAntigravityAvailableModelsCached(
   if (inflight) return inflight;
 
   const promise = (async () => {
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     let response: Response | null = null;
     let lastError: Error | null = null;
 
     for (const quotaApiUrl of ANTIGRAVITY_CONFIG.quotaApiUrls) {
       try {
-        response = await fetch(quotaApiUrl, {
+        response = await cliFetch(quotaApiUrl, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
@@ -280,8 +282,9 @@ async function fetchAntigravityUserQuotaCached(
 
   const promise = (async () => {
     try {
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
       for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
-        const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
+        const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify({ project: projectId }),
@@ -469,6 +472,29 @@ async function probeAntigravityCreditBalance(
   return promise;
 }
 
+function readAntigravityProbeBalance(sse: string): number | null {
+  for (const line of sse.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    const payload = trimmed.slice(5).trim();
+    if (payload === "[DONE]") break;
+
+    try {
+      const parsed = JSON.parse(payload);
+      if (!Array.isArray(parsed?.remainingCredits)) continue;
+      const credit = parsed.remainingCredits.find(
+        (entry: { creditType?: string }) => entry?.creditType === "GOOGLE_ONE_AI"
+      );
+      if (!credit) continue;
+      const balance = parseInt(credit.creditAmount, 10);
+      if (!isNaN(balance)) return balance;
+    } catch {
+      // Skip malformed SSE lines.
+    }
+  }
+  return null;
+}
+
 async function probeAntigravityCreditBalanceUncached(
   accessToken: string,
   accountId: string,
@@ -502,14 +528,15 @@ async function probeAntigravityCreditBalanceUncached(
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       };
-      applyAntigravityClientProfileHeaders(headers, {
+      const clientProfile = applyAntigravityClientProfileHeaders(headers, {
         connectionId: accountId,
         projectId,
         providerSpecificData,
       });
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
       try {
-        const res = await fetch(url, {
+        const res = await cliFetch(url, {
           method: "POST",
           headers,
           body: JSON.stringify(body),
@@ -518,32 +545,10 @@ async function probeAntigravityCreditBalanceUncached(
 
         if (!res.ok) continue;
 
-        // Read the full SSE response and scan for remainingCredits
-        const rawSSE = await res.text();
-        const lines = rawSSE.split("\n");
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const payload = trimmed.slice(5).trim();
-          if (payload === "[DONE]") break;
-          try {
-            const parsed = JSON.parse(payload);
-            if (Array.isArray(parsed?.remainingCredits)) {
-              const googleCredit = parsed.remainingCredits.find(
-                (c: { creditType?: string }) => c?.creditType === "GOOGLE_ONE_AI"
-              );
-              if (googleCredit) {
-                const balance = parseInt(googleCredit.creditAmount, 10);
-                if (!isNaN(balance)) {
-                  updateAntigravityRemainingCredits(accountId, balance);
-                  return balance;
-                }
-              }
-            }
-          } catch {
-            // Skip malformed SSE lines
-          }
+        const balance = readAntigravityProbeBalance(await res.text());
+        if (balance !== null) {
+          updateAntigravityRemainingCredits(accountId, balance);
+          return balance;
         }
       } catch {
         // Individual endpoint failure; try next
@@ -571,6 +576,92 @@ function antigravityHasArgonField(
 ): { hasArgon?: boolean } {
   if (plan === "Ultra" || plan === "GoogleAIPro") return { hasArgon: true };
   return typeof quotaSummary.hasArgon === "boolean" ? { hasArgon: quotaSummary.hasArgon } : {};
+}
+
+const SYNTHESIZED_QUOTA_GROUPS = [
+  ["gemini", "gemini", "Gemini Models"],
+  ["claude_gpt", "claude", "Claude & GPT Models"],
+  ["gemini_4_argon", "argon", "Gemini 4 Argon"],
+] as const;
+
+function isPastResetAt(resetAt: string | null | undefined, nowMs: number): boolean {
+  if (!resetAt) return false;
+  const resetMs = Date.parse(resetAt);
+  return Number.isFinite(resetMs) && nowMs >= resetMs;
+}
+
+function summarizeFamilyQuota(reported: Array<{ q: UsageQuota }>): {
+  minPct: number;
+  earliestReset: string | null;
+  allUnlimited: boolean;
+} {
+  const nowMs = Date.now();
+  let minPct = 100;
+  let earliestReset: string | null = null;
+  let allUnlimited = true;
+  for (const { q } of reported) {
+    const expired = isPastResetAt(q.resetAt, nowMs);
+    const pct =
+      q.unlimited === true || expired
+        ? 100
+        : Math.max(0, Math.min(100, q.remainingPercentage as number));
+    const resetAt = expired ? null : (q.resetAt ?? null);
+    if (q.unlimited !== true) allUnlimited = false;
+    if (pct < minPct) {
+      minPct = pct;
+      earliestReset = resetAt;
+    } else if (
+      pct === minPct &&
+      resetAt &&
+      (!earliestReset || Date.parse(resetAt) < Date.parse(earliestReset))
+    ) {
+      earliestReset = resetAt;
+    }
+  }
+  return { minPct, earliestReset, allUnlimited };
+}
+
+function synthesizeMissingQuotaGroups(
+  quotaGroups: Array<AntigravityQuotaGroup | Record<string, unknown>>,
+  quotas: Record<string, UsageQuota>
+): void {
+  const existingGroupIds = new Set(quotaGroups.map((group) => String(group.id)));
+  for (const [groupId, family, displayName] of SYNTHESIZED_QUOTA_GROUPS) {
+    if (existingGroupIds.has(groupId)) continue;
+    const familyModels = Object.keys(quotas).filter(
+      (modelKey) => getAntigravityQuotaFamily(modelKey) === family
+    );
+    const reported = familyModels
+      .map((m) => ({ m, q: quotas[m] }))
+      .filter(
+        ({ q }) =>
+          q &&
+          q.fractionReported !== false &&
+          (typeof q.remainingPercentage === "number" || q.unlimited === true)
+      );
+    if (reported.length === 0) continue;
+    const { minPct, earliestReset, allUnlimited } = summarizeFamilyQuota(reported);
+    const used = allUnlimited ? 0 : Math.max(0, Math.round(1000 * (1 - minPct / 100)));
+    quotaGroups.push({
+      id: groupId,
+      displayName,
+      models: familyModels,
+      windows: {
+        session: {
+          window: "session",
+          quotaGroupId: groupId,
+          quotaAggregate: true,
+          used,
+          total: allUnlimited ? 0 : 1000,
+          resetAt: earliestReset,
+          remainingPercentage: minPct,
+          unlimited: allUnlimited,
+          fractionReported: true,
+          quotaSource: "synthesizedFromModels",
+        },
+      },
+    });
+  }
 }
 
 export async function getAntigravityUsage(
@@ -761,17 +852,19 @@ export async function getAntigravityUsage(
       };
     }
 
-    const quotaGroups: AntigravityQuotaGroup[] = quotaSummary.groups.map((group) => ({
-      ...group,
-      models: liveModelIds.filter((modelId) => {
-        const family = getAntigravityQuotaFamily(modelId);
-        return (
-          (group.id === "gemini" && family === "gemini") ||
-          (group.id === "claude_gpt" && family === "claude") ||
-          (group.id === "gemini_4_argon" && family === "argon")
-        );
-      }),
-    }));
+    const quotaGroups: Array<AntigravityQuotaGroup | Record<string, unknown>> =
+      quotaSummary.groups.map((group) => ({
+        ...group,
+        models: liveModelIds.filter((modelId) => {
+          const family = getAntigravityQuotaFamily(modelId);
+          return (
+            (group.id === "gemini" && family === "gemini") ||
+            (group.id === "claude_gpt" && family === "claude") ||
+            (group.id === "gemini_4_argon" && family === "argon")
+          );
+        }),
+      }));
+    synthesizeMissingQuotaGroups(quotaGroups, quotas);
 
     return {
       plan,
@@ -839,7 +932,8 @@ async function getAntigravitySubscriptionInfo(
 ): Promise<unknown | null> {
   try {
     const profile = getAntigravityClientProfile({ providerSpecificData });
-    const response = await fetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
+    const cliFetch = createAntigravityCliFetch(profile, { provider: "antigravity" });
+    const response = await cliFetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
       method: "POST",
       headers: getAntigravityContentHeaders(profile, accessToken),
       body: JSON.stringify({ metadata: getAntigravityLoadCodeAssistMetadata(profile) }),

@@ -43,23 +43,14 @@ export function resolveStandaloneDir(env = process.env, root = ROOT) {
 }
 const STANDALONE = resolveStandaloneDir();
 
-const CALL_LOG_WORKER_REL = join("src", "lib", "usage", "callLogArtifactWorker.js");
-const CALL_LOG_WORKER_SRC = join(ROOT, "src", "lib", "usage", "callLogArtifactWorker.ts");
-const COMPRESSION_WORKER_REL = join("open-sse", "services", "compression", "compressionWorker.js");
-const COMPRESSION_WORKER_SRC = join(
-  ROOT,
-  "open-sse",
-  "services",
-  "compression",
-  "compressionWorker.ts"
-);
 export const REQUIRED_STANDALONE_WORKERS = [
   "src/lib/db/healthCheckWorker.js",
+  "src/lib/db/conversationCountWorker.js",
+  "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "src/lib/usage/callLogArtifactWorker.js",
   "src/lib/logExport/exportChild.js",
   "open-sse/services/compression/compressionWorker.js",
 ];
-
 /**
  * Fail closed if any required runtime worker or its ESM package.json scope is
  * missing or empty in the assembled standalone directory.
@@ -149,84 +140,25 @@ function main() {
     return;
   }
 
-  const healthWorkerDest = join(STANDALONE, "src/lib/db/healthCheckWorker.js");
-  mkdirSync(dirname(healthWorkerDest), { recursive: true });
-  runBuildTool(
-    "esbuild",
-    "esbuild",
-    [
-      join(ROOT, "src/lib/db/healthCheckWorker.ts"),
-      "--bundle",
-      "--platform=node",
-      "--packages=external",
-      "--format=esm",
-      `--outfile=${healthWorkerDest}`,
-    ],
-    { stdio: "inherit" }
-  );
-
-  const callLogWorkerDest = join(STANDALONE, CALL_LOG_WORKER_REL);
-  mkdirSync(dirname(callLogWorkerDest), { recursive: true });
-  // Never spawn `node_modules/.bin/esbuild` directly: that extensionless path is
-  // a POSIX shell script and does not exist on Windows (ENOENT), which failed
-  // `npm run build` right after a successful `next build`. See buildToolRunner.mjs.
-  runBuildTool(
-    "esbuild",
-    "esbuild",
-    [
-      CALL_LOG_WORKER_SRC,
-      "--bundle",
-      "--platform=node",
-      "--packages=external",
-      "--format=esm",
-      `--outfile=${callLogWorkerDest}`,
-    ],
-    { stdio: "inherit" }
-  );
-  console.log("[colocate-standalone] ✅ call-log artifact worker bundled");
-
-  const exportChildDest = join(STANDALONE, "src/lib/logExport/exportChild.js");
-  mkdirSync(dirname(exportChildDest), { recursive: true });
-  runBuildTool(
-    "esbuild",
-    "esbuild",
-    [
-      join(ROOT, "src/lib/logExport/exportChild.ts"),
-      "--bundle",
-      "--platform=node",
-      "--packages=external",
-      "--format=esm",
-      `--outfile=${exportChildDest}`,
-    ],
-    { stdio: "inherit" }
-  );
-  console.log("[colocate-standalone] ✅ log-export child bundled");
-
-  const compressionWorkerDest = join(STANDALONE, COMPRESSION_WORKER_REL);
-  mkdirSync(dirname(compressionWorkerDest), { recursive: true });
-  runBuildTool(
-    "esbuild",
-    "esbuild",
-    [
-      COMPRESSION_WORKER_SRC,
-      "--bundle",
-      "--platform=node",
-      "--packages=external",
-      "--format=esm",
-      `--outfile=${compressionWorkerDest}`,
-    ],
-    { stdio: "inherit" }
-  );
-  console.log("[colocate-standalone] ✅ compression worker bundled");
-
-  // The call-log worker is always present; scope it to ESM immediately. The
-  // optional LLMLingua worker dir is added below only when its deps are installed.
-  const workerDirs = [
-    dirname(healthWorkerDest),
-    dirname(callLogWorkerDest),
-    dirname(exportChildDest),
-    dirname(compressionWorkerDest),
-  ];
+  // Use the build-tool runner rather than invoking the POSIX .bin shim on Windows.
+  const workerDirs = REQUIRED_STANDALONE_WORKERS.map((relativePath) => {
+    const dest = join(STANDALONE, relativePath);
+    mkdirSync(dirname(dest), { recursive: true });
+    runBuildTool(
+      "esbuild",
+      "esbuild",
+      [
+        join(ROOT, relativePath.replace(/\.js$/, ".ts")),
+        "--bundle",
+        "--platform=node",
+        "--packages=external",
+        "--format=esm",
+        `--outfile=${dest}`,
+      ],
+      { stdio: "inherit" }
+    );
+    return dirname(dest);
+  });
 
   const workerDest = join(STANDALONE, WORKER_REL);
   if (!hasOptionals) {
