@@ -1,1 +1,0 @@
-- **fix(translator):** Claude to OpenAI streams keep the cache read that `message_start` reported in `prompt_tokens` when a later `message_delta` repeats `input_tokens` without the cache fields, so `prompt_tokens` is no longer lower than `cached_tokens`.
