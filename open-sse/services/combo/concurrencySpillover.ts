@@ -17,7 +17,6 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
-import { isQuotaExhaustedForRequest } from "../../../src/domain/quotaCache.ts";
 import { isModelLocked } from "../accountFallback.ts";
 import {
   buildAccountSemaphoreKey,
@@ -31,6 +30,7 @@ import {
 import { hasFutureRateLimitUntil, normalizeConnectionStatus } from "./comboPredicates.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { createAccountQueueTurn, type AccountQueueTurn } from "./accountQueueTurn.ts";
+import { isQuotaExhaustedForRequest } from "./quotaStrategies.ts";
 
 const TERMINAL_POOL_STATUSES = new Set(["banned", "credits_exhausted", "deactivated", "expired"]);
 
