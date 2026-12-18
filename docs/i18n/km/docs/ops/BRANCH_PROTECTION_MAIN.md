@@ -4,10 +4,10 @@
 
 ---
 
-សកម្មភាពរបស់ម្ចាស់។ អនុវត្តតាម Settings → Branches → Add rule ឬ៖
+សកម្មភាពរបស់ម្ចាស់។ អនុវត្តតាមរយៈការកំណត់ → សាខា → បន្ថែមច្បាប់ ឬ៖
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-បង្កើនពិន្ទុ Branch-Protection របស់ Scorecard ពី 0។ `enforce_admins:false` រក្សាឱ្យលំហូរ
-forward-merge ដែលមានស្រាប់អាចដំណើរការបាន; រឹតបន្តឹងទៅជា `true` នៅពេលមានស្ថិរភាព។
+Lifts Scorecard Branch-Protection ពី 0. `enforce_admins:false` រក្សាលំហូរឆ្ពោះទៅមុខដែលមានស្រាប់អាចដំណើរការបាន។ រឹតបន្តឹងទៅ `true` ពេលមានស្ថេរភាព។

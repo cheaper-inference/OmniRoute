@@ -257,7 +257,7 @@ En pull-begäran som öppnas innan switchen kan fortfarande innehålla en sekven
 
 `tests/unit/db/codex-fence-migration-rename.test.ts` är ett fungerande exempel på ett test för en omdöpt migrering.
 
-### Backportar till grenar före bytet
+### Backportar till filialer före bytet
 
 Välj eller backportera aldrig en `YYYYMMDDHHMMSS_` fil till en gren som föregår växlingen (till exempel en äldre `release/v*` -gren). Löparen där sorterar filnamn som text, så en tidsstämplad fil skulle köras mellan `201_` och `202_` på en ny databas, och den gamla porten där förstår inte 14-siffriga prefix. På en sådan gren, skriv ändringen som den grenens egen nästa `NNN_` fil, idempotent, så det är en no-op när den tidsstämplade versionen kommer senare.
 
@@ -307,8 +307,9 @@ Använd satserna `IF NOT EXISTS`, `IF EXISTS` och `OR IGNORE` / `OR REPLACE` rik
 1. **Skapa filen med generatorn** : `npm run db:new-migration -- <description>` (till exempel `npm run db:new-migration -- add combo priority`). Den skriver `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` med den aktuella UTC tiden och en kommentarshuvud, går framåt en sekund om den tidsstämpeln tas och skriver aldrig över en fil. Välj inte ett nummer för hand.
 2. **Använd säker DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Fyll i data noggrant** : använd `UPDATE ... WHERE ...` för att hantera befintliga rader
-4. **Kontrollera ordning och namn** : `npm run test:migrations:fresh` (alla migreringar på en tom databas) och `npm run check:migration-numbering`
+4. **Kontrollera ordning och namn** : `npm run test:migrations:fresh` (alla migreringar på en tom databas) och `npm run check:migration-numbering`. Den husky pre-commit hook kör `check:migration-numbering` på egen hand när commit arrangerar en fil under `src/lib/db/migrations/`, så ett handplockat eller dåligt format namn (till exempel `242_x.sql`) misslyckas med commit lokalt med samma meddelande CI skriver ut. Kroken kontrollerar endast namn, dubbletter och den frusna `001`–`241` serien; jämförelsen med PR basen (borttagen, döpt om eller ur funktion) körs fortfarande i CI
 5. **Testa på en kopia** : kör aldrig oprövade migreringar på produktion
+6. **En tabell skapad från kod behöver också en migrering** : om en modul också skapar tabellen lätt (`CREATE TABLE IF NOT EXISTS`, hålls som en självläkningsväg), måste en migrering skapa den med samma DDL. Annars slutar en ren installation och en uppgraderad installation med olika scheman, beroende på om den kodsökvägen gick. `tests/unit/db/lazy-table-migration-guard.test.ts` skannar `src/` och `open-sse/` och misslyckas på en lat `CREATE` utan migrering (#20557). Exempel: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
 Exempel:
 

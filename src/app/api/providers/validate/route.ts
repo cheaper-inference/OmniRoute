@@ -58,9 +58,11 @@ export async function POST(request) {
       provider,
       apiKey,
       validationModelId,
+      endpointMode,
       customUserAgent,
       baseUrl: bodyBaseUrl,
       region,
+      projectId,
       accessKeyId,
       sessionToken,
       cx,
@@ -75,6 +77,7 @@ export async function POST(request) {
     if (retirementResponse) return retirementResponse;
 
     let providerSpecificData: any = { validationModelId };
+    if (endpointMode) providerSpecificData.endpointMode = endpointMode;
     if (customUserAgent) {
       providerSpecificData.customUserAgent = customUserAgent;
     }
@@ -84,6 +87,7 @@ export async function POST(request) {
     if (region) {
       providerSpecificData.region = region;
     }
+    if (projectId) providerSpecificData.projectId = projectId;
     if (accessKeyId) {
       providerSpecificData.accessKeyId = accessKeyId;
     }
@@ -123,7 +127,8 @@ export async function POST(request) {
     }
 
     const registryProxy = await resolveProxyForProvider(provider);
-    let proxyToUse = registryProxy;
+    let proxyToUse: Awaited<ReturnType<typeof getProxyForLevel>> | typeof registryProxy =
+      registryProxy;
 
     if (!proxyToUse) {
       const providerProxy = await getProxyForLevel("provider", provider);
@@ -155,7 +160,7 @@ export async function POST(request) {
       );
     }
 
-    if (!result.valid && typeof result.statusCode === "number") {
+    if (result.valid === false && typeof result.statusCode === "number") {
       if (result.securityBlocked) {
         logAuditEvent({
           action: "provider.validation.ssrf_blocked",

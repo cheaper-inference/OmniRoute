@@ -14,10 +14,7 @@ import assert from "node:assert/strict";
 
 import { isCodexAppServerRequired } from "../../open-sse/executors/codex.ts";
 import { CodexAppServerExecutor } from "../../open-sse/executors/codex-app-server.ts";
-import {
-  CodexAppServerClient,
-  type CodexWreqWebSocket,
-} from "../../open-sse/executors/codex/appServerClient.ts";
+import { CodexAppServerClient } from "../../open-sse/executors/codex/appServerClient.ts";
 import {
   translateNotification,
   translateToolCall,
@@ -28,72 +25,15 @@ import { resolveAppServerConfig } from "../../open-sse/executors/codex/appServer
 import { probeCodexAppServerAuth } from "../../open-sse/executors/codex/appServerAuthProbe.ts";
 import type { AdapterEvent } from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
 import type { ExecuteInput } from "../../open-sse/executors/base.ts";
+import {
+  APP_SERVER_PSD,
+  fakeTransport,
+  makeExecuteInput,
+  makeFakeSocket,
+} from "./_helpers/codexAppServerFakes.ts";
 
-// ── A scriptable fake wreq WebSocket ────────────────────────────────────────
-// Records every frame the client sends, and lets the test drive server frames in.
-interface FakeSocketController {
-  socket: CodexWreqWebSocket;
-  sent: Array<Record<string, unknown>>;
-  emit: (frame: Record<string, unknown>) => void;
-  emitError: (message: string) => void;
-  emitClose: () => void;
-  closed: boolean;
-}
-
-function makeFakeSocket(): FakeSocketController {
-  const sent: Array<Record<string, unknown>> = [];
-  const ctrl: FakeSocketController = {
-    sent,
-    closed: false,
-    socket: null as unknown as CodexWreqWebSocket,
-    emit: () => {},
-    emitError: () => {},
-    emitClose: () => {},
-  };
-  const socket: CodexWreqWebSocket = {
-    send: (data: string) => {
-      sent.push(JSON.parse(data));
-    },
-    close: () => {
-      ctrl.closed = true;
-    },
-    onmessage: null,
-    onerror: null,
-    onclose: null,
-  };
-  ctrl.socket = socket;
-  ctrl.emit = (frame) => socket.onmessage?.({ data: JSON.stringify(frame) });
-  ctrl.emitError = (message) => socket.onerror?.({ message });
-  ctrl.emitClose = () => socket.onclose?.();
-  return ctrl;
-}
-
-/** A websocketFn that hands out a pre-made fake socket and records the connect opts. */
-function fakeTransport(ctrl: FakeSocketController) {
-  const calls: Array<{ url: string; opts?: Record<string, unknown> }> = [];
-  const fn = async (url: string, opts?: Record<string, unknown>) => {
-    calls.push({ url, opts });
-    return ctrl.socket;
-  };
-  return { fn, calls };
-}
-
-const APP_SERVER_PSD = {
-  codexTransport: "app-server",
-  codexAppServerUrl: "ws://ts-egress:1456",
-  codexAppServerToken: "deadbeef",
-  codexAppServerCwd: "/tmp",
-};
-
-function makeExecuteInput(overrides: Partial<ExecuteInput> = {}): ExecuteInput {
-  return {
-    model: "gpt-5.5",
-    body: { input: "hello there" },
-    stream: true,
-    credentials: { providerSpecificData: { ...APP_SERVER_PSD } },
-    ...overrides,
-  } as ExecuteInput;
-}
+// The scriptable fake wreq WebSocket lives in ./_helpers/codexAppServerFakes.ts:
+// this suite and codex-app-server-dynamic-tools.test.ts drive the same seam.
 
 // ── Gating ──────────────────────────────────────────────────────────────────
 
@@ -365,6 +305,31 @@ test("CodexAppServerExecutor: streaming turn emits initialize → thread/start �
   assert.deepEqual(turnParams.input, [{ type: "text", text: "hello there", text_elements: [] }]);
 });
 
+test("CodexAppServerExecutor: turn/start forwards input_image parts as image inputs (#21963)", async () => {
+  const dataUri = "data:image/png;base64,iVBORw0KGgo=";
+  const { sent } = await runStreamingTurn({
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [
+          { type: "input_text", text: "Describe this screenshot" },
+          { type: "input_image", image_url: dataUri, detail: "low" },
+          { type: "input_image", image_url: { url: "https://example.com/a.png" } },
+          { type: "input_image", image_url: "https://example.com/b.png", detail: "bogus" },
+        ],
+      },
+    ],
+  });
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "Describe this screenshot", text_elements: [] },
+    { type: "image", url: dataUri, detail: "low" },
+    { type: "image", url: "https://example.com/a.png" },
+    { type: "image", url: "https://example.com/b.png" },
+  ]);
+});
+
 test("CodexAppServerExecutor: streaming output is a valid Responses SSE stream", async () => {
   const { sseText } = await runStreamingTurn();
   assert.match(sseText, /event: response\.created/);
@@ -485,6 +450,42 @@ test("execute (non-stream): a generic turn failure keeps the 200 Responses error
   const body = (await response.json()) as { status?: string; error?: { code?: string } };
   assert.equal(body.status, "failed");
   assert.equal(body.error?.code, "codex_app_server_turn_failed");
+});
+
+test("execute (non-stream): an event backlog overflow ends the turn with an error instead of hanging", async () => {
+  const ctrl = makeFakeSocket();
+  const { fn } = fakeTransport(ctrl);
+  const executor = new CodexAppServerExecutor({ websocketFn: fn });
+  ctrl.socket.send = ((originalSend) => (data: string) => {
+    originalSend(data);
+    const frame = JSON.parse(data) as Record<string, unknown>;
+    if (frame.id == null || !frame.method) return;
+    queueMicrotask(() => {
+      if (frame.method === "thread/start") {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: { threadId: "thr_1" } });
+      } else if (frame.method === "turn/start") {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: {} });
+        // More events than the queue holds, in one synchronous burst, alternating kinds so
+        // they cannot coalesce. No terminal notification follows.
+        for (let i = 0; i < 10_050; i += 1) {
+          ctrl.emit({
+            jsonrpc: "2.0",
+            method: i % 2 ? "item/reasoning/textDelta" : "item/agentMessage/delta",
+            params: { delta: "x" },
+          });
+        }
+      } else {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: {} });
+      }
+    });
+  })(ctrl.socket.send);
+
+  const result = await executor.execute(makeExecuteInput({ stream: false }));
+  const response = "response" in result ? result.response : (result as Response);
+  const body = (await response.json()) as { status?: string; error?: { code?: string } };
+  assert.equal(body.status, "failed");
+  assert.equal(body.error?.code, "codex_app_server_turn_failed");
+  assert.equal(ctrl.closed, true, "the client socket is torn down once the turn fails");
 });
 
 // ── Tool path: INBOUND advertise + OUTBOUND passthrough ──────────────────────
@@ -1093,6 +1094,87 @@ test("testCodexAppServerConnection: env token + remote psd URL reports unconfigu
     assert.equal(fetched, false, "binding refusal must happen before any network call");
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("testCodexAppServerConnection: readyz 200 without a websocket transport reports transport_unavailable (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(null);
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, false);
+    assert.equal((result.diagnosis as { code?: string })?.code, "app_server_transport_unavailable");
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
+test("testCodexAppServerConnection: an inconclusive auth probe stays valid when the transport exists (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(async () => {
+    throw new Error("connect ECONNREFUSED");
+  });
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
+test("testCodexAppServerConnection: a logged-out app-server reports login_required through the health check (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("ok", { status: 200 });
+  __setCodexWebSocketTransportForTesting(
+    fakeAuthTransport({ result: { requiresOpenaiAuth: true } })
+  );
+
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "deadbeef",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result.valid, false);
+    assert.equal((result.diagnosis as { code?: string })?.code, "app_server_login_required");
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
   }
 });
 

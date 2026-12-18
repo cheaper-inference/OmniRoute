@@ -1,0 +1,1 @@
+- **fix(api):** `GET /v1/models` now serves the operator-set custom model name for providers whose short alias differs from their canonical id, instead of the registry name ([#22940](https://github.com/cheaper-inference/OmniRoute/pull/22940), issue [#21907](https://github.com/cheaper-inference/OmniRoute/issues/21907)) — thanks @MSedgeMC

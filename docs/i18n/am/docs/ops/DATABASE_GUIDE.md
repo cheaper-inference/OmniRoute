@@ -217,7 +217,7 @@ OmniRoute ይጠቀማል** የተሻሻለ፣ ኃይለኛ ፍልሰት** በ `
 - **ዳግም አይሰይሙት።** በ `_omniroute_migrations` ውስጥ ያለው እትም ከአሁን በኋላ ከፋይል ጋር አይዛመድም፣ ስለዚህ ሁሉም አስቀድሞ የተገበረው ዳታቤዝ እንደገና ይሰራል። አቅም የሌለው SQL ከዚያ ዳታውን ያባዛል ወይም ማስነሳቱን ያቆማል።
 - **የተለየ ንድፍ ይፈልጋሉ?** በ `npm run db:new-migration` አዲስ ፍልሰት ይፍጠሩ።
 
-ዳግም መሰየም ደህንነቱ የተጠበቀው ገና ላልተዋሃደ ፋይል ብቻ ነው፣ ይህም የበሩን ፍንጭ የሚያመለክት ነው። የመልቀቂያ መለያ እዚህ ምንም አይለውጥም፡ እያንዳንዱ ወደ `release/v*` ቅርንጫፍ የሚገፋው የ Docker `:next` ምስል ያትማል እና በሆሞሎግ፣ VPS ጭነቶች እና በኢንተርፕራይዝ ማመሳሰል ላይ ይሰራል፣ ስለዚህ ማንኛውም `vX.Y.Z` መለያ ከመኖሩ በፊት የተዋሃደ ፍልሰት በእውነተኛ ዳታቤዝ ላይ ይሰራል። በሩ የመሠረት ፋይልን ሁሉ ማስወገድ፣ መለያ የተደረገበትም ይሁን አልተሰጠም።
+ዳግም መሰየም ደህንነቱ የተጠበቀው ገና ላልተዋሃደ ፋይል ብቻ ነው፣ ይህም የበሩን ፍንጭ የሚያመለክት ነው። የመልቀቂያ መለያ እዚህ ምንም አይለውጥም፡ እያንዳንዱ ወደ `release/v*` ቅርንጫፍ የሚገፋው የ Docker `:next` ምስል ያትማል እና በሆሞሎግ፣ VPS ጭነቶች እና በኢንተርፕራይዝ ማመሳሰል ላይ ይሰራል፣ ስለዚህ ምንም ዓይነት `vX.Y.Z` መለያ ከመኖሩ በፊት የተዋሃደ ፍልሰት በእውነተኛ ዳታቤዝ ላይ ይሰራል። በሩ የመሠረት ፋይልን ሁሉ ማስወገድ፣ መለያ የተደረገበትም ይሁን አልተሰጠም።
 
 - **የተዋሃደ ፍልሰትን በመመለስ ላይ።** ፋይሉን የሚሰርዝ `git revert` በሩን ወድቋል። ፋይሉን አቆይ እና ንድፉን በአዲስ ፍልሰት ቀልብስ `npm run db:new-migration -- <description>`, `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS` እና የመሳሰሉት። የተሻሻሉ እና ትኩስ የውሂብ ጎታዎች ከዚያም በተመሳሳይ ንድፍ ያበቃል.
 - **ተቀባይነት ያለው ዳግም ስም፡ የተኳኋኝነት ግቤት እና ተመሳሳይ ይዘት።** የተዋሃደ ፋይል መንቀሳቀስ ካለበት (ለምሳሌ፣ ሁለት የተዋሃዱ ፋይሎች የጊዜ ማህተም ይጋራሉ እና ሯጩ በስሪት ግጭት ያቆማል) SQL ን ሳይነኩ የኋለኛውን ይሰይሙ እና `{ fromVersion, fromName, toVersion, toName }` ወደ `RENAMED_MIGRATION_COMPATIBILITY` በ `src/lib/db/migrationRunner/constants.ts` ይጨምሩ። የድሮውን ስሪት የተገበሩ የውሂብ ጎታዎች ፋይሉን እንደገና ከማሄድ ይልቅ `_omniroute_migrations` ረድፋቸውን ይንቀሳቀሳሉ። በሩ ስለ እንደዚህ ዓይነት ስም መቀየር ያስጠነቅቃል እና ሁልጊዜ የዝውውር ፍተሻውን በእሱ ላይ ያካሂዳል, አዲሱ የጊዜ ማህተም ምንም ይሁን ምን: ትኩስ ጭነቶች ፋይሉን በአዲሱ ቦታ ይተገብራሉ, የተሻሻሉ የውሂብ ጎታዎች አያደርጉም, ስለዚህ ከአሮጌው አጠገብ አዲስ የጊዜ ማህተም ይምረጡ. ይዘቱ ከተቀየረ (የመርሃግብሩ ለውጥ አሁንም በአዲስ ፍልሰት ውስጥ ከሄደ) ወይም የመግቢያው ዒላማ ፋይል በዲስክ ላይ ካልሆነ በሩ ዳግም መሰየሙን ይወድቃል።
@@ -248,11 +248,11 @@ OmniRoute ይጠቀማል** የተሻሻለ፣ ኃይለኛ ፍልሰት** በ `
 
 ### ክፍት PR's `NNN` ስደትን በመቀየር ላይ
 
-ከመቀየሪያው በፊት የተከፈተ የመሳብ ጥያቄ አሁንም እንደ `242_add_widgets.sql` ያለ ተከታታይ ፋይል ሊይዝ ይችላል። ከ `241` በላይ ያሉ የቆዩ ቁጥሮች ውድቅ ናቸው፣ ስለዚህ ከመዋሃድዎ በፊት ይለውጡት፡-
+ከመቀየሪያው በፊት የተከፈተ የመሳብ ጥያቄ አሁንም እንደ `242_add_widgets.sql` ያለ ተከታታይ ፋይል ሊይዝ ይችላል። ከ `241` በላይ ያሉ የቆዩ ቁጥሮች ውድቅ ናቸው፣ ስለዚህ ከማዋሃድዎ በፊት ይለውጡት፡-
 
 1. **መግለጫውን በመያዝ ፋይሉን በጄነሬተር ይሰይሙ።** አዲሱን ስም ለማግኘት `npm run db:new-migration -- <same description>` ያሂዱ፣ SQL ወደ እሱ ይውሰዱ እና የድሮውን `NNN_` ፋይል ይሰርዙ። መግለጫው አንድ አይነት መሆን አለበት፡ ከዚህ በታች ያለው የተኳኋኝነት ግቤት በእሱ ላይ ይዛመዳል።
 2. **የማያቋርጥ የውሂብ ጎታ የድሮውን ቁጥር የሚያሄድ ከሆነ የተኳኋኝነት ግቤት ያክሉ።** ማንኛውም የውሂብ ጎታ የተቀመጠው (homolog, a VPS, የራሱ አስተዋጽዖ አበርካች መጫን) የ PR ግንባታን በ `NNN_` ፋይል ካካሄደ `{ fromVersion: "<NNN>", fromName: "<description>", toVersion: "<YYYYMMDDHHMMSS>", toName: "<description>" }` ወደ `RENAMED_MIGRATION_COMPATIBILITY` በ `src/lib/db/migrationRunner/constants.ts` ይጨምሩ። ይህ ነው** ለ `237` እስከ `241` ያስፈልጋል** እነዚያ ክፍተቶች አሁን ቀኖናዊ `237_usage_history_calculated_cost.sql`፣ `238_codex_connection_fences.sql`፣ `239_call_logs_pending_detail_index.sql`፣ `240_provider_node_custom_json_config.sql` እና `241_seen_models.sql` ይይዛሉ ፣ እና ያለ መግቢያ እንደዚህ ያለ የመረጃ ቋት ቀኖናዊውን ፍልሰት ለዘለዓለም ይዘለላል እና የተለወጠውን እንደገና ያስኬዳል። እንዲሁም መድረሻው የጊዜ ማህተም በሚሆንበት ጊዜ እንደ `242` ላሉ ባዶ ለሚቆይ ማስገቢያ ይሰራል። በሚጠራጠሩበት ጊዜ መግቢያውን ያክሉ። በድርድር ውስጥ የጨመሩበት ቦታ ምንም ለውጥ አያመጣም፡ የመግቢያ ዒላማ ማስገቢያው አሁንም ረድፉን ሲይዝ ሌላ ግቤት ይርቃል (ለምሳሌ `237` የ PR ረድፍ ሲይዝ አንድ የቆየ `usage_history_calculated_cost` ረድፍ ወደ `237` ለመግባት ሲጠብቅ) ሯጩ ማስገቢያው ነፃ እስኪሆን ድረስ እንዲቆይ ያስችለዋል። እውነተኛ ግጭት ብቻ ነው፣ ለምሳሌ በመደዳ የተያዘ ማስገቢያ ምንም እንቅስቃሴ የለም፣ ወይም ሁለት ግቤቶች ቦታዎችን የሚለዋወጡ፣ ማስነሻውን በ `Cannot reconcile ...` ያቆመዋል።
-3. **SQL አቅም ያቆዩት።** (`CREATE TABLE IF NOT EXISTS`፣ `CREATE INDEX IF NOT EXISTS`፣ `INSERT OR IGNORE`)፣ ምክንያቱም የተለወጠው ፍልሰት አስቀድሞ ዕቅዱ ካለበት ዳታቤዝ ጋር ሊገናኝ ይችላል።
+3. **SQL አቅም ያቆዩት።** (`CREATE TABLE IF NOT EXISTS`፣ `CREATE INDEX IF NOT EXISTS`፣ `INSERT OR IGNORE`)፣ ምክንያቱም የተለወጠው ፍልሰት ፕላኑ ካለበት ዳታቤዝ ጋር ሊገናኝ ይችላል።
 4. **በስሪት የተከፈቱ ልዩ ጉዳዮችን አንቀሳቅስ።** PR ለቀድሞ ቁጥሩ በ `isSchemaAlreadyApplied()` (`src/lib/db/migrationRunner.ts`) ወይም በ `OPTIONAL_FTS5_MIGRATION_VERSIONS` (`src/lib/db/migrationRunner/constants.ts`) ውስጥ መያዣ ካከለ ቁልፉን ወደ አዲሱ የጊዜ ማህተም ይቀይሩት።
 
 `tests/unit/db/codex-fence-migration-rename.test.ts` ለተለወጠው ፍልሰት የሙከራ ሥራ ምሳሌ ነው።
@@ -307,8 +307,9 @@ CREATE TABLE IF NOT EXISTS proxy_registry (
 1. **ፋይሉን በጄነሬተር ይፍጠሩ** `npm run db:new-migration -- <description>` (ለምሳሌ `npm run db:new-migration -- add combo priority`)። አሁን ባለው UTC ጊዜ እና የአስተያየት ራስጌ `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` ይጽፋል፣ ያ የጊዜ ማህተም ከተወሰደ አንድ ሰከንድ ወደፊት ይንቀሳቀሳል እና መቼም ፋይል አይጽፍም። ቁጥር በእጅ አይምረጡ።
 2. **ደህንነቱ የተጠበቀ DDL ይጠቀሙ** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **ውሂብ በጥንቃቄ ይሙሉ** ነባር ረድፎችን ለማስተናገድ `UPDATE ... WHERE ...` ይጠቀሙ
-4. **ትዕዛዙን እና ስያሜውን ያረጋግጡ** `npm run test:migrations:fresh` (በባዶ ዳታቤዝ ላይ ያሉ ሁሉም ፍልሰቶች) እና `npm run check:migration-numbering`
+4. **ትዕዛዙን እና ስያሜውን ያረጋግጡ** `npm run test:migrations:fresh` (በባዶ ዳታቤዝ ላይ ያሉ ሁሉም ፍልሰቶች) እና `npm run check:migration-numbering`. የ husky ቅድመ-ኮሚት መንጠቆው በራሱ `check:migration-numbering` የሚሰራው ድርጊቱ በ `src/lib/db/migrations/` ስር ያለ ፋይል ደረጃ ላይ ሲደርስ ነው፣ ስለዚህ በእጅ የተመረጠ ወይም በመጥፎ የተሰራ ስም (ለምሳሌ `242_x.sql`) በተመሳሳይ CI ህትመቶች ቁርጠኝነትን በአገር ውስጥ ይከሽፋል። መንጠቆው ስሞችን፣ ብዜቶችን እና የቀዘቀዘውን `001`-`241` ተከታታይን ብቻ ይፈትሻል። ከ PR መሰረት (የተወገዱ፣ የተሰየሙ ወይም ከትዕዛዝ ውጪ የተደረጉ ፍልሰቶች) ጋር ያለው ንፅፅር አሁንም በ CI ውስጥ ይሰራል
 5. **በአንድ ቅጂ ላይ ይሞክሩት** - በምርት ላይ ያልተሞከሩ ፍልሰትን በጭራሽ አያካሂዱ
+6. **ከኮድ የተፈጠረ ሠንጠረዥ እንዲሁ ፍልሰት ያስፈልገዋል** : ሞጁል እንዲሁ በሰንጠረዡ ላይ ያለውን ጠረጴዛ ከፈጠረው (`CREATE TABLE IF NOT EXISTS`, እንደ እራስ-ፈውስ መንገድ ተይዟል), ፍልሰት በተመሳሳይ DDL መፍጠር አለበት. ያለበለዚያ ንጹህ ጫኝ እና የተሻሻለ ጫኝ በተለያዩ መርሃግብሮች ያበቃል፣ ይህም የኮድ ዱካ እየሰራ እንደሆነ ይወሰናል። `tests/unit/db/lazy-table-migration-guard.test.ts` `src/` እና `open-sse/` ይቃኛል እና ያለ ስደት (#20557) በሰነፍ `CREATE` ላይ ይወድቃል። ምሳሌ `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
 ለምሳሌ፥
 
