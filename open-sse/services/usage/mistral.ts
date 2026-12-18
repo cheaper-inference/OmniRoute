@@ -14,7 +14,7 @@
  */
 
 import {
-  isMistralVibeTransportMode,
+  readMistralVibeTransportMode,
   type MistralVibeTransportMode,
 } from "../../config/mistralVibe.ts";
 import { isVibeCallSourceAttributionOn } from "../../executors/mistral-vibe/httpTransport.ts";
@@ -29,10 +29,9 @@ export type MistralVibeBilling = {
 };
 
 export function readMistralVibeBilling(providerSpecificData: unknown): MistralVibeBilling {
-  const psd = toRecord(providerSpecificData);
   return {
-    transport: isMistralVibeTransportMode(psd.transportMode) ? psd.transportMode : "acp",
-    callSourceAttribution: isVibeCallSourceAttributionOn(psd),
+    transport: readMistralVibeTransportMode(providerSpecificData),
+    callSourceAttribution: isVibeCallSourceAttributionOn(providerSpecificData),
   };
 }
 

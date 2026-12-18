@@ -51,6 +51,8 @@ import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { MISTRAL_VIBE_ACP_PROTOCOL_VERSION } from "../../config/mistralVibe.ts";
 import {
   buildVibePromptText,
+  countVibeAcpDroppedInput,
+  describeVibeAcpDroppedInput,
   resolveVibeAcpBinary,
   resolveVibeApiKey,
   type VibeAcpTurnOptions,
@@ -550,6 +552,14 @@ export function runVibeAcpTurn(
   const binary = options.binary || resolveVibeAcpBinary(credentials);
   const args = Array.isArray(options.args) ? options.args : [];
   log?.info?.("MISTRAL_VIBE", `acp turn start model=${model} bin=${binary} vibeHome=${vibeHome}`);
+  // The prompt is text alone. Say what stayed behind, as counts and nothing else.
+  const dropped = describeVibeAcpDroppedInput(countVibeAcpDroppedInput(body));
+  if (dropped) {
+    log?.warn?.(
+      "MISTRAL_VIBE",
+      `acp relays text only; dropped from the request: ${dropped} (the http transport relays them)`
+    );
+  }
 
   const timeoutMs =
     typeof options.timeoutMs === "number" && options.timeoutMs > 0

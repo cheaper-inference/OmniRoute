@@ -7080,6 +7080,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Runs Mistral's official vibe-acp stdio harness so requests count against your Vibe subscription budget.",
     "mistralVibeTransportHintHttp": "Sends direct /v1/chat/completions requests to api.mistral.ai (bills against api_budget unless Vibe attribution is enabled).",
+    "mistralVibeAcpTextOnlyNotice": "Image input and tool calling work only over Direct HTTP. The ACP harness receives one text prompt, so OmniRoute leaves images and tools out of the request, logs that it did, and does not list either capability for this provider while a connection uses ACP.",
     "mistralVibeRuntimeReady": "vibe-acp ready ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary not detected on PATH or default install paths. Install mistral-vibe, or set VIBE_ACP_BIN on the server for another location.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
