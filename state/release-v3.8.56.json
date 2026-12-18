@@ -2,95 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b516",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b516-f7d8dd159a39",
-    "candidateSha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
-    "baseSha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
-    "treeSha": "38392a4127df7292bc125c826491bcd98453ebf0",
-    "prs": [
-      {
-        "n": 23338,
-        "head": "8163284c6d104d2e69cca3cc7c55fa5ff277a130",
-        "title": "perf(scripts): measure stream TTFT at the first semantic event in the LTS baseline",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:39:04Z"
-      },
-      {
-        "n": 23339,
-        "head": "fb13a2c577c2d29c03b0f123b27a64fee658947f",
-        "title": "fix(routing): release the provider slot of a response body nobody finishes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:39:08Z"
-      },
-      {
-        "n": 23343,
-        "head": "a651ade6bc62b8dcf4c66ae17e717e59cc354af3",
-        "title": "fix(sse): edit copies of the client's Claude messages in the system-role builders",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:39:12Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T18:45:42.288Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
-    "chainPrs": [
-      {
-        "n": 23322,
-        "head": "2da17e920694c5c7f437f6bf0faed44bdda85ad9",
-        "title": "fix(sse): cancel the discarded body of a WAF content_blocked retry",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:15:28Z"
-      },
-      {
-        "n": 23320,
-        "head": "c81a60c35df3655d8936bdbb63609ad841148e6d",
-        "title": "fix(combos): leave client disconnects out of the combo health success rate",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:15:33Z"
-      },
-      {
-        "n": 23323,
-        "head": "1c82648e8de5e376fc4a88f1e8c579d155ddb729",
-        "title": "fix(responses): keep max_output_tokens as max_tokens when translating to Chat or Claude",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:15:38Z"
-      },
-      {
-        "n": 23324,
-        "head": "628f1b795e7360affe3a91190619f4dffe0f3857",
-        "title": "fix(usage): skip banned accounts in the scheduled provider-limits sweep",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T18:15:41Z"
-      },
-      {
-        "n": 23318,
-        "head": "a0cf7410cb769b67a8650b28a913af33a746b919",
-        "title": "fix(docker): bump Node 26 base images and runtime floor to 26.15.1 (CVE-2026-143945)",
-        "author": "yichen11818",
-        "labeledAt": "2026-12-18T18:15:49Z"
-      },
-      {
-        "n": 23341,
-        "head": "d3185399e668c10d5fa7e67e9af5b68ee1b0dc26",
-        "title": "docs(agentbridge): record the Antigravity 2.25.0 language server CA limitation",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T18:15:53Z"
-      },
-      {
-        "n": 23342,
-        "head": "e450fa11a66171d59e168f46eb459dc414fad473",
-        "title": "chore(deps): bump electron to 45.8.2",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T18:15:57Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
+      "ref": "omni-queue/release-v3.8.56/b516-f7d8dd159a39",
+      "status": "green",
+      "startedAt": "2026-12-18T18:45:42.288Z",
+      "signatures": []
+    },
     {
       "baseSha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
       "ref": "omni-queue/release-v3.8.56/b515-30a008b2a417",
@@ -153,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-18T05:47:18.360Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
-      "ref": "omni-queue/release-v3.8.56/b506-0e20d096ff92",
-      "status": "green",
-      "startedAt": "2026-12-18T05:25:15.952Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -168,34 +81,13 @@
   "counters": {
     "batchSeq": 516,
     "ciRuns": 396,
-    "landedPrs": 928,
-    "landedBatches": 354,
+    "landedPrs": 931,
+    "landedBatches": 355,
     "redBatches": 45,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T19:52:44.983Z",
-      "type": "infra-retry",
-      "batchId": "b465-r1",
-      "prs": [
-        20230
-      ],
-      "sha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
-      "detail": "retry 1/1: all 4 failure(s) are infrastructure",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50143193902"
-    },
-    {
-      "at": "2026-12-17T20:16:57.733Z",
-      "type": "checks-green",
-      "batchId": "b465-r1",
-      "prs": [
-        20230
-      ],
-      "sha": "738693ab74e19b210ab4333f3db9bea68b50ab24",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50148032254"
-    },
     {
       "at": "2026-12-17T20:17:15.696Z",
       "type": "land-blessed",
@@ -3319,9 +3211,34 @@
       ],
       "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368842855"
+    },
+    {
+      "at": "2026-12-18T19:13:49.777Z",
+      "type": "land-blessed",
+      "batchId": "b516",
+      "prs": [
+        23338,
+        23339,
+        23343
+      ],
+      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368842855"
+    },
+    {
+      "at": "2026-12-18T19:13:52.996Z",
+      "type": "landed",
+      "batchId": "b516",
+      "prs": [
+        23338,
+        23339,
+        23343
+      ],
+      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368842855"
     }
   ],
-  "updatedAt": "2026-12-18T19:13:47.536Z",
+  "updatedAt": "2026-12-18T19:14:04.774Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3331,10 +3248,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-18T19:12:55.515Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T19:13:47.536Z"
   }
 }
