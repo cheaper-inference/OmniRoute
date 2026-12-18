@@ -23,7 +23,7 @@ import { getCachedComboByName, getCachedComboForModel } from "@/lib/db/readCache
 import { isDashboardSessionAuthenticated } from "./apiAuth";
 import { isAnthropicMessagesRequest } from "./anthropicErrorEnvelope";
 import { checkBudget } from "@/domain/costRules";
-import { checkKeyQuota } from "@/domain/keyQuota";
+import { checkKeyQuota, type KeyQuotaReservation } from "@/domain/keyQuota";
 import { checkTokenLimits } from "@omniroute/open-sse/services/tokenLimitCounter.ts";
 import {
   errorResponse,
@@ -48,6 +48,8 @@ import { resolveQuotaKeyScope } from "@/lib/quota/quotaKey";
 import { isQuotaModelName, parseQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import { buildApiKeyUsageLimitPolicyRejection } from "@/lib/usage/apiKeyUsageLimits";
 import { buildTeamUsageLimitPolicyRejection } from "@/lib/usage/teamUsageLimits";
+import { buildBudgetRulePolicyRejection } from "@/lib/usage/budgetRuleLimits";
+import { checkBudgetRules } from "@/lib/budget/enforce";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { hasApiKeyModelRestrictions } from "./resolvedModelAccess";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
@@ -475,16 +477,32 @@ export interface ApiKeyPolicyResult {
   apiKeyInfo: ApiKeyMetadata | null;
   /** If set, the request should be rejected with this Response */
   rejection: Response | null;
+  /**
+   * The key-quota rpm slot this call holds (only with `reserveKeyQuota`). The caller owns it
+   * and must release it on every way the call can end.
+   */
+  keyQuotaReservation?: KeyQuotaReservation;
 }
 
 type PolicyValidationStage =
-  "validateEndpointAccess" | "validateTeamUsage" | "validateQuotaAccess" | "validateModelAccess";
+  | "validateEndpointAccess"
+  | "validateTeamUsage"
+  | "validateBudgetRules"
+  | "validateQuotaAccess"
+  | "validateModelAccess";
 
 export interface EnforceApiKeyPolicyOptions {
   /** The caller can dispatch without running the native combo router. */
   directModelDispatch?: boolean;
   /** Existing fal jobs do not dispatch inference. Authorization still applies after spend limits. */
   existingFalJob?: boolean;
+  /**
+   * Hold a key-quota rpm slot for the admitted call and return it as `keyQuotaReservation`.
+   * Only a caller that releases the slot on every exit and records the call's usage may set
+   * this (chat does). Other callers get a check that counts slots held by calls in flight but
+   * takes none, so a route that never records usage cannot lock a key out.
+   */
+  reserveKeyQuota?: boolean;
   /**
    * Where the metered dollar budget is enforced for this request.
    *
@@ -597,10 +615,17 @@ type PolicyContext = {
   directModelDispatch?: boolean;
 };
 
+function isRevokedTimestamp(revokedAt: string | null | undefined): boolean {
+  return typeof revokedAt === "string" && revokedAt.trim() !== "";
+}
+
 function validateKeyStatus(context: PolicyContext): Response | null {
   const { apiKeyInfo } = context;
   if (apiKeyInfo.isActive === false) {
     return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key is disabled");
+  }
+  if (isRevokedTimestamp(apiKeyInfo.revokedAt)) {
+    return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key has been revoked");
   }
   if (apiKeyInfo.isBanned === true) {
     return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key is banned due to policy violations");
@@ -651,6 +676,21 @@ async function validateTeamUsage(context: PolicyContext): Promise<Response | nul
     log.error("API_POLICY", "Team shared usage limit check failed. Request blocked.", { error });
     return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "Team usage limit unavailable");
   }
+}
+
+/**
+ * Budget Rules (per-person allowances and shared pools). Reads that cannot dispatch
+ * (GET/HEAD/OPTIONS) are never blocked; a deferred caller re-checks per candidate in
+ * `checkMeteredBudgetForProvider`. `checkBudgetRules` fails open, so no 503 path here.
+ */
+function validateBudgetRules(
+  context: PolicyContext,
+  options: EnforceApiKeyPolicyOptions | undefined
+): Response | null {
+  if (options?.meteredBudget === "defer-to-candidate") return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
+  const verdict = checkBudgetRules(context.apiKeyInfo.id);
+  return verdict.allowed ? null : buildBudgetRulePolicyRejection(context.request, verdict);
 }
 
 function validateEndpointAccess(context: PolicyContext): Response | null {
@@ -898,16 +938,26 @@ function validateTokenLimit(context: PolicyContext): Response | null {
   }
 }
 
-function validateKeyQuota(context: PolicyContext): Response | null {
+function validateKeyQuota(
+  context: PolicyContext,
+  reserve: boolean
+): { rejection: Response | null; reservation?: KeyQuotaReservation } {
   const { apiKeyInfo } = context;
-  if (!apiKeyInfo.id) return null;
+  if (!apiKeyInfo.id) return { rejection: null };
   try {
-    const verdict = checkKeyQuota(apiKeyInfo.id);
-    if (verdict.allowed) return null;
-    return errorResponse(HTTP_STATUS.RATE_LIMITED, verdict.reason || "API key quota exceeded");
+    const verdict = checkKeyQuota(apiKeyInfo.id, { reserve });
+    if (verdict.allowed) return { rejection: null, reservation: verdict.reservation };
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.RATE_LIMITED,
+        verdict.reason || "API key quota exceeded"
+      ),
+    };
   } catch (error) {
     log.error("API_POLICY", "API key quota check failed. Request blocked.", { error });
-    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key quota policy unavailable");
+    return {
+      rejection: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key quota policy unavailable"),
+    };
   }
 }
 
@@ -1172,8 +1222,8 @@ function unresolvedScopedKeyRejection(selfLoopScope: SelfLoopScope): Response | 
 }
 
 /**
- * Endpoint, Team usage, quota and model access checks, in this fixed order (endpoint
- * authorization must precede any Team budget lookup). The first rejection wins.
+ * Endpoint, Team usage, Budget Rules, quota and model access checks, in this fixed order
+ * (endpoint authorization must precede any budget lookup). The first rejection wins.
  */
 async function runAccessValidators(
   context: PolicyContext,
@@ -1182,6 +1232,7 @@ async function runAccessValidators(
   const stages: Array<[PolicyValidationStage, () => Response | null | Promise<Response | null>]> = [
     ["validateEndpointAccess", () => validateEndpointAccess(context)],
     ["validateTeamUsage", () => validateTeamUsage(context)],
+    ["validateBudgetRules", () => validateBudgetRules(context, options)],
     ["validateQuotaAccess", () => validateQuotaAccess(context)],
     ["validateModelAccess", () => validateModelAccess(context)],
   ];
@@ -1196,14 +1247,20 @@ async function runAccessValidators(
 async function runLimitValidators(
   context: PolicyContext,
   options?: EnforceApiKeyPolicyOptions
-): Promise<Response | null> {
+): Promise<{ rejection: Response | null; reservation?: KeyQuotaReservation }> {
   const budgetRejection = validateBudgetUnlessDeferred(context, options);
-  if (budgetRejection) return budgetRejection;
-  const keyQuotaRejection = validateKeyQuota(context);
-  if (keyQuotaRejection) return keyQuotaRejection;
-  const tokenRejection = validateTokenLimit(context);
-  if (tokenRejection) return tokenRejection;
-  return await validateRateLimitAndThrottle(context);
+  if (budgetRejection) return { rejection: budgetRejection };
+  const keyQuota = validateKeyQuota(context, options?.reserveKeyQuota === true);
+  if (keyQuota.rejection) return keyQuota;
+  try {
+    const rejection = validateTokenLimit(context) ?? (await validateRateLimitAndThrottle(context));
+    if (!rejection) return keyQuota;
+    keyQuota.reservation?.release();
+    return { rejection };
+  } catch (error) {
+    keyQuota.reservation?.release();
+    throw error;
+  }
 }
 
 /**
@@ -1300,10 +1357,13 @@ async function enforceResolvedApiKeyPolicy(
     (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
-  const limitRejection = await runLimitValidators(context, options);
-  if (limitRejection) return { apiKey, apiKeyInfo, rejection: limitRejection };
-
-  return { apiKey, apiKeyInfo, rejection: null };
+  const limits = await runLimitValidators(context, options);
+  return {
+    apiKey,
+    apiKeyInfo,
+    rejection: limits.rejection,
+    keyQuotaReservation: limits.reservation,
+  };
 }
 
 export async function enforceApiKeyPolicy(

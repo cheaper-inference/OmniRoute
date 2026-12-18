@@ -5,23 +5,6 @@ import { initThinkState, applyThinkTag, flushThinkBuffer } from "../../utils/thi
 import { storeClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 
-type OpenAIUsage = {
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  reasoning_tokens?: number;
-  prompt_tokens_details?: {
-    cached_tokens?: number;
-    cache_creation_tokens?: number;
-    cache_creation?: unknown;
-    // false: cache_creation_tokens is not included in prompt_tokens (#2215).
-    cache_creation_in_prompt?: boolean;
-  };
-  completion_tokens_details?: {
-    reasoning_tokens?: number;
-  };
-};
-
 // Create OpenAI chunk helper
 function createChunk(state, delta, finishReason = null) {
   return {
@@ -289,11 +272,15 @@ export function claudeToOpenAIResponse(chunk, state) {
         const inputTokens =
           typeof chunk.usage.input_tokens === "number" ? chunk.usage.input_tokens : 0;
         const outputTokens =
-          typeof chunk.usage.output_tokens === "number" ? chunk.usage.output_tokens : 0;
+          typeof chunk.usage.output_tokens === "number" &&
+          Number.isFinite(chunk.usage.output_tokens) &&
+          chunk.usage.output_tokens >= 0
+            ? chunk.usage.output_tokens
+            : (previousUsage.output_tokens ?? previousUsage.completion_tokens ?? 0);
         const thinkingTokens =
           typeof chunk.usage.output_tokens_details?.thinking_tokens === "number"
             ? chunk.usage.output_tokens_details.thinking_tokens
-            : undefined;
+            : previousUsage.reasoning_tokens;
         const cacheReadTokens =
           typeof chunk.usage.cache_read_input_tokens === "number"
             ? chunk.usage.cache_read_input_tokens
@@ -360,76 +347,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           state.pendingThinkClose = false;
         }
         state.finishReason = convertStopReason(chunk.delta.stop_reason);
-        const finalChunk: {
-          id: string;
-          object: string;
-          created: number;
-          model: string;
-          choices: Array<{
-            index: number;
-            delta: { content?: string };
-            finish_reason: string | null;
-          }>;
-          usage?: OpenAIUsage;
-        } = {
-          id: `chatcmpl-${state.messageId}`,
-          object: "chat.completion.chunk",
-          created: Math.floor(Date.now() / 1000),
-          model: state.model,
-          choices: [
-            {
-              index: 0,
-              delta: {},
-              finish_reason: state.finishReason,
-            },
-          ],
-        };
-
-        // Include usage in final chunk if available
-        if (state.usage && typeof state.usage === "object") {
-          const inputTokens = state.usage.input_tokens || 0;
-          const outputTokens = state.usage.output_tokens || 0;
-          const cachedTokens = state.usage.cache_read_input_tokens || 0;
-          const cacheCreationTokens = state.usage.cache_creation_input_tokens || 0;
-
-          // prompt_tokens = input_tokens (input + cache_read, per #2215 —
-          // cache_creation is exposed separately in prompt_tokens_details below).
-          // completion_tokens = output_tokens
-          // total_tokens = prompt_tokens + completion_tokens
-          const promptTokens = inputTokens;
-          const completionTokens = outputTokens;
-          const totalTokens = promptTokens + completionTokens;
-
-          finalChunk.usage = {
-            ...cacheCreationFields(state.usage),
-            prompt_tokens: promptTokens,
-            completion_tokens: completionTokens,
-            total_tokens: totalTokens,
-          };
-
-          const reasoningTokens = state.usage.reasoning_tokens;
-          if (typeof reasoningTokens === "number") {
-            finalChunk.usage.reasoning_tokens = reasoningTokens;
-            finalChunk.usage.completion_tokens_details = {
-              reasoning_tokens: reasoningTokens,
-            };
-          }
-
-          // Add prompt_tokens_details if cached tokens exist
-          if (cachedTokens > 0 || cacheCreationTokens > 0) {
-            finalChunk.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-            if (cachedTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cached_tokens = cachedTokens;
-            }
-            if (cacheCreationTokens > 0) {
-              finalChunk.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
-              finalChunk.usage.prompt_tokens_details.cache_creation_in_prompt = false;
-            }
-          }
-        }
-
-        results.push(finalChunk);
-        state.finishReasonSent = true;
+        // Build the terminal chunk at message_stop, after all cumulative usage updates.
       }
       break;
     }
