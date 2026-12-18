@@ -223,13 +223,10 @@ test("Responses→Chat conversion drops x_search (no Chat equivalent)", () => {
 
 // ── XaiExecutor URL + marker strip ─────────────────────────────────────────
 
-test("XaiExecutor.buildUrl uses responsesBaseUrl when requestEndpointPath is /v1/responses", () => {
+test("XaiExecutor.buildUrl uses Responses for both inbound protocols", () => {
   const executor = new XaiExecutor("xai-oauth");
   const chatUrl = String(executor.buildUrl("grok-4.20-0309-reasoning", false, 0, null));
-  assert.ok(
-    chatUrl.includes("chat/completions") || !chatUrl.includes("/responses"),
-    `default chat path expected, got ${chatUrl}`
-  );
+  assert.equal(chatUrl, "https://api.x.ai/v1/responses");
 
   const responsesUrl = String(
     executor.buildUrl("grok-4.20-0309-reasoning", false, 0, {

@@ -14,18 +14,7 @@ const core = await import("../../src/lib/db/core.ts");
 const XAI_MODELS_URL = "https://api.x.ai/v1/models";
 const FLAG_KEY = "XAI_OAUTH_LIVE_MODEL_DISCOVERY";
 
-const XAI_SEED_IDS = [
-  "grok-4.6",
-  "grok-4.3",
-  "grok-build-0.1",
-  "grok-4.20-multi-agent-0309",
-  "grok-4.20-0309-reasoning",
-  "grok-4.20-0309-non-reasoning",
-]
-  .slice()
-  .sort();
-
-const XAI_OAUTH_SEED_IDS = [...XAI_SEED_IDS, "grok-4.5"].sort();
+const XAI_SEED_IDS = ["grok-4.3", "grok-4.5", "grok-4.6", "grok-4.7"];
 
 function modelIds(provider: string): string[] {
   const entry = getRegistryEntry(provider);
@@ -111,11 +100,10 @@ test("test 6: gate 4 deriveConfig does not mutate registry, and stays undefined 
   assert.equal(deriveConfigFromRegistryModelsUrl("no-such-provider-xyz"), undefined);
 });
 
-test("test 7: xai and xai-oauth seeds stay frozen", () => {
+test("xai and xai-oauth share the same models without duplicates", () => {
   assert.deepEqual(modelIds("xai"), XAI_SEED_IDS);
-  assert.deepEqual(modelIds("xai-oauth"), XAI_OAUTH_SEED_IDS);
-  assert.equal(modelIds("xai").includes("grok-4.7"), false);
-  assert.equal(modelIds("xai-oauth").includes("grok-4.7"), false);
+  assert.deepEqual(modelIds("xai-oauth"), XAI_SEED_IDS);
+  assert.deepEqual(getRegistryEntry("xai-oauth")?.models, getRegistryEntry("xai")?.models);
 });
 
 test("test 8: alias xao is not a discovery key", () => {
