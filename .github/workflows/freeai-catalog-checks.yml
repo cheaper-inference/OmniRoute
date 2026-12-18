@@ -1,0 +1,35 @@
+name: Verify FreeAI catalog and render budget card
+on:
+  push:
+    branches: [test/freeai-catalog-checks]
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Regenerate the public budget card
+        run: |
+          node --import tsx/esm scripts/research/gen-budget-card-svg.mjs
+          sha256sum docs/screenshots/free-tier-budget-card.svg
+          gzip -cn docs/screenshots/free-tier-budget-card.svg | base64 -w 1800 | sed 's/^/PUBLIC_CARD /'
+      - name: Test the provider and affected catalog surfaces
+        run: |
+          node --import tsx/esm --test --test-concurrency=2 \
+            tests/unit/freeai-provider.test.ts \
+            tests/unit/free-model-catalog-freeai.test.ts \
+            tests/unit/free-catalog-reaudit-2026-11.test.ts \
+            tests/unit/gen-budget-card-svg.test.ts \
+            tests/unit/providers-constants-split.test.ts \
+            tests/unit/provider-node-reserved-prefix.test.ts \
+            tests/unit/release-facts-free-tier-provider-table.test.ts \
+            tests/unit/check-docs-counts-free-tier-provider-table.test.ts \
+            tests/unit/siliconflow-paid-free-17028.test.ts

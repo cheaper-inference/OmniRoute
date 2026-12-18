@@ -79,14 +79,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W23 adds seven Merkium and three Gonka Broker identities: 711 → 721.
     // #23022 adds twelve Kilo Code and six NVIDIA identities: 721 → 739.
     // #23197 removes the four Logfare identities: 739 → 735.
+    // FreeAI adds three Auto routes without a new numeric token pool: 735 → 738.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 735);
+    assert.equal(new Set(identities).size, 738);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "667260f1a69838dc88f026b35f73dc7a0d4abe3d66c5089f7ff93caded35a5d1"
+      "c2784d2662eca48402bb3ed6c5e4e566937fabed652784a28c5d6bb3de5d3cd6"
     );
-    assert.equal(totals.modelCount, 735);
+    assert.equal(totals.modelCount, 738);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
     // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.

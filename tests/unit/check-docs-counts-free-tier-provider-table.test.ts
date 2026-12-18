@@ -155,7 +155,10 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W23 adds the Merkium and Gonka Broker rows: 84 → 86.
   // #22966 adds the kilocode provider row: 86 → 87.
   // #23197 removes the logfare provider row (service shut down 2026-12-17): 87 → 86.
-  assert.equal(providerLines.length, 86);
+  // Three FreeAI Auto routes share a single rate-limited provider row.
+  assert.equal(providerLines.length, 87);
+  assert.equal(providerLines.filter((row: string) => row.startsWith("| `freeai`")).length, 1);
+  assert.ok(!pools.includes("freeai"));
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

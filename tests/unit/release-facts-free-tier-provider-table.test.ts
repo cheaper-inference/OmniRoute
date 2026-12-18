@@ -267,7 +267,10 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // W23 adds the Merkium and Gonka Broker rows; neither adds a public pool: 84 → 86.
   // #23022 adds the Kilo Code row; its uncapped pool adds no public pool: 86 → 87.
   // Logfare shut down 2026-12-17 and its row leaves the catalog: 87 → 86.
-  assert.equal(rows.length, 86);
+  // FreeAI adds one account-limited row with three Auto routes and no numeric token pool.
+  assert.equal(rows.length, 87);
+  assert.equal(byId.get("freeai")?.models, "3");
+  assert.equal(byId.get("freeai")?.freeType, "uncapped");
   assert.equal(budget.pools.length, 31);
   assert.equal(tildeRows.length, 31);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -341,7 +344,12 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
   };
-  if (oldRows.size === 87) {
+  if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
+    // The post-Logfare refresh includes the Kilo Code and NVIDIA changes. Only FreeAI is new.
+    assert.deepEqual(differences, {
+      freeai: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "unknown", "3"] },
+    });
+  } else if (oldRows.size === 87) {
     // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
     // Logfare shut down the same day, so its row is the only difference until the next refresh.
     assert.deepEqual(differences, {
