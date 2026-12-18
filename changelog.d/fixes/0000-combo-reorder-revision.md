@@ -1,1 +1,0 @@
-- **fix(combos):** reordering combos in the dashboard no longer overwrites a newer order. The route returns the revision of the stored order (`GET /api/combos/reorder`, and with every reorder); the combos page sends the revision it last read, and the route answers 409 when the order has changed since, so the page reloads the list instead of saving over another tab's change.
