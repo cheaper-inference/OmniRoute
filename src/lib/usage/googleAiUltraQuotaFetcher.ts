@@ -118,7 +118,10 @@ const usageDependencies: UsageDependencies = {
       null,
       null,
       async (result) => {
-        await updateProviderCredentials(credentials.connectionId, result as Record<string, unknown>);
+        await updateProviderCredentials(
+          credentials.connectionId,
+          result as Record<string, unknown>
+        );
       }
     )) as { accessToken?: string } | string | null;
     return (typeof token === "string" ? token : token?.accessToken) || null;
