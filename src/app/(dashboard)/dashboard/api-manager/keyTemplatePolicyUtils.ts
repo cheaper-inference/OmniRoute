@@ -1,4 +1,5 @@
 import {
+  canonicalMcpToolScopes,
   isMcpToolGrantScope,
   MCP_TOOL_GRANT_SCOPES,
   mergeApiKeyPermissionScopes,
@@ -360,7 +361,7 @@ function readGeneralForm(
   const bypassProviderQuotaPolicyEnabled = hasProviderQuotaBypassScope(scopes);
   const mcpConnectEnabled = scopes.includes(MCP_CONNECT_SCOPE);
   const compressionReadEnabled = scopes.includes(COMPRESSION_READ_SCOPE);
-  const mcpToolScopes = scopes.filter(isMcpToolGrantScope);
+  const mcpToolScopes = canonicalMcpToolScopes(scopes);
   const managedScopeSet = new Set<string>([
     MCP_CONNECT_SCOPE,
     COMPRESSION_READ_SCOPE,

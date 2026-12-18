@@ -195,6 +195,15 @@ test("MCP tool scope grants round-trip through create, merge and the template ed
   assert.deepEqual(toggleMcpToolScope(["read:models"], "read:models", false), []);
   assert.deepEqual(toggleMcpToolScope([], "read:models", true), ["read:models"]);
   assert.deepEqual(toggleMcpToolScope([], "not-a-scope", true), []);
+  // Order is canonical, so uncheck + recheck never looks like an unsaved change.
+  assert.deepEqual(
+    toggleMcpToolScope(
+      toggleMcpToolScope(["read:models", "execute:search"], "read:models", false),
+      "read:models",
+      true
+    ),
+    ["read:models", "execute:search"]
+  );
 
   const policy = createDefaultKeyTemplatePolicy();
   policy.key.scopes = ["mcp:connect", "read:models", "custom:keep"];

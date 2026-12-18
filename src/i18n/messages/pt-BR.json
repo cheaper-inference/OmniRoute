@@ -2921,7 +2921,7 @@
     "mcpConnectEnabled": "Conecte-se ao MCP",
     "mcpConnectEnabledDesc": "somente conexões MCP ; sem acesso de gerenciamento.",
     "mcpToolScopesTitle": "Permissões de ferramentas MCP",
-    "mcpToolScopesDesc": "Conceda escopos de ferramentas MCP individuais a esta chave. A chave também precisa de Conecte-se ao MCP para acessar o endpoint MCP remoto.",
+    "mcpToolScopesDesc": "Conceda escopos de ferramentas MCP individuais a esta chave. Chaves sem acesso de gerenciamento também precisam de Conecte-se ao MCP para acessar o endpoint MCP remoto.",
     "compressionReadEnabled": "Leia o conteúdo CCR",
     "compressionReadEnabledDesc": "Leia o conteúdo CCR desta chave; habilite a conexão MCP separadamente.",
     "managementAccess": "Acesso de gerenciamento",

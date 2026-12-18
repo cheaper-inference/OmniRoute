@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import Card from "@/shared/components/Card";
 import Toggle from "@/shared/components/Toggle";
+import Checkbox from "@/shared/components/Checkbox";
 import { MCP_TOOL_GRANT_SCOPES } from "../apiManagerScopes";
 
 export type McpToggleField = "mcpConnectEnabled" | "compressionReadEnabled";
@@ -50,15 +51,14 @@ export default function McpPermissionControls({
         <p className="mt-2 text-xs text-text-muted">{t("mcpToolScopesDesc")}</p>
         <div className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
           {MCP_TOOL_GRANT_SCOPES.map((scope) => (
-            <label key={scope} className="flex items-center gap-2 text-xs text-text-main">
-              <input
-                type="checkbox"
-                checked={state.mcpToolScopes.includes(scope)}
-                disabled={disabled}
-                onChange={(event) => onToolScopeChange(scope, event.target.checked)}
-              />
-              <code>{scope}</code>
-            </label>
+            <Checkbox
+              key={scope}
+              className="text-xs text-text-main"
+              label={<code>{scope}</code>}
+              checked={state.mcpToolScopes.includes(scope)}
+              disabled={disabled}
+              onChange={(event) => onToolScopeChange(scope, event.target.checked)}
+            />
           ))}
         </div>
       </details>

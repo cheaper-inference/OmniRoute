@@ -6,7 +6,7 @@ import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
 import {
-  isMcpToolGrantScope,
+  canonicalMcpToolScopes,
   mergeApiKeyPermissionScopes,
   toggleMcpToolScope,
 } from "@/app/(dashboard)/dashboard/api-manager/apiManagerScopes";
@@ -315,7 +315,7 @@ function initialScopeState(apiKey: StoredApiKey) {
     manageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes("manage"),
     mcpConnectEnabled: apiKey?.scopes?.includes(MCP_CONNECT_SCOPE) === true,
     compressionReadEnabled: apiKey?.scopes?.includes(COMPRESSION_READ_SCOPE) === true,
-    mcpToolScopes: (apiKey?.scopes ?? []).filter(isMcpToolGrantScope),
+    mcpToolScopes: canonicalMcpToolScopes(apiKey?.scopes ?? []),
     selfUsageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_USAGE_SCOPE),
     selfAccountQuotaEnabled:
       Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_ACCOUNT_QUOTA_SCOPE),

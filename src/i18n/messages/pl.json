@@ -2921,7 +2921,7 @@
     "mcpConnectEnabled": "Połącz się z MCP",
     "mcpConnectEnabledDesc": "tylko połączenia MCP ; brak dostępu do zarządzania.",
     "mcpToolScopesTitle": "Uprawnienia narzędzi MCP",
-    "mcpToolScopesDesc": "Przyznaj temu kluczowi wybrane zakresy narzędzi MCP. Klucz potrzebuje też opcji Połącz się z MCP, aby użyć zdalnego punktu końcowego MCP.",
+    "mcpToolScopesDesc": "Przyznaj temu kluczowi wybrane zakresy narzędzi MCP. Klucze bez dostępu do zarządzania potrzebują też opcji Połącz się z MCP, aby użyć zdalnego punktu końcowego MCP.",
     "compressionReadEnabled": "Przeczytaj treść CCR",
     "compressionReadEnabledDesc": "Przeczytaj zawartość CCR tego klucza; włącz osobno połączenie MCP.",
     "managementAccess": "Dostęp do zarządzania",

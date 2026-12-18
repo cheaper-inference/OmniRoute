@@ -15,14 +15,20 @@ export function isMcpToolGrantScope(scope: string): boolean {
   return MCP_TOOL_GRANT_SET.has(scope);
 }
 
-/** Return `scopes` with `scope` added or removed, keeping order and dropping duplicates. */
+/** Keep only grantable MCP tool scopes, in the canonical MCP_SCOPE_LIST order. */
+export function canonicalMcpToolScopes(scopes: readonly string[]): string[] {
+  const wanted = new Set(scopes);
+  return MCP_TOOL_GRANT_SCOPES.filter((scope) => wanted.has(scope));
+}
+
+/** Return `scopes` with `scope` added or removed, always in canonical order. */
 export function toggleMcpToolScope(
   scopes: readonly string[],
   scope: string,
   enabled: boolean
 ): string[] {
   const rest = scopes.filter((item) => item !== scope);
-  return enabled && MCP_TOOL_GRANT_SET.has(scope) ? [...rest, scope] : rest;
+  return canonicalMcpToolScopes(enabled && MCP_TOOL_GRANT_SET.has(scope) ? [...rest, scope] : rest);
 }
 
 export interface CreateScopeOptions {

@@ -2921,7 +2921,7 @@
     "mcpConnectEnabled": "Connect to MCP",
     "mcpConnectEnabledDesc": "MCP connections only; no management access.",
     "mcpToolScopesTitle": "MCP tool permissions",
-    "mcpToolScopesDesc": "Grant individual MCP tool scopes to this key. A key also needs Connect to MCP to reach the remote MCP endpoint.",
+    "mcpToolScopesDesc": "Grant individual MCP tool scopes to this key. Keys without management access also need Connect to MCP to reach the remote MCP endpoint.",
     "compressionReadEnabled": "Read CCR content",
     "compressionReadEnabledDesc": "Read this key’s CCR content; enable MCP connection separately.",
     "managementAccess": "Management Access",
