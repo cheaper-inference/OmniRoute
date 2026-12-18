@@ -69,11 +69,6 @@
       "count": 12
     }
   },
-  "open-sse/executors/default.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/devin-cli.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -804,11 +799,6 @@
     }
   },
   "src/app/api/cli-tools/cline-settings/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/cli-tools/kilo-settings/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }

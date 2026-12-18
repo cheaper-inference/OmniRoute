@@ -42,6 +42,7 @@ import { handleFalMusicGeneration } from "./mediaGeneration/fal.ts";
 import { handleGeminiMusicGeneration } from "./mediaGeneration/geminiMusic.ts";
 import { handleSyntxMusicGeneration } from "./syntxAudio.ts";
 import { handleMinimaxMusicGeneration } from "./mediaGeneration/minimaxMusic.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import { handleElevenLabsMusicGeneration } from "./mediaGeneration/elevenLabsMusic.ts";
 
 function normalizeKieSunoModel(model: string): string {
@@ -99,6 +100,7 @@ export async function handleMusicGeneration({
   signal = null,
   prepareFalInput = null,
 }) {
+  body = clampPollBody(body);
   const { provider, model } = parseMusicModel(body.model);
 
   if (!provider) {
@@ -184,7 +186,15 @@ export async function handleMusicGeneration({
   }
 
   if (providerConfig.format === "kie-music") {
-    return handleKieMusicGeneration({ model, provider, providerConfig, body, credentials, log });
+    return handleKieMusicGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "udio-music") {
@@ -340,6 +350,7 @@ async function handleKieMusicGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -360,6 +371,7 @@ async function handleKieMusicGeneration({
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
@@ -437,6 +449,7 @@ async function handleKieMusicGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     if (state === "success") {

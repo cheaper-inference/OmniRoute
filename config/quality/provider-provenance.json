@@ -1933,7 +1933,9 @@
     "inf-code",
     "aigrow",
     "dagon",
-    "wavespeed"
+    "wavespeed",
+    "mistral-vibe",
+    "deepseek-search"
   ],
   "factsByProvider": {
     "nutrient": {

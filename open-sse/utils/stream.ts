@@ -1560,7 +1560,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     let itemSanitized: Record<string, unknown> = item;
     const isResponsesEvent = typeof item?.event === "string" && item.event.startsWith("response.");
     if (sourceFormat === FORMATS.OPENAI && !isResponsesEvent) {
-      itemSanitized = sanitizeStreamingChunk(itemSanitized) as Record<string, unknown>;
+      itemSanitized = sanitizeStreamingChunk(itemSanitized, model) as Record<string, unknown>;
     }
 
     const isUsageOnlyChunk =
@@ -2564,8 +2564,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // Client sanitization may remove diagnostic status fields.
                   // Capture provider evidence first without changing token totals.
                   mergePassthroughCacheCreationUsage(extractUsage(parsed));
+                  const hadCreated = parsed?.created != null;
+                  const hadModel = parsed?.model != null;
                   if (!projectedFailure) {
-                    parsed = sanitizeStreamingChunk(parsed);
+                    parsed = sanitizeStreamingChunk(parsed, model);
                     if (
                       parsed &&
                       typeof parsed === "object" &&
@@ -2634,6 +2636,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // upstream delta did not already carry.
                   const needsReserialization =
                     hadArrayContent ||
+                    // sanitize filled a `created` / `model` the upstream chunk lacked
+                    (!hadCreated && parsed.created != null) ||
+                    (!hadModel && parsed.model != null) ||
                     // sanitize dropped empty tool_call placeholders from this chunk
                     rawToolCallCount > (delta?.tool_calls?.length ?? 0) ||
                     splitMixedReasoningContent ||
@@ -3714,8 +3719,14 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !markUpstreamDone(parsed, state)) {
-              if (emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (
+              parsed &&
+              !markUpstreamDone(parsed, state) &&
+              (targetFormat !== FORMATS.OPENAI_RESPONSES ||
+                !isDuplicateResponsesSequence(parsed.sequence_number)) &&
+              !(shouldDropResponsesCommentary && dropCommentary(parsed))
+            ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
               // Same as the live loop: an unterminated last frame is sanitized and collected too.
@@ -3725,14 +3736,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               // snapshot with the same accumulation the transform loop runs (#21339).
               // `accumulateProviderChunk` already counts `collectClaudeDelta`, so the base
               // branch's extra length increment must not be repeated here.
-              // A replayed Responses sequence_number was already folded by the loop, so
-              // accumulating it again would duplicate the delta in the snapshot.
-              const replayedResponsesDelta =
-                targetFormat === FORMATS.OPENAI_RESPONSES &&
-                isDuplicateResponsesSequence(parsed.sequence_number);
-              if (!replayedResponsesDelta) {
-                accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
-              }
+              accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.

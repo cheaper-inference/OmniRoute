@@ -212,6 +212,10 @@ function fixDoubleEscapedTabs(json: string, tabState: DoubleEscapedTabState): st
   return result;
 }
 
+// The model a Responses event names: the upstream's, else the request's. Clients validate that
+// response.created/in_progress carry a string `model`. state.model itself stays upstream-only.
+const responseModel = (state): string | undefined => state.model || state.requestModel || undefined;
+
 /**
  * Translate OpenAI chunk to Responses API events
  * @returns {Array} Array of events with { event, data } structure
@@ -334,7 +338,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) createdResponse.model = state.model;
+    if (responseModel(state)) createdResponse.model = responseModel(state);
     emit("response.created", {
       type: "response.created",
       response: createdResponse,
@@ -349,7 +353,7 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       error: null,
       output: [],
     };
-    if (state.model) inProgressResponse.model = state.model;
+    if (responseModel(state)) inProgressResponse.model = responseModel(state);
     emit("response.in_progress", {
       type: "response.in_progress",
       response: inProgressResponse,
@@ -1052,8 +1056,8 @@ function sendCompleted(state, emit) {
     };
 
     // #3697: same model echo as response.created/in_progress above.
-    if (state.model) {
-      response.model = state.model;
+    if (responseModel(state)) {
+      response.model = responseModel(state);
     }
 
     if (state.responsesUsage) {
