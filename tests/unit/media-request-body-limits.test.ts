@@ -1,7 +1,7 @@
 /**
  * Media request bodies have no size limit of OmniRoute's own: #8843 left that to the providers.
  * The media routes still read the body through the route limit, so a /v1 alias path has to get
- * the media limit and not the 10 MB default.
+ * the media limit and not the 10 MB default, and a body that cannot be read is a 400.
  *
  * Run with:
  *   node --import tsx/esm --test tests/unit/media-request-body-limits.test.ts
@@ -45,4 +45,20 @@ test("a /v1 alias media path keeps the media limit, not the 10 MB default", asyn
   const res = await upscalePOST(request, {});
   assert.equal(res.status, 400);
   assert.equal(state.pulled, 20 * MB);
+});
+
+test("images/upscale answers 400 when the body cannot be read", async () => {
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      controller.error(new Error("connection reset"));
+    },
+  });
+  const request = new Request("http://omniroute.example/api/v1/images/upscale", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
+  const res = await upscalePOST(request, {});
+  assert.equal(res.status, 400);
 });

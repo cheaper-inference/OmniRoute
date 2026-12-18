@@ -99,8 +99,15 @@ export async function GET() {
  */
 async function readUpscaleBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("content-type") || "";
-  // Throws RequestBodyTooLargeError once the bytes read pass the route limit.
-  const bytes = await readRouteBodyBytes(request);
+  // RequestBodyTooLargeError goes up to the 413. Any other read error is a body we cannot read,
+  // which stays a 400 as before.
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    bytes = await readRouteBodyBytes(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) throw error;
+    return null;
+  }
 
   if (contentType.includes("multipart/form-data")) {
     try {
