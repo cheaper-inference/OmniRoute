@@ -418,46 +418,24 @@ test("encodeAgentRunRequest sends standard Grok 4.7 effort through RequestedMode
   });
 });
 
-test("encodeAgentRunRequest sends ModelDetails for pinned thinking models (#3714)", () => {
-  // #3714: pinned Claude/GPT thinking variants returned an empty turn when sent only via
-  // RequestedModel (field 9, bare model_id). cursor-agent's working wire format also
-  // carries a ModelDetails envelope with model_id + display_model_id + display_name.
-  // #7289: the trailing effort suffix ("-xhigh") is now split off into a separate
-  // ModelParameter — the BASE id is what's shared across RequestedModel + ModelDetails.
-  const modelId = "claude-opus-4-7-thinking-xhigh";
-  const baseModelId = "claude-opus-4-7-thinking";
-  const buf = encodeAgentRunRequest({ modelId, userText: "hi" });
-  const text = buf.toString("latin1");
-  const occurrences = text.split(baseModelId).length - 1;
-  // RequestedModel.model_id (1) + ModelDetails {model_id, display_model_id, display_name}
-  // (3) → the base id must appear at least 4 times.
-  assert.ok(
-    occurrences >= 4,
-    `base model id must be encoded in both RequestedModel and ModelDetails (got ${occurrences})`
-  );
-  assert.ok(text.includes("effort"), "effort parameter id present (#7289)");
-  assert.ok(text.includes("xhigh"), "effort parameter value present (#7289)");
-});
-
-test("encodeAgentRunRequest keeps RequestedModel + parameters alongside ModelDetails (#3714)", () => {
-  // The ModelDetails addition is additive: server-routed ids and the -fast parameter
-  // path (carried only by RequestedModel) must be unaffected.
+test("encodeAgentRunRequest sends only RequestedModel, like cursor-agent (#3714)", () => {
+  // cursor-agent 2026.12 sends ModelDetails only when it has no RequestedModel. Cursor
+  // rejects the pair once RequestedModel carries parameters ("Model name is not valid").
+  for (const modelId of ["claude-opus-4-7-thinking-xhigh", "composer-2-fast", "auto"]) {
+    const run = findField(decodeFields(encodeAgentRunRequest({ modelId, userText: "hi" })), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    assert.equal(findField(fields, 3), undefined, `${modelId}: no ModelDetails envelope`);
+    assert.ok(findField(fields, 9), `${modelId}: RequestedModel present`);
+  }
+  const thinking = encodeAgentRunRequest({
+    modelId: "claude-opus-4-7-thinking-xhigh",
+    userText: "hi",
+  }).toString("latin1");
+  assert.ok(thinking.includes("claude-opus-4-7-thinking"), "base id in RequestedModel");
+  assert.ok(thinking.includes("effort") && thinking.includes("xhigh"), "effort parameter (#7289)");
   const composer = encodeAgentRunRequest({ modelId: "composer-2-fast", userText: "hi" });
-  const composerText = composer.toString("latin1");
-  assert.ok(composerText.includes("composer-2"), "split model id still present");
-  assert.ok(composerText.includes("fast"), "'-fast' parameter id still present (RequestedModel)");
-  assert.ok(
-    composerText.includes("true"),
-    "'-fast' parameter value still present (RequestedModel)"
-  );
-
-  // auto → default, now appearing in both RequestedModel and ModelDetails.
-  const auto = encodeAgentRunRequest({ modelId: "auto", userText: "hi" });
-  const autoOccurrences = auto.toString("latin1").split("default").length - 1;
-  assert.ok(
-    autoOccurrences >= 4,
-    `'default' must appear in RequestedModel + ModelDetails (got ${autoOccurrences})`
-  );
+  assert.ok(composer.toString("latin1").includes("fast"), "'-fast' parameter still present");
 });
 
 test("Grok 4.7 High 256K standard speed uses only RequestedModel", () => {

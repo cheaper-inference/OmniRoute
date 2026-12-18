@@ -30,6 +30,7 @@ import { tinyfishFetch } from "../executors/tinyfish-fetch.ts";
 import { nimbleFetch } from "../executors/nimble-fetch.ts";
 import { anysearchFetch } from "../executors/anysearch-fetch.ts";
 import { parallelFetch } from "../executors/parallel-fetch.ts";
+import { deepseekFetch } from "../executors/deepseek-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
 import type { WebFetchProviderId } from "../config/webFetchProviders.ts";
@@ -170,6 +171,17 @@ async function handleWebFetch(
           includeMetadata,
           credentials,
         });
+
+      case "deepseek-search":
+        if ((req.depth ?? 0) !== 0 || req.wait_for_selector) {
+          return {
+            success: false,
+            status: 400,
+            error: buildErrorBody(400, "DeepSeek Fetch does not support depth or wait_for_selector")
+              .error.message,
+          };
+        }
+        return await deepseekFetch({ url: req.url, format, includeMetadata, credentials });
 
       case "parallel-search":
         // Parallel Extract is markdown-only; parallelFetch rejects other formats with 400.
