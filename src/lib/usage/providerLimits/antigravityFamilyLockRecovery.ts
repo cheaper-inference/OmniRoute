@@ -1,7 +1,4 @@
-import {
-  getProviderConnectionById,
-  mergeConnectionProviderSpecificData,
-} from "@/lib/db/providers";
+import { getProviderConnectionById, mergeConnectionProviderSpecificData } from "@/lib/db/providers";
 import {
   clearModelLock,
   getAllModelLockouts,
@@ -321,4 +318,31 @@ export function shouldBypassQuotaCacheForActiveAntigravityFamilyLock(
     const ts = Date.parse(String(until || ""));
     return Number.isFinite(ts) && ts > Date.now();
   });
+}
+
+/**
+ * Pre-fetch half of the family-lock recovery: bypass the quota cache while a family lock is
+ * active, then snapshot the locks before the fetch, so clearRecovered only clears locks seen here.
+ */
+export function prepareAntigravityLockRecovery<
+  T extends { forceRefresh?: boolean; bypassQuotaCache?: boolean },
+>(
+  connection: ProviderConnectionLike,
+  options: T
+): {
+  options: T;
+  clearRecovered: (
+    next: ProviderConnectionLike,
+    usage: JsonRecord
+  ) => Promise<ProviderConnectionLike>;
+} {
+  const nextOptions = shouldBypassQuotaCacheForActiveAntigravityFamilyLock(connection, options)
+    ? { ...options, bypassQuotaCache: true }
+    : options;
+  const observedLocks = captureObservedAntigravityLocks(connection);
+  return {
+    options: nextOptions,
+    clearRecovered: (next, usage) =>
+      clearRecoveredAntigravityFamilyLocks(next, usage, observedLocks),
+  };
 }
