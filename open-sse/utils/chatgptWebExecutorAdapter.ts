@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 
+import { PROMPT_COMPACTED_HEADER } from "../config/responseHeaders.ts";
 import { acquireBrowserContext, openPage, releaseBrowserContext } from "../services/browserPool.ts";
 import type { ExecuteInput, ProviderCredentials } from "../executors/base.ts";
 import {
@@ -933,7 +933,7 @@ function buildSuccessfulTurnResponse(
     created: deps.now ? Math.floor(deps.now() / 1000) : undefined,
     tools,
   });
-  if (compacted) response.headers.set(OMNIROUTE_RESPONSE_HEADERS.promptCompacted, "true");
+  if (compacted) response.headers.set(PROMPT_COMPACTED_HEADER, "true");
   return response;
 }
 
