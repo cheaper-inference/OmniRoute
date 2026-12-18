@@ -96,7 +96,7 @@ test("server addresses carrying shell metacharacters are rejected", () => {
   ]) {
     assert.equal(isSafeServerAddress(bad), false, `must reject: ${JSON.stringify(bad)}`);
   }
-  for (const good of ["203.0.113.10", "vps.example.com", "192.168.0.15"]) {
+  for (const good of ["203.0.113.10", "vps.example.com", "192.168.1.23"]) {
     assert.equal(isSafeServerAddress(good), true, `must accept: ${good}`);
   }
 });
@@ -176,7 +176,7 @@ test("a malformed IPv4 literal is rejected", () => {
   for (const bad of ["1.2.3.999", "300.1.1.1", "1.2.3.4.5"]) {
     assert.equal(isSafeServerAddress(bad), false, `must reject: ${bad}`);
   }
-  assert.equal(isSafeServerAddress("192.168.0.15"), true);
+  assert.equal(isSafeServerAddress("192.168.1.23"), true);
   assert.equal(isSafeServerAddress("255.255.255.255"), true);
 });
 

@@ -247,7 +247,7 @@ describe("ModalityBridgeVideoTab", () => {
   });
 
   it("labels runtime status as strict loopback without probing it from a LAN dashboard", async () => {
-    const element = await render({ runtimeHostname: "192.168.0.15" });
+    const element = await render({ runtimeHostname: "192.168.1.23" });
 
     expect(element.textContent).toContain("authz.badge.strict");
     expect(element.textContent).toContain("endpoint.badgeLoopbackTooltip");

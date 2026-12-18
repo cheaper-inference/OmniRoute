@@ -211,7 +211,7 @@ export function registerSetupWhyCodes(program) {
       "Configure WhyCodes for OmniRoute: write config.toml [providers.omniroute] + default model"
     )
     .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
-    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
+    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://<lan-ip>:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--model <id>", "Model id for WhyCodes (required unless picked interactively)")
     .option("--config-path <path>", "config.toml path (default: $WHYCODES_HOME or ~/.whycodes)")

@@ -230,8 +230,8 @@ describe("resolveLiveWsOriginVerdict (KEA-9514)", () => {
     );
     assert.equal(
       resolveLiveWsOriginVerdict(
-        "http://192.168.0.15:20128",
-        { host: "192.168.0.15:20128" },
+        "http://192.168.1.23:20128",
+        { host: "192.168.1.23:20128" },
         EMPTY_ENV
       ),
       "same-origin"

@@ -406,7 +406,7 @@ export function registerSetupOmp(program, { run = runSetupOmpCommand } = {}) {
         "and merge model roles into config.yml (local or remote OmniRoute)"
     )
     .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
-    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
+    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://<lan-ip>:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--model <id>", "Set the default model role (omniroute/<id>)")
     .option(

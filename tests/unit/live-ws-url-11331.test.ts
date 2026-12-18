@@ -125,10 +125,10 @@ describe("resolveLiveWsUrl off loopback (KEA-9514)", () => {
   });
 
   it("dials ws:// on the same origin on an http page, keeping the page's port", () => {
-    const lanPage = { protocol: "http:", hostname: "192.168.0.15", host: "192.168.0.15:20128" };
+    const lanPage = { protocol: "http:", hostname: "192.168.1.23", host: "192.168.1.23:20128" };
     assert.equal(
       resolveLiveWsUrl({ location: lanPage, defaultUrl: portDefault(lanPage) }),
-      "ws://192.168.0.15:20128/live-ws"
+      "ws://192.168.1.23:20128/live-ws"
     );
   });
 
@@ -222,7 +222,7 @@ describe("isLoopbackLiveWsHostname (KEA-9514)", () => {
   });
 
   it("treats LAN and public hosts as remote", () => {
-    for (const hostname of ["example.com", "192.168.0.15", "10.0.0.2", "localhost.example.com"]) {
+    for (const hostname of ["example.com", "192.168.1.23", "10.0.0.2", "localhost.example.com"]) {
       assert.equal(isLoopbackLiveWsHostname(hostname), false, hostname);
     }
   });

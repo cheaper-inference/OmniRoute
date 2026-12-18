@@ -394,10 +394,10 @@ test("(d) forwarded headers from an untrusted source are ignored", async () => {
 test("direct LAN access by IP keeps working; a different LAN Origin does not", async () => {
   await requireLogin(true);
   const auth = await mcpConnectKeyHeader();
-  const lan = { ...peer("192.168.0.20"), ...auth, host: "192.168.0.15:20128" };
+  const lan = { ...peer("192.168.0.20"), ...auth, host: "192.168.1.23:20128" };
 
   assertPassedThrough(
-    await run("/api/mcp/stream", "POST", { ...lan, origin: "http://192.168.0.15:20128" }),
+    await run("/api/mcp/stream", "POST", { ...lan, origin: "http://192.168.1.23:20128" }),
     "same LAN host"
   );
   await assertInvalidOrigin(

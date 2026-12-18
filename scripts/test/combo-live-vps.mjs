@@ -3,7 +3,8 @@
  *
  * Phase-3 VPS HTTP scenario driver for OmniRoute combo routing.
  * Exercises 6 strategies (priority / round-robin / weighted / cost-optimized /
- * fusion / auto) against the live server at 192.168.0.15:20128.
+ * fusion / auto) against a live OmniRoute server configured via
+ * COMBO_LIVE_BASE_URL and OMNIROUTE_TEST_VPS_HOST (skips cleanly when unset).
  *
  * Usage:
  *   node scripts/test/combo-live-vps.mjs
@@ -19,7 +20,14 @@
  * Task 8 (--failover) can be appended after the main() call at the bottom.
  */
 
-import { chat, createCombo, deleteCombo, listHealthyProviders, nonce } from "./_vpsClient.mjs";
+import {
+  chat,
+  createCombo,
+  deleteCombo,
+  isLiveVpsConfigured,
+  listHealthyProviders,
+  nonce,
+} from "./_vpsClient.mjs";
 
 // ---------------------------------------------------------------------------
 // Candidate list — broad to maximise coverage across volatile provider health.
@@ -461,7 +469,7 @@ async function scenarioAuto() {
 // comment below for how to implement it using encrypted wrong API key via SSH sqlite).
 //
 // BROKEN-CONNECTION approach (for future reference or if cross-provider is unavailable):
-//   1. SSH to read STORAGE_ENCRYPTION_KEY from /root/.omniroute/.env
+//   1. SSH to read STORAGE_ENCRYPTION_KEY from ~/.omniroute/.env
 //   2. Encrypt a wrong API key using scryptSync(key,"omniroute-field-encryption-v1",32)+AES-256-GCM
 //   3. INSERT broken provider_connection row into provider_connections table via SSH sqlite
 //   4. Combo: [{providerId:glm, model:glm/glm-4-flash, connectionId:brokenConnId}, realModel]
@@ -594,6 +602,13 @@ async function scenarioFailover(healthy) {
 // Main
 // ---------------------------------------------------------------------------
 async function main() {
+  if (!isLiveVpsConfigured()) {
+    console.log(
+      "SKIP: set COMBO_LIVE_BASE_URL and OMNIROUTE_TEST_VPS_HOST to run combo-live-vps scenarios."
+    );
+    process.exit(0);
+  }
+
   console.log("=== OmniRoute combo-live-vps scenario driver ===");
   if (onlyScenario) console.log(`Filtering to scenario: ${onlyScenario}`);
   console.log();

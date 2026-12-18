@@ -13,7 +13,7 @@
  *
  * It does not call any model itself and ships no fabricated data: without a real
  * observations file it always reports HOLD. Collecting real observations requires a live
- * model endpoint, materialized fixtures and a frozen quality oracle on VPS 192.168.0.15.
+ * model endpoint, materialized fixtures and a frozen quality oracle on the operator's test stand.
  * Prefer digest-only observations: responses may be scored in memory and hashed before
  * any file is written. Legacy raw observations remain readable, never persisted in reports.
  *

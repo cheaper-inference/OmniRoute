@@ -70,7 +70,7 @@ test.afterEach(() => withOptIn(ORIGINAL.optIn));
 test("fcc-claude refuses to send a credential to a plain-HTTP LAN remote", async () => {
   withOptIn(undefined);
   const { code, calls, stderr } = await run(
-    { remote: "http://192.168.0.15:20128", token: SECRET },
+    { remote: "http://192.168.1.23:20128", token: SECRET },
     ["--model", "glm/glm-5.2"]
   );
   assert.equal(code, 1);
@@ -81,7 +81,7 @@ test("fcc-claude refuses to send a credential to a plain-HTTP LAN remote", async
   );
   assert.deepEqual(calls, [], "the refusal happens before any request");
   assert.match(stderr, /OMNIROUTE_ALLOW_INSECURE_REMOTE=1/);
-  assert.match(stderr, /http:\/\/192\.168\.0\.15:20128/);
+  assert.match(stderr, /http:\/\/192\.168\.1\.23:20128/);
   assert.ok(!stderr.includes(SECRET), "the key is never printed");
 });
 
@@ -102,7 +102,7 @@ test("fcc-claude --test refuses a plain-HTTP remote with a credential too", asyn
 test("the refusal names the origin without any userinfo from the URL", async () => {
   withOptIn(undefined);
   const { code, stderr } = await run({
-    remote: "http://user:urlpass@192.168.0.15:20128",
+    remote: "http://user:urlpass@192.168.1.23:20128",
     token: SECRET,
     test: "hi",
     models: ["auto/fast"],
@@ -115,14 +115,14 @@ test("the refusal names the origin without any userinfo from the URL", async () 
 test("OMNIROUTE_ALLOW_INSECURE_REMOTE=1 lets an operator use a trusted plain-HTTP LAN remote", async () => {
   withOptIn("1");
   const { code, calls } = await run({
-    remote: "http://192.168.0.15:20128",
+    remote: "http://192.168.1.23:20128",
     token: SECRET,
     test: "hi",
     models: ["auto/fast"],
   });
   assert.equal(code, 0);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "http://192.168.0.15:20128/v1/messages");
+  assert.equal(calls[0].url, "http://192.168.1.23:20128/v1/messages");
   assert.equal(calls[0].authorization, `Bearer ${SECRET}`);
 });
 
@@ -133,7 +133,7 @@ test("loopback http, https remotes and credential-less http remotes are not refu
     ["http://127.0.0.1:20128", SECRET],
     ["http://[::1]:20128", SECRET],
     ["https://omni.example.test", SECRET],
-    ["http://192.168.0.15:20128", undefined],
+    ["http://192.168.1.23:20128", undefined],
   ] as const) {
     const { code, calls } = await run({ remote, token, test: "hi", models: ["auto/fast"] });
     assert.equal(code, 0, `${remote} with${token ? "" : "out"} a token`);

@@ -147,7 +147,7 @@ test("OAuth route: devin-desktop/authorize is no longer retired, devin-cli still
 
 test("LAN loopback hint knows the Devin callback port", () => {
   const hint = buildPkceLoopbackMismatchHint("devin-desktop", {
-    hostname: "192.168.0.15",
+    hostname: "192.168.1.23",
     port: "20128",
     protocol: "http:",
   });

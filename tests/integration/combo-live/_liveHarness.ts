@@ -4,13 +4,13 @@
  * Gated live-smoke harness. Exercises the REAL chat pipeline against REAL
  * providers using a read-only snapshot of the production VPS database.
  *
- * GATE: set RUN_COMBO_LIVE=1 to enable. Without it, every import is a no-op
- * (no ssh, no scp, no DB open) and the returned object carries only
- * { LIVE_ENABLED: false }.
+ * GATE: set RUN_COMBO_LIVE=1 and OMNIROUTE_TEST_VPS_HOST=<user>@<host> to enable.
+ * Without both, every import is a no-op (no ssh, no scp, no DB open) and the
+ * returned object carries only { LIVE_ENABLED: false }.
  *
  * SAFETY:
- *  - VPS access is READ-ONLY: one `grep` of the .env file + `scp` of the DB.
- *    No writes, no deletes, nothing else touches 192.168.0.15.
+ *  - Stand access is READ-ONLY: one `grep` of the .env file + `scp` of the DB.
+ *    No writes, no deletes, nothing else touches the configured test stand.
  *  - The snapshot file holds real production credentials. It lives only under
  *    the OS temp dir created here, is never written into the repo, and is
  *    deleted in cleanup().
@@ -25,7 +25,26 @@ import path from "node:path";
 // Gate
 // ---------------------------------------------------------------------------
 
-export const LIVE_ENABLED = process.env.RUN_COMBO_LIVE === "1";
+const DEFAULT_VPS_DB_PATH = ".omniroute/storage.sqlite";
+
+export function resolveLiveHarnessConfig(env: NodeJS.ProcessEnv = process.env): {
+  runComboLive: boolean;
+  vpsSshHost: string | null;
+  vpsDbPath: string;
+} {
+  return {
+    runComboLive: env.RUN_COMBO_LIVE === "1",
+    vpsSshHost: env.OMNIROUTE_TEST_VPS_HOST?.trim() || null,
+    vpsDbPath: env.OMNIROUTE_TEST_VPS_DB_PATH?.trim() || DEFAULT_VPS_DB_PATH,
+  };
+}
+
+export function isLiveHarnessEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const { runComboLive, vpsSshHost } = resolveLiveHarnessConfig(env);
+  return runComboLive && Boolean(vpsSshHost);
+}
+
+export const LIVE_ENABLED = isLiveHarnessEnabled();
 
 // In-scope provider ids (from the task spec).
 const IN_SCOPE_PROVIDERS = new Set([
@@ -113,7 +132,8 @@ export type LiveHarnessEnabled = {
 // ---------------------------------------------------------------------------
 
 export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
-  if (!LIVE_ENABLED) {
+  const { runComboLive, vpsSshHost, vpsDbPath } = resolveLiveHarnessConfig();
+  if (!runComboLive || !vpsSshHost) {
     return { LIVE_ENABLED: false };
   }
 
@@ -132,10 +152,7 @@ export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
   try {
     const output = execFileSync(
       "ssh",
-      [
-        "root@192.168.0.15",
-        'grep -E "^(STORAGE_ENCRYPTION_KEY|API_KEY_SECRET)=" ~/.omniroute/.env',
-      ],
+      [vpsSshHost, 'grep -E "^(STORAGE_ENCRYPTION_KEY|API_KEY_SECRET)=" ~/.omniroute/.env'],
       { encoding: "utf8", timeout: 15_000 }
     );
 
@@ -178,7 +195,7 @@ export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
   const snapshotDbPath = path.join(snapshotDir, "storage.sqlite");
 
   try {
-    execFileSync("scp", ["root@192.168.0.15:/root/.omniroute/storage.sqlite", snapshotDbPath], {
+    execFileSync("scp", [`${vpsSshHost}:${vpsDbPath}`, snapshotDbPath], {
       timeout: 60_000,
     });
   } catch (err: any) {
@@ -402,7 +419,7 @@ export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
     clearIdempotency();
     resetAllCircuitBreakers();
     core.resetDbInstance();
-    // Destroy the snapshot — targets only the temp dir, NEVER /root/.omniroute.
+    // Destroy the snapshot — targets only the temp dir, NEVER the remote data dir.
     fs.rmSync(snapshotDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 
