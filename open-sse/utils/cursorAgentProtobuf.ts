@@ -37,6 +37,7 @@ import {
 import {
   CURSOR_EFFORT_SUFFIXES,
   applyCursorReasoningEffort,
+  cursorClaudeEffortParameterId,
   resolveCursorContextModel,
   type CursorEffortParameter,
 } from "./cursorAgentProtobuf/requestedModelParameters.ts";
@@ -469,7 +470,11 @@ export function resolveRequestedModel(
   if (grokSplit) {
     return grokSplit;
   }
-  const claudeSplit = splitCursorEffortSuffix(normalized, "claude-", "effort");
+  const claudeSplit = splitCursorEffortSuffix(
+    normalized,
+    "claude-",
+    cursorClaudeEffortParameterId(normalized)
+  );
   if (claudeSplit) {
     return claudeSplit;
   }

@@ -42,6 +42,23 @@ test("explicit OpenAI reasoning_effort uses Cursor ModelParameter for the model 
   }
 });
 
+test("an effort suffix on a Claude id uses the parameter id its family takes", () => {
+  const cases = [
+    ["claude-sonnet-5-5", "reasoning_effort"],
+    ["claude-haiku-5-5", "reasoning_effort"],
+    ["claude-opus-5", "effort"],
+  ];
+  assert.deepEqual(
+    cases.map(([modelId]) =>
+      requestedModel(encodeAgentRunRequest({ modelId: `${modelId}-high`, userText: "hi" }))
+    ),
+    cases.map(([modelId, parameterId]) => ({
+      modelId,
+      parameters: [{ id: parameterId, value: "high" }],
+    }))
+  );
+});
+
 test("an effort encoded in the model ID wins over an explicit conflicting effort", () => {
   assert.deepEqual(
     requestedModel(

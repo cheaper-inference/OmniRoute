@@ -21,7 +21,13 @@ export const CURSOR_EFFORT_PARAMETER_IDS = ["effort", "reasoning", "reasoning_ef
 
 // Without a synced catalog: Cursor names the control `reasoning_effort` for
 // these families, and rejects a request that sends it as `effort`.
-const CURSOR_REASONING_EFFORT_FALLBACK = /^(?:claude-sonnet-5-5|(?:cursor-)?grok-4\.7)(?:-|$)/;
+const CURSOR_REASONING_EFFORT_FALLBACK =
+  /^(?:claude-(?:sonnet|haiku)-5-5|(?:cursor-)?grok-4\.7)(?:-|$)/;
+
+/** Effort parameter id for a Claude id's effort suffix when no synced catalog resolved it. */
+export function cursorClaudeEffortParameterId(modelId: string): "effort" | "reasoning_effort" {
+  return CURSOR_REASONING_EFFORT_FALLBACK.test(modelId) ? "reasoning_effort" : "effort";
+}
 
 /**
  * Add explicit client effort. The parameter id comes from the model's synced
