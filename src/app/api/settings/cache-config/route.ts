@@ -92,6 +92,18 @@ const DEFAULTS = {
   modelCatalogCacheTtlMs: 60_000,
 };
 
+// Runtime isSemanticCacheEnabled() requires both flat settings and
+// databaseSettings.cache.semanticCacheEnabled to be enabled (#20399).
+function isRuntimeSemanticCacheEnabled(
+  cache: Partial<UserDatabaseSettings["cache"]>,
+  flatSettings: { semanticCacheEnabled?: unknown }
+): boolean {
+  const dbEnabled =
+    ((cache as Record<string, unknown>).semanticCacheEnabled ?? DEFAULTS.semanticCacheEnabled) !==
+    false;
+  return dbEnabled && flatSettings.semanticCacheEnabled !== false;
+}
+
 export async function GET(request: NextRequest) {
   if (!(await isAuthenticated(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -116,12 +128,7 @@ export async function GET(request: NextRequest) {
         // runtime never uses.
         config[key] = flatSettings[key] ?? DEFAULTS[key];
       } else if (key === "semanticCacheEnabled") {
-        // Runtime isSemanticCacheEnabled() requires both flat settings and
-        // databaseSettings.cache.semanticCacheEnabled to be enabled (#20399).
-        const dbEnabled =
-          ((cache as Record<string, unknown>).semanticCacheEnabled ??
-            DEFAULTS.semanticCacheEnabled) !== false;
-        config[key] = dbEnabled && flatSettings.semanticCacheEnabled !== false;
+        config[key] = isRuntimeSemanticCacheEnabled(cache, flatSettings);
       } else {
         config[key] = (cache as Record<string, unknown>)[key] ?? DEFAULTS[key];
       }
