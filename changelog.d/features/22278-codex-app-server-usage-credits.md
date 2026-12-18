@@ -1,0 +1,1 @@
+- **feat(usage):** Show Codex App Server usage windows, paid credit balance, and banked reset credits in Provider Limits. Select and confirm an available banked credit to reset Codex usage limits. Clearing the local quota cooldown after a confirmed reset is opt-in through the `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` feature flag (default off).

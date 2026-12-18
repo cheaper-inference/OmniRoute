@@ -13,122 +13,108 @@ CI in koraki usklajevanja.
 
 ---
 
-## Nastavitev razvojnega okolja
+## Nastavitev razvoja
 
 ### Predpogoji
 
 - **Node.js** `>=22.22.2 <23` ali `>=24.0.0 <27` (priporočeno: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows z Node 24:** uporabite trenutno izdajo popravkov 24 LTS (vsaj 24.20.0).
-> Starejše izdaje lahko po uspešnih testih prekinejo izvajanje, ko `--test-force-exit` zapre
-> proces. Node-jev [popravek Windows libuv](https://github.com/nodejs/node/pull/61999) odpravlja
-> to sesutje izvajalnega okolja; preverjanja trditev testov in izhoda izvajalnika naj ostanejo omogočena.
-
-> **Uporabniki npm v11+ (Node 24+):** po `npm install` preverite, ali so bili nameščeni izvorni moduli:
-> `node -e "require('better-sqlite3')"`. Če se izvede z napako `MODULE_NOT_FOUND`,
-> zaženite `npm approve-scripts better-sqlite3 && npm install`. Oglejte si
-> [odpravljanje težav](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows z vozliščem 24:** uporabite trenutno izdajo popravka 24 LTS (vsaj 24.20.0). Prejšnje izdaje se lahko prekinejo po uspešnih preizkusih, ko `--test-force-exit` zapre postopek. [Popravek Windows libuv](https://github.com/nodejs/node/pull/61999) podjetja Node obravnava to zrušitev med izvajanjem; pusti omogočene preskusne trditve in izhodna preverjanja izvajalca.
 
 - **Git**
 
-### Kloniranje in namestitev
+### Kloniraj in namesti
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Za namestitev uporabite blagajno z lastnim drevesom odvisnosti. Za ujemanje z različico npm CI uporabite pin v [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` pripravi zaklenjeno izvršljivo datoteko Bun, preveri nameščene izvirne izvajalne čase, sinhronizira `.env` in namesti Husky kljuke. Pred lokalnim zagonom zbirke za integracijo pripravite izvršljivo datoteko OpenCode.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Spremenljivke okolja
 
-```bash
-# Ustvarite svoj .env iz predloge
-cp .env.example .env
-
-# Ustvarite zahtevane skrivnosti
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Zaženite `npm run env:sync`, da ustvarite `.env` iz predloge ali dodate manjkajoče vnose. Ustvarja strojno ID sol za novo okolje in ohranja obstoječe vrednosti. Strežnik zagotovi skrivnosti ključev JWT in API ob prvem zagonu.
 
 Ključne spremenljivke za razvoj:
 
-| Spremenljivka          | Privzeta razvojna vrednost | Opis                          |
-| ---------------------- | -------------------------- | ----------------------------- |
-| `PORT`                 | `20128`                    | Vrata strežnika               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | Osnovni URL za čelni del      |
-| `JWT_SECRET`           | (ustvarite zgoraj)         | Skrivnost za podpisovanje JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`                 | Geslo za prvo prijavo         |
-| `APP_LOG_LEVEL`        | `info`                     | Raven podrobnosti dnevnika    |
+| Spremenljivka          | Privzeto za razvoj       | Opis                         |
+| ---------------------- | ------------------------ | ---------------------------- |
+| `PORT`                 | `20128`                  | Vrata strežnika              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Osnovna URL za frontend      |
+| `JWT_SECRET`           | (ustvarjeno ob zagonu)   | skrivnost podpisovanja JWT   |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Prvo geslo za prijavo        |
+| `APP_LOG_LEVEL`        | `info`                   | Stopnja podrobnosti dnevnika |
 
 ### Nastavitve nadzorne plošče
 
-Nadzorna plošča ponuja preklopne gumbe uporabniškega vmesnika za funkcije, ki jih je mogoče konfigurirati tudi prek spremenljivk okolja:
+Na nadzorni plošči so na voljo preklopi UI za funkcije, ki jih je mogoče konfigurirati tudi prek spremenljivk okolja:
 
-| Mesto nastavitve      | Preklopni gumb           | Opis                                           |
-| --------------------- | ------------------------ | ---------------------------------------------- |
-| Nastavitve → Napredno | Način razhroščevanja     | Omogoči dnevnike zahtev za razhroščevanje (UI) |
-| Nastavitve → Splošno  | Vidnost stranske vrstice | Prikaži/skrij razdelke stranske vrstice        |
+| Nastavitev lokacije   | Preklopi                 | Opis                                               |
+| --------------------- | ------------------------ | -------------------------------------------------- |
+| Nastavitve → Napredno | Način odpravljanja napak | Omogoči dnevnike zahtev za odpravljanje napak (UI) |
+| Nastavitve → Splošno  | Vidnost stranske vrstice | razdelki stranske vrstice Show/hide                |
 
-Te nastavitve so shranjene v zbirki podatkov in se ohranijo po ponovnih zagonih ter ob nastavitvi preglasijo privzete vrednosti spremenljivk okolja.
+Te nastavitve so shranjene v zbirki podatkov in ostanejo ob vnovičnih zagonih ter preglasijo privzete nastavitve env var, ko so nastavljene.
 
-### Lokalni zagon
+### Teče lokalno
 
 ```bash
-# Razvojni način (samodejno osveževanje)
+# Development mode (hot reload)
 npm run dev
 
-# Produkcijska gradnja
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Hiter prevod samo zaledja/API za spremembe sodelavcev
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Gradnja izdaje (čista ponovna gradnja + oznaka HEAD — zahtevano za namestitev)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Običajna konfiguracija vrat
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Gradnja za sodelavce izvaja preverjanje samo s prevajanjem: ne sestavi samostojne
-distribucije in ne zgradi izbirnih izvornih paketnih sredstev. Kadar morate preveriti
-paket, pripravljen za izdajo, uporabite običajno produkcijsko gradnjo.
+Zgradba sodelujočega izvaja preverjanje samo za prevajanje: ne sestavlja samostojne distribucije ali gradi izbirnih izvornih sredstev pakiranja. Uporabite običajno produkcijsko gradnjo, ko morate potrditi paket, ki ga je mogoče poslati.
 
-### Struktura izhodnih datotek gradnje
+### Izdelajte izhodno postavitev
 
-| Imenik    | Vsebina                                                                     | Sledenje |
-| --------- | --------------------------------------------------------------------------- | -------- |
-| `src/`    | Izvorna koda aplikacije (TypeScript / TSX)                                  | Da       |
-| `.build/` | Vmesni rezultati — izhod `next build` (gitignored, `distDir = .build/next`) | Ne       |
-| `dist/`   | Paket, pripravljen za izdajo — sestavi ga `assembleStandalone` (gitignored) | Ne       |
+| Imenik    | Vsebina                                                                     | Sledi |
+| --------- | --------------------------------------------------------------------------- | ----- |
+| `src/`    | Vir aplikacije (TypeScript / TSX)                                           | ja    |
+| `.build/` | Vmesni izhod — `next build` (gitignored, `distDir = .build/next`)           | št    |
+| `dist/`   | Paket — ki ga je mogoče poslati, sestavil `assembleStandalone` (gitignored) | št    |
 
-Cevovod gradnje je izveden v enem prehodu:
+Gradbeni cevovod je en prehod:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (izhod Next.js)
-  └─ assembleStandalone()                 (kopira standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` poleg tega najprej počisti oba imenika in zapiše
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kot označbo celovitosti za namestitev.
+`npm run build:release` poleg tega najprej očisti oba imenika in zapiše `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kot nadzornika celovitosti razmestitve.
 
-`npm run build:contributor` uporablja profil gradnje samo za zaledje. Med gradnjo začasno
-ustvari nadomestne datoteke uporabniškega vmesnika nadzorne plošče, ohrani obravnavalnike
-poti API-ja in po končani gradnji obnovi izvirne datoteke. Za spremembe, ki vplivajo na
-uporabniški vmesnik nadzorne plošče, ali za popolno preverjanje izdaje uporabite
-`npm run build`; profil za sodelavce ni nadomestilo za gradnjo izdaje.
+`npm run build:contributor` uporablja samo zaledni gradbeni profil. Med gradnjo začasno odstrani datoteke UI nadzorne plošče, ohrani obdelovalce poti API in obnovi izvirne datoteke po gradnji. Uporabite `npm run build` za spremembe, ki vplivajo na nadzorno ploščo UI ali za celotno preverjanje izdaje; profil sodelavca ni nadomestilo za gradnjo izdaje.
 
-> **Opomba za namestitev na VPS:** oddaljeni imenik s sliko `/usr/lib/node_modules/omniroute/app/`
-> ostane nespremenjen. Orodja za namestitev vanj z rsync kopirajo vsebino imenika `dist/`.
-> Premaknjena je bila samo izhodna pot gradnje znotraj repozitorija (`app/` → `dist/`).
+> **opomba o uvedbi VPS :** oddaljeni imenik slik `/usr/lib/node_modules/omniroute/app/` je nespremenjen. Spretnosti uvajanja rsync vsebino `dist/` vanj. Premaknila se je samo izhodna pot gradnje v skladišču (`app/` → `dist/`).
 
-Privzeti URL-ji:
+Privzeti URLs:
 
-- **Nadzorna plošča**: `http://localhost:20128/dashboard`
+- **Nadzorna plošča** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -181,86 +167,82 @@ Obsegi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 ## Izvajanje testov
 
 ```bash
-# Vsi testi (enote + vitest + ekosistem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Posamezna testna datoteka (izvorni izvajalnik testov Node.js — uporablja ga večina testov)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Samo testi enot, na katere vpliva vaša sprememba (isti izbirnik TIA kot pri preverjanju CI, #8084)
-npm run test:scoped            # spremembe v zadnji potrditvi (ali delovnem drevesu)
-npm run test:scoped:staged     # samo pripravljene spremembe — dobro se ujema z zagonom pred potrditvijo
-npm run test:scoped:full       # najprej znova zgradi zemljevid grafa uvozov (po dodajanju/premikanju datotek)
-# Izhod 1 + "zaženite celoten nabor" pomeni, da se je spremenila osrednja datoteka (tsconfig, package.json, …) ali
-# nepreslikan izvor — izbirnik varno odpove in nikoli tiho ne preskoči testov.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (strežnik MCP, autoCombo, predpomnilnik)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Testi E2E (zahtevajo Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E za odjemalce protokolov (transporti MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Testi združljivosti ekosistema
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Prag pokritosti: 60 % stavkov/vrstic/funkcij/vej
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Preverjanje lintanja in oblikovanja
+# Lint + format check
 npm run lint
 npm run check
 
-# Nadzorovani preizkus delovanja kombinacij z dejanskimi ponudniki (zahteva dostop do VPS-a + dobroimetje pri dejanskih ponudnikih)
-# Uporablja DEJANSKE ponudnike — nastane majhen strošek. NIKOLI se ne izvaja v CI. Brez nadzorne spremenljivke se pravilno preskoči.
-# Zahteva: dostop ssh root@192.168.0.15 (iz VPS-a naloži posnetek podatkovne zbirke samo za branje).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Preizkus delovanja v živo na VPS-u za 3. fazo — navadni skripti Node ESM, ki neposredno uporabljajo dejanski strežnik .15.
-# Zahteva: dostop ssh root@192.168.0.15 (kombinacije se ustvarijo/odstranijo prek SSH sqlite).
-# Uporablja DEJANSKE ponudnike (majhen strošek). Ustvari/izbriše samo kombinacije __live_test__*. NIKOLI se ne izvaja v CI.
-# Na .15 je REQUIRE_API_KEY=false, zato ključ API ni potreben, vendar upošteva COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY, če sta nastavljena.
-npm run test:combo:live:vps              # 7 scenarijev HTTP (prednost/krožno/uteženo/strošek/združevanje/samodejno + stanje)
-npm run test:combo:live:vps:failover     # doda dejanski scenarij preklopa med ponudniki (skupaj 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Opombe o pokritosti:
+Opombe o kritju:
 
-- `npm run test:coverage` meri pokritost izvorne kode za glavni nabor testov enot, izključi `tests/**` in vključi `open-sse/**`
-- Zahtevki za združitev morajo ohraniti prag pokritosti **60 %+** za stavke/vrstice/funkcije/veje
-- Če PR spremeni produkcijsko kodo v `src/`, `open-sse/`, `electron/` ali `bin/`, mora v istem PR-ju dodati ali posodobiti avtomatizirane teste
-- `npm run coverage:report` izpiše podrobno poročilo po posameznih datotekah iz zadnjega preverjanja pokritosti
+- `npm run test:coverage` počisti `coverage/` preden zažene `c8`. Meri pokritost vira za testno zbirko glavne enote, izključuje `tests/**` in vključuje `open-sse/**`.
+- Zahteve za vlečenje morajo ohranjati vrata pokritosti** 60 %+** statements/lines/functions/branches
+- Če PR spremeni produkcijsko kodo v `src/`, `open-sse/`, `electron/` ali `bin/`, mora dodati ali posodobiti avtomatizirane teste v istem PR
+- `npm run coverage:report` natisne podrobno poročilo o datoteki za datoteko iz zadnjega izvajanja pokritosti
 - `npm run test:coverage:legacy` ohranja starejšo metriko za zgodovinsko primerjavo
-- Za načrt postopnega izboljševanja pokritosti glejte `docs/ops/COVERAGE_PLAN.md`
+- Oglejte si `docs/ops/COVERAGE_PLAN.md` za načrt izboljšanja pokritosti po fazah
 
-### Zahteve za zahtevek za združitev
+### Zahteve za vlečno zahtevo
 
-Preden odprete PR, uporabite
-[Zlato pot za prispevanje](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), da izvedete ciljni cikel za
-svoje spremembe. Za celoten nabor testov enot (4 razdelki CI), Vitest, prag pokritosti **60 %+** in
-produkcijsko gradnjo je odgovoren CI — njihovo lokalno izvajanje ne zagotovi dodatnih informacij, ki jih
-preverjanja PR-ja ne bi že podala, na manj zmogljivih računalnikih pa lahko preobremeni gostitelja (#8084):
+Preden odprete PR, uporabite [Zlato pot prispevka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), da zaženete fokusirano zanko za tisto, kar ste spremenili. Celotna zbirka enot (4 drobci CI ), Vitest, the** 60 %+** vrata pokritosti in produkcijska zgradba sta odgovornost CI— ki jih izvaja lokalno, ne doda nobenega signala, ki vam ga preverjanja PR že ne bodo dala, na manjših računalnikih pa lahko nasiči gostitelja (#8084):
 
 - Zaženite testne datoteke, ki pokrivajo vašo spremembo: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Zaženite `npm run lint`
-- Kadar se spremeni produkcijska koda, v istem PR-ju vključite ali posodobite avtomatizirane teste
-- V datotekah `node:test` postavite vsak `await` na najvišji ravni (na primer `await import(...)`) pred prvi `test()` / `describe()`: pri uporabi `--test-force-exit` se lahko testi, registrirani za njim, tiho nikoli ne izvedejo (#18045; zagotavlja `npm run check:test-tla-order`)
-- Kadar se je spremenila produkcijska koda, v opis PR-ja vključite spremenjene ali dodane testne datoteke
-- Ko so skrivnosti projekta konfigurirane v CI, preverite rezultat SonarQube za PR
+- Vključite ali posodobite avtomatizirane teste v isti PR vsakič, ko se spremeni produkcijska koda
+- V datotekah `node:test` postavite vsak `await` najvišje ravni (kot je `await import(...)`) pred prvi `test()` / `describe()`: pod `--test-force-exit` se testi, registrirani po njem, ne morejo tiho nikoli zagnati (#18045; uveljavi `npm run check:test-tla-order`)
+- Spremenjene ali dodane preskusne datoteke vključite v opis PR, ko se je produkcijska koda spremenila
+- Preverite rezultat SonarQube na PR, ko so skrivnosti projekta konfigurirane v CI
 
-Trenutno stanje testov: **122 datotek s testi enot**, ki pokrivajo:
+Trenutno stanje testa:** 122 testnih datotek enote** pokrivanje:
 
-- Prevajalnike ponudnikov in pretvorbo formatov
-- Omejevanje hitrosti, odklopnik in odpornost
-- Semantični predpomnilnik, idempotentnost in sledenje napredku
-- Operacije podatkovne zbirke in shemo (21 modulov DB)
-- Tokove OAuth in preverjanje pristnosti
-- Preverjanje veljavnosti končnih točk API (Zod v4)
-- Orodja strežnika MCP in uveljavljanje obsegov
-- Sistema Memory in Skills
+- Prevajalci ponudnikov in pretvorba formatov
+- Omejitev hitrosti, odklopnik in odpornost
+- Semantični predpomnilnik, idempotenca, sledenje napredku
+- Operacije baze podatkov in shema (21 modulov DB )
+- tokovi OAuth in avtentikacija
+- validacija končne točke API (Zod v4)
+- orodja strežnika MCP in uveljavljanje obsega
+- Sistemi spomina in spretnosti
 
 ---
 
@@ -304,68 +286,68 @@ Za uporabljene primere glejte `open-sse/utils/stream.ts` in `open-sse/utils/stre
 
 ```
 src/                        # TypeScript (.ts / .tsx)
-├── app/                    # Usmerjevalnik aplikacije Next.js 16
-│   ├── (dashboard)/        # Strani nadzorne plošče (23 razdelkov)
-│   ├── api/                # API-poti (51 imenikov)
-│   └── login/              # Strani za preverjanje pristnosti (.tsx)
-├── domain/                 # Mehanizem pravilnikov (policyEngine, comboResolver, costRules itd.)
-├── lib/                    # Osrednja poslovna logika (.ts)
-│   ├── a2a/                # Strežnik protokola Agent-to-Agent v0.3
-│   ├── acp/                # Register protokola Agent Communication Protocol
-│   ├── compliance/         # Mehanizem pravilnikov skladnosti
-│   ├── db/                 # Domenski moduli SQLite + 130 migracij
-│   ├── memory/             # Trajni pomnilnik pogovorov
-│   ├── oauth/              # Ponudniki, storitve in pripomočki OAuth
-│   ├── skills/             # Razširljivo ogrodje veščin
-│   ├── usage/              # Spremljanje uporabe in izračun stroškov
-│   └── localDb.ts          # Samo plast za ponovni izvoz — sem nikoli ne dodajajte logike
-├── middleware/              # Vmesna programska oprema zahtev (promptInjectionGuard)
-├── mitm/                   # Posredniški strežnik MITM (potrdilo, DNS, usmerjanje ciljev)
+├── app/                    # Next.js 16 App Router
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Komponente React (.tsx)
-│   ├── constants/          # Definicije ponudnikov (329), obsegi MCP, 20 strategij usmerjanja
-│   ├── utils/              # Odklopnik, čistilnik in pomočniki za preverjanje pristnosti
-│   └── validation/         # Sheme Zod v4
-└── sse/                    # Posredniški cevovod SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Delovni prostor @omniroute/open-sse
-├── executors/              # 150 izvajalnih modulov (izvajalni razredi + pomočniki za posamezne ponudnike)
-├── handlers/               # 11 obdelovalnikov zahtev (klepet, odzivi, vdelave, slike itd.)
-├── mcp-server/             # Strežnik MCP (110 edinstvenih orodij, 3 prenosi, 33 obsegov)
-├── services/               # 178 vrhnjih storitev (combo, autoCombo, rateLimitManager itd.)
-├── translator/             # Pretvorniki formatov (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Pretvornik API-ja Responses
-└── utils/                  # 22 pomožnih modulov (tok, TLS, posredniški strežnik, beleženje)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Namizna aplikacija Electron (za več platform)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Izvajalnik testov Node.js (1.574 testnih datotek)
-├── integration/            # Integracijski testi
-├── e2e/                    # Testi Playwright
-├── security/               # Varnostni testi
-├── translator/             # Testi, specifični za pretvornik
-└── load/                   # Obremenitveni testi
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Zapisi arhitekturnih odločitev
-├── architecture/            # Arhitektura in odpornost sistema
-├── comparison/              # OmniRoute v primerjavi z alternativami
-├── compression/             # Vodniki in pravila za stiskanje
-├── dev/                     # Razvojni vodniki
-├── diagrams/                # Arhitekturni diagrami
-├── frameworks/              # MCP, A2A, OpenCode, pomnilnik, veščine
-├── guides/                  # Uporabniški vodnik, Docker, nastavitev, odpravljanje težav
-├── i18n/                    # Internacionalizirani prevodi datoteke README
-├── marketing/               # Trženjska gradiva
-├── ops/                     # Uvajanje, posredniški strežnik, pokritost, izdaje
-├── providers/               # Dokumentacija za posamezne ponudnike
-├── reference/               # Referenca API-ja, okoljske spremenljivke, orodja CLI, brezplačne ravni
-├── releases/                # Opombe ob izdajah
-├── routing/                 # Mehanizem samodejnih kombinacij, ponovno predvajanje sklepanja
-├── screenshots/             # Posnetki zaslona nadzorne plošče
-├── security/                # Varnostne omejitve, skladnost, prikritost, žetoni
-└── specs/                   # Specifikacije zasnove
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -406,22 +388,48 @@ Napišite teste enot v `tests/unit/`, ki zajemajo najmanj:
 
 ---
 
-## Kontrolni seznam za zahtevo za združitev
+## Popravite brezplačen načrt v 10 minutah
 
-- [ ] Testi so uspešni (`npm test`)
-- [ ] Preverjanje sloga kode je uspešno (`npm run lint`)
-- [ ] Gradnja je uspešna (`npm run build`)
-- [ ] Za nove javne funkcije in vmesnike so dodani tipi TypeScript
-- [ ] Ni trdo kodiranih skrivnosti ali nadomestnih vrednosti
-- [ ] Javne poverilnice nadrejenega projekta so vdelane prek `resolvePublicCred()` (glejte [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), nikoli kot literali
-- [ ] Odgovori z napakami se obdelajo prek `buildErrorBody()` / `sanitizeErrorMessage()` — brez neobdelanih sledov sklada v telesih odgovorov (glejte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Lupinski ukazi (`exec` / `spawn`) posredujejo vrednosti med izvajanjem prek `env`, ne prek interpolacije nizov
-- [ ] Vsi vnosi so preverjeni s shemami Zod
-- [ ] Za spremembe, vidne uporabnikom, je dodan **fragment** dnevnika sprememb v `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (glejte [`changelog.d/README.md`](./changelog.d/README.md)) — datoteke `CHANGELOG.md` **ne** urejajte neposredno; fragmenti se združijo ob izdaji in nikoli ne povzročajo sporov med zahtevami za združitev
-- [ ] Dokumentacija je posodobljena (če je ustrezno)
-- [ ] Ni novih opozoril CodeQL / Secret-Scanning oziroma je vsako zavrnjeno s tehnično utemeljitvijo, ki se sklicuje na ustrezen dokument v `docs/security/`
-- [ ] Poti, ki zaženejo podrejene procese (`/api/mcp/`, `/api/cli-tools/runtime/`), so v `src/server/authz/routeGuard.ts` razvrščene kot `isLocalOnlyPath()` — glejte [Strogo pravilo št. 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] V sporočilih potrditev ni zaključnih vrstic `Co-authored-by` za UI/bote (Strogo pravilo št. 16) — človeški sodelavci, katerih delo je ponovno uporabljeno, so navedeni s standardnimi zaključnimi vrsticami `Co-authored-by: Name <email>`
+1. Odprite uradno stran ponudnika. Kopirajte stavek ali polje JSON, ki prikazuje spremembo.
+2. Poiščite vrstico v `open-sse/config/freeModelCatalog.data.ts`. Po potrebi posodobite `monthlyTokens`, `freeType` ali IDs. Posodobite komentar `// evidence:` z URL, datumom in citatom. Nastavite `FREE_CATALOG_CURATED_AT` na datum, ko ste preverili vir.
+3. Za vrstico, ki še vedno omogoča brezplačen dostop, zaženite pomočnika s posodobljenim ponudnikom in modelom IDs ter uradnim virom URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Dodajte JSON matriki `evidence` v `config/quality/free-catalog-evidence.json` in nadomestite kateri koli vnos za to vrstico. Izpolnite vsak `TODO` z izvlečkom vira, če je to zahtevano, povzetkom, omejitvami in vašim imenom ali ročko GitHub. Odstranite stari ključ vrstice iz `debt`, če je prisoten. Odstranite zastarele zapise za model IDs, ki so bili odstranjeni, preimenovani ali označeni `discontinued`.
+
+4. V istem PR posodobite ponudnikovo sondo v `scripts/quality/catalog-drift/manifest.json`. Posodobite pričakovano frazo ali trditev JSON, `excerpt.sha256_16` in `backs`, kot je primerno. Dodajte sondo, če je ponudnik nima. Uporabite javni GET za stran ali API na domeni ponudnika. Če je današnji vir v nasprotju s katalogom in mora popravek počakati, ne spreminjajte `backs` da bi ga skrili. To povejte v številki in v opisu PR. Če sonda še vedno zazna isto spremembo, potem ko je težava zaključena kot zaključena, detektor komentira, da sonda še vedno vidi staro osnovno linijo.
+5. Izvedite oba preverjanja.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Odprite PR in dodajte `Closes #<issue>` njegovemu opisu.
+
+[Prijavite spremembo brezplačnega paketa](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Ko je pisanje o težavah omogočeno, dnevni detektor odpre težave `catalog-drift`, ki jih lahko izbere vsak.
+
+---
+
+## Kontrolni seznam zahtev za vleko
+
+- [ ] Testi opravljeni (`npm test`)
+- [ ] Prepustnice za linting (`npm run lint`)
+- [ ] Gradnja uspe (`npm run build`)
+- [ ] dodani tipi TypeScript za nove javne funkcije in vmesnike
+- [ ] Brez trdo kodiranih skrivnosti ali nadomestnih vrednosti
+- [ ] Javne poverilnice navzgor, vdelane prek `resolvePublicCred()` (glejte [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), nikoli kot literali
+- [ ] Odzivi na napake potekajo skozi `buildErrorBody()` / `sanitizeErrorMessage()` — v telesih odgovorov ni neobdelanih sledi sklada (glejte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Ukazi lupine (`exec` / `spawn`) posredujejo vrednosti izvajalnega časa prek `env`, ne prek interpolacije nizov
+- [ ] Vsi vnosi potrjeni s shemami Zod
+- [ ] Dnevnik sprememb** fragment** dodano pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` za spremembe, usmerjene v uporabnike (glejte [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ne** neposredno uredi `CHANGELOG.md` ; fragmenti se združijo ob času izdaje in nikoli niso v konfliktu med PRs
+- [ ] Posodobljena dokumentacija (če je na voljo)
+- [ ] Odprto ni bilo nobeno novo opozorilo CodeQL /skrivnega skeniranja ali pa je bilo vsako od njih opuščeno s tehnično utemeljitvijo, ki se nanaša na ustrezni `docs/security/`
+- [ ] Poti, ki ustvarjajo podrejene procese (`/api/mcp/`, `/api/cli-tools/runtime/`), razvrščene kot `isLocalOnlyPath()` v `src/server/authz/routeGuard.ts` — glejte [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Brez napovednikov AI/bot `Co-authored-by` v sporočilih za potrditev (Hard Rule #16) Človeškim sodelavcem —, katerih delo je ponovno uporabljeno, se pripišejo standardni napovedniki `Co-authored-by: Name <email>`
 
 ---
 
@@ -435,10 +443,10 @@ Nato uporabite veščine `/deploy-vps-*-cc`, ki z rsync sinhronizirajo `dist/` z
 
 ---
 
-## Pridobivanje pomoči
+## Iskanje pomoči
 
-- **Arhitektura**: Glejte [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Referenca API-ja**: Glejte [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Varnostna dokumentacija**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Operativna dokumentacija**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Težave**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arhitektura** : Glej [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **Referenca API** : Glej [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Varnostni dokumenti** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Operacijski dokumenti** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Težave** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -65,33 +65,37 @@ Content-Type: application/json
 }
 ```
 
+မော်ဒယ်ဖြေရှင်းမှုက မသိရှိသောမော်ဒယ်တစ်ခုကို အစီရင်ခံသောအခါ OmniRoute သည် upstream provider ထံ ဆက်သွယ်ခြင်းမပြုမီ `error.code` ကို `model_not_found` အဖြစ် သတ်မှတ်၍ HTTP `404` ကို ပြန်လည်ပေးပို့သည်။
+၎င်းသည် `/v1/messages` နှင့် `/v1/responses` တို့အတွက်လည်း အကျုံးဝင်သည်။
+
 ### စိတ်ကြိုက် Headers
 
-| Header                   | Direction     | Description                                                                                                                                                                                                                                                           |
-| ------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | တောင်းဆိုချက် | Cache ကိုကျော်လွှားရန် `true` သို့ သတ်မှတ်ပါ                                                                                                                                                                                                                          |
-| `x-omniroute-no-memory`  | တောင်းဆိုချက် | ဤတောင်းဆိုချက်အတွက် memory + skills injection ကို ကျော်ရန် `true` သို့ သတ်မှတ်ပါ (no-cache နှင့် တူညီပြီး ခေါ်ဆိုမှုတစ်ကြိမ်ချင်းစီအလိုက် token/cost overhead ကို ရှောင်ရှားပေးသည်)                                                                                   |
-| `X-OmniRoute-Progress`   | တောင်းဆိုချက် | တိုးတက်မှုဖြစ်ရပ်များအတွက် `true` သို့ သတ်မှတ်ပါ                                                                                                                                                                                                                      |
-| `X-Session-Id`           | တောင်းဆိုချက် | ပြင်ပ session affinity အတွက် ကပ်လျက်အသုံးပြုမည့် session key                                                                                                                                                                                                          |
-| `x_session_id`           | တောင်းဆိုချက် | Underscore ပါသော မူကွဲကိုလည်း လက်ခံသည် (တိုက်ရိုက် HTTP)                                                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | တောင်းဆိုချက် | ခေါ်ဆိုသူက ပေးသည့် session/conversation tag (memory သို့လည်း ထည့်သွင်းပေးသည်)။ ရှိပါက session တစ်ခုချင်းစီအလိုက် ကုန်ကျစရိတ်ခွဲခြမ်းသတ်မှတ်ရန် `call_logs.session_tag` သို့ မူရင်းအတိုင်း သိမ်းဆည်းသည် (#8249) — မရှိပါက မည်သည့်အရာကိုမျှ အလိုအလျောက်ဖန်တီးမည်မဟုတ်ပါ |
-| `Idempotency-Key`        | တောင်းဆိုချက် | ထပ်နေသောတောင်းဆိုချက်များကို ဖယ်ရှားရန် key (5s ကြာချိန်)                                                                                                                                                                                                             |
-| `X-Request-Id`           | တောင်းဆိုချက် | အခြား dedup key                                                                                                                                                                                                                                                       |
-| `x-omniroute-connection` | တောင်းဆိုချက် | single-model တောင်းဆိုချက်တစ်ခုကို provider connection (account) တစ်ခုတည်းသို့ ၎င်း၏ id ဖြင့် ချိတ်ထားရန် — [တောင်းဆိုချက်တစ်ခုချင်းစီအလိုက် Account pinning](#account-pinning-per-request) ကို ကြည့်ပါ                                                               |
-| `X-OmniRoute-Cache`      | တုံ့ပြန်ချက်  | `HIT` သို့မဟုတ် `MISS` (streaming မဟုတ်သော)                                                                                                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | တုံ့ပြန်ချက်  | deduplicate ပြုလုပ်ထားပါက `true`                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Progress`   | တုံ့ပြန်ချက်  | progress tracking ဖွင့်ထားပါက `enabled`                                                                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | တုံ့ပြန်ချက်  | OmniRoute က အသုံးပြုသည့် အကျိုးသက်ရောက်သော session ID                                                                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | တုံ့ပြန်ချက်  | တောင်းဆိုချက်ဆက်စပ်မှု id (သိရှိပါက)                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Version`    | တုံ့ပြန်ချက်  | OmniRoute build version (အမြဲရှိသည်)                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | တုံ့ပြန်ချက်  | cache က HIT ဖြစ်သောအခါ ရှောင်ရှားပေးခဲ့သည့် USD ပမာဏ (cache hits များအတွက်သာ)                                                                                                                                                                                         |
-| `X-OmniRoute-Decision`   | တုံ့ပြန်ချက်  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` သည် combo strategy ဖြစ်ပြီး combo မဟုတ်သော တောင်းဆိုချက်အတွက် `single` ဖြစ်သည်) — ပြီးဆုံးမှုတုံ့ပြန်ချက်များတွင် အမြဲရှိသည်                                                             |
+| Header                   | ဦးတည်ချက်     | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | တောင်းဆိုချက် | cache ကိုကျော်သွားရန် `true` ဟု သတ်မှတ်ပါ                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-no-memory`  | တောင်းဆိုချက် | ဤတောင်းဆိုချက်အတွက် memory + skills ထည့်သွင်းခြင်းကို ကျော်ရန် `true` ဟု သတ်မှတ်ပါ (no-cache နှင့် အလားတူပြီး ခေါ်ဆိုမှုတစ်ကြိမ်ချင်းစီအတွက် token/cost ကုန်ကျမှုကို ရှောင်ရှားပေးသည်)                                                                                                                                                                                                                                                           |
+| `x-omniroute-no-log`     | တောင်းဆိုချက် | ဤ inference တောင်းဆိုချက်အတွက် တောင်းဆိုချက်/တုံ့ပြန်ချက် payload များကို call logs ထဲမှ ဖယ်ထုတ်ရန် `true` ဟု သတ်မှတ်ပါ (chat-family routes အားလုံး — Chat Completions, Responses, Messages, Completions, Gemini — အတွက်)။ Timestamp၊ model၊ status၊ ကြာချိန်နှင့် token အရေအတွက်များကို ဆက်လက်မှတ်တမ်းတင်ထားမည်။ အကြောင်းအရာအပြည့်အစုံကို opt-out ပြုလုပ်ရန် `x-omniroute-no-memory` နှင့် `x-omniroute-no-cache` တို့နှင့် ပေါင်းစပ်အသုံးပြုပါ |
+| `X-OmniRoute-Progress`   | တောင်းဆိုချက် | တိုးတက်မှုဖြစ်ရပ်များအတွက် `true` ဟု သတ်မှတ်ပါ                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-Session-Id`           | တောင်းဆိုချက် | ပြင်ပ session affinity အတွက် ကပ်လျက်အသုံးပြုမည့် session key                                                                                                                                                                                                                                                                                                                                                                                     |
+| `x_session_id`           | တောင်းဆိုချက် | underscore ပုံစံကိုလည်း လက်ခံသည် (တိုက်ရိုက် HTTP)                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | တောင်းဆိုချက် | ခေါ်ဆိုသူက ပေးအပ်သည့် session/conversation tag (memory ထဲသို့လည်း ထည့်သွင်းပေးသည်)။ ရှိနေပါက session တစ်ခုချင်းစီအလိုက် ကုန်ကျစရိတ်ခွဲဝေတွက်ချက်ရန် `call_logs.session_tag` ထဲသို့ မူရင်းအတိုင်း သိမ်းဆည်းသည် (#8249) — မရှိပါက မည်သည့်အခါမျှ အလိုအလျောက် ဖန်တီးမည်မဟုတ်ပါ                                                                                                                                                                       |
+| `Idempotency-Key`        | တောင်းဆိုချက် | ထပ်တူတောင်းဆိုချက်များကို ဖယ်ရှားရန် key (5s အတွင်း)                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-Request-Id`           | တောင်းဆိုချက် | အခြားရွေးချယ်စရာ dedup key                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-connection` | တောင်းဆိုချက် | model တစ်ခုတည်းအတွက် တောင်းဆိုချက်ကို ၎င်း၏ id ဖြင့် provider connection (account) တစ်ခုတည်းသို့ ချိတ်ထားရန် — [တောင်းဆိုချက်တစ်ခုချင်းစီအလိုက် Account pinning](#account-pinning-per-request) ကို ကြည့်ပါ                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | တုံ့ပြန်ချက်  | `HIT` သို့မဟုတ် `MISS` (streaming မဟုတ်သောအခါ)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Idempotent` | တုံ့ပြန်ချက်  | deduplicated ဖြစ်ပါက `true`                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | တုံ့ပြန်ချက်  | တိုးတက်မှုခြေရာခံခြင်း ဖွင့်ထားပါက `enabled`                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | Response      | OmniRoute အသုံးပြုသည့် အကျိုးသက်ရောက်သော session ID                                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Request-Id` | Response      | Request ဆက်စပ်မှု ID (သိရှိထားသည့်အခါ)                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Version`    | Response      | OmniRoute build version (အမြဲပါဝင်သည်)                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Cost-Saved` | Response      | HIT ဖြစ်သည့်အခါ cache မှ ရှောင်လွှဲပေးခဲ့သော USD ပမာဏ (cache hit များအတွက်သာ)                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Decision`   | Response      | Routing ခြေရာခံမှတ်တမ်း - `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` သည် combo strategy ဖြစ်ပြီး combo မဟုတ်သော request အတွက် `single` ဖြစ်သည်) — completion response များတွင် အမြဲပါဝင်သည်                                                                                                                                                                                                                                   |
 
-> Nginx မှတ်ချက် — underscore ပါသော header များ (ဥပမာ `x_session_id`) ကို အသုံးပြုပါက `underscores_in_headers on;` ကို ဖွင့်ထားပါ။
+> Nginx မှတ်ချက် - underscore ပါသော header များ (ဥပမာ `x_session_id`) ကို အသုံးပြုပါက `underscores_in_headers on;` ကို ဖွင့်ထားပါ။
 
-#### တောင်းဆိုချက်တစ်ခုချင်းစီအလိုက် Account pinning
+#### Request တစ်ခုချင်းစီအလိုက် account ချိတ်တွဲသတ်မှတ်ခြင်း
 
-Provider တစ်ခုတွင် connection (account သို့မဟုတ် key) များစွာရှိပါက OmniRoute သည် ပုံမှန်အားဖြင့် ၎င်း၏ account-selection strategy မှတစ်ဆင့် တစ်ခုကို ရွေးချယ်သည်။ ထိုအစား တောင်းဆိုချက်တစ်ခုသည် `x-omniroute-connection` header ဖြင့် သီးခြား connection တစ်ခုကို pin ပြုလုပ်နိုင်သည် —
+Provider တစ်ခုတွင် connection များ (account များ သို့မဟုတ် key များ) အများအပြားရှိပါက OmniRoute သည် ၎င်း၏ account-selection strategy မှတစ်ဆင့် တစ်ခုကို ပုံမှန်ရွေးချယ်သည်။ ထိုအစား request တစ်ခုသည် `x-omniroute-connection` header ဖြင့် သတ်မှတ်ထားသော connection တစ်ခုတည်းကို ချိတ်တွဲသတ်မှတ်နိုင်သည်။
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,28 +105,14 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id ကို ဘယ်မှာရှာရမလဲ။** ဒက်ရှ်ဘုတ်ရှိ ပံ့ပိုးသူစာမျက်နှာကို ဖွင့်ပါ
-  (**ဒက်ရှ်ဘုတ် → ပံ့ပိုးသူများ → <provider>**)၊ ထို့နောက် ချိတ်ဆက်မှုအတန်းရှိ `xxxxxxxx…` id ချစ်ပ်ကို
-  နှိပ်ပါ — ၎င်းက ချိတ်ဆက်မှု id အပြည့်အစုံကို ကူးယူပေးပါမည်။
-- **မည်သည့် request များက ၎င်းကို လိုက်နာသနည်း။** `/v1/chat/completions`၊
-  `/v1/messages` နှင့် `/v1/responses` ပေါ်ရှိ မော်ဒယ်တစ်ခုတည်းအသုံးပြုသော request များ
-  (`provider/model`) ဖြစ်သည်။ Combo များက header ကို လျစ်လျူရှုသည် — combo အဆင့်တစ်ခုချင်းစီအတွက်
-  ထိုအဆင့်၏ကိုယ်ပိုင် connection မှတစ်ဆင့် account တစ်ခုကို သတ်မှတ်ပါ။
-- **Pin သည် preference မဟုတ်ဘဲ တိကျစွာ သတ်မှတ်ထားခြင်းဖြစ်သည်။** Pin လုပ်ထားသော connection ကိုသာ
-  သီးသန့်အသုံးပြုသည်။ Request အတွင်း အမှားတစ်ခုဖြစ်ပါက account ၏ cooldown ကို မှတ်တမ်းတင်သော်လည်း
-  တူညီသော provider ၏ အခြား account သို့ ပြောင်းလဲအသုံးမပြုပါ။
-- **Cooldown နှင့် quota ကြောင့် pin ကို ဖြေလျှော့ပေးသည်။** Pin လုပ်ထားသော connection သည် cooldown
-  ဖြစ်နေချိန်၊ quota ကုန်ဆုံးနေချိန် သို့မဟုတ် quota policy ကြောင့် ပိတ်ပင်ခံထားရချိန်တွင် နောက်ပိုင်း
-  request များသည် provider ၏ အခြား connection များသို့ ပြန်လည်လမ်းကြောင်းပြောင်းသွားမည်ဖြစ်ပြီး၊
-  pin မလုပ်ထားသော traffic နှင့် အတိအကျတူညီသည်။
-- **မသိရှိသော သို့မဟုတ် ပိတ်ထားသော id များသည် အမှားဖြစ်စေသည်။** Provider ၏ active pool ထဲတွင်
-  မရှိသော id (ဖျက်ထားခြင်း၊ deactivate လုပ်ထားခြင်း သို့မဟုတ် အခြား provider တစ်ခုနှင့် သက်ဆိုင်ခြင်း)
-  ဖြစ်ပါက အသုံးပြုနိုင်သော account မရှိတော့သဖြင့် request သည် အခြားနေရာသို့ တိတ်တဆိတ်
-  လမ်းကြောင်းမပြောင်းဘဲ အမှားဖြင့် ပျက်ကွက်မည်ဖြစ်သည်။
+- **ID ကို ရှာဖွေရမည့်နေရာ။** Dashboard ထဲရှိ provider စာမျက်နှာကို ဖွင့်ပါ
+  (**Dashboard → Providers → <provider>**)၊ ထို့နောက် connection row ပေါ်ရှိ `xxxxxxxx…` ID chip ကို နှိပ်ပါ — ၎င်းသည် connection ID အပြည့်အစုံကို ကူးယူပေးသည်။
+- **မည်သည့် request များက ၎င်းကို လက်ခံသနည်း။** `/v1/chat/completions`, `/v1/messages` နှင့် `/v1/responses` ပေါ်ရှိ single-model request များ (`provider/model`) ဖြစ်သည်။ Combo များသည် header ကို လျစ်လျူရှုသည် — combo အဆင့်တစ်ဆင့်ချင်းစီအတွက် ထိုအဆင့်၏ ကိုယ်ပိုင် connection မှတစ်ဆင့် account ကို ချိတ်တွဲသတ်မှတ်ပါ။
+- **ဤချိတ်တွဲသတ်မှတ်မှုသည် preference မဟုတ်ဘဲ တိကျစွာ သတ်မှတ်ထားခြင်းဖြစ်သည်။** ချိတ်တွဲသတ်မှတ်ထားသော connection ကိုသာ သီးသန့်အသုံးပြုသည်။ Request အတွင်း အမှားတစ်ခုဖြစ်ပါက account ၏ cooldown ကို မှတ်တမ်းတင်သော်လည်း တူညီသော provider ရှိ အခြား account သို့ ပြောင်းလဲမသွားပါ။
+- **Cooldown နှင့် quota ကြောင့် ချိတ်တွဲသတ်မှတ်မှုကို ပြန်လွှတ်ပေးသည်။** ချိတ်တွဲသတ်မှတ်ထားသော connection သည် cooldown ပြုလုပ်နေစဉ်၊ quota ကုန်ဆုံးနေစဉ် သို့မဟုတ် quota policy ကြောင့် ပိတ်ပင်ခံထားရစဉ် နောက်ပိုင်း request များသည် ချိတ်တွဲမထားသော traffic ကဲ့သို့ provider ၏ အခြား connection များသို့ fallback ပြုလုပ်သည်။
+- **မသိရှိသော သို့မဟုတ် ပိတ်ထားသော ID များသည် အမှားဖြစ်စေသည်။** Provider ၏ active pool ထဲတွင် မရှိသော ID (ဖျက်ထားသော၊ deactivate ပြုလုပ်ထားသော သို့မဟုတ် အခြား provider နှင့် သက်ဆိုင်သော ID) ဖြစ်ပါက သင့်လျော်သော account မရှိတော့သဖြင့် request သည် အခြားနေရာသို့ တိတ်တဆိတ် routing မပြုဘဲ အမှားဖြစ်သည်။
 
-Claude Code သည် custom headers များကို `ANTHROPIC_CUSTOM_HEADERS` မှတစ်ဆင့် ပေးပို့သည်။ ၎င်းကို
-`~/.claude/settings.json` ၏ `env` block ထဲတွင် ထည့်ပါ၊ သို့မဟုတ် project တစ်ခုချင်းစီအတွက်
-မတူညီသော account ကို pin လုပ်ရန် project-level `.claude/settings.json` ထဲတွင် ထည့်ပါ။
+Claude Code သည် custom header များကို `ANTHROPIC_CUSTOM_HEADERS` မှတစ်ဆင့် ပေးပို့သည်။ ၎င်းကို `~/.claude/settings.json` ၏ `env` block ထဲတွင် ထည့်ပါ၊ သို့မဟုတ် project တစ်ခုချင်းစီအတွက် မတူညီသော account ကို ချိတ်တွဲသတ်မှတ်ရန် project-level `.claude/settings.json` ထဲတွင် ထည့်ပါ။
 
 ```jsonc
 {
@@ -135,28 +125,11 @@ Claude Code သည် custom headers များကို `ANTHROPIC_CUSTOM_HEA
 ```
 
 ရင်းမြစ်: `src/sse/handlers/chat.ts` (header ဖတ်ရှုခြင်း)၊ `src/sse/services/auth.ts` နှင့်
-`src/sse/services/sessionAffinityPin.ts` (pin ဖြေလျှော့ခြင်းနှင့် pool ထဲမှ ပျောက်ဆုံးနေမှု စစ်ဆေးခြင်း)။
+`src/sse/services/sessionAffinityPin.ts` (ချိတ်တွဲသတ်မှတ်မှု ပြန်လွှတ်ခြင်းနှင့် pool ထဲမှ ပျောက်ဆုံးနေမှု စစ်ဆေးခြင်း)။
 
-> **ကုန်ကျစရိတ် telemetry headers:** streaming မဟုတ်သော အောင်မြင်သည့် response များတွင်လည်း
-> `X-OmniRoute-*` ကုန်ကျစရိတ် telemetry အစု ပါဝင်သည် — `X-OmniRoute-Response-Cost` (USD၊
-> ဒဿမ 10 နေရာအထိ ပုံသေ; အခမဲ့/စျေးနှုန်းမသတ်မှတ်ထားပါက `0.0000000000`)၊
-> `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`၊ `X-OmniRoute-Model`၊
-> `X-OmniRoute-Provider`၊ `X-OmniRoute-Latency-Ms`၊ `X-OmniRoute-Cache-Hit` နှင့်
-> `X-OmniRoute-Fallback-Attempts` (`> 0` ဖြစ်သည့်အခါမှသာ)၊ ထို့အပြင်
-> `X-OmniRoute-Request-Id` နှင့် `X-OmniRoute-Version` တို့ ဖြစ်သည်။ ၎င်းတို့ကို chat completions၊
-> `/v1/responses`၊ `/v1/messages` နှင့် **media endpoints** များ — `/v1/embeddings`၊
-> `/v1/images/generations`၊ `/v1/audio/speech`၊ `/v1/audio/transcriptions`၊ `/v1/rerank`၊
-> `/v1/videos/generations`၊ `/v1/music/generations` နှင့် `/v1/moderations` (အမြဲတမ်း ကုန်ကျစရိတ်
-> `0`) — အားလုံးတွင် ထုတ်ပေးသည်။ Media ကုန်ကျစရိတ်ကို စျေးနှုန်းရရှိပါက modality တစ်ခုချင်းစီအလိုက်
-> (ပုံတစ်ပုံလျှင်၊ စက္ကန့်တစ်စက္ကန့်လျှင်၊ အက္ခရာတစ်လုံးလျှင်၊ search-unit တစ်ခုလျှင်) တွက်ချက်ပြီး၊
-> မရရှိပါက `0` (fail-open) ဖြစ်သည်။
+> **ကုန်ကျစရိတ် telemetry header များ:** streaming မပြုသော အောင်မြင်သည့် response များတွင် `X-OmniRoute-*` cost-telemetry set လည်း ပါဝင်သည် — `X-OmniRoute-Response-Cost` (USD၊ ဒဿမ 10 နေရာအတိအကျ၊ အခမဲ့/စျေးနှုန်းမသတ်မှတ်ထားပါက `0.0000000000`)၊ `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`၊ `X-OmniRoute-Model`၊ `X-OmniRoute-Provider`၊ `X-OmniRoute-Latency-Ms`၊ `X-OmniRoute-Cache-Hit`၊ `X-OmniRoute-Fallback-Attempts` (`> 0` ဖြစ်သည့်အခါတွင်သာ) နှင့် `X-OmniRoute-Request-Id`၊ `X-OmniRoute-Version` တို့ဖြစ်သည်။ ၎င်းတို့ကို chat completions၊ `/v1/responses`၊ `/v1/messages` **နှင့် media endpoint များ** — `/v1/embeddings`၊ `/v1/images/generations`၊ `/v1/audio/speech`၊ `/v1/audio/transcriptions`၊ `/v1/rerank`၊ `/v1/videos/generations`၊ `/v1/music/generations` နှင့် `/v1/moderations` (ကုန်ကျစရိတ် `0` အမြဲ) — မှ ထုတ်ပေးသည်။ စျေးနှုန်းရရှိနိုင်ပါက media ကုန်ကျစရိတ်ကို modality တစ်မျိုးချင်းစီအလိုက် (ပုံတစ်ပုံချင်း၊ စက္ကန့်တစ်စက္ကန့်ချင်း၊ စာလုံးတစ်လုံးချင်း၊ search-unit တစ်ခုချင်း) တွက်ချက်ပြီး၊ မရရှိနိုင်ပါက `0` (fail-open) ဖြစ်သည်။
 
-> **Cache-hit ကုန်ကျစရိတ် အဓိပ္ပာယ်ဖွင့်ဆိုချက်:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`)
-> ဖြစ်သည့်အခါ upstream call ပြုလုပ်ခြင်း မရှိသဖြင့် `X-OmniRoute-Response-Cost` သည်
-> `0.0000000000` (hit ကို ဝန်ဆောင်မှုပေးရန် လိုအပ်သော **incremental** ကုန်ကျစရိတ်) ဖြစ်သည်။
-> မူလကုန်ကျစရိတ်/ဖြစ်လာနိုင်သည့်ကုန်ကျစရိတ်ကို `X-OmniRoute-Cost-Saved` တွင် သီးခြားဖော်ပြသည်။
-> Billing consumer များသည် `X-OmniRoute-Response-Cost` ကို စုစုပေါင်းတွက်သင့်သည် (hit များသည်
-> ကုန်ကျစရိတ်မရှိပါ); cache analytics သည် `X-OmniRoute-Cost-Saved` ကို စုစည်းနိုင်သည်။
+> **Cache-hit ကုန်ကျစရိတ် အဓိပ္ပာယ်ဖွင့်ဆိုချက်:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ဖြစ်သည့်အခါ upstream call ပြုလုပ်ခြင်းမရှိသဖြင့် `X-OmniRoute-Response-Cost` သည် `0.0000000000` (hit ကို ပေးပို့ခြင်းအတွက် **incremental** ကုန်ကျစရိတ်) ဖြစ်သည်။ မူလကုန်ကျစရိတ်/ကုန်ကျမည်ဟု ခန့်မှန်းထားသော ကုန်ကျစရိတ်ကို `X-OmniRoute-Cost-Saved` တွင် သီးခြားဖော်ပြသည်။ Billing consumer များသည် `X-OmniRoute-Response-Cost` ကို စုစုပေါင်းတွက်သင့်သည် (hit များအတွက် ကုန်ကျစရိတ်မရှိ)၊ cache analytics များသည် `X-OmniRoute-Cost-Saved` ကို စုစုပေါင်းတွက်နိုင်သည်။
 
 ## သီးသန့် စီမံထားသော Session Lease များ
 
@@ -354,7 +327,7 @@ GET /v1/embeddings
 
 ---
 
-## ရုပ်ပုံမျိုးဆက်
+## ပုံထုတ်လုပ်ခြင်း
 
 ```bash
 POST /v1/images/generations
@@ -368,28 +341,51 @@ Content-Type: application/json
 }
 ```
 
-ရနိုင်သောဝန်ဆောင်မှုပေးသူများတွင် OpenAI (GPT Image 2) ၊ xAI (Grok Image ) ၊ Together AI (FLUX) ၊ Fireworks AI၊ Nebius (FLUX) ၊ ဟိုက်ပါလစ်၊ NanoBanana၊**OpenRouter** ၊**ZenMux** , SD WebUI (ဒေသခံ), ComfyUI (ဒေသခံ).
+ရရှိနိုင်သော provider များတွင် OpenAI (GPT Image 2)၊ xAI (Grok Image)၊ Together AI (FLUX)၊ Fireworks AI၊ Nebius (FLUX)၊ Hyperbolic၊ NanoBanana၊ **OpenRouter**၊ **ZenMux**၊ SD WebUI (local) နှင့် ComfyUI (local) တို့ ပါဝင်သည်။
 
-`n` `n` ပုံများကို `data[]` တွင် ပြန်ပေးသည်။ ခေါ်ဆိုမှုတစ်ခုလျှင် API အထက်ပိုင်းတွင် တစ်ပုံတစ်ပုံပြန်ပေးသည့် ဝန်ဆောင်မှုပေးသူများသည် (Black Forest Labs၊ Stability AI၊ Leonardo၊ Ideogram၊ Haiper၊ Hyperbolic၊ Magnific/Freepik၊ NVIDIA NIM၊ Cloudflare Workers AI) `n` သီးခြားအထက်ရေခေါ်ဆိုမှုများ၊ ပျံသန်းမှုတွင် အများဆုံး 4 ခု ရရှိသည်။ ပုံသေ `seed` ခေါ်ဆိုမှုအညွှန်း (`seed`, `seed + 1`, … ) ဖြင့် နှိမ်ထားသောကြောင့် ပုံများသည် ကွဲပြားသော်လည်း မျိုးပွားနိုင်သည်။ `n` 10 တွင် ကန့်သတ်ထားသည်။ ခေါ်ဆိုမှု ပျက်ကွက်ပါက တောင်းဆိုချက်တစ်ခုလုံး ပျက်ကွက်သည်။ fan-out ဖော်မတ်များစာရင်းသည် `open-sse/handlers/imageGeneration/fanOut.ts` တွင် `SINGLE_IMAGE_FANOUT_FORMATS` ဖြစ်သည်။
+`n` သည် `data[]` အတွင်း ပုံ `n` ပုံကို ပြန်ပေးသည်။ upstream API က ခေါ်ဆိုမှုတစ်ကြိမ်လျှင် ပုံတစ်ပုံသာ ပြန်ပေးသော provider များ
+(Black Forest Labs၊ Stability AI၊ Leonardo၊ Ideogram၊ Haiper၊ Hyperbolic၊ Magnific/Freepik၊
+NVIDIA NIM၊ Cloudflare Workers AI) အတွက် upstream ခေါ်ဆိုမှု သီးခြား `n` ကြိမ် ပြုလုပ်ပြီး၊ တစ်ချိန်တည်းတွင် အများဆုံး ၄ ကြိမ် လုပ်ဆောင်သည်။ သတ်မှတ်ထားသော
+`seed` ကို ခေါ်ဆိုမှုအညွှန်းဖြင့် (`seed`၊ `seed + 1`၊ …) ပြောင်းပေးသောကြောင့် ပုံများသည် မတူညီသော်လည်း ထပ်မံထုတ်လုပ်နိုင်စွမ်း ရှိနေသည်။ `n` ကို အများဆုံး ၁၀ အထိသာ သတ်မှတ်နိုင်သည်။ ခေါ်ဆိုမှုတစ်ခုခု မအောင်မြင်ပါက request တစ်ခုလုံး မအောင်မြင်ပါ။ fan-out format များစာရင်းကို
+`open-sse/handlers/imageGeneration/fanOut.ts` ရှိ `SINGLE_IMAGE_FANOUT_FORMATS` တွင် တွေ့နိုင်သည်။
 
-ZenMux ရှိပြီးသား API-ကီးချိတ်ဆက်မှုကို ပြန်လည်အသုံးပြုပြီး `zenmux/` သို့မဟုတ် `zm/` ရှေ့ဆက်များကို လက်ခံသည်-
+Codex GPT Image model များ (`codex/gpt-image-*`) သည် PNG တစ်မျိုးတည်းကိုသာ ပြန်ပေးသည်။ upstream သည် `jpeg` သို့မဟုတ် `webp` တောင်းဆိုထားသည့်အခါတွင်ပင်
+PNG bytes ဖြင့် `200` ကို ပြန်ပေးသည်။ အခြား `output_format` တစ်ခုခု
+(`webp`၊ `jpeg`၊ ...) ပါဝင်သော request ကို တိတ်တဆိတ် လျစ်လျူရှုမည့်အစား HTTP 400 ဖြင့် ပယ်ချသည်။ ၎င်းကို မထည့်ပါနှင့် သို့မဟုတ် `png` ပေးပို့ပါ။ `output_compression` ကို forward မလုပ်ပါ။
 
-- `zenmux/openai/gpt-image-2` ZenMux၏ OpenAI Images API အသုံးပြုသည်။ ရွေးချယ်စရာများတွင် `size`၊ `quality`၊ `n`၊ `output_format`၊ `output_compression`၊ `background` နှင့် `response_format` တို့ ပါဝင်သည်။
-- `zm/meta/muse-image-1.0` ကဲ့သို့သော အခြားထုတ်ဝေသူများသည် ZenMux၏ Vertex AI `:predict` အဆုံးမှတ်ကို အသုံးပြုပါ။ `n` မြေပုံများကို `sampleCount`၊ `aspect_ratio` မှ `aspectRatio`၊ နှင့် `image_size` (`1K`, `2K`, `4K`) သို့ `sampleImageSize` pixel `size` တစ်ခုသည် အချိုးအစားတစ်ခုသာ ပံ့ပိုးပေးသည်၊၊ အာမခံချက်ရှိသော pixel အတိုင်းအတာများ။ ပံ့ပိုးထားသော အချိုးများ၊ ဆုံးဖြတ်ချက်များနှင့် အရေအတွက်များသည် မော်ဒယ်အလိုက် ကွဲပြားသည်။
-- `zm/inclusionai/ming-image-0.1-design` ၎င်း၏ကိုယ်ပိုင်အတိုင်းအတာကို ရွေးချယ်သည်။ `size`, `aspect_ratio`, နှင့် `image_size` ကို ချန်လှပ်ထားသည်။ တိကျပြတ်သားသောတန်ဖိုးများသည် HTTP 400 ကို ပြန်ပေးသည်။ PNG၊ JPEG နှင့် WebP `output_format` ဖြင့် တောင်းဆိုနိုင်သည်။
+ZenMux သည် ရှိပြီးသား API-key connection ကို ပြန်လည်အသုံးပြုပြီး `zenmux/` သို့မဟုတ် `zm/` prefix များကို လက်ခံသည်။
 
-ဤပေါင်းစပ်မှုသည် ရည်ညွှန်းပုံ-ပုံတည်းဖြတ်ခြင်းမဟုတ်ဘဲ စာသားမှပုံထုတ်လုပ်ခြင်းကို ပံ့ပိုးပေးသည်။ Vertex အထွက်အား `data[].b64_json` သို့ ပုံမှန်ဖြစ်အောင် ပြုလုပ်ထားသည်။ ပုံဘိုက်များသာရရှိနိုင်သောအခါ `response_format: "url"` အထက်စီးကြောင်း HTTPS URL သို့မဟုတ် base64 ဒေတာ URL ပြန်ပေးသည်။ Empty/filtered သည် အချည်းနှီးသော အောင်မြင်မှုထက် အမှားတစ်ခုကို ပြန်ပေးသည်။ မော်ဒယ်ဝင်ရောက်ခွင့်သည် ZenMux အကောင့်ပေါ်တွင်မူတည်သည်။ [ZenMux၏ Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) နှင့် [OpenAI ပုံများ API](https://docs.zenmux.ai/api/openai/generate-an-image) ကြည့်ပါ။
+- `zenmux/openai/gpt-image-2` သည် ZenMux ၏ OpenAI Images API ကို အသုံးပြုသည်။ ရွေးချယ်စရာများတွင် `size`၊
+  `quality`၊ `n`၊ `output_format`၊ `output_compression`၊ `background` နှင့် `response_format` တို့ ပါဝင်သည်။
+- `zm/meta/muse-image-1.0` ကဲ့သို့သော အခြား publisher များသည် ZenMux ၏ Vertex AI `:predict`
+  endpoint ကို အသုံးပြုသည်။ `n` ကို `sampleCount` သို့၊ `aspect_ratio` ကို `aspectRatio` သို့၊ `image_size`
+  (`1K`၊ `2K`၊ `4K`) ကို `sampleImageSize` သို့ mapping ပြုလုပ်သည်။ Pixel `size` သည် aspect ratio ကိုသာ ပေးပြီး
+  pixel အရွယ်အစားကို အာမခံမပေးပါ။ ပံ့ပိုးထားသော ratio များ၊ resolution များနှင့် အရေအတွက်များသည် model အလိုက် ကွဲပြားသည်။
+- `zm/inclusionai/ming-image-0.1-design` သည် ၎င်း၏ ကိုယ်ပိုင် dimension များကို ရွေးချယ်သည်။ `size`၊
+  `aspect_ratio` နှင့် `image_size` တို့ကို မထည့်ပါနှင့်။ တိကျသောတန်ဖိုးများ ထည့်ပါက HTTP 400 ပြန်ပေးသည်။ PNG၊ JPEG နှင့် WebP
+  တို့ကို `output_format` ဖြင့် တောင်းဆိုနိုင်သည်။
 
-Microsoft 365 Copilot အကောင့်ဝင်ခြင်းချိတ်ဆက်မှုသည် Copilot၏ built-in ပုံတူးလ်မှတစ်ဆင့် `copilot-m365-web/m365-copilot-image` ဆောင်ရွက်ပေးသည်- ပုံတစ်ပုံလျှင် Copilot တစ်လှည့် (`n` 1–4), `size` လမ်းကြောင်းကိုသာ ညွှန်ပြပြီး ပုံများကို inline ပြန်ပေးသည် (`b64_json`, သို့မဟုတ် `response_format: "url"` အတွက် ဒေတာ URL )။ [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ကြည့်ပါ။
+ဤ integration သည် reference-image editing မဟုတ်ဘဲ text-to-image generation ကို ပံ့ပိုးသည်။ Vertex
+output ကို `data[].b64_json` အဖြစ် normalize ပြုလုပ်ထားသည်။ `response_format: "url"` သည် upstream
+HTTPS URL ကို ပြန်ပေးမည်ဖြစ်ပြီး၊ image bytes များသာ ရရှိနိုင်သည့်အခါ base64 data URL ကို ပြန်ပေးသည်။ အလွတ် သို့မဟုတ် filter လုပ်ထားသော output များသည် အောင်မြင်မှုအလွတ်တစ်ခုအဖြစ် ပြန်မပေးဘဲ error ပြန်ပေးသည်။ Model အသုံးပြုခွင့်သည် ZenMux account ပေါ် မူတည်သည်။
+[ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) နှင့်
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ကို ကြည့်ပါ။
+
+Microsoft 365 Copilot sign-in connection သည် Copilot ၏ built-in image tool မှတစ်ဆင့်
+`copilot-m365-web/m365-copilot-image` ကို ဝန်ဆောင်မှုပေးသည်။ ပုံတစ်ပုံလျှင် Copilot turn တစ်ကြိမ် (`n` 1–4)၊ `size` သည် orientation ကိုသာ ထိန်းညှိပြီး၊ ပုံများကို inline (`b64_json` သို့မဟုတ်
+`response_format: "url"` အတွက် data URL) ပြန်ပေးသည်။ [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ကို ကြည့်ပါ။
+
+Qoder PAT connection သည် Qoder cloud agent မှတစ်ဆင့် `qoder/imagegen` (`if/imagegen`) ကို ဝန်ဆောင်မှုပေးပြီး၊
+5 MiB စီရှိ reference image အများဆုံး ၃ ပုံကို လက်ခံသည်။ ခေါ်ဆိုသူ၏ prompt ကို ထို agent ထံ ၎င်း၏ instruction အဖြစ် ပေးပို့ပြီး၊ agent သည် operator ၏ Qoder PAT ဖြင့် လုပ်ဆောင်သည်။ ထို့ကြောင့် ဤ model ကို ရောက်ရှိနိုင်သော API key ရှိသူတိုင်းသည် operator ၏ Qoder account ပေါ်ရှိ agent ကို ထိန်းညှိနိုင်သည် (prompt injection)။ ယုံကြည်ရသော key များအတွက်သာ ဖော်ထုတ်ပါ။ အခြား key များကို `allowedConnections` ဖြင့် ကန့်သတ်ထားပြီး Qoder connection သို့ မရောက်ရှိနိုင်အောင် ပြုလုပ်ပါ။
 
 ```bash
-# List all image models
+# ပုံ model အားလုံးကို စာရင်းပြုစုရန်
 GET /v1/images/generations
 ```
 
 ---
 
-## စာရွက်စာတမ်း OCR
+## Document OCR
 
 ```bash
 POST /v1/ocr
@@ -405,17 +401,17 @@ Content-Type: application/json
 }
 ```
 
-`model` သည် `provider/model` prefix မှတစ်ဆင့် OCR provider ကို ရွေးချယ်သည်။ သီးခြား model id တစ်ခု (ဥပမာ
-`mistral-ocr-latest`) ကို ၎င်း၏ မှတ်ပုံတင်ထားသော provider သို့ ဖြေရှင်းပေးပြီး `model` ကို ချန်လှပ်ထားပါက
-Mistral (`mistral-ocr-latest`) ကို default အဖြစ် အသုံးပြုသည်။ မှတ်ပုံတင်ထားသော provider များ (`open-sse/config/ocrRegistry.ts`) —
+`model` သည် `provider/model` prefix ကို အသုံးပြု၍ OCR provider ကို ရွေးချယ်ပေးသည်။ သီးခြား model id (ဥပမာ
+`mistral-ocr-latest`) ကို အသုံးပြုပါက ၎င်းကို မှတ်ပုံတင်ထားသော provider ထံ ဖြေရှင်းပေးပြီး၊ `model` ကို ချန်လှပ်ထားပါက
+Mistral (`mistral-ocr-latest`) သို့ ပုံသေသတ်မှတ်သည်။ မှတ်ပုံတင်ထားသော provider များ (`open-sse/config/ocrRegistry.ts`) မှာ -
 
-| Provider id                   | Model id             | `model` value                                               | Notes                                                                                                                               |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Synchronous — တစ်ခုတည်းသော upstream ခေါ်ဆိုမှုမှ response ကို တိုက်ရိုက် ပြန်ပေးသည်။                                                |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | Asynchronous upstream (`analyze` + poll) — အောက်တွင် ကြည့်ပါ။                                                                       |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | Vertex AI ၏ `openapi/chat/completions` partner endpoint မှတစ်ဆင့် synchronous ဖြစ်သည် — authentication/URL အတွက် အောက်တွင် ကြည့်ပါ။ |
+| Provider id                   | Model id                                           | `model` value                                                      | မှတ်ချက်                                                                                                                                                                                                                                           |
+| ----------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                               | `mistral/mistral-ocr-latest` (သို့မဟုတ် bare `mistral-ocr-latest`) | Synchronous ဖြစ်ပြီး single upstream call မှ response ကို တိုက်ရိုက် ပြန်ပေးသည်။                                                                                                                                                                   |
+| `azure-document-intelligence` | `prebuilt-read`                                    | `azure-document-intelligence/prebuilt-read`                        | Asynchronous upstream (`analyze` + poll) ဖြစ်ပြီး အောက်တွင် ကြည့်ပါ။                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | ကိုယ်တိုင် deploy လုပ်ထားသော (built-in model မရှိ) | `vertex-deepseek-ocr/<your-deployed-model-id>`                     | သင့်ကိုယ်ပိုင် Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` ပုံစံ) မှတစ်ဆင့် Synchronous လုပ်ဆောင်သည်။ Google သည် managed `deepseek-ocr-maas` ကို 2026-10-21 (#20423) တွင် အနားပေးခဲ့သဖြင့် ထို id သည် 400 ပြန်ပေးသည်။ |
 
-Provider သုံးခုလုံးသည် Mistral ပုံစံတူ body တစ်ခုတည်းဖြင့် response ပြန်ပေးသည် —
+Provider သုံးမျိုးစလုံးသည် တူညီသော Mistral ပုံစံ body ဖြင့် response ပြန်ပေးသည် -
 
 ```json
 {
@@ -425,21 +421,27 @@ Provider သုံးခုလုံးသည် Mistral ပုံစံတူ b
 }
 ```
 
-### Azure Document Intelligence poll လုပ်ဆောင်စီးကြောင်း
+### Azure Document Intelligence poll flow
 
 Azure Document Intelligence ၏ `analyze` API သည် asynchronous ဖြစ်သည်။ ကနဦး request သည် body အစား
-`Operation-Location` header ကို ပြန်ပေးပြီး result ကို poll လုပ်ရသည်။ Handler
-(`open-sse/handlers/ocr.ts`) သည် အဆိုပါ URL ကို တစ်စက္ကန့်ခြားစီ၊ အများဆုံး ၃၀ ကြိမ်အထိ poll လုပ်သည်။ `ok` မဟုတ်သော poll response သို့မဟုတ် `"failed"` status ရရှိပါက ချက်ချင်း မအောင်မြင်ကြောင်း သတ်မှတ်ပြီး (ဆက်လက် poll မလုပ်တော့ဘဲ)၊ ကြိုးစားခွင့်အရေအတွက် ကုန်ဆုံးပြီးနောက် operation သည် ဆက်လက်လုပ်ဆောင်နေဆဲဖြစ်ပါက `504` ကို ပြန်ပေးသည်။ နောက်ဆုံး Azure response ကို ပြန်လည်ပေးပို့ခြင်းမပြုမီ Mistral အသုံးပြုသည့် `pages`/`markdown` ပုံစံတူအဖြစ် ပြောင်းလဲထားသဖြင့် client code အနေဖြင့် provider အလိုက် သီးခြားစီ ကိုင်တွယ်ရန် မလိုအပ်ပါ။
+`Operation-Location` header ကို ပြန်ပေးပြီး ရလဒ်ကို poll လုပ်ရမည်။ Handler
+(`open-sse/handlers/ocr.ts`) သည် ထို URL ကို တစ်စက္ကန့်လျှင် တစ်ကြိမ်၊ အများဆုံး 30 attempts အထိ poll လုပ်သည်။ `ok` မဟုတ်သော
+poll response သို့မဟုတ် `"failed"` status ရရှိပါက ချက်ချင်း ရပ်တန့်ပြီး (ဆက်လက် poll မလုပ်ဘဲ) operation သည်
+attempt budget ကုန်ဆုံးချိန်အထိ ဆက်လက်လုပ်ဆောင်နေသေးပါက `504` ပြန်ပေးသည်။ နောက်ဆုံး Azure response ကို
+ပြန်လည်ပေးပို့ခြင်းမပြုမီ Mistral အသုံးပြုသည့် `pages`/`markdown` ပုံစံတူအဖြစ် normalize လုပ်ပေးသဖြင့်
+client code အနေဖြင့် provider အလိုက် သီးခြားကိုင်တွယ်ရန် မလိုအပ်ပါ။
 
-### Vertex AI DeepSeek OCR authentication နှင့် endpoint ဖြေရှင်းခြင်း
+### Vertex AI DeepSeek OCR auth and endpoint resolution
 
-`vertex-deepseek-ocr` သည် chat/image traffic အတွက် OmniRoute က ထောက်ပံ့ပြီးသား Vertex AI authentication ကို ပြန်လည်အသုံးပြုသည်
-(`open-sse/executors/vertex.ts`)။ Connection ၏ API key သည် Service Account JSON credential ဖြစ်ပြီး JWT-bearer
-flow မှတစ်ဆင့် သက်တမ်းတို OAuth access token အဖြစ် လဲလှယ်အသုံးပြုနိုင်သည် သို့မဟုတ် ရှိပြီးသား OAuth access token ဖြစ်ပါက မပြောင်းလဲဘဲ အသုံးပြုသည်။ Upstream endpoint URL သည် Vertex ၏ ယေဘုယျ
-`openapi/chat/completions` partner endpoint ဖြစ်ပြီး connection ၏ project နှင့် region မှ တည်ဆောက်သည်။ `providerSpecificData.project`/`providerSpecificData.region` ကို တိတိကျကျ သတ်မှတ်ထားပါက အမြဲဦးစားပေးပြီး၊ မသတ်မှတ်ထားပါက project ကို Service Account JSON ၏ `project_id` မှ ရယူကာ region ကို `us-central1` အဖြစ် default သတ်မှတ်သည်။ ဖြေရှင်းမှုနှစ်ခုလုံးကို
-`open-sse/handlers/ocr.ts` ရှိ
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) မှ လုပ်ဆောင်ပြီး၊ `handleOcr` သို့ dispatch မလုပ်မီ
-`src/app/api/v1/ocr/route.ts` က အသုံးပြုသည်။
+`vertex-deepseek-ocr` သည် chat/image traffic အတွက် OmniRoute က ထောက်ပံ့ထားပြီးဖြစ်သော Vertex AI authentication ကို
+(`open-sse/executors/vertex.ts`) ပြန်လည်အသုံးပြုသည်။ Connection ၏ API key သည် Service Account JSON credential
+ဖြစ်နိုင်ပြီး (JWT-bearer flow မှတစ်ဆင့် သက်တမ်းတို OAuth access token အဖြစ် လဲလှယ်အသုံးပြုသည်) သို့မဟုတ်
+ရှိပြီးသား OAuth access token ဖြစ်ပါက ထိုအတိုင်း အသုံးပြုသည်။ Upstream endpoint URL သည် connection ၏ project နှင့်
+region တို့မှ တည်ဆောက်ထားသော Vertex ၏ ယေဘုယျ `openapi/chat/completions` partner endpoint ဖြစ်သည်။
+ရှင်းလင်းစွာ သတ်မှတ်ထားသော `providerSpecificData.project`/`providerSpecificData.region` သည် အမြဲ ဦးစားပေးခံရပြီး၊
+မဟုတ်ပါက project ကို Service Account JSON ၏ `project_id` မှ ရယူကာ region ကို `us-central1` အဖြစ် ပုံသေသတ်မှတ်သည်။
+Resolution နှစ်ခုစလုံးကို `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) တွင်
+လုပ်ဆောင်ပြီး `src/app/api/v1/ocr/route.ts` က `handleOcr` သို့ dispatch မလုပ်မီ အသုံးပြုသည်။
 
 ---
 
@@ -656,38 +658,41 @@ Upstream contract များ - [အသံအကျိုးသက်ရော�
 
 ## လိုက်ဖက်ညီသော Endpoint များ
 
-| Method | Path                                      | Format                                |
-| ------ | ----------------------------------------- | ------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                |
-| POST   | `/v1/messages`                            | Anthropic                             |
-| POST   | `/v1/responses`                           | OpenAI Responses                      |
-| POST   | `/v1/embeddings`                          | OpenAI                                |
-| POST   | `/v1/images/generations`                  | OpenAI Images                         |
-| POST   | `/v1/images/edits`                        | OpenAI Images (တည်းဖြတ်ခြင်း/inpaint) |
-| POST   | `/v1/videos/generations`                  | OpenAI-style ဗီဒီယိုဖန်တီးခြင်း       |
-| POST   | `/v1/music/generations`                   | OpenAI-style သီချင်းဖန်တီးခြင်း       |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                    |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (အသံ body ပြန်ပေးသည်)      |
-| POST   | `/v1/rerank`                              | Cohere/Voyage-style အဆင့်ပြန်စီခြင်း  |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)         |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)    |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                    |
-| GET    | `/v1/models`                              | OpenAI                                |
-| POST   | `/v1/models/query`                        | စစ်ထုတ်ထားသော မော်ဒယ်စာရင်းတို        |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                             |
-| GET    | `/v1beta/models`                          | Gemini                                |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                |
-| POST   | `/v1/api/chat`                            | Ollama                                |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI catalog alias                  |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI models alias                   |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized alias                |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias      |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized alias                |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias           |
+| Method | Path                                      | Format                             |
+| ------ | ----------------------------------------- | ---------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                             |
+| POST   | `/v1/messages`                            | Anthropic                          |
+| POST   | `/v1/responses`                           | OpenAI Responses                   |
+| POST   | `/v1/embeddings`                          | OpenAI                             |
+| POST   | `/v1/images/generations`                  | OpenAI Images                      |
+| POST   | `/v1/images/edits`                        | OpenAI Images (edit/inpaint)       |
+| POST   | `/v1/videos/generations`                  | OpenAI-style video generation      |
+| POST   | `/v1/music/generations`                   | OpenAI-style music generation      |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                 |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (returns audio body)    |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-style rerank         |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)      |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`) |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                 |
+| POST   | `/v1/systemone`                           | System One typed decisions         |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (native)          |
+| GET    | `/v1/systemone/models`                    | Decision-model catalog             |
+| GET    | `/v1/models`                              | OpenAI                             |
+| POST   | `/v1/models/query`                        | Filtered model shortlist           |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                          |
+| GET    | `/v1beta/models`                          | Gemini                             |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent             |
+| POST   | `/v1/api/chat`                            | Ollama                             |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI catalog alias               |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI models alias                |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized alias             |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias   |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized alias             |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias        |
 
-POST route အားလုံးသည် တူညီသောပုံစံကို လိုက်နာသည်: `Bearer your-api-key` + Zod ဖြင့် validation ပြုလုပ်ထားသော JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` စသည်တို့၊ `src/shared/validation/schemas.ts` တွင်ကြည့်ပါ)။ Schema validation မအောင်မြင်ပါက 4xx ကို ပြန်ပေးသည်။
+POST လမ်းကြောင်းများအားလုံးသည် တူညီသောပုံစံကို လိုက်နာသည်: `Bearer your-api-key` + Zod ဖြင့် အတည်ပြုထားသော JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` စသည်၊ `src/shared/validation/schemas.ts` တွင် ကြည့်ပါ)။ Schema မအောင်မြင်ပါက 4xx ကို ပြန်ပေးသည်။
 
-`Authorization: Bearer ...` ကို ထည့်ပေး၍မရသော client များအတွက် OmniRoute သည် အောက်တွင်မှတ်တမ်းတင်ထားသော query-string compatibility (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) သို့မဟုတ် သီးသန့် `/api/v1/vscode/{token}/...` endpoint များမှတစ်ဆင့် URL အတွင်း API key များကိုလည်း လက်ခံသည်။
+`Authorization: Bearer ...` ကို ထည့်သွင်းပေးပို့၍ မရသော client များအတွက် OmniRoute သည် URL အတွင်း API key များကို query-string compatibility (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) မှတစ်ဆင့်ဖြစ်စေ၊ အောက်တွင် မှတ်တမ်းတင်ထားသော သီးသန့် `/api/v1/vscode/{token}/...` endpoint များမှတစ်ဆင့်ဖြစ်စေ လက်ခံပေးသည်။
 
 ```bash
 # Rerank (cloud registry provider သို့မဟုတ် "<prefix>/<model>" အဖြစ် OpenAI-compatible provider node)
@@ -708,26 +713,84 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 # TTS — audio/mpeg (သို့မဟုတ် တောင်းဆိုထားသော format) body ကို ပြန်ပေးသည်
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS တွင် ဘာသာစကားနှင့် အသံတစ်ခု လိုအပ်သည်: `language` သည် ပုံမှန်အားဖြင့် "en" ဖြစ်ပြီး၊ မရှိသော
-# voice သို့မဟုတ် OpenAI ၏ မူရင်း voice အမည် (alloy, nova, …) ကို "Adrian" အဖြစ် သတ်မှတ်သည်
+# Soniox TTS အတွက် ဘာသာစကားနှင့် voice လိုအပ်သည်: `language` သည် ပုံမှန်အားဖြင့် "en" ဖြစ်ပြီး voice မပါရှိပါက
+# သို့မဟုတ် OpenAI ၏ မူရင်း voice အမည် (alloy, nova, …) ဖြစ်ပါက "Adrian" အဖြစ် သတ်မှတ်သည်
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ဗီဒီယို / သီချင်းဖန်တီးခြင်း (provider အမည်ရှေ့ဆက်ပါသော model id)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Rerank ပံ့ပိုးသူ node များ:** `POST /v1/rerank` သည် `<node-prefix>/<model>` အဖြစ် သတ်မှတ်ထားသော OpenAI-compatible ပံ့ပိုးသူ node များ (oMLX၊ vLLM၊ Infinity၊ gateway နောက်က TEI၊ …) သို့လည်း လမ်းကြောင်းပြောင်းပေးသည်။
-> Loopback node များ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) သည် အမြဲတမ်း အသုံးပြုခွင့်ရှိပြီး၊ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` တွင် operator က စာရင်းသွင်းထားသော hostname များလည်း အလားတူ အသုံးပြုခွင့်ရှိသည် (ဥပမာ `http://reranker:8080/v1` ကဲ့သို့သော Docker/Compose service name များ၊ ၎င်းတို့ကို တိုက်ရိုက်ခေါ်ဆိုပြီး `HTTP(S)_PROXY` သို့မဟုတ် connection ၏ pinned proxy မှတစ်ဆင့် မခေါ်ဆိုပါ)။ အခြား host တစ်ခုခု — LAN box သို့မဟုတ် Tailscale peer — ပေါ်ရှိ node များသည် operator က `RERANK_REMOTE_PROVIDER_NODES` feature flag ကို ဖွင့်ထားပြီး node ၏ base URL သည် provider outbound URL policy (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ကို ဖြတ်သန်းနိုင်မှသာ အသုံးပြုခွင့်ရှိသည်။
-> Memory engine ၏ rerank အဆင့်သည် ဤ route ကို loopback မှတစ်ဆင့် ခေါ်ဆိုသောကြောင့် Memory settings ထဲရှိ `rerankProviderModel` ကိုလည်း တူညီသော စည်းမျဉ်းက ထိန်းချုပ်သည်။
+> **Rerank ပံ့ပိုးသူ node များ:** `POST /v1/rerank` သည် `<node-prefix>/<model>` အဖြစ် သတ်မှတ်ထားသော OpenAI-compatible ပံ့ပိုးသူ node များ (oMLX, vLLM, Infinity, gateway နောက်က TEI, …) သို့လည်း လမ်းကြောင်းပြောင်းပေးသည်။
+> Loopback node များ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) သည် အမြဲတမ်း အသုံးပြုနိုင်ပြီး၊
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` တွင် operator က စာရင်းသွင်းထားသော hostname များလည်း ထိုနည်းတူ အသုံးပြုနိုင်သည်
+> (ဥပမာ `http://reranker:8080/v1` ကဲ့သို့သော Docker/Compose service name၊ ၎င်းတို့ကို တိုက်ရိုက်ခေါ်ဆိုပြီး
+> `HTTP(S)_PROXY` သို့မဟုတ် connection ၏ pinned proxy မှတစ်ဆင့် မခေါ်ဆိုပါ)။ အခြား
+> host တစ်ခုခု — LAN box သို့မဟုတ် Tailscale peer — ပေါ်ရှိ node များသည် operator က
+> `RERANK_REMOTE_PROVIDER_NODES` feature flag ကို ဖွင့်ထားပြီး node ၏ base URL သည် provider
+> outbound URL policy (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ကို ဖြတ်သန်းမှသာ
+> အသုံးပြုနိုင်သည်။ Memory engine ၏ rerank အဆင့်သည် ဤ route ကို
+> loopback မှတစ်ဆင့် ခေါ်ဆိုသောကြောင့် Memory settings ထဲရှိ `rerankProviderModel` ကိုလည်း
+> တူညီသော စည်းမျဉ်းက အုပ်ချုပ်သည်။
 >
-> **Local server ပုံစံများ:** node ကို `<base>/v1/rerank` တွင် ခေါ်ဆိုပြီး 404 ရရှိပါက `<base>/rerank` တွင် ထပ်မံခေါ်ဆိုသည် (Infinity၊ TEI)။ Upstream body တွင် Cohere/OpenAI ရေးသားပုံ (`documents`, `return_documents`) နှင့် TEI ရေးသားပုံ (`texts`, `return_text`) နှစ်မျိုးလုံး ပါဝင်ပြီး upstream response ကို Cohere envelope အဖြစ် စံပြုပြောင်းလဲပေးသည်။ TEI ၏ ရိုးရိုး `[{index, score, text}]`၊ thin gateway များမှ `{results: [{index, score}]}` နှင့် Voyage ပုံစံ `{data: [...]}` တို့အားလုံးကို client ထံ `{results: [{index, relevance_score, document?}]}` အဖြစ် ပြန်လည်ပေးပို့ပြီး score အလိုက် စီကာ `top_n` အရေအတွက်အထိသာ ကန့်သတ်ပေးသည်။
+> **Local server ပုံစံများ:** node ကို `<base>/v1/rerank` တွင် ခေါ်ဆိုပြီး 404 ရပါက `<base>/rerank` တွင်
+> ခေါ်ဆိုသည် (Infinity, TEI)။ Upstream body တွင် Cohere/OpenAI ရေးသားပုံ (`documents`,
+> `return_documents`) နှင့် TEI ရေးသားပုံ (`texts`, `return_text`) နှစ်မျိုးလုံး ပါဝင်ပြီး upstream response ကို
+> Cohere envelope အဖြစ် ပုံမှန်ပြန်ညှိသည်။ TEI ၏ သီးခြား `[{index, score, text}]`၊ thin gateway များမှ
+> `{results: [{index, score}]}` နှင့် Voyage ပုံစံ `{data: [...]}` တို့ကို client ထံသို့
+> `{results: [{index, relevance_score, document?}]}` အဖြစ် ပြန်ပေးပြီး score အလိုက် စီကာ
+> `top_n` အထိသာ ကန့်သတ်ပေးသည်။
 
-> **Provider-node ရှာဖွေမှု:** OpenAI-compatible provider node ပေါ်ရှိ model များသည် node prefix အောက်ရှိ `GET /v1/models` တွင် ပေါ်လာသည်။
-> Endpoint metadata မပါသော row များ (ပုံမှန် local `/v1/models` စာရင်းများတွင် တွေ့ရသည့်ပုံစံ) သည် node ၏ `apiType` ကို အမွေဆက်ခံသည်။ ထို့ကြောင့် `embeddings` node ၏ model များသည် `type: "embedding"` ဖြစ်ပြီး `rerank` node ၏ model များသည် chat အဖြစ် default မသတ်မှတ်ဘဲ `type: "rerank"` ဖြစ်သည်။ သို့သော် sync လုပ်ထားသော သို့မဟုတ် ကိုယ်တိုင်ထည့်သွင်းထားသော row တွင် `supportedEndpoints` ကို အတိအလင်း သတ်မှတ်ထားပါက ၎င်းသည် ဦးစားပေးအကျိုးသက်ရောက်မှု ရှိနေဆဲဖြစ်သည်။
+> **Provider-node ရှာဖွေတွေ့ရှိမှု:** OpenAI-compatible provider node ပေါ်ရှိ model များသည် node prefix အောက်တွင်
+> `GET /v1/models` ထဲ၌ ပေါ်လာသည်။ endpoint metadata မပါသော row များ (local `/v1/models` စာရင်းများတွင်
+> ပုံမှန်တွေ့ရသည်) သည် node ၏ `apiType` ကို အမွေဆက်ခံသည်။ ထို့ကြောင့် `embeddings` node ၏ model များသည်
+> chat သို့ default မပြုဘဲ `type: "embedding"` ဖြစ်ပြီး `rerank` node ၏ model များသည်
+> `type: "rerank"` ဖြစ်သည်။ သို့ရာတွင် sync လုပ်ထားသော သို့မဟုတ် ကိုယ်တိုင်ထည့်ထားသော row တွင်
+> `supportedEndpoints` ကို တိတိကျကျ သတ်မှတ်ထားပါက ၎င်းက ဦးစားပေးအကျိုးသက်ရောက်သည်။
+
+### အမျိုးအစားသတ်မှတ်ထားသော ဆုံးဖြတ်ချက်များ
+
+Decision model များသည် စာသားထုတ်ပေးခြင်းအစား ချိန်ညှိထားသော probability များဖြင့်
+အမျိုးအစားသတ်မှတ်ထားသော မေးခွန်းများကို ဖြေဆိုသည်။ ၎င်းတို့သည် chat model များ မဟုတ်သကဲ့သို့
+wire format နှစ်မျိုးကိုလည်း တစ်မျိုးမှတစ်မျိုး ဘာသာမပြန်ပါ။
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  OpenRouter decisions, Cloudflare Workers AI, local Ollama)။
+- `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }` ဖြစ်ပြီး
+  `openai` connection က ဆောင်ရွက်ပေးသည်။ Model သည် `openai/gpt-6-luna` ဖြစ်သည် (အရှေ့တွင်
+  `gpt-6-luna` သာ ရေးထားခြင်းလည်း အလုပ်လုပ်သည်)။ အဖြေများကို မေးခွန်းအစီအစဉ်အတိုင်း
+  မပြောင်းလဲဘဲ ပြန်ပေးသည်။
+- `GET /v1/systemone/models` — အမျိုးအစားနှစ်မျိုးလုံး၏ catalog တစ်ခုတည်းဖြစ်ပြီး row တစ်ခုချင်းစီတွင်
+  ၎င်း၏ `api_format` (`systemone` သို့မဟုတ် `decisions`) ကို ဖော်ပြသည်။ နောက်ဆုံးစာရင်းကို
+  `limit` / `after` ဖြင့် စာမျက်နှာခွဲနိုင်သည်။ `X-OmniRoute-Catalog-Status` header တွင်
+  `complete`၊ `partial` သို့မဟုတ် `unavailable` (503) ဟု ဖော်ပြသည်။
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` တွင် credential တစ်စုံတစ်ရာကို မဖတ်မီ API key ၏ model allowlist၊
+`decisions` endpoint category၊ budget နှင့် connection scope တို့ကို စစ်ဆေးသည်။ Credential သည်
+key ၏ scope အတွင်းရှိ သိမ်းဆည်းထားသော `openai` connection ဖြစ်ရမည် (environment key ကို
+မည်သည့်အခါမျှ မသုံးပါ)။ Connection base URL ကို ဤ OmniRoute သို့ မညွှန်ပြဘဲ credential၊ query သို့မဟုတ်
+fragment မပါသော `http(s)` URL ဖြစ်မှသာ အသုံးပြုသည်။ ခေါ်ဆိုမှုသည် `decision`
+auto-router ([AUTO-COMBO](../routing/AUTO-COMBO.md)) နှင့် တူညီသော ကာကွယ်ထားသည့် transport မှတစ်ဆင့်
+ထွက်သွားသည်။ ၎င်းတွင် retry မရှိခြင်း၊ redirect မရှိခြင်း၊ 5 စက္ကန့် timeout နှင့် 64 KB answer cap
+(ပိုကြီးသော answer သည် 502 ဖြစ်သည်) တို့ ပါဝင်သည်။ Request body များကို 4 MiB အထိ ကန့်သတ်ထားသည်။
+ခေါ်ဆိုမှုတစ်ကြိမ်စီတွင် အသစ်သော `Idempotency-Key` တစ်ခု ပေးပို့သည်။ Error များတွင် upstream status
+တစ်ခုတည်းသာ ပါဝင်ပြီး ၎င်း၏ body၊ URL၊ key သို့မဟုတ် prompt ကို မည်သည့်အခါမျှ မပါဝင်စေပါ။
 
 ### သီးသန့် Provider Route များ
 
@@ -737,7 +800,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Provider prefix မပါရှိပါက အလိုအလျောက် ထည့်သွင်းပေးသည်။ ကိုက်ညီမှုမရှိသော model များသည် `400` ပြန်ပေးသည်။
+Provider prefix မပါရှိပါက အလိုအလျောက် ထည့်ပေးသည်။ မကိုက်ညီသော model များအတွက် `400` ပြန်ပေးသည်။
 
 ---
 
@@ -773,67 +836,166 @@ OpenAI နှင့် ကိုက်ညီသော batch processing။
 
 ---
 
-## API ရှာပါ။
+## ရှာဖွေမှု API
 
-Web/search ပံ့ပိုးပေးသူ abstraction (Tavily၊ Brave၊ Exa၊ Serper စသည်ဖြင့်)။
+Web/search provider abstraction (Tavily, Brave, Exa, Serper, etc.)။
 
-| နည်းလမ်း | မဂ်                    | ဖော်ပြချက်                                                                                              |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| GET      | `/v1/search`           | ပြင်ဆင်သတ်မှတ်ထားသော ရှာဖွေရေးဝန်ဆောင်မှုပေးသူများ + စွမ်းရည်များကို စာရင်းပြုစုပါ။                     |
-| POST     | `/v1/search`           | `v1SearchSchema` မှ အတည်ပြုထားသော ရှာဖွေမှု query — body ကိုဖွင့်ပါ၊ caching/coalescing ကို ပံ့ပိုးသည်။ |
-| GET      | `/v1/search/analytics` | ဝန်ဆောင်မှုပေးသူတိုင်း hit/latency/cache ကိန်းဂဏန်းများ                                                 |
+| Method | Path                   | Description                                                                                                             |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | သတ်မှတ်ထားသော ရှာဖွေမှုပေးသူများနှင့် စွမ်းဆောင်ရည်များကို စာရင်းပြုစုခြင်း                                             |
+| POST   | `/v1/search`           | ရှာဖွေမှုမေးမြန်းချက်ကို လုပ်ဆောင်ခြင်း — body ကို `v1SearchSchema` ဖြင့် အတည်ပြုပြီး caching/coalescing ကို ပံ့ပိုးသည် |
+| GET    | `/v1/search/analytics` | ပေးသူတစ်ခုချင်းစီအလိုက် hit/latency/cache စာရင်းအင်းများ                                                                |
 
-**အထောက်အထား-** ထမ်းသူ API သော့ (`extractApiKey` + `isValidApiKey`)။ ရှာဖွေမှုမူဝါဒကို `enforceApiKeyPolicy` မှတစ်ဆင့် ပြဋ္ဌာန်းထားသည်။
+**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`)။ Search policy ကို `enforceApiKeyPolicy` မှတစ်ဆင့် အတည်ပြုထားသည်။
 
-**Auto-select:** without `provider`, the cheapest provider with a configured connection runs first and the next cheapest is the failover. Free last-resort providers (`duckduckgo-free`) are used only when nothing else is configured. A self-hosted SearXNG counts as configured once its connection stores a real `baseUrl` (not the catalog default `http://localhost:8888/search`): it then ranks as a $0 provider ahead of keyed ones, with the cheapest keyed provider as failover, including when SearXNG answers 400, 401, 403 or 404. A `baseUrl` that is not a valid `http(s)` URL or that points at a cloud-metadata address does not count. A SearXNG connection that stores a token ranks this way only over `https://` or loopback `http://`. Over remote plain `http://` it is never a failover and stays a last resort, used only when no other provider is configured or when requested by name, so it does send the token in cleartext in those two cases.
+### အမည်ပေးထားသော ရှာဖွေခြင်း/ရယူခြင်း ပေါင်းစပ်မှုများ
+
+`POST /v1/search` နှင့် `POST /v1/web/fetch` နှစ်ခုစလုံးသည် သိမ်းဆည်းထားသော combo အမည်အဖြစ် `model` ကို လက်ခံသည်။
+`model` သို့မဟုတ် တိကျစွာ သတ်မှတ်ထားသော `provider` တစ်ခုခုကို အသုံးပြုပါ။ နှစ်ခုစလုံးကို ပေးပို့ပါက `400` ပြန်ပေးသည်။
+နှစ်ခုစလုံး မပါရှိပါက ရှိပြီးသား အလိုအလျောက် provider ရွေးချယ်မှုသည် မပြောင်းလဲဘဲ ဆက်လက်လုပ်ဆောင်မည်။
+
+Combo Builder နှင့် ၎င်း၏ Add Model catalog နှစ်ခုစလုံးသည် LLM model စာရင်း မရှိသည့်အခါတွင်ပင် ချိတ်ဆက်ထားသော provider များအတွက် native web-operation entry များကို ဖော်ပြပေးသည်။ Serper တွင် **Web search** ကို ပြသပြီး၊
+Tavily တွင် **Web search / Page extraction** ကို ပြသသည်။ fetch-only provider များတွင် **Page extraction** ကို ပြသသည်။
+Entry နှင့် account ကို ပုံမှန်အတိုင်း ရွေးချယ်ပါ။ Tavily entry တစ်ခုတည်းသည် web endpoint နှစ်ခုစလုံးအတွက် အသုံးပြုနိုင်သည်။
+ဤ operation entry များကို chat-only client selector များ သို့မဟုတ် chat model probe များထဲသို့ မထည့်ပါ။
+
+ဥပမာအားဖြင့် အောက်ပါအစီအစဉ်အတိုင်း target များပါဝင်သည့် `shared-free` အမည်ရှိ **priority** combo တစ်ခုကို ဖန်တီးပါ-
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+ထို့နောက် surface တစ်ခုစီတွင် အမည်တူကို အသုံးပြုပါ-
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Search သည် Tavily နောက်တွင် Serper ကို စဉ်းစားပြီး၊ fetch သည် Tavily နောက်တွင် Jina Reader ကို စဉ်းစားသည်။
+chat သည် သီးခြား search/fetch provider များကို ကျော်လွှားပြီး OpenAI ကို စဉ်းစားသည်။ Compatibility သည် model အမည်ရှိ စကားလုံးများမှ မဟုတ်ဘဲ search/fetch executor registry များမှ ရရှိသည်။
+Filtering ကို credential ရွေးချယ်ခြင်းနှင့် dispatch မတိုင်မီ လုပ်ဆောင်ပြီး သိမ်းဆည်းထားသော combo ကို မည်သည့်အခါမျှ ပြင်ဆင်ခြင်းမရှိပါ။
+
+Non-chat capability route များသည် `priority`၊ `fill-first`၊ `round-robin`၊ `weighted`၊
+`random`၊ `strict-random`၊ `least-used` နှင့် `p2c` တို့ကို ပံ့ပိုးသည်။ `fusion`၊ `pipeline` နှင့် `context-relay` ကဲ့သို့သော
+chat-only synthesis strategy များကို non-chat route များတွင် ငြင်းပယ်ပြီး search သို့မဟုတ် generated media တွင်
+တိတ်တဆိတ် အသုံးချခြင်း မပြုပါ။
+ရှိပြီးသား combo engine သည် upstream quota failure များအပါအဝင် အစီအစဉ်တကျ fallback ကို ကိုင်တွယ်ပြီး step ID များ၊ account pin များ၊ step တစ်ခုချင်းစီ၏ account allowlist များ၊ nested reference များ၊
+ခေါ်ဆိုသူ၏ connection/quota scope များနှင့် combo access policy တို့ကို ထိန်းသိမ်းထားသည်။ ရလဒ်များသည် အမှန်တကယ်အသုံးပြုသည့် provider အပါအဝင်
+၎င်းတို့၏ native search/fetch schema ကို ထိန်းသိမ်းထားပြီး `X-OmniRoute-Combo-Trace` သည် routing decision ကို ဖော်ပြသည်။
+မသိရှိသော combo များသည် `404` ပြန်ပေးသည်။ inactive combo များနှင့် ကိုက်ညီသည့် target မရှိသော ပေါင်းစပ်မှုများသည် `400` ပြန်ပေးသည်။
+
+Combo ကြိုးပမ်းမှုတစ်ခုစီသည် တိကျစွာ သတ်မှတ်ထားသော provider တစ်ခုကို အသုံးပြုသည်။
+၎င်းသည် combo ၏နောက်ကွယ်ရှိ native automatic provider pool ကို ခေါ်ယူအသုံးပြု၍ မရပါ။ Explicit-provider request များသည်
+ရှိပြီးသား single-provider အပြုအမူကို ထိန်းသိမ်းထားသည်။ Dedicated search/fetch provider များကို ရည်ညွှန်းသည့် တိုက်ရိုက် chat request များသည်
+OpenAI-style executor သို့ ဆက်လက်ကျဆင်းမသွားဘဲ လုပ်ဆောင်ရန်လိုအပ်သည့် JSON `400` ကို ပြန်ပေးသည်။
+
+### စွမ်းဆောင်ရည်အလိုက် combo route များ
+
+သိမ်းဆည်းထားသော combo များတွင် API capability များကို key အဖြစ်အသုံးပြုသည့် `routes` object ပါဝင်နိုင်သည်။ Route တစ်ခုစီတွင်
+၎င်း၏ target list၊ strategy နှင့် runtime config ကို ကိုယ်ပိုင်ပိုင်ဆိုင်သည်။ အပေါ်ဆုံးအဆင့်ရှိ `models`၊ `strategy` နှင့် `config`
+တို့သည် legacy-compatible Chat plan အဖြစ် ဆက်လက်ရှိနေသည်။ `routes` မပါရှိသည့် combo အဟောင်းများသည် မည်သည့်ပြောင်းလဲမှုမျှမရှိဘဲ ဆက်လက်အလုပ်လုပ်မည်။
+
+ပံ့ပိုးထားသော route key များမှာ `chat`၊ `search`၊ `web-fetch`၊ `embeddings`၊ `rerank`၊ `images`၊
+`image-edits`၊ `videos`၊ `music`၊ `ocr`၊ `audio-speech`၊ `audio-transcriptions`၊
+`audio-translations` နှင့် `audio-generation` တို့ဖြစ်သည်။ Endpoint projection ကို credential ရွေးချယ်ခြင်း၊ scoring သို့မဟုတ် dispatch မတိုင်မီ လုပ်ဆောင်သည်။ Nested combo reference များသည်
+တူညီသော capability အတွက် child combo ၏ route ကို ရွေးချယ်သည်။
+
+`POST /v1/music/generations` နှင့် `POST /v1/ocr` တို့သည် `model` ထဲတွင် combo အမည်ကို လက်ခံသည်။ Native
+ElevenLabs-compatible `POST /v1/music` သည် `model_id` ထဲတွင် combo အမည်ကို လက်ခံသော်လည်း ထို native endpoint ရှိ အသုံးပြုနိုင်သော target တိုင်းသည် ElevenLabs music model ဖြစ်ရမည်၊ သို့မှသာ ၎င်း၏ binary response contract ကို
+ထိန်းသိမ်းနိုင်မည်။ `POST /v1/sound-generation` သည် တူညီသော native-binary ကန့်သတ်ချက်အောက်တွင် `model_id` ထဲတွင်
+`audio-generation` combo ကို လက်ခံသည်။ Music provider အမျိုးမျိုးအတွက် `/v1/music/generations` ကို အသုံးပြုပါ။
+
+**Auto-select:** `provider` မပါရှိပါက connection သတ်မှတ်ထားသော provider များထဲမှ ကုန်ကျစရိတ်အနည်းဆုံး provider ကို ပထမဆုံး လုပ်ဆောင်ပြီး နောက်ထပ် ကုန်ကျစရိတ်အနည်းဆုံး provider ကို failover အဖြစ် အသုံးပြုသည်။ Free last-resort provider (`duckduckgo-free`) များကို အခြားမည်သည့်အရာမျှ configure မလုပ်ထားသည့်အခါတွင်သာ အသုံးပြုသည်။ Self-hosted SearXNG သည် ၎င်း၏ connection တွင် catalog default `http://localhost:8888/search` မဟုတ်သော အမှန်တကယ် `baseUrl` တစ်ခုကို သိမ်းဆည်းထားသည်နှင့် configure လုပ်ထားသည်ဟု သတ်မှတ်သည်။ ထိုအခါ ၎င်းသည် keyed provider များထက် အရင်အဆင့်ရှိသော $0 provider အဖြစ် အဆင့်သတ်မှတ်ခံရပြီး SearXNG က `400`၊ `401`၊ `403` သို့မဟုတ် `404` ပြန်ပေးသည့်အခါတွင်ပင်
+ကုန်ကျစရိတ်အနည်းဆုံး keyed provider ကို failover အဖြစ် အသုံးပြုသည်။ မှန်ကန်သော `http(s)` URL မဟုတ်သော သို့မဟုတ် cloud-metadata address သို့ ညွှန်ပြသော `baseUrl` ကို configure လုပ်ထားသည်ဟု မသတ်မှတ်ပါ။ Token သိမ်းဆည်းထားသော SearXNG connection သည် `https://` သို့မဟုတ် loopback `http://` မှတစ်ဆင့်သာ ဤအဆင့်သတ်မှတ်မှုကို ရရှိသည်။ Remote plain `http://` မှတစ်ဆင့်မူ ၎င်းကို failover အဖြစ် မည်သည့်အခါမျှ အသုံးမပြုဘဲ အခြား provider မရှိသည့်အခါ သို့မဟုတ် အမည်ဖြင့် တောင်းဆိုသည့်အခါတွင်သာ နောက်ဆုံးရွေးချယ်မှုအဖြစ် အသုံးပြုသည်။ ထိုအခြေအနေနှစ်ခုတွင် token ကို cleartext ဖြင့် ပေးပို့မည်ဖြစ်သည်။
 
 ### Exa နှင့် Tavily `provider_options`
 
-Exa နှင့် Tavily တို့သည် namespaced bag တစ်ခုမှ ပံ့ပိုးပေးသူ-သတ်သတ်မှတ်မှတ်အကွက်များကို ဖတ်သည်- `provider_options.exa` (သို့မဟုတ် `provider_options["exa-search"]`) နှင့် `provider_options.tavily` (သို့မဟုတ် `provider_options["tavily-search"]`) ။ အောက်ပါသော့များကိုသာ ထပ်ဆင့်ပို့ပါသည်။ တစ်ခုစီကို `open-sse/handlers/search/providerOptionsPassthrough.ts` တွင် ၎င်း၏ကိုယ်ပိုင် Zod schema နှင့် စစ်ဆေးပြီး အမျိုးအစားမှားနေသော သော့တစ်ခု ပြုတ်ကျသွားသည်။ auth၊ base URL၊ `stream` နှင့် `outputSchema` အပါအဝင် အခြားသော့များကို လျစ်လျူရှုထားသည်။ အခြားပံ့ပိုးပေးသူများ (`cx`, `depth`, ... ) သုံးသော flat keys များသည် ယခင်အတိုင်း အလုပ်လုပ်ပါသည်။
+Exa နှင့် Tavily သည် provider-specific fields များကို namespace ပါသော bag တစ်ခုမှ ဖတ်ယူသည် -
+`provider_options.exa` (သို့မဟုတ် `provider_options["exa-search"]`) နှင့် `provider_options.tavily`
+(သို့မဟုတ် `provider_options["tavily-search"]`) တို့ဖြစ်သည်။ အောက်တွင်ဖော်ပြထားသော key များကိုသာ
+ရှေ့ဆက်ပို့ပေးသည်။ key တစ်ခုချင်းစီကို
+`open-sse/handlers/search/providerOptionsPassthrough.ts` ရှိ သက်ဆိုင်ရာ Zod schema ဖြင့်
+စစ်ဆေးပြီး type မမှန်သော key ကို ဖယ်ရှားသည်။ အခြား key အားလုံးကို auth၊ base URL၊
+`stream` နှင့် `outputSchema` အပါအဝင် လျစ်လျူရှုသည်။ အခြား provider များအသုံးပြုသည့် flat key များ
+(`cx`, `depth`, ...) သည် ယခင်အတိုင်း အလုပ်လုပ်သည်။
 
-| ပံ့ပိုးပေးသူ | ထိပ်တန်းအဆင့်နယ်ပယ်များ                                                                                                                                                                                                                                                                                                                                                   | သိုက်                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa          | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ပြားချပ်ချပ် primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                      | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` မူရင်း `{ text: true, highlights: true }` တွင် ပေါင်းစပ်ထားသည်။ |
-| ဗီလီ         | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                             |
+| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` သည် မူလ `{ text: true, highlights: true }` အပေါ်တွင် ပေါင်းစပ်ထားသည် |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                  |
 
-ယေဘုယျနယ်ပယ်များသည် အမြဲတမ်းအနိုင်ရသည်- `query`၊ `max_results`၊ `filters` (ဒိုမိန်းများ), `country` နှင့် `search_type` မှ ဆင်းသက်လာသော အကြောင်းအရာ။ Exa တွင် `search_type: "news"` `category: "news"` ထိန်းသိမ်းထားသည်။ Tavily သည် `search_type: "finance"` (`topic: "finance"`) ကိုလည်း လက်ခံသည်။
+Generic field များသည် အမြဲတမ်း ဦးစားပေးအနိုင်ရသည် - `query`၊ `max_results`၊ `filters` (domains)၊
+`country` နှင့် `search_type` မှ ဆင်းသက်လာသော topic တို့ဖြစ်သည်။ Exa တွင်
+`search_type: "news"` သည် `category: "news"` ကို ဆက်လက်ထိန်းသိမ်းသည်။
+Tavily သည် `search_type: "finance"` (`topic: "finance"`) ကိုလည်း လက်ခံသည်။
 
-Firecrawl ရှာဖွေမှုကုန်ကျစရိတ်သည် ဘလော့တစ်ခုလျှင် $0.002 (ခရက်ဒစ် 2 ခု) နှင့် ခေါ်ဆိုမှုတစ်ခုလျှင် အနည်းဆုံး ဘလောက်တစ်ခု ( [Firecrawl billing](https://docs.firecrawl.dev/billing) ): 11 ရလဒ်တန်ဖိုး $0.004 ဖြင့် မှတ်တမ်းတင်ထားသည်။
+Firecrawl search ကုန်ကျစရိတ်ကို ပြန်ပေးသော results ၁၀ ခုပါသော စတင်ထားသည့် block တစ်ခုစီအတွက်
+$0.002 (credits ၂ ခု) ဖြင့် မှတ်တမ်းတင်ပြီး၊ call တစ်ကြိမ်လျှင် အနည်းဆုံး block တစ်ခုကို
+တွက်ချက်သည် ([Firecrawl billing](https://docs.firecrawl.dev/billing)) - results ၁၁ ခုသည် $0.004
+ကုန်ကျသည်။
 
-ယေဘူယျ `time_range` ယခုအခါ ဝန်ဆောင်မှုပေးသူ နှစ်ခုစလုံးသို့ ရောက်ရှိသွားသည်- Exa သည် `startPublishedDate` (ISO timestamp) နှင့် Tavily သည် `start_date` (`YYYY-MM-DD`) ရရှိသည်။ `provider_options` တွင် ပြတ်သားသောရက်စွဲသည် မြေပုံရေးဆွဲထားသော ရက်စွဲကို အစားထိုးသည်။
+Generic `time_range` သည် ယခု provider နှစ်ခုလုံးထံ ရောက်ရှိသည် - Exa သို့
+`startPublishedDate` (ISO timestamp) နှင့် Tavily သို့ `start_date` (`YYYY-MM-DD`) အဖြစ်
+ပို့သည်။ `provider_options` ထဲရှိ ရက်စွဲကို အတိအလင်း သတ်မှတ်ထားပါက mapping လုပ်ထားသော
+ရက်စွဲအစား ၎င်းကို အသုံးပြုသည်။
 
-Exa ရလဒ်များသည် `id`, `highlights` (အလေးပေးဖော်ပြမှုတိုင်း၊ `snippet` အဖြစ်သုံးသော ပထမတစ်ခုသာမက) `highlight_scores`, `summary`, `subpages`, `entities` နှင့် `extras` တို့ကို `provider_raw` တွင် ထားရှိထားသည်။ Tavily ရလဒ်များသည် `images` နှင့် `favicon` ကို ဆက်ထားသည်။
+Exa results များသည် `id`၊ `highlights` (ပထမဆုံးတစ်ခုတည်းကိုသာ `snippet` အဖြစ် အသုံးပြုခြင်း
+မဟုတ်ဘဲ highlight အားလုံး)၊ `highlight_scores`၊ `summary`၊ `subpages`၊ `entities` နှင့်
+`extras` တို့ကို `provider_raw` ထဲတွင် ဆက်လက်ထိန်းသိမ်းထားသည်။ Tavily results များသည်
+`images` နှင့် `favicon` တို့ကို ဆက်လက်ထိန်းသိမ်းထားသည်။
 
-Linkup ရှာဖွေမှုကုန်ကျစရိတ်သည် `depth` `fast` နှင့် `standard` အတွက် $0.005 နှင့် `deep` အတွက် $0.05 ( [Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing) ) ၊ `depth` မှ `provider_options` သို့မဟုတ် ချိတ်ဆက်မှု၏ဆက်တင်များတွင်ဖြစ်စေ မှတ်တမ်းတင်ထားသည်။
+Linkup search ကုန်ကျစရိတ်ကို `depth` သည် `fast` နှင့် `standard` ဖြစ်ပါက $0.005၊ `deep`
+ဖြစ်ပါက $0.05 ဖြင့် မှတ်တမ်းတင်သည် ([Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing))။
+`depth` သည် `provider_options` မှလာသည်ဖြစ်စေ connection ၏ settings မှလာသည်ဖြစ်စေ
+တူညီသည်။
 
-Exa `type: "lite"` (Exa 3.0) သည် သေးငယ်သော နယ်ပယ်အစုံကို လက်ခံပြီး အခြားနယ်ပယ်တစ်ခုခုကို သတ်မှတ်သည့်အခါ တောင်းဆိုချက်တစ်ခုလုံးကို ငြင်းပယ်သည်။ Lite၊ `additionalQueries`၊ `systemPrompt` နှင့် `contents` ကီးတိုင်းကို ဖုန်းခေါ်ဆိုမှုမပြုမီ `text` နှင့် `highlights` မှလွဲ၍ ကျန်ရှိနေပါသည်။ ကန့်ကွက်ထားသော `subpages`၊ `subpageTarget`၊ `highlights.numSentences` နှင့် `highlights.highlightsPerUrl` တို့ကို ထပ်ဆင့်မပို့တော့ပါ။
+Exa `type: "lite"` (Exa 3.0) သည် field အစုအဝေး ပိုမိုနည်းပါးစွာကိုသာ လက်ခံပြီး အခြား field
+တစ်ခုခု သတ်မှတ်ထားပါက request တစ်ခုလုံးကို ပယ်ချသည်။ lite အတွက် `additionalQueries`၊
+`systemPrompt` နှင့် `contents` key များထဲမှ `text` နှင့် `highlights` မှလွဲ၍ အားလုံးကို
+call မပြုမီ ဖယ်ရှားသည်။ အသုံးမပြုတော့သော `subpages`၊ `subpageTarget`၊
+`highlights.numSentences` နှင့် `highlights.highlightsPerUrl` တို့ကို ရှေ့ဆက်မပို့တော့ပါ။
 
-ကုန်ကျစရိတ်စာရင်းအင်းသည် Exa ၏ကိုယ်ပိုင်စျေးနှုန်းဖြင့်လိုက်နာသော Exa မှလွဲ၍ `costPerQuery`, `auto` (နှင့် အမွေအနှစ် `fast`) သို့မဟုတ် `lite` (နှင့် အမွေအနှစ် `instant`) အတွက် 10 ရလဒ်များကို လွှမ်းခြုံပေးသည့် Exa မှလွဲ၍ နောက်ထပ်ရလဒ်တစ်ခုစီအတွက် $0.001; `contents.summary` သတ်မှတ်လိုက်သောအခါ ရလဒ်တစ်ခုလျှင် $0.001။ Tavily ကို `search_depth` `basic`၊ `fast` နှင့် `ultra-fast` အတွက် 1 ခရက်ဒစ် ($0.008) နှင့် `advanced` ( [Tavily API ခရက်ဒစ်](https://docs.tavily.com/documentation/api-credits) ) အတွက် ခရက်ဒစ် 2 ခု ($0.016) ဖြင့် မှတ်တမ်းတင်ထားသည်။ Tavily အဆင့်မြှင့်တင်ထားသော `auto_parameters: true` ဖြင့်ခေါ်ဆိုမှုကို 1 ခရက်ဒစ်တွင် မှတ်တမ်းတင်ထားဆဲဖြစ်သည်။
+ကုန်ကျစရိတ်တွက်ချက်မှုသည် flat registry `costPerQuery` ဖြစ်ပြီး Exa အတွက်သာ Exa ၏ကိုယ်ပိုင်
+စျေးနှုန်းကို လိုက်နာသည် - `auto` (နှင့် legacy `fast`) အတွက် call တစ်ကြိမ်လျှင် $0.007
+သို့မဟုတ် `lite` (နှင့် legacy `instant`) အတွက် $0.004 ဖြစ်ပြီး results ၁၀ ခုအထိ အကျုံးဝင်သည်။
+ထပ်မံရရှိသော result တစ်ခုစီအတွက် $0.001 နှင့် `contents.summary` သတ်မှတ်ထားပါက ပြန်ပေးသော
+result တစ်ခုစီအတွက် $0.001 ထပ်မံကုန်ကျသည်။ Tavily ကို `search_depth` သည် `basic`၊ `fast`
+နှင့် `ultra-fast` ဖြစ်ပါက credit ၁ ခု ($0.008)၊ `advanced` ဖြစ်ပါက credit ၂ ခု ($0.016)
+ဖြင့် မှတ်တမ်းတင်သည် ([Tavily API credits](https://docs.tavily.com/documentation/api-credits))။
+`auto_parameters: true` ဖြင့် call လုပ်ပြီး Tavily က advanced သို့ အဆင့်မြှင့်တင်သွားသော်လည်း
+credit ၁ ခုဖြင့်သာ မှတ်တမ်းတင်သည်။
 
 ---
 
 ## Web Fetch API
 
-သတ်မှတ်ပြင်ဆင်ထားသော web-fetch provider (Firecrawl၊ Jina
-Reader၊ Tavily Extract၊ TinyFish Fetch၊ Nimble Extract၊ Parallel Extract) မှတစ်ဆင့် URL တစ်ခုမှ အကြောင်းအရာကို ထုတ်ယူပါ။
+စီစဉ်သတ်မှတ်ထားသော ဝဘ်-ရယူပေးသူ (Firecrawl၊ Jina
+Reader၊ Tavily Extract၊ TinyFish Fetch၊ Nimble Extract၊ Parallel Extract၊ Keenable Fetch) ကိုအသုံးပြု၍ URL တစ်ခုမှ အကြောင်းအရာကို ထုတ်ယူပါ။
 
-Parallel Extract (`parallel-search`၊ Parallel Search နှင့် API key တစ်ခုတည်းကို အသုံးပြုသည်) သည် Markdown
-သာ ပြန်ပေးသည် — အခြား `format` တန်ဖိုးများအားလုံးသည် `400` ဖြစ်သည် — ထို့အပြင် အကြောင်းအရာကို စာလုံး
-100,000 အထိသာ ကန့်သတ်ထားသည်။ ရည်ညွှန်းထားသော စာမျက်နှာကိုယ်တိုင် ထုတ်ယူ၍မရသောအခါ upstream က ၎င်းကို HTTP 200
-အတွင်း အကြောင်းကြားသည်၊ OmniRoute က ၎င်းကို သတ်မှတ်ထားသောစာသားဖြင့် `422` အဖြစ် ပြသသည်။
+Parallel Extract (`parallel-search`၊ Parallel Search နှင့် API key တူညီသည်) သည် Markdown
+သာ ပြန်ပေးသည် — အခြား `format` တန်ဖိုးမည်သည့်တန်ဖိုးမဆို `400` ဖြစ်ပြီး အကြောင်းအရာကို စာလုံးရေ 100,000 အထိသာ ကန့်သတ်ထားသည်။ ရည်ညွှန်းထားသော စာမျက်နှာကိုယ်တိုင် ထုတ်ယူ၍မရသောအခါ upstream က ၎င်းကို HTTP 200 အတွင်းတွင် အစီရင်ခံသည်၊ OmniRoute က ၎င်းကို သတ်မှတ်ထားသော မက်ဆေ့ချ်တစ်ခုဖြင့် `422` အဖြစ် ဖော်ပြသည်။
 
-| Method | Path            | Description                                                                 |
-| ------ | --------------- | --------------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL ကို fetch/scrape လုပ်သည် — body ကို `v1WebFetchSchema` ဖြင့် အတည်ပြုသည် |
+Keenable Fetch (`keenable-search`) သည်လည်း Markdown
+သာ ပြန်ပေးသည် (အခြား `format` တန်ဖိုးမည်သည့်တန်ဖိုးမဆို `400` ဖြစ်သည်) နှင့် အကြောင်းအရာကို စာလုံးရေ 100,000 အထိသာ ကန့်သတ်ထားသည်။ ၎င်းကို key မပါဘဲ အသုံးပြုနိုင်သည် — connection မရှိဘဲ `provider: "keenable-search"` ကို အတိအလင်း တောင်းဆိုပါက Keenable ၏ keyless endpoint ကို အသုံးပြုသည် (IP တစ်ခုချင်းစီအလိုက် rate limit ရှိသည်)။ သတ်မှတ်ထားသော key သည် ထိုကန့်သတ်ချက်များကိုသာ ဖယ်ရှားပေးသည်၊ auto-select သည် key သတ်မှတ်ထားသည့်အခါမှသာ Keenable ကို အသုံးပြုသည်။
 
-**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`)။ Policy ကို `enforceApiKeyPolicy` မှတစ်ဆင့် အတည်ပြုသည်။
+| Method | Path            | Description                                                               |
+| ------ | --------------- | ------------------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | URL ကို ရယူ/စကရပ်လုပ်ခြင်း — body ကို `v1WebFetchSchema` ဖြင့် အတည်ပြုသည် |
 
-**Quota-aware fallback (#8297):** တိကျသော `provider` မပေးထားပါက pool
+**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`)။ မူဝါဒကို `enforceApiKeyPolicy` မှတစ်ဆင့် အကောင်အထည်ဖော်သည်။
+
+အမည်ပေးထားသော ပေါင်းစပ်မှုများသည် [`model` လမ်းကြောင်းသတ်မှတ်မှု စည်းမျဉ်း](#named-searchfetch-combinations)
+အထက်ပါအတိုင်း အသုံးပြုပြီး fetch အတွက် သီးသန့်ရွေးချယ်စရာများနှင့် တုံ့ပြန်ချက်များကို ထိန်းသိမ်းထားသည်။
+
+**Quota-aware fallback (#8297):** `provider` နှင့် `model` နှစ်ခုလုံး မပေးထားသည့်အခါ pool
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) ကို သတ်မှတ်ထားသော
-ဦးစားပေးအစီအစဉ်အတိုင်း (fill-first) ဖြတ်သန်းရွေးချယ်သည် — rate limit ဖြစ်နေသော်လည်း ပြင်ဆင်သတ်မှတ်ထားသော provider ကို request ကို ရပ်တန့်မည့်အစား ကျော်သွားသည်၊ ထို့အပြင် ပြန်လည်ကြိုးစားနိုင်သော/quota ဆိုင်ရာ upstream အမှားတစ်ခု (HTTP 429 အမြဲတမ်း၊ Firecrawl/Tavily/TinyFish quota ပုံစံ free tier များအတွက် 402/403 — Jina Reader အတွက် မဟုတ်သကဲ့သို့ ရိုးရိုး 400 bad request အတွက်လည်း မဟုတ်) ဖြစ်ပါက request ပြုလုပ်ချိန်တွင် မစမ်းရသေးသော credential ပါ provider နောက်တစ်ခုသို့ ဆက်လက်ကျော်သွားသည်။ pool အတွင်းရှိ provider အားလုံး ကုန်ဆုံးသွားသောအခါ ယခင် generic `400` အစား endpoint က `Retry-After` header ပါသော တစ်ခုတည်းသော `429` ကို ပြန်ပေးသည်။ `provider` ကို တိကျစွာ တောင်းဆိုထားပါက **silent fallback မရှိပါ** — rate limit ဖြစ်နေသော သို့မဟုတ် အလုပ်မလုပ်သော explicit provider ၏ ကိုယ်ပိုင်အမှားကို ပြသသည် (rate limit ဖြစ်ပါက `429`၊ မဟုတ်ပါက upstream status)။
-
----
+`parallel-search` → `keenable-search`) ကို
+သတ်မှတ်ထားသော ဦးစားပေးအစီအစဉ် (fill-first) အတိုင်း စစ်ဆေးသွားသည် — rate limit ခံထားရသော်လည်း စီစဉ်သတ်မှတ်ထားသော provider ကို request ကို အစောပိုင်းတွင် ရပ်တန့်မည့်အစား ကျော်သွားပြီး၊ ပြန်လည်ကြိုးစားနိုင်သော/quota ဆိုင်ရာ upstream အမှား (HTTP 429 အမြဲတမ်း၊ Firecrawl/Tavily/TinyFish ၏ quota ပုံစံ free tier များအတွက် 402/403 — Jina Reader အတွက် မဟုတ်ဘဲ၊ ရိုးရိုး 400 bad request အတွက်လည်း ဘယ်တော့မျှ မဟုတ်) ဖြစ်ပါက request ပြုလုပ်ချိန်တွင် မစမ်းသပ်ရသေးသော credential ပါသည့် နောက်ထပ် provider သို့ ဆက်လက်လုပ်ဆောင်သည်။ pool ထဲရှိ provider အားလုံး ကုန်ဆုံးသွားသောအခါ endpoint သည် ယခင် generic `400` အစား `Retry-After` header ပါသော `429` တစ်ခုတည်းကို ပြန်ပေးသည်။ `provider` ကို အတိအလင်း တောင်းဆိုထားသည့်အခါတွင်တော့ တိတ်တဆိတ် fallback မရှိပါ — rate limit ခံရသော သို့မဟုတ် အလုပ်မလုပ်သော အတိအလင်း တောင်းဆိုထားသည့် provider က ၎င်း၏ကိုယ်ပိုင်အမှားကို ပြသသည် (rate limit ဖြစ်ပါက `429`၊ မဟုတ်ပါက upstream status)။
 
 ## WebSocket Streaming
 
@@ -895,30 +1057,36 @@ CLI သည် `base_url + /responses` ကို WebSocket သို့ upgrade �
 
 ## Quota နှင့် ပြဿနာ အစီရင်ခံခြင်း
 
-| နည်းလမ်း | လမ်းကြောင်း         | ဖော်ပြချက်                                                                                               |
-| -------- | ------------------- | -------------------------------------------------------------------------------------------------------- |
-| GET      | `/v1/quotas/check`  | မှတ်ပုံတင်ထားသော key မထုတ်ပေးမီ `provider` + `accountId` အတွက် quota ကို ကြိုတင်စစ်ဆေးရန်                |
-| POST     | `/v1/issues/report` | quota/key ထုတ်ပေးမှု မအောင်မြင်ခြင်းကို GitHub သို့ အစီရင်ခံရန် (`GITHUB_ISSUES_REPO` + token လိုအပ်သည်) |
+| Method | Path                | Description                                                                                              |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/quotas/check`  | မှတ်ပုံတင်ထားသော key ကို ထုတ်ပေးမီ `provider` + `accountId` အတွက် quota ကို ကြိုတင်စစ်ဆေးရန်             |
+| POST   | `/v1/issues/report` | GitHub သို့ quota/key ထုတ်ပေးမှု မအောင်မြင်ခြင်းကို အစီရင်ခံရန် (`GITHUB_ISSUES_REPO` + token လိုအပ်သည်) |
 
-**အထောက်အထားပြခြင်း:** Bearer API key (`isAuthenticated`)။
+**Auth:** `/v1/quotas/check` သည် Bearer API key (`isAuthenticated`) ကို လက်ခံသည်။ `/v1/issues/report` သည်
+`/api/v1/registered-keys` ကဲ့သို့ management-only (`requireManagementAuth`) ဖြစ်သည်။ dashboard session၊
+local CLI token သို့မဟုတ် `manage`/`admin` scope ပါသော API key တို့ကို အသုံးပြုနိုင်သည်။ inference-only API key များသည်
+`403` ရရှိမည်ဖြစ်သည်။
 
 ### Quota session ပြန်လည်ရယူခြင်း (ရွေးချယ်အသုံးပြုနိုင်သည်)
 
-stream မပြုသော `POST /v1/chat/completions` သို့မဟုတ် `POST /v1/responses` တစ်ခုသည်
-terminal quota error (`402`/`429`/`503` — body တွင် quota သို့မဟုတ် credits ကုန်ဆုံးကြောင်း ဖော်ပြထားသောအခါ) ဖြင့်
-မအောင်မြင်ပါက error ပြန်ပေးမည့်အစား ခေတ္တသိမ်းထားပြီး နောက်ပိုင်းတွင် ပြန်လည်လုပ်ဆောင်နိုင်သည်။ ခေါ်ဆိုသူသည် request တစ်ခုချင်းစီအတွက် အောက်ပါ header သုံးခုဖြင့် ရွေးချယ်အသုံးပြုနိုင်သည်-
+Quota error (`402`/`429`/`503` ဖြစ်ပြီး body တွင် quota သို့မဟုတ် credits ကုန်ဆုံးကြောင်း ဖော်ပြထားသောအခါ) ဖြင့်
+မအောင်မြင်သော streaming မပြုသည့် `POST /v1/chat/completions` သို့မဟုတ် `POST /v1/responses` ကို error ပြန်မပေးဘဲ
+နောက်ပိုင်းတွင် ပြန်လည်လုပ်ဆောင်နိုင်ရန် သိမ်းဆည်းထားနိုင်သည်။ Caller သည် request တစ်ခုချင်းစီအတွက် အောက်ပါ header သုံးခုဖြင့်
+ဤလုပ်ဆောင်ချက်ကို ရွေးချယ်နိုင်သည်။
 
-| Header                       | တန်ဖိုး                                                 |
+| Header                       | Value                                                   |
 | ---------------------------- | ------------------------------------------------------- |
 | `x-omniroute-quota-recovery` | `auto`                                                  |
 | `x-omniroute-session`        | session id, `[A-Za-z0-9._:-]{1,128}`                    |
 | `x-omniroute-recovery-turn`  | session အတွင်း ထူးခြားရမည့် turn id (တူညီသော စည်းမျဉ်း) |
 
 `stream: false` ဖြစ်ပြီး tools၊ tool history သို့မဟုတ် `previous_response_id` မပါဝင်သော turn များနှင့်
-`x-omniroute-connection` pin မပါဝင်သော turn များသာ အကျုံးဝင်သည်။ ထို့အပြင် `STORAGE_ENCRYPTION_KEY` သတ်မှတ်ထားရမည် (request ကို 24 နာရီအထိ encryption ဖြင့် သိမ်းဆည်းထားသည်)။ ထို့နောက် response သည်
-`recovery.poll` ပါသော `202` ဖြစ်လာမည်။ `GET /v1/quota-recoveries/{id}` ဖြင့် poll ပြုလုပ်နိုင်သည် (စောင့်ဆိုင်းနေစဉ် `202`၊ ပြီးဆုံးသောအခါ recovered body ပါသော `200`) သို့မဟုတ် `DELETE` ဖြင့် ပယ်ဖျက်နိုင်သည်။ Ticket များကို ၎င်းတို့ဖန်တီးခဲ့သော API key တစ်ခုတည်းကသာ မြင်နိုင်သည်။ ရလဒ်မသေချာသော replay သည် နှစ်ကြိမ်ပေးပို့ခြင်းမဖြစ်စေရန် `needs_confirmation` အခြေအနေဖြင့် အဆုံးသတ်မည်။ မူရင်းရင်းမြစ်: `src/lib/quota/quotaSessionRecovery.ts`။
-
----
+`x-omniroute-connection` pin မချိတ်ထားသော turn များသာ အကျုံးဝင်သည်။ ထို့အပြင် `STORAGE_ENCRYPTION_KEY` ကို သတ်မှတ်ထားရမည်
+(request ကို အများဆုံး 24 နာရီအထိ encryption ဖြင့် သိမ်းဆည်းထားသည်)။ ထို့နောက် response သည် `202` ဖြစ်ပြီး
+`recovery.poll` ပါဝင်မည်။ `GET /v1/quota-recoveries/{id}` ကို poll လုပ်နိုင်သည် (`pending` အခြေအနေတွင် `202`၊
+ပြီးဆုံးသောအခါ ပြန်လည်ရရှိသည့် body နှင့် `200`) သို့မဟုတ် `DELETE` ဖြင့် ပယ်ဖျက်နိုင်သည်။ Ticket များကို ၎င်းတို့ကို
+ဖန်တီးခဲ့သော API key ကသာ မြင်နိုင်သည်။ Replay ၏ ရလဒ် မသေချာပါက နှစ်ကြိမ်ပို့ခြင်းမပြုဘဲ `needs_confirmation`
+အခြေအနေဖြင့် အဆုံးသတ်မည်။ ရင်းမြစ်: `src/lib/quota/quotaSessionRecovery.ts`】【。
 
 ## ကိုယ်ပိုင်ဝန်ဆောင်မှုအသုံးပြုမှု (`/api/usage/om-usage`)
 
@@ -1114,38 +1282,55 @@ https://chatgpt.com/backend-api/wham/usage`၊ `GET .../wham/rate-limit-reset-cr
 
 ## ဒက်ရှ်ဘုတ်နှင့် စီမံခန့်ခွဲမှု
 
-စီမံခန့်ခွဲမှုလမ်းကြောင်းများ (`/api/*` အများသူငှာ auth/login မှလွဲ၍) များဖြစ်သည်။** မဟုတ်ဘူး** သာမန် အနုမာန API သော့များဖြင့် ခွင့်ပြုထားသည်။ အထောက်အထား မိသားစုများ၊ နယ်ပယ်များနှင့် ကောက်ကြောင်း နမူနာများ- [စီမံခန့်ခွဲမှု စစ်မှန်ကြောင်း အတည်ပြုခြင်း](../guides/MANAGEMENT-AUTH.md) ။
+အများပြည်သူသုံး auth/login မပါဝင်သည့် Management routes (`/api/*`) များကို
+သာမန် inference API keys များဖြင့် **ခွင့်ပြုမထားပါ**။ Credential မိသားစုများ၊ scopes များနှင့် curl နမူနာများအတွက် —
+[Management Authentication](../guides/MANAGEMENT-AUTH.md) ကို ကြည့်ပါ။
 
-### အထောက်အထားပြခြင်း။
+### အထောက်အထားပြခြင်း
 
-| အဆုံးမှတ်                     | နည်းလမ်း | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | လော့ဂ်အင်                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/auth/logout`            | POST     | ထွက်လိုက်ပါ။                                                                                                                                                                                                                                                                                                                                               |
-| `/api/settings/require-login` | GET/POST | အကောင့်ဝင်ခြင်းအခြေအနေ (GET၊ အများသူငှာ)။ POST စကားဝှက် / toggles လော့ဂ်အင်ကို သတ်မှတ်သည်- စကားဝှက်တစ်ခု ရှိနေသည်နှင့် တပြိုင်နက် အော်ပရေတာ (ဒက်ရှ်ဘုတ် စက်ရှင်၊ ဒေသန္တရ CLI သို့မဟုတ် လော့ဂ်အင်ကို ပိတ်ထားသည့် — API သော့များနှင့် `oma_` တိုကင်များ `403` ရရှိသည် ); စကားဝှက်ကိုအစားထိုးရန်အတွက် ဒက်ရှ်ဘုတ်စက်ရှင်တစ်ခုသည် `currentPassword` ပေးပို့သည်။ |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | ဝင်ရောက်ခြင်း                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/auth/logout`            | POST     | ထွက်ခြင်း                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/settings/require-login` | GET/POST | ဝင်ရောက်မှုအခြေအနေ (GET သည် အများပြည်သူသုံး)။ POST သည် စကားဝှက်သတ်မှတ်ခြင်း / ဝင်ရောက်မှုဖွင့်ပိတ်ခြင်းကို လုပ်ဆောင်သည်။ စကားဝှက်ရှိပြီးနောက် operator သီးသန့်သာ လုပ်ဆောင်နိုင်သည် (ဒက်ရှ်ဘုတ် session၊ local CLI သို့မဟုတ် ဝင်ရောက်မှု ပိတ်ထားခြင်း — API keys နှင့် `oma_` tokens များသည် `403` ရရှိသည်)။ ဒက်ရှ်ဘုတ် session သည် စကားဝှက်အစားထိုးရန် `currentPassword` ကို ပေးပို့သည် |
 
-### ပံ့ပိုးသူစီမံခန့်ခွဲမှု
+### Provider စီမံခန့်ခွဲမှု
 
-| အဆုံးမှတ်                               | နည်းလမ်း                  | ဖော်ပြချက်                                                                                                                                                                                                |
+| Endpoint                                | Method                    | Description                                                                                                                                                                                               |
 | --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | ပံ့ပိုးပေးသူများစာရင်း / ဖန်တီးပါ။                                                                                                                                                                        |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | ဝန်ဆောင်မှုပေးသူကို စီမံခန့်ခွဲပါ။                                                                                                                                                                        |
-| `/api/providers/[id]/test`              | POST                      | ဝန်ဆောင်မှုပေးသူချိတ်ဆက်မှုကို စမ်းသပ်ပါ။                                                                                                                                                                 |
-| `/api/providers/[id]/models`            | GET                       | ပံ့ပိုးပေးသူမော်ဒယ်များစာရင်း                                                                                                                                                                             |
-| `/api/providers/validate`               | POST                      | ဝန်ဆောင်မှုပေးသူ config ကိုအတည်ပြုပါ။                                                                                                                                                                     |
-| `/api/providers/bulk`                   | POST                      | ONE ဝန်ဆောင်မှုပေးသူအတွက် API ကီးများ အစုလိုက်ထည့်ပါ။                                                                                                                                                     |
-| `/api/providers/import`                 | POST                      | ခွဲခြမ်းစိတ်ဖြာပြီး LIST ဖိုင်#6836CSV/JSON ; အတန်းတစ်ပိုင်း-ပျက်ကွက်ရလဒ်များ                                                                                                                             |
-| `/api/provider-nodes*`                  | အမျိုးမျိုး               | ပံ့ပိုးသူ node စီမံခန့်ခွဲမှု                                                                                                                                                                             |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | စိတ်ကြိုက်မော်ဒယ်များနှင့် မော်ဒယ်အလိုက် အစားထိုးမှုများ (ပေါင်းထည့်ခြင်း၊ အပ်ဒိတ်လုပ်ခြင်း၊ hide/show၊ ဖျက်ခြင်း)                                                                                        |
-| `/api/provider-models/validate-and-add` | POST                      | စီမံခန့်ခွဲမှု-စစ်မှန်ကြောင်းအတည်ပြုခြင်း၊ တင်းကျပ်သောချိတ်ဆက်မှုအတည်ပြုခြင်းနှင့် အဏုမြူစိတ်ကြိုက်ပုံစံမှတ်ပုံတင်ခြင်းတို့ကို ရွေးချယ်ပါ။ [Model validation ကို](../guides/MODEL-VALIDATION.md) ကြည့်ပါ။ |
+| `/api/providers`                        | GET/POST                  | Provider များကို စာရင်းပြုစုခြင်း / ဖန်တီးခြင်း                                                                                                                                                           |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Provider တစ်ခုကို စီမံခန့်ခွဲခြင်း                                                                                                                                                                        |
+| `/api/providers/[id]/test`              | POST                      | Provider ချိတ်ဆက်မှုကို စမ်းသပ်ခြင်း                                                                                                                                                                      |
+| `/api/providers/[id]/models`            | GET                       | Provider model များကို စာရင်းပြုစုခြင်း                                                                                                                                                                   |
+| `/api/providers/validate`               | POST                      | Provider config ကို အတည်ပြုခြင်း                                                                                                                                                                          |
+| `/api/providers/bulk`                   | POST                      | Provider တစ်ခုတည်းအတွက် API keys များကို အစုလိုက်ထည့်ခြင်း                                                                                                                                                |
+| `/api/providers/import`                 | POST                      | ခွဲခြမ်းဖတ်ပြီးသား CSV/JSON ဖိုင်မှ မတူညီသော provider LIST ကို တင်သွင်းခြင်း (#6836)၊ row တစ်ခုချင်းစီအလိုက် တစ်စိတ်တစ်ပိုင်း မအောင်မြင်မှုရလဒ်များ                                                       |
+| `/api/provider-nodes*`                  | Various                   | Provider node စီမံခန့်ခွဲမှု                                                                                                                                                                              |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | စိတ်ကြိုက် model များနှင့် model တစ်ခုချင်းစီအလိုက် အစားထိုးသတ်မှတ်ချက်များ (ထည့်ခြင်း၊ ပြင်ဆင်ခြင်း၊ ဖျောက်/ပြခြင်း၊ ဖျက်ခြင်း)                                                                          |
+| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated ဖြင့်၊ ရွေးချယ်အသုံးပြုနိုင်သော တင်းကျပ်သည့် ချိတ်ဆက်မှုအတည်ပြုခြင်းနှင့် atomic စိတ်ကြိုက်-model မှတ်ပုံတင်ခြင်း၊ [Model validation](../guides/MODEL-VALIDATION.md) ကို ကြည့်ပါ |
 
-synced/imported မော်ဒယ်များအတွက်၊ `PUT /api/provider-models` `provider`၊ `modelId` နှင့် `maxOutputTokenOverride` ကို လက်ခံသည်- အပြုသဘောဆောင်သော ကိန်းပြည့်သည် လက်စွဲအထွက်-တိုကင်ထုပ်ကို သတ်မှတ်ပေးပြီး `null` မူရင်းပုံစံကို ပြန်လည်ရယူရန် ၎င်းအား ရှင်းလင်းသည်။ `GET /api/provider-models?provider=<provider>` စိတ်ကြိုက်ပုံစံအတန်းမရှိသော မော်ဒယ်များအပါအဝင် ဤတန်ဖိုးများကို `modelOutputOverrides` ဖြင့် ပြန်ပေးသည်။ override သည် runtime `max_output_tokens` စွမ်းရည်ကိုအသုံးပြုပြီး မော်ဒယ်ပြန်လည်စင့်ခ်လုပ်ခြင်းကို ရှင်သန်စေသည်။ OpenAI-သဟဇာတဖြစ်သောဝန်ဆောင်မှုပေးသူစာမျက်နှာသည် တူညီသော edit/clear ထိန်းချုပ်မှုများနှင့် မော်ဒယ်များကို ပြတ်သားစွာအမြင်အာရုံပံ့ပိုးမှုဖြင့် အမှတ်အသားပြုပေးပါသည်။
+Google AI Studio (`gemini`) အတွက် manual စိတ်ကြိုက် model name သည် လိုက်ဖက်သည့် model ၏ display label ကို
+`GET /v1/models` တွင် active discovery catalog က ၎င်းကို ကြိုတင်ကြော်ငြာထားပြီးဖြစ်သည့်အခါမှသာ ပြောင်းလဲသည်။
+Label တစ်ခုထည့်ခြင်းသည် မရှိသေးသော model ကို ထုတ်ပြန်ခြင်း သို့မဟုတ် ၎င်း၏ရရှိနိုင်သည့် endpoints များနှင့် token limits များကို ပြောင်းလဲခြင်း မဟုတ်ပါ။
 
-လိုက်ဖက်ညီသော ဝန်ဆောင်မှုပေးသူ node တွင်၊ ရေးလမ်းကြောင်းများ (`POST`၊ `PUT`၊ `PATCH`၊ `DELETE` နှင့် `/api/provider-models/validate-and-add`) သည် မော်ဒယ် id ကို bare upstream id အဖြစ် သိမ်းဆည်းသည်- ရှေ့ဆက်စာရင်းမှ ကူးထည့်ထားသော id တစ်ခုတွင် node ၏ ရှေ့ဆက်တွဲ၏ ထိပ်တန်းစတက်ခ်များ ပြိုကျသွားပြီး တုံ့ပြန်မှုများသည် သိမ်းဆည်းထားသော id ကို သံယောင်လိုက်ပါသည်။ Canonical ပံ့ပိုးပေးသူများ၏ ဖြတ်တောက်ထားသော ids (ဥပမာ `nvidia/nemotron-…`) ကို စကားဖြင့် သိမ်းဆည်းထားသည်။ `/v1/models` သည် stacked `<prefix>/<prefix>/<model>` id ကို ဘယ်သောအခါမှ ထုတ်မပေးပါ။
+Sync လုပ်ထားသော/တင်သွင်းထားသော model များအတွက် `PUT /api/provider-models` သည် `provider`၊ `modelId` နှင့်
+`maxOutputTokenOverride` ကို လက်ခံသည်။ positive integer တစ်ခုသည် manual output-token cap ကို သတ်မှတ်ပြီး၊ `null` သည်
+၎င်းကို ရှင်းလင်းကာ မူလသတ်မှတ်ချက်သို့ ပြန်လည်ထားရှိသည်။ `GET /api/provider-models?provider=<provider>` သည်
+custom-model row မရှိသော model များအပါအဝင် ဤတန်ဖိုးများကို `modelOutputOverrides` တွင် ပြန်လည်ပေးသည်။ အဆိုပါ override သည်
+runtime `max_output_tokens` capability ကို အသုံးပြုပြီး model ကို ပြန်လည် sync လုပ်သည့်အခါတွင်လည်း ဆက်လက်တည်ရှိသည်။
+OpenAI-compatible provider စာမျက်နှာတွင် တူညီသော edit/clear controls များကို ပေးထားပြီး explicit vision support ရှိသည့် model များကို အမှတ်အသားပြုထားသည်။
 
-စိတ်ကြိုက် ချတ်ပြီးမြောက်မှု ဆုံမှတ်များသည် တိကျပြတ်သားသော အကြောင်းပြချက်ဖြင့် ဖယ်ထုတ်ခြင်းကို အထက်ရေစီးကြောင်း နောက်ခံဘက်သို့ လိုက်လျောညီထွေဖြစ်စေသည်။ အောင်မြင်သောချိတ်ဆက်မှုစမ်းသပ်မှုသည် `vllm`၊ `sglang`၊ သို့မဟုတ် `llamacpp` မှ အသိအမှတ်ပြုထားသော `/models` တန်ဖိုးကို သက်သေပြသည့် အတိအကျမော်ဒယ် ID တစ်ခုစီအတွက် chat-template ထိန်းချုပ်မှုများကို အလိုအလျောက်ရွေးချယ်သည် `owned_by` ဖောက်ထွင်းမြင်ရသော OpenAI-သဟဇာတထုပ်ပိုးမှုများသည် nested `openai` အရာဝတ္ထုအတွင်း မူရင်းမော်ဒယ်ထည့်သွင်းမှုကို ထိန်းသိမ်းထားနိုင်သည်။ ထောက်လှမ်းမှုတွင် ထိုကဲ့သို့သော စာအိတ်သုံးခုအထိ လိုက်နာသည်။ ပျောက်ဆုံးနေသော၊ အမည်မသိ၊ သို့မဟုတ် ကွဲလွဲနေသော ပိုင်ဆိုင်မှုရှိသော မော်ဒယ်များသည် သာမန် OpenAI အပြုအမူကို ထိန်းသိမ်းထားသည်။ ထောက်လှမ်းမှုသည် ရှိပြီးသား ကတ်တလောက်တောင်းဆိုမှုကို ပြန်လည်အသုံးပြုသည်၊ ပြီးစီးမှုတိုကင်များကို မထုတ်ပေးဘဲ၊ ချိတ်ဆက်မှု အဆုံးမှတ်ကို ပြောင်းလဲသောအခါတွင် အကျုံးမဝင်ပါ။
+လိုက်ဖက်သော provider node တစ်ခုတွင် write paths (`POST`၊ `PUT`၊ `PATCH`၊ `DELETE` နှင့်
+`/api/provider-models/validate-and-add`) များသည် model id ကို upstream id အဖြစ် သီးသန့် သိမ်းဆည်းသည်။ prefixed listing မှ ကူးထည့်ထားသော id တစ်ခုတွင်
+node ၏ ကိုယ်ပိုင် prefix များကို အစတွင် ထပ်ခါတလဲလဲ ပါရှိပါက တစ်စုတစ်စည်းတည်းအဖြစ် ချုံ့ပြီး သိမ်းဆည်းကာ၊ responses များတွင် သိမ်းဆည်းထားသော id ကို ပြန်လည်ပေးသည်။
+Canonical provider များ၏ slash ပါသော id များ (ဥပမာ `nvidia/nemotron-…`) ကို မူရင်းအတိုင်း သိမ်းဆည်းသည်။ `/v1/models` သည်
+`<prefix>/<prefix>/<model>` ကဲ့သို့ ထပ်ဆင့်ဖွဲ့စည်းထားသော id ကို မည်သည့်အခါမျှ ထုတ်ပေးမည်မဟုတ်ပါ။
 
-အဆိုပါ မက်တာဒေတာကို မဖော်ပြသော နောက်ခံဖိုင်အတွက် အပြုအမူကို ပင်ထိုးရန်၊ ရှိပြီးသား တစ်စိတ်တစ်ပိုင်းဝန်ဆောင်မှုပေးသူ အပ်ဒိတ် API အသုံးပြုပါ-
+Custom Chat Completions node များသည် explicit reasoning opt-out များကို upstream backend နှင့် ကိုက်ညီအောင် ပြောင်းလဲပေးသည်။ အောင်မြင်သော connection test တစ်ခုသည် `/models` entry တွင် အသိအမှတ်ပြုထားသော `owned_by` တန်ဖိုး `vllm`၊ `sglang` သို့မဟုတ် `llamacpp` တစ်ခုရှိကြောင်း သက်သေပြနိုင်သည့် exact model ID တစ်ခုစီအတွက် chat-template controls များကို အလိုအလျောက် ရွေးချယ်ပေးသည်။
+Transparent OpenAI-compatible wrapper များသည် မူရင်း model entry ကို nested
+`openai` object အတွင်း ထိန်းသိမ်းထားနိုင်သည်။ Detection သည် ထို envelope များအတွင်း အများဆုံး သုံးဆင့်အထိ လိုက်လံစစ်ဆေးသည်။ ပျောက်ဆုံးနေသော၊ မသိရှိနိုင်သော သို့မဟုတ် ownership မကိုက်ညီသော model များသည် ပုံမှန် OpenAI behavior ကို ဆက်လက်အသုံးပြုသည်။ Detection သည် ရှိပြီးသား catalog request ကို ပြန်လည်အသုံးပြုပြီး completion token များ မထုတ်ပေးပါ။ Connection endpoint ပြောင်းလဲသည့်အခါ invalidated ဖြစ်သည်။
+
+ထို metadata ကို မဖော်ပြသော backend တစ်ခုအတွက် behavior ကို သတ်မှတ်ထားလိုပါက ရှိပြီးသား partial provider update API ကို အသုံးပြုပါ:
 
 ```json
 {
@@ -1155,91 +1340,91 @@ synced/imported မော်ဒယ်များအတွက်၊ `PUT /api/pr
 }
 ```
 
-ထိုအလောင်းကို `PUT /api/providers/<connection-id>` ဖြင့်ပို့ပါ။ ထိုချိတ်ဆက်မှုတွင် `none` ၏ ရှင်းလင်းပြတ်သားသော ကျိုးကြောင်းဆင်ခြင်အားထုတ်မှုကို `chat_template_kwargs.thinking=false` နှင့် `chat_template_kwargs.enable_thinking=false` အဖြစ် ပေးပို့သည်။ ဆာဗာဘက်မှ ကျိုးကြောင်းဆင်ခြင်ခြင်းဆိုင်ရာ စည်းမျဉ်းသည် အားထုတ်မှုကို တွန်းအားပေးမထားပါက ပြင်းထန်သော မူရင်းပုံစံပလိတ်တန်ဖိုးများသည် ခိုင်လုံမှုရှိနေဆဲဖြစ်သည်။ စိတ်ကြိုက် OpenAI-သဟဇာတ ချိတ်ဆက်မှုတစ်ခုက Chat Completions ကိုယ်ထည်ကို ပေးပို့သည့်အခါမှသာ ဆက်တင်သည် အကျုံးဝင်ပါသည်။ တောင်းဆိုချက်များကို တုံ့ပြန်မှုများနှင့် သာမန်ဝန်ဆောင်မှုပေးသူများသည် ၎င်းတို့၏ မူရင်းတောင်းဆိုမှုပုံစံကို ထိန်းသိမ်းထားသည်။ သာမာန် OpenAI `reasoning_effort` passthrough ကို တွန်းအားပေးရန် `reasoningControl` ကို `openai` သို့ သတ်မှတ်ပါ၊ သို့မဟုတ် အလိုအလျောက် ထောက်လှမ်းမှုကို အသုံးပြုရန်အတွက် it/set ကို `null` သို့ ချန်လှပ်ပါ။
+ထို body ကို `PUT /api/providers/<connection-id>` နှင့်အတူ ပေးပို့ပါ။ ထို connection တွင် explicit reasoning effort `none` ကို `chat_template_kwargs.thinking=false` နှင့် `chat_template_kwargs.enable_thinking=false` အဖြစ် ပေးပို့သည်။ Explicit native template values များသည် server-side reasoning rule တစ်ခုက effort တစ်ခုကို အတင်းသတ်မှတ်ခြင်းမရှိသရွေ့ အာဏာရှိနေသည်။ ဤ setting သည် custom OpenAI-compatible connection က Chat Completions body တစ်ခုကို dispatch လုပ်သည့်အခါတွင်သာ သက်ရောက်သည်။ Responses request များနှင့် ပုံမှန် provider များသည် ၎င်းတို့၏ native request shape ကို ဆက်လက်အသုံးပြုသည်။ ပုံမှန် OpenAI `reasoning_effort` passthrough ကို အတင်းအသုံးပြုရန် `reasoningControl` ကို `openai` သို့ သတ်မှတ်ပါ၊ သို့မဟုတ် automatic detection ကို အသုံးပြုရန် ၎င်းကို မထည့်ပါနှင့်/`null` သို့ သတ်မှတ်ပါ။
 
-Claude ကုဒ် အော်တိုမုဒ် အမျိုးအစားခွဲခြားသတ်မှတ်မှုတွင် တိကျပြတ်သားသော ကျိုးကြောင်းဆင်ခြင်ခြင်းဆိုင်ရာ ထိန်းချုပ်မှုများ မပါဝင်သည့်အခါ ၎င်းတို့တွင် မူလဇာတိတွေးခေါ်မှုကို ပိတ်ရန် တောင်းဆိုသည်။ Detection သည် အမျိုးအစားခွဲ၏စနစ်အမှတ်အသားကို Claude-ဖော်မတ်တောင်းဆိုမှုများတွင် အသုံးပြုသည်၊ မော်ဒယ်အမည်များ သို့မဟုတ် ပြီးစီးမှုကန့်သတ်ချက်များမဟုတ်ပါ။ တိကျပြတ်သားသော ကိုယ်ထည်ထိန်းချုပ်မှုများ၊ ပံ့ပိုးထားသော effort/thinking ခေါင်းစီးများ၊ လမ်းကြောင်းသတ်မှတ်ခြင်းဆိုင်ရာ စည်းမျဉ်းများနှင့် ဖြေရှင်းထားသော မော်ဒယ်ကြိုးပမ်းအားထုတ်မှုတို့သည် ၎င်းတို့၏ လက်ရှိဦးစားပေးကို ဆက်လက်ထားရှိမည်ဖြစ်သည်။ အမျိုးအစားခွဲခြားသည့် အဆင့်နှစ်ရပ်စလုံးသည် ၎င်းတို့၏ အချက်ပြမှုများ၊ ပြီးမြောက်မှုကန့်သတ်ချက်များ၊ ဆက်တိုက်ရပ်တန့်ခြင်းနှင့် စစ်မှန်သော ရေစီးကြောင်းခွင့်ပြုချက် စီရင်ချက်များအား ထိန်းသိမ်းထားသည်။ ဒုတိယအဆင့်သည် ၎င်း၏တောင်းဆိုထားသော မြင်သာသော ကျိုးကြောင်းဆင်ခြင်မှုကို သာမန်စာသားအဖြစ် ထုတ်လုပ်နိုင်သေးသည်။
+Claude Code auto-mode classifier request များတွင် explicit reasoning controls မပါဝင်ပါက native thinking ကို ပုံမှန်အားဖြင့် disabled အဖြစ် သတ်မှတ်သည်။ Detection သည် model name များ သို့မဟုတ် completion limit များကို မသုံးဘဲ Claude-format request များရှိ classifier ၏ system marker ကို အသုံးပြုသည်။ Explicit body controls၊ supported effort/thinking headers၊ routing rules နှင့် resolved model effort တို့သည် ၎င်းတို့၏ ရှိပြီးသား priority ကို ဆက်လက်ထိန်းသိမ်းထားသည်။ Classifier stage နှစ်ခုစလုံးသည် ၎င်းတို့၏ prompts၊ completion limits၊ stop sequences နှင့် upstream ၏ အမှန်တကယ် permission verdict များကို ဆက်လက်ထိန်းသိမ်းထားသည်။ ဒုတိယ stage သည် တောင်းဆိုထားသော visible reasoning ကို ပုံမှန်စာသားအဖြစ် ဆက်လက်ထုတ်ပေးနိုင်သည်။
 
-### OAuth စီးဆင်းမှုများ
+### OAuth Flows
 
-| အဆုံးမှတ်                        | နည်းလမ်း    | ဖော်ပြချက်              |
-| -------------------------------- | ----------- | ----------------------- |
-| `/api/oauth/[provider]/[action]` | အမျိုးမျိုး | ပံ့ပိုးသူ-တိကျသော OAuth |
+| Endpoint                         | Method  | Description             |
+| -------------------------------- | ------- | ----------------------- |
+| `/api/oauth/[provider]/[action]` | Various | Provider-specific OAuth |
 
 ### Routing & Config
 
-| အဆုံးမှတ်             | နည်းလမ်း    | ဖော်ပြချက်                                      |
-| --------------------- | ----------- | ----------------------------------------------- |
-| `/api/models`         | GET/PUT     | မော်ဒယ်စာရင်း/အမည်များ အပ်ဒိတ်                  |
-| `/api/models/alias`   | GET/POST    | မော်ဒယ်အမည်များ                                 |
-| `/api/models/catalog` | GET         | ပံ့ပိုးသူ + အမျိုးအစားအလိုက် မော်ဒယ်များအားလုံး |
-| `/api/combos*`        | အမျိုးမျိုး | ပေါင်းစပ်စီမံခန့်ခွဲမှု                         |
-| `/api/keys*`          | အမျိုးမျိုး | API သော့စီမံခန့်ခွဲမှု                          |
-| `/api/pricing`        | GET         | မော်ဒယ်စျေးနှုန်း                               |
+| Endpoint              | Method   | Description                          |
+| --------------------- | -------- | ------------------------------------ |
+| `/api/models`         | GET/PUT  | Model စာရင်း / alias update          |
+| `/api/models/alias`   | GET/POST | Model alias များ                     |
+| `/api/models/catalog` | GET      | Provider + type အလိုက် model အားလုံး |
+| `/api/combos*`        | Various  | Combo စီမံခန့်ခွဲမှု                 |
+| `/api/keys*`          | Various  | API key စီမံခန့်ခွဲမှု               |
+| `/api/pricing`        | GET      | Model pricing                        |
 
-#### မော်ဒယ်ကန့်သတ်ချက်
+#### Model limit provenance
 
-`GET /api/models?withLimits=1` (လည်း `true`; `0`/`false` သို့မဟုတ် ၎င်းကို ချန်လှပ်ထားခြင်းဖြင့် မူရင်း payload ကို မပြောင်းလဲစေဘဲ) သည် မော်ဒယ်အတန်းတိုင်းသို့ `contextWindow`, `maxInputTokens`, `maxOutputTokens` နှင့် `capsSource` အရာဝတ္ထုတစ်ခုကို ပေါင်းထည့်သည်။ `capsSource` ကန့်သတ်ချက်တစ်ခုစီကို ပေးဆောင်သော စည်းမျဉ်းကို အမည်ပေးသည်၊ ထို့ကြောင့် အံ့သြစရာကောင်းသော ကန့်သတ်ချက် (ဥပမာ 1M မော်ဒယ်တွင် 128k) ကို ၎င်း၏ မူလအစသို့ ခြေရာခံနိုင်သည်။ ဖြေရှင်းထားသောတန်ဖိုးများသည် လမ်းကြောင်းအသုံးပြုမှုများနှင့် တူညီပါသည်။ အလံသည် ကွက်လပ်များကိုသာ ပေါင်းထည့်ကာ တန်ဖိုးတစ်ခုကို ဘယ်တော့မှ မပြောင်းလဲပါ။ အခြား `withLimits` တန်ဖိုးကို `400` ဖြင့် ငြင်းပယ်သည်။
+`GET /api/models?withLimits=1` (`true` လည်း ရသည်။ `0`/`false` သို့မဟုတ် ၎င်းကို မထည့်ခြင်းဖြင့် default payload ကို မပြောင်းလဲဘဲ ထားရှိသည်) သည် model row တစ်ခုစီသို့ `contextWindow`၊ `maxInputTokens`၊ `maxOutputTokens` နှင့် `capsSource` object တို့ကို ထည့်ပေးသည်။ `capsSource` သည် limit တစ်ခုစီကို ပံ့ပိုးပေးသည့် rule ကို ဖော်ပြသောကြောင့် အံ့အားသင့်ဖွယ် limit (ဥပမာ 1M model တစ်ခုတွင် 128k) ၏ မူလရင်းမြစ်ကို ခြေရာခံနိုင်သည်။ ဖြေရှင်းပြီးသော values များသည် routing က အသုံးပြုသည့် values များနှင့် တူညီသည်။ ဤ flag သည် fields များကိုသာ ထည့်ပေးပြီး value တစ်ခုမျှ မပြောင်းလဲပါ။ အခြား `withLimits` value တစ်ခုခုကို `400` ဖြင့် reject လုပ်သည်။
 
-| `capsSource` တန်ဖိုး                         | ဇာစ်မြစ်                                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `override:context`                           | ဆက်ရှိနေသော အကြောင်းအရာ-ဝင်းဒိုးကို ထပ်ရေးခြင်း (`model_context_overrides`)        |
-| `override:max_input` / `override:max_output` | ဆက်လက်တည်ရှိနေသော `max_input_tokens` / `max_output_tokens` စွမ်းရည်ကို ထပ်ရေးပါ။   |
-| `static-authoritative:<provider>/<model>`    | Static authoritative context-window table                                          |
-| `synced:<provider>/<model>`                  | model.dev စင့်ခ်လုပ်နိုင်စွမ်းအတန်း                                                |
-| `registry:<provider>/<model>`                | ဝန်ဆောင်မှုပေးသူ မှတ်ပုံတင်ခြင်း ဝင်ခွင့်                                          |
-| `spec:<model>`                               | Static model spec                                                                  |
-| `effort-base:` ရှေ့ဆက်                       | ကြိုးစားအားထုတ်မှု-ဆက်ကပ်ထားသော မူကွဲတစ်ခု၏ အခြေခံမော်ဒယ်မှ အတန်းအား ချေးယူထားသည်။ |
-| `none`                                       | မည်သည့်အရင်းအမြစ်မှကန့်သတ်ချက်ကိုကြေငြာသည် (တန်ဖိုးသည် `null` ဖြစ်သည်)             |
+| `capsSource` value                           | Origin                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `override:context`                           | သိမ်းဆည်းထားသော context-window override (`model_context_overrides`)          |
+| `override:max_input` / `override:max_output` | သိမ်းဆည်းထားသော `max_input_tokens` / `max_output_tokens` capability override |
+| `static-authoritative:<provider>/<model>`    | Static authoritative context-window table                                    |
+| `synced:<provider>/<model>`                  | models.dev မှ sync လုပ်ထားသော capability row                                 |
+| `registry:<provider>/<model>`                | Provider registry entry                                                      |
+| `spec:<model>`                               | Static model spec                                                            |
+| `effort-base:` prefix                        | effort-suffixed variant ၏ base model မှ ယူသုံးထားသော row                     |
+| `none`                                       | မည်သည့် source ကမျှ limit ကို မကြေညာပါ (value သည် `null` ဖြစ်သည်)            |
 
-အကောင်အထည်ဖော်ခြင်း- `src/lib/modelCapabilities.ts` ရှိ `getResolvedModelCapabilitiesWithLimitSources()` နှင့် `src/lib/modelCapabilityLimits.ts` ရှိ ရှေ့တန်းကွင်းဆက်များ။
+Implementation: `src/lib/modelCapabilities.ts` ရှိ `getResolvedModelCapabilitiesWithLimitSources()` နှင့် `src/lib/modelCapabilityLimits.ts` ရှိ precedence chain များ။
 
-### အသုံးပြုမှုနှင့် ပိုင်းခြားစိတ်ဖြာချက်
+### Usage & Analytics
 
-| အဆုံးမှတ်                        | နည်းလမ်း        | ဖော်ပြချက်                                                                                                                                                                                                                                                                                       |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/usage/history`             | GET             | အသုံးပြုမှုမှတ်တမ်း                                                                                                                                                                                                                                                                              |
-| `/api/usage/logs`                | GET             | အသုံးပြုမှုမှတ်တမ်းများ                                                                                                                                                                                                                                                                          |
-| `/api/usage/request-logs`        | GET             | တောင်းဆိုမှုအဆင့်မှတ်တမ်းများ                                                                                                                                                                                                                                                                    |
-| `/api/usage/[connectionId]`      | GET             | ချိတ်ဆက်အသုံးပြုမှု                                                                                                                                                                                                                                                                              |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Per-API-သော့တိုကင်-ကန့်သတ်ဘတ်ဂျက်များ                                                                                                                                                                                                                                                            |
-| `/api/usage/model-latency-stats` | GET             | per-provider/model latency စုစည်းမှု (avg/p50/p95/p99၊ အောင်မြင်မှုနှုန်း); စစ်ထုတ်မှုများ- `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                      |
-| `/api/usage/cache-health`        | GET             | `call_logs` — write/read အချိုးထက်၊ p50/p90/p99 အရွယ်အစား ဖြန့်ဝေမှု၊ လေးလံသော အာရုံစူးစိုက်မှု၊ မော်ဒယ်တစ်ခုချင်း ခွဲခြမ်းခြင်းနှင့် `healthy`/`degraded`/`thrash`/`no-data` စီရင်ချက်၊ query params `range` (`1h`\| `24h`\| `7d`\| `30d`၊ မူရင်း `24h`) နှင့် ရွေးချယ်နိုင်သော `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | အသုံးပြုမှုမှတ်တမ်း                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/usage/logs`                | GET             | အသုံးပြုမှုမှတ်တမ်းများ                                                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/request-logs`        | GET             | တောင်းဆိုမှုအဆင့် မှတ်တမ်းများ                                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/[connectionId]`      | GET             | ချိတ်ဆက်မှုတစ်ခုချင်းစီအလိုက် အသုံးပြုမှု                                                                                                                                                                                                                                                                                                                           |
+| `/api/usage/token-limits`        | GET/POST/DELETE | API key တစ်ခုချင်းစီအလိုက် token-limit ဘတ်ဂျက်များ                                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/model-latency-stats` | GET             | provider/model တစ်ခုချင်းစီအလိုက် ရွေ့လျား latency စုစုပေါင်းစာရင်း (ပျမ်းမျှ/p50/p95/p99၊ အောင်မြင်မှုနှုန်း)၊ စစ်ထုတ်မှုများ: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                     |
+| `/api/usage/cache-health`        | GET             | `call_logs` အတွင်းရှိ prompt-cache ၏ ကျန်းမာရေးအနှစ်ချုပ် — write/read အချိုး၊ p50/p90/p99 write-size ဖြန့်ဝေမှု၊ write အများအပြားဖြစ်ပေါ်မှု စုစည်းမှု၊ model တစ်ခုချင်းစီအလိုက် ခွဲခြမ်းမှုနှင့် `healthy`/`degraded`/`thrash`/`no-data` အဆုံးအဖြတ်၊ query parameters `range` (`1h`\|`24h`\|`7d`\|`30d`၊ မူလတန်ဖိုး `24h`) နှင့် ရွေးချယ်နိုင်သော `model` (#8827) |
 
-### API သော့ခွင့်ပြုချက်များ
+### API key ခွင့်ပြုချက်များ
 
-`PATCH /api/keys/{id}` ရှိပြီးသားကီး၏ခွင့်ပြုချက်များကို အပ်ဒိတ်လုပ်သည်။ `/api/keys*` လမ်းကြောင်းတိုင်းကဲ့သို့၎င်းသည် စီမံခန့်ခွဲမှုဆိုင်ရာခွင့်ပြုချက်လိုအပ်သည် ( [စီမံခန့်ခွဲမှုအထောက်အထားအထောက်အထားကို](../guides/MANAGEMENT-AUTH.md) ကြည့်ပါ)၊ ကောက်ချက်ချသောသော့မဟုတ်ပါ။ သင်ပြောင်းလဲလိုသော အကွက်များကိုသာ ပေးပို့ပါ။ ၎င်းတို့အနက်မှ တစ်ခုမျှ တောင်းဆိုချက်ကို `No valid fields to update` ဖြင့် ပယ်ချပါသည်။ လက်ခံထားသော အကွက်များကို `updateKeyPermissionsSchema` ဖြင့် `src/shared/validation/schemas/keys.ts` တွင် သတ်မှတ်သည်။
+`PATCH /api/keys/{id}` သည် ရှိပြီးသား key ၏ ခွင့်ပြုချက်များကို အပ်ဒိတ်လုပ်သည်။ `/api/keys*` လမ်းကြောင်းတိုင်းကဲ့သို့ပင် ၎င်းအတွက် စီမံခန့်ခွဲမှု ခွင့်ပြုချက် လိုအပ်သည် ([Management Authentication](../guides/MANAGEMENT-AUTH.md) ကိုကြည့်ပါ)၊ inference key မဟုတ်ပါ။ ပြောင်းလဲလိုသော field များကိုသာ ပေးပို့ပါ။ ထို field များထဲမှ တစ်ခုမျှမပါသော request ကို `No valid fields to update` ဖြင့် ငြင်းပယ်သည်။ လက်ခံသော field များကို `src/shared/validation/schemas/keys.ts` ရှိ `updateKeyPermissionsSchema` က သတ်မှတ်ထားသည်။
 
-| လယ်ကွင်း                                    | ရိုက်ပါ။                                                                               | မှတ်စုများ                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string၊ 1-200 စာလုံးများ                                                               |                                                                                                                                                                                                                                                                                                                  |
-| `isActive`                                  | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `isBanned`                                  | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `expiresAt`                                 | ISO 8601 ရက်စွဲအချိန် သို့မဟုတ် `null`                                                 | `null` သက်တမ်းကုန်ဆုံးမှုကို ရှင်းလင်းသည်။                                                                                                                                                                                                                                                                       |
-| `modelAccessMode`                           | `all` \| `restricted`                                                                  | မုဒ် `all` ဖြစ်သောအခါ`allowedModels` သည် ဗလာဖြစ်ရပါမည်။                                                                                                                                                                                                                                                          |
-| `allowedModels`, `blockedModels`            | ကြိုးတန်းများ အခင်းအကျင်း 1000 အထိ                                                     |                                                                                                                                                                                                                                                                                                                  |
-| `allowedCombos`                             | ကြိုးများ 500 အထိ                                                                      | သော့တွဲခေါ်သောဂိတ်များ။ တိုက်ရိုက်မော်ဒယ်များကို `modelAccessMode` / `allowedModels` မှအုပ်ချုပ်သည်။                                                                                                                                                                                                             |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                                  | `allowedConnections` `restricted` တွင်ဗလာမဟုတ်သလို `all` တွင်ဗလာဖြစ်ရပါမည်။                                                                                                                                                                                                                                      |
-| `allowedConnections`                        | UUIDs၏ array ၊ 100 အထိ                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `allowAutoCombos`                           | ဘူလီယံ                                                                                 | `false` ဤသော့ဖြင့် `auto/*` မော်ဒယ်များအတွက် တောင်းဆိုမှုများကို ငြင်းပယ်သည်၊ ဘယ်တော့မှ မသတ်မှတ်ထားတဲ့ သော့တွေကို ခွင့်မပြုပါဘူး။                                                                                                                                                                                |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                          | ဤသော့အတွက် မည်သည့် `GET /v1/models` စာရင်းများ (combos များသာ၊ မော်ဒယ်များသာ၊ သို့မဟုတ် နှစ်ခုလုံး); သော့ခေါ်မည့်အရာကို မပြောင်းလဲပါ။                                                                                                                                                                            |
-| `forcedModel`                               | 300 စာလုံးများ သို့မဟုတ် `null` အထိ စာတန်းထိုးပါ။                                      | ဤ model/combo၊ `X-Route-Model` နှင့် `body.model` တို့ကို ကျော်၍ ချတ်တောင်းဆိုမှုများကို လမ်းကြောင်းများ သော့၏ကန့်သတ်ချက်များသည် ဆက်လက်သက်ရောက်ဆဲဖြစ်သည်။                                                                                                                                                        |
-| `noLog`, `autoResolve`                      | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `throttleDelayMs`                           | ကိန်းပြည့်၊ 0-300000                                                                   |                                                                                                                                                                                                                                                                                                                  |
-| `maxSessions`                               | ကိန်းပြည့်၊ 0-10000                                                                    |                                                                                                                                                                                                                                                                                                                  |
-| `rateLimits`                                | `{ limit, window }` ၏ array (အပြုသဘောဆောင်သော ကိန်းပြည့်များ၊ 50 အထိ) သို့မဟုတ် `null` | `null` ကန့်သတ်ချက်များကို ရှင်းလင်းသည်။                                                                                                                                                                                                                                                                          |
-| `accessSchedule`                            | အချိန်ဇယားအရာဝတ္ထု သို့မဟုတ် `null`                                                    | `null` အချိန်ဇယားကို ရှင်းလင်းသည်။                                                                                                                                                                                                                                                                               |
-| `scopes`                                    | လိုင်းများ 32 အထိ၊                                                                     |                                                                                                                                                                                                                                                                                                                  |
-| `allowedEndpoints`                          | ကြိုးအခင်းအကျင်း 20 အထိ                                                                |                                                                                                                                                                                                                                                                                                                  |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                                     |                                                                                                                                                                                                                                                                                                                  |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                                   | [Per-key cache bypass ကို](#per-key-cache-bypass) ကြည့်ပါ။                                                                                                                                                                                                                                                       |
-| `compressionEnabled`                        | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `codexServiceMode`                          | Codex ဝန်ဆောင်မှုမုဒ်များထဲမှတစ်ခု                                                     |                                                                                                                                                                                                                                                                                                                  |
-| `disableNonPublicModels`                    | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `allowUsageCommand`                         | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `usageLimitEnabled`                         | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | >= 0 သို့မဟုတ် `null` နံပါတ်                                                           |                                                                                                                                                                                                                                                                                                                  |
-| `fiveHourUsageLimitUsd`                     | >= 0 သို့မဟုတ် `null` နံပါတ်                                                           | နေ့စဉ်နှင့် အပတ်စဉ် ကန့်သတ်ချက်များ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) ကဲ့သို့ ပြဋ္ဌာန်းထားသည့် 5-နာရီ USD ဘတ်ဂျက်ကို လှိမ့်လိုက်သည်။ `retry-after` သည် window တွင်သက်တမ်းအရင့်ဆုံးအသုံးစရိတ်များကုန်ဆုံးသွားသောအခါတွင်၊ ၎င်းသည်၎င်း၏ကန့်သတ်ချက်ထက်ပို၍ပိတ်ဆို့နေသေးသောသော့ကိုထားခဲ့နိုင်သည်။ |
-| `chaosModeEnabled`                          | ဘူလီယံ                                                                                 |                                                                                                                                                                                                                                                                                                                  |
+| Field                                       | Type                                                                 | Notes                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string၊ အက္ခရာ ၁-၂၀၀                                                 |                                                                                                                                                                                                                                                                                                                                                     |
+| `isActive`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `isBanned`                                  | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `expiresAt`                                 | ISO 8601 datetime သို့မဟုတ် `null`                                   | `null` သည် သက်တမ်းကုန်ဆုံးချိန်ကို ဖယ်ရှားသည်                                                                                                                                                                                                                                                                                                       |
+| `modelAccessMode`                           | `all` \| `restricted`                                                | မုဒ်သည် `all` ဖြစ်သောအခါ `allowedModels` သည် ဗလာဖြစ်ရမည်                                                                                                                                                                                                                                                                                            |
+| `allowedModels`, `blockedModels`            | string များ၏ array၊ အများဆုံး ၁၀၀၀                                   |                                                                                                                                                                                                                                                                                                                                                     |
+| `allowedCombos`                             | string များ၏ array၊ အများဆုံး ၅၀၀                                    | ဤ key က ခေါ်ဆိုနိုင်သည့် combo များကို ကန့်သတ်သည်။ တိုက်ရိုက် model များကို `modelAccessMode` / `allowedModels` က ထိန်းချုပ်သည်                                                                                                                                                                                                                     |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                | `restricted` ဖြစ်သောအခါ `allowedConnections` သည် ဗလာမဖြစ်ရဘဲ `all` ဖြစ်သောအခါ ဗလာဖြစ်ရမည်                                                                                                                                                                                                                                                           |
+| `allowedConnections`                        | UUID များ၏ array၊ အများဆုံး ၁၀၀                                      |                                                                                                                                                                                                                                                                                                                                                     |
+| `allowAutoCombos`                           | boolean                                                              | `false` ဖြစ်ပါက ဤ key ဖြင့် `auto/*` model များအတွက် တောင်းဆိုချက်များကို ငြင်းပယ်သည်။ ၎င်းကို မသတ်မှတ်ဖူးသော key များကို ခွင့်ပြုသည်                                                                                                                                                                                                               |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                        | ဤ key အတွက် `GET /v1/models` က စာရင်းပြုစုမည့်အရာများ (combo များသာ၊ model များသာ သို့မဟုတ် နှစ်မျိုးလုံး) ကို သတ်မှတ်သည်။ key က ခေါ်ဆိုနိုင်သည့်အရာကို မပြောင်းလဲစေပါ                                                                                                                                                                              |
+| `forcedModel`                               | string၊ အများဆုံး အက္ခရာ ၃၀၀ သို့မဟုတ် `null`                        | chat တောင်းဆိုချက်များကို `X-Route-Model` နှင့် `body.model` ထက် ဦးစားပေး၍ ဤ model/combo သို့ လမ်းကြောင်းပြောင်းပေးသည်။ key ၏ ကန့်သတ်ချက်များသည် ဆက်လက်သက်ရောက်သည်                                                                                                                                                                                  |
+| `noLog`, `autoResolve`                      | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `throttleDelayMs`                           | integer၊ ၀-၃၀၀၀၀၀                                                    |                                                                                                                                                                                                                                                                                                                                                     |
+| `maxSessions`                               | integer, 0-10000                                                     |                                                                                                                                                                                                                                                                                                                                                     |
+| `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` ကန့်သတ်ချက်များကို ဖယ်ရှားသည်                                                                                                                                                                                                                                                                                                                |
+| `accessSchedule`                            | schedule object or `null`                                            | `null` အချိန်ဇယားကို ဖယ်ရှားသည်                                                                                                                                                                                                                                                                                                                     |
+| `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                                                                                                                     |
+| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                                                                                                                     |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                                                                                                                     |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | [Key တစ်ခုချင်းစီအလိုက် cache ကို bypass လုပ်ခြင်း](#per-key-cache-bypass) ကို ကြည့်ပါ                                                                                                                                                                                                                                                              |
+| `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `codexServiceMode`                          | one of the Codex service modes                                       |                                                                                                                                                                                                                                                                                                                                                     |
+| `disableNonPublicModels`                    | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `allowUsageCommand`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `usageLimitEnabled`                         | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                |                                                                                                                                                                                                                                                                                                                                                     |
+| `fiveHourUsageLimitUsd`                     | number >= 0 or `null`                                                | နေ့စဉ်နှင့် အပတ်စဉ် ကန့်သတ်ချက်များ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) ကဲ့သို့ အကောင်အထည်ဖော်သည့် ၅ နာရီအတွင်း လှည့်ပတ်အသုံးစရိတ် USD ဘတ်ဂျက်။ `retry-after` သည် window အတွင်းရှိ ရှေးအကျဆုံးအသုံးစရိတ် သက်တမ်းကုန်ဆုံးမည့်အချိန်ဖြစ်သောကြောင့် ကန့်သတ်ချက်ထက် များစွာကျော်လွန်နေသည့် key တစ်ခုကိုပင် ဆက်လက်ပိတ်ဆို့ထားနိုင်သည်။ |
+| `chaosModeEnabled`                          | boolean                                                              |                                                                                                                                                                                                                                                                                                                                                     |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1250,163 +1435,192 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### ဆက်တင်များ
 
-| အဆုံးမှတ်                             | နည်းလမ်း      | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/settings`                       | GET/PUT/PATCH | အထွေထွေဆက်တင်များ။ လုံခြုံရေးမူဝါဒသော့များ (`requireLogin`၊ `newPassword`၊ `oidc*`၊ `corsOrigins`၊ `bruteForceProtection`) သည် `currentPassword` နှင့် အော်ပရေတာ အထောက်အထား — API သော့များနှင့် `oma_` တိုကင်များကို `403` ရရှိရန် လိုအပ်ပါသည်။ ပြောင်းလဲမှုတိုင်းသည် `admin` access-token နယ်ပယ် လိုအပ်သည်။ |
-| `/api/settings/proxy`                 | GET/PUT       | ကွန်ရက် ပရောက်စီ ပြင်ဆင်မှု                                                                                                                                                                                                                                                                                  |
-| `/api/settings/proxy/test`            | POST          | ပရောက်စီချိတ်ဆက်မှုကို စမ်းသပ်ပါ။                                                                                                                                                                                                                                                                            |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                       |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** တောင်းဆိုချက်** ပြန်လည်ရေးမုဒ် (passthrough / auto-strip / custom / adaptive) ။ အမှီအခိုကင်းသည်။ [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ကိုကြည့်ပါ။                                                                                                                         |
-| `/api/settings/system-prompt`         | GET/PUT       | ကမ္ဘာလုံးဆိုင်ရာစနစ်မျာ                                                                                                                                                                                                                                                                                      |
-| `/api/settings/compression`           | GET/PUT       | Global compression config                                                                                                                                                                                                                                                                                    |
-| `/api/settings/purge-request-history` | POST          | တောင်းဆိုချက်မှတ်တမ်းအတန်းများနှင့် ဒေသဆိုင်ရာခေါ်ဆိုမှုမှတ်တမ်းဆိုင်ရာ ပစ္စည်းများကို ရှင်းလင်းပါ။                                                                                                                                                                                                          |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | အထွေထွေ ဆက်တင်များ။ လုံခြုံရေးမူဝါဒကီးများ (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) အတွက် `currentPassword` နှင့် အော်ပရေတာ အထောက်အထား လိုအပ်သည် — API ကီးများနှင့် `oma_` တိုကင်များသည် `403` ရရှိမည်။ ပြောင်းလဲမှုတိုင်းအတွက် `admin` access-token scope လိုအပ်သည် |
+| `/api/settings/proxy`                 | GET/PUT       | ကွန်ရက် ပရောက်စီ ဖွဲ့စည်းပုံ                                                                                                                                                                                                                                                                                |
+| `/api/settings/proxy/test`            | POST          | ပရောက်စီ ချိတ်ဆက်မှုကို စမ်းသပ်ရန်                                                                                                                                                                                                                                                                          |
+| `/api/settings/ip-filter`             | GET/PUT       | IP ခွင့်ပြုစာရင်း/ပိတ်ပင်စာရင်း                                                                                                                                                                                                                                                                             |
+| `/api/settings/thinking-budget`       | GET/PUT       | စဉ်းစားခြင်း/ကျိုးကြောင်းဆင်ခြင်ခြင်း **တောင်းဆိုမှု** ပြန်လည်ရေးသားမုဒ် (passthrough / auto-strip / custom / adaptive)။ ချုံ့ခြင်းနှင့် သီးခြားဖြစ်သည်။ [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ကို ကြည့်ပါ။                                                                                    |
+| `/api/settings/system-prompt`         | GET/PUT       | ကမ္ဘာလုံးဆိုင်ရာ စနစ် prompt                                                                                                                                                                                                                                                                                |
+| `/api/settings/compression`           | GET/PUT       | ကမ္ဘာလုံးဆိုင်ရာ ချုံ့ခြင်း ဖွဲ့စည်းပုံ                                                                                                                                                                                                                                                                     |
+| `/api/settings/purge-request-history` | POST          | တောင်းဆိုမှုမှတ်တမ်း အတန်းများနှင့် စက်တွင်း call-log ဖိုင်များကို ရှင်းလင်းရန်                                                                                                                                                                                                                             |
 
-### အကြောင်းအရာနှင့် နှိမ်ချမှု
+### အကြောင်းအရာနှင့် ချုံ့ခြင်း
 
-| အဆုံးမှတ်                              | နည်းလမ်း       | ဖော်ပြချက်                                                                                            |
-| -------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked ချုံ့မှုကို အစမ်းကြည့်ပါ။                              |
-| `/api/compression/language-packs`      | GET            | ရနိုင်သော Caveman ဘာသာစကား packs များကို စာရင်းပြုစုပါ။                                               |
-| `/api/compression/rules`               | GET            | Caveman စည်းမျဉ်း မက်တာဒေတာစာရင်း                                                                     |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman-တိကျသောဆက်တင်အမည်များ                                                                         |
-| `/api/context/rtk/config`              | GET/PUT        | စိတ်ကြိုက် စစ်ထုတ်မှုများ နှင့် ကုန်ကြမ်း-ထွက်ရှိမှုကို ထိန်းသိမ်းခြင်း အပါအဝင် RTK သီးသန့်ဆက်တင်များ |
-| `/api/context/rtk/filters`             | GET            | RTK စစ်ထုတ်မှု ကက်တလောက်နှင့် စိတ်ကြိုက် စစ်ထုတ်မှု အဖြေရှာခြင်း                                      |
-| `/api/context/rtk/test`                | POST           | စာသား payload နှင့် RTK preview/test ကိုဖွင့်ပါ။                                                      |
-| `/api/context/rtk/raw-output/[id]`     | GET            | pointer id ဖြင့် ပြန်လည်ပြင်ဆင်ထားသော ကုန်ကြမ်းအထွက်ကို ဆက်လက်ဖတ်ရှုပါ။                               |
-| `/api/context/combos`                  | GET/POST       | ချုံ့ combo list/create                                                                               |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | ချုံ့ combo detail/update/delete                                                                      |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | routing combos တွင် compression combo ကို သတ်မှတ်ပါ။                                                  |
-| `/api/context/analytics`               | GET            | နှိမ့်ချမှု ခွဲခြမ်းစိတ်ဖြာမှု အမည်တူ                                                                 |
+| Endpoint                               | Method         | Description                                                                        |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked ချုံ့ခြင်းကို အစမ်းကြည့်ရန်         |
+| `/api/compression/language-packs`      | GET            | ရရှိနိုင်သော Caveman ဘာသာစကားပက်ခ်များကို စာရင်းပြုစုရန်                           |
+| `/api/compression/rules`               | GET            | Caveman စည်းမျဉ်း မက်တာဒေတာများကို စာရင်းပြုစုရန်                                  |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman သီးသန့် ဆက်တင်များ အမည်ပြောင်းလဲအသုံးပြုမှု                                |
+| `/api/context/rtk/config`              | GET/PUT        | စိတ်ကြိုက် filter များနှင့် raw-output ထိန်းသိမ်းမှုအပါအဝင် RTK သီးသန့် ဆက်တင်များ |
+| `/api/context/rtk/filters`             | GET            | RTK filter ကတ်တလောက်နှင့် စိတ်ကြိုက် filter ရောဂါရှာဖွေမှုများ                     |
+| `/api/context/rtk/test`                | POST           | စာသား payload တစ်ခုအပေါ် RTK အစမ်းကြည့်ခြင်း/စမ်းသပ်ခြင်းကို လုပ်ဆောင်ရန်          |
+| `/api/context/rtk/raw-output/[id]`     | GET            | pointer id ဖြင့် ထိန်းသိမ်းထားသော ဖုံးကွယ်ပြင်ဆင်ပြီး raw output ကို ဖတ်ရန်        |
+| `/api/context/combos`                  | GET/POST       | ချုံ့ခြင်း combo စာရင်း/ဖန်တီးခြင်း                                                |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | ချုံ့ခြင်း combo အသေးစိတ်/အပ်ဒိတ်/ဖျက်ခြင်း                                        |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | ချုံ့ခြင်း combo များကို routing combo များနှင့် သတ်မှတ်ချိတ်ဆက်ရန်                |
+| `/api/context/analytics`               | GET            | ချုံ့ခြင်း ခွဲခြမ်းစိတ်ဖြာမှု အမည်ပြောင်းလဲအသုံးပြုမှု                             |
 
-### စောင့်ကြည့်ရေး
+### စောင့်ကြည့်မှု
 
-| အဆုံးမှတ်                            | နည်းလမ်း   | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | အသက်ဝင်သော ဆက်ရှင်ခြေရာခံခြင်း။                                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/rate-limits`                   | GET        | အကောင့်တစ်ခုချင်းနှုန်း ကန့်သတ်ချက်များ                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/monitoring/health`             | GET        | ကျန်းမာရေးစစ်ဆေးခြင်း + ဝန်ဆောင်မှုပေးသူအကျဉ်းချုပ် (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`)။ စီမံခန့်ခွဲမှုမြင်ကွင်းတွင် `credentialHealth`: probe-cache Scalars၊ `failedConnections` အခါ `failed>0` နှင့် `staleDbNonOkCount` (SQLite sticky `test_status`၊ gauge မဟုတ်ဘဲ)။ [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ကိုကြည့်ပါ။ |
-| `/api/cache/stats`                   | GET/DELETE | ကက်ရှ် ကိန်းဂဏန်းများ / ရှင်းလင်းသည်။                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/modality-bridge/stats`         | GET        | in-memory `attempts`၊ အောင်မြင်မှုများ/`bridged`၊ ကျရှုံးမှုများ၊ cache hits၊ `totalLatencyMs`၊ `latencySamples`၊ sample-denominated `averageLatencyMs` နှင့် နောက်ဆုံးအသုံးပြုချိန် (ပြန်လည်စတင်ချိန်တွင် ပြန်လည်သတ်မှတ်ရန်၊ စီမံခန့်ခွဲမှု auth)                                                                                                                                                                         |
-| `/api/modality-bridge/video/runtime` | GET        | auth/probe စီမံခန့်ခွဲခြင်းမပြုမီ တင်းကျပ်သောယုံကြည်ရ-လှည့်ပတ်စစ်ဆေးပါ။ သန့်စင်ထားသော FFmpeg/ffprobe ရရှိနိုင်မှုနှင့် ဗားရှင်းများ (စတိုးဆိုင်မရှိ)                                                                                                                                                                                                                                                                       |
-| `/api/modality-bridge/video/extract` | POST       | အတွင်းပိုင်း စစ်မှန်ကြောင်း သက်သေပြထားသော ယုံကြည်ရသော-loopback ဘိုက်ပွဲစား၊ 50 MiB ထည့်သွင်းမှု၊ ကန့်သတ်ထားသော queue/32 MiB အထွက်၊ `503` စွမ်းရည်၊ `499` ချိတ်ဆက်မှု ဖြတ်တောက်ရန်၊ `504` နောက်ဆုံးရက်၊ public upload API မဟုတ်ပါ။                                                                                                                                                                                          |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | လက်ရှိ session များကို ခြေရာခံခြင်း                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                   | GET        | အကောင့်တစ်ခုချင်းစီအလိုက် rate limit များ                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/monitoring/health`             | GET        | Health check နှင့် provider အနှစ်ချုပ် (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`)။ Management view တွင် `credentialHealth` ပါဝင်ပြီး probe-cache scalar များ၊ `failed>0` ဖြစ်သောအခါ `failedConnections` နှင့် `staleDbNonOkCount` (gauge မဟုတ်ဘဲ SQLite sticky `test_status`) တို့ ပါဝင်သည်။ [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ကို ကြည့်ပါ။ |
+| `/api/cache/stats`                   | GET/DELETE | Cache စာရင်းအင်းများ / ရှင်းလင်းခြင်း                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/modality-bridge/stats`         | GET        | Memory အတွင်းရှိ `attempts`၊ successes/`bridged`၊ failures၊ cache hits၊ `totalLatencyMs`၊ `latencySamples`၊ sample အရေအတွက်အပေါ် အခြေခံသော `averageLatencyMs` နှင့် နောက်ဆုံးအသုံးပြုချိန် (restart ပြုလုပ်လျှင် ပြန်လည်သတ်မှတ်သည်၊ management auth လိုအပ်သည်)                                                                                                                                                                           |
+| `/api/modality-bridge/video/runtime` | GET        | Management auth/probe မတိုင်မီ တင်းကျပ်သော trusted-loopback စစ်ဆေးမှု၊ သန့်စင်ထားသော FFmpeg/ffprobe ရရှိနိုင်မှုနှင့် version များ (no-store)                                                                                                                                                                                                                                                                                            |
+| `/api/modality-bridge/video/extract` | POST       | အတွင်းပိုင်း authenticated trusted-loopback byte broker၊ input 50 MiB၊ ကန့်သတ်ထားသော queue/32 MiB output၊ capacity ပြည့်လျှင် `503`၊ ချိတ်ဆက်မှုပြတ်လျှင် `499`၊ deadline ကျော်လျှင် `504`၊ အများပြည်သူသုံး upload API မဟုတ်ပါ                                                                                                                                                                                                           |
 
-### ဗီဒီယိုဘောင်ကို တူးဆွခြင်း။
+### Video frame အသေးစိတ်ခွဲခြမ်းခြင်း
 
-`GET /api/v1/video-bridge/drilldown` reads a tenant-bound opaque handle returned in `x-omniroute-video-drilldown` after an explicitly consented Video Bridge request. Both reads and `DELETE` always require a valid API key and the operator's independent `modalityBridgeVideoDrilldownRemoteEnabled` permission. Production retention additionally requires `modalityBridgeVideoDrilldownEnabled` and strict per-part `drilldown: true`. If the key has a nonempty endpoint allowlist, it must include `video` for both GET and DELETE, whether the caller uses `/v1` or `/api/v1`.
+`GET /api/v1/video-bridge/drilldown` သည် တိကျစွာ သဘောတူညီချက်ရယူထားသော Video Bridge request ပြီးနောက်
+`x-omniroute-video-drilldown` တွင် ပြန်ပေးသည့် tenant-bound opaque handle ကို ဖတ်သည်။
+ဖတ်ရှုခြင်းနှင့် `DELETE` နှစ်မျိုးစလုံးအတွက် မှန်ကန်သော API key နှင့် operator ၏ သီးခြား
+`modalityBridgeVideoDrilldownRemoteEnabled` permission အမြဲလိုအပ်သည်။
+Production retention အတွက် `modalityBridgeVideoDrilldownEnabled` နှင့် part တစ်ခုချင်းစီအလိုက် တင်းကျပ်သော
+`drilldown: true` တို့လည်း လိုအပ်သည်။
+Key တွင် အလွတ်မဟုတ်သော endpoint allowlist ရှိပါက caller က `/v1` သို့မဟုတ် `/api/v1` ကို အသုံးပြုသည်ဖြစ်စေ
+GET နှင့် DELETE နှစ်မျိုးစလုံးအတွက် `video` ပါဝင်ရမည်။
 
-GET စုံစမ်းမှု- လိုအပ်သော `handle`; ရွေးချယ်နိုင်သော `variant` (`preview`, `standard`, `detail`), `limit` (1–8; အမွေအနှစ် `frames` လက်ခံသော်လည်း `limit`)၊ သုညအခြေခံ `page` နှင့် `start`/`end` စက္ကန့်တို့ကို ပေါင်းစပ်၍မရပါ။ အာရုံစူးစိုက်မှုဘောင်နှစ်ခုလုံးကို ဖြည့်သွင်းသောအခါ `end` `start` ထက်ကြီးနေရပါမည်။ Duplicate/unknown query keys များကို ငြင်းပယ်ထားသည်။ အောင်မြင်သော တုံ့ပြန်မှုများတွင် `derivation`၊ `durationSeconds`၊ `frames`၊ `hasMore`၊ `page`၊ `variant` နှင့် ရွေးချယ်နိုင်သော `focusWindow` ပါ၀င်သည် . no-store JSON Base64 အပါအဝင် 32 MiB တွင် ကန့်သတ်ထားသည်။ အဆမတန်ထွက်ရှိမှု 413 ကို ပြန်ပေးသည်။ ဘောင်နည်းနည်းတောင်းပါ။
+GET query တွင် မဖြစ်မနေလိုအပ်သော `handle`၊ ရွေးချယ်နိုင်သော `variant` (`preview`, `standard`, `detail`)၊
+`limit` (1–8; legacy `frames` ကို လက်ခံသော်လည်း `limit` နှင့် တွဲဖက်အသုံးမပြုနိုင်ပါ)၊
+သုညမှ စတင်ရေတွက်သော `page` နှင့် `start`/`end` စက္ကန့်များ ပါဝင်သည်။
+focus bound နှစ်ခုစလုံး ပေးထားပါက `end` သည် `start` ထက် ကြီးရမည်။
+ထပ်နေသော/မသိသော query key များကို ပယ်ချသည်။
+အောင်မြင်သော response များတွင် `derivation`၊ `durationSeconds`၊ `frames`၊
+`hasMore`၊ `page`၊ `variant` နှင့် ရွေးချယ်နိုင်သော `focusWindow` ပါဝင်သည်။
+no-store JSON ၏ အရွယ်အစားကို Base64 အပါအဝင် 32 MiB အထိ ကန့်သတ်ထားသည်။
+Output အရွယ်အစားကျော်လွန်ပါက 413 ပြန်ပေးသည်။ frame အရေအတွက် နည်းနည်းသာ တောင်းဆိုပါ။
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` ပြန်ပေးသည်။ အမည်မသိ၊ သက်တမ်းကုန်ပြီး သော့ဖြတ်ထားသော GETs များသည် ခွဲခြား၍မရသော 404 တုံ့ပြန်မှုများ၊ cross-key DELETE ပိုင်ရှင်၏ဝင်ရောက်မှုကို မဖယ်ရှားနိုင်ပါ။ ပိတ်ထားသောဝင်ရောက်ခွင့်သည် 403၊ missing/invalid စစ်မှန်ကြောင်းအထောက်အထားပြခြင်း 401၊ မမှန်ကန်သောမေးမြန်းချက် 400၊ ပယ်ဖျက်ခြင်း 499 နှင့် ယာယီအမှားများ 503 ကို ပြန်ပေးသည်။ လက်ကိုင်များသည် လုပ်ငန်းစဉ်အတွင်းမှဖြစ်ပြီး၊ ဆယ်မိနစ်အကြာတွင် သက်တမ်းကုန်ဆုံးကာ ပြန်လည်စတင်ခြင်းတွင် မရှင်သန်ပါ။ လက်ကိုင်အသစ်များသည် `v1.` နှင့် 32-byte ကျပန်း Base64URL တိုကင်ကို အသုံးပြုသည်။ တိုကင်နံပါတ်များကိုသာ သိမ်းဆည်းထားသည်။ Legacy 64-hex တိုကင်များသည် လိုက်ဖက်ညီမှုအတွက် အဓိပ္ပါယ်တူဖြင့် ဖတ်နိုင်သည်။ သဘောတူညီချက်၊ ခွဲတမ်းနှင့် ကွဲပြားသော ဆင်းသက်လာမှုအသေးစိတ်အတွက် [ဗီဒီယိုတံတားအကာအရံများကို](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) ကြည့်ပါ။
+`DELETE /api/v1/video-bridge/drilldown?handle=...` သည် `{ "removed": 0|1 }` ကို ပြန်ပေးသည်။
+မသိသော၊ သက်တမ်းကုန်ဆုံးသောနှင့် key ဖြတ်ကျော် GET များကို ခွဲခြားမရသော 404 response များအဖြစ် ပြန်ပေးသည်။
+key ဖြတ်ကျော် DELETE သည် ပိုင်ရှင်၏ entry ကို ဖယ်ရှားနိုင်မည်မဟုတ်ပါ။
+အသုံးပြုခွင့်ပိတ်ထားလျှင် 403၊ authentication မရှိခြင်း/မမှန်ကန်ခြင်းလျှင် 401၊
+query မမှန်ကန်လျှင် 400၊ cancellation ဖြစ်လျှင် 499 နှင့် ယာယီအမှားများအတွက် 503 ပြန်ပေးသည်။
+Handle များသည် process-local ဖြစ်ပြီး ဆယ်မိနစ်အကြာတွင် သက်တမ်းကုန်ဆုံးကာ restart ပြုလုပ်ပြီးနောက် ဆက်လက်မရှိတော့ပါ။
+Handle အသစ်များသည် `v1.` နှင့် 32-byte ကျပန်း Base64URL token ကို အသုံးပြုသည်။
+Token hash များကိုသာ ထိန်းသိမ်းထားသည်။ အဟောင်း 64-hex token များကို compatibility အတွက် syntax အရ ဖတ်ရှုနိုင်ဆဲဖြစ်သည်။
+သဘောတူညီချက်၊ quota များနှင့် variant derivation အသေးစိတ်များအတွက်
+[Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) ကို ကြည့်ပါ။
 
-### အရန်သိမ်းခြင်း & Export/Import
+### Backup နှင့် Export/Import
 
-| အဆုံးမှတ်                   | နည်းလမ်း | ဖော်ပြချက်                                                                              |
-| --------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET      | ရနိုင်သော အရန်များစာရင်း                                                                |
-| `/api/db-backups`           | PUT      | ကိုယ်တိုင်အရန်ကူးယူဖန်တီးပါ။                                                            |
-| `/api/db-backups`           | POST     | သီးခြားအရန်သိမ်းဆည်းမှုမှ ပြန်လည်ရယူပါ။                                                 |
-| `/api/db-backups`           | PATCH    | အရန်သိမ်းဆည်းခြင်းဆက်တင်များကို သိမ်းဆည်းပါ (အော်ပရေတာသီးသန့်)                          |
-| `/api/db-backups`           | DELETE   | သိမ်းဆည်းထားသော ဆက်တင်များသို့ သိမ်းဆည်းထားသော အရန်များကို ဖယ်ရှားပါ (အော်ပရေတာသီးသန့်) |
-| `/api/db-backups/export`    | GET      | ဒေတာဘေ့စ်ကို .sqlite ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်ပါ။                                       |
-| `/api/db-backups/import`    | POST     | ဒေတာဘေ့စကို အစားထိုးရန် .sqlite ဖိုင်ကို အပ်လုဒ်လုပ်ပါ (`?dryRun=true` သာ တရားဝင်သည် )  |
-| `/api/db-backups/exportAll` | GET      | အရန်အပြည့်အစုံကို .tar.gz မှတ်တမ်းအဖြစ် ဒေါင်းလုဒ်လုပ်ပါ။                               |
+| Endpoint                    | Method | Description                                                                                                   |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | ရရှိနိုင်သော အရန်သိမ်းဆည်းမှုများကို စာရင်းပြုစုရန်                                                           |
+| `/api/db-backups`           | PUT    | ကိုယ်တိုင် အရန်သိမ်းဆည်းမှု ပြုလုပ်ရန်                                                                        |
+| `/api/db-backups`           | POST   | သတ်မှတ်ထားသော အရန်သိမ်းဆည်းမှုမှ ပြန်လည်ရယူရန်                                                                |
+| `/api/db-backups`           | PATCH  | အရန်သိမ်းဆည်းမှု ထိန်းသိမ်းထားရှိမှု ဆက်တင်များကို သိမ်းဆည်းရန် (operator သီးသန့်)                            |
+| `/api/db-backups`           | DELETE | ထိန်းသိမ်းထားရှိမှု ဆက်တင်များအတိုင်း သိမ်းဆည်းထားသော အရန်များကို ဖယ်ရှားရန် (operator သီးသန့်)               |
+| `/api/db-backups/export`    | GET    | ဒေတာဘေ့စ်ကို .sqlite ဖိုင်အဖြစ် ဒေါင်းလုဒ်လုပ်ရန်                                                             |
+| `/api/db-backups/import`    | POST   | ဒေတာဘေ့စ်ကို အစားထိုးရန် .sqlite ဖိုင်ကို အပ်လုဒ်လုပ်ရန် (`?dryRun=true` သည် အတည်ပြုစစ်ဆေးခြင်းသာ ပြုလုပ်သည်) |
+| `/api/db-backups/exportAll` | GET    | အပြည့်အစုံ အရန်သိမ်းဆည်းမှုကို .tar.gz archive အဖြစ် ဒေါင်းလုဒ်လုပ်ရန်                                        |
 
-`/api/db-backups/export`၊ `/api/db-backups/exportAll` နှင့် `/api/settings/export-json` သည် သိမ်းဆည်းထားသော အထောက်အထားအားလုံးကို ထုတ်ပေးသောကြောင့် ၎င်းတို့သည် ဒက်ရှ်ဘုတ်စက်ရှင် သို့မဟုတ် ဒေသတွင်း CLI (သို့မဟုတ် အကောင့်ဝင်ခြင်းကို ပိတ်ထားသည်) လိုအပ်သည်။ မည်သည့်နယ်ပယ်၏ API သော့များနှင့် `oma_` ဝင်ရောက်နိုင်သော တိုကင်များသည် `403` ရရှိသည်။ ပြန်လည်ရယူခြင်းများသည် တူညီသောနယ်နိမိတ်ကို ထိန်းထားပါသည်- `POST /api/db-backups/import` (`dryRun=true` ပါ၀င်သည်)၊ `POST /api/db-backups` (id ဖြင့် ပြန်လည်ရယူသည်) နှင့် `POST /api/settings/import-json` တိုက်ရိုက်ဒေတာဘေ့စ် သို့မဟုတ် ဆက်တင်များကို အစားထိုးသည်၊ ထို့ကြောင့် စက်အထောက်အထားသည် `403` လည်း ရှိနေပါသည်။ `omniroute sync import` သည် ဒေသတွင်း CLI အထောက်အထားကို ပေးပို့သည်။ ထို့ကြောင့် `DELETE /api/db-backups` (သိမ်းဆည်းထားသော အရန်များ) နှင့် `PATCH /api/db-backups` (ထိန်းသိမ်းမှုဆက်တင်များ- ဆက်တင်တန်ဖိုးများသည် အရန်သိမ်းမှုတိုင်းပြီးနောက် အလိုအလျောက်တံစဉ်များကို မောင်းနှင်ပေးသည်)။ စာရင်းသွင်းခြင်း (`GET`) နှင့် လက်စွဲအရန်သိမ်းခြင်း (`PUT`) ဖန်တီးခြင်းသည် သာမန်စီမံခန့်ခွဲမှုကို သိမ်းဆည်းထားသည်။
+`/api/db-backups/export`, `/api/db-backups/exportAll` နှင့် `/api/settings/export-json` တို့သည်
+သိမ်းဆည်းထားသော အထောက်အထားများအားလုံးကို ထုတ်ပေးသောကြောင့် dashboard session သို့မဟုတ် local CLI (သို့မဟုတ်
+login ပိတ်ထားခြင်း) လိုအပ်သည်။ မည်သည့် scope မဆိုရှိသော API key များနှင့် `oma_` access token များသည် `403` ရရှိမည်။ ပြန်လည်ရယူမှုများတွင်လည်း
+တူညီသော ကန့်သတ်ချက်ရှိသည်။ `POST /api/db-backups/import` (`dryRun=true` ပါဝင်သည်)၊ `POST /api/db-backups` (id ဖြင့် ပြန်လည်ရယူခြင်း) နှင့် `POST /api/settings/import-json` တို့သည် အသုံးပြုနေသော ဒေတာဘေ့စ် သို့မဟုတ် ဆက်တင်များကို အစားထိုးသောကြောင့် machine credential သည် ထိုနေရာတွင်လည်း `403` ရရှိမည်။ `omniroute sync import` သည် local CLI credential ကို ပေးပို့သည်။ ထို့အတူ `DELETE /api/db-backups` (သိမ်းဆည်းထားသော အရန်များကို ဖယ်ရှားခြင်း) နှင့် `PATCH /api/db-backups` (ထိန်းသိမ်းထားရှိမှု ဆက်တင်များ) တို့ကိုလည်း ပြုလုပ်နိုင်သည်။ သိမ်းဆည်းထားသော တန်ဖိုးများသည် အရန်သိမ်းဆည်းမှုတိုင်း ပြုလုပ်ပြီးနောက် အလိုအလျောက် ဖယ်ရှားခြင်းကို ထိန်းချုပ်သည်။ စာရင်းပြုစုခြင်း (`GET`) နှင့် ကိုယ်တိုင် အရန်သိမ်းဆည်းမှု ပြုလုပ်ခြင်း (`PUT`) တို့သည် ပုံမှန် စီမံခန့်ခွဲမှု အထောက်အထားပြခြင်းကို ဆက်လက်အသုံးပြုသည်။
+
+“သိမ်းဆည်းထားသော အထောက်အထားများအားလုံး” တွင် တစ်ခုတည်းသော ခြွင်းချက်မှာ စနစ်ပိုင် API key ၏ လျှို့ဝှက်ချက် (`source = "system"`) ဖြစ်သည်။ ဒေတာဘေ့စ်ဒေါင်းလုဒ်နှစ်မျိုးသည် ၎င်းကို လျှို့ဝှက်ချက်မဟုတ်သော အမှတ်အသားတစ်ခုဖြင့် အစားထိုးပြီး settings JSON export သည် ထို key ကို ချန်လှပ်ထားသည်။ ထို့ကြောင့် ဒေါင်းလုဒ်လုပ်ထားသော ဖိုင်ကို ပြန်လည်ရယူပါက system key များကို အသုံးမပြုနိုင်တော့ပါ။ server backup ကို id ဖြင့် ပြန်လည်ရယူခြင်း (`POST /api/db-backups`) သည်မူကား ၎င်းတို့ကို ဆက်လက်ထိန်းသိမ်းထားသည်။
 
 ### Cloud Sync
 
-| အဆုံးမှတ်              | နည်းလမ်း    | ဖော်ပြချက်                   |
-| ---------------------- | ----------- | ---------------------------- |
-| `/api/sync/cloud`      | အမျိုးမျိုး | Cloud စင့်ခ်လုပ်ဆောင်မှုများ |
-| `/api/sync/initialize` | POST        | စင့်ခ်လုပ်ခြင်းကို စတင်ပါ။   |
-| `/api/cloud/*`         | အမျိုးမျိုး | Cloud စီမံခန့်ခွဲမှု         |
+| Endpoint               | Method  | Description                  |
+| ---------------------- | ------- | ---------------------------- |
+| `/api/sync/cloud`      | Various | Cloud sync လုပ်ဆောင်ချက်များ |
+| `/api/sync/initialize` | POST    | Sync ကို စတင်ပြင်ဆင်ရန်      |
+| `/api/cloud/*`         | Various | Cloud စီမံခန့်ခွဲမှု         |
 
-### ဥမင်များ
+### Tunnels
 
-| အဆုံးမှတ်                  | နည်းလမ်း | ဖော်ပြချက်                                                                      |
-| -------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET      | ဒက်ရှ်ဘုတ်အတွက် Cloudflare Quick Tunnel install/runtime အခြေအနေကို ဖတ်ပါ။       |
-| `/api/tunnels/cloudflared` | POST     | Cloudflare Quick Tunnel (`action=enable/disable`) ကို ဖွင့်ပါ သို့မဟုတ် ပိတ်ပါ။ |
-| `/api/tunnels/ngrok`       | GET      | ဒက်ရှ်ဘုတ်အတွက် ngrok Tunnel runtime အခြေအနေကို ဖတ်ပါ။                          |
-| `/api/tunnels/ngrok`       | POST     | ngrok Tunnel (`action=enable/disable`) ကို ဖွင့်ပါ သို့မဟုတ် ပိတ်ပါ             |
+| Endpoint                   | Method | Description                                                                             |
+| -------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Dashboard အတွက် Cloudflare Quick Tunnel ၏ ထည့်သွင်းမှု/လုပ်ဆောင်နေမှု အခြေအနေကို ဖတ်ရန် |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel ကို ဖွင့်ရန် သို့မဟုတ် ပိတ်ရန် (`action=enable/disable`)        |
+| `/api/tunnels/ngrok`       | GET    | Dashboard အတွက် ngrok Tunnel ၏ လုပ်ဆောင်နေမှု အခြေအနေကို ဖတ်ရန်                         |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel ကို ဖွင့်ရန် သို့မဟုတ် ပိတ်ရန် (`action=enable/disable`)                   |
 
-### CLI တူးလ်များ
+### CLI Tools
 
-| အဆုံးမှတ်                          | နည်းလမ်း | ဖော်ပြချက်           |
-| ---------------------------------- | -------- | -------------------- |
-| `/api/cli-tools/claude-settings`   | GET      | Claude CLI အခြေအနေ   |
-| `/api/cli-tools/codex-settings`    | GET      | Codex CLI အခြေအနေ    |
-| `/api/cli-tools/droid-settings`    | GET      | Droid CLI အခြေအနေ    |
-| `/api/cli-tools/openclaw-settings` | GET      | OpenClaw CLI အခြေအနေ |
-| `/api/cli-tools/runtime/[toolId]`  | GET      | ယေဘူယျ CLI runtime   |
+| Endpoint                           | Method | Description          |
+| ---------------------------------- | ------ | -------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Claude CLI အခြေအနေ   |
+| `/api/cli-tools/codex-settings`    | GET    | Codex CLI အခြေအနေ    |
+| `/api/cli-tools/droid-settings`    | GET    | Droid CLI အခြေအနေ    |
+| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI အခြေအနေ |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | ယေဘုယျ CLI runtime   |
 
-CLI တုံ့ပြန်မှုများတွင်- `installed`၊ `runnable`၊ `command`၊ `commandPath`၊ `runtimeMode`၊ `reason`.
+CLI တုံ့ပြန်ချက်များတွင် `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason` တို့ ပါဝင်သည်။
 
-### ACP ဂျင့်များ
+### ACP Agents
 
-| အဆုံးမှတ်         | နည်းလမ်း | ဖော်ပြချက်                                                                   |
-| ----------------- | -------- | ---------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET      | တွေ့ရှိထားသော အေးဂျင့ + များအားလုံးကို အဆင့်အတန်းဖြင့် စာရင်းပြုစုပါ။        |
-| `/api/acp/agents` | POST     | စိတ်ကြိုက်အေးဂျင့်ထည့်ပါ သို့မဟုတ် စူးစမ်းရှာဖွေမှု ကက်ရှ်ကို ပြန်လည်စတင်ပါ။ |
-| `/api/acp/agents` | DELETE   | `id` query param ဖြင့် စိတ်ကြိုက်အေးဂျင့်ကို ဖယ်ရှားပါ။                      |
+| Endpoint          | Method | Description                                                                        |
+| ----------------- | ------ | ---------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | တွေ့ရှိထားသော agent အားလုံး (built-in + custom) ကို အခြေအနေနှင့်တကွ စာရင်းပြုစုရန် |
+| `/api/acp/agents` | POST   | custom agent ထည့်ရန် သို့မဟုတ် detection cache ကို ပြန်လည်မွမ်းမံရန်               |
+| `/api/acp/agents` | DELETE | `id` query param ဖြင့် custom agent ကို ဖယ်ရှားရန်                                 |
 
-GET တုံ့ပြန်မှုတွင် `agents[]` (id၊ အမည်၊ ဒွိစုံ၊ ဗားရှင်း၊ ထည့်သွင်းထားသော၊ ပရိုတိုကော၊ isCustom) နှင့် `summary` (စုစုပေါင်း၊ ထည့်သွင်းပြီး၊ notFound၊ builtIn၊ စိတ်ကြိုက်) ပါဝင်သည်။
+GET တုံ့ပြန်ချက်တွင် `agents[]` (id, name, binary, version, installed, protocol, isCustom) နှင့် `summary` (total, installed, notFound, builtIn, custom) တို့ ပါဝင်သည်။
 
-### ခံနိုင်ရည်နှင့် နှုန်းကန့်သတ်ချက်များ
+### ခံနိုင်ရည်ရှိမှုနှင့် Rate Limits
 
-| အဆုံးမှတ်                         | နည်းလမ်း  | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Get/update တောင်းဆိုမှုတန်းစီ၊ ချိတ်ဆက်မှုအအေးပေးစက်၊ ဝန်ဆောင်မှုပေးသူဖြတ်ပိုင်းနှင့် စောင့်ဆိုင်းချိန်ညှိချက်များ                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/reset`           | POST      | ဝန်ဆောင်မှုပေးသူ ဆားကစ်ဘရိတ်များကို ပြန်လည်သတ်မှတ်ပါ။                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | GET       | လက်ကျန်အချိန်အလိုက် အမျိုးအစားခွဲထားသော တစ်ခုချင်းစီ (ဝန်ဆောင်မှုပေးသူ၊ ချိတ်ဆက်မှု၊ မော်ဒယ်) သော့ခတ်ခြင်းများကို စာရင်းပေးသည်။                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/resilience/model-cooldowns` | DELETE    | အရာအားလုံးကိုရှင်းလင်းရန် မော်ဒယ်လော့ခ်ချမှု — body `{provider, model}` သို့မဟုတ် `{all: true}` ကိုရှင်းလင်းပါ။                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                | GET/POST  | အကောင့်တစ်ခုချင်းနှုန်းကန့်သတ်ချက်အခြေအနေ (GET) သို့မဟုတ် ချိတ်ဆက်မှုအတွက် နှုန်းကန့်သတ်ကာကွယ်မှုပြောင်းရန် (POST `{connectionId, enabled}`)။ `rateLimitProtection` အတွက် ပံ့ပိုးထားသော စာရေးလမ်းကြောင်း ( `PUT /api/providers/[id]` မှတဆင့် ဘယ်သောအခါမှ မပြုပြင်ပါ)။ မှတ်ချက်- `enabled: false` ရှင်းလင်းပြတ်သားသော ကာကွယ်မှုကို ပိတ်သော်လည်း ကမ္ဘာလုံးဆိုင်ရာ အလိုအလျောက်ဖွင့်နိုင်သော လုံခြုံရေးကွန်ရက် (`autoEnableApiKeyProviders`) မှ အသက်ဝင်သော API-ကီးချိတ်ဆက်မှုကို ဖယ်မပေးပါ။ |
-| `/api/rate-limit`                 | GET       | ကမ္ဘာလုံးဆိုင်ရာ နှုန်းထားကန့်သတ်ဖွဲ့စည်းမှု (ကန့်ကွက်ထားသည်၊ `/api/rate-limits` သို့ alias)                                                                                                                                                                                                                                                                                                                                                                                            |
+| Endpoint                          | Method    | ဖော်ပြချက်                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | တောင်းဆိုမှု queue၊ ချိတ်ဆက်မှု cooldown၊ provider breaker နှင့် စောင့်ဆိုင်းမှုဆိုင်ရာ သတ်မှတ်ချက်များကို ရယူ/အပ်ဒိတ်လုပ်ရန်                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/resilience/reset`           | POST      | provider circuit breaker များကို ပြန်လည်သတ်မှတ်ရန်                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/resilience/model-cooldowns` | GET       | လက်ရှိအသက်ဝင်နေသော provider၊ connection၊ model တစ်ခုချင်းစီအလိုက် lockout များကို ကျန်ရှိသည့်အချိန်အလိုက် စီစဉ်၍ စာရင်းပြရန်                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/resilience/model-cooldowns` | DELETE    | model lockout တစ်ခုကို ဖယ်ရှားရန် — body `{provider, model}` သို့မဟုတ် အားလုံးကို ဖျက်ရန် `{all: true}`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/rate-limits`                | GET/POST  | account တစ်ခုချင်းစီအလိုက် rate limit အခြေအနေ (GET) သို့မဟုတ် connection တစ်ခုအတွက် rate-limit ကာကွယ်မှုကို ပြောင်းရန် (POST `{connectionId, enabled}`)။ `rateLimitProtection` အတွက် ပံ့ပိုးထားသော write path ဖြစ်သည် (`PUT /api/providers/[id]` မှတစ်ဆင့် မည်သည့်အခါမျှ ပြင်ဆင်ခြင်းမပြုပါ)။ မှတ်ချက် - `enabled: false` သည် သီးခြားသတ်မှတ်ထားသော ကာကွယ်မှုကို ပိတ်သော်လည်း အသက်ဝင်နေသော API-key connection ကို ကမ္ဘာလုံးဆိုင်ရာ auto-enable safety net (`autoEnableApiKeyProviders`) မှ ဖယ်ထုတ်ခြင်းမပြုပါ။ |
+| `/api/rate-limit`                 | GET       | ကမ္ဘာလုံးဆိုင်ရာ rate limit ဖွဲ့စည်းပုံ (အသုံးမပြုရန်သတ်မှတ်ထားပြီး `/api/rate-limits` ၏ alias ဖြစ်သည်)                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-> `/api/resilience/*` လမ်းကြောင်း လေးခုစလုံး လိုအပ်သည်။** စီမံခန့်ခွဲပိုင်ခွင့်** (`requireManagementAuth`) ။ ဝန်ဆောင်မှုပေးသူဖြတ်ကျော်ခြင်းနှင့် ချိတ်ဆက်မှုအေးစက်ခြင်း နှင့် မော်ဒယ်လော့ခ်ချခြင်းဆိုင်ရာ အပြည့်အဝခွဲခြမ်းခြင်းအတွက် [ခံနိုင်ရည်အား (တိုးချဲ့) ကို](#resilience-extended) ကြည့်ပါ။
+> `/api/resilience/*` လမ်းကြောင်း လေးခုစလုံးတွင် **စီမံခန့်ခွဲမှု authentication** (`requireManagementAuth`) လိုအပ်သည်။ provider breaker၊ connection cooldown နှင့် model lockout တို့အကြား အပြည့်အစုံ ခွဲခြမ်းဖော်ပြချက်အတွက် [Resilience (တိုးချဲ့)](#resilience-extended) ကို ကြည့်ပါ။
 
 ### Evals
 
-| အဆုံးမှတ်    | နည်းလမ်း | ဖော်ပြချက်                                       |
-| ------------ | -------- | ------------------------------------------------ |
-| `/api/evals` | GET/POST | စာရင်းအကဲဖြတ်ခြင်း/ အကဲဖြတ်ခြင်းကို လုပ်ဆောင်ပါ။ |
+| Endpoint     | Method   | ဖော်ပြချက်                                                  |
+| ------------ | -------- | ----------------------------------------------------------- |
+| `/api/evals` | GET/POST | eval suite များကို စာရင်းပြရန် / အကဲဖြတ်မှုကို လုပ်ဆောင်ရန် |
 
-### မူဝါဒများ
+### Policies
 
-| အဆုံးမှတ်       | နည်းလမ်း        | ဖော်ပြချက်                        |
-| --------------- | --------------- | --------------------------------- |
-| `/api/policies` | GET/POST/DELETE | လမ်းကြောင်းပေါ်လစီများကို စီမံပါ။ |
+| Endpoint        | Method          | ဖော်ပြချက်                     |
+| --------------- | --------------- | ------------------------------ |
+| `/api/policies` | GET/POST/DELETE | routing policy များကို စီမံရန် |
 
-### လိုက်နာမှု
+### Compliance
 
-| အဆုံးမှတ်                   | နည်းလမ်း | ဖော်ပြချက်                                 |
-| --------------------------- | -------- | ------------------------------------------ |
-| `/api/compliance/audit-log` | GET      | လိုက်နာမှု စာရင်းစစ်မှတ်တမ်း (နောက်ဆုံး N) |
+| Endpoint                    | Method | ဖော်ပြချက်                            |
+| --------------------------- | ------ | ------------------------------------- |
+| `/api/compliance/audit-log` | GET    | compliance audit log (နောက်ဆုံး N ခု) |
 
-### v1beta (Gemini-compatible)
+### v1beta (Gemini-နှင့် ကိုက်ညီသော)
 
-| အဆုံးမှတ်                  | နည်းလမ်း | ဖော်ပြချက်                                        |
-| -------------------------- | -------- | ------------------------------------------------- |
-| `/v1beta/models`           | GET      | မော်ဒယ်များကို Gemini ဖော်မတ်ဖြင့် စာရင်းပြုစုပါ။ |
-| `/v1beta/models/{...path}` | POST     | Gemini `generateContent` အဆုံးမှတ်                |
+| Endpoint                   | Method | ဖော်ပြချက်                                  |
+| -------------------------- | ------ | ------------------------------------------- |
+| `/v1beta/models`           | GET    | Gemini ပုံစံဖြင့် model များကို စာရင်းပြရန် |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` endpoint           |
 
-ဤအဆုံးမှတ်များသည် မူရင်း Gemini SDK လိုက်ဖက်ညီမှုကို မျှော်လင့်သောဖောက်သည်များအတွက် Gemini's API ဖော်မတ်ကို ထင်ဟပ်စေသည်။
+ဤ endpoint များသည် မူရင်း Gemini SDK နှင့် ကိုက်ညီမှုကို မျှော်လင့်သော client များအတွက် Gemini ၏ API ပုံစံကို တုပထားသည်။
 
-### အတွင်းပိုင်း / စနစ် APIs
+### အတွင်းပိုင်း / စနစ် API များ
 
-| အဆုံးမှတ်                | နည်းလမ်း | ဖော်ပြချက်                                                        |
-| ------------------------ | -------- | ----------------------------------------------------------------- |
-| `/api/init`              | GET      | နောက်ခံ စင့်ခ် ဝန်ဆောင်မှုများ စတင်ပါ (စီမံခန့်ခွဲမှု အထောက်အထား) |
-| `/api/tags`              | GET      | Ollama-သဟဇာတမော်ဒယ်တဂ်များ ( Ollama သုံးစွဲသူများအတွက်)           |
-| `/api/restart`           | POST     | လှပသောဆာဗာကို ပြန်လည်စတင်ရန် အစပျိုးပါ။                           |
-| `/api/shutdown`          | POST     | လှပသော ဆာဗာပိတ်ခြင်းကို အစပျိုးပါ။                                |
-| `/api/system/env/repair` | POST     | OAuth ဝန်ဆောင်မှုပေးသည့် ပတ်ဝန်းကျင် ကိန်းရှင်များကို ပြုပြင်ပါ။  |
-| `/api/system/version`    | GET      | Current/latest ဗားရှင်း၊ အပ်ဒိတ်အခြေအနေ၊ ချန်နယ်                  |
-| `/api/system/version`    | POST     | နောက်ဆုံးထွက်ဗားရှင်းသို့ ဖြန့်ကျက်အသိပေးအပ်ဒိတ်တစ်ခု စတင်ပါ။     |
+| Endpoint                 | Method | ဖော်ပြချက်                                                                           |
+| ------------------------ | ------ | ------------------------------------------------------------------------------------ |
+| `/api/init`              | GET    | နောက်ခံ sync service များကို စတင်ရန် (စီမံခန့်ခွဲမှု authentication)                 |
+| `/api/tags`              | GET    | Ollama နှင့် ကိုက်ညီသော model tag များ (Ollama client များအတွက်)                     |
+| `/api/restart`           | POST   | server ကို ချောမွေ့စွာ ပြန်လည်စတင်ရန် အစပြုရန်                                       |
+| `/api/shutdown`          | POST   | server ကို ချောမွေ့စွာ ပိတ်ရန် အစပြုရန်                                              |
+| `/api/system/env/repair` | POST   | OAuth provider environment variable များကို ပြုပြင်ရန်                               |
+| `/api/system/version`    | GET    | လက်ရှိ/နောက်ဆုံး version၊ update အခြေအနေ၊ release channel                            |
+| `/api/system/version`    | POST   | နောက်ဆုံး version သို့ deployment ကို ထည့်သွင်းစဉ်းစားထားသော update တစ်ခုကို စတင်ရန် |
 
-> **မှတ်ချက် -** ဤအဆုံးမှတ်များကို စနစ် သို့မဟုတ် Ollama ကလိုင်းယင့် လိုက်ဖက်ညီမှုအတွက် အသုံးပြုပါသည်။ ၎င်းတို့ကို သုံးစွဲသူများက ယေဘုယျအားဖြင့် မခေါ်ပါ။
+> **မှတ်ချက်:** ဤ endpoint များကို စနစ်အတွင်းပိုင်းတွင် သို့မဟုတ် Ollama client နှင့် ကိုက်ညီမှုအတွက် အသုံးပြုသည်။ ပုံမှန်အားဖြင့် end user များက ခေါ်ယူအသုံးပြုခြင်း မရှိပါ။
 
-### OAuth ပတ်ဝန်းကျင် ပြုပြင်ရေး _(v3.6.1 +)_
+### OAuth Environment Repair _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1417,7 +1631,7 @@ Content-Type: application/json
 }
 ```
 
-သတ်မှတ်ထားသော ဝန်ဆောင်မှုပေးသူအတွက် ပျောက်ဆုံးနေသော သို့မဟုတ် ပျက်စီးနေသည့် OAuth ပတ်ဝန်းကျင် ကိန်းရှင်များကို ပြုပြင်ပေးသည်။ ပြန်ပို့သည်-
+သတ်မှတ်ထားသော provider အတွက် ပျောက်ဆုံးနေသော သို့မဟုတ် ပျက်စီးနေသော OAuth environment variable များကို ပြုပြင်ပေးသည်။ အောက်ပါအတိုင်း ပြန်လည်ပေးသည်-
 
 ```json
 {
@@ -1427,13 +1641,13 @@ Content-Type: application/json
 }
 ```
 
-### ဗားရှင်းနှင့် ဖြန့်ချိရေးချန်နယ်
+### Version နှင့် Release Channel
 
 ```bash
 GET /api/system/version
 ```
 
-Loopback-သာလျှင် စီမံခန့်ခွဲမှုလမ်းကြောင်း (admin auth)။ လုပ်ဆောင်နေသော ဗားရှင်း၊ နောက်ဆုံးထုတ်ထားသော ဗားရှင်းနှင့် အလိုအလျောက် မွမ်းမံမှု အခြေအနေကို ပြန်ပေးသည်။ `releaseChannel` နှင့် `channels` တို့သည် ပေါင်းထည့်ထားသော အကွက်များ (ရထားလမ်း 3.8.54); `channel` ၎င်း၏ အဓိပ္ပါယ်ကို — ထိန်းသိမ်းထားပြီး ဒက်ရှ်ဘုတ် အပ်ဒိတ်လုပ်သူ အသုံးပြုသည့် ဖြန့်ကျက်မုဒ် (`npm`၊ `source` သို့မဟုတ် `docker-compose`)။
+Loopback သာအသုံးပြုနိုင်သော management route (admin auth) ဖြစ်သည်။ လက်ရှိအလုပ်လုပ်နေသော version၊ နောက်ဆုံးထုတ်ဝေထားသော version နှင့် auto-update အခြေအနေကို ပြန်လည်ပေးသည်။ `releaseChannel` နှင့် `channels` သည် ထပ်မံဖြည့်စွက်ထားသော field များဖြစ်သည် (rail 3.8.54)။ `channel` သည် ၎င်း၏ မူလအဓိပ္ပာယ်အတိုင်း dashboard updater အသုံးပြုသည့် deployment mode (`npm`, `source` သို့မဟုတ် `docker-compose`) ကို ဆက်လက်ဆိုလိုသည်။
 
 ```json
 {
@@ -1449,10 +1663,12 @@ Loopback-သာလျှင် စီမံခန့်ခွဲမှုလမ�
 }
 ```
 
-- လည်ပတ်နေသောတည်ဆောက်မှု၏`releaseChannel` — npm ချန်နယ်- `-nightly.*` ဗားရှင်းများအတွက် `nightly` ၊ အခြားအကြိုထုတ်လွှတ်မှုများအတွက် `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` ထက်အသက်ကြီးသော major ၏တည်ငြိမ်သောဗားရှင်းအတွက် `lts` ၊ သို့မဟုတ်ပါက `latest`. ထုတ်ဝေချိန်၌ npm dist-tag ကို ရွေးပေးသော `scripts/release/dist-tag.mjs` နှင့် တူညီသော စည်းမျဉ်းများ။
-- `channels` — `npm view omniroute dist-tags` (registry HTTP အမှားအယွင်းမှ) မှ dist-tag တစ်ခုစီ၏ဦးခေါင်းကိုထုတ်ဝေသည်)၊ တူညီသော 10 မိနစ် TTL နှင့် `latest` တို့ကို သိမ်းဆည်းထားသည်။ `latest` သည် အမြဲရှိနေသည် ( `latest` အကွက်သို့ ပြန်သွားသည်၊ ထို့နောက် `"unavailable"`); ထို dist-tag ရှိမှသာလျှင် `next`၊ `nightly` နှင့် `lts` ပေါ်လာသည်။ `Cache-Control: no-cache` တောင်းဆိုချက်တစ်ခုသည် ရှာဖွေမှုနှစ်ခုလုံးကို ပြန်လည်ဆန်းသစ်စေသည်။
+- `releaseChannel` — အလုပ်လုပ်နေသော build ၏ npm channel ဖြစ်သည်။ `-nightly.*` version များအတွက် `nightly`၊ အခြား pre-release များ (`-rc.*`, `-beta.*`, `-alpha.*`) အတွက် `next`၊ `channels.latest` ထက် major အဟောင်းဖြစ်သော stable version အတွက် `lts` ဖြစ်ပြီး၊ မည်သည့်အမျိုးအစားနှင့်မျှ မကိုက်ညီပါက `latest` ဖြစ်သည်။ ဤစည်းမျဉ်းများသည် publish ပြုလုပ်ချိန်တွင် npm dist-tag ကို ရွေးချယ်ပေးသော `scripts/release/dist-tag.mjs` နှင့် တူညီသည်။
+- `channels` — dist-tag တစ်ခုချင်းစီ၏ ထုတ်ဝေထားသော နောက်ဆုံး version ဖြစ်ပြီး `npm view omniroute dist-tags` မှ ရယူသည် (registry HTTP fallback ဖြင့်)။ `latest` နှင့် တူညီသော ၁၀ မိနစ် TTL ဖြင့် cache လုပ်ထားသည်။ `latest` သည် အမြဲပါဝင်သည် (`latest` field သို့ fallback ပြုလုပ်ပြီးနောက် `"unavailable"` သို့ fallback ပြုလုပ်သည်)။ `next`၊ `nightly` နှင့် `lts` တို့သည် ထို dist-tag ရှိသည့်အခါတွင်သာ ပါဝင်သည်။ `Cache-Control: no-cache` request သည် lookup နှစ်ခုလုံးကို refresh ပြုလုပ်စေသည်။
 
-ချန်နယ်မော်ဒယ် (`latest` = v3 မှ 4.0 GA၊ `next` = rc၊ `nightly` = `develop` တည်ဆောက်မှုများ၊ 4.0 GA ပြီးနောက် `lts` = ဖာထေးမှု) ကို `docs/ops/RELEASE_STRATEGY.md` တွင် ဖော်ပြထားပါသည်။
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ဖွင့်ထားပါက `GET /api/system/version?operationId=<uuid>` သည် managed update ၏ durable verdict ကို ပြန်လည်ပေးသည် (management auth၊ `Cache-Control: no-store` ဖြင့်)။ id ပုံစံမမှန်ပါက 400၊ မသိရှိသော id ဖြစ်ပါက 404 ပြန်လည်ပေးသည်။ `status` သည် `running`၊ `updated`၊ `rolled-back`၊ `manual-recovery` သို့မဟုတ် `unsupported` ဖြစ်နိုင်ပြီး `phase`၊ version နှစ်ခု၊ `runningVersion` နှင့် `manual-recovery` အခြေအနေအတွက် `snapshotPath` နှင့် `recovery.steps` တို့ ပါဝင်သည်။ ကိုက်ညီသော `POST` သည် host သည် သတ်မှတ်ထားသောအတိုင်းအတာအတွင်း ရှိသောအခါ (`CLI-managed service` အောက်ရှိ Linux ပေါ်မှ global npm install) ထို `operationId` ဖြင့် `202` ပြန်လည်ပေးသည်။ မဟုတ်ပါက ယခင်အတိုင်း လုပ်ဆောင်သည်။ လုပ်ငန်းစဉ်နှင့် ၎င်း၏ ကန့်သတ်ချက်များကို `docs/guides/CLI-INTEGRATIONS.md` တွင် ကြည့်ပါ။
+
+Channel model (`latest` = 4.0 GA မထွက်မီ v3၊ `next` = rc၊ `nightly` = `develop` builds၊ `lts` = 4.0 GA ထွက်ပြီးနောက် v3 patches) ကို `docs/ops/RELEASE_STRATEGY.md` တွင် ဖော်ပြထားသည်။
 
 ---
 
@@ -1464,10 +1680,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-ပြင်ဆင်သတ်မှတ်ထားသော STT provider တစ်ခုခုကို အသုံးပြု၍ အသံဖိုင်များကို စာသားပြောင်းပါ။ ပထမဆုံး path
-segment သည် native provider (`openai/…`, `deepgram/…`) ကို ရွေးချယ်ပေးသည်။ အခြား vendor ၏ model ကို
-ပြန်လည်ဖြန့်ဝေပေးသော gateway များသည် qualified id
-(`openrouter/deepgram/nova-3`) ကို အသုံးပြုသည်။
+စီစဉ်သတ်မှတ်ထားသော STT provider များထဲမှ မည်သည့် provider ကိုမဆို အသုံးပြု၍ အသံဖိုင်များကို စာသားအဖြစ် ပြောင်းပါ။ Path ၏ ပထမအပိုင်းသည် native provider (`openai/…`, `deepgram/…`) ကို ရွေးချယ်ပေးသည်။ အခြား vendor တစ်ခု၏ model ကို ပြန်လည်ပံ့ပိုးပေးသော Gateway များသည် qualified id (`openrouter/deepgram/nova-3`) ကို အသုံးပြုသည်။
+
+**Speech to Text** tab တွင် **Codex Transcribe (OAuth)** ကို ရွေးချယ်ပါ၊ သို့မဟုတ် `model=cx/transcribe` (`codex/transcribe` လည်း အလုပ်လုပ်သည်) ကို ပေးပို့ပါ။ OmniRoute သည် ရှိပြီးသား Codex OAuth ချိတ်ဆက်မှုကို ပြန်လည်အသုံးပြုပြီး recording ကို ChatGPT ၏ အတွင်းပိုင်း transcription endpoint သို့ ပေးပို့သည်။
+
+> **တရားဝင်မဟုတ်သော endpoint။** ဤသည်မှာ OpenAI မှ မှတ်တမ်းတင်ဖော်ပြထားသော API မဟုတ်ပါ။ အသံကို Codex OAuth အကောင့်အောက်တွင် (ချိတ်ဆက်မှုတွင် စီစဉ်သတ်မှတ်ထားသော proxy မှတစ်ဆင့်) OpenAI သို့ ပေးပို့ပြီး ဤ endpoint သည် အသိပေးခြင်းမရှိဘဲ ပြောင်းလဲသွားနိုင်သည် သို့မဟုတ် အလုပ်မလုပ်တော့နိုင်ပါ။ ၎င်းသည် model ဖြင့်သာ opt-in ပြုလုပ်နိုင်သည်—`cx/transcribe` ကို အလိုအလျောက် ရွေးချယ်မည်မဟုတ်ပါ။ OpenAI သို့ ပေးပို့ရန် ခွင့်ပြုထားသော အသံများအတွက်သာ ၎င်းကို အသုံးပြုပါ။
+
+ဤ model သည် အများဆုံး 25 MiB နှင့် 120 စက္ကန့်အထိရှိသော multipart `file` ကို လက်ခံသည်။ ရွေးချယ်နိုင်သော `response_format` သည် `json` (မူလတန်ဖိုးဖြစ်ပြီး `text` field ပါဝင်သည်) သို့မဟုတ် `text` ဖြစ်သည်။ Language၊ prompts၊ timestamps နှင့် subtitle formats များကို မပံ့ပိုးပါ။ FFmpeg သည် အသံကို locally mono 16 kHz PCM16 WAV သို့ ပြောင်းပေးသည်။ FFmpeg သည် `PATH` တွင် ရှိရမည်—မူလ Docker image တွင် ၎င်းမပါဝင်သောကြောင့် `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ဖြင့် build လုပ်ပါ။ FFmpeg မရှိပါက request မအောင်မြင်ဘဲ 503 ပြန်လည်ရရှိမည်။
 
 **တောင်းဆိုချက်:**
 
@@ -1489,20 +1708,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**ဥပမာ model ids:** `openai/whisper-1` (OpenAI key လိုအပ်သည်)၊
+**နမူနာ model ids:** `openai/whisper-1` (OpenAI key လိုအပ်သည်)၊
 `openrouter/deepgram/nova-3` (OpenRouter key လိုအပ်သည်)၊
 `deepgram/nova-3` (native Deepgram key လိုအပ်သည်)။ သီးခြား
-`deepgram/nova-3` တောင်းဆိုချက်သည် OpenRouter ကို အသုံးမပြုပါ။
+`deepgram/nova-3` request သည် **OpenRouter ကို အသုံးမပြုပါ**။
 
-**ပံ့ပိုးထားသော ဖိုင်အမျိုးအစားများ:** `mp3`၊ `wav`၊ `m4a`၊ `flac`၊ `ogg`၊ `webm`။
+**ပံ့ပိုးထားသော formats:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`။
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket မှတစ်ဆင့် file-mode transcription ကို လုပ်ဆောင်သည် (Gemini API key လိုအပ်သည်)။ အပ်လုဒ်ကို
-`ffmpeg` ဖြင့် 16 kHz mono PCM သို့ ပြောင်းပြီး (`PATH` တွင် ရှိရမည်၊ သို့မဟုတ် ဖိုင်သည် 16 kHz mono PCM WAV ဖြစ်ပြီးသားဖြစ်ရမည်) session သို့
-streaming ပြုလုပ်ကာ အပြီးသတ်စာသားကို `{ "text": "..." }` အဖြစ် ပြန်ပေးသည်။ ရွေးချယ်နိုင်သော `language` နှင့် `prompt` form fields
-များကို ဆက်လက်ပေးပို့သည်။ ကန့်သတ်ချက်များမှာ 25 MiB ထက်ကြီးသော အပ်လုဒ်များ သို့မဟုတ် decode ပြုလုပ်ပြီးနောက် 10 မိနစ်ထက်ရှည်သော အသံများအတွက်
-`413` ပြန်ပေးသည်။ ပြောင်းလဲမှုလုပ်ဆောင်ချိန် 60 s ထက်ကျော်လွန်ပါက ရပ်တန့်စေပြီး `504` ပြန်ပေးသည်။ API key ကို
-`x-goog-api-key` header တွင်သာ ပေးပို့ပြီး WebSocket URL တွင် မည်သည့်အခါမျှ မထည့်သွင်းပါ။
+WebSocket မှတစ်ဆင့် file-mode transcription ပြုလုပ်ခြင်းဖြစ်သည် (Gemini API key လိုအပ်သည်)။ Upload ကို `ffmpeg`
+ဖြင့် 16 kHz mono PCM သို့ ပြောင်းပြီး (`PATH` တွင် ရှိရမည်၊ သို့မဟုတ် ဖိုင်သည် 16 kHz mono PCM WAV ဖြစ်ပြီးသား ဖြစ်ရမည်) session သို့ stream လုပ်ကာ
+အပြီးသတ်ထားသော စာသားကို `{ "text": "..." }` အဖြစ် ပြန်လည်ပေးပို့သည်။ ရွေးချယ်နိုင်သော `language` နှင့် `prompt` form fields များကို
+forward လုပ်ပေးသည်။ ကန့်သတ်ချက်များမှာ 25 MiB ထက်ကြီးသော upload များ သို့မဟုတ် decode ပြုလုပ်ပြီးနောက် 10 မိနစ်ထက်ရှည်သော အသံများအတွက်
+`413` ပြန်လည်ပေးမည်ဖြစ်ပြီး၊ conversion သည် 60 စက္ကန့်ထက်ပိုကြာပါက ရပ်တန့်ပြီး `504` ပြန်လည်ပေးမည်။ API key ကို
+`x-goog-api-key` header တွင်သာ ပေးပို့ပြီး WebSocket URL တွင် မည်သည့်အခါမျှ ထည့်သွင်းမည်မဟုတ်ပါ။
+
+---
 
 ## Ollama နှင့် ကိုက်ညီမှု
 
@@ -1672,19 +1893,23 @@ OmniRoute ဖြစ်ရပ်များ (တောင်းဆိုမှ�
 
 ---
 
-## Registered Keys (Auto-Management)
+## မှတ်ပုံတင်ထားသော Key များ (အလိုအလျောက်စီမံခန့်ခွဲမှု)
 
-နောက်ခံ provider/account တစ်ခုနှင့် ချိတ်ဆက်၍ API keys များ ထုတ်ပေးခြင်းနှင့် လဲလှယ်ခြင်းများကို auto-key management subsystem မှ လုပ်ဆောင်ရန် အသုံးပြုသည်။ နေ့စဉ်/နာရီအလိုက် quota များ ပါဝင်သည်။
+အရန် provider/account တစ်ခုနှင့် API key များကို ထုတ်ပေးခြင်းနှင့် လှည့်ပြောင်းခြင်းများ ပြုလုပ်ရန်၊ နေ့စဉ်/နာရီအလိုက် quota များနှင့်အတူ auto-key management subsystem မှ အသုံးပြုသည်။
 
-| Method | Path                                  | Description                                                                                                                                                                                                                     |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | စာရင်းသွင်းထားသော keys များကို စာရင်းပြုစုရန် (ဖုံးကွယ်ထားသော prefix သာ)                                                                                                                                                        |
-| POST   | `/api/v1/registered-keys`             | စာရင်းသွင်းထားသော key အသစ်တစ်ခု ထုတ်ပေးရန် — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`။ raw key ကို **တစ်ကြိမ်သာ** ပြန်ပေးသည်။ quota ငြင်းပယ်ခံရပါက `429` ကို ပြန်ပေးသည်။ |
-| GET    | `/api/v1/registered-keys/[id]`        | စာရင်းသွင်းထားသော key ၏ metadata ကို ရယူရန် (raw material မပါဝင်ပါ)                                                                                                                                                             |
-| DELETE | `/api/v1/registered-keys/[id]`        | စာရင်းသွင်းထားသော key ကို ရုပ်သိမ်းရန်                                                                                                                                                                                          |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | အတိအလင်း ရုပ်သိမ်းရန် endpoint (`DELETE` နှင့် အကျိုးသက်ရောက်မှု တူညီသည်)                                                                                                                                                       |
+| Method | Path                                  | Description                                                                                                                                                                                                              |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/v1/registered-keys`             | မှတ်ပုံတင်ထားသော key များကို စာရင်းပြုစုရန် (ဖုံးကွယ်ထားသော prefix တစ်ခုတည်းသာ)                                                                                                                                          |
+| POST   | `/api/v1/registered-keys`             | မှတ်ပုံတင်ထားသော key အသစ် ထုတ်ပေးရန် — body: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`။ မူရင်း key ကို **တစ်ကြိမ်သာ** ပြန်ပေးသည်။ quota ငြင်းပယ်ခံရပါက `429` ပြန်ပေးသည်။ |
+| GET    | `/api/v1/registered-keys/[id]`        | မှတ်ပုံတင်ထားသော key ၏ metadata ကို ရယူရန် (မူရင်းအချက်အလက် မပါဝင်ပါ)                                                                                                                                                    |
+| DELETE | `/api/v1/registered-keys/[id]`        | မှတ်ပုံတင်ထားသော key ကို ရုပ်သိမ်းရန်                                                                                                                                                                                    |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | အတိအလင်း ရုပ်သိမ်းရန် endpoint (DELETE နှင့် အကျိုးသက်ရောက်မှုတူညီသည်)                                                                                                                                                   |
+| GET    | `/api/v1/providers/[provider]/limits` | provider ၏ ထုတ်ပေးနိုင်မှု ကန့်သတ်ချက်များကို ဖတ်ရန်                                                                                                                                                                     |
+| PUT    | `/api/v1/providers/[provider]/limits` | provider ၏ ထုတ်ပေးနိုင်မှု ကန့်သတ်ချက်များကို သတ်မှတ်ရန် — body: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                 |
+| GET    | `/api/v1/accounts/[id]/limits`        | account ၏ ထုတ်ပေးနိုင်မှု ကန့်သတ်ချက်များကို ဖတ်ရန်                                                                                                                                                                      |
+| PUT    | `/api/v1/accounts/[id]/limits`        | account ၏ ထုတ်ပေးနိုင်မှု ကန့်သတ်ချက်များကို သတ်မှတ်ရန် — provider route နှင့် body တူညီသည်                                                                                                                              |
 
-**Auth:** စီမံခန့်ခွဲမှု session/API key (`requireManagementAuth`) — `/api/keys` တွင် အသုံးပြုသည့် guard နှင့် တူညီသည်။ dashboard session၊ local CLI token သို့မဟုတ် `manage`/`admin` scope ပါသော API key တစ်ခု ဖြစ်နိုင်သည်။ inference-only API keys များသည် `403` ရရှိမည်။ `/v1/quotas/check` နှင့် `/v1/issues/report` ကိုလည်း ကြည့်ပါ။
+**အထောက်အထားစိစစ်ခြင်း:** management session/API key (`requireManagementAuth`) — `/api/keys` အတွက် အသုံးပြုသည့် guard နှင့် တူညီသည်။ dashboard session၊ local CLI token သို့မဟုတ် `manage`/`admin` scope ပါသော API key တစ်ခုကို အသုံးပြုနိုင်သည်။ inference-only API key များကို `403` ပြန်ပေးသည်။ `/v1/quotas/check` နှင့် `/v1/issues/report` ကိုလည်း ကြည့်ပါ။
 
 ---
 
@@ -1808,23 +2033,23 @@ API key / session တစ်ခုချင်းစီအတွက် သီး�
 
 ## MCP ဆာဗာ
 
-OmniRoute တွင် transport ၃ မျိုး (stdio၊ SSE၊ streamable-http) နှင့် scope သတ်မှတ်ထားသော tools များပါဝင်သည့် ထည့်သွင်းထားသော Model Context Protocol ဆာဗာ ပါဝင်သည်။ အောက်ပါ dashboard endpoint များသည် status/audit data များကို ဖတ်ရှုပြီး HTTP transport များအတွက် proxy အဖြစ် လုပ်ဆောင်သည်။
+OmniRoute တွင် ပေါင်းစပ်ထည့်သွင်းထားသော Model Context Protocol ဆာဗာတစ်ခု ပါဝင်ပြီး သယ်ယူပို့ဆောင်ရေးနည်းလမ်း ၃ မျိုး (stdio၊ SSE၊ streamable-http) နှင့် scope သတ်မှတ်ထားသော ကိရိယာများကို ပံ့ပိုးပေးသည်။ အောက်ပါ dashboard endpoint များသည် အခြေအနေ/စစ်ဆေးမှတ်တမ်းဒေတာများကို ဖတ်ရှုပြီး HTTP သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများအတွက် proxy အဖြစ် ဆောင်ရွက်သည်။
 
-| နည်းလမ်း | လမ်းကြောင်း            | ဖော်ပြချက်                                                                                                       |                      |
-| -------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| GET      | `/api/mcp/status`      | Heartbeat၊ transport၊ online အခြေအနေ၊ နောက်ဆုံးခေါ်ဆိုမှု၊ ထိပ်တန်း tools များ၊ ၂၄ နာရီအတွင်း အောင်မြင်မှုနှုန်း |
-| GET      | `/api/mcp/tools`       | `name`၊ `description`၊ `scopes`၊ `phase`၊ `auditLevel`၊ `sourceEndpoints` ပါဝင်သည့် MCP tools စာရင်း             |
-| GET      | `/api/mcp/sse`         | SSE transport အတွက် SSE stream ကို ဖွင့်ရန် (MCP ပိတ်ထားပါက သို့မဟုတ် transport မကိုက်ညီပါက `503` ပြန်ပေးသည်)    |
-| POST     | `/api/mcp/sse`         | SSE transport ပေါ်တွင် JSON-RPC frame ပေးပို့ရန်                                                                 |
-| GET      | `/api/mcp/stream`      | Streamable HTTP transport ၏ SSE ဘက်ကို ဖွင့်ရန် (ဆာဗာမှ စတင်ပေးပို့သော messages)                                 |
-| POST     | `/api/mcp/stream`      | Streamable HTTP transport ပေါ်တွင် JSON-RPC frame ပေးပို့ရန်                                                     |
-| DELETE   | `/api/mcp/stream`      | Streamable HTTP session ကို အဆုံးသတ်ရန်                                                                          |
-| GET      | `/api/mcp/audit`       | audit log ကို query လုပ်ရန် — `?limit=`၊ `?offset=`၊ `?tool=`၊ `?success=true                                    | false`၊ `?apiKeyId=` |
-| GET      | `/api/mcp/audit/stats` | စုစည်းထားသော audit စာရင်းအင်းများ (စုစုပေါင်း၊ အောင်မြင်မှုနှုန်း၊ ပျမ်းမျှကြာချိန်၊ ထိပ်တန်း tools များ)        |
+| Method | Path | Description |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
+| GET | `/api/mcp/status` | Heartbeat၊ သယ်ယူပို့ဆောင်ရေးနည်းလမ်း၊ အွန်လိုင်းအခြေအနေ၊ နောက်ဆုံးခေါ်ဆိုမှု၊ အသုံးများဆုံးကိရိယာများ၊ ၂၄ နာရီအတွင်း အောင်မြင်မှုနှုန်း |
+| GET | `/api/mcp/tools` | `name`၊ `description`၊ `scopes`၊ `phase`၊ `auditLevel`၊ `sourceEndpoints` ပါဝင်သော MCP ကိရိယာများစာရင်း |
+| GET | `/api/mcp/sse` | SSE သယ်ယူပို့ဆောင်ရေးနည်းလမ်းအတွက် SSE stream ကို ဖွင့်သည် (MCP ပိတ်ထားပါက သို့မဟုတ် သယ်ယူပို့ဆောင်ရေးနည်းလမ်း မကိုက်ညီပါက `503` ပြန်ပေးသည်) |
+| POST | `/api/mcp/sse` | SSE သယ်ယူပို့ဆောင်ရေးနည်းလမ်းပေါ်တွင် JSON-RPC frame ပေးပို့သည် |
+| GET | `/api/mcp/stream` | Streamable HTTP သယ်ယူပို့ဆောင်ရေးနည်းလမ်း၏ SSE ဘက်ကို ဖွင့်သည် (ဆာဗာက စတင်ပေးပို့သော မက်ဆေ့ချ်များအတွက်) |
+| POST | `/api/mcp/stream` | Streamable HTTP သယ်ယူပို့ဆောင်ရေးနည်းလမ်းပေါ်တွင် JSON-RPC frame ပေးပို့သည် |
+| DELETE | `/api/mcp/stream` | Streamable HTTP session ကို အဆုံးသတ်သည် |
+| GET | `/api/mcp/audit` | စစ်ဆေးမှတ်တမ်းကို မေးမြန်းသည် — `?limit=`၊ `?offset=`၊ `?tool=`၊ `?success=true                                | false`၊ `?apiKeyId=` |
+| GET | `/api/mcp/audit/stats` | စုစည်းထားသော စစ်ဆေးမှတ်တမ်းစာရင်းအင်းများ (စုစုပေါင်း၊ အောင်မြင်မှုနှုန်း၊ ပျမ်းမျှကြာချိန်၊ အသုံးများဆုံးကိရိယာများ) |
 
-**အထောက်အထားပြုခြင်း:** `sse`/`stream` transport များသည် MCP-specific auth surface ( `mcp` scope ပါသော Bearer API key) ကို လိုက်နာသည်။ `status`/`tools`/`audit*` route များကို dashboard မှ ဖတ်ရှုနိုင်သည် (dashboard host သို့ ရောက်ရှိနိုင်ခြင်းအပြင် အပိုအထောက်အထားပြုရန် မလိုအပ်ပါ)။
+**အထောက်အထားစစ်ဆေးခြင်း:** `sse`/`stream` သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများသည် MCP အတွက် သီးခြားအထောက်အထားစစ်ဆေးမှုမျက်နှာပြင် ( `mcp` scope ပါသော Bearer API key) ကို လိုက်နာသည်။ `status`/`tools`/`audit*` လမ်းကြောင်းများကို dashboard host သို့ ရောက်ရှိနိုင်ရုံဖြင့် dashboard မှ ဖတ်ရှုနိုင်သည် (အပိုအထောက်အထားစစ်ဆေးမှု မလိုအပ်ပါ)။
 
-> HTTP transport နှစ်ခုလုံးကို `settings.mcpEnabled` နှင့် `settings.mcpTransport` တို့ဖြင့် ထိန်းချုပ်ထားသည် — transport မကိုက်ညီပါက `400`၊ MCP ပိတ်ထားသည့်အခြေအနေဖြစ်ပါက `503` ပြန်ပေးသည်။
+> HTTP သယ်ယူပို့ဆောင်ရေးနည်းလမ်းနှစ်ခုစလုံးကို `settings.mcpEnabled` နှင့် `settings.mcpTransport` တို့ဖြင့် ထိန်းချုပ်ထားသည် — သယ်ယူပို့ဆောင်ရေးနည်းလမ်း မကိုက်ညီပါက `400` ပြန်ပေးပြီး MCP ပိတ်ထားသောအခြေအနေတွင် `503` ပြန်ပေးသည်။
 
 ---
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { getSettledModelCatalogResponse } from "../_setup/modelCatalogFixture.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-api-critical-routes-"));
@@ -423,7 +424,8 @@ test("critical routes: settings proxy prefers registry assignment for global loo
   assert.equal(body.level, "global");
   assert.equal(body.proxy.type, "https");
   assert.equal(body.proxy.host, "registry.proxy.local");
-  assert.equal(body.proxy.username, "global-user");
+  // Credentials read as "***", as in GET /api/settings/proxies.
+  assert.equal(body.proxy.username, "***");
 });
 
 test("critical routes: MITM settings reject non-443 transparent interception ports", async () => {
@@ -538,7 +540,9 @@ test("critical routes: settings proxy covers global fallback and socks5 gating",
 
 test("critical routes: v1 models route exposes CORS and list contracts", async () => {
   const options = await v1ModelsRoute.OPTIONS();
-  const response = await v1ModelsRoute.GET(
+  const catalog = await import("../../src/app/api/v1/models/catalog.ts");
+  const response = await getSettledModelCatalogResponse(
+    { ...catalog, getUnifiedModelsResponse: v1ModelsRoute.GET },
     new Request("http://localhost/api/v1/models", { method: "GET" })
   );
   const body = (await response.json()) as any;

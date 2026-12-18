@@ -24,10 +24,12 @@ const reportSchema = z.object({
  *
  * It files the issue with the operator's GITHUB_ISSUES_TOKEN, so it takes the management
  * credential like the registered-keys and limits routes — see ../../registered-keys/route.ts
- * for why the guard is explicit here.
+ * for why the guard is explicit here. Unlike those routes it keeps the credential even with
+ * login disabled (alwaysRequireAuth): turning login off must not let an anonymous caller act
+ * with the operator's GitHub token.
  */
 export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   let rawBody: unknown;

@@ -4,28 +4,24 @@
 
 ---
 
-> **Patikimas šaltinis:** `open-sse/utils/publicCreds.ts`
-> **Testai:** `tests/unit/publicCreds.test.ts`
-> **Paskutinį kartą atnaujinta:** 2026-08-07 — v3.8.50
-> **Auditorija:** Inžinieriai, integruojantys teikėjus, kurių viešose CLI pateikiami vieši OAuth client_id / client_secret / Firebase Web API raktai.
-> **Būsena:** **PRIVALOMA** visam naujam kodui, kuriame įterpiami išorinių teikėjų identifikatoriai.
+> **Tiesos šaltinis:** `open-sse/utils/publicCreds.ts`** Testai:** `tests/unit/publicCreds.test.ts`** Auditorija:** Inžinieriai, integruojantys tiekėjus, siunčiančius viešuosius OAuth client_id / client_secret / Firebase Web API raktus į savo viešąjį CLIs.** Būsena:****MANDATORY** visam naujam kodui, kuriame įterpiami identifikatoriai.
 
 ## Kodėl tai egzistuoja
 
-- [OAuth 2.0 vietinėms programoms (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — įdiegtų programų OAuth client_id / client_secret yra vieši; faktinį saugumą užtikrina PKCE.
-- [Firebase API raktai](https://firebase.google.com/docs/projects/api-keys) — žiniatinklio klientų identifikatoriai pagal paskirtį yra vieši.
+- [OAuth 2.0 vietinėms programoms (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret įdiegtoms programoms yra vieši; PKCE suteikia tikrą saugumą.
+- [„Firebase API raktai](https://firebase.google.com/docs/projects/api-keys) — žiniatinklio klientų identifikatoriai yra vieši pagal dizainą.
 
-OmniRoute turi įterpti šias reikšmes, kad `.env` nesukonfigūravę naudotojai iš karto gautų veikiančią OAuth eigą. Be įterptos atsarginės reikšmės Gemini / Antigravity teikėjai nustoja veikti visiems naudotojams, kurie pasirenka kelią „tiesiog klonuoti ir paleisti“.
+OmniRoute turi įterpti šias reikšmes, kad vartotojai, kurie nesukonfigūruoja `.env` vis tiek gautų veikiantį OAuth srautą. Be įterptosios atsarginės priemonės Gemini / Antigravity teikėjai nustoja veikti bet kuriam vartotojui, kuris seka „tiesiog klonuoti ir paleisti“ keliu.
 
-Tačiau pažodines reikšmes, tokias kaip `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`, aptinka **GitHub Secret Scanning**, **Semgrep** ir panašūs šablonų skaitytuvai. Kiekvienas leidimas sukelia triukšmingą klaidingų teigiamų rezultatų srautą, push apsauga blokuoja teisėtus pakeitimus, o operatoriai nustoja pasitikėti įspėjimų srautu.
+Tačiau pažodinės reikšmės, pvz., `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` atitinka**GitHub slaptas nuskaitymas** ,** Semgrep** ir panašių raštų skaitytuvų. Kiekvienas leidimas tampa triukšmingu klaidingų teigiamų pranešimų srautu, stūmimo apsauga blokuoja teisėtus įsipareigojimus, o operatoriai nustoja pasitikėti įspėjimų sklaidos kanalu.
 
-`open-sse/utils/publicCreds.ts` pagalbinė priemonė vienu metu išsprendžia abu apribojimus:
+`open-sse/utils/publicCreds.ts` pagalbininkas išsprendžia abu apribojimus vienu metu:
 
-- Įterpia viešą identifikatorių kaip **XOR užmaskuotą baitų seką** (pirminiame kode nėra skaitytuvų aptinkamo šablono).
-- Vykdymo metu iškoduoja per `decodePublicCred` / `resolvePublicCred`.
-- Aptinka neapdorotas reikšmes, kurios jau atitinka gerai žinomus priešdėlius (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), ir perduoda jas nepakeistas, todėl naudotojų esamos `.env` neapdorotos reikšmės toliau veikia **be jokio perkėlimo**.
+- Įterpia viešąjį identifikatorių kaip a** XOR užmaskuota baitų seka** (šaltinyje nėra skaitytuvo rašto).
+- Dekoduoja vykdymo metu per `decodePublicCred` / `resolvePublicCred`.
+- Aptinka neapdorotas reikšmes, kurios jau seka gerai žinomus priešdėlius (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ir perduoda jas nepakeistas, todėl naudotojai, turintys neapdorotas reikšmes esamuose `.env` toliau dirba su** nulinė migracija** .
 
-Tai yra **maskavimas, o ne šifravimas.** Kiekvienas, skaitantis pirminį kodą, gali atkurti reikšmę — ir tai priimtina, nes ši reikšmė pagal paskirtį yra vieša. Vienintelis tikslas — išvengti atitikčių su skaitytuvų reguliariosiomis išraiškomis.
+Tai yra** užmaskavimas, o ne šifravimas.** Kiekvienas, skaitantis šaltinį, gali susigrąžinti — reikšmę, o tai yra gerai, nes vertė yra vieša. Vienintelis tikslas yra išvengti skaitytuvo reguliaraus reiškinio atitikčių.
 
 ## Privalomas šablonas
 

@@ -103,6 +103,9 @@ antigravity-manager-analysis/
 # open-sse tests
 open-sse/test/*
 
+# Optional locally compiled Antigravity Go TLS sidecar binary
+open-sse/native/antigravity-go-tls/build/
+
 # Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
 
@@ -172,7 +175,8 @@ docs/superpowers/
 # Superpowers visual-companion brainstorm mockups (ephemeral)
 .superpowers/
 
-# TIA test-impact map — generated at runtime in CI (build-test-impact-map.mjs), never committed (~21MB)
+# TIA test-impact map: build-test-impact-map.mjs now writes it to .artifacts/ (ignored below),
+# outside the CI secret scan. This line keeps a copy left at the old location out of the index.
 config/quality/test-impact-map.json
 
 # GitNexus local index

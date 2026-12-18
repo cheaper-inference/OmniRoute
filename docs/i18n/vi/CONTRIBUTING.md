@@ -12,114 +12,104 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ### Điều kiện tiên quyết
 
-- **Node.js** `>=22.22.2 <23`, hoặc `>=24.0.0 <27` (khuyến nghị: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` hoặc `>=24.0.0 <27` (được khuyến nghị: 24 LTS)
+- **npm** 10 +
 
-> **Windows với Node 24:** sử dụng bản vá 24 LTS hiện tại (ít nhất 24.20.0).
-> Các bản phát hành cũ hơn có thể kết thúc đột ngột sau khi kiểm thử thành công khi `--test-force-exit` đóng
-> tiến trình. [Bản sửa lỗi Windows libuv của Node](https://github.com/nodejs/node/pull/61999) khắc phục
-> lỗi crash thời gian chạy này; hãy giữ nguyên các assertion kiểm thử và kiểm tra thoát của runner.
-
-> **Người dùng npm v11+ (Node 24+):** Sau khi `npm install`, hãy xác minh các mô-đun native đã được cài đặt:
-> `node -e "require('better-sqlite3')"`. Nếu lệnh này thất bại với `MODULE_NOT_FOUND`,
-> hãy chạy `npm approve-scripts better-sqlite3 && npm install`. Xem
-> [Khắc phục sự cố](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows với Nút 24:** sử dụng bản phát hành bản vá 24 LTS hiện tại (ít nhất là 24.20.0). Các bản phát hành trước đó có thể bị hủy sau khi kiểm tra thành công khi `--test-force-exit` đóng quy trình. [Bản sửa lỗi Windows libuv](https://github.com/nodejs/node/pull/61999) của Node giải quyết sự cố thời gian chạy này; luôn bật các xác nhận kiểm tra và kiểm tra thoát của người chạy.
 
 - **Git**
 
-### Sao chép và cài đặt
+### Sao chép & Cài đặt
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Sử dụng thanh toán với cây phụ thuộc riêng để cài đặt. Để khớp với phiên bản npm của CI, hãy sử dụng mã pin trong [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` chuẩn bị tệp thực thi Bun bị khóa, xác minh thời gian chạy gốc đã cài đặt, đồng bộ hóa `.env` và cài đặt móc Husky. Chuẩn bị tệp thực thi OpenCode trước khi chạy bộ tích hợp cục bộ.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Biến môi trường
 
-```bash
-# Tạo .env từ mẫu
-cp .env.example .env
+Chạy `npm run env:sync` để tạo `.env` từ mẫu hoặc thêm các mục còn thiếu. Nó tạo ra máy muối ID cho môi trường mới và bảo tồn các giá trị hiện có. Máy chủ cung cấp các bí mật khóa JWT và API trong lần khởi động đầu tiên.
 
-# Tạo các secret bắt buộc
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Các biến chính cho sự phát triển:
 
-Các biến chính cho quá trình phát triển:
+| Biến                   | Mặc định phát triển      | Sự miêu tả                         |
+| ---------------------- | ------------------------ | ---------------------------------- |
+| `PORT`                 | `20128`                  | Cổng máy chủ                       |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL cơ sở cho giao diện người dùng |
+| `JWT_SECRET`           | (được tạo khi khởi động) | bí mật ký JWT                      |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Mật khẩu đăng nhập lần đầu         |
+| `APP_LOG_LEVEL`        | `info`                   | Mức độ chi tiết của nhật ký        |
 
-| Biến                   | Giá trị mặc định khi phát triển | Mô tả                       |
-| ---------------------- | ------------------------------- | --------------------------- |
-| `PORT`                 | `20128`                         | Cổng máy chủ                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`        | URL cơ sở cho frontend      |
-| `JWT_SECRET`           | (tạo ở trên)                    | Secret ký JWT               |
-| `INITIAL_PASSWORD`     | `CHANGEME`                      | Mật khẩu đăng nhập lần đầu  |
-| `APP_LOG_LEVEL`        | `info`                          | Mức độ chi tiết của nhật ký |
+### Cài đặt trang tổng quan
 
-### Cài đặt bảng điều khiển
+Trang tổng quan cung cấp các nút chuyển đổi UI cho các tính năng cũng có thể được định cấu hình thông qua các biến môi trường:
 
-Bảng điều khiển cung cấp các nút chuyển đổi UI cho những tính năng cũng có thể được cấu hình thông qua các biến môi trường:
+| Cài đặt vị trí     | Chuyển đổi         | Sự miêu tả                      |
+| ------------------ | ------------------ | ------------------------------- |
+| Cài đặt → nâng cao | Chế độ gỡ lỗi      | Bật nhật ký yêu cầu gỡ lỗi (UI) |
+| Cài đặt → Chung    | Hiển thị thanh bên | phần thanh bên Show/hide        |
 
-| Vị trí cài đặt      | Nút chuyển đổi     | Mô tả                           |
-| ------------------- | ------------------ | ------------------------------- |
-| Settings → Advanced | Debug Mode         | Bật nhật ký yêu cầu gỡ lỗi (UI) |
-| Settings → General  | Sidebar Visibility | Hiện/ẩn các phần của thanh bên  |
-
-Các cài đặt này được lưu trong cơ sở dữ liệu và vẫn giữ nguyên sau khi khởi động lại, đồng thời ghi đè các giá trị mặc định của biến môi trường khi được thiết lập.
+Các cài đặt này được lưu trữ trong cơ sở dữ liệu và tồn tại trong suốt quá trình khởi động lại, ghi đè các giá trị mặc định của env var khi được đặt.
 
 ### Chạy cục bộ
 
 ```bash
-# Chế độ phát triển (tải lại nóng)
+# Development mode (hot reload)
 npm run dev
 
-# Bản dựng production
-npm run build    # next build → .build/next/ rồi assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Biên dịch nhanh chỉ dành cho backend/API đối với các thay đổi của contributor
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Bản dựng phát hành (dựng lại sạch + sentinel HEAD — bắt buộc khi deploy)
-npm run build:release   # rm -rf .build dist && build + ghi dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Cấu hình cổng phổ biến
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Bản dựng dành cho contributor chỉ thực hiện kiểm tra biên dịch: bản dựng này không tập hợp
-bản phân phối standalone hoặc xây dựng các asset đóng gói native tùy chọn. Hãy sử dụng bản dựng production thông thường
-khi cần xác thực bundle có thể phát hành.
+Bản dựng cộng tác viên thực hiện xác thực chỉ biên dịch: nó không tập hợp bản phân phối độc lập hoặc xây dựng nội dung đóng gói gốc tùy chọn. Sử dụng bản dựng sản xuất thông thường khi bạn cần xác thực gói có thể chuyển được.
 
-### Bố cục đầu ra bản dựng
+### Xây dựng bố cục đầu ra
 
-| Thư mục   | Nội dung                                                                           | Được theo dõi |
-| --------- | ---------------------------------------------------------------------------------- | ------------- |
-| `src/`    | Mã nguồn ứng dụng (TypeScript / TSX)                                               | Có            |
-| `.build/` | Các tệp trung gian — đầu ra của `next build` (gitignored, `distDir = .build/next`) | Không         |
-| `dist/`   | Bundle có thể phát hành — được tập hợp bởi `assembleStandalone` (gitignored)       | Không         |
+| Thư mục   | Nội dung                                                                   | Đã theo dõi |
+| --------- | -------------------------------------------------------------------------- | ----------- |
+| `src/`    | Nguồn ứng dụng (TypeScript / TSX)                                          | Đúng        |
+| `.build/` | Trung gian đầu ra — `next build` (gitignored, `distDir = .build/next`)     | KHÔNG       |
+| `dist/`   | Gói — có thể vận chuyển được lắp ráp bởi `assembleStandalone` (gitignored) | KHÔNG       |
 
-Pipeline bản dựng chỉ gồm một lượt:
+Đường dẫn xây dựng là một đường chuyền duy nhất:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (đầu ra Next.js)
-  └─ assembleStandalone()                 (sao chép standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` bổ sung việc dọn dẹp cả hai thư mục trước, sau đó ghi
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) làm sentinel kiểm tra tính toàn vẹn khi deploy.
+Ngoài ra,`npm run build:release` còn dọn sạch cả hai thư mục trước tiên và ghi `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) dưới dạng trọng điểm triển khai tính toàn vẹn.
 
-`npm run build:contributor` sử dụng profile bản dựng chỉ dành cho backend. Profile này tạm thời thay thế các tệp UI của bảng điều khiển bằng stub trong quá trình xây dựng, giữ lại các trình xử lý route API và khôi phục các tệp ban đầu sau khi bản dựng hoàn tất. Hãy sử dụng `npm run build` cho các thay đổi ảnh hưởng đến UI bảng điều khiển hoặc để xác thực đầy đủ bản phát hành; profile dành cho contributor không thay thế cho bản dựng phát hành.
+`npm run build:contributor` sử dụng hồ sơ xây dựng chỉ phụ trợ. Nó tạm thời loại bỏ các tệp UI của bảng điều khiển trong khi xây dựng, giữ lại các trình xử lý tuyến đường API và khôi phục các tệp gốc sau khi xây dựng. Sử dụng `npm run build` cho những thay đổi ảnh hưởng đến UI trang tổng quan hoặc để xác thực bản phát hành đầy đủ; hồ sơ cộng tác viên không phải là sự thay thế cho bản phát hành.
 
-> **Lưu ý khi deploy lên VPS:** thư mục image từ xa `/usr/lib/node_modules/omniroute/app/`
-> không thay đổi. Các skill deploy sẽ rsync nội dung của `dist/` vào thư mục này.
-> Chỉ đường dẫn đầu ra của bản dựng trong repository đã thay đổi (`app/` → `dist/`).
+> **lưu ý triển khai VPS :** thư mục hình ảnh từ xa `/usr/lib/node_modules/omniroute/app/` không thay đổi. Các kỹ năng triển khai rsync nội dung của `dist/` vào đó. Chỉ có đường dẫn đầu ra của bản dựng trong repo được di chuyển (`app/` → `dist/`).
 
-URL mặc định:
+URLs mặc định :
 
-- **Bảng điều khiển**: `http://localhost:20128/dashboard`
+- **Trang tổng quan** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -169,89 +159,85 @@ Phạm vi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 
 ---
 
-## Chạy kiểm thử
+## Chạy thử nghiệm
 
 ```bash
-# Tất cả kiểm thử (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Một tệp kiểm thử duy nhất (trình chạy kiểm thử gốc của Node.js — hầu hết kiểm thử sử dụng cách này)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Chỉ các kiểm thử đơn vị bị ảnh hưởng bởi thay đổi của bạn (cùng bộ chọn TIA như cổng CI, #8084)
-npm run test:scoped            # các thay đổi trong commit gần nhất (hoặc cây làm việc)
-npm run test:scoped:staged     # chỉ các thay đổi đã được staged — phù hợp để chạy trước khi commit
-npm run test:scoped:full       # trước tiên dựng lại bản đồ đồ thị nhập (sau khi thêm/di chuyển tệp)
-# Mã thoát 1 + "chạy toàn bộ bộ kiểm thử" nghĩa là một tệp trung tâm (tsconfig, package.json, …) hoặc
-# nguồn chưa được ánh xạ đã thay đổi — bộ chọn sẽ chuyển sang trạng thái an toàn, không bao giờ âm thầm bỏ qua.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (máy chủ MCP, autoCombo, bộ nhớ đệm)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Kiểm thử E2E (yêu cầu Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E cho các máy khách giao thức (các phương thức truyền tải MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Kiểm thử khả năng tương thích hệ sinh thái
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Ngưỡng độ bao phủ: 60% câu lệnh/dòng/hàm/nhánh
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Kiểm tra lint + định dạng
+# Lint + format check
 npm run lint
 npm run check
 
-# Kiểm thử nhanh tổ hợp với upstream thực có kiểm soát (yêu cầu quyền truy cập VPS + tín dụng từ nhà cung cấp thực)
-# Gọi các nhà cung cấp THỰC — tốn một khoản nhỏ. KHÔNG BAO GIỜ chạy trong CI. Bỏ qua an toàn nếu không có cổng kiểm soát.
-# Yêu cầu: quyền truy cập ssh root@192.168.0.15 (nạp ảnh chụp nhanh DB chỉ đọc từ VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Kiểm thử nhanh trực tiếp trên VPS giai đoạn 3 — các tập lệnh Node ESM thuần, gọi trực tiếp máy chủ .15 đang hoạt động.
-# Yêu cầu: quyền truy cập ssh root@192.168.0.15 (các tổ hợp được tạo/gỡ bỏ qua SSH sqlite).
-# Gọi các nhà cung cấp THỰC (chi phí nhỏ). Chỉ tạo/xóa các tổ hợp __live_test__*. KHÔNG BAO GIỜ chạy trong CI.
-# REQUIRE_API_KEY=false trên .15 nên không cần khóa API, nhưng vẫn tuân theo COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY nếu được đặt.
-npm run test:combo:live:vps              # 7 kịch bản HTTP (ưu tiên/luân phiên/có trọng số/chi phí/hợp nhất/tự động + tình trạng)
-npm run test:combo:live:vps:failover     # thêm một kịch bản chuyển đổi dự phòng thực giữa các nhà cung cấp (tổng cộng 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Ghi chú về độ bao phủ:
+Ghi chú bảo hiểm:
 
-- `npm run test:coverage` đo độ bao phủ mã nguồn cho bộ kiểm thử đơn vị chính, loại trừ `tests/**` và bao gồm `open-sse/**`
-- Các pull request phải duy trì ngưỡng độ bao phủ ở mức **60%+** đối với câu lệnh/dòng/hàm/nhánh
-- Nếu một PR thay đổi mã nguồn production trong `src/`, `open-sse/`, `electron/` hoặc `bin/`, PR đó phải thêm hoặc cập nhật các kiểm thử tự động
-- `npm run coverage:report` in báo cáo chi tiết theo từng tệp từ lần chạy độ bao phủ gần nhất
-- `npm run test:coverage:legacy` giữ lại chỉ số cũ để so sánh lịch sử
-- Xem `docs/ops/COVERAGE_PLAN.md` để biết lộ trình cải thiện độ bao phủ theo từng giai đoạn
+- `npm run test:coverage` xóa `coverage/` trước khi chạy `c8`. Nó đo mức độ bao phủ nguồn cho bộ thử nghiệm đơn vị chính, không bao gồm `tests/**` và bao gồm `open-sse/**`.
+- Yêu cầu kéo phải giữ cổng bảo hiểm ở mức** 60%+** statements/lines/functions/branches
+- Nếu PR thay đổi mã sản xuất trong `src/`, `open-sse/`, `electron/` hoặc `bin/`, nó phải thêm hoặc cập nhật các thử nghiệm tự động trong cùng một PR
+- `npm run coverage:report` in báo cáo chi tiết theo từng tệp từ lần chạy bảo hiểm mới nhất
+- `npm run test:coverage:legacy` bảo tồn số liệu cũ hơn để so sánh lịch sử
+- Xem `docs/ops/COVERAGE_PLAN.md` để biết lộ trình cải thiện phạm vi bảo hiểm theo từng giai đoạn
 
-### Yêu cầu đối với Pull Request
+### Yêu cầu yêu cầu kéo
 
-Trước khi mở PR, hãy sử dụng
-[Lộ trình chuẩn để đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho
-những gì bạn đã thay đổi. Toàn bộ bộ kiểm thử đơn vị (4 phân đoạn CI), Vitest, ngưỡng độ bao phủ **60%+** và
-bản dựng production thuộc trách nhiệm của CI — chạy chúng cục bộ không cung cấp thêm tín hiệu nào ngoài những gì
-các bước kiểm tra PR đã cung cấp, đồng thời trên các máy cấu hình thấp hơn, việc này có thể làm hệ thống quá tải (#8084):
+Trước khi mở PR, hãy sử dụng [Con đường vàng đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho những gì bạn đã thay đổi. Bộ đơn vị đầy đủ (4 phân đoạn CI ), Vitest,** 60%+** cổng bảo hiểm và bản dựng sản xuất là trách nhiệm của CI— chạy chúng cục bộ sẽ không thêm tín hiệu nào mà kiểm tra PR sẽ chưa cung cấp cho bạn và trên các máy nhỏ hơn, nó có thể làm bão hòa máy chủ (#8084):
 
-- Chạy các tệp kiểm thử bao phủ thay đổi của bạn: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Chạy `npm run lint`
-- Thêm hoặc cập nhật các kiểm thử tự động trong cùng PR bất cứ khi nào mã production thay đổi
-- Trong các tệp `node:test`, hãy đặt mọi `await` ở cấp cao nhất (chẳng hạn như `await import(...)`) trước `test()` / `describe()` đầu tiên: khi dùng `--test-force-exit`, các kiểm thử được đăng ký sau đó có thể âm thầm không bao giờ chạy (#18045; được thực thi bởi `npm run check:test-tla-order`)
-- Khi mã production thay đổi, hãy liệt kê các tệp kiểm thử đã thay đổi hoặc được thêm vào trong phần mô tả PR
-- Kiểm tra kết quả SonarQube trên PR khi các secret của dự án được cấu hình trong CI
+- Bao gồm hoặc cập nhật các thử nghiệm tự động trong cùng một PR bất cứ khi nào mã sản xuất thay đổi
+- Trong các tệp `node:test`, đặt mọi `await` cấp cao nhất (chẳng hạn như `await import(...)`) trước `test()` / `describe()` đầu tiên: dưới `--test-force-exit`, các bài kiểm tra được đăng ký sau nó có thể không bao giờ chạy âm thầm (#18045; được thực thi bởi `npm run check:test-tla-order`)
+- Bao gồm các tệp thử nghiệm đã thay đổi hoặc được thêm vào trong mô tả PR khi mã sản xuất thay đổi
+- Kiểm tra kết quả SonarQube trên PR khi bí mật dự án được định cấu hình trong CI
 
-Trạng thái kiểm thử hiện tại: **122 tệp kiểm thử đơn vị** bao phủ:
+Tình trạng kiểm tra hiện tại:** 122 tập tin kiểm tra đơn vị** bao gồm:
 
-- Các trình chuyển đổi nhà cung cấp và chuyển đổi định dạng
-- Giới hạn tốc độ, bộ ngắt mạch và khả năng phục hồi
-- Bộ nhớ đệm ngữ nghĩa, tính lũy đẳng và theo dõi tiến trình
-- Các thao tác cơ sở dữ liệu và schema (21 mô-đun DB)
-- Các luồng OAuth và xác thực
-- Xác thực endpoint API (Zod v4)
-- Các công cụ máy chủ MCP và việc thực thi phạm vi
-- Các hệ thống Memory và Skills
+- Nhà cung cấp dịch giả và chuyển đổi định dạng
+- Giới hạn tốc độ, ngắt mạch và khả năng phục hồi
+- Bộ nhớ đệm ngữ nghĩa, tính tạm thời, theo dõi tiến trình
+- Lược đồ và hoạt động cơ sở dữ liệu (21 mô-đun DB )
+- luồng OAuth và xác thực
+- Xác thực điểm cuối API (Zod v4)
+- công cụ máy chủ MCP và thực thi phạm vi
+- Hệ thống trí nhớ và kỹ năng
 
 ---
 
@@ -295,68 +281,68 @@ Xem `open-sse/utils/stream.ts` và `open-sse/utils/streamHandler.ts` để biế
 
 ```
 src/                        # TypeScript (.ts / .tsx)
-├── app/                    # App Router của Next.js 16
-│   ├── (dashboard)/        # Các trang bảng điều khiển (23 phần)
-│   ├── api/                # Các tuyến API (51 thư mục)
-│   └── login/              # Các trang xác thực (.tsx)
-├── domain/                 # Công cụ chính sách (policyEngine, comboResolver, costRules, v.v.)
-├── lib/                    # Logic nghiệp vụ cốt lõi (.ts)
-│   ├── a2a/                # Máy chủ giao thức Agent-to-Agent v0.3
-│   ├── acp/                # Sổ đăng ký Agent Communication Protocol
-│   ├── compliance/         # Công cụ chính sách tuân thủ
-│   ├── db/                 # Các mô-đun miền SQLite + 130 bản di chuyển
-│   ├── memory/             # Bộ nhớ hội thoại liên tục
-│   ├── oauth/              # Các nhà cung cấp, dịch vụ và tiện ích OAuth
-│   ├── skills/             # Khung kỹ năng có thể mở rộng
-│   ├── usage/              # Theo dõi mức sử dụng và tính toán chi phí
-│   └── localDb.ts          # Chỉ là lớp tái xuất — tuyệt đối không thêm logic tại đây
-├── middleware/              # Phần mềm trung gian xử lý yêu cầu (promptInjectionGuard)
-├── mitm/                   # Proxy MITM (chứng chỉ, DNS, định tuyến đích)
+├── app/                    # Next.js 16 App Router
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Các thành phần React (.tsx)
-│   ├── constants/          # Định nghĩa nhà cung cấp (329), phạm vi MCP, 20 chiến lược định tuyến
-│   ├── utils/              # Bộ ngắt mạch, trình làm sạch, trình trợ giúp xác thực
-│   └── validation/         # Các lược đồ Zod v4
-└── sse/                    # Quy trình proxy SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Không gian làm việc @omniroute/open-sse
-├── executors/              # 150 mô-đun thực thi (các lớp thực thi + trình trợ giúp cho từng nhà cung cấp)
-├── handlers/               # 11 trình xử lý yêu cầu (trò chuyện, phản hồi, nhúng, hình ảnh, v.v.)
-├── mcp-server/             # Máy chủ MCP (110 công cụ độc nhất, 3 phương thức truyền tải, 33 phạm vi)
-├── services/               # 178 dịch vụ cấp cao nhất (combo, autoCombo, rateLimitManager, v.v.)
-├── translator/             # Trình chuyển đổi định dạng (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Trình chuyển đổi Responses API
-└── utils/                  # 22 mô-đun tiện ích (luồng, TLS, proxy, ghi nhật ký)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Ứng dụng máy tính Electron (đa nền tảng)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Trình chạy kiểm thử Node.js (1.574 tệp kiểm thử)
-├── integration/            # Kiểm thử tích hợp
-├── e2e/                    # Kiểm thử Playwright
-├── security/               # Kiểm thử bảo mật
-├── translator/             # Kiểm thử dành riêng cho trình chuyển đổi
-└── load/                   # Kiểm thử tải
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Hồ sơ quyết định kiến trúc
-├── architecture/            # Kiến trúc hệ thống và khả năng phục hồi
-├── comparison/              # OmniRoute so với các giải pháp thay thế
-├── compression/             # Hướng dẫn và quy tắc nén
-├── dev/                     # Hướng dẫn phát triển
-├── diagrams/                # Sơ đồ kiến trúc
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Hướng dẫn người dùng, Docker, thiết lập, khắc phục sự cố
-├── i18n/                    # Các bản dịch README được quốc tế hóa
-├── marketing/               # Tài liệu tiếp thị
-├── ops/                     # Triển khai, proxy, độ bao phủ, bản phát hành
-├── providers/               # Tài liệu dành riêng cho nhà cung cấp
-├── reference/               # Tài liệu tham khảo API, biến môi trường, công cụ CLI, gói miễn phí
-├── releases/                # Ghi chú phát hành
-├── routing/                 # Công cụ tổ hợp tự động, phát lại quá trình suy luận
-├── screenshots/             # Ảnh chụp màn hình bảng điều khiển
-├── security/                # Rào chắn bảo vệ, tuân thủ, chế độ ẩn, token
-└── specs/                   # Đặc tả thiết kế
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -397,6 +383,32 @@ Viết các kiểm thử đơn vị trong `tests/unit/`, tối thiểu bao gồm
 
 ---
 
+## Sửa gói miễn phí trong 10 phút
+
+1. Mở trang chính thức của nhà cung cấp. Sao chép câu hoặc trường JSON thể hiện sự thay đổi.
+2. Tìm hàng trong `open-sse/config/freeModelCatalog.data.ts`. Cập nhật `monthlyTokens`, `freeType` hoặc IDs nếu cần. Cập nhật nhận xét `// evidence:` với URL, ngày và trích dẫn. Đặt `FREE_CATALOG_CURATED_AT` thành ngày bạn kiểm tra nguồn.
+3. Đối với một hàng vẫn cấp quyền truy cập miễn phí, hãy chạy trình trợ giúp với nhà cung cấp và mô hình được cập nhật IDs cũng như nguồn chính thức URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Thêm JSON vào mảng `evidence` trong `config/quality/free-catalog-evidence.json`, thay thế bất kỳ mục nhập nào cho hàng đó. Điền vào mỗi `TODO` đoạn trích nguồn nếu được yêu cầu, một bản tóm tắt, các giới hạn và tên hoặc địa chỉ GitHub của bạn. Xóa khóa cũ của hàng khỏi `debt` nếu có. Xóa các bản ghi cũ cho mô hình IDs đã bị xóa, đổi tên hoặc đánh dấu `discontinued`.
+
+4. Trong cùng một PR, hãy cập nhật thăm dò của nhà cung cấp trong `scripts/quality/catalog-drift/manifest.json`. Cập nhật cụm từ dự kiến hoặc xác nhận JSON, `excerpt.sha256_16` và `backs` nếu có. Thêm một đầu dò nếu nhà cung cấp không có. Sử dụng GET công khai cho một trang hoặc API trên miền riêng của nhà cung cấp. Nếu nguồn hôm nay mâu thuẫn với danh mục và việc sửa lỗi phải chờ, đừng thay đổi `backs` để ẩn nó. Nói như vậy trong vấn đề và trong phần mô tả PR. Nếu đầu dò vẫn phát hiện ra sự thay đổi tương tự sau khi một vấn đề được đóng lại như đã hoàn thành, thì bộ phát hiện sẽ nhận xét rằng đầu dò vẫn nhìn thấy đường cơ sở cũ.
+5. Chạy cả hai kiểm tra.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Mở PR và thêm `Closes #<issue>` vào mô tả của nó.
+
+[Báo cáo thay đổi đối với gói miễn phí](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Khi tính năng ghi vấn đề được bật, trình phát hiện hàng ngày sẽ mở ra các vấn đề `catalog-drift` mà bất kỳ ai cũng có thể xử lý.
+
+---
+
 ## Danh sách kiểm tra Pull Request
 
 - [ ] Các bài kiểm thử đều đạt (`npm test`)
@@ -427,8 +439,8 @@ Sau đó, hãy sử dụng các skill `/deploy-vps-*-cc` để đồng bộ `dis
 
 ## Nhận trợ giúp
 
-- **Kiến trúc**: Xem [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Tài liệu tham khảo API**: Xem [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Tài liệu bảo mật**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Tài liệu vận hành**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Vấn đề**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Ngành kiến trúc** : Xem [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **tham khảo API** : Xem [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Tài liệu bảo mật** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Tài liệu hoạt động** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Vấn đề** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

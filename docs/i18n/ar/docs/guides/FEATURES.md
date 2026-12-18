@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **اللغات:** 🇺🇸 [الإنجليزية](./FEATURES.md) | 🇪🇹 [الأمهرية](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [الأذربيجانية](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [البلغارية](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [البنغالية](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [البوسنية](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [التشيكية](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [الدنماركية](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [الألمانية](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [اليونانية](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [الإسبانية](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [الإستونية](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [الفارسية](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [الفنلندية](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [الفرنسية](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [الأيرلندية](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [الغوجاراتية](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [الهوسا](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [العبرية](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [الهندية](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [الكرواتية](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [المجرية](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [الأرمنية](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [الإندونيسية](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [الإيغبو](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [الإيطالية](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [اليابانية](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [الجورجية](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [الخميرية](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [الكانادا](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [الكورية](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [الليتوانية](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [اللاتفية](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [المالايالامية](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [الماراثية](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [الملايوية](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [المالطية](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [البورمية](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [النيبالية](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [الهولندية](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [النرويجية](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [الأوديا](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [البنجابية](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [الفلبينية](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [البولندية](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [البرتغالية (البرتغال)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [البرتغالية (البرازيل)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [الرومانية](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [الروسية](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [السنهالية](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [السلوفاكية](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [السلوفينية](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [الصربية](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [السويدية](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [السواحيلية](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [التاميلية](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [التيلوغوية](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [التايلاندية](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [التركية](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [الأوكرانية](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [الأردية](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [الأوزبكية](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [الفيتنامية](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [اليوروبية](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [الصينية (المبسطة)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [الصينية (التقليدية)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-دليل مرئي لكل قسم من أقسام لوحة معلومات OmniRoute.
-
-> 📅 **آخر تحديث:** 2026-06-28 — **v3.8.40**
+دليل مرئي لكل قسم من لوحة معلومات OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 التركيبات
+## 🎨
 
-أنشئ تركيبات لتوجيه النماذج باستخدام 19 استراتيجية عامة: الأولوية، والموزونة، والتناوب الدوري، وترحيل السياق، والملء أولاً، وp2c (قوة خيارين)، والعشوائية، والأقل استخداماً، والمحسّنة من حيث التكلفة، والمراعية لإعادة الضبط، ونافذة إعادة الضبط، والهامش المتاح، والعشوائية الصارمة، والتلقائية، وlkgp (آخر مزوّد معروف بأنه يعمل)، والمحسّنة حسب السياق، والمحسّنة للتخزين المؤقت، و**الدمج** (إرسال الطلب إلى مجموعة من النماذج بالتوازي، ثم توليف إجابة واحدة عبر نموذج حَكَم)، و**خط الأنابيب**. تربط كل تركيبة عدة نماذج مع انتقال احتياطي تلقائي، وتتضمن قوالب سريعة وفحوصات للجاهزية.
+إنشاء مجموعات توجيه نموذجية باستخدام 22 استراتيجية عامة: الأولوية، الموزونة، جولة روبن، ترحيل السياق، التعبئة أولاً، p2c (قوة الاختيارين)، العشوائي، الأقل استخدامًا، التكلفة الأمثل، إعادة الضبط، نافذة إعادة التعيين، انتهاء الصلاحية أولًا، الإرتفاع، الحصص الموزونة، عشوائي صارم، تلقائي، lkgp (آخر مزود جيد معروف)، تحسين السياق، تحسين ذاكرة التخزين المؤقت،** الانصهار** (توزّع على مجموعة من النماذج بالتوازي، ثم قم بتجميع إجابة واحدة من خلال لجنة تحكيم)،** خط أنابيب** ، و** jev** (قبول قبول TypeSafe Jev في قائمتك المُرتبة). تربط كل مجموعة نماذج متعددة مع إرجاع تلقائي وتتضمن قوالب سريعة وفحوصات للجاهزية.
 
-التحسينات الحديثة على التركيبات:
+تحسينات التحرير والسرد الأخيرة:
 
-- **منشئ تركيبات منظّم** — أنشئ كل خطوة عن طريق تحديد المزوّد والنموذج والحساب/الاتصال الدقيق
-- **دعم تكرار المزوّد** — أعد استخدام المزوّد نفسه مرات عديدة ضمن تركيبة واحدة، ما دام الصف `(provider, model, connection)` فريداً
-- **سلامة أهداف التركيبة** — تميّز واجهات التحليلات والسلامة الآن بين أهداف/خطوات التركيبة الفردية بدلاً من اختزال كل شيء في سلاسل نصية للنماذج
-- **ترتيب المستويات المركّبة** — يؤثر `defaultTier -> fallbackTier` الآن في ترتيب التنفيذ/الانتقال الاحتياطي وقت التشغيل لخطوات التركيبة ذات المستوى الأعلى
-- **قوالب مطالبة النظام** — تدعم قيمة `system_message` الخاصة بالتركيبة، من جانب الخادم،
-  العناصر النائبة `{{MODEL_ID}}` و`{{PROVIDER_ID}}` و`{{ACCOUNT}}` و`{{FINGERPRINT}}`،
-  والتي تُوسّع بناءً على الهدف الذي جرى التوجيه إليه فعلياً قبل الإرسال مباشرةً.
-  لا يُسمح إلا بالعناصر المدرجة في القائمة المسموح بها، ولا يكون التوسيع تكرارياً؛ وتبقى العناصر النائبة غير المعروفة حرفية؛
-  وتتوسع القيم الفارغة إلى قيمة فارغة؛ ولا تُعاد كتابة مطالبات نظام العميل مطلقاً. لا تُحل قيمة `{{FINGERPRINT}}`
-  إلا للمزوّدين المجانيين المعتمدين على البصمة، مع بصمة مثبّتة أو
-  مدوّرة تلقائياً — وتتوسع إلى قيمة فارغة في الحالات الأخرى (مثل
-  الاتصالات ذات البصمة الواحدة والمزوّدين غير المعتمدين على البصمة). يشمل التوسيع
-  حلقة الإرسال القياسية، والتناوب الدوري، وجلسات التخزين المؤقت للسياق المثبّتة؛
-  أما استراتيجيات الدمج، والفوضى، وخط الأنابيب، والتنفيذ المتداخل فلا توسّع
-  العناصر النائبة حتى الآن.
+- **منشئ التحرير والسرد منظم** — قم بإنشاء كل خطوة عن طريق تحديد الموفر والطراز و account/connection الدقيق
+- **دعم الموفر المتكرر** يقوم — بإعادة استخدام نفس الموفر عدة مرات في مجموعة واحدة طالما أن صف `(provider, model, connection)` فريد من نوعه
+- **التحرير والسرد الهدف الصحة** تقوم تحليلات — والأسطح الصحية الآن بتمييز التحرير والسرد الفردي targets/steps بدلاً من طي كل شيء إلى سلاسل نموذجية
+- **ترتيب الطبقة المركبة** يؤثر — `defaultTier -> fallbackTier` الآن على ترتيب execution/fallback في وقت التشغيل لخطوات التحرير والسرد ذات المستوى الأعلى
+- **قوالب موجه النظام** يدعم — combo `system_message` العناصر النائبة `{{MODEL_ID}}` و `{{PROVIDER_ID}}` و `{{ACCOUNT}}` و `{{FINGERPRINT}}` من جانب الخادم، والتي يتم توسيعها من الهدف الموجه فعليًا قبل الإرسال مباشرةً. المدرجة في القائمة المسموح بها وغير العودية؛ تظل العناصر النائبة غير المعروفة حرفية؛ توسيع القيم الفارغة إلى فارغة؛ لا يتم إعادة كتابة مطالبات نظام العميل أبدًا. يتم حل `{{FINGERPRINT}}` فقط لموفري الخدمة المجانيين المعتمدين على بصمات الأصابع الذين لديهم بصمة مثبتة أو تم تدويرها تلقائيًا — ويتم توسيعها لإفراغها في مكان آخر (على سبيل المثال، اتصالات بصمة إصبع واحدة، وموفرو خدمات غير fp). يغطي التوسيع حلقات الإرسال القياسية، وجلسات ذاكرة التخزين المؤقت للسياق المثبتة؛ لا تعمل استراتيجيات الدمج والفوضى وخطوط الأنابيب والتنفيذ المتداخلة على توسيع العناصر النائبة حتى الآن.
 
-![لوحة معلومات التركيبات](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,23 +188,23 @@
 
 ---
 
-## 👁️ مفتاح تبديل ظهور النموذج _(v3.5.6+)_
+## تبديل رؤية نموذج 👁️ _(v3.5.6 +)_
 
-تتضمن قائمة النماذج في صفحة المزوّد الآن:
+تتضمن قائمة نموذج صفحة الموفر الآن ما يلي:
 
-- **شريط بحث/تصفية في الوقت الفعلي** — للعثور بسرعة على نماذج محددة
-- **مفتاح تبديل الظهور لكل نموذج** (أيقونة 👁) — تظهر النماذج المخفية بلون باهت وتُستبعد من كتالوج `/v1/models`
-- **شارة عدد النماذج النشطة** (`N/M نشط`) — تعرض بنظرة سريعة عدد النماذج المفعّلة مقارنةً بالإجمالي
+- **في الوقت الحقيقي شريط search/filter** — العثور بسرعة على نماذج محددة
+- **تبديل الرؤية لكل نموذج** (رمز 👁 ) نماذج — المخفية باللون الرمادي ويتم استبعادها من كتالوج `/v1/models`
+- **شارة العدد النشط** (`N/M active`) — يعرض في لمحة سريعة عدد النماذج التي تم تمكينها مقابل الإجمالي
 
 ---
 
-## 🔧 إصلاح متغيرات بيئة OAuth _(v3.6.1+)_
+## 🔧 OAuth إصلاح البيئة _(v3.6.1 +)_
 
-إجراء "إصلاح البيئة" بنقرة واحدة لموفّري OAuth، يستعيد متغيرات البيئة المفقودة ويصلح حالة المصادقة المعطّلة. يمكن الوصول إليه من `لوحة التحكم → الموفّرون → [موفّر OAuth] → إصلاح البيئة`. يكتشف تلقائيًا ما يلي ويصلحه:
+إجراء "إصلاح env" بنقرة واحدة لموفري OAuth الذي يستعيد متغيرات البيئة المفقودة ويصلح حالة المصادقة المعطلة. يمكن الوصول إليها من `Dashboard → Providers → [OAuth Provider] → Repair env`. يكتشف ويصلح تلقائيا:
 
-- بيانات اعتماد عميل OAuth المفقودة
-- إدخالات ملف البيئة التالفة
-- تنقية مسار النسخ الاحتياطي
+- بيانات اعتماد عميل OAuth مفقودة
+- إدخالات ملف env تالفة
+- تعقيم المسار الاحتياطي
 
 ---
 
