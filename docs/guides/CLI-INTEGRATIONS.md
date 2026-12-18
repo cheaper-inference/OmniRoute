@@ -186,6 +186,54 @@ are not presented as launchable targets.
 
 ---
 
+## OpenCode 2.x: model compatibility settings
+
+OpenCode 2.x (checked on 2.4.5) reads an optional `compatibility` block on each model. It tells
+OpenCode about quirks of the API behind that model. `setup-opencode` writes none. The block
+exists only in the 2.x `providers` map. The `provider` entry that `setup-opencode` writes has no
+`compatibility` field on its models, so add a second provider under a new id, such as
+`omniroute-compat`.
+
+| Setting                               | Set it for                                                                  | What OmniRoute does with it                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | Thinking models that need their reasoning sent back, such as DeepSeek, Kimi | OpenCode sends the reasoning field on every earlier assistant message. This also turns on `requireReasoning`, which OpenCode already turns on for DeepSeek model ids. OmniRoute keeps `reasoning_content` on earlier tool-call turns for providers that need it.                                                                 |
+| `supportsPromptCacheKey: true`        | Models whose upstream accepts `prompt_cache_key`                            | OpenCode then sends a stable `prompt_cache_key`. OmniRoute keeps a key the client sent instead of making its own, uses it as the affinity key when a combo orders targets for cache hits, and keeps it in the OpenAI-format body. It drops the key for NVIDIA NIM. Leave it unset when the upstream rejects unknown body fields. |
+
+`cacheFormat` has no effect for Claude models served by OmniRoute in the default mode. OmniRoute
+places its own cache breakpoints on Claude requests and drops the `cache_control` markers that
+OpenCode adds, because it keeps client markers only for Claude Code (and for explicit markers on
+DigitalOcean targets). The `Always Preserve Client Cache` setting changes that for providers that
+accept OpenAI-format markers.
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+Use the model ids from `/v1/models`. Select one with `opencode -m omniroute-compat/<model id>`.
+See [Reasoning Replay Cache](../routing/REASONING_REPLAY.md) for how OmniRoute restores reasoning
+that a client drops.
+
+---
+
 ## Local usage
 
 With OmniRoute running on `localhost:20128`, just run the setup command for your
@@ -323,6 +371,7 @@ tool expects (verified in the command source):
 | `setup-goose` (`OPENAI_HOST`)                                              | root             | No — Goose appends the path                 |
 | `setup-aider` (`OPENAI_API_BASE`)                                          | root             | No — LiteLLM appends `/v1/chat/completions` |
 | `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | with `/v1`       | Yes                                         |
+| Crush, hand-made `anthropic` provider (`base_url`)                         | root             | No — Crush appends `/v1/messages`           |
 | `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | with `/v1`       | Yes                                         |
 | `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | with `/v1`       | Yes                                         |
@@ -331,6 +380,82 @@ tool expects (verified in the command source):
 | `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | root             | No — the SDK appends `/v1beta/models/…`     |
 | `setup-5dive` (`ANTHROPIC_BASE_URL` in the auth profile)                   | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-whycodes` (`[providers.omniroute].base_url`)                        | with `/v1`       | Yes — WhyCodes posts `/chat/completions`    |
+
+Crush note: a Crush provider of type `anthropic` (or `messages`) does not strip `/v1` from its
+`base_url`, so a base URL that ends in `/v1` makes Crush post `/v1/v1/messages`. OmniRoute serves
+that doubled path too (it is rewritten to `/v1/messages`), but the root URL is the clean form. The
+`openai-compat` provider that `setup-crush` writes is a different type and keeps `/v1`.
+
+---
+
+## Anthropic Messages format for custom providers
+
+Cline, jcode and OpenCode can also talk to OmniRoute in the Anthropic Messages format. No
+`setup-*` command writes this form, so you set it by hand. Two rules cover all of them:
+
+- **The base URL must end in `/v1`.** These clients append `/messages` to the base URL, and
+  OmniRoute serves `/v1/messages` only. It has no bare `/messages` route or rewrite, so
+  `http://localhost:20128` without `/v1` does not work.
+- **Send the OmniRoute key as `x-api-key`** together with the `anthropic-version` header. All
+  three clients send both. `Authorization: Bearer` is also accepted.
+
+| Client           | Where to set it                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `baseUrl` of the `anthropic` provider (see below)             |
+| jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API-key mode (an OAuth login ignores it) |
+| OpenCode 2.4.5   | `options.baseURL` of a provider that uses `@ai-sdk/anthropic` (see below)                |
+
+**Cline.** `cline auth` rejects `--baseurl` for the `anthropic` provider, so write the base
+URL into the `settings/providers.json` file in the Cline data directory. Keep any other
+providers already in the file:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+For Cline the OpenAI-compatible path written by `setup-cline` stays the default. Use the form
+above only when you want the Messages format.
+
+**jcode.** In API-key mode jcode posts to `$ANTHROPIC_BASE_URL/messages` with `x-api-key` and
+`anthropic-version`. Set the key the way jcode expects for an Anthropic API key (the
+`ANTHROPIC_API_KEY` variable) and put the OmniRoute key there. If `ANTHROPIC_AUTH_TOKEN` is
+set, jcode uses that value instead and sends it as `Authorization: Bearer`.
+
+**OpenCode.** Add a second provider next to the one `setup-opencode` writes. Keep the
+`{env:OMNIROUTE_API_KEY}` reference so the key stays out of the file:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+OpenCode strips a trailing `/` from the base URL and appends `/messages`. It adds no `/v1`,
+so write it yourself. Select the model with `opencode -m omniroute-anthropic/<model>`.
 
 ---
 
@@ -495,6 +620,13 @@ newest backup taken while the tool was connected. Both work with OmniRoute stopp
 the tool's own files and reuse the backups in `<DATA_DIR>/backups/<tool>/`. See
 [When OmniRoute itself is unreachable](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
 
+Claude Code counts as connected to OmniRoute when its `env.ANTHROPIC_BASE_URL` is a localhost
+address on OmniRoute's port, or a URL OmniRoute wrote there itself: the dashboard Apply and
+`omniroute config set claude` record each URL they write in
+`<DATA_DIR>/cli-tools/claude-gateway-urls.json`. Any other URL is your own provider, which
+`disconnect` restores and `reconnect` replaces. The dashboard card uses the same test. A remote
+or tunnel URL you typed into `settings.json` by hand counts once you apply it from OmniRoute.
+
 `omniroute uninstall` removes the global npm package and keeps the data directory.
 `omniroute uninstall --full` also erases the data directory, after copying the client
 configuration backups out of it. See the [Uninstall Guide](./UNINSTALL.md).
@@ -506,4 +638,5 @@ configuration backups out of it. See the [Uninstall Guide](./UNINSTALL.md).
 - [Remote Mode](./REMOTE-MODE.md) — contexts, scoped access tokens, driving a remote server
 - [CLI Tools reference](../reference/CLI-TOOLS.md) — the full catalog of supported tools + dashboard pages
 - [Setup Guide](./SETUP_GUIDE.md) — install methods and first-run onboarding
+- [Session affinity](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs` keeps one account per session for any provider, including Qoder; the default `0` leaves it off
 - [Uninstall Guide](./UNINSTALL.md) — revert client configuration and remove OmniRoute

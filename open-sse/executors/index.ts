@@ -116,6 +116,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   zcode: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()),
   "minimax-code": () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()),
   mmcode: () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()), // Alias
+  "mistral-vibe": () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()),
+  mvibe: () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()), // Alias
   zc: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()), // Alias
   "devin-cli-agentic": () =>
     import("./devin-cli-agentic.ts").then((m) => new m.DevinCliAgenticExecutor()),
@@ -210,6 +212,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
 };
 
 // Bootstrap: declare every built-in alias in the ExecutorRegistry. Duplicate

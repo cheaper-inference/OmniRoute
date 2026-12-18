@@ -1,7 +1,11 @@
 import {
-  getLastProviderLimitsAutoSyncTime,
+  getProviderLimitsApiKeySyncIntervalMinutes,
+  getProviderLimitsSchedulerTickIntervalMs,
   getProviderLimitsSyncIntervalMinutes,
-  getProviderLimitsSyncIntervalMs,
+} from "@/lib/usage/providerLimitsSync";
+import {
+  getDueProviderLimitsConnectionIds,
+  markProviderLimitsSyncAttempted,
   syncAllProviderLimits,
 } from "@/lib/usage/providerLimits";
 
@@ -11,7 +15,7 @@ let schedulerTimer: NodeJS.Timeout | null = null;
 let startupTimer: NodeJS.Timeout | null = null;
 let isRunning = false;
 
-async function runProviderLimitsSyncCycle(): Promise<void> {
+export async function runProviderLimitsSyncCycle(): Promise<void> {
   if (isRunning) {
     console.log("[ProviderLimitsSync] Skipping cycle — previous run still in progress");
     return;
@@ -21,10 +25,28 @@ async function runProviderLimitsSyncCycle(): Promise<void> {
   const start = Date.now();
 
   try {
-    const result = await syncAllProviderLimits({ source: "scheduled" });
-    console.log(
-      `[ProviderLimitsSync] Cycle complete: ${result.succeeded}/${result.total} synced in ${Date.now() - start}ms`
-    );
+    const dueIds = await getDueProviderLimitsConnectionIds();
+    if (dueIds.length === 0) {
+      return;
+    }
+
+    try {
+      const result = await syncAllProviderLimits({
+        source: "scheduled",
+        connectionIds: dueIds,
+      });
+      console.log(
+        `[ProviderLimitsSync] Cycle complete: ${result.succeeded}/${result.total} synced in ${Date.now() - start}ms`
+      );
+    } catch (error) {
+      console.warn("[ProviderLimitsSync] Cycle failed:", (error as Error).message);
+    } finally {
+      // Anchor the per-connection deadline to the cycle start, not to completion:
+      // ticks fire on a fixed interval measured from that same start, so using the
+      // completion time here would make the next tick arrive before the deadline
+      // and skip the connection for a full extra tick.
+      await markProviderLimitsSyncAttempted(dueIds, start);
+    }
   } catch (error) {
     console.warn("[ProviderLimitsSync] Cycle failed:", (error as Error).message);
   } finally {
@@ -38,35 +60,24 @@ export function startProviderLimitsSyncScheduler(): void {
     return;
   }
 
-  const intervalMs = getProviderLimitsSyncIntervalMs();
-  const intervalMinutes = getProviderLimitsSyncIntervalMinutes();
+  const tickIntervalMs = getProviderLimitsSchedulerTickIntervalMs();
+  const apiKeyMinutes = getProviderLimitsApiKeySyncIntervalMinutes();
+  const oauthMinutes = getProviderLimitsSyncIntervalMinutes();
+  const tickMinutes = Math.min(apiKeyMinutes, oauthMinutes);
 
-  console.log(`[ProviderLimitsSync] Scheduler started — interval: ${intervalMinutes}m`);
+  console.log(
+    `[ProviderLimitsSync] Scheduler started — interval: ${tickMinutes}m (api-key ${apiKeyMinutes}m, oauth ${oauthMinutes}m)`
+  );
 
-  void (async () => {
-    let initialDelayMs = STARTUP_DELAY_MS;
-    const lastAutoSyncAt = await getLastProviderLimitsAutoSyncTime();
+  startupTimer = setTimeout(() => {
+    startupTimer = null;
+    void runProviderLimitsSyncCycle();
 
-    if (lastAutoSyncAt) {
-      const lastRunMs = Date.parse(lastAutoSyncAt);
-      if (Number.isFinite(lastRunMs)) {
-        const elapsedMs = Date.now() - lastRunMs;
-        if (elapsedMs < intervalMs) {
-          initialDelayMs = Math.max(intervalMs - elapsedMs, STARTUP_DELAY_MS);
-        }
-      }
-    }
-
-    startupTimer = setTimeout(() => {
-      startupTimer = null;
+    schedulerTimer = setInterval(() => {
       void runProviderLimitsSyncCycle();
+    }, tickIntervalMs);
+    schedulerTimer.unref?.();
+  }, STARTUP_DELAY_MS);
 
-      schedulerTimer = setInterval(() => {
-        void runProviderLimitsSyncCycle();
-      }, intervalMs);
-      schedulerTimer.unref?.();
-    }, initialDelayMs);
-
-    startupTimer.unref?.();
-  })();
+  startupTimer.unref?.();
 }

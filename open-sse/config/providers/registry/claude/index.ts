@@ -59,6 +59,7 @@ export const claudeProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
       supportsXHighEffort: true,
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
@@ -69,6 +70,7 @@ export const claudeProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
       supportsXHighEffort: true,
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     // Listed after Opus 5 so the cc/ Opus default stays on a model stale live catalogs still accept (#14612).
@@ -91,6 +93,7 @@ export const claudeProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
       supportsXHighEffort: true,
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
@@ -101,6 +104,7 @@ export const claudeProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
       supportsXHighEffort: true,
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
@@ -111,15 +115,7 @@ export const claudeProvider: RegistryEntry = {
       maxOutputTokens: 128000,
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "max"],
-    },
-    {
-      id: "claude-opus-4-5-20251101",
-      name: "Claude Opus 4.5",
-      supportsXHighEffort: false,
-      contextLength: 200000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high"],
+      supportsVision: true,
     },
     {
       id: "claude-sonnet-5",
@@ -129,6 +125,9 @@ export const claudeProvider: RegistryEntry = {
       // Sonnet 5 is the first Sonnet-tier model to support xhigh effort — do NOT copy
       // the `supportsXHighEffort: false` from the older claude-sonnet-4-6/4-5 entries.
       supportsXHighEffort: true,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsVision: true,
       // Sonnet 5 rejects non-default temperature/top_p/top_k with a 400 (adaptive-only;
       // reasoning steered by output_config.effort). Mirrors the Opus/Fable entries.
       unsupportedParams: ["temperature", "top_p", "top_k"],
@@ -139,9 +138,9 @@ export const claudeProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 128000,
       supportsXHighEffort: true,
-      // Sonnet 5.5 caps effort at xhigh. Listing the tiers here makes the
-      // executor lower a requested "max" to "xhigh" instead of forwarding it.
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
@@ -149,14 +148,10 @@ export const claudeProvider: RegistryEntry = {
       name: "Claude Sonnet 4.6",
       supportsXHighEffort: false,
       contextLength: 1000000,
-      maxOutputTokens: 64000,
-    },
-    {
-      id: "claude-sonnet-4-5-20250929",
-      name: "Claude Sonnet 4.5",
-      supportsXHighEffort: false,
-      contextLength: 200000,
-      maxOutputTokens: 64000,
+      maxOutputTokens: 128000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "max"],
+      supportsVision: true,
     },
     {
       id: "claude-haiku-4-5-20251001",
@@ -164,6 +159,7 @@ export const claudeProvider: RegistryEntry = {
       supportsXHighEffort: false,
       contextLength: 200000,
       maxOutputTokens: 64000,
+      supportsVision: true,
     },
     {
       id: "claude-haiku-5-5",
@@ -171,7 +167,9 @@ export const claudeProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 128000,
       supportsXHighEffort: true,
+      supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
   ],

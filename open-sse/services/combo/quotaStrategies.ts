@@ -1378,6 +1378,26 @@ async function filterOpenCircuitTargets(
   return liveTargets;
 }
 
+/**
+ * #23108: an empty quota-weighted selection means every scored target has a spent
+ * window and no paid credits. Record each as `quota_cutoff` so the host can tell a
+ * quota-exhausted pool from an empty one, then return the empty selection.
+ */
+function excludeSpentQuotaTargets(
+  entries: Array<{ target: ResolvedComboTarget }>,
+  exclusions: PreDispatchExclusion[] | undefined
+): ResolvedComboTarget[] {
+  for (const { target } of entries) {
+    exclusions?.push({
+      provider: target.provider,
+      model: parseModel(target.modelStr).model || target.modelStr,
+      reason: "quota_cutoff",
+      retryAfterMs: null,
+    });
+  }
+  return [];
+}
+
 // The draw reserves an in-flight slot; its release travels beside the returned
 // list so the signature stays a plain target list.
 const quotaWeightedReleases = new WeakMap<ResolvedComboTarget[], () => void>();
@@ -1454,7 +1474,7 @@ export async function orderTargetsByQuotaWeighted(
   const poolB = eligible.filter((entry) => !hasRoom(entry) || entry.stale);
   const fromCredits = poolA.length === 0 && poolB.length === 0;
   const selected = fromCredits ? creditsOnly : poolA.length > 0 ? poolA : poolB;
-  if (selected.length === 0) return [];
+  if (selected.length === 0) return excludeSpentQuotaTargets(withSnapshot, exclusions);
 
   const weights = selected.map(getQuotaWeightedDrawWeight);
   const sum = weights.reduce((acc, w) => acc + w, 0);

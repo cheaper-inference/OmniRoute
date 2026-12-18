@@ -80,7 +80,7 @@ import {
   projectStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
-import { createStreamFailureAborter } from "./streamFailureBoundary.ts";
+import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -112,6 +112,7 @@ import {
 import {
   backfillResponsesCompletedOutput,
   filterResponsesCommentaryFromItems,
+  markPendingResponsesFunctionCallsCompleted,
   normalizeResponsesCompletedUsage as normalizeUsage,
   normalizeResponsesSseIds,
   pushUniqueResponsesOutputItems,
@@ -189,6 +190,9 @@ type StreamLogger = {
 
 /** Queue budget every provider used before `streamBufferBytes` existed. */
 const DEFAULT_STREAM_BUFFER_BYTES = 16384;
+
+/** Macrotask yield interval inside the transform loop. */
+const STREAM_YIELD_INTERVAL_MS = 4;
 
 type StreamOptions = {
   mode?: string;
@@ -1035,6 +1039,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   let buffer = "";
   /** UTF-8 bytes of the unfinished line held in `buffer`, counted per chunk. */
   let pendingLineBytes = 0;
+  /** Start of the current yield window; null until the first chunk opens it. */
+  let lastStreamYieldMs: number | null = null;
   let usage: UsageLike | null = null;
   const mergePassthroughCacheCreationUsage = (value: unknown) => {
     if (!value) return;
@@ -1554,7 +1560,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     let itemSanitized: Record<string, unknown> = item;
     const isResponsesEvent = typeof item?.event === "string" && item.event.startsWith("response.");
     if (sourceFormat === FORMATS.OPENAI && !isResponsesEvent) {
-      itemSanitized = sanitizeStreamingChunk(itemSanitized) as Record<string, unknown>;
+      itemSanitized = sanitizeStreamingChunk(itemSanitized, model) as Record<string, unknown>;
     }
 
     const isUsageOnlyChunk =
@@ -1794,7 +1800,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     controller: TransformStreamDefaultController<Uint8Array>,
     payload: unknown
   ): boolean => {
-    const failure = prepareTranslatedStreamFailure(payload);
+    const failure = prepareTranslatedStreamFailure(payload, targetFormat === FORMATS.OPENAI);
     if (!failure) return false;
     observeBuyerCostMicro(payload);
     failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
@@ -1855,7 +1861,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      transform(chunk, controller, final = false) {
+      transform: clearIdleTimerOnError(clearIdleTimer, async (chunk, controller, final = false) => {
         if (streamTimedOut || upstreamErrorForwarded) return;
         const now = Date.now();
         if (!final) {
@@ -1867,6 +1873,20 @@ export function createSSEStream(options: StreamOptions = {}) {
         pendingLineBytes = nextPendingLineBytes;
         let text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
+
+        // Yield one macrotask per window so a fast upstream can't starve
+        // timers and /healthz behind one unbroken burst. The first chunk only
+        // opens the window, so a stream's first frame is never delayed.
+        // setImmediate (not setTimeout) so fake-clock tests that mock
+        // setTimeout don't hang on the yield.
+        if (!final) {
+          if (lastStreamYieldMs === null) {
+            lastStreamYieldMs = now;
+          } else if (now - lastStreamYieldMs >= STREAM_YIELD_INTERVAL_MS) {
+            lastStreamYieldMs = now;
+            await new Promise<void>((resolve) => setImmediate(resolve));
+          }
+        }
         // SSE ends a line at CR, LF or CRLF. A CR that ends a chunk is a line end now; an LF that
         // opens the next chunk is the second half of that CRLF and is dropped.
         if (text && (lastTextEndedWithCr || text.includes("\r"))) {
@@ -2227,7 +2247,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                       if (typeof parsed.arguments === "string") {
                         pending.arguments = parsed.arguments;
                       }
-                      pushUniqueResponsesOutputItems(passthroughResponsesOutputItems, [pending]);
+                      pushUniqueResponsesOutputItems(
+                        passthroughResponsesOutputItems,
+                        markPendingResponsesFunctionCallsCompleted([pending])
+                      );
                     }
                   }
                   // Capture each completed output item so the final
@@ -2314,9 +2337,13 @@ export function createSSEStream(options: StreamOptions = {}) {
                     parsed.type === "response.completed" &&
                     passthroughResponsesPendingFunctionCalls.size > 0
                   ) {
-                    pushUniqueResponsesOutputItems(passthroughResponsesOutputItems, [
-                      ...passthroughResponsesPendingFunctionCalls.values(),
-                    ]);
+                    pushUniqueResponsesOutputItems(
+                      passthroughResponsesOutputItems,
+                      markPendingResponsesFunctionCallsCompleted(
+                        passthroughResponsesPendingFunctionCalls.values(),
+                        passthroughResponsesOutputItems
+                      )
+                    );
                     passthroughResponsesPendingFunctionCalls.clear();
                     passthroughResponsesCurrentFunctionCallKey = null;
                   }
@@ -2537,8 +2564,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // Client sanitization may remove diagnostic status fields.
                   // Capture provider evidence first without changing token totals.
                   mergePassthroughCacheCreationUsage(extractUsage(parsed));
+                  const hadCreated = parsed?.created != null;
+                  const hadModel = parsed?.model != null;
                   if (!projectedFailure) {
-                    parsed = sanitizeStreamingChunk(parsed);
+                    parsed = sanitizeStreamingChunk(parsed, model);
                     if (
                       parsed &&
                       typeof parsed === "object" &&
@@ -2607,6 +2636,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // upstream delta did not already carry.
                   const needsReserialization =
                     hadArrayContent ||
+                    // sanitize filled a `created` / `model` the upstream chunk lacked
+                    (!hadCreated && parsed.created != null) ||
+                    (!hadModel && parsed.model != null) ||
                     // sanitize dropped empty tool_call placeholders from this chunk
                     rawToolCallCount > (delta?.tool_calls?.length ?? 0) ||
                     splitMixedReasoningContent ||
@@ -3022,7 +3054,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           forwardPendingClaudeText(controller);
           abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
         }
-      },
+      }),
 
       async flush(controller) {
         flushing = true;
@@ -3037,7 +3069,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           // framing state (message_stop seen / invalid frame) rather than from
           // the mere presence of an unterminated buffer.
           if (normalizeDsml && !upstreamErrorForwarded)
-            this.transform(new Uint8Array(), controller, true);
+            await this.transform(new Uint8Array(), controller, true);
           if (upstreamErrorForwarded) {
             clearPendingRequestFromStream();
             return;
@@ -3519,10 +3551,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                   message.tool_calls = summaryToolCalls;
                 }
                 // Hardening: log empty assistant response after tool completion
-                // for observability — helps diagnose Copilot "Sorry, no response was returned"
-                if (summaryHasToolCalls && !content.trim() && !reasoning.trim()) {
+                // for observability — helps diagnose Copilot "Sorry, no response was returned".
+                // A valid tool-call-only turn is content:null + tool_calls +
+                // empty reasoning, so warn only on a genuinely empty turn (none of the three).
+                if (!summaryHasToolCalls && !content.trim() && !reasoning.trim()) {
                   console.warn(
-                    `[STREAM] Empty assistant response after tool_calls completion (${provider || "provider"}:${model || "unknown"}) — sessionId=${sessionId}`
+                    `[STREAM] Empty assistant response (${provider || "provider"}:${model || "unknown"}) — sessionId=${sessionId}`
                   );
                 } else if (summaryHasToolCalls && !content.trim() && reasoning.trim()) {
                   message.content = "";
@@ -3685,8 +3719,14 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !markUpstreamDone(parsed, state)) {
-              if (emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (
+              parsed &&
+              !markUpstreamDone(parsed, state) &&
+              (targetFormat !== FORMATS.OPENAI_RESPONSES ||
+                !isDuplicateResponsesSequence(parsed.sequence_number)) &&
+              !(shouldDropResponsesCommentary && dropCommentary(parsed))
+            ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
               // Same as the live loop: an unterminated last frame is sanitized and collected too.
@@ -3696,14 +3736,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               // snapshot with the same accumulation the transform loop runs (#21339).
               // `accumulateProviderChunk` already counts `collectClaudeDelta`, so the base
               // branch's extra length increment must not be repeated here.
-              // A replayed Responses sequence_number was already folded by the loop, so
-              // accumulating it again would duplicate the delta in the snapshot.
-              const replayedResponsesDelta =
-                targetFormat === FORMATS.OPENAI_RESPONSES &&
-                isDuplicateResponsesSequence(parsed.sequence_number);
-              if (!replayedResponsesDelta) {
-                accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
-              }
+              accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.

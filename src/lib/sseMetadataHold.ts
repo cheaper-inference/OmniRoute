@@ -15,6 +15,8 @@
 export interface MetadataWindow {
   /** Redact one value; part of it may stay held under `path`. `final` releases it whole. */
   process: (text: string, path: string, final: boolean) => string;
+  /** True only when the held value cannot continue in the next value. */
+  separates?: (text: string, path: string) => boolean;
   /** Whether a tail is still held under `path`. */
   holds: (path: string) => boolean;
   /** Take the tail held under `path`, masked as a standalone value. */
@@ -199,8 +201,9 @@ export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: num
     redact(holder, key, path, frame, { stop, snapshot }) {
       // A snapshot is sanitized as a standalone value: an earlier tail on the same path goes
       // back to its own frame instead of being prepended to the snapshot (no duplication).
-      if (snapshot) releasePath(path);
-      holder[key] = window.process(holder[key] as string, path, stop || snapshot);
+      const text = holder[key] as string;
+      if (snapshot || (owners.has(path) && window.separates?.(text, path))) releasePath(path);
+      holder[key] = window.process(text, path, stop || snapshot);
       removeOwner(path);
       frames.refresh(frame);
       // Transfer the old tail's charge before assigning its successor.

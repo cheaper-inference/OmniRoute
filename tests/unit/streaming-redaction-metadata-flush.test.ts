@@ -278,6 +278,7 @@ test("a credential split across two metadata frames is still masked", async () =
         })
       )
     );
+    await writer.write(new TextEncoder().encode(frame({ choices: [{ index: 0, delta: {} }] })));
     await writer.write(
       new TextEncoder().encode(
         frame({ choices: [{ index: 0, delta: {} }], usage_evidence: key.slice(6) })
@@ -831,6 +832,14 @@ async function splitEvidence(first: string, second: string): Promise<string> {
   ]);
 }
 
+test("same-path ordinary words remain in their original metadata frames", async () => {
+  const out = await splitEvidence("note s", "global");
+  assert.deepEqual(
+    sseEvents(out).flatMap((event) => evidenceValues(event.json)),
+    ["note s", "global"]
+  );
+});
+
 test("a short value ending in 'sk-an' is not emitted before its continuation is known", async () => {
   const body = "C".repeat(30);
   const out = await splitEvidence("note sk-an", `t-api03-${body}`);
@@ -1042,6 +1051,65 @@ test(
         ),
         "us"
       );
+    } finally {
+      await Promise.allSettled([reader.cancel(), pending, writer.closed]);
+    }
+  }
+);
+
+test(
+  "Responses: created usage and the first text delta arrive before completion",
+  { timeout: 3000 },
+  async () => {
+    const { createCredentialSseTransform } =
+      await import("../../src/lib/streamingCredentialTransform.ts");
+    const transform = createCredentialSseTransform({
+      maxDeferredBytes: 512,
+    }) as TransformStream<Uint8Array, Uint8Array>;
+    const reader = transform.readable.getReader();
+    const writer = transform.writable.getWriter();
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const send = (event: Typed) =>
+      writer.write(encoder.encode(`event: ${event.type}\n` + frame(event)));
+    const pending = (async () => {
+      await send({ type: "response.created", response: { usage: { inference_geo: "us" } } });
+      await send({
+        type: "response.output_text.delta",
+        item_id: "msg_1",
+        output_index: 0,
+        content_index: 0,
+        delta: "an early answer ".repeat(80),
+      });
+    })();
+    void pending.catch(() => {});
+    const deadline = AbortSignal.timeout(1500);
+    let output = "";
+    const read = async () => {
+      const item = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, reject) => {
+          const fail = () => reject(new Error("Responses text did not arrive before completion"));
+          if (deadline.aborted) fail();
+          else deadline.addEventListener("abort", fail, { once: true });
+        }),
+      ]);
+      assert.equal(item.done, false);
+      output += decoder.decode(item.value, { stream: true });
+    };
+    try {
+      while (!sseEvents(output).some((event) => event.event === "response.output_text.delta"))
+        await read();
+      const events = sseEvents(output);
+      assert.equal(events[0]?.event, "response.created");
+      assert.equal(at(events[0]?.json, "response.usage.inference_geo"), "us");
+      assert.match(textAt(events[1]?.json, "delta"), /an early answer/);
+      await pending;
+      const complete = send({ type: "response.completed", response: { output: [] } });
+      void complete.catch(() => {});
+      while (!sseEvents(output).some((event) => event.event === "response.completed")) await read();
+      await complete;
+      assert.equal(sseEvents(output).at(-1)?.event, "response.completed");
     } finally {
       await Promise.allSettled([reader.cancel(), pending, writer.closed]);
     }

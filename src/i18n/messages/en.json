@@ -2435,6 +2435,8 @@
     "inputTokens": "Input Tokens",
     "outputTokens": "Output Tokens",
     "estCost": "Est. Cost",
+    "costSplit": "Reported {reported} · estimated {estimated}",
+    "costSplitUnverified": "Reported {reported} · estimated {estimated} · unverified {unknown}",
     "infraTitle": "Infrastructure",
     "usedInPeriodTitle": "Used in this period",
     "usedInPeriodHint": "Accounts, providers, API keys and models that handled at least one request in the selected period. Connections and keys without traffic are not counted.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "Create videos with AnimateDiff, Stable Video Diffusion via ComfyUI or SD WebUI.",
     "musicDescription": "Compose music using Stable Audio Open or MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Embedding",
       "image": "Image",
       "imageToText": "Image to Text",
@@ -3662,8 +3665,8 @@
     "piOmnirouteConfigured": "OmniRoute is configured as a Pi custom provider",
     "piModelHelp": "Pi does not auto-discover models for custom endpoints — the model you pick is written into models.json explicitly.",
     "piManualConfigTitle": "Or edit ~/.pi/agent/models.json manually",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "Then start Pi and select the omniroute provider. Set PI_CODING_AGENT_DIR to move the whole agent directory.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "Then start Pi and select the omniroute provider. The compat block makes Pi send prompt_cache_key (the session id) and an x-session-id header on every request. OmniRoute reads both as the session key for cache-aware combo routing, and Session affinity (Settings, Combo Defaults) pins one session to one account when its TTL is above 0. Set PI_CODING_AGENT_DIR to move the whole agent directory.",
     "piUnownedNote": "This entry was added outside OmniRoute (e.g. pi-gui's Custom endpoints). Applying will adopt it; Reset only removes entries OmniRoute wrote.",
     "whenToUseLabel": "When to use",
     "openToolDocs": "Open tool docs",
@@ -3685,6 +3688,7 @@
       "hermes": "Use when you need a lightweight terminal-native AI assistant for quick tasks.",
       "hermes-agent": "Use when you need Hermes Agent (by Nousresearch) with default, delegation, vision and auxiliary models routed through OmniRoute.",
       "whycodes": "Use when you want WhyCodes as a broad-purpose autonomous CLI agent (TUI, named agents, memory, swarm) pointed at OmniRoute.",
+      "mistral-vibe": "Use when you want Mistral Vibe CLI (`vibe` / `vibe-acp`) routed through OmniRoute's local endpoint.",
       "custom": "Use for custom tool implementations or generic OpenAI-compatible configurations."
     },
     "toolDescriptions": {
@@ -3727,9 +3731,18 @@
       "agent-deck": "Agent Deck multi-agent orchestrator",
       "5dive": "5dive — self-hosted fleet of coding agents; one auth profile points them all at OmniRoute",
       "whycodes": "WhyCodes autonomous CLI agent with OpenAI-compatible base URL",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — custom provider via ~/.vibe/config.toml",
       "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: set the provider with its own command",
+            "desc": "Cline CLI 3.x keeps its provider in data/settings/providers.json (under ~/.cline by default). At start-up it imports the older globalState.json and secrets.json only for providers that providers.json does not have yet, so the settings above may not change the provider it uses. To set the provider in Cline's own file, run this command once. Set OMNIROUTE_API_KEY to your OmniRoute API key and replace MODEL_ID with a model id from OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Requires Cursor Pro account to use this feature.",
@@ -3784,21 +3797,21 @@
         "steps": {
           "1": {
             "title": "Install OpenCode",
-            "desc": "Install via npm: npm install -g opencode-ai"
+            "desc": "Install via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API Key"
           },
           "3": {
             "title": "Set Base URL",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "Set provider.omniroute.options.baseURL to {baseUrl} in your OpenCode config file (the config below does this)"
           },
           "4": {
             "title": "Select Model"
           },
           "5": {
             "title": "Use Thinking Variant",
-            "desc": "For thinking models, run with --variant high/low/max (example command below)."
+            "desc": "For thinking models, add #high (or another variant) to the model name in OpenCode 2.x; OpenCode 1.x uses --variant high (example command below)."
           }
         },
         "notes": {
@@ -3855,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro requires Amazon account."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Install Crush",
+            "desc": "brew install charmbracelet/tap/crush, or npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Export the key as OMNIROUTE_API_KEY. The provider block refers to it as $OMNIROUTE_API_KEY, so the key stays out of crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "The openai-compat provider uses this URL with /v1."
+          },
+          "4": {
+            "title": "Write the provider",
+            "desc": "Run omniroute setup-crush. It adds an openai-compat provider named omniroute to ~/.config/crush/crush.json and keeps the rest of the file. Then start crush and pick an OmniRoute model."
+          }
+        },
+        "notes": {
+          "0": "A Crush provider of type anthropic (or messages) appends /v1/messages to its base_url, so give it the OmniRoute root URL without /v1. A base_url that ends in /v1 makes Crush request /v1/v1/messages, which OmniRoute also serves. The openai-compat provider that setup-crush writes keeps /v1."
         }
       },
       "windsurf": {
@@ -4035,6 +4071,9 @@
     "useDefaultKey": "Use the OmniRoute default key",
     "mainModelAria": "Main model",
     "manualConfigTitle": "Grok Build manual config",
+    "mistralVibeInstallHint": "Direct Apply needs the Mistral Vibe CLI (`vibe` / `vibe-acp`) on this computer. Manual Config stays available.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml points at OmniRoute, but {envPath} has no OMNIROUTE_API_KEY, so the CLI cannot authenticate. A backup holds config.toml only, never the key. Click Apply to write the key again.",
     "removeMapping": "Remove mapping"
   },
   "modelCatalog": {
@@ -5715,7 +5754,11 @@
       "cleanupSuccess": "{count} point(s) removed",
       "cleanupFailed": "Cleanup failed",
       "hostLabel": "Host",
-      "collectionLabel": "Collection"
+      "collectionLabel": "Collection",
+      "searchTestRequired": "Run a successful search test before enabling. It validates the embedding model and the collection dimension.",
+      "collectionCompatible": "Collection is compatible with <strong>{vectorSize}</strong>-dimension vectors. The configured model must produce the same dimension.",
+      "collectionVectorName": "Vector name: {vectorName}.",
+      "collectionMissing": "The collection does not exist yet. It will be created on the first write using the validated model."
     },
     "rerank": {
       "enableLabel": "Enable Rerank",
@@ -6844,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Custom Models",
     "customModelsHint": "Add model IDs not in the default list. These will be available for routing.",
+    "discoveredModel": "Discovered",
+    "discoveredModelHint": "Imported from the provider's model list, not typed by you",
     "normalizeToolCallIdLabel": "Normalize tool call IDs to 9 characters (e.g. Mistral)",
     "preserveDeveloperRoleLabel": "Keep OpenAI Responses developer role (do not map to system)",
     "compatAdjustmentsTitle": "Compatibility",
@@ -6993,6 +7038,7 @@
     "check": "Check",
     "valid": "Valid",
     "invalid": "Invalid",
+    "localOnly": "Local only",
     "creating": "Creating...",
     "validationChecksAnthropicCompatible": "Validation checks {provider} by verifying the API key.",
     "validationChecksOpenAiCompatible": "Validation checks {provider} via /models on your base URL.",
@@ -7028,6 +7074,43 @@
     "exportClaudeAuthFile": "Export auth",
     "importClaudeAuth": "Import auth",
     "importAgyAuth": "Import auth",
+    "importMistralVibeAuth": "Import auth",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plan: {planType}",
+    "mistralVibeTransportLabel": "Transport Mode",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — recommended)",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Runs Mistral's official vibe-acp stdio harness so requests count against your Vibe subscription budget.",
+    "mistralVibeTransportHintHttp": "Sends direct /v1/chat/completions requests to api.mistral.ai (bills against api_budget unless Vibe attribution is enabled).",
+    "mistralVibeAcpTextOnlyNotice": "Image input and tool calling work only over Direct HTTP. The ACP harness receives one text prompt, so OmniRoute leaves images and tools out of the request, logs that it did, and does not list either capability for this provider while a connection uses ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp ready ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary not detected on PATH or default install paths. Install mistral-vibe, or set VIBE_ACP_BIN on the server for another location.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (auto-detected)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Only applies in HTTP mode when both MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED is on and whoami reports plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Global feature flag MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED is currently disabled on this OmniRoute instance, so HTTP call_source tagging will remain off.",
+    "mistralVibeImportTitle": "Import Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Import your Mistral Vibe CLI key from <envPath>$VIBE_HOME/.env</envPath> or paste a Vibe API key from console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Click Local CLI",
+    "mistralVibeTabUpload": "Upload .env",
+    "mistralVibeTabPaste": "Paste Key / .env",
+    "mistralVibeLocalEnvFound": "Found MISTRAL_API_KEY in {envPath}.",
+    "mistralVibeLocalEnvMissing": "No MISTRAL_API_KEY found at {envPath}.",
+    "mistralVibeAutoImportButton": "Import from local CLI",
+    "mistralVibeAutoImportFailed": "Failed to auto-import Mistral Vibe credentials",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe credentials imported from local CLI",
+    "mistralVibeUploadLabel": "Upload .env file",
+    "mistralVibePasteLabel": "Paste MISTRAL_API_KEY or .env contents",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... or raw key",
+    "mistralVibeInvalidInput": "Could not find a valid MISTRAL_API_KEY value.",
+    "mistralVibeValidKeyDetected": "Valid Mistral Vibe key detected.",
+    "mistralVibeImportFailed": "Failed to import Mistral Vibe key",
+    "mistralVibeImportSuccess": "Mistral Vibe connection imported successfully",
+    "mistralVibeSaving": "Saving…",
+    "mistralVibeSaveConnection": "Save Connection",
     "agyImportTitle": "Connect Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Click Local CLI",
     "agyImportTabSingle": "File / Paste Token",
@@ -7876,6 +7959,7 @@
       "codex": "Connect OpenAI Codex with the existing OAuth flow.",
       "qwen": "Connect Qwen Code with the existing OAuth flow.",
       "github-models": "Create a GitHub PAT with 'models: read' scope at github.com/settings/tokens",
+      "mistral-vibe": "Connect Mistral Vibe CLI via browser PKCE sign-in, import your local ~/.vibe/.env key, or paste a Vibe API key.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} accepts provider-native model IDs. Import from /models or add custom IDs for routing.",
@@ -12977,6 +13061,7 @@
     "errorClearSavedProxy": "Failed to clear saved proxy",
     "errorSaveProxy": "Failed to save proxy configuration",
     "errorClearProxy": "Failed to clear proxy configuration",
+    "errorRedactedCredentials": "The saved username and password are hidden. Enter them again to test or save this proxy here.",
     "errorSocks5Hidden": "SOCKS5 is configured but hidden because NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13087,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Refresh Token",
     "antigravityRefreshTokenDescription": "Paste your Google OAuth refresh token for Antigravity. OmniRoute validates and exchanges it before saving.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Paste your Mistral Vibe API key (from console.mistral.ai → Code → Vibe CLI, or MISTRAL_API_KEY in ~/.vibe/.env). OmniRoute verifies it against Mistral's whoami endpoint before saving.",
+    "mistralVibeTokenPlaceholder": "Paste MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor",
@@ -16108,6 +16195,10 @@
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
       },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to requests sent to the glm provider's Z.ai Anthropic endpoint: the last system block, the last tool, the second-to-last user turn and the last assistant turn, at most four. ZCode sends the same kind of markers to that endpoint. Off by default: every marker is removed from glm Anthropic requests, as before. The cache hit rate at Z.ai is not confirmed yet."
+      },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
@@ -16144,7 +16235,8 @@
         "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
         "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
       }
-    }
+    },
+    "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."
   },
   "combo": {
     "sort": {

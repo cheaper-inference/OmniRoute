@@ -160,6 +160,7 @@ import {
 } from "./combo/quotaScoring.ts";
 import { fetchResetAwareQuotaWithCache, preScreenTargets } from "./combo/quotaStrategies.ts";
 import { buildAutoQuotaThresholds } from "./combo/quotaExhaustionCutoff.ts";
+import { withQuotaExhaustionClassification } from "./combo/quotaExhaustion.ts";
 import { expandTargetsByFingerprints } from "./combo/fingerprintExpansion.ts";
 import {
   expandTargetsWithinConnectionScope,
@@ -1319,18 +1320,23 @@ async function handleComboChatInner({
     recordComboFailure(effectiveSessionId, combo.name);
     // #11371: same early-exit release as the pinned-turn path above.
     targetResolution.quotaShareRelease?.();
-    return errorResponseWithComboDiagnostics(
-      404,
-      "This model has no executable targets",
-      {
-        poolSize: 0,
-        attempted: 0,
-        excluded: [],
-        attemptOrder: [],
-        terminalReason: "no_executable_targets",
-        recovery: buildRecoveryHint("no_executable_targets"),
-      },
-      { code: "model_not_found", type: "invalid_request_error" }
+    // #23108: same client-visible 404; a protected parent reads it as quota exhaustion
+    // only when spent quota emptied the pool.
+    return withQuotaExhaustionClassification(
+      errorResponseWithComboDiagnostics(
+        404,
+        "This model has no executable targets",
+        {
+          poolSize: 0,
+          attempted: 0,
+          excluded: [],
+          attemptOrder: [],
+          terminalReason: "no_executable_targets",
+          recovery: buildRecoveryHint("no_executable_targets"),
+        },
+        { code: "model_not_found", type: "invalid_request_error" }
+      ),
+      targetResolution.emptyPoolQuotaExhausted
     );
   }
 

@@ -1300,9 +1300,11 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
   const executor = new CodexExecutor();
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | null = null;
+  let sentCacheKey: unknown;
 
   globalThis.fetch = async (_url, init) => {
     capturedHeaders = new Headers(init?.headers as HeadersInit);
+    sentCacheKey = JSON.parse(String(init?.body)).prompt_cache_key;
     return new Response(JSON.stringify({ id: "resp_identity", object: "response" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -1321,10 +1323,15 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
       credentials: { accessToken: "codex-token" },
     });
 
-    // An unsafe id is no presented identity: no session carrier at all, and it is never forwarded.
+    // An unsafe id is no presented identity: the only session carrier is session_id with the
+    // derived cache key, and the unsafe id is never forwarded.
     const carrier = /session|thread|window|request-id|turn-metadata/;
     const sent = [...(capturedHeaders?.entries() ?? [])];
-    assert.ok(!sent.some(([name]) => carrier.test(name)), "no session carrier expected");
+    assert.match(String(sentCacheKey), /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    assert.deepEqual(
+      sent.filter(([name]) => carrier.test(name)),
+      [["session_id", sentCacheKey]]
+    );
     assert.ok(!sent.some(([, value]) => value.includes("bad")));
   } finally {
     globalThis.fetch = originalFetch;

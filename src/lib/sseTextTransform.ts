@@ -389,6 +389,37 @@ export function isTerminalEvent(json: any): boolean {
   return !!json && typeof json.type === "string" && TERMINAL_EVENT_TYPES.has(json.type);
 }
 
+/**
+ * True when a frame is a Chat Completions chunk carrying a `choices[].finish_reason`.
+ *
+ * That ends one choice, not the stream: upstreams can still send text for it (or for another
+ * choice) before `[DONE]` (#23281).
+ *
+ * @param json - A parsed SSE data payload.
+ * @returns Whether the frame is a Chat Completions finish chunk.
+ */
+export function isChatCompletionsFinish(json: unknown): boolean {
+  if (!json || typeof json !== "object") return false;
+  const frame = json as { type?: unknown; choices?: unknown };
+  if (typeof frame.type === "string" || !Array.isArray(frame.choices)) return false;
+  return frame.choices.some(
+    (choice: unknown) => !!(choice as { finish_reason?: unknown } | null)?.finish_reason
+  );
+}
+
+/**
+ * Stop-signal check for `createSseTextTransform`, honouring `deferChatFinishDrain`.
+ *
+ * @param json - A parsed SSE data payload.
+ * @param deferChatFinish - When true, a Chat Completions `finish_reason` is not a stop, so
+ *   held tails keep their holdback and drain at `[DONE]` or the end of the stream instead.
+ * @returns Whether the frame should be processed and drained as a stop signal.
+ */
+function isStreamStopSignal(json: unknown, deferChatFinish: boolean): boolean {
+  if (deferChatFinish && isChatCompletionsFinish(json)) return false;
+  return checkIfStopSignal(json);
+}
+
 export function checkIfSnapshot(json: any): boolean {
   if (!json || typeof json !== "object") return false;
   if (typeof json.type === "string") {
@@ -571,8 +602,14 @@ export function createSseTextTransform(
     // tail back into that frame (sseMetadataHold), so it never leaves its envelope.
     metadataWindow?: MetadataWindow;
     maxDeferredBytes?: number;
+    /**
+     * Do not treat a Chat Completions `finish_reason` as a stop: no `isStopSignal` for the
+     * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
+     */
+    deferChatFinishDrain?: boolean;
   }
 ): TransformStream {
+  const deferChatFinish = opts?.deferChatFinishDrain === true;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8");
   let lineBuffer = "";
@@ -589,7 +626,12 @@ export function createSseTextTransform(
     ? createMetadataHold(opts.metadataWindow, opts.maxDeferredBytes ?? DEFAULT_MAX_DEFERRED_BYTES)
     : null;
   // The frame being transformed: the hold records it as the owner of any tail it leaves.
-  let frame = { json: null as object | null, stop: false, snapshot: false };
+  let frame = {
+    json: null as object | null,
+    stop: false,
+    snapshot: false,
+    responsesUsageSnapshot: false,
+  };
   const responses = createResponsesSseText(processor, {
     processToolArgs: opts?.processToolArgs,
     release: opts?.releaseResponsesLane,
@@ -597,7 +639,15 @@ export function createSseTextTransform(
     isMetadataSubtree,
     nextEnvelopeLocation,
     metadata: hold
-      ? (holder, key, path) => hold.redact(holder, key, path, frame.json!, frame)
+      ? (holder, key, path) => {
+          // Usage on a Responses lifecycle snapshot is a full value, not a delta.
+          // Leave every other metadata path eligible for same-path continuation.
+          const snapshotUsage = frame.responsesUsageSnapshot && path.startsWith("response/usage/");
+          hold.redact(holder, key, path, frame.json!, {
+            ...frame,
+            snapshot: frame.snapshot || snapshotUsage,
+          });
+        }
       : undefined,
   });
   // Every write goes through the hold, so nothing overtakes a frame that is still waiting.
@@ -695,9 +745,15 @@ export function createSseTextTransform(
           let matched = false;
           let metadataTouched = false;
 
-          const isStopSignal = checkIfStopSignal(json);
+          const isStopSignal = isStreamStopSignal(json, deferChatFinish);
           const isSnapshot = checkIfSnapshot(json);
-          frame = { json, stop: isStopSignal, snapshot: isSnapshot };
+          frame = {
+            json,
+            stop: isStopSignal,
+            snapshot: isSnapshot,
+            responsesUsageSnapshot:
+              json.type === "response.created" || json.type === "response.in_progress",
+          };
 
           // Recursively sanitize string properties, skipping recognized system metadata
           // (`classifyField` returns null for METADATA_KEYS — `provider`,

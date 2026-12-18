@@ -809,8 +809,23 @@ function createMetadataWindow(
     store.set(path, rest);
     return redactOutsideDataUrls(raw.slice(0, emitLength));
   };
+  // Only separate a disproved word fragment. Structured or ambiguous tails keep the
+  // existing joined path, so a split secret is masked even with intervening frames.
+  const separates = (text: string, path: string): boolean => {
+    const held = store.get(path);
+    if (held.length > LONGEST_PREFIX || !/^[A-Za-z]+$/.test(held) || !/^[A-Za-z]+$/.test(text))
+      return false;
+    const joined = held + text;
+    return (
+      !PARTIAL_PREFIXES.some(({ prefix }) => joined.includes(prefix)) &&
+      (findPrefixFragmentIndex(joined) ?? joined.length) >= held.length &&
+      credentialSensitiveTailStart(joined) >= held.length &&
+      credentialMatchSafeCut(joined, held.length) === held.length
+    );
+  };
   return {
     process,
+    separates,
     holds: (path) => store.get(path).length > 0,
     release,
     heldBytes: (path: string) => encoder.encode(store.get(path)).length,

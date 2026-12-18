@@ -88,7 +88,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "linkup-search",
   "llamafile",
   "llamagate",
-  "logfare",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -339,9 +338,10 @@ function assertCleanAudit(findings) {
   );
 }
 
-test("provider bundle retires exactly the 78 unresolved assets and keeps the generic icon", () => {
-  assert.equal(retiredAssetNames.length, 78);
-  assert.equal(new Set(retiredAssetNames).size, 78);
+test("provider bundle retires exactly the 77 unresolved assets and keeps the generic icon", () => {
+  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
+  assert.equal(retiredAssetNames.length, 77);
+  assert.equal(new Set(retiredAssetNames).size, 77);
 
   for (const assetName of retiredAssetNames) {
     assert.equal(
@@ -369,7 +369,16 @@ test("provider bundle retires exactly the 78 unresolved assets and keeps the gen
   // Sign in with ChatGPT (#15201): the official SIWC black/white ChatGPT marks, each with a
   // provenance record (probable status, non-blocking), ship in the bundle — 144 → 146.
   // desearch (#22502): the official Desearch icon with a probable provenance record — 146 → 147.
-  assert.equal(distributedAssets.length, 147, "all 147 non-target assets must remain");
+  // ModAPI (#22970): team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle — 147 → 148.
+  // trustedrouter: contributor-supplied official logomark with a provenance record
+  // (unresolved status, non-blocking) ships in the bundle (#21364) — 148 → 149.
+  // FlexAI: its black/white logomarks, each with a proven provenance record (SVG
+  // path-data match), ship in the bundle (#22595) — 149 → 151.
+  // inf-code: logomark built from the official Token Infinity InfCode vector
+  // logo, with a provenance record (unresolved status, non-blocking) ships
+  // in the bundle (#18820) — 151 → 152.
+  assert.equal(distributedAssets.length, 152, "all 152 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 
