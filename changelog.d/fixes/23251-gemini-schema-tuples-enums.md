@@ -1,0 +1,1 @@
+- **fix(gemini):** tool schemas with `prefixItems` tuples keep their element type, and nullable enums no longer offer the string "null" or keep string values on integer types. ([#23251](https://github.com/cheaper-inference/OmniRoute/pull/23251))
