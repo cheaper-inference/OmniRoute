@@ -60,6 +60,7 @@ const SUMS = [
   "estimated_requests",
   "unknown_evidence_requests",
   "stored_cost",
+  "reported_cost",
   "cost_tokens_input",
   "cost_tokens_output",
   "cost_tokens_cache_read",
