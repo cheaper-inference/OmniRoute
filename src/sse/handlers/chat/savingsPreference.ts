@@ -26,6 +26,35 @@ function isUnpinned(opts: SavingsSelection): boolean {
   );
 }
 
+function eligibleSource(
+  opts: SavingsSelection,
+  source: Source | null
+): source is { provider: string; model: string } {
+  return Boolean(
+    source?.provider &&
+    source.model &&
+    source.provider !== "cheaperinference" &&
+    source.model === opts.modelStr &&
+    !opts.modelStr.includes("/") &&
+    isUnpinned(opts)
+  );
+}
+
+async function targetAvailable(route: Route, target: string, checks: Checks): Promise<boolean> {
+  const resolved = await checks.resolve(target);
+  if (resolved?.provider !== route.provider || resolved.model !== route.model) return false;
+  const account = await checks.connection(route.connectionId);
+  return account?.provider === route.provider && account.isActive === true;
+}
+
+function sameRoute(current: Route | null, approved: Route): boolean {
+  return (
+    current?.provider === approved.provider &&
+    current.model === approved.model &&
+    current.connectionId === approved.connectionId
+  );
+}
+
 // The dashboard authorizes one exact source, destination and account. A matching
 // bare name alone does not authorize an alias rewrite, a hidden model, or a
 // different account. Re-read after asynchronous checks so Undo takes effect
@@ -35,34 +64,17 @@ export async function savingsPreference(
   source: Source | null,
   checks: Checks
 ): Promise<{ target: string; connectionId: string } | null> {
-  if (
-    !source?.provider ||
-    !source.model ||
-    source.provider === "cheaperinference" ||
-    source.model !== opts.modelStr ||
-    opts.modelStr.includes("/") ||
-    !isUnpinned(opts)
-  )
-    return null;
+  if (!eligibleSource(opts, source)) return null;
   const { provider, model } = source;
   const route = checks.lookup(provider, model);
   if (!route?.connectionId || route.provider !== "cheaperinference" || route.model !== model)
     return null;
 
   const target = `${route.provider}/${model}`;
-  const resolved = await checks.resolve(target);
-  if (resolved?.provider !== route.provider || resolved.model !== model) return null;
-  const account = await checks.connection(route.connectionId);
-  if (account?.provider !== route.provider || account.isActive !== true) return null;
+  if (!(await targetAvailable(route, target, checks))) return null;
   if (!(await checks.permits(provider, model, opts.modelStr))) return null;
   if (!(await checks.permits(route.provider, model, target))) return null;
 
-  const current = checks.lookup(provider, model);
-  if (
-    current?.provider !== route.provider ||
-    current.model !== model ||
-    current.connectionId !== route.connectionId
-  )
-    return null;
+  if (!sameRoute(checks.lookup(provider, model), route)) return null;
   return { target, connectionId: route.connectionId };
 }

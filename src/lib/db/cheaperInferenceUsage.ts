@@ -27,7 +27,9 @@ interface UsageSource {
   calculateCostDetailed: typeof calculateCostDetailed;
 }
 
-type Group = Omit<UsageRow, "currentCost" | "reason" | "comparisonOnly"> & {
+type Counters = Omit<UsageRow, "currentCost" | "reason" | "comparisonOnly">;
+
+type Group = Counters & {
   storedCost: number | null;
   reasoning: number;
   exclusion: string | null;
@@ -89,13 +91,12 @@ const GROUPS = `
   GROUP BY u.provider, u.model, exclusion, comparison,
     COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL`;
 
-async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> {
-  const { storedCost, exclusion, comparison, reasoning, ...row } = group;
-  // Bad receipts stay visible as exclusions without invalidating a whole
-  // report for clients that validate counts as nonnegative safe integers.
+// Bad receipts stay visible as exclusions without invalidating a whole
+// report for clients that validate counts as nonnegative safe integers.
+function normalizeCounters(row: Counters): boolean {
   row.provider ||= "unknown";
   row.model ||= "unknown";
-  let invalidCount = false;
+  let valid = true;
   for (const field of [
     "requests",
     "inputTokens",
@@ -108,13 +109,19 @@ async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> 
   ] as const) {
     if (!Number.isSafeInteger(row[field]) || row[field] < 0) {
       row[field] = 0;
-      invalidCount = true;
+      valid = false;
     }
   }
+  return valid;
+}
+
+async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> {
+  const { storedCost, exclusion, comparison, reasoning, ...row } = group;
+  const valid = normalizeCounters(row);
   if (source.isFlatRateProvider(row.provider)) {
     return { ...row, currentCost: 0, reason: "Flat-rate plan" };
   }
-  if (exclusion || invalidCount) {
+  if (exclusion || !valid) {
     const currentCost = Number.isFinite(storedCost) && storedCost > 0 ? storedCost : 0;
     return { ...row, currentCost, reason: exclusion ?? "Invalid usage counts" };
   }

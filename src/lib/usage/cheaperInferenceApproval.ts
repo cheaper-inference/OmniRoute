@@ -63,6 +63,22 @@ export function savingsService(deps: Dependencies) {
     );
     return { report, connection };
   }
+  async function ensureConnection(
+    connection: Awaited<ReturnType<Dependencies["connection"]>>,
+    revision: string,
+    apiKey: string
+  ) {
+    // A connection may have been disabled, replaced or rotated during the probes.
+    const latest = await deps.connection();
+    if (
+      latest?.id !== connection?.id ||
+      latest?.apiKey !== connection?.apiKey ||
+      deps.store.snapshot().revision !== revision
+    )
+      throw new SavingsConflict();
+    return connection?.id ?? (await deps.connect(apiKey));
+  }
+
   async function approve(input: z.infer<typeof approvalSchema>): Promise<SavingsResult> {
     if (input.action === "undo") {
       deps.store.undo(input.revision);
@@ -86,15 +102,7 @@ export function savingsService(deps: Dependencies) {
         benchmarks.some((probe) => probe.model === route.model && probe.passed)
       );
       if (passed.length) {
-        // A connection may have been disabled, replaced or rotated during the probes.
-        const latest = await deps.connection();
-        if (
-          latest?.id !== connection?.id ||
-          latest?.apiKey !== connection?.apiKey ||
-          deps.store.snapshot().revision !== report.revision
-        )
-          throw new SavingsConflict();
-        const id = connection?.id ?? (await deps.connect(apiKey));
+        const id = await ensureConnection(connection, report.revision, apiKey);
         deps.store.enable(token, passed, id);
       }
       return { ...deps.store.snapshot(), benchmarks };

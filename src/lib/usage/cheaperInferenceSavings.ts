@@ -81,6 +81,36 @@ export async function loadSavingsCatalog(): Promise<PricingSnapshot | null> {
   }
 }
 
+function unsupportedUsage(row: UsageRow, price: Price): string | undefined {
+  const { maxInputTokens, maxTotalTokens, maxOutputTokens } = row;
+  if (price.max_output_tokens && (maxOutputTokens ?? 0) > price.max_output_tokens)
+    return "Output limit exceeded";
+  if (price.context_length && (maxTotalTokens ?? maxInputTokens) > price.context_length)
+    return "Context limit exceeded";
+  if (
+    (price.input_token_price_threshold && maxInputTokens > price.input_token_price_threshold) ||
+    (price.above_threshold && !price.input_token_price_threshold)
+  ) {
+    return "Long-context pricing requires per-request detail";
+  }
+  if (
+    (row.cachedTokens && price.cache_read_per_million == null) ||
+    (row.cacheWriteTokens && price.cache_write_per_million == null)
+  )
+    return "Missing cache pricing";
+
+  return undefined;
+}
+
+function switchExclusion(row: UsageRow, price: Price, active: SavingsRoute[], savings: number) {
+  if (active.some((a) => a.provider === row.provider && a.model === row.model))
+    return "Already switched";
+  if (price.id !== row.model) return "Catalog alias, comparison only";
+  if (!price.supports_streaming) return "Streaming unverified";
+  if (savings <= 0) return "No estimated savings";
+  return row.comparisonOnly;
+}
+
 function compare(
   row: UsageRow,
   catalog: PricingSnapshot | null,
@@ -101,21 +131,8 @@ function compare(
   if (!catalog) return skip("Pricing unavailable");
   const price = catalog.prices.get(row.model);
   if (!price) return skip("No unambiguous model match");
-  if (price.max_output_tokens && (maxOutputTokens ?? 0) > price.max_output_tokens)
-    return skip("Output limit exceeded");
-  if (price.context_length && (maxTotalTokens ?? maxInputTokens) > price.context_length)
-    return skip("Context limit exceeded");
-  if (
-    (price.input_token_price_threshold && maxInputTokens > price.input_token_price_threshold) ||
-    (price.above_threshold && !price.input_token_price_threshold)
-  ) {
-    return skip("Long-context pricing requires per-request detail");
-  }
-  if (
-    (row.cachedTokens && price.cache_read_per_million == null) ||
-    (row.cacheWriteTokens && price.cache_write_per_million == null)
-  )
-    return skip("Missing cache pricing");
+  const unsupported = unsupportedUsage(row, price);
+  if (unsupported) return skip(unsupported);
 
   const uncached = row.inputTokens - row.cachedTokens - row.cacheWriteTokens;
   if (uncached < 0) return skip("Inconsistent cache counts");
@@ -126,12 +143,7 @@ function compare(
       row.cacheWriteTokens * (price.cache_write_per_million ?? 0)) /
     1_000_000;
   const savings = row.currentCost - estimatedCost;
-  let why = comparisonOnly;
-  if (active.some((a) => a.provider === row.provider && a.model === row.model))
-    why = "Already switched";
-  else if (price.id !== row.model) why = "Catalog alias, comparison only";
-  else if (!price.supports_streaming) why = "Streaming unverified";
-  else if (savings <= 0) why = "No estimated savings";
+  const why = switchExclusion(row, price, active, savings);
   return {
     ...usage,
     targetModel: price.id,
@@ -145,6 +157,18 @@ function compare(
 export interface SavingsState {
   revision: string;
   active: SavingsRoute[];
+}
+
+function approvalLine(row: SavingsRow, price: Price) {
+  return JSON.stringify([
+    row.provider,
+    row.model,
+    price.input_per_million,
+    price.output_per_million,
+    price.cache_read_per_million,
+    price.cache_write_per_million,
+    price.input_token_price_threshold,
+  ]);
 }
 
 export function buildSavingsReport(
@@ -184,18 +208,7 @@ export function buildSavingsReport(
     }
     selected.add(row.model);
     eligibleSavings += row.savings ?? 0;
-    const price = catalog?.prices.get(row.model);
-    plan.push(
-      JSON.stringify([
-        row.provider,
-        row.model,
-        price?.input_per_million,
-        price?.output_per_million,
-        price?.cache_read_per_million,
-        price?.cache_write_per_million,
-        price?.input_token_price_threshold,
-      ])
-    );
+    plan.push(approvalLine(row, catalog.prices.get(row.model)));
   }
   // Bind consent to exact routes, connection, rates and revision. Traffic can keep
   // arriving during review without invalidating an otherwise identical plan.
