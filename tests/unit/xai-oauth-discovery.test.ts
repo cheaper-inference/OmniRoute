@@ -106,6 +106,13 @@ test("xai and xai-oauth share the same models without duplicates", () => {
   assert.deepEqual(getRegistryEntry("xai-oauth")?.models, getRegistryEntry("xai")?.models);
 });
 
+test("Grok 4.7 declares Responses for both xAI authentication methods", () => {
+  for (const provider of ["xai", "xai-oauth"]) {
+    const model = getRegistryEntry(provider)?.models?.find((entry) => entry.id === "grok-4.7");
+    assert.equal(model?.targetFormat, "openai-responses", provider);
+  }
+});
+
 test("test 8: alias xao is not a discovery key", () => {
   assert.equal(PROVIDER_MODELS_CONFIG["xao"], undefined);
   assert.equal(getDiscoveryClass("xao"), "static-only");
