@@ -76,8 +76,14 @@ import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
-import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import {
+  AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  normalizeOpenAIToolCallIds,
+} from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -186,6 +192,9 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
   fireworks: ["reasoning"],
+  // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
+  // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
+  meldport: ["reasoning_details"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
@@ -859,13 +868,25 @@ export class DefaultExecutor extends BaseExecutor {
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
+
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      // The cap follows the endpoint buildUrl resolves: Responses allows 64 characters, Chat Completions 40.
+      const onResponses = /\/responses\/?(?:[?#]|$)/.test(
+        this.buildUrl(model, stream, 0, credentials)
+      );
+      withDefaults = normalizeOpenAIToolCallIds(
+        withDefaults,
+        onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
+      );
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
     if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
     if (this.provider === "openai") withDefaults = normalizeOpenAIBodyToolSchemas(withDefaults);
+    if (this.provider === "azure-openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422

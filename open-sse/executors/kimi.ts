@@ -5,6 +5,7 @@ import {
   KIMI_CODING_OPENAI_URL,
   KIMI_CODING_RESPONSES_URL,
 } from "../config/providers/registry/kimi/coding/runtime.ts";
+import { appendAnthropicBetaHeader } from "../config/anthropicHeaders.ts";
 import {
   flattenOpenAIToolRootAnyOf,
   normalizeKimiToolSchemas,
@@ -466,6 +467,22 @@ function normalizeKimiCodingTemperature(body: JsonRecord, policy: KimiThinkingPo
   }
 }
 
+/** Whether transformRequest will add the context-management beta to this body (it sets `betas`). */
+function sendsContextManagementBeta(
+  body: unknown,
+  credentials: ProviderCredentials,
+  modelId: string | null | undefined
+): boolean {
+  const record = asRecord(body);
+  if (!record) return false;
+  const { betas } = normalizeAnthropicRequest(
+    record,
+    getThinkingPolicy(credentials),
+    modelId || ""
+  );
+  return Array.isArray(betas) && betas.includes(KIMI_CONTEXT_MANAGEMENT_BETA);
+}
+
 function deleteHeaders(headers: Record<string, string>, names: string[]): void {
   const blocked = new Set(names.map((name) => name.toLowerCase()));
   for (const name of Object.keys(headers)) {
@@ -504,7 +521,10 @@ export class KimiExecutor extends DefaultExecutor {
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    clientHeaders?: Record<string, string> | null
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    _health?: unknown,
+    body?: unknown
   ): Record<string, string> {
     const headers = super.buildHeaders(credentials, stream, clientHeaders);
     const protocol = resolveKimiProtocol(credentials);
@@ -514,6 +534,10 @@ export class KimiExecutor extends DefaultExecutor {
       deleteHeaders(headers, ["authorization"]);
       headers["x-api-key"] = token;
       headers["Anthropic-Version"] = "2023-06-01";
+      // The Kimi Code client sends this beta as a header; body.betas alone is not that header.
+      if (sendsContextManagementBeta(body, credentials, model)) {
+        appendAnthropicBetaHeader(headers, KIMI_CONTEXT_MANAGEMENT_BETA);
+      }
     } else {
       deleteHeaders(headers, ["x-api-key", "anthropic-version", "anthropic-beta"]);
       headers.Authorization = `Bearer ${token}`;

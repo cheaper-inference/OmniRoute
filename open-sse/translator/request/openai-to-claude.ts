@@ -190,6 +190,10 @@ export function openaiToClaudeRequest(
   const disableToolPrefix = body?._disableToolPrefix === true;
   const routedProvider = credentials?._provider;
   const isKimiCoding = routedProvider === "kimi-coding" || routedProvider === "kimi-coding-apikey";
+  // The caller preserves client cache markers (alwaysPreserveClientCache=always, a caching-aware
+  // client): a request that carries markers keeps them where the client put them.
+  const clientManagedCache =
+    credentials?._preserveCacheControl === true && carriesClientCacheMarker(body);
 
   // Tool name mapping for Claude OAuth (capitalizedName → originalName)
   const toolNameMap = new Map();
@@ -313,7 +317,7 @@ export function openaiToClaudeRequest(
   const thinkingEnabledForRequest = !!result.thinking && result.thinking.type !== "disabled";
 
   // Messages
-  const systemParts: string[] = [];
+  const systemParts: Array<{ text: string; cache_control?: unknown }> = [];
 
   if (body.messages && Array.isArray(body.messages)) {
     // Extract system messages (T15: handle both string and array content)
@@ -321,10 +325,18 @@ export function openaiToClaudeRequest(
     // for system-level instructions, and it must reach the Claude system field, not become an assistant turn.
     for (const msg of body.messages) {
       if (msg.role === "system" || msg.role === "developer") {
+        const markedParts = wrapBareContentBlock(msg.content);
+        if (clientManagedCache && Array.isArray(markedParts) && markedParts.some(hasCacheMarker)) {
+          for (const part of markedParts) {
+            if (part?.type !== "text" || !part.text) continue;
+            systemParts.push({ text: part.text, ...markerOf(part) });
+          }
+          continue;
+        }
         const text =
           typeof msg.content === "string" ? msg.content : normalizeContentToString(msg.content);
         // Anthropic rejects an empty text block (400), so an empty system turn adds nothing.
-        if (text) systemParts.push(text);
+        if (text) systemParts.push({ text });
       }
     }
 
@@ -378,6 +390,7 @@ export function openaiToClaudeRequest(
         {
           provider: routedProvider,
           model,
+          clientManagedCache,
           disabled: credentials?._videoTranscriptSensitive === true,
           ambiguousToolUseIds,
           connectionId:
@@ -443,8 +456,8 @@ export function openaiToClaudeRequest(
 
     result.messages = enforceToolResultAdjacency(result.messages);
 
-    // Add cache_control to last assistant message
-    for (let i = result.messages.length - 1; i >= 0; i--) {
+    // Add cache_control to last assistant message (a client that manages its own markers does so itself)
+    for (let i = result.messages.length - 1; i >= 0 && !clientManagedCache; i--) {
       const message = result.messages[i];
       if (
         message.role === "assistant" &&
@@ -509,6 +522,7 @@ export function openaiToClaudeRequest(
           // Anthropic tools accept `strict` (structured tool inputs); dropping it silently
           // relaxed schema enforcement the client asked for (9router#4172).
           ...(toolData.strict === true ? { strict: true } : {}),
+          ...(clientManagedCache ? markerOf(tool) : {}),
         };
       })
       .filter((tool): tool is ClaudeTool => Boolean(tool));
@@ -536,7 +550,7 @@ export function openaiToClaudeRequest(
 
     // Cache breakpoint on the last non-defer-loading tool — Anthropic
     // rejects cache_control on defer_loading tools.
-    for (let i = result.tools.length - 1; i >= 0; i--) {
+    for (let i = result.tools.length - 1; i >= 0 && !clientManagedCache; i--) {
       if (!result.tools[i].defer_loading) {
         result.tools[i].cache_control = createDefaultClaudeCacheControl(routedProvider);
         break;
@@ -599,13 +613,13 @@ export function openaiToClaudeRequest(
     const fmt = body.response_format;
     if (fmt.type === "json_schema" && fmt.json_schema?.schema) {
       const schemaJson = JSON.stringify(fmt.json_schema.schema, null, 2);
-      systemParts.push(
-        `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`
-      );
+      systemParts.push({
+        text: `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`,
+      });
     } else if (fmt.type === "json_object") {
-      systemParts.push(
-        "You must respond with valid JSON. Respond ONLY with a JSON object, no other text and no markdown code fences."
-      );
+      systemParts.push({
+        text: "You must respond with valid JSON. Respond ONLY with a JSON object, no other text and no markdown code fences.",
+      });
     }
   }
 
@@ -614,19 +628,31 @@ export function openaiToClaudeRequest(
   // Anthropic array through the /chat/completions endpoint). Without this, the system
   // prompt is silently dropped when no role="system" messages exist in body.messages.
   if (systemParts.length > 0) {
-    const systemText = systemParts.join("\n");
-    const systemBlock = {
-      type: "text",
-      text: systemText,
-      cache_control: createDefaultClaudeCacheControl(routedProvider),
-    };
+    // Client-marked system parts stay separate blocks with their markers; otherwise one joined block.
+    const systemBlocks: ClaudeSystemBlock[] = systemParts.some((part) => part.cache_control)
+      ? systemParts.map(({ text, cache_control }) => ({
+          type: "text",
+          text,
+          ...(cache_control
+            ? { cache_control: cache_control as ClaudeSystemBlock["cache_control"] }
+            : {}),
+        }))
+      : [
+          {
+            type: "text",
+            text: systemParts.map((part) => part.text).join("\n"),
+            ...(clientManagedCache
+              ? {}
+              : { cache_control: createDefaultClaudeCacheControl(routedProvider) }),
+          },
+        ];
     // Merge with existing body.system if present
     if (Array.isArray(body.system)) {
-      result.system = [...body.system, systemBlock];
+      result.system = [...body.system, ...systemBlocks];
     } else if (typeof body.system === "string" && body.system.length > 0) {
-      result.system = [{ type: "text", text: body.system }, systemBlock];
+      result.system = [{ type: "text", text: body.system }, ...systemBlocks];
     } else {
-      result.system = [systemBlock];
+      result.system = systemBlocks;
     }
   } else if (body.system) {
     // No role="system" messages, but body.system exists — pass through as-is
@@ -654,17 +680,40 @@ export function openaiToClaudeRequest(
   return result;
 }
 
+const hasCacheMarker = (part: unknown): boolean =>
+  !!part && typeof part === "object" && (part as { cache_control?: unknown }).cache_control != null;
+
+const markerOf = (part: { cache_control?: unknown }): { cache_control?: unknown } =>
+  hasCacheMarker(part) ? { cache_control: part.cache_control } : {};
+
+/** True when the client put a cache_control marker on `system`, a message part or a tool. */
+function carriesClientCacheMarker(body: Record<string, unknown> | null | undefined): boolean {
+  if (Array.isArray(body?.system) && body.system.some(hasCacheMarker)) return true;
+  const tools = Array.isArray(body?.tools) ? (body.tools as Array<Record<string, unknown>>) : [];
+  const messages = Array.isArray(body?.messages)
+    ? (body.messages as Array<{ content?: unknown }>)
+    : [];
+  return (
+    tools.some(hasCacheMarker) ||
+    messages.some((msg) => {
+      const parts = wrapBareContentBlock(msg?.content);
+      return Array.isArray(parts) && parts.some(hasCacheMarker);
+    })
+  );
+}
+
 /**
  * KEA-6323: DigitalOcean's native Messages endpoint documents `cache_control` on content blocks,
- * so a breakpoint the client put on a user text part travels with it. Other targets keep the
- * long-standing behavior (OmniRoute re-derives the markers in prepareClaudeRequest).
+ * so a breakpoint the client put on a user text part travels with it. When the caller preserves
+ * client markers, a marked part keeps its marker on every Claude target. Otherwise OmniRoute
+ * re-derives the markers in prepareClaudeRequest.
  */
 function userTextCacheMarker(
   part: { cache_control?: unknown },
-  binding: { provider?: unknown }
+  binding: { provider?: unknown; clientManagedCache?: boolean }
 ): { cache_control?: unknown } {
-  return binding.provider === "digitalocean" && part.cache_control
-    ? { cache_control: part.cache_control }
+  return binding.provider === "digitalocean" || binding.clientManagedCache === true
+    ? markerOf(part)
     : {};
 }
 
@@ -678,6 +727,7 @@ function getContentBlocksFromMessage(
   thinkingBinding: {
     provider?: unknown;
     model?: unknown;
+    clientManagedCache?: boolean;
     disabled?: boolean;
     connectionId?: unknown;
     ambiguousToolUseIds?: Set<string>;
@@ -798,7 +848,11 @@ function getContentBlocksFromMessage(
     if (Array.isArray(msg.content)) {
       for (const part of msg.content) {
         if (part.type === "text" && part.text) {
-          blocks.push({ type: "text", text: part.text });
+          blocks.push({
+            type: "text",
+            text: part.text,
+            ...(thinkingBinding.clientManagedCache ? markerOf(part) : {}),
+          });
         } else if (part.type === "thinking" || part.type === "redacted_thinking") {
           // #6953 — thinking blocks with signature:"" (empty string) come from non-Anthropic
           // providers (codex/gpt-5.x).  Anthropic rejects replayed `thinking` blocks that

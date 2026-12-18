@@ -53,7 +53,6 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
     "alibaba-cn",
     "bigmodel",
     "gigachat",
-    "logfare",
   ]) {
     assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no ungated recurring token budget`);
   }

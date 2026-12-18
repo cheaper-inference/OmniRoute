@@ -12,7 +12,22 @@ import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { getSyncedCapabilities } from "@/lib/modelsDevSync";
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
+import { isChatSelectableModel } from "@omniroute/open-sse/services/modelEndpointPolicy";
 import { getModelCatalogAuthRejection } from "../../v1/models/catalogRequest";
+import { GEMINI_SERVED_METHODS } from "./[...path]/geminiRouteHelpers";
+
+/**
+ * The `supportedGenerationMethods` of one catalog entry: the methods the POST route serves for a
+ * chat model, none for a model that declares only non-chat endpoints (embedding, image, ...).
+ */
+function generationMethods(provider: string, id: string, supportedEndpoints: unknown): string[] {
+  const endpoints = Array.isArray(supportedEndpoints)
+    ? supportedEndpoints.filter((endpoint): endpoint is string => typeof endpoint === "string")
+    : undefined;
+  return isChatSelectableModel(provider, { id, supportedEndpoints: endpoints })
+    ? [...GEMINI_SERVED_METHODS]
+    : [];
+}
 
 /**
  * Build the set of provider keys (raw id + alias) that have at least one active/validated
@@ -130,7 +145,11 @@ export async function GET(request: Request) {
           name,
           displayName: model.name || model.id,
           description: `${provider} model: ${model.name || model.id}`,
-          supportedGenerationMethods: ["generateContent"],
+          supportedGenerationMethods: generationMethods(
+            provider,
+            model.id,
+            (model as { supportedEndpoints?: unknown }).supportedEndpoints
+          ),
           inputTokenLimit: resolved.maxInputTokens || resolved.contextWindow || 128000,
           outputTokenLimit: resolved.maxOutputTokens || 8192,
           ...(resolved.supportsThinking === true ? { thinking: true } : {}),
@@ -158,7 +177,7 @@ export async function GET(request: Request) {
           name: `models/gemini/${m.id}`,
           displayName: m.name || m.id,
           ...(typeof m.description === "string" ? { description: m.description } : {}),
-          supportedGenerationMethods: ["generateContent"],
+          supportedGenerationMethods: generationMethods("gemini", m.id, m.supportedEndpoints),
           inputTokenLimit:
             typeof m.inputTokenLimit === "number"
               ? m.inputTokenLimit
@@ -193,7 +212,7 @@ export async function GET(request: Request) {
             name,
             displayName: m.name || m.id,
             ...(typeof m.description === "string" ? { description: m.description } : {}),
-            supportedGenerationMethods: ["generateContent"],
+            supportedGenerationMethods: generationMethods(providerId, m.id, m.supportedEndpoints),
             inputTokenLimit:
               typeof m.inputTokenLimit === "number"
                 ? m.inputTokenLimit
@@ -238,7 +257,12 @@ export async function GET(request: Request) {
             name,
             displayName: m.name || m.id,
             ...(typeof m.description === "string" ? { description: m.description } : {}),
-            supportedGenerationMethods: ["generateContent"],
+            // shortcut: a custom row over a synced embedding-only row lists the custom row's methods, upgrade if that case matters
+            supportedGenerationMethods: generationMethods(
+              providerId,
+              String(m.id),
+              m.supportedEndpoints
+            ),
             inputTokenLimit:
               typeof m.inputTokenLimit === "number"
                 ? m.inputTokenLimit
