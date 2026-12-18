@@ -184,7 +184,9 @@
     "quota": {
       "description": "Show provider quota usage",
       "provider": "Filter by provider ID",
-      "check": "Show whether quota is available for a new request"
+      "check": "Show whether quota is available for a new request",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reset {resetAt})"
     },
     "agy": {
       "description": "Show quota for the locally signed-in Antigravity CLI account",

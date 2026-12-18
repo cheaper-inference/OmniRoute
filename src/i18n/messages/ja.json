@@ -3185,6 +3185,7 @@
     "videoDescription": "ComfyUIまたはSD WebUI経由でAnimateDiff、Stable Video Diffusionを使用して動画を作成します。",
     "musicDescription": "ComfyUI経由でStable Audio OpenまたはMusicGenを使用して音楽を作曲します。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "埋め込み",
       "image": "画像",
       "imageToText": "画像からテキスト",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "結果は、レイテンシ、コスト、URLの重複とともに並べて表示されます"
   },
   "cliTools": {
+    "ompRoleDefault": "デフォルト",
+    "ompRoleDefaultDesc": "すべての OMP チャットとエージェント ターンのメイン モデル",
+    "ompRoleSmol": "高速 (スモル)",
+    "ompRoleSmolDesc": "簡単な作業: ソニック サブエージェント、プリウォーク、スキルの説明。フォールバックをコミットする",
+    "ompRoleSlow": "考える（ゆっくり）",
+    "ompRoleSlowDesc": "深層推論モデル (omp --slow / --model遅い)",
+    "ompRolePlan": "建築家（計画）",
+    "ompRolePlanDesc": "計画とアーキテクチャ (omp --plan / プラン モード)",
+    "ompRoleVision": "ビジョン",
+    "ompRoleVisionDesc": "アクティブなモデルがテキストのみの場合に添付された画像について説明します",
+    "ompRoleTask": "サブタスク（タスク）",
+    "ompRoleTaskDesc": "タスクツールによって生成される汎用サブエージェント",
+    "ompRoleAdvisor": "アドバイザー",
+    "ompRoleAdvisorDesc": "各ターンをレビューしてメモを挿入するアドバイザー ランタイム",
+    "ompRoleCommit": "専念",
+    "ompRoleCommitDesc": "omp コミット メッセージの生成 (smol にフォールバック)",
+    "ompRoleTiny": "小さい",
+    "ompRoleTinyDesc": "セッションタイトルとバックグラウンド分類 (コミット、その後 smol にフォールバック)",
+    "ompRoleMemory": "メモリ",
+    "ompRoleMemoryDesc": "バックグラウンド メモリ タスク (omp メモリの役割)",
+    "ompUnset": "未設定 (omp フォールバック)",
+    "ompOnDisk": "ディスク上",
+    "ompPending": "保留中",
+    "ompVerified": "ディスク上で検証済み",
+    "ompApply": "Oh My Piに申し込む",
+    "ompConfirmApply": "{count}役割の変更を{path}に書き込みますか?タイムスタンプ付きのバックアップが保存されます。",
+    "ompSavedVerified": "{path}に保存され、ディスク上で検証されました ({count}役割が変更されました)。新しい omp セッションでは新しいモデルが使用されます。",
+    "ompSavedUnverified": "{path}に保存されましたが、リードバックは—と一致しませんでした。ファイルをチェックしてください。",
+    "ompRolesWillUpdate": "{count}ロールが更新されます",
+    "ompNoModels": "選択できるアクティブなOmniRouteモデルがありません。まずプロバイダーに接続します。",
+    "ompNotInstalled": "Oh My Pi 構成が{path}に見つかりません。",
+    "ompSaveDescription": "オムニルートプロバイダーを~/ に書き込みます。omp/agent/models.ymlと、 ~/ 内の OmniRoute 所有のmodelRoles値のみ。omp/agent/config.yml (タイムスタンプ付きのバックアップが保持され、解析できないファイルが上書きされることはありません)。他のプロバイダーを指すロールはそのまま残されます。プロジェクト独自の.omp/config.yml 、そのプロジェクト内でこれらをオーバーライドします。",
     "title": "CLIツール",
     "classifierCompatTitle": "自動権限分類器の互換性",
     "classifierCompatDescription": "Claude Codeの <code>--permission-mode auto</code> セキュリティ分類器を合成の許可応答でショートサーキットし、フォールバックルートがクローズ状態で失敗しないようにします。デフォルトはオフです。",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "コピーしました",
     "ccOnboardingKeyPlaceholder": "'<あなたのOmniRoute APIキー>'",
     "ccOnboardingWindowNote": "Claude Codeは、認識できないモデルIDに対して200Kのコンテキストウィンドウを仮定します。異なる実際のウィンドウを持つモデルの場合は、CLAUDE_CODE_AUTO_COMPACT_WINDOWをその直下に追加して、自動圧縮が早すぎることがないようにします。",
+    "ccOnboardingWindowLabel": "自動圧縮ウィンドウ (トークン、オプション)",
+    "ccOnboardingWindowInvalid": "0 より大きい整数を入力するか、フィールドを空のままにしておきます。",
     "failedSave": "保存に失敗しました",
     "profileSyncTitle": "CLIプロファイルの自動同期",
     "profileSyncDescription": "プロバイダーモデルの同期後、ライブカタログからCLIツールプロファイルを自動的に再生成します。デフォルトはオフです。プロファイルファイルのみが書き込まれ、アクティブ/デフォルトの設定が変更されることはありません。",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCodeはAPIキー設定が必要です。",
           "1": "ベースURLをOmniRouteエンドポイントに設定してください。"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Piをインストールする",
+            "desc": "カール経由でインストールします:curl -fsSL https://omp.sh/install | sh (または bun 経由: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "APIキー"
+          },
+          "3": {
+            "title": "OmniRouteを構成する",
+            "desc": "実行:omniroute setup-omp —はオムニルート プロバイダーを~/ に書き込みます。omp/agent/models.ymlとモデルのロールを~/ に追加します。omp/agent/config.yml."
+          },
+          "4": {
+            "title": "モデルの選択"
+          },
+          "5": {
+            "title": "セットアップの確認",
+            "desc": "Oh My Pi がOmniRouteから発見したモデルをリストします: omp モデル オムニルート"
+          },
+          "6": {
+            "title": "走る"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi は、 ~/ からカスタム OpenAI 互換プロバイダーを読み取ります。omp/agent/models.yml. OmniRoute 、自動検出機能を備えたプロバイダーとして自身を追加します—モデルは、omp の /model メニューに自動的に表示されます。",
+          "1": "構成パス: ~/.omp/agent/models.yml (プロバイダー) および~/。omp/agent/config.yml (モデルの役割)。",
+          "2": "omp の /model ピッカーは、 OmniRouteの /v1/models を 1 対 1 でミラーリングします (コンボおよびimage/free-tierカタログが含まれます)。 `omp models find PATTERN`で絞り込むか、 `omniroute setup-omp --role ROLE=MODEL_ID`で役割を固定します。"
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} 個のポイントが削除されました",
       "cleanupFailed": "クリーンアップに失敗しました",
       "hostLabel": "ホスト",
-      "collectionLabel": "コレクション"
+      "collectionLabel": "コレクション",
+      "searchTestRequired": "有効にする前に、成功した検索テストを実行してください。埋め込みモデルとコレクションの次元を検証します。",
+      "collectionCompatible": "コレクションは<strong>{vectorSize}</strong>-dimensionベクトルと互換性があります。構成されたモデルは同じ寸法を生成する必要があります。",
+      "collectionVectorName": "ベクター名: {vectorName}。",
+      "collectionMissing": "コレクションはまだ存在しません。これは、検証されたモデルを使用して最初の書き込み時に作成されます。"
     },
     "rerank": {
       "enableLabel": "リランクを有効にする",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, other {# 件のモデル}}がプロバイダーの一覧に掲載されなくなりました",
     "noNewModelsToImport": "インポートする新しいモデルはありません — すべてのモデルは既にレジストリまたはカスタムモデルリストにあります",
     "localCatalogFallbackStatus": "プロバイダーのモデル一覧を取得できませんでした — 組み込みカタログを表示しています",
+    "liveCatalogMissing": "ライブカタログに載っていない",
+    "liveCatalogMissingHint": "プロバイダーのライブ モデル リストにはこのモデルが含まれなくなったため、このモデルへのリクエストは拒否されます。",
     "discoveryDegradedStatus": "モデル検出に失敗しました {time}",
     "skippingExistingModels": "{count}件の既存モデルをスキップ",
     "autoSync": "自動同期",
@@ -7620,6 +7691,8 @@
       "ant-ling": "Ant Ling APIコンソール (https://chat.ant-ling.com/open) で登録してAPIキーを作成し、ここに貼り付けてください。OmniRouteはチャットトラフィックを https://api.ant-ling.com/v1/chat/completions にルーティングします; プロバイダーはOpenAI互換で、Anthropic互換のインターフェースも提供しています。",
       "api-airforce": "https://panel.api.airforce からAPIキーを取得 — OpenAI互換エンドポイント: https://api.airforce/v1",
       "arcee-ai": "arcee.ai でAPIキーを取得",
+      "ashna": "https://app.ashna.ai (アカウント→ API) でAPIキーを作成し、ここに貼り付けます。 OmniRouteチャット トラフィックをhttps://api.ashna.ai/v1/api/chat/completions;にルーティングします。ホストは Anthropic メッセージとOpenAI応答も話し、ライブ /models カタログ (~ 88 id) がアップストリームから検出されます。",
+      "gapgpt": "https://gapgpt.appでAPIキーを購入し (ペルシア語のストアフロント、キーは数分で入手できます)、ここに貼り付けます。 OmniRouteはチャット トラフィックをhttps://api.gapgpt.app/v1/chat/completions;にルーティングし、 ~ 129-id ライブ カタログが上流から検出されます。イランがホストするリレー— OpenAI/Anthropicの直接アクセスがブロックされているイランから使用できます。",
       "azure-ai": "Foundryはモデルとしてデプロイ名を持つOpenAI v1サーフェスを使用します。OmniRouteはルートリソースURLをv1チャットおよび/modelsエンドポイントに正規化します。",
       "azure-openai": "Azure OpenAI APIキーを使用します。ベースURLにはリソースエンドポイント（例: https://my-resource.openai.azure.com）を指定してください。",
       "bai": "b.ai OpenAI互換LLMゲートウェイ（TheB.AIとは異なります）用のBearer APIキー。https://docs.b.ai でキーを作成し、OpenAI互換ベースURLとして https://api.b.ai/v1 を使用してください。",
@@ -8057,7 +8130,21 @@
     "customJsonFieldInvalidJson": "フィールド {name} には有効な JSON が必要です。",
     "customJsonTemplateInvalidJson": "リクエストテンプレートは有効な JSON である必要があります。",
     "customJsonConfigInvalid": "カスタム JSON の設定が無効です: {detail}",
-    "customJsonFieldsModeUnavailable": "このテンプレートは既定の model と messages フィールドを送信しません。完全な JSON として編集を続けてください。"
+    "customJsonFieldsModeUnavailable": "このテンプレートは既定の model と messages フィールドを送信しません。完全な JSON として編集を続けてください。",
+    "rosebudPanel": {
+      "title": "ローズバッドのサブスクリプション",
+      "description": "各アカウントを一度認証します。画像、サウンド、またはビデオを作成するには、そのアカウントの既存の Rosebud クレジットが消費されます。",
+      "connect": "Rosebud アカウントを接続する",
+      "approve": "ローズバッドを承認する",
+      "checkAccount": "権限とクレジットを確認する",
+      "reauthorize": "再認証",
+      "refreshModels": "モデルを更新する",
+      "defaultAccountName": "ローズバッドアカウント",
+      "balanceUnavailable": "利用不可",
+      "accountStatus": "{status}: {account} — {balance}クレジット",
+      "modelsDiscovered": "{count}モデルが発見されました。価格はRosebudクレジットで表示されます。",
+      "requestFailed": "このリクエストを完了できません。 Rosebud 認証はOmniRouteサーバー上で実行され、ローカルまたはLANアクセスが必要です。"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8665,7 @@
     "vercelRelayTokenHint": "トークンはデプロイ時にのみ使用され、保存されることはありません。",
     "denoRelayTokenRequired": "Deno Deploy トークンが必要です",
     "denoRelayOrgDomainRequired": "組織ドメインが必要です",
+    "denoRelaySuccess": "Denoリレーが配備されました",
     "denoRelayDeployFailed": "Deno Deploy に失敗しました",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens から取得した組織トークン (プレフィックス ddo_)。デプロイに一度だけ使用され、保存されることはありません。",
     "denoRelayOrgDomainHint": "Deno Deploy 組織のデフォルトドメイン (例: acme.deno.net)。リレーは https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net でアクセス可能になります。",
@@ -9853,6 +9941,13 @@
         "CLIENT_API": "クライアントAPI",
         "PUBLIC": "パブリック"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ループバック専用ルート。子プロセスを生成します。それらを非ローカル トラフィックに公開することは、既知のCVEクラス (GHSA-fhh6-4qxv-rpqj) です。一部のエントリは、管理スコープ (キルスイッチゲート) を介してオプトインバイパス可能です。",
+        "ALWAYS_PROTECTED": "requireLogin= false の場合でも、認証は無条件に必要です。破壊的/不可逆的な操作 (シャットダウン、データベース設定) をカバーします。",
+        "MANAGEMENT": "/api/* 管理エンドポイントのデフォルト層。 requireLogin= false でない限り認証が必要です。 PATCHesセキュリティに影響を与えるキーに触れると、 currentPassword再認証が必要になります。",
+        "CLIENT_API": "クライアント側の推論APIs。 Bearer APIキーを受け入れます。ダッシュボードセッションによってゲートされません。",
+        "PUBLIC": "認証されていないルート: 正常性プローブ、公開アセット、オンボーディング ブートストラップ。"
+      },
       "bypass": {
         "section": "manageスコープのバイパス",
         "kill_switch": {
@@ -10265,6 +10360,11 @@
     "semanticCacheDefaultUrl": "デフォルト URL",
     "semanticCacheModelDimensions": "{name}（{count, number} 次元）",
     "semanticCacheDimensions": "次元数：{count, number}",
+    "semanticCacheEmbeddingDimension": "埋め込み次元",
+    "semanticCacheEmbeddingDimensionHint": "埋め込みモデルによって返されるベクトル サイズ。正確に一致する必要があります。接続テストでは実際のサイズが報告されます。",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSIONによってオーバーライドされます。ランタイムは{count, number}ディメンションを使用します。環境変数を変更して編集します。",
+    "semanticCacheDimensionDetected": "接続テストで検出された{count, number}寸法を使用します。",
+    "semanticCacheDimensionMismatch": "エンドポイントは{detected, number}ディメンションを返しましたが、 {configured, number}が構成されています。設定された値は保持されました。空のベクトルの一致を避けるために、これを{detected, number}に設定します。",
     "semanticCacheMaxTokens": "最大トークン数：{count, number}",
     "semanticCacheInputTypes": "入力：{types}",
     "semanticCacheHideAdvanced": "詳細なエンドポイント上書き設定を非表示",
@@ -10855,6 +10955,8 @@
     "installing": "インストール中…",
     "autoStart": "自動起動",
     "autoStartDescription": "OmniRouteの起動時に{name}を自動的に起動",
+    "autoRestartAdopted": "オートリスタート採用プロセス",
+    "autoRestartAdoptedDescription": "このサービスが既に実行されていることが判明した場合 (新しく開始されたのではなく採用された場合)、ログを取得できるように自動的に終了して再起動します。デフォルトではオフです。",
     "apiKey": "APIキー",
     "apiKeyDescription": "OmniRouteが{name}との認証に使用するキー",
     "keyRotated": "キーがローテーションされました — 新しいキーを適用するために{name}が再起動されました",
@@ -12470,8 +12572,10 @@
     "privacyDataApiKeysDesc": "AI プロバイダーによる認証のために暗号化され、ローカルに保存されます",
     "privacyDataUsageLogsDesc": "リクエスト数、トークン使用量、モデル名、タイムスタンプ、応答時間",
     "privacyDataApplicationSettingsDesc": "テーマの設定、ルーティング戦略、およびコンボ構成",
+    "privacyDataRadarStar": "<strong>レーダースターのロック解除</strong>、 GitHubユーザー名、パス、およびGitHub認証のロックを解除した場合にのみ、 OmniRoute有効期限が切れる約 7 日前に再度確認することなくパスを更新できます。パスと認可は、プロバイダーの資格情報と同じ方法で暗号化されます。",
     "privacySection3Title": "3. テレメトリなし",
     "privacySection3Text": "OmniRoute は、テレメトリ、分析、またはクラッシュ レポートを収集しません。データが当社または第三者に送信されることはありません。使用パターン、API 呼び出し、構成は完全に非公開のままです。",
+    "privacyRadarStarSent": "<strong>レーダースターのロックを解除します（ロックを解除することを選択した場合のみ）。</strong> Radar は、ライブ フィードを送信する前に、 OmniRouteリポジトリ上のGitHubスターを要求する場合があります。ロックを解除することを選択した場合、 OmniRoute github.com で認証するように求めます。追加のアクセス許可 ( OAuthスコープなし) を要求しないため、この認可では公開情報への読み取りアクセスのみが付与されます。 OmniRouteスターを確認するためにその承認をレーダー.omniroute.online に 1 回送信します。私たちのサーバーは、これを使用してGitHubにあなたのアカウントID、ユーザー名、リポジトリにスターを付けたかどうかを尋ね、その後破棄します。私たちのソフトウェアはそれを保存したり記録したりしません。スターを付けた場合、サーバーは、 GitHubアカウントIDとユーザー名、リポジトリ、発行および有効期限が含まれる署名付きパスを返します。パスは 30 日間有効です。私たちのサーバーはそのコピーを保持しません。 OmniRouteは各レーダー フィード リクエストのリクエスト ヘッダーでパスを送信しますが、当社のソフトウェアはそれを記録しません。当社のホスティング プロバイダーVercel、標準リクエスト ログ (リクエスト メソッド、パス、クエリ パラメータ、ステータス コード、時間、ユーザー エージェント、およびリージョン) を最大 1 日間保存します。認証もパスもそれらのログの一部ではありません。 Vercel 、独自のプライバシー ポリシーに基づいて、サービスを提供および保護するために、お客様のIPアドレスを処理する場合もあります。 GitHub 、独自のプライバシー ステートメントに基づいて承認を処理します。",
     "privacySection4Title": "4. サードパーティの AI プロバイダー",
     "privacySection4Text": "OmniRoute 経由で API 呼び出しを行うと、リクエストは構成した AI プロバイダー (例: OpenAI、Anthropic、Google) に転送されます。これらのプロバイダーには、データの取り扱い方法を規定する独自のプライバシー ポリシーがあります。確認してください:",
     "privacyOpenAiPolicy": "OpenAI プライバシー ポリシー",
@@ -12484,6 +12588,7 @@
     "privacySection7Title": "7. お客様の権利",
     "privacySection7TextStart": "すべてのデータはローカルに保存されるため、完全に制御できます。データはいつでも削除できます。",
     "privacySection7TextEnd": "ディレクトリを使用するか、ダッシュボードのデータベースのバックアップおよび復元機能を使用します。",
+    "privacyRadarStarForget": "Radar をオフにするか、 <code>オムニルートレーダースター--forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
     "termsSection1Title": "1. 概要",
     "termsSection1Text": "OmniRoute は、完全にマシン上で動作するローカルファーストの AI API プロキシ ルーターです。負荷分散、フェイルオーバー、使用状況追跡を使用して、リクエストを複数の AI プロバイダーにルーティングします。",
     "termsSection2Title": "2. ユーザーの責任",
@@ -13293,6 +13398,10 @@
     "thinking": "思考",
     "effort": "エフォート",
     "effortDefault": "デフォルト",
+    "persistentMode": "永続モード (24 時間)",
+    "persistentModeHint": "自律推論を最大 24 時間まで延長。固定労力を無効にし、使用量を増やします。",
+    "persistentModeStatus": "永続的: {status}",
+    "persistentModeCancel": "タスクをキャンセルする",
     "seedPlaceholder": "ランダム（空欄のまま）",
     "presetsLabel": "プリセット",
     "loadPreset": "プリセットを読み込む",
@@ -15891,6 +16000,10 @@
         "label": "Antigravityアカウントのリース",
         "description": "選択されたAntigravityアカウントを、そのアカウントを選択したリクエストのストリーミングライフサイクル期間中に予約し、同時リトライや認証情報のハンドオフによって処理中のストリームにコミット済みのアカウントが再選択されないようにします。予約スコープは (connection, callable upstream model) であるため、1つのアカウントで2つの異なるモデルを同時に処理することは可能です。対象となるすべてのアカウントがそのモデルに対してすでにリースされている場合、リクエストはビジー状態のアカウントに負荷を集中させる代わりに、上限付きの Retry-After を伴う構造化された 503 POOL_BUSY を返します。デフォルトは無効：アカウント選択は従来とまったく同じままで、予約は行われません。"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "反重力家族割り当てに関する勧告",
+        "description": "Antigravity アカウントの自動除外を、要求されたモデルのクォータに制限します。ファミリーセッションと週ごとの合計は勧告となり、アップストリームの 429 の応答は引き続きクールダウンをトリガーします。デフォルトではオフです。無効にすると、ファミリーウィンドウが使い果たされてアカウントが除外される可能性があります。"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "古いコンボステップの自動プルーニング",
         "description": "信頼できる最新カタログに対するモデル同期が成功した後、カタログに存在しなくなったモデルに固定されているコンボステップを削除し、削除されたステップごとに1件の監査エントリを記録します。同期が失敗した場合、機能低下（degraded）している場合、または無料枠のみの同期の場合はプルーニングを行わず、コンボを空にすることもありません。デフォルトは無効：古いステップにはフラグが付けられるのみです。"
@@ -15963,6 +16076,10 @@
         "label": "オートコンボ: キーレス トランスポート ゲート",
         "description": "キーレス(認証なし)プロバイダーで、トランスポートにローカルブラウザ(browserBacked)またはローカルインストールされたCLI(isLocalCli)が必要なものを、auto/* の候補プールから除外し、ハングしたメンバーが自動リクエストをターゲットごとのタイムアウト(#17036)までストールさせられないようにします。デフォルトでは無効: エミュレートされたツール呼び出しを持つすべての認証なしプロバイダーは、以前とまったく同じくプール内に残ります。直接の '<alias>'/'<model>' 呼び出しはどちらの場合でも機能します。"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "成功後のアップストリーム リセット ロックアウトを維持する",
+        "description": "チャット応答が成功した場合、クールダウンが検証済みのアップストリーム リセット (Retry-After、X-RateLimit-Reset またはRetryInfo) であるモデルのロックアウトを宣言された瞬間まで保持し、内部ライブテスト プローブがロックアウトなしをクリアしたり、クォータを正常にマークしたりできるようにします。デフォルトではオフ: 成功するたびにモデルのロックアウトがクリアされ、以前と同様にクォータが正常であるとマークされます。"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "応答: 中止終了理由で終了する失敗ターン",
         "description": "上流ターンが Gemini FINISH_REASON_UNSPECIFIEDまたはOTHERなどの中止終了理由で終了する場合、部分的なテキスト (#22154) での response.completed ではなく、response.failed (502upstream_aborted) で応答ストリームを終了します。クライアントはそれらのターンを再試行できます。デフォルトではオフ: このようなターンは以前と同様に完了したものとして終了します。"
@@ -15982,6 +16099,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "最終推論の概要の回復",
         "description": "OpenAI Response ストリームの端末応答.completed スナップショットに最初に表示されるストリーム推論の概要。クロード形式のクライアントでは、ツール呼び出しが開いている間に到着した推論を、それらのツール ブロックが閉じるまで保持します。デフォルトではオフ:response.completed でのみ見られる推論はストリーミングされず、クロード クライアントは到着時に思考デルタを取得します。"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "非ストリーミング メッセージの Anthropic アカウント ヘッダー",
+        "description": "また、ストリーミングと同じキーごとのポリシー (転送、自動、またはストリップ) に基づいて、非ストリーミング /v1/messages 応答でアップストリームの anthropic-ratelimit-* および anthropic-organization-id ヘッダーを転送します。デフォルトではオフ: 非ストリーミング応答には、以前のように、アップストリームの Anthropic アカウント ヘッダーが含まれません。"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API キー クォータの更新とKimiしきい値の継承",
+        "description": "プロバイダーがクォータを報告する API キー接続 (kimi-coding-apikey など) のクォータをクォータ キャッシュから削除するのではなく、バックグラウンドで更新し、kimi-coding-apikey にウィンドウごとのクォータしきい値を kimi-coding-apikey に継承させます (独自のしきい値が優先されます)。デフォルトではオフ: OAuth接続のみが更新され、kimi-coding-apikey は独自のしきい値のみを使用します。"
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: インライン 推論 再生",
@@ -16018,8 +16143,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde イメージ カタログの背景の更新",
         "description": "カタログがバックグラウンドで更新されている間に、最後に成功したスナップショットからのAI Horde イメージ モデルをリストします。最初の更新が成功するまで、 AI Horde イメージ モデルはリストに表示されません。デフォルトではオフです。"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "反重力CLI: ゴーcrypto/tls HTTP/1.1トランスポート",
+        "description": "Antigravity CLIアウトバウンド リクエストをオプションの Go HTTP/1.1サイドカー経由でルーティングします。サイドカーは起動時に使用可能である必要があります。標準フェッチは、サイドカーが利用できない場合、または再試行が安全な場合に使用されます。デフォルトではオフです。"
       }
-    }
+    },
+    "envOnlyHint": "デプロイメント環境から読み取ります。ダッシュボードでは変更できません。"
   },
   "combo": {
     "sort": {
@@ -17250,7 +17380,9 @@
     "headersAfter": "ヘッダーの後",
     "firstChunkAfter": "最初のチャンクの後",
     "servedBy": "提供元",
-    "correlationId": "相関ID"
+    "correlationId": "相関ID",
+    "attemptNumber": "試み",
+    "attemptIssue": "{issue, select, served {提供されました} abandoned {放棄された} other {—}}"
   },
   "requestTimeline": {
     "title": "リクエストタイムライン",

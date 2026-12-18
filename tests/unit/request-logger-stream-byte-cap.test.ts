@@ -197,6 +197,7 @@ test("UTF-8 log truncation leaves the forwarded SSE payload intact", async () =>
   const event = `data: ${JSON.stringify({
     id: "utf8-cap",
     object: "chat.completion.chunk",
+    created: 1,
     choices: [{ index: 0, delta: { content }, finish_reason: null }],
   })}\n\n`;
   const source = new ReadableStream<Uint8Array>({
