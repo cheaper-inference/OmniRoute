@@ -481,3 +481,52 @@ test("a prefix that never completes after an early finish_reason is still releas
   const withoutDone = await run(vault, sse(frames));
   assert.equal(chatContent(withoutDone), "tail <<PI");
 });
+
+/** Pipes SSE frames through the detokenizer and the Ollama converter, returning NDJSON lines. */
+async function runOllama(vault: RequestTokenVault, body: string) {
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(enc.encode(body));
+      c.close();
+    },
+  }).pipeThrough(createDetokenizeSseTransform(vault));
+  const ollama = await transformToOllama(
+    new Response(stream, { headers: { "Content-Type": "text/event-stream" } }),
+    "llama3.2"
+  );
+  return (await ollama.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+}
+
+test("Ollama: a surrogate completed after an early finish_reason is restored before done", async () => {
+  const { vault, token } = vaultWith("jane@example.com");
+  const lines = await runOllama(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: `ok ${token.slice(0, 10)}` } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(10) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(lines.map((l) => str(at(l, "message", "content"))).join(""), "ok jane@example.com");
+  assert.equal(lines.filter((l) => l.done).length, 1);
+  assert.equal(lines.at(-1).done, true);
+});
+
+test("Ollama: a prefix still held at finish_reason is delivered before done", async () => {
+  const { vault } = vaultWith("jane@example.com");
+  const lines = await runOllama(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: "tail <<PI" } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(lines.map((l) => str(at(l, "message", "content"))).join(""), "tail <<PI");
+  assert.equal(lines.filter((l) => l.done).length, 1);
+  assert.equal(lines.at(-1).done, true);
+});
