@@ -1,3 +1,4 @@
+import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import { waitForAccountQueueTurn } from "./accountQueue.ts";
 import { dispatchWithAccountQueueTurn, type AccountQueueTurn } from "./accountQueueTurn.ts";
 import {
@@ -281,6 +282,19 @@ function handleSpilloverSaturated(args: {
   };
 }
 
+function shouldBypassSpilloverTurn(
+  target: ResolvedComboTarget,
+  state: AttemptLoopState,
+  deps: AttemptLoopDeps
+): boolean {
+  if (state.accountQueueTurn?.target === target.executionKey) return true;
+  if (getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) return true;
+  const usesAccountQueue =
+    Boolean(target.provider && target.provider !== "unknown" && hasAccountQueue(target.provider)) &&
+    state.saturatedPinnedModel !== target.modelStr;
+  return usesAccountQueue;
+}
+
 /**
  * #22421: atomically acquire the target's per-connection concurrency slot before
  * entering executeTargetAttempt so burst traffic honors max_concurrent + combo
@@ -290,13 +304,21 @@ async function acquireSpilloverTurnForTarget(args: {
   index: number;
   target: ResolvedComboTarget;
   protectedPriorityTarget: boolean;
+  ignoreCachedQuotaExhaustion: boolean;
   state: AttemptLoopState;
   deps: AttemptLoopDeps;
   extra: DispatchWithCooldownRetryExtra;
 }): Promise<SpilloverTurnAcquisition> {
-  const { index, target, protectedPriorityTarget, state, deps, extra } = args;
-  const hasExistingTurn = state.accountQueueTurn?.target === target.executionKey;
-  if (hasExistingTurn || getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) {
+  const {
+    index,
+    target,
+    protectedPriorityTarget,
+    ignoreCachedQuotaExhaustion,
+    state,
+    deps,
+    extra,
+  } = args;
+  if (shouldBypassSpilloverTurn(target, state, deps)) {
     return { kind: "proceed", turn: undefined };
   }
 
@@ -310,6 +332,7 @@ async function acquireSpilloverTurnForTarget(args: {
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
     model: parseModel(target.modelStr).model || target.modelStr,
     allowRateLimitedConnection,
+    ignoreCachedQuotaExhaustion,
   });
   if (!pool.gated) return { kind: "proceed", turn: undefined };
 
@@ -564,6 +587,7 @@ export async function dispatchWithCooldownRetry(opts: {
           index: i,
           target,
           protectedPriorityTarget: gate.protectedPriorityTarget,
+          ignoreCachedQuotaExhaustion: recovery,
           state,
           deps,
           extra,

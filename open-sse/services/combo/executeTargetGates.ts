@@ -543,18 +543,21 @@ export async function evaluateExecuteTargetGates(opts: {
   } else if (
     !strategyTraits.quotaShareConcurrencySlot &&
     (state.saturatedPinnedModel === target.modelStr ||
-      resolveOrderedComboQueueDepth(deps.config) === 0)
+      (!hasAccountQueue(provider) && resolveOrderedComboQueueDepth(deps.config) === 0))
   ) {
     // #22421: dynamic targets without an explicit connectionId (e.g. "omlx/qwen3-coder")
     // still have per-connection max_concurrent ceilings in the provider's active pool.
     // When every eligible active connection is at cap and queueDepth is 0 (or unset),
-    // skip immediately so the combo cascades to the next candidate.
+    // skip immediately so the combo cascades to the next candidate. Account-queue
+    // providers (e.g. kimi-coding) keep their executor-level queue unless their pinned
+    // bounded wait already saturated.
     const pool = await resolveTargetConcurrencyCandidates({
       provider,
       allowedConnectionIds: target.allowedConnectionIds,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
       model: rawModel,
       allowRateLimitedConnection,
+      ignoreCachedQuotaExhaustion: opts.ignoreCachedQuotaExhaustion,
     });
     if (pool.gated) {
       const fullReason = getTargetPoolFullReason(pool.candidates);

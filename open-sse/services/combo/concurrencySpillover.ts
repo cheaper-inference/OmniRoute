@@ -17,6 +17,7 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
+import { isQuotaExhaustedForRequest } from "../../../src/domain/quotaCache.ts";
 import { isModelLocked } from "../accountFallback.ts";
 import {
   buildAccountSemaphoreKey,
@@ -82,6 +83,23 @@ function isModelLockedForAnyProvider(
   return keyProvider !== provider && isModelLocked(provider, id, model);
 }
 
+function isCachedQuotaExhaustedForCandidate(args: {
+  id: string;
+  provider: string;
+  keyProvider: string;
+  model?: string | null;
+  providerSpecificData?: unknown;
+  ignoreCachedQuotaExhaustion?: boolean;
+}): boolean {
+  if (args.ignoreCachedQuotaExhaustion) return false;
+  return isQuotaExhaustedForRequest(
+    args.id,
+    args.keyProvider || args.provider,
+    args.model ?? null,
+    args.providerSpecificData
+  );
+}
+
 function isConnectionSelectableForConcurrency(args: {
   conn: Record<string, unknown>;
   id: string;
@@ -89,8 +107,17 @@ function isConnectionSelectableForConcurrency(args: {
   keyProvider: string;
   model?: string | null;
   allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
 }): boolean {
-  const { conn, id, provider, keyProvider, model, allowRateLimitedConnection } = args;
+  const {
+    conn,
+    id,
+    provider,
+    keyProvider,
+    model,
+    allowRateLimitedConnection,
+    ignoreCachedQuotaExhaustion,
+  } = args;
   if (conn.isActive === false || conn.isActive === 0) return false;
   const status = normalizeConnectionStatus(conn.testStatus);
   if (TERMINAL_POOL_STATUSES.has(status)) return false;
@@ -99,7 +126,15 @@ function isConnectionSelectableForConcurrency(args: {
       return false;
     }
   }
-  return !isModelLockedForAnyProvider(provider, keyProvider, id, model);
+  if (isModelLockedForAnyProvider(provider, keyProvider, id, model)) return false;
+  return !isCachedQuotaExhaustedForCandidate({
+    id,
+    provider,
+    keyProvider,
+    model,
+    providerSpecificData: conn.providerSpecificData,
+    ignoreCachedQuotaExhaustion,
+  });
 }
 
 async function resolveExplicitConnectionCandidate(args: {
@@ -108,8 +143,16 @@ async function resolveExplicitConnectionCandidate(args: {
   keyAllow: Set<string> | null;
   bareModel: string | null;
   allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
 }): Promise<TargetConcurrencyPool> {
-  const { explicitConnectionId, provider, keyAllow, bareModel, allowRateLimitedConnection } = args;
+  const {
+    explicitConnectionId,
+    provider,
+    keyAllow,
+    bareModel,
+    allowRateLimitedConnection,
+    ignoreCachedQuotaExhaustion,
+  } = args;
   if (keyAllow && !keyAllow.has(explicitConnectionId)) return { gated: false };
   const cap = await lookupPositiveCap(explicitConnectionId);
   if (!cap) return { gated: false };
@@ -134,8 +177,16 @@ async function resolveExplicitConnectionCandidate(args: {
         keyProvider,
         model: bareModel,
         allowRateLimitedConnection,
+        ignoreCachedQuotaExhaustion,
       })
-    : !isModelLockedForAnyProvider(provider, keyProvider, explicitConnectionId, bareModel);
+    : !isModelLockedForAnyProvider(provider, keyProvider, explicitConnectionId, bareModel) &&
+      !isCachedQuotaExhaustedForCandidate({
+        id: explicitConnectionId,
+        provider,
+        keyProvider,
+        model: bareModel,
+        ignoreCachedQuotaExhaustion,
+      });
   if (!selectable) return { gated: false };
 
   return {
@@ -160,8 +211,16 @@ async function resolveDynamicPoolCandidates(args: {
   keyAllow: Set<string> | null;
   bareModel: string | null;
   allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
 }): Promise<TargetConcurrencyPool> {
-  const { provider, targetAllow, keyAllow, bareModel, allowRateLimitedConnection } = args;
+  const {
+    provider,
+    targetAllow,
+    keyAllow,
+    bareModel,
+    allowRateLimitedConnection,
+    ignoreCachedQuotaExhaustion,
+  } = args;
   if (!provider || provider === "unknown") return { gated: false };
 
   let pool: Array<Record<string, unknown>>;
@@ -185,6 +244,7 @@ async function resolveDynamicPoolCandidates(args: {
       keyProvider: resolveCandidateProvider(conn, provider),
       model: bareModel,
       allowRateLimitedConnection,
+      ignoreCachedQuotaExhaustion,
     });
   });
   if (eligible.length === 0) return { gated: false };
@@ -213,14 +273,15 @@ async function resolveDynamicPoolCandidates(args: {
  *
  * - Explicit `connectionId`: gated iff that connection is request-eligible (active, allowed
  *   by `apiKeyAllowedConnections`, not terminal, not rate-limited unless
- *   `allowRateLimitedConnection` is true, and not model-locked) and has a positive effective
- *   `maxConcurrent`.
+ *   `allowRateLimitedConnection` is true, not model-locked, and not cached-quota-exhausted
+ *   unless `ignoreCachedQuotaExhaustion` is true) and has a positive effective `maxConcurrent`.
  * - Dynamic target (`connectionId` null/empty): inspects request-eligible active pool
  *   connections for `provider` (respecting `allowedConnectionIds`, `apiKeyAllowedConnections`,
- *   terminal statuses, rate-limit cooldowns unless `allowRateLimitedConnection` is true, and
- *   per-model locks). If no eligible connection exists or ANY eligible connection is uncapped
- *   (`null`), returns `{ gated: false }`. Only when every request-eligible active connection
- *   has a positive cap does the target participate in spillover.
+ *   terminal statuses, rate-limit cooldowns unless `allowRateLimitedConnection` is true,
+ *   per-model locks, and cached quota exhaustion unless `ignoreCachedQuotaExhaustion` is true).
+ *   If no eligible connection exists or ANY eligible connection is uncapped (`null`), returns
+ *   `{ gated: false }`. Only when every request-eligible active connection has a positive cap
+ *   does the target participate in spillover.
  *
  * Fail-open on lookup errors so transient DB cache misses never block dispatch.
  */
@@ -231,6 +292,7 @@ export async function resolveTargetConcurrencyCandidates(args: {
   apiKeyAllowedConnections?: readonly string[] | null;
   model?: string | null;
   allowRateLimitedConnection?: boolean;
+  ignoreCachedQuotaExhaustion?: boolean;
 }): Promise<TargetConcurrencyPool> {
   const provider = typeof args.provider === "string" ? args.provider.trim() : "";
   const explicitConnectionId =
@@ -248,6 +310,7 @@ export async function resolveTargetConcurrencyCandidates(args: {
       keyAllow,
       bareModel,
       allowRateLimitedConnection: args.allowRateLimitedConnection,
+      ignoreCachedQuotaExhaustion: args.ignoreCachedQuotaExhaustion,
     });
   }
 
@@ -257,6 +320,7 @@ export async function resolveTargetConcurrencyCandidates(args: {
     keyAllow,
     bareModel,
     allowRateLimitedConnection: args.allowRateLimitedConnection,
+    ignoreCachedQuotaExhaustion: args.ignoreCachedQuotaExhaustion,
   });
 }
 

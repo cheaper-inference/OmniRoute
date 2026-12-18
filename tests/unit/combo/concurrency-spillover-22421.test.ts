@@ -27,6 +27,8 @@ const { filterFreshSessionAdmission } =
   await import("../../../src/sse/services/freshSessionAdmission.ts");
 const { clearAllModelLockouts, lockModel } =
   await import("../../../open-sse/services/accountFallback.ts");
+const { __clearForTests: clearQuotaCacheForTests, setQuotaCache } =
+  await import("../../../src/domain/quotaCache.ts");
 const { __setAccountQueuePoliciesForTests } =
   await import("../../../open-sse/services/accountQueuePolicy.ts");
 const semaphore = await import("../../../open-sse/services/accountSemaphore.ts");
@@ -1331,5 +1333,109 @@ test("filterFreshSessionAdmission excludes the request's own held AccountQueueTu
     });
   } finally {
     acquired.turn.dispose();
+  }
+});
+
+test("dynamic account-queue target preserves executor-level account queue instead of pre-skipping to 429", async () => {
+  const provider = "dyn-acct-queue-prov";
+  const connId = await seedConnection(provider, "q1", 1);
+  __setAccountQueuePoliciesForTests({
+    [provider]: { maxConcurrent: 1, maxQueueSize: 5, maxWaitMs: 500 },
+  });
+  const key = semaphore.buildAccountSemaphoreKey({ provider, accountKey: connId });
+  const release = await semaphore.acquire(key, { maxConcurrency: 1, failFast: true });
+  try {
+    const dispatched: string[] = [];
+    const res = await handleComboChat({
+      body: { messages: [{ role: "user", content: "dynamic kimi queue" }] },
+      combo: {
+        id: "combo-dyn-acct-queue",
+        name: "combo-dyn-acct-queue",
+        strategy: "priority",
+        config: { queueDepth: 0, queueTimeoutMs: 200 },
+        models: [`${provider}/m1`],
+      },
+      log: createLog().log,
+      handleSingleModel: async (_body, modelStr) => {
+        dispatched.push(modelStr);
+        return okResponse(`via:${modelStr}`);
+      },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(dispatched, [`${provider}/m1`]);
+  } finally {
+    __setAccountQueuePoliciesForTests(null);
+    release();
+  }
+});
+
+test("uncapped sibling with cached quota exhaustion does not disable spillover for a saturated capped sibling", async () => {
+  const providerA = "quota-exh-spill-a";
+  const providerB = "quota-exh-spill-b";
+  const cappedId = await seedConnection(providerA, "capped", 1);
+  const uncappedExhaustedId = await seedConnection(providerA, "uncapped-exhausted", null);
+  await seedConnection(providerB, "fallback", 2);
+
+  setQuotaCache(
+    uncappedExhaustedId,
+    providerA,
+    {
+      daily: {
+        used: 100,
+        total: 100,
+        remainingPercentage: 0,
+        resetAt: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    },
+    {},
+    { complete: true }
+  );
+  const keyCapped = semaphore.buildAccountSemaphoreKey({
+    provider: providerA,
+    accountKey: cappedId,
+  });
+  const releaseCapped = await semaphore.acquire(keyCapped, { maxConcurrency: 1, failFast: true });
+  try {
+    const pool = await resolveTargetConcurrencyCandidates({
+      provider: providerA,
+      model: "m1",
+    });
+    assert.equal(pool.gated, true);
+    if (pool.gated) {
+      assert.deepEqual(
+        pool.candidates.map((c) => c.connectionId),
+        [cappedId]
+      );
+    }
+
+    // Recovery mode ignores cached quota exhaustion, so the uncapped sibling re-enters the pool.
+    const recoveryPool = await resolveTargetConcurrencyCandidates({
+      provider: providerA,
+      model: "m1",
+      ignoreCachedQuotaExhaustion: true,
+    });
+    assert.equal(recoveryPool.gated, false);
+
+    const dispatched: string[] = [];
+    const res = await handleComboChat({
+      body: { messages: [{ role: "user", content: "spill over exhausted uncapped" }] },
+      combo: {
+        id: "combo-quota-exh-spill",
+        name: "combo-quota-exh-spill",
+        strategy: "priority",
+        config: { queueDepth: 0 },
+        models: [`${providerA}/m1`, `${providerB}/m2`],
+      },
+      log: createLog().log,
+      handleSingleModel: async (_body, modelStr) => {
+        dispatched.push(modelStr);
+        return okResponse(`via:${modelStr}`);
+      },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(dispatched, [`${providerB}/m2`]);
+  } finally {
+    clearQuotaCacheForTests();
+    releaseCapped();
   }
 });
