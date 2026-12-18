@@ -1,7 +1,7 @@
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 
 /** Longest excerpt of `error.metadata.raw` kept in the call log error. */
-export const MAX_UPSTREAM_RAW_EXCERPT_CHARS = 300;
+const MAX_UPSTREAM_RAW_EXCERPT_CHARS = 300;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
