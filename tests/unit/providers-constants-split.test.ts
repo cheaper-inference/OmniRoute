@@ -104,8 +104,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // IteraCompute (#21998), Lunomi (#22689) and Nodecode (#22917) (383 → 389).
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
-// LunaRoute (#19800) adds one API-key gateway (396 → 397).
-const APIKEY_PROVIDER_COUNT = 397;
+// Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
+// LunaRoute (#19800) adds one API-key gateway (395 → 396).
+const APIKEY_PROVIDER_COUNT = 396;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
