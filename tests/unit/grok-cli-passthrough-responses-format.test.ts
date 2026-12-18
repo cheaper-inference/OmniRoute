@@ -33,8 +33,12 @@ test("chatCore routes an unsynced grok-cli id through Responses", () => {
   assert.equal(r.targetFormat, FORMATS.OPENAI_RESPONSES);
 });
 
-test("the fallback is scoped to grok-cli: unknown xai / xai-oauth ids are unchanged", () => {
-  for (const alias of ["xai", "xai-oauth"]) {
-    assert.equal(getModelTargetFormat(alias, "grok-4.99"), null);
+test("unsynced Grok models use Responses for xAI API keys, OAuth and the xao alias", () => {
+  for (const alias of ["xai", "xai-oauth", "xao"]) {
+    assert.equal(getModelTargetFormat(alias, "grok-4.99"), FORMATS.OPENAI_RESPONSES, alias);
   }
+});
+
+test("a Grok model name alone does not force Responses on other providers", () => {
+  assert.equal(getModelTargetFormat("openrouter", "x-ai/grok-4.99"), null);
 });
