@@ -706,6 +706,20 @@ function MistralVibeStatusNotices({
   return null;
 }
 
+/**
+ * `config.toml` names OmniRoute but `.env` has no key for it. A restored backup
+ * leaves the CLI like this, because a backup holds `config.toml` only.
+ */
+function MistralVibeMissingKeyNotice({ status }: { status: VibeStatus | null }) {
+  const t = useTranslations("cliTools");
+  if (!status?.hasOmniRoute || status.apiKeyConfigured !== false) return null;
+  return (
+    <Notice variant="warning" icon="warning">
+      {t("mistralVibeApiKeyMissing", { envPath: status.envPath || "~/.vibe/.env" })}
+    </Notice>
+  );
+}
+
 function MistralVibeExpandedBody({
   state,
   cliReady,
@@ -736,6 +750,7 @@ function MistralVibeExpandedBody({
         status={state.status}
         cliReady={cliReady}
       />
+      <MistralVibeMissingKeyNotice status={state.status} />
       <MistralVibeEndpointRows
         status={state.status}
         endpoints={state.endpoints}

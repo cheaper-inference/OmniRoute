@@ -279,6 +279,113 @@ describe("MistralVibeToolCard", () => {
     expect(appliedBaseUrls(fetchMock)).toEqual(["https://gateway.internal.example/v1"]);
   });
 
+  it("says the key is missing after a restored backup brings config.toml back without it", async () => {
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    // After Reset: no OmniRoute entry and no key. Restoring the backup Reset took
+    // brings the entry back, and the key stays gone: a backup holds config.toml only.
+    let restored = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/cli-tools/vibe-settings")) {
+        return json({
+          installed: true,
+          runnable: true,
+          hasOmniRoute: restored,
+          apiKeyConfigured: false,
+          envPath: "/home/dev/.vibe/.env",
+          config: restored
+            ? {
+                activeModel: "omniroute",
+                provider: { api_base: "http://127.0.0.1:20128/v1" },
+                model: { name: "mvibe/devstral-latest" },
+              }
+            : { activeModel: null, provider: null, model: null },
+        });
+      }
+      if (url.includes("/api/settings")) return json({ apiPort: 20128 });
+      if (url.includes("/api/cli-tools/backups")) {
+        if (init?.method === "POST") {
+          restored = true;
+          return json({ success: true });
+        }
+        return json({ backups: [{ id: "backup-1", createdAt: "2026-12-17T10:00:00.000Z" }] });
+      }
+      return json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const missingKey = /has no OMNIROUTE_API_KEY/;
+
+    mountCard();
+    await flushEffects();
+    expect(document.body.textContent).not.toMatch(missingKey);
+
+    const backupsBtn = [...document.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Backups")
+    );
+    await act(async () => {
+      backupsBtn!.click();
+    });
+    await flushEffects();
+    const restoreBtn = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Restore"
+    );
+    expect(restoreBtn).toBeDefined();
+    await act(async () => {
+      restoreBtn!.click();
+    });
+    await flushEffects();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cli-tools/backups",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(document.body.textContent).toMatch(missingKey);
+    expect(document.body.textContent).toContain("/home/dev/.vibe/.env");
+  });
+
+  it("shows no missing-key notice when the key is there or the status does not say", async () => {
+    const stub = (extra: Record<string, unknown>) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          const body = url.includes("/api/cli-tools/vibe-settings")
+            ? {
+                installed: true,
+                runnable: true,
+                hasOmniRoute: true,
+                config: {
+                  activeModel: "omniroute",
+                  provider: { api_base: "http://127.0.0.1:20128/v1" },
+                  model: { name: "mvibe/devstral-latest" },
+                },
+                ...extra,
+              }
+            : url.includes("/api/settings")
+              ? { apiPort: 20128 }
+              : { backups: [] };
+          return new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        })
+      );
+
+    stub({ apiKeyConfigured: true });
+    mountCard();
+    await flushEffects();
+    expect(document.body.textContent).not.toMatch(/has no OMNIROUTE_API_KEY/);
+
+    stub({});
+    mountCard();
+    await flushEffects();
+    expect(document.body.textContent).not.toMatch(/has no OMNIROUTE_API_KEY/);
+  });
+
   it("applies and resets Mistral Vibe settings via /api/cli-tools/vibe-settings", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build manual config",
     "mistralVibeInstallHint": "Direct Apply needs the Mistral Vibe CLI (`vibe` / `vibe-acp`) on this computer. Manual Config stays available.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml points at OmniRoute, but {envPath} has no OMNIROUTE_API_KEY, so the CLI cannot authenticate. A backup holds config.toml only, never the key. Click Apply to write the key again.",
     "removeMapping": "Remove mapping"
   },
   "modelCatalog": {
