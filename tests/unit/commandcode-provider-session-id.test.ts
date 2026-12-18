@@ -11,6 +11,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { CommandCodeExecutor } = await import("../../open-sse/executors/commandCode.ts");
 const core = await import("../../src/lib/db/core.ts");
+const { __test_resetLearnedReasoningEffortCaps } =
+  await import("../../open-sse/services/learnedReasoningEffortCaps.ts");
 
 const originalFetch = globalThis.fetch;
 const MODEL = "deepseek/deepseek-v4-flash";
@@ -24,6 +26,7 @@ type ProviderCall = {
 
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
+  __test_resetLearnedReasoningEffortCaps();
 });
 
 test.after(() => {
@@ -279,4 +282,99 @@ test("Provider Responses hashes developer/system input items and input_text part
     diffSys.headers["CommandCode-Session-Id"],
     first.headers["CommandCode-Session-Id"]
   );
+});
+
+test("Provider retry reuses the same CommandCode-Session-Id header", async () => {
+  const calls: ProviderCall[] = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({
+      url: String(url),
+      headers: (init.headers || {}) as Record<string, string>,
+      body: JSON.parse(String(init.body)) as Record<string, unknown>,
+    });
+    if (calls.length === 1) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Unsupported reasoning_effort. Supported values are: low, medium, high.",
+          },
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  await new CommandCodeExecutor().execute({
+    model: "z-ai/glm-5.3-flash",
+    stream: false,
+    credentials: { apiKey: "cc_key_a", connectionId: "conn-a" },
+    body: { messages: [{ role: "user", content: "Hi" }], reasoning_effort: "max" },
+  });
+
+  assert.equal(calls.length, 2, "expected the 400 reasoning_effort clamp to retry once");
+  assert.match(calls[0].headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.equal(
+    calls[1].headers["CommandCode-Session-Id"],
+    calls[0].headers["CommandCode-Session-Id"]
+  );
+});
+
+test("prompt_cache_key wins over the native CommandCode-Session-Id client header", async () => {
+  const key = "3F2504E0-4F89-41D3-9A0C-0305E82C3301";
+  const call = await providerCall(
+    { ...conversation(), prompt_cache_key: key },
+    { clientHeaders: { "CommandCode-Session-Id": "conv-native" } }
+  );
+  assert.equal(call.headers["CommandCode-Session-Id"], key.toLowerCase());
+});
+
+test("Native CommandCode-Session-Id header value validation", async () => {
+  const key = "3F2504E0-4F89-41D3-9A0C-0305E82C3301";
+  const uuidHeader = await providerCall(conversation(), {
+    clientHeaders: { "commandcode-session-id": key },
+  });
+  assert.equal(uuidHeader.headers["CommandCode-Session-Id"], key.toLowerCase());
+
+  const unkeyed = await providerCall(conversation());
+  const oversized = await providerCall(conversation(), {
+    clientHeaders: { "CommandCode-Session-Id": "x".repeat(257) },
+  });
+  const control = await providerCall(conversation(), {
+    clientHeaders: { "CommandCode-Session-Id": "bad\nvalue" },
+  });
+  assert.equal(
+    oversized.headers["CommandCode-Session-Id"],
+    unkeyed.headers["CommandCode-Session-Id"]
+  );
+  assert.equal(
+    control.headers["CommandCode-Session-Id"],
+    unkeyed.headers["CommandCode-Session-Id"]
+  );
+});
+
+test("Provider Claude Messages-shaped body with top-level system blocks carries a stable id", async () => {
+  const messagesBody = (systemText: string, extraTurns: Array<Record<string, unknown>> = []) => ({
+    system: [
+      { type: "text", text: systemText },
+      { type: "text", text: "Cached prefix." },
+    ],
+    messages: [{ role: "user", content: "Hi" }, ...extraTurns],
+  });
+  const a = await providerCall(messagesBody("System A"), { model: "claude-sonnet-5-5" });
+  const b = await providerCall(messagesBody("System B"), { model: "claude-sonnet-5-5" });
+  const nextTurn = await providerCall(
+    messagesBody("System A", [
+      { role: "assistant", content: "Hello." },
+      { role: "user", content: "More?" },
+    ]),
+    { model: "claude-sonnet-5-5" }
+  );
+  assert.ok(a.url.endsWith("/provider/v1/messages"));
+  assert.match(a.headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.notEqual(b.headers["CommandCode-Session-Id"], a.headers["CommandCode-Session-Id"]);
+  assert.equal(nextTurn.headers["CommandCode-Session-Id"], a.headers["CommandCode-Session-Id"]);
 });

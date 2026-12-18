@@ -1139,6 +1139,22 @@ export class CommandCodeExecutor extends BaseExecutor {
     return { response, url: cliUrl, headers: cliHeaders, transformedBody: cliTransformedBody };
   }
 
+  /** Conversation-stable CommandCode-Session-Id for this provider request. */
+  private sessionId(
+    body: unknown,
+    transformedBody: unknown,
+    credentials: ExecuteInput["credentials"],
+    clientHeaders: Record<string, string> | null | undefined
+  ): string {
+    const apiKey = credentials?.apiKey || credentials?.accessToken;
+    return commandCodeSessionId({
+      body,
+      params: providerConversationParams(transformedBody),
+      clientHeaders,
+      tenantKey: credentials?.connectionId || apiKey || "",
+    });
+  }
+
   /** Headers for the flat provider endpoint (chat completions / responses). */
   private buildProviderHeaders(input: {
     model: string;
@@ -1186,12 +1202,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       : this.buildUrl(model);
 
     const providerSpecificData = credentials?.providerSpecificData;
-    const sessionId = commandCodeSessionId({
-      body: sanitizedBody,
-      params: providerConversationParams(transformedBody),
-      clientHeaders,
-      tenantKey: credentials?.connectionId || apiKey,
-    });
+    const sessionId = this.sessionId(sanitizedBody, transformedBody, credentials, clientHeaders);
     const headers = this.buildProviderHeaders({
       model,
       apiKey,
