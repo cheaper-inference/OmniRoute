@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_آخرین بهروزرسانی: 2026-06-28_
+🌐 **زبانها:** 🇺🇸 [انگلیسی](./ARCHITECTURE.md) | 🇪🇹 [امهری](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [عربی](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [آذربایجانی](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [بلغاری](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [بنگالی](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [بوسنیایی](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [چکی](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [دانمارکی](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [آلمانی](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [یونانی](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [اسپانیایی](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [استونیایی](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [فنلاندی](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [فرانسوی](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [ایرلندی](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [گجراتی](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [هوسایی](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [عبری](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [هندی](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [کرواتی](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [مجاری](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ارمنی](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [اندونزیایی](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ایگبو](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [ایتالیایی](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ژاپنی](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [گرجی](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [خِمِری](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [کانّادا](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [کرهای](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [لیتوانیایی](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [لتونیایی](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [مالایالم](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [مراتی](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [مالایی](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [مالتی](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [برمهای](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [نپالی](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [هلندی](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [نروژی](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [اُدیا](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [پنجابی](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [فیلیپینی](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [لهستانی](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [پرتغالی (پرتغال)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [پرتغالی (برزیل)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [رومانیایی](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [روسی](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [سینهالی](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [اسلواکی](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [اسلوونیایی](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [صربی](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [سوئدی](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [سواحیلی](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [تامیل](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [تلوگو](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [تایلندی](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [ترکی](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [اوکراینی](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [ازبکی](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ویتنامی](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [یوروبا](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [چینی (سادهشده)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [چینی (سنتی)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
 ## خلاصه اجرایی
 
-OmniRoute یک دروازه مسیریابی محلی AI و داشبورد است که بر روی Next.js ساخته شده است. این یک نقطه پایانی منفرد سازگار با OpenAI (`/v1/*`) ارائه میکند و ترافیک را در چندین ارائهدهنده بالادستی با ترجمه، بازگشت، بهروزرسانی نشانه و ردیابی استفاده هدایت میکند.
+OmniRoute یک دروازه مسیریابی و داشبورد محلی هوش مصنوعی است که بر پایه Next.js ساخته شده است.
+این سامانه یک نقطه پایانی سازگار با OpenAI (`/v1/*`) ارائه میدهد و ترافیک را با قابلیتهای ترجمه، بازگشت خودکار، نوسازی توکن و ردیابی مصرف، میان چندین ارائهدهنده بالادستی مسیریابی میکند.
 
-قابلیت های اصلی:
+قابلیتهای اصلی:
 
-- سطح API سازگار با OpenAI برای CLI/tools (394 ارائه دهنده، 159 ماژول اجرایی)
-- ترجمه Request/response در قالب های ارائه دهنده
-- مدل بازگشتی ترکیبی (توالی چند مدل)
-- مراحل ترکیبی ساختاریافته (`provider + model + connection`) با ترتیب زمان اجرا توسط `compositeTiers`
-- بازگشتی در سطح حساب (چند حساب در هر ارائه دهنده)
-- Quota preflight and quota-aware P2C account selection in the main chat path
-- مدیریت اتصال ارائه دهنده کلید API OAuth + (27 ماژول ارائه دهنده OAuth )
-- جاسازی تولید از طریق `/v1/embeddings` (18 ارائه دهنده)
-- تولید تصویر از طریق `/v1/images/generations` (10 ارائه دهنده + ، 20 مدل + )
-- رونویسی صوتی از طریق `/v1/audio/transcriptions` (18 ارائه دهنده)
-- تبدیل متن به گفتار از طریق `/v1/audio/speech` (24 ارائه دهنده داخلی)
-- تولید ویدیو از طریق `/v1/videos/generations` (ComfyUI + SD WebUI)
+- سطح API سازگار با OpenAI برای CLI/ابزارها (۴۱۲ ارائهدهنده، ۱۵۹ ماژول اجراکننده)
+- ترجمه درخواست/پاسخ میان قالبهای ارائهدهندگان
+- بازگشت ترکیبی مدلها (توالی چندمدلی)
+- گامهای ترکیبی ساختاریافته (`provider + model + connection`) با ترتیبدهی زمان اجرا بر اساس `compositeTiers`
+- بازگشت در سطح حساب (چند حساب برای هر ارائهدهنده)
+- پیشبررسی سهمیه و انتخاب حساب P2C آگاه از سهمیه در مسیر اصلی گفتوگو
+- مدیریت اتصال ارائهدهندگان OAuth و کلید API (۲۷ ماژول ارائهدهنده OAuth)
+- تولید embedding از طریق `/v1/embeddings` (۱۸ ارائهدهنده)
+- تولید تصویر از طریق `/v1/images/generations` (بیش از ۱۰ ارائهدهنده، بیش از ۲۰ مدل)
+- رونویسی صوت از طریق `/v1/audio/transcriptions` (۱۸ ارائهدهنده)
+- تبدیل متن به گفتار از طریق `/v1/audio/speech` (۲۴ ارائهدهنده داخلی)
+- تولید ویدئو از طریق `/v1/videos/generations` (ComfyUI + SD WebUI)
 - تولید موسیقی از طریق `/v1/music/generations` (ComfyUI)
-- جستجوی وب از طریق `/v1/search` (20 ارائه دهنده)
-- تعدیل از طریق `/v1/moderations`
-- رتبه بندی مجدد از طریق `/v1/rerank`
-- Think tag parsing (`<think>...</think>`) for reasoning models
-- پاکسازی پاسخ برای سازگاری دقیق OpenAI SDK
-- عادی سازی نقش (سیستم → توسعه دهنده، کاربر سیستم →) برای سازگاری بین ارائه دهندگان
+- جستوجوی وب از طریق `/v1/search` (۲۰ ارائهدهنده)
+- تعدیل محتوا از طریق `/v1/moderations`
+- رتبهبندی مجدد از طریق `/v1/rerank`
+- تجزیه برچسبهای تفکر (`<think>...</think>`) برای مدلهای استدلالی
+- پاکسازی پاسخ برای سازگاری سختگیرانه با SDKهای OpenAI
+- نرمالسازی نقشها (developer→system، system→user) برای سازگاری میان ارائهدهندگان
 - تبدیل خروجی ساختاریافته (json_schema → Gemini responseSchema)
-- تداوم محلی برای ارائه دهندگان، کلیدها، نام های مستعار، ترکیب ها، تنظیمات، قیمت گذاری (122 ماژول DB )
-- ردیابی Usage/cost و ثبت درخواست
-- همگام سازی ابری اختیاری برای همگام سازی multi-device/state
-- IP allowlist/blocklist برای کنترل دسترسی API
-- مدیریت بودجه فکری (passthrough/auto/custom/adaptive)
-- تزریق سریع سیستم جهانی
-- ردیابی جلسات و انگشت نگاری
-- محدودیت نرخ افزایش یافته برای هر حساب با نمایههای ارائهدهنده خاص
-- الگوی مدار شکن برای انعطاف پذیری ارائه دهنده
-- حفاظت گله ضد رعد و برق با قفل mutex
-- کش حذف مجدد درخواست مبتنی بر امضا
-- لایه دامنه: قوانین هزینه، سیاست بازگشتی، سیاست قفل
-- Context Relay: خلاصههای انتقال جلسه برای تداوم چرخش حساب
-- تداوم وضعیت دامنه (حافظه ذخیره سازی از طریق SQLite برای بازگشت، بودجه، قفل، قطع کننده مدار)
-- موتور خط مشی برای ارزیابی متمرکز درخواست (lockout → budget → backback)
-- درخواست تله متری با تجمع تاخیر p50/p95/p99
-- تله متری هدف ترکیبی و سلامت هدف ترکیبی تاریخی از طریق `combo_execution_key` / `combo_step_id`
-- همبستگی ID (X-Request-Id) برای ردیابی سرتاسر
-- ثبت حسابرسی انطباق با انصراف از هر کلید API
+- ماندگاری محلی ارائهدهندگان، کلیدها، نامهای مستعار، ترکیبها، تنظیمات و قیمتگذاری (۱۲۲ ماژول DB)
+- ردیابی مصرف/هزینه و ثبت گزارش درخواستها
+- همگامسازی ابری اختیاری برای همگامسازی چنددستگاهی/وضعیت
+- فهرست مجاز/مسدود IP برای کنترل دسترسی API
+- مدیریت بودجه تفکر (passthrough/auto/custom/adaptive)
+- تزریق سراسری اعلان سیستمی
+- ردیابی نشست و اثرانگشتگیری
+- محدودسازی نرخ پیشرفته برای هر حساب با پروفایلهای اختصاصی ارائهدهندگان
+- الگوی قطعکننده مدار برای تابآوری ارائهدهندگان
+- محافظت در برابر هجوم همزمان درخواستها با قفلگذاری mutex
+- کش حذف تکراری درخواستها بر اساس امضا
+- لایه دامنه: قوانین هزینه، سیاست بازگشت و سیاست قفلشدن
+- Context Relay: خلاصههای واگذاری نشست برای حفظ تداوم هنگام چرخش حساب
+- ماندگاری وضعیت دامنه (کش write-through مبتنی بر SQLite برای بازگشتها، بودجهها، قفلشدنها و قطعکنندههای مدار)
+- موتور سیاست برای ارزیابی متمرکز درخواستها (قفلشدن → بودجه → بازگشت)
+- تلهمتری درخواست با تجمیع تأخیر p50/p95/p99
+- تلهمتری هدف ترکیب و سلامت تاریخی هدف ترکیب از طریق `combo_execution_key` / `combo_step_id`
+- شناسه همبستگی (X-Request-Id) برای ردیابی سرتاسری
+- ثبت گزارش ممیزی انطباق با امکان انصراف برای هر کلید API
 - چارچوب ارزیابی برای تضمین کیفیت LLM
-- داشبورد سلامت با وضعیت قطع کننده مدار ارائه دهنده در زمان واقعی
-- سرور MCP (110 ابزار) با 3 انتقال (stdio/SSE/Streamable HTTP)
-- سرور A2A (JSON-RPC 2.0 + SSE) با مهارت ها و چرخه عمر کار
-- سیستم حافظه (استخراج، تزریق، بازیابی، خلاصه سازی)
-- سیستم مهارت ها (رجیستری، مجری، جعبه شنی، مهارت های داخلی)
-- پروکسی MITM با مدیریت گواهی و مدیریت DNS
-- Prompt injection guard middleware
-- خط لوله فشرده سازی سریع با Caveman، RTK، خطوط لوله انباشته، ترکیب های فشرده سازی، بسته های زبان، و تجزیه و تحلیل
-- رجیستری ACP (پروتکل ارتباطی عامل).
-- ارائه دهندگان مدولار OAuth (22 ماژول جداگانه تحت `src/lib/oauth/providers/`)
-- اسکریپت های Uninstall/full-uninstall
+- داشبورد سلامت با وضعیت لحظهای قطعکننده مدار ارائهدهندگان
+- سرور MCP (۱۱۰ ابزار) با ۳ انتقال (stdio/SSE/Streamable HTTP)
+- سرور A2A (JSON-RPC 2.0 + SSE) با مهارتها و چرخه عمر وظایف
+- سامانه حافظه (استخراج، تزریق، بازیابی و خلاصهسازی)
+- سامانه مهارتها (رجیستری، اجراکننده، sandbox و مهارتهای داخلی)
+- پراکسی MITM با مدیریت گواهی و مدیریت DNS
+- میانافزار محافظ در برابر تزریق اعلان
+- خط لوله فشردهسازی اعلان با Caveman، RTK، خط لولههای پشتهای، ترکیبهای فشردهسازی، بستههای زبانی و تحلیلها
+- رجیستری ACP (پروتکل ارتباطی عاملها)
+- ارائهدهندگان OAuth ماژولار (۲۲ ماژول مجزا در `src/lib/oauth/providers/`)
+- اسکریپتهای حذف نصب/حذف نصب کامل
 - اقدام تعمیر محیط OAuth
-- پل WebSocket برای مشتریان WS سازگار با OpenAI (`/v1/ws`)
-- مدیریت نشانه همگام سازی (issue/revoke، دانلود بسته پیکربندی نسخه ETag)
-- GLM Thinking (`glmt`) از پیش تعیین شده ارائه دهنده درجه یک
-- شمارش توکن ترکیبی ( `/messages/count_tokens` سمت ارائه دهنده با تخمین برگشتی)
-- مدل مستعار auto-seeding (30 نرمال سازی گویش متقابل + در هنگام راه اندازی)
-- واکشی ایمن خروجی با محافظ SSRF ، مسدود کردن URL خصوصی، و تلاش مجدد قابل تنظیم
-- چت با آگاهی از خنک شدن مجدد با `requestRetry` و `maxRetryIntervalSec` قابل تنظیم دوباره امتحان می کند
-- Runtime environment validation with Zod at startup
-- ممیزی انطباق نسخه 2 با صفحهبندی، رویدادهای CRUD ارائهدهنده، و ثبت اعتبارسنجی مسدود شده با SSRF
+- پل WebSocket برای کلاینتهای WS سازگار با OpenAI (`/v1/ws`)
+- مدیریت توکن همگامسازی (صدور/لغو، دانلود بسته پیکربندی نسخهبندیشده با ETag)
+- پیشتنظیم ارائهدهنده GLM Thinking (`glmt`) بهصورت درجهیک
+- شمارش ترکیبی توکن (با استفاده از `/messages/count_tokens` در سمت ارائهدهنده و بازگشت به تخمین)
+- مقداردهی اولیه خودکار نامهای مستعار مدل (بیش از ۳۰ نرمالسازی گویش میانپراکسی هنگام راهاندازی)
+- واکشی امن خروجی با محافظ SSRF، مسدودسازی URLهای خصوصی و تلاش مجدد قابل پیکربندی
+- تلاش مجدد گفتوگو با آگاهی از زمان خنکشدن، با `requestRetry` و `maxRetryIntervalSec` قابل پیکربندی
+- اعتبارسنجی محیط زمان اجرا با Zod هنگام راهاندازی
+- ممیزی انطباق v2 با صفحهبندی، رویدادهای CRUD ارائهدهندگان و ثبت گزارش اعتبارسنجی مسدودشده توسط SSRF
 
-مدل زمان اجرا اولیه:
+مدل اصلی زمان اجرا:
 
-- مسیرهای برنامه Next.js تحت `src/app/api/*` هم داشبورد APIs و هم سازگاری APIs را پیادهسازی میکنند
-- یک هسته مشترک SSE/routing در `src/sse/*` + `open-sse/*` اجرای ارائه دهنده، ترجمه، استریم، بازگشت مجدد و استفاده را انجام می دهد.
+- مسیرهای برنامه Next.js در `src/app/api/*` هم APIهای داشبورد و هم APIهای سازگاری را پیادهسازی میکنند
+- هسته مشترک SSE/مسیریابی در `src/sse/*` + `open-sse/*` اجرای ارائهدهنده، ترجمه، پخش جریانی، بازگشت و مصرف را مدیریت میکند
 
 ## نمودارهای مرجع
 
@@ -514,9 +513,10 @@ Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Code
 
 ## 5) همگامسازی ابری
 
-- مقداردهی اولیهٔ زمانبند: `src/lib/initCloudSync.ts`، `src/shared/services/initializeCloudSync.ts`، `src/shared/services/modelSyncScheduler.ts`
+- راهاندازی زمانبندیکننده: `src/lib/initCloudSync.ts`، `src/shared/services/initializeCloudSync.ts`، `src/shared/services/modelSyncScheduler.ts`
 - وظیفهٔ دورهای: `src/shared/services/cloudSyncScheduler.ts`
 - وظیفهٔ دورهای: `src/shared/services/modelSyncScheduler.ts`
+- وظیفهٔ دورهای (اختیاری برای هر اتصال): `src/shared/services/modelHealthCheckScheduler.ts` — مدلهای یک اتصال را آزمایش میکند، موارد ناموفق را بهطور خودکار پنهان میکند و فقط مواردی را که خودش پنهان کرده است بازیابی میکند (`src/lib/db/modelHealthAutoHidden.ts`)
 - مسیر کنترل: `src/app/api/sync/cloud/route.ts`
 
 ## چرخهٔ حیات درخواست (`/v1/chat/completions`)

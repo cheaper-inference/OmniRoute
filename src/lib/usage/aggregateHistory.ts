@@ -8,6 +8,7 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggre
 
 import { getDbInstance } from "../db/core";
 import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "./usageHistoryRetention";
 import { calculateCost } from "./costCalculator";
 import {
   advanceUsageCountedThrough,
@@ -142,6 +143,160 @@ export async function rollupHourlyQuota(
 }
 
 /**
+ * SQL predicate: a retained Team shape map honours the count contract of
+ * parseBillingShapeCounts (a JSON object of non-negative integer counts that sum to the
+ * bucket's request count). Syntactic validity alone is not enough: a negative count could
+ * cancel against the next rollup and leave a map that parses as fully priced.
+ */
+function teamShapeMapHonoursContractSql(column: string, requests: string): string {
+  // Nested CASEs keep json_type/json_each away from malformed JSON, which they reject.
+  return `CASE WHEN json_valid(${column}) THEN CASE WHEN json_type(${column}) = 'object' THEN
+    NOT EXISTS (SELECT 1 FROM json_each(${column}) WHERE type != 'integer' OR value < 0)
+    AND (SELECT COALESCE(SUM(value), 0) FROM json_each(${column})) = ${requests}
+    ELSE 0 END ELSE 0 END`;
+}
+
+/** Token-shape groups priced at once; a day with more groups is priced chunk by chunk. */
+const PRICING_CHUNK_SIZE = 500;
+
+/** One token-shape group of usage_history, as the rollup reads it. */
+interface UsageGroupRow {
+  provider: string;
+  model: string;
+  date: string;
+  serviceTier: string;
+  totalRequests: number;
+  requestInputTokens: number;
+  requestOutputTokens: number;
+  requestCacheReadTokens: number;
+  requestCacheCreationTokens: number;
+  requestReasoningTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number | null;
+  estimatedRequests: number;
+  unknownEvidenceRequests: number;
+  cachedInputUnknownRequests: number;
+  cacheCreationTokens: number;
+  reasoningTokens: number;
+  hasStoredCost: number;
+  storedCost: number;
+}
+
+/** Totals for one provider, model and day: what the summary row holds. */
+interface DayTotals {
+  provider: string;
+  model: string;
+  date: string;
+  totalRequests: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number | null;
+  estimatedRequests: number;
+  unknownEvidenceRequests: number;
+  cachedInputUnknownRequests: number;
+  totalCost: number;
+}
+
+/**
+ * Total cost of one token-shape group.
+ *
+ * Price one request of this exact token shape, then multiply by how many
+ * identical requests the group holds. Pricing is a pure function of the
+ * token shape, so this equals per-request pricing while still collapsing
+ * duplicates. Pricing the day's SUMMED tokens instead would be wrong:
+ * non-cached input is clamped at zero per request, and summing first lets
+ * one cache-heavy request's clamped surplus cancel another request's
+ * billable input.
+ *
+ * A request with a provider-reported cost or catalogue snapshot is
+ * archived at that cost; none of its tokens are priced.
+ */
+async function priceGroup(row: UsageGroupRow): Promise<number> {
+  if (row.hasStoredCost) return row.storedCost;
+  const perRequest = await calculateCost(
+    row.provider,
+    row.model,
+    {
+      input: row.requestInputTokens,
+      output: row.requestOutputTokens,
+      cacheRead: row.requestCacheReadTokens,
+      cacheCreation: row.requestCacheCreationTokens,
+      reasoning: row.requestReasoningTokens,
+    },
+    {
+      provider: row.provider,
+      model: row.model,
+      serviceTier: row.serviceTier,
+      // The archive stores API-equivalent value. Billed-cost consumers
+      // still mask flat-rate providers when they read this value.
+      flatRateAsZero: false,
+    }
+  );
+  return perRequest * row.totalRequests;
+}
+
+/**
+ * Price `rows` in chunks of `size`, at most `size` pricing calls in flight, and yield to
+ * the event loop between chunks. Priced rows keep input order. A rejection from `price`
+ * rejects the whole call.
+ *
+ * With `onChunk`, each priced chunk is handed over as soon as it is done and nothing is
+ * kept here, so the caller can fold it and let it go. Without it, every priced row is
+ * returned.
+ */
+export async function priceInChunks<T>(
+  rows: readonly T[],
+  price: (row: T) => Promise<number>,
+  size: number,
+  onChunk?: (chunk: Array<T & { totalCost: number }>) => void
+): Promise<Array<T & { totalCost: number }>> {
+  const collected: Array<T & { totalCost: number }> = [];
+  const sink =
+    onChunk ?? ((chunk: Array<T & { totalCost: number }>) => void collected.push(...chunk));
+  for (let start = 0; start < rows.length; start += size) {
+    if (start > 0) await new Promise<void>((resolve) => setImmediate(resolve));
+    const chunk = await Promise.all(
+      rows.slice(start, start + size).map(async (row) => ({ ...row, totalCost: await price(row) }))
+    );
+    sink(chunk);
+  }
+  return collected;
+}
+
+/** Add one priced group to its provider, model and day total. Additive, in row order. */
+function foldIntoDay(byDay: Map<string, DayTotals>, row: UsageGroupRow & { totalCost: number }) {
+  const key = `${row.provider}\u0000${row.model}\u0000${row.date}`;
+  const existing = byDay.get(key);
+  if (!existing) {
+    byDay.set(key, {
+      provider: row.provider,
+      model: row.model,
+      date: row.date,
+      totalRequests: row.totalRequests,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens,
+      cacheReadTokens: row.cacheReadTokens,
+      estimatedRequests: row.estimatedRequests,
+      unknownEvidenceRequests: row.unknownEvidenceRequests,
+      cachedInputUnknownRequests: row.cachedInputUnknownRequests,
+      totalCost: row.totalCost,
+    });
+    return;
+  }
+  existing.totalRequests += row.totalRequests;
+  existing.inputTokens += row.inputTokens;
+  existing.outputTokens += row.outputTokens;
+  if (row.cacheReadTokens !== null) {
+    existing.cacheReadTokens = (existing.cacheReadTokens ?? 0) + row.cacheReadTokens;
+  }
+  existing.estimatedRequests += row.estimatedRequests;
+  existing.unknownEvidenceRequests += row.unknownEvidenceRequests;
+  existing.cachedInputUnknownRequests += row.cachedInputUnknownRequests;
+  existing.totalCost += row.totalCost;
+}
+
+/**
  * Roll up usage_history into daily_usage_summary before raw rows are deleted.
  * This is the authoritative rollup — sourced from actual per-request token data,
  * not from quota_snapshots. Should be called before cleanupUsageHistory() deletes rows.
@@ -175,7 +330,12 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COALESCE(NULLIF(LOWER(model), ''), '__unknown_model__') AS model,
           COALESCE(NULLIF(service_tier, ''), 'standard') AS service_tier,
           DATE(timestamp) AS date,
-          json_array(COALESCE(tokens_input,0), COALESCE(tokens_output,0), COALESCE(tokens_cache_read,0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0)) AS shape,
+          CASE WHEN provider_cost_usd IS NULL AND calculated_cost_usd IS NULL
+            AND endpoint IS NULL AND billing_unit IS NULL THEN
+            json_array(COALESCE(tokens_input,0), COALESCE(tokens_output,0), COALESCE(tokens_cache_read,0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0))
+          ELSE json_array(COALESCE(tokens_input,0), COALESCE(tokens_output,0),
+            COALESCE(tokens_cache_read,0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0),
+            provider_cost_usd, calculated_cost_usd, endpoint, billing_unit) END AS shape,
           COUNT(*) AS count_all,
           SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS count_success
         FROM usage_history
@@ -249,24 +409,28 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         successful_cache_read_tokens = daily_team_usage_summary.successful_cache_read_tokens + excluded.successful_cache_read_tokens,
         successful_cache_creation_tokens = daily_team_usage_summary.successful_cache_creation_tokens + excluded.successful_cache_creation_tokens,
         successful_reasoning_tokens = daily_team_usage_summary.successful_reasoning_tokens + excluded.successful_reasoning_tokens,
-        token_shapes_json = CASE WHEN daily_team_usage_summary.total_requests > 0
-          AND daily_team_usage_summary.token_shapes_json IS NULL THEN NULL ELSE (
+        token_shapes_json = (
           SELECT json_group_object(shape, total) FROM (
             SELECT key AS shape, SUM(value) AS total FROM (
-              SELECT key, value FROM json_each(COALESCE(daily_team_usage_summary.token_shapes_json, '{}'))
+              SELECT key, value FROM json_each(CASE
+                WHEN ${teamShapeMapHonoursContractSql("daily_team_usage_summary.token_shapes_json", "daily_team_usage_summary.total_requests")} THEN daily_team_usage_summary.token_shapes_json
+                ELSE json_object(CASE WHEN daily_team_usage_summary.token_shapes_json IS NULL
+                  THEN 'legacy_unpriced' ELSE 'legacy_invalid' END, daily_team_usage_summary.total_requests) END)
               UNION ALL SELECT key, value FROM json_each(excluded.token_shapes_json)
             ) GROUP BY key
           )
-        ) END,
-        successful_token_shapes_json = CASE WHEN daily_team_usage_summary.successful_requests > 0
-          AND daily_team_usage_summary.successful_token_shapes_json IS NULL THEN NULL ELSE (
+        ),
+        successful_token_shapes_json = (
           SELECT json_group_object(shape, total) FROM (
             SELECT key AS shape, SUM(value) AS total FROM (
-              SELECT key, value FROM json_each(COALESCE(daily_team_usage_summary.successful_token_shapes_json, '{}'))
+              SELECT key, value FROM json_each(CASE
+                WHEN ${teamShapeMapHonoursContractSql("daily_team_usage_summary.successful_token_shapes_json", "daily_team_usage_summary.successful_requests")} THEN daily_team_usage_summary.successful_token_shapes_json
+                ELSE json_object(CASE WHEN daily_team_usage_summary.successful_token_shapes_json IS NULL
+                  THEN 'legacy_unpriced' ELSE 'legacy_invalid' END, daily_team_usage_summary.successful_requests) END)
               UNION ALL SELECT key, value FROM json_each(excluded.successful_token_shapes_json)
             ) GROUP BY key
           )
-        ) END
+        )
     `;
     // Rows of a purged day (below mark.day) that arrived after the mark (id above it) are late:
     // they are counted whatever `beforeDate` is. Read in the same synchronous turn as the SELECT
@@ -280,8 +444,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     const rows = db
       .prepare(
         `SELECT
-          LOWER(provider) as provider,
-          LOWER(model) as model,
+          COALESCE(NULLIF(LOWER(provider), ''), 'unknown') as provider,
+          COALESCE(NULLIF(LOWER(model), ''), 'unknown') as model,
           DATE(timestamp) as date,
           COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
           COUNT(*) as totalRequests,
@@ -302,106 +466,17 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0) as storedCost
         FROM usage_history
         WHERE ((timestamp < ? AND DATE(timestamp) >= ?) OR (DATE(timestamp) < ? AND id > ? AND id <= ?))
-          AND provider IS NOT NULL AND provider != ''
-          AND model IS NOT NULL AND model != ''
         GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
           requestInputTokens, requestOutputTokens, requestCacheReadTokens,
           requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`
       )
-      .all(beforeDate, mark.day, mark.day, mark.id, maxId) as Array<{
-      provider: string;
-      model: string;
-      date: string;
-      serviceTier: string;
-      totalRequests: number;
-      requestInputTokens: number;
-      requestOutputTokens: number;
-      requestCacheReadTokens: number;
-      requestCacheCreationTokens: number;
-      requestReasoningTokens: number;
-      inputTokens: number;
-      outputTokens: number;
-      cacheReadTokens: number | null;
-      estimatedRequests: number;
-      unknownEvidenceRequests: number;
-      cachedInputUnknownRequests: number;
-      cacheCreationTokens: number;
-      reasoningTokens: number;
-      hasStoredCost: number;
-      storedCost: number;
-    }>;
+      .all(beforeDate, mark.day, mark.day, mark.id, maxId) as UsageGroupRow[];
 
-    const pricedRows = await Promise.all(
-      rows.map(async (row) => ({
-        ...row,
-        // Price one request of this exact token shape, then multiply by how many
-        // identical requests the group holds. Pricing is a pure function of the
-        // token shape, so this equals per-request pricing while still collapsing
-        // duplicates. Pricing the day's SUMMED tokens instead would be wrong:
-        // non-cached input is clamped at zero per request, and summing first lets
-        // one cache-heavy request's clamped surplus cancel another request's
-        // billable input.
-        //
-        // A request with a provider-reported cost or catalogue snapshot is
-        // archived at that cost; none of its tokens are priced.
-        totalCost: row.hasStoredCost
-          ? row.storedCost
-          : (await calculateCost(
-              row.provider,
-              row.model,
-              {
-                input: row.requestInputTokens,
-                output: row.requestOutputTokens,
-                cacheRead: row.requestCacheReadTokens,
-                cacheCreation: row.requestCacheCreationTokens,
-                reasoning: row.requestReasoningTokens,
-              },
-              {
-                provider: row.provider,
-                model: row.model,
-                serviceTier: row.serviceTier,
-                // The archive stores API-equivalent value. Billed-cost consumers
-                // still mask flat-rate providers when they read this value.
-                flatRateAsZero: false,
-              }
-            )) * row.totalRequests,
-      }))
-    );
-
-    const archivedRows = Array.from(
-      pricedRows
-        .reduce((byDay, row) => {
-          const key = `${row.provider}\u0000${row.model}\u0000${row.date}`;
-          const existing = byDay.get(key);
-          if (existing) {
-            existing.totalRequests += row.totalRequests;
-            existing.inputTokens += row.inputTokens;
-            existing.outputTokens += row.outputTokens;
-            if (row.cacheReadTokens !== null)
-              existing.cacheReadTokens = (existing.cacheReadTokens ?? 0) + row.cacheReadTokens;
-            existing.estimatedRequests += row.estimatedRequests;
-            existing.unknownEvidenceRequests += row.unknownEvidenceRequests;
-            existing.cachedInputUnknownRequests += row.cachedInputUnknownRequests;
-            existing.totalCost += row.totalCost;
-          } else {
-            byDay.set(key, {
-              provider: row.provider,
-              model: row.model,
-              date: row.date,
-              totalRequests: row.totalRequests,
-              inputTokens: row.inputTokens,
-              outputTokens: row.outputTokens,
-              cacheReadTokens: row.cacheReadTokens,
-              estimatedRequests: row.estimatedRequests,
-              unknownEvidenceRequests: row.unknownEvidenceRequests,
-              cachedInputUnknownRequests: row.cachedInputUnknownRequests,
-              totalCost: row.totalCost,
-            });
-          }
-          return byDay;
-        }, new Map<string, { provider: string; model: string; date: string; totalRequests: number; inputTokens: number; outputTokens: number; cacheReadTokens: number | null; estimatedRequests: number; unknownEvidenceRequests: number; cachedInputUnknownRequests: number; totalCost: number }>())
-        .values()
-    );
+    const byDay = new Map<string, DayTotals>();
+    await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, (chunk) => {
+      for (const row of chunk) foldIntoDay(byDay, row);
+    });
+    const archivedRows = Array.from(byDay.values());
 
     const upsert = db.prepare(
       `INSERT INTO daily_usage_summary
@@ -499,7 +574,9 @@ export async function getRawDataCutoffDate(): Promise<string> {
   // Using rawDataRetentionDays (default 7 per migration 046) creates a gap:
   // analytics floors raw data at day-7 while cleanup doesn't roll up until
   // day-30, so the window [day-30, day-7) is excluded from BOTH UNION legs.
-  const rawDataRetentionDays = getUserDatabaseSettings().retention.usageHistory;
+  const rawDataRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    getUserDatabaseSettings().retention.usageHistory
+  );
 
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - rawDataRetentionDays);

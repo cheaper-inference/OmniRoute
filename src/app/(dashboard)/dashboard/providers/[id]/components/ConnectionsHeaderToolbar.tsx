@@ -58,6 +58,7 @@ type ConnectionsHeaderToolbarProps = {
   onOpenImportAgy?: () => void;
   onOpenImportGemini: () => void;
   onOpenImportGrokCli: () => void;
+  onOpenImportMistralVibe?: () => void;
   t: ProviderMessageTranslator;
 };
 
@@ -109,6 +110,7 @@ export default function ConnectionsHeaderToolbar({
   onOpenImportAgy,
   onOpenImportGemini,
   onOpenImportGrokCli,
+  onOpenImportMistralVibe,
   t,
 }: ConnectionsHeaderToolbarProps) {
   return (
@@ -158,7 +160,7 @@ export default function ConnectionsHeaderToolbar({
                     )
               }
             />
-            <span className="text-[11px] text-text-muted/70">
+            <span className="text-2xs text-text-muted/70">
               {preferClaudeCodeForUnprefixedClaudeModels
                 ? providerText(t, "toggleOnShort", "On")
                 : providerText(t, "toggleOffShort", "Off")}
@@ -166,9 +168,8 @@ export default function ConnectionsHeaderToolbar({
             {claudeRoutingSettingsLoadError ? (
               <Button
                 variant="outline"
-                size="sm"
+                size="2xs"
                 onClick={() => void loadClaudeRoutingSettings()}
-                className="h-6 min-h-0 px-2 text-[11px]"
                 title={claudeRoutingSettingsLoadError}
               >
                 {providerText(t, "retry", "Retry")}
@@ -206,9 +207,8 @@ export default function ConnectionsHeaderToolbar({
             {codexSettingsLoadError ? (
               <Button
                 variant="outline"
-                size="sm"
+                size="2xs"
                 onClick={() => void loadCodexSettings()}
-                className="h-6 min-h-0 px-2 text-[11px]"
                 title={codexSettingsLoadError}
               >
                 {providerText(t, "retry", "Retry")}
@@ -219,7 +219,7 @@ export default function ConnectionsHeaderToolbar({
         {/* Provider-level proxy indicator/button */}
         <Button
           variant="ghost"
-          size="sm"
+          size="2xs"
           icon="vpn_lock"
           onClick={() =>
             onSetProxyTarget({
@@ -228,11 +228,11 @@ export default function ConnectionsHeaderToolbar({
               label: providerInfo?.name || providerId,
             })
           }
-          className={`h-auto min-h-0 gap-1 rounded px-2 py-1 text-xs ${
+          className={
             proxyConfig?.providers?.[providerId]
               ? "bg-warning/15 text-warning hover:bg-warning/25"
               : "bg-bg-subtle text-text-muted/50 hover:text-text-muted hover:bg-bg-subtle"
-          }`}
+          }
           title={
             proxyConfig?.providers?.[providerId]
               ? t("providerProxyTitleConfigured", {
@@ -419,6 +419,16 @@ export default function ConnectionsHeaderToolbar({
                     onClick={() => gateConnectionFlow(onOpenImportAgy)}
                   >
                     {providerText(t, "importAgyAuth", "Import auth")}
+                  </Button>
+                )}
+                {providerId === "mistral-vibe" && onOpenImportMistralVibe && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon="upload_file"
+                    onClick={() => gateConnectionFlow(onOpenImportMistralVibe)}
+                  >
+                    {providerText(t, "importMistralVibeAuth", "Import auth")}
                   </Button>
                 )}
               </>

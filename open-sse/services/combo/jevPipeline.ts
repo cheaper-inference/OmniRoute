@@ -24,7 +24,11 @@ import {
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
 import type { JevOrderOutcome } from "./jevOrdering.ts";
 import { createJevAsk } from "./jevAsk.ts";
-import { applyPromptCacheAffinity, resolvePromptCacheAffinityKey } from "./promptCacheAffinity.ts";
+import {
+  applyPromptCacheAffinity,
+  resolveOccupancySessionKey,
+  resolvePromptCacheAffinityKey,
+} from "./promptCacheAffinity.ts";
 import { partitionJevTargetsForAsk } from "./jevBlockChecker.ts";
 import type { JevPartition } from "./jevEligibility.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
@@ -52,6 +56,7 @@ export interface JevPipelineDeps {
   resilienceSettings: ResilienceSettings;
   isModelAvailable?: IsModelAvailable;
   deferContextOverflowWhenCompressible?: boolean;
+  sourceFormat?: string | null;
   traceInvocationId?: string | null;
 }
 
@@ -65,6 +70,8 @@ export async function orderByJevStrategy(
   const { body, combo, log, signal } = deps;
   const partition = await partitionJevTargetsForAsk(initialOrderedTargets, {
     body,
+    sourceFormat: deps.sourceFormat,
+    settings: deps.settings,
     config: deps.config as Record<string, unknown> | null | undefined,
     resilienceSettings: deps.resilienceSettings,
     log,
@@ -87,7 +94,13 @@ export async function orderByJevStrategy(
     !nativePinOwnsRequest &&
     resolvePromptCacheAffinityKey(body) !== null;
   const promptCacheAffinity = hasPromptCachePin
-    ? applyPromptCacheAffinity(eligible, body, true, "global", deps.relayOptions?.sessionId)
+    ? applyPromptCacheAffinity(
+        eligible,
+        body,
+        true,
+        "global",
+        resolveOccupancySessionKey(deps.relayOptions)
+      )
     : null;
   const promptCacheWinner = promptCacheAffinity?.targets[0];
   const promptCacheOrderedTargets = promptCacheWinner
@@ -102,6 +115,7 @@ export async function orderByJevStrategy(
     : promptCacheOrderedTargets;
   const ask = createJevAsk({
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+    instructions: combo.config?.jevInstructions,
     log,
     signal,
   });

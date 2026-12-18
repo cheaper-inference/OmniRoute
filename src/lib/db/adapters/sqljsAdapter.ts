@@ -488,6 +488,12 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
   return {
     driver: "sql.js",
 
+    // The adapter owns this flag, so there is no unreadable case: it knows
+    // whether it closed the handle.
+    readOpenWitness() {
+      return _isOpen ? "open" : "closed";
+    },
+
     get open() {
       return _isOpen;
     },
@@ -535,6 +541,12 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
         try {
           persist();
         } catch {}
+    },
+
+    flush(): void {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = null;
+      if (dirty) persist();
     },
 
     close(): void {

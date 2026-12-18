@@ -1,5 +1,15 @@
-import { describe, it, mock, before, after, beforeEach, afterEach } from "node:test";
+import {
+  describe,
+  it,
+  mock,
+  before,
+  after,
+  beforeEach,
+  afterEach,
+  type TestContext,
+} from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +19,8 @@ import { diskSnapshotPath, memoryCacheKey } from "../src/cache.js";
 
 interface ReloadCounter {
   count: number;
+  onReload?: () => void;
+  shouldReplay?: () => boolean;
 }
 
 interface SetupResult {
@@ -43,11 +55,12 @@ function setupCtx(
       },
       reload: async () => {
         reloads.count += 1;
-        if (transformCb) {
+        if (transformCb && (reloads.shouldReplay?.() ?? true)) {
           transformCb({
             add: (input: unknown) => added.push(input as SetupResult["added"][number]),
           });
         }
+        reloads.onReload?.();
       },
     },
     model: { transform: () => Promise.resolve({ dispose: async () => {} }) },
@@ -117,33 +130,74 @@ describe("catalog freshness (background refresh loop)", () => {
     mock.timers.reset();
   });
 
-  it("served catalog follows the gateway after a background refresh", async () => {
+  async function assertGatewayPublishesModel(
+    t: TestContext,
+    providerId: string,
+    modelId: string,
+    installations = 1
+  ) {
     restoreDisk = isolateDisk();
     mock.timers.enable({ apis: ["setInterval"] });
-    const origFetch = globalThis.fetch;
+    const intervalMs = 60_000;
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
     let gatewayModels = [{ id: "m1" }];
-    globalThis.fetch = (async (url: unknown) => {
+    let modelFetches = 0;
+    t.mock.method(globalThis, "fetch", (async (url: unknown) => {
       const href = String(url);
-      if (href.includes("/v1/models")) return ok({ data: gatewayModels }) as unknown as Response;
+      if (href.includes("/v1/models")) {
+        modelFetches += 1;
+        return ok({ data: gatewayModels }) as unknown as Response;
+      }
       return ok({ combos: [] }) as unknown as Response;
-    }) as typeof fetch;
-    const reloads: ReloadCounter = { count: 0 };
-    const { added, ctx } = setupCtx("t1", reloads);
-    try {
-      await silence(async () => {
-        await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 200));
-        const before = reloads.count;
-        gatewayModels = [{ id: "m1" }, { id: "m2" }];
-        await mock.timers.tick(60000);
-        await new Promise((r) => setTimeout(r, 200));
-        assert.ok(publishedIds(added).includes("m2"), "m2 must be published after the tick");
-        assert.equal(reloads.count - before, 1, "exactly one reload on the tick");
-      });
-    } finally {
-      globalThis.fetch = origFetch;
+    }) as typeof fetch);
+    const host = new EventTarget();
+    let active: SetupResult | undefined;
+    const reloads: ReloadCounter = {
+      count: 0,
+      onReload: () => {
+        host.dispatchEvent(new Event("reloaded"));
+        if (active && publishedIds(active.added).length > 1) {
+          host.dispatchEvent(new Event("catalog-changed"));
+        }
+      },
+    };
+    await silence(async () => {
+      for (let index = 0; index < installations; index += 1) {
+        // Expire the disk cache before the next install without advancing the scheduled ticks.
+        now += intervalMs + 1;
+        active = setupCtx(providerId, reloads);
+        await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup(active.ctx);
+        assert.deepEqual(publishedIds(active.added), ["m1"]);
+      }
+      assert.ok(active);
+      assert.deepEqual(publishedIds(active.added), ["m1"]);
+      assert.equal(getRegistry().size, 1, "only one loop registered for the providerId");
+
+      const fetchesBeforeTick = modelFetches;
+      const reloadsBeforeTick = reloads.count;
+      const updated = once(host, "catalog-changed", { signal: t.signal });
+      gatewayModels = [{ id: "m1" }, { id: modelId }];
+      now += intervalMs;
+      mock.timers.tick(intervalMs);
+      await updated;
+      assert.ok(
+        publishedIds(active.added).includes(modelId),
+        `${modelId} is served after background refresh`
+      );
+      // All intervals due on this tick start their models fetch before the host replay.
+      assert.equal(modelFetches - fetchesBeforeTick, 1, "one models fetch on the tick");
+      assert.equal(reloads.count - reloadsBeforeTick, 1, "one reload on the tick");
+    });
+  }
+
+  it(
+    "served catalog follows the gateway after a background refresh",
+    { timeout: 10_000 },
+    async (t) => {
+      await assertGatewayPublishesModel(t, "t1", "m2");
     }
-  });
+  );
 
   it("an unchanged catalog does not request a reload", async () => {
     restoreDisk = isolateDisk();
@@ -191,31 +245,13 @@ describe("catalog freshness (background refresh loop)", () => {
     }
   });
 
-  it("a second install replaces the loop instead of stacking it", async () => {
-    restoreDisk = isolateDisk();
-    mock.timers.enable({ apis: ["setInterval"] });
-    const origFetch = globalThis.fetch;
-    globalThis.fetch = (async (url: unknown) => {
-      const href = String(url);
-      if (href.includes("/v1/models")) return ok({ data: [{ id: "m1" }] }) as unknown as Response;
-      return ok({ combos: [] }) as unknown as Response;
-    }) as typeof fetch;
-    const reloads: ReloadCounter = { count: 0 };
-    try {
-      for (let i = 0; i < 3; i++) {
-        const { ctx } = setupCtx("t4", reloads);
-        await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 20));
-      }
-      assert.equal(getRegistry().size, 1, "only one loop registered for the providerId");
-      const before = reloads.count;
-      await mock.timers.tick(60000);
-      await new Promise((r) => setTimeout(r, 200));
-      assert.equal(reloads.count - before, 1, "a single tick triggers a single refresh");
-    } finally {
-      globalThis.fetch = origFetch;
+  it(
+    "a second install replaces the loop instead of stacking it",
+    { timeout: 10_000 },
+    async (t) => {
+      await assertGatewayPublishesModel(t, "t4", "m2", 3);
     }
-  });
+  );
 
   it("the period is clamped to the 60s floor", async () => {
     restoreDisk = isolateDisk();
@@ -351,30 +387,167 @@ describe("catalog freshness (background refresh loop)", () => {
     }
   });
 
-  it("gateway change converges without a restart", async () => {
+  it("refreshes each loaded directory and workspace without stopping its peers", { timeout: 10_000 }, async (t) => {
     restoreDisk = isolateDisk();
     mock.timers.enable({ apis: ["setInterval"] });
     const origFetch = globalThis.fetch;
     let gatewayModels = [{ id: "m1" }];
-    globalThis.fetch = (async (url: unknown) => {
-      const href = String(url);
-      if (href.includes("/v1/models")) return ok({ data: gatewayModels }) as unknown as Response;
-      return ok({ combos: [] }) as unknown as Response;
-    }) as typeof fetch;
-    const reloads: ReloadCounter = { count: 0 };
-    const { added, ctx } = setupCtx("f1", reloads);
+    globalThis.fetch = (async (url: unknown) =>
+      Response.json(String(url).includes("/v1/models") ? { data: gatewayModels } : { combos: [] })
+    ) as typeof fetch;
+
+    const makeLocation = (directory: string, workspaceID: string) => {
+      const host = new EventTarget();
+      const installation = setupCtx("scope", {
+        count: 0,
+        onReload: () => {
+          if (publishedIds(installation.added).includes("m2")) {
+            host.dispatchEvent(new Event("updated"));
+          }
+        },
+      });
+      installation.ctx.location = { directory, workspaceID };
+      return { ...installation, host };
+    };
+
     try {
       await silence(async () => {
-        await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 200));
+        const first = makeLocation("/tmp/project-a", "workspace-a");
+        const replacement = makeLocation("/tmp/project-a", "workspace-a");
+        const otherWorkspace = makeLocation("/tmp/project-a", "workspace-b");
+        const otherDirectory = makeLocation("/tmp/project-b", "workspace-a");
+        const setup = (plugin as { setup: (ctx: unknown) => Promise<() => void> }).setup;
+        const stopFirst = await setup(first.ctx);
+        await setup(replacement.ctx);
+        const stopOtherWorkspace = await setup(otherWorkspace.ctx);
+        await setup(otherDirectory.ctx);
+        stopFirst();
+        assert.equal(getRegistry().size, 3);
+
+        const updated = Promise.all(
+          [replacement, otherWorkspace, otherDirectory].map(({ host }) =>
+            once(host, "updated", { signal: t.signal })
+          )
+        );
         gatewayModels = [{ id: "m1" }, { id: "m2" }];
-        await mock.timers.tick(60000);
-        await new Promise((r) => setTimeout(r, 200));
-        assert.ok(publishedIds(added).includes("m2"));
+        mock.timers.tick(60_000);
+        await updated;
+
+        assert.deepEqual(publishedIds(first.added), ["m1"]);
+        stopOtherWorkspace();
+        assert.equal(getRegistry().size, 2);
       });
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it("retries an unchanged catalog when reload did not replay the transform", { timeout: 10_000 }, async (t) => {
+    restoreDisk = isolateDisk();
+    mock.timers.enable({ apis: ["setInterval"] });
+    const origFetch = globalThis.fetch;
+    let gatewayModels = [{ id: "m1" }];
+    globalThis.fetch = (async (url: unknown) =>
+      Response.json(String(url).includes("/v1/models") ? { data: gatewayModels } : { combos: [] })
+    ) as typeof fetch;
+    const events = new EventTarget();
+    let replay = true;
+    const reloads: ReloadCounter = {
+      count: 0,
+      shouldReplay: () => replay,
+      onReload: () => events.dispatchEvent(new Event("reload")),
+    };
+    const { ctx, added } = setupCtx("unacknowledged", reloads);
+    Object.assign(ctx.options as object, { combos: false, enrichment: false });
+
+    try {
+      await silence(async () => {
+        await (plugin as { setup: (ctx: unknown) => Promise<() => void> }).setup(ctx);
+        await new Promise((r) => setTimeout(r, 50));
+        assert.deepEqual(publishedIds(added), ["m1"]);
+
+        replay = false;
+        gatewayModels = [{ id: "m1" }, { id: "m2" }];
+        const first = once(events, "reload", { signal: t.signal });
+        mock.timers.tick(60_000);
+        await first;
+        assert.deepEqual(publishedIds(added), ["m1"]);
+
+        replay = true;
+        const second = once(events, "reload", { signal: t.signal });
+        await new Promise((r) => setTimeout(r, 50));
+        mock.timers.tick(60_000);
+        await second;
+        assert.deepEqual(publishedIds(added), ["m1", "m2"]);
+
+        await new Promise((r) => setTimeout(r, 50));
+        const count = reloads.count;
+        mock.timers.tick(60_000);
+        await new Promise((r) => setTimeout(r, 50));
+        assert.equal(reloads.count, count, "acknowledged payload is not reloaded again");
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("refreshes when usage restores a model without a raw catalog change", { timeout: 10_000 }, async (t) => {
+    restoreDisk = isolateDisk();
+    mock.timers.enable({ apis: ["setInterval"] });
+    const origFetch = globalThis.fetch;
+    const fillers = Array.from({ length: 10 }, (_, i) => ({
+      id: `zzz/filler-${i}`, owned_by: "zzz", context_length: 100_000,
+    }));
+    const usageOnly = { id: "zzz/usage-only", owned_by: "zzz", context_length: 1000 };
+    let byModel: Array<{ model: string }> = [];
+    const calls = new EventTarget();
+    globalThis.fetch = (async (url: unknown) => {
+      const href = String(url);
+      if (href.includes("/v1/models")) return Response.json({ data: [...fillers, usageOnly] });
+      if (href.includes("/api/usage/analytics")) {
+        const rows = byModel;
+        calls.dispatchEvent(new Event("usage"));
+        return Response.json({ byModel: rows });
+      }
+      return Response.json({ combos: [] });
+    }) as typeof fetch;
+    const host = new EventTarget();
+    const reloads: ReloadCounter = {
+      count: 0,
+      onReload: () => host.dispatchEvent(new Event("reload")),
+    };
+    const { ctx, added } = setupCtx("usage-refresh", reloads);
+    Object.assign(ctx.options as object, {
+      managementReadToken: "test-management-key", usageMemory: true, combos: false, enrichment: false,
+    });
+
+    try {
+      await silence(async () => {
+        await (plugin as { setup: (ctx: unknown) => Promise<() => void> }).setup(ctx);
+        assert.equal(publishedIds(added).length, fillers.length);
+        assert.ok(!publishedIds(added).includes(usageOnly.id));
+        const restored = once(host, "reload", { signal: t.signal });
+        byModel = [{ model: usageOnly.id }];
+        mock.timers.tick(60_000);
+        await restored;
+        assert.ok(publishedIds(added).includes(usageOnly.id));
+
+        // Let the tick settle, then prove an unchanged membership is not replayed.
+        await new Promise((r) => setTimeout(r, 50));
+        const usageRead = once(calls, "usage", { signal: t.signal });
+        const count = reloads.count;
+        mock.timers.tick(60_000);
+        await usageRead;
+        await new Promise((r) => setTimeout(r, 50));
+        assert.equal(reloads.count, count);
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("gateway change converges without a restart", { timeout: 10_000 }, async (t) => {
+    await assertGatewayPublishesModel(t, "f1", "m2");
   });
 
   it("disk snapshot and served catalog stay coherent after a tick", async () => {
@@ -412,29 +585,7 @@ describe("catalog freshness (background refresh loop)", () => {
     }
   });
 
-  it("a reactivated gateway branch is served without a restart", async () => {
-    restoreDisk = isolateDisk();
-    mock.timers.enable({ apis: ["setInterval"] });
-    const origFetch = globalThis.fetch;
-    let gatewayModels = [{ id: "m1" }];
-    globalThis.fetch = (async (url: unknown) => {
-      const href = String(url);
-      if (href.includes("/v1/models")) return ok({ data: gatewayModels }) as unknown as Response;
-      return ok({ combos: [] }) as unknown as Response;
-    }) as typeof fetch;
-    const reloads: ReloadCounter = { count: 0 };
-    const { added, ctx } = setupCtx("f3", reloads);
-    try {
-      await silence(async () => {
-        await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 200));
-        gatewayModels = [{ id: "m1" }, { id: "nvidia/direct" }];
-        await mock.timers.tick(60000);
-        await new Promise((r) => setTimeout(r, 200));
-        assert.ok(publishedIds(added).includes("nvidia/direct"), "reactivated branch is served");
-      });
-    } finally {
-      globalThis.fetch = origFetch;
-    }
+  it("a reactivated gateway branch is served without a restart", { timeout: 10_000 }, async (t) => {
+    await assertGatewayPublishesModel(t, "f3", "nvidia/direct");
   });
 });

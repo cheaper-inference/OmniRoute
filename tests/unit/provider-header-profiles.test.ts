@@ -13,8 +13,6 @@ import {
   GITHUB_COPILOT_HARNESS_ID,
   GITHUB_COPILOT_REFRESH_PLUGIN_VERSION,
   GITHUB_COPILOT_REFRESH_USER_AGENT,
-  KIRO_AMZ_USER_AGENT,
-  KIRO_SDK_USER_AGENT,
   QWEN_CLI_VERSION,
   getGitHubCopilotMachineId,
   getQwenCliUserAgent,
@@ -31,7 +29,7 @@ test("provider header profiles expose current GitHub chat and internal headers",
   const chatHeaders = getGitHubCopilotChatHeaders("text/event-stream", "agent");
   // Header shape follows the captured CLI identity; the version uses the current pin.
   assert.equal(chatHeaders["editor-version"], GITHUB_COPILOT_EDITOR_VERSION);
-  assert.equal(chatHeaders["user-agent"], `copilot/1.0.91 (${process.platform}) term/unknown`);
+  assert.equal(chatHeaders["user-agent"], `copilot/1.0.126 (${process.platform}) term/unknown`);
   assert.equal(chatHeaders["x-github-api-version"], GITHUB_COPILOT_API_VERSION);
   assert.equal(chatHeaders["copilot-integration-id"], GITHUB_COPILOT_INTEGRATION_ID);
   assert.equal(chatHeaders["x-interaction-type"], GITHUB_COPILOT_INTERACTION_TYPE);
@@ -104,8 +102,14 @@ test("provider header profiles expose dedicated refresh, qoder and kiro variants
 
   const kiroHeaders = getKiroServiceHeaders("application/json");
   assert.equal(kiroHeaders.Accept, "application/json");
-  assert.equal(kiroHeaders["User-Agent"], KIRO_SDK_USER_AGENT);
-  assert.equal(kiroHeaders["X-Amz-User-Agent"], KIRO_AMZ_USER_AGENT);
+  assert.equal(kiroHeaders["Content-Type"], "application/json");
+  assert.equal(
+    kiroHeaders["X-Amz-Target"],
+    "AmazonCodeWhispererStreamingService.GenerateAssistantResponse"
+  );
+  const staticHeaders = new Headers(kiroHeaders);
+  assert.equal(staticHeaders.has("user-agent"), false);
+  assert.equal(staticHeaders.has("x-amz-user-agent"), false);
 });
 
 test("provider header profiles tolerate browser-like process shims", async () => {

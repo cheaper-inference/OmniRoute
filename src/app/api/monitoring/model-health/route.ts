@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { getAllCircuitBreakerStatuses } from "@/shared/utils/circuitBreaker";
-import { isModelLocked, isAccountUnavailable } from "@omniroute/open-sse/services/accountFallback";
+import { cooldownUntilMs, isModelLocked } from "@omniroute/open-sse/services/accountFallback";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getSyncedAvailableModelsByConnection } from "@/lib/db/models";
@@ -96,6 +96,7 @@ interface ProviderConnectionRow {
   id: string;
   provider: string;
   name: string | null;
+  isActive: boolean;
   testStatus: string | null;
   rateLimitedUntil: string | null;
 }
@@ -109,6 +110,8 @@ function asProviderConnectionRow(value: unknown): ProviderConnectionRow | null {
     id: row.id,
     provider: row.provider,
     name: typeof row.name === "string" ? row.name : null,
+    // The DB row mapper normalizes SQLite's 0/1 is_active column to boolean.
+    isActive: row.isActive === true,
     testStatus: typeof row.testStatus === "string" ? row.testStatus : null,
     rateLimitedUntil: typeof row.rateLimitedUntil === "string" ? row.rateLimitedUntil : null,
   };
@@ -145,19 +148,18 @@ function toCircuitBreakerState(value: unknown): CircuitBreakerState {
     : "CLOSED";
 }
 
-function classifyConnectionState(connection: {
-  rateLimitedUntil?: string | null;
-  testStatus?: string | null;
-}): ModelHealthState {
-  if (isAccountUnavailable(connection.rateLimitedUntil)) {
-    return "RATE_LIMITED";
-  }
+function classifyConnectionState(connection: ProviderConnectionRow): ModelHealthState {
+  const cooldownUntil = cooldownUntilMs(connection.rateLimitedUntil);
+  const hasDeadline = Number.isFinite(cooldownUntil);
+  if (hasDeadline && cooldownUntil > Date.now()) return "RATE_LIMITED";
 
   const status = connection.testStatus;
-  if (status === "unavailable") return "CONNECTION_BLOCKED";
+  // "unavailable" with a valid, elapsed deadline is a stale cooldown marker.
+  // Without a valid deadline there is no evidence that the block expired.
+  if (status === "unavailable" && !hasDeadline) return "CONNECTION_BLOCKED";
   if (status === "banned" || status === "expired") return "AUTH_FAILED";
   if (status === "credits_exhausted") return "RATE_LIMITED";
-  if (status === "deactivated") return "CONNECTION_BLOCKED";
+  if (status === "deactivated" || !connection.isActive) return "CONNECTION_BLOCKED";
 
   return "HEALTHY";
 }
