@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-18T01:28:39Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-18T01:34:51.570Z",
     "attempts": 0,
     "bisect": null,
@@ -199,7 +199,8 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-18T01:09:55Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -286,34 +287,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T11:03:16.096Z",
-      "type": "batch-started",
-      "batchId": "b439",
-      "prs": [
-        22324,
-        20019,
-        21141,
-        20782,
-        20950,
-        20721,
-        21931
-      ],
-      "sha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
-      "detail": "7 PR(s) on 45a4b7862177; window 10; stacked on b438, compared with a6f1a4d648d8",
-      "labeledAt": {
-        "20019": "2026-12-17T10:57:28Z",
-        "20721": "2026-12-17T11:01:27Z",
-        "20782": "2026-12-17T10:58:52Z",
-        "20950": "2026-12-17T11:00:53Z",
-        "21141": "2026-12-17T10:58:19Z",
-        "21931": "2026-12-17T11:02:02Z",
-        "22324": "2026-12-17T10:56:58Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50037615465"
-    },
     {
       "at": "2026-12-17T11:20:12.249Z",
       "type": "checks-green",
@@ -3325,9 +3298,19 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50204672538"
+    },
+    {
+      "at": "2026-12-18T02:00:27.096Z",
+      "type": "checks-green",
+      "batchId": "b487",
+      "prs": [
+        20109
+      ],
+      "sha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50205764385"
     }
   ],
-  "updatedAt": "2026-12-18T01:53:28.616Z",
+  "updatedAt": "2026-12-18T02:00:49.401Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3578,5 +3561,9 @@
       "startedAt": "2026-12-18T01:53:22.677Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T02:00:49.401Z"
+  }
 }
