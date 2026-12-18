@@ -761,10 +761,7 @@ async function handleAdmittedChat(
     log.debug("NO_THINKING", `Resolved no-thinking alias → ${noThinking.realModel}`);
   }
 
-  // X-Route-Model header overrides body.model for routing purposes, and a per-key
-  // enforced model overrides both (see resolveRoutingModel). The resolved model
-  // still passes through enforceApiKeyPolicy below, so it cannot bypass per-key
-  // allowlists or budgets.
+  // Key pin > X-Route-Model > body.model. The resolved model still passes key policy.
   let modelStr = resolveRoutingModel(request, body, await resolveApiKeyForcedModel(request, log));
   if (typeof modelStr === "string") {
     // Preserve literal combo names such as "Claude [1m]". Context tags are
@@ -1197,8 +1194,7 @@ async function handleAdmittedChat(
     });
   }
 
-  // T05 — Task-Aware Smart Routing
-  // Detect the semantic task type and optionally route to the optimal model
+  // T05: task-aware routing.
   let resolvedModelStr = modelStr;
   let taskRouteInfo: { taskType: string; wasRouted: boolean } | null = null;
   if (getTaskRoutingConfig().enabled) {
@@ -1683,9 +1679,7 @@ async function handleAdmittedChat(
       } catch {}
     }
   }
-  // A body that continues another provider's session (opaque reasoning, continuation
-  // ids, a response id) or an already-owned Muse session must not be replayed on a
-  // different provider: provider failover is pinned for it.
+  // Never replay a provider-bound continuation or owned Muse session elsewhere.
   const bodyObject = (body ?? {}) as Record<string, unknown>;
   const boundContinuation =
     muse.bodyCarriesBoundContinuation(bodyObject) ||
@@ -1698,6 +1692,12 @@ async function handleAdmittedChat(
   const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
   const response = await dispatchWithProviderFailover({
     modelStr: resolvedModelStr,
+    savingsCandidate:
+      !isAutomatedProbe &&
+      !tierModifier &&
+      !reasoningDecision &&
+      resolvedModelStr === modelStr &&
+      (bodyObject.service_tier == null || bodyObject.service_tier === "default"),
     apiKeyInfo,
     request,
     signal: clientRawRequest?.signal ?? request?.signal ?? null,

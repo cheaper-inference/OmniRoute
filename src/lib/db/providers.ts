@@ -118,7 +118,7 @@ export class ManagementPasswordAsCredentialError extends Error {
  * would put a bcrypt round on a renewal path to defend a field no autofill
  * reaches. apiKey is the only credential an operator types into a form.
  */
-async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<void> {
+export async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<void> {
   if (typeof apiKey !== "string") return;
   const trimmed = apiKey.trim();
   if (!trimmed) return;

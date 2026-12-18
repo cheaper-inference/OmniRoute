@@ -1,0 +1,165 @@
+// @vitest-environment node
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { openMemorySqliteAdapter } from "../_helpers/memorySqliteAdapter.ts";
+import { GET, POST } from "../../../src/app/api/usage/cheaper-inference/route.ts";
+import { inferRequiredScope } from "../../../src/server/authz/accessScopes.ts";
+import {
+  savingsReportSchema,
+  savingsResultSchema,
+} from "../../../src/shared/types/cheaperInferenceSavings.ts";
+
+const stubs = vi.hoisted(() => ({
+  auth: vi.fn(),
+  db: vi.fn(),
+  catalog: vi.fn(),
+  probe: vi.fn(),
+  usage: vi.fn(),
+  audit: vi.fn(),
+  connect: vi.fn(),
+  keyCheck: vi.fn(),
+  connections: vi.fn(),
+}));
+vi.mock("@/lib/api/requireManagementAuth", () => ({ requireManagementAuth: stubs.auth }));
+vi.mock("@/lib/db/core", () => ({ getDbInstance: stubs.db }));
+vi.mock("@/lib/db/providers", () => ({
+  assertApiKeyIsNotManagementPassword: stubs.keyCheck,
+  createProviderConnection: stubs.connect,
+  getProviderConnections: stubs.connections,
+}));
+vi.mock("@/lib/compliance/index", () => ({
+  logAuditEvent: stubs.audit,
+  getAuditRequestContext: () => ({}),
+}));
+vi.mock("@/lib/db/cheaperInferenceUsage", () => ({ getCheaperInferenceUsage: stubs.usage }));
+vi.mock("@/lib/usage/cheaperInferenceBenchmark", () => ({
+  benchmarkCheaperInference: stubs.probe,
+}));
+vi.mock("@/shared/network/safeOutboundFetch", () => ({ safeOutboundFetch: stubs.catalog }));
+
+const path = "/api/usage/cheaper-inference";
+const url = "http://localhost:20128" + path;
+const model = "gpt-5.4-mini";
+const key = "synthetic-test-credential";
+const post = (input: unknown, site = "same-origin") =>
+  POST(
+    new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": site },
+      body: JSON.stringify(input),
+    })
+  );
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  const db = openMemorySqliteAdapter();
+  db.exec(
+    "CREATE TABLE key_value(namespace TEXT, key TEXT, value TEXT, PRIMARY KEY(namespace,key))"
+  );
+  stubs.db.mockReturnValue(db);
+  stubs.connections.mockResolvedValue([]);
+  stubs.catalog.mockImplementation(async () =>
+    Response.json({
+      models: [
+        {
+          id: model,
+          model_type: "text",
+          input_per_million: "1.5",
+          output_per_million: "2",
+          supports_streaming: true,
+          supported_endpoints: ["/v1/chat/completions"],
+        },
+      ],
+    })
+  );
+  stubs.usage.mockResolvedValue([
+    {
+      model,
+      provider: "openai",
+      requests: 10,
+      currentCost: 1,
+      inputTokens: 5000,
+      outputTokens: 1000,
+      maxInputTokens: 600,
+      cachedTokens: 0,
+      cacheWriteTokens: 0,
+    },
+  ]);
+});
+afterEach(() => stubs.db().close());
+
+test("management and admin checks run before any data access or action", async () => {
+  expect(inferRequiredScope("GET", path)).toBe("read");
+  expect(inferRequiredScope("POST", path)).toBe("admin");
+  stubs.auth.mockResolvedValue(new Response(null, { status: 403 }));
+  expect((await GET(new Request(url))).status).toBe(403);
+  expect((await post({})).status).toBe(403);
+  expect(stubs.auth).toHaveBeenLastCalledWith(expect.any(Request), {
+    alwaysRequireAuth: true,
+    requiredAccessTokenScope: "admin",
+  });
+  expect(stubs.db).not.toHaveBeenCalled();
+  expect(stubs.catalog).not.toHaveBeenCalled();
+});
+
+test("rejects unapproved actions, cross-site writes, and unknown ranges", async () => {
+  expect((await GET(new Request(url + "?range=bad"))).status).toBe(400);
+  expect((await post({ action: "switch", apiKey: key })).status).toBe(400);
+  expect(
+    (await post({ action: "undo", revision: "initial", approved: true }, "cross-site")).status
+  ).toBe(403);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  expect(stubs.connect).not.toHaveBeenCalled();
+});
+
+test("private report, one approval, stored connection and undo do not reveal the key", async () => {
+  const response = await GET(new Request(url));
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const report = savingsReportSchema.parse(await response.json());
+  expect(report.rows[0].estimatedCost).toBeCloseTo(0.0095);
+  expect(stubs.catalog).toHaveBeenCalledWith(
+    "https://api.cheaperinference.com/public/models",
+    expect.objectContaining({ allowRedirect: false, retry: false })
+  );
+  expect(JSON.stringify(stubs.catalog.mock.calls)).not.toContain(model);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  stubs.probe.mockResolvedValue({ model, passed: true, cost: null, latencyMs: 20 });
+  stubs.connect.mockResolvedValue({ id: "new" });
+  const approval = {
+    action: "switch",
+    approved: true,
+    range: report.range,
+    quoteId: report.quoteId,
+    apiKey: key,
+  };
+  stubs.keyCheck.mockRejectedValueOnce(new Error(key));
+  const rejected = await post(approval);
+  expect(rejected.status).toBe(400);
+  expect(await rejected.text()).not.toContain(key);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  const result = await post(approval);
+  const json = await result.json();
+  expect(JSON.stringify(json)).not.toContain(key);
+  const switched = savingsResultSchema.parse(json);
+  expect(switched.active).toHaveLength(1);
+  expect(stubs.probe).toHaveBeenCalledTimes(1);
+  expect(stubs.connect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      provider: "cheaperinference",
+      apiKey: key,
+      allowOverwrite: false,
+      providerSpecificData: { savingsOnly: true },
+    })
+  );
+  expect((await post(approval)).status).toBe(409);
+  const undo = await post({ action: "undo", revision: switched.revision, approved: true });
+  expect((await undo.json()).active).toEqual([]);
+  expect(stubs.audit).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(stubs.audit.mock.calls)).not.toContain(key);
+});
+
+test("usage failures do not disclose raw errors or stack traces", async () => {
+  stubs.usage.mockRejectedValueOnce(new Error(key));
+  const response = await GET(new Request(url));
+  expect(response.status).toBe(503);
+  expect(await response.text()).not.toContain(key);
+});

@@ -3,6 +3,7 @@ import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
+import { isSavingsOnlyConnection } from "./savingsOnlyConnection.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
 import { hasProviderModelAlias, resolveProviderModelAlias } from "./modelCanonicalization.ts";
@@ -153,6 +154,7 @@ interface ProviderConnectionLike {
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
+  providerSpecificData?: Record<string, unknown> | null;
 }
 
 export function isConnectionDefaultPlaceholder(
@@ -354,10 +356,19 @@ async function getActiveProviderSet() {
   try {
     const { getCachedProviderConnections } = await import("@/lib/db/readCache");
     const conns = (await getCachedProviderConnections()) as unknown[];
-    const providers = conns
-      .map(getProviderIdFromConnection)
-      .filter((provider): provider is string => Boolean(provider));
-    return new Set(providers);
+    const providers = new Set<string>();
+    const reserved = new Set<string>();
+    for (const conn of conns) {
+      const provider = getProviderIdFromConnection(conn);
+      if (!provider) continue;
+      if (isSavingsOnlyConnection(conn as ProviderConnectionLike)) {
+        reserved.add(provider);
+        continue;
+      }
+      providers.add(provider);
+    }
+    for (const provider of providers) reserved.delete(provider);
+    return { providers, reserved };
   } catch {
     return null;
   }
@@ -680,12 +691,14 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
 
 async function resolveModelByProviderInference(modelId: string, extendedContext: boolean) {
   const inferenceModelId = splitGpt62ReasoningSelector(modelId)?.baseModel ?? modelId;
-  const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
+  const [active, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
       getActiveProviderSet(),
       getActiveSyncedProvidersForModel(modelId),
       getPreferClaudeCodeForUnprefixedClaudeModels(),
     ]);
+
+  const activeProviders = active?.providers ?? null;
 
   // Codex-native bare ids prefer the ChatGPT subscription, but the preference is only
   // allowed to PREEMPT another provider when a codex connection is actually active.
@@ -724,7 +737,11 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     }
   }
 
-  const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
+  // Even a single catalog candidate can otherwise win without an active provider.
+  const candidateProviders = getInferredProvidersForModel(
+    inferenceModelId,
+    activeSyncedProviders
+  ).filter((id) => !active?.reserved.has(resolveProviderAlias(id) ?? id));
   const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
     candidateProviders,
     inferenceModelId
