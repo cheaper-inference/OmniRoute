@@ -213,12 +213,8 @@ test("/api/v1/files route guard allows 15 MB (10 MB+ real-world scenario)", () =
   assert.equal(checkBodySize(request, getBodySizeLimit("/api/v1/files")), null);
 });
 
-test("media routes use a 50 MiB default limit that a larger saved setting raises", () => {
-  assert.equal(MAX_BODY_BYTES_MEDIA, 50 * 1024 * 1024);
-  assert.equal(
-    getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 200 }),
-    requestBodyLimitMbToBytes(200)
-  );
+test("media routes bypass OmniRoute's configured body-size limit", () => {
+  assert.equal(MAX_BODY_BYTES_MEDIA, Number.POSITIVE_INFINITY);
   assert.equal(MAX_BODY_BYTES_IMAGE_EDIT, MAX_BODY_BYTES_MEDIA);
   assert.equal(
     getBodySizeLimit("/api/v1/images/generations", { maxBodySizeMb: 10 }),
@@ -242,22 +238,17 @@ test("media routes use a 50 MiB default limit that a larger saved setting raises
   );
 });
 
-test("media routes admit a body inside the media limit and refuse one above it", async () => {
+test("media routes never return OmniRoute's PAYLOAD_TOO_LARGE response", () => {
   for (const pathname of [
     "/api/v1/images/generations",
     "/api/v1/videos/generations",
     "/api/v1/providers/openai/images/generations",
   ]) {
-    const limit = getBodySizeLimit(pathname, { maxBodySizeMb: 10 });
-    const sized = (bytes: number) =>
-      new Request(`http://localhost${pathname}`, {
-        method: "POST",
-        headers: { "content-length": String(bytes) },
-      });
-    assert.equal(checkBodySize(sized(40 * 1024 * 1024), limit), null);
-    const refused = checkBodySize(sized(Number.MAX_SAFE_INTEGER), limit);
-    assert.equal(refused?.status, 413);
-    assert.equal((await refused?.json()).error.code, "PAYLOAD_TOO_LARGE");
+    const request = new Request(`http://localhost${pathname}`, {
+      method: "POST",
+      headers: { "content-length": String(Number.MAX_SAFE_INTEGER) },
+    });
+    assert.equal(checkBodySize(request, getBodySizeLimit(pathname, { maxBodySizeMb: 10 })), null);
   }
 });
 
@@ -272,21 +263,18 @@ test("provider media matching does not unbound adjacent provider routes", () => 
   }
 });
 
-test("image edit body reader reads a body inside the media limit and refuses one above it", async () => {
-  const limit = getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 10 });
+test("image edit body reader does not enforce an OmniRoute media limit", async () => {
   const request = new Request("http://localhost/api/v1/images/edits", {
-    method: "POST",
-    headers: { "content-length": "4" },
-    body: new Uint8Array([1, 2, 3, 4]),
-  });
-  assert.deepEqual(await readRequestBodyWithLimit(request, limit), new Uint8Array([1, 2, 3, 4]));
-
-  const oversized = new Request("http://localhost/api/v1/images/edits", {
     method: "POST",
     headers: { "content-length": String(Number.MAX_SAFE_INTEGER) },
     body: new Uint8Array([1, 2, 3, 4]),
   });
-  await assert.rejects(readRequestBodyWithLimit(oversized, limit), /exceeds 50 MB/);
+
+  const body = await readRequestBodyWithLimit(
+    request,
+    getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 10 })
+  );
+  assert.deepEqual(body, new Uint8Array([1, 2, 3, 4]));
 });
 
 test("a saved limit replaces the LLM route default, up or down", () => {

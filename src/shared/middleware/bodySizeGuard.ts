@@ -40,11 +40,11 @@ export const MAX_BODY_BYTES_LLM_API = 50 * 1024 * 1024;
 export const MAX_BODY_BYTES_VIDEO_BRIDGE_BROKER = 50 * 1024 * 1024;
 
 /**
- * Media (image generate / edit / upscale / video) request bodies: 50 MB by default. JSON + base64
- * inflates payloads by roughly 33%, so this leaves room for several large reference images. A
- * saved `maxBodySizeMb` above 50 raises it; the provider still decides what it accepts.
+ * Media (image generate / edit / upscale / video) is not capped by OmniRoute.
+ * JSON + base64 inflates payloads by roughly 33%, and provider limits vary by model,
+ * so the provider should decide whether a media request is too large.
  */
-export const MAX_BODY_BYTES_MEDIA = 50 * 1024 * 1024;
+export const MAX_BODY_BYTES_MEDIA = Number.POSITIVE_INFINITY;
 
 /** @deprecated Use MAX_BODY_BYTES_MEDIA — kept as alias for any external imports. */
 export const MAX_BODY_BYTES_IMAGE_EDIT = MAX_BODY_BYTES_MEDIA;
