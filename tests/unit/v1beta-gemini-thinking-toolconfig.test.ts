@@ -23,7 +23,7 @@ const thinking = (thinkingConfig: unknown) => convert({ generationConfig: { thin
 const mode = (functionCallingConfig: unknown, withTools = true) =>
   convert({ ...(withTools ? { tools } : {}), toolConfig: { functionCallingConfig } });
 
-for (const level of ["minimal", "low", "medium", "high"]) {
+for (const level of ["low", "medium", "high"]) {
   test(`thinkingLevel ${level} becomes reasoning_effort ${level}`, () => {
     assert.equal(thinking({ thinkingLevel: level }).reasoning_effort, level);
   });
@@ -33,16 +33,15 @@ test("thinkingLevel is read case-insensitively and wins over thinkingBudget", ()
   assert.equal(thinking({ thinkingLevel: "HIGH", thinkingBudget: 0 }).reasoning_effort, "high");
 });
 
-test("thinkingBudget maps to an effort tier; 0 turns thinking off", () => {
+test("thinkingBudget maps to an effort tier", () => {
   const effort = (thinkingBudget: number) => thinking({ thinkingBudget }).reasoning_effort;
-  assert.equal(effort(0), "none");
   assert.equal(effort(1024), "low");
   assert.equal(effort(8192), "medium");
   assert.equal(effort(24576), "high");
 });
 
 test("an unusable thinkingConfig sets no reasoning_effort", () => {
-  for (const value of [undefined, null, {}, { thinkingLevel: "ultra" }, { thinkingLevel: 3 }]) {
+  for (const value of [undefined, null, {}, { thinkingLevel: 3 }]) {
     assert.equal("reasoning_effort" in thinking(value), false, JSON.stringify(value));
   }
   // -1 is Gemini's dynamic budget: keep the model default.
@@ -53,13 +52,38 @@ test("an unusable thinkingConfig sets no reasoning_effort", () => {
 test("the carried reasoning_effort reaches a Gemini upstream as a thinking budget", () => {
   const upstream = openaiToGeminiRequest(
     "gemini-2.5-flash",
-    thinking({ thinkingBudget: 0 }),
+    thinking({ thinkingLevel: "none" }),
     false
   );
   assert.equal(
     (upstream as { generationConfig: { thinkingConfig?: { thinkingBudget?: number } } })
       .generationConfig.thinkingConfig?.thinkingBudget,
     0
+  );
+});
+
+// One Gemini thinking rule serves /v1beta: the shared helper from #22518 (applyThinkingConfig).
+// A budget up to 2,048 is low, up to 16,384 medium, above that high; minimal becomes low;
+// a zero budget sets no effort.
+test("/v1beta maps thinkingConfig with the shared Gemini thinking rule", () => {
+  const effort = (thinkingConfig: unknown) => thinking(thinkingConfig).reasoning_effort;
+  assert.deepEqual(
+    {
+      budget2048: effort({ thinkingBudget: 2048 }),
+      budget2049: effort({ thinkingBudget: 2049 }),
+      budget16384: effort({ thinkingBudget: 16384 }),
+      budget16385: effort({ thinkingBudget: 16385 }),
+      minimal: effort({ thinkingLevel: "minimal" }),
+      zeroBudgetSetsEffort: "reasoning_effort" in thinking({ thinkingBudget: 0 }),
+    },
+    {
+      budget2048: "low",
+      budget2049: "medium",
+      budget16384: "medium",
+      budget16385: "high",
+      minimal: "low",
+      zeroBudgetSetsEffort: false,
+    }
   );
 });
 

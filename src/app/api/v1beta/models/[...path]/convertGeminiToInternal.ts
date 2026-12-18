@@ -138,19 +138,6 @@ export interface InternalChatBody {
   reasoning_effort?: string;
 }
 
-const THINKING_LEVELS = new Set(["minimal", "low", "medium", "high"]);
-
-// An explicit level wins over the budget. Tiers match nativeGeminiBudget() in thinkingBudget.ts;
-// a negative budget is Gemini's dynamic thinking, which keeps the model default.
-function thinkingEffort(config: { thinkingLevel?: unknown; thinkingBudget?: unknown }) {
-  const level = typeof config.thinkingLevel === "string" ? config.thinkingLevel.toLowerCase() : "";
-  if (THINKING_LEVELS.has(level)) return level;
-  const budget = config.thinkingBudget;
-  if (typeof budget !== "number" || !(budget >= 0)) return undefined;
-  if (budget === 0) return "none";
-  return budget <= 1024 ? "low" : budget <= 8192 ? "medium" : "high";
-}
-
 function convertResponseSchema(schema: GeminiResponseSchema): Record<string, unknown> {
   // propertyOrdering is Gemini-only; JSON Schema has no such keyword.
   const { type, nullable, properties, items, propertyOrdering: _ordering, ...converted } = schema;
@@ -357,10 +344,6 @@ function mapGenerationConfig(
     seed: config?.seed,
   };
 
-  const effort = thinkingEffort(
-    (config?.thinkingConfig ?? {}) as { thinkingLevel?: unknown; thinkingBudget?: unknown }
-  );
-  if (effort) options.reasoning_effort = effort;
   const responseFormat = jsonResponseFormat(config);
   if (responseFormat) options.response_format = responseFormat;
 
