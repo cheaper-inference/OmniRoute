@@ -5,6 +5,7 @@ const { cleanJSONSchemaForAntigravity: clean } =
   await import("../../open-sse/translator/helpers/geminiHelper.ts");
 const { coerceSchemaValueShapes } =
   await import("../../open-sse/translator/helpers/schemaValueShapes.ts");
+const { normalizeCodexTools } = await import("../../open-sse/executors/codex/tools.ts");
 
 type Schema = {
   type?: string;
@@ -32,6 +33,32 @@ test("prefixItems of mixed types keeps the most informative element schema", () 
     prefixItems: [{ type: "string" }, { type: "object", properties: { a: { type: "integer" } } }],
   }) as Schema;
   assert.equal(out.items.type, "object");
+});
+
+// Only the Gemini cleaner derives `items`: nothing on the Codex path removes `prefixItems` later.
+test("guard: the shape coercer leaves prefixItems alone unless the caller asks for items", () => {
+  const schema = { type: "array", prefixItems: [{ type: "integer" }, { type: "integer" }] };
+  assert.equal(coerceSchemaValueShapes(schema), schema);
+  const codexOptions = { coerceContainsCounts: true, stripUniqueItems: true };
+  assert.equal(coerceSchemaValueShapes(schema, codexOptions), schema);
+  const derived = coerceSchemaValueShapes(schema, { derivePrefixItems: true }) as Schema;
+  assert.deepEqual(derived.items, { type: "integer" });
+});
+
+test("guard: a Codex tool schema with prefixItems and no items comes out unchanged", () => {
+  const range = { type: "array", prefixItems: [{ type: "integer" }, { type: "integer" }] };
+  const body = {
+    tools: [
+      {
+        type: "function",
+        function: { name: "read", parameters: { type: "object", properties: { range } } },
+      },
+    ],
+  };
+  normalizeCodexTools(body);
+  const parameters = (body.tools[0] as { parameters: { properties: { range: unknown } } })
+    .parameters;
+  assert.deepEqual(parameters.properties.range, range);
 });
 
 test("guard: an explicit items schema wins over prefixItems", () => {
@@ -92,6 +119,29 @@ test("nullable string enum does not gain a literal 'null' value", () => {
   const out = clean({ type: ["string", "null"], enum: ["a", "b", null] }) as Schema;
   assert.equal(out.type, "string");
   assert.deepEqual(out.enum, ["a", "b"]);
+});
+
+// pickUnionType keeps the first non-null type, so the enum follows that same type.
+test("a string-first type array keeps its string choices as strings", () => {
+  const out = clean({ type: ["string", "integer"], enum: ["auto", 1, 2] }) as Schema & {
+    minimum?: number;
+    maximum?: number;
+  };
+  assert.equal(out.type, "string");
+  assert.deepEqual(out.enum, ["auto", "1", "2"]);
+  assert.equal(out.minimum, undefined);
+  assert.equal(out.maximum, undefined);
+});
+
+test("a null-first integer type array still takes the numeric branch", () => {
+  const out = clean({ type: ["null", "integer"], enum: [1, 2, null] }) as Schema & {
+    minimum?: number;
+    maximum?: number;
+  };
+  assert.equal(out.type, "integer");
+  assert.equal(out.enum, undefined);
+  assert.equal(out.minimum, 1);
+  assert.equal(out.maximum, 2);
 });
 
 test("guard: a plain string enum is unchanged", () => {

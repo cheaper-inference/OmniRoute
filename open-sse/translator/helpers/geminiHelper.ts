@@ -764,10 +764,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.enum && Array.isArray(record.enum)) {
-    // Gemini only supports enum for string types, not integer. A type array such as
-    // ["integer", "null"] is flattened later, so look through it here.
+    // Gemini only supports enum for string types, not integer. A type array is flattened later
+    // to its first non-null type (pickUnionType), so decide on that type here.
     const typeNames = Array.isArray(record.type) ? record.type : [record.type];
-    if (typeNames.includes("integer") || typeNames.includes("number")) {
+    const enumType = typeNames.find((t) => t !== "null");
+    if (enumType === "integer" || enumType === "number") {
       // Keep the enum's range as the tightest constraint Gemini accepts on numbers.
       const numbers = record.enum.filter((v): v is number => typeof v === "number");
       if (numbers.length > 0 && record.minimum === undefined && record.maximum === undefined) {
@@ -1097,6 +1098,7 @@ export function cleanJSONSchemaForAntigravity(
   cleaned = coerceSchemaValueShapes(cleaned, {
     allowBooleanSchemas: false,
     keepUnknownTypeNames: true,
+    derivePrefixItems: true,
   });
 
   // Phase 0: #12269 malformed skill/tool schemas (boolean required, bare maps).
