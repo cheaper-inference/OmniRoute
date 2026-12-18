@@ -4,21 +4,20 @@
 
 ---
 
-> **Tushen gaskiya:** `src/lib/agentSkills/` (kundin bayanai, janareta, masu fassara) + kundin adireshin `skills/` (fayilolin SKILL.md)
-> **Sabuntawa ta ƙarshe:** 2026-08-02 — v3.8.50
+> **Tushen gaskiya:** `src/lib/agentSkills/` (catalog, janareta, parsers) + `skills/` directory ( fayilolin SKILL.md )
 
-Agent Skills fayilolin SKILL.md ne masu tsari waɗanda ke koya wa wakilai na waje, abokan cinikin MCP, da masu tsara A2A yadda ake amfani da REST API da CLI na OmniRoute. Ba kamar [Omni Skills](./SKILLS.md) (waɗanda suke ma’anonin kayan aikin LLM da ake aiwatarwa a cikin OmniRoute) ba, Agent Skills _kundin takardu_ ne — markdown tsayayye wanda za a iya shigar da shi kai tsaye cikin mahallin wakili.
+Ƙwararrun Wakilai an tsara fayilolin SKILL.md waɗanda ke koyar da wakilai na waje, abokan cinikin MCP, da mawaƙan A2A yadda ake amfani da OmniRoute's REST API da CLI. Ba kamar [Omni Skills](./SKILLS.md) (waɗanda su ne ma'anar kayan aikin LLM da aka aiwatar a cikin OmniRoute), Ƙwararrun Wakilai _documentation catalog_ — static markdown wanda za a iya ciyar da kai tsaye cikin mahallin wakili.
 
 ---
 
-## Bayanin Gabaɗaya
+## Dubawa
 
-Kundin ya ƙunshi **Agent Skills 45** (REST API 23 + CLI 21 + tsarin aiki na daidaitawa 1). Kowace fasaha tana da:
+Katalojin ya ƙunshi** Ƙwararrun Wakilai 45** (23 REST API + 21 CLI + 1 daidaitawar aiki). Kowace fasaha tana da:
 
-- **ID na hukuma** (`omni-auth`, `cli-serve`, da sauransu)
-- Fayil ɗin **SKILL.md** a cikin `skills/{id}/SKILL.md` mai YAML frontmatter (`name`, `description`) + cikakken jikin markdown
-- **REST endpoints** (fasahohin API) ko **CLI subcommands** (fasahohin CLI) da aka samo daga ƙayyadaddun OpenAPI da rajistar CLI
-- **GitHub raw URL** don ɗaukowa kai tsaye: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** canonical ID** (`omni-auth`, `cli-serve`, da dai sauransu)
+- A**SKILL.md** fayil a cikin `skills/{id}/SKILL.md` tare da YAML frontmatter (`name`, `description`) + mai cike da alamar alama
+- **REST karshen** (API basira) ko**CLI sub umarni** (ƙwararrun CLI ) waɗanda aka samo daga OpenAPI spec da rajistar CLI
+- A**GitHub raw URL** don kawowa kai tsaye: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakkun bayanan protocol.
 
 ---
 
-## Yadda Wakilai na Waje ke Amfani da Skills
+## Yadda Wakilan Waje ke Amfani da Ƙwarewa
 
-### 1. Ganowa ta REST
+### 1. Ganowa ta hanyar REST
 
 ```bash
-# Samo cikakken kundin
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Samo SKILL.md don saka mahalli
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Ganowa ta MCP
+### 2. Ganowa ta hanyar MCP
 
 ```typescript
-// A cikin abokin cinikin Claude Desktop / Cursor MCP:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → jeri na AgentSkill tare da rawUrl na kowannensu
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Ganowa ta A2A
+### 3. Ganowa ta hanyar A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table wani tebur ne na markdown mai dukkan ID na skills 45 + ginshiƙan rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Ɗauko raw kai tsaye daga GitHub (ba a buƙatar sabar)
+### 4. Direct GitHub raw fetch (babu uwar garken da ake buƙata)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Amsar mai ƙirƙirawa `GeneratorReport` ce:
 
 ---
 
-## API na Rufewa
+## Rufe API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

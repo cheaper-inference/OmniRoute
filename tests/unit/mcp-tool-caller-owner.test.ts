@@ -23,6 +23,7 @@ const { skillRegistry } = await import("../../src/lib/skills/registry.ts");
 const { skillExecutor } = await import("../../src/lib/skills/executor.ts");
 const { memoryTools } = await import("../../open-sse/mcp-server/tools/memoryTools.ts");
 const { skillTools } = await import("../../open-sse/mcp-server/tools/skillTools.ts");
+const { withMcpHttpAuthContext } = await import("../../open-sse/mcp-server/httpAuthContext.ts");
 
 type ToolResult = {
   data: { memories: Array<{ content: string }> };
@@ -195,4 +196,84 @@ test("a local process with no key still manages skills by the owner it names", a
   );
 
   assert.equal(result.success, true);
+});
+
+// An MCP HTTP request that carries no key. The transport has no caller to resolve, so the tools must
+// not fall back to whatever apiKeyId the arguments name: that id is not authenticated by anything.
+function asHttpCallerWithoutKey<T>(call: () => Promise<T>): Promise<T> {
+  return withMcpHttpAuthContext(
+    new Request("http://localhost/api/mcp/stream", { method: "POST" }),
+    call
+  );
+}
+
+test("an HTTP caller with no key cannot read, add to or clear another tenant's memories", async () => {
+  await seedMemory("tenant-b", "secret", "tenant B private note");
+
+  const found = await asHttpCallerWithoutKey(() =>
+    handlerOf(memoryTools.omniroute_memory_search)({ apiKeyId: "tenant-b" }, undefined)
+  );
+  assert.ok(!found.data.memories.map((m) => m.content).includes("tenant B private note"));
+
+  await asHttpCallerWithoutKey(() =>
+    handlerOf(memoryTools.omniroute_memory_add)(
+      { apiKeyId: "tenant-b", type: "factual", key: "planted", content: "injected into B" },
+      undefined
+    )
+  );
+  await asHttpCallerWithoutKey(() =>
+    handlerOf(memoryTools.omniroute_memory_clear)({ apiKeyId: "tenant-b" }, undefined)
+  );
+
+  const stored = (await listMemories({ apiKeyId: "tenant-b" })).data;
+  assert.deepEqual(
+    stored.map((m: { content: string }) => m.content),
+    ["tenant B private note"]
+  );
+});
+
+test("an HTTP caller with no key cannot enable, run or list another tenant's skills", async () => {
+  let ran = false;
+  skillExecutor.registerHandler("b-handler", async () => {
+    ran = true;
+    return { ok: true };
+  });
+  const otherSkill = await registerSkill("b-tool", "tenant-b", false, "b-handler");
+
+  await assert.rejects(
+    asHttpCallerWithoutKey(() =>
+      handlerOf(skillTools.omniroute_skills_enable)(
+        { apiKeyId: "tenant-b", skillId: otherSkill.id, enabled: true },
+        undefined
+      )
+    ),
+    /Skill not found/
+  );
+  await skillRegistry.loadFromDatabase("tenant-b");
+  assert.equal(skillRegistry.list("tenant-b").find((s) => s.name === "b-tool")?.enabled, false);
+
+  await skillRegistry.setEnabledById(otherSkill.id, "tenant-b", true);
+  await assert.rejects(
+    asHttpCallerWithoutKey(() =>
+      handlerOf(skillTools.omniroute_skills_execute)(
+        { apiKeyId: "tenant-b", skillName: "b-tool", input: {} },
+        undefined
+      )
+    ),
+    /Skill not found/
+  );
+  assert.equal(ran, false);
+
+  for (const args of [{ apiKeyId: "tenant-b" }, {}]) {
+    const listed = await asHttpCallerWithoutKey(() =>
+      handlerOf(skillTools.omniroute_skills_list)(args, undefined)
+    );
+    assert.ok(!listed.skills.map((s) => s.name).includes("b-tool"));
+  }
+
+  await skillExecutor.execute("b-tool", {}, { apiKeyId: "tenant-b" });
+  const executions = await asHttpCallerWithoutKey(() =>
+    handlerOf(skillTools.omniroute_skills_executions)({ apiKeyId: "tenant-b" }, undefined)
+  );
+  assert.equal(executions.count, 0);
 });

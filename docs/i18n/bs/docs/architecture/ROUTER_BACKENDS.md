@@ -4,13 +4,9 @@
 
 ---
 
-# Pozadinski programi usmjerivača (Router Backends) i ugrađene usluge — arhitektonski ugovor (ADR)
+> **Status:** Prihvaćeno ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Ugovor:** `domain/routing/routerBackends.ts` (ukucani — kod registra dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-> **Status:** Prihvaćeno · **Kontekst:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Ugovor:** `domain/routing/routerBackends.ts`
-> (tipizirani registar — kod stiže sa [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
-
-Ovaj ADR definiše kako su `ts` (izvorni), `bifrost`, `cliproxy`, `9router` i VibeProxy-kompatibilni mehanizmi (engines) povezani jedni s drugima, kako bi saradnici prestali miješati dvije stvari koje su arhitektonski različite. On dokumentuje tipizirani registar uveden radom na router-backend-registry kao jedini izvor istine za taj model.
+Ovaj ADR precizira kako su `ts` (nativni), `bifrost`, `cliproxy`, `9router` i VibeProxy kompatibilni motori povezani jedni s drugima, tako da saradnici prestaju spajati dvije stvari koje su arhitektonski različite. Dokumentira otkucani registar uveden radom ruter-backend-registry kao jedini izvor istine za taj model.
 
 ## Osnovna razlika — dvije ortogonalne ose
 
@@ -29,22 +25,19 @@ Greška koju treba izbjegavati: tretiranje "ugrađene usluge" (embedded service)
 
 ## Registar — jedini izvor istine
 
-Ugovor `domain/routing/routerBackends.ts` (kod stiže sa
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklariše svaki mehanizam jednom, sa njegovim životnim ciklusom, mogućnostima, identitetom usluge, podrazumijevanim portom, konfiguracijom ispravnosti i podrškom za telemetriju. Potrošači traže mehanizme putem `getRouterBackend(id)`,
-`listRouterBackends()` i `listRouterBackendsByCapability(cap)` umjesto da posebno tretiraju svaki sidecar.
+`domain/routing/routerBackends.ts` ugovor (kod dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) deklarira svaki motor jednom, sa njegovim životnim ciklusom, mogućnostima, identitetom usluge, zadanim portom, konfiguracijom zdravlja i podrškom za telemetriju. Potrošači traže motore preko `getRouterBackend(id)`, `listRouterBackends()` i `listRouterBackendsByCapability(cap)` umjesto posebnim kućištem svake prikolice.
 
-| Backend     | Životni ciklus | Usluga (osa A) | Relay backend (osa B)  | Ispravnost    | Podrazumijevani port |
-| ----------- | -------------- | -------------- | ---------------------- | ------------- | -------------------- |
-| `ts`        | `in-process`   | —              | `ts` (izvorni)         | —             | —                    |
-| `bifrost`   | `external`¹    | —¹             | `bifrost` / `auto`     | `/health`     | —                    |
-| `cliproxy`  | `supervised`   | `cliproxy`     | — (provajder)          | `/v1/models`  | 8317                 |
-| `9router`   | `supervised`   | `9router`      | — (provajder)          | `/api/health` | 20130                |
-| `vibeproxy` | `external`     | —              | — (adapter provajdera) | `/v1/models`  | —                    |
+| Backend     | Životni ciklus | Usluga (os A) | Pozadina releja (os B) | Zdravlje      | Zadani port |
+| ----------- | -------------- | ------------- | ---------------------- | ------------- | ----------- |
+| `ts`        | `in-process`   | —             | `ts` (domaći)          | —             | —           |
+| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`     | `/health`     | —           |
+| `cliproxy`  | `supervised`   | `cliproxy`    | — (provajder)          | `/v1/models`  | 8317        |
+| `9router`   | `supervised`   | `9router`     | — (provajder)          | `/api/health` | 20130       |
+| `vibeproxy` | `external`     | —             | — (adapter dobavljača) | `/v1/models`  | —           |
 
-¹ Promocija Bifrosta u `supervised` ugrađenu uslugu (koja se može instalirati/pokrenuti sa `/api/services/bifrost/`) se prati u
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); dok se ne spoji, Bifrost je samo `external` (dostupan isključivo putem `BIFROST_BASE_URL`).
+¹ Bifrostova promocija u `supervised` ugrađenu uslugu (installable/startable iz `/api/services/bifrost/`) prati se u [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; dok se ne spoji, Bifrost je `external` -only (dostupan isključivo preko `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) omogućavaju pozivaocima da filtriraju prema onome što mehanizam zaista može da uradi, umjesto hardkodiranja grana po ID-u.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) dozvoljava pozivaocima da filtriraju prema onome što mašina zapravo može da uradi, a ne po tvrdom kodiranju grana po ID-u.
 
 ## Osa A — ugrađeni servisi (strana nadziranog procesa)
 
@@ -79,23 +72,18 @@ Sva tijela grešaka su oblikovana pomoću `createErrorResponse()` →
 `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) i
 `src/server/authz/policies/management.ts` odbija svakog pozivaoca koji nije loopback / privatni-LAN **prije autorizacije**, jer ove rute pokreću podprocese (Hard Rules 15 i 17). Pristupanje njima kroz javni tunel je `403` po dizajnu.
 
-## Osa B — pozadinski sistem za rutiranje releja (strana otpremanja)
+## Osovina B — za usmjeravanje releja pozadinska (otpremna strana)
 
-Samo putanja relay proxy-ja `/api/v1/relay/chat/completions` bira pozadinski sistem za otpremanje; glavna površina `/api/v1/chat/completions` nikada ne konsultuje `routingBackend.ts`.
+Samo relejna proxy staza `/api/v1/relay/chat/completions` bira pozadinu za otpremu; glavna `/api/v1/chat/completions` površina nikada ne konsultuje `routingBackend.ts`.
 
-- **Izbor** (`resolveRelayRoutingBackend`): jedan globalni env prekidač —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ako nije postavljen, `auto` kada je Bifrost konfigurisan+omogućen, inače `ts`.
-- **Ponašanje:**
-  - `bifrost` (forsirano): Bifrost neuspjeh → hard `502`, bez povratka na alternativu.
-  - `auto`: pokušaj Bifrost, u slučaju neuspjeha/hlađenja tiho pređi na izvorni (native).
-  - `ts` / nakon povratka: izvorni `open-sse` prevodilac/izvršni cjevovod.
-- **Hlađenje (Cooldown):** hlađenje neuspjeha po `baseUrl` u `bifrostCooldown.ts`.
+- **Odabir** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
+- **ponašanje:**
+  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, bez zamjenskog.
+  - `auto`: isprobajte Bifrost, na failure/cooldown -u se tiho prebacite na native.
+  - `ts` / post-fallback: izvorni `open-sse` translator/executor cjevovod.
+- **Hlađenje:** per-`baseUrl` hlađenje kvara u `bifrostCooldown.ts`.
 
-Izbor je **danas sve-ili-ništa na nivou releja** — ne postoji zamjena mehanizma po provajderu ili po zahtjevu u `release/v3.8.43`. Kapija po zahtjevu se dodaje kroz rad na sidecar-manifestu
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-što omogućava `auto` rutiranje samo provajdera koji ispunjavaju uslove manifesta kroz Bifrost.
+Odabir je** sve ili ništa na nivou štafete danas** — ne postoji zamjena motora po dobavljaču ili zahtjevu na `release/v3.8.43`. Otvor po zahtjevu se dodaje radom manifesta sidecar-a ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), koji omogućava da `auto` usmjerava samo provajdere koji ispunjavaju uslove za manifest kroz Bifrost.
 
 ## Integracija dashboarda
 

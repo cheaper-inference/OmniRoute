@@ -184,10 +184,10 @@ test("CodexExecutor.buildHeaders binds workspace ids and disables SSE accept for
   assert.equal(standardHeaders.Authorization, "Bearer codex-token");
   assert.equal(standardHeaders.Accept, "text/event-stream");
   assert.equal(standardHeaders["chatgpt-account-id"], "workspace-1");
-  assert.equal(standardHeaders.Version, "0.165.0");
+  assert.equal(standardHeaders.Version, "0.177.4");
   assert.equal(standardHeaders["Openai-Beta"], "responses_websockets=2026-02-06");
   assert.equal(standardHeaders["X-Codex-Beta-Features"], undefined);
-  assert.equal(standardHeaders["User-Agent"], "codex-cli/0.165.0 (Windows 10.0.26200; x64)");
+  assert.equal(standardHeaders["User-Agent"], "codex-cli/0.177.4 (Windows 10.0.26200; x64)");
   assert.equal(compactHeaders.Accept, "application/json");
 });
 
@@ -213,7 +213,7 @@ test("CodexExecutor.buildHeaders honors safe env overrides for Version and User-
     },
     () => {
       const headers = executor.buildHeaders({ accessToken: "codex-token" }, true);
-      assert.equal(headers.Version, "0.165.0");
+      assert.equal(headers.Version, "0.177.4");
       assert.equal(headers["User-Agent"], "custom-codex/9.9.9");
     }
   );
@@ -366,6 +366,63 @@ test("CodexExecutor.transformRequest sends neutral instructions for bare chat re
   assert.equal(result.model, "gpt-5.5");
   assert.equal(result.input.length, 1);
   assert.equal(result.tools, undefined);
+});
+
+test("CodexExecutor.transformRequest restores hoisted instructions to input for translated requests", () => {
+  const executor = new CodexExecutor();
+  const prompt = "You are a coding assistant. Follow the repository rules.";
+  const result = executor.transformRequest(
+    "gpt-6.2-sol",
+    {
+      model: "gpt-6.2-sol",
+      instructions: prompt,
+      input: [
+        {
+          type: "message",
+          role: "user",
+          content: [{ type: "input_text", text: "continue" }],
+        },
+      ],
+    },
+    true,
+    { requestEndpointPath: "/responses" }
+  );
+
+  assert.equal(result.instructions, CODEX_CHAT_DEFAULT_INSTRUCTIONS);
+  assert.equal(result.input.length, 2);
+  assert.deepEqual(result.input[0], {
+    type: "message",
+    role: "developer",
+    content: [{ type: "input_text", text: prompt }],
+    status: "completed",
+  });
+  assert.equal(result.input[1].role, "user");
+});
+
+test("CodexExecutor.transformRequest keeps client instructions in place for native passthrough", () => {
+  const executor = new CodexExecutor();
+  const prompt = "You are a coding assistant. Follow the repository rules.";
+  const result = executor.transformRequest(
+    "gpt-6.2-sol",
+    {
+      _nativeCodexPassthrough: true,
+      model: "gpt-6.2-sol",
+      instructions: prompt,
+      input: [
+        {
+          type: "message",
+          role: "user",
+          content: [{ type: "input_text", text: "continue" }],
+        },
+      ],
+    },
+    true,
+    { requestEndpointPath: "/v1/responses" }
+  );
+
+  assert.equal(result.instructions, prompt);
+  assert.equal(result.input.length, 1);
+  assert.equal(result.input[0].role, "user");
 });
 
 test("CodexExecutor.transformRequest preserves compact requests and native passthrough semantics", () => {
@@ -1243,9 +1300,11 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
   const executor = new CodexExecutor();
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | null = null;
+  let sentCacheKey: unknown;
 
   globalThis.fetch = async (_url, init) => {
     capturedHeaders = new Headers(init?.headers as HeadersInit);
+    sentCacheKey = JSON.parse(String(init?.body)).prompt_cache_key;
     return new Response(JSON.stringify({ id: "resp_identity", object: "response" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -1264,10 +1323,15 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
       credentials: { accessToken: "codex-token" },
     });
 
-    // An unsafe id is no presented identity: no session carrier at all, and it is never forwarded.
+    // An unsafe id is no presented identity: the only session carrier is session_id with the
+    // derived cache key, and the unsafe id is never forwarded.
     const carrier = /session|thread|window|request-id|turn-metadata/;
     const sent = [...(capturedHeaders?.entries() ?? [])];
-    assert.ok(!sent.some(([name]) => carrier.test(name)), "no session carrier expected");
+    assert.match(String(sentCacheKey), /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    assert.deepEqual(
+      sent.filter(([name]) => carrier.test(name)),
+      [["session_id", sentCacheKey]]
+    );
     assert.ok(!sent.some(([, value]) => value.includes("bad")));
   } finally {
     globalThis.fetch = originalFetch;

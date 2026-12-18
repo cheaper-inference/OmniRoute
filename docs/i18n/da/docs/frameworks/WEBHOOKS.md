@@ -4,54 +4,44 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Senest opdateret:** 2026-06-28 — v3.8.40
+> **Sandhedens kilde:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute kan udløse HTTP-webhooks ved platformshændelser. Brug dem til at integrere med
-Slack, PagerDuty, Datadog, interne alarmeringstjenester eller enhver HTTP-modtager.
+OmniRoute kan affyre HTTP webhooks på platformsbegivenheder. Brug dem til at integrere med Slack, PagerDuty, Datadog, interne alarmtjenester eller enhver HTTP modtager.
 
-Dispatcheren signerer hver levering med HMAC-SHA256, forsøger igen ved midlertidige
-fejl, sporer leveringstilstanden for hver webhook og deaktiverer automatisk endpoints,
-der bliver ved med at fejle.
+Afsenderen signerer hver levering med HMAC-SHA256, prøver igen på forbigående fejl, sporer leveringstilstand pr. webhook og deaktiverer automatisk slutpunkter, der bliver ved med at svigte.
 
 ## Understøttede begivenheder
 
-`WebhookEvent` typen (`src/lib/webhooks/eventDescriptions.ts`, forbrugt af `src/lib/webhookDispatcher.ts`) modellerer i øjeblikket otte hændelser:
+`WebhookEvent` typen (`src/lib/webhooks/eventDescriptions.ts`) definerer de understøttede hændelser:
 
 | Tilfælde                  | Brand når                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `request.completed`       | En fuldmagtsanmodning fuldføres                                                                               |
-| `request.failed`          | En fuldmagtsanmodning mislykkes trods alt retries/fallback                                                    |
+| `request.failed`          | En proxy-anmodning mislykkes trods alt retries/fallback                                                       |
 | `quota.exceeded`          | En API -nøgle krydser en budget/quota -tærskel                                                                |
 | `proxy.set_aside`         | Et medlem af proxypuljen sættes til side efter gentagne afslag (kun overgang)                                 |
 | `proxy.pool.exhausted`    | Hvert medlem af en proxy-pulje-omfang er afsat                                                                |
 | `provider.reset_redeemed` | Auto-anvend bankerede nulstillinger indløste en nulstillingskredit eller Claude ugentlige sessionsnulstilling |
 | `provider.exhausted`      | Hver konto hos en udbyder afkøles (højst én gang pr. udbyder hvert 10. minut)                                 |
+| `token.refresh_failed`    | En OAuth token-opdatering mislykkes for en udbyderforbindelse (eksplicit abonnement påkrævet)                 |
 | `test.ping`               | Syntetisk hændelse brugt af testendepunktet                                                                   |
 
-Abonnementer accepterer den bogstavelige `"*"` for at modtage hver begivenhed. Ukendte hændelsesnavne i `events` ignoreres på afsendelsestidspunktet.
+Abonnementer accepterer `"*"` til standardbegivenheder. Tilføj `"token.refresh_failed"` eksplicit for at modtage OAuth -opdateringsadvarsler, herunder når du abonnerer med `"*"`. Opdateringsadvarsler bærer udbyderen, forbindelsen ID og fast `refresh_failed` klassifikation. Legitimationsoplysninger og upstream-fejldetaljer er udelukket.
 
 > Bemærk: afsenderen API er tilsluttet, men produktionsopkaldssteder for nogle af ikke-`test.ping` -begivenhederne lander stadig. Tjek `grep dispatchEvent` for at se, hvilke stier der i øjeblikket kalder afsenderen i din udgivelse.
 
 ## Arkitektur
 
 ```
-Kalder (handler, tjeneste, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrer efter webhook.events
-    -> for hvert match (parallelt):
-       deliverWebhook(url, payload, secret)
-         opbyg payload { event, timestamp, data }
-         signer body med HMAC-SHA256 (hvis en secret er angivet)
-         POST med 10 sekunders timeout
-         forsøg igen op til 3 gange ved 5xx/netværksfejl
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispatch er asynkront og uden afventning for kalderen: `Promise.allSettled` absorberer
-fejl for individuelle webhooks, så én defekt modtager ikke kan blokere de andre.
+Arbejderen starter med Node.js serveren og genoptager ventende leverancer efter genstart. Hver levering i kø bærer den samme `X-Webhook-Id` ved alle forsøg. En genstart, efter at modtageren har accepteret anmodningen, og før SQLite registrerer resultatet, kan forårsage en duplikat. Modtagere kan bruge ID til at deduplikere.
 
 ## HMAC-signering
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Verificer altid mod den **rå** request-body, før nogen JSON-parsing.
 
-## Politik for nye forsøg og fejl
+## Forsøg igen og fejlpolitik
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Leveringer i kø bruger følgende politik:
 
-- Timeout på 10 sekunder pr. forsøg (`AbortController`).
-- HTTP 2xx regnes som en succes.
-- HTTP 3xx/4xx regnes som en endelig status, der ikke forsøges igen — registreres som leveret
-  med `success = res.ok`.
-- HTTP 5xx og netværksfejl forsøges igen med eksponentiel ventetid:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Efter `maxRetries` registreres leveringen som mislykket.
-- Hver levering opdaterer `last_triggered_at`, `last_status` og enten nulstiller
-  eller øger `failure_count`.
-- Dispatcher-funktionen kalder `disableWebhooksWithHighFailures(10)` efter hver fan-out,
-  så enhver webhook med `failure_count >= 10` automatisk deaktiveres.
+- 10 sekunders timeout pr. forsøg (`AbortController`).
+- HTTP 2xx tæller som succes.
+- HTTP 4xx og blokerede destinationer mislykkes uden at prøve igen. Omdirigeringer kontrolleres af den udgående URL vagt ved hvert hop.
+- HTTP 5xx og netværksfejl forsøges igen med eksponentiel backoff: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Efter fire forsøg registreres leveringen som mislykket.
+- Hver levering opdaterer `last_triggered_at`, `last_status` og enten nulstilles eller øges `failure_count`.
+- En webhook med `failure_count >= 10` deaktiveres automatisk.
 
 ## Database
 
-Tabellen `webhooks` (migrering `011_webhooks.sql`):
+Tabel `webhooks` (migrering `011_webhooks.sql`):
 
-| Kolonne             | Type    | Bemærkninger                                     |
-| ------------------- | ------- | ------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                             |
-| `url`               | TEXT    | Destinations-URL                                 |
-| `events`            | TEXT    | JSON-array; standardværdi `["*"]`                |
-| `secret`            | TEXT    | HMAC-hemmelighed (autogenereres, hvis udeladt)   |
-| `enabled`           | INT     | 0/1; standardværdi er 1                          |
-| `description`       | TEXT    | Valgfri læsbar etiket                            |
-| `created_at`        | TEXT    | `datetime('now')`                                |
-| `last_triggered_at` | TEXT    | Opdateres ved hvert leveringsforsøg              |
-| `last_status`       | INT     | HTTP-status for det seneste forsøg (0 = netværk) |
-| `failure_count`     | INT     | Nulstilles til 0 ved succes, +1 ved fejl         |
+| Kolonne             | Type    | Noter                                             |
+| ------------------- | ------- | ------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                              |
+| `url`               | TEXT    | Destination URL                                   |
+| `events`            | TEXT    | JSON array; standard `["*"]`                      |
+| `secret`            | TEXT    | HMAC hemmelighed (autogenereret, hvis ikke givet) |
+| `enabled`           | INT     | 0/1; standard til 1                               |
+| `description`       | TEXT    | Valgfri menneskelig etiket                        |
+| `created_at`        | TEXT    | `datetime('now')`                                 |
+| `last_triggered_at` | TEXT    | Opdateret ved hvert leveringsforsøg               |
+| `last_status`       | INT     | HTTP status for sidste forsøg (0 = netværk)       |
+| `failure_count`     | INT     | Nulstiller til 0 ved succes, + 1 ved fiasko       |
 
-Leveringshistorik gemmes i den dedikerede tabel `webhook_deliveries`
-(migrering `069_webhook_deliveries.sql`, skrevet via
-`src/lib/db/webhookDeliveries.ts::insertDelivery` ved hvert forsøg) ud over
-de samlede tællere i rækken i `webhooks`. Metadata om type (Slack / Discord /
-Telegram / brugerdefinerede payload-transformatorer) blev tilføjet af `070_webhooks_kind_metadata.sql`.
+Leveringshistorik forbliver i den dedikerede `webhook_deliveries` tabel (migrering `069_webhook_deliveries.sql`), når en levering når et endeligt resultat, ud over de samlede tællere på `webhooks` rækken. `webhook_delivery_queue` tabellen gemmer afventende nyttelaster, forsøgsoptællinger og genforsøgsplaner indtil færdiggørelse. Kind metadata (Slack / Discord / Telegram / brugerdefinerede nyttelast transformere) blev tilføjet af `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
