@@ -18,17 +18,24 @@ import {
 } from "@/domain/quotaCache";
 import { getRequestQuotaCacheState, withQuotaCacheReadView } from "@/domain/quotaCacheReadView";
 import { isQuotaHealthy } from "@/domain/quotaCacheState";
-import { toProviderConnection } from "@/lib/db/providers/lazyConnectionView";
+import { toProviderConnection, type ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { hasCodexPaidCredits, isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
+import { evaluatePeakHourProtection } from "@/lib/providers/peakHourProtection";
 import { hasOllamaPurchasedCredits } from "@omniroute/open-sse/services/ollamaPurchasedCredits.ts";
 import { evaluateQuotaCutoff } from "@omniroute/open-sse/services/quotaPreflight.ts";
 import {
   omitCodexDisplayOnlyQuotas,
   toCodexScopedQuotaWindowName,
 } from "@omniroute/open-sse/config/codexQuotaScopes.ts";
+import {
+  getAntigravityQuotaFamily,
+  isAntigravityQuotaProvider,
+  selectAntigravityQuotaWindowNames,
+} from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
+import { isFreeVariantModel } from "@omniroute/open-sse/services/openrouterFreeWindow.ts";
 import { formatQuotaWindowLabel } from "@omniroute/open-sse/services/quotaWindowLabel.ts";
 import { availabilityScopes } from "./availabilityScopes";
 import { reconcileDisplayWindows } from "./availabilityDisplayWindows";
@@ -122,17 +129,55 @@ function allowances(
   return reasons;
 }
 
+interface ConnectionEvalContext {
+  skipSeed: boolean;
+  skipSnapshotHydration: boolean;
+  peak: ReturnType<typeof evaluatePeakHourProtection>;
+  canEvaluateCutoff: boolean;
+  quotaInfoMemo: Map<string, ReturnType<typeof convertCachedUsageToQuotaInfo>>;
+  displayCutoffsCache: {
+    enabled?: Record<string, number>;
+    disabled?: Record<string, number>;
+  };
+  allowancesBase?: QuotaAllowanceReason[];
+}
+
+interface AntigravityQuotaMemoEntry {
+  quotaBlockers: QuotaAvailabilityWindow[];
+  observed: string | null;
+  displayCutoffs: Record<string, number>;
+  cutoffEnabled: boolean;
+  cutoffEvaluated: boolean;
+  decisionWithoutRouter: QuotaAvailabilityDecision;
+}
+
+function quotaInfoMemoKey(provider: string, requestedModel: string | null): string {
+  if (isAntigravityQuotaProvider(provider)) {
+    return requestedModel ? getAntigravityQuotaFamily(requestedModel) : "__none__";
+  }
+  if (provider === "openrouter") {
+    return isFreeVariantModel(requestedModel) ? "free" : "paid";
+  }
+  if (provider === "codex") {
+    return requestedModel ?? "__none__";
+  }
+  return "__all__";
+}
+
 function readCachedUsage(
   id: string,
   provider: string,
-  connection: ReturnType<typeof toProviderConnection>,
+  connection: ProviderConnectionView,
   persistedUsage: Usage | undefined,
-  requestedModel: string | null
+  requestedModel: string | null,
+  ctx?: ConnectionEvalContext
 ): Usage & { cached?: ReturnType<typeof getQuotaCache> } {
-  seedReadView(id, provider, persistedUsage || {});
+  if (!ctx?.skipSeed) {
+    seedReadView(id, provider, persistedUsage || {});
+  }
   hydrateCodexQuotaCacheForRequest(connection, requestedModel);
   let cached = getQuotaCache(id);
-  if (!cached && !persistedUsage?.quotas) {
+  if (!cached && !persistedUsage?.quotas && !ctx?.skipSnapshotHydration) {
     getQuotaSnapshotFetchedAt(id);
     cached = getQuotaCache(id);
   }
@@ -226,10 +271,11 @@ function appendExhaustedBlockers(
 function evaluateCachedPredicates(
   id: string,
   provider: string,
-  connection: ReturnType<typeof toProviderConnection>,
+  connection: ProviderConnectionView,
   usage: Usage,
   policy: QuotaPreflightPolicy,
-  requestedModel: string | null
+  requestedModel: string | null,
+  ctx?: ConnectionEvalContext
 ) {
   const limitPolicy = evaluateQuotaLimitPolicy(provider, connection, requestedModel);
   const exhausted = isQuotaExhaustedForRequest(
@@ -239,11 +285,22 @@ function evaluateCachedPredicates(
     connection.providerSpecificData
   );
   const cutoffEnabled = shouldApplyQuotaCutoff(provider, connection, policy, requestedModel);
-  const cutoffEvaluated = !cutoffEnabled || canEvaluateCachedCutoff(provider, connection);
-  const quota =
-    cutoffEnabled && cutoffEvaluated
-      ? convertCachedUsageToQuotaInfo(provider, usage, requestedModel)
-      : null;
+  const cutoffEvaluated =
+    !cutoffEnabled || (ctx ? ctx.canEvaluateCutoff : canEvaluateCachedCutoff(provider, connection));
+  let quota: ReturnType<typeof convertCachedUsageToQuotaInfo> = null;
+  if (cutoffEnabled && cutoffEvaluated) {
+    if (ctx) {
+      const key = quotaInfoMemoKey(provider, requestedModel);
+      if (ctx.quotaInfoMemo.has(key)) {
+        quota = ctx.quotaInfoMemo.get(key)!;
+      } else {
+        quota = convertCachedUsageToQuotaInfo(provider, usage, requestedModel);
+        ctx.quotaInfoMemo.set(key, quota);
+      }
+    } else {
+      quota = convertCachedUsageToQuotaInfo(provider, usage, requestedModel);
+    }
+  }
   const cutoff =
     cutoffEnabled && cutoffEvaluated
       ? evaluateQuotaCutoff(
@@ -299,68 +356,325 @@ function appendCachedBlockers(
     );
 }
 
+function buildDisplayCutoffs(
+  usage: Usage,
+  cutoffEnabled: boolean,
+  provider: string,
+  connection: ProviderConnectionView,
+  policy: QuotaPreflightPolicy,
+  ctx?: ConnectionEvalContext
+): Record<string, number> {
+  if (ctx && provider !== "codex") {
+    const cacheKey = cutoffEnabled ? "enabled" : "disabled";
+    const cached = ctx.displayCutoffsCache[cacheKey];
+    if (cached) return cached;
+    const built = Object.fromEntries(
+      Object.keys(usage.quotas || {}).map((name) => [
+        name,
+        cutoffEnabled ? resolveMinRemainingPercent(provider, connection, policy, name) : 0,
+      ])
+    );
+    ctx.displayCutoffsCache[cacheKey] = built;
+    return built;
+  }
+  return Object.fromEntries(
+    Object.keys(usage.quotas || {}).map((name) => [
+      name,
+      cutoffEnabled ? resolveMinRemainingPercent(provider, connection, policy, name) : 0,
+    ])
+  );
+}
+
+function resolveAllowances(
+  id: string,
+  provider: string,
+  providerSpecificData: unknown,
+  usage: Usage,
+  requestedModel: string | null,
+  ctx?: ConnectionEvalContext
+): QuotaAllowanceReason[] {
+  if (ctx && provider !== "codex") {
+    if (!ctx.allowancesBase) {
+      ctx.allowancesBase = allowances(id, provider, providerSpecificData, usage, requestedModel);
+    }
+    return ctx.allowancesBase;
+  }
+  return allowances(id, provider, providerSpecificData, usage, requestedModel);
+}
+
+function buildCachedAvailabilityDecision(
+  connection: ProviderConnectionView,
+  usage: Usage,
+  cached: ReturnType<typeof getQuotaCache>,
+  predicates: ReturnType<typeof evaluateCachedPredicates>,
+  routerBlockers: QuotaAvailabilityWindow[],
+  blockers: QuotaAvailabilityWindow[],
+  policy: QuotaPreflightPolicy,
+  requestedModel: string | null,
+  ctx?: ConnectionEvalContext
+) {
+  const { id, provider, providerSpecificData } = connection;
+  const observed = timestamp(usage.fetchedAt) || timestamp(cached?.fetchedAt);
+  const blocked =
+    routerBlockers.length > 0 ||
+    predicates.limitPolicy.blocked ||
+    predicates.exhausted ||
+    !predicates.cutoff.proceed;
+  const displayCutoffs = buildDisplayCutoffs(
+    usage,
+    predicates.cutoffEnabled,
+    provider,
+    connection,
+    policy,
+    ctx
+  );
+  const decision: QuotaAvailabilityDecision = {
+    usable: blocked ? false : observed ? true : null,
+    blockers,
+    allowanceReasons: blocked
+      ? []
+      : resolveAllowances(id, provider, providerSpecificData, usage, requestedModel, ctx),
+    fetchedAt: observed,
+    displayCutoffs,
+    ...(predicates.cutoffEnabled ? { cutoffEvaluated: predicates.cutoffEvaluated } : {}),
+  };
+  return {
+    decision,
+    quotaBlockers: blockers,
+    observed,
+    displayCutoffs,
+    cutoffEnabled: predicates.cutoffEnabled,
+    cutoffEvaluated: predicates.cutoffEvaluated,
+  };
+}
+
+function evaluateCachedQuotaAvailabilityCore(
+  connection: ProviderConnectionView,
+  persistedUsage: Usage | undefined,
+  policy: QuotaPreflightPolicy,
+  requestedModel: string | null,
+  ctx?: ConnectionEvalContext,
+  includeRouterBlockers = true
+) {
+  const { id, provider } = connection;
+  const { cached, ...readUsage } = readCachedUsage(
+    id,
+    provider,
+    connection,
+    persistedUsage,
+    requestedModel,
+    ctx
+  );
+  const usage: Usage = readUsage;
+  const predicates = evaluateCachedPredicates(
+    id,
+    provider,
+    connection,
+    usage,
+    policy,
+    requestedModel,
+    ctx
+  );
+  const routerBlockers = includeRouterBlockers
+    ? savedRouterBlockers(connection, requestedModel, ctx?.peak)
+    : [];
+  const blockers: QuotaAvailabilityWindow[] = [...routerBlockers];
+  appendCachedBlockers(
+    blockers,
+    predicates,
+    id,
+    provider,
+    connection,
+    policy,
+    requestedModel,
+    usage,
+    cached
+  );
+  return buildCachedAvailabilityDecision(
+    connection,
+    usage,
+    cached,
+    predicates,
+    routerBlockers,
+    blockers,
+    policy,
+    requestedModel,
+    ctx
+  );
+}
+
 export function evaluateCachedQuotaAvailability(
   input: unknown,
   persistedUsage: Usage | undefined,
   policy: QuotaPreflightPolicy,
   requestedModel: string | null = null
 ): QuotaAvailabilityDecision {
-  return withQuotaCacheReadView(() => {
-    const connection = toProviderConnection(input);
-    const { id, provider, providerSpecificData } = connection;
-    const { cached, ...readUsage } = readCachedUsage(
-      id,
-      provider,
-      connection,
-      persistedUsage,
-      requestedModel
+  const connection = toProviderConnection(input);
+  return withQuotaCacheReadView(
+    () =>
+      evaluateCachedQuotaAvailabilityCore(connection, persistedUsage, policy, requestedModel)
+        .decision,
+    connection.id
+  );
+}
+
+function antigravityMemoKey(
+  requestedModel: string | null,
+  entryQuotaNames: string[],
+  usageQuotaNames: string[],
+  sameQuotaKeys: boolean
+): string {
+  if (!requestedModel) return "__none__\0__all__";
+  const family = getAntigravityQuotaFamily(requestedModel);
+  const entrySelected = selectAntigravityQuotaWindowNames(entryQuotaNames, requestedModel).join(
+    "\0"
+  );
+  if (sameQuotaKeys) return `${family}\0${entrySelected}`;
+  const usageSelected = selectAntigravityQuotaWindowNames(usageQuotaNames, requestedModel).join(
+    "\0"
+  );
+  return `${family}\0${entrySelected}\x01${usageSelected}`;
+}
+
+function resolveConnectionCachedUsage(
+  connection: ProviderConnectionView,
+  usage: Usage | undefined
+): { cached: ReturnType<typeof getQuotaCache>; cachedUsage: Usage } {
+  seedReadView(connection.id, connection.provider, usage || {});
+  let cached = getQuotaCache(connection.id);
+  if (!cached && !usage?.quotas) {
+    getQuotaSnapshotFetchedAt(connection.id);
+    cached = getQuotaCache(connection.id);
+  }
+  const cachedUsage =
+    usage ||
+    (cached
+      ? {
+          quotas: cached.quotas,
+          modelQuotas: cached.modelQuotas,
+          fetchedAt: timestamp(cached.fetchedAt)!,
+        }
+      : {});
+  return { cached, cachedUsage };
+}
+
+function createModelEvaluator(
+  connection: ProviderConnectionView,
+  usage: Usage | undefined,
+  policy: QuotaPreflightPolicy,
+  ctx: ConnectionEvalContext,
+  cached: ReturnType<typeof getQuotaCache>
+): (requestedModel?: string | null) => QuotaAvailabilityDecision {
+  if (!isAntigravityQuotaProvider(connection.provider)) {
+    return (requestedModel: string | null = null) =>
+      evaluateCachedQuotaAvailabilityCore(connection, usage, policy, requestedModel, ctx).decision;
+  }
+  const entryQuotaNames = Object.keys(cached?.quotas || {});
+  const usageQuotaNames = Object.keys(usage?.quotas || {});
+  const sameQuotaKeys =
+    !usage?.quotas ||
+    (entryQuotaNames.length === usageQuotaNames.length &&
+      entryQuotaNames.every((key) => Object.hasOwn(usage.quotas!, key)));
+  const antigravityMemo = new Map<string, AntigravityQuotaMemoEntry>();
+
+  return (requestedModel: string | null = null): QuotaAvailabilityDecision => {
+    const key = antigravityMemoKey(requestedModel, entryQuotaNames, usageQuotaNames, sameQuotaKeys);
+    let memo = antigravityMemo.get(key);
+    if (!memo) {
+      const core = evaluateCachedQuotaAvailabilityCore(
+        connection,
+        usage,
+        policy,
+        requestedModel,
+        ctx,
+        false
+      );
+      memo = {
+        quotaBlockers: core.quotaBlockers,
+        observed: core.observed,
+        displayCutoffs: core.displayCutoffs,
+        cutoffEnabled: core.cutoffEnabled,
+        cutoffEvaluated: core.cutoffEvaluated,
+        decisionWithoutRouter: core.decision,
+      };
+      antigravityMemo.set(key, memo);
+    }
+    const routerBlockers = savedRouterBlockers(connection, requestedModel, ctx.peak);
+    if (routerBlockers.length === 0) return memo.decisionWithoutRouter;
+    const hasNameCollision = routerBlockers.some((rb) =>
+      memo!.quotaBlockers.some((qb) => qb.name === rb.name)
     );
-    const usage: Usage = readUsage;
-    const predicates = evaluateCachedPredicates(
-      id,
-      provider,
-      connection,
-      usage,
-      policy,
-      requestedModel
-    );
-    const routerBlockers = savedRouterBlockers(connection, requestedModel);
-    const blockers: QuotaAvailabilityWindow[] = [...routerBlockers];
-    appendCachedBlockers(
-      blockers,
-      predicates,
-      id,
-      provider,
-      connection,
-      policy,
-      requestedModel,
-      usage,
-      cached
-    );
-    const observed = timestamp(usage.fetchedAt) || timestamp(cached?.fetchedAt);
-    const blocked =
-      routerBlockers.length > 0 ||
-      predicates.limitPolicy.blocked ||
-      predicates.exhausted ||
-      !predicates.cutoff.proceed;
+    if (hasNameCollision) {
+      return evaluateCachedQuotaAvailabilityCore(connection, usage, policy, requestedModel, ctx)
+        .decision;
+    }
     return {
-      usable: blocked ? false : observed ? true : null,
-      blockers,
-      allowanceReasons: blocked
-        ? []
-        : allowances(id, provider, providerSpecificData, usage, requestedModel),
-      fetchedAt: observed,
-      displayCutoffs: Object.fromEntries(
-        Object.keys(usage.quotas || {}).map((name) => [
-          name,
-          predicates.cutoffEnabled
-            ? resolveMinRemainingPercent(provider, connection, policy, name)
-            : 0,
-        ])
-      ),
-      ...(predicates.cutoffEnabled ? { cutoffEvaluated: predicates.cutoffEvaluated } : {}),
+      usable: false,
+      blockers: [...routerBlockers, ...memo.quotaBlockers],
+      allowanceReasons: [],
+      fetchedAt: memo.observed,
+      displayCutoffs: memo.displayCutoffs,
+      ...(memo.cutoffEnabled ? { cutoffEvaluated: memo.cutoffEvaluated } : {}),
     };
-  }, toProviderConnection(input).id);
+  };
+}
+
+function evaluateScopeDecision(
+  scope: ReturnType<typeof appendSavedRouterScopes>[number],
+  normalizedCodexQuotas: ReturnType<typeof normalizeQuotas> | null,
+  cachedUsage: Usage,
+  evaluateModel: (requestedModel?: string | null) => QuotaAvailabilityDecision
+): QuotaAvailabilityDecision {
+  // Routing has no request-specific selector for this display-only window.
+  const isExhaustedCodeReview =
+    scope.id === "code_review" &&
+    normalizedCodexQuotas &&
+    scope.windows.some((name) => {
+      const q = normalizedCodexQuotas[name];
+      return q && q.fractionReported !== false && q.remainingPercentage <= 0;
+    });
+  if (isExhaustedCodeReview) {
+    return {
+      usable: null,
+      blockers: [],
+      allowanceReasons: [],
+      fetchedAt: cachedUsage.fetchedAt || null,
+    };
+  }
+  return scope.models
+    ? combineQuotaAlternatives(
+        scope.models.map((model) => evaluateModel(model)),
+        evaluateModel(scope.model)
+      )
+    : evaluateModel(scope.model);
+}
+
+function assembleConnectionAvailability(
+  connectionId: string,
+  evaluated: Array<
+    ReturnType<typeof appendSavedRouterScopes>[number] & { decision: QuotaAvailabilityDecision }
+  >,
+  evaluateModel: (requestedModel?: string | null) => QuotaAvailabilityDecision
+): ConnectionQuotaAvailability {
+  const candidates = evaluated.filter((scope) => scope.id !== "code_review");
+  // Ordinary requests define the account verdict. Only peer pools may use any-usable
+  // aggregation; attached scopes remain visible without promoting a blocked account.
+  const ordinary = evaluated.find((scope) => scope.kind === "account");
+  const decisions = evaluated
+    .filter((scope) => scope.kind === "group")
+    .map((scope) => scope.decision);
+  const account = ordinary
+    ? ordinary.decision
+    : combineQuotaAlternatives(decisions, evaluateModel(null));
+  const hasNonAccountCandidate = candidates.some((candidate) => candidate.kind !== "account");
+  const payloadScopes = evaluated.flatMap((scope) =>
+    scope.kind === "account"
+      ? hasNonAccountCandidate
+        ? [{ ...scope, kind: "scoped" as const }]
+        : []
+      : [{ ...scope, kind: scope.kind }]
+  );
+  return { id: connectionId, account, scopes: payloadScopes };
 }
 
 export function buildConnectionQuotaAvailability(
@@ -370,21 +684,18 @@ export function buildConnectionQuotaAvailability(
 ): ConnectionQuotaAvailability {
   const connection = toProviderConnection(input);
   return withQuotaCacheReadView(() => {
-    seedReadView(connection.id, connection.provider, usage || {});
-    let cached = getQuotaCache(connection.id);
-    if (!cached && !usage?.quotas) {
-      getQuotaSnapshotFetchedAt(connection.id);
-      cached = getQuotaCache(connection.id);
-    }
-    const cachedUsage =
-      usage ||
-      (cached
-        ? {
-            quotas: cached.quotas,
-            modelQuotas: cached.modelQuotas,
-            fetchedAt: timestamp(cached.fetchedAt)!,
-          }
-        : {});
+    const { cached, cachedUsage } = resolveConnectionCachedUsage(connection, usage);
+    const ctx: ConnectionEvalContext = {
+      skipSeed: true,
+      skipSnapshotHydration: true,
+      peak: evaluatePeakHourProtection(connection.providerSpecificData),
+      canEvaluateCutoff: canEvaluateCachedCutoff(connection.provider, connection),
+      quotaInfoMemo: new Map(),
+      displayCutoffsCache: {},
+    };
+    const evaluateModel = createModelEvaluator(connection, usage, policy, ctx, cached);
+    const normalizedCodexQuotas =
+      connection.provider === "codex" ? normalizeQuotas(cachedUsage.quotas || {}) : null;
     const evaluated = appendSavedRouterScopes(
       connection,
       availabilityScopes(
@@ -394,49 +705,8 @@ export function buildConnectionQuotaAvailability(
       )
     ).map((scope) => ({
       ...scope,
-      // Routing has no request-specific selector for this display-only window.
-      decision:
-        scope.id === "code_review" &&
-        connection.provider === "codex" &&
-        scope.windows.some((name) => {
-          const q = normalizeQuotas(cachedUsage.quotas || {})[name];
-          return q && q.fractionReported !== false && q.remainingPercentage <= 0;
-        })
-          ? {
-              usable: null,
-              blockers: [],
-              allowanceReasons: [],
-              fetchedAt: cachedUsage.fetchedAt || null,
-            }
-          : scope.models
-            ? combineQuotaAlternatives(
-                scope.models.map((model) =>
-                  evaluateCachedQuotaAvailability(input, usage, policy, model)
-                ),
-                evaluateCachedQuotaAvailability(input, usage, policy, scope.model)
-              )
-            : evaluateCachedQuotaAvailability(input, usage, policy, scope.model),
+      decision: evaluateScopeDecision(scope, normalizedCodexQuotas, cachedUsage, evaluateModel),
     }));
-    const candidates = evaluated.filter((scope) => scope.id !== "code_review");
-    // Ordinary requests define the account verdict. Only peer pools may use any-usable
-    // aggregation; attached scopes remain visible without promoting a blocked account.
-    const ordinary = evaluated.find((scope) => scope.kind === "account");
-    const decisions = evaluated
-      .filter((scope) => scope.kind === "group")
-      .map((scope) => scope.decision);
-    const fallback = evaluateCachedQuotaAvailability(input, usage, policy);
-    const account = ordinary ? ordinary.decision : combineQuotaAlternatives(decisions, fallback);
-    const payloadScopes = evaluated.flatMap((scope) =>
-      scope.kind === "account"
-        ? candidates.some((candidate) => candidate.kind !== "account")
-          ? [{ ...scope, kind: "scoped" as const }]
-          : []
-        : [{ ...scope, kind: scope.kind }]
-    );
-    return {
-      id: connection.id,
-      account,
-      scopes: payloadScopes,
-    };
+    return assembleConnectionAvailability(connection.id, evaluated, evaluateModel);
   }, connection.id);
 }
