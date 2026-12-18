@@ -763,8 +763,7 @@ export async function executeChatWithBreaker({
           Number(failure?.status) === 499 ||
           failure?.code === "client_disconnected" ||
           failure?.type === "client_disconnected" ||
-          isRequestScopedUpstreamFailure(failure) &&
-          failure?.code !== "stream_idle_timeout" ||
+          (isRequestScopedUpstreamFailure(failure) && failure?.code !== "stream_idle_timeout") ||
           isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
         ) {
           return;
@@ -798,8 +797,7 @@ export async function executeChatWithBreaker({
           // still trips via the pre-commit path. Provider prose such as "Agent execution
           // terminated due to error" does not match and keeps cooling the connection.
           // The 502/0-token usage row is still written either way, so the failure stays visible.
-          ((failure?.code === "stream_terminated" ||
-            failure?.code === "stream_pipeline_error") &&
+          ((failure?.code === "stream_terminated" || failure?.code === "stream_pipeline_error") &&
             Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY &&
             isUpstreamTransportCutMessage(failure?.message))
         ) {
@@ -828,7 +826,11 @@ export async function executeChatWithBreaker({
           provider,
           model,
           providerProfile,
-          buildExhaustionOptions(correlationId ?? null, { isCombo, streamOutputEmitted })
+          buildExhaustionOptions(correlationId ?? null, {
+            isCombo,
+            streamOutputEmitted,
+            callerHeaders: clientRawRequest?.headers ?? null,
+          })
         );
       },
     };
