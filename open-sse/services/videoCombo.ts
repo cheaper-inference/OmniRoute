@@ -359,6 +359,7 @@ export async function executeVideoCombo(
       duration: body.duration,
       strategy,
       fallbackAttempts: selectedFallbackCount,
+      apiKeyId: auth.policy?.apiKeyInfo?.id,
     });
   }
 

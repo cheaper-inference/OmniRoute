@@ -2435,6 +2435,8 @@
     "inputTokens": "Giriş Tokenləri",
     "outputTokens": "Çıxış Tokenləri",
     "estCost": "Təxm. Xərc",
+    "costSplit": "Məlumat verilmiş {reported} · təxmin edilən {estimated}",
+    "costSplitUnverified": "Məlumat verilmiş {reported} · təxmin edilən {estimated} · təsdiqlənməmiş {unknown}",
     "infraTitle": "Infrastruktur",
     "usedInPeriodTitle": "Bu dövrdə istifadə olunur",
     "usedInPeriodHint": "Seçilmiş dövrdə ən azı bir sorğunu idarə edən hesablar, provayderlər, API açarları və modellər. Trafiksiz əlaqə və açarlar nəzərə alınmır.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "ComfyUI və ya SD WebUI vasitəsilə AnimateDiff və Stable Video Diffusion əsasında videolar yaradın.",
     "musicDescription": "ComfyUI vasitəsilə Stable Audio Open və ya MusicGen ilə musiqi bəstələyin.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vektor təsviri",
       "image": "Şəkil",
       "imageToText": "Şəkildən mətnə",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "Nəticələr gecikmə, xərc və URL üst-üstə düşməsi ilə yanaşı göstəriləcək"
   },
   "cliTools": {
+    "ompRoleDefault": "Defolt",
+    "ompRoleDefaultDesc": "Hər omp söhbəti və agent dönüşü üçün əsas model",
+    "ompRoleSmol": "Sürətli (smol)",
+    "ompRoleSmolDesc": "Sürətli iş: sonik subagent, prewalk, bacarıq təsvirləri; geri qayıtmaq",
+    "ompRoleSlow": "Düşünmək (yavaş)",
+    "ompRoleSlowDesc": "Dərin düşünmə modeli (omp --slow / --model yavaş)",
+    "ompRolePlan": "Memar (plan)",
+    "ompRolePlanDesc": "Planlaşdırma və memarlıq (op --plan / plan rejimi)",
+    "ompRoleVision": "Görmə",
+    "ompRoleVisionDesc": "Aktiv model yalnız mətn olduqda əlavə edilmiş şəkilləri təsvir edir",
+    "ompRoleTask": "Alt tapşırıq (tapşırıq)",
+    "ompRoleTaskDesc": "Tapşırıq aləti tərəfindən yaradılan ümumi təyinatlı subagentlər",
+    "ompRoleAdvisor": "məsləhətçi",
+    "ompRoleAdvisorDesc": "Hər növbəni nəzərdən keçirən və qeydləri daxil edən məsləhətçi iş vaxtı",
+    "ompRoleCommit": "öhdəsindən gəlmək",
+    "ompRoleCommitDesc": "omp commit mesaj yaratmaq (smol-a qayıdır)",
+    "ompRoleTiny": "Kiçik",
+    "ompRoleTinyDesc": "Sessiyanın başlıqları və fon təsnifatı (təhsil etmək üçün geri qayıdır, sonra smol)",
+    "ompRoleMemory": "Yaddaş",
+    "ompRoleMemoryDesc": "Fon yaddaşı vəzifələri (yaddaş rolu)",
+    "ompUnset": "Quraşdırılmayıb (op geri qaytarma)",
+    "ompOnDisk": "Diskdə",
+    "ompPending": "Gözlənir",
+    "ompVerified": "Diskdə təsdiqlənmişdir",
+    "ompApply": "Oh My Pi-yə müraciət edin",
+    "ompConfirmApply": "{count} rol dəyişikliyi(lər)ini {path}-ə yazın? Vaxt möhürülənmiş ehtiyat nüsxəsi saxlanılır.",
+    "ompSavedVerified": "{path} da saxlandı və diskdə təsdiqləndi ({count} rol(lar)ı dəyişdirildi). Yeni omp sessiyaları yeni modellərdən istifadə edir.",
+    "ompSavedUnverified": "{path}-da saxlandı, lakin oxunuş faylı yoxlayın — uyğun gəlmədi.",
+    "ompRolesWillUpdate": "{count} rol(lar)ı yenilənəcək",
+    "ompNoModels": "Seçmək üçün aktiv OmniRoute modelləri yoxdur. Əvvəlcə bir provayderi birləşdirin.",
+    "ompNotInstalled": "Oh My Pi konfiqurasiyası {path}-da tapılmadı.",
+    "ompSaveDescription": "Omniroute provayderini ~/ ünvanına yazır.omp/agent/models.yml və yalnız ~/-də OmniRoute-a məxsus modelRoles dəyərləri.omp/agent/config.yml (zaman möhürülənmiş ehtiyat nüsxələri saxlanılır; təhlil edilə bilməyən fayl heç vaxt üzərinə yazılmır). Digər provayderlərə işarə edən rollar toxunulmaz qalır. Layihənin öz .omp/config.yml hələ də həmin layihə daxilində bunları ləğv edir.",
     "title": "CLI alətləri",
     "classifierCompatTitle": "Avtomatik icazə təsnifatçısı uyğunluğu",
     "classifierCompatDescription": "Ehtiyat marşrutların qapalı vəziyyətdə xəta verməməsi üçün Claude Code-un <code>--permission-mode auto</code> təhlükəsizlik təsnifatçısını sintetik icazə cavabı ilə yan keçin. Standart olaraq qeyri-aktivdir.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "Kopyalandı",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API açarınız>'",
     "ccOnboardingWindowNote": "Claude Code tanımadığı hər hansı model id üçün 200K kontekst pəncərəsi qəbul edir. Fərqli real pəncərəyə malik bir model üçün, avtomatik sıxılmanın çox tez başlamaması üçün onun altına CLAUDE_CODE_AUTO_COMPACT_WINDOW əlavə edin.",
+    "ccOnboardingWindowLabel": "Avtomatik yığcam pəncərə (tokenlər, isteğe bağlı)",
+    "ccOnboardingWindowInvalid": "0-dan yuxarı tam ədəd daxil edin və ya sahəni boş qoyun.",
     "failedSave": "Yadda saxlamaq mümkün olmadı",
     "profileSyncTitle": "CLI profilinin avtomatik sinxronizasiyası",
     "profileSyncDescription": "Təminatçı modelləri sinxronlaşdırıldıqdan sonra canlı kataloqdan CLI alət profillərini avtomatik olaraq yenidən yaradın. Standart olaraq qeyri-aktivdir — yalnız profil faylları yazılır; aktiv/standart konfiqurasiya heç vaxt dəyişdirilmir.",
@@ -3651,6 +3688,7 @@
       "hermes": "Sürətli tapşırıqlar üçün yüngül, terminalda işləyən süni intellekt köməkçisinə ehtiyacınız olduqda istifadə edin.",
       "hermes-agent": "OmniRoute vasitəsilə yönləndirilən standart, nümayəndəlik, görmə və köməkçi modelləri olan Hermes Agent (Nousresearch tərəfindən) lazım olduqda istifadə edin.",
       "whycodes": "WhyCodes-u OmniRoute-a yönləndirilmiş geniş təyinatlı avtonom CLI agenti (TUI, adlandırılmış agentlər, yaddaş, swarm) kimi istədiyiniz zaman istifadə edin.",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute-nin yerli son nöqtəsi vasitəsilə yönləndirilməsini istədiyiniz zaman istifadə edin.",
       "custom": "Fərdi alət tətbiqləri və ya ümumi OpenAI-uyğun konfiqurasiyalar üçün istifadə edin."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck çoxagentli orkestratoru",
       "5dive": "5dive — öz serverinizdə işləyən kodlaşdırma agentləri parkı; bir auth profili hamısını OmniRoute-a yönəldir",
       "whycodes": "OpenAI ilə uyğun base URL-li WhyCodes avtonom CLI agenti",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodlaşdırma agenti — / vasitəsilə xüsusi provayder ~vibe/config.toml",
       "zed": "Zed kod redaktoru — OpenAI ilə uyğun provayder vasitəsilə daxili agent"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: provayderi öz əmri ilə təyin edin",
+            "desc": "Cline CLI 3.x öz provayderini data/settings/providers.json -də saxlayır (defolt olaraq ~/.cline altında). Başlanğıcda o, köhnə globalState.json və secrets.json yalnız providers.json də olmayan provayderlər üçün idxal edir, ona görə də yuxarıdakı parametrlər onun istifadə etdiyi provayderi dəyişməyə bilər. Provayderi Cline-nin öz faylında qurmaq üçün bu əmri bir dəfə yerinə yetirin. OMNIROUTE_API_KEY OmniRoute API açarınıza təyin edin və MODEL_ID OmniRoute dən model id ilə əvəz edin."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Bu funksiyadan istifadə etmək üçün Cursor Pro hesabı tələb olunur.",
@@ -3772,6 +3819,36 @@
           "1": "Baza URL-ni OmniRoute son nöqtənizə təyin edin."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi quraşdırın",
+            "desc": "Curl vasitəsilə quraşdırın: curl -fsSL https://omp.sh/install | sh (və ya bun vasitəsilə: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API açarı"
+          },
+          "3": {
+            "title": "OmniRoute konfiqurasiya edin",
+            "desc": "Çalıştır: omniroute setup-omp — omniroute provayderini ~/-ə yazır.omp/agent/models.yml və model rolları ~/ daxil edin.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Model seçin"
+          },
+          "5": {
+            "title": "Quraşdırmanı yoxlayın",
+            "desc": "OmniRoute dan kəşf edilən Oh My Pi modellərini sadalayın: omp models omniroute"
+          },
+          "6": {
+            "title": "Qaç"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi, ~/-dən xüsusi OpenAI-a uyğun provayderləri oxuyur.omp/agent/models.yml. OmniRoute özünü avtomatik kəşf edən provayder kimi əlavə edir — modelləri omp-nin /model menyusunda avtomatik olaraq görünür.",
+          "1": "Konfiqurasiya yolları: ~/.omp/agent/models.yml (provayderlər) və ~/.omp/agent/config.yml (model rollar).",
+          "2": "omp/model seçicisi OmniRoute-nın /v1/modelləri bir-bir güzgülər (kombolar və image/free-tier kataloqları daxildir). Onu `omp models find PATTERN` və ya `omniroute setup-omp --role ROLE=MODEL_ID` ilə pin rolları ilə daraltın."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro Amazon hesabı tələb edir."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush quraşdırın",
+            "desc": "brew install charmbracelet/tap/crush, və ya npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API açarı",
+            "desc": "Açarı OMNIROUTE_API_KEY kimi ixrac edin. Provayder bloku ona $OMNIROUTE_API_KEY kimi istinad edir, ona görə də açar crush.json dən kənarda qalır."
+          },
+          "3": {
+            "title": "Baza URL",
+            "desc": "Openai-compat provayderi bu URL -dan /v1 ilə istifadə edir."
+          },
+          "4": {
+            "title": "Provayderi yazın",
+            "desc": "Omniroute quraşdırma-crush proqramını işə salın. ~/-a omniroute adlı openai-kompat provayderi əlavə edir.config/crush/crush.json və faylın qalan hissəsini saxlayır. Sonra əzməyə başlayın və OmniRoute modelini seçin."
+          }
+        },
+        "notes": {
+          "0": "Antropik (və ya mesajlar) tipli Crush provayderi base_url-ə /v1/messages əlavə edir, ona görə də /v1 olmadan OmniRoute kökünü URL verin. /v1 ilə bitən base_url, OmniRoute də xidmət etdiyi Crush sorğusu /v1/v1/messages edir. Setup-crush yazan openai-compat provayderi /v1 saxlayır."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,8 @@
     "useDefaultKey": "OmniRoute standart açarından istifadə edin",
     "mainModelAria": "Əsas model",
     "manualConfigTitle": "Grok Build əl ilə tənzimləmə konfiqurasiyası",
+    "mistralVibeInstallHint": "Direct Apply bu kompüterdə Mistral Vibe CLI (`vibe` / `vibe-acp`) tələb edir. Manual Config əlçatan qalır.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manual konfiqurasiya",
     "removeMapping": "Uyğunlaşdırmanı sil"
   },
   "modelCatalog": {
@@ -5651,7 +5753,11 @@
       "cleanupSuccess": "{count} nöqtə silindi",
       "cleanupFailed": "Təmizləmə uğursuz oldu",
       "hostLabel": "Ev sahibi",
-      "collectionLabel": "Kolleksiya"
+      "collectionLabel": "Kolleksiya",
+      "searchTestRequired": "Aktivləşdirmədən əvvəl uğurlu axtarış testi keçirin. O, yerləşdirmə modelini və kolleksiya ölçüsünü təsdiqləyir.",
+      "collectionCompatible": "Kolleksiya <strong>{vectorSize}</strong>-dimension vektorları ilə uyğun gəlir. Konfiqurasiya edilmiş model eyni ölçü çıxarmalıdır.",
+      "collectionVectorName": "Vektor adı: {vectorName}.",
+      "collectionMissing": "Kolleksiya hələ mövcud deyil. Təsdiqlənmiş modeldən istifadə edərək ilk yazıda yaradılacaq."
     },
     "rerank": {
       "enableLabel": "Rerank-i aktivləşdir",
@@ -6577,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model artıq provayder tərəfindən siyahıya alınmır} other {# model artıq provayder tərəfindən siyahıya alınmır}}",
     "noNewModelsToImport": "İdxal ediləcək yeni model yoxdur — bütün modellər artıq reyestrdə və ya fərdi modellər siyahısındadır",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Canlı kataloqda yoxdur",
+    "liveCatalogMissingHint": "Provayderin canlı model siyahısına artıq bu model daxil deyil, ona görə də ona edilən sorğular rədd edilir.",
     "discoveryDegradedStatus": "Model aşkarlanması uğursuz oldu {time}",
     "skippingExistingModels": "Mövcud olan {count} model buraxılır",
     "autoSync": "Avtomatik sinxronizasiya",
@@ -6778,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Fərdi modellər",
     "customModelsHint": "Standart siyahıda olmayan model ID-lərini əlavə edin. Bunlar marşrutlaşdırma üçün əlçatan olacaq.",
+    "discoveredModel": "aşkar edilmişdir",
+    "discoveredModelHint": "Provayderin model siyahısından idxal edilib, sizin tərəfinizdən yazılmayıb",
     "normalizeToolCallIdLabel": "Alət çağırışı ID-lərini 9 simvola normallaşdırın (məs., Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses developer rolunu saxlayın (system roluna uyğunlaşdırmayın)",
     "compatAdjustmentsTitle": "Uyğunluq",
@@ -6962,6 +7072,42 @@
     "exportClaudeAuthFile": "İxrac avtorizasiyası",
     "importClaudeAuth": "İdxal avtorizasiyası",
     "importAgyAuth": "İdxal avtorizasiyası",
+    "importMistralVibeAuth": "İdxal avtorizasiyası",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plan: {planType}",
+    "mistralVibeTransportLabel": "Nəqliyyat rejimi",
+    "mistralVibeTransportAcp": "ACP qoşqu (vibe-acp — tövsiyə olunur)",
+    "mistralVibeTransportHttp": "Birbaşa HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral-nın rəsmi vibe-acp stdio qoşqusunu işlədir, beləliklə sorğular Vibe abunə büdcənizdən hesablanır.",
+    "mistralVibeTransportHintHttp": "Birbaşa /v1/chat/completions sorğularını api.mistral.ai-yə göndərir (Vibe attributiyası aktiv edilmədiyi halda api_budget-ə qarşı hesablar).",
+    "mistralVibeRuntimeReady": "vibe-acp hazır ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binar PATH və ya standart quraşdırma yollarında aşkarlanmadı. Mistral-vibe quraşdırın və ya başqa yer üçün serverdə VIBE_ACP_BIN qurun.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (avtomatik aşkarlanan)",
+    "mistralVibeHomeLabel": "VIBE_HOME ləğv et",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Metadata.call_source = vibe_code möhürü (daxil olun)",
+    "mistralVibeCallSourceHint": "Yalnız HTTP rejimində həm MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED aktiv olduqda, həm də whoami plan_type = söhbətini bildirdikdə tətbiq edilir.",
+    "mistralVibeCallSourceFlagOffNotice": "Qlobal xüsusiyyət bayrağı MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED hazırda bu OmniRoute instansiyasında deaktivdir, ona görə də HTTP call_source etiketi deaktiv qalacaq.",
+    "mistralVibeImportTitle": "Import Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Mistral Vibe CLI açarınızı <envPath>$VIBE_HOME/.env</envPath> dən idxal edin və ya console.mistral.ai saytından Vibe API açarını yapışdırın.",
+    "mistralVibeTabAutoDetect": "1-Yerli CLI üzərinə klikləyin",
+    "mistralVibeTabUpload": ".env yükləyin",
+    "mistralVibeTabPaste": "Açarı yapışdırın / .env",
+    "mistralVibeLocalEnvFound": "{envPath}-da MISTRAL_API_KEY tapıldı.",
+    "mistralVibeLocalEnvMissing": "{envPath}-da MISTRAL_API_KEY tapılmadı.",
+    "mistralVibeAutoImportButton": "Yerli CLI dan idxal",
+    "mistralVibeAutoImportFailed": "Mistral Vibe etimadnaməsini avtomatik idxal etmək alınmadı",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe etimadnamələri yerli CLI dən idxal edilib",
+    "mistralVibeUploadLabel": ".env faylını yükləyin",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY və ya .env məzmununu yapışdırın",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... və ya xam açar",
+    "mistralVibeInvalidInput": "Etibarlı MISTRAL_API_KEY dəyərini tapmaq mümkün olmadı.",
+    "mistralVibeValidKeyDetected": "Etibarlı Mistral Vibe açarı aşkar edildi.",
+    "mistralVibeImportFailed": "Mistral Vibe açarını idxal etmək alınmadı",
+    "mistralVibeImportSuccess": "Mistral Vibe bağlantısı uğurla idxal edildi",
+    "mistralVibeSaving": "Yadda saxlanılır...",
+    "mistralVibeSaveConnection": "Əlaqəni Saxla",
     "agyImportTitle": "Antigravity (Google Cloud Code) qoşun",
     "agyImportTabLocal": "1-Yerli CLI üzərinə klikləyin",
     "agyImportTabSingle": "Fayl / Token Yapışdırın",
@@ -7620,6 +7766,9 @@
       "ant-ling": "Ant Ling API konsolunda (https://chat.ant-ling.com/open) qeydiyyatdan keçin və API açarı yaradın, sonra onu bura yapışdırın. OmniRoute söhbət trafikini https://api.ant-ling.com/v1/chat/completions ünvanına yönləndirir; təminatçı OpenAI ilə uyğun gəlir və eyni zamanda Anthropic ilə uyğun bir interfeys təqdim edir.",
       "api-airforce": "API açarınızı https://panel.api.airforce ünvanından əldə edin — OpenAI ilə uyğun gələn son nöqtə: https://api.airforce/v1",
       "arcee-ai": "API açarını arcee.ai ünvanından əldə edin",
+      "ashna": "https://app.ashna.ai (Account → API) ünvanında API açarı yaradın, sonra onu bura yapışdırın. OmniRoute marşrutları https://api.ashna.ai/v1/api/chat/completions; -ə çatan trafiki ev sahibi də Antropik Mesajlar və OpenAI Cavabları ilə danışır və canlı /modellər kataloqu (~ 88 id) yuxarıdan aşkar edilir.",
+      "gapgpt": "https://gapgpt.app -də API açarı alın (farsca vitrin; açarlar dəqiqələrdə), sonra onu bura yapışdırın. OmniRoute marşrutları https://api.gapgpt.app/v1/chat/completions; üçün söhbət trafiki ~ 129-id canlı kataloqu yuxarıdan aşkar edilir. Birbaşa OpenAI/Anthropic girişinin bloklandığı İrandan istifadə edilə bilən İran tərəfindən idarə olunan — relayı.",
+      "hooshyar": "İranın sahib olduğu OpenAI-a uyğun şlüz. Açarlar xidmət operatoru tərəfindən verilir (yazılan zaman heç bir ictimai özünəxidmət qeydiyyatı sənədləşdirilmir) və buraxılmış tokenlərin müddəti başa çatır, ona görə OmniRoute zənglər 402- https://wqai.morvism.ir/v1/chat/completions; qayıtdıqda yeniləyin.",
       "azure-ai": "Foundry model kimi yerləşdirmə adları ilə OpenAI v1 interfeysindən istifadə edir. OmniRoute kök resurs URL-lərini v1 chat və /models son nöqtələrinə normallaşdırır.",
       "azure-openai": "Azure OpenAI API açarınızdan istifadə edin. Baza URL resursunuzun son nöqtəsi olmalıdır, məsələn, https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI ilə uyğun gələn LLM şlüzü üçün Bearer API açarı (TheB.AI-dən fərqlidir). https://docs.b.ai ünvanında açar yaradın, sonra OpenAI ilə uyğun gələn baza URL kimi https://api.b.ai/v1 istifadə edin.",
@@ -7807,6 +7956,7 @@
       "codex": "OpenAI Codex-i mövcud OAuth axını ilə qoşun.",
       "qwen": "Qwen Code-u mövcud OAuth axını ilə qoşun.",
       "github-models": "github.com/settings/tokens ünvanında 'models: read' əhatə dairəsi ilə GitHub PAT yaradın",
+      "mistral-vibe": "Mistral Vibe CLI brauzer PKCE girişi vasitəsilə birləşdirin, yerli ~/-ni idxal edin.vibe/.env düyməsini və ya Vibe API düyməsini yapışdırın.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} provayderin yerli model identifikatorlarını qəbul edir. /modellərdən idxal edin və ya marşrutlaşdırma üçün fərdi identifikatorlar əlavə edin.",
@@ -8057,7 +8207,21 @@
     "customJsonFieldInvalidJson": "{name} sahəsində etibarlı JSON olmalıdır.",
     "customJsonTemplateInvalidJson": "Sorğu şablonu etibarlı JSON olmalıdır.",
     "customJsonConfigInvalid": "Yanlış fərdi JSON konfiqurasiyası: {detail}",
-    "customJsonFieldsModeUnavailable": "Bu şablon standart model və messages sahələrini göndərmir; onu tam JSON kimi redaktə etməyə davam edin."
+    "customJsonFieldsModeUnavailable": "Bu şablon standart model və messages sahələrini göndərmir; onu tam JSON kimi redaktə etməyə davam edin.",
+    "rosebudPanel": {
+      "title": "Rosebud abunəliyi",
+      "description": "Hər hesaba bir dəfə icazə verin. Şəkil, səs və ya video yaratmaq həmin hesabın mövcud Rosebud kreditlərini xərcləyir.",
+      "connect": "Rosebud hesabını birləşdirin",
+      "approve": "Rosebud-da təsdiqləyin",
+      "checkAccount": "İcazə və kreditləri yoxlayın",
+      "reauthorize": "Yenidən icazə verin",
+      "refreshModels": "Modelləri yeniləyin",
+      "defaultAccountName": "Rosebud hesabı",
+      "balanceUnavailable": "mövcud deyil",
+      "accountStatus": "{status}: {account} — {balance} kreditlər",
+      "modelsDiscovered": "{count} modelləri aşkar edilmişdir. Qiymətlər Rosebud kreditlərindədir.",
+      "requestFailed": "Bu sorğunu tamamlamaq mümkün deyil. Rosebud avtorizasiyası OmniRoute serverində işləyir və yerli və ya LAN girişi tələb edir."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8742,7 @@
     "vercelRelayTokenHint": "Token yalnız yerləşdirmə zamanı istifadə olunur — heç vaxt saxlanılmır.",
     "denoRelayTokenRequired": "Deno Deploy tokeni tələb olunur",
     "denoRelayOrgDomainRequired": "Təşkilat domeni tələb olunur",
+    "denoRelaySuccess": "Deno relesi yerləşdirilib",
     "denoRelayDeployFailed": "Deno Deploy uğursuz oldu",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens bölməsindən təşkilat tokeni (ddo_ prefiksi). Yerləşdirmə üçün bir dəfə istifadə olunur və heç vaxt saxlanılmır.",
     "denoRelayOrgDomainHint": "Deno Deploy təşkilatınızın standart domeni (məs. acme.deno.net). Rele https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net ünvanında əlçatan olacaq.",
@@ -9853,6 +10018,13 @@
         "CLIENT_API": "Müştəri API-si",
         "PUBLIC": "Açıq"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Yalnız geri dönmə marşrutları. Kürü uşaq prosesləri; onları yerli olmayan trafikə məruz qoymaq məlum CVE sinfidir (GHSA-fhh6-4qxv-rpqj). Bəzi girişlər idarə dairəsi (öldürmə açarı qapalı) vasitəsilə yan keçə bilər.",
+        "ALWAYS_PROTECTED": "Hətta requireLogin= false olduqda belə Auth qeyd-şərtsiz tələb olunur. Dağıdıcı / geri dönməz əməliyyatları əhatə edir (bağlama, verilənlər bazası parametrləri).",
+        "MANAGEMENT": "/api/* admin son nöqtələri üçün defolt səviyyə. requireLogin= false olmadıqda, auth tələb olunur. təhlükəsizliyə təsir edən düymələrə toxunan PATCHes currentPassword yenidən auth tələb edir.",
+        "CLIENT_API": "Müştəri ilə bağlı nəticə APIs. Bearer API açarlarını qəbul edin; tablosuna seanslar tərəfindən qapalı deyil.",
+        "PUBLIC": "Təsdiqlənməmiş marşrutlar: sağlamlıq araşdırmaları, ictimai aktivlər, onboarding bootstrap."
+      },
       "bypass": {
         "section": "İdarəetmə əhatə dairəsindən yan keçmə",
         "kill_switch": {
@@ -10265,6 +10437,11 @@
     "semanticCacheDefaultUrl": "Defolt URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ölçü)",
     "semanticCacheDimensions": "Ölçülər: {count, number}",
+    "semanticCacheEmbeddingDimension": "Yerləşdirmə Ölçüsü",
+    "semanticCacheEmbeddingDimensionHint": "Yerləşdirmə modeliniz tərəfindən qaytarılan vektor ölçüsü. Tam uyğun olmalıdır; əlaqə testi real ölçüsü bildirir.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION tərəfindən ləğv edildi: iş vaxtı {count, number} ölçülərindən istifadə edir. Redaktə etmək üçün mühit dəyişənini dəyişdirin.",
+    "semanticCacheDimensionDetected": "Bağlantı testi ilə aşkar edilən {count, number} ölçülərindən istifadə.",
+    "semanticCacheDimensionMismatch": "Son nöqtə {detected, number} ölçülərini qaytardı, lakin {configured, number} konfiqurasiya edilib. Konfiqurasiya edilmiş dəyər saxlanıldı; boş vektor uyğunluqlarının qarşısını almaq üçün onu {detected, number} olaraq təyin edin.",
     "semanticCacheMaxTokens": "Maksimum token sayı: {count, number}",
     "semanticCacheInputTypes": "Giriş: {types}",
     "semanticCacheHideAdvanced": "Qabaqcıl son nöqtə ayarlarını gizlət",
@@ -10855,6 +11032,8 @@
     "installing": "Quraşdırılır…",
     "autoStart": "Avtomatik başlatma",
     "autoStartDescription": "OmniRoute başladıqda {name} avtomatik işə salınsın",
+    "autoRestartAdopted": "Qəbul edilmiş prosesi avtomatik yenidən başladın",
+    "autoRestartAdoptedDescription": "Bu xidmətin artıq işlədiyi aşkar edilərsə (yeni işə salınmaq əvəzinə qəbul edilib), logların tutulması üçün onu avtomatik olaraq öldürün və yenidən başladın. Defolt olaraq söndürülür.",
     "apiKey": "API açarı",
     "apiKeyDescription": "OmniRoute tərəfindən {name} ilə autentifikasiya üçün istifadə olunan açar",
     "keyRotated": "Açar yeniləndi — yeni açarı tətbiq etmək üçün {name} yenidən başladıldı",
@@ -12470,8 +12649,10 @@
     "privacyDataApiKeysDesc": "şifrələnir və AI provayderlərində autentifikasiya üçün lokal olaraq saxlanılır",
     "privacyDataUsageLogsDesc": "sorğu sayları, token istifadəsi, model adları, vaxt möhürləri və cavab müddətləri",
     "privacyDataApplicationSettingsDesc": "tema seçimləri, marşrutlaşdırma strategiyası və kombinasiya konfiqurasiyaları",
+    "privacyDataRadarStar": "<strong>Radar ulduzunun kilidini açın</strong>, yalnız kilidi açdığınız halda: GitHub istifadəçi adınız, keçid və GitHub icazəniz, beləliklə, OmniRoute sizdən təkrar xahiş etmədən keçid müddəti bitməzdən təxminən 7 gün əvvəl yeniləyə bilər. Keçid və icazə provayder etimadnaməsi ilə eyni şəkildə şifrələnir.",
     "privacySection3Title": "3. Telemetriya yoxdur",
     "privacySection3Text": "OmniRoute telemetriya, analitika və ya nasazlıq hesabatları toplamır. Bizə və ya hər hansı üçüncü tərəfə heç bir məlumat göndərilmir. İstifadə nümunələriniz, API çağırışlarınız və konfiqurasiyalarınız tamamilə məxfi qalır.",
+    "privacyRadarStarSent": "<strong>Radar ulduzunun kilidini açın (yalnız kilidi açmağı seçsəniz).</strong> Radar canlı yayımları göndərməzdən əvvəl OmniRoute deposunda GitHub ulduzu istəyə bilər. Kilidi açmağı seçsəniz, OmniRoute sizdən github.com saytında icazə vermənizi xahiş edir; o, heç bir əlavə icazə tələb etmir ( OAuth əhatə dairəsi yoxdur), buna görə də icazə yalnız ictimai məlumatı oxumaq imkanı verir. OmniRoute ulduzunuzu yoxlamaq üçün həmin icazəni radar.omniroute.online saytına bir dəfə göndərir. Serverimiz ondan GitHub dan hesabınız ID, istifadəçi adınızı və repozitoriyada ulduz olub-olmadığını soruşmaq üçün istifadə edir və sonra onu ləğv edir: proqram təminatımız onu saxlamır və ya daxil etmir. Ulduzlasanız, serverimiz GitHub hesabınız ID və istifadəçi adınızı, repozitoriyanı və onun verildiyi vaxtları ehtiva edən imzalanmış keçidi qaytarır və müddəti başa çatır. Pass 30 gün ərzində etibarlıdır. Serverimiz onun heç bir surətini saxlamır. Sizin OmniRoute keçidi hər bir Radar lent sorğusu ilə sorğu başlığında göndərir və proqram təminatımız onu qeyd etmir. Hostinq provayderimiz Vercel standart sorğu qeydlərini (sorğu metodu, yol, sorğu parametrləri, status kodu, vaxt, istifadəçi agenti və region) 1 günə qədər saxlayır; nə icazə, nə də keçid həmin qeydlərin bir hissəsi deyil. Vercel həmçinin öz məxfilik siyasəti çərçivəsində xidməti çatdırmaq və qorumaq üçün IP ünvanınızı emal edə bilər. GitHub icazəni öz məxfilik bəyanatı əsasında emal edir.",
     "privacySection4Title": "4. Üçüncü tərəf AI provayderləri",
     "privacySection4Text": "OmniRoute vasitəsilə API çağırışları etdiyiniz zaman sorğularınız konfiqurasiya etdiyiniz AI provayderlərinə (məsələn: OpenAI, Anthropic, Google) yönləndirilir. Bu provayderlərin məlumatlarınızı necə idarə etdiklərini tənzimləyən öz məxfilik siyasətləri var. Zəhmət olmasa, nəzərdən keçirin:",
     "privacyOpenAiPolicy": "OpenAI Məxfilik Siyasəti",
@@ -12484,6 +12665,7 @@
     "privacySection7Title": "7. Hüquqlarınız",
     "privacySection7TextStart": "Bütün məlumatlar lokal olaraq saxlandığı üçün tam nəzarət sizdədir. Məlumatlarınızı istənilən vaxt",
     "privacySection7TextEnd": "qovluğunu silməklə və ya idarəetmə panelində verilənlər bazasının ehtiyat nüsxələmə və bərpa funksiyalarından istifadə etməklə silə bilərsiniz.",
+    "privacyRadarStarForget": "Radarın söndürülməsi və ya <code>bütün marşrut radar ulduzu --forget</code> işə salınması istifadəçi adını, keçidi və GitHub icazəsini maşınınızdan silir. GitHub -də də avtorizasiyanı ləğv etmək üçün onu Proqramlar altında GitHub parametrlərində silin.",
     "termsSection1Title": "1. Ümumi baxış",
     "termsSection1Text": "OmniRoute tamamilə cihazınızda işləyən lokal-prioritetli AI API proksi marşrutlaşdırıcısıdır. O, yük balanslaşdırması, nasazlıq zamanı ehtiyat mexanizmə keçid və istifadənin izlənməsi ilə sorğuları bir neçə AI provayderinə yönləndirir.",
     "termsSection2Title": "2. İstifadəçinin öhdəlikləri",
@@ -12876,6 +13058,7 @@
     "errorClearSavedProxy": "Yadda saxlanmış proksini təmizləmək mümkün olmadı",
     "errorSaveProxy": "Proksi konfiqurasiyasını yadda saxlamaq mümkün olmadı",
     "errorClearProxy": "Proksi konfiqurasiyasını təmizləmək mümkün olmadı",
+    "errorRedactedCredentials": "Saxlanmış istifadəçi adı və parol gizlidir. Bu proksini sınamaq və ya burada saxlamaq üçün onları yenidən daxil edin.",
     "errorSocks5Hidden": "SOCKS5 konfiqurasiya edilib, lakin NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false olduğu üçün gizlədilib."
   },
   "oauthModal": {
@@ -12986,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Tokeni yeniləyin",
     "antigravityRefreshTokenDescription": "Antigravity üçün Google OAuth yeniləmə nişanını yapışdırın. OmniRoute saxlamadan əvvəl onu təsdiqləyir və dəyişdirir.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Mistral Vibe API açarınızı yapışdırın (console.mistral.ai → Code → Vibe CLI, və ya MISTRAL_API_KEY ~/.vibe/.env dilindən). OmniRoute yadda saxlamazdan əvvəl onu Mistral's whoami son nöqtəsi ilə yoxlayır.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY yapışdırın ..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13293,6 +13478,10 @@
     "thinking": "Düşünmə",
     "effort": "Səy",
     "effortDefault": "Standart",
+    "persistentMode": "Davamlı rejim (24 saat)",
+    "persistentModeHint": "24 saata qədər uzadılmış avtonom əsaslandırma; sabit səyi söndürür və istifadəni artırır.",
+    "persistentModeStatus": "Davamlı: {status}",
+    "persistentModeCancel": "Tapşırığı ləğv edin",
     "seedPlaceholder": "Təsadüfi (boş saxlayın)",
     "presetsLabel": "Hazır ayarlar",
     "loadPreset": "Hazır ayarı yüklə",
@@ -15891,6 +16080,10 @@
         "label": "Antigravity Hesab İcarəsi",
         "description": "Seçilmiş Antigravity hesabını onu seçən sorğunun axın (streaming) ömrü müddətində rezerv edin, beləliklə, eyni vaxtda baş verən təkrar cəhd və ya kimlik məlumatlarının ötürülməsi artıq icra olunan axına ayrılmış hesabı yenidən seçə bilməz. Rezervasiya (connection, callable upstream model) çərçivəsində tətbiq olunur, buna görə də bir hesab eyni vaxtda iki fərqli modelə xidmət göstərə bilər. Həmin model üçün uyğun olan hər bir hesab artıq icarəyə götürüldükdə, sorğu məşğul hesaba yüklənmək əvəzinə, məhdudlaşdırılmış Retry-After ilə strukturlaşdırılmış 503 POOL_BUSY qaytarır. Defolt olaraq qeyri-aktivdir: hesab seçimi tam olaraq əvvəlki kimi qalır və heç bir rezervasiya aparılmır."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Qravitasiyaya qarşı Ailə Kvota Məsləhəti",
+        "description": "Avtomatik Antigravity hesabının xaric edilməsini tələb olunan modelin kvotasına məhdudlaşdırın. Ailə sessiyası və həftəlik yekunlar məsləhət xarakteri daşıyır və yuxarı axın 429 cavab hələ də soyumağa səbəb olur. Defolt olaraq söndürülür. Əlil olduqda, tükənmiş bir ailə pəncərəsi hesabı istisna edə bilər."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Köhnəlmiş Kombo Addımlarının Avtomatik Təmizlənməsi",
         "description": "Rəsmi canlı kataloqla uğurlu model sinxronizasiyasından sonra kataloqun artıq siyahıya almadığı modellərə bərkidilmiş kombo addımlarını hər silinən addım üçün bir audit qeydi ilə silin. Uğursuz, deqradasiyaya uğramış və ya yalnız pulsuz sinxronizasiya zamanı heç vaxt təmizləmə aparmır və komboyu heç vaxt boşaltmır. Defolt olaraq qeyri-aktivdir: köhnəlmiş addımlar yalnız işarələnir."
@@ -15963,6 +16156,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Local browser (browserBacked) və ya yerli quraşdırılmış CLI (isLocalCli) tələb edən keyless (no-auth) provaydlarını auto/* namizəd havuzundan kənarda saxlayır, beləliklə asılı üzv bir auto istədiyini hədəf üçün zaman aşdımına (per-target timeout) qədər dayandıra bilməz (#17036). Standart şəkildə söndürülüb: emulyasiya edilmiş alət çağırması ilə bütün no-auth provaydlar əvvəlki kimi tamamilə havuzda qalır. Dəyişik '<alias>'/'<model>' çağırışları hər iki halda işləyir."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Uğurdan sonra Upstream-Lokautları Sıfırlayın",
+        "description": "Uğurlu söhbət cavabında, elan edilən aniyə qədər soyutma müddəti təsdiqlənmiş yuxarı axın sıfırlaması (Yenidən Sınaq, X-RateLimit-Sıfırlama və ya RetryInfo) olan model lokavtlarını saxlayın və daxili canlı sınaq problarına heç bir lokavtın silinməsinə və ya kvotanı sağlam olaraq qeyd etməsinə icazə verin. Defolt olaraq söndürülür: hər bir uğur modelin kilidini təmizləyir və əvvəlki kimi kvotanı sağlam qeyd edir."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Cavablar: Uğursuzluq Sona Kəsmə Səbəbi ilə Dönür",
         "description": "Cavab axınını cavab.failed (502 upstream_aborted) ilə bitirin. Upstream dönüş cavab əvəzinə Əkizlər FINISH_REASON_UNSPECIFIED və ya OTHER kimi dayandırılma səbəbi ilə bitdikdə. qismən mətnlə tamamlandı (#22154). Müştəri bu növbələri yenidən sınaya bilər. Defolt olaraq söndürülür: belə növbələr əvvəllər olduğu kimi hələ də başa çatır."
@@ -15983,9 +16180,21 @@
         "label": "Terminal Reasoning Xülasə Bərpası",
         "description": "Terminal cavabında ilk olaraq görünən əsaslandırma xülasələri. OpenAI Cavabları axınının tamamlanmış snapshotında və Klod formatlı müştərilər alət blokları bağlanana qədər alət çağırışları açıq olduqda gələn əsaslandırmaları saxlayırlar. Defolt olaraq söndürülür: yalnız cavabda görülən mülahizə.tamamlandı, axın edilmir və Klod müştəriləri gələn kimi düşünmə deltaları əldə edirlər."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Axın Olmayan Mesajlarda Antropik Hesab Başlıqları",
+        "description": "Həmçinin axınla eyni açar siyasətinə uyğun olaraq yayımlanmayan /v1/messages cavablarında yuxarı axın antropik-ratelimit-* və antropik-organization-id başlıqlarını yönləndirin (irəli, avtomatik və ya zolaq). Defolt olaraq deaktivdir: axın etməyən cavablar əvvəlki kimi yuxarı axın Antropik hesab başlıqlarını daşımır."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Kvota Yeniləmə və Kimi Həddi Mirası",
+        "description": "Provayderi kimi-coding-apikey kimi kvota hesabat verən API açarı əlaqələri üçün fonda kvotanı yeniləyin və onları kvota keşindən silmək əvəzinə kimi-coding-apikey-ə kimi-kodlaşdırma kvota hədlərini miras qoymağa icazə verin (öz hədləri qazanır). Defolt olaraq söndürülür: yalnız OAuth əlaqələri yenilənir və kimi-coding-apikey yalnız öz hədlərini istifadə edir."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "codebuddy-cn düşüncə modelləri üçün (reasoning replay tələb edən DeepSeek-V4 / Kimi-K2 ailələri), təkrarlanan köməkçi reasoning_content-lərin hər birini zəncirli şəkildə mesajın məzmununun başında görünən '<thought>' bloku kimi yerləşdirir, beləliklə reasoning_content sahəsini düşürən qapı (gateway) tərəfindən saxlanılır (#13632). Standart şəkildə söndürülüb: codebuddy-cn istəkləri dəyişməz şəkildə göndərilir; reasoning_content sahəsinin özü isə həmişə saxlanılır."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropik Nəqliyyat: Prompt-Cache Markers",
+        "description": "Glm provayderinin Z.ai Anthropic son nöqtəsinə göndərilən sorğulara operativ keş markerləri əlavə edin (cache_control efemer, 5m, ttl sahəsi yoxdur): sonuncu sistem bloku, sonuncu alət, sonuncudan sonuncu istifadəçi dönüşü və sonuncu köməkçi dönüşü, ən çoxu dörd. ZCode həmin son nöqtəyə eyni növ markerlər göndərir. Defolt olaraq söndürülür: hər marker əvvəlki kimi glm Antropik sorğulardan silinir. Z.ai-də cache hit dərəcəsi hələ təsdiqlənməyib."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provayder Təhlükəsizlik Dayandırmaları: Terminal",
@@ -16018,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Şəkil Kataloqu Fon Yeniləmə",
         "description": "Kataloq arxa planda yenilənərkən son uğurlu snapshotdan AI Horde şəkil modellərini siyahıya salın. AI Horde şəkil modelləri ilk yeniləmə müvəffəqiyyətli olana qədər siyahıda yoxdur. Defolt olaraq söndürülür."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Antigravity CLI gedən sorğuları əlavə Go HTTP/1.1 yan arabası vasitəsilə marşrutlaşdırın. Yan araba işə salındıqda mövcud olmalıdır. Yan araba mövcud olmadıqda və ya təkrar cəhd təhlükəsiz olduqda standart gətirmə istifadə olunur. Defolt olaraq söndürülür."
       }
-    }
+    },
+    "envOnlyHint": "Yerləşdirmə mühitindən oxuyun. İdarə paneli onu dəyişə bilməz."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17464,9 @@
     "headersAfter": "Başlıqlar sonra",
     "firstChunkAfter": "İlk hissə sonra",
     "servedBy": "Təmin edən",
-    "correlationId": "Korrelyasiya ID"
+    "correlationId": "Korrelyasiya ID",
+    "attemptNumber": "cəhd",
+    "attemptIssue": "{issue, select, served {xidmət etdi} abandoned {tərk edilmiş} other {—}}"
   },
   "requestTimeline": {
     "title": "Sorğu Zaman Çizgisi",

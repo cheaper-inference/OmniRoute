@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokens na Shigarwa",
     "outputTokens": "Tokens na Fitarwa",
     "estCost": "Kiyasin Kuɗi",
+    "costSplit": "An ruwaito {reported} · kimanta {estimated}",
+    "costSplitUnverified": "An ruwaito {reported} · kimanta {estimated} · {unknown} ba a tantance ba",
     "infraTitle": "Ababen More Rayuwa",
     "usedInPeriodTitle": "Ana amfani dashi a cikin wannan lokacin",
     "usedInPeriodHint": "Asusu, masu samarwa, maɓallan API da ƙira waɗanda suka sarrafa aƙalla buƙatu ɗaya a cikin lokacin da aka zaɓa. Haɗi da maɓallai ba tare da zirga-zirga ba ba a kirga su.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "Ƙirƙiri bidiyoyi da AnimateDiff, Stable Video Diffusion ta hanyar ComfyUI ko SD WebUI.",
     "musicDescription": "Tsara kiɗa ta amfani da Stable Audio Open ko MusicGen ta hanyar ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Sakawa",
       "image": "Hoto",
       "imageToText": "Hoto zuwa Rubutu",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "Za a nuna sakamakon gefe da gefe tare da jinkiri, kuɗi, da kamanceceniyar URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Default",
+    "ompRoleDefaultDesc": "Babban samfuri don kowane omp chat da wakilin wakili",
+    "ompRoleSmol": "Mai sauri (smol)",
+    "ompRoleSmolDesc": "Aiki mai sauri: mai sonic subgent, prewalk, kwatancen fasaha; yi fallasa",
+    "ompRoleSlow": "Tunani (hankali)",
+    "ompRoleSlowDesc": "Tsarin tunani mai zurfi (omp --slow / --model slow)",
+    "ompRolePlan": "Gine-gine (tsari)",
+    "ompRolePlanDesc": "Tsari da gine-gine (omp --plan / yanayin tsari)",
+    "ompRoleVision": "hangen nesa",
+    "ompRoleVisionDesc": "Yana bayyana hotunan da aka haɗe lokacin da samfurin aiki ya kasance rubutu-kawai",
+    "ompRoleTask": "Babban aiki (aiki)",
+    "ompRoleTaskDesc": "Maƙasudin maƙasudi na gaba ɗaya waɗanda kayan aikin ɗawainiya suka haifar",
+    "ompRoleAdvisor": "Mai ba da shawara",
+    "ompRoleAdvisorDesc": "Lokacin gudu na mai ba da shawara wanda ke bitar kowane juyi da allurar bayanin kula",
+    "ompRoleCommit": "Aikata",
+    "ompRoleCommitDesc": "omp aikata saƙon ƙarni (ya koma smol)",
+    "ompRoleTiny": "Karamin",
+    "ompRoleTinyDesc": "Taken zama da rarrabuwar bangon baya (ya koma aikatawa, sannan smol)",
+    "ompRoleMemory": "Ƙwaƙwalwar ajiya",
+    "ompRoleMemoryDesc": "Ayyukan ƙwaƙwalwar ajiyar baya (omp aikin ƙwaƙwalwar ajiya)",
+    "ompUnset": "Ba a saita ba (omp fallback)",
+    "ompOnDisk": "Akan faifai",
+    "ompPending": "Ana jiran",
+    "ompVerified": "An tabbatar akan faifai",
+    "ompApply": "Aiwatar zuwa Oh My Pi",
+    "ompConfirmApply": "Rubuta canjin rawar {count} zuwa {path}? Ana adana madaidaicin lokaci.",
+    "ompSavedVerified": "Ajiye zuwa {path} kuma an tabbatar akan faifai ( an canza rawar {count} ). Sabbin zaman omp suna amfani da sabbin samfura.",
+    "ompSavedUnverified": "An ajiye shi zuwa {path}, amma karatun baya bai dace da — duba fayil ɗin ba.",
+    "ompRolesWillUpdate": "rawar {count} za ta sabunta",
+    "ompNoModels": "Babu samfurin OmniRoute mai aiki da za a zaɓa daga. Haɗa mai badawa tukuna.",
+    "ompNotInstalled": "Oh My Pi saitin ba a samo shi a {path}.",
+    "ompSaveDescription": "Yana rubuta mai bada sabis zuwa ~/.omp/agent/models.yml kuma kawai ƙimar modelRoles mallakar OmniRoute a cikin ~/.omp/agent/config.yml (ana adana bayanan lokaci; fayil ɗin da ba a iya misaltawa ba a taɓa sake rubutawa). Ayyukan da ke nunawa a wasu masu samarwa ba a taɓa su ba. .omp/config.yml na aikin har yanzu yana tsallake waɗannan cikin wannan aikin.",
     "title": "Kayan Aikin CLI",
     "classifierCompatTitle": "Daidaituwar mai rarraba izini ta atomatik",
     "classifierCompatDescription": "Kauce wa mai rarraba tsaro na <code>--permission-mode auto</code> na Claude Code ta amfani da amsar yarda ta kwaikwayo domin kada hanyoyin madadin su toshe idan an samu matsala. A kashe yake ta tsohuwa.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "An kwafa",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code yana ɗauka cewa duk ID ɗin samfurin da bai gane ba yana da taga mahallin 200K. Ga samfurin da ainihin tagarsa ta bambanta, ƙara CLAUDE_CODE_AUTO_COMPACT_WINDOW kai tsaye a ƙarƙashinsa domin taƙaitawa ta atomatik kada ta fara da wuri sosai.",
+    "ccOnboardingWindowLabel": "Taga mai ƙarfi ta atomatik (alamu, na zaɓi)",
+    "ccOnboardingWindowInvalid": "Shigar da cikakken lamba sama da 0, ko barin filin fanko.",
     "failedSave": "An kasa ajiyewa",
     "profileSyncTitle": "Daidaita bayanan martabar CLI ta atomatik",
     "profileSyncDescription": "Bayan an daidaita samfuran masu samarwa, a sake samar da bayanan martabar kayan aikin CLI ta atomatik daga kundin da ke aiki. A kashe yake ta tsohuwa — fayilolin bayanan martaba kawai ake rubutawa; ba a taɓa canza tsarin da ke aiki/na tsohuwa ba.",
@@ -3651,6 +3688,7 @@
       "hermes": "Yi amfani da shi lokacin da kake buƙatar mataimakin AI mai sauƙi da ke aiki kai tsaye a tasha don ayyuka masu sauri.",
       "hermes-agent": "Yi amfani da wannan idan kana buƙatar Hermes Agent (na Nousresearch), tare da tura buƙatu zuwa samfuran tsoho, na wakilci, na gani da na taimako ta hanyar OmniRoute.",
       "whycodes": "Yi amfani da wannan idan kana son WhyCodes a matsayin wakilin CLI mai cin gashin kansa na gaba ɗaya (TUI, wakilai masu suna, ƙwaƙwalwa, swarm) wanda aka nufa zuwa OmniRoute.",
+      "mistral-vibe": "Yi amfani da lokacin da kake son Mistral Vibe CLI (`vibe` / `vibe-acp`) ta hanyar wurin ƙarshen gida na OmniRoute.",
       "custom": "Yi amfani da wannan don aiwatar da kayan aiki na musamman ko saitunan gama-gari masu dacewa da OpenAI."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Mai tsara ayyukan wakilai da yawa na Agent Deck",
       "5dive": "5dive — rundunar wakilan shirye-shirye da ake ɗaukar nauyinsu da kai; bayanin martabar tantancewa guda ɗaya yana karkatar da su duka zuwa OmniRoute",
       "whycodes": "Wakilin CLI mai cin gashin kansa na WhyCodes tare da base URL mai dacewa da OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & wakilin vibe-acp coding — mai bada al'ada ta hanyar ~/.vibe/config.toml",
       "zed": "Editan lamba na Zed — wakili na ciki ta hanyar mai bayarwa mai dacewa da OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: saita mai bayarwa da nasa umarnin",
+            "desc": "Cline CLI 3.x yana kiyaye mai bada sa a cikin data/settings/providers.json (a ƙarƙashin ~/.cline ta tsohuwa). A lokacin farawa yana shigo da tsofaffin globalState.json da secrets.json don masu samar da providers.json bai samu ba tukuna, don haka saitunan da ke sama bazai canza mai bada da yake amfani da su ba. Don saita mai badawa a cikin fayil ɗin Cline, gudanar da wannan umarni sau ɗaya. Saita OMNIROUTE_API_KEY zuwa maɓallin OmniRoute API ɗin ku kuma maye gurbin MODEL_ID tare da ƙirar ƙira daga OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Ana buƙatar asusun Cursor Pro don amfani da wannan fasalin.",
@@ -3772,6 +3819,36 @@
           "1": "Saita base URL zuwa endpoint ɗinka na OmniRoute."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Shigar Oh My Pi",
+            "desc": "Shigar ta hanyar curl: curl -fsSL https://omp.sh/install | sh (ko ta hanyar bun: bun shigar -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Key"
+          },
+          "3": {
+            "title": "Sanya OmniRoute",
+            "desc": "Gudu: saitin omniroute-omp — yana rubuta mai bada sabis zuwa ~/.omp/agent/models.yml da samfurin matsayin zuwa ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Zaɓi Samfura"
+          },
+          "5": {
+            "title": "Tabbatar da Saita",
+            "desc": "Jera samfuran Oh My Pi da aka gano daga OmniRoute: omp model omniroute"
+          },
+          "6": {
+            "title": "Gudu"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi yana karanta abubuwan da suka dace na OpenAI daga ~/.omp/agent/models.yml. OmniRoute yana ƙara kansa azaman mai bayarwa tare da ƙirar — mai ganowa ta atomatik suna bayyana ta atomatik a cikin omp's /model menu.",
+          "1": "Haɓaka hanyoyin: ~/.omp/agent/models.yml (masu bayarwa) da ~/.omp/agent/config.yml (samfurin matsayi).",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/samfuran ɗaya-zuwa ɗaya (haɗaɗɗen kasida da image/free-tier ). Ƙuntata shi tare da `omp models find PATTERN` ko fil ayyuka tare da `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro yana buƙatar asusun Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Shigar Crush",
+            "desc": "shigar charmbracelet/tap/crush, ko npm shigar -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Fitar da maɓallin kamar OMNIROUTE_API_KEY. Katanga mai bada yana nufin shi a matsayin $OMNIROUTE_API_KEY, don haka maɓalli ya tsaya daga crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "Mai bada openai-compat yana amfani da wannan URL tare da /v1."
+          },
+          "4": {
+            "title": "Rubuta mai bayarwa",
+            "desc": "Gudu saitin-murkushe omniroute. Yana ƙara mai ba da sabis na openai-compat mai suna omniroute zuwa ~/.config/crush/crush.json kuma yana adana sauran fayil ɗin. Sannan fara murkushe kuma zaɓi samfurin OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/saƙonni zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,8 @@
     "useDefaultKey": "Yin amfani da kanar da ke da wata kyakkuwar OmniRoute",
     "mainModelAria": "Mafi kyautar model",
     "manualConfigTitle": "Shaidin saitin gine-ginen Grok",
+    "mistralVibeInstallHint": "Direct Apply yana buƙatar Mistral Vibe CLI (`vibe` / `vibe-acp`) akan wannan kwamfutar. Manual Config yana nan.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
     "removeMapping": "Cire taswira"
   },
   "modelCatalog": {
@@ -5651,7 +5753,11 @@
       "cleanupSuccess": "An cire maki {count}",
       "cleanupFailed": "An kasa sharewa",
       "hostLabel": "Mai masauki",
-      "collectionLabel": "Tarin bayanai"
+      "collectionLabel": "Tarin bayanai",
+      "searchTestRequired": "Yi nasarar gwajin bincike kafin kunnawa. Yana tabbatar da ƙirar haɗawa da girman tarin.",
+      "collectionCompatible": "Tarin ya dace da <strong>{vectorSize}</strong>-dimension vectors. Samfurin da aka saita dole ne ya samar da girma iri ɗaya.",
+      "collectionVectorName": "Vector name: {vectorName}.",
+      "collectionMissing": "Tarin bai wanzu ba tukuna. Za a ƙirƙira shi a farkon rubuta ta amfani da ingantaccen samfurin."
     },
     "rerank": {
       "enableLabel": "Kunna Rerank",
@@ -6577,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {Ba a sake jera # samfur daga mai ba da sabis ba} other {Ba a sake jera # samfura daga mai ba da sabis ba}}",
     "noNewModelsToImport": "Babu sababbin samfuran da za a shigo da su — duk samfuran suna cikin kundin rajista ko jerin samfuran al'ada",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Ba a cikin kundin kasida kai tsaye",
+    "liveCatalogMissingHint": "Lissafin raye-rayen mai ba da sabis ba ya haɗa da wannan ƙirar, don haka an ƙi buƙatunsa.",
     "discoveryDegradedStatus": "Gano model ya kasa {time}",
     "skippingExistingModels": "Ana tsallake samfura {count} da suke akwai",
     "autoSync": "Daidaitawa ta Atomatik",
@@ -6778,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Samfura na Musamman",
     "customModelsHint": "Ƙara ID na samfuran da ba sa cikin jerin tsoho. Za a samar da su don turawa.",
+    "discoveredModel": "An gano",
+    "discoveredModelHint": "An shigo da shi daga lissafin samfurin mai bayarwa, ba ku buga ba",
     "normalizeToolCallIdLabel": "Daidaita ID na kiran kayan aiki zuwa haruffa 9 (misali Mistral)",
     "preserveDeveloperRoleLabel": "Riƙe rawar developer ta OpenAI Responses (kar a mayar da ita zuwa system)",
     "compatAdjustmentsTitle": "Dacewa",
@@ -6962,6 +7072,42 @@
     "exportClaudeAuthFile": "Fitar da auth",
     "importClaudeAuth": "Shigo da auth",
     "importAgyAuth": "Shigo da auth",
+    "importMistralVibeAuth": "Shigo da takarda",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Tsari: {planType}",
+    "mistralVibeTransportLabel": "Yanayin sufuri",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — shawarar)",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Yana gudanar da kayan aikin Mistral na vibe-acp stdio don haka buƙatun ƙidaya akan kasafin kuɗin ku na Vibe.",
+    "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/kammalawa zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
+    "mistralVibeRuntimeReady": "vibe-acp shirye ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary ba a gano akan PATH ko tsoffin hanyoyin shigar ba. Shigar da mistral-vibe, ko saita VIBE_ACP_BIN akan uwar garken don wani wuri.",
+    "mistralVibeAcpBinaryLabel": "ACP override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (an gano ta atomatik)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Tambarin metadata.call_source = vibe_code (ficewa)",
+    "mistralVibeCallSourceHint": "Yana aiki ne kawai a yanayin HTTP lokacin da duka MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ke kunne kuma whoami yayi rahoton plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Tutar fasalin duniya a halin yanzu an kashe MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED akan wannan misalin OmniRoute, don haka alamar kiran HTTP call_source zai kasance a kashe.",
+    "mistralVibeImportTitle": "Shigo Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Shigo da maɓallin Mistral Vibe CLI ɗin ku daga <envPath>$VIBE_HOME/.env</envPath> ko liƙa maɓallin Vibe API daga console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1- Danna Local CLI",
+    "mistralVibeTabUpload": "Loda .env",
+    "mistralVibeTabPaste": "Manna Maɓalli / .env",
+    "mistralVibeLocalEnvFound": "An samo MISTRAL_API_KEY a cikin {envPath}.",
+    "mistralVibeLocalEnvMissing": "Ba a sami MISTRAL_API_KEY a {envPath}.",
+    "mistralVibeAutoImportButton": "Shigo daga CLI na gida",
+    "mistralVibeAutoImportFailed": "An kasa shigo da bayanan shaidar Mistral Vibe ta atomatik",
+    "mistralVibeAutoImportSuccess": "takardun shaidar Mistral Vibe da aka shigo da su daga CLI na gida",
+    "mistralVibeUploadLabel": "Loda fayil .env",
+    "mistralVibePasteLabel": "Manna MISTRAL_API_KEY ko .env abinda ke ciki",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ko danyen maɓalli",
+    "mistralVibeInvalidInput": "An kasa samun ingantaccen ƙimar MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "An gano maɓalli mai inganci Mistral Vibe.",
+    "mistralVibeImportFailed": "An kasa shigo da maɓallin Mistral Vibe",
+    "mistralVibeImportSuccess": "An shigo da haɗin Mistral Vibe cikin nasara",
+    "mistralVibeSaving": "Ana ajiyewa…",
+    "mistralVibeSaveConnection": "Ajiye Haɗi",
     "agyImportTitle": "Haɗa Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1- Danna Local CLI",
     "agyImportTabSingle": "Fayil / Manna Token",
@@ -7620,6 +7766,9 @@
       "ant-ling": "Yi rajista kuma ƙirƙiri API key a na'urar sarrafa Ant Ling API (https://chat.ant-ling.com/open), sannan liƙa shi a nan. OmniRoute yana tura zirga-zirgar taɗi zuwa https://api.ant-ling.com/v1/chat/completions; mai bayarwar ya dace da OpenAI kuma yana samar da hanyar mu'amala mai jituwa da Anthropic.",
       "api-airforce": "Samu API key ɗinka daga https://panel.api.airforce — endpoint mai jituwa da OpenAI a https://api.airforce/v1",
       "arcee-ai": "Samu API key a arcee.ai",
+      "ashna": "Ƙirƙiri maɓallin API a https://app.ashna.ai (Account → API), sannan liƙa shi a nan. hanyoyin OmniRoute suna tattaunawa da zirga-zirga zuwa https://api.ashna.ai/v1/api/chat/completions; mai masaukin kuma yana magana da Saƙonnin Anthropic da Amsoshin OpenAI, kuma ana gano kas ɗin live /model (~ 88 ids) daga sama.",
+      "gapgpt": "Sayi maɓalli na API a https://gapgpt.app (shago na Farisa; maɓallai a cikin mintuna), sannan liƙa a nan. hanyoyin OmniRoute suna hira da zirga-zirga zuwa https://api.gapgpt.app/v1/chat/completions; ~ 129-id live catalog an gano shi daga sama. — mai ɗaukar nauyi na Iran mai amfani daga Iran inda aka toshe hanyar OpenAI/Anthropic kai tsaye.",
+      "hooshyar": "Ƙofar OpenAI mai dacewa da Iran wacce Iran ta karɓi bakunci. Ana ba da maɓallai ta afaretan sabis (babu rajistar sabis na kai na jama'a da aka rubuta a lokacin rubutawa) kuma alamun da aka bayar sun ƙare, don haka sabunta lokacin da aka dawo da kira 402. Hanyoyin OmniRoute suna hira da zirga-zirga zuwa https://wqai.morvism.ir/v1/chat/completions; 10-id live catalog da aka gano daga sama.",
       "azure-ai": "Foundry yana amfani da hanyar mu'amalar OpenAI v1 tare da sunayen deployment a matsayin samfura. OmniRoute yana daidaita tushen URLs na albarkatu zuwa endpoints na taɗin v1 da /models.",
       "azure-openai": "Yi amfani da Azure OpenAI API key ɗinka. Base URL ya kamata ya zama endpoint na albarkatunka, misali https://my-resource.openai.azure.com.",
       "bai": "Bearer API key don ƙofar LLM ta b.ai mai jituwa da OpenAI (dabam da TheB.AI). Ƙirƙiri key a https://docs.b.ai, sannan yi amfani da https://api.b.ai/v1 a matsayin OpenAI-compatible base URL.",
@@ -7807,6 +7956,7 @@
       "codex": "Haɗa OpenAI Codex ta amfani da tsarin OAuth na yanzu.",
       "qwen": "Haɗa Qwen Code ta amfani da tsarin OAuth na yanzu.",
       "github-models": "Ƙirƙiri GitHub PAT mai scope na 'models: read' a github.com/settings/tokens",
+      "mistral-vibe": "Haɗa Mistral Vibe CLI ta hanyar shiga PKCE mai lilo, shigo da ~/ na gida. maɓallin vibe/.env, ko manna maɓallin Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} yana karɓar ID na samfuri na asali daga provider. Shigo da su daga /models ko ƙara ID na musamman don routing.",
@@ -8057,7 +8207,21 @@
     "customJsonFieldInvalidJson": "Dole filin {name} ya ƙunshi JSON mai inganci.",
     "customJsonTemplateInvalidJson": "Dole samfurin buƙata ya zama JSON mai inganci.",
     "customJsonConfigInvalid": "Saitin JSON na musamman mara inganci: {detail}",
-    "customJsonFieldsModeUnavailable": "Wannan samfurin ba ya aika tsoffin filayen model da messages; ci gaba da gyara shi a matsayin cikakken JSON."
+    "customJsonFieldsModeUnavailable": "Wannan samfurin ba ya aika tsoffin filayen model da messages; ci gaba da gyara shi a matsayin cikakken JSON.",
+    "rosebudPanel": {
+      "title": "Biyan kuɗi na Rosebud",
+      "description": "Yi izini kowane asusun sau ɗaya. Ƙirƙirar hotuna, sauti ko bidiyo yana kashe kuɗin kuɗin Rosebud na asusun.",
+      "connect": "Haɗa asusun Rosebud",
+      "approve": "Amincewa akan Rosebud",
+      "checkAccount": "Bincika izini da ƙididdiga",
+      "reauthorize": "Sake ba da izini",
+      "refreshModels": "Sabunta samfura",
+      "defaultAccountName": "Rosebud account",
+      "balanceUnavailable": "babu",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "{count} model gano. Farashin yana cikin kiredit na Rosebud.",
+      "requestFailed": "An kasa cika wannan buƙatar. Izinin Rosebud yana gudana akan sabar OmniRoute kuma yana buƙatar shiga gida ko LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8742,7 @@
     "vercelRelayTokenHint": "Ana amfani da token ne kawai yayin turawa — ba a taɓa adana shi ba.",
     "denoRelayTokenRequired": "Ana buƙatar Deno Deploy token",
     "denoRelayOrgDomainRequired": "Ana buƙatar domain na ƙungiya",
+    "denoRelaySuccess": "An aika da relay",
     "denoRelayDeployFailed": "Deno Deploy ya gaza",
     "denoRelayTokenHint": "Organization token (prefix ddo_) daga console.deno.com → Organization → Settings → Organization Tokens. Ana amfani da shi sau ɗaya don turawa kuma ba a taɓa adana shi ba.",
     "denoRelayOrgDomainHint": "Default domain na ƙungiyarka ta Deno Deploy (misali acme.deno.net). Za a iya isa ga relay ɗin a https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +10018,13 @@
         "CLIENT_API": "API na abokin ciniki",
         "PUBLIC": "Na jama'a"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Hanyoyi na dawowa-kawai. Haɓaka matakan yara; fallasa su ga zirga-zirgar da ba na gida ba sanannen ajin CVE (GHSA-fhh6-4qxv-rpqj). Wasu shigarwar ana iya wucewa ta hanyar sarrafa ikon (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Ana buƙatar tabbaci ba tare da wani sharadi ba, koda lokacin da requireLogin= ƙarya. Yana rufe ayyuka masu lalacewa / ba za a iya juyawa ba (rufewa, saitunan bayanai).",
+        "MANAGEMENT": "Tsohuwar matakin don /api/* ƙarshen maki mai gudanarwa. Ana buƙatar tabbaci sai dai idan requireLogin= ƙarya. PATCHes maɓallai masu tasiri na tsaro yana buƙatar sake rubuta currentPassword.",
+        "CLIENT_API": "Tunanin fuskantar abokin ciniki APIs. Karɓi maɓallan API mai ɗaukar nauyi; ba tare da zaman dashboard ba.",
+        "PUBLIC": "Hanyoyin da ba a tabbatar da su ba: binciken lafiya, kadarorin jama'a, takalmin hawan jirgi."
+      },
       "bypass": {
         "section": "Tsallakewa ta manage scope",
         "kill_switch": {
@@ -10265,6 +10437,11 @@
     "semanticCacheDefaultUrl": "URL na Tsohuwa",
     "semanticCacheModelDimensions": "{name} (girma {count, number})",
     "semanticCacheDimensions": "Girma: {count, number}",
+    "semanticCacheEmbeddingDimension": "Saka Girma",
+    "semanticCacheEmbeddingDimensionHint": "Girman vector ya dawo ta hanyar ƙirar ku. Dole ne ya dace daidai; gwajin haɗin gwiwa ya ba da rahoton girman gaske.",
+    "semanticCacheDimensionEnvHint": "An soke shi ta hanyar OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: lokacin gudu yana amfani da ma'aunin {count, number}. Canja canjin yanayi don gyara shi.",
+    "semanticCacheDimensionDetected": "Amfani da ma'aunin {count, number} da aka gano ta hanyar gwajin haɗin gwiwa.",
+    "semanticCacheDimensionMismatch": "Wurin ƙarshe ya dawo da girman {detected, number} amma an saita {configured, number}. An adana ƙimar da aka tsara; saita shi zuwa {detected, number} don gujewa matches vector mara komai.",
     "semanticCacheMaxTokens": "Iyakar token: {count, number}",
     "semanticCacheInputTypes": "Abin shigarwa: {types}",
     "semanticCacheHideAdvanced": "Ɓoye Canje-canjen Adireshin Sabis na Ci Gaba",
@@ -10855,6 +11032,8 @@
     "installing": "Ana shigarwa…",
     "autoStart": "Farawa ta atomatik",
     "autoStartDescription": "Ƙaddamar da {name} ta atomatik lokacin da OmniRoute ya fara",
+    "autoRestartAdopted": "Tsarin da aka ɗauka ta sake farawa ta atomatik",
+    "autoRestartAdoptedDescription": "Idan an sami wannan sabis ɗin yana gudana (wanda aka karɓa maimakon fara sabo), kashe kuma sake kunna shi ta atomatik don a iya kama rajistan ayyukan. Kashe ta tsohuwa.",
     "apiKey": "Maɓallin API",
     "apiKeyDescription": "Maɓallin da OmniRoute ke amfani da shi don tantance kansa ga {name}",
     "keyRotated": "An sauya maɓalli — an sake fara {name} don amfani da sabon maɓallin",
@@ -12470,8 +12649,10 @@
     "privacyDataApiKeysDesc": "ana ɓoye su sannan a adana su a cikin na'urarka don tabbatar da izini tare da masu samar da AI",
     "privacyDataUsageLogsDesc": "adadin buƙatu, yawan amfani da token, sunayen samfura, lokutan faruwa, da lokutan amsawa",
     "privacyDataApplicationSettingsDesc": "zaɓin jigo, dabarar tsara hanya, da saitunan haɗaka",
+    "privacyDataRadarStar": "<strong>Buɗe tauraro Radar</strong>, kawai idan kun buɗe: sunan mai amfani GitHub ɗinku, izinin wucewa, da izinin GitHub, don haka OmniRoute zai iya sabunta fas ɗin kamar kwanaki 7 kafin ya ƙare ba tare da sake tambayar ku ba. Fassara da izini ana rufaffen rufaffiyar hanya ɗaya da takaddun shaidar mai bayarwa.",
     "privacySection3Title": "3. Babu Telemetry",
     "privacySection3Text": "OmniRoute ba ya tattara telemetry, bayanan nazari, ko rahotannin rushewar manhaja. Ba a aika mana ko wani ɓangare na uku da wani bayani. Tsarin amfani da kake yi, kiran API, da saitunanka suna kasancewa masu cikakken sirri.",
+    "privacyRadarStarSent": "<strong>Buɗe tauraro na Radar (kawai idan kun zaɓi buɗewa).</strong> Radar na iya neman tauraro GitHub akan ma'ajiyar OmniRoute kafin ya aika da ciyarwar. Idan kun zaɓi buɗewa, OmniRoute yana tambayar ku don ba da izini akan github.com; ba ya buƙatar ƙarin izini (babu OAuth scopes), don haka izini yana ba da damar karantawa ga bayanan jama'a kawai. OmniRoute yana aika wannan izini zuwa radar.omniroute.online sau ɗaya don duba tauraro. Sabar tamu tana amfani da ita don tambayar GitHub don asusun ku ID, sunan mai amfani da kuma ko kun sanya ma'ajiyar tauraro, sannan ku watsar da shi: software ɗinmu ba ta adanawa ko shigar da shi. Idan kun yi tauraro, uwar garken mu yana dawo da sa hannun sa hannu wanda ya ƙunshi GitHub asusun ku na ID da sunan mai amfani, wurin ajiya, da lokutan da aka fitar da kuma ƙarewa. Fas ɗin yana aiki na kwanaki 30. Uwar garken mu ba ta adana kwafinsa. OmniRoute naku yana aika fasfo ɗin a cikin buƙatun buƙatun tare da kowane buƙatun ciyarwar Radar, kuma software ɗinmu ba ta yin rikodin ta. Mai ba da sabis ɗin mu, Vercel, yana kiyaye daidaitattun rajistan ayyukan buƙatun (hanyar nema, hanya, sigogin tambaya, lambar matsayi, lokaci, wakilin mai amfani da yanki) har zuwa kwana 1; ba izini ko izinin shiga cikin waɗannan rajistan ayyukan. Vercel na iya aiwatar da adireshin IP ku don isar da kuma kare sabis ɗin, ƙarƙashin tsarin sirrinta. GitHub tana aiwatar da izini a ƙarƙashin bayanin sirrinta.",
     "privacySection4Title": "4. Masu Samar da AI na Ɓangare na Uku",
     "privacySection4Text": "Lokacin da ka yi kiran API ta hanyar OmniRoute, ana tura buƙatunka zuwa masu samar da AI da ka saita (misali: OpenAI, Anthropic, Google). Waɗannan masu samarwa suna da nasu manufofin keɓantawa waɗanda ke tsara yadda suke sarrafa bayananka. Da fatan za a duba:",
     "privacyOpenAiPolicy": "Manufar Keɓantawa ta OpenAI",
@@ -12484,6 +12665,7 @@
     "privacySection7Title": "7. Haƙƙoƙinka",
     "privacySection7TextStart": "Tun da ana adana dukkan bayanai a cikin na'urarka, kana da cikakken iko. Za ka iya share bayananka a kowane lokaci ta hanyar cire directory ɗin",
     "privacySection7TextEnd": "ko amfani da fasalolin yin madadin database da dawo da shi a cikin dashboard.",
+    "privacyRadarStarForget": "Kashe Radar, ko gudanar da <code>tauraruwar radar --forget</code>, yana share sunan mai amfani, izinin wucewa da izinin GitHub daga injin ku. Don soke izini akan GitHub shima, cire shi a cikin saitunan GitHub ɗinku ƙarƙashin Aikace-aikace.",
     "termsSection1Title": "1. Bayani Gabaɗaya",
     "termsSection1Text": "OmniRoute wakili ne mai tsara hanyoyin API na AI wanda ke bai wa aiki a gida fifiko kuma yake aiki gaba ɗaya a kan na'urarka. Yana tsara buƙatu zuwa masu samar da AI da yawa tare da daidaita nauyin aiki, sauyawa idan an samu matsala, da bin diddigin amfani.",
     "termsSection2Title": "2. Nauyin da ke Kan Mai Amfani",
@@ -12876,6 +13058,7 @@
     "errorClearSavedProxy": "An kasa share wakilin sadarwa da aka ajiye",
     "errorSaveProxy": "An kasa ajiye tsarin wakilin sadarwa",
     "errorClearProxy": "An kasa share tsarin wakilin sadarwa",
+    "errorRedactedCredentials": "Sunan mai amfani da kalmar sirri da aka adana suna ɓoye. Sake shigar da su don gwada ko adana wannan wakili anan.",
     "errorSocks5Hidden": "An saita SOCKS5 amma an ɓoye shi saboda NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12986,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Refresh Token",
     "antigravityRefreshTokenDescription": "Manna alamar refresh na Google OAuth don Antigravity. OmniRoute ya inganta kuma ya musanya shi kafin ajiyewa.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Manna maɓallin Mistral Vibe API ɗin ku (daga console.mistral.ai → Code → Vibe CLI, ko MISTRAL_API_KEY a ~/.vibe/.env). OmniRoute yana tabbatar da shi akan ƙarshen Mistral's whoami kafin ajiyewa.",
+    "mistralVibeTokenPlaceholder": "Manna MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Haɗa Cursor",
@@ -13293,6 +13478,10 @@
     "thinking": "Tunani",
     "effort": "Ƙoƙari",
     "effortDefault": "Na asali",
+    "persistentMode": "Yanayin dagewa (24h)",
+    "persistentModeHint": "Ƙwararren dalili mai cin gashin kansa har zuwa 24h; yana hana ƙayyadaddun ƙoƙari kuma yana ƙara amfani.",
+    "persistentModeStatus": "Dagewa: {status}",
+    "persistentModeCancel": "Soke aiki",
     "seedPlaceholder": "Bazuwar ƙima (bar shi babu komai)",
     "presetsLabel": "Saitattun zaɓuɓɓuka",
     "loadPreset": "Loda saitaccen zaɓi",
@@ -15891,6 +16080,10 @@
         "label": "Hayar Asusun Antigravity",
         "description": "Keɓe asusun Antigravity da aka zaɓa don tsawon lokacin yawo (streaming lifecycle) na buƙatar da ta zaɓe shi, domin sake gwadawa a lokaci guda ko miƙa takardar shaida ba za su iya sake ɗaukar asusun da aka riga aka keɓe wa rafin da ke aiki ba. An keɓance ajiyar ga (connection, callable upstream model), don haka asusu ɗaya zai iya ci gaba da amfani da samfura biyu daban-daban a lokaci ɗaya. Lokacin da aka riga aka yi hayar kowane asusu da ya cancanta ga wannan samfurin, buƙatar tana mayar da 503 POOL_BUSY mai tsari tare da iyakantaccen Retry-After maimakon taruwa a kan asusu mai aiki. A kashe ta asali: zaɓin asusu yana kasancewa daidai kamar dā, kuma ba a yin wani keɓancewa."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Shawarar Ƙimar Iyali na Antigravity",
+        "description": "Ƙayyade keɓancewar asusun Antigravity ta atomatik zuwa kewayon samfurin da ake nema. Zaman iyali da jimlar mako-mako sun zama nasiha, kuma martani 429 na sama har yanzu suna haifar da sanyi. Kashe ta tsohuwa. Lokacin da aka kashe, taga dangin da suka gaji na iya ware asusun."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Goge Matakan Combo da Suka Tsufa Ta Atomatik",
         "description": "Bayan nasarar daidaita samfuri (model sync) da ingantaccen kundi na kai-tsaye, cire matakan combo da aka liƙa wa samfuran da kundin ba ya lissafa a yanzu, tare da shigarwar bincike ɗaya ga kowane matakin da aka cire. Ba ya taɓa gogewa a kan daidaitawar da ta gaza, wadda ta ragu inganci, ko ta kyauta kawai, kuma ba ya taɓa barin combo fanko. A kashe ta asali: ana sanya wa matakan da suka tsufa alama kawai."
@@ -15963,6 +16156,10 @@
         "label": "Auto-Combo: Babban Hanyar Kusa",
         "description": "Ammatar mai ba da auna marasa siffa (babu gwada) na daidaikewa inda hanyarsu ke buƙatar browser a cikin gida (browserBacked) ko kuma na daidaikewa na CLI da aka sanya a cikin gida (isLocalCli) daga cibiyar zaɓi na auto/*, domin mai tsarar wani ɗaya ba zai iya tsayar da buƙatar auto har sauƙin lokaci ɗaya-ɗaya (#17036). A kashe yake ta tsohuwa: duk wanda ke ba da auna mara siffa mai amfani da kayan auna masu jera ya ci gaba da kasancewa a cibiyar daidai da yadda yake. Bashi '<alias>'/'<model>' a auna kai tsaye suna aiki a ko wane yanayi."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Ci gaba da Sake saita Makulli bayan Nasara",
+        "description": "A cikin nasarar amsa taɗi, ci gaba da kulle ƙirar ƙira wanda sanyi ya kasance tabbataccen sake saiti na sama (Sake gwadawa, Sake saitin X-RateLimit ko RetryInfo) har sai da aka ayyana nan take, kuma bari binciken gwajin rayuwa na ciki ya share babu kullewa ko alama keɓaɓɓu lafiya. Kashe ta tsohuwa: kowace nasara tana share ƙirar ƙirar kuma tana nuna alamar lafiya, kamar da."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Martani: Kasawa Yana Juyawa Wannan Ƙarshen Tare da Dalilin Ƙarshe",
         "description": "Ƙare rafin martani tare da amsawa. ya kasa (502 upstream_aborted) lokacin da juyi na sama ya ƙare tare da dalilin ƙarewar zubar da ciki kamar Gemini FINISH_REASON_UNSPECIFIED ko OTHER, maimakon amsawa. an cika shi da rubutu na ɓangare (#22154). Abokin ciniki na iya sake gwada waɗannan jujjuyawar. Kashe ta tsohuwa: irin waɗannan jujjuyawar har yanzu suna ƙare kamar yadda aka kammala, kamar da."
@@ -15983,9 +16180,21 @@
         "label": "Takaitacciyar Mayar da Hannun Tasha",
         "description": "Takaitaccen bayanin rafi wanda ya fara bayyana a cikin martanin tasha.An kammala hoton rafin martanin OpenAI, kuma akan abokan cinikin Claude-format suna riƙe da hujjar da ta zo yayin da kiran kayan aiki ke buɗe har sai waɗancan katange kayan aikin. Kashe ta tsohuwa: dalilin da aka gani kawai a cikin martani.completed ba a watsa shi ba, kuma abokan cinikin Claude suna samun tunanin deltas yayin da suke isowa."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Maganganun Asusun Anthropic akan Saƙonnin da basa yawo",
+        "description": "Hakanan tura madaidaicin-anthropic-ratelimit-* da kananun-ƙungiya-id kan abubuwan da ba sa yawo/v1/saƙonni, ƙarƙashin maɓalli iri ɗaya kamar yadda yawo (gaba, auto ko tsiri). Kashe ta tsohuwa: martanin da ba yawo ba ya ɗauke da manyan kanun labaran Anthropic, kamar da."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Maɓalli Keɓaɓɓu Refresh da Kimi Gadon Kofa",
+        "description": "Sake wartsake ƙima a baya don haɗin maɓalli na API waɗanda mai ba da rahotonsu ke ba da rahoton ƙididdiga, kamar kimi-coding-apikey, maimakon jefar da su daga ma'ajin keɓaɓɓun, kuma bari kimi-coding-apikey ya gaji kimi-coding kowane-taga keɓaɓɓiyar keɓaɓɓun mashigin (nasarar nasara). Kashe ta tsohuwa: haɗin OAuth kawai ke wartsake kuma kimi-coding-apikey yana amfani da mashigin sa kawai."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Sai Mai Dubawa a Ciki",
         "description": "Donin da manyan kwalliyen codebuddy-cn (jinsin DeepSeek-V4 / Kimi-K2 waɗanda suke buƙatar sake gina hankali), sa kowane maimaituwar hankalin mai aiki a cikin ma'anar ƙayyadaddun '<thought>' block a gefen farfaron bayanin, don ya ci gaba da gateway mai sakin fagefaren hankalin mai aiki (#13632). A kashe yake ta tsohuwa: buƙatun codebuddy-cn ana ajiye su ba tare da canji ba; ana kiyaye fagefaren hankalin mai aiki da wuya."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Sufuri na Anthropic: Alamar Cache mai sauri",
+        "description": "Ƙara alamomin cache da sauri (cache_control ephemeral, 5m, babu filin ttl) zuwa buƙatun da aka aika zuwa ga ƙarshen ƙarshen Z.ai Anthropic mai bada sabis: toshe tsarin ƙarshe, kayan aiki na ƙarshe, juyawa mai amfani na biyu zuwa na ƙarshe da mataimaki na ƙarshe, aƙalla huɗu. ZCode tana aika nau'ikan alamomi iri ɗaya zuwa ƙarshen ƙarshen. Kashe ta tsohuwa: ana cire kowane alamar daga buƙatun glm Anthropic, kamar da. Har yanzu ba a tabbatar da ƙimar cache a Z.ai ba."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Tsayawar Tsaro ta Mai Ba da Sabis: Na Ƙarshe",
@@ -16018,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Fassarar Fassarar AI Horde",
         "description": "Jera samfuran hoto AI Horde daga hoto mai nasara na ƙarshe yayin da kundin ke wartsakewa a bango. Samfurin hoton AI Horde ba ya nan daga lissafin har sai an sami nasara na farko. Kashe ta tsohuwa."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Hanyar Antigravity CLI buƙatun fita ta hanyar motar Go HTTP/1.1 na zaɓi. Dole ne motar gefe ta kasance a wurin farawa. Ana amfani da daidaitaccen ɗabo lokacin da babu motar gefe ko sake gwadawa ba shi da lafiya. Kashe ta tsohuwa."
       }
-    }
+    },
+    "envOnlyHint": "Karanta daga yanayin turawa. Dashboard ɗin ba zai iya canza shi ba."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17464,9 @@
     "headersAfter": "Kanun bayan",
     "firstChunkAfter": "Sashe na farko bayan",
     "servedBy": "An bayar da",
-    "correlationId": "ID na haɗin kai"
+    "correlationId": "ID na haɗin kai",
+    "attemptNumber": "Ƙoƙari",
+    "attemptIssue": "{issue, select, served {bauta} abandoned {watsi} other {—}}"
   },
   "requestTimeline": {
     "title": "Jadawalin Lokacin Buƙata",

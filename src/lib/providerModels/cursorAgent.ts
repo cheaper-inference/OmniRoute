@@ -171,6 +171,8 @@ export type CursorAgentModelEntry = {
   owned_by: "cursor";
   contextLength?: number;
   supportedThinkingEfforts?: string[];
+  /** AvailableModels parameter id for the effort control (`effort`, `reasoning`, ...). */
+  effortParameterId?: string;
 };
 
 export async function fetchCursorAgentModels(

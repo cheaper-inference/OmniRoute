@@ -12,6 +12,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
   buildPresetUnifiedSource,
   getUsageSummary,
@@ -39,6 +40,7 @@ import {
   computeUsageRowCost,
   computeUsageRowStandardCost,
   computeUsageSavingsTokens,
+  splitUsageRowCost,
   type PricingResolutionContext,
 } from "@/lib/usage/analyticsPricing";
 import { getCachedInputAnalytics } from "@/lib/db/cachedInputAnalytics";
@@ -129,7 +131,9 @@ async function computeAnalyticsResponse(
     // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
     // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
     const dbSettings = getUserDatabaseSettings();
-    const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+    const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+      dbSettings.retention?.usageHistory ?? 30
+    );
     const rawCutoff = new Date();
     rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
     const rawCutoffIso = rawCutoff.toISOString();
@@ -317,6 +321,9 @@ async function computeAnalyticsResponse(
           : 0,
       avgLatencyMs: Math.round(Number(summaryRow?.avgLatencyMs || 0)),
       totalCost: 0,
+      costReported: 0,
+      costEstimated: 0,
+      costUnknown: 0,
       firstRequest: summaryRow?.firstRequest || "",
       lastRequest: summaryRow?.lastRequest || "",
       fallbackCount: Number(fallbackRow?.fallbacks || 0),
@@ -355,12 +362,17 @@ async function computeAnalyticsResponse(
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    let costReportedTotal = 0;
+    let costEstimatedTotal = 0;
+    let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
 
-      // Calculate costs
-      const cost = computeUsageRowCost(
+      // Calculate costs, keeping the provider-reported, catalog-priced and
+      // unknown-provenance (archived rollup) parts apart so the summary can say
+      // how much of the figure is a bill.
+      const split = splitUsageRowCost(
         row,
         pricingByProvider,
         PROVIDER_ID_TO_ALIAS,
@@ -369,7 +381,10 @@ async function computeAnalyticsResponse(
         !includeFlatRateEstimates,
         pricingContext
       );
-      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + cost);
+      costReportedTotal += split.reported;
+      costEstimatedTotal += split.estimated;
+      costUnknownTotal += split.unknown;
+      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + split.total);
 
       // Group tokens by model for the day
       const model = normalizeModelName(row.model as string);
@@ -380,18 +395,20 @@ async function computeAnalyticsResponse(
       allModels.add(model);
     }
 
-    const dailyTrend = dailyRows.map((row) => ({
-      date: row.date,
-      requests: Number(row.requests),
-      promptTokens: Number(row.promptTokens),
-      completionTokens: Number(row.completionTokens),
-      totalTokens: Number(row.totalTokens),
-      cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
-    }));
+    const dailyTrend = dailyRows
+      .filter((row) => row.date)
+      .map((row) => ({
+        date: row.date,
+        requests: Number(row.requests),
+        promptTokens: Number(row.promptTokens),
+        completionTokens: Number(row.completionTokens),
+        totalTokens: Number(row.totalTokens),
+        cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
+      }));
 
     const activityMap: Record<string, number> = {};
     for (const row of heatmapRows) {
-      activityMap[row.date as string] = Number(row.totalTokens);
+      if (row.date) activityMap[row.date] = Number(row.totalTokens);
     }
     summary.streak = computeActivityStreak(activityMap, today);
 
@@ -471,6 +488,9 @@ async function computeAnalyticsResponse(
 
     const totalCost = Array.from(dailyCostByDate.values()).reduce((sum, cost) => sum + cost, 0);
     summary.totalCost = roundCost(totalCost);
+    summary.costReported = roundCost(costReportedTotal);
+    summary.costEstimated = roundCost(costEstimatedTotal);
+    summary.costUnknown = roundCost(costUnknownTotal);
 
     const providerCostByProvider = new Map<string, number>();
     for (const row of providerCostRows) {
@@ -623,6 +643,7 @@ async function computeAnalyticsResponse(
       totalTokens: 0,
     }));
     for (const row of weeklyRows) {
+      if (row.dayOfWeek == null) continue;
       const dayIdx = Number(row.dayOfWeek);
       if (dayIdx >= 0 && dayIdx <= 6) {
         const totalTokens = Number(row.totalTokens);
