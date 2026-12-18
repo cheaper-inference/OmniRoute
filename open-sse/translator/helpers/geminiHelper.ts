@@ -544,38 +544,49 @@ function expandShorthandProperties(record: JsonRecord): void {
   }
 }
 
+// A bare property map (no schema keywords at all) becomes `{ type: "object", properties: map }`.
+function wrapBarePropertyMap(record: JsonRecord): void {
+  if (!isBarePropertyMap(record)) return;
+  const props = { ...record };
+  for (const key of Object.keys(record)) {
+    delete record[key];
+  }
+  record.type = "object";
+  record.properties = props;
+}
+
 // Pre-pass for Cloud Code (#12269): boolean `required` on a property and nested
 // bare property maps both survive the later phases and 400 Gemini's proto.
 // Mirrors CLIProxyAPI normalizeMalformedSchemaObjects.
-function normalizeMalformedSchemaObjects(obj: unknown, parentKey?: string): void {
+function normalizeMalformedSchemaObjects(
+  obj: unknown,
+  parentKey?: string,
+  isNameMap = false
+): void {
   if (!obj || typeof obj !== "object") return;
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      normalizeMalformedSchemaObjects(item, parentKey);
+      normalizeMalformedSchemaObjects(item, parentKey, isNameMap);
     }
     return;
   }
 
   const record = obj as JsonRecord;
   if (parentKey === undefined || !SCHEMA_MAP_KEYS.has(parentKey)) {
-    if (isBarePropertyMap(record)) {
-      const props = { ...record };
-      for (const key of Object.keys(record)) {
-        delete record[key];
-      }
-      record.type = "object";
-      record.properties = props;
-    }
+    wrapBarePropertyMap(record);
     // Only on schema nodes: a schema map's own `properties` key is a property name.
     expandShorthandProperties(record);
   }
 
-  promoteBooleanRequired(record);
+  // Inside a name map (`properties`, `$defs`, …) every key is a property name: a parameter named
+  // `required` is not the schema keyword, and promoteBooleanRequired would delete it. Track the
+  // map context explicitly: a property that is itself named `properties` is a schema, not a map.
+  if (!isNameMap) promoteBooleanRequired(record);
 
   for (const [key, value] of Object.entries(record)) {
     if (value && typeof value === "object") {
-      normalizeMalformedSchemaObjects(value, key);
+      normalizeMalformedSchemaObjects(value, key, !isNameMap && SCHEMA_MAP_KEYS.has(key));
     }
   }
 }

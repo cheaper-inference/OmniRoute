@@ -2435,6 +2435,8 @@
     "inputTokens": "Syötetokenit",
     "outputTokens": "Tulostokenit",
     "estCost": "Arvioitu kustannus",
+    "costSplit": "Raportoitu {reported} · arvioitu {estimated}",
+    "costSplitUnverified": "Raportoitu {reported} · arvioitu {estimated} · vahvistamaton {unknown}",
     "infraTitle": "Infrastruktuuri",
     "usedInPeriodTitle": "Käytetty tänä aikana",
     "usedInPeriodHint": "Tilit, palveluntarjoajat, API -avaimet ja mallit, jotka käsittelivät vähintään yhden pyynnön valitulla ajanjaksolla. Yhteyksiä ja avaimia ilman liikennettä ei lasketa.",
@@ -3686,6 +3688,7 @@
       "hermes": "Käytä, kun tarvitset kevyen pääte-alkuperäisen AI-avustajan nopeisiin tehtäviin.",
       "hermes-agent": "Käytä, kun tarvitset Hermes Agentia (Nousresearch) oletus-, delegointi-, visio- ja apumallien reitittämiseen OmniRouten kautta.",
       "whycodes": "Käytä, kun haluat WhyCodesin monikäyttöiseksi autonomiseksi CLI-agentiksi (TUI, nimetyt agentit, muisti, swarm), joka on suunnattu OmniRouteen.",
+      "mistral-vibe": "Käytä, kun haluat, Mistral Vibe CLI (`vibe` / `vibe-acp`) reititetään OmniRoute:n paikallisen päätepisteen kautta.",
       "custom": "Käytä mukautettuihin työkalutoteutuksiin tai yleisiin OpenAI-yhteensopiviin kokoonpanoihin."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck -moniagenttiorkestraattori",
       "5dive": "5dive — itse isännöity koodausagenttien laivue; yksi auth-profiili ohjaa ne kaikki OmniRouteen",
       "whycodes": "Autonominen WhyCodes-CLI-agentti OpenAI-yhteensopivalla perus-URL:lla",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp koodausagentti — mukautettu palveluntarjoaja ~/:n kautta.vibe/config.toml",
       "zed": "Zed-koodieditori — sisäänrakennettu agentti OpenAI-yhteensopivan palveluntarjoajan kautta"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: aseta palveluntarjoaja omalla komennolla",
+            "desc": "Cline CLI 3.x pitää toimittajansa data/settings/providers.json ssä (oletuksena ~/.cline-tiedoston alla). Käynnistettäessä se tuo vanhemmat globalState.json ja secrets.json vain niille tarjoajille, joita providers.json ei vielä ole, joten yllä olevat asetukset eivät välttämättä muuta käyttämänsä palveluntarjoajan. Jos haluat asettaa palveluntarjoajan Cline:n omaan tiedostoon, suorita tämä komento kerran. Aseta OMNIROUTE_API_KEY OmniRoute API -avaimeen ja korvaa MODEL_ID mallitunnuksella OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Tämän ominaisuuden käyttäminen vaatii Cursor Pro -tilin.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro vaatii Amazon-tilin."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Asenna Crush",
+            "desc": "brew install charmbracelet/tap/crush tai npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API avain",
+            "desc": "Vie avain nimellä OMNIROUTE_API_KEY. Tarjoajalohko viittaa siihen $OMNIROUTE_API_KEY, joten avain pysyy poissa crush.json."
+          },
+          "3": {
+            "title": "Pohja URL",
+            "desc": "Openai-compat-palveluntarjoaja käyttää tätä URL /v1:n kanssa."
+          },
+          "4": {
+            "title": "Kirjoita palveluntarjoaja",
+            "desc": "Suorita omniroute setup-crush. Se lisää openai-compat-palveluntarjoajan nimeltä omniroute tiedostoon ~/.config/crush/crush.json ja säilyttää loput tiedostosta. Aloita sitten murskaus ja valitse OmniRoute -malli."
+          }
+        },
+        "notes": {
+          "0": "Anthropic-tyyppinen (tai viestit) Crush-palveluntarjoaja liittää /v1/messages osoitteeseen base_url, joten anna sille OmniRoute -juuri URL ilman /v1:tä. /v1 päättyvä base_url tekee Crush-pyynnön /v1/v1/messages, jota OmniRoute myös palvelee. Openai-compat-palveluntarjoaja, joka setup-crush kirjoittaa, säilyttää /v1:n."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "Käytä OmniRoute:n oletusavainta",
     "mainModelAria": "Päämalli",
     "manualConfigTitle": "Grok Build -manuaalinen konfiguraatio",
+    "mistralVibeInstallHint": "Direct Apply tarvitsee Mistral Vibe CLI (`vibe` / `vibe-acp`) tässä tietokoneessa. Manuaalinen konfigurointi pysyy käytettävissä.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manuaalinen konfigurointi",
     "removeMapping": "Poista määritys"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "antrooppinen/claude-3-opus",
     "customModels": "Mukautetut mallit",
     "customModelsHint": "Lisää mallitunnukset, jotka eivät ole oletusluettelossa. Nämä ovat käytettävissä reititystä varten.",
+    "discoveredModel": "Löytyi",
+    "discoveredModelHint": "Tuotu toimittajan malliluettelosta, et ole kirjoittanut",
     "normalizeToolCallIdLabel": "Normalisoi työkalukutsujen tunnukset 9 merkin pituisiksi (esim. Mistral)",
     "preserveDeveloperRoleLabel": "Säilytä OpenAI Responses -kehittäjärooli (älä muunna järjestelmärooliksi)",
     "compatAdjustmentsTitle": "Yhteensopivuus",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "Vie todennus",
     "importClaudeAuth": "Tuo todennus",
     "importAgyAuth": "Tuo todennus",
+    "importMistralVibeAuth": "Tuo todennus",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Suunnitelma: {planType}",
+    "mistralVibeTransportLabel": "Kuljetusmuoto",
+    "mistralVibeTransportAcp": "ACP -valjaat (vibe-acp — suositellaan)",
+    "mistralVibeTransportHttp": "Suora HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Käyttää Mistral virallisia vibe-acp stdio -valjaita, joten pyynnöt lasketaan mukaan Vibe-tilausbudjettiisi.",
+    "mistralVibeTransportHintHttp": "Lähettää suoria /v1/chat/completions-pyyntöjä osoitteeseen api.mistral.ai (laskutetaan api_budget-maksua vastaan, ellei Vibe-attribuutio ole käytössä).",
+    "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp-binaaria ei havaita PATH tai oletusasennuspoluilla. Asenna mistral-vibe tai aseta VIBE_ACP_BIN palvelimeen toiseen paikkaan.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (tunnistettu automaattisesti)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Leima metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Koskee vain HTTP -tilassa, kun molemmat MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED on päällä ja whoami raportoi plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Yleinen ominaisuuslippu MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED on tällä hetkellä poissa käytöstä tässä OmniRoute instanssissa, joten HTTP call_source -koodaus pysyy poissa käytöstä.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Tuo Mistral Vibe CLI -avain <envPath>$VIBE_HOME/.env</envPath> :stä tai liitä Vibe API -avain osoitteesta console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Napsauta Paikallinen CLI",
+    "mistralVibeTabUpload": "Lataa .env",
+    "mistralVibeTabPaste": "Liitä avain / .env",
+    "mistralVibeLocalEnvFound": "Löytyi MISTRAL_API_KEY {envPath}:stä.",
+    "mistralVibeLocalEnvMissing": "MISTRAL_API_KEY ei löytynyt {envPath}.",
+    "mistralVibeAutoImportButton": "Tuonti paikallisesta CLI",
+    "mistralVibeAutoImportFailed": "Mistral Vibe -kirjautumistietojen automaattinen tuonti epäonnistui",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe -kirjautumistiedot tuotu paikallisesta CLI:stä",
+    "mistralVibeUploadLabel": "Lataa .env-tiedosto",
+    "mistralVibePasteLabel": "Liitä MISTRAL_API_KEY tai .env-sisältö",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... tai raaka-avain",
+    "mistralVibeInvalidInput": "Kelvollista MISTRAL_API_KEY arvoa ei löytynyt.",
+    "mistralVibeValidKeyDetected": "Kelvollinen Mistral Vibe -avain havaittu.",
+    "mistralVibeImportFailed": "Mistral Vibe -avaimen tuonti epäonnistui",
+    "mistralVibeImportSuccess": "Mistral Vibe -yhteyden tuonti onnistui",
+    "mistralVibeSaving": "Tallennetaan…",
+    "mistralVibeSaveConnection": "Tallenna yhteys",
     "agyImportTitle": "Yhdistä Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Napsauta Paikallinen CLI",
     "agyImportTabSingle": "Tiedosto / Liitä Token",
@@ -7881,6 +7956,7 @@
       "codex": "Yhdistä OpenAI Codex olemassa olevalla OAuth-työnkululla.",
       "qwen": "Yhdistä Qwen Code olemassa olevalla OAuth-työnkululla.",
       "github-models": "Luo GitHub PAT -tunniste 'models: read' -käyttöoikeudella osoitteessa github.com/settings/tokens",
+      "mistral-vibe": "Yhdistä Mistral Vibe CLI selaimen PKCE -kirjautumisen kautta, tuo paikallinen ~/.vibe/.env -näppäin tai liitä Vibe API -avain.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} hyväksyy palveluntarjoajan alkuperäiset mallitunnukset. Tuo /modelsista tai lisää mukautettuja tunnuksia reititystä varten.",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "Tallennetun välityspalvelimen tyhjennys epäonnistui",
     "errorSaveProxy": "Välityspalvelimen asetusten tallentaminen epäonnistui",
     "errorClearProxy": "Välityspalvelimen määrityksen tyhjennys epäonnistui",
+    "errorRedactedCredentials": "Tallennettu käyttäjätunnus ja salasana on piilotettu. Anna ne uudelleen testataksesi tai tallentaaksesi tämän välityspalvelimen tähän.",
     "errorSocks5Hidden": "SOCKS5 on määritetty, mutta piilotettu, koska NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Päivitä Token",
     "antigravityRefreshTokenDescription": "Liitä Google OAuth -päivitystunnus Antigravity:lle. OmniRoute vahvistaa ja vaihtaa sen ennen tallentamista.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Liitä Mistral Vibe API -avain (osoitteesta console.mistral.ai → Code → Vibe CLI tai MISTRAL_API_KEY muodossa ~/.vibe/.env). OmniRoute tarkistaa sen Mistral:n whoami-päätepistettä vastaan ennen tallentamista.",
+    "mistralVibeTokenPlaceholder": "Liitä MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Yhdistä kohdistin IDE",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Syytelyn sisäinen toisto",
         "description": "codebuddy-cn -ajatteluvalmiille malleille (DeepSeek-V4- / Kimi-K2-suvut, jotka tarvitsevat syytelyn toiston), sisällytä jokainen uudelleentoistettu avustajan reasoning_content näkyväksi '<thought>'-lohkoksi viestin sisällön alkuun, jotta se säilyy myös sellaisella portilla, joka pudottaa reasoning_content-kentän (#13632). Oletus pois päältä: codebuddy-cn -pyynnöt lähetetään muuttumattomina; reasoning_content-kentästä itsestään pidetään aina."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Lisää kehotteen välimuistimerkit (cache_control ephemeral, 5m, ei ttl-kenttää) pyyntöihin, jotka lähetetään glm-palveluntarjoajan Z.ai Anthropic -päätepisteeseen: viimeinen järjestelmälohko, viimeinen työkalu, toisesta viimeiseen käyttäjän vuoro ja viimeinen avustajan vuoro, enintään neljä. ZCode lähettää samanlaiset merkit kyseiseen päätepisteeseen. Pois oletusarvoisesti: kaikki merkit poistetaan glm Anthropic -pyynnöistä, kuten ennenkin. Z.ai:n välimuistin osumaprosenttia ei ole vielä vahvistettu."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Palveluntarjoajan turvapysäytykset: Lopullinen",

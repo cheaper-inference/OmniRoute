@@ -2435,6 +2435,8 @@
     "inputTokens": "Bemeneti tokenek",
     "outputTokens": "Kimeneti tokenek",
     "estCost": "Becsült költség",
+    "costSplit": "Jelentett {reported} · becsült {estimated}",
+    "costSplitUnverified": "Jelentett {reported} · becsült {estimated} · ellenőrizetlen {unknown}",
     "infraTitle": "Infrastruktúra",
     "usedInPeriodTitle": "Ebben az időszakban használt",
     "usedInPeriodHint": "Fiókok, szolgáltatók, API kulcsok és modellek, amelyek legalább egy kérést kezeltek a kiválasztott időszakban. A forgalom nélküli kapcsolatok és kulcsok nem számítanak bele.",
@@ -3686,6 +3688,7 @@
       "hermes": "Használja, ha könnyű, terminál-natív AI-asszisztensre van szüksége a gyors feladatokhoz.",
       "hermes-agent": "Akkor használja, ha a Hermes Agentre (a Nousresearch-től) van szüksége alapértelmezett, delegálási, látási (vision) és segédmodellekkel az OmniRoute-on keresztül irányítva.",
       "whycodes": "Akkor használja, ha a WhyCodes-t általános célú autonóm CLI ágensként (TUI, elnevezett ágensek, memória, swarm) szeretné az OmniRoute-ra irányítani.",
+      "mistral-vibe": "Akkor használja, ha Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute helyi végpontján szeretné átirányítani.",
       "custom": "Egyéni eszközmegvalósításokhoz vagy általános OpenAI-kompatibilis konfigurációkhoz használható."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck többágenses orkesztrátor",
       "5dive": "5dive — saját üzemeltetésű kódolóügynök-flotta; egyetlen auth profil mindet az OmniRoute-ra irányítja",
       "whycodes": "WhyCodes autonóm CLI ágens OpenAI-kompatibilis alap URL-lel",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódoló ügynök — egyéni szolgáltató ~/ segítségével.vibe/config.toml",
       "zed": "Zed kódszerkesztő — beépített ágens OpenAI-kompatibilis szolgáltatón keresztül"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: állítsa be a szolgáltatót a saját parancsával",
+            "desc": "Cline CLI 3.x a szolgáltatóját data/settings/providers.json -ben tartja (alapértelmezés szerint ~/.cline alatt). Indításkor csak olyan szolgáltatók esetében importálja a régebbi globalState.json és secrets.json, amelyekkel providers.json még nem rendelkezik, így előfordulhat, hogy a fenti beállítások nem módosítják az általa használt szolgáltatót. A szolgáltató beállításához a Cline saját fájljában futtassa ezt a parancsot egyszer. Állítsa be OMNIROUTE_API_KEY OmniRoute API kulcsra, és cserélje ki MODEL_ID OmniRoute ből származó modellazonosítóra."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "A funkció használatához Cursor Pro fiók szükséges.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "A Kiro Amazon-fiókot igényel."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Telepítse a Crush-t",
+            "desc": "brew install charmbracelet/tap/crush, vagy npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API kulcs",
+            "desc": "Exportálja a kulcsot OMNIROUTE_API_KEY néven. A szolgáltató blokk $OMNIROUTE_API_KEY ként hivatkozik rá, így a kulcs crush.json kívül marad."
+          },
+          "3": {
+            "title": "Alap URL",
+            "desc": "Az openai-compat szolgáltató ezt a URL a /v1-el használja."
+          },
+          "4": {
+            "title": "Írd meg a szolgáltatót",
+            "desc": "Futtassa az omniroute setup-crush parancsot. Hozzáad egy omniroute nevű openai-compat szolgáltatót ~/-hoz.config/crush/crush.json, és megtartja a fájl többi részét. Ezután indítsa el a crush-t, és válasszon egy OmniRoute modellt."
+          }
+        },
+        "notes": {
+          "0": "Az anthropic (vagy üzenetek) típusú Crush-szolgáltató hozzáfűzi a /v1/messages-t a base_url-hez, ezért adja meg a OmniRoute gyökér URL /v1 nélkül. A /v1 végződésű base_url a /v1/v1/messages Crush kérést adja meg, amelyet OmniRoute is kiszolgál. Az openai-compat szolgáltató, amelyik a setup-crush-t írja, megtartja a /v1 fájlt."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "Az OmniRoute alapértelmezett kulcsának használata",
     "mainModelAria": "Fő modell",
     "manualConfigTitle": "Grok Build kézi konfiguráció",
+    "mistralVibeInstallHint": "A Közvetlen Alkalmazáshoz a Mistral Vibe CLI (`vibe` / `vibe-acp`) szükséges ezen a számítógépen. A kézi konfiguráció elérhető marad.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manuális konfig",
     "removeMapping": "Leképezés eltávolítása"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "antropikus/claude-3-opus",
     "customModels": "Egyedi modellek",
     "customModelsHint": "Adjon hozzá olyan modellazonosítókat, amelyek nem szerepelnek az alapértelmezett listában. Ezek elérhetők lesznek az útválasztáshoz.",
+    "discoveredModel": "Felfedezve",
+    "discoveredModelHint": "A szolgáltató modelllistájáról importálva, nem Ön gépelte be",
     "normalizeToolCallIdLabel": "Az eszközhívási azonosítók normalizálása 9 karakteresre (pl. Mistral)",
     "preserveDeveloperRoleLabel": "Az OpenAI Responses fejlesztői szerepkörének megtartása (ne legyen system szerepkörre leképezve)",
     "compatAdjustmentsTitle": "Kompatibilitás",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "Hitelesítés exportálása",
     "importClaudeAuth": "Hitelesítés importálása",
     "importAgyAuth": "Hitelesítés importálása",
+    "importMistralVibeAuth": "Hitelesítés importálása",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Terv: {planType}",
+    "mistralVibeTransportLabel": "Szállítási mód",
+    "mistralVibeTransportAcp": "ACP kábelköteg (a vibe-acp — ajánlott)",
+    "mistralVibeTransportHttp": "Közvetlen HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral hivatalos vibe-acp stdio kábelkészletét futtatja, így a kérések beleszámítanak a Vibe előfizetési költségkeretébe.",
+    "mistralVibeTransportHintHttp": "Közvetlen /v1/chat/completions kéréseket küld az api.mistral.ai címre (az api_budget ellenében számláz, hacsak nincs engedélyezve a Vibe hozzárendelés).",
+    "mistralVibeRuntimeReady": "vibe-acp kész ({command})",
+    "mistralVibeRuntimeMissing": "A vibe-acp bináris fájl nem észlelhető PATH vagy az alapértelmezett telepítési útvonalakon. Telepítse a mistral-vibe-ot, vagy állítsa be VIBE_ACP_BIN a szerveren egy másik helyre.",
+    "mistralVibeAcpBinaryLabel": "ACP Bináris felülírás",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatikusan észlelve)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Bélyegző metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Csak akkor érvényes HTTP módban, ha MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED is be van kapcsolva, és a whoami a plan_type = chat-et jelenti.",
+    "mistralVibeCallSourceFlagOffNotice": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED globális szolgáltatásjelző jelenleg le van tiltva ezen OmniRoute példányon, így HTTP call_source címkézés kikapcsolva marad.",
+    "mistralVibeImportTitle": "Importálja Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importálja Mistral Vibe CLI kulcsot <envPath>$VIBE_HOME/.env</envPath> ből, vagy illesszen be egy Vibe API kulcsot a console.mistral.ai webhelyről.",
+    "mistralVibeTabAutoDetect": "1-Kattintson a Helyi CLI",
+    "mistralVibeTabUpload": ".env. feltöltése",
+    "mistralVibeTabPaste": "Kulcs beillesztése / .env",
+    "mistralVibeLocalEnvFound": "MISTRAL_API_KEY találtam a {envPath}.",
+    "mistralVibeLocalEnvMissing": "Nem található MISTRAL_API_KEY a {envPath}.",
+    "mistralVibeAutoImportButton": "Import a helyi CLI",
+    "mistralVibeAutoImportFailed": "Nem sikerült Mistral Vibe hitelesítő adatainak automatikus importálása",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe hitelesítő adatok a helyi CLI ből importálva",
+    "mistralVibeUploadLabel": "Töltsön fel .env fájlt",
+    "mistralVibePasteLabel": "Illessze be MISTRAL_API_KEY vagy .env tartalmat",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... vagy nyers kulcs",
+    "mistralVibeInvalidInput": "Nem található érvényes MISTRAL_API_KEY érték.",
+    "mistralVibeValidKeyDetected": "Érvényes Mistral Vibe kulcs észlelve.",
+    "mistralVibeImportFailed": "Nem sikerült importálni Mistral Vibe kulcsot",
+    "mistralVibeImportSuccess": "Mistral Vibe kapcsolat sikeresen importálva",
+    "mistralVibeSaving": "Megtakarítás…",
+    "mistralVibeSaveConnection": "Kapcsolat mentése",
     "agyImportTitle": "Csatlakoztassa Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Kattintson a Helyi CLI",
     "agyImportTabSingle": "Fájl / Paste Token",
@@ -7881,6 +7956,7 @@
       "codex": "Csatlakoztasd az OpenAI Codex szolgáltatást a meglévő OAuth-folyamattal.",
       "qwen": "Csatlakoztasd a Qwen Code szolgáltatást a meglévő OAuth-folyamattal.",
       "github-models": "Hozzon létre egy GitHub PAT-ot 'models: read' hatókörrel a github.com/settings/tokens oldalon",
+      "mistral-vibe": "Csatlakoztassa Mistral Vibe CLI a böngésző PKCE bejelentkezésével, importálja a helyi ~/-t.vibe/.env kulcsot, vagy illesszen be egy Vibe API kulcsot.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Az {provider} elfogadja a szolgáltató natív modellazonosítóit. Importáljon a /models-ból, vagy adjon hozzá egyéni azonosítókat az útválasztáshoz.",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "Nem sikerült törölni a mentett proxyt",
     "errorSaveProxy": "Nem sikerült menteni a proxy konfigurációját",
     "errorClearProxy": "Nem sikerült törölni a proxy konfigurációját",
+    "errorRedactedCredentials": "A mentett felhasználónév és jelszó rejtve van. Írja be újra a proxy teszteléséhez vagy ide mentéséhez.",
     "errorSocks5Hidden": "A SOCKS5 konfigurálva van, de rejtett, mert NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Token frissítése",
     "antigravityRefreshTokenDescription": "Illessze be Google OAuth frissítési tokent a Antigravity. OmniRoute a mentés előtt érvényesíti és kicseréli.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Illessze be Mistral Vibe API kulcsát (a console.mistral.ai → Code → Vibe CLI vagy MISTRAL_API_KEY ~/.vibe/.env fájlból). OmniRoute a mentés előtt ellenőrzi Mistral whoami végpontjával.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY beillesztése..."
   },
   "cursorAuthModal": {
     "title": "Csatlakoztassa a kurzor IDE-t",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: belső következtetési újrafuttatás",
         "description": "A codebuddy-cn gondolkodási modelljeinek (DeepSeek-V4 / Kimi-K2 család, amelyeknek szüksége van következtetési újrafuttatásra) esetén minden újrafuttatott asszisztensi reasoning_content-ot belső '<thought>' blokkként jelenít meg a üzenet tartalmának elején, így megőrződik akkor is, ha a kapuzás kicsempészi a reasoning_content mezőt (#13632). Alapértelmezetten kikapcsolva: a codebuddy-cn kérések változatlanul kerülnek továbbításra; a reasoning_content mező önmagában mindig megmarad."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Adjon hozzá gyorsítótár-jelölőket (cache_control efemer, 5m, nincs ttl mező) a glm-szolgáltató Z.ai Anthropic végpontjához küldött kérésekhez: az utolsó rendszerblokk, az utolsó eszköz, az utolsótól az utolsó felhasználói kör és az utolsó asszisztens kör, legfeljebb négy. ZCode ugyanilyen típusú markereket küld erre a végpontra. Alapértelmezés szerint ki: minden jelölő eltávolítva a glm Anthropic kérésekből, mint korábban. A gyorsítótár találati aránya a Z.ai-nál még nincs megerősítve."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Szolgáltatói biztonsági leállások: Terminális",

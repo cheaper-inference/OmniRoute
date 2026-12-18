@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { gzip, gunzip } from "node:zlib";
+import { realpathSync } from "node:fs";
 import { verifyCoverageSelection } from "./select-v8-coverage.mjs";
 import { createSourceMapLayoutProjector } from "./v8-source-map-layouts.mjs";
 import {
@@ -1534,7 +1535,7 @@ async function main() {
 if (!isMainThread) {
   // A verification worker is this same module: it must never run the command line again.
   if (workerData?.[VERIFY_WORKER]) serveVerification(workerData[VERIFY_WORKER]);
-} else if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+} else if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().then(
     ({ inputs: _inputs, sourceFiles: _sources, ...summary }) =>
       console.log(JSON.stringify(summary)),
