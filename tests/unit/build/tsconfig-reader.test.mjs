@@ -70,3 +70,14 @@ test("a native config error closes the client and never retries with a different
   );
   assert.ok(existsSync(file + ".closed"));
 });
+
+test("a CLI fixture without an installed native package keeps its local config reader", (t) => {
+  const { root, file } = fixture(t);
+  mkdirSync(path.join(root, "node_modules/typescript-7/bin"), { recursive: true });
+  symlinkSync(
+    fileURLToPath(new URL("../../../node_modules/typescript", import.meta.url)),
+    path.join(root, "node_modules/typescript"),
+    "junction"
+  );
+  assert.deepEqual(programFingerprint(root, file, 1).include, ["src/**/*.ts"]);
+});
