@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b508",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b508-d50638f7366f",
+    "candidateSha": "d50638f7366fceb030924000d4184bcea5bef10d",
+    "baseSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
+    "treeSha": "27a538706964212de99e4a4134abe9853ac8ad72",
+    "prs": [
+      {
+        "n": 23291,
+        "head": "7335850fe9775564e8f81fb0cd48829d5c14a853",
+        "title": "fix(image): accept only catalog models on the KIE per-model image endpoint",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T06:13:51Z"
+      },
+      {
+        "n": 23288,
+        "head": "44536f9fa05db75095f2a88276e76c77618aaea6",
+        "title": "fix(token-limits): prune old token-limit counter windows and reset audit rows",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T06:13:53Z"
+      },
+      {
+        "n": 23289,
+        "head": "839f720d14026ac4ada1f90bf516ad1a36f95c85",
+        "title": "fix(api): restore split PII surrogates when finish_reason arrives early",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-18T06:13:54Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-18T06:23:14.533Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 507,
-    "ciRuns": 386,
+    "batchSeq": 508,
+    "ciRuns": 387,
     "landedPrs": 900,
     "landedBatches": 346,
     "redBatches": 43,
@@ -88,16 +122,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T17:09:33.481Z",
-      "type": "landed",
-      "batchId": "b455",
-      "prs": [
-        20266
-      ],
-      "sha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50109936069"
-    },
     {
       "at": "2026-12-17T17:10:23.496Z",
       "type": "batch-started",
@@ -3222,9 +3246,29 @@
       ],
       "sha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50238015058"
+    },
+    {
+      "at": "2026-12-18T06:23:18.064Z",
+      "type": "batch-started",
+      "batchId": "b508",
+      "prs": [
+        23291,
+        23288,
+        23289
+      ],
+      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
+      "detail": "3 PR(s) on b2e4e68ecf56; window 8",
+      "labeledAt": {
+        "23288": "2026-12-18T06:13:53Z",
+        "23289": "2026-12-18T06:13:54Z",
+        "23291": "2026-12-18T06:13:51Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50239470476"
     }
   ],
-  "updatedAt": "2026-12-18T06:12:38.856Z",
+  "updatedAt": "2026-12-18T06:23:19.688Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
