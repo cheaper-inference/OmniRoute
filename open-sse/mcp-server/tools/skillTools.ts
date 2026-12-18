@@ -1,8 +1,23 @@
 import { z } from "zod";
 import { skillRegistry } from "@/lib/skills/registry";
 import { skillExecutor } from "@/lib/skills/executor";
+import { hasMcpHttpAuthContext } from "../httpAuthContext.ts";
 import { resolveMcpToolOwnerId } from "../mcpCallerIdentity.ts";
 import type { McpToolExtraLike } from "../scopeEnforcement.ts";
+
+/**
+ * The owner the skill tools act as. An HTTP request that resolves no caller acts as the shared
+ * anonymous MCP owner (the one memory tools use), never as the apiKeyId in its arguments; off HTTP
+ * (stdio) that argument still names the owner, as before.
+ */
+async function resolveSkillOwnerId<T extends string | undefined>(
+  extra: McpToolExtraLike | undefined,
+  explicit: T
+): Promise<string | T> {
+  const owner = await resolveMcpToolOwnerId(extra, explicit);
+  if (owner) return owner;
+  return hasMcpHttpAuthContext() ? "mcp" : explicit;
+}
 
 export const SkillListSchema = z.object({
   apiKeyId: z.string().optional(),
@@ -30,7 +45,7 @@ export const skillTools = {
     scopes: ["read:skills"],
     inputSchema: SkillListSchema,
     handler: async (args: z.infer<typeof SkillListSchema>, extra?: McpToolExtraLike) => {
-      const owner = await resolveMcpToolOwnerId(extra, args.apiKeyId);
+      const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
       await skillRegistry.loadFromDatabase(owner);
       const skills = skillRegistry.list(owner);
 
@@ -62,7 +77,7 @@ export const skillTools = {
     scopes: ["write:skills"],
     inputSchema: SkillEnableSchema,
     handler: async (args: z.infer<typeof SkillEnableSchema>, extra?: McpToolExtraLike) => {
-      const owner = (await resolveMcpToolOwnerId(extra, args.apiKeyId)) ?? args.apiKeyId;
+      const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
       await skillRegistry.loadFromDatabase(owner);
       const skill = await skillRegistry.setEnabledById(args.skillId, owner, args.enabled);
       if (!skill) {
@@ -79,7 +94,7 @@ export const skillTools = {
     scopes: ["execute:skills"],
     inputSchema: SkillExecuteSchema,
     handler: async (args: z.infer<typeof SkillExecuteSchema>, extra?: McpToolExtraLike) => {
-      const owner = (await resolveMcpToolOwnerId(extra, args.apiKeyId)) ?? args.apiKeyId;
+      const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
       const execution = await skillExecutor.execute(args.skillName, args.input, {
         apiKeyId: owner,
         sessionId: args.sessionId,
@@ -106,7 +121,7 @@ export const skillTools = {
       limit: z.number().int().positive().max(100).optional(),
     }),
     handler: async (args: { apiKeyId?: string; limit?: number }, extra?: McpToolExtraLike) => {
-      const owner = await resolveMcpToolOwnerId(extra, args.apiKeyId);
+      const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
       const executions = skillExecutor.listExecutions(owner, args.limit || 50);
 
       return {

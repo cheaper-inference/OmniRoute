@@ -3,6 +3,7 @@ import {
   buildClaudeEnv,
   resolveClaudeSpawn,
   resolveLaunchTarget,
+  executeLegacyLaunch,
 } from "./launch.mjs";
 import {
   buildCodexEnv,
@@ -14,10 +15,10 @@ import {
 import { t } from "../i18n.mjs";
 import os from "node:os";
 import { join } from "node:path";
-import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
+import { probeWindowsBinary } from "../launch/core/resolve-bin.mjs";
 import { quoteShellArgsForSpawn } from "../utils/winShellArgs.mjs";
 import {
   listManifestTargets,
@@ -72,6 +73,26 @@ function resolveAuthTokenOption(targetOpts = {}) {
 }
 
 /** Resolve supported target (id or alias) to canonical id via the manifest. */
+/**
+ * Env entries that pin Oh My Pi's home into the throwaway overlay: HOME plus the XDG dirs
+ * omp 18.x honors, and USERPROFILE on Windows, where `os.homedir()` reads it instead of HOME
+ * (without it omp would read and write the user's real ~/.omp there). Pure + testable.
+ * @param {string} overlayHome
+ * @param {string} [platform]
+ * @returns {Record<string, string>}
+ */
+export function ompOverlayEnv(overlayHome, platform = process.platform) {
+  const env = {
+    HOME: overlayHome,
+    XDG_CONFIG_HOME: join(overlayHome, ".config"),
+    XDG_STATE_HOME: join(overlayHome, ".local", "state"),
+    XDG_DATA_HOME: join(overlayHome, ".local", "share"),
+    XDG_CACHE_HOME: join(overlayHome, ".cache"),
+  };
+  if (platform === "win32") env.USERPROFILE = overlayHome;
+  return env;
+}
+
 export function resolveRunTarget(target) {
   return resolveManifestTarget(target, "run");
 }
@@ -197,24 +218,11 @@ const NO_AUTH_SENTINEL = "omniroute-no-auth";
 function resolveGenericSpawn(command) {
   if (process.platform !== "win32") return { command, shell: undefined };
 
-  try {
-    const output = execFileSync("where.exe", [command], {
-      stdio: ["ignore", "pipe", "ignore"],
-      encoding: "utf8",
-      timeout: 3000,
-      windowsHide: true,
-    });
-    const matches = output
-      .split(/\r?\n/)
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const preferred = matches.find((value) => /\.exe$/i.test(value));
-    if (preferred) return { command: preferred, shell: undefined };
-    const shim = matches.find((value) => /\.(?:cmd|bat)$/i.test(value));
-    if (shim) return { command: shim, shell: true };
-  } catch {
-    // Fall through to the conventional npm shim.
-  }
+  const matches = probeWindowsBinary(command);
+  const preferred = matches.find((value) => /\.exe$/i.test(value));
+  if (preferred) return { command: preferred, shell: undefined };
+  const shim = matches.find((value) => /\.(?:cmd|bat)$/i.test(value));
+  if (shim) return { command: shim, shell: true };
 
   return { command: `${command}.cmd`, shell: true };
 }
@@ -236,6 +244,15 @@ function genericEnv(baseEnv, kind, baseUrl, authToken, model, options = {}) {
       delete env[key];
     }
     if (kind === "qwen" && (key === "QWEN_HOME" || key === "OMNIROUTE_API_KEY")) {
+      delete env[key];
+    }
+    if (
+      kind === "omp" &&
+      (key === "OMNIROUTE_API_KEY" ||
+        key.startsWith("XDG_") ||
+        key.startsWith("OPENAI_") ||
+        key.startsWith("ANTHROPIC_"))
+    ) {
       delete env[key];
     }
     if (
@@ -278,6 +295,8 @@ function genericEnv(baseEnv, kind, baseUrl, authToken, model, options = {}) {
   } else if (kind === "whycodes") {
     // `-P omniroute` reads OMNIROUTE_API_KEY; never OPENAI_API_KEY, which a configured
     // `openai` fallback would send to api.openai.com.
+    env.OMNIROUTE_API_KEY = token;
+  } else if (kind === "omp") {
     env.OMNIROUTE_API_KEY = token;
   } else if (kind === "gemini") {
     // Verified against @google/gemini-cli 0.50.0: the SDK appends
@@ -360,9 +379,11 @@ async function buildGenericPlan(target, rawOpts, args = []) {
         ? "temporary QWEN_HOME (removed after exit)"
         : target === "gemini"
           ? "temporary GEMINI_CLI_HOME (removed after exit)"
-          : target === "opencode"
-            ? "OPENCODE_CONFIG_CONTENT (process environment only)"
-            : undefined,
+          : target === "omp"
+            ? "temporary OMP home (removed after exit)"
+            : target === "opencode"
+              ? "OPENCODE_CONFIG_CONTENT (process environment only)"
+              : undefined,
   };
 }
 
@@ -435,86 +456,61 @@ async function runGenericTarget(target, rawOpts, args) {
       mode: 0o600,
     });
     childEnv.GEMINI_CLI_HOME = overlayHome;
+  } else if (target === "omp") {
+    // Generate the overlay document BEFORE creating the temp home: the
+    // cleanup handler is only registered after spawn, so a generator/import
+    // failure after mkdtemp would leak the directory. No fallback template —
+    // a generator throw fails the run loudly.
+    const { generateOmpConfig } =
+      await import("../../../src/lib/cli-helper/config-generator/omp.ts");
+    const modelsYml = await generateOmpConfig({ baseUrl: ensureV1BaseUrl(baseUrl) });
+    overlayHome = mkdtempSync(join(os.tmpdir(), "omniroute-omp-run-"));
+    try {
+      const agentDir = join(overlayHome, ".omp", "agent");
+      mkdirSync(agentDir, { recursive: true });
+      // omp 18.x also honors XDG_CONFIG_HOME / XDG_STATE_HOME / XDG_DATA_HOME /
+      // XDG_CACHE_HOME; without pinning them into the overlay an inherited value
+      // would touch REAL user state despite the isolated HOME.
+      mkdirSync(join(overlayHome, ".config"), { recursive: true });
+      mkdirSync(join(overlayHome, ".local", "state"), { recursive: true });
+      mkdirSync(join(overlayHome, ".local", "share"), { recursive: true });
+      mkdirSync(join(overlayHome, ".cache"), { recursive: true });
+      writeFileSync(join(agentDir, "models.yml"), modelsYml, {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+      Object.assign(childEnv, ompOverlayEnv(overlayHome));
+    } catch (error) {
+      try {
+        rmSync(overlayHome, { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup of a half-written overlay.
+      }
+      overlayHome = undefined;
+      throw error;
+    }
   }
 
-  const child = spawn(
-    commandSpec.command,
-    quoteShellArgsForSpawn(
-      [...providerArgs, ...modelArgs, ...args],
-      process.platform,
-      commandSpec.shell
-    ),
-    {
-      env: childEnv,
-      stdio: "inherit",
+  try {
+    return await executeLegacyLaunch({
+      command: commandSpec.command,
       shell: commandSpec.shell,
-      ...(process.platform === "win32" ? { windowsHide: true } : {}),
-    }
-  );
-
-  const cleanup = () => {
-    if (!overlayHome) return;
-    try {
-      rmSync(overlayHome, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup; the directory contains no persistent credentials.
-    }
-  };
-
-  return await new Promise((resolve) => {
-    let settled = false;
-    let requestedSignalCode;
-    let escalationTimer;
-    const signalExitCode = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
-    const finish = (code) => {
-      if (settled) return;
-      settled = true;
-      if (escalationTimer) clearTimeout(escalationTimer);
-      for (const signal of Object.keys(signalExitCode)) {
-        process.removeListener(signal, signalHandlers[signal]);
-      }
-      cleanup();
-      resolve(code);
-    };
-    const signalHandlers = {};
-    for (const signal of Object.keys(signalExitCode)) {
-      signalHandlers[signal] = () => {
-        if (requestedSignalCode !== undefined) return;
-        requestedSignalCode = signalExitCode[signal];
-        try {
-          child.kill(signal);
-        } catch {
-          // The child may have already exited; its close event will settle.
-        }
-        const configuredTimeout = Number(
-          rawOpts.signalTimeoutMs ?? process.env.OMNIROUTE_CHILD_SIGNAL_TIMEOUT_MS
-        );
-        const timeoutMs =
-          Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 5000;
-        escalationTimer = setTimeout(() => {
-          try {
-            child.kill("SIGKILL");
-          } catch {
-            // A close event may have raced with the escalation timeout.
-          }
-        }, timeoutMs);
-        escalationTimer.unref?.();
-      };
-      process.once(signal, signalHandlers[signal]);
-    }
-    child.on("error", (error) => {
-      if (error?.code === "ENOENT") {
-        console.error(`The '${target}' CLI was not found in PATH.`);
-        finish(127);
-      } else {
-        console.error(String(error?.message || error));
-        finish(1);
-      }
+      // The core executor applies quoteShellArgsForSpawn itself, so pass raw argv.
+      args: [...providerArgs, ...modelArgs, ...args],
+      env: childEnv,
+      notFoundMessage: `The '${target}' CLI was not found in PATH.`,
+      signalTimeoutMs: rawOpts.signalTimeoutMs,
     });
-    child.on("close", (code, signal) => {
-      finish(requestedSignalCode ?? code ?? signalExitCode[signal] ?? 0);
-    });
-  });
+  } finally {
+    // executeLegacyLaunch resolves only after the child closed, so the overlay is safe to drop.
+    if (overlayHome) {
+      try {
+        rmSync(overlayHome, { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup; the directory contains no persistent credentials.
+      }
+    }
+  }
 }
 
 /** Build a launch plan and redact any resolved secret values. */

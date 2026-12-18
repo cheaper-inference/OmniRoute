@@ -52,6 +52,23 @@ test("Claude passthrough keeps the billing block for first-party Claude and for 
   assert.deepEqual(build("claude", "claude-sonnet-4-5", blocks()).out.system, blocks());
   assert.deepEqual(build("anthropic", "claude-sonnet-4-5", blocks()).out.system, blocks());
   assert.deepEqual(build("agentrouter", "claude-opus-4-1", blocks()).out.system, blocks());
+  assert.deepEqual(
+    build(
+      "anthropic-compatible-454a85c3-82db-4fb1-b03a-0c296560ba4f",
+      "claude-sonnet-4-5",
+      blocks()
+    ).out.system,
+    blocks()
+  );
+});
+
+test("Claude passthrough drops the rotating billing block for anthropic-compatible non-Claude models", () => {
+  const { out } = build(
+    "anthropic-compatible-454a85c3-82db-4fb1-b03a-0c296560ba4f",
+    "deepseek-v4.1-flash-1214",
+    blocks()
+  );
+  assert.deepEqual(out.system, [blocks()[1]]);
 });
 
 test("Claude passthrough does not change the client's own system array", () => {

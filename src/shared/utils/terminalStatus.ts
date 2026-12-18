@@ -1,4 +1,5 @@
 import { updateProviderConnection } from "@/lib/db/providers";
+import type { ConnectionAuthFailureContext } from "@/lib/webhooks/connectionAuthFailed";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
@@ -15,7 +16,8 @@ const TERMINAL = new Set(["banned", "expired", "deactivated", "credits_exhausted
 export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
-  origin: "probe" | "production"
+  origin: "probe" | "production",
+  authFailure?: ConnectionAuthFailureContext
 ): Promise<void> {
   const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
   const persistedLastError =
@@ -49,5 +51,5 @@ export async function writeTerminalStatus(
   if (typeof patch.isActive === "boolean") {
     update.isActive = patch.isActive;
   }
-  await updateProviderConnection(connectionId, update);
+  await updateProviderConnection(connectionId, update, authFailure ? { authFailure } : undefined);
 }

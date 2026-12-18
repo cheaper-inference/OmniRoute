@@ -19,42 +19,42 @@ OmniRoute **yhdistää** määritetyt yhteydet yhdeksi päätepisteeksi. Sinun o
 
 ---
 
-## Edustavat maksuttoman käytön tarjoajat
+## Edustavat vapaan pääsyn tarjoajat
 
-### Toistuva, avaimeton tai ilman ylärajaa tarjottava käyttö
+### Toistuva, avaimeton tai rajoittamaton pääsy
 
-Näillä tarjoajilla on tarkastetussa luettelossa toistuva, avaimeton tai ilman ylärajaa tarjottava maksuton käyttötapa. ”Ilman ylärajaa” tarkoittaa, ettei julkaistua tokenien enimmäismäärää ole; nopeus-, rinnakkaisuus-, tili-, alue- ja käytäntörajoituksia voidaan silti soveltaa:
+Näillä palveluntarjoajilla on toistuva, avaimeton tai rajoittamaton vapaan pääsyn polku tarkastetussa luettelossa. "Uncapped" tarkoittaa, että ei ole julkaistu tunnuksen ylärajaa; korko-, samanaikaisuus-, tili-, alue- ja käytäntörajoitukset voivat edelleen olla voimassa:
 
-| Tarjoaja          | Mallit                                                                                            | Kiintiö                                                                                                                                                         | Yhdistäminen                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ja muut                                               | Tarkastetun luettelon arvion mukaan 25K tokenin yhteinen kuukausittainen varanto                                                                                | OAuth-/tiliprosessi; käyttöehdot on merkitty luettelossa tunnisteella `avoid`                                                        |
-| **Pollinations**  | Nykyinen avaimettomien mallien valikoima; jotkin aiemmat mallit on lopetettu tai vaativat avaimen | Avaimeton; ei julkaistua tokenien enimmäismäärää                                                                                                                | Avaimettomat mallit eivät edellytä tarjoajan tunnistetietoja                                                                         |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ja muut                               | Maksuton API-avain (ei nopeusrajoituksia eikä korttia); **jokainen pyyntö kirjataan lokiin** tutkimusta varten (voit kieltäytyä osoitteessa logfare.ai/consent) | Avaimen saa heti osoitteesta logfare.ai/register; käyttöehdot ja tietosuojakäytäntö osoitteissa logfare.ai/tos ja logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI -luettelo                                                                              | Tarkastetun varannon arvion mukaan ~30M tokenia kuukaudessa julkaistujen käyttöyksiköiden perusteella                                                           | Cloudflare-tili ja API-tunnistetiedot                                                                                                |
-| **Gemini**        | Gemini Flash -malliperhe                                                                          | Projektin ja mallin mukaan vaihtelevat nopeusrajoitukset; ilmoitettu etu ei sisällä kiinteää kuukausittaista token-määrää                                       | Google AI Studio API-avain; tarkista projektin aktiiviset rajoitukset                                                                |
-| **Groq**          | Llama-, GPT-OSS- ja Qwen-mallit                                                                   | Tarkastetun varannon arvion mukaan ~15M tokenia kuukaudessa                                                                                                     | Groq API-avain; nopeusrajoituksia sovelletaan                                                                                        |
+| Palveluntarjoaja  | Mallit                                                                                | Kiintiö                                                                                                                                                | Kuinka muodostaa yhteys                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ja muut                                   | Tarkastettu luettelo arvioi 25 000 tunnuksen jaetun kuukausittaisen poolin                                                                             | OAuth/account virtaus; ToS merkitsi `avoid` :ksi luettelossa                                      |
+| **Pölytyksiä**    | Nykyinen avaimeton mallisarja; Jotkut aiemmat mallit lopetetaan tai vaaditaan avaimet | Avaimeton; ei julkaistua token capa                                                                                                                    | Ei palveluntarjoajan tunnuksia avaimettomille malleille                                           |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ja paljon muuta           | Ilmainen API avain (ei hintarajoituksia, ei korttia);** jokainen pyyntö kirjataan** tutkimusta varten (poista käytöstä osoitteessa logfare.ai/consent) | Pikanäppäin osoitteessa logfare.ai/register; ToS/privacy logfare.ai/tos ssä ja logfare.ai/privacy |
+| **Cloudflare AI** | Workers AI -luettelo                                                                  | Auditoitu pooliarvio ~ 23M tokens/month julkaistuista käyttöyksiköistä (luettelo tarkastettu 23.11.2026)                                               | Cloudflare -tili ja API -kirjautumistiedot                                                        |
+| **Gemini**        | Gemini Flash -perhe                                                                   | Vaihtelevat project/model nopeuden rajat; otsikkoon ei sisälly kiinteää kuukausittaista tunnusrahaa                                                    | Google AI Studio API avain; tarkista projektin aktiivisuusrajat                                   |
+| **Groq**          | Llama, GPT-OSS- ja Qwen malleissa                                                     | Auditoitu pooliarvio ~ 24M tokens/month (4 mallikohtaista korkkia, luettelo tarkastettu 23.11.2026)                                                    | Groq API avain; hintarajoituksia sovelletaan                                                      |
 
-### Rekisteröitymisedut ja tarjoajakohtaiset hyvitykset
+### Rekisteröitymisapurahat ja palveluntarjoajakohtaiset hyvitykset
 
-Nämä tarjoajat tarjoavat rekisteröitymisetuja tai kampanjahyvityksiä kelpoisuusehtojensa mukaisesti. Päivänä 2026-10-08 tehdyn tarkistuksen mukaan [Cerebrasin hinnoittelu](https://www.cerebras.ai/pricing) edellyttää maksutapaa kertaluonteista $5:n hyvitystä varten, joka vanhenee 30 päivän kuluttua; kyseessä ei ole toistuva token-kiintiö. [Geminin nopeusrajoitukset](https://ai.google.dev/gemini-api/docs/rate-limits) vaihtelevat projektin, mallin ja tason mukaan, joten niitä ei muunneta taatuksi kuukausittaiseksi token-eduksi.
+Nämä palveluntarjoajat tarjoavat liittymisapurahoja tai tarjoushyvityksiä kelpoisuussääntöjensä mukaisesti. Kuten vahvistettiin 2026-10-08, [Cerebras -hinnoittelu](https://www.cerebras.ai/pricing) vaatii maksutavan kertaluonteiselle 5 dollarin hyvitykselle, joka vanhenee 30 päivän kuluttua. se ei ole toistuva tunnuskiintiö. [Gemini nopeusrajat](https://ai.google.dev/gemini-api/docs/rate-limits) vaihtelevat projektin, mallin ja tason mukaan, joten niitä ei muunneta taatuksi kuukausittaisiksi token-avustuksiksi.
 
-| Tarjoaja      | Maksuttomat hyvitykset                                                        | Mallit                    | Näin saat edun                                                                   |
-| ------------- | ----------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
-| **Cerebras**  | Kertaluonteinen $5:n kampanjahyvitys; vanhenee 30 päivän kuluttua             | Nykyinen päättelyluettelo | Tili ja kelvollinen maksutapa                                                    |
-| **DeepSeek**  | 5M maksutonta tokenia                                                         | DeepSeek V4               | Rekisteröidy osoitteessa platform.deepseek.com                                   |
-| **LongCat**   | Kertaluonteinen 10M tokenin etu                                               | LongCat 2.0               | API-avain + KYC; käytön mukaan veloitettava hinnoittelu edun käyttämisen jälkeen |
-| **Vertex AI** | $300:n rekisteröitymishyvitys, joka vastaa budjettimallissa noin 300M tokenia | Gemini- ja kumppanimallit | Google Cloud -tili; laskutus- ja kelpoisuusehtoja sovelletaan                    |
+| Palveluntarjoaja | Ilmaiset krediitit                                                      | Mallit                    | Miten saada                                                     |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------- |
+| **Cerebras**     | Kertaluonteinen 5 dollarin tarjoushyvitys; vanhenee 30 päivän kuluttua  | Nykyinen päättelyluettelo | Tili ja voimassa oleva maksutapa                                |
+| **DeepSeek**     | 5 miljoonaa ilmaista tokenia                                            | DeepSeek V4               | Rekisteröidy osoitteessa platform.deepseek.com                  |
+| **LongCat**      | 10 miljoonan token kertaluonteinen apuraha                              | LongCat 2.0               | API avain + KYC; jako-jako apurahan jälkeen                     |
+| **Vertex AI**    | 300 dollarin kirjautumishyvitys edusti ~ 300M tokeneja budjettimallissa | Gemini ja kumppanimallit  | Google Cloud-tili; laskutus- ja kelpoisuussäännöt ovat voimassa |
 
-### Muu rajoitettu käyttö
+### Muu rajoitettu pääsy
 
-Näillä tarjoajilla on **maksuttomia tasoja**, joihin sovelletaan tiettyjä rajoituksia:
+Näillä palveluntarjoajilla on** ilmaiset tasot** erityisillä rajoituksilla:
 
-| Tarjoaja                   | Maksuton rajoitus                                                                                                   | Mallit                                            | Soveltuu parhaiten |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------ |
-| **GitHub Models**          | Tarkastetun yhteisen varannon arvion mukaan ~18M tokenia kuukaudessa                                                | Laaja mallien arviointi                           |
-| **Hugging Face**           | Pieni toistuva kuukausittainen varanto                                                                              | Kokeilut ja mallien monipuolisuus                 |
-| **OpenRouter free models** | Yhteinen pyyntömäärältään rajoitettu varanto; valinnainen kertaluonteinen lisäys kasvattaa toistuvaa käyttöoikeutta | Laaja varamallien luettelo                        |
-| **AI Horde**               | Avaimeton yhteisökapasiteetti; saatavuus vaihtelee                                                                  | Tilaisuuden mukaan käytettävä hajautettu päättely |
+| Palveluntarjoaja               | Ilmainen raja                                                                                  | Mallit                              | Paras |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------- | ----- |
+| **GitHub mallit**              | Auditoitu yhteinen pooli arvioi ~ 18M tokens/month                                             | Laaja mallin arviointi              |
+| **Halaavat kasvot**            | Pieni toistuva kuukausittainen allas                                                           | Kokeilut ja mallivalikoima          |
+| **OpenRouter ilmaiset mallit** | Jaettu pyynnöstä rajoitettu allas; valinnainen kertaluontoinen lisäys lisää toistuvaa lisäystä | Laaja varaluettelo                  |
+| **AI Horde**                   | Avaimeton yhteisön kapasiteetti; saatavuus vaihtelee                                           | Opportunistinen hajautettu päättely |
 
 ---
 
@@ -82,48 +82,42 @@ Käytä sitten asetusta `model: "auto"`, jolloin OmniRoute:
 
 ---
 
-## Maksuttomien palveluntarjoajien yhdistäminen
+## Kuinka yhdistää ilmaisia palveluntarjoajia
 
 ### Vaihe 1: Avaa hallintapaneeli
 
-Siirry selaimessasi osoitteeseen `http://localhost:20128`.
+Siirry `http://localhost:20128` selaimessasi.
 
-### Vaihe 2: Siirry palveluntarjoajiin
+### Vaihe 2: Siirry Palveluntarjoajille
 
-Napsauta sivupalkissa kohtaa **Palveluntarjoajat**.
+Napsauta** Palveluntarjoajat** sivupalkissa.
 
-### Vaihe 3: Napsauta Lisää palveluntarjoaja
+### Vaihe 3: Napsauta Lisää tarjoaja
 
-Napsauta **+ Lisää palveluntarjoaja** -painiketta.
+Napsauta**+ Lisää toimittaja** -painiketta.
 
-### Vaihe 4: Valitse maksuton palveluntarjoaja
+### Vaihe 4: Valitse ilmainen palveluntarjoaja
 
-Selaa luetteloa ja tarkista kunkin palveluntarjoajan nykyiset `hasFree`-, todennus-, kiintiö-, tietosuoja- ja käyttöehtometatiedot. Palveluntarjoajakortti ja
-[Maksuttomien palvelutasojen viite](../reference/FREE_TIERS.md) erottelevat toistuvasti uusiutuvat käyttökiintiöt,
-rajoittamattoman tai ilman avainta toimivan käytön, rekisteröitymishyvitykset, lopetetut vaihtoehdot ja suuremman riskin lähteet.
+Selaa luetteloa ja tarkista kunkin palveluntarjoajan nykyiset `hasFree`, todennus-, kiintiö-, yksityisyys- ja ToS metatiedot. Palveluntarjoajakortti ja [Free Tiers Reference](../reference/FREE_TIERS.md) erottavat toistuvat poolit, uncapped/keyless -pääsyn, kirjautumishyvitykset, lopetetut merkinnät ja korkeamman riskin lähteet.
 
 ### Vaihe 5: Napsauta Yhdistä
 
-`NOAUTH`-palveluntarjoajan tapauksessa OmniRoute ei pyydä ulkoisen palvelun tunnistetietoa. Tämä ei takaa, että ulkoinen palvelu hyväksyy kolmannen osapuolen asiakasohjelmat tai että sillä on vapaata kapasiteettia. OAuth- ja API-avainpohjaiset palveluntarjoajat on yhdistettävä niiden dokumentoidun tiliprosessin kautta. Asiakasohjelmasi käyttää edelleen kohdassa **Hallintapaneeli → Päätepisteet** näkyvää OmniRoute-API-avainta, kun reitittimen todennus on käytössä.
+`NOAUTH` -palveluntarjoajalle OmniRoute ei pyydä ylävirran valtuustietoja. Tämä ei takaa, että alkupää hyväksyy kolmannen osapuolen asiakkaita tai että sillä on vapaata kapasiteettia. OAuth ja API-avaintoimittajat on yhdistettävä dokumentoidun tilikulunsa kautta. Asiakkaasi käyttää edelleen OmniRoute API -avainta, joka on luotu sisään** Kojelauta → API avaimet** (näkyy vain kerran luomisen yhteydessä), kun reitittimen todennus on käytössä.
 
 ### Vaihe 6: Toista
 
-Yhdistä useita palveluntarjoajia, joiden ehdot ja tietosuojamalli sopivat käyttötarkoitukseesi.
+Yhdistä useita palveluntarjoajia, joiden ehdot ja tietosuojamalli sopivat käyttötapauksiisi.
 
 ---
 
-## Luettelon lukeminen oikein
+## Katalogin lukeminen oikein
 
-- `NOAUTH` tarkoittaa, että OmniRoute ei pyydä palveluntarjoajan tunnistetietoa; se ei
-  takaa käytettävyyttä, tietosuojaa tai rajatonta kapasiteettia.
-- `hasFree` on hakumetatietoa. Se voi tarkoittaa toistuvaa kiintiötä, avaimetonta käyttöä,
-  rekisteröitymishyvitystä, hyväksyntäohjelmaa tai kampanjaa.
-- `recurring-uncapped` tarkoittaa, ettei julkaistua tunnisteiden enimmäismäärää ollut saatavilla; nopeus- ja
-  samanaikaisuusrajoitukset ovat silti voimassa.
-- `one-time-initial` ei toistu, kun rekisteröitymisen yhteydessä myönnetty etu on käytetty.
-- Palveluntarjoajat, joiden `tos`-arvo on `avoid`, jätetään oletusarvoisesti automaattisen reitityksen ulkopuolelle (`excludeTosAvoid`). Tilin yhdistäminen ei ohita tätä suodatinta. Operaattorin tekemän ohituksen tulee perustua palveluntarjoajan ehtojen ja tiliin liittyvien riskien arviointiin.
-- `discontinued`-merkinnällä varustetut kohteet säilyvät historiallisena aineistona, eikä niitä saa esittää
-  tällä hetkellä maksuttomina.
+- `NOAUTH` tarkoittaa, että OmniRoute ei kysy sinulta palveluntarjoajan tunnistetietoja; se ei takaa käytettävyyttä, yksityisyyttä tai rajatonta kapasiteettia.
+- `hasFree` on löydön metatiedot. Se voi edustaa toistuvaa kiintiötä, avaimetonta pääsyä, rekisteröitymishyvitystä, hyväksymisohjelmaa tai ylennystä.
+- `recurring-uncapped` tarkoittaa, että julkaistua tunnuksen enimmäismäärää ei ollut saatavilla; hinta- ja samanaikaisuusrajoitukset ovat edelleen voimassa.
+- `one-time-initial` ei toistu sen jälkeen, kun rekisteröintiavustus on käytetty.
+- `tos: avoid` palveluntarjoajat suljetaan oletusarvoisesti automaattisen reitityksen ulkopuolelle (`excludeTosAvoid`). Tilin yhdistäminen ei ohita tätä suodatinta. Operaattorin ohituksen tulee seurata palveluntarjoajan ehtojen ja tiliriskin tarkistamista.
+- Merkinnät `discontinued` ovat historiallisia todisteita, eikä niitä saa esittää tällä hetkellä ilmaisina.
 
 ---
 
@@ -155,18 +149,16 @@ kiintiön tai käyttöoikeuskäytännön kiertämiseksi.
 
 ---
 
-## Ilmaistason laskelmat
+## Ilmainen tason matematiikka
 
-Ajantasainen, resurssivarannot huomioiden deduplikoitu luettelo ilmoittaa tällä hetkellä:
+Live, poolista poistettu kopioluettelo raportoi tällä hetkellä:
 
-| Mittari                                          |     Nykyinen auditoitu arvo | Tulkinta                                                                                                  |
-| ------------------------------------------------ | --------------------------: | --------------------------------------------------------------------------------------------------------- |
-| Toistuva määrällinen kiintiö                     | **~1.62B tokenia/kuukausi** | Jaetut resurssivarannot lasketaan kerran; rajoittamattomat palveluntarjoajat jätetään summan ulkopuolelle |
-| Ensimmäinen kuukausi rekisteröitymiskrediiteillä |          **~2.22B tokenia** | Toistuva kokonaismäärä sekä kertaluonteiset ja toistuvat krediitit                                        |
+| Metrinen                                        |                 Nykyinen auditoitu arvo | Tulkinta                                                                          |
+| ----------------------------------------------- | --------------------------------------: | --------------------------------------------------------------------------------- |
+| Toistuva määrällinen apuraha                    |        **~ 111M ilmainen tokens/month** | Jaetut poolit lasketaan kerran; sulkee rajattomat palveluntarjoajat pois summasta |
+| Ensimmäinen kuukausi rekisteröitymisapurahoilla | **~ 111M ensimmäisen kuukauden aikana** | Toistuvat yhteensä plus kerta- ja toistuvat krediitit                             |
 
-Nämä ovat koko luettelon kattavia arvioita erillisille kelvollisille tileille, eivät OmniRouten tarjoama kiintiö tai ennuste uudelle asennukselle. Käytettävissä oleva kapasiteettisi riippuu yhdistämistäsi palveluntarjoajista ja niiden kulloisistakin ehdoista. Arvot lasketaan tiedostosta `open-sse/config/freeModelCatalog.ts`; katso
-[Ilmaistasojen viite](../reference/FREE_TIERS.md), jossa käsitellään resurssivarantojen deduplikointia, käyttöehtomerkintöjä,
-lopetettuja merkintöjä ja rekisteröitymiskrediittien laskentamenetelmää.
+Nämä ovat luettelon laajuisia arvioita erillisistä hyväksyttävistä tileistä, eivät OmniRoute toimittamia päästöoikeuksia tai ennustetta uudesta asennuksesta. Käytettävä kapasiteettisi riippuu yhdistämistäsi palveluntarjoajista ja niiden nykyisistä ehdoista. Arvot lasketaan arvosta `open-sse/config/freeModelCatalog.ts`; Katso [Free Tiers Reference -oppaasta](../reference/FREE_TIERS.md) poolin päällekkäisyyden poistaminen, ToS -liput, lopetetut merkinnät ja kirjautumishyvitysmenetelmät.
 
 ---
 

@@ -116,14 +116,14 @@ const FAMILY_MARKER = /\?family=(ipv4|ipv6)$/;
 export function describeEgressForLog(key: string): string {
   const bare = key.replace(FAMILY_MARKER, "");
   const schemeEnd = bare.indexOf("://");
-  const scheme = (schemeEnd === -1 ? "http" : bare.slice(0, schemeEnd)).toLowerCase();
+  const scheme = (schemeEnd === -1 ? "http" : bare.substring(0, schemeEnd)).toLowerCase();
   const rest = schemeEnd === -1 ? bare : bare.slice(schemeEnd + 3);
   const at = rest.lastIndexOf("@");
   const hostPort = at === -1 ? rest : rest.slice(at + 1);
   const slash = hostPort.indexOf("/");
-  const authority = slash === -1 ? hostPort : hostPort.slice(0, slash);
+  const authority = slash === -1 ? hostPort : hostPort.substring(0, slash);
   const colon = authority.lastIndexOf(":");
-  const rawHost = colon === -1 ? authority : authority.slice(0, colon);
+  const rawHost = colon === -1 ? authority : authority.substring(0, colon);
   const port = colon === -1 ? "" : authority.slice(colon + 1);
   const host = stripIpv6Brackets(rawHost).toLowerCase();
   const bracketed = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
@@ -185,7 +185,7 @@ function explicitPortOf(url: string): string | null {
   if (start === -1) return null;
   const rest = url.slice(start + 3);
   const slash = rest.indexOf("/");
-  const authority = slash === -1 ? rest : rest.slice(0, slash);
+  const authority = slash === -1 ? rest : rest.substring(0, slash);
   const colon = authority.lastIndexOf(":");
   if (colon === -1 || colon < authority.lastIndexOf("@") || colon < authority.lastIndexOf("]")) {
     return null;
@@ -281,8 +281,15 @@ function insertState(
   memory.set(id, { streak, until: nowMs + periodMs, seq: ++store.seq.value });
   if (model && kind === MODEL_SCOPED_KIND) store.modelScopedSeen = true;
   if (memory.size > MAX_ENTRIES) {
-    const oldest = memory.keys().next().value;
-    if (oldest !== undefined) memory.delete(oldest);
+    let victim = memory.keys().next().value;
+    for (const [id, state] of memory) {
+      // Drop an entry whose set-aside already ended before falling back to the oldest.
+      if (state.until <= nowMs) {
+        victim = id;
+        break;
+      }
+    }
+    if (victim !== undefined) memory.delete(victim);
   }
   return periodMs;
 }
@@ -333,7 +340,7 @@ function mergeStates(
   if (present.length <= 1) return present[0];
   const newestSeq = Math.max(...present.map((state) => state.seq));
   const inForce = present.filter((state) => state.until > nowMs);
-  if (inForce.length === 0) return present.find((state) => state.seq === newestSeq);
+  if (inForce.length === 0) return present.filter((state) => state.seq === newestSeq)[0];
   const longest = inForce.reduce((a, b) => (b.until > a.until ? b : a));
   const seq = Math.max(...inForce.map((state) => state.seq));
   return { streak: longest.streak, until: longest.until, seq };
@@ -369,6 +376,9 @@ export function noteProxyRefusal(
   model?: string | null
 ): number | null {
   if (key === null) return null;
+  // A rotating endpoint hands out a new exit address per connection: a per-IP quota
+  // refusal through it says nothing about the next request. Other kinds still apply.
+  if (kind === "ip_quota_429" && isQuotaRefusalExempt(key)) return null;
   const before = readState(key, kind, nowMs, model);
   const periodMs = insertState(key, kind, nowMs, model);
   if (periodMs < 0) return null;
@@ -385,6 +395,36 @@ export function noteProxyRefusal(
       (model ? ` model=${model}` : "")
   );
   return periodMs;
+}
+
+/**
+ * Replace the set of egress keys exempt from the per-IP quota set-aside (rotating
+ * endpoints) and record the registry generation it was read at. A key that just became
+ * exempt has its quota period ended now, so marking a member takes effect at once.
+ */
+export function replaceQuotaExemptKeys(
+  keys: Iterable<string>,
+  stamp: number,
+  nowMs: number = Date.now()
+): void {
+  const previous = store.quotaExemptKeys ?? new Set<string>();
+  const next = new Set(keys);
+  store.quotaExemptKeys = next;
+  store.quotaExemptStamp = stamp;
+  for (const key of next) {
+    if (!previous.has(key)) noteProxyRecovered(key, "ip_quota_429", nowMs);
+  }
+}
+
+/** True when a per-IP quota refusal through this egress key must not set it aside. */
+export function isQuotaRefusalExempt(key: string | null): boolean {
+  if (key === null) return false;
+  return store.quotaExemptKeys?.has(key) === true;
+}
+
+/** Registry generation the exempt set was last read at, or null before the first sync. */
+export function getQuotaExemptStamp(): number | null {
+  return store.quotaExemptStamp ?? null;
 }
 
 /**
@@ -554,7 +594,7 @@ export function proxySetAsideStatus(
   model?: string | null
 ): ProxySetAsideStatus {
   if (key === null || memory.size === 0) return { setAside: false, quotaOnly: false, endsAt: null };
-  let found = false;
+  let found: boolean = false;
   let quotaOnly = true;
   let endsAt = 0;
   for (const kind of REFUSAL_KINDS) {
@@ -633,7 +673,7 @@ export function isSelectorMemberAvoided(
 /**
  * Sequence number of the most recent set-aside event still in force for this
  * (entry, member) pair, or null when it is not set aside. Powers the
- * least-recently-set-aside fallback below: among set-aside members the
+ * least-recently-set-aside choice below: among set-aside members the
  * smallest seq is the oldest event.
  */
 export function selectorMemberSetAsideSeq(
@@ -683,6 +723,13 @@ export function hasProxyRefusals(): boolean {
 export function __resetProxyRefusalMemoryForTesting(): void {
   memory.clear();
   store.modelScopedSeen = false;
+  store.quotaExemptKeys = undefined;
+  store.quotaExemptStamp = undefined;
+}
+
+/** Test-only: how many egress keys are exempt from the per-IP quota set-aside. */
+export function __quotaExemptKeyCountForTesting(): number {
+  return store.quotaExemptKeys?.size ?? 0;
 }
 
 /**
