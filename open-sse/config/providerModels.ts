@@ -369,10 +369,22 @@ function cheaperInferenceTargetFormat(alias: string, bareModelId: string): strin
   return isCheaperInferenceBatchVariant(alias, bareModelId) ? null : "claude";
 }
 
+const OPENAI_RESPONSES_FAMILY = /^gpt-(?:[6-9]|5\.[6-9])(?:[.-]|$)/i;
+const OPENAI_NON_CHAT_MODEL = /(?:audio|realtime|transcribe|tts|image|search)/i;
+
 function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
-  return (
-    effortBaseTargetFormat(alias, bareModelId) || cheaperInferenceTargetFormat(alias, bareModelId)
-  );
+  const baseFormat = effortBaseTargetFormat(alias, bareModelId);
+  if (baseFormat) return baseFormat;
+  // #22705: new GPT-6 and GPT-5.6+ chat ids can sync before their catalog rows land.
+  // OpenAI rejects tools with reasoning effort on Chat Completions for these families.
+  if (
+    alias === "openai" &&
+    OPENAI_RESPONSES_FAMILY.test(bareModelId) &&
+    !OPENAI_NON_CHAT_MODEL.test(bareModelId)
+  ) {
+    return "openai-responses";
+  }
+  return cheaperInferenceTargetFormat(alias, bareModelId);
 }
 
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
