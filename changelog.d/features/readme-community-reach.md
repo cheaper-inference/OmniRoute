@@ -1,0 +1,1 @@
+- **docs(readme):** show the Discord, Telegram and WhatsApp community counts in the README distribution snapshot. The daily robot refreshes them from the reach facts.

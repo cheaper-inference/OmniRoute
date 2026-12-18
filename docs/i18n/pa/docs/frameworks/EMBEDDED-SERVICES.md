@@ -4,9 +4,9 @@
 
 ---
 
-> **ਸੰਸਕਰਣ:** v3.8.44** ਆਖਰੀ ਵਾਰ ਅੱਪਡੇਟ ਕੀਤਾ:** 2026-10-28** ਦਰਸ਼ਕ:** ਇੰਜਨੀਅਰ ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box) ਨੂੰ ਜੋੜਦੇ, ਸੰਭਾਲਦੇ ਜਾਂ ਡੀਬੱਗ ਕਰਦੇ ਹਨ।
+> **ਸੰਸਕਰਣ:** v3.8.44** ਦਰਸ਼ਕ:** ਇੰਜਨੀਅਰ ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box) ਨੂੰ ਜੋੜਦੇ, ਸੰਭਾਲਦੇ ਜਾਂ ਡੀਬੱਗ ਕਰਦੇ ਹਨ।
 
-ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਥਾਪਿਤ ਪ੍ਰਕਿਰਿਆ ਸਾਈਡਕਾਰ ਟੂਲ ਹਨ ਜੋ OmniRoute ਪਹਿਲੀ-ਸ਼੍ਰੇਣੀ ਦੇ ਰੂਟਿੰਗ ਟੀਚਿਆਂ ਦੇ ਤੌਰ 'ਤੇ ਸਥਾਪਿਤ, ਨਿਗਰਾਨੀ, ਅਤੇ ਉਜਾਗਰ ਕਰਦੀਆਂ ਹਨ। ਬਾਹਰੀ ਪ੍ਰਦਾਤਾਵਾਂ ਦੇ ਉਲਟ (ਜੋ API ਕੁੰਜੀਆਂ ਰਾਹੀਂ ਇੰਟਰਨੈਟ ਤੇ ਪਹੁੰਚਦੇ ਹਨ), ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ OmniRoute ਵਾਂਗ ਹੀ ਮਸ਼ੀਨ 'ਤੇ ਚਲਦੀਆਂ ਹਨ ਅਤੇ ਲੂਪਬੈਕ 'ਤੇ ਸੰਚਾਰ ਕਰਦੀਆਂ ਹਨ।
+ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਥਾਪਿਤ ਪ੍ਰਕਿਰਿਆ ਸਾਈਡਕਾਰ ਟੂਲ ਹਨ ਜੋ OmniRoute ਪਹਿਲੀ-ਸ਼੍ਰੇਣੀ ਦੇ ਰੂਟਿੰਗ ਟੀਚਿਆਂ ਦੇ ਰੂਪ ਵਿੱਚ ਸਥਾਪਿਤ, ਨਿਗਰਾਨੀ ਅਤੇ ਪਰਦਾਫਾਸ਼ ਕਰਦੀਆਂ ਹਨ। ਬਾਹਰੀ ਪ੍ਰਦਾਤਾਵਾਂ ਦੇ ਉਲਟ (ਜੋ API ਕੁੰਜੀਆਂ ਰਾਹੀਂ ਇੰਟਰਨੈਟ ਤੇ ਪਹੁੰਚਦੇ ਹਨ), ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ OmniRoute ਵਾਂਗ ਹੀ ਮਸ਼ੀਨ 'ਤੇ ਚਲਦੀਆਂ ਹਨ ਅਤੇ ਲੂਪਬੈਕ 'ਤੇ ਸੰਚਾਰ ਕਰਦੀਆਂ ਹਨ।
 
 ---
 
@@ -137,23 +137,23 @@
 
 ### ਮੁੱਖ ਸਰੋਤ ਫਾਈਲਾਂ
 
-| ਫਾਈਲ                                        | ਭੂਮਿਕਾ                                        |
-| ------------------------------------------- | --------------------------------------------- |
-| `src/lib/services/ServiceSupervisor.ts`     | ਕੋਰ ਕਲਾਸ: ਜੀਵਨ ਚੱਕਰ, ਲਾਕ, ਸਿਹਤ, ਰਿੰਗ ਬਫਰ      |
-| `src/lib/services/bootstrap.ts`             | ਪ੍ਰਕਿਰਿਆ-ਪੱਧਰ ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਅਤੇ ਆਟੋ-ਸਟਾਰਟ    |
-| `src/lib/services/registry.ts`              | ਸਿੰਗਲਟਨ ਨਕਸ਼ਾ `tool → supervisor`             |
-| `src/lib/services/apiKey.ts`                | ਕੁੰਜੀ ਪੀੜ੍ਹੀ, AES-256-GCM ਏਨਕ੍ਰਿਪਸ਼ਨ 'ਤੇ-ਆਰਾਮ |
-| `src/lib/services/modelSync.ts`             | ਪੀਰੀਅਡਿਕ ਮਾਡਲ ਸਿੰਕ (5 ਮਿੰਟ) + ਆਨ-ਡਿਮਾਂਡ       |
-| `src/lib/services/ringBuffer.ts`            | SSE ਸਬਸਕ੍ਰਾਈਬ ਦੇ ਨਾਲ 5 MB ਸਰਕੂਲਰ ਲੌਗ ਬਫਰ      |
-| `src/lib/services/healthCheck.ts`           | HTTP ਸਿਹਤ ਜਾਂਚ (ਸੰਰਚਨਾਯੋਗ ਅੰਤਰਾਲ)             |
-| `src/lib/services/installers/ninerouter.ts` | 9 ਰਾਊਟਰ ਲਈ npm install/update/uninstall       |
-| `src/lib/services/installers/cliproxy.ts`   | CLIProxyAPI ਲਈ npm install/update/uninstall   |
-| `src/lib/services/installers/mux.ts`        | Mux ਲਈ npm install/update/uninstall           |
-| `src/lib/services/installers/openwa.ts`     | ਓਪਨ-ਵਾ ਲਈ npm install/update/uninstall        |
-| `src/lib/services/installers/llmlingua.ts`  | LLMLingua ਲਈ npm install/update/uninstall     |
-| `src/app/api/services/9router/_lib.ts`      | `getOrInitSupervisor()` ਸਹਾਇਕ                 |
-| `src/app/api/services/[name]/logs/route.ts` | ਸ਼ੇਅਰਡ SSE ਲੌਗਸ ਐਂਡਪੁਆਇੰਟ                     |
-| `open-sse/executors/ninerouter.ts`          | ਪ੍ਰੋਵਾਈਡਰ ਐਗਜ਼ੀਕਿਊਟਰ (ਲੇਅਰ 4)                 |
+| ਫਾਈਲ                                        | ਭੂਮਿਕਾ                                       |
+| ------------------------------------------- | -------------------------------------------- |
+| `src/lib/services/ServiceSupervisor.ts`     | ਕੋਰ ਕਲਾਸ: ਜੀਵਨ ਚੱਕਰ, ਲਾਕ, ਸਿਹਤ, ਰਿੰਗ ਬਫਰ     |
+| `src/lib/services/bootstrap.ts`             | ਪ੍ਰਕਿਰਿਆ-ਪੱਧਰ ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਅਤੇ ਆਟੋ-ਸਟਾਰਟ   |
+| `src/lib/services/registry.ts`              | ਸਿੰਗਲਟਨ ਨਕਸ਼ਾ `tool → supervisor`            |
+| `src/lib/services/apiKey.ts`                | ਕੁੰਜੀ ਪੀੜ੍ਹੀ, AES-256-GCM ਏਨਕ੍ਰਿਪਸ਼ਨ ਤੇ ਆਰਾਮ |
+| `src/lib/services/modelSync.ts`             | ਪੀਰੀਅਡਿਕ ਮਾਡਲ ਸਿੰਕ (5 ਮਿੰਟ) + ਆਨ-ਡਿਮਾਂਡ      |
+| `src/lib/services/ringBuffer.ts`            | SSE ਸਬਸਕ੍ਰਾਈਬ ਦੇ ਨਾਲ 5 MB ਸਰਕੂਲਰ ਲੌਗ ਬਫਰ     |
+| `src/lib/services/healthCheck.ts`           | HTTP ਹੈਲਥ ਪੜਤਾਲ (ਸੰਰਚਨਾਯੋਗ ਅੰਤਰਾਲ)           |
+| `src/lib/services/installers/ninerouter.ts` | 9 ਰਾਊਟਰ ਲਈ npm install/update/uninstall      |
+| `src/lib/services/installers/cliproxy.ts`   | CLIProxyAPI ਲਈ npm install/update/uninstall  |
+| `src/lib/services/installers/mux.ts`        | Mux ਲਈ npm install/update/uninstall          |
+| `src/lib/services/installers/openwa.ts`     | ਓਪਨ-ਵਾ ਲਈ npm install/update/uninstall       |
+| `src/lib/services/installers/llmlingua.ts`  | LLMLingua ਲਈ npm install/update/uninstall    |
+| `src/app/api/services/9router/_lib.ts`      | `getOrInitSupervisor()` ਸਹਾਇਕ                |
+| `src/app/api/services/[name]/logs/route.ts` | ਸ਼ੇਅਰਡ SSE ਲੌਗਸ ਐਂਡਪੁਆਇੰਟ                    |
+| `open-sse/executors/ninerouter.ts`          | ਪ੍ਰੋਵਾਈਡਰ ਐਗਜ਼ੀਕਿਊਟਰ (ਲੇਅਰ 4)                |
 
 ---
 
@@ -556,6 +556,8 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - `<base href>` ਨੂੰ ਇੰਜੈਕਟ ਕਰਨ ਅਤੇ ਪੂਰਨ ਮਾਰਗਾਂ ਨੂੰ ਆਮ ਬਣਾਉਣ ਲਈ HTML ਜਵਾਬਾਂ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਦਾ ਹੈ (`/foo` → `/dashboard/.../embed/foo`)
 
 ਏਮਬੈਡਡ ਡੈਸ਼ਬੋਰਡ ਲਈ WebSocket ਅੱਪਗਰੇਡਾਂ ਨੂੰ ਇੱਕ ਸਮਰਪਿਤ ਪੋਰਟ ਉੱਤੇ ਇੱਕ ਸਾਥੀ ਸਰਵਰ ਦੁਆਰਾ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ (ਵੇਖੋ `src/lib/services/embedWsProxy.ts`)।
+
+HTTP ਏਮਬੇਡ ਰੂਟ ਦੇ ਸਮਾਨ ਨਿਯਮਾਂ ਦੇ ਨਾਲ, ਸੁਰੰਗ ਦੇ ਖੁੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਹਰੇਕ ਅੱਪਗਰੇਡ ਨੂੰ ਅਧਿਕਾਰਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ: ਪੀਅਰ ਨੂੰ ਬਿਨਾਂ ਰਿਵਰਸ-ਪ੍ਰਾਕਸੀ ਫਾਰਵਰਡਿੰਗ ਹੈਡਰ ਦੇ ਲੂਪਬੈਕ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਇੱਕ ਬ੍ਰਾਊਜ਼ਰ `Origin` ਇੱਕ ਡੈਸ਼ਬੋਰਡ ਮੂਲ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` ਲੂਪਬੈਕ ਡਿਫੌਲਟ ਦਾ ਵਿਸਤਾਰ ਕਰਦਾ ਹੈ), ਅਤੇ ਕਾਲਰ ਨੂੰ ਇੱਕ ਡੈਸ਼ਬੋਰਡ ਡਿਸਕੋਪ-ਰਹਿਤ ਲੌਪਬੈਕ ਸੈਸ਼ਨ ਜਾਂ ਇੱਕ ਅਨਸਕੋਪ-ਰਹਿਤ ਕੀ API ਬੋਰਡ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
 
 **ਸੁਰੱਖਿਆ:** ਏਮਬੇਡ ਪ੍ਰੌਕਸੀ ਰੂਟਾਂ ਨੂੰ `LOCAL_ONLY_API_PREFIXES` ਦੇ ਅਧੀਨ ਸ਼੍ਰੇਣੀਬੱਧ ਕੀਤਾ ਗਿਆ ਹੈ ਅਤੇ ਸਿਰਫ ਲੂਪਬੈਕ ਤੋਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ ਹੈ। ਇੱਕ ਹਮਲਾਵਰ ਜੋ ਇੱਕ Cloudflare/Ngrok ਸੁਰੰਗ ਦੁਆਰਾ ਇੱਕ JWT ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ ਵਿੱਚ ਪ੍ਰੌਕਸੀ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ।
 

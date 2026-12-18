@@ -22,9 +22,9 @@ pamoja na `open-sse/services/errorClassifier.ts` kwa ajili ya aina ya uthibitish
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) na kwa ajili ya
 tawi la 403 linaloitumia.
 
-## Maneno muhimu yaliyojengewa ndani
+## Maneno muhimu yaliyojumuishwa
 
-Vijisehemu hivi 7 vya maandishi hutumika kila wakati (bila kujali herufi kubwa au ndogo), bila kujali orodha yoyote maalum:
+Mistari hii 7 ndogo hutumika kila wakati (haijalishi kesi), bila kujali orodha yoyote maalum:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Orodha hii hubadilika kadiri watoa huduma wanavyobadilisha maneno yao ya kupiga marufuku. Nakala
-> rasmi ni `ACCOUNT_DEACTIVATED_SIGNALS` katika `open-sse/services/accountFallback.ts`;
-> chukulia kifungu kilicho hapo juu kama picha ya hali ya wakati huo.
+> Orodha hii hubadilika huku watoa huduma wakibadilisha maneno yao ya kupiga marufuku. Nakala iliyoidhinishwa ni `ACCOUNT_DEACTIVATED_SIGNALS` katika `open-sse/services/accountFallback.ts`; chukulia kizuizi hapo juu kama picha.
 
-### Si marufuku: vidokezo vya uthibitishaji vinavyoweza kushughulikiwa na mwendeshaji
+### Sio marufuku: vidokezo vya uthibitishaji vinavyoweza kutekelezeka na opereta
 
-`verify your account to continue` **hapo awali ilikuwa** katika orodha iliyo hapo juu. Hiyo si ishara ya
-marufuku na sasa ipo katika `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, ambayo huiainisha kama
-`PROJECT_ROUTE_ERROR` inayoweza kurekebishwa badala ya kuufanya muunganisho kuwa wa mwisho.
+`verify your account to continue`** iliwahi kuwa** katika orodha hapo juu. Sio ishara ya kupiga marufuku na sasa inaishi `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, ambayo inaainisha kama `PROJECT_ROUTE_ERROR` inayoweza kurejeshwa badala ya kusimamisha muunganisho.
 
-Google Cloud Code / Antigravity huirejesha kama `403 VALIDATION_REQUIRED`. Ni hali ya
-**muda mfupi na hutokea kwenye akaunti zenye afya na mgao kamili** — kama ilivyopimwa kwenye
-utekelezaji halisi (2026-09-25, `proxy_logs`): muunganisho mmoja wa Antigravity ulirejesha matukio 33
-ya hitilafu hizi za 403 ndani ya dakika 10 na ukaendelea kuwa `active`, huku muunganisho mwingine
-wenye 100 % ya mgao wake kwenye vipindi vyote 17 ukipigwa marufuku kabisa kwa tukio **moja tu**.
-Tofauti pekee ilikuwa ni jaribio lipi lililohudumiwa.
+Google Cloud Code / Antigravity irudishe kama `403 VALIDATION_REQUIRED`. Ni** ya muda mfupi na moto kwenye akaunti zenye afya, zilizo na upendeleo kamili** — iliyopimwa kwa kupelekwa moja kwa moja (2026-09-25, `proxy_logs`): muunganisho wa Antigravity mmoja ulirudisha 33 kati ya 403 hizi ndani ya dakika 10 na kukaa `active`, huku muunganisho wa ndugu uliokuwa na 100% ya mgawo wake kwenye madirisha yote 17 ulipigwa marufuku kabisa na** single** moja. Tofauti pekee ilikuwa ni jaribio gani lililotokea kuhudumiwa.
 
-Tofauti hii ni muhimu kwa sababu ulinganifu wa mwisho ni `permanent: true` (muda wa kusubiri wa mwaka 1,
-haurejei kiotomatiki kamwe), ilhali mwendeshaji huondoa kidokezo cha uthibitishaji kupitia kivinjari.
-Kuweka kirai hicho katika orodha ya marufuku pia kulifanya tawi la 403 la cloud-code linaloweza
-kurekebishwa katika `classifyProviderError` lisifikiwe kwa maneno haya, kwa sababu `accountDeactivated`
-hutathminiwa kwanza — kwa hivyo urejeshaji wa njia ya mradi ulioongezwa kwa Gemini Code Assist katika
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) na
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) usingeweza kamwe kutekelezwa.
+Tofauti ni muhimu kwa sababu mechi ya mwisho ni `permanent: true` (utulivu wa mwaka 1, haujirudishi kiotomatiki), ilhali opereta hufuta kidokezo cha uthibitishaji katika kivinjari. Kuweka kifungu cha maneno katika orodha ya marufuku pia kulifanya msimbo wa wingu 403 unaoweza kurejeshwa katika `classifyProviderError` usipatikane kwa maneno haya, kwa sababu `accountDeactivated` hutathminiwa kwanza — ili urejeshaji wa njia ya mradi ulioongezwa kwa Gemini Code Assist katika [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) na [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) isingeweza kamwe kufanya kazi.
 
-Majedwali matatu yaliyo karibu, lakini **tofauti**, ya ishara _si_ sehemu ya utambuzi wa maneno muhimu ya marufuku:
+Tatu karibu,** tofauti** majedwali ya ishara ni _si_ sehemu ya ugunduzi wa maneno-msingi yaliyopigwa marufuku:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — bili/mgao umeisha (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` ya mwisho.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **si ya mwisho**; kuonyesha upya tokeni kunaweza kurejesha hali.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **si ya mwisho**; mwendeshaji lazima
-  athibitishe tena akaunti kwa mtoa huduma wa juu. Ipo katika `open-sse/services/errorClassifier.ts`
-  (nyingine mbili zipo katika `accountFallback.ts`). Tazama sehemu iliyo hapo juu.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota imekamilika (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** yasiyo ya mwisho** ; kuonyesha upya ishara kunaweza kupona.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** yasiyo ya mwisho** ; opereta inabidi athibitishe tena akaunti ya juu. Anaishi `open-sse/services/errorClassifier.ts` (wengine wawili wanaishi `accountFallback.ts`). Tazama sehemu hapo juu.
 
-Kumbuka: virai vya kawaida vya muda mfupi kama **`rate limit`** / `429` hushughulikiwa kupitia
-njia ya kikomo cha kiwango / muda wa kusubiri wa muunganisho na **si** ishara za marufuku.
+Kumbuka: misemo ya kawaida ya muda mfupi kama**`rate limit`** / `429` hushughulikiwa na kikomo cha kiwango / njia ya upunguzaji wa uunganisho na ni** sivyo** ishara za kupiga marufuku.
 
-## Mtiririko wa utambuzi
+## Mtiririko wa kugundua
 
 ```
-jibu la hitilafu kutoka kwa mtoa huduma wa juu
-  → mwili unabadilishwa kuwa mfuatano wa herufi + herufi zote zinabadilishwa kuwa ndogo
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [ulinganishaji wa kijisehemu cha maandishi]
-  → kuna ulinganifu?
-      → testStatus ya muunganisho = "banned"      (ya kudumu — kipindi cha kusubiri cha mwaka 1, hairejei kiotomatiki)
-      → ikiwa mpangilio `autoDisableBannedAccounts` umewashwa na `autoDisableBannedScope`
-        unajumuisha muunganisho huu (`all`, au `subscription` kwa OAuth/kuki/kikao)
-        → pia isActive = false. Funguo za API zinazolipiwa mapema hubaki amilifu wakati upeo ni
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → muunganisho unarukwa wakati wa kuchagua akaunti (hali za combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Ulinganishaji ni utafutaji wa **kijisehemu cha maandishi bila kujali herufi kubwa au ndogo** katika **mwili**
-  wa jibu (`isAccountDeactivated`, `accountFallback.ts`).
-- Uwekaji wa kudumu katika hali ya mwisho ya `banned` hutokea mwili unapokuwa na ishara ya marufuku katika **hali
-  yoyote ya HTTP** (kupitia `markAccountUnavailable` → `checkFallbackError`). Lebo yenye upeo
-  finyu zaidi ya **`deactivated`** (`isActive=false` wakati muunganisho hauna
-  funguo za API za ziada) huandikwa na njia ya ndani ya `chatCore.ts` kwenye **HTTP 401 / 403**
-  (ikiainishwa kupitia `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Kumbuka kwamba njia ya
-  `markAccountUnavailable()` huandika hali ya mwisho _tofauti_ —
-  **`expired`** — kwa ishara hiyo hiyo ya `ACCOUNT_DEACTIVATED` (kupitia
-  `resolveTerminalConnectionStatus`), kwa hivyo marufuku hiyo hiyo inaweza kuonekana kama
-  `deactivated` au `expired` kulingana na njia iliyoshughulikia jibu. (Maoni ya
-  msimbo wa zamani yanasema "wakati mwili wa 401 una mifuatano hii ya herufi" — kauli hiyo
-  haitoshelezi kuelezea tabia ya sasa.)
-- Muunganisho wa `banned` huondolewa kwenye uteuzi kila mahali ambapo hali za mwisho
-  huchujwa (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- mechi ni** mfuatano mdogo usiojali kesi** tafuta majibu** mwili** (`isAccountDeactivated`, `accountFallback.ts`).
+- Utekelezaji wa kudumu `banned` huwaka kwenye mwili wa ishara iliyopigwa marufuku katika hali yoyote ya HTTP** isipokuwa 408, 429 na 5xx** (hali ya muda ambayo inanukuu tu kishazi cha kupiga marufuku sio marufuku), kupitia `markAccountUnavailable` → `checkFallbackError`. nyembamba zaidi**`deactivated`** lebo (`isActive=false` wakati muunganisho hauna funguo za API za ziada) imeandikwa na njia ya ndani `chatCore.ts` kwenye**HTTP 401 / 403** (iliyoainishwa kupitia `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Kumbuka njia `markAccountUnavailable()` inaandika hali _different_ terminal —**`expired`** — kwa mawimbi sawa `ACCOUNT_DEACTIVATED` (kupitia `resolveTerminalConnectionStatus`), kwa hivyo marufuku hiyo hiyo inaweza kuonekana kama `deactivated` au `expired` kulingana na njia iliyoshughulikia majibu. (Maoni ya nambari ya zamani yanasema "wakati mwili wa 401 una kamba hizi" — ambayo inasisitiza tabia ya sasa.)
+- Muunganisho wa `banned` haujumuishwi kwenye uteuzi kila mahali hali za wastaafu huchujwa (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Wigo — ni watoa huduma gani wanaochanganuliwa
 

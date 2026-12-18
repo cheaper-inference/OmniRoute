@@ -141,6 +141,7 @@ export async function interceptToolCalls(
                   sessionId: context.sessionId,
                   provider: context.provider,
                   model: context.model,
+                  requestApiKeyId: context.requestApiKeyId,
                 }
               );
 
@@ -601,6 +602,7 @@ export async function executeServerOwned(
           sessionId: context.sessionId,
           provider: context.provider,
           model: context.model,
+          requestApiKeyId: context.requestApiKeyId,
         });
       }
       if (isCustomSkill) {

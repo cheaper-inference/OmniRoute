@@ -4,10 +4,10 @@
 
 ---
 
-உரிமையாளர் நடவடிக்கை. Settings → Branches → Add rule வழியாகப் பயன்படுத்தவும், அல்லது:
+உரிமையாளர் நடவடிக்கை. அமைப்புகள் → கிளைகள் → வழியாக விண்ணப்பிக்க விதியைச் சேர் அல்லது:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-இது Scorecard Branch-Protection மதிப்பை 0-இலிருந்து உயர்த்துகிறது. `enforce_admins:false` ஏற்கனவே உள்ள
-முன்னோக்கி-இணைத்தல் செயல்முறையை நடைமுறைக்கு ஏற்றதாக வைத்திருக்கிறது; நிலைத்தன்மை கிடைத்ததும் அதை `true` ஆகக் கடுமையாக்கவும்.
+0. `enforce_admins:false` இலிருந்து ஸ்கோர்கார்டு கிளையை உயர்த்துகிறது-பாதுகாப்பு ஏற்கனவே உள்ள முன்னோக்கி-ஒன்றிணைப்பு ஓட்டத்தை செயல்பட வைக்கிறது; நிலையாக மாறியவுடன் `true` க்கு இறுக்கவும்.

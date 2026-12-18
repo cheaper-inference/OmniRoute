@@ -120,62 +120,48 @@ RTK upstream'i, komut çıktısı sıkıştırmasında `60-90%` tasarruf bildiri
 
 ## LLMLingua-2 (Anlamsal Budama)
 
-LLMLingua-2 modu, kural tabanlı Caveman ve RTK motorlarını tamamlayacak şekilde küçük bir ONNX token sınıflandırıcısı kullanarak düzyazı üzerinde **anlamsal token budaması** gerçekleştirir:
+LLMLingua-2 modu gerçekleştirir** anlamsal belirteç budama** kural tabanlı Caveman ve RTK motorlarını tamamlayan küçük bir ONNX belirteç sınıflandırıcı kullanarak düzyazı üzerinde:
 
-- yalnızca sistem dışı mesajlardaki düzyazıyı sıkıştırır; çitle çevrili kod blokları ve korunan diğer yapılar hiçbir zaman değiştirilmez
-- `@atjsh/llmlingua-2` arka ucunu (`@huggingface/transformers` üzerinden ONNX) bir worker iş parçacığında çalıştırır; böylece model çıkarımı hiçbir zaman istek olay döngüsünü engellemez
-- **yığınlanabilir** (`stackPriority` 35): yığılmış bir işlem hattında yapısal motorlardan (CCR, session-dedup, headroom, Caveman) sonra, ancak `ultra`dan önce çalışır; çünkü anlamsal budama, önceden yapısal olarak sıkıştırılmış metinlerde en etkilidir — ör. `rtk -> caveman -> llmlingua`
-- **herhangi bir hatada güvenli biçimde devre dışı kalır** (eksik isteğe bağlı bağımlılıklar, worker başlatma, model yükleme, çıkarım veya zaman aşımı) → hata yerine özgün metin değiştirilmeden döndürülür
+- düzyazıyı yalnızca sistem dışı iletilerde sıkıştırır; çitlerle çevrili kod blokları ve diğer korunmuş yapılar asla değiştirilmez
+- `@atjsh/llmlingua-2` arka ucunu (ONNX aracılığıyla `@huggingface/transformers`) bir çalışan iş parçacığında çalıştırır, böylece model çıkarımı hiçbir zaman istek olayı döngüsünü engellemez
+- öyle** istiflenebilir** (`stackPriority` 35): yığılmış bir ardışık düzende yapısal motorlardan sonra (CCR, oturum-dedup, headroom, Caveman) sonra ancak `ultra` önce çalışır, çünkü anlamsal budama zaten yapısal olarak sıkıştırılmış metin — üzerinde en etkilidir, örneğin `rtk -> caveman -> llmlingua`
+- **herhangi bir hata durumunda başarısız olarak açılır** (isteğe bağlı derinlikler, çalışanların ortaya çıkışı, model yükü, çıkarım veya zaman aşımı eksik) → orijinal metin değişmeden döndürülür, hiçbir zaman hata olmaz
 
-Motorun konumu: `open-sse/services/compression/engines/llmlingua/`. Gösterge panelindeki konumu `Dashboard -> Context & Cache -> LLMLingua` şeklindedir.
+Motor konumu: `open-sse/services/compression/engines/llmlingua/`. Gösterge paneli yüzeyi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeller
 
-Varsayılan model **TinyBERT**'tir (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB, hızlı). Daha yüksek doğruluk sağlayan **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`, ~710 MB), motor yapılandırmasındaki `model` alanı üzerinden kullanılabilir. `@huggingface/transformers`, seçilen modeli ilk çağrıda (`modelStore.ts`) HuggingFace Hub'dan `${DATA_DIR}/models/llmlingua` konumuna tembel şekilde indirir; `modelPath` yapılandırma geçersiz kılması ise modeli bunun yerine yerel bir kopyaya yönlendirir (çevrimdışı / ağdan yalıtılmış kurulumlar).
+Varsayılan model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, hızlı). Daha yüksek doğruluk** BERT tabanı** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB), motor yapılandırması `model` alanı aracılığıyla kullanılabilir. `@huggingface/transformers` seçilen modeli ilk çağrıda (`modelStore.ts`) yavaş bir şekilde HuggingFace Hub'dan `${DATA_DIR}/models/llmlingua` indirir; `modelPath` yapılandırma geçersiz kılma, bunun yerine yerel bir kopyaya işaret eder (çevrimdışı / hava boşluklu kurulumlar).
 
-### İsteğe bağlı bağımlılıklar ve isteğe bağlı kurulum
+### İsteğe bağlı bağımlılıklar ve isteğe bağlı yükleme
 
-Budanabilir LLMLingua çalışma zamanı eş bağımlılık yığını **isteğe bağlıdır**. İki paket, `package.json` içinde `optionalDependencies` olarak tanımlanır ve üretim derlemesi tarafından **harici** tutulur (`scripts/build/prepublish.ts` bunları pakete dahil etmez):
+Budanabilir LLMLingua çalışma zamanı eş yığını:** isteğe bağlı** . İki paket `package.json` `optionalDependencies` olarak bildirilir ve saklanır** harici** üretim yapısına göre (`scripts/build/prepublish.ts` bunları paketlemez):
 
-| Paket                | Sürüm (sabit) | Notlar                                                  |
-| -------------------- | ------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Giriş paketi; diğerlerini eş bağımlılık olarak tanımlar |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
+| Paket                | Sürüm (pin) | Notlar                                           |
+| -------------------- | ----------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Giriş paketi; diğerlerini akran olarak ilan eder |
+| `js-tiktoken`        | `^1.0.20`   | Tokenlaştırıcı                                   |
 
-`@huggingface/transformers`, `^4.2.0` sürümüne sabitlenmiştir (yerel gömme yolu ile paylaşılır ve bağımsız pakete de izlenerek dahil edilir); `@atjsh/llmlingua-2@2.0.5`, bunu `"^3.5.2 || ^4.0.0"` ile eş bağımlılık olarak tanımlar; dolayısıyla hem Transformers.js v3 hem de v4 desteklenir. 2.0.4 sürümünden itibaren `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` gerektirmez; böylece SLM yığınının tek başına en büyük bileşeni olan TensorFlow.js kaldırılmıştır. Yalnızca yukarıdaki iki paket budanabilir SLM eş bağımlılıklarıdır. Standart bir `npm install` (geliştirme), isteğe bağlı bağımlılıklar hariç tutulmadığı sürece isteğe bağlı yığını otomatik olarak kurar.
+`@huggingface/transformers` `^4.2.0` sabitlenir (yerel yerleştirme yoluyla paylaşılır ve ayrıca bağımsız pakette de izlenir); `@atjsh/llmlingua-2@2.0.5`, `"^3.5.2 || ^4.0.0"` ile eşleştiğinden hem Transformers.js v3 hem de v4 desteklenir. 2.0.4'ten bu yana, `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` ihtiyaç duymuyor, bu da SLM yığınından en büyük tek katkıyı (TensorFlow.js) kaldırıyor. Yalnızca yukarıdaki iki paket budanabilir SLM eşleridir. Standart bir `npm install` (dev), isteğe bağlı bağımlılıklar atlanmadığı sürece isteğe bağlı yığını otomatik olarak yükler.
 
-**Neden isteğe bağlı:** npm'de yayımlanan paket, bağımsız paket ve Docker imajı, küçük kalabilmek için bu bağımlılıklar **olmadan** sunulur. Bunlar bulunmadığında worker'ın bağımlılık geçidi (`worker.ts` içindeki bir `@atjsh/llmlingua-2` çözümleme yoklaması) başarısız olur ve motor **sessizce güvenli biçimde devre dışı kalır** — LLMLingua'yı seçmek etkisiz bir işlem hâline gelir (metin değiştirilmeden döndürülür, hata günlüğe kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını kurun:
+**Neden isteğe bağlı:** npm tarafından yayınlanan paket, bağımsız paket ve Docker görüntü gönderimi** olmadan** bu derinlikler ince kalmak için. Bunlar olmadığında, çalışanın bağımlılık kapısı ( `worker.ts` içindeki `@atjsh/llmlingua-2` çözümleme probu) başarısız olur ve motor** başarısızlıkla sessizce açılır** — LLMLingua seçmesi işlem dışı hale gelir (metin değiştirilmeden döndürülür, günlüğe hata kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını yükleyin:
 
 ```bash
-# package.json optionalDependencies içinde belirtilen sürümlere sabitleyin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` paketinin kaldırılması (2.0.4+), daha önce baskın olan ~800 MB'lık bileşeni ortadan kaldırır — geriye transformers.js + onnxruntime-node çalışma zamanlarının kapladığı alan ile ilk kullanımda indirilen (npm üzerinden değil) TinyBERT modeli (~57 MB) kalır.
+`@tensorflow/tfjs` kaldırılması (2.0.4 +), önceden baskın olan ~ 800 MB katılımcısını ortadan kaldırır — kalan ayak izi, transformers.js + onnxruntime-node çalışma zamanları artı ilk kullanımda indirilen TinyBERT modelidir (~ 57 MB) (npm aracılığıyla değil).
 
-Ortama göre:
+Ortam başına:
 
-- **Geliştirme / `npm install`** — `--omit=optional` (veya `--no-optional`)
-  seçeneğini kullanmadıysanız otomatik olarak yüklenir. Herhangi bir işlem gerekmez.
-- **Global npm (`npm i -g omniroute`) / bağımsız kurulum** — yukarıdaki yükleme komutunu
-  kurulu paket dizininde çalıştırın veya isteğe bağlı bağımlılıkları hariç tutmadan yeniden yükleyin.
-- **Docker** — yükleme komutunu türetilmiş bir imaj katmanına ekleyin; yayımlanan imaj
-  tasarım gereği minimum boyuttadır.
-- **VPS (PM2)** — uygulamanın `node_modules` dizinine yükleyin, ardından worker'ın geçidi
-  yeniden denetlemesi için süreci yeniden başlatın.
-- **Ham Next bağımsız kurulumu (`npm run build` → `.build/next/standalone/server.js`)** —
-  bağımsız izleme çıktısı NE worker'ı NE DE isteğe bağlı bağımlılıkları içerir; bu nedenle motor
-  sessizce açık kalacak şekilde başarısız olur. `scripts/build/colocate-standalone.mjs` her ikisini de
-  yeniden uygular (worker esbuild + isteğe bağlı bağımlılıkların bağımsız dizin ağacına eklenmesi);
-  her derlemeden sonra `postbuild` npm kancası aracılığıyla otomatik olarak çalışır.
-  Aynı sonucu verecek şekilde tekrar çalıştırılabilir ve bağımlılıklar yoksa kontrollü biçimde başarısız olur.
+- **Dev / `npm install`** `--omit=optional` (veya `--no-optional`) geçmediğiniz sürece — otomatik olarak yüklenir. Hiçbir eyleme gerek yok.
+- **Küresel npm (`npm i -g omniroute`) / bağımsız** — kurulu paket dizininde yukarıdaki install komutunu çalıştırın veya isteğe bağlı deps'i atlamadan yeniden yükleyin.
+- **Docker** — türetilmiş bir görüntü katmanına install komutunu ekleyin; yayınlanan görsel tasarım gereği ince bir şekilde gönderilir.
+- **VPS (PM2)** — uygulamanın `node_modules` yükleyin, ardından çalışanın kapıyı yeniden araştırması için süreci yeniden başlatın.
+- **Next.js bağımsız (`npm run build` → `.build/next/standalone/server.js`)** . Komut, yerel bağımlılıkları kontrol eder, Next.js derler ve derleme başarılı olduktan sonra `scripts/build/colocate-standalone.mjs` çalıştırır. Ortak yerleşim betiği, işçiyi esbuild ile paketler ve Next.js izlemesi bunları atladığından isteğe bağlı bağımlılıklarını bağımsız ağaca kopyalar. Ortak yerleşim önemsizdir ve bağımlılıkları olmadığında motor açılmaz.
 
-**Etkin olduğunu doğrulayın:** LLMLingua seçiliyken gerçek düzyazı gerçekten küçülür (motor
-artık açık kalacak şekilde başarısız olmaz) ve ilk istek, modelin
-`${DATA_DIR}/models/llmlingua` dizinine indirilmesini tetikler. Geçit bilinçli olarak yalnızca
-`@atjsh/llmlingua-2` paketini denetler — diğer eş bağımlılıklar yalnızca ESM'dir ve mevcut
-olsalar bile `require.resolve` onlar için hata fırlatır — dolayısıyla herhangi bir eş bağımlılık
-`import()` sırasında gerçekten eksikse worker yine açık kalacak şekilde başarısız olur.
+**Etkin olduğunu doğrulayın:** LLMLingua seçildiğinde, gerçek düzyazı aslında küçülür (motor arızalı açılmayı durdurur) ve ilk istek, modelin `${DATA_DIR}/models/llmlingua` indirilmesini tetikler. Kapı kasıtlı olarak yalnızca `@atjsh/llmlingua-2` — araştırır, diğer eşler yalnızca ESM'dir ve `require.resolve`, — mevcutken bile onlara atar, böylece `import()` zamanında herhangi bir eş gerçekten eksikse çalışan hala arızalı olarak açılır.
 
 ## Yığılmış İşlem Hatları
 
@@ -348,95 +334,6 @@ Geri alma aracı şu anda `omniroute_ccr_retrieve` olarak adlandırılıyor ( `o
 ### Oturum yaşam döngüsü
 
 Yayınlanabilir HTTP oturumları boşta kalır ve sunucu bunları toplar; boşta kalma penceresi `OMNIROUTE_MCP_SESSION_IDLE_MS` tarafından ayarlanır (varsayılan 5 dakika; sabit kodlanmış bir değer değil, isimle başvurulur, bu nedenle bu sayfa değiştiğinde kaymaz). Boşta toplanan bir oturumun belirtisi, `Unknown Mcp-Session-Id` — ile birlikte bir HTTP 404'tür, bunun çaresi oturumu yeniden bağlamak veya yeniden başlatmaktır,** Olumsuz** Bir anahtarı döndürmek, kapsamı değiştirmek veya bir aracı yeniden adlandırmak için.
-
-## Önkoşullar / operatör kılavuzu (CCR ve oturum tekilleştirme)
-
-CCR (`ccr`) ve `session-dedup` metni değiştirin veya silin ve bir** işaretleyici** arka. Bu bölüm, istemcinin kablolarını bağlamak, iki işaretçiyi okumak ve atlanan içeriği almak veya teşhis etmek için operatör referansıdır. Her motorun mekaniği yukarıda ele alınmıştır; bu "nasıl çalıştırırım" katmanıdır.
-
-### Taşımalar ve uç noktalar
-
-CCR araçlarını kullanıma sunan MCP sunucusuna üç yoldan ulaşılabilir. Varsayılan URL tabanı `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
-
-| Taşıma                                    | URL / komut                             | Notlar                                                                                                                                         |
-| ----------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Akış yapılabilir HTTP (istemci, önerilir) | `http://localhost:20128/api/mcp/stream` | Mevcut MCP istemcilerinin konuştuğu uç nokta.                                                                                                  |
-| Eski SSE singleton                        | `http://localhost:20128/api/mcp/sse`    | Daha eski tekil taşıma. BT** kapatır** yayınlanabilir oturumlar; `streamable-http` istemcilerini `/api/mcp/stream` karşı kullanın, buna değil. |
-| stdio                                     | `omniroute --mcp`                       | Süreci başlatan IDE MCP yapılandırması için. `--dev` bayrağı yok; `omniroute --mcp` stdio giriş noktasıdır.                                    |
-
-### Depolama katmanları (yeniden başlatmadan sonra hayatta kalanlar)
-
-CCR bir** iki katmanlı** mağaza, yalnızca bellekte değil:
-
-- **Sıcak bellek içi katman** — blok başına üst sınır 2 MiB, anapara başına 16 MiB, global 64 MiB. Girişler varsayılan olarak 24 saatlik TTL (maksimum 7 gün). Bellekten tam MCP alımı 256 KiB ile sınırlıdır; ranged / grep modları aracılığıyla daha büyük herhangi bir şeye hala ulaşılabilir.
-- **Dayanıklı SQLite katmanı** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, varsayılan olarak açık) — bellek içi katmanı destekler, böylece bir blok LRU çıkarma, yeniden başlatma veya başka bir örneğe geri alma inişinden sonra hayatta kalır. Satır bloğun TTL korur, dolayısıyla TTL değerini aşan bir blok her iki katmandan da çıkarılır.
-
-Üç koruma, dayanıklı katman sınırlı — aşağıdaki durumlarda bir bloğun yalnızca bellekte kalmasını sağlar:
-
-1. blok bitti** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
-2. çalışma zamanı bir bulut çalışma zamanıdır (yerel disk yoktur);
-3. `COMPRESSION_CCR_DURABLE_STORE=false`.
-
-Yani "blok ortadan kayboldu" genel bir yeniden başlatma hikayesi değil: Yerel, bulut olmayan bir çalışma zamanındaki bir sub-512 KB bloğu, TTL bitene kadar dayanıklı katman aracılığıyla yeniden başlatmadan sağ çıkar. Değişken için [Ortam referansına](../reference/ENVIRONMENT.md) bakın.
-
-### İki işaretleyici
-
-| işaretleyici                          | Anlam                                                                                                                                                     | Modelin ne yapması gerektiği                                                                                                                                                                                                      |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[CCR retrieve hash=<24hex> chars=N]` | İçerik adresli olarak büyük bir blok depolandı.                                                                                                           | `omniroute_ccr_retrieve` şu numarayla arayın:** 24-hex karma kelimesi kelimesine kopyalandı** Orijinal metni geri almak için.                                                                                                     |
-| `[dedup:ref sha=…]`                   | `session-dedup` aynı oturumun daha önceki bir aşamasında zaten gönderilmiş olan metni atladı. Bu bir** kasıtlı geriye bakma** bir kayıp ya da hata değil. | Yapmak** Olumsuz** herhangi bir aracı arayın ve yapın** Olumsuz** onu "yeniden inşa etmeye" çalışın. Metnin ilk geçtiği yer kanonik kopyadır; mevcut sıra hiçbir zaman yeniden yazılmaz, daha sonraki bir sırada tekilleştirilir. |
-
-`[dedup:ref]` geriye dönük incelemesi kasıtlı bir protokol kararıdır — gönderme öncesi yeniden yapılanma yoktur. Bunu "bu tam metin zaten bu oturumun başlarında telgrafta mevcuttu" olarak değerlendirin.
-
-### Müşteri önkoşulları
-
-- **Anahtar (stdio):** stdio arayan, istek başına kimlik taşımaz, bu nedenle `OMNIROUTE_API_KEY` ile kimlik doğrulaması yapar ( MCP sunucusunun `env` dosyasında ayarlanır). Bu olmadan, arayan kişi anonimdir ve bir anapara gerektiren araçlar bozulabilir.
-- **`tools[]` enjeksiyonun önkoşuludur.** CCR alma protokolü talimatı (#8033) enjekte edilir** sadece** isteğin tanıtılan `tools[]` müşterinin gerçekten `omniroute_ccr_retrieve` ulaşabileceğini kanıtladığında. Eşleşme, bir ayırıcıyla (`__`, `.`, `/`, `:`) sınırlanan bir takip eden bölüm eşleşmesidir — hiçbir zaman çıplak bir — alt dizisi değildir, bu nedenle `mcp__gateway__omniroute_ccr_retrieve` gibi ad alanlı bir ad yine de sayılır. Eksik veya eşleşmeyen bir `tools[]` talimatın tasarım gereği enjekte edilmediği anlamına gelir.
-- **`codemode:false` (OpenCode istemcileri).** OpenCode varsayılan olarak yalnızca kendi yerel araçlarını modele tanıtan Kod Moduna sahiptir ve** değil** MCP araçlarını yerel `tools[]` listesine yerleştirin. `omniroute_ccr_*` araçlarının tanıtılması için MCP sunucusu girişinde `codemode: false` ayarlayın. Bu bir** müşteri** ayar, OmniRoute ayarı değil. Henüz CCR komutunu enjekte etmiyor: OpenCode `<server>_<tool>` aracını adlandırıyor, dolayısıyla `omniroute` adlı bir sunucu `omniroute_omniroute_ccr_retrieve` ortaya çıkarıyor ve `_` eşleşen ayırıcılardan biri değil.
-- **Müdürler.** Depolama ve alma, kimliği doğrulanmış prensip başına ( API anahtarı başına) izole edilmiştir. Bir anahtar yalnızca kendi bloklarını görür.
-
-### Araç başına kapsamlar
-
-Kapsam yaptırımı, dar kapsamlı HTTP/SSE arayanları için her zaman açıktır. `omniroute_` CCR araçları şunları gerektirir:
-
-| Alet                     | Kapsam              |
-| ------------------------ | ------------------- |
-| `omniroute_ccr_store`    | `write:compression` |
-| `omniroute_ccr_delete`   | `write:compression` |
-| `omniroute_ccr_retrieve` | `read:compression`  |
-| `omniroute_ccr_inspect`  | `read:compression`  |
-| `omniroute_ccr_list`     | `read:compression`  |
-| `omniroute_ccr_stats`    | `read:compression`  |
-
-Eksik bir kapsam şunu döndürür:**MCP aracı hatası sonucu** (`isError: true`, HTTP 403 — değil, `403 LOCAL_ONLY` ayrı bir geridöngü rota koruma kimlik doğrulamasıdır): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Minimal bir uzaktan anahtar, `mcp:connect` (yalnızca yerel `/api/mcp/` ayrıştırılmasına izin verir) artı ihtiyaç duyduğu belirli read/write kapsamını tutabilir.
-
-### Müşteri matrisi
-
-| Müşteri        | Taşıma                                    | Kullanılacak yapılandırma                                                                                                                                                                                                                        | `tools[]` reklamı yapıldı mı? (→ CCR talimatı enjekte edildi)                                                                                                                                   |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Kodu    | yayınlanabilir-http                       | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                | Evet — MCP özellikli; enjekte edildi.                                                                                                                                                           |
-| Cursor / Cline | `stdio`** veya** `streamable-http`        | stdio: `env` `OMNIROUTE_API_KEY` ile `omniroute --mcp` ; veya `http://localhost:20128/api/mcp/stream` işaret eden uzak bir MCP girişi (bkz. [Kurulum Kılavuzu → MCP İstemci Yapılandırması](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Evet — `omniroute_ccr_*` araçlarının reklamını yapıyor.                                                                                                                                         |
-| OpenCode       | yayınlanabilir-http                       | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` artı `codemode: false`                                                                                                                                                  | Yalnızca `codemode: false` ile reklamı yapılan araçlar; `omniroute_omniroute_ccr_retrieve` eşleşmediğinden talimat hala enjekte edilmiyor (bkz. [İstemci önkoşulları](#client-prerequisites) ). |
-| OpenAI uyumlu  | OpenAI uyumlu HTTP (sohbet tamamlamaları) | OpenAI uyumlu uç noktaya karşı standart sohbet tamamlama istemcisi                                                                                                                                                                               | **Asla** — Düz bir OpenAI uyumlu arayana asla aracı çağırması söylenmez ve talimat enjekte edilmez.                                                                                             |
-
-### Alma sınırları ve sayfalandırma
-
-MCP aracı metni sonuçları `mcpAccessibility.maxTextChars` (varsayılan `50000`) çevresinde kırpılır. Bir bloğun `full` alımı 256 KiB — ile sınırlıdır** sınırsız tam alma yoktur** . Bir bloğun `chars=N` büyük olduğunda, tamamını çekmek yerine onu sayfalayın:
-
-- Temel kural:**`chars > 40000` → `mode` kullanın** , asla tamamen dolu değil.
-- `mode:"grep"` — regex `pattern` satır satır eşleşti, 1.000'e kadar eşleşen satır (`unique: true` damla tekrarları), "ihtiyacım olan tek satırı bul" için en ucuzu.
-- `mode:"lines"` — 1 dizinli bir satır aralığı; hem `start` hem de `end` ihtiyacı var.
-- `mode:"head"` / `mode:"tail"` — first/last `n` satırları.
-- `mode:"stats"` — gövde olmadan satır, karakter ve bayt sayıları.
-
-Her şeyi bir kerede istemek yerine sayfalar halinde uzun bir blok yürümek için `start`/`end` ile `mode:"lines"` kullanın.
-
-### Araç adlandırma
-
-Geri alma aracı şu anda `omniroute_ccr_retrieve` olarak adlandırılıyor ( `omniroute_` öneki, sunucular arası ad çakışmaları için tarihli bir geçici çözümdür). Daha temiz bir sınırlı son ek aracı adı ve dizenin ortasında kesilmiş MCP JSON sonuçları için bir düzeltme, yukarı akış takipleri olarak izlenir; bu sayfa yalnızca geçerli, sevk edilen davranışı belgelemektedir.
-
-### Oturum yaşam döngüsü
-
-Yayınlanabilir HTTP oturumları boşta kalır ve sunucu bunları toplar; boşta kalma penceresi `OMNIROUTE_MCP_SESSION_IDLE_MS` tarafından ayarlanır (varsayılan 5 dakika; sabit kodlanmış bir değer değil, isimle başvurulur, bu nedenle bu sayfa değiştiğinde kaymaz). Boşta toplanan bir oturumun belirtisi, `Unknown Mcp-Session-Id` — bir HTTP 404'tür, bunun çaresi oturumu yeniden bağlamak veya yeniden başlatmaktır,** Olumsuz** Bir anahtarı döndürmek, kapsamı değiştirmek veya bir aracı yeniden adlandırmak için.
 
 ## API Yüzeyi
 

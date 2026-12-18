@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** plasserer alle modellene som OmniRoute tilbyr, i den _innebygde_ modellvelgeren i GitHub Copilot Chat.
-Ingen ekstra sidelinje, ikke noe separat chatgrensesnitt — Copilots agentmodus, verktøykall,
-MCP-servere og egendefinerte instruksjoner fortsetter å fungere, bare med modellen du velger.
+**OmniCopilot** legger til dine OmniRoute -chatmodeller og -kombinasjoner til den opprinnelige Copilot Chat-modellvelgeren. Bruk redaktørens eksisterende chat- og agentarbeidsflyt, med verktøykalling og visjon når den støttes av den valgte modellen.
 
-|                             |                                                                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Installer (VS Code)**     | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Installer (avledninger)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Kilde / problemer**       | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Krever**                  | VS Code 1.104+                                                                                                                                  |
+|                          |                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| **Installer (VS -kode)** | [Markedsplass → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)  |
+| **Installer (Åpne VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — krever kompatibel språkmodellleverandør og chat APIs |
+| **Kilde / problemer**    | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                         |
+| **Krever**               | VS kode 1.104 + (1.122 + for å bruke den uten en GitHub -pålogging eller Copilot plan)                                     |
+| **Nåværende utgivelse**  | OmniCopilot v1.5.3 i begge butikkene (utgitt 2026-11-29)                                                                   |
 
-> **Krever ikke Copilot-abonnement.** Fra og med VS Code 1.122 fungerer en språkmodelltilbyder
-> uten pålogging på GitHub og uten noen Copilot-plan. Innebygde kodeforslag og
-> funksjoner basert på innebygginger ligger fortsatt utenfor provider-API-et og krever fortsatt Copilot.
+Lagre øyeblikksbilde på** 2026-12-02 (13:25 UTC)** , gjeldende utgivelse:** 54 469 Marketplace-installasjoner** og** 23 856 Åpne VSX nedlastinger** . Dette er forskjellige butikkberegninger, ikke et kombinert antall brukere. Kilder: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) og [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Åpen VSX tilgjengelighet etablerer ikke i seg selv kompatibilitet med alle redaktører som bruker det registeret. Sjekk redaktørens chat og støtte for språkmodellen API.
+
+> **Ingen Copilot abonnement er nødvendig for BYOK chat i VS kode 1.122 +.** Microsoft støtter chat, verktøy og MCP uten GitHub -pålogging når en leverandør er konfigurert. På VS Code 1.104–1.121 fungerer utvidelsen fortsatt, men VS Code krever en pålogget Copilot plan. Innebygde forslag og innebyggingsbaserte funksjoner forblir utenfor leverandøren API og krever fortsatt Copilot; Copilot Business/Enterprise administratorer kan deaktivere tredjeparts modellleverandører etter policy; en gaffel viser modellene bare hvis den implementerer chat-leverandøren API. Oppstrøms leverandørbruk kan fortsatt påløpe kostnader. Se [versjonsmerknadene for VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) og [språkmodellveiledningen](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Oppsett
 
-1. **Kjør OmniRoute** — `npm install -g omniroute && omniroute` (kontrollpanel på `http://localhost:20128`).
-2. **Installer utvidelsen** — søk etter «OmniRoute» i utvidelsesvisningen.
-3. **Velg en modell** — Copilot Chat → modellvelger → **Administrer modeller…** → **OmniRoute**, og merk deretter
-   det du ønsker.
+1. **Kjør OmniRoute** — `npm install -g omniroute && omniroute` (dashbord på `http://localhost:20128`).
+2. **Installer utvidelsen** — søk "OmniRoute" i utvidelsesvisningen.
+3. **Koble til** — behold standard `http://localhost:20128` eller sett serveren URL og API nøkkel gjennom**OmniRoute: Administrer tilkobling** .
+4. **Velg en modell** — Copilot Chat → modellvelger →** Administrer modeller...** →**OmniRoute** , og merk av for det du ønsker.
 
-Ingenting må konfigureres når OmniRoute kjører på standardporten. For en ekstern instans åpner du
-**OmniRoute-ikonet i aktivitetslinjen** (eller kjører `OmniRoute: Manage Connection`) og angir:
+For tilkoblingsinnstillinger, åpne**OmniRoute -ikonet i aktivitetslinjen** (eller kjør `OmniRoute: Manage Connection`) og sett:
 
-- **Server-URL** — serverroten, f.eks. `http://192.168.0.15:20128`. Suffikset `/v1`
-  legges til av utvidelsen; ikke inkluder det.
-- **API-nøkkel** — bare når serveren angir `REQUIRE_API_KEY`. Lagres i operativsystemets nøkkelring via VS
-  Code SecretStorage, aldri i `settings.json`.
+- **Server URL** — serverroten, f.eks. `http://omniroute.example.com:20128`. `/v1` suffikset er lagt til av utvidelsen; ikke inkludere det.
+- **API nøkkel** — kreves når serverens inferensautentiseringspolicy krever en. Lagret gjennom VS Code SecretStorage, aldri i `settings.json`; arbeidsområdespesifikke nøkler er tilgjengelige. Bruk en nøkkel autorisert for modellene du ønsker å eksponere.
 
----
-
-## Dette viser modellvelgeren
-
-Utvidelsen viser ikke den ubehandlede nyttelasten fra `GET /v1/models` — den tilpasser den, og antallet du
-ser, er lavere enn katalogstørrelsen av to bevisste grunner.
-
-### Den ber om én ID per modell
-
-`MODELS_CATALOG_PREFIX_MODE` bruker som standard **`dual`**, som annonserer hver modell to ganger — én gang
-med det korte aliasprefikset og én gang med det kanoniske tilbyderprefikset — slik at eldre klientkonfigurasjoner
-fortsatt kan slå opp begge formene:
-
-```
-cc/claude-sonnet-4-6        ← aliasprefiks
-claude/claude-sonnet-4-6    ← kanonisk prefiks, samme modell
-```
-
-Utvidelsen sender en forespørsel til **`GET /v1/models?prefix=alias`**, slik at én ID mottas per modell, uten
-å endre innstillingen for hele serveren for de andre klientene dine. På en referanseinstans reduserte dette
-**2345 oppføringer til 1396 — 949 duplikater, ingen modeller gikk tapt.**
-
-Hvis du heller vil løse dette på hele serveren for _alle_ klienter, setter du funksjonsflagget
-`MODELS_CATALOG_PREFIX_MODE` til `alias` i kontrollpanelet. Se
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) for
-spørringsparameteren og tabellen for hver modus.
-
-### Den skjuler modeller som ikke kan brukes til chat
-
-Katalogen viser også modeller for bilder, video, lyd, rerangering, innebygginger og moderering. Disse blir
-uansett avvist ved en chatforespørsel:
-
-```
-HTTP 400 — Modellen '<id>' er en bildegenereringsmodell og kan ikke brukes på
-/v1/chat/completions. Bruk POST /v1/images/generations i stedet.
-```
-
-Derfor filtreres de bort basert på `type`-feltet før de når modellvelgeren. **Responses-API-
-modeller beholdes** — hver Codex- / GPT-5.x-oppføring annonserer `supported_endpoints: ["responses"]`,
-og OmniRoute oversetter disse for `/v1/chat/completions`, slik at de kan brukes uten problemer.
-
-### Tilbydere du aldri har konfigurert
-
-Katalogen viser modeller fra tilbydere med en **aktiv tilkobling**, i tillegg til alle **noAuth**-
-tilbydere — de nøkkelfrie tilbyderne som utgjør en stor del av gratisnivået. Dette er med hensikt. Hvis du vil skjule
-dem, legger du dem til i `blockedProviders` i innstillingene i kontrollpanelet; ingenting endres i
-utvidelsen.
+Utvidelsen gir også en tilkoblingsindikator, modelloppdatering, modellkontekst og prismetadata (kombinasjoner inkludert), strømmet resonnement med en** Tenkeinnsats** meny på VS Code 1.120 +, en statuslinje for daglig grenseindikator og brukspanel (OmniRoute 3.8.50 +), CLI konfigurasjon og en valgfri dashbordfane. Den valgte modellen og serverpolicyen bestemmer mulighetene du kan bruke.
 
 ---
 
-## Kontrollpanel i en VS Code-fane
+## Hva velgeren vil vise
 
-`omnicopilot.dashboardOpen: "editor"` viser OmniRoute-kontrollpanelet i en redigeringsfane via
-Simple Browser i stedet for en ekstern nettleser. Innebygging er **valgfritt på serveren** gjennom
-`DASHBOARD_ALLOW_EMBED=vscode`, som leverer HTML-sidene med
-`frame-ancestors 'self' vscode-webview:` i stedet for standardinnstillingen `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. API-grensesnittet (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) beholder de
-strenge headerne uansett.
+Utvidelsen viser ikke den rå `GET /v1/models` -nyttelasten — den former den, og antallet du ser er lavere enn katalogstørrelsen av to bevisste grunner.
 
-> ⚠️ **Dette er et byggtidsflagg, ikke et kjøretidsflagg.** Next.js kompilerer `headers()` inn i rute-
-> manifestet, så `next.config.mjs` leser variabelen mens pakken bygges
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Å eksportere den foran en server som allerede er bygd, endrer ingenting – headerne er bakt inn.
+### Den ber om én id per modell
+
+`MODELS_CATALOG_PREFIX_MODE` bruker som standard**`dual`** , som annonserer hver modell to ganger — én gang under det korte aliasprefikset og én gang under det kanoniske leverandørprefikset — slik at eldre klientkonfigurasjoner fortsetter å løse begge skjemaene:
+
+```
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
+```
+
+Utvidelsesforespørselen**`GET /v1/models?prefix=alias`** så én id kommer per modell, uten å endre server-omfattende innstilling for de andre klientene dine. Antall oppføringer avhenger av dine konfigurerte leverandører og nøkkeltillatelser.
+
+Hvis du heller vil fikse det på hele serveren for _every_ klient, setter du `MODELS_CATALOG_PREFIX_MODE` -funksjonsflagget til `alias` i dashbordet. Se [API_REFERENCE → prefikset](../reference/API_REFERENCE.md#model-id-prefixes-prefix) for spørringsparameteren og tabellen per modus.
+
+### Den skjuler modeller som ikke kan chatte
+
+Katalogen viser også modeller for bilde, video, lyd, omrangering, innebygging og moderering. Disse blir avvist på en chat-forespørsel uansett:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+så de blir filtrert ut av `type` feltet før de når velgeren. Chat-kompatible svar API -modeller kan forbli i velgeren: OmniRoute oversetter de kompatible forespørslene for chat-endepunktet.
+
+### Leverandører du aldri har konfigurert
+
+Den synlige katalogen følger serverens konfigurerte tilkoblinger, kvalifiserte nøkkelfrie leverandører og API-nøkkelpolicyer. En nøkkelfri katalogoppføring garanterer ikke at oppstrømstjenesten er tilgjengelig for øyeblikket. Administrer eksponering på serveren; utvidelsen bruker katalogen som returneres for tilkoblingen. Se [modelleksponeringsveiledningen](../routing/MODEL_EXPOSURE_LIST.md) og [gratis-lagsveiledningen](../getting-started/FREE-TIERS-GUIDE.md).
+
+---
+
+## Dashboard inne i en VS Code-fane
+
+`omnicopilot.dashboardOpen: "editor"` gjengir OmniRoute -dashbordet i en redigeringsfane via Simple Browser i stedet for en ekstern nettleser. Innebygging er** opt-in på serveren** gjennom `DASHBOARD_ALLOW_EMBED=vscode`, som serverer HTML sidene med `frame-ancestors 'self' vscode-webview:` i stedet for standard `frame-ancestors 'none'` + `X-Frame-Options: DENY`. API overflaten (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) beholder de strenge overskriftene uansett.
+
+> **Innbygging krever et flagg for byggetid.** Next.js kompilerer `headers()` inn i rutemanifestet, så `next.config.mjs` leser variabelen mens bunten bygges (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Eksportering av den foran en allerede bygget server endrer ingenting — overskriftene er bakt.
 
 ```bash
-# variabelen må være tilgjengelig for BUILD-kommandoen
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # eller npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Slik installerte du        | Kan du aktivere innebygging?                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fra kildekode              | ✅ angi variabelen i byggkommandoen, som vist ovenfor                                                                                                   |
-| `npm install -g omniroute` | ❌ den publiserte pakken leveres med en forhåndsbygd pakke – bygg fra kildekode i stedet                                                                |
-| Docker-avbildning          | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` – den forhåndsbygde avbildningen på Docker Hub støtter ikke innebygging |
+| Hvordan du installerte     | Kan du aktivere innebygging?                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Fra kilde                  | Sett variabelen på byggkommandoen, som ovenfor                                                                                         |
+| `npm install -g omniroute` | Den publiserte pakken sender en forhåndsbygget — pakke fra kilden i stedet                                                             |
+| Docker bilde               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — det forhåndsbygde bildet på Docker Hub er ikke innebygd |
 
-Uten en versjon som er bygd med støtte for innebygging, nekter siden å vises i en ramme. Utvidelsen
-oppdager dette fra responsheaderne og går tilbake til den eksterne nettleseren – ingenting slutter å
-virke, og den varsler om dette én gang. Se [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) og sak
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Uten en innebygd-aktivert build nekter siden å ramme, utvidelsen oppdager at fra svarhodene og faller tilbake til den eksterne nettleseren — går ingenting i stykker, og den sier det en gang. Se [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) og utsted [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Konfigurere de andre verktøyene dine fra VS Code
+## Konfigurere dine andre verktøy fra innsiden av VS Code
 
-**`OmniRoute: Configure Coding CLI`** bruker `omniroute`-CLI-et til å skrive bruksklare profiler
-for Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo og Roo – de samme konfigurasjonene som er beskrevet i
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). API-nøkkelen sendes til CLI-et gjennom
-miljøvariabelen `OMNIROUTE_API_KEY`, aldri på kommandolinjen.
+**`OmniRoute: Configure Coding CLI`** driver `omniroute` CLI til å skrive ferdige profiler for 16 verktøy: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes og 5dive. Utvidelsen påkaller `setup-*` -kommandoer i den integrerte terminalen; installer en versjon av OmniRoute CLI som inkluderer den valgte kommandoen. Se [CLI integrasjonsveiledningen](CLI-INTEGRATIONS.md) for filene og flaggene hver oppskrift bruker og [utvidelsens verktøyregister](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+API nøkkelen gis til CLI gjennom `OMNIROUTE_API_KEY`, aldri på kommandolinjen. Oppsettoppskrifter kan bestå legitimasjon i målverktøyets konfigurasjon. Når du deler en arbeidsområdespesifikk nøkkel med et verktøys brukernivåkonfigurasjon, ber utvidelsen om bekreftelse først.
 
 ---
 
 ## Feilsøking
 
-| Symptom                                                          | Årsak/løsning                                                                                                                                                                                                                                                                |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ingen OmniRoute-modeller i velgeren                              | Serveren kan ikke nås. Prikken på statuslinjen blir grå. Kjør `OmniRoute: Check Connection`. Oppdagelsen er bevisst lydløs og legger ikke til noen modeller i stedet for å vise en melding.                                                                                  |
-| Hver modell vises to ganger                                      | Du bruker en OmniCopilot-versjon eldre enn 1.0.1 – oppdater. Utvidelsen ber nå om `?prefix=alias`.                                                                                                                                                                           |
-| En bilde-/lydmodell som var oppført, er borte                    | Tilsiktet siden 1.0.1 – den kunne aldri svare på en chatforespørsel.                                                                                                                                                                                                         |
-| Panelet mangler fra aktivitetslinjen                             | VS Code flytter ekstra visningsbeholdere til **"…"**-overløpsmenyen nederst på aktivitetslinjen, og en beholder som er skjult via høyreklikk, forblir skjult. Høyreklikk på aktivitetslinjen → merk av for **OmniRoute**, eller åpne den med `OmniRoute: Manage Connection`. |
-| Kontrollpanelet åpnes i nettleseren til tross for `editor`-modus | Serveren ble ikke **bygd** med `DASHBOARD_ALLOW_EMBED=vscode` (se ovenfor) – å angi den ved oppstart for en forhåndsbygd installasjon har ingen effekt. Tilbakefallet er tilsiktet.                                                                                          |
-| Modellisten er utdatert etter endring av leverandører            | `OmniRoute: Refresh Models`, eller ↻-lenken i panelet.                                                                                                                                                                                                                       |
+| Symptom                                                    | Årsak/fiks                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ingen OmniRoute modeller i plukkeren                       | Server utilgjengelig. Statuslinjeprikken blir grå; løp `OmniRoute: Check Connection`. Discovery er lydløs av design og gir ingen modeller i stedet for å spørre.                                                                                                     |
+| Hver modell vises to ganger                                | Du er på en OmniCopilot eldre enn 1.0.1 — oppdatering. Utvidelsen ber nå om `?prefix=alias`.                                                                                                                                                                         |
+| En image/audio modell pleide å være oppført og er borte    | Med vilje siden 1.0.1 — kunne den aldri svare på en chat-forespørsel.                                                                                                                                                                                                |
+| Panel mangler fra aktivitetslinjen                         | VS Code flytter ekstra visningsbeholdere inn i** "..."** overløp nederst på aktivitetslinjen, og en beholder skjult via høyreklikk forblir skjult. Høyreklikk på Activity Bar → haken**OmniRoute** , eller åpne den med `OmniRoute: Manage Connection`.              |
+| Dashboard åpnes i nettleseren til tross for `editor` modus | Serveren var ikke** bygget** med `DASHBOARD_ALLOW_EMBED=vscode` (se ovenfor) gjør — ingenting å sette den ved oppstart på en forhåndsbygd installasjon. Tilbakeslaget er bevisst.                                                                                    |
+| Modelllisten er foreldet etter bytte av leverandør         | `OmniRoute: Refresh Models`, eller ↻ -lenken i panelet.                                                                                                                                                                                                              |
+| Panelet sier _Online (modeller blokkert)_, velgeren tom    | Serveren avviser nøkkelen. Lagre høyre nøkkel med** Lagre og test** . Hvis nøkkelen ble fikset på serveren i stedet (aktivert, eller gitt tilgang til modellene), merker ikke utvidelsen av seg selv: kjør `OmniRoute: Refresh Models` eller åpne OmniRoute panelet. |
 
 ---
 
 ## Se også
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — alle andre kodeverktøy
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — styring av en ekstern OmniRoute
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — kontrakten for `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — utvidelsens egne katalognotater
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — annethvert kodeverktøy
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — kjører en fjernkontroll OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models` kontrakten
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — utvidelsens egne katalognotater
