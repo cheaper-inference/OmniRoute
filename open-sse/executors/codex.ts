@@ -1322,6 +1322,10 @@ export class CodexExecutor extends BaseExecutor {
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
+      // The ChatGPT backend routes its prompt cache on the dashed `session-id` (codex-rs
+      // codex-api headers.rs); without convergence only the underscore spelling went out.
+      // Same value, never the workspace id. Native and converged identity below still win.
+      headers["session-id"] = requestSessionId;
     }
     applyCodexOriginalIdentityHeaders(headers, originalIdentityHeaders);
     applyCodexClientIdentityHeaders(headers, clientIdentity);
