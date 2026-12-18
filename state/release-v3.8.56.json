@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b481",
+    "batchId": "b482",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b481-2370a6e048e2",
-    "candidateSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
-    "baseSha": "076e18903463bf121cc169f4146ca36c0c894c8f",
-    "treeSha": "aee143284e0aceb7bda3f246ebeb2036c3abcfff",
+    "candidateRef": "omni-queue/release-v3.8.56/b482-df1eeb9b57ed",
+    "candidateSha": "df1eeb9b57ed07fdc5e340b3ea3b5263443cc6b6",
+    "baseSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+    "treeSha": "887a5db746fb9a5e3fe2a0447da423d9c2f6f353",
     "prs": [
       {
-        "n": 21657,
-        "head": "169851184d47e137b9f56e982cc273e173bf8978",
-        "title": "fix(conversations): count the Conversations list total off the event loop",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-18T00:10:32Z"
+        "n": 23210,
+        "head": "27026b92a25d70524863de27342ddb97e014f416",
+        "title": "chore(release): prov4 train of 2 PRs for v3.8.56 (2026-12-17)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:23:44Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T00:16:39.488Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T00:35:28.285Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -72,11 +72,24 @@
         "title": "fix(claude): drop forced tool_choice for every spelling of the Claude 5.x models that reject it",
         "author": "serenity-X",
         "labeledAt": "2026-12-18T00:05:31Z"
+      },
+      {
+        "n": 21657,
+        "head": "169851184d47e137b9f56e982cc273e173bf8978",
+        "title": "fix(conversations): count the Conversations list total off the event loop",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-18T00:10:32Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "ref": "omni-queue/release-v3.8.56/b481-2370a6e048e2",
+      "status": "green",
+      "startedAt": "2026-12-18T00:16:39.488Z",
+      "signatures": []
+    },
     {
       "baseSha": "076e18903463bf121cc169f4146ca36c0c894c8f",
       "ref": "omni-queue/release-v3.8.56/b480-076e18903463",
@@ -139,62 +152,21 @@
       "status": "green",
       "startedAt": "2026-12-17T21:16:38.415Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
-      "ref": "omni-queue/release-v3.8.56/b469-e0f8aa651bb3",
-      "status": "green",
-      "startedAt": "2026-12-17T21:14:25.492Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 482,
-    "ciRuns": 361,
-    "landedPrs": 832,
-    "landedBatches": 325,
+    "batchSeq": 483,
+    "ciRuns": 362,
+    "landedPrs": 833,
+    "landedBatches": 326,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T05:19:08.785Z",
-      "type": "checks-green",
-      "batchId": "b432",
-      "prs": [
-        21899,
-        23143
-      ],
-      "sha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49982644124"
-    },
-    {
-      "at": "2026-12-17T05:19:28.600Z",
-      "type": "land-blessed",
-      "batchId": "b432",
-      "prs": [
-        21899,
-        23143
-      ],
-      "sha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49982644124"
-    },
-    {
-      "at": "2026-12-17T05:19:32.196Z",
-      "type": "landed",
-      "batchId": "b432",
-      "prs": [
-        21899,
-        23143
-      ],
-      "sha": "21d54b0d09e69cdc4920491b476d90ecde32cd01",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49982644124"
-    },
     {
       "at": "2026-12-17T05:37:29.033Z",
       "type": "checks-green",
@@ -3160,9 +3132,54 @@
       ],
       "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
+    },
+    {
+      "at": "2026-12-18T00:42:19.311Z",
+      "type": "land-blessed",
+      "batchId": "b481",
+      "prs": [
+        21657
+      ],
+      "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
+    },
+    {
+      "at": "2026-12-18T00:42:22.886Z",
+      "type": "landed",
+      "batchId": "b481",
+      "prs": [
+        21657
+      ],
+      "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
+    },
+    {
+      "at": "2026-12-18T00:43:04.494Z",
+      "type": "batch-started",
+      "batchId": "b483",
+      "prs": [
+        23226,
+        23228,
+        23198,
+        23229,
+        23236
+      ],
+      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "detail": "5 PR(s) on df1eeb9b57ed; window 8; stacked on b482, compared with bb8a9244b14b",
+      "labeledAt": {
+        "23198": "2026-12-18T00:36:34Z",
+        "23226": "2026-12-18T00:36:33Z",
+        "23228": "2026-12-18T00:36:33Z",
+        "23229": "2026-12-18T00:36:34Z",
+        "23236": "2026-12-18T00:36:34Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
     }
   ],
-  "updatedAt": "2026-12-18T00:42:17.007Z",
+  "updatedAt": "2026-12-18T00:43:05.958Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3173,22 +3190,50 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T00:34:52.977Z",
+  "lastFullReadAt": "2026-12-18T00:42:28.728Z",
   "stack": [
     {
-      "batchId": "b482",
-      "candidateRef": "omni-queue/release-v3.8.56/b482-df1eeb9b57ed",
-      "candidateSha": "df1eeb9b57ed07fdc5e340b3ea3b5263443cc6b6",
-      "baseSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "batchId": "b483",
+      "candidateRef": "omni-queue/release-v3.8.56/b483-f8e40a8ea39d",
+      "candidateSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
+      "baseSha": "df1eeb9b57ed07fdc5e340b3ea3b5263443cc6b6",
       "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "887a5db746fb9a5e3fe2a0447da423d9c2f6f353",
+      "treeSha": "e96571d889f9cee6555064a42d175ffa995dbfb2",
       "prs": [
         {
-          "n": 23210,
-          "head": "27026b92a25d70524863de27342ddb97e014f416",
-          "title": "chore(release): prov4 train of 2 PRs for v3.8.56 (2026-12-17)",
+          "n": 23226,
+          "head": "77069e327eb8dc42bd352b16f78c0609c67d59fa",
+          "title": "test(catalog): keep the lean-mode catalog test off the live AI Horde network",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:23:44Z"
+          "labeledAt": "2026-12-18T00:36:33Z"
+        },
+        {
+          "n": 23228,
+          "head": "ffcc2c3f20d66f227856ec80e52364e5413acdf0",
+          "title": "fix(quality): diff forgotten sibling tests against the PR merge's first parent",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:36:33Z"
+        },
+        {
+          "n": 23198,
+          "head": "95789c20cd1e9f7afa024058d46a7a24e1abc972",
+          "title": "fix(translator): keep client cache markers on Claude targets when preserving client cache",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T00:36:34Z"
+        },
+        {
+          "n": 23229,
+          "head": "26ed36ba292eb7ea1b80b78739ee57803c9c0175",
+          "title": "test(providers): measure the body-read deadline on a simulated clock",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:36:34Z"
+        },
+        {
+          "n": 23236,
+          "head": "a78d86f1a434d6d716c0c36c882801f90ffa4cb7",
+          "title": "fix(sse): do not learn the Codex model lock from a refusal caused by the caller's client version",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:36:34Z"
         }
       ],
       "chainPrs": [
@@ -3247,14 +3292,17 @@
           "title": "fix(conversations): count the Conversations list total off the event loop",
           "author": "xiaoyaner0201",
           "labeledAt": "2026-12-18T00:10:32Z"
+        },
+        {
+          "n": 23210,
+          "head": "27026b92a25d70524863de27342ddb97e014f416",
+          "title": "chore(release): prov4 train of 2 PRs for v3.8.56 (2026-12-17)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:23:44Z"
         }
       ],
-      "startedAt": "2026-12-18T00:35:28.285Z",
+      "startedAt": "2026-12-18T00:42:59.757Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T00:42:17.007Z"
-  }
+  ]
 }
