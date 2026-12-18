@@ -45,6 +45,7 @@ const STANDALONE = resolveStandaloneDir();
 
 export const REQUIRED_STANDALONE_WORKERS = [
   "src/lib/db/healthCheckWorker.js",
+  "src/lib/db/conversationCountWorker.js",
   "src/lib/db/cleanup/vacuumSnapshotWorker.js",
   "src/lib/usage/callLogArtifactWorker.js",
   "src/lib/logExport/exportChild.js",
