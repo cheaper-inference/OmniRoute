@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b504",
+    "batchId": "b505",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b504-c6fe4bf8117f",
-    "candidateSha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
-    "baseSha": "e7f462cf0eaa9f746bb7da27aa40c68401726f25",
-    "treeSha": "fbac9a9180a5059ccf5f144c9a7390699fad8c8e",
+    "candidateRef": "omni-queue/release-v3.8.56/b505-3ce10caaff86",
+    "candidateSha": "3ce10caaff86a00b6771a5f5c557500c18247409",
+    "baseSha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
+    "treeSha": "a99e021b6ba5fb1754ae4e157f683620e3918915",
     "prs": [
       {
-        "n": 23264,
-        "head": "e8dc9a1bbab7fc33f58d4bf64c9a51bf54997b20",
-        "title": "fix(responses): keep tool calls, output indexes and reasoning items right in the Chat to Responses stream",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T04:54:44Z"
+        "n": 23280,
+        "head": "7063a7cb9095ee365229abd45dacb66b7f63e4be",
+        "title": "fix(combo): keep the saved priority order when context tiering promotes fitting targets",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T04:59:25Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T04:58:18.850Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T05:14:34.158Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
@@ -205,11 +205,24 @@
         "title": "fix(responses): ignore zero usage placeholders and complete on [DONE] in the Chat to Responses converter",
         "author": "serenity-X",
         "labeledAt": "2026-12-18T04:42:32Z"
+      },
+      {
+        "n": 23264,
+        "head": "e8dc9a1bbab7fc33f58d4bf64c9a51bf54997b20",
+        "title": "fix(responses): keep tool calls, output indexes and reasoning items right in the Chat to Responses stream",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T04:54:44Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
+      "ref": "omni-queue/release-v3.8.56/b504-c6fe4bf8117f",
+      "status": "green",
+      "startedAt": "2026-12-18T04:58:18.850Z",
+      "signatures": []
+    },
     {
       "baseSha": "e7f462cf0eaa9f746bb7da27aa40c68401726f25",
       "ref": "omni-queue/release-v3.8.56/b503-e7f462cf0eaa",
@@ -272,65 +285,21 @@
       "status": "green",
       "startedAt": "2026-12-18T02:01:33.944Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
-      "ref": "omni-queue/release-v3.8.56/b488-a2a550985ed8",
-      "status": "green",
-      "startedAt": "2026-12-18T01:53:22.677Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 505,
-    "ciRuns": 384,
-    "landedPrs": 894,
-    "landedBatches": 342,
+    "batchSeq": 506,
+    "ciRuns": 385,
+    "landedPrs": 895,
+    "landedBatches": 343,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T16:07:41.395Z",
-      "type": "land-blessed",
-      "batchId": "b452",
-      "prs": [
-        23186
-      ],
-      "sha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
-    },
-    {
-      "at": "2026-12-17T16:07:43.924Z",
-      "type": "landed",
-      "batchId": "b452",
-      "prs": [
-        23186
-      ],
-      "sha": "c2dd0e3a94ba674f5cf8699fbf009320be0ded09",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
-    },
-    {
-      "at": "2026-12-17T16:08:27.441Z",
-      "type": "batch-started",
-      "batchId": "b454",
-      "prs": [
-        23185
-      ],
-      "sha": "c5a76655985320354c8d3b023bac9f7587e95865",
-      "detail": "1 PR(s) on 0a1894c7aaf5; window 9; stacked on b453, compared with b788034ecdbe",
-      "labeledAt": {
-        "23185": "2026-12-17T16:02:48Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50096397972"
-    },
     {
       "at": "2026-12-17T16:10:14.832Z",
       "type": "checks-green",
@@ -3428,9 +3397,48 @@
       ],
       "sha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
+    },
+    {
+      "at": "2026-12-18T05:24:36.420Z",
+      "type": "land-blessed",
+      "batchId": "b504",
+      "prs": [
+        23264
+      ],
+      "sha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
+    },
+    {
+      "at": "2026-12-18T05:24:39.326Z",
+      "type": "landed",
+      "batchId": "b504",
+      "prs": [
+        23264
+      ],
+      "sha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
+    },
+    {
+      "at": "2026-12-18T05:25:20.113Z",
+      "type": "batch-started",
+      "batchId": "b506",
+      "prs": [
+        22500,
+        23276
+      ],
+      "sha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+      "detail": "2 PR(s) on 3ce10caaff86; window 8; stacked on b505, compared with 580f1f7b0f93",
+      "labeledAt": {
+        "22500": "2026-12-18T05:14:16Z",
+        "23276": "2026-12-18T05:23:41Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50231902269"
     }
   ],
-  "updatedAt": "2026-12-18T05:24:34.234Z",
+  "updatedAt": "2026-12-18T05:25:21.447Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3441,22 +3449,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T05:14:08.779Z",
+  "lastFullReadAt": "2026-12-18T05:24:44.412Z",
   "stack": [
     {
-      "batchId": "b505",
-      "candidateRef": "omni-queue/release-v3.8.56/b505-3ce10caaff86",
-      "candidateSha": "3ce10caaff86a00b6771a5f5c557500c18247409",
-      "baseSha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
+      "batchId": "b506",
+      "candidateRef": "omni-queue/release-v3.8.56/b506-0e20d096ff92",
+      "candidateSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+      "baseSha": "3ce10caaff86a00b6771a5f5c557500c18247409",
       "compareSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "treeSha": "a99e021b6ba5fb1754ae4e157f683620e3918915",
+      "treeSha": "db58b4642bf76ec754f49321527ebf272c4ef774",
       "prs": [
         {
-          "n": 23280,
-          "head": "7063a7cb9095ee365229abd45dacb66b7f63e4be",
-          "title": "fix(combo): keep the saved priority order when context tiering promotes fitting targets",
+          "n": 22500,
+          "head": "401d3bbba41d707a00c9e25f17339e4e35474b5a",
+          "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-18T05:14:16Z"
+        },
+        {
+          "n": 23276,
+          "head": "258e2a5615f9991623e13d2dcacbaa7dcbc15e3f",
+          "title": "fix(providers): report a remote Qoder PAT save as local-only instead of Invalid",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:59:25Z"
+          "labeledAt": "2026-12-18T05:23:41Z"
         }
       ],
       "chainPrs": [
@@ -3648,14 +3663,17 @@
           "title": "fix(responses): keep tool calls, output indexes and reasoning items right in the Chat to Responses stream",
           "author": "serenity-X",
           "labeledAt": "2026-12-18T04:54:44Z"
+        },
+        {
+          "n": 23280,
+          "head": "7063a7cb9095ee365229abd45dacb66b7f63e4be",
+          "title": "fix(combo): keep the saved priority order when context tiering promotes fitting targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T04:59:25Z"
         }
       ],
-      "startedAt": "2026-12-18T05:14:34.158Z",
+      "startedAt": "2026-12-18T05:25:15.952Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T05:24:34.234Z"
-  }
+  ]
 }
