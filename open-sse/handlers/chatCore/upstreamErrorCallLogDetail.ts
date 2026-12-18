@@ -27,29 +27,51 @@ function readRawExcerpt(raw: unknown): string {
   return sanitizeErrorMessage(text);
 }
 
+function readUpstreamMetadata(providerResponse: unknown): Record<string, unknown> | null {
+  return asRecord(asRecord(asRecord(providerResponse)?.error)?.metadata);
+}
+
+function readProviderName(metadata: Record<string, unknown>): string {
+  return typeof metadata.provider_name === "string"
+    ? sanitizeErrorMessage(metadata.provider_name.trim())
+    : "";
+}
+
 /**
  * #20520: a router such as OpenRouter wraps the real provider's rejection as
  * `{error: {message: "Provider returned error", metadata: {provider_name, raw}}}`, so the
  * call log said only "Provider returned error" and the cause of a 422 stayed invisible.
- * This adds the provider name and a bounded, sanitized excerpt of `raw` to the error that
- * the CALL LOG stores. The client-facing error body is built elsewhere and is unchanged
- * (owner decision on #20661). Other metadata fields (e.g. `flagged_input`, which can echo
- * the prompt) are never read.
+ * This adds the provider name and a bounded, sanitized excerpt of `raw` to the error kept in
+ * the call log DETAIL (the local artifact). The client-facing error body is built elsewhere
+ * and is unchanged (owner decision on #20661). Other metadata fields (e.g. `flagged_input`,
+ * which can echo the prompt) are never read.
  */
 export function appendUpstreamErrorMetadata(
   error: string | null | undefined,
   providerResponse: unknown
 ): string | null | undefined {
   if (typeof error !== "string" || !error) return error;
-  const metadata = asRecord(asRecord(asRecord(providerResponse)?.error)?.metadata);
+  const metadata = readUpstreamMetadata(providerResponse);
   if (!metadata) return error;
-  const providerName =
-    typeof metadata.provider_name === "string"
-      ? sanitizeErrorMessage(metadata.provider_name.trim())
-      : "";
+  const providerName = readProviderName(metadata);
   const raw = readRawExcerpt(metadata.raw);
   if (!providerName && !raw) return error;
   if (raw && error.includes(raw)) return error;
   const detail = providerName && raw ? `${providerName}: ${raw}` : providerName || raw;
   return `${error} (${detail})`;
+}
+
+/**
+ * The error summary column feeds the Logs list and every log export, including the ones
+ * that never opted into bodies, so it gets only the upstream provider name and no part of
+ * the upstream error body (owner decision on #23272). `raw` can echo the prompt.
+ */
+export function appendUpstreamProviderName(
+  error: string | null | undefined,
+  providerResponse: unknown
+): string | null | undefined {
+  if (typeof error !== "string" || !error) return error;
+  const metadata = readUpstreamMetadata(providerResponse);
+  const providerName = metadata ? readProviderName(metadata) : "";
+  return providerName ? `${error} (${providerName})` : error;
 }
