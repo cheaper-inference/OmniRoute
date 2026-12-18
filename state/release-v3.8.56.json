@@ -141,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 480,
-    "ciRuns": 359,
+    "batchSeq": 481,
+    "ciRuns": 360,
     "landedPrs": 825,
     "landedBatches": 324,
     "redBatches": 41,
@@ -150,16 +150,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T04:55:00.750Z",
-      "type": "landed",
-      "batchId": "b430",
-      "prs": [
-        23133
-      ],
-      "sha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49979341516"
-    },
     {
       "at": "2026-12-17T04:55:41.384Z",
       "type": "batch-started",
@@ -3135,9 +3125,25 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
+    },
+    {
+      "at": "2026-12-18T00:16:46.548Z",
+      "type": "batch-started",
+      "batchId": "b481",
+      "prs": [
+        21657
+      ],
+      "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "detail": "1 PR(s) on 076e18903463; window 7; stacked on b480, compared with bb8a9244b14b",
+      "labeledAt": {
+        "21657": "2026-12-18T00:10:32Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50190662641"
     }
   ],
-  "updatedAt": "2026-12-18T00:09:42.399Z",
+  "updatedAt": "2026-12-18T00:16:48.226Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3147,5 +3153,78 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-18T00:16:01.127Z",
+  "stack": [
+    {
+      "batchId": "b481",
+      "candidateRef": "omni-queue/release-v3.8.56/b481-2370a6e048e2",
+      "candidateSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
+      "baseSha": "076e18903463bf121cc169f4146ca36c0c894c8f",
+      "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+      "treeSha": "aee143284e0aceb7bda3f246ebeb2036c3abcfff",
+      "prs": [
+        {
+          "n": 21657,
+          "head": "169851184d47e137b9f56e982cc273e173bf8978",
+          "title": "fix(conversations): count the Conversations list total off the event loop",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-18T00:10:32Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23058,
+          "head": "80624e551ed32737b495b86b7b6bd24df899b6f4",
+          "title": "fix(translator): lowercase tool schema type values on OpenAI and Responses lanes",
+          "author": "lepkov",
+          "labeledAt": "2026-12-17T22:42:32Z"
+        },
+        {
+          "n": 23218,
+          "head": "ad38a81ef134131ec12d9249652a96e0b5aa903e",
+          "title": "fix(sse): learn the max_tokens ceiling from the Anthropic and DashScope wordings and floor Responses max_output_tokens at 16",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-17T22:42:37Z"
+        },
+        {
+          "n": 20417,
+          "head": "9a122cebf30b7cd618fa694c0923a3b98da3b455",
+          "title": "fix(sse): scope cached reasoning to the provider and model that stored it",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-17T23:15:15Z"
+        },
+        {
+          "n": 22490,
+          "head": "8e33360e067d8d5b394cc658c74fdb8b5104ce17",
+          "title": "perf(compression): allow lite mode in compression worker",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-18T00:05:30Z"
+        },
+        {
+          "n": 23223,
+          "head": "db10720c1c08890b159581000a8d27d186b78d6a",
+          "title": "fix(claude): strip a trailing assistant prefill for Claude 4.6+ on Vertex AI and Bedrock",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T00:05:30Z"
+        },
+        {
+          "n": 23227,
+          "head": "735c3c70de8e866327c38a9cec5d50c850a815a0",
+          "title": "fix(i18n): restore a locale that fails the mirror content tests, keep the others",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T00:05:30Z"
+        },
+        {
+          "n": 23225,
+          "head": "4358e8790dd7fa2467d294a80fe462667fcb3743",
+          "title": "fix(claude): drop forced tool_choice for every spelling of the Claude 5.x models that reject it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T00:05:31Z"
+        }
+      ],
+      "startedAt": "2026-12-18T00:16:39.488Z",
+      "status": "testing"
+    }
+  ]
 }
