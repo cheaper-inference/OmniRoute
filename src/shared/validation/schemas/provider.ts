@@ -302,8 +302,10 @@ export const providerModelMutationSchema = z.object({
   endpointCapabilitySource: z.enum(["declared", "inferred", "defaulted", "operator"]).optional(),
   // #2905: optional per-model wire format override for custom models (e.g. a
   // custom opencode-go model that must use the Anthropic Messages shape).
+  // `null` clears the override back to the provider default ("auto" in the UI).
   targetFormat: z
     .enum(["openai", "openai-responses", "claude", "gemini", "antigravity"])
+    .nullable()
     .optional(),
   // #1294: optional token limits set in the "add custom model" form. The wire
   // shape uses max_input_tokens / max_output_tokens (mirrors the /v1/models
