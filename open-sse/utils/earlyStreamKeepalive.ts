@@ -353,8 +353,10 @@ export type EarlyStreamKeepaliveOptions = {
 /**
  * Last-resort slow-path deadline: 1 980 000 ms (33 min), derived from the
  * largest legitimate sequential waits inside the handler, plus margin:
- * rate-limit queue 300 s + park-and-resume 120 s + cooldown budgets 300 s +
- * first-byte readiness ceiling 600 s = 1 320 s, + 660 s margin (~50%).
+ * rate-limit queue 300 s + park-and-resume 120 s + cooldown budgets 600 s
+ * (Wait for Cooldown's ceiling, #23110) + first-byte readiness ceiling 600 s
+ * = 1 620 s, + 360 s margin (~22%). Raising a cooldown budget ceiling past
+ * this margin needs this deadline raised with it.
  * Anything pending past this point is a stuck handler, not legitimate work.
  * Internal constant, never an exposed setting — routes share this default.
  */

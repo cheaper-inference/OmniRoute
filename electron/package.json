@@ -78,6 +78,7 @@
       "lib/localServerStartup.js",
       "lib/windowClosePolicy.js",
       "lib/storeEdition.js",
+      "lib/rendererTrust.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"

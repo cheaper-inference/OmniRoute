@@ -111,6 +111,16 @@ describe("DailyTrendChart", () => {
     expect(props.valueFormatter(1200)).toBe("1.2K");
   });
 
+  it("skips undated rows from older responses without losing valid days", async () => {
+    const undated = { ...trend[0], date: null };
+    await render(<DailyTrendChart dailyTrend={[undated, trend[1]]} />);
+    expect(barProps.at(-1)!.data).toEqual([expect.objectContaining({ label: "11-02" })]);
+    expect(barProps.at(-1)!.lineSeries).toBeUndefined();
+
+    await render(<DailyTrendChart dailyTrend={[undated]} />);
+    expect(container.textContent).toContain("chartNoData");
+  });
+
   it("passes the translated texts the kit would otherwise write in English", async () => {
     await render(<DailyTrendChart dailyTrend={trend} />);
     const props = barProps.at(-1)!;

@@ -325,7 +325,16 @@ function withVerifiedConnections<T extends LadderCandidate>(
  * a plan-included connection whose overage is a documented hard stop, with
  * live quota headroom verified per connection.
  *
- * Fails CLOSED in every ambiguous case: uncurated provider, unverifiable
+ * One narrow upgrade exists (#20061): a catalog entry recorded with
+ * `overage: "unknown"` (grok-cli, kimi-coding, cursor, copilot-web) is
+ * admitted when the SAME fresh live reading that proves quota headroom also
+ * carries `overage: "hard-stop"` — the provider payload positively proving
+ * past-plan billing is off for this account. The upgrade is one-directional
+ * and fail-closed: `unknown`/`meters-to-paid` live states, a missing state,
+ * and a stale state never admit; a `meters-to-paid` catalog entry is never
+ * upgraded; an uncurated provider is never admitted on a live state alone.
+ *
+ * Fails CLOSED in every other ambiguous case: uncurated provider, unverifiable
  * quota, or an overage that meters to paid. An empty result is the correct,
  * intended answer for an operator who asked never to spend extra — the
  * caller's existing empty-pool path handles it, exactly as `hidePaidModels`
@@ -357,9 +366,14 @@ export function filterSubscriptionOnlyCandidates<T extends LadderCandidate>(
       // subscription: this grouping is "the plan I pay for", so a no-auth
       // backend does not belong in it.
       if (verdict.billing !== "subscription") return false;
-      if (!isOverageSafe(verdict)) return false;
       const state = strictOptions.resolveFreeAccessState(candidate.provider, connectionId);
-      return isQuotaUsable(state, strictOptions);
+      if (!isQuotaUsable(state, strictOptions)) return false;
+      if (isOverageSafe(verdict)) return true;
+      // Unknown catalog overage only (#20061): the fresh live reading above
+      // must positively prove hard-stop for THIS connection. `isQuotaUsable`
+      // already enforced freshness under `admitUnknownQuota: false`, so
+      // `state` here is present, fresh, and SAFE with headroom.
+      return verdict.overage === "unknown" && state?.overage === "hard-stop";
     });
 
     if (safe.length === 0) {

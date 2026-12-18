@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { resolveDataDir } from "@/lib/dataPaths";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 
 const BACKUP_DIR = path.join(resolveDataDir(), "backups");
 const MAX_BACKUPS_PER_TOOL = 5;
@@ -30,7 +31,15 @@ function getToolBackupDir(toolId: string) {
  */
 async function ensureBackupDir(toolId: string) {
   const dir = getToolBackupDir(toolId);
-  await fs.mkdir(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  // mkdir's mode only applies to a directory it creates: tighten one an older version made 0755.
+  for (const existing of [BACKUP_DIR, dir]) {
+    try {
+      await fs.chmod(existing, 0o700);
+    } catch {
+      // Best effort: a directory owned by another user must not fail the backup.
+    }
+  }
   return dir;
 }
 
@@ -196,7 +205,8 @@ export async function restoreBackup(toolId: string, backupId: string) {
   // Copy backup over the original
   const targetDir = path.dirname(meta.originalPath);
   await fs.mkdir(targetDir, { recursive: true });
-  await fs.copyFile(backupPath, meta.originalPath);
+  // Not copyFile: it keeps the backup's mode, and backups taken by older versions are 0644.
+  await writeOwnerOnlyFile(meta.originalPath, await fs.readFile(backupPath, "utf-8"));
 
   return {
     restored: true,

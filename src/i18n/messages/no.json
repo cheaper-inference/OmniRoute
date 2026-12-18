@@ -3185,6 +3185,7 @@
     "videoDescription": "Lag videoer med AnimateDiff, Stable Video Diffusion via ComfyUI eller SD WebUI.",
     "musicDescription": "Komponer musikk med Stable Audio Open eller MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Innebygging",
       "image": "Bilde",
       "imageToText": "Bilde til tekst",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Resultater vil vises side om side med forsinkelse, kostnad og URL-overlapp"
   },
   "cliTools": {
+    "ompRoleDefault": "Misligholde",
+    "ompRoleDefaultDesc": "Hovedmodell for hver omp chat og agenttur",
+    "ompRoleSmol": "Rask (smol)",
+    "ompRoleSmolDesc": "Rask arbeid: den soniske subagenten, prewalk, ferdighetsbeskrivelser; begå tilbakefall",
+    "ompRoleSlow": "Tenker (sakte)",
+    "ompRoleSlowDesc": "Modell for dyp resonnement (omp --slow / --model sakte)",
+    "ompRolePlan": "Arkitekt (plan)",
+    "ompRolePlanDesc": "Planlegging og arkitektur (omp --plan / planmodus)",
+    "ompRoleVision": "Syn",
+    "ompRoleVisionDesc": "Beskriver vedlagte bilder når den aktive modellen er kun for tekst",
+    "ompRoleTask": "Deloppgave (oppgave)",
+    "ompRoleTaskDesc": "Generelle subagenter skapt av oppgaveverktøyet",
+    "ompRoleAdvisor": "Rådgiver",
+    "ompRoleAdvisorDesc": "Advisor kjøretid som vurderer hver tur og setter inn notater",
+    "ompRoleCommit": "Begå",
+    "ompRoleCommitDesc": "omp commit melding generering (faller tilbake til smol)",
+    "ompRoleTiny": "Liten",
+    "ompRoleTinyDesc": "Økttitler og bakgrunnsklassifisering (faller tilbake for å forplikte, deretter smol)",
+    "ompRoleMemory": "Hukommelse",
+    "ompRoleMemoryDesc": "Bakgrunnsminneoppgaver (omp minnerolle)",
+    "ompUnset": "Ikke angitt (omp reserve)",
+    "ompOnDisk": "På disk",
+    "ompPending": "I påvente av",
+    "ompVerified": "Verifisert på disk",
+    "ompApply": "Søk på Oh My Pi",
+    "ompConfirmApply": "Skriv {count} rollebytte(r) til {path}? En tidsstemplet sikkerhetskopi beholdes.",
+    "ompSavedVerified": "Lagret til {path} og verifisert på disk ({count} rolle(r) endret). Nye omp-økter bruker de nye modellene.",
+    "ompSavedUnverified": "Lagret i {path}, men tilbakelesingen stemte ikke overens med — check filen.",
+    "ompRolesWillUpdate": "{count} rolle(r) vil oppdateres",
+    "ompNoModels": "Ingen aktive OmniRoute modeller å velge mellom. Koble til en leverandør først.",
+    "ompNotInstalled": "Oh My Pi-konfigurasjonen ble ikke funnet på {path}.",
+    "ompSaveDescription": "Skriver omniroute-leverandøren til ~/.omp/agent/models.yml og bare de OmniRoute-eide modelRoles verdiene i ~/.omp/agent/config.yml (tidsstemplede sikkerhetskopier beholdes; en fil som ikke kan analyseres blir aldri overskrevet). Roller som peker på andre tilbydere blir stående urørt. Et prosjekts egen .omp/config.yml overstyrer fortsatt disse i det prosjektet.",
     "title": "CLI-verktøy",
     "classifierCompatTitle": "Kompatibilitet for auto-tillatelsesklassifisering",
     "classifierCompatDescription": "Kortslutt Claude Codes <code>--permission-mode auto</code>-sikkerhetsklassifisering med en syntetisk tillat-respons slik at reserveveier ikke feiler lukket. Av som standard.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Kopiert",
     "ccOnboardingKeyPlaceholder": "'<din OmniRoute API-nøkkel>'",
     "ccOnboardingWindowNote": "Claude Code antar et 200K kontekstvindu for enhver modell-ID den ikke gjenkjenner. For en modell med et annet reelt vindu, legg til CLAUDE_CODE_AUTO_COMPACT_WINDOW rett under den, slik at automatisk komprimering ikke aktiveres for tidlig.",
+    "ccOnboardingWindowLabel": "Automatisk komprimering av vindu (tokens, valgfritt)",
+    "ccOnboardingWindowInvalid": "Skriv inn et helt tall over 0, eller la feltet stå tomt.",
     "failedSave": "Kunne ikke lagre",
     "profileSyncTitle": "Automatisk synkronisering av CLI-profiler",
     "profileSyncDescription": "Etter at leverandørmodeller er synkronisert, genereres CLI-verktøyprofiler automatisk på nytt fra den aktive katalogen. Av som standard — bare profilfiler skrives; den aktive/standardkonfigurasjonen endres aldri.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode krever API-nøkkelkonfigurasjon.",
           "1": "Angi basis-URL til OmniRoute-endepunktet."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Installer Oh My Pi",
+            "desc": "Installer via curl: curl -fsSL https://omp.sh/install | sh (eller via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API nøkkel"
+          },
+          "3": {
+            "title": "Konfigurer OmniRoute",
+            "desc": "Kjør: omniroute setup-omp — skriver omniroute-leverandøren til ~/.omp/agent/models.yml og modellroller til ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Velg modell"
+          },
+          "5": {
+            "title": "Bekreft oppsett",
+            "desc": "List opp modellene Oh My Pi oppdaget fra OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Løp"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi leser tilpassede OpenAI-kompatible leverandører fra ~/.omp/agent/models.yml. OmniRoute legger til seg selv som en leverandør med auto-discovery — -modeller vises automatisk i omp sin /model-meny.",
+          "1": "Konfigurasjonsbaner: ~/.omp/agent/models.yml (leverandører) og ~/.omp/agent/config.yml (modellroller).",
+          "2": "omps /modellvelger speiler OmniRoute/v1/modeller en-til-en (kombinasjoner og image/free-tier -kataloger inkludert). Begrens den med `omp models find PATTERN` eller pin roller med `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} punkt(er) fjernet",
       "cleanupFailed": "Opprydding mislyktes",
       "hostLabel": "Vert",
-      "collectionLabel": "Samling"
+      "collectionLabel": "Samling",
+      "searchTestRequired": "Kjør en vellykket søketest før du aktiverer. Den validerer innbyggingsmodellen og samlingsdimensjonen.",
+      "collectionCompatible": "Samlingen er kompatibel med <strong>{vectorSize}</strong>-dimension vektorer. Den konfigurerte modellen må produsere samme dimensjon.",
+      "collectionVectorName": "Vektornavn: {vectorName}.",
+      "collectionMissing": "Samlingen eksisterer ikke ennå. Den vil bli opprettet på den første skrivingen ved å bruke den validerte modellen."
     },
     "rerank": {
       "enableLabel": "Aktiver Rerank",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# modell er} other {# modeller er}} ikke lenger oppført av leverandøren",
     "noNewModelsToImport": "Ingen nye modeller å importere — alle modeller finnes allerede i registeret eller listen over egendefinerte modeller",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Ikke i live-katalogen",
+    "liveCatalogMissingHint": "Leverandørens liste over livemodeller inkluderer ikke lenger denne modellen, så forespørsler til den avvises.",
     "discoveryDegradedStatus": "Modell oppdagelse mislyktes {time}",
     "skippingExistingModels": "Hopper over {count} eksisterende modeller",
     "autoSync": "Auto-synkronisering",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Registrer deg og opprett en API-nøkkel i Ant Ling API-konsollen (https://chat.ant-ling.com/open), og lim den inn her. OmniRoute ruter chattrafikk til https://api.ant-ling.com/v1/chat/completions; leverandøren er OpenAI-kompatibel og eksponerer også et Anthropic-kompatibelt grensesnitt.",
       "api-airforce": "Få API-nøkkelen din fra https://panel.api.airforce — OpenAI-kompatibelt endepunkt på https://api.airforce/v1",
       "arcee-ai": "Få API-nøkkel på arcee.ai",
+      "ashna": "Lag en API nøkkel ved https://app.ashna.ai (Account → API), og lim den inn her. OmniRoute dirigerer chattrafikk til https://api.ashna.ai/v1/api/chat/completions; verten snakker også antropiske meldinger og OpenAI -svar, og live /models-katalogen (~ 88 ids) blir oppdaget fra oppstrøms.",
+      "gapgpt": "Kjøp en API -nøkkel på https://gapgpt.app (persisk butikkfront; nøkler på minutter), og lim den inn her. OmniRoute dirigerer chattrafikk til https://api.gapgpt.app/v1/chat/completions; ~ 129-id live-katalogen oppdages fra oppstrøms. Iransk-vertsrelé — kan brukes fra Iran der direkte OpenAI/Anthropic tilgang er blokkert.",
+      "hooshyar": "Iransk-vertsbasert OpenAI-kompatibel gateway. Nøkler utstedes av tjenesteoperatøren (ingen offentlig selvbetjeningsregistrering dokumentert i skrivende stund) og utstedte tokens utløper, så forny når samtaler returnerer 402. OmniRoute dirigerer chattrafikk til https://wqai.morvism.ir/v1/chat/completions; 10-id-livekatalogen oppdages fra oppstrøms.",
       "azure-ai": "Foundry bruker OpenAI v1-overflaten med distribusjonsnavn som modeller. OmniRoute normaliserer rotressurs-URL-er til v1 chat- og /models-endepunktene.",
       "azure-openai": "Bruk din Azure OpenAI API-nøkkel. Base-URL skal være ressursendepunktet ditt, for eksempel https://my-resource.openai.azure.com.",
       "bai": "Bearer API-nøkkel for den OpenAI-kompatible LLM-gatewayen b.ai (forskjellig fra TheB.AI). Opprett en nøkkel på https://docs.b.ai, og bruk deretter https://api.b.ai/v1 som den OpenAI-kompatible base-URL-en.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Feltet {name} må inneholde gyldig JSON.",
     "customJsonTemplateInvalidJson": "Forespørselsmalen må være gyldig JSON.",
     "customJsonConfigInvalid": "Ugyldig egendefinert JSON-konfigurasjon: {detail}",
-    "customJsonFieldsModeUnavailable": "Denne malen sender ikke standardfeltene model og messages; fortsett å redigere den som full JSON."
+    "customJsonFieldsModeUnavailable": "Denne malen sender ikke standardfeltene model og messages; fortsett å redigere den som full JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud abonnement",
+      "description": "Autoriser hver konto én gang. Når du lager bilder, lyd eller video, bruker du kontoens eksisterende Rosebud-kreditter.",
+      "connect": "Koble til Rosebud-kontoen",
+      "approve": "Godkjenne på Rosebud",
+      "checkAccount": "Sjekk autorisasjon og kreditter",
+      "reauthorize": "Autoriser på nytt",
+      "refreshModels": "Oppdater modellene",
+      "defaultAccountName": "Rosebud-konto",
+      "balanceUnavailable": "utilgjengelig",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "{count} modeller oppdaget. Prisene er i Rosebud-kreditter.",
+      "requestFailed": "Kan ikke fullføre denne forespørselen. Rosebud-autorisasjon kjører på OmniRoute serveren og krever lokal eller LAN tilgang."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token brukes bare under distribusjon — blir aldri lagret.",
     "denoRelayTokenRequired": "Deno Deploy-token kreves",
     "denoRelayOrgDomainRequired": "Organisasjonsdomene kreves",
+    "denoRelaySuccess": "Deno relé utplassert",
     "denoRelayDeployFailed": "Deno Deploy mislyktes",
     "denoRelayTokenHint": "Organisasjonstoken (prefiks ddo_) fra console.deno.com → Organization → Settings → Organization Tokens. Brukes én gang til distribusjon og blir aldri lagret.",
     "denoRelayOrgDomainHint": "Standarddomenet til din Deno Deploy-organisasjon (f.eks. acme.deno.net). Reléet vil være tilgjengelig på https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "Klient-API",
         "PUBLIC": "Offentlig"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Ruter med kun loopback. Spawn barneprosesser; å utsette dem for ikke-lokal trafikk er en kjent CVE klasse (GHSA-fhh6-4qxv-rpqj). Noen oppføringer kan omgås via administrasjonsomfanget (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Godkjenning kreves ubetinget, selv når requireLogin= falsk. Dekker destruktive / irreversible operasjoner (avslutning, databaseinnstillinger).",
+        "MANAGEMENT": "Standard nivå for /api/* admin endepunkter. Auth kreves med mindre requireLogin= false. PATCHes -berøring av sikkerhetspåvirkende nøkler krever currentPassword re-authorisering.",
+        "CLIENT_API": "Klientvendt slutning APIs. Godta Bearer API -nøkler; ikke lukket av dashbordøkter.",
+        "PUBLIC": "Uautentiserte ruter: helsesonder, offentlige eiendeler, onboarding bootstrap."
+      },
       "bypass": {
         "section": "Manage-scope-bypass",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Standard-URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensjoner)",
     "semanticCacheDimensions": "Dimensjoner: {count, number}",
+    "semanticCacheEmbeddingDimension": "Innebyggingsdimensjon",
+    "semanticCacheEmbeddingDimensionHint": "Vektorstørrelsen returnert av den innebygde modellen. Det må samsvare nøyaktig; tilkoblingstesten rapporterer den reelle størrelsen.",
+    "semanticCacheDimensionEnvHint": "Overstyrt av OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: kjøretiden bruker {count, number} dimensjoner. Endre miljøvariabelen for å redigere den.",
+    "semanticCacheDimensionDetected": "Bruke {count, number} dimensjonene som ble oppdaget av tilkoblingstesten.",
+    "semanticCacheDimensionMismatch": "Endepunktet returnerte {detected, number} dimensjoner, men {configured, number} er konfigurert. Den konfigurerte verdien ble beholdt; sett den til {detected, number} for å unngå tomme vektortreff.",
     "semanticCacheMaxTokens": "Maksimalt antall token: {count, number}",
     "semanticCacheInputTypes": "Inndata: {types}",
     "semanticCacheHideAdvanced": "Skjul avanserte overstyringer av endepunkt",
@@ -10855,6 +10956,8 @@
     "installing": "Installerer…",
     "autoStart": "Autostart",
     "autoStartDescription": "Start {name} automatisk når OmniRoute starter",
+    "autoRestartAdopted": "Automatisk omstart vedtatt prosess",
+    "autoRestartAdoptedDescription": "Hvis denne tjenesten allerede kjøres (vedtatt i stedet for nystartet), drep og start den på nytt automatisk slik at logger kan fanges opp. Av som standard.",
     "apiKey": "API-nøkkel",
     "apiKeyDescription": "Nøkkel som brukes av OmniRoute for å autentisere mot {name}",
     "keyRotated": "Nøkkel rotert — {name} startet på nytt for å ta i bruk den nye nøkkelen",
@@ -13296,6 +13399,10 @@
     "thinking": "Tenking",
     "effort": "Innsats",
     "effortDefault": "Standard",
+    "persistentMode": "Vedvarende modus (24 timer)",
+    "persistentModeHint": "Utvidet autonom resonnering opp til 24 timer; deaktiverer fast innsats og øker bruken.",
+    "persistentModeStatus": "Vedvarende: {status}",
+    "persistentModeCancel": "Avbryt oppgaven",
     "seedPlaceholder": "Tilfeldig (la stå tomt)",
     "presetsLabel": "Forhåndsinnstillinger",
     "loadPreset": "Last inn forhåndsinnstilling",
@@ -15894,6 +16001,10 @@
         "label": "Leie av Antigravity-konto",
         "description": "Reserver den valgte Antigravity-kontoen i strømmelivssyklusen til forespørselen som valgte den, slik at et samtidig nytt forsøk eller overlevering av påloggingsinformasjon ikke kan velge en konto på nytt som allerede er bundet til en pågående strøm. Reservasjonen er avgrenset til (connection, callable upstream model), så én konto kan fortsatt betjene to ulike modeller samtidig. Når alle kvalifiserte kontoer allerede er utleid for denne modellen, returnerer forespørselen en strukturert 503 POOL_BUSY med en begrenset Retry-After i stedet for å hope seg opp på en travel konto. Deaktivert som standard: kontovalg forblir nøyaktig som før, og ingen reservasjon foretas."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Rådgivende familiekvote mot gravitasjon",
+        "description": "Begrens automatisk ekskludering av Antigravity-kontoer til den forespurte modellens kvote. Familieøkter og ukentlige totaler blir veiledende, og oppstrøms 429 svar utløser fortsatt nedkjøling. Av som standard. Når den er deaktivert, kan et oppbrukt familievindu ekskludere kontoen."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatisk beskjæring av foreldede combo-trinn",
         "description": "Etter en vellykket modellsynkronisering mot en autoritativ live-katalog, fjernes combo-trinn som er låst til modeller katalogen ikke lenger lister opp, med én revisjonsoppføring per fjernet trinn. Beskjærer aldri ved en mislykket, degradert eller free-only-synkronisering, og tømmer aldri en combo. Deaktivert som standard: foreldede trinn blir bare flagget."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Nøkkelbasert transportport",
         "description": "Hold nøkkelbaserte (autentiseringsfrie) leverandører som krever en lokal nettleser (browserBacked) eller et lokalt installert CLI (isLocalCli) ute av auto/*-kandidatpoolen, slik at en hengende leverandør ikke kan haltere en auto-forespørsel til per-mål-tiden utløper (#17036). Slått av som standard: alle autentiseringsfrie leverandører med emulert verktøykalling forblir i poolen nøyaktig som før. Direkte ‘'<alias>'/'<model>'’-kall fungerer i begge tilfeller."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Behold oppstrøms-tilbakestillingssperringer etter suksess",
+        "description": "Ved en vellykket chat-respons, behold modellsperringer hvis nedkjøling var en bekreftet oppstrøms tilbakestilling (Retry-After, X-RateLimit-Reset eller RetryInfo) til det erklærte øyeblikket, og la interne live-testsonder fjerne ingen lockout eller markere kvoten som sunn. Av som standard: hver suksess fjerner modellsperringen og markerer kvoten sunn, som før."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Svar: Mislykkede svinger som ender med en grunn til avbrudd",
         "description": "Avslutt en Responses-strøm med response.failed (502 upstream_aborted) når oppstrømssvingen avsluttes med en avslutningsårsak som Gemini FINISH_REASON_UNSPECIFIED eller OTHER, i stedet for response.completed med delvis tekst (#22154). En klient kan prøve disse svingene på nytt. Av som standard: slike svinger ender fortsatt som fullført, som før."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Gjenoppretting av terminal resonnementsammendrag",
         "description": "Strøm resonneringssammendrag som først vises i terminal response.completed øyeblikksbilde av en OpenAI Responses-strøm, og på Claude-format klienter holder resonnement som kommer mens verktøykall er åpne til disse verktøyblokkene lukkes. Av som standard: resonnement sett bare i response.completed blir ikke strømmet, og Claude-klienter får tenkedelta når de ankommer."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropiske kontooverskrifter på ikke-streamende meldinger",
+        "description": "Videresend også oppstrøms antropisk-ratelimit-* og antropisk-organisasjons-id-hodene på ikke-streamende /v1/messages-svar, under samme per-nøkkel-policy som strømming (videresending, automatisk eller strip). Av som standard: svar som ikke strømmer, har ingen oppstrøms Antropiske kontooverskrifter, som før."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh og Kimi Threshold Inheritation",
+        "description": "Oppdater kvoten i bakgrunnen for API-nøkkelforbindelser hvis leverandør rapporterer kvote, for eksempel kimi-coding-apikey, i stedet for å slippe dem fra kvotebufferen, og la kimi-coding-apikey arve kimi-coding per-vindus kvoteterskler (dens egne terskler vinner). Av som standard: bare OAuth tilkoblinger oppdateres og kimi-coding-apikey bruker bare sine egne terskler."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Tilbakelagt synlig resonnement",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Bildekatalog Bakgrunnsoppdatering",
         "description": "Liste AI Horde-bildemodeller fra det siste vellykkede øyeblikksbildet mens katalogen oppdateres i bakgrunnen. AI Horde-bildemodeller er fraværende på listen til den første oppdateringen lykkes. Av som standard."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Rut Antigravity CLI utgående forespørsler gjennom den valgfrie Go HTTP/1.1 sidevognen. Sidevognen må være tilgjengelig ved oppstart. Standard henting brukes når sidevognen er utilgjengelig eller et nytt forsøk er trygt. Av som standard."
       }
-    }
+    },
+    "envOnlyHint": "Les fra distribusjonsmiljøet. Dashbordet kan ikke endre det."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Overskrifter etter",
     "firstChunkAfter": "Første del etter",
     "servedBy": "Tjenestet av",
-    "correlationId": "Korrelerings-ID"
+    "correlationId": "Korrelerings-ID",
+    "attemptNumber": "Forsøk",
+    "attemptIssue": "{issue, select, served {servert} abandoned {forlatt} other {—}}"
   },
   "requestTimeline": {
     "title": "Forespørselstidslinje",
