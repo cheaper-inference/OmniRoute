@@ -407,9 +407,10 @@ test("catalog counts after the re-audit", () => {
   // existing api-key nvidia offer.
   // Logfare leaves the count on 2026-12-17 (service shut down, provider removed):
   // total 79 → 78, api-key 76 → 75.
-  assert.equal(c.providersWithFreeOffer.total, 78);
+  // FreeAI adds one API-key provider and no numeric quota pool.
+  assert.equal(c.providersWithFreeOffer.total, 79);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 75,
+    "api-key": 76,
     keyless: 1,
     "tool-account": 2,
     "web-chat": 0,
@@ -437,9 +438,10 @@ test("catalog counts after the re-audit", () => {
   // W23 adds ten rows: seven new Merkium model IDs and three Gonka Broker IDs already counted.
   // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
   // Logfare removes four access rows on 2026-12-17 (provider shut down): 370 → 366.
-  assert.equal(c.accessRows, 366);
+  // FreeAI adds three distinct Auto routes.
+  assert.equal(c.accessRows, 369);
   // Logfare's four rows carried three distinct model IDs not offered elsewhere.
-  assert.equal(c.freeModels, 308);
+  assert.equal(c.freeModels, 311);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -737,7 +739,8 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // model selector on December 5.
   // W23 verifies its offers on December 13.
   // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-16");
+  // FreeAI documents its three Auto routes on December 18.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-18");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

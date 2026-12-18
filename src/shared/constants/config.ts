@@ -123,6 +123,7 @@ export const PROVIDER_ENDPOINTS = {
   literouter: "https://api.literouter.com/v1/chat/completions",
   greenpt: "https://api.greenpt.ai/v1/chat/completions",
   ainetcafe: "https://microquickjs.com/v1/chat/completions",
+  freeai: "https://www.freeai.com/api/v1/chat/completions",
   evren: "https://evren-llmapi.ssyz.org.tr/v1/chat/completions",
   cheapaimodel: "https://api.cheapaimodel.ai/v1/chat/completions",
   obscurify: "https://obscurify.ai/v1/chat/completions",

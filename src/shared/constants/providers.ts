@@ -260,6 +260,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "naga-ai",
   "chat-oripe",
   "freeinference",
+  "freeai",
   "free-ai",
   "void-ai",
   "helixmind",
