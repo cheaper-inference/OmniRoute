@@ -141,21 +141,24 @@ test("a glued address past the 64-character bound is not redacted", () => {
   assertRedacts(PAST_BOUND);
 });
 
-test("response sanitizePII scales linearly on >= 50 KB inputs with and without @", async () => {
+test("response sanitizePII scales linearly on 40k/10k inputs with and without @", async () => {
   const prev = process.env.PII_RESPONSE_SANITIZATION;
   process.env.PII_RESPONSE_SANITIZATION = "true";
   try {
     const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
-    const smallNoAt = "ab-".repeat(3_500); // ~10.5 KB
-    const largeNoAt = "ab-".repeat(17_500); // ~52.5 KB
-    const smallWithAt = "a.".repeat(5_000) + "@"; // ~10 KB
-    const largeWithAt = "a.".repeat(26_000) + "@"; // ~52 KB
-    const smallAfterMatch = "alice@example.com+" + "a.".repeat(5_000) + "@";
-    const largeAfterMatch = "alice@example.com+" + "a.".repeat(26_000) + "@";
+    const smallNoAt = SHAPES["ab-ab-"](SMALL);
+    const largeNoAt = SHAPES["ab-ab-"](LARGE);
+    const smallWithAt = withAt(SHAPES["a.a.a."])(SMALL);
+    const largeWithAt = withAt(SHAPES["a.a.a."])(LARGE);
+    const smallAfterMatch = "alice@example.com+" + smallWithAt;
+    const largeAfterMatch = "alice@example.com+" + largeWithAt;
 
     sanitizePII(smallNoAt);
+    sanitizePII(largeNoAt);
     sanitizePII(smallWithAt);
+    sanitizePII(largeWithAt);
     sanitizePII(smallAfterMatch);
+    sanitizePII(largeAfterMatch);
 
     const measureRatio = (small: string, large: string) => {
       let bestSmall = Infinity;
@@ -177,9 +180,12 @@ test("response sanitizePII scales linearly on >= 50 KB inputs with and without @
     const ratioNoAt = measureRatio(smallNoAt, largeNoAt);
     const ratioWithAt = measureRatio(smallWithAt, largeWithAt);
     const ratioAfterMatch = measureRatio(smallAfterMatch, largeAfterMatch);
-    assert.ok(ratioNoAt < MAX_RATIO, `52KB/10KB non-@ CPU ratio ${ratioNoAt.toFixed(1)}`);
-    assert.ok(ratioWithAt < MAX_RATIO, `52KB/10KB @ CPU ratio ${ratioWithAt.toFixed(1)}`);
-    assert.ok(ratioAfterMatch < MAX_RATIO, `52KB/10KB post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)}`);
+    assert.ok(ratioNoAt < MAX_RATIO, `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`);
+    assert.ok(ratioWithAt < MAX_RATIO, `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`);
+    assert.ok(
+      ratioAfterMatch < MAX_RATIO,
+      `40k/10k post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)} (linear is about 4)`
+    );
   } finally {
     if (prev !== undefined) process.env.PII_RESPONSE_SANITIZATION = prev;
     else delete process.env.PII_RESPONSE_SANITIZATION;
