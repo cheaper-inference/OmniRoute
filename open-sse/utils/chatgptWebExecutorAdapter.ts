@@ -429,6 +429,13 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; comp
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
+  return finalizePrompt(promptWithTools, compacted);
+}
+
+function finalizePrompt(
+  promptWithTools: string,
+  compacted: boolean
+): { prompt: string; compacted: boolean } {
   if (!promptWithTools.trim())
     throw new Error("ChatGPT Web clean-room adapter requires non-empty text");
   if (promptWithTools.length > MAX_PROMPT_CHARS) {
@@ -914,6 +921,22 @@ async function withContextTurnLock<T>(key: string, task: () => Promise<T>): Prom
   }
 }
 
+function buildSuccessfulTurnResponse(
+  input: Pick<ExecuteInput, "model" | "stream">,
+  result: ChatGptWebBrowserTurnResult,
+  tools: unknown[],
+  compacted: boolean | undefined,
+  deps: ChatGptWebExecutorAdapterDeps
+): Response {
+  const response = buildChatGptWebOpenAiResponse(input.model, result, input.stream, {
+    id: deps.id?.(),
+    created: deps.now ? Math.floor(deps.now() / 1000) : undefined,
+    tools,
+  });
+  if (compacted) response.headers.set(OMNIROUTE_RESPONSE_HEADERS.promptCompacted, "true");
+  return response;
+}
+
 export async function executeChatGptWebCleanRoom(
   input: Pick<ExecuteInput, "model" | "body" | "stream" | "credentials" | "signal">,
   deps: ChatGptWebExecutorAdapterDeps = {}
@@ -972,13 +995,7 @@ export async function executeChatGptWebCleanRoom(
           compacted ||= correctedPrompt !== withReminder;
           continue;
         }
-        const response = buildChatGptWebOpenAiResponse(input.model, result, input.stream, {
-          id: deps.id?.(),
-          created: deps.now ? Math.floor(deps.now() / 1000) : undefined,
-          tools: prepared.tools,
-        });
-        if (compacted) response.headers.set(OMNIROUTE_RESPONSE_HEADERS.promptCompacted, "true");
-        return response;
+        return buildSuccessfulTurnResponse(input, result, prepared.tools, compacted, deps);
       } catch (error) {
         lastError = error;
         const retryable = isRetryableChatGptWebHandshake(error);
