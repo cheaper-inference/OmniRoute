@@ -362,7 +362,9 @@ export default function CacheSettingsTab() {
       const res = await fetch("/api/settings/cache-config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        // With the cache off every other field is hidden, so only the flag is saved and the
+        // stored settings stay as they were for when it is turned back on (#23199).
+        body: JSON.stringify(semEnabled ? payload : { semanticCacheEnabled: false }),
       });
 
       if (!res.ok) {
@@ -371,7 +373,7 @@ export default function CacheSettingsTab() {
         return;
       }
 
-      if (semDimensionSource !== "env") {
+      if (semEnabled && semDimensionSource !== "env") {
         setSemDimensionSource(semDimension ? "db" : "default");
       }
       setSemMessage({ type: "success", text: t("semanticCacheSaveSuccess") });
@@ -442,6 +444,22 @@ export default function CacheSettingsTab() {
       setClearingCache(false);
     }
   };
+
+  const semanticSaveButton = (
+    <Button size="sm" variant="primary" onClick={saveSemanticCache} disabled={semSaving}>
+      {semSaving ? t("semanticCacheSaving") : t("semanticCacheSave")}
+    </Button>
+  );
+
+  const semanticSaveMessage = semMessage && (
+    <p
+      className={`text-xs ${
+        semMessage.type === "success" ? "text-success font-medium" : "text-error"
+      }`}
+    >
+      {semMessage.text}
+    </p>
+  );
 
   return (
     <div className="flex flex-col gap-6 mt-4">
@@ -754,14 +772,7 @@ export default function CacheSettingsTab() {
                   </Button>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={saveSemanticCache}
-                  disabled={semSaving}
-                >
-                  {semSaving ? t("semanticCacheSaving") : t("semanticCacheSave")}
-                </Button>
+                {semanticSaveButton}
               </div>
 
               {/* Test Connection Output */}
@@ -822,16 +833,16 @@ export default function CacheSettingsTab() {
               {/* Clear Message */}
               {clearMessage && <p className="text-xs text-text-muted italic">{clearMessage}</p>}
 
-              {/* Save Message */}
-              {semMessage && (
-                <p
-                  className={`text-xs ${
-                    semMessage.type === "success" ? "text-success font-medium" : "text-error"
-                  }`}
-                >
-                  {semMessage.text}
-                </p>
-              )}
+              {semanticSaveMessage}
+            </div>
+          )}
+
+          {/* The settings above are hidden while the cache is off, but switching it off still
+              has to be saved, so Save stays on the card (#23199). */}
+          {!semEnabled && (
+            <div className="flex flex-col gap-3">
+              <div className="flex justify-end">{semanticSaveButton}</div>
+              {semanticSaveMessage}
             </div>
           )}
         </div>
