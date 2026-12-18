@@ -134,11 +134,11 @@ export async function validateOpenAILikeProvider({
 
     const testModelId = (providerSpecificData as any)?.validationModelId || modelId;
 
-    const testBody = {
-      model: testModelId,
-      messages: [{ role: "user", content: "test" }],
-      max_tokens: 1,
-    };
+    // A registry endpoint such as xAI's /responses also needs Responses input
+    // when model discovery is unavailable.
+    const testBody = chatUrl.endsWith("/responses")
+      ? { model: testModelId, input: "test", max_output_tokens: 1, stream: false, store: false }
+      : { model: testModelId, messages: [{ role: "user", content: "test" }], max_tokens: 1 };
 
     const chatRes = await validationWrite(
       chatUrl,

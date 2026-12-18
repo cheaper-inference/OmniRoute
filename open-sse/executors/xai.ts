@@ -1,36 +1,15 @@
-import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
-import { PROVIDERS } from "../config/constants.ts";
-import { getModelTargetFormat } from "../config/providerModels.ts";
-import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
+import { PROVIDERS } from "../config/constants.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
-import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
+import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
 
 type JsonRecord = Record<string, unknown>;
 
-/**
- * xAI/Grok model ids (open-sse/config/providers/registry/xai/index.ts) that accept
- * a graduated `reasoning_effort`. Kept narrow and reconciled against the REAL
- * catalog rather than upstream's example ids (grok-4/grok-3 do not exist here):
- *   - grok-4.3                  — current-generation flagship, reasoning-capable.
- *   - grok-4.20-0309-reasoning  — explicit reasoning variant.
- *
- * grok-4.20-multi-agent-0309 is intentionally left unclassified (neither allow
- * nor deny): its reasoning support is not documented in the local catalog, so
- * we pass it through unchanged rather than guess.
- */
+// Only these models interpret a client-supplied effort suffix as reasoning.effort.
 const REASONING_ALLOWED = ["grok-4.3", "grok-4.20-0309-reasoning"];
-
-/**
- * Model ids that reject `reasoning_effort` outright:
- *   - grok-build-0.1                — build/tool-oriented model, no reasoning mode.
- *   - grok-4.20-0309-non-reasoning   — already encodes "no reasoning" in the id;
- *     forwarding reasoning_effort here would be redundant/rejected upstream.
- */
-const REASONING_DENIED = ["grok-build-0.1", "grok-4.20-0309-non-reasoning"];
 
 /** `-{level}` suffixes some clients append to a model id to select reasoning intensity. */
 const EFFORT_SUFFIXES = ["low", "medium", "high", "xhigh"] as const;
@@ -244,39 +223,31 @@ export function normalizeXaiResponsesInput(input: unknown): unknown {
   });
 }
 
-/**
- * xAI/Grok executor (port of decolua/9router#2147).
- *
- * Some Grok clients select reasoning intensity via a `-{low,medium,high,xhigh}`
- * suffix on the model id (e.g. `grok-4.3-high`) rather than a native
- * `reasoning_effort` field — xAI itself does not recognize the suffixed id.
- * This executor:
- *   1. Parses and strips that suffix off the model id before the request
- *      reaches xAI, mapping it to `reasoning_effort` for allow-listed models.
- *   2. Strips any `reasoning_effort` for deny-listed models — including ids
- *      that already encode their reasoning state in the name (`-reasoning` /
- *      `-non-reasoning`), which must not be double-mutated by also stacking a
- *      `reasoning_effort` field on top of what the id already declares.
- *   3. Leaves unclassified models and bodies untouched otherwise.
- */
+/** Apply Grok effort suffixes after translation so both client formats use the same policy. */
+function applyXaiReasoning(out: JsonRecord, model: string) {
+  let id = typeof out.model === "string" ? out.model : model;
+  const suffix = EFFORT_SUFFIXES.find((level) => id.endsWith("-" + level));
+  if (suffix) id = id.slice(0, -suffix.length - 1);
+  out.model = id;
+  const reasoning = asRecord(out.reasoning);
+  if (id.includes("grok-4.20-0309-non-reasoning")) {
+    if (reasoning) {
+      const rest = { ...reasoning };
+      delete rest.effort;
+      if (Object.keys(rest).length) out.reasoning = rest;
+      else delete out.reasoning;
+    }
+  } else if (suffix && REASONING_ALLOWED.some((name) => id.includes(name))) {
+    out.reasoning = { ...reasoning, effort: suffix };
+  } else if (out.reasoning_effort && !reasoning?.effort) {
+    out.reasoning = { ...reasoning, effort: out.reasoning_effort };
+  }
+  delete out.reasoning_effort;
+}
+
 export class XaiExecutor extends BaseExecutor {
   constructor(provider = "xai") {
     super(provider, PROVIDERS[provider]);
-  }
-
-  buildUrl(
-    model: string,
-    _stream: boolean,
-    _urlIndex = 0,
-    credentials: ProviderCredentials | null = null
-  ) {
-    if (getModelTargetFormat(this.provider, model) === "openai-responses") {
-      return this.config.responsesBaseUrl || this.config.baseUrl;
-    }
-    if (isResponsesEndpointPath(credentials?.requestEndpointPath)) {
-      return this.config.responsesBaseUrl || this.config.baseUrl;
-    }
-    return this.config.baseUrl;
   }
 
   async refreshCredentials(
@@ -335,79 +306,30 @@ export class XaiExecutor extends BaseExecutor {
     const record = asRecord(cleaned);
     if (!record) return cleaned;
 
-    let out: JsonRecord = { ...record };
-    const nativeXaiPassthrough = record._nativeXaiResponsesPassthrough === true;
+    // chatCore normally supplies Responses input. Direct executor callers can still
+    // send Chat messages (#10165), so reuse the existing xAI adapter at this boundary.
+    const fromChat = Array.isArray(record.messages) && record.input == null;
+    const out: JsonRecord = fromChat ? chatRequestToXaiResponses(record) : { ...record };
+    if (fromChat) {
+      out.stream = record.stream === false ? false : stream;
+      out.store = false;
+    }
     delete out._nativeXaiResponsesPassthrough;
     delete out._nativeCodexPassthrough;
+    delete out.messages;
+    const limit = record.max_output_tokens ?? record.max_completion_tokens ?? record.max_tokens;
+    if (limit != null) out.max_output_tokens = limit;
+    delete out.max_completion_tokens;
+    delete out.max_tokens;
+    if (out.response_format != null && out.text == null) out.text = { format: out.response_format };
+    delete out.response_format;
 
-    const useResponses =
-      nativeXaiPassthrough ||
-      getModelTargetFormat(this.provider, model) === "openai-responses" ||
-      isResponsesEndpointPath(credentials?.requestEndpointPath);
-
-    // #10165: chat/completions clients send messages + max_tokens; xAI /v1/responses
-    // requires input + max_output_tokens. Convert at the executor edge so a missed
-    // chatCore translation cannot ship a chat-shaped body to Responses.
-    if (useResponses) {
-      if (Array.isArray(out.messages) && out.input == null) {
-        out = chatRequestToXaiResponses(out as never) as unknown as JsonRecord;
-      } else {
-        if (out.max_completion_tokens != null && out.max_output_tokens == null) {
-          out.max_output_tokens = out.max_completion_tokens;
-          delete out.max_completion_tokens;
-        }
-        if (out.max_tokens != null && out.max_output_tokens == null) {
-          out.max_output_tokens = out.max_tokens;
-          delete out.max_tokens;
-        }
-        if (out.response_format != null && out.text == null) {
-          out.text = { format: out.response_format };
-          delete out.response_format;
-        }
-      }
-      normalizeXaiResponsesBodyShape(out);
-      // xAI cannot decrypt reasoning another provider encrypted (e.g. a codex combo turn): 400.
-      if (Array.isArray(out.input)) out.input = stripForeignGrokBuildReasoning(out.input);
-      // Keep model id from the routed request when the translator left it empty.
-      if (out.model == null && model) out.model = model;
-      // After chat→Responses expansion, `input` is what xAI counts toward 800.
-      return capXaiRequestHistory(replaceUnsupportedImages(out, "xai"));
-    }
-
-    let modelId = typeof out.model === "string" ? out.model : model;
-
-    let suffixEffort: string | null = null;
-    for (const level of EFFORT_SUFFIXES) {
-      const suffix = `-${level}`;
-      if (modelId.endsWith(suffix)) {
-        suffixEffort = level;
-        modelId = modelId.slice(0, -suffix.length);
-        break;
-      }
-    }
-    if (suffixEffort && typeof out.model === "string") {
-      out.model = modelId;
-    }
-
-    const isDenied = REASONING_DENIED.some((id) => modelId.includes(id));
-    const isAllowed = REASONING_ALLOWED.some((id) => modelId.includes(id));
-
-    if (isDenied) {
-      delete out.reasoning_effort;
-    } else if (isAllowed) {
-      const effort = suffixEffort || out.reasoning_effort;
-      if (effort) out.reasoning_effort = effort;
-    }
-
-    // xAI only streams a usage chunk when asked (#8).
-    const bodyDisablesStream = out.stream !== undefined && out.stream !== true;
-    const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;
-    const effectiveStream = stream && !bodyDisablesStream;
-    let withUsage = applyStreamUsageOptions(out, effectiveStream, disableStreamOptions);
-    if (effectiveStream && !disableStreamOptions) {
-      withUsage = { ...withUsage, stream: true };
-    }
-    return capXaiRequestHistory(replaceUnsupportedImages(withUsage, "xai"));
+    applyXaiReasoning(out, model);
+    normalizeXaiResponsesBodyShape(out);
+    // xAI cannot decrypt reasoning from another provider on a combo turn.
+    if (Array.isArray(out.input)) out.input = stripForeignGrokBuildReasoning(out.input);
+    // The 800-item cap applies to expanded Responses input.
+    return capXaiRequestHistory(replaceUnsupportedImages(out, "xai"));
   }
 }
 

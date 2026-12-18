@@ -1,0 +1,1 @@
+- **fix(sse):** xAI API key and OAuth connections now use the Responses API while preserving Chat Completions clients. Both share an updated Grok catalog that includes Grok 4.7 ([#23294](https://github.com/cheaper-inference/OmniRoute/pull/23294)) — thanks @backryun
