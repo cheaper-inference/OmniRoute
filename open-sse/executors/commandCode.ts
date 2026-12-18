@@ -13,7 +13,6 @@ import {
   CommandCodeUnsupportedImageError,
   convertUserContentParts,
   isCommandCodeVisionModel,
-  normalizeCliTextContent,
   normalizeCommandCodeWireModel,
   normalizeContentText,
 } from "./commandCode/vision.ts";
@@ -289,7 +288,7 @@ function convertMessages(
   for (const message of source) {
     const role = stringValue(message.role);
     if (role === "system" || role === "developer") {
-      const text = normalizeCliTextContent(message.content, model || "");
+      const text = normalizeContentText(message.content);
       if (text) system.push(text);
       continue;
     }
@@ -304,7 +303,7 @@ function convertMessages(
 
     if (role === "assistant") {
       const parts: unknown[] = [];
-      const text = normalizeCliTextContent(message.content, model || "");
+      const text = normalizeContentText(message.content);
       if (text) parts.push({ type: "text", text });
 
       for (const call of asRecordArray(message.tool_calls)) {

@@ -32,6 +32,9 @@ export const command_codeProvider: RegistryEntry = {
   authHeader: "Authorization",
   authPrefix: "Bearer ",
   defaultContextLength: 200000,
+  // `supportsVision` on the models below reflects Command Code's official model
+  // matrix (https://commandcode.ai/docs/reference/cli/models, checked 2026-12-18)
+  // because /provider/v1/models omits modality metadata (#22620).
   models: [
     {
       id: "claude-opus-4-7",
@@ -233,9 +236,8 @@ export const command_codeProvider: RegistryEntry = {
       maxOutputTokens: 32768,
     },
     // ── Models published by /provider/v1/models (#21978).
-    // Vision flags reflect Command Code's official model matrix
-    // (https://commandcode.ai/docs/reference/cli/models) because /provider/v1/models
-    // omits modality metadata (#22620); reasoning/output metadata stays with sync.
+    // Vision flags reflect the matrix linked at the top of `models` (checked
+    // 2026-12-18); reasoning/output metadata stays with sync.
 
     // Claude models route to the Messages wire format (#15543).
     {

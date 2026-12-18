@@ -328,9 +328,14 @@ function resolveCapabilityInput(input: CapabilityInput) {
     const rawModel = toNonEmptyString(parsed.model);
     const rawProvider = toNonEmptyString(parsed.providerAlias || parsed.provider);
     if (parsed.provider) {
+      // Command Code receives repeated `cmd/`/`command-code/` prefixes on its
+      // wire ids (#22620); other providers' string ids already had their own
+      // prefix stripped by parseModel and must keep their remaining path.
       const canonical = resolveCanonicalProviderModel(
         parsed.provider,
-        stripOwnProviderPrefix(parsed.provider, rawModel)
+        resolveProviderAlias(parsed.provider) === "command-code"
+          ? stripOwnProviderPrefix(parsed.provider, rawModel)
+          : rawModel
       );
       return {
         provider: canonical.provider,

@@ -142,6 +142,26 @@ test("#22620: double cmd/cmd/ prefix resolves Command Code vision capabilities c
   }
 });
 
+test("#22620: own-prefix stripping of string model ids is limited to Command Code", () => {
+  // The object form has always stripped the provider's own prefix (#14642);
+  // the string form keeps its pre-existing parseModel behavior for every other
+  // provider and only strips repeated prefixes on Command Code wire ids.
+  const codexObject = getResolvedModelCapabilities({ provider: "codex", model: "cx/gpt-6-sol" });
+  assert.equal(codexObject.model, "gpt-6-sol");
+
+  const codexString = getResolvedModelCapabilities("codex/cx/gpt-6-sol");
+  assert.equal(codexString.provider, "codex");
+  assert.equal(
+    codexString.model,
+    "cx/gpt-6-sol",
+    "a non-Command-Code string id must not have its remaining prefix stripped"
+  );
+
+  const commandCodeString = getResolvedModelCapabilities("cmd/cmd/claude-opus-5");
+  assert.equal(commandCodeString.provider, "command-code");
+  assert.equal(commandCodeString.model, "claude-opus-5");
+});
+
 test("#22620: confirmed text-only Command Code models resolve supportsVision: false", () => {
   const textOnlyModels = [
     "cmd/deepseek/deepseek-v4-pro",
@@ -364,6 +384,58 @@ test("#22620: /alpha/generate keeps ordinary text requests for text-only models 
 
   assert.equal(response.status, 200);
   assert.equal(getCliUserMessageContent(calls), "First line\nSecond line");
+});
+
+test("#22620: /alpha/generate projects system and assistant image parts as text instead of rejecting", async () => {
+  const calls = installCliFallbackFetch();
+  const { response } = await (
+    await getExecutor("command-code")
+  ).execute({
+    model: "deepseek/deepseek-v4.1-flash",
+    stream: false,
+    credentials: { apiKey: "cc_go_plan_key" },
+    body: {
+      model: "deepseek/deepseek-v4.1-flash",
+      messages: [
+        {
+          role: "system",
+          content: [
+            { type: "text", text: "Be brief" },
+            { type: "image_url", image_url: { url: SAMPLE_DATA_URI } },
+          ],
+        },
+        {
+          role: "assistant",
+          content: [
+            { type: "text", text: "Earlier answer" },
+            { type: "image_url", image_url: { url: SAMPLE_DATA_URI } },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "What is in this image?" },
+            { type: "image_url", image_url: { url: SAMPLE_DATA_URI } },
+          ],
+        },
+      ],
+    },
+  });
+
+  assert.equal(response.status, 200, "stray system/assistant images must not fail the request");
+  const cliCall = calls.find((c) => c.url.includes("/alpha/generate"));
+  assert.ok(cliCall, "expected fallback call to /alpha/generate");
+  const params = cliCall.body.params as {
+    system: string;
+    messages: Array<{ role: string; content: unknown }>;
+  };
+  assert.equal(params.system, "Be brief");
+  const assistant = params.messages.find((m) => m.role === "assistant");
+  assert.deepEqual(assistant?.content, [{ type: "text", text: "Earlier answer" }]);
+  assert.deepEqual(getCliUserMessageContent(calls), [
+    { type: "text", text: "What is in this image?" },
+    { type: "image", image: SAMPLE_DATA_URI },
+  ]);
 });
 
 test("#22620: double-prefixed Claude model still routes to /provider/v1/messages", async () => {
