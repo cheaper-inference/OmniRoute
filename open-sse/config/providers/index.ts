@@ -407,7 +407,6 @@ import { freeAiProvider } from "./registry/free-ai/index.ts";
 import { voidAiProvider } from "./registry/void-ai/index.ts";
 import { helixmindProvider } from "./registry/helixmind/index.ts";
 import { tabitokenProvider } from "./registry/tabitoken/index.ts";
-import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
@@ -849,7 +848,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "void-ai": voidAiProvider,
   helixmind: helixmindProvider,
   tabitoken: tabitokenProvider,
-  logfare: logfareProvider,
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
