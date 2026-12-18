@@ -3,115 +3,69 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b497",
+    "batchId": "b498",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b497-580f1f7b0f93",
-    "candidateSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-    "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-    "treeSha": "5d33e69343ab1bdd1fd60a8ba390a337fd7bd49c",
+    "candidateRef": "omni-queue/release-v3.8.56/b498-9b0668c7eaaa",
+    "candidateSha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
+    "baseSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+    "treeSha": "fe2e81edee303ce4bb2223fa5610cedb49c30308",
     "prs": [
       {
-        "n": 22594,
-        "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-        "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:40:48Z"
+        "n": 20562,
+        "head": "9b619a92dd243713dbcbd7cc80691b706bf7a9ec",
+        "title": "fix(mcp): keep caller identity for cookie-only and x-goog-api-key MCP HTTP calls",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-18T02:50:47Z"
       },
       {
-        "n": 23240,
-        "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-        "title": "fix(api): rank the validated candidates in routing previews",
-        "author": "backryun",
-        "labeledAt": "2026-12-18T02:40:49Z"
+        "n": 22044,
+        "head": "adc35bb31319ed16cedb3741101aa87665ad7c5d",
+        "title": "fix(dashboard): use the display free rule for the provider page Free filter (#22041)",
+        "author": "audioscavenger",
+        "labeledAt": "2026-12-18T02:52:37Z"
       },
       {
-        "n": 23241,
-        "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-        "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-        "author": "backryun",
-        "labeledAt": "2026-12-18T02:40:49Z"
+        "n": 23233,
+        "head": "611b22463cd6961f0daff027afb16bb0a307ccca",
+        "title": "fix(routing): keep prefix-only catalog ids out of bare synced-model inference",
+        "author": "sundar-flex",
+        "labeledAt": "2026-12-18T02:54:18Z"
       },
       {
-        "n": 23242,
-        "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
-        "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:40:49Z"
+        "n": 20479,
+        "head": "52bf3049f126c259f7401dc13a45065561ed9946",
+        "title": "fix(cache): sync semanticCacheEnabled across settings stores (#20399)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-18T03:09:18Z"
       },
       {
-        "n": 23250,
-        "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
-        "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
+        "n": 23231,
+        "head": "2d38866823312c83f5afaf5ce99bcfddd34db0c5",
+        "title": "test(sse): wait for the heartbeat stream to end in #16258 cleanup tests",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T02:40:49Z"
+        "labeledAt": "2026-12-18T03:09:18Z"
       },
       {
-        "n": 22916,
-        "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
-        "title": "fix(api): limit request bodies by the bytes read",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T02:41:27Z"
+        "n": 23259,
+        "head": "0daef0bb409f08241b91ea4aaac46fab547aecd9",
+        "title": "fix(quality): route the reasoning cache conversation key through opaqueTokenFingerprint",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T03:09:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T03:11:21.677Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T03:37:38.030Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b492",
-      "segments": [
-        [
-          {
-            "n": 22594,
-            "head": "f2ba51c3aeeea915d1385426cb938921af5c5ba8",
-            "title": "fix(chatcore): thinking-block recovery, quota headers, cache breakpoints, error bodies, xAI store and tool names (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:48Z"
-          },
-          {
-            "n": 23240,
-            "head": "138a1d69cbfdf7ba1afac0311d2c0444d176da2b",
-            "title": "fix(api): rank the validated candidates in routing previews",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23241,
-            "head": "ca6cb8b3b2cb3cd4fd817c8bf2c7efe8dd15f521",
-            "title": "fix(types): preserve bridge, plugin and scheduler callback contracts",
-            "author": "backryun",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23242,
-            "head": "31f7ec5c6c55b2637472d6edf08d1156b59c52e9",
-            "title": "fix(translator): keep Antigravity turn roles and share the Gemini role rule",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 23250,
-            "head": "3863828883c98c4955660f1a667c7a2a70acc75e",
-            "title": "fix(ci): pin the VPS deploy to the package.json version and serialize its runs",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-18T02:40:49Z"
-          },
-          {
-            "n": 22916,
-            "head": "4127cf848e1577ace46d7d1f3911780fed0aadde",
-            "title": "fix(api): limit request bodies by the bytes read",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-18T02:41:27Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+      "ref": "omni-queue/release-v3.8.56/b497-580f1f7b0f93",
+      "status": "green",
+      "startedAt": "2026-12-18T03:11:21.677Z",
+      "signatures": []
+    },
     {
       "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
       "ref": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
@@ -174,75 +128,21 @@
       "status": "green",
       "startedAt": "2026-12-18T00:35:28.285Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
-      "ref": "omni-queue/release-v3.8.56/b481-2370a6e048e2",
-      "status": "green",
-      "startedAt": "2026-12-18T00:16:39.488Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 497,
-    "ciRuns": 376,
-    "landedPrs": 862,
-    "landedBatches": 335,
+    "batchSeq": 499,
+    "ciRuns": 378,
+    "landedPrs": 868,
+    "landedBatches": 336,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T13:12:17.819Z",
-      "type": "checks-green",
-      "batchId": "b445",
-      "prs": [
-        23141
-      ],
-      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
-    },
-    {
-      "at": "2026-12-17T13:12:40.961Z",
-      "type": "land-blessed",
-      "batchId": "b445",
-      "prs": [
-        23141
-      ],
-      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
-    },
-    {
-      "at": "2026-12-17T13:12:44.832Z",
-      "type": "landed",
-      "batchId": "b445",
-      "prs": [
-        23141
-      ],
-      "sha": "2e563b26a930812b555295691073d2feac4d1a99",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
-    },
-    {
-      "at": "2026-12-17T13:13:32.274Z",
-      "type": "batch-started",
-      "batchId": "b447",
-      "prs": [
-        23149
-      ],
-      "sha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-      "detail": "1 PR(s) on 0950c92df528; window 9; stacked on b446, compared with 1810f2bf5738",
-      "labeledAt": {
-        "23149": "2026-12-17T13:09:57Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50060859451"
-    },
     {
       "at": "2026-12-17T13:32:14.486Z",
       "type": "checks-green",
@@ -3229,9 +3129,86 @@
       ],
       "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
+    },
+    {
+      "at": "2026-12-18T03:36:43.861Z",
+      "type": "land-blessed",
+      "batchId": "b497",
+      "prs": [
+        22594,
+        23240,
+        23241,
+        23242,
+        23250,
+        22916
+      ],
+      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
+    },
+    {
+      "at": "2026-12-18T03:36:48.003Z",
+      "type": "landed",
+      "batchId": "b497",
+      "prs": [
+        22594,
+        23240,
+        23241,
+        23242,
+        23250,
+        22916
+      ],
+      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
+    },
+    {
+      "at": "2026-12-18T03:37:43.654Z",
+      "type": "batch-started",
+      "batchId": "b498",
+      "prs": [
+        20562,
+        22044,
+        23233,
+        20479,
+        23231,
+        23259
+      ],
+      "sha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
+      "detail": "6 PR(s) on 580f1f7b0f93; window 6",
+      "labeledAt": {
+        "20479": "2026-12-18T03:09:18Z",
+        "20562": "2026-12-18T02:50:47Z",
+        "22044": "2026-12-18T02:52:37Z",
+        "23231": "2026-12-18T03:09:18Z",
+        "23233": "2026-12-18T02:54:18Z",
+        "23259": "2026-12-18T03:09:18Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
+    },
+    {
+      "at": "2026-12-18T03:37:50.977Z",
+      "type": "batch-started",
+      "batchId": "b499",
+      "prs": [
+        20755,
+        23257,
+        23261
+      ],
+      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+      "detail": "3 PR(s) on 9b0668c7eaaa; window 6; stacked on b498, compared with 580f1f7b0f93",
+      "labeledAt": {
+        "20755": "2026-12-18T03:13:57Z",
+        "23257": "2026-12-18T03:23:19Z",
+        "23261": "2026-12-18T03:31:54Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
     }
   ],
-  "updatedAt": "2026-12-18T03:36:41.617Z",
+  "updatedAt": "2026-12-18T03:37:52.665Z",
   "batchWindow": 6,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3242,8 +3219,83 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T03:36:41.617Z"
-  }
+  "stack": [
+    {
+      "batchId": "b499",
+      "candidateRef": "omni-queue/release-v3.8.56/b499-b078f82f4973",
+      "candidateSha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+      "baseSha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
+      "compareSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
+      "treeSha": "ff871fcfd37d9c0eddf542d03ca4f11707ea0479",
+      "prs": [
+        {
+          "n": 20755,
+          "head": "6ba5fe3b7ba8134d0e10d835157f6c1d94e264ac",
+          "title": "fix: send [] when Excluded Models is cleared on edit (#20745)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-18T03:13:57Z"
+        },
+        {
+          "n": 23257,
+          "head": "cbc7be0164f840f2586cc5de67a693924316ae74",
+          "title": "fix(responses): split CRLF-framed SSE in the Chat to Responses stream transformer",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T03:23:19Z"
+        },
+        {
+          "n": 23261,
+          "head": "d2d4857cad90e2b929944603dc73193f7b47764a",
+          "title": "fix(executors): drop assistant reasoning_details for Meldport",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-18T03:31:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20562,
+          "head": "9b619a92dd243713dbcbd7cc80691b706bf7a9ec",
+          "title": "fix(mcp): keep caller identity for cookie-only and x-goog-api-key MCP HTTP calls",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-18T02:50:47Z"
+        },
+        {
+          "n": 22044,
+          "head": "adc35bb31319ed16cedb3741101aa87665ad7c5d",
+          "title": "fix(dashboard): use the display free rule for the provider page Free filter (#22041)",
+          "author": "audioscavenger",
+          "labeledAt": "2026-12-18T02:52:37Z"
+        },
+        {
+          "n": 23233,
+          "head": "611b22463cd6961f0daff027afb16bb0a307ccca",
+          "title": "fix(routing): keep prefix-only catalog ids out of bare synced-model inference",
+          "author": "sundar-flex",
+          "labeledAt": "2026-12-18T02:54:18Z"
+        },
+        {
+          "n": 20479,
+          "head": "52bf3049f126c259f7401dc13a45065561ed9946",
+          "title": "fix(cache): sync semanticCacheEnabled across settings stores (#20399)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-18T03:09:18Z"
+        },
+        {
+          "n": 23231,
+          "head": "2d38866823312c83f5afaf5ce99bcfddd34db0c5",
+          "title": "test(sse): wait for the heartbeat stream to end in #16258 cleanup tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T03:09:18Z"
+        },
+        {
+          "n": 23259,
+          "head": "0daef0bb409f08241b91ea4aaac46fab547aecd9",
+          "title": "fix(quality): route the reasoning cache conversation key through opaqueTokenFingerprint",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T03:09:18Z"
+        }
+      ],
+      "startedAt": "2026-12-18T03:37:46.158Z",
+      "status": "testing"
+    }
+  ]
 }
