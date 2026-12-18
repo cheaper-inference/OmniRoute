@@ -1,1 +1,0 @@
-- **fix(kiro):** non-streaming Kiro requests now get the one-shot repair of a malformed `tool_call` wrapper too: the attempt is held back until it ends, so it is replayed even after it produced text, and the client only sees the attempt that finished cleanly; streaming behavior is unchanged (#18303)
