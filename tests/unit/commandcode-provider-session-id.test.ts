@@ -154,3 +154,129 @@ test("upstreamExtraHeaders overrides the derived CommandCode-Session-Id", async 
   });
   assert.equal(call.headers["CommandCode-Session-Id"], "operator-fixed");
 });
+
+test("Provider chat honors native CommandCode-Session-Id client header case-insensitively", async () => {
+  const a = await providerCall(conversation(), {
+    clientHeaders: { "CommandCode-Session-Id": "conv-abc-123" },
+  });
+  const sameDifferentOpening = await providerCall(conversation([], "Different opening."), {
+    clientHeaders: { "CommandCode-Session-Id": "conv-abc-123" },
+  });
+  const lowercase = await providerCall(conversation(), {
+    clientHeaders: { "commandcode-session-id": "conv-abc-123" },
+  });
+  const other = await providerCall(conversation(), {
+    clientHeaders: { "CommandCode-Session-Id": "conv-xyz-999" },
+  });
+  const unkeyed = await providerCall(conversation());
+
+  assert.match(a.headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.notEqual(a.headers["CommandCode-Session-Id"], "conv-abc-123");
+  assert.equal(
+    sameDifferentOpening.headers["CommandCode-Session-Id"],
+    a.headers["CommandCode-Session-Id"]
+  );
+  assert.equal(lowercase.headers["CommandCode-Session-Id"], a.headers["CommandCode-Session-Id"]);
+  assert.notEqual(other.headers["CommandCode-Session-Id"], a.headers["CommandCode-Session-Id"]);
+  assert.notEqual(unkeyed.headers["CommandCode-Session-Id"], a.headers["CommandCode-Session-Id"]);
+});
+
+test("upstreamExtraHeaders wins over native CommandCode-Session-Id client header", async () => {
+  const call = await providerCall(conversation(), {
+    clientHeaders: { "CommandCode-Session-Id": "conv-abc-123" },
+    upstreamExtraHeaders: { "CommandCode-Session-Id": "operator-fixed" },
+  });
+  assert.equal(call.headers["CommandCode-Session-Id"], "operator-fixed");
+});
+
+test("Provider chat hashes array-form system messages and top-level system blocks", async () => {
+  const makeMsgSystem = (
+    text: string,
+    extraTurns: Array<Record<string, unknown>> = []
+  ): Record<string, unknown> => ({
+    messages: [
+      { role: "system", content: [{ type: "text", text }] },
+      { role: "user", content: "Fix the test." },
+      ...extraTurns,
+    ],
+  });
+
+  const sysA = await providerCall(makeMsgSystem("You are assistant A."));
+  const sysB = await providerCall(makeMsgSystem("You are assistant B."));
+  const sysASecondTurn = await providerCall(
+    makeMsgSystem("You are assistant A.", [
+      { role: "assistant", content: "Working on it." },
+      { role: "user", content: "Status?" },
+    ])
+  );
+
+  assert.match(sysA.headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.match(sysB.headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.notEqual(sysB.headers["CommandCode-Session-Id"], sysA.headers["CommandCode-Session-Id"]);
+  assert.equal(
+    sysASecondTurn.headers["CommandCode-Session-Id"],
+    sysA.headers["CommandCode-Session-Id"]
+  );
+
+  const topArray = await providerCall({
+    system: [{ type: "text", text: "System A" }],
+    messages: [{ role: "user", content: "Hello" }],
+  });
+  const topArrayB = await providerCall({
+    system: [{ type: "text", text: "System B" }],
+    messages: [{ role: "user", content: "Hello" }],
+  });
+  const topString = await providerCall({
+    system: "System B",
+    messages: [{ role: "user", content: "Hello" }],
+  });
+  assert.notEqual(
+    topArray.headers["CommandCode-Session-Id"],
+    topArrayB.headers["CommandCode-Session-Id"]
+  );
+  // Block-array and string system text normalize to the same fingerprint.
+  assert.equal(
+    topString.headers["CommandCode-Session-Id"],
+    topArrayB.headers["CommandCode-Session-Id"]
+  );
+});
+
+test("Provider Responses hashes developer/system input items and input_text parts", async () => {
+  const makeResponsesBody = (developerText: string, systemText: string) => ({
+    stream: false,
+    input: [
+      {
+        type: "message",
+        role: "developer",
+        content: [{ type: "input_text", text: developerText }],
+      },
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "Hi" }],
+      },
+      {
+        type: "message",
+        role: "system",
+        content: [{ type: "input_text", text: systemText }],
+      },
+    ],
+  });
+
+  const first = await providerCall(makeResponsesBody("Rule A", "Sys A"));
+  const second = await providerCall(makeResponsesBody("Rule A", "Sys A"));
+  const diffDev = await providerCall(makeResponsesBody("Rule B", "Sys A"));
+  const diffSys = await providerCall(makeResponsesBody("Rule A", "Sys B"));
+
+  assert.ok(first.url.endsWith("/provider/v1/responses"));
+  assert.match(first.headers["CommandCode-Session-Id"], V4_UUID_RE);
+  assert.equal(second.headers["CommandCode-Session-Id"], first.headers["CommandCode-Session-Id"]);
+  assert.notEqual(
+    diffDev.headers["CommandCode-Session-Id"],
+    first.headers["CommandCode-Session-Id"]
+  );
+  assert.notEqual(
+    diffSys.headers["CommandCode-Session-Id"],
+    first.headers["CommandCode-Session-Id"]
+  );
+});
