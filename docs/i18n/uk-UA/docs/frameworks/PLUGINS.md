@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Структура плагіна
+## Анатомія плагіна
 
-Плагін — це npm-пакет із назвою `omniroute-cmd-<name>` (або `@scope/omniroute-cmd-<name>`).
+Плагін — це пакет npm під назвою `omniroute-cmd-<name>` (або `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # має містити "type": "module" і "main": "index.mjs"
-├── index.mjs        # експортує register(program, ctx) та необов’язковий meta
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Мій плагін для OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,19 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Визначена базова URL-адреса                                  |
 | `ctx.apiKey`                 | `string \| null` | Ключ API, якщо його надано                                   |
 
-## Виявлення
+## Відкриття
 
-Плагіни виявляються в таких розташуваннях:
+Плагіни виявляються з:
 
-1. `~/.omniroute/plugins/<name>/` — локальні встановлення користувача
-2. Змінна середовища `OMNIROUTE_PLUGIN_PATH` — власний каталог
+1. `~/.omniroute/plugins/node_modules/<name>/` — де `omniroute plugin install` розміщує пакети (npm `--prefix`, а не `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — скопійовані вручну каталоги плагінів
+3. `OMNIROUTE_PLUGIN_PATH` env var — спеціальний каталог
 
-Обидва варіанти призначені **лише для CLI**. Серверне середовище виконання плагінів (плагіни marketplace/`plugin.json`, що виконуються всередині проксі) має власний сканер і власне перевизначення —
-`OMNIROUTE_PLUGINS_DIR`; див.
-[PLUGIN_MARKETPLACE.md → Каталог плагінів](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Налаштування одного не впливає на інше.
+Відстежуються каталоги з символічними посиланнями (те, що npm створює для `plugin install ./dir`).
 
-Помилки завантаження перехоплюються та виводяться як попередження — несправний плагін ніколи не спричинить аварійного завершення CLI.
+Обидва є** Тільки CLI** . Середовище виконання плагіна на стороні сервера (плагіни marketplace/`plugin.json`, які працюють всередині проксі) має власний сканер із власним перевизначенням, `OMNIROUTE_PLUGINS_DIR` — див. [PLUGIN_MARKETPLACE.md → Каталог плагінів](./PLUGIN_MARKETPLACE.md#plugin-directory). Налаштування одного не впливає на інше.
+
+Помилки завантаження виловлюються та друкуються як попередження. — зламаний плагін ніколи не призводить до збою CLI.
 
 ## Безпека
 

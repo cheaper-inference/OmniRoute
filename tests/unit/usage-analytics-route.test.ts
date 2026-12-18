@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-usage-analytics-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -22,11 +23,23 @@ const analyticsCache = await import("../../src/lib/usage/analyticsResponseCache.
 const clearPendingRequests = usageHistory.clearPendingRequests;
 const EXPECTED_TOTAL_COST = 0.020925;
 
+type ApiKeyTotalsResponse = {
+  byApiKey: Array<{
+    apiKeyId: string;
+    apiKeyName: string;
+    requests: number;
+    totalTokens: number;
+    cost: number;
+    lastUsed: string | null;
+  }>;
+};
+
 async function resetStorage() {
   core.resetDbInstance();
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   clearPendingRequests();
   // The route caches any response that took >= 1 s to build, keyed only by the
   // query string. On a loaded runner one slow build would serve the previous
@@ -109,6 +122,79 @@ test("GET /api/usage/analytics returns summary with aggregated metrics", async (
   assert.ok(body.summary.streak > 0);
 });
 
+test("GET /api/usage/analytics splits the cost into reported and estimated parts", async () => {
+  await seedAnalyticsData();
+  // A row whose cost the provider reported: its tokens are excluded from the
+  // cost* sums upstream, so the stored amount is the whole cost of the row.
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT INTO usage_history (provider, model, connection_id, tokens_input, tokens_output, success, latency_ms, timestamp, provider_cost_usd)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run("grok-cli", "grok-4.7", "gc-conn", 0, 0, 1, 400, new Date().toISOString(), 1.25);
+
+  const response = await analyticsRoute.GET(makeRequest("http://localhost/api/usage/analytics"));
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assertClose(body.summary.costReported, 1.25);
+  assertClose(
+    body.summary.costReported + body.summary.costEstimated + body.summary.costUnknown,
+    body.summary.totalCost
+  );
+  assertClose(body.summary.costEstimated, EXPECTED_TOTAL_COST);
+  assert.equal(body.summary.costUnknown, 0);
+});
+
+test("GET /api/usage/analytics counts a stored calculated_cost_usd as estimated", async () => {
+  await seedAnalyticsData();
+  // calculated_cost_usd (migration 237) is a catalog price snapshot taken at
+  // request time, not an amount the provider billed.
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT INTO usage_history (provider, model, connection_id, tokens_input, tokens_output, success, latency_ms, timestamp, calculated_cost_usd)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run("openai", "gpt-4o", "calc-conn", 1000, 100, 1, 400, new Date().toISOString(), 0.75);
+
+  const response = await analyticsRoute.GET(makeRequest("http://localhost/api/usage/analytics"));
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.summary.costReported, 0);
+  assert.equal(body.summary.costUnknown, 0);
+  assertClose(body.summary.costEstimated, EXPECTED_TOTAL_COST + 0.75);
+  assertClose(body.summary.totalCost, EXPECTED_TOTAL_COST + 0.75);
+});
+
+test("GET /api/usage/analytics reports archived rollup cost as unknown provenance", async () => {
+  const db = core.getDbInstance();
+  const { getUserDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
+  const olderDate = new Date();
+  olderDate.setDate(olderDate.getDate() - getUserDatabaseSettings().retention.usageHistory - 1);
+  db.prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, tokens_input, tokens_output, success, latency_ms, timestamp, provider_cost_usd)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run("grok-cli", "grok-4.7", "gc-conn", 0, 0, 1, 400, new Date().toISOString(), 1.25);
+  db.prepare(
+    `INSERT INTO daily_usage_summary (provider, model, date, total_requests, total_input_tokens, total_output_tokens, total_cost)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run("openai", "gpt-4o", olderDate.toISOString().split("T")[0], 3, 100, 10, 2);
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=all")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assertClose(body.summary.costUnknown, 2);
+  assertClose(body.summary.costReported, 1.25);
+  assert.equal(body.summary.costEstimated, 0);
+  assertClose(body.summary.totalCost, 3.25);
+});
+
 test("GET /api/usage/analytics includes dailyTrend array with cost data", async () => {
   await seedAnalyticsData();
 
@@ -121,6 +207,33 @@ test("GET /api/usage/analytics includes dailyTrend array with cost data", async 
   assert.ok(body.dailyTrend.every((row) => typeof row.cost === "number"));
   const dailyCostTotal = body.dailyTrend.reduce((sum, row) => sum + row.cost, 0);
   assertClose(dailyCostTotal, body.summary.totalCost);
+});
+
+test("calendar charts skip timestamps SQLite cannot parse without changing costs", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-05T12:00:00Z") });
+  const insert = core.getDbInstance().prepare(
+    `INSERT INTO usage_history (provider, model, tokens_input, tokens_output, timestamp, provider_cost_usd)
+     VALUES ('openai', 'gpt-4o', 100, 50, ?, 0.02)`
+  );
+  insert.run("2026-11-04T12:00:00Z");
+  insert.run("2026-11-04Tinvalid");
+
+  for (const timeZone of ["UTC", "Europe/Tallinn"]) {
+    const response = await analyticsRoute.GET(
+      makeRequest(`http://localhost/api/usage/analytics?timeZone=${timeZone}`)
+    );
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(
+      body.dailyTrend.map((row) => row.date),
+      ["2026-11-04"]
+    );
+    assert.deepEqual(body.activityMap, { "2026-11-04": 150 });
+    assert.deepEqual(body.weeklyTokens, [0, 0, 0, 150, 0, 0, 0]);
+    assert.equal(body.summary.totalRequests, 2);
+    assert.equal(body.summary.totalTokens, 300);
+    assertClose(body.summary.totalCost, 0.02);
+  }
 });
 
 test("GET /api/usage/analytics zero-fills inactive models in dailyByModel", async () => {
@@ -684,7 +797,7 @@ test("GET /api/usage/analytics?view=apiKeys returns only lifetime totals per API
   const response = await analyticsRoute.GET(
     makeRequest("http://localhost/api/usage/analytics?range=all&view=apiKeys")
   );
-  const body = await response.json();
+  const body: ApiKeyTotalsResponse = await response.json();
 
   assert.equal(response.status, 200);
   assert.deepEqual(Object.keys(body), ["byApiKey"]);
@@ -692,6 +805,7 @@ test("GET /api/usage/analytics?view=apiKeys returns only lifetime totals per API
   const used = totalsById.get(usedKey.id);
   assert.equal(used.apiKeyName, "Used Key");
   assert.equal(used.requests, 3);
+  assert.equal(used.totalTokens, 780);
   // gpt-4o: 300 in × $2.50 + 150 out × $10; claude-sonnet: 300 in × $3 + 30 out × $15 (per 1M).
   assertClose(used.cost, 0.0036);
   assert.equal(used.lastUsed, at(60_000));
@@ -699,6 +813,7 @@ test("GET /api/usage/analytics?view=apiKeys returns only lifetime totals per API
     apiKeyId: idleKey.id,
     apiKeyName: "Idle Key",
     requests: 0,
+    totalTokens: 0,
     cost: 0,
     lastUsed: at(30_000),
   });
@@ -708,7 +823,30 @@ test("GET /api/usage/analytics?view=apiKeys returns only lifetime totals per API
   ).json();
   const fullEntry = fullReport.byApiKey.find((entry) => entry.apiKeyId === usedKey.id);
   assert.equal(fullEntry.requests, used.requests);
+  assert.equal(fullEntry.totalTokens, used.totalTokens);
   assertClose(fullEntry.cost, used.cost);
+});
+
+test("API Manager totals count input and output tokens by key ID when names collide", async () => {
+  const firstKey = await apiKeysDb.createApiKey("Shared Name", "machine1234567890");
+  const secondKey = await apiKeysDb.createApiKey("Shared Name", "machine1234567890");
+  const insertUsage = core.getDbInstance().prepare(
+    `INSERT INTO usage_history (provider, model, api_key_id, api_key_name, tokens_input, tokens_output, timestamp)
+     VALUES ('openai', 'gpt-4o', ?, 'Shared Name', ?, ?, ?)`
+  );
+  const timestamp = new Date().toISOString();
+  insertUsage.run(firstKey.id, 1200, 34, timestamp);
+  insertUsage.run(secondKey.id, 22, 55, timestamp);
+  insertUsage.run(null, 9000, 1000, timestamp);
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=all&view=apiKeys")
+  );
+  assert.equal(response.status, 200);
+  const { byApiKey }: ApiKeyTotalsResponse = await response.json();
+  const totalsById = new Map(byApiKey.map((entry) => [entry.apiKeyId, entry.totalTokens]));
+  assert.equal(totalsById.get(firstKey.id), 1234);
+  assert.equal(totalsById.get(secondKey.id), 77);
 });
 
 test("GET /api/usage/analytics returns weeklyPattern for the costs dashboard", async () => {

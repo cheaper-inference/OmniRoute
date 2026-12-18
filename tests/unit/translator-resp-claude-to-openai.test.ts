@@ -284,6 +284,115 @@ test("Claude stream: tool_use start reverses prefixed tool names and streams arg
   assert.equal(started[0].choices[0].delta.tool_calls[0].function.name, "read_file");
   assert.equal(delta1[0].choices[0].delta.tool_calls[0].function.arguments, '{"path":');
   assert.equal(delta2[0].choices[0].delta.tool_calls[0].function.arguments, '"/tmp/a"}');
+
+  // Arguments already streamed: content_block_stop adds nothing.
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 2 }, state);
+  assert.equal(stopped, null);
+});
+
+test("Claude stream: tool_use with no parameters closes with {} arguments (#20152)", () => {
+  const state = createState();
+  claudeToOpenAIResponse(
+    { type: "message_start", message: { id: "msg1", model: "claude-sonnet-4-6" } },
+    state
+  );
+  const started = claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "tool_use", id: "tool1", name: "get_screen_size", input: {} },
+    },
+    state
+  );
+  const startedArgs = started[0].choices[0].delta.tool_calls[0].function.arguments;
+  // A zero-parameter tool may get no input_json_delta at all.
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.equal(startedArgs, "");
+  assert.deepEqual(stopped[0].choices[0].delta.tool_calls, [
+    { index: 0, function: { arguments: "{}" } },
+  ]);
+  assert.equal(state.toolCalls.get(0).function.arguments, "{}");
+});
+
+test("Claude stream: tool_use with an empty input_json_delta closes with {} arguments (#20152)", () => {
+  const state = createState();
+  claudeToOpenAIResponse(
+    { type: "message_start", message: { id: "msg1", model: "claude-sonnet-4-6" } },
+    state
+  );
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "tool_use", id: "tool1", name: "get_screen_size", input: {} },
+    },
+    state
+  );
+  const emptyDelta = claudeToOpenAIResponse(
+    {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "input_json_delta", partial_json: "" },
+    },
+    state
+  );
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.equal(emptyDelta, null);
+  assert.deepEqual(stopped[0].choices[0].delta.tool_calls, [
+    { index: 0, function: { arguments: "{}" } },
+  ]);
+  assert.equal(state.toolCalls.get(0).function.arguments, "{}");
+});
+
+test("Claude stream: zero-parameter tool followed by a parameterized tool closes each independently (#20152)", () => {
+  const state = createState();
+  claudeToOpenAIResponse(
+    { type: "message_start", message: { id: "msg_20152_3", model: "claude-sonnet-4-6" } },
+    state
+  );
+
+  // Block 0: tool with no parameters, no input_json_delta at all.
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "tool_use", id: "call_0", name: "get_time" },
+    },
+    state
+  );
+  const stop0 = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+  assert.ok(stop0, "content_block_stop must emit a chunk for empty tool arguments");
+  assert.equal(stop0[0].choices[0].delta.tool_calls[0].index, 0);
+  assert.equal(stop0[0].choices[0].delta.tool_calls[0].function.arguments, "{}");
+
+  // Block 1: tool with parameters; its streamed arguments are left untouched.
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 1,
+      content_block: { type: "tool_use", id: "call_1", name: "format_time" },
+    },
+    state
+  );
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_delta",
+      index: 1,
+      delta: { type: "input_json_delta", partial_json: '{"fmt":"iso"}' },
+    },
+    state
+  );
+  const stop1 = claudeToOpenAIResponse({ type: "content_block_stop", index: 1 }, state);
+  assert.equal(stop1, null);
+
+  assert.equal(state.toolCalls.get(0).function.arguments, "{}");
+  assert.equal(state.toolCalls.get(1).function.arguments, '{"fmt":"iso"}');
+
+  claudeToOpenAIResponse({ type: "message_delta", delta: { stop_reason: "tool_use" } }, state);
+  const msgDelta = claudeToOpenAIResponse({ type: "message_stop" }, state);
+  assert.equal(msgDelta[0].choices[0].finish_reason, "tool_calls");
 });
 
 test("Claude stream: message_delta maps stop reason and usage including cache tokens (#1426, #2215)", () => {
@@ -293,7 +402,7 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "tool_use" },
@@ -306,6 +415,7 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].choices[0].finish_reason, "tool_calls");
   // #2215: prompt_tokens = input + cache_read (excludes cache_creation overhead)
@@ -325,7 +435,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -337,6 +447,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.completion_tokens, 267);
   assert.equal(result[0].usage.reasoning_tokens, 85);
@@ -356,7 +467,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
   //   cache_creation_input_tokens: 2000 (system prompt being cached)
   //   cache_read_input_tokens: 0 (first turn, no cache hit yet)
   // Before the fix: prompt_tokens = 2008 (8 + 0 + 2000). Now: prompt_tokens = 8.
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -369,6 +480,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 8);
   assert.equal(result[0].usage.completion_tokens, 11);
@@ -390,7 +502,7 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
   // cache (cache_read=2000), and only "hi" is fresh input (input=8).
   // prompt_tokens should reflect everything the user effectively paid for: 8 + 2000 = 2008.
   // cached_tokens reports how many were a hit.
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -403,6 +515,7 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 2008);
   assert.equal(result[0].usage.prompt_tokens_details.cached_tokens, 2000);
@@ -416,7 +529,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details", 
     state
   );
 
-  const result = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     {
       type: "message_delta",
       delta: { stop_reason: "end_turn" },
@@ -427,6 +540,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details", 
     },
     state
   );
+  const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
 
   assert.equal(result[0].usage.prompt_tokens, 50);
   assert.equal(result[0].usage.completion_tokens, 20);
