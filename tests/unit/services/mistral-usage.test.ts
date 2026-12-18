@@ -68,6 +68,63 @@ test("API plan selects only the API budget", async () => {
   assert.equal(usage.quotas?.["API Budget"].remainingPercentage, 60);
 });
 
+test("a plain HTTP connection lists the API budget whatever the plan says", async (t) => {
+  const cases = [
+    { whoami: { plan_type: "CHAT", plan_name: "INDIVIDUAL" }, plan: "Pro" },
+    { whoami: { plan_type: "API", plan_name: "TEAM" }, plan: "Studio" },
+    { whoami: { plan_type: "HYBRID", plan_name: "FREE" }, plan: "Free" },
+    { whoami: null, plan: null },
+  ];
+
+  for (const { whoami, plan } of cases) {
+    await t.test(JSON.stringify(whoami), async () => {
+      mockMistralFetch(whoami, { vibe_budget: vibeBudget, api_budget: apiBudget });
+
+      const usage = await getMistralUsage("secret-key", {
+        transport: "http",
+        callSourceAttribution: false,
+      });
+
+      assert.equal(usage.plan, plan);
+      assert.deepEqual(Object.keys(usage.quotas ?? {}), ["API Budget"]);
+      assert.equal(usage.quotas?.["API Budget"].remainingPercentage, 60);
+    });
+  }
+});
+
+test("an attributed HTTP connection spends the Vibe budget only on a Vibe plan key", async () => {
+  const attributed = { transport: "http", callSourceAttribution: true } as const;
+  const budgets = { vibe_budget: vibeBudget, api_budget: apiBudget };
+
+  mockMistralFetch({ plan_type: "CHAT", plan_name: "INDIVIDUAL" }, budgets);
+  assert.deepEqual(Object.keys((await getMistralUsage("secret-key", attributed)).quotas ?? {}), [
+    "Vibe Budget",
+  ]);
+
+  mockMistralFetch({ plan_type: "API", plan_name: "TEAM" }, budgets);
+  assert.deepEqual(Object.keys((await getMistralUsage("secret-key", attributed)).quotas ?? {}), [
+    "API Budget",
+  ]);
+
+  mockMistralFetch(null, budgets);
+  assert.deepEqual(Object.keys((await getMistralUsage("secret-key", attributed)).quotas ?? {}), [
+    "API Budget",
+  ]);
+});
+
+test("an ACP connection keeps the plan's own budget selection", async () => {
+  const acp = { transport: "acp", callSourceAttribution: false } as const;
+  const budgets = { vibe_budget: vibeBudget, api_budget: apiBudget };
+
+  mockMistralFetch({ plan_type: "CHAT", plan_name: "INDIVIDUAL" }, budgets);
+  assert.deepEqual(Object.keys((await getMistralUsage("secret-key", acp)).quotas ?? {}), [
+    "Vibe Budget",
+  ]);
+
+  mockMistralFetch(null, budgets);
+  assert.deepEqual((await getMistralUsage("secret-key", acp)).quotas, {});
+});
+
 test("known non-CHAT/API plan types select both budgets", async () => {
   mockMistralFetch(
     { plan_type: "HYBRID", plan_name: "FREE" },
