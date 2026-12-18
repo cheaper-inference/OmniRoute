@@ -3,144 +3,76 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b479",
+    "batchId": "b480",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b479-bb8a9244b14b",
-    "candidateSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-    "baseSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-    "treeSha": "9421341c2cfb1ca62978e8e43fc2fc6acb75de31",
+    "candidateRef": "omni-queue/release-v3.8.56/b480-076e18903463",
+    "candidateSha": "076e18903463bf121cc169f4146ca36c0c894c8f",
+    "baseSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+    "treeSha": "cf56485af350466e10842af43399875bf46698ca",
     "prs": [
       {
-        "n": 22518,
-        "head": "e757317ff0dae87659f487d92941dd0a4d551eb8",
-        "title": "fix(api): keep Gemini thinkingConfig through the /v1beta conversion",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-17T22:41:44Z"
+        "n": 23058,
+        "head": "80624e551ed32737b495b86b7b6bd24df899b6f4",
+        "title": "fix(translator): lowercase tool schema type values on OpenAI and Responses lanes",
+        "author": "lepkov",
+        "labeledAt": "2026-12-17T22:42:32Z"
       },
       {
-        "n": 21340,
-        "head": "fcf6f93bff79c1dac5e930b997c8963703bf6f05",
-        "title": "fix(stream): retain translated EOF text in call logs",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-17T22:41:50Z"
-      },
-      {
-        "n": 20530,
-        "head": "aff1fcbdeb9a992512c38a74ba8b085687ad3383",
-        "title": "fix(combo): fail over masked 200 billing notices in SSE delta content",
-        "author": "afonsoft",
-        "labeledAt": "2026-12-17T22:41:54Z"
-      },
-      {
-        "n": 23221,
-        "head": "9b4e3a2ad41ed30a117152cef05a04dbd7504388",
-        "title": "fix(errors): classify Cerebras, Z.ai, content-policy and OpenCode cap errors",
+        "n": 23218,
+        "head": "ad38a81ef134131ec12d9249652a96e0b5aa903e",
+        "title": "fix(sse): learn the max_tokens ceiling from the Anthropic and DashScope wordings and floor Responses max_output_tokens at 16",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:42:05Z"
+        "labeledAt": "2026-12-17T22:42:37Z"
       },
       {
-        "n": 22857,
-        "head": "7b830bb112434938b770e92feeb3a9c7a65f25b2",
-        "title": "fix(translator): GLM cache markers, CodeBuddy 6004 cooldown, OpenClaw and Pi card fields, cache-read and chunk fields, Grok session id (7 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:42:17Z"
+        "n": 20417,
+        "head": "9a122cebf30b7cd618fa694c0923a3b98da3b455",
+        "title": "fix(sse): scope cached reasoning to the provider and model that stored it",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-17T23:15:15Z"
       },
       {
-        "n": 22866,
-        "head": "56dd33aaca62d83181d0417daca030ef7adfb916",
-        "title": "fix(cli-tools): write the Kilo provider into kilo.jsonc",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:42:23Z"
+        "n": 22490,
+        "head": "8e33360e067d8d5b394cc658c74fdb8b5104ce17",
+        "title": "perf(compression): allow lite mode in compression worker",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-18T00:05:30Z"
       },
       {
-        "n": 22953,
-        "head": "d924ccbc2d59cedc4194d00704657559668cd2e1",
-        "title": "fix(guardrails): masker depth limit and inspector masking and loop guard",
+        "n": 23223,
+        "head": "db10720c1c08890b159581000a8d27d186b78d6a",
+        "title": "fix(claude): strip a trailing assistant prefill for Claude 4.6+ on Vertex AI and Bedrock",
         "author": "serenity-X",
-        "labeledAt": "2026-12-17T22:42:28Z"
+        "labeledAt": "2026-12-18T00:05:30Z"
+      },
+      {
+        "n": 23227,
+        "head": "735c3c70de8e866327c38a9cec5d50c850a815a0",
+        "title": "fix(i18n): restore a locale that fails the mirror content tests, keep the others",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T00:05:30Z"
+      },
+      {
+        "n": 23225,
+        "head": "4358e8790dd7fa2467d294a80fe462667fcb3743",
+        "title": "fix(claude): drop forced tool_choice for every spelling of the Claude 5.x models that reject it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T00:05:31Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-17T23:30:40.388Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T00:09:36.465Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b477",
-      "segments": [
-        [
-          {
-            "n": 22518,
-            "head": "e757317ff0dae87659f487d92941dd0a4d551eb8",
-            "title": "fix(api): keep Gemini thinkingConfig through the /v1beta conversion",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-17T22:41:44Z"
-          },
-          {
-            "n": 21340,
-            "head": "fcf6f93bff79c1dac5e930b997c8963703bf6f05",
-            "title": "fix(stream): retain translated EOF text in call logs",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-17T22:41:50Z"
-          },
-          {
-            "n": 20530,
-            "head": "aff1fcbdeb9a992512c38a74ba8b085687ad3383",
-            "title": "fix(combo): fail over masked 200 billing notices in SSE delta content",
-            "author": "afonsoft",
-            "labeledAt": "2026-12-17T22:41:54Z"
-          },
-          {
-            "n": 23221,
-            "head": "9b4e3a2ad41ed30a117152cef05a04dbd7504388",
-            "title": "fix(errors): classify Cerebras, Z.ai, content-policy and OpenCode cap errors",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T22:42:05Z"
-          },
-          {
-            "n": 22857,
-            "head": "7b830bb112434938b770e92feeb3a9c7a65f25b2",
-            "title": "fix(translator): GLM cache markers, CodeBuddy 6004 cooldown, OpenClaw and Pi card fields, cache-read and chunk fields, Grok session id (7 fixes)",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T22:42:17Z"
-          },
-          {
-            "n": 22866,
-            "head": "56dd33aaca62d83181d0417daca030ef7adfb916",
-            "title": "fix(cli-tools): write the Kilo provider into kilo.jsonc",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T22:42:23Z"
-          },
-          {
-            "n": 22953,
-            "head": "d924ccbc2d59cedc4194d00704657559668cd2e1",
-            "title": "fix(guardrails): masker depth limit and inspector masking and loop guard",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-17T22:42:28Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (3/16)"
-      ]
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b479-bb8a9244b14b",
-      "requestedAt": "2026-12-17T23:52:05.941Z",
-      "afterMs": 1797551507000,
-      "runIds": [
-        50183704332
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (8/16)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+      "ref": "omni-queue/release-v3.8.56/b479-bb8a9244b14b",
+      "status": "green",
+      "startedAt": "2026-12-17T23:30:40.388Z",
+      "signatures": []
+    },
     {
       "baseSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
       "ref": "omni-queue/release-v3.8.56/b476-b5785f0735b6",
@@ -203,65 +135,21 @@
       "status": "green",
       "startedAt": "2026-12-17T20:47:44.827Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "ref": "omni-queue/release-v3.8.56/b466-d0944d7f5914",
-      "status": "green",
-      "startedAt": "2026-12-17T20:17:37.371Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 479,
-    "ciRuns": 358,
-    "landedPrs": 818,
-    "landedBatches": 323,
+    "batchSeq": 480,
+    "ciRuns": 359,
+    "landedPrs": 825,
+    "landedBatches": 324,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T04:34:55.222Z",
-      "type": "batch-started",
-      "batchId": "b431",
-      "prs": [
-        21866
-      ],
-      "sha": "246cc7d8f0b0b1d55ad446f2a5f92657142daabc",
-      "detail": "1 PR(s) on b21bf535f1ac; window 10; stacked on b430, compared with a113cb131d91",
-      "labeledAt": {
-        "21866": "2026-12-17T04:31:39Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49976646371"
-    },
-    {
-      "at": "2026-12-17T04:54:40.534Z",
-      "type": "checks-green",
-      "batchId": "b430",
-      "prs": [
-        23133
-      ],
-      "sha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49979341516"
-    },
-    {
-      "at": "2026-12-17T04:54:56.975Z",
-      "type": "land-blessed",
-      "batchId": "b430",
-      "prs": [
-        23133
-      ],
-      "sha": "b21bf535f1acc4dafcfadee3f7c42a197c3b571f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49979341516"
-    },
     {
       "at": "2026-12-17T04:55:00.750Z",
       "type": "landed",
@@ -3186,9 +3074,70 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
+    },
+    {
+      "at": "2026-12-18T00:08:48.683Z",
+      "type": "land-blessed",
+      "batchId": "b479",
+      "prs": [
+        22518,
+        21340,
+        20530,
+        23221,
+        22857,
+        22866,
+        22953
+      ],
+      "sha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
+    },
+    {
+      "at": "2026-12-18T00:08:51.954Z",
+      "type": "landed",
+      "batchId": "b479",
+      "prs": [
+        22518,
+        21340,
+        20530,
+        23221,
+        22857,
+        22866,
+        22953
+      ],
+      "sha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
+    },
+    {
+      "at": "2026-12-18T00:09:40.929Z",
+      "type": "batch-started",
+      "batchId": "b480",
+      "prs": [
+        23058,
+        23218,
+        20417,
+        22490,
+        23223,
+        23227,
+        23225
+      ],
+      "sha": "076e18903463bf121cc169f4146ca36c0c894c8f",
+      "detail": "7 PR(s) on bb8a9244b14b; window 7",
+      "labeledAt": {
+        "20417": "2026-12-17T23:15:15Z",
+        "22490": "2026-12-18T00:05:30Z",
+        "23058": "2026-12-17T22:42:32Z",
+        "23218": "2026-12-17T22:42:37Z",
+        "23223": "2026-12-18T00:05:30Z",
+        "23225": "2026-12-18T00:05:31Z",
+        "23227": "2026-12-18T00:05:30Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
     }
   ],
-  "updatedAt": "2026-12-18T00:08:46.614Z",
+  "updatedAt": "2026-12-18T00:09:42.399Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3198,10 +3147,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-17T23:28:52.233Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T00:08:46.614Z"
   }
 }
