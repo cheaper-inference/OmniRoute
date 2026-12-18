@@ -60,12 +60,13 @@ import {
 } from "./openai-responses/synthesizeCompletedToolCalls.ts";
 import {
   bindResponsesTextItem,
-  buildTextSnapshotChunk,
   closeResponsesTextSnapshots,
   recordResponsesTextDelta,
   reconcileResponsesTextDone,
   synthesizeTextItemSnapshot,
   recoverTextSnapshotsByOutputIndex,
+  takeReleasedText,
+  textChunkResult,
 } from "./openai-responses/synthesizeTextSnapshots.ts";
 // normalizeUpstreamFailure is re-exported for external importers (tests).
 export { normalizeUpstreamFailure } from "./openai-responses/pureHelpers.ts";
@@ -1350,7 +1351,13 @@ function recoverUnseenReasoningSnapshot(
  * This is for when Codex returns data and we need to send it to an OpenAI-compatible client
  */
 export function openaiResponsesToOpenAIResponse(chunk, state) {
-  return withAssistantRoleOnFirstDelta(state, openaiResponsesToOpenAIResponseStream(chunk, state));
+  const result = openaiResponsesToOpenAIResponseStream(chunk, state);
+  // Text held behind an earlier open item comes out first when the stream ends or fails.
+  const released = takeReleasedText(state);
+  const merged = released.length
+    ? [...released, ...(Array.isArray(result) ? result : result ? [result] : [])]
+    : result;
+  return withAssistantRoleOnFirstDelta(state, merged);
 }
 
 function openaiResponsesToOpenAIResponseStream(chunk, state) {
@@ -1459,26 +1466,33 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (eventType === "response.output_text.delta" || eventType === "response.refusal.delta") {
     const delta = data.delta;
     if (typeof delta !== "string" || !delta) return null;
-    recordResponsesTextDelta(state, data, delta);
-    return buildTextSnapshotChunk(
-      state,
-      delta,
-      eventType === "response.refusal.delta" ? "refusal" : "content"
+    return textChunkResult(
+      recordResponsesTextDelta(
+        state,
+        data,
+        delta,
+        eventType === "response.refusal.delta" ? "refusal" : "content"
+      )
     );
   }
 
   if (eventType === "response.output_text.done" || eventType === "response.refusal.done") {
     const refusal = eventType === "response.refusal.done";
-    const suffix = reconcileResponsesTextDone(state, data, refusal ? data.refusal : data.text);
-    return suffix ? buildTextSnapshotChunk(state, suffix, refusal ? "refusal" : "content") : null;
+    return textChunkResult(
+      reconcileResponsesTextDone(
+        state,
+        data,
+        refusal ? data.refusal : data.text,
+        refusal ? "refusal" : "content"
+      )
+    );
   }
   if (eventType === "response.output_item.added" && data.item?.type === "message") {
     bindResponsesTextItem(state, data.item, data.output_index);
     return null;
   }
   if (eventType === "response.output_item.done" && data.item?.type === "message") {
-    const recovered = synthesizeTextItemSnapshot(state, data.item, data.output_index);
-    return recovered.length ? recovered : null;
+    return textChunkResult(synthesizeTextItemSnapshot(state, data.item, data.output_index));
   }
 
   // Function call started

@@ -116,6 +116,8 @@ export interface ProviderLegInput {
   customToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
+  /** Canonical requested model used by the read-side translation; defaults to `model`. */
+  reasoningCacheModel?: string;
   videoTranscriptSensitive?: boolean;
   /** Normalized OpenAI transcript reported by translateRequest for Responses-API
    *  targets (their body has `input`, not `messages`) — the replay-cache write
@@ -363,6 +365,8 @@ function finishOk(
   // it also carries provider-reported cost/credit fields and the estimate marker.
   const billingUsage = extractUsageFromResponse(body, params.provider);
   const usage = summarizeUsage(billingUsage);
+  const inputModel = input.model;
+  const paramsModel = params.model;
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,
     responsePayloadFormat: params.responsePayloadFormat,
@@ -381,6 +385,7 @@ function finishOk(
     customToolNames: input.customToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
+    reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
     videoTranscriptSensitive: input.videoTranscriptSensitive,
     clientHeaders: input.clientHeaders ?? null,
     isClaudeCodeCompatible: input.isClaudeCodeCompatible ?? false,
