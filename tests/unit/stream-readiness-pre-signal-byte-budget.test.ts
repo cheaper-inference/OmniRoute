@@ -138,3 +138,30 @@ test("finished pings before a large first event do not add to the event that is 
   const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 10_000 });
   assert.equal(result.ok, true, result.ok ? "" : result.reason);
 });
+
+// The provider owns the cancel promise and may never settle it. The 504 must not wait for it,
+// or retry and fallback never start.
+test("the pre-signal 504 is returned without waiting on a cancel that never settles", async () => {
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      controller.enqueue(encoder.encode(commentChunk()));
+    },
+    cancel() {
+      return new Promise<void>(() => {});
+    },
+  });
+  let hangTimer: ReturnType<typeof setTimeout> | undefined;
+  const hung = new Promise<"hung">((resolve) => {
+    hangTimer = setTimeout(() => resolve("hung"), 1500);
+  });
+  const result = await Promise.race([
+    ensureStreamReadiness(new Response(body), { timeoutMs: 30_000 }),
+    hung,
+  ]).finally(() => clearTimeout(hangTimer));
+
+  assert.notEqual(result, "hung", "ensureStreamReadiness waited on the provider cancel promise");
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_READINESS_TIMEOUT");
+  assert.equal(result.response.status, 504);
+});

@@ -1337,7 +1337,7 @@ export async function ensureStreamReadiness(
           "STREAM",
           `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
         );
-        await reader.cancel(reason).catch(() => {});
+        void reader.cancel(reason).catch(() => {});
         return {
           ok: false,
           reason,
