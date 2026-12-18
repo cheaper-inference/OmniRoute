@@ -60,7 +60,7 @@
         "labeledAt": "2026-12-18T18:15:57Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-18T18:27:09.207Z",
     "attempts": 0,
     "bisect": null,
@@ -75,7 +75,8 @@
         "Gate / CI",
         "Unit Tests (8/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -162,30 +163,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T19:26:01.773Z",
-      "type": "checks-red",
-      "batchId": "b464",
-      "prs": [
-        20230,
-        23193
-      ],
-      "sha": "d684bbf8d51413f0900612478d8513c96c7189cc",
-      "detail": "Gate / CI, Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50137895238",
-      "suspects": []
-    },
     {
       "at": "2026-12-17T19:26:06.921Z",
       "type": "bisect-split",
@@ -3313,9 +3290,31 @@
       "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
       "detail": "re-running the failed jobs of b515 once (Gate / CI, Unit Tests (8/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50364570535"
+    },
+    {
+      "at": "2026-12-18T19:11:58.674Z",
+      "type": "checks-green",
+      "batchId": "b515",
+      "prs": [
+        23322,
+        23320,
+        23323,
+        23324,
+        23318,
+        23341,
+        23342
+      ],
+      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+      "detail": "green after re-running Gate / CI, Unit Tests (8/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368591564"
     }
   ],
-  "updatedAt": "2026-12-18T18:49:51.223Z",
+  "updatedAt": "2026-12-18T19:12:30.030Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3412,5 +3411,9 @@
       "startedAt": "2026-12-18T18:45:42.288Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T19:12:30.030Z"
+  }
 }
