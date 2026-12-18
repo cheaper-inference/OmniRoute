@@ -676,7 +676,7 @@ For the full environment variable reference, see the [README](../README.md).
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retires 2027-04-30; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 

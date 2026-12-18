@@ -324,6 +324,29 @@
       "stream": "https://api.aigocode.dev/v1/chat/completions"
     }
   },
+  "aigrow": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://aigrow.gg/v1/chat/completions",
+      "stream": "https://aigrow.gg/v1/chat/completions"
+    }
+  },
   "aihorde": {
     "format": "openai",
     "headers": {
@@ -1148,6 +1171,29 @@
     "url": {
       "nonStream": "https://api.bee.heossi.com/bee/v1/chat/completions",
       "stream": "https://api.bee.heossi.com/bee/v1/chat/completions"
+    }
+  },
+  "bf16": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.bf16.ai/v1/chat/completions",
+      "stream": "https://api.bf16.ai/v1/chat/completions"
     }
   },
   "bharatcode": {
@@ -2577,6 +2623,29 @@
       "stream": "https://api2.cursor.sh"
     }
   },
+  "dagon": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://inference.dagon.so/v1/chat/completions",
+      "stream": "https://inference.dagon.so/v1/chat/completions"
+    }
+  },
   "dahl": {
     "format": "openai",
     "headers": {
@@ -3380,6 +3449,29 @@
     "url": {
       "nonStream": "https://api.fireworks.ai/inference/v1/chat/completions",
       "stream": "https://api.fireworks.ai/inference/v1/chat/completions"
+    }
+  },
+  "flexai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.flex.ai/v1/chat/completions",
+      "stream": "https://api.flex.ai/v1/chat/completions"
     }
   },
   "free-ai": {
@@ -4759,6 +4851,29 @@
     "url": {
       "nonStream": "https://api.inceptionlabs.ai/v1/chat/completions",
       "stream": "https://api.inceptionlabs.ai/v1/chat/completions"
+    }
+  },
+  "inf-code": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://www.tokensinfinity.com/acode/v1/chat/completions",
+      "stream": "https://www.tokensinfinity.com/acode/v1/chat/completions"
     }
   },
   "inferbase": {
@@ -6190,6 +6305,29 @@
     "url": {
       "nonStream": "https://api.modal.ai/v1/chat/completions",
       "stream": "https://api.modal.ai/v1/chat/completions"
+    }
+  },
+  "modapi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://modapi.ai/v1/chat/completions",
+      "stream": "https://modapi.ai/v1/chat/completions"
     }
   },
   "modelscope": {
@@ -9167,6 +9305,29 @@
     "url": {
       "nonStream": "https://core-normal.trae.ai/api/remote/v1",
       "stream": "https://core-normal.trae.ai/api/remote/v1"
+    }
+  },
+  "trustedrouter": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.trustedrouter.com/v1/chat/completions",
+      "stream": "https://api.trustedrouter.com/v1/chat/completions"
     }
   },
   "ttoken": {

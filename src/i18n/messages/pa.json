@@ -3185,6 +3185,7 @@
     "videoDescription": "ComfyUI ਜਾਂ SD WebUI ਰਾਹੀਂ AnimateDiff, Stable Video Diffusion ਨਾਲ ਵੀਡੀਓ ਬਣਾਓ।",
     "musicDescription": "ComfyUI ਰਾਹੀਂ Stable Audio Open ਜਾਂ MusicGen ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੰਗੀਤ ਰਚੋ।",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ਐਂਬੈਡਿੰਗ",
       "image": "ਚਿੱਤਰ",
       "imageToText": "ਚਿੱਤਰ ਤੋਂ ਟੈਕਸਟ",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "ਨਤੀਜੇ ਲੇਟੈਂਸੀ, ਲਾਗਤ ਅਤੇ URL ਓਵਰਲੈਪ ਸਮੇਤ ਨਾਲ-ਨਾਲ ਦਿਖਾਏ ਜਾਣਗੇ"
   },
   "cliTools": {
+    "ompRoleDefault": "ਡਿਫਾਲਟ",
+    "ompRoleDefaultDesc": "ਹਰ ਓਮਪੀ ਚੈਟ ਅਤੇ ਏਜੰਟ ਮੋੜ ਲਈ ਮੁੱਖ ਮਾਡਲ",
+    "ompRoleSmol": "ਤੇਜ਼ (smol)",
+    "ompRoleSmolDesc": "ਤੇਜ਼ ਕੰਮ: ਸੋਨਿਕ ਸਬਜੈਂਟ, ਪ੍ਰੀਵਾਕ, ਹੁਨਰ ਵਰਣਨ; ਫਾੱਲਬੈਕ ਕਰਨ ਲਈ",
+    "ompRoleSlow": "ਸੋਚਣਾ (ਹੌਲੀ)",
+    "ompRoleSlowDesc": "ਡੂੰਘੇ ਤਰਕ ਦਾ ਮਾਡਲ (omp --slow / --model ਹੌਲੀ)",
+    "ompRolePlan": "ਆਰਕੀਟੈਕਟ (ਯੋਜਨਾ)",
+    "ompRolePlanDesc": "ਯੋਜਨਾ ਅਤੇ ਆਰਕੀਟੈਕਚਰ (omp --plan / ਯੋਜਨਾ ਮੋਡ)",
+    "ompRoleVision": "ਦ੍ਰਿਸ਼ਟੀ",
+    "ompRoleVisionDesc": "ਨੱਥੀ ਚਿੱਤਰਾਂ ਦਾ ਵਰਣਨ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿਰਿਆਸ਼ੀਲ ਮਾਡਲ ਸਿਰਫ਼-ਪਾਠ ਹੁੰਦਾ ਹੈ",
+    "ompRoleTask": "ਉਪ-ਕਾਰਜ (ਕਾਰਜ)",
+    "ompRoleTaskDesc": "ਟਾਸਕ ਟੂਲ ਦੁਆਰਾ ਪੈਦਾ ਕੀਤੇ ਗਏ ਆਮ-ਉਦੇਸ਼ ਦੇ ਸਬ-ਏਜੈਂਟ",
+    "ompRoleAdvisor": "ਸਲਾਹਕਾਰ",
+    "ompRoleAdvisorDesc": "ਸਲਾਹਕਾਰ ਰਨਟਾਈਮ ਜੋ ਹਰ ਮੋੜ ਦੀ ਸਮੀਖਿਆ ਕਰਦਾ ਹੈ ਅਤੇ ਨੋਟਸ ਨੂੰ ਇੰਜੈਕਟ ਕਰਦਾ ਹੈ",
+    "ompRoleCommit": "ਵਚਨਬੱਧਤਾ",
+    "ompRoleCommitDesc": "ਓਐਮਪੀ ਪ੍ਰਤੀਬੱਧ ਸੁਨੇਹਾ ਜਨਰੇਸ਼ਨ (ਸਮੋਲ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦਾ ਹੈ)",
+    "ompRoleTiny": "ਛੋਟਾ",
+    "ompRoleTinyDesc": "ਸੈਸ਼ਨ ਦੇ ਸਿਰਲੇਖ ਅਤੇ ਪਿਛੋਕੜ ਵਰਗੀਕਰਣ (ਕਮਿਟ ਕਰਨ ਲਈ ਵਾਪਸ ਆਉਂਦਾ ਹੈ, ਫਿਰ smol)",
+    "ompRoleMemory": "ਮੈਮੋਰੀ",
+    "ompRoleMemoryDesc": "ਬੈਕਗ੍ਰਾਉਂਡ ਮੈਮੋਰੀ ਟਾਸਕ (omp ਮੈਮੋਰੀ ਰੋਲ)",
+    "ompUnset": "ਸੈੱਟ ਨਹੀਂ (omp ਫਾਲਬੈਕ)",
+    "ompOnDisk": "ਡਿਸਕ 'ਤੇ",
+    "ompPending": "ਬਕਾਇਆ",
+    "ompVerified": "ਡਿਸਕ 'ਤੇ ਪ੍ਰਮਾਣਿਤ",
+    "ompApply": "Oh My Pi 'ਤੇ ਲਾਗੂ ਕਰੋ",
+    "ompConfirmApply": "{count} ਰੋਲ ਤਬਦੀਲੀ(s) ਨੂੰ {path} ਵਿੱਚ ਲਿਖੋ? ਇੱਕ ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅੱਪ ਰੱਖਿਆ ਗਿਆ ਹੈ।",
+    "ompSavedVerified": "{path} ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਅਤੇ ਡਿਸਕ 'ਤੇ ਤਸਦੀਕ ਕੀਤਾ ਗਿਆ ({count} ਰੋਲ ਬਦਲਿਆ ਗਿਆ)। ਨਵੇਂ ਓਮਪ ਸੈਸ਼ਨ ਨਵੇਂ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ।",
+    "ompSavedUnverified": "{path} ਵਿੱਚ ਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਪਰ ਰੀਡ-ਬੈਕ — ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ।",
+    "ompRolesWillUpdate": "{count} ਰੋਲ ਅੱਪਡੇਟ ਕੀਤਾ ਜਾਵੇਗਾ",
+    "ompNoModels": "ਚੁਣਨ ਲਈ ਕੋਈ ਕਿਰਿਆਸ਼ੀਲ OmniRoute ਮਾਡਲ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
+    "ompNotInstalled": "Oh My Pi ਸੰਰਚਨਾ {path} ਤੇ ਨਹੀਂ ਮਿਲੀ।",
+    "ompSaveDescription": "ਓਮਨੀਰੂਟ ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਨੂੰ ਲਿਖਦਾ ਹੈ।omp/agent/models.yml ਅਤੇ ~/ ਵਿੱਚ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ।omp/agent/config.yml (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਇੱਕ ਨਾ ਪਾਰਸ ਕਰਨ ਯੋਗ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਭੂਮਿਕਾਵਾਂ ਜੋ ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਇਸ਼ਾਰਾ ਕਰਦੀਆਂ ਹਨ, ਅਛੂਤ ਰਹਿ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ ਪ੍ਰੋਜੈਕਟ ਦਾ ਆਪਣਾ .omp/config.yml ਅਜੇ ਵੀ ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।",
     "title": "CLI ਟੂਲ",
     "classifierCompatTitle": "ਆਟੋ-ਅਨੁਮਤੀ ਵਰਗੀਕਰਤਾ ਅਨੁਕੂਲਤਾ",
     "classifierCompatDescription": "ਇੱਕ ਕ੍ਰਿਤ੍ਰਿਮ ਮਨਜ਼ੂਰੀ ਜਵਾਬ ਨਾਲ Claude Code ਦੇ <code>--permission-mode auto</code> ਸੁਰੱਖਿਆ ਵਰਗੀਕਰਤਾ ਨੂੰ ਸ਼ਾਰਟ-ਸਰਕਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਫਾਲਬੈਕ ਰੂਟ ਫੇਲ-ਕਲੋਜ਼ਡ ਨਾ ਹੋਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "ਕਾਪੀ ਹੋ ਗਈ",
     "ccOnboardingKeyPlaceholder": "'<ਤੁਹਾਡੀ OmniRoute API ਕੁੰਜੀ>'",
     "ccOnboardingWindowNote": "Claude Code ਕਿਸੇ ਵੀ ਅਣਪਛਾਤੀ ਮਾਡਲ id ਲਈ 200K ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਮੰਨਦਾ ਹੈ। ਵੱਖਰੀ ਅਸਲ ਵਿੰਡੋ ਵਾਲੇ ਮਾਡਲ ਲਈ, ਉਸਦੇ ਬਿਲਕੁਲ ਹੇਠਾਂ CLAUDE_CODE_AUTO_COMPACT_WINDOW ਜੋੜੋ ਤਾਂ ਜੋ ਆਟੋ-ਕੰਪੈਕਸ਼ਨ ਬਹੁਤ ਜਲਦੀ ਚਾਲੂ ਨਾ ਹੋਵੇ।",
+    "ccOnboardingWindowLabel": "ਆਟੋ-ਸੰਕੁਚਿਤ ਵਿੰਡੋ (ਟੋਕਨ, ਵਿਕਲਪਿਕ)",
+    "ccOnboardingWindowInvalid": "0 ਤੋਂ ਉੱਪਰ ਪੂਰਾ ਸੰਖਿਆ ਦਰਜ ਕਰੋ, ਜਾਂ ਖੇਤਰ ਨੂੰ ਖਾਲੀ ਛੱਡੋ।",
     "failedSave": "ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "profileSyncTitle": "CLI ਪ੍ਰੋਫ਼ਾਈਲ ਆਟੋ-ਸਿੰਕ",
     "profileSyncDescription": "ਪ੍ਰੋਵਾਈਡਰ ਮਾਡਲਾਂ ਦੇ ਸਿੰਕ ਹੋਣ ਤੋਂ ਬਾਅਦ, ਲਾਈਵ ਕੈਟਾਲਾਗ ਤੋਂ CLI ਟੂਲ ਪ੍ਰੋਫ਼ਾਈਲਾਂ ਨੂੰ ਆਪਣੇ-ਆਪ ਮੁੜ ਤਿਆਰ ਕਰੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ — ਸਿਰਫ਼ ਪ੍ਰੋਫ਼ਾਈਲ ਫ਼ਾਈਲਾਂ ਲਿਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; ਸਰਗਰਮ/ਮੂਲ ਸੰਰਚਨਾ ਕਦੇ ਨਹੀਂ ਬਦਲੀ ਜਾਂਦੀ।",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode ਲਈ API ਕੁੰਜੀ ਦੀ ਕੌਂਫਿਗਰੇਸ਼ਨ ਲੋੜੀਂਦੀ ਹੈ।",
           "1": "ਬੇਸ URL ਨੂੰ ਆਪਣੇ OmniRoute ਐਂਡਪੌਇੰਟ 'ਤੇ ਸੈੱਟ ਕਰੋ।"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi ਇੰਸਟਾਲ ਕਰੋ",
+            "desc": "curl ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: curl -fsSL https://omp.sh/install | sh (ਜਾਂ ਬਨ ਦੁਆਰਾ: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API ਕੁੰਜੀ"
+          },
+          "3": {
+            "title": "OmniRoute ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ",
+            "desc": "ਚਲਾਓ: omniroute ਸੈੱਟਅੱਪ-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ~/ ਵਿੱਚ omp/agent/models.yml ਅਤੇ ਮਾਡਲ ਰੋਲ.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ਮਾਡਲ ਚੁਣੋ"
+          },
+          "5": {
+            "title": "ਸੈੱਟਅੱਪ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ",
+            "desc": "OmniRoute: omp ਮਾਡਲ omniroute ਤੋਂ ਖੋਜੇ ਗਏ Oh My Pi ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ"
+          },
+          "6": {
+            "title": "ਚਲਾਓ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ ਤੋਂ ਕਸਟਮ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।omp/agent/models.yml. OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਦੇ ਨਾਲ ਇੱਕ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+          "1": "ਸੰਰਚਨਾ ਮਾਰਗ: ~/.omp/agent/models.yml (ਪ੍ਰਦਾਤਾ) ਅਤੇ ~/.omp/agent/config.yml (ਮਾਡਲ ਰੋਲ)।",
+          "2": "omp's /model picker OmniRoute's /v1/models ਨੂੰ ਇੱਕ-ਤੋਂ-ਵਨ (ਕੰਬੋਜ਼ ਅਤੇ image/free-tier ਕੈਟਾਲਾਗ ਸ਼ਾਮਲ) ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `omp models find PATTERN` ਨਾਲ ਛੋਟਾ ਕਰੋ ਜਾਂ `omniroute setup-omp --role ROLE=MODEL_ID` ਨਾਲ ਪਿੰਨ ਰੋਲ ਕਰੋ।"
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} ਪੁਆਇੰਟ ਹਟਾਏ ਗਏ",
       "cleanupFailed": "ਸਫ਼ਾਈ ਅਸਫਲ ਰਹੀ",
       "hostLabel": "ਹੋਸਟ",
-      "collectionLabel": "ਕਲੈਕਸ਼ਨ"
+      "collectionLabel": "ਕਲੈਕਸ਼ਨ",
+      "searchTestRequired": "ਯੋਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਸਫਲ ਖੋਜ ਟੈਸਟ ਚਲਾਓ। ਇਹ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਅਤੇ ਸੰਗ੍ਰਹਿ ਮਾਪ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ।",
+      "collectionCompatible": "ਸੰਗ੍ਰਹਿ <strong>{vectorSize}</strong>-dimension ਵੈਕਟਰਾਂ ਦੇ ਅਨੁਕੂਲ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤੇ ਮਾਡਲ ਨੂੰ ਉਹੀ ਮਾਪ ਪੈਦਾ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।",
+      "collectionVectorName": "ਵੈਕਟਰ ਦਾ ਨਾਮ: {vectorName}।",
+      "collectionMissing": "ਸੰਗ੍ਰਹਿ ਅਜੇ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇਹ ਪ੍ਰਮਾਣਿਤ ਮਾਡਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਪਹਿਲੀ ਲਿਖਤ 'ਤੇ ਬਣਾਇਆ ਜਾਵੇਗਾ।"
     },
     "rerank": {
       "enableLabel": "ਰੀਰੈਂਕ ਸਮਰੱਥ ਕਰੋ",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ਮਾਡਲ} other {# ਮਾਡਲ}} ਹੁਣ ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਸੂਚੀਬੱਧ ਨਹੀਂ",
     "noNewModelsToImport": "ਆਯਾਤ ਕਰਨ ਲਈ ਕੋਈ ਨਵਾਂ ਮਾਡਲ ਨਹੀਂ — ਸਾਰੇ ਮਾਡਲ ਪਹਿਲਾਂ ਹੀ ਰਜਿਸਟਰੀ ਜਾਂ ਕਸਟਮ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਵਿੱਚ ਹਨ",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "ਲਾਈਵ ਕੈਟਾਲਾਗ ਵਿੱਚ ਨਹੀਂ",
+    "liveCatalogMissingHint": "ਪ੍ਰਦਾਤਾ ਦੀ ਲਾਈਵ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚ ਹੁਣ ਇਹ ਮਾਡਲ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ, ਇਸਲਈ ਇਸ ਦੀਆਂ ਬੇਨਤੀਆਂ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
     "discoveryDegradedStatus": "ਮਾਡਲ ਖੋਜ ਅਸਫਲ {time}",
     "skippingExistingModels": "ਮੌਜੂਦਾ {count} ਮਾਡਲਾਂ ਨੂੰ ਛੱਡਿਆ ਜਾ ਰਿਹਾ ਹੈ",
     "autoSync": "ਆਟੋ-ਸਿੰਕ",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Ant Ling API ਕੰਸੋਲ (https://chat.ant-ling.com/open) 'ਤੇ ਰਜਿਸਟਰ ਕਰੋ ਅਤੇ ਇੱਕ API key ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਚੈਟ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ https://api.ant-ling.com/v1/chat/completions ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ; ਪ੍ਰਦਾਤਾ OpenAI-ਅਨੁਕੂਲ ਹੈ ਅਤੇ Anthropic-ਅਨੁਕੂਲ ਇੰਟਰਫੇਸ ਵੀ ਉਪਲਬਧ ਕਰਦਾ ਹੈ।",
       "api-airforce": "ਆਪਣੀ API key https://panel.api.airforce ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ — OpenAI-ਅਨੁਕੂਲ ਐਂਡਪੌਇੰਟ https://api.airforce/v1 'ਤੇ ਹੈ",
       "arcee-ai": "arcee.ai ਤੋਂ API key ਪ੍ਰਾਪਤ ਕਰੋ",
+      "ashna": "https://app.ashna.ai (Account → API) 'ਤੇ ਇੱਕ API ਕੁੰਜੀ ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.ashna.ai/v1/api/chat/completions; ਲਈ ਹੋਸਟ ਵੀ ਬੋਲਦਾ ਹੈ ਐਂਥ੍ਰੋਪਿਕ ਸੁਨੇਹੇ ਅਤੇ OpenAI ਜਵਾਬ, ਅਤੇ ਲਾਈਵ/ਮਾਡਲ ਕੈਟਾਲਾਗ (~ 88 ids) ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਜਾਂਦਾ ਹੈ।",
+      "gapgpt": "https://gapgpt.app (ਫ਼ਾਰਸੀ ਸਟੋਰਫਰੰਟ; ਮਿੰਟਾਂ ਵਿੱਚ ਕੁੰਜੀਆਂ) ਤੋਂ ਇੱਕ API ਕੁੰਜੀ ਖਰੀਦੋ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.gapgpt.app/v1/chat/completions; ਲਈ ~ 129-id ਲਾਈਵ ਕੈਟਾਲਾਗ ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਗਿਆ ਹੈ। ਈਰਾਨੀ-ਹੋਸਟਡ ਰੀਲੇਅ — ਈਰਾਨ ਤੋਂ ਵਰਤੋਂ ਯੋਗ ਹੈ ਜਿੱਥੇ ਸਿੱਧੀ OpenAI/Anthropic ਪਹੁੰਚ ਬਲੌਕ ਕੀਤੀ ਗਈ ਹੈ।",
+      "hooshyar": "ਈਰਾਨੀ-ਹੋਸਟਡ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਗੇਟਵੇ। ਕੁੰਜੀਆਂ ਸੇਵਾ ਆਪਰੇਟਰ ਦੁਆਰਾ ਜਾਰੀ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (ਲਿਖਾਈ ਦੇ ਸਮੇਂ ਕੋਈ ਜਨਤਕ ਸਵੈ https://wqai.morvism.ir/v1/chat/completions; ਸੇਵਾ ਸਾਈਨਅਪ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ) ਅਤੇ ਜਾਰੀ ਕੀਤੇ ਟੋਕਨਾਂ ਦੀ ਮਿਆਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ, ਇਸਲਈ ਜਦੋਂ ਕਾਲਾਂ 402 ਵਾਪਸ ਆਉਂਦੀਆਂ ਹਨ ਤਾਂ ਰੀਨਿਊ ਕਰੋ OmniRoute",
       "azure-ai": "Foundry ਮਾਡਲਾਂ ਵਜੋਂ ਡਿਪਲੌਇਮੈਂਟ ਨਾਮਾਂ ਦੇ ਨਾਲ OpenAI v1 ਇੰਟਰਫੇਸ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। OmniRoute ਰੂਟ ਰਿਸੋਰਸ URLs ਨੂੰ v1 ਚੈਟ ਅਤੇ /models ਐਂਡਪੌਇੰਟਾਂ ਲਈ ਸਧਾਰਨ ਬਣਾਉਂਦਾ ਹੈ।",
       "azure-openai": "ਆਪਣੀ Azure OpenAI API key ਵਰਤੋ। ਬੇਸ URL ਤੁਹਾਡਾ ਰਿਸੋਰਸ ਐਂਡਪੌਇੰਟ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਉਦਾਹਰਨ ਲਈ https://my-resource.openai.azure.com।",
       "bai": "b.ai OpenAI-ਅਨੁਕੂਲ LLM ਗੇਟਵੇ ਲਈ Bearer API key (TheB.AI ਤੋਂ ਵੱਖਰਾ)। https://docs.b.ai 'ਤੇ ਇੱਕ key ਬਣਾਓ, ਫਿਰ OpenAI-ਅਨੁਕੂਲ ਬੇਸ URL ਵਜੋਂ https://api.b.ai/v1 ਵਰਤੋ।",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "ਖੇਤਰ {name} ਵਿੱਚ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonTemplateInvalidJson": "ਬੇਨਤੀ ਟੈਂਪਲੇਟ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonConfigInvalid": "ਅਵੈਧ ਕਸਟਮ JSON ਸੰਰਚਨਾ: {detail}",
-    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।"
+    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।",
+    "rosebudPanel": {
+      "title": "ਰੋਜ਼ਬਡ ਗਾਹਕੀ",
+      "description": "ਹਰੇਕ ਖਾਤੇ ਨੂੰ ਇੱਕ ਵਾਰ ਅਧਿਕਾਰਤ ਕਰੋ। ਚਿੱਤਰ, ਆਵਾਜ਼ ਜਾਂ ਵੀਡੀਓ ਬਣਾਉਣਾ ਉਸ ਖਾਤੇ ਦੇ ਮੌਜੂਦਾ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਖਰਚ ਕਰਦਾ ਹੈ।",
+      "connect": "Rosebud ਖਾਤਾ ਕਨੈਕਟ ਕਰੋ",
+      "approve": "ਰੋਜ਼ਬਡ 'ਤੇ ਮਨਜ਼ੂਰੀ ਦਿਓ",
+      "checkAccount": "ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਕ੍ਰੈਡਿਟ ਦੀ ਜਾਂਚ ਕਰੋ",
+      "reauthorize": "ਮੁੜ ਅਧਿਕਾਰਤ ਕਰੋ",
+      "refreshModels": "ਮਾਡਲਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ",
+      "defaultAccountName": "ਰੋਜ਼ਬਡ ਖਾਤਾ",
+      "balanceUnavailable": "ਅਣਉਪਲਬਧ",
+      "accountStatus": "{status}: {account} — {balance} ਕ੍ਰੈਡਿਟ",
+      "modelsDiscovered": "{count} ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕੀਤੀ ਗਈ। ਕੀਮਤਾਂ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਵਿੱਚ ਹਨ।",
+      "requestFailed": "ਇਸ ਬੇਨਤੀ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਅਸਮਰੱਥ। ਰੋਜ਼ਬਡ ਪ੍ਰਮਾਣੀਕਰਨ OmniRoute ਸਰਵਰ 'ਤੇ ਚੱਲਦਾ ਹੈ ਅਤੇ ਇਸ ਲਈ ਸਥਾਨਕ ਜਾਂ LAN ਪਹੁੰਚ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "ਟੋਕਨ ਸਿਰਫ਼ ਡਿਪਲੌਇਮੈਂਟ ਦੌਰਾਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ — ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayTokenRequired": "Deno Deploy ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ",
     "denoRelayOrgDomainRequired": "ਸੰਗਠਨ ਦਾ ਡੋਮੇਨ ਲੋੜੀਂਦਾ ਹੈ",
+    "denoRelaySuccess": "ਡੇਨੋ ਰੀਲੇਅ ਤੈਨਾਤ",
     "denoRelayDeployFailed": "Deno Deploy ਅਸਫਲ ਰਿਹਾ",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens ਤੋਂ ਸੰਗਠਨ ਟੋਕਨ (prefix ddo_)। ਡਿਪਲੌਇਮੈਂਟ ਲਈ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayOrgDomainHint": "ਤੁਹਾਡੇ Deno Deploy ਸੰਗਠਨ ਦਾ ਡਿਫੌਲਟ ਡੋਮੇਨ (ਉਦਾਹਰਨ ਲਈ acme.deno.net)। ਰੀਲੇ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net 'ਤੇ ਉਪਲਬਧ ਹੋਵੇਗਾ।",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "ਕਲਾਇੰਟ API",
         "PUBLIC": "ਜਨਤਕ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ਲੂਪਬੈਕ-ਸਿਰਫ਼ ਰਸਤੇ। ਸਪੋਨ ਬਾਲ ਪ੍ਰਕਿਰਿਆਵਾਂ; ਉਹਨਾਂ ਨੂੰ ਗੈਰ-ਸਥਾਨਕ ਟ੍ਰੈਫਿਕ ਦੇ ਸਾਹਮਣੇ ਲਿਆਉਣਾ ਇੱਕ ਜਾਣੀ ਜਾਂਦੀ CVE ਕਲਾਸ (GHSA-fhh6-4qxv-rpqj) ਹੈ। ਕੁਝ ਐਂਟਰੀਆਂ ਪ੍ਰਬੰਧਨ ਸਕੋਪ (ਕਿੱਲ-ਸਵਿੱਚ ਗੇਟਡ) ਦੁਆਰਾ ਬਾਈਪਾਸ ਕਰਨ ਯੋਗ ਹਨ।",
+        "ALWAYS_PROTECTED": "ਬਿਨਾਂ ਸ਼ਰਤ ਪ੍ਰਮਾਣੀਕਰਣ ਦੀ ਲੋੜ ਹੈ, ਭਾਵੇਂ requireLogin= ਗਲਤ ਹੋਵੇ। ਵਿਨਾਸ਼ਕਾਰੀ / ਨਾ ਬਦਲਣਯੋਗ ਓਪਰੇਸ਼ਨਾਂ (ਬੰਦ, ਡਾਟਾਬੇਸ ਸੈਟਿੰਗਾਂ) ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।",
+        "MANAGEMENT": "/api/* ਐਡਮਿਨ ਐਂਡਪੁਆਇੰਟ ਲਈ ਡਿਫੌਲਟ ਟੀਅਰ। requireLogin= ਝੂਠੇ ਹੋਣ ਤੱਕ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਲੋੜ ਹੈ। PATCHes ਛੂਹਣ ਵਾਲੀਆਂ ਸੁਰੱਖਿਆ-ਪ੍ਰਭਾਵਸ਼ਾਲੀ ਕੁੰਜੀਆਂ ਲਈ currentPassword ਮੁੜ-ਪ੍ਰਮਾਣ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
+        "CLIENT_API": "ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲਾ ਅਨੁਮਾਨ APIs। Bearer API ਕੁੰਜੀਆਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ; ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨਾਂ ਦੁਆਰਾ ਗੇਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।",
+        "PUBLIC": "ਅਣ-ਪ੍ਰਮਾਣਿਤ ਰਸਤੇ: ਸਿਹਤ ਜਾਂਚ, ਜਨਤਕ ਸੰਪਤੀਆਂ, ਆਨਬੋਰਡਿੰਗ ਬੂਟਸਟਰੈਪ।"
+      },
       "bypass": {
         "section": "ਪ੍ਰਬੰਧਨ-ਸਕੋਪ ਬਾਈਪਾਸ",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "ਮੂਲ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ਆਯਾਮ)",
     "semanticCacheDimensions": "ਆਯਾਮ: {count, number}",
+    "semanticCacheEmbeddingDimension": "ਏਮਬੈਡਿੰਗ ਮਾਪ",
+    "semanticCacheEmbeddingDimensionHint": "ਤੁਹਾਡੇ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਦੁਆਰਾ ਵੈਕਟਰ ਦਾ ਆਕਾਰ ਵਾਪਸ ਕੀਤਾ ਗਿਆ। ਇਹ ਬਿਲਕੁਲ ਮੇਲ ਖਾਂਦਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ; ਕੁਨੈਕਸ਼ਨ ਟੈਸਟ ਅਸਲ ਆਕਾਰ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ਦੁਆਰਾ ਓਵਰਰਾਈਡ ਕੀਤਾ ਗਿਆ: ਰਨਟਾਈਮ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਨ ਲਈ ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ ਨੂੰ ਬਦਲੋ।",
+    "semanticCacheDimensionDetected": "ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਦੁਆਰਾ ਖੋਜੇ ਗਏ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।",
+    "semanticCacheDimensionMismatch": "ਅੰਤਮ ਬਿੰਦੂ ਨੇ {detected, number} ਮਾਪ ਵਾਪਸ ਕੀਤੇ ਪਰ {configured, number} ਕੌਂਫਿਗਰ ਕੀਤਾ ਗਿਆ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤਾ ਮੁੱਲ ਰੱਖਿਆ ਗਿਆ ਸੀ; ਖਾਲੀ ਵੈਕਟਰ ਮੈਚਾਂ ਤੋਂ ਬਚਣ ਲਈ ਇਸਨੂੰ {detected, number} 'ਤੇ ਸੈੱਟ ਕਰੋ।",
     "semanticCacheMaxTokens": "ਵੱਧ ਤੋਂ ਵੱਧ ਟੋਕਨ: {count, number}",
     "semanticCacheInputTypes": "ਇਨਪੁੱਟ: {types}",
     "semanticCacheHideAdvanced": "ਉੱਨਤ ਐਂਡਪੁਆਇੰਟ ਓਵਰਰਾਈਡ ਲੁਕਾਓ",
@@ -10855,6 +10956,8 @@
     "installing": "ਇੰਸਟਾਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…",
     "autoStart": "ਆਪਣੇ-ਆਪ ਸ਼ੁਰੂ ਕਰੋ",
     "autoStartDescription": "OmniRoute ਦੇ ਸ਼ੁਰੂ ਹੋਣ 'ਤੇ {name} ਨੂੰ ਆਪਣੇ-ਆਪ ਚਲਾਓ",
+    "autoRestartAdopted": "ਅਪਣਾਈ ਗਈ ਪ੍ਰਕਿਰਿਆ ਨੂੰ ਆਟੋ-ਰੀਸਟਾਰਟ ਕਰੋ",
+    "autoRestartAdoptedDescription": "ਜੇਕਰ ਇਹ ਸੇਵਾ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਪਾਈ ਜਾਂਦੀ ਹੈ (ਤਾਜ਼ਾ ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਬਜਾਏ ਅਪਣਾਇਆ ਗਿਆ ਹੈ), ਤਾਂ ਇਸਨੂੰ ਆਪਣੇ ਆਪ ਖਤਮ ਕਰੋ ਅਤੇ ਮੁੜ ਚਾਲੂ ਕਰੋ ਤਾਂ ਕਿ ਲੌਗ ਕੈਪਚਰ ਕੀਤੇ ਜਾ ਸਕਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।",
     "apiKey": "API ਕੁੰਜੀ",
     "apiKeyDescription": "OmniRoute ਵੱਲੋਂ {name} ਨਾਲ ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਕੁੰਜੀ",
     "keyRotated": "ਕੁੰਜੀ ਬਦਲੀ ਗਈ — ਨਵੀਂ ਕੁੰਜੀ ਲਾਗੂ ਕਰਨ ਲਈ {name} ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ",
@@ -13296,6 +13399,10 @@
     "thinking": "ਚਿੰਤਨ",
     "effort": "ਯਤਨ",
     "effortDefault": "ਪੂਰਵ-ਨਿਰਧਾਰਤ",
+    "persistentMode": "ਸਥਾਈ ਮੋਡ (24 ਘੰਟੇ)",
+    "persistentModeHint": "24h ਤੱਕ ਵਿਸਤ੍ਰਿਤ ਖੁਦਮੁਖਤਿਆਰੀ ਤਰਕ; ਸਥਿਰ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਵਰਤੋਂ ਨੂੰ ਵਧਾਉਂਦਾ ਹੈ।",
+    "persistentModeStatus": "ਸਥਾਈ: {status}",
+    "persistentModeCancel": "ਕਾਰਜ ਰੱਦ ਕਰੋ",
     "seedPlaceholder": "ਬੇਤਰਤੀਬ (ਖਾਲੀ ਛੱਡੋ)",
     "presetsLabel": "ਪ੍ਰੀਸੈੱਟ",
     "loadPreset": "ਪ੍ਰੀਸੈੱਟ ਲੋਡ ਕਰੋ",
@@ -15894,6 +16001,10 @@
         "label": "Antigravity ਖਾਤਾ ਲੀਜ਼",
         "description": "ਚੁਣੇ ਗਏ Antigravity ਖਾਤੇ ਨੂੰ ਉਸ ਬੇਨਤੀ ਦੇ ਸਟ੍ਰੀਮਿੰਗ ਜੀਵਨ-ਚੱਕਰ ਲਈ ਰਾਖਵਾਂ ਕਰੋ ਜਿਸਨੇ ਇਸਨੂੰ ਚੁਣਿਆ ਹੈ, ਤਾਂ ਜੋ ਕੋਈ ਸਮਕਾਲੀ ਰੀਟ੍ਰਾਈ ਜਾਂ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈਂਡਆਫ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਜਾਰੀ ਸਟ੍ਰੀਮ ਲਈ ਵਚਨਬੱਧ ਖਾਤੇ ਨੂੰ ਦੁਬਾਰਾ ਨਾ ਚੁਣ ਸਕੇ। ਰਿਜ਼ਰਵੇਸ਼ਨ ਦਾ ਦਾਇਰਾ (connection, callable upstream model) ਤੱਕ ਸੀਮਿਤ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਖਾਤਾ ਅਜੇ ਵੀ ਇੱਕੋ ਸਮੇਂ ਦੋ ਵੱਖ-ਵੱਖ ਮਾਡਲਾਂ ਨੂੰ ਸੇਵਾ ਦੇ ਸਕਦਾ ਹੈ। ਜਦੋਂ ਉਸ ਮਾਡਲ ਲਈ ਹਰੇਕ ਯੋਗ ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਲੀਜ਼ 'ਤੇ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਬੇਨਤੀ ਕਿਸੇ ਵਿਅਸਤ ਖਾਤੇ 'ਤੇ ਭਾਰ ਪਾਉਣ ਦੀ ਬਜਾਏ ਇੱਕ ਸੀਮਤ Retry-After ਦੇ ਨਾਲ ਇੱਕ ਢਾਂਚਾਗਤ 503 POOL_BUSY ਵਾਪਸ ਕਰਦੀ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਖਾਤੇ ਦੀ ਚੋਣ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਕੋਈ ਰਿਜ਼ਰਵੇਸ਼ਨ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਪਰਿਵਾਰਕ ਕੋਟਾ ਸਲਾਹਕਾਰ",
+        "description": "ਬੇਨਤੀ ਕੀਤੇ ਮਾਡਲ ਦੇ ਕੋਟੇ ਤੱਕ ਆਟੋਮੈਟਿਕ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਬੇਦਖਲੀ ਨੂੰ ਸੀਮਤ ਕਰੋ। ਪਰਿਵਾਰਕ ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਕੁੱਲ ਸਲਾਹਕਾਰ ਬਣ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ 429 ਜਵਾਬ ਅਜੇ ਵੀ ਠੰਢੇ ਹੋਣ ਨੂੰ ਟਰਿੱਗਰ ਕਰਦੇ ਹਨ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਅਯੋਗ ਹੋਣ 'ਤੇ, ਇੱਕ ਥੱਕੀ ਹੋਈ ਪਰਿਵਾਰਕ ਵਿੰਡੋ ਖਾਤੇ ਨੂੰ ਬਾਹਰ ਕੱਢ ਸਕਦੀ ਹੈ।"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ਪੁਰਾਣੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਦੀ ਸਵੈ-ਛਾਂਟੀ",
         "description": "ਇੱਕ ਅਧਿਕਾਰਤ ਲਾਈਵ ਕੈਟਾਲਾਗ ਦੇ ਵਿਰੁੱਧ ਸਫਲ ਮਾਡਲ ਸਿੰਕ ਤੋਂ ਬਾਅਦ, ਉਹਨਾਂ ਮਾਡਲਾਂ ਨਾਲ ਪਿੰਨ ਕੀਤੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਨੂੰ ਹਟਾਓ ਜੋ ਕੈਟਾਲਾਗ ਵਿੱਚ ਹੁਣ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹਨ, ਹਟਾਏ ਗਏ ਪ੍ਰਤੀ ਸਟੈੱਪ ਇੱਕ ਆਡਿਟ ਐਂਟਰੀ ਦੇ ਨਾਲ। ਅਸਫਲ, ਡੀਗ੍ਰੇਡ ਜਾਂ ਸਿਰਫ਼-ਮੁਫ਼ਤ ਸਿੰਕ 'ਤੇ ਕਦੇ ਵੀ ਛਾਂਟੀ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਕਦੇ ਵੀ ਕੰਬੋ ਨੂੰ ਖਾਲੀ ਨਹੀਂ ਕਰਦਾ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਪੁਰਾਣੇ ਸਟੈੱਪਾਂ ਨੂੰ ਸਿਰਫ਼ ਫਲੈਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।"
@@ -15966,6 +16077,10 @@
         "label": "ਆਟੋ-ਕੰਬੋ: ਕੀਲੈੱਸ ਟ੍ਰਾਂਸਪੋਰਟ ਗੇਟ",
         "description": "ਸਥਾਨਕ ਬ੍ਰਾਊਜ਼ਰ (browserBacked) ਜਾਂ ਸਥਾਨਕ ਇੰਸਟਾਲ ਕੀਤੇ CLI (isLocalCli) ਦੀ ਲੋੜ ਵਾਲੇ ਕੀਲੈੱਸ (no-auth) ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ auto/* ਕੈਂਡੀਡੇਟ ਪੂਲ ਤੋਂ ਬਾਹਰ ਰੱਖੋ, ਤਾਂ ਜੋ ਰੁਕਿਆ ਮੈਂਬਰ ਕਿਸੇ auto ਬੇਨਤੀ ਨੂੰ per-target timeout (#17036) ਤੱਕ ਰੁਕਣਾ ਨਾ ਪਾਵੇ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: emulated tool calling ਵਾਲੇ ਹਰ no-auth ਪ੍ਰੋਵਾਈਡਰ ਪੂਲ ਵਿੱਚ ਪਿਤਰਾ ਵਾਂਗ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਰਹਿੰਦਾ ਹੈ। ਸਿੱਧੇ '<alias>'/'<model>' ਕਾਲ ਦੋਵੇਂ ਤਰੀਕਿਆਂ ਨਾਲ ਕੰਮ ਕਰਦੇ ਹਨ।"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "ਸਫਲਤਾ ਤੋਂ ਬਾਅਦ ਅੱਪਸਟ੍ਰੀਮ-ਰੀਸੈਟ ਲਾਕਆਉਟਸ ਰੱਖੋ",
+        "description": "ਇੱਕ ਸਫਲ ਚੈਟ ਜਵਾਬ 'ਤੇ, ਘੋਸ਼ਿਤ ਤਤਕਾਲ ਤੱਕ ਮਾਡਲ ਲਾਕਆਉਟਸ ਨੂੰ ਰੱਖੋ ਜਿਨ੍ਹਾਂ ਦਾ ਕੂਲਡਾਉਨ ਇੱਕ ਪ੍ਰਮਾਣਿਤ ਅੱਪਸਟ੍ਰੀਮ ਰੀਸੈਟ ਸੀ (ਮੁੜ ਕੋਸ਼ਿਸ਼-ਬਾਅਦ, X-RateLimit-Reset ਜਾਂ RetryInfo) ਸੀ, ਅਤੇ ਅੰਦਰੂਨੀ ਲਾਈਵ-ਟੈਸਟ ਪੜਤਾਲਾਂ ਨੂੰ ਕੋਈ ਲਾਕਆਉਟ ਸਾਫ਼ ਨਹੀਂ ਹੋਣ ਦਿਓ ਅਤੇ ਨਾ ਹੀ ਕੋਟਾ ਸਿਹਤਮੰਦ ਹੋਣ ਦਿਓ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਸਫਲਤਾ ਮਾਡਲ ਲਾਕਆਊਟ ਨੂੰ ਸਾਫ਼ ਕਰਦੀ ਹੈ ਅਤੇ ਕੋਟੇ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ, ਸਿਹਤਮੰਦ ਚਿੰਨ੍ਹਿਤ ਕਰਦੀ ਹੈ।"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ਜਵਾਬ: ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਜੋ ਅਧੂਰਾ ਛੱਡਣ ਦੇ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ",
         "description": "Responses.failed (502 upstream_aborted) ਦੇ ਨਾਲ ਇੱਕ ਜਵਾਬ ਸਟ੍ਰੀਮ ਨੂੰ ਸਮਾਪਤ ਕਰੋ ਜਦੋਂ ਅੱਪਸਟਰੀਮ ਮੋੜ ਅਧੂਰਾ ਪਾਠ (#22154) ਦੇ ਨਾਲ ਜਵਾਬ ਦੀ ਬਜਾਏ, Gemini FINISH_REASON_UNSPECIFIED ਜਾਂ OTHER ਵਰਗੇ ਅਯੋਗ ਸਮਾਪਤੀ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਗਾਹਕ ਉਹਨਾਂ ਮੋੜਾਂ ਨੂੰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਅਜਿਹੇ ਮੋੜ ਅਜੇ ਵੀ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਖਤਮ ਹੁੰਦੇ ਹਨ।"
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "ਟਰਮੀਨਲ ਰੀਜ਼ਨਿੰਗ ਸੰਖੇਪ ਰਿਕਵਰੀ",
         "description": "ਸਟ੍ਰੀਮ ਤਰਕ ਦੇ ਸਾਰਾਂਸ਼ ਜੋ ਪਹਿਲਾਂ ਇੱਕ OpenAI ਜਵਾਬ ਸਟ੍ਰੀਮ ਦੇ ਟਰਮੀਨਲ ਜਵਾਬ. ਮੁਕੰਮਲ ਹੋਏ ਸਨੈਪਸ਼ਾਟ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਕਲਾਉਡ-ਫਾਰਮੈਟ ਕਲਾਇੰਟਸ 'ਤੇ ਤਰਕ ਰੱਖਦੇ ਹਨ ਜੋ ਟੂਲ ਕਾਲਾਂ ਦੇ ਖੁੱਲ੍ਹਣ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਉਹ ਟੂਲ ਬਲਾਕ ਬੰਦ ਨਹੀਂ ਹੁੰਦੇ ਹਨ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਸਿਰਫ਼ ਜਵਾਬ ਵਿੱਚ ਦੇਖਿਆ ਗਿਆ ਤਰਕ ਸਟ੍ਰੀਮ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਕਲਾਉਡ ਕਲਾਇੰਟਸ ਦੇ ਪਹੁੰਚਣ 'ਤੇ ਡੈਲਟਾ ਸੋਚਦੇ ਹਨ।"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਸੁਨੇਹਿਆਂ 'ਤੇ ਐਂਥ੍ਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ",
+        "description": "ਸਟ੍ਰੀਮਿੰਗ (ਫਾਰਵਰਡ, ਆਟੋ ਜਾਂ ਸਟ੍ਰਿਪ) ਵਾਂਗ ਪ੍ਰਤੀ-ਕੁੰਜੀ ਨੀਤੀ ਦੇ ਤਹਿਤ, ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ /v1/ਸੁਨੇਹੇ ਜਵਾਬਾਂ 'ਤੇ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ-ਰੇਟਲਿਮਿਟ-* ਅਤੇ ਐਂਥਰੋਪਿਕ-ਸੰਗਠਨ-ਆਈਡੀ ਹੈਡਰ ਨੂੰ ਵੀ ਅੱਗੇ ਭੇਜੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਜਵਾਬਾਂ ਵਿੱਚ ਪਹਿਲਾਂ ਵਾਂਗ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ ਨਹੀਂ ਹੁੰਦਾ।"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API- ਕੁੰਜੀ ਕੋਟਾ ਰਿਫਰੈਸ਼ ਅਤੇ Kimi ਥ੍ਰੈਸ਼ਹੋਲਡ ਵਿਰਾਸਤ",
+        "description": "API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਬੈਕਗ੍ਰਾਉਂਡ ਵਿੱਚ ਕੋਟਾ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ ਜਿਸਦਾ ਪ੍ਰਦਾਤਾ ਕੋਟਾ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ, ਜਿਵੇਂ ਕਿ kimi-coding-apikey, ਉਹਨਾਂ ਨੂੰ ਕੋਟਾ ਕੈਸ਼ ਵਿੱਚੋਂ ਛੱਡਣ ਦੀ ਬਜਾਏ, ਅਤੇ kimi-coding-apikey ਨੂੰ kimi-ਕੋਡਿੰਗ ਪ੍ਰਤੀ-ਵਿੰਡੋ ਕੋਟਾ ਥ੍ਰੈਸ਼ਹੋਲਡ (ਇਸਦੀ ਆਪਣੀ ਥ੍ਰੈਸ਼ਹੋਲਡ ਜਿੱਤ) ਪ੍ਰਾਪਤ ਕਰਨ ਦਿਓ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਸਿਰਫ਼ OAuth ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਿਮੀ-ਕੋਡਿੰਗ-ਏਪੀਕੀ ਸਿਰਫ਼ ਆਪਣੇ ਥ੍ਰੈਸ਼ਹੋਲਡ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।"
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ਇਨਲਾਈਨ ਰੀਜਨਿੰਗ ਰੀਪਲੇ",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde ਚਿੱਤਰ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਉਂਡ ਰਿਫ੍ਰੈਸ਼",
         "description": "ਆਖਰੀ ਸਫਲ ਸਨੈਪਸ਼ਾਟ ਤੋਂ AI Horde ਚਿੱਤਰ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ ਜਦੋਂ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਰਿਫ੍ਰੈਸ਼ ਹੁੰਦਾ ਹੈ। AI Horde ਚਿੱਤਰ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚੋਂ ਗੈਰਹਾਜ਼ਰ ਹਨ ਜਦੋਂ ਤੱਕ ਪਹਿਲੀ ਰਿਫਰੈਸ਼ ਸਫਲ ਨਹੀਂ ਹੋ ਜਾਂਦੀ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ CLI: ਗੋ crypto/tls HTTP/1.1 ਟ੍ਰਾਂਸਪੋਰਟ",
+        "description": "ਵਿਕਲਪਿਕ Go HTTP/1.1 ਸਾਈਡਕਾਰ ਦੁਆਰਾ ਐਂਟੀਗਰੇਵਿਟੀ CLI ਆਊਟਬਾਉਂਡ ਬੇਨਤੀਆਂ ਨੂੰ ਰੂਟ ਕਰੋ। ਸਾਈਡਕਾਰ ਸਟਾਰਟਅੱਪ 'ਤੇ ਉਪਲਬਧ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਸਟੈਂਡਰਡ ਪ੍ਰਾਪਤੀ ਦੀ ਵਰਤੋਂ ਉਦੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਸਾਈਡਕਾਰ ਉਪਲਬਧ ਨਹੀਂ ਹੁੰਦੀ ਹੈ ਜਾਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨਾ ਸੁਰੱਖਿਅਤ ਹੁੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
       }
-    }
+    },
+    "envOnlyHint": "ਤੈਨਾਤੀ ਵਾਤਾਵਰਨ ਤੋਂ ਪੜ੍ਹੋ। ਡੈਸ਼ਬੋਰਡ ਇਸਨੂੰ ਬਦਲ ਨਹੀਂ ਸਕਦਾ।"
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "ਹੈਡਰਜ਼ ਬਾਅਦ",
     "firstChunkAfter": "ਪਹਿਲਾ ਚੰਕ ਬਾਅਦ",
     "servedBy": "ਦੁਆਰਾ ਸੇਵਾ ਕੀਤੀ ਗਈ",
-    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID"
+    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID",
+    "attemptNumber": "ਕੋਸ਼ਿਸ਼",
+    "attemptIssue": "{issue, select, served {ਸੇਵਾ ਕੀਤੀ} abandoned {ਛੱਡ ਦਿੱਤਾ} other {—}}"
   },
   "requestTimeline": {
     "title": "ਬੇਨਤੀ ਸਮਾਂ-ਰੇਖਾ",

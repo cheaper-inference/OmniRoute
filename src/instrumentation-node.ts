@@ -573,8 +573,9 @@ export async function registerNodejs(): Promise<void> {
   // in the boot graph (requestDedup never imports healthzLag — 0d proof).
   try {
     const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
-    const { getInflightCount } = await import("@omniroute/open-sse/services/requestDedup.ts");
-    startEventLoopStallRecorder({ sampler: () => getInflightCount() });
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
@@ -739,6 +740,7 @@ export async function registerNodejs(): Promise<void> {
     { ensurePersistentManagementPasswordHash },
     { skillExecutor },
     { registerBuiltinSkills },
+    { initPreRequestRegistry },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -754,6 +756,7 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/auth/managementPassword"),
     import("@/lib/skills/executor"),
     import("@/lib/skills/builtins"),
+    import("@/lib/middleware/registry"),
   ]);
 
   // Proxy health scheduler (auto-removes dead proxies on interval)
@@ -770,9 +773,11 @@ export async function registerNodejs(): Promise<void> {
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);
+  initPreRequestRegistry();
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
   console.log("[STARTUP] Builtin skill handlers registered");
+  console.log("[STARTUP] Pre-request middleware registry initialized");
   // Request-path gate (not a background service): with "auto-apply banked resets" off it
   // defers to the per-account autoLimitReset toggle, so behavior is unchanged.
   const { registerClaudeSessionResetPolicy } = await import("@/lib/usage/claudeSessionResetPolicy");

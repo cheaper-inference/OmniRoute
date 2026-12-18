@@ -56,6 +56,7 @@ import {
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
+import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamFailureFinalization.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
@@ -127,6 +128,7 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  trustedComboLiveTest?: boolean;
   request?: Request | null;
   requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
@@ -562,6 +564,7 @@ function invokeChatCoreWithContext(
 // Resolved failures are accounted by callers; acquired probes settle inside execute()'s fence.
 const chatPathOwnsBreakerAccounting = () => "ignore" as const;
 export async function executeChatWithBreaker({
+  trustedComboLiveTest = false,
   bypassCircuitBreaker,
   breaker,
   body,
@@ -700,6 +703,7 @@ export async function executeChatWithBreaker({
       requestUpstreamStartTimeoutMs,
       forcedConnectionId,
       allowedConnections,
+      trustedComboLiveTest,
       skipResourcePressureGuard: true,
       onCredentialRefreshRejected: () => {
         credentialRefreshRejected = true;
@@ -759,7 +763,8 @@ export async function executeChatWithBreaker({
           Number(failure?.status) === 499 ||
           failure?.code === "client_disconnected" ||
           failure?.type === "client_disconnected" ||
-          isRequestScopedUpstreamFailure(failure) ||
+          isRequestScopedUpstreamFailure(failure) &&
+          failure?.code !== "stream_idle_timeout" ||
           isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
         ) {
           return;
@@ -777,8 +782,26 @@ export async function executeChatWithBreaker({
         // the same kind of upstream drop, so it only moves the session pin.
         if (
           failure?.afterCompletion === true ||
+          failure?.code === "stream_idle_timeout" ||
           (failure?.code === "stream_terminated" &&
-            Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY)
+            Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
+          // Post-commit transport cut. The pipeline codes are only ever stamped by
+          // onPipelineStreamError (open-sse/utils/streamFailureFinalization.ts), which
+          // cannot run before an SSE pipeline exists — so the upstream returned 200,
+          // passed ensureStreamReadiness and streamed to this client. When the message is
+          // a socket-level cut, the account is demonstrably healthy; the socket died on a
+          // long turn (Codex effort=max against the ChatGPT backend's ~15 min ceiling).
+          // Cooling it here writes errorCode=502 onto the connection, and once the pool is
+          // fully cooled the next request reads that 502 as credentials.lastErrorCode and
+          // trips the whole provider — a duration cut laundered into a provider outage.
+          // A genuinely dead provider never reaches here: it fails before the pipeline and
+          // still trips via the pre-commit path. Provider prose such as "Agent execution
+          // terminated due to error" does not match and keeps cooling the connection.
+          // The 502/0-token usage row is still written either way, so the failure stays visible.
+          ((failure?.code === "stream_terminated" ||
+            failure?.code === "stream_pipeline_error") &&
+            Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY &&
+            isUpstreamTransportCutMessage(failure?.message))
         ) {
           return;
         }

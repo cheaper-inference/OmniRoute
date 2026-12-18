@@ -1,0 +1,1 @@
+- **fix(codebuddy):** a CodeBuddy CN frequency limit (error code 6004) that arrives on a status other than 429 now cools down the model on that connection until the time stated in the message (China Standard Time), instead of the short transient cooldown. A 429 and CodeBuddy International are unchanged. ([#22857](https://github.com/cheaper-inference/OmniRoute/pull/22857))

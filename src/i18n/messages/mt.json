@@ -3185,6 +3185,7 @@
     "videoDescription": "Oħloq vidjows b’AnimateDiff, Stable Video Diffusion permezz ta’ ComfyUI jew SD WebUI.",
     "musicDescription": "Ikkomponi mużika billi tuża Stable Audio Open jew MusicGen permezz ta’ ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Inkorporazzjoni",
       "image": "Immaġni",
       "imageToText": "Minn Immaġni għal Test",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Ir-riżultati jintwerew ħdejn xulxin bil-latenza, l-ispiża u s-sovrappożizzjoni tal-URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Default",
+    "ompRoleDefaultDesc": "Mudell ewlieni għal kull chat omp u dawran tal-aġent",
+    "ompRoleSmol": "Fast (smol)",
+    "ompRoleSmolDesc": "Xogħol ta 'malajr: is-subaġent soniku, prewalk, deskrizzjonijiet tal-ħiliet; jikkommettu fallback",
+    "ompRoleSlow": "Ħsieb (bil-mod)",
+    "ompRoleSlowDesc": "Mudell ta' raġunament profond (omp --slow / --model slow)",
+    "ompRolePlan": "Perit (pjanta)",
+    "ompRolePlanDesc": "Ippjanar u arkitettura (omp --plan / plan mode)",
+    "ompRoleVision": "Viżjoni",
+    "ompRoleVisionDesc": "Jiddeskrivi immaġini mehmuża meta l-mudell attiv huwa test biss",
+    "ompRoleTask": "Subkompitu (kompitu)",
+    "ompRoleTaskDesc": "Subaġenti għal skopijiet ġenerali mnissla mill-għodda tal-kompitu",
+    "ompRoleAdvisor": "Konsulent",
+    "ompRoleAdvisorDesc": "Runtime Konsulent li jirrevedi kull dawra u jinjetta noti",
+    "ompRoleCommit": "Impenja",
+    "ompRoleCommitDesc": "Ġenerazzjoni ta' messaġġ omp commit (taqa' lura għal smol)",
+    "ompRoleTiny": "Ċkejkna",
+    "ompRoleTinyDesc": "It-titli tas-sessjoni u l-klassifikazzjoni tal-isfond (taqa' lura għall-impenn, imbagħad smol)",
+    "ompRoleMemory": "Memorja",
+    "ompRoleMemoryDesc": "Ħidmiet tal-memorja fl-isfond (rwol tal-memorja omp)",
+    "ompUnset": "Mhux issettjat (omp fallback)",
+    "ompOnDisk": "Fuq disk",
+    "ompPending": "Pendenti",
+    "ompVerified": "Verifikat fuq disk",
+    "ompApply": "Applika għal Oh My Pi",
+    "ompConfirmApply": "Ikteb {count} role change(s) to {path}? Tinżamm backup b'marka taż-żmien.",
+    "ompSavedVerified": "Salvat {path} u vverifikat fuq disk ( rwol(i){count} mibdul). Sessjonijiet omp ġodda jużaw il-mudelli l-ġodda.",
+    "ompSavedUnverified": "Salvat {path}, iżda l-qari lura ma kienx jaqbel ma — iċċekkja l-fajl.",
+    "ompRolesWillUpdate": "{count} role(s) will update",
+    "ompNoModels": "Ebda mudelli OmniRoute attivi minn fejn jagħżlu. Qabbad fornitur l-ewwel.",
+    "ompNotInstalled": "Oh My Pi config ma nstabx fi {path}.",
+    "ompSaveDescription": "Jikteb il-fornitur omniroute għal ~/.omp/agent/models.yml u l-valuri modelRoles ta' OmniRoute biss ~/.omp/agent/config.yml (jinżammu backups b'tikketta tal-ħin; fajl li ma jistax jiġi analizzat qatt ma jinkiteb fuqu). Rwoli li jindikaw fornituri oħra jitħallew mhux mittiefsa. .omp/config.yml tal-proġett stess għadu jegħleb dawn ġewwa dak il-proġett.",
     "title": "Għodod CLI",
     "classifierCompatTitle": "Kompatibbiltà mal-klassifikatur tal-permessi awtomatiċi",
     "classifierCompatDescription": "Aqbeż il-klassifikatur tas-sigurtà ta’ Claude Code għal <code>--permission-mode auto</code> permezz ta’ tweġiba sintetika ta’ permess sabiex ir-rotot alternattivi ma jfallux billi jiċħdu l-aċċess. Diżattivat b’mod awtomatiku.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Ikkupjat",
     "ccOnboardingKeyPlaceholder": "'<iċ-ċavetta tal-API ta’ OmniRoute tiegħek>'",
     "ccOnboardingWindowNote": "Claude Code jassumi tieqa tal-kuntest ta’ 200K għal kwalunkwe ID ta’ mudell li ma jagħrafx. Għal mudell b’tieqa reali differenti, żid CLAUDE_CODE_AUTO_COMPACT_WINDOW direttament taħtu sabiex il-kompattazzjoni awtomatika ma tibdiex kmieni wisq.",
+    "ccOnboardingWindowLabel": "Tieqa awto-kompatta (tokens, mhux obbligatorju)",
+    "ccOnboardingWindowInvalid": "Daħħal numru sħiħ 'il fuq minn 0, jew ħalli l-qasam vojt.",
     "failedSave": "Ma rnexxiex is-salvataġġ",
     "profileSyncTitle": "Sinkronizzazzjoni awtomatika tal-profili tas-CLI",
     "profileSyncDescription": "Wara li l-mudelli tal-fornituri jiġu sinkronizzati, iġġenera mill-ġdid awtomatikament il-profili tal-għodod tas-CLI mill-katalgu attwali. Mitfi b’mod predefinit — jinkitbu biss il-fajls tal-profili; il-konfigurazzjoni attiva jew predefinita qatt ma tinbidel.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode jeħtieġ il-konfigurazzjoni taċ-ċavetta API.",
           "1": "Issettja l-URL bażi għall-endpoint ta’ OmniRoute tiegħek."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Installa Oh My Pi",
+            "desc": "Installa permezz curl: curl -fsSL https://omp.sh/install | sh (jew permezz bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Key"
+          },
+          "3": {
+            "title": "Konfigura OmniRoute",
+            "desc": "Mexxi: omniroute setup-omp — jikteb il-fornitur omniroute ~/.omp/agent/models.yml u r-rwoli tal-mudell ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Agħżel Mudell"
+          },
+          "5": {
+            "title": "Ivverifika Setup",
+            "desc": "Elenka l-mudelli Oh My Pi skoperti minn OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Mexxi"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi jaqra fornituri tad-dwana kompatibbli ma 'OpenAI minn ~/.omp/agent/models.yml. OmniRoute iżid lilu nnifsu bħala fornitur b'mudelli — ta' auto-discovery jidhru awtomatikament fil-menu /model ta' omp.",
+          "1": "Konfigurazzjoni mogħdijiet: ~/.omp/agent/models.yml (fornituri) u ~/.omp/agent/config.yml (rwoli mudell).",
+          "2": "omp's /model picker jirrifletti OmniRoute's /v1/models one-to-one (combos u katalgi image/free-tier inklużi). Dejjaqha `omp models find PATTERN` jew rwoli pin `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "Tneħħew {count} punt(i)",
       "cleanupFailed": "It-tindif falla",
       "hostLabel": "Ħost",
-      "collectionLabel": "Kollezzjoni"
+      "collectionLabel": "Kollezzjoni",
+      "searchTestRequired": "Mexxi test ta' tfittxija b'suċċess qabel ma tattiva. Jivvalida l-mudell tal-inkorporazzjoni u d-dimensjoni tal-ġbir.",
+      "collectionCompatible": "Il-ġbir huwa kompatibbli mal-vettori <strong>{vectorSize}</strong>-dimension. Il-mudell konfigurat għandu jipproduċi l-istess dimensjoni.",
+      "collectionVectorName": "Isem tal-vettur: {vectorName}.",
+      "collectionMissing": "Il-kollezzjoni għadha ma teżistix. Se tinħoloq fl-ewwel kitba bl-użu tal-mudell validat."
     },
     "rerank": {
       "enableLabel": "Ippermetti l-klassifikazzjoni mill-ġdid",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# mudell m’għadux elenkat} other {# mudelli m’għadhomx elenkati}} mill-fornitur",
     "noNewModelsToImport": "M’hemmx mudelli ġodda x’timporta — il-mudelli kollha diġà jinsabu fir-reġistru jew fil-lista tal-mudelli personalizzati",
     "localCatalogFallbackStatus": "Ma stajniex nilħqu l-lista tal-mudelli tal-fornitur — qed jintwera l-katalgu integrat",
+    "liveCatalogMissing": "Mhux fil-katalgu ħaj",
+    "liveCatalogMissingHint": "Il-lista tal-mudelli ħajjin tal-fornitur m'għadhiex tinkludi dan il-mudell, għalhekk it-talbiet għalih huma miċħuda.",
     "discoveryDegradedStatus": "Skoperta tal-mudell falliet {time}",
     "skippingExistingModels": "Qed jinqabżu {count} mudelli eżistenti",
     "autoSync": "Sinkronizzazzjoni Awtomatika",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Irreġistra u oħloq ċavetta API fil-console tal-API ta’ Ant Ling (https://chat.ant-ling.com/open), imbagħad waħħalha hawn. OmniRoute jidderieġi t-traffiku taċ-chat lejn https://api.ant-ling.com/v1/chat/completions; il-fornitur huwa kompatibbli ma’ OpenAI u joffri wkoll interfaċċa kompatibbli ma’ Anthropic.",
       "api-airforce": "Ikseb iċ-ċavetta API tiegħek minn https://panel.api.airforce — endpoint kompatibbli ma’ OpenAI fuq https://api.airforce/v1",
       "arcee-ai": "Ikseb ċavetta API minn arcee.ai",
+      "ashna": "Oħloq ċavetta API fuq https://app.ashna.ai (Kont → API), imbagħad waħħalha hawn. OmniRoute rotot chat traffiku lejn https://api.ashna.ai/v1/api/chat/completions; l-ospitant jitkellem ukoll Messaġġi Antropiċi u OpenAI Responses, u l-katalgu / mudelli ħajjin (~ 88 ids) huwa skopert minn upstream.",
+      "gapgpt": "Ixtri ċavetta API minn https://gapgpt.app (Storefront Persjan; ċwievet f'minuti), imbagħad waħħalha hawn. OmniRoute rotot chat traffiku lejn https://api.gapgpt.app/v1/chat/completions; il-katalgu live ~ 129-id jiġi skopert minn upstream. — ospitat mill-Iran jista' jintuża mill-Iran fejn l-aċċess dirett OpenAI/Anthropic huwa mblukkat.",
+      "hooshyar": "Gateway kompatibbli mal-OpenAI ospitat mill-Iran. Iċ-ċwievet jinħarġu mill-operatur tas-servizz (l-ebda signup pubbliku għal rashom iddokumentat fil-ħin tal-kitba) u t-tokens maħruġa jiskadu, għalhekk iġeddu meta sejħiet jirritornaw 402. OmniRoute rotot traffiku taċ-chat lejn https://wqai.morvism.ir/v1/chat/completions; il-katalgu live 10-id jiġi skopert minn upstream.",
       "azure-ai": "Foundry juża l-interfaċċa OpenAI v1 b’ismijiet ta’ deployments bħala mudelli. OmniRoute jinnormalizza l-URLs tal-għerq tar-riżorsi għall-endpoints taċ-chat v1 u /models.",
       "azure-openai": "Uża ċ-ċavetta API tiegħek ta’ Azure OpenAI. Il-URL bażi għandu jkun l-endpoint tar-riżorsa tiegħek, pereżempju https://my-resource.openai.azure.com.",
       "bai": "Ċavetta API Bearer għall-gateway LLM ta’ b.ai kompatibbli ma’ OpenAI (distint minn TheB.AI). Oħloq ċavetta fuq https://docs.b.ai, imbagħad uża https://api.b.ai/v1 bħala l-URL bażi kompatibbli ma’ OpenAI.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Il-qasam {name} irid ikun fih JSON validu.",
     "customJsonTemplateInvalidJson": "Il-mudell tat-talba jrid ikun JSON validu.",
     "customJsonConfigInvalid": "Konfigurazzjoni JSON personalizzata invalida: {detail}",
-    "customJsonFieldsModeUnavailable": "Dan il-mudell ma jibgħatx l-oqsma default model u messages; kompli editjah bħala JSON sħiħ."
+    "customJsonFieldsModeUnavailable": "Dan il-mudell ma jibgħatx l-oqsma default model u messages; kompli editjah bħala JSON sħiħ.",
+    "rosebudPanel": {
+      "title": "Abbonament Rosebud",
+      "description": "Awtorizza kull kont darba. Il-ħolqien ta' stampi, ħsejjes jew vidjo jonfoq il-krediti Rosebud eżistenti ta' dak il-kont.",
+      "connect": "Qabbad il-kont Rosebud",
+      "approve": "Approva fuq Rosebud",
+      "checkAccount": "Iċċekkja l-awtorizzazzjoni u l-krediti",
+      "reauthorize": "Awtorizza mill-ġdid",
+      "refreshModels": "Aġġorna l-mudelli",
+      "defaultAccountName": "Kont Rosebud",
+      "balanceUnavailable": "mhux disponibbli",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "mudelli {count} skoperti. Il-prezzijiet huma fi krediti Rosebud.",
+      "requestFailed": "Ma tistax timla din it-talba. L-awtorizzazzjoni Rosebud taħdem fuq is-server OmniRoute u teħtieġ aċċess lokali jew LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "It-token jintuża biss waqt it-tħaddim — qatt ma jinħażen.",
     "denoRelayTokenRequired": "It-token ta' Deno Deploy huwa meħtieġ",
     "denoRelayOrgDomainRequired": "Id-dominju tal-organizzazzjoni huwa meħtieġ",
+    "denoRelaySuccess": "Deno relay skjerat",
     "denoRelayDeployFailed": "Deno Deploy falla",
     "denoRelayTokenHint": "Token tal-organizzazzjoni (bil-prefiss ddo_) minn console.deno.com → Organization → Settings → Organization Tokens. Jintuża darba għat-tħaddim u qatt ma jinħażen.",
     "denoRelayOrgDomainHint": "Id-dominju predefinit tal-organizzazzjoni tiegħek ta' Deno Deploy (eż. acme.deno.net). Ir-relay se jkun aċċessibbli fuq https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API tal-klijent",
         "PUBLIC": "Pubbliku"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Rotot ta' loopback biss. Spawn proċessi tat-tfal; li tesponihom għal traffiku mhux lokali hija klassi CVE magħrufa (GHSA-fhh6-4qxv-rpqj). Xi entrati huma opt-in bypassable permezz tal-maniġment ambitu (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Awth mitluba bla kundizzjoni, anke meta requireLogin= falza. Ikopri operazzjonijiet distruttivi / irriversibbli (għeluq, settings tad-database).",
+        "MANAGEMENT": "Saff default għal /api/* endpoints amministraturi. Awth required sakemm requireLogin= falza. PATCHes li jmissu ċwievet li jħallu impatt fuq is-sigurtà jeħtieġu currentPassword re-auth.",
+        "CLIENT_API": "Client-facing inference APIs. Aċċetta ċwievet Bearer API ; mhux gated minn sessjonijiet dashboard.",
+        "PUBLIC": "Rotot mhux awtentikati: sondi tas-saħħa, assi pubbliċi, bootstrap ta' abbord."
+      },
       "bypass": {
         "section": "Bypass bl-ambitu tal-ġestjoni",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL Awtomatiku",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensjoni)",
     "semanticCacheDimensions": "Dimensjonijiet: {count, number}",
+    "semanticCacheEmbeddingDimension": "Dimensjoni tal-Inkorporazzjoni",
+    "semanticCacheEmbeddingDimensionHint": "Daqs tal-vettur ritornat mill-mudell ta' inkorporazzjoni tiegħek. Għandu jaqbel eżattament; it-test tal-konnessjoni jirrapporta d-daqs reali.",
+    "semanticCacheDimensionEnvHint": "Ibdel minn OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: ir-runtime juża dimensjonijiet {count, number}. Ibdel il-varjabbli ambjentali biex teditjaha.",
+    "semanticCacheDimensionDetected": "Bl-użu tad-dimensjonijiet {count, number} misjuba mit-test tal-konnessjoni.",
+    "semanticCacheDimensionMismatch": "L-endpoint irritorna dimensjonijiet {detected, number} iżda {configured, number} huwa kkonfigurat. Il-valur konfigurat inżamm; issettjah għal {detected, number} biex tevita logħbiet tal-vettur vojta.",
     "semanticCacheMaxTokens": "Numru massimu ta’ tokens: {count, number}",
     "semanticCacheInputTypes": "Input: {types}",
     "semanticCacheHideAdvanced": "Aħbi l-Overrides Avvanzati tal-Endpoint",
@@ -10855,6 +10956,8 @@
     "installing": "Qed jinstalla…",
     "autoStart": "Bidu awtomatiku",
     "autoStartDescription": "Niedi {name} awtomatikament meta jibda OmniRoute",
+    "autoRestartAdopted": "Ristartja awtomatikament proċess adottat",
+    "autoRestartAdoptedDescription": "Jekk dan is-servizz jinstab li diġà qed jaħdem (adottat minflok beda frisk), oqtlu u erġa' ibda awtomatikament sabiex ir-zkuk ikunu jistgħu jinqabdu. Mitfi awtomatikament.",
     "apiKey": "Ċavetta tal-API",
     "apiKeyDescription": "Ċavetta użata minn OmniRoute biex jawtentika ma’ {name}",
     "keyRotated": "Iċ-ċavetta ġiet mibdula — {name} reġa’ beda biex japplika ċ-ċavetta l-ġdida",
@@ -13296,6 +13399,10 @@
     "thinking": "Ħsieb",
     "effort": "Sforz",
     "effortDefault": "Predefinit",
+    "persistentMode": "Modalità persistenti (24h)",
+    "persistentModeHint": "Raġunament awtonomu estiż sa 24 siegħa; tiddiżattiva l-isforz fiss u żżid l-użu.",
+    "persistentModeStatus": "Persistenti: {status}",
+    "persistentModeCancel": "Ikkanċella kompitu",
     "seedPlaceholder": "Każwali (ħalli vojt)",
     "presetsLabel": "Konfigurazzjonijiet issettjati minn qabel",
     "loadPreset": "Għabbi konfigurazzjoni ssettjata minn qabel",
@@ -15894,6 +16001,10 @@
         "label": "Lease tal-Kont ta' Antigravity",
         "description": "Irriżerva l-kont ta' Antigravity magħżul għaċ-ċiklu tal-ħajja tal-istreaming tat-talba li għażlitu, sabiex prova mill-ġdid konkurrenti jew it-trasferiment tal-kredenzjali ma jkunux jistgħu jerġgħu jagħżlu kont li diġà huwa impenjat fi stream attiv. Ir-riżervazzjoni hija limitata għal (connection, callable upstream model), sabiex kont wieħed xorta jkun jista' jservi żewġ mudelli differenti f'daqqa. Meta kull kont eliġibbli jkun diġà mikri għal dak il-mudell, it-talba tirritorna 503 POOL_BUSY strutturat b'Retry-After limitat minflok ma żżid tagħbija ma' kont okkupat. Mitfija b'mod awtomatiku: l-għażla tal-kont tibqa' eżattament bħal qabel, u ma tittieħed l-ebda riżervazzjoni."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Konsulenza dwar il-Kwota tal-Familja Antigravità",
+        "description": "Limita l-esklużjoni awtomatika tal-kont Antigravity għall-kwota tal-mudell mitlub. Is-sessjoni tal-familja u t-totali ta 'kull ġimgħa jsiru konsultattivi, u upstream 429 rispons għadhom iqanqlu cooldowns. Mitfi awtomatikament. Meta tkun diżattivata, tieqa tal-familja eżawrita tista' teskludi l-kont."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Tneħħija Awtomatika ta' Passi Combo Mhux Aġġornati",
         "description": "Wara sinkronizzazzjoni b'suċċess tal-mudell ma' katalgu dirett awtorevoli, neħħi l-passi tal-combo marbuta ma' mudelli li l-katalgu m'għadux jelenka, b'entrata waħda ta' verifika għal kull pass imneħħi. Qatt ma tneħħi waqt sinkronizzazzjoni falluta, degradata jew b'xejn biss (free-only), u qatt ma tbattal combo għalkollox. Mitfija b'mod awtomatiku: passi skaduti jiġu mmarkati biss."
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: Għodfa tal-Moviment bla Ċwievet",
         "description": "Iżomm l-provvituri bla ċwievet (no-auth) li jridu browser lokali (browserBacked) jew CLI installat lokalment (isLocalCli) barra l-pużil tal-kandidati auto/*, biex membru mwaqqaf ma jista'x joqgħod ir-rikwest auto sakemm ma jmissx il-ħin tal-ġbir għall-ogħla (per-target timeout) (#17036). Mitfi b'mod awtomatiku: kull provvitur bla awtentikazzjoni b'ċjamar ta' għodod emulati jibqa fil-pużil eżatt kif qabel. Cjamer diretta '<alias>'/'<model>' taħdem fkull każ."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Żomm Upstream-Reset Lockouts Wara Suċċess",
+        "description": "Fuq tweġiba taċ-chat b'suċċess, żomm lockouts tal-mudell li t-tkessiħ tagħhom kien reset upstream ivverifikat (Retry-After, X-RateLimit-Reset jew RetryInfo) sal-mument iddikjarat, u ħalli s-sondi interni tat-test ħajjin ineħħu l-ebda lockout u lanqas jimmarkaw kwota b'saħħitha. Mitfi b'mod awtomatiku: kull suċċess ineħħi l-lockout tal-mudell u jimmarka kwota b'saħħitha, bħal qabel."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Tweġibiet: Fail Turns That End With An Abort Finish Raġuni",
         "description": "End a Responses stream with response.failed (502 upstream_aborted) meta d-dawra upstream tispiċċa b’raġuni ta’ finitura ta’ abort bħal Gemini FINISH_REASON_UNSPECIFIED jew OTHER, minflok response.completed b’test parzjali (#22154). Klijent jista' jerġa' jipprova dawk id-dawriet. Mitfi awtomatikament: dawriet bħal dawn għadhom jispiċċaw kif lesti, bħal qabel."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Irkupru Sommarju tar-Raġunar Terminal",
         "description": "Taqsiriet tar-raġunament tal-fluss li jidhru l-ewwel fir-rispons tat-terminal. snapshot komplut ta 'fluss ta' Risposti OpenAI, u fuq il-klijenti tal-format Claude jżommu raġunament li jasal waqt li sejħiet tal-għodda jkunu miftuħa sakemm jagħlqu dawk il-blokki tal-għodda. Mitfi b'mod awtomatiku: ir-raġunament li jidher biss f'response.completed mhuwiex streamed, u l-klijenti ta 'Claude jiksbu deltas tal-ħsieb hekk kif jaslu."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Intestaturi tal-Kont Antropiku fuq Messaġġi mhux Streaming",
+        "description": "Ibgħat ukoll l-intestaturi upstream anthropic-ratelimit-* u anthropic-organization-id fuq tweġibiet /v1/messages mhux streaming, taħt l-istess politika għal kull ċavetta bħal streaming (forward, auto jew strip). Mitfi b'mod awtomatiku: tweġibiet mhux streaming ma jġorru l-ebda headers tal-kont Antropiku upstream, bħal qabel."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh u Kimi Threshold Wirt",
+        "description": "Aġġorna l-kwota fl-isfond għal konnessjonijiet API-key li l-fornitur tagħhom jirrapporta kwota, bħal kimi-coding-apikey, minflok ma twaqqahom mill-cache tal-kwota, u ħalli kimi-coding-apikey jirtu l-limiti tal-kwota kimi-coding għal kull tieqa (il-limiti tagħha stess jirbħu). Mitfi b'mod awtomatiku: il-konnessjonijiet OAuth biss huma aggornati u kimi-coding-apikey juża biss il-limiti tiegħu stess."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ri-Plaja ta' Raċġunament inline",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Sfond Aġġorna",
         "description": "Elenka l-mudelli tal-immaġni AI Horde mill-aħħar snapshot ta’ suċċess filwaqt li l-katalgu jġedded fl-isfond. Mudelli tal-immaġni AI Horde huma assenti mil-lista sakemm l-ewwel aġġornament jirnexxi. Mitfi awtomatikament."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Mur crypto/tls HTTP/1.1 Transport",
+        "description": "Rotta Antigravity CLI talbiet barra permezz tas-sidecar Go HTTP/1.1 fakultattiv. Is-sidecar trid tkun disponibbli fl-istartjar. Il-ġibda standard jintuża meta s-sidecar ma tkunx disponibbli jew meta terġa' tipprova tkun sigura. Mitfi awtomatikament."
       }
-    }
+    },
+    "envOnlyHint": "Aqra mill-ambjent tal-iskjerament. Id-daxxbord ma jistax ibiddilha."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Intestaturi wara",
     "firstChunkAfter": "L-ewwel biċċa wara",
     "servedBy": "Servut minn",
-    "correlationId": "ID tal-Korrelazzjoni"
+    "correlationId": "ID tal-Korrelazzjoni",
+    "attemptNumber": "Tentattiv",
+    "attemptIssue": "{issue, select, served {moqdija} abandoned {abbandunat} other {—}}"
   },
   "requestTimeline": {
     "title": "Kronoloġija tat-talba",
