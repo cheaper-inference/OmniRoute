@@ -174,7 +174,7 @@ export function programFingerprint(root, configPath, fileCount) {
   // Older checkouts and isolated gate fixtures have only the classic API.
   // An installed native reader must surface its own load and parse failures.
   const require = createRequire(path.join(root, "package.json"));
-  const native = fs.existsSync(path.join(root, "node_modules/typescript-7"))
+  const native = fs.existsSync(path.join(root, "node_modules/typescript-7/package.json"))
     ? new (require("typescript-7/sync").API)()
     : null;
   const reader = native ?? require(path.join(root, "node_modules/typescript"));
