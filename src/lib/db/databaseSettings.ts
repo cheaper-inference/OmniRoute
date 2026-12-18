@@ -8,6 +8,7 @@ import { DATA_DIR, SQLITE_FILE, applyDatabaseOptimizationSettings, getDbInstance
 import { invalidateDbCache } from "./readCache";
 import { getCallLogRetentionDays } from "../logEnv";
 import { registerDbStateResetter } from "./stateReset";
+import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import {
   CACHE_SECRET_MASK,
   decryptCacheSecrets,
@@ -663,23 +664,7 @@ export function updateDatabaseSettings(updates: {
     }
     if (semanticCacheEnabled !== undefined) {
       settingsInsert.run("semanticCacheEnabled", JSON.stringify(Boolean(semanticCacheEnabled)));
-      const revisionRow = db
-        .prepare(
-          "SELECT value FROM key_value WHERE namespace = 'settings' AND key = '_settingsRevision'"
-        )
-        .get() as { value?: string } | undefined;
-      let currentRevision = 0;
-      if (revisionRow?.value) {
-        try {
-          const parsed = JSON.parse(revisionRow.value) as unknown;
-          if (typeof parsed === "number" && Number.isInteger(parsed) && parsed >= 0) {
-            currentRevision = parsed;
-          }
-        } catch {
-          currentRevision = 0;
-        }
-      }
-      settingsInsert.run("_settingsRevision", JSON.stringify(currentRevision + 1));
+      settingsInsert.run(SETTINGS_REVISION_KEY, JSON.stringify(readSettingsRevision(db) + 1));
     }
     encryptLegacyCacheSecretCopies(db);
   });
