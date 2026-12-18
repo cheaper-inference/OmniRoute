@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b513",
+    "batchId": "b514",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b513-e3b3e98e7a98",
-    "candidateSha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
-    "baseSha": "d32b3bcd3032502fa63b802a5654491f7652c670",
-    "treeSha": "309e8226500ed6a49bbe878f3dc87cb995dc8f44",
+    "candidateRef": "omni-queue/release-v3.8.56/b514-8e0c9039377e",
+    "candidateSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
+    "baseSha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
+    "treeSha": "10a39054563b83a44f0253358ad0e3c763de0df2",
     "prs": [
+      {
+        "n": 23305,
+        "head": "3dcb87bfffc8439e934061514b3e999168c10afb",
+        "title": "fix(translator): keep the cache read in prompt_tokens of Claude to OpenAI streams",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T16:58:00Z"
+      },
+      {
+        "n": 23314,
+        "head": "7ec13f1824d4c090727a3294615cc277404c6689",
+        "title": "fix(responses): map response_format to the flat text.format in the same-format safety net",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T16:58:00Z"
+      },
+      {
+        "n": 23308,
+        "head": "269c0480a8e2be683905f2e8692f22845fd37860",
+        "title": "fix(combo): certify quota exhaustion only when the whole child pool is accounted for",
+        "author": "davivargas",
+        "labeledAt": "2026-12-18T16:58:14Z"
+      },
+      {
+        "n": 23309,
+        "head": "479f968899976b2ce055455a7350aa3a379b38c8",
+        "title": "fix(pii): mask every built-in type the panel offers on the request side",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T16:58:14Z"
+      },
+      {
+        "n": 23317,
+        "head": "a72fae230553d3f2673977e5d0621bb33542408c",
+        "title": "fix(resilience): treat Gemini trailing model-turn 400 as request-shape",
+        "author": "70nyIT",
+        "labeledAt": "2026-12-18T16:58:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-18T16:59:08.842Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d32b3bcd3032502fa63b802a5654491f7652c670",
+    "chainPrs": [
       {
         "n": 23275,
         "head": "4875215b72627e295c72cf172c3c2dacbd683662",
@@ -66,14 +108,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-18T16:58:00Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T16:59:03.658Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
+      "ref": "omni-queue/release-v3.8.56/b513-e3b3e98e7a98",
+      "status": "green",
+      "startedAt": "2026-12-18T16:59:03.658Z",
+      "signatures": []
+    },
     {
       "baseSha": "d32b3bcd3032502fa63b802a5654491f7652c670",
       "ref": "omni-queue/release-v3.8.56/b512-r1-d32b3bcd3032",
@@ -136,13 +180,6 @@
       "status": "green",
       "startedAt": "2026-12-18T04:58:18.850Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e7f462cf0eaa9f746bb7da27aa40c68401726f25",
-      "ref": "omni-queue/release-v3.8.56/b503-e7f462cf0eaa",
-      "status": "green",
-      "startedAt": "2026-12-18T04:47:32.652Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -151,34 +188,13 @@
   "counters": {
     "batchSeq": 514,
     "ciRuns": 394,
-    "landedPrs": 908,
-    "landedBatches": 351,
+    "landedPrs": 916,
+    "landedBatches": 352,
     "redBatches": 44,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T18:45:41.548Z",
-      "type": "checks-green",
-      "batchId": "b462",
-      "prs": [
-        22597
-      ],
-      "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129720360"
-    },
-    {
-      "at": "2026-12-17T18:46:01.769Z",
-      "type": "land-blessed",
-      "batchId": "b462",
-      "prs": [
-        22597
-      ],
-      "sha": "0df9750ff8aa1d13bb2ddcd8b4d82ffb316e397a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50129720360"
-    },
     {
       "at": "2026-12-17T18:46:05.094Z",
       "type": "landed",
@@ -3267,10 +3283,45 @@
       ],
       "sha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50348819988"
+    },
+    {
+      "at": "2026-12-18T17:24:38.801Z",
+      "type": "land-blessed",
+      "batchId": "b513",
+      "prs": [
+        23275,
+        23293,
+        23304,
+        23307,
+        22829,
+        23272,
+        23283,
+        23299
+      ],
+      "sha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50348819988"
+    },
+    {
+      "at": "2026-12-18T17:24:42.049Z",
+      "type": "landed",
+      "batchId": "b513",
+      "prs": [
+        23275,
+        23293,
+        23304,
+        23307,
+        22829,
+        23272,
+        23283,
+        23299
+      ],
+      "sha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50348819988"
     }
   ],
-  "updatedAt": "2026-12-18T17:24:36.631Z",
-  "batchWindow": 8,
+  "updatedAt": "2026-12-18T17:25:12.157Z",
+  "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3280,115 +3331,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "stack": [
-    {
-      "batchId": "b514",
-      "candidateRef": "omni-queue/release-v3.8.56/b514-8e0c9039377e",
-      "candidateSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
-      "baseSha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
-      "compareSha": "d32b3bcd3032502fa63b802a5654491f7652c670",
-      "treeSha": "10a39054563b83a44f0253358ad0e3c763de0df2",
-      "prs": [
-        {
-          "n": 23305,
-          "head": "3dcb87bfffc8439e934061514b3e999168c10afb",
-          "title": "fix(translator): keep the cache read in prompt_tokens of Claude to OpenAI streams",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        },
-        {
-          "n": 23314,
-          "head": "7ec13f1824d4c090727a3294615cc277404c6689",
-          "title": "fix(responses): map response_format to the flat text.format in the same-format safety net",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        },
-        {
-          "n": 23308,
-          "head": "269c0480a8e2be683905f2e8692f22845fd37860",
-          "title": "fix(combo): certify quota exhaustion only when the whole child pool is accounted for",
-          "author": "davivargas",
-          "labeledAt": "2026-12-18T16:58:14Z"
-        },
-        {
-          "n": 23309,
-          "head": "479f968899976b2ce055455a7350aa3a379b38c8",
-          "title": "fix(pii): mask every built-in type the panel offers on the request side",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T16:58:14Z"
-        },
-        {
-          "n": 23317,
-          "head": "a72fae230553d3f2673977e5d0621bb33542408c",
-          "title": "fix(resilience): treat Gemini trailing model-turn 400 as request-shape",
-          "author": "70nyIT",
-          "labeledAt": "2026-12-18T16:58:20Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23275,
-          "head": "4875215b72627e295c72cf172c3c2dacbd683662",
-          "title": "fix(sse): bound the non-SSE body read behind an early keepalive",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:57:55Z"
-        },
-        {
-          "n": 23293,
-          "head": "dbb0861a4b94bd9de2dec559e49f2add71f1871b",
-          "title": "fix(db): stop skipping the token-limit migration on a memory column",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:57:55Z"
-        },
-        {
-          "n": 23304,
-          "head": "d556df8617e231bbc5e5690923ebe7ecaf3fa763",
-          "title": "test(sse): pin the KIE task-status poll to its status URL host",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T16:57:55Z"
-        },
-        {
-          "n": 23307,
-          "head": "c27c7697374690774fcaec665ba10c6139e25b85",
-          "title": "fix(translator): keep all thinking blocks and note unsupported attachments in Claude to OpenAI requests",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:57:55Z"
-        },
-        {
-          "n": 22829,
-          "head": "df047a72f9188f8e5c4cac3c622231f5dae59e97",
-          "title": "fix(sse): keepalive identity, retryable stream errors, developer-role cache prefix, Sonnet 5.5 cache price, two setup guides (6 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        },
-        {
-          "n": 23272,
-          "head": "ca4ac481b69020eeb5af664ef1535d8087c95def",
-          "title": "fix(observability): keep the upstream provider error detail in call logs",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        },
-        {
-          "n": 23283,
-          "head": "197a2b62e418c0ff6c6d0e508b571dd4cd8f53a7",
-          "title": "fix(sse): cap bytes held before the first stream readiness signal",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        },
-        {
-          "n": 23299,
-          "head": "c8e725cefeb7f014e21ed1f3b55578e76bf9d21f",
-          "title": "fix(sse): calibrate the token estimator against the raw estimate",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T16:58:00Z"
-        }
-      ],
-      "startedAt": "2026-12-18T16:59:08.842Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T17:24:36.630Z"
-  }
+  "lastFullReadAt": "2026-12-18T17:25:05.297Z"
 }
