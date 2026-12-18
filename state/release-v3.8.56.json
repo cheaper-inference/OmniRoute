@@ -3,30 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b506",
+    "batchId": "b507",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b506-0e20d096ff92",
-    "candidateSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
-    "baseSha": "3ce10caaff86a00b6771a5f5c557500c18247409",
-    "treeSha": "db58b4642bf76ec754f49321527ebf272c4ef774",
+    "candidateRef": "omni-queue/release-v3.8.56/b507-b2e4e68ecf56",
+    "candidateSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
+    "baseSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+    "treeSha": "0ae03e981a04f8db6247038997bdb4b840a3d82b",
     "prs": [
       {
-        "n": 22500,
-        "head": "401d3bbba41d707a00c9e25f17339e4e35474b5a",
-        "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-18T05:14:16Z"
+        "n": 23285,
+        "head": "cb43360b0cd176142eafccc0d9593c10119a8ff2",
+        "title": "fix(cursor): connect remote image fetches to the checked addresses",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T05:45:31Z"
       },
       {
-        "n": 23276,
-        "head": "258e2a5615f9991623e13d2dcacbaa7dcbc15e3f",
-        "title": "fix(providers): report a remote Qoder PAT save as local-only instead of Invalid",
+        "n": 23290,
+        "head": "ab654bb40a27b9b269787b971048f4fd71f6cceb",
+        "title": "test(dashboard): give the request.failed redaction probe a 120 s limit",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T05:23:41Z"
+        "labeledAt": "2026-12-18T05:45:31Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T05:25:15.952Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T05:47:18.360Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
@@ -226,11 +226,31 @@
         "title": "fix(combo): keep the saved priority order when context tiering promotes fitting targets",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-18T04:59:25Z"
+      },
+      {
+        "n": 22500,
+        "head": "401d3bbba41d707a00c9e25f17339e4e35474b5a",
+        "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-18T05:14:16Z"
+      },
+      {
+        "n": 23276,
+        "head": "258e2a5615f9991623e13d2dcacbaa7dcbc15e3f",
+        "title": "fix(providers): report a remote Qoder PAT save as local-only instead of Invalid",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T05:23:41Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+      "ref": "omni-queue/release-v3.8.56/b506-0e20d096ff92",
+      "status": "green",
+      "startedAt": "2026-12-18T05:25:15.952Z",
+      "signatures": []
+    },
     {
       "baseSha": "3ce10caaff86a00b6771a5f5c557500c18247409",
       "ref": "omni-queue/release-v3.8.56/b505-3ce10caaff86",
@@ -293,13 +313,6 @@
       "status": "green",
       "startedAt": "2026-12-18T03:11:21.677Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-      "ref": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
-      "status": "green",
-      "startedAt": "2026-12-18T02:19:46.546Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -308,39 +321,13 @@
   "counters": {
     "batchSeq": 507,
     "ciRuns": 386,
-    "landedPrs": 896,
-    "landedBatches": 344,
+    "landedPrs": 898,
+    "landedBatches": 345,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T16:33:28.185Z",
-      "type": "landed",
-      "batchId": "b454",
-      "prs": [
-        23185
-      ],
-      "sha": "c5a76655985320354c8d3b023bac9f7587e95865",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50102211162"
-    },
-    {
-      "at": "2026-12-17T16:42:11.995Z",
-      "type": "batch-started",
-      "batchId": "b455",
-      "prs": [
-        20266
-      ],
-      "sha": "418a350aeb9655b00ac591f6e4e049da771a7c0c",
-      "detail": "1 PR(s) on c5a766559853; window 9",
-      "labeledAt": {
-        "20266": "2026-12-17T16:41:12Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50104081709"
-    },
     {
       "at": "2026-12-17T17:06:35.700Z",
       "type": "batch-started",
@@ -3459,9 +3446,32 @@
       ],
       "sha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50235918411"
+    },
+    {
+      "at": "2026-12-18T05:56:18.595Z",
+      "type": "land-blessed",
+      "batchId": "b506",
+      "prs": [
+        22500,
+        23276
+      ],
+      "sha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50235918411"
+    },
+    {
+      "at": "2026-12-18T05:56:21.892Z",
+      "type": "landed",
+      "batchId": "b506",
+      "prs": [
+        22500,
+        23276
+      ],
+      "sha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50235918411"
     }
   ],
-  "updatedAt": "2026-12-18T05:56:16.480Z",
+  "updatedAt": "2026-12-18T05:56:34.008Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3472,249 +3482,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T05:46:42.633Z",
-  "stack": [
-    {
-      "batchId": "b507",
-      "candidateRef": "omni-queue/release-v3.8.56/b507-b2e4e68ecf56",
-      "candidateSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
-      "baseSha": "0e20d096ff923efac51c6b561dd6b51eed385b2d",
-      "compareSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "treeSha": "0ae03e981a04f8db6247038997bdb4b840a3d82b",
-      "prs": [
-        {
-          "n": 23285,
-          "head": "cb43360b0cd176142eafccc0d9593c10119a8ff2",
-          "title": "fix(cursor): connect remote image fetches to the checked addresses",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T05:45:31Z"
-        },
-        {
-          "n": 23290,
-          "head": "ab654bb40a27b9b269787b971048f4fd71f6cceb",
-          "title": "test(dashboard): give the request.failed redaction probe a 120 s limit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T05:45:31Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20562,
-          "head": "9b619a92dd243713dbcbd7cc80691b706bf7a9ec",
-          "title": "fix(mcp): keep caller identity for cookie-only and x-goog-api-key MCP HTTP calls",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-18T02:50:47Z"
-        },
-        {
-          "n": 22044,
-          "head": "adc35bb31319ed16cedb3741101aa87665ad7c5d",
-          "title": "fix(dashboard): use the display free rule for the provider page Free filter (#22041)",
-          "author": "audioscavenger",
-          "labeledAt": "2026-12-18T02:52:37Z"
-        },
-        {
-          "n": 23233,
-          "head": "611b22463cd6961f0daff027afb16bb0a307ccca",
-          "title": "fix(routing): keep prefix-only catalog ids out of bare synced-model inference",
-          "author": "sundar-flex",
-          "labeledAt": "2026-12-18T02:54:18Z"
-        },
-        {
-          "n": 20479,
-          "head": "52bf3049f126c259f7401dc13a45065561ed9946",
-          "title": "fix(cache): sync semanticCacheEnabled across settings stores (#20399)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 23231,
-          "head": "2d38866823312c83f5afaf5ce99bcfddd34db0c5",
-          "title": "test(sse): wait for the heartbeat stream to end in #16258 cleanup tests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 23259,
-          "head": "0daef0bb409f08241b91ea4aaac46fab547aecd9",
-          "title": "fix(quality): route the reasoning cache conversation key through opaqueTokenFingerprint",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 20755,
-          "head": "6ba5fe3b7ba8134d0e10d835157f6c1d94e264ac",
-          "title": "fix: send [] when Excluded Models is cleared on edit (#20745)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-18T03:13:57Z"
-        },
-        {
-          "n": 23257,
-          "head": "cbc7be0164f840f2586cc5de67a693924316ae74",
-          "title": "fix(responses): split CRLF-framed SSE in the Chat to Responses stream transformer",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:23:19Z"
-        },
-        {
-          "n": 23261,
-          "head": "d2d4857cad90e2b929944603dc73193f7b47764a",
-          "title": "fix(executors): drop assistant reasoning_details for Meldport",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-18T03:31:54Z"
-        },
-        {
-          "n": 23249,
-          "head": "6553abe389553831733efaa89b9332edb1d643de",
-          "title": "fix(gemini): keep a parameter named required next to one named properties",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:54:45Z"
-        },
-        {
-          "n": 23255,
-          "head": "3862d0edf11fd9a901048f03558b730fce614904",
-          "title": "fix(sse): apply backpressure in the early keepalive wrapper",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:54:45Z"
-        },
-        {
-          "n": 23256,
-          "head": "60b23eebc4c92bb64d723db2a89b9b3a9622957b",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:13:15Z"
-        },
-        {
-          "n": 20678,
-          "head": "4c414bd354ecfb56ec4c800de48d22b87d67d163",
-          "title": "fix(scripts): resolve symlinks in entry-point guards so checkers actually run",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 22919,
-          "head": "096575c34a843626babeefe33559b9cbeef9936f",
-          "title": "fix(billing): record spend for video combos, two edit branches and ElevenLabs proxy routes",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23266,
-          "head": "c7cddb9828ac8a3fa8fb7cc8fc582446fd3b7378",
-          "title": "fix(sse): drain batched frames when a failure terminates the stream",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23270,
-          "head": "55a7a4ec66e3f4cad80c33a306025001f802061a",
-          "title": "fix(kiro): repair malformed tool_call wrappers on non-streaming requests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23271,
-          "head": "d7d04aef8c72e36db86f573876c23601c6b78686",
-          "title": "fix(resilience): read \"Try again in N seconds\" as a retry hint for every provider",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23273,
-          "head": "9d02ec95a4ca430e7534e4be6a43eb2ca2ff5172",
-          "title": "fix(sse): route GitHub Copilot mai-code models to /responses",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23277,
-          "head": "1fc6369b79ce7543ca022217f65bc49bf3aff6b8",
-          "title": "fix(routing): order the auto-combo latency fallback tail by speed",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23278,
-          "head": "88724a5b53c4775ed95e69f0b97d62a8afec0f7c",
-          "title": "fix(ci): stop coverage verification workers by request instead of terminate()",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23279,
-          "head": "757d0ec8b778e6b89d4ffa6686d187e57edbf737",
-          "title": "test(pii): prove phone redaction through the real streaming pipeline",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:14:23Z"
-        },
-        {
-          "n": 23268,
-          "head": "1ec647a3dc8650ecf6b04c1596e817fe699b6180",
-          "title": "fix(sse): clear the stream idle watchdog when the transform throws",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:14:26Z"
-        },
-        {
-          "n": 23267,
-          "head": "291f9040b7f847e0cdc1767884bf1ed9aab7e718",
-          "title": "fix(mistral-vibe): stop advertising images and tools on ACP, and three related fixes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:23:32Z"
-        },
-        {
-          "n": 23265,
-          "head": "6886e91d558c4bd9775af977960e003c837afa62",
-          "title": "docs(ops): translate worktree pruning comments into English",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-18T04:26:52Z"
-        },
-        {
-          "n": 23260,
-          "head": "7a53a3e251f0de83052b1ea3a037babbe45c72e6",
-          "title": "fix(responses): keep required empty tool arguments in the Chat to Responses stream converter",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:42:32Z"
-        },
-        {
-          "n": 23262,
-          "head": "18590b7dff19d6af07bcfd2ddbd759711b0ab270",
-          "title": "fix(responses): ignore zero usage placeholders and complete on [DONE] in the Chat to Responses converter",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:42:32Z"
-        },
-        {
-          "n": 23264,
-          "head": "e8dc9a1bbab7fc33f58d4bf64c9a51bf54997b20",
-          "title": "fix(responses): keep tool calls, output indexes and reasoning items right in the Chat to Responses stream",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T04:54:44Z"
-        },
-        {
-          "n": 23280,
-          "head": "7063a7cb9095ee365229abd45dacb66b7f63e4be",
-          "title": "fix(combo): keep the saved priority order when context tiering promotes fitting targets",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T04:59:25Z"
-        },
-        {
-          "n": 22500,
-          "head": "401d3bbba41d707a00c9e25f17339e4e35474b5a",
-          "title": "fix(usage): auto-clear recovered Antigravity family locks and force refresh while locked",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-18T05:14:16Z"
-        },
-        {
-          "n": 23276,
-          "head": "258e2a5615f9991623e13d2dcacbaa7dcbc15e3f",
-          "title": "fix(providers): report a remote Qoder PAT save as local-only instead of Invalid",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T05:23:41Z"
-        }
-      ],
-      "startedAt": "2026-12-18T05:47:18.360Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T05:56:16.480Z"
-  }
+  "lastFullReadAt": "2026-12-18T05:56:29.640Z"
 }
