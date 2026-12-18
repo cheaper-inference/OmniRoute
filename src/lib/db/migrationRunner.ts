@@ -374,8 +374,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
 /**
  * Reopen a narrowly selected migration when the table it creates is physically absent.
  *
- * Historical databases can carry `074_discovery_results` or the rehomed
- * `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
+ * Historical databases can carry `073_per_model_token_limits`, `074_discovery_results` or the
+ * rehomed `081_inspector_custom_hosts` in the ledger without the table itself (for example after a
  * version-slot collision or an incomplete manual recovery). Treating either marker as
  * authoritative leaves an incomplete schema. A same-named view does not count as the table;
  * replaying the owning migration fails closed instead of silently advancing.
@@ -384,6 +384,8 @@ function getAppliedRecords(db: SqliteAdapter): Array<{ version: string; name: st
  * column/rebuild migrations continue to use targeted idempotency checks elsewhere.
  */
 const REQUIRED_PHYSICAL_MIGRATIONS = [
+  // The old 073 guard recorded 073 without its tables; 196 then failed on every start.
+  { version: "073", name: "per_model_token_limits", tableName: "api_key_token_limits" },
   { version: "074", name: "discovery_results", tableName: "discovery_results" },
   { version: "081", name: "inspector_custom_hosts", tableName: "inspector_custom_hosts" },
 ] as const;
