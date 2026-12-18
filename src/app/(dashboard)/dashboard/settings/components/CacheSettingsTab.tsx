@@ -17,6 +17,24 @@ import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
 
+async function readApiErrorText(res: Response, fallback: string): Promise<string> {
+  const errBody = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  if (typeof errBody?.error === "string" && errBody.error.trim().length > 0) {
+    return errBody.error.trim();
+  }
+  return fallback;
+}
+
+function logProbeDimensionMismatch(configured: unknown, detected: number, fallbackDim?: number) {
+  const effectiveConfigured = typeof configured === "number" ? configured : fallbackDim;
+  if (typeof effectiveConfigured === "number" && effectiveConfigured !== detected) {
+    console.warn(
+      `[semantic-cache] embedding dimension mismatch: configured ${effectiveConfigured} but the ` +
+        `endpoint returned ${detected}`
+    );
+  }
+}
+
 interface AvailableEmbeddingModelOption {
   id: string;
   rawId: string;
@@ -114,6 +132,7 @@ export default function CacheSettingsTab() {
   const [embeddingOptions, setEmbeddingOptions] = useState<EmbeddingProviderOption[]>([]);
 
   // Test Connection State
+  const testRequestIdRef = useRef(0);
   const [testingConnection, setTestingConnection] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
@@ -268,34 +287,42 @@ export default function CacheSettingsTab() {
   // Sync dimensions when model selection changes. Only a model that really declares its
   // vector size may set the field: catalog-absent models (e.g. a local EmbeddingGemma at 768
   // dims) report no `dimensions`, and the previous value must survive that.
+  const clearPendingTestResult = () => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
+    setTestResult(null);
+  };
+
+  const syncDimensionForSelectedModel = (dimensions: number | undefined) => {
+    if (semDimensionSource === "env") return;
+    setSemDimension(dimensions || undefined);
+    setDimensionUserSet(false);
+    dimensionUserSetRef.current = false;
+    setDetectedDimension(null);
+  };
+
   const handleModelChange = (modelIdOrRaw: string) => {
+    clearPendingTestResult();
     setSemModel(modelIdOrRaw);
     const m = availableModelsForProvider.find(
       (item) => item.rawId === modelIdOrRaw || item.id === modelIdOrRaw
     );
-    if (m?.dimensions && semDimensionSource !== "env") {
-      setSemDimension(m.dimensions);
-      setDimensionUserSet(false);
-      dimensionUserSetRef.current = false;
-      setDetectedDimension(null);
-    }
-    setTestResult(null);
+    syncDimensionForSelectedModel(m?.dimensions);
   };
 
   const handleProviderChange = (newProvider: string) => {
+    clearPendingTestResult();
     setSemProvider(newProvider);
+    setSemBaseUrl("");
+    setSemApiKey("");
     const provider = embeddingOptions.find((p) => p.id === newProvider);
     if (provider && provider.models.length > 0) {
       const firstModel = provider.models[0];
       setSemModel(firstModel.rawId || firstModel.id);
-      if (firstModel.dimensions && semDimensionSource !== "env") {
-        setSemDimension(firstModel.dimensions);
-        setDimensionUserSet(false);
-        dimensionUserSetRef.current = false;
-        setDetectedDimension(null);
-      }
+      syncDimensionForSelectedModel(firstModel.dimensions);
+    } else {
+      syncDimensionForSelectedModel(undefined);
     }
-    setTestResult(null);
   };
 
   const dimensionHint =
@@ -338,7 +365,11 @@ export default function CacheSettingsTab() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error(`Save failed with status ${res.status}`);
+      if (!res.ok) {
+        const text = await readApiErrorText(res, t("semanticCacheSaveFailed"));
+        setSemMessage({ type: "error", text });
+        return;
+      }
 
       if (semDimensionSource !== "env") {
         setSemDimensionSource(semDimension ? "db" : "default");
@@ -354,6 +385,7 @@ export default function CacheSettingsTab() {
 
   // Test embedding connection
   const handleTestConnection = async () => {
+    const reqId = ++testRequestIdRef.current;
     setTestingConnection(true);
     setTestResult(null);
 
@@ -371,17 +403,11 @@ export default function CacheSettingsTab() {
       });
 
       const data = await res.json();
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult(data);
       if (data?.ok && typeof data.dimensions === "number") {
         setDetectedDimension(data.dimensions);
-        const configured =
-          typeof data.configuredDimensions === "number" ? data.configuredDimensions : semDimension;
-        if (typeof configured === "number" && configured !== data.dimensions) {
-          console.warn(
-            `[semantic-cache] embedding dimension mismatch: configured ${configured} but the ` +
-              `endpoint returned ${data.dimensions}`
-          );
-        }
+        logProbeDimensionMismatch(data.configuredDimensions, data.dimensions, semDimension);
         // Offer the probe result when the operator has not pinned a dimension and the
         // environment does not override the stored value anyway.
         if (!dimensionUserSetRef.current && semDimensionSource !== "env") {
@@ -389,9 +415,12 @@ export default function CacheSettingsTab() {
         }
       }
     } catch {
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult({ ok: false, error: t("semanticCacheConnectionError") });
     } finally {
-      setTestingConnection(false);
+      if (testRequestIdRef.current === reqId) {
+        setTestingConnection(false);
+      }
     }
   };
 
@@ -683,7 +712,10 @@ export default function CacheSettingsTab() {
                       label={t("semanticCacheBaseUrl")}
                       placeholder="https://custom-embedding.internal/v1"
                       value={semBaseUrl}
-                      onChange={(e) => setSemBaseUrl(e.target.value)}
+                      onChange={(e) => {
+                        clearPendingTestResult();
+                        setSemBaseUrl(e.target.value);
+                      }}
                     />
                     <Input
                       id="sem-api-key"
@@ -691,7 +723,10 @@ export default function CacheSettingsTab() {
                       label={t("semanticCacheApiKey")}
                       placeholder={t("semanticCacheApiKeyPlaceholder")}
                       value={semApiKey}
-                      onChange={(e) => setSemApiKey(e.target.value)}
+                      onChange={(e) => {
+                        clearPendingTestResult();
+                        setSemApiKey(e.target.value);
+                      }}
                     />
                   </Card.Section>
                 )}
