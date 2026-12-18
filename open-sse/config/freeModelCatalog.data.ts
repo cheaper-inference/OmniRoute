@@ -1115,14 +1115,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "alibaba-cn", modelId: "qwen3.7-plus", displayName: "Qwen 3.7 Plus", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
   { provider: "alibaba-cn", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
 
-  // evidence: public-page https://logfare.ai/docs#request-limits and api-public
-  // https://logfare.ai/v1/models (2026-12-07). Regular (Standard) chat access after Discord verification.
-  // One account pool: 2,500 requests/day × 800 estimated tokens/request × 30 days.
-  { provider: "logfare", modelId: "logfare/auto", displayName: "Logfare Auto", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash-1017", displayName: "DeepSeek V4.1 Flash 1017", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "stealth/psychotic-killer", displayName: "Psychotic Killer (Stealth)", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-
   // evidence: public-page https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs (2026-12-07).
   // Divide each 12-month allowance by 12, rounding down. One pool per tier, no alias duplicates.
   // Lite's documented request IDs differ from the registry. Ultra requires the new API host.

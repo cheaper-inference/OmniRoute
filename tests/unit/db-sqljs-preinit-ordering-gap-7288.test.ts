@@ -152,23 +152,20 @@ test(
       // error getDbInstance() reports afterwards — see the assertion below.
     }
 
-    let thrownMessage: string | null = null;
+    let thrown: unknown;
     try {
       coreModule.getDbInstance();
     } catch (err) {
-      thrownMessage = err instanceof Error ? err.message : String(err);
+      thrown = err;
     }
 
-    // Acceptance criterion (#7288): "an existing storage.sqlite still boots
-    // via the sql.js fallback (no 'ainda não foi pré-inicializado')". A
-    // literal directory can't be opened by ANY driver — including sql.js's
-    // own fs.readFileSync — so a residual, *different* I/O error here (e.g.
-    // EISDIR) is expected and is not the ordering-gap bug under test: what
-    // this test proves is that preInitSqlJs() is actually attempted ahead of
-    // getDbInstance() (the fix), not that a synthetic directory becomes a
-    // valid database (impossible for any driver).
-    assert.ok(
-      thrownMessage === null || !/ainda não foi pré-inicializado/.test(thrownMessage),
+    // The directory can still produce an I/O error such as EISDIR after
+    // the warm-up attempts preInitSqlJs(). Check both translations of the
+    // pending-pre-init error to catch a regression in startup ordering.
+    const thrownMessage = thrown instanceof Error ? thrown.message : String(thrown);
+    assert.doesNotMatch(
+      thrownMessage,
+      /ainda não foi pré-inicializado|has not been pre-initialized yet/,
       "expected the fix to make preInitSqlJs() run ahead of getDbInstance() instead of " +
         "throwing the 'not pre-initialized yet' error when both sync drivers fail on an " +
         `existing DB file — got: ${thrownMessage}`

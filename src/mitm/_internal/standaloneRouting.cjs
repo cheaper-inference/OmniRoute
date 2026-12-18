@@ -22,6 +22,14 @@ function getAgentRouteConfig(agentId) {
   return AGENT_ROUTE_CONFIG[agentId] || AGENT_ROUTE_CONFIG.antigravity;
 }
 
+// A pattern that starts with "/" is a whole path (so /v1/messages does not match
+// /v1/messages/count_tokens or /v1/messages/batches); any other pattern (":generateContent") is
+// a part of the path. The query string is not looked at.
+function isChatUrl(config, reqUrl) {
+  const path = String(reqUrl).split(/[?#]/, 1)[0];
+  return config.chatUrlPatterns.some((p) => (p.startsWith("/") ? path === p : path.includes(p)));
+}
+
 function resolveForwardTargetForAgent({
   routerBaseUrl,
   routerMessagesUrl,
@@ -73,6 +81,7 @@ function resolveMappedOverride(model, agentId, deps) {
 module.exports = {
   AGENT_ROUTE_CONFIG,
   getAgentRouteConfig,
+  isChatUrl,
   resolveForwardTargetForAgent,
   resolveMappedOverride,
 };
