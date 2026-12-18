@@ -100,30 +100,87 @@ function buildResponsesOutputItemKey(item: unknown): string | null {
   return `${type}:${id}:${callId}:${outputIndex}:${name}`;
 }
 
-// Module-level Set reused across calls to avoid allocation per event
-const _seenResponsesKeys = new Set<string>();
+// Module-level Map reused across calls to avoid allocation per event
+const _seenResponsesKeyIndex = new Map<string, number>();
+
+function isPlainRecord(value: unknown): value is JsonRecord {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function shouldReplaceResponsesOutputItem(existingItem: unknown, nextItem: unknown): boolean {
+  // #20066 — the backfill buffer only ever needs to merge duplicate
+  // `function_call` items (arguments streamed before `output_item.done` or the
+  // terminal snapshot). Other item types are complete when they arrive: a
+  // second `output_item.done` for the same `reasoning`/`message` key can carry
+  // less detail (e.g. missing `encrypted_content`/`content`) and must keep the
+  // copy already in the buffer.
+  if (!isPlainRecord(nextItem) || nextItem.type !== "function_call") return false;
+  if (!isPlainRecord(existingItem)) return true;
+  if (existingItem.type !== "function_call") return false;
+  if (existingItem.status === "completed") {
+    return nextItem.status === "completed";
+  }
+  return true;
+}
+
+function upsertResponsesOutputItem(target: unknown[], item: unknown) {
+  const key = buildResponsesOutputItemKey(item);
+  const existingIndex = key ? _seenResponsesKeyIndex.get(key) : undefined;
+  if (existingIndex !== undefined) {
+    if (shouldReplaceResponsesOutputItem(target[existingIndex], item)) {
+      target[existingIndex] = item;
+    }
+    return;
+  }
+
+  const index = target.length;
+  target.push(item);
+  if (key) {
+    _seenResponsesKeyIndex.set(key, index);
+  }
+}
+
+export function markPendingResponsesFunctionCallsCompleted(
+  items: Iterable<JsonRecord>,
+  existingOutputItems?: readonly unknown[]
+): JsonRecord[] {
+  // #20066 — a pending call promoted at `response.completed` must never
+  // overwrite a copy that the terminal snapshot (or an earlier event) already
+  // placed in the buffer, even when that copy has no `status` field. The
+  // buffered item is authoritative: it carries the final arguments.
+  const existingKeys = new Set<string>();
+  if (Array.isArray(existingOutputItems)) {
+    for (const existing of existingOutputItems) {
+      if (!isPlainRecord(existing)) continue;
+      const key = buildResponsesOutputItemKey(existing);
+      if (key) existingKeys.add(key);
+    }
+  }
+  const list: JsonRecord[] = [];
+  for (const item of items) {
+    const key = buildResponsesOutputItemKey(item);
+    if (key && existingKeys.has(key)) continue;
+    if (item.status === "in_progress") {
+      item.status = "completed";
+    }
+    list.push(item);
+  }
+  return list;
+}
 
 export function pushUniqueResponsesOutputItems(target: unknown[], items: readonly unknown[]) {
-  // Clear the reused Set instead of allocating new one
-  _seenResponsesKeys.clear();
+  // Clear the reused Map instead of allocating a new one
+  _seenResponsesKeyIndex.clear();
 
-  for (const existingItem of target) {
-    const key = buildResponsesOutputItemKey(existingItem);
-    if (key) {
-      _seenResponsesKeys.add(key);
+  for (let i = 0; i < target.length; i++) {
+    const key = buildResponsesOutputItemKey(target[i]);
+    if (key && !_seenResponsesKeyIndex.has(key)) {
+      _seenResponsesKeyIndex.set(key, i);
     }
   }
 
   for (const item of items) {
-    const key = buildResponsesOutputItemKey(item);
-    if (key && _seenResponsesKeys.has(key)) {
-      continue;
-    }
-
-    target.push(item);
-    if (key) {
-      _seenResponsesKeys.add(key);
-    }
+    upsertResponsesOutputItem(target, item);
   }
 }
 

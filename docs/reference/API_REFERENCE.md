@@ -95,6 +95,8 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `X-OmniRoute-Cost-Saved` | Response  | USD the cache avoided on a HIT (cache hits only)                                                                                                                                                                                                                                                                                                   |
 | `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request) — always present on completion responses                                                                                                                                                                  |
 
+> **Effort remap:** when OmniRoute lowers a `reasoning_effort` for a Claude target (`max` or `xhigh` to `high` on a model without it, `minimal` to `none`, meaning no thinking), the response carries `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. The header is absent when the effort is kept as asked.
+
 > Nginx note: if you rely on underscore headers (for example `x_session_id`), enable `underscores_in_headers on;`.
 
 Under high resource pressure, the gateway sheds background requests and interactive

@@ -9,6 +9,7 @@ export const OMNIROUTE_RESPONSE_HEADERS = {
   costSaved: "X-OmniRoute-Cost-Saved",
   decision: "X-OmniRoute-Decision",
   droppedFields: "X-OmniRoute-Dropped-Fields",
+  effectiveEffort: "X-OmniRoute-Effort-Applied",
   emergencyFallback: "X-OmniRoute-Emergency-Fallback",
   fallbackAttempts: "X-OmniRoute-Fallback-Attempts",
   accountFallbacks: "X-OmniRoute-Account-Fallbacks",
