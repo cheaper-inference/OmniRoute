@@ -211,18 +211,6 @@ export const githubProvider: RegistryEntry = {
       supportsReasoning: true,
     },
     {
-      id: "mai-code-1.1-flash",
-      name: "MAI-Code-1.1-Flash",
-      targetFormat: "openai-responses",
-      contextLength: 256000,
-      maxOutputTokens: 128000,
-      maxInputTokens: 128000,
-      toolCalling: true,
-      supportsVision: true,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high"],
-    },
-    {
       id: "kimi-k3",
       name: "Kimi K3",
       targetFormat: "openai",

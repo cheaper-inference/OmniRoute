@@ -25,6 +25,7 @@ const RETIRED = [
   "grok-4.5",
   "mai-code-1-flash",
   "mai-code-1-flash-picker",
+  "mai-code-1.1-flash",
   "gpt-5-mini",
   "gpt-5.3-codex",
   "gpt-5.4",
@@ -74,7 +75,7 @@ test("Selected replacements remain eligible", () => {
   }
 });
 
-test("Copilot static catalog and fallback contain exactly the approved seventeen models", () => {
+test("Copilot static catalog and fallback contain exactly the approved sixteen models", () => {
   const expected = [
     "gpt-6-astra",
     "gpt-6-luna",
@@ -90,7 +91,6 @@ test("Copilot static catalog and fallback contain exactly the approved seventeen
     "claude-haiku-4.5",
     "gemini-3.8-flash",
     "mai-code-2-flash",
-    "mai-code-1.1-flash",
     "kimi-k3",
     "grok-4.6",
     // Copilot-side model selection (Copilot Free); resolved per request via /auto.

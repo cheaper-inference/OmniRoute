@@ -62,7 +62,6 @@ for (const id of [
   "gpt-5.6-terra",
   "gpt-5.6-luna",
   "mai-code-2-flash",
-  "mai-code-1.1-flash",
   "grok-4.6",
 ]) {
   test(`#2911 github/${id} still uses openai-responses`, () => {
