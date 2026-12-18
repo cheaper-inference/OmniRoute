@@ -49,11 +49,12 @@ async function main(): Promise<void> {
       config.engines = Object.fromEntries(
         pipeline.map(({ engine }) => [engine, { enabled: true }])
       );
-    } catch {
+    } catch (error) {
       console.error(
         "eval:compression --stacked-pipeline requires a JSON array of steps with a known engine, " +
-          "an optional intensity and an optional config object."
+          "an optional intensity and an optional config the engine accepts."
       );
+      if (error instanceof Error) console.error(error.message);
       process.exitCode = 2;
       return;
     }

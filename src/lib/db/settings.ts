@@ -1,3 +1,4 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * db/settings.js — Settings, pricing, and proxy config.
  */
@@ -14,6 +15,7 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
+import { decryptSecretColumn } from "./secretColumns";
 import {
   getProxyRegistryGeneration,
   hasBlockingProxyAssignment,
@@ -43,6 +45,7 @@ import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConn
 const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "oidcClientSecret",
   "entraGraphClientSecret",
+  "qdrantApiKey",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
@@ -484,7 +487,11 @@ export async function updateSettings(
     insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
   });
   tx();
-  invalidateDbCache("settings"); // Bust the read cache immediately
+  // learnedRateLimits is runtime-only (no catalog reader): keep the /v1/models cache for it.
+  const updateKeys = Object.keys(updates);
+  const skipModelCatalog =
+    updateKeys.length > 0 && updateKeys.every((k) => k === "learnedRateLimits");
+  invalidateDbCache("settings", undefined, { skipModelCatalog }); // Bust the read cache immediately
 
   // Bust proxy resolution cache when proxy toggle settings change
   const PROXY_TOGGLE_KEYS = ["proxyEnabled", "perKeyProxyEnabled"];
@@ -542,7 +549,7 @@ function resolveProviderAliasOrId(providerOrAlias: string): string {
 
 function getComboModelProvider(modelEntry: unknown): string | null {
   const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? resolveProviderAliasOrId(providerOrAlias) : null;
+  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
 }
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
@@ -789,7 +796,9 @@ export async function resolveProxyForConnection(
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
-      typeof connectionRecord.provider === "string" ? connectionRecord.provider : null;
+      typeof connectionRecord.provider === "string"
+        ? canonicalKimiProvider(connectionRecord.provider)
+        : null;
     connectionProxyEnabled = connectionRecord.proxy_enabled !== 0;
     connectionPerKeyProxyEnabled = connectionRecord.per_key_proxy_enabled === 1;
   }
@@ -858,7 +867,7 @@ export async function resolveProxyForConnection(
                 host: proxyRow.host,
                 port: proxyRow.port,
                 username: proxyRow.username,
-                password: proxyRow.password,
+                password: decryptSecretColumn(proxyRow.password) ?? "",
                 family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
               },
               level: "apiKey" as const,

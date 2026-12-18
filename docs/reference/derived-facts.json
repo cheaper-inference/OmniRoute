@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 491,
-  "providerReferenceTotal": 491,
-  "migrations": 271,
+  "providers": 540,
+  "providerReferenceTotal": 540,
+  "migrations": 277,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -13,13 +13,13 @@
     "functions": 72.02,
     "branches": 65.08
   },
-  "executors": 188,
-  "oauthProviders": 33,
+  "executors": 195,
+  "oauthProviders": 34,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
     "freeSteady": 135411000,
-    "entries": 711,
+    "entries": 739,
     "freeFirst": 266411000,
     "freeGated": 12016666,
     "freePools": 36,
@@ -27,10 +27,10 @@
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
-    "mcpTools": 110,
-    "mcpScopes": 33,
-    "providers": 491,
-    "freeForever": 57,
+    "mcpTools": 129,
+    "mcpScopes": 34,
+    "providers": 540,
+    "freeForever": 59,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -39,21 +39,21 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-10",
+    "catalogDate": "2026-12-16",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 46,
-    "freeTierCount": 84,
-    "freeTierReg": 84,
-    "manifestFreeTier": 84,
+    "trainsOnPrompts": 64,
+    "freeTierCount": 87,
+    "freeTierReg": 87,
+    "manifestFreeTier": 87,
     "freeTierBudget": {
       "steady": 135411000,
       "first": 266411000,
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 36,
-      "modelCount": 711,
+      "modelCount": 739,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -273,8 +273,10 @@
         "iFlytek Spark",
         "Infron",
         "Kilo Gateway",
+        "Kilo Code",
         "LLM.Kiwi",
         "Lucidity Composite",
+        "Merkium",
         "Mixlayer",
         "NLP Cloud",
         "NVIDIA NIM",
@@ -291,22 +293,22 @@
     "headlineSteady": 135386000,
     "headlineFirst": 266386000,
     "headlineGated": 12016666,
-    "headlineSocialGated": 289500000,
-    "rowSumLive": 677166666,
+    "headlineSocialGated": 290500000,
+    "rowSumLive": 680166666,
     "rowSumRetired": 11099000000,
-    "rowSumTotal": 11776166666,
-    "rowSumRetiredShare": 0.9425,
+    "rowSumTotal": 11779166666,
+    "rowSumRetiredShare": 0.9423,
     "freeProviders": {
-      "total": 76,
-      "apiKey": 74,
+      "total": 79,
+      "apiKey": 76,
       "keyless": 1,
-      "toolAccount": 1,
+      "toolAccount": 2,
       "webChat": 0
     },
-    "freeModels": 297,
-    "freeAccessRows": 342,
+    "freeModels": 311,
+    "freeAccessRows": 370,
     "freePublishedPools": 34,
-    "hasFreeProviders": 181,
+    "hasFreeProviders": 188,
     "freeSearchProviders": {
       "providers": 10,
       "unit": "requests",
@@ -321,7 +323,7 @@
     },
     "headlineSteadyLabel": "~135M",
     "headlineFirstLabel": "~266M",
-    "rowSumLiveLabel": "~677M",
+    "rowSumLiveLabel": "~680M",
     "rowSumTotalLabel": "~11.8B",
     "publicFreeTierBudget": {
       "steady": 135386000,
@@ -329,7 +331,7 @@
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 32,
-      "modelCount": 636,
+      "modelCount": 664,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -541,8 +543,10 @@
         "Gemini",
         "Infron",
         "Kilo Gateway",
+        "Kilo Code",
         "LLM.Kiwi",
         "Lucidity Composite",
+        "Merkium",
         "Mixlayer",
         "NVIDIA NIM",
         "Opper",
@@ -885,12 +889,28 @@
         "models": "4"
       },
       {
+        "provider": "kilocode",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "12"
+      },
+      {
         "provider": "llm-kiwi",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "1"
+      },
+      {
+        "provider": "merkium",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "7"
       },
       {
         "provider": "mixlayer",
@@ -914,7 +934,7 @@
         "realTokensPerMonth": "uncapped\\*",
         "firstMonthCredit": "—",
         "tos": "caution",
-        "models": "1"
+        "models": "7"
       },
       {
         "provider": "opper",
@@ -995,6 +1015,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "2"
+      },
+      {
+        "provider": "gonka-broker",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a phone check",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "3"
       },
       {
         "provider": "kiro",

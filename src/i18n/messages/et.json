@@ -40,6 +40,139 @@
     "error": "Kontosid ei saanud laadida. Uuesti proovimiseks avage redaktor uuesti.",
     "missing": "Konto pole saadaval ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Rühmareeglid",
+    "tabPeople": "Inimesed",
+    "loading": "Laadimine…",
+    "retry": "Proovi uuesti",
+    "cancel": "Tühista",
+    "save": "Salvesta",
+    "close": "Sule",
+    "errorfailed": "Midagi läks valesti. Palun proovi uuesti.",
+    "errorunauthorized": "Teie seanss on aegunud. Logige uuesti sisse.",
+    "errorforbidden": "Teil pole selleks luba.",
+    "errornotFound": "Seda üksust enam ei eksisteeri. Värskenda lehte.",
+    "errorconflict": "Selle rühma ja perioodi reegel on juba olemas.",
+    "unit_daily": "päeval",
+    "unit_weekly": "nädal",
+    "unit_monthly": "kuu",
+    "unit_total": "kokku",
+    "resets_daily": "Iga päev",
+    "resets_weekly": "Iga nädal",
+    "resets_monthly": "Iga kuu",
+    "resets_total": "Mitte kunagi",
+    "periodOption_daily": "Iga päev",
+    "periodOption_weekly": "Iga nädal",
+    "periodOption_monthly": "Iga kuu",
+    "periodOption_total": "Üks kokku, ei lähtestu kunagi",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} kokku",
+    "groupsIntro": "Grupi eelarve annab igale liikmele sama toetuse või ühe jagatud kogumi kogu rühma jaoks.",
+    "addRule": "Lisa reegel",
+    "editRule": "Redigeeri reeglit",
+    "deleteRule": "Kustuta",
+    "edit": "Muuda",
+    "colGroup": "Kehtib",
+    "colType": "Tüüp",
+    "colAmount": "Summa",
+    "colResets": "Lähtestab",
+    "colMembers": "liikmed",
+    "colActions": "Tegevused",
+    "kindPerMember": "Iga inimene",
+    "kindPooled": "Ühine bassein",
+    "groupsEmpty": "Grupireegleid pole veel. Lisage üks, et anda kogu rühmale eelarve.",
+    "groupsEmptyNoGroups": "Gruppe pole veel. Esmalt looge API võtmete lehel rühm.",
+    "formGroup": "Grupp",
+    "formGroupPlaceholder": "Valige rühm",
+    "formKind": "Eelarve tüüp",
+    "formKindPerMember": "Iga liige saab kulutada…",
+    "formKindPooled": "Grupp kokku (jagatud) …",
+    "formAmount": "Summa (USD)",
+    "formPeriod": "Lähtestab",
+    "formMembers": "{count, plural, one {# liige selles grupis} other {# liikmed selles grupis}}",
+    "formGroupNote": "Grupid kontrollivad ka, milliseid mudeleid nende liikmed kasutada saavad. Grupi väljalülitamine lülitab välja ka selle eelarve.",
+    "invalidGroup": "Valige rühm.",
+    "invalidAmount": "Sisestage nullist suurem summa.",
+    "deleteTitle": "Kas kustutada see reegel?",
+    "deleteBody": "{group} inimesed seda eelarvet enam ei saa.",
+    "deleteConfirm": "Kustuta reegel",
+    "inactiveOption": "{name} (väljas)",
+    "inactiveGroup": "Grupp on välja lülitatud, seega on see eelarve välja lülitatud",
+    "peopleIntro": "Vaadake, mida iga inimene kulutada saab. Määrake oma rühma eelarve asendamiseks isiklik eelarve.",
+    "search": "Otsige inimesi",
+    "filterLabel": "Näita",
+    "filterAll": "Kõik",
+    "filterOverride": "Omab isiklikku eelarvet",
+    "filterExpiring": "Varsti lõpeb",
+    "filterNear": "Piiri lähedal",
+    "filterBlocked": "Blokeeritud",
+    "colPerson": "Isik",
+    "colUsage": "Kulutatud",
+    "colBudget": "Eelarve",
+    "colStatus": "Olek",
+    "statusOk": "OK",
+    "statusNear": "Piirile lähedal",
+    "statusBlocked": "Blokeeritud",
+    "statusExempt": "Piiramata",
+    "noBudget": "Eelarve puudub",
+    "personal": "Isiklik",
+    "selectPerson": "Valige {name}",
+    "selectAll": "Valige kõik sellel lehel",
+    "setBudget": "Määrake isiklik eelarve",
+    "removeBudget": "Eemaldage isiklik eelarve",
+    "removeTitle": "Kas eemaldada isiklikud eelarved?",
+    "removeBody": "{count, plural, one {# inimene kaotab oma isikliku eelarve} other {# inimesed kaotavad oma isikliku eelarve}}. Nende rühma reegel kehtib taas.",
+    "bulkSelected": "{count, plural, one {# isik valitud} other {# inimesed valitud}}",
+    "bulkSet": "Määra eelarve",
+    "bulkClear": "Tühjenda valik",
+    "peopleEmpty": "Ükski inimene ei sobi.",
+    "peopleEmptyFilter": "Keegi ei vasta sellele filtrile. Proovige Kõik.",
+    "peopleEmptyNone": "API võtmeid veel pole.",
+    "prev": "Eelmine",
+    "next": "Edasi",
+    "pageOf": "Lehekülg {page} ja {pages}",
+    "unnamed": "Nimetu võti",
+    "personTitle": "Isiklik eelarve",
+    "personTitleBulk": "Isiklik eelarve {count} inimestele",
+    "personFor": "{name} jaoks",
+    "modeSet": "Määrake eelarve",
+    "modeAdd": "Lisage praegusele eelarvele",
+    "modeNone": "Piiramata",
+    "modeBlock": "Blokeeri kulutused",
+    "modeNoneHint": "See inimene võib vabalt kulutada, olenemata sellest, mida tema rühma reegel ütleb.",
+    "modeBlockHint": "See inimene ei saa midagi kulutada enne, kui blokk on eemaldatud.",
+    "modeAddHint": "Lisab selle summa sellele, mida nad saavad praegu kulutada.",
+    "personMode": "Eelarve",
+    "thisPerson": "See inimene",
+    "personAmount": "Summa (USD)",
+    "personAmountAdd": "Lisa (USD)",
+    "personPeriod": "Lähtestab",
+    "personEndsAt": "Lõpeb (valikuline)",
+    "personEndsAtHint": "Pärast seda kuupäeva rakendub uuesti rühma eelarve.",
+    "invalidEndsAt": "Valige kuupäev tulevikus.",
+    "applied": "Salvestatud {count, plural, one {# inimene} other {# inimesed}} jaoks.",
+    "skipped": "{count} jäeti vahele (võtit ei leitud).",
+    "removed": "Isiklik eelarve eemaldatud.",
+    "cardTitle": "Mida see inimene kulutada saab",
+    "cardEmpty": "Sellele inimesele ei kehti eelarve.",
+    "cardLoadError": "Selle inimese eelarvet ei saanud laadida.",
+    "cardExempt": "{name} pole kululimiiti.",
+    "cardCanSpend": "{name} saab kulutada {amount}",
+    "cardReplaces": "asendab {label} {amount}",
+    "cardFrom": "alates {label}",
+    "cardSpent": "Kulutatud {amount}",
+    "cardRemaining": "{amount} lahkus",
+    "cardResets": "Lähtestab {date}",
+    "cardNeverResets": "Ei lähtestu kunagi",
+    "cardPool": "{label} jagatud bassein: {remaining} vasakul pool {amount}",
+    "cardPoolEmpty": "{label} ühisbassein on ära kasutatud",
+    "cardOthers": "Kehtivad ka muud piirangud: {list}",
+    "other_team_budget": "meeskonna eelarve",
+    "other_key_usage_limit": "võtme kasutuspiirang",
+    "other_key_quota": "võtmekvoot",
+    "other_dollar_budget": "vana eelarve lehe limiit",
+    "personalLabel": "Isiklik eelarve"
+  },
   "teamCosts": {
     "title": "Tiimi kulud",
     "subtitle": "Hallake jagatud pehmeid eelarveid ja kataloogi kuluhinnanguid.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "Kombinatsiooni seisund",
     "analyticsCompression": "Tihendamine",
     "costsBudget": "Eelarve",
+    "costsBudgetRules": "Eelarvereeglid",
     "costsFreeTiers": "Tasuta taseme eelarve",
     "costsFreeTiersSubtitle": "Igakuised tasuta tokenite limiidid",
     "freeProviderRankings": "Tasuta teenusepakkujate edetabel",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "Süsteemi seisundikontroll",
     "costsPricingSubtitle": "Mudelipõhised hinnareeglid",
     "costsBudgetSubtitle": "Eelarvepiirangud",
+    "costsBudgetRulesSubtitle": "Kulutused inimese kohta",
     "costsQuotaShareSubtitle": "Teenusepakkujate kvootide jagamine võtmete vahel",
     "auditLogSubtitle": "Autoriseerimise audit",
     "auditMcpSubtitle": "MCP-serveri audit",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "Kombineeritud marsruutimiskonfiguratsioonide reaalajas seisund ja jõudlus",
     "analyticsCompressionDescription": "Konteksti tihendamise analüütika ja tokenite kokkuhoid",
     "costsBudgetDescription": "Eelarvepiirangud ja kulutuste hoiatused API-võtme ning teenusepakkuja kaupa",
+    "costsBudgetRulesDescription": "Määrake rühmareeglite või isikliku eelarve alusel, kui palju igaüks saab kulutada",
     "costsPricingDescription": "Kohandatud hinnakonfiguratsioon tokenikulude arvutamiseks",
     "logsProxyDescription": "Ülesvoolu puhverserveri päringulogid ja liikluse kontrollimine",
     "logsConsoleDescription": "Rakenduse konsooliväljund ja silumislogid",
@@ -3049,6 +3185,7 @@
     "videoDescription": "Loo videoid ComfyUI või SD WebUI kaudu, kasutades tehnoloogiaid AnimateDiff või Stable Video Diffusion.",
     "musicDescription": "Komponeeri muusikat ComfyUI kaudu, kasutades mudelit Stable Audio Open või MusicGen.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vektorkujutus",
       "image": "Pilt",
       "imageToText": "Pildilt tekstiks",
@@ -3293,6 +3430,38 @@
     "compareEmptyDescription": "Tulemused kuvatakse kõrvuti ning näidatakse latentsust, maksumust ja URL-ide kattuvust"
   },
   "cliTools": {
+    "ompRoleDefault": "Vaikimisi",
+    "ompRoleDefaultDesc": "Peamine mudel iga omp-vestluse ja agendivahetuse jaoks",
+    "ompRoleSmol": "Kiire (smol)",
+    "ompRoleSmolDesc": "Kiire töö: heli alamagent, eelkõnd, oskuste kirjeldused; teha varu",
+    "ompRoleSlow": "Mõtlemine (aeglane)",
+    "ompRoleSlowDesc": "Süvaarutlusmudel (omp --slow / --model aeglane)",
+    "ompRolePlan": "Arhitekt (plaan)",
+    "ompRolePlanDesc": "Planeerimine ja arhitektuur (omp --plan / plaanirežiim)",
+    "ompRoleVision": "Nägemus",
+    "ompRoleVisionDesc": "Kirjeldab lisatud pilte, kui aktiivne mudel on ainult tekstiga",
+    "ompRoleTask": "Alamülesanne (ülesanne)",
+    "ompRoleTaskDesc": "Tegumitööriista loodud üldotstarbelised alamagendid",
+    "ompRoleAdvisor": "Nõuandja",
+    "ompRoleAdvisorDesc": "Nõustaja käitusaeg, mis vaatab iga pöörde üle ja lisab märkmeid",
+    "ompRoleCommit": "Pühenduma",
+    "ompRoleCommitDesc": "omp commit sõnumite genereerimine (langeb tagasi smoli)",
+    "ompRoleTiny": "Pisikene",
+    "ompRoleTinyDesc": "Seansi pealkirjad ja tausta klassifikatsioon (tagasi kohustuste täitmisega, seejärel smol)",
+    "ompRoleMemory": "Mälu",
+    "ompRoleMemoryDesc": "Taustmälu ülesanded (omp-mälu roll)",
+    "ompUnset": "Määramata (omp varu)",
+    "ompOnDisk": "Plaadil",
+    "ompPending": "Ootel",
+    "ompVerified": "Kinnitatud kettal",
+    "ompApply": "Taotlege Oh My Pi",
+    "ompConfirmApply": "Kas kirjutada {count} rolli muudatus(ed) {path}-sse? Säilitatakse ajatempliga varukoopia.",
+    "ompSavedVerified": "Salvestatud {path} sse ja kinnitatud kettal ({count} rollid muudetud). Uued omp-seansid kasutavad uusi mudeleid.",
+    "ompSavedUnverified": "Salvestatud {path}, kuid tagasilugemine ei ühtinud — kontrolli failiga.",
+    "ompRolesWillUpdate": "{count} rolli(d) värskendatakse",
+    "ompNoModels": "Valida pole aktiivseid OmniRoute mudeleid. Ühendage esmalt teenusepakkuja.",
+    "ompNotInstalled": "Oh My Pi konfiguratsiooni ei leitud aadressilt {path}.",
+    "ompSaveDescription": "Kirjutab omniroute'i pakkuja ~/.omp/agent/models.yml ja ainult OmniRoute'ile kuuluvad modelRoles väärtused ~/-s.omp/agent/config.yml (ajatempliga varukoopiaid säilitatakse; parseerimata faili ei kirjutata kunagi üle). Rollid, mis osutavad teistele pakkujatele, jäetakse puutumata. Projekti enda .omp/config.yml alistab need ikkagi selles projektis.",
     "title": "CLI-tööriistad",
     "classifierCompatTitle": "Automaatse õiguste klassifikaatori ühilduvus",
     "classifierCompatDescription": "Eirake Claude Code’i <code>--permission-mode auto</code> turbeklassifikaatorit sünteetilise lubamisvastusega, et varumarsruudid ei keelduks tõrke korral toimimast. Vaikimisi välja lülitatud.",
@@ -3311,6 +3480,8 @@
     "ccOnboardingCopied": "Kopeeritud",
     "ccOnboardingKeyPlaceholder": "'<teie OmniRoute API-võti>'",
     "ccOnboardingWindowNote": "Claude Code eeldab iga tundmatu mudeli-ID puhul 200K kontekstiakent. Kui mudeli tegelik aken on teistsugune, lisage kohe selle alla CLAUDE_CODE_AUTO_COMPACT_WINDOW, et automaatne tihendamine ei käivituks liiga vara.",
+    "ccOnboardingWindowLabel": "Akende automaatne tihendamine (märgid, valikuline)",
+    "ccOnboardingWindowInvalid": "Sisestage täisarv nullist kõrgemale või jätke väli tühjaks.",
     "failedSave": "Salvestamine ebaõnnestus",
     "profileSyncTitle": "CLI-profiilide automaatne sünkroonimine",
     "profileSyncDescription": "Pärast teenusepakkujate mudelite sünkroonimist loo CLI-tööriistade profiilid aktiivse kataloogi põhjal automaatselt uuesti. Vaikimisi välja lülitatud — kirjutatakse ainult profiilifailid; aktiivset ega vaikekonfiguratsiooni ei muudeta kunagi.",
@@ -3634,6 +3805,36 @@
         "notes": {
           "0": "OpenCode nõuab API-võtme seadistamist.",
           "1": "Määra baas-URL-iks oma OmniRoute’i lõpp-punkt."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Installige Oh My Pi",
+            "desc": "Install via curl: curl -fsSL https://omp.sh/install | sh (või via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API võti"
+          },
+          "3": {
+            "title": "Seadistage OmniRoute",
+            "desc": "Käivita: omniroute setup-omp — kirjutab omniroute'i pakkuja kataloogi ~/.omp/agent/models.yml ja mudelirollid ~/-sse.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Valige mudel"
+          },
+          "5": {
+            "title": "Kinnitage seadistus",
+            "desc": "Loetlege Oh My Pi mudelid, mille OmniRoute avastas: omp models omniroute"
+          },
+          "6": {
+            "title": "Jookse"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi loeb ~/ kohandatud OpenAI-ga ühilduvaid pakkujaid.omp/agent/models.yml. OmniRoute lisab end automaattuvastusega pakkujana. — mudelid ilmuvad automaatselt omp menüüs /mudel.",
+          "1": "Konfiguratsiooniteed: ~/.omp/agent/models.yml (pakkujad) ja ~/.omp/agent/config.yml (mudelrollid).",
+          "2": "omp's /model picker peegeldab OmniRoute/v1/models üks-ühele (kaasa arvatud kombinatsioonid ja image/free-tier kataloogid). Kitsendage seda klahviga `omp models find PATTERN` või kinnitage rollid klahviga `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -5515,7 +5716,11 @@
       "cleanupSuccess": "Eemaldatud punkte: {count}",
       "cleanupFailed": "Puhastamine ebaõnnestus",
       "hostLabel": "Host",
-      "collectionLabel": "Kollektsioon"
+      "collectionLabel": "Kollektsioon",
+      "searchTestRequired": "Enne lubamist käivitage edukas otsingutest. See kinnitab manustamismudeli ja kogu dimensiooni.",
+      "collectionCompatible": "Kollektsioon ühildub <strong>{vectorSize}</strong>-dimension vektoritega. Konfigureeritud mudel peab tootma sama mõõtme.",
+      "collectionVectorName": "Vektori nimi: {vectorName}.",
+      "collectionMissing": "Kogu pole veel olemas. See luuakse esimesel kirjutamisel, kasutades kinnitatud mudelit."
     },
     "rerank": {
       "enableLabel": "Luba ümberjärjestamine",
@@ -6441,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# mudel ei ole} other {# mudelit ei ole}} teenusepakkuja loendis enam",
     "noNewModelsToImport": "Uusi imporditavaid mudeleid pole — kõik mudelid on juba registris või kohandatud mudelite loendis",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Pole reaalajas kataloogis",
+    "liveCatalogMissingHint": "Pakkuja reaalajas mudeliloend seda mudelit enam ei sisalda, seega lükatakse taotlused tagasi.",
     "discoveryDegradedStatus": "Mudeli avastamine ebaõnnestus {time}",
     "skippingExistingModels": "Jäetakse vahele {count} olemasolevat mudelit",
     "autoSync": "Automaatne sünkroonimine",
@@ -7484,6 +7691,9 @@
       "ant-ling": "Registreeru ja loo API-võti Ant Ling API konsoolis (https://chat.ant-ling.com/open), seejärel kleebi see siia. OmniRoute suunab vestlusliikluse aadressile https://api.ant-ling.com/v1/chat/completions; teenusepakkuja ühildub OpenAI-ga ja pakub ka Anthropicuga ühilduvat liidest.",
       "api-airforce": "Hangi oma API-võti aadressilt https://panel.api.airforce — OpenAI-ga ühilduv lõpp-punkt asub aadressil https://api.airforce/v1",
       "arcee-ai": "Hangi API-võti aadressilt arcee.ai",
+      "ashna": "Looge API -klahv aadressil https://app.ashna.ai (konto → API), seejärel kleepige see siia. OmniRoute suunab vestlusliikluse https://api.ashna.ai/v1/api/chat/completions; -le. Host räägib ka antroopseid sõnumeid ja OpenAI -vastuseid ning reaalajas /models-kataloog (~ 88 ID-d) leitakse ülesvoolust.",
+      "gapgpt": "Ostke API -võti https://gapgpt.app (Pärsia poe esikülg; võtmed minutitega), seejärel kleepige see siia. OmniRoute suunab vestlusliikluse https://api.gapgpt.app/v1/chat/completions; sse ~ 129-id reaalajas kataloog avastatakse ülesvoolust. Iraanis hostitud relee — mis on kasutatav Iraanist, kus otsejuurdepääs OpenAI/Anthropic on blokeeritud.",
+      "hooshyar": "Iraanis hostitud OpenAI-ga ühilduv lüüs. Võtmed väljastab teenuseoperaator (avaliku iseteenindusega registreerumist ei dokumenteeritud kirjutamise ajal) ja väljastatud märgid aeguvad, seega uuendage, kui kõned tagastavad numbrile 402. OmniRoute suunab vestlusliikluse https://wqai.morvism.ir/v1/chat/completions; -sse 10-id reaalajas kataloog avastatakse ülesvoolust.",
       "azure-ai": "Foundry kasutab OpenAI v1 liidest, kus mudelitena kasutatakse juurutuste nimesid. OmniRoute normaliseerib ressursi juur-URL-id v1 vestluse ja /models lõpp-punktideks.",
       "azure-openai": "Kasuta oma Azure OpenAI API-võtit. Baas-URL peaks olema sinu ressursi lõpp-punkt, näiteks https://my-resource.openai.azure.com.",
       "bai": "Bearer API-võti b.ai OpenAI-ga ühilduva LLM-lüüsi jaoks (erineb teenusest TheB.AI). Loo võti aadressil https://docs.b.ai ja kasuta seejärel OpenAI-ga ühilduva baas-URL-ina aadressi https://api.b.ai/v1.",
@@ -7921,7 +8131,21 @@
     "customJsonFieldInvalidJson": "Väli {name} peab sisaldama kehtivat JSON-i.",
     "customJsonTemplateInvalidJson": "Päringu mall peab olema kehtiv JSON.",
     "customJsonConfigInvalid": "Vigane kohandatud JSON-i seadistus: {detail}",
-    "customJsonFieldsModeUnavailable": "See mall ei saada vaikevälju model ja messages; jätka selle muutmist täieliku JSON-ina."
+    "customJsonFieldsModeUnavailable": "See mall ei saada vaikevälju model ja messages; jätka selle muutmist täieliku JSON-ina.",
+    "rosebudPanel": {
+      "title": "Rosebud tellimus",
+      "description": "Autoriseerige iga konto üks kord. Piltide, heli või video loomine kulutab selle konto olemasolevaid Rosebudi krediite.",
+      "connect": "Ühendage Rosebudi konto",
+      "approve": "Kinnita Rosebudis",
+      "checkAccount": "Kontrolli autoriseerimist ja krediite",
+      "reauthorize": "Luba uuesti",
+      "refreshModels": "Värskendage mudeleid",
+      "defaultAccountName": "Rosebud konto",
+      "balanceUnavailable": "kättesaamatu",
+      "accountStatus": "{status}: {account} — {balance} krediiti",
+      "modelsDiscovered": "{count} mudelid avastatud. Hinnad on Rosebudi krediitides.",
+      "requestFailed": "Seda taotlust ei saa täita. Rosebudi autoriseerimine töötab OmniRoute serveris ja nõuab kohalikku või LAN juurdepääsu."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8666,7 @@
     "vercelRelayTokenHint": "Tokenit kasutatakse ainult juurutamise ajal — seda ei salvestata kunagi.",
     "denoRelayTokenRequired": "Deno Deploy teenuse token on nõutav",
     "denoRelayOrgDomainRequired": "Organisatsiooni domeen on nõutav",
+    "denoRelaySuccess": "Deno relee on kasutusele võetud",
     "denoRelayDeployFailed": "Deno Deploy nurjus",
     "denoRelayTokenHint": "Organisatsiooni token (prefiksiga ddo_) asukohast console.deno.com → Organization → Settings → Organization Tokens. Seda kasutatakse juurutamiseks ühe korra ja seda ei salvestata kunagi.",
     "denoRelayOrgDomainHint": "Teie Deno Deploy organisatsiooni vaikedomeen (nt acme.deno.net). Relee on kättesaadav aadressil https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9717,6 +9942,13 @@
         "CLIENT_API": "Kliendi API",
         "PUBLIC": "Avalik"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Ainult loop-back marsruudid. Spawn lapse protsessid; nende eksponeerimine mittekohalikule liiklusele on tuntud CVE klass (GHSA-fhh6-4qxv-rpqj). Mõned kirjed on lubatavad haldamise ulatuse kaudu (kill-lülitiga suletud).",
+        "ALWAYS_PROTECTED": "Autentimine on nõutav tingimusteta, isegi kui requireLogin= false. Hõlmab hävitavaid / pöördumatuid toiminguid (seiskamine, andmebaasi seadistused).",
+        "MANAGEMENT": "/api/* administraatori lõpp-punktide vaiketasand. Autentimine on nõutav, välja arvatud juhul, kui requireLogin= false. PATCHes turvalisust mõjutavate võtmete puudutamine nõuab currentPassword uuesti autentimist.",
+        "CLIENT_API": "Kliendile suunatud järeldus APIs. Aktsepteerige kandja API võtmed; pole armatuurlaua seanssidega piiratud.",
+        "PUBLIC": "Autentimata marsruudid: terviseuuringud, avalikud varad, sisseehitamise alglaadimine."
+      },
       "bypass": {
         "section": "Manage-skoobi möödapääs",
         "kill_switch": {
@@ -10129,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Vaikimisi URL",
     "semanticCacheModelDimensions": "{name} ({count, number} mõõdet)",
     "semanticCacheDimensions": "Mõõtmeid: {count, number}",
+    "semanticCacheEmbeddingDimension": "Põimimise mõõde",
+    "semanticCacheEmbeddingDimensionHint": "Teie manustamismudeli tagastatud vektori suurus. See peab täpselt ühtima; ühenduse test teatab tegelikust suurusest.",
+    "semanticCacheDimensionEnvHint": "Alistas OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: käitusaeg kasutab {count, number} mõõtmeid. Muutke selle muutmiseks keskkonnamuutujat.",
+    "semanticCacheDimensionDetected": "Ühendustestiga tuvastatud {count, number} mõõtmete kasutamine.",
+    "semanticCacheDimensionMismatch": "Lõpp-punkt tagastas {detected, number} mõõtmed, kuid {configured, number} on konfigureeritud. Seadistatud väärtus jäeti alles; seadke see väärtusele {detected, number}, et vältida tühjade vektorite vasteid.",
     "semanticCacheMaxTokens": "Maksimaalne tokenite arv: {count, number}",
     "semanticCacheInputTypes": "Sisend: {types}",
     "semanticCacheHideAdvanced": "Peida täpsemad lõpp-punkti sätted",
@@ -10719,6 +10956,8 @@
     "installing": "Installimine…",
     "autoStart": "Automaatne käivitamine",
     "autoStartDescription": "Käivita {name} automaatselt, kui OmniRoute käivitub",
+    "autoRestartAdopted": "Vastuvõetud automaatse taaskäivitamise protsess",
+    "autoRestartAdoptedDescription": "Kui leitakse, et see teenus juba töötab (värskelt käivitamise asemel kasutusele võetud), tapke ja taaskäivitage see automaatselt, et logisid saaks jäädvustada. Vaikimisi väljas.",
     "apiKey": "API-võti",
     "apiKeyDescription": "Võti, mida OmniRoute kasutab teenuses {name} autentimiseks",
     "keyRotated": "Võti vahetati — {name} taaskäivitati uue võtme rakendamiseks",
@@ -11413,6 +11652,7 @@
     "editCutoffs": "Muuda piirmäärasid",
     "forceRefresh": "Värskenda kohe",
     "resetCreditsLabel": "Lähtestuskrediidid",
+    "resetCreditsAwaitingRefresh": "Ootab värskendust",
     "redeemResetCredit": "Lunasta lähtestamine",
     "manageResetCredits": "Vaata krediite",
     "viewResetCredits": "Vaata lähtestuskrediite",
@@ -12333,8 +12573,10 @@
     "privacyDataApiKeysDesc": "krüpteeritakse ja salvestatakse lokaalselt tehisintellekti teenusepakkujate juures autentimiseks",
     "privacyDataUsageLogsDesc": "päringute arv, tokenikasutus, mudelite nimed, ajatemplid ja vastuseajad",
     "privacyDataApplicationSettingsDesc": "teemaeelistused, marsruutimisstrateegia ja kombinatsioonide konfiguratsioonid",
+    "privacyDataRadarStar": "<strong>Radari tähe avamine</strong>, ainult siis, kui avasite: teie GitHub kasutajanime, pääsme ja GitHub -volituse, nii et OmniRoute saab pääsme uuendada umbes 7 päeva enne selle aegumist ilma teilt uuesti küsimata. Pääs ja autoriseerimine krüpteeritakse samamoodi nagu pakkuja mandaadid.",
     "privacySection3Title": "3. Telemeetria puudub",
     "privacySection3Text": "OmniRoute ei kogu telemeetriat, analüütikaandmeid ega krahhiaruandeid. Meile ega ühelegi kolmandale osapoolele ei saadeta mingeid andmeid. Teie kasutusmustrid, API-kutsed ja konfiguratsioonid jäävad täielikult privaatseks.",
+    "privacyRadarStarSent": "<strong>Radari tähega avamine (ainult siis, kui otsustate avada).</strong> Radar võib enne otsekanalite saatmist küsida OmniRoute hoidlasse GitHub tähte. Kui otsustate avada, palub OmniRoute teil selle saidil github.com volitada; see ei nõua lisaõigusi (ilma OAuth ulatuseta), seega annab volitus ainult lugemisõiguse avalikule teabele. OmniRoute saadab selle volituse üks kord aadressile radar.omniroute.online, et teie tähte kontrollida. Meie server kasutab seda, et küsida GitHub teie konto ID, teie kasutajanime ja seda, kas märkisite hoidla tärniga, ning seejärel loobub sellest: meie tarkvara ei salvesta ega logi seda. Kui tähistasite tärniga, tagastab meie server allkirjastatud pääsme, mis sisaldab teie GitHub konto ID ja kasutajanime, hoidlat ning selle väljaandmise ja aegumise aegu. Pääse kehtib 30 päeva. Meie server ei hoia sellest koopiat. Teie OmniRoute saadab pääsme päringu päises iga Radari voo päringuga ja meie tarkvara ei salvesta seda. Meie hostiteenuse pakkuja Vercel hoiab standardseid päringuloge (päringu meetod, tee, päringu parameetrid, olekukood, aeg, kasutajaagent ja piirkond) kuni 1 päev; ei luba ega pass ei kuulu nendesse logidesse. Vercel võib teenuse pakkumiseks ja kaitsmiseks töödelda ka teie IP -aadressi oma privaatsuspoliitika alusel. GitHub töötleb volitusi oma privaatsusavalduse alusel.",
     "privacySection4Title": "4. Kolmandatest osapooltest tehisintellekti teenusepakkujad",
     "privacySection4Text": "Kui teete OmniRoute'i kaudu API-kutseid, edastatakse teie päringud teie seadistatud tehisintellekti teenusepakkujatele (näiteks OpenAI, Anthropic, Google). Neil teenusepakkujatel on oma privaatsuspoliitikad, mis reguleerivad teie andmete töötlemist. Palun tutvuge nendega:",
     "privacyOpenAiPolicy": "OpenAI privaatsuspoliitika",
@@ -12347,6 +12589,7 @@
     "privacySection7Title": "7. Teie õigused",
     "privacySection7TextStart": "Kuna kõik andmed salvestatakse lokaalselt, on teil nende üle täielik kontroll. Saate oma andmed igal ajal kustutada, eemaldades",
     "privacySection7TextEnd": "kataloogi või kasutades juhtpaneeli andmebaasi varundamise ja taastamise funktsioone.",
+    "privacyRadarStarForget": "Radari väljalülitamine või <code>omniroute radari täht --forget</code> käivitamine kustutab teie masinast kasutajanime, pääsme ja GitHub -volituse. Samuti GitHub volituse tühistamiseks eemaldage see oma GitHub seadetes jaotises Rakendused.",
     "termsSection1Title": "1. Ülevaade",
     "termsSection1Text": "OmniRoute on lokaalsust eelistav tehisintellekti API puhverserver-ruuter, mis töötab täielikult teie arvutis. See marsruudib päringuid mitmele tehisintellekti teenusepakkujale, kasutades koormuse tasakaalustamist, tõrkesiiret ja kasutuse jälgimist.",
     "termsSection2Title": "2. Kasutaja kohustused",
@@ -13156,6 +13399,10 @@
     "thinking": "Mõtlemine",
     "effort": "Pingutus",
     "effortDefault": "Vaikimisi",
+    "persistentMode": "Püsiv režiim (24h)",
+    "persistentModeHint": "Laiendatud autonoomne arutluskäik kuni 24 tunnini; keelab fikseeritud pingutuse ja suurendab kasutust.",
+    "persistentModeStatus": "Püsiv: {status}",
+    "persistentModeCancel": "Tühista ülesanne",
     "seedPlaceholder": "Juhuslik (jäta tühjaks)",
     "presetsLabel": "Eelseadistused",
     "loadPreset": "Laadi eelseadistus",
@@ -15754,6 +16001,10 @@
         "label": "Antigravity konto rent",
         "description": "Reserveerib valitud Antigravity konto selle valinud päringu voogedastuse elutsükli ajaks, nii et samaaegne korduskatse või mandaatide üleandmine ei saaks uuesti valida kontot, mis on juba pooleliolevale voole määratud. Broneeringu ulatus on piiratud paariga (connection, callable upstream model), seega saab üks konto teenindada endiselt kahte erinevat mudelit korraga. Kui kõik sobilikud kontod on selle mudeli jaoks juba välja renditud, tagastab päring hõivatud kontole kuhjumise asemel struktureeritud vastuse 503 POOL_BUSY koos piiratud Retry-After päisega. Vaikimisi väljas: kontode valik jääb täpselt samaks nagu varem ja broneeringuid ei tehta."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravitatsiooni perekonna kvoodinõuanne",
+        "description": "Piirake automaatset Antigravity konto välistamist taotletud mudeli kvoodiga. Pereseanss ja iganädalased koguarvud muutuvad soovituslikuks ning 429 vastust põhjustavad endiselt jahtumist. Vaikimisi väljas. Kui see on keelatud, võib ammendatud pereaken konto välistada."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Aegunud kombosammude automaatne kärpimine",
         "description": "Pärast mudelite edukat sünkroonimist autoriteetse reaalajas kataloogiga eemaldab kombosammud, mis on seotud mudelitega, mida kataloog enam ei loetle, luues iga eemaldatud sammu kohta ühe auditikande. Ei kärbi kunagi ebaõnnestunud, halvenenud või ainult tasuta sünkroonimise korral ega tühjenda kombot kunagi täielikult. Vaikimisi väljas: aegunud sammud ainult märgistatakse."
@@ -15790,6 +16041,10 @@
         "label": "Kataloogipeegelduste täiustused",
         "description": "Täpsusta claude/ tuvastuse ja funktsionaalse lüüsi (functional-gateway) peegeldusi teekonnal /v1/models. Vaikimisi väljas: mõlemad peegelduskäigud käituvad täpselt nagu varem. Sees: claude/ tuvastuspeegeldused hõlmavad ka loetletud reasoning-effort variante (-low/-medium/-high/-xhigh), jätavad vahele sisseehitatud auto/* id-d, mida päringutee ei suuda materialiseerida, ja jätavad vahele juba loetletud aliase; funktsionaalse lüüsi peegeldused jätavad vahele kombinatsioonid ja OmniRoute'i sünteesitud id-d (claude/, no-think/), võtavad omaniku väljalt owned_by, ei kasuta kunagi omanikku tema enda lüüsina ning jätavad vahele loendis blockedProviders keelatud lüüsid ja mudelid väljaspool lüüsi autoriteetset reaalajas kataloogi."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash sunnitud adaptiivne mõtlemine",
+        "description": "MiniMax-M3.1-Flash taotluste puhul jõustage mudeli adaptiivne mõtlemine: jätke mõtlemine.type \"disabled\", et mudeli adaptiivne vaikeseade rakenduks, kirjutage \"enabled\" ümber \"adaptiivseks\", jätke eelarve_tokens ja max_tokens mõtlemisest välja ning tõstke argumentatsiooni_pingutus olematu, väljas või minimaalne madalale. Seejärel esitab taotlus põhjendused isegi siis, kui klient seda ei küsi, mis lisab väljundmärgid, latentsusaja ja maksumuse. Vaikimisi väljas: päring jõuab MiniMax koos kliendi saadetud mõtlemis- ja arutlusjõupingutusega (ultra on mõlemal juhul endiselt maksimaalselt kinnitatud)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Puhverserveri tervis: keeldumine lähtestab tõrkejada",
         "description": "Puhverserveri tervisekontrollis lase sihtmärgi tagasilükatud kontrollpäringul (401/403/429: puhverserver edastas, sihtkoht lükkas selle väljuva IP tagasi) lähtestada puhverserveri järjestikuste tõrgete jada, sarnaselt vastatud kontrollpäringule. Vaikimisi väljas: keeldumine jääb neutraalseks ja säilitab jada (#10654). Kood 5xx jääb mõlemal juhul ebaselgeks ning keeldumine ei eemalda, keela ega taasaktiveeri puhverserverit kunagi."
@@ -15821,6 +16076,38 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Võtmetu transpordi värav",
         "description": "Hoidke võtmetuid (autentimata) pakkujaid, kelle transport vajab kohalikku brauserit (browserBacked) või kohalikult paigaldatud CLI-d (isLocalCli), auto/* kandidaatide kogust välja, et ripub oleku liige ei saaks auto taotlust per-target ajalimiidi (#17036) saamiseni seisma jätta. Väärtus on vaikimisi välja: iga autentimata pakkuja, kellel on emuleeritud tööriistade kõned, jääb kogusse täpselt varasema kujul. Otse '<alias>'/'<model>' kõned toimivad mõlemal juhul."
+      },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Pärast õnnestumist säilitage ülesvoolu lähtestamise lukustused",
+        "description": "Eduka vestluse vastuse korral hoidke mudeli lukustusi, mille jahtumine oli kontrollitud ülesvoolu lähtestamine (Retry-After, X-RateLimit-Reset või RetryInfo) kuni deklareeritud hetkeni, ja laske sisemistel reaalajas testimissondidel sulgeda blokeeringut ega märkida kvooti terveks. Vaikimisi väljas: iga õnnestumine kustutab mudeli lukustuse ja märgib kvoodi normaalseks, nagu varemgi."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Vastused: ebaõnnestunud pöörded, mis lõpevad lõpetamise katkestamisega",
+        "description": "Lõpetage vastuste voog vastusega vastuse.failid (502 upstream_aborted), kui ülesvoolu pööre lõpeb katkestamise lõpetamise põhjusega (nt Gemini FINISH_REASON_UNSPECIFIED või OTHER, mitte vastuse.lõpetatud osalise tekstiga (#22154). Klient võib neid pöördeid uuesti proovida. Vaikimisi väljas: sellised pöörded lõpevad nagu varemgi."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serveri lähtestamine vabastab jahtumise",
+        "description": "Laske kinnitatud Codex App Serveri lähtestamiskrediidi lunastusel kustutada ühenduse kohaliku Codex kvoodi jahtumine ja selle kvoodipere mudel varakult, kui sama deemoni ja konto värske lugemine ütleb, et tavakasutus on taas lubatud. Väljas: kasutuskuva ja lunastamine töötavad endiselt ning jahtumine aegub iseenesest."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web range tööriistade sidumine",
+        "description": "Aktsepteerige Gemini veebitööriista kutset ainult tööriista ümbrikuna oma real, väljaspool koodiplokke, mis kannab praeguse pöörde sidumist, nimetab nõutud tööriista ja argumentidega, mis läbivad tööriista deklareeritud JSON skeemi. Kõik muu tagastatakse lihttekstina. Väljas: kasutatakse eelmist tööriistakutse parserit. Kõne ID ja tekstiparandused kehtivad mõlemal viisil."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Ebaõnnestunud vastused lõigatud enne viimast kaadrit",
+        "description": "Käsitlege SYNTX vastust, mis lõpeb enne selle usage_final või [DONE] kaadrit, kui ebaõnnestunud ülesvoolu lugemist: mittevoopäring vastab 502 ja voopäringu vead, nii et katkenud ühendust saab uuesti proovida või see langeb järgmisele kombineeritud sihtmärgile (#22162). Vaikimisi väljas: lõigatud vastus tagastatakse valmis vastusena, nagu varemgi."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Terminali põhjenduse kokkuvõtte taastamine",
+        "description": "Voogesitavad põhjenduste kokkuvõtted, mis ilmuvad esmalt terminali vastuse.lõpetatud hetktõmmis OpenAI vastuste voost, ja Claude-vormingus kliendid hoiavad arutluskäiku, mis saabub siis, kui tööriistakutsed on avatud, kuni need tööriistaplokid sulguvad. Vaikimisi väljas: arutluskäiku nähakse ainult vastuses.completed ei voogedastata ja Claude'i kliendid saavad saabudes mõtlemise deltad."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antroopsed kontopäised mittevoogedastavates sõnumites",
+        "description": "Edasta ka ülesvoolu anthropic-ratelimit-* ja anthropic-organisation-id päised mittevoogedatavate /v1/messages vastuste puhul sama võtmepõhise poliitika alusel nagu voogesitus (edasi, automaatne või riba). Vaikimisi väljas: voogesituseta vastused ei sisalda ülesvoolu Anthropic konto päiseid, nagu varem."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-võtme kvoodi värskendamine ja Kimi läve pärimine",
+        "description": "Värskendage taustal API-võtme ühenduste kvooti, mille pakkuja teatab kvoodist (nt kimi-coding-apikey), selle asemel, et need kvoodi vahemälust välja jätta, ja laske kimi-coding-apikey-l pärida kimi-kodeerimise akna kvoodi läved (tema enda künnised võidavad). Vaikimisi väljas: värskendatakse ainult OAuth ühendusi ja kimi-coding-apikey kasutab ainult oma lävesid."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Sissepõhi mõtlemise korduslugemine",
@@ -15857,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde pildikataloogi tausta värskendamine",
         "description": "Loetlege AI Horde pildimudelid viimasest edukast pildist, samal ajal kui kataloogi taustal värskendatakse. AI Horde pildimudelid puuduvad loendist kuni esimese värskenduse õnnestumiseni. Vaikimisi väljas."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravitatsioon CLI: Mine crypto/tls HTTP/1.1 Transport",
+        "description": "Suunake Antigravity CLI väljaminevad taotlused läbi valikulise Go HTTP/1.1 külgkorvi. Külgkorv peab olema käivitamisel saadaval. Kui külgkorv pole saadaval või uuesti proovimine on ohutu, kasutatakse standardset toomist. Vaikimisi väljas."
       }
-    }
+    },
+    "envOnlyHint": "Lugege juurutuskeskkonnast. Armatuurlaud ei saa seda muuta."
   },
   "combo": {
     "sort": {
@@ -17089,7 +17381,9 @@
     "headersAfter": "Päised pärast",
     "firstChunkAfter": "Esimene tükk pärast",
     "servedBy": "Teenindab",
-    "correlationId": "Korreleerimise ID"
+    "correlationId": "Korreleerimise ID",
+    "attemptNumber": "Katse",
+    "attemptIssue": "{issue, select, served {serveeritud} abandoned {mahajäetud} other {—}}"
   },
   "requestTimeline": {
     "title": "Päringu ajajoon",

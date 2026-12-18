@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import * as native from "../../../bin/cli/runtime/nativeDeps.mjs";
 
-function fixture(t, version = "13.0.3") {
+function fixture(t, version = "13.2.0") {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "omni-consumer-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const pkg = join(root, "node_modules", "better-sqlite3");

@@ -63,6 +63,7 @@ import {
   type NotionAgentOptions,
 } from "../services/notionTranscriptBuilder.ts";
 import { tlsFetchNotion } from "../services/notionTlsClient.ts";
+import { NOTION_CLIENT_VERSION } from "../services/notionWebModels.ts";
 import { chromeUserAgent, newestChromeVersion } from "../utils/browserProfiles.ts";
 import { currentAppliedProxySink } from "../utils/proxyFetch.ts";
 
@@ -92,8 +93,6 @@ const NOTION_URL = `${BASE_URL}/api/v3/runInferenceTranscript`;
 function notionUserAgent(): string {
   return chromeUserAgent("Windows NT 10.0; Win64; x64", newestChromeVersion());
 }
-// Match a recent live browser capture (web_providers/notion.txt, 2026-07-20).
-const NOTION_CLIENT_VERSION = "23.13.20260720.1949";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -606,8 +605,8 @@ export class NotionWebExecutor extends BaseExecutor {
       );
     }
 
-    // Client may send notion-web/fable-5, nw/fable-5, fable-5, "Fable 5", or the
-    // legacy food codename (acai-budino-high). Notion only accepts the food codename
+    // Client may send notion-web/fable-5.2, nw/fable-5.2, fable-5.2, "Fable 5.2", or the
+    // legacy food codename (ahipa-pickle). Notion only accepts the food codename
     // on the wire; we echo the client-facing id in the OpenAI response.
     const notionCodename = resolveNotionCodename(model);
     const clientFacing = clientFacingModelId(model);

@@ -84,6 +84,7 @@ import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -96,7 +97,13 @@ import {
   reportPollinationsAnonOutcome,
 } from "./imageGeneration/pollinationsAnonAuth.ts";
 import { fetchImageEndpoint } from "./imageGeneration/openAiImageFetch.ts";
+import {
+  appendOpenAIEditFields,
+  finishOpenAIEditMultipart,
+  nativeOpenAIEditCount,
+} from "./imageGeneration/openAIEditMultipart.ts";
 import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
+import type { ImageEditControls } from "./imageGeneration/editControls.ts";
 
 // Re-export so /v1/images/edits can dispatch Firefly reference-image edits.
 export { handleAdobeFireflyImageGeneration };
@@ -411,6 +418,8 @@ const FAL_PRESET_SIZES = {
  *   forwarded from `AUTHZ_HEADER_PEER_LOCALITY` (src/server/authz/headers.ts). Only consumed by
  *   spawn-capable providers (e.g. cursor-agent-image) to enforce Hard Rules #15/#17 without
  *   loopback-gating the whole route for every non-spawning image provider.
+ * @param {Function|null} [options.rosebudImageHandler] - Rosebud runner injected by the route that
+ *   serves it. The engine must not import the CLI or app state, so other callers get a 400.
  */
 export async function handleImageGeneration({
   body,
@@ -420,6 +429,7 @@ export async function handleImageGeneration({
   signal = null,
   clientHeaders = null,
   peerLocality = null,
+  rosebudImageHandler = null,
   // #16260 — IMAGE_GENERATION_LONG_JOBS, injected by the routes (the flag lives in src/):
   // `{ resolveTimeoutMs }` for the OpenAI-compatible path. Null keeps the default behavior.
   longJobs = null,
@@ -625,7 +635,7 @@ export async function handleImageGeneration({
   }
 
   if (providerConfig.format === "gemini-image") {
-    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, log });
+    return handleGeminiImageGeneration({ model, providerConfig, body, credentials, signal, log });
   }
 
   if (providerConfig.format === "gemini-ai-image") {
@@ -717,6 +727,18 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "wavespeed-image") {
+    return handleWavespeedImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
   if (providerConfig.format === "black-forest-labs") {
     return handleBlackForestLabsImageGeneration({
       model,
@@ -761,6 +783,16 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "rosebud-assets") {
+    if (!rosebudImageHandler) {
+      return {
+        success: false,
+        status: 400,
+        error: "Rosebud images are only available through /v1/images/generations",
+      };
+    }
+    return rosebudImageHandler({ body, credentials, peerLocality, signal });
+  }
   if (providerConfig.format === "cursor-agent-image") {
     return handleCursorAgentImageGeneration({
       model,
@@ -1197,7 +1229,25 @@ async function handleKieImageGeneration({
  * Handle Gemini-format image generation (Antigravity / Nano Banana)
  * Uses Gemini's generateContent API with responseModalities: ["TEXT", "IMAGE"]
  */
-async function handleGeminiImageGeneration({ model, providerConfig, body, credentials, log }) {
+async function handleGeminiImageGeneration({
+  model,
+  providerConfig,
+  body,
+  credentials,
+  signal = null,
+  log,
+}: {
+  model: string;
+  providerConfig: { baseUrl: string };
+  body: Record<string, unknown>;
+  credentials: Record<string, unknown> | null | undefined;
+  signal?: AbortSignal | null;
+  log: {
+    info: (tag: string, message: string) => void;
+    warn?: (tag: string, message: string) => void;
+    error: (tag: string, message: string) => void;
+  } | null;
+}) {
   const startTime = Date.now();
   const url = providerConfig.baseUrl;
   const provider = "antigravity";
@@ -1299,6 +1349,7 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
       method: "POST",
       headers,
       body: JSON.stringify(antigravityBody),
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok) {
@@ -1594,14 +1645,11 @@ async function handleOpenAIImageGeneration({
 }
 
 /**
- * OpenAI-compatible image *edit* forwarder for custom providers (#3214 / #3215).
- *
- * Mirrors `handleOpenAIImageGeneration` but posts multipart/form-data to the node's
- * `/images/edits` endpoint and returns the upstream OpenAI-compatible response. Kept
- * separate from provider-specific hosted-tool flows. The fetch helper leaves Content-Type unset so
- * `fetch` derives the multipart boundary from the FormData body.
+ * Forward multipart image edits to built-in OpenAI and custom OpenAI-compatible providers.
+ * Native callers supply a provider base URL and options. Custom nodes keep their legacy fields.
  */
 export async function handleOpenAIImageEdit({
+  controls = {},
   model,
   provider,
   credentials,
@@ -1612,7 +1660,12 @@ export async function handleOpenAIImageEdit({
   responseFormat,
   n = 1,
   log,
+  baseUrl,
+  images,
+  options,
+  mask,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   credentials:
@@ -1631,13 +1684,21 @@ export async function handleOpenAIImageEdit({
   responseFormat?: string | null;
   n?: number;
   log?: { info: (tag: string, message: string) => void } | null;
+  baseUrl?: string | null;
+  images?: Array<{ bytes: Buffer; mime?: string | null }> | null;
+  options?: Record<string, unknown> | null;
+  mask?: Buffer;
 }) {
+  if ("error" in controls) return controls;
   const startTime = Date.now();
-  const url = resolveImageBaseUrl(
-    credentials,
-    `https://generativelanguage.googleapis.com/v1beta/openai/images/edits`,
+  const defaultUrl = resolveImageBaseUrl(
+    { baseUrl },
+    "https://generativelanguage.googleapis.com/v1beta/openai/images/edits",
     "edits"
   );
+  const url = resolveImageBaseUrl(credentials, defaultUrl, "edits");
+  const nativeOpenAI = provider === "openai" && Boolean(baseUrl);
+  const count = nativeOpenAIEditCount(nativeOpenAI ? options?.n : undefined, n || 1);
 
   // Build the multipart body as a Buffer with an explicit boundary instead of a global
   // `FormData`. In production `globalThis.fetch` is patched with node_modules/undici's fetch,
@@ -1655,21 +1716,22 @@ export async function handleOpenAIImageEdit({
       )
     );
   };
-  appendField("model", model);
-  appendField("prompt", prompt);
-  if (size) appendField("size", size);
-  if (responseFormat) appendField("response_format", responseFormat);
-  appendField("n", String(n || 1));
-  partBuffers.push(
-    Buffer.from(
-      `--${boundary}${CRLF}Content-Disposition: form-data; name="image"; filename="image.png"${CRLF}` +
-        `Content-Type: ${imageMime || "image/png"}${CRLF}${CRLF}`
-    )
+  appendOpenAIEditFields(appendField, {
+    controls,
+    model,
+    prompt,
+    size,
+    responseFormat,
+    count,
+    nativeOpenAI,
+    options,
+  });
+  const multipartBody = finishOpenAIEditMultipart(
+    partBuffers,
+    boundary,
+    { bytes: imageBytes, mime: imageMime },
+    nativeOpenAI ? { images, mask } : undefined
   );
-  partBuffers.push(imageBytes);
-  partBuffers.push(Buffer.from(`${CRLF}--${boundary}--${CRLF}`));
-  const multipartBody = Buffer.concat(partBuffers);
-
   const headers: Record<string, string> = {
     "Content-Type": `multipart/form-data; boundary=${boundary}`,
   };
@@ -1705,7 +1767,7 @@ export async function handleOpenAIImageEdit({
       : typeof result.error === "string"
         ? result.error.slice(0, 500)
         : null,
-    requestBody: { model, prompt: prompt.slice(0, 200), size: size || "default", n: n || 1 },
+    requestBody: { model, prompt: prompt.slice(0, 200), size: size || "default", n: count },
     responseBody: result.success ? { images_count: result.data?.data?.length || 0 } : null,
   }).catch(() => {});
 
@@ -1721,6 +1783,7 @@ export async function handleOpenAIImageEdit({
  * whose contract is used by custom OpenAI-compatible nodes (#10197).
  */
 export async function handleOpenRouterImageEdit({
+  controls = {},
   model,
   provider,
   baseUrl,
@@ -1733,6 +1796,7 @@ export async function handleOpenRouterImageEdit({
   preferences,
   log,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   baseUrl: string;
@@ -1751,6 +1815,7 @@ export async function handleOpenRouterImageEdit({
   preferences?: unknown;
   log?: { info: (tag: string, message: string) => void } | null;
 }) {
+  if ("error" in controls) return controls;
   const routing = await applyOpenRouterRouting({ provider: preferences }, "image");
   if ("error" in routing) return { success: false as const, ...routing };
   const startTime = Date.now();
@@ -1766,6 +1831,7 @@ export async function handleOpenRouterImageEdit({
   const upstreamBody: Record<string, unknown> = {
     model,
     prompt,
+    ...controls,
     input_references: [
       {
         type: "image_url",
@@ -2897,6 +2963,7 @@ type CodexImageEditResult =
  * response formatting, and error handling cannot drift between generations and edits.
  */
 export async function handleCodexImageEdit({
+  controls = {},
   model,
   provider,
   providerConfig,
@@ -2906,6 +2973,7 @@ export async function handleCodexImageEdit({
   log,
   signal = null,
 }: {
+  controls?: ImageEditControls;
   model: string;
   provider: string;
   providerConfig: unknown;
@@ -2919,11 +2987,12 @@ export async function handleCodexImageEdit({
   } | null;
   signal?: AbortSignal | null;
 }): Promise<CodexImageEditResult> {
+  if ("error" in controls) return controls;
   const result = await handleCodexImageGeneration({
     model,
     provider,
     providerConfig,
-    body: { ...body, n: 1 },
+    body: { ...body, ...controls, n: 1 },
     credentials,
     log,
     referenceImages,
