@@ -3185,6 +3185,7 @@
     "videoDescription": "ComfyUI veya SD WebUI aracılığıyla AnimateDiff, Stable Video Diffusion ile videolar oluşturun.",
     "musicDescription": "ComfyUI aracılığıyla Stable Audio Open veya MusicGen kullanarak müzik besteleyin.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Gömme",
       "image": "Görsel",
       "imageToText": "Görselden Metne",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "Sonuçlar gecikme süresi, maliyet ve URL çakışması ile yan yana gösterilecektir"
   },
   "cliTools": {
+    "ompRoleDefault": "Varsayılan",
+    "ompRoleDefaultDesc": "Her omp sohbeti ve temsilci dönüşü için ana model",
+    "ompRoleSmol": "Hızlı (smol)",
+    "ompRoleSmolDesc": "Hızlı çalışma: ses alt aracısı, ön yürüyüş, beceri açıklamaları; geri dönüş gerçekleştir",
+    "ompRoleSlow": "Düşünme (yavaş)",
+    "ompRoleSlowDesc": "Derin akıl yürütme modeli (omp --slow / --model yavaş)",
+    "ompRolePlan": "Mimar (plan)",
+    "ompRolePlanDesc": "Planlama ve mimari (omp --plan / plan modu)",
+    "ompRoleVision": "Görüş",
+    "ompRoleVisionDesc": "Etkin model salt metin olduğunda eklenen görüntüleri açıklar",
+    "ompRoleTask": "Alt görev (görev)",
+    "ompRoleTaskDesc": "Görev aracı tarafından oluşturulan genel amaçlı alt aracılar",
+    "ompRoleAdvisor": "Danışman",
+    "ompRoleAdvisorDesc": "Her dönüşü gözden geçiren ve notlar ekleyen danışman çalışma zamanı",
+    "ompRoleCommit": "İşlemek",
+    "ompRoleCommitDesc": "omp taahhüt mesajı oluşturma (smol'a geri döner)",
+    "ompRoleTiny": "Minik",
+    "ompRoleTinyDesc": "Oturum başlıkları ve arka plan sınıflandırması (taahhüde geri döner, ardından smol)",
+    "ompRoleMemory": "Hafıza",
+    "ompRoleMemoryDesc": "Arka plan bellek görevleri (omp bellek rolü)",
+    "ompUnset": "Ayarlanmadı (omp geri dönüşü)",
+    "ompOnDisk": "Diskte",
+    "ompPending": "Askıda olması",
+    "ompVerified": "Diskte doğrulandı",
+    "ompApply": "Oh My Pi'ye başvur",
+    "ompConfirmApply": "{count} rol değişikliklerini {path} yaz? Zaman damgalı bir yedekleme tutulur.",
+    "ompSavedVerified": "{path} kaydedildi ve diskte doğrulandı ({count} rolü/rolleri değişti). Yeni yetkilendirme oturumları yeni modelleri kullanır.",
+    "ompSavedUnverified": "{path} dosyasına kaydedildi, ancak geri okuma — ile eşleşmedi, dosyayı kontrol edin.",
+    "ompRolesWillUpdate": "{count} rolleri güncellenecek",
+    "ompNoModels": "Aralarından seçim yapabileceğiniz aktif OmniRoute modeli yok. Önce bir sağlayıcıya bağlanın.",
+    "ompNotInstalled": "Oh My Pi yapılandırması {path} bulunamadı.",
+    "ompSaveDescription": "Omniroute sağlayıcısını ~/'ye yazar.omp/agent/models.yml ve ~/ içindeki yalnızca OmniRoute'a ait modelRoles değerleri.omp/agent/config.yml (zaman damgalı yedeklemeler tutulur; ayrıştırılamayan bir dosyanın üzerine hiçbir zaman yazılmaz). Diğer sağlayıcıları işaret eden rollere dokunulmaz. Bir projenin kendi .omp/config.yml hala o proje içindeki bunları geçersiz kılar.",
     "title": "CLI Araçları",
     "classifierCompatTitle": "Otomatik izin sınıflandırıcı uyumluluğu",
     "classifierCompatDescription": "Yedek rotaların kapalı kalarak başarısız olmasını önlemek için Claude Code’un <code>--permission-mode auto</code> güvenlik sınıflandırıcısını yapay bir izin yanıtıyla kısa devre yapın. Varsayılan olarak kapalıdır.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "Kopyalandı",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API anahtarınız>'",
     "ccOnboardingWindowNote": "Claude Code, tanımadığı herhangi bir model kimliği için 200K bağlam penceresi varsayıyor. Farklı bir gerçek pencereye sahip bir model için, otomatik sıkıştırmanın çok erken başlamaması için hemen altına CLAUDE_CODE_AUTO_COMPACT_WINDOW ekleyin.",
+    "ccOnboardingWindowLabel": "Otomatik sıkıştırma penceresi (belirteçler, isteğe bağlı)",
+    "ccOnboardingWindowInvalid": "0'ın üzerinde bir tam sayı girin veya alanı boş bırakın.",
     "failedSave": "Kaydedilemedi",
     "profileSyncTitle": "CLI profili otomatik senkronizasyonu",
     "profileSyncDescription": "Sağlayıcı modelleri senkronize edildikten sonra, canlı katalogdan CLI aracı profillerini otomatik olarak yeniden oluşturun. Varsayılan olarak kapalıdır — yalnızca profil dosyaları yazılır; etkin/varsayılan yapılandırma hiçbir zaman değiştirilmez.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode, API anahtarı yapılandırmasını gerektirir.",
           "1": "Temel URL'yi OmniRoute uç noktanıza ayarlayın."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi'yi yükleyin",
+            "desc": "curl aracılığıyla yükleyin: curl -fsSL https://omp.sh/install | sh (veya bun aracılığıyla: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Anahtarı"
+          },
+          "3": {
+            "title": "OmniRoute yapılandırın",
+            "desc": "Çalıştır: omniroute setup-omp — omniroute sağlayıcısını ~/'ye yazar.omp/agent/models.yml ve model rollerini ~/'ye dönüştürün.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Modeli Seçin"
+          },
+          "5": {
+            "title": "Kurulumu Doğrulayın",
+            "desc": "Oh My Pi'nin OmniRoute keşfettiği modelleri listeleyin: omp modelleri omniroute"
+          },
+          "6": {
+            "title": "Koşmak"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi, ~/'den özel OpenAI uyumlu sağlayıcıları okur.omp/agent/models.yml. OmniRoute otomatik keşif özelliğine sahip bir sağlayıcı olarak kendisini ekler — modelleri, omp'un /model menüsünde otomatik olarak görünür.",
+          "1": "Yapılandırma yolları: ~/.omp/agent/models.yml (sağlayıcılar) ve ~/.omp/agent/config.yml (model rolleri).",
+          "2": "omp'nin /model seçicisi, OmniRoute/v1/models'ini bire bir yansıtır (kombinasyonlar ve image/free-tier katalogları dahil). `omp models find PATTERN` ile daraltın veya rolleri `omniroute setup-omp --role ROLE=MODEL_ID` ile sabitleyin."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "{count} nokta kaldırıldı",
       "cleanupFailed": "Temizlik başarısız oldu",
       "hostLabel": "Ana Bilgisayar",
-      "collectionLabel": "Koleksiyon"
+      "collectionLabel": "Koleksiyon",
+      "searchTestRequired": "Etkinleştirmeden önce başarılı bir arama testi yapın. Gömme modelini ve koleksiyon boyutunu doğrular.",
+      "collectionCompatible": "Koleksiyon <strong>{vectorSize}</strong>-dimension vektörleriyle uyumludur. Yapılandırılmış model aynı boyutu üretmelidir.",
+      "collectionVectorName": "Vektör adı: {vectorName}.",
+      "collectionMissing": "Koleksiyon henüz mevcut değil. Doğrulanmış model kullanılarak ilk yazmada oluşturulacaktır."
     },
     "rerank": {
       "enableLabel": "Rerank'i Etkinleştir",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model artık} other {# model artık}} sağlayıcı tarafından listelenmiyor",
     "noNewModelsToImport": "İçe aktarılacak yeni model yok — tüm modeller zaten kayıt defterinde veya özel modeller listesinde",
     "localCatalogFallbackStatus": "Sağlayıcının model listesine ulaşılamadı — yerleşik katalog gösteriliyor",
+    "liveCatalogMissing": "Canlı katalogda değil",
+    "liveCatalogMissingHint": "Sağlayıcının canlı model listesi artık bu modeli içermediğinden ona yönelik istekler reddedilir.",
     "discoveryDegradedStatus": "Model keşfi başarısız {time}",
     "skippingExistingModels": "{count} mevcut model atlanıyor",
     "autoSync": "Otomatik Senkronizasyon",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Ant Ling API konsolunda (https://chat.ant-ling.com/open) kayıt olun ve bir API anahtarı oluşturun, ardından buraya yapıştırın. OmniRoute, sohbet trafiğini https://api.ant-ling.com/v1/chat/completions adresine yönlendirir; sağlayıcı OpenAI ile uyumlu olup ayrıca Anthropic ile uyumlu bir yüzey de sunar.",
       "api-airforce": "API anahtarınızı https://panel.api.airforce adresinden alın — OpenAI uyumlu uç nokta: https://api.airforce/v1",
       "arcee-ai": "API anahtarını arcee.ai adresinden alın",
+      "ashna": "https://app.ashna.ai (Hesap → API) bir API anahtarı oluşturun ve buraya yapıştırın. OmniRoute sohbet trafiğini https://api.ashna.ai/v1/api/chat/completions; yönlendirir, sunucu aynı zamanda Antropik Mesajlar ve OpenAI Yanıtları da konuşur ve canlı /modeller kataloğu (~ 88 kimlikleri) yukarı akıştan keşfedilir.",
+      "gapgpt": "https://gapgpt.app (Farsça vitrini; anahtarlar birkaç dakika içinde) bir API anahtarı satın alın ve buraya yapıştırın. OmniRoute sohbet trafiğini https://api.gapgpt.app/v1/chat/completions; yönlendirir, ~ 129-id canlı kataloğu yukarı akıştan keşfedilir. İran tarafından barındırılan aktarma — doğrudan OpenAI/Anthropic erişiminin engellendiği İran'dan kullanılabilir.",
+      "hooshyar": "İran'da barındırılan OpenAI uyumlu ağ geçidi. Anahtarlar servis operatörü tarafından verilir (bu yazının yazıldığı sırada kamuya açık bir self-servis kayıt belgelenmemiştir) ve verilen belirteçlerin süresi dolar, bu nedenle aramalar 402'ye döndüğünde yenileyin. OmniRoute sohbet trafiğini https://wqai.morvism.ir/v1/chat/completions; yönlendirir, 10 kimlikli canlı katalog yukarı akıştan keşfedilir.",
       "azure-ai": "Foundry, model olarak dağıtım adlarıyla OpenAI v1 yüzeyini kullanır. OmniRoute, kök kaynak URL'lerini v1 sohbet ve /models uç noktalarına normalleştirir.",
       "azure-openai": "Azure OpenAI API anahtarınızı kullanın. Temel URL, kaynak uç noktanız olmalıdır, örneğin https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI uyumlu LLM geçidi için Bearer API anahtarı (TheB.AI'den farklıdır). https://docs.b.ai adresinde bir anahtar oluşturun, ardından OpenAI uyumlu temel URL olarak https://api.b.ai/v1 adresini kullanın.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "{name} alanı geçerli JSON içermelidir.",
     "customJsonTemplateInvalidJson": "İstek şablonu geçerli JSON olmalıdır.",
     "customJsonConfigInvalid": "Geçersiz özel JSON yapılandırması: {detail}",
-    "customJsonFieldsModeUnavailable": "Bu şablon varsayılan model ve messages alanlarını göndermiyor; tam JSON olarak düzenlemeye devam edin."
+    "customJsonFieldsModeUnavailable": "Bu şablon varsayılan model ve messages alanlarını göndermiyor; tam JSON olarak düzenlemeye devam edin.",
+    "rosebudPanel": {
+      "title": "Gül goncası aboneliği",
+      "description": "Her hesaba bir kez yetki verin. Resim, ses veya video oluşturmak, o hesabın mevcut Rosebud kredilerini harcar.",
+      "connect": "Rosebud hesabını bağlayın",
+      "approve": "Rosebud'u onayla",
+      "checkAccount": "Yetki ve kredileri kontrol edin",
+      "reauthorize": "Yeniden yetkilendir",
+      "refreshModels": "Modelleri yenile",
+      "defaultAccountName": "Gül goncası hesabı",
+      "balanceUnavailable": "müsait değil",
+      "accountStatus": "{status}: {account} — {balance} kredisi",
+      "modelsDiscovered": "{count} modelleri keşfedildi. Fiyatlar Rosebud kredisi cinsindendir.",
+      "requestFailed": "Bu istek tamamlanamıyor. Rosebud yetkilendirmesi OmniRoute sunucusunda çalışır ve yerel veya LAN erişimi gerektirir."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Belirteç yalnızca dağıtım sırasında kullanılır — asla saklanmaz.",
     "denoRelayTokenRequired": "Deno Deploy belirteci gereklidir",
     "denoRelayOrgDomainRequired": "Organizasyon alanı gereklidir",
+    "denoRelaySuccess": "Deno rölesi konuşlandırıldı",
     "denoRelayDeployFailed": "Deno Deploy başarısız oldu",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens adresinden alınan organizasyon belirteci (ddo_ öneki). Dağıtım için bir kez kullanılır ve asla saklanmaz.",
     "denoRelayOrgDomainHint": "Deno Deploy organizasyonunuzun varsayılan alanı (ör. acme.deno.net). Geçişe https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net adresinden erişilebilecektir.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "İstemci API'si",
         "PUBLIC": "Genel"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Yalnızca geri döngü rotaları. Çocuk süreçlerini doğurur; bunları yerel olmayan trafiğe maruz bırakmak bilinen bir CVE sınıfıdır (GHSA-fhh6-4qxv-rpqj). Bazı girişler, yönetim kapsamı (kill-switch geçitli) aracılığıyla atlanabilir.",
+        "ALWAYS_PROTECTED": "Kimlik doğrulama, requireLogin= false olsa bile koşulsuz olarak gerekliydi. Yıkıcı/geri döndürülemez işlemleri (kapatma, veritabanı ayarları) kapsar.",
+        "MANAGEMENT": "/api/* yönetici uç noktaları için varsayılan katman. requireLogin= false olmadığı sürece kimlik doğrulaması gereklidir. PATCHes güvenliği etkileyen anahtarlara dokunması, currentPassword yeniden kimlik doğrulamasını gerektirir.",
+        "CLIENT_API": "İstemciye yönelik çıkarım APIs. Taşıyıcı API anahtarlarını kabul edin; kontrol paneli oturumları tarafından kontrol edilmez.",
+        "PUBLIC": "Kimliği doğrulanmamış rotalar: durum araştırmaları, kamu varlıkları, ilk katılım önyüklemesi."
+      },
       "bypass": {
         "section": "Yönetim kapsamı (manage-scope) atlaması",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "Varsayılan URL",
     "semanticCacheModelDimensions": "{name} ({count, number} boyut)",
     "semanticCacheDimensions": "Boyutlar: {count, number}",
+    "semanticCacheEmbeddingDimension": "Gömme Boyutu",
+    "semanticCacheEmbeddingDimensionHint": "Gömme modelinizin döndürdüğü vektör boyutu. Tam olarak eşleşmelidir; bağlantı testi gerçek boyutu bildirir.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION tarafından geçersiz kılındı: çalışma zamanı {count, number} boyutlarını kullanır. Düzenlemek için ortam değişkenini değiştirin.",
+    "semanticCacheDimensionDetected": "Bağlantı testiyle tespit edilen {count, number} boyutlarını kullanma.",
+    "semanticCacheDimensionMismatch": "Uç nokta {detected, number} boyutlarını döndürdü ancak {configured, number} yapılandırıldı. Yapılandırılan değer korundu; Boş vektör eşleşmelerini önlemek için bunu {detected, number} olarak ayarlayın.",
     "semanticCacheMaxTokens": "Maksimum token: {count, number}",
     "semanticCacheInputTypes": "Girdi: {types}",
     "semanticCacheHideAdvanced": "Gelişmiş Uç Nokta Geçersiz Kılmalarını Gizle",
@@ -10855,6 +10956,8 @@
     "installing": "Yükleniyor…",
     "autoStart": "Otomatik başlat",
     "autoStartDescription": "OmniRoute başladığında {name} otomatik olarak başlat",
+    "autoRestartAdopted": "Kabul edilen işlemin otomatik olarak yeniden başlatılması",
+    "autoRestartAdoptedDescription": "Bu hizmetin zaten çalışır durumda olduğu tespit edilirse (yeni başlatılan yerine benimsenen), günlüklerin yakalanması için hizmeti sonlandırın ve otomatik olarak yeniden başlatın. Varsayılan olarak kapalıdır.",
     "apiKey": "API Anahtarı",
     "apiKeyDescription": "OmniRoute tarafından {name} ile kimlik doğrulaması yapmak için kullanılan anahtar",
     "keyRotated": "Anahtar yenilendi — yeni anahtarı uygulamak için {name} yeniden başlatıldı",
@@ -13296,6 +13399,10 @@
     "thinking": "Düşünme",
     "effort": "Çaba",
     "effortDefault": "Varsayılan",
+    "persistentMode": "Kalıcı mod (24 saat)",
+    "persistentModeHint": "24 saate kadar genişletilmiş otonom muhakeme; sabit eforu devre dışı bırakır ve kullanımı artırır.",
+    "persistentModeStatus": "Kalıcı: {status}",
+    "persistentModeCancel": "Görevi iptal et",
     "seedPlaceholder": "Rastgele (boş bırakın)",
     "presetsLabel": "Ön ayarlar",
     "loadPreset": "Ön ayarı yükle",
@@ -15894,6 +16001,10 @@
         "label": "Antigravity Hesap Kiralama",
         "description": "Hesabını seçen isteğin akış yaşam döngüsü için seçilen Antigravity hesabını ayırmak, böylece eş zamanlı bir yeniden deneme veya kimlik bilgisi devri, yerinde bir akışa atanmış bir hesabı yeniden seçemez. Rezervasyon (bağlantı, çağrılabilir üst akış modeli) kapsamına sahiptir, böylece bir hesap hâlâ aynı anda iki farklı modele hizmet verebilir. Uygulanan tüm hesaplar o model için kiralıksa, istek meşgul hesaba yığın bindirmek yerine sınırlı bir Retry-After ile yapılandırılmış bir 503 POOL_BUSY döndürür. Varsayılan olarak kapalıdır: hesap seçimi öncekiyle aynıdır ve rezervasyon yapılmaz."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Yerçekimine Karşı Aile Kotası Tavsiyesi",
+        "description": "Otomatik Antigravity hesabının hariç tutulmasını istenen modelin kotası ile sınırlandırın. Aile oturumu ve haftalık toplamlar tavsiye niteliğindedir ve yukarı yöndeki 429 yanıt hâlâ bekleme sürelerini tetiklemektedir. Varsayılan olarak kapalıdır. Devre dışı bırakıldığında tükenmiş bir aile penceresi hesabı hariç tutabilir."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Eski Combo Adımlarını Otomatik Budal",
         "description": "Yetkili canlı bir kataloğa karşı başarılı bir model senkronizasyonundan sonra, kataloğun artık listelemediği modellere sabitlenmiş combo adımlarını kaldırır ve kaldırılan her adım için bir denetim kaydı oluşturur. Başarısız, yetersiz veya ücretsiz senkronizasyonlarda asla budamaz ve bir combo'yu asla boşaltmaz. Varsayılan olarak kapalıdır: eski adımlar yalnızca işaretlenir."
@@ -15966,6 +16077,10 @@
         "label": "Otomatik-Kombo: Anahtarsız Taşıma Kapısı",
         "description": "Yerel bir tarayıcıya (browserBacked) veya yerel olarak yüklenmiş bir CLI'ye (isLocalCli) ihtiyaç duyan taşıma gerektiren anahtarsız (kimlik doğrulaması olmayan) sağlayıcıları, takılmış bir üyenin otomatik isteğin hedef başına zaman aşımına (#17036) kadar ilerlemesini engellemek için otomatik/* aday havuzundan dışarıda tutun. Varsayılan olarak kapalıdır: sahte aracı çağrısı olan her kimlik doğrulaması olmayan sağlayıcı, daha önceki gibi tam olarak havuzda kalır. Doğrudan '<alias>'/'<model>' çağrıları her iki durumda da çalışır."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Yukarı Akışı Koru-Başarıdan Sonra Kilitlemeleri Sıfırla",
+        "description": "Başarılı bir sohbet yanıtında, bekleme süresi doğrulanmış yukarı akış sıfırlaması (Yeniden Deneme-Sonra, X-RateLimit-Reset veya RetryInfo) olan model kilitlemelerini bildirilen ana kadar tutun ve dahili canlı test araştırmalarının hiçbir kilitlemeyi temizlemesine veya kotayı sağlıklı olarak işaretlemesine izin verin. Varsayılan olarak kapalı: Her başarı model kilitlemesini temizler ve daha önce olduğu gibi kotanın sağlıklı olduğunu işaretler."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Yanıtlar: Başarısız Dönüşler Bitirmeyi Durdurma Sebebiyle Sonlanır",
         "description": "Yukarı akış dönüşü, kısmi metin (#22154) ile Response.completed yerine Gemini FINISH_REASON_UNSPECIFIED veya OTHER gibi bir iptal bitiş nedeni ile sona erdiğinde, Response.failed (502 upstream_aborted) ile bir Responses akışını sonlandırın. Bir müşteri bu dönüşleri yeniden deneyebilir. Varsayılan olarak kapalı: bu tür dönüşler daha önce olduğu gibi tamamlanmış olarak sona erer."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Muhakeme Özeti Kurtarma",
         "description": "İlk olarak bir OpenAI Responses akışının terminal Response.completed anlık görüntüsünde görünen akış akıl yürütme özetleri ve Claude biçimli istemcilerde, araç çağrıları açıkken bu araç blokları kapanana kadar gelen akıl yürütmeyi tutar. Varsayılan olarak kapalıdır: yalnızca Response.completed dosyasında görülen muhakeme akışı gerçekleştirilmez ve Claude istemcileri, geldikçe düşünme deltalarını alırlar."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Akış Dışı Mesajlarda Antropik Hesap Başlıkları",
+        "description": "Ayrıca, akışla aynı anahtar başına politika (ilet, otomatik veya şerit) altında akış dışı /v1/messages yanıtlarında yukarı akış antropik-ratelimit-* ve antropik-organizasyon-id başlıklarını iletin. Varsayılan olarak kapalı: akış dışı yanıtlar, daha önce olduğu gibi, yukarı akışlı Antropik hesap üstbilgilerini taşımaz."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API Anahtarı Kota Yenileme ve Kimi Eşik Devri",
+        "description": "Sağlayıcısı kimi-coding-apikey gibi kota bildiren API anahtarı bağlantıları için kota önbelleğinden çıkarmak yerine kotayı arka planda yenileyin ve kimi-coding-apikey'in pencere başına kimi-coding kota eşiklerini devralmasına izin verin (kendi eşikleri kazanır). Varsayılan olarak kapalıdır: yalnızca OAuth bağlantıları yenilenir ve kimi-coding-apikey yalnızca kendi eşiklerini kullanır."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Satır İçi Çıkarım Yeniden Oynatma",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Resim Kataloğu Arka Plan Yenileme",
         "description": "Katalog arka planda yenilenirken son başarılı anlık görüntüdeki AI Horde görüntü modellerini listeleyin. AI Horde görüntü modelleri, ilk yenileme başarılı olana kadar listede yer almaz. Varsayılan olarak kapalıdır."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Antigravity CLI giden isteklerini isteğe bağlı Go HTTP/1.1 sepeti aracılığıyla yönlendirin. Sepet başlangıçta mevcut olmalıdır. Sepet kullanılamadığında veya yeniden deneme güvenli olduğunda standart getirme kullanılır. Varsayılan olarak kapalıdır."
       }
-    }
+    },
+    "envOnlyHint": "Dağıtım ortamından okuyun. Kontrol paneli bunu değiştiremez."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "Başlıklar sonrası",
     "firstChunkAfter": "İlk parça sonrası",
     "servedBy": "Tarafından Sunuldu",
-    "correlationId": "Korelasyon ID"
+    "correlationId": "Korelasyon ID",
+    "attemptNumber": "Girişim",
+    "attemptIssue": "{issue, select, served {servis edildi} abandoned {terk edilmiş} other {—}}"
   },
   "requestTimeline": {
     "title": "İstek Zaman Çizelgesi",
