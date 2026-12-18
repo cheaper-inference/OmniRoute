@@ -34,7 +34,7 @@ const err = (status, message) => ({
 });
 const OK = { status: 200, body: JSON.stringify({ id: "msg_ok", type: "message", content: [] }) };
 
-async function send(provider, body, replies, extra = {}) {
+async function send(provider, body, replies, { Executor = DefaultExecutor, ...extra } = {}) {
   const sent = [];
   globalThis.fetch = async (_url, init = {}) => {
     sent.push(JSON.parse(String(init.body)));
@@ -45,7 +45,7 @@ async function send(provider, body, replies, extra = {}) {
     });
   };
   try {
-    const result = await new DefaultExecutor(provider).execute({
+    const result = await new Executor(provider).execute({
       model: "claude-sonnet-4-5",
       body: structuredClone(body),
       stream: false,
@@ -305,4 +305,41 @@ test("a re-run keeps the tool-name map through reapplyDroppedHistory", () => {
   const stripped = reapplyDroppedHistory(search, new Set(["web_search"]));
   assert.ok(!JSON.stringify(stripped).includes("web_search_tool_result"));
   assert.equal(stripped._toolNameMap, searchMap);
+});
+
+// A transform step that renames the tools attaches the reverse map to the fresh body of every run,
+// before the history recovery copies it.
+class AliasingExecutor extends DefaultExecutor {
+  transformRequest(...args) {
+    const body = super.transformRequest(...args);
+    Object.defineProperty(body, "_toolNameMap", {
+      value: new Map([["Read", "read"]]),
+      enumerable: false,
+      writable: true,
+    });
+    return body;
+  }
+}
+
+test("images dropped, then a 429, then a success: the third send keeps the reduced images and the reported body keeps the tool-name map", async () => {
+  const rateLimited = {
+    status: 429,
+    body: JSON.stringify({ type: "error", error: { type: "rate_limit_error" } }),
+  };
+  const { sent, status, result } = await send(
+    "anthropic-compatible-relay",
+    claudeHistory(40),
+    [err(400, "Too many images"), rateLimited, OK],
+    { Executor: AliasingExecutor }
+  );
+  assert.equal(status, 200);
+  assert.equal(sent.length, 3, "the refusal, the resend (429), and the run after the 429");
+  assert.equal(countImages(sent[0]), 40);
+  assert.equal(countImages(sent[1]), 20, "the resend");
+  assert.equal(countImages(sent[2]), 20, "the third send keeps the reduced images");
+  assert.ok(JSON.stringify(sent[2]).includes("AAAA39"), "the newest image is still there");
+  const reported = result.transformedBody;
+  assert.equal(JSON.stringify(reported), JSON.stringify(sent[2]), "the last attempt's body");
+  assert.equal(reported._toolNameMap?.get("Read"), "read", "the reported body keeps the map");
+  assert.equal(Object.keys(reported).includes("_toolNameMap"), false, "the map is not enumerable");
 });
