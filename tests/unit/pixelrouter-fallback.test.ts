@@ -18,13 +18,13 @@ test.after(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("a non-retryable Pixel Router 401 never rotates credentials", async () => {
+test("a post-submission Pixel Router 401 never rotates credentials", async () => {
   let rotations = 0;
   const response = await executeImageWithCredentialFallback({
     provider: "pixelrouter",
     requestedModel: "auto-image",
     credentials: { connectionId: "original", apiKey: "fixture" },
-    execute: async () => ({ success: false, status: 401, retryable: false }),
+    execute: async () => ({ success: false, status: 401, retryable: false, stopFallback: true }),
     selectNextCredentials: async () => {
       rotations++;
       return null;
@@ -130,3 +130,20 @@ test("an uncertain Pixel Router video submission blocks another paid target", as
   assert.deepEqual(calls, [models[0]]);
   assert.equal(response.status, 502);
 });
+
+for (const status of [400, 401, 402]) {
+  test("Pixel Router rotates a rejected credential before submission " + status, async () => {
+    let rotations = 0;
+    await executeImageWithCredentialFallback({
+      provider: "pixelrouter",
+      requestedModel: "auto-image",
+      credentials: { connectionId: "original", apiKey: "fixture" },
+      execute: async () => ({ success: false, status, retryable: false }),
+      selectNextCredentials: async () => {
+        rotations++;
+        return null;
+      },
+    });
+    assert.equal(rotations, 1);
+  });
+}

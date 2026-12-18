@@ -155,6 +155,64 @@ async function validPixelRouterBalance(response: Response, signal: AbortSignal, 
   }
 }
 
+function startValidationDeadline(deadline: AbortController, url: string) {
+  // The transport timeout ends at headers. Keep the same budget through the last body byte.
+  const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs ?? 8000;
+  return setTimeout(() => {
+    deadline.abort(
+      new SafeOutboundFetchError("Pixel Router validation timed out", {
+        code: "TIMEOUT",
+        url,
+        method: "GET",
+        attempts: 1,
+        timeoutMs,
+        isRetryable: true,
+      })
+    );
+  }, timeoutMs);
+}
+async function validationResult(
+  response: Response,
+  deadline: AbortController | null,
+  apiKey: string
+) {
+  if (response.ok) {
+    if (
+      deadline &&
+      !(await validPixelRouterBalance(response, deadline.signal, apiKey.startsWith("pr_test_")))
+    ) {
+      return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
+    }
+    return { valid: true, error: null, method: "image-provider" };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return { valid: false, error: "Invalid API key", method: "image-provider" };
+  }
+
+  if (response.status === 429) {
+    return {
+      valid: false,
+      error: "Validation rate limited (429)",
+      method: "image-provider",
+    };
+  }
+
+  if (response.status >= 500) {
+    return {
+      valid: false,
+      error: `Provider unavailable (${response.status})`,
+      method: "image-provider",
+    };
+  }
+
+  return {
+    valid: false,
+    error: `Validation failed: ${response.status}`,
+    method: "image-provider",
+  };
+}
+
 export async function validateImageProviderApiKey({
   provider,
   apiKey,
@@ -177,6 +235,16 @@ export async function validateImageProviderApiKey({
     return { valid: false, error: "Invalid API key", method: "image-provider" };
   }
 
+  return requestValidation(imageProvider, validationConfig, apiKey, providerSpecificData);
+}
+
+async function requestValidation(
+  imageProvider: NonNullable<ReturnType<typeof getImageProvider>>,
+  validationConfig: (typeof IMAGE_PROVIDER_VALIDATION_ENDPOINTS)[string],
+  apiKey: string,
+  providerSpecificData: Record<string, any>
+) {
+  const pixelRouter = imageProvider.id === "pixelrouter";
   const deadline = pixelRouter ? new AbortController() : null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -186,63 +254,14 @@ export async function validateImageProviderApiKey({
         imageProvider.baseUrl
     );
     const url = `${baseUrl}${validationConfig.path}`;
-    if (deadline) {
-      // The transport timeout ends at headers. Keep the same budget through the last body byte.
-      const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs ?? 8000;
-      timer = setTimeout(() => {
-        deadline.abort(
-          new SafeOutboundFetchError("Pixel Router validation timed out", {
-            code: "TIMEOUT",
-            url,
-            method: "GET",
-            attempts: 1,
-            timeoutMs,
-            isRetryable: true,
-          })
-        );
-      }, timeoutMs);
-    }
+    if (deadline) timer = startValidationDeadline(deadline, url);
     const response = await validationRead(url, {
       method: validationConfig.method || "GET",
       headers: buildImageProviderValidationHeaders(imageProvider, apiKey, providerSpecificData),
       ...(deadline && { signal: deadline.signal }),
     });
 
-    if (response.ok) {
-      if (
-        deadline &&
-        !(await validPixelRouterBalance(response, deadline.signal, apiKey.startsWith("pr_test_")))
-      ) {
-        return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
-      }
-      return { valid: true, error: null, method: "image-provider" };
-    }
-
-    if (response.status === 401 || response.status === 403) {
-      return { valid: false, error: "Invalid API key", method: "image-provider" };
-    }
-
-    if (response.status === 429) {
-      return {
-        valid: false,
-        error: "Validation rate limited (429)",
-        method: "image-provider",
-      };
-    }
-
-    if (response.status >= 500) {
-      return {
-        valid: false,
-        error: `Provider unavailable (${response.status})`,
-        method: "image-provider",
-      };
-    }
-
-    return {
-      valid: false,
-      error: `Validation failed: ${response.status}`,
-      method: "image-provider",
-    };
+    return await validationResult(response, deadline, apiKey);
   } catch (error) {
     return toValidationErrorResult(deadline?.signal.aborted ? deadline.signal.reason : error);
   } finally {

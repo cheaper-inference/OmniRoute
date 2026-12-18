@@ -228,11 +228,12 @@ export async function executeImageWithCredentialFallback({
     lastCredentials = currentCredentials;
     lastResult = await execute(currentCredentials);
     // A receipt read can fail with 401 after the job was already charged.
-    if (lastResult.stopFallback || (provider === "pixelrouter" && lastResult.retryable === false)) {
+    if (lastResult.stopFallback) {
       return { credentials: lastCredentials, result: lastResult };
     }
     const shouldTryAnotherAccount =
       Number(lastResult.status) === 401 ||
+      (provider === "pixelrouter" && [400, 402].includes(Number(lastResult.status))) ||
       lastResult.retryable === true ||
       isAntigravityImageQuotaExhausted(provider, lastResult);
     if (lastResult.success || !shouldTryAnotherAccount || !connectionId) {

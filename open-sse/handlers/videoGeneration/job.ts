@@ -442,7 +442,7 @@ export interface VideoJobCallRecord {
    * widened to `boolean` and therefore cannot act as a discriminant. Declaring the
    * optional members directly avoids relying on narrowing that does not happen here.
    */
-  result: { success: boolean; status?: number; error?: string };
+  result: { success: boolean; status?: number; error?: string; costUsd?: number };
   durationMs: number;
 }
 

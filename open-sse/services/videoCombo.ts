@@ -360,7 +360,7 @@ export async function executeVideoCombo(
 
   if (selectedResult) {
     return successfulMediaGenerationResponse({
-      result: { data: selectedResult.data },
+      result: { data: selectedResult.data, costUsd: selectedResult.costUsd },
       billingMode: "video",
       provider: selectedProvider,
       model: selectedModel,

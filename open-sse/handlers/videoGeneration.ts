@@ -197,6 +197,7 @@ export async function recordVideoJobCall({
       status: String(status),
       success: result.success,
       latencyMs: durationMs,
+      ...(result.costUsd !== undefined && { tokens: { cost_usd: result.costUsd } }),
       ...(error ? { errorCode: error.slice(0, 200) } : {}),
     }),
   ]);
@@ -342,6 +343,7 @@ async function handleVideoGeneration({
     if ("error" in result) return result;
     return {
       success: true,
+      costUsd: result.costUsd,
       data: { created: Math.floor(Date.now() / 1000), data: [{ url: result.url, format: "mp4" }] },
     };
   }

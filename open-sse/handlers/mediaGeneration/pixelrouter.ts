@@ -1,6 +1,7 @@
 // https://pixelrouter.ai/docs — images and videos use the same quote and receipt API.
 import { mapImageSize } from "../../translator/image/sizeMapper.ts";
-import { clampPollIntervalMs, clampPollTimeoutMs } from "../../utils/pollBounds.ts";
+import { MAX_POLL_TIMEOUT_MS, MAX_VIDEO_POLL_TIMEOUT_MS } from "../../utils/pollOptions.ts";
+import { clampPollIntervalMs } from "../../utils/pollBounds.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { sleep } from "../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
@@ -62,8 +63,7 @@ function hasReference(value: unknown) {
   });
 }
 
-function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
-  const image = type === "image";
+function spendingLimit(body: Payload, image: boolean) {
   const configured = Number(
     image
       ? (process.env.PIXELROUTER_IMAGE_MAX_USD ?? 0.25)
@@ -73,6 +73,19 @@ function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
   if (!price(configured) || !configured || !price(limit) || !limit) {
     throw new RouterError(400, "Pixel Router requires a positive USD spending limit");
   }
+  return Math.min(configured, limit);
+}
+
+function hasUnsupportedOptions(value: unknown) {
+  if (!value || typeof value !== "object") return false;
+  return ["operation", "output_count", "pose_image", "auto_fallback", "webhook_url"].some((name) =>
+    Object.hasOwn(value, name)
+  );
+}
+
+function textPrompt(body: Payload) {
+  if (hasUnsupportedOptions(body) || hasUnsupportedOptions(body.provider_options))
+    throw new RouterError(400, "Unsupported Pixel Router generation option");
   if (
     typeof body.prompt !== "string" ||
     !body.prompt.trim() ||
@@ -94,12 +107,10 @@ function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
   ) {
     throw new RouterError(400, "Pixel Router supports text prompts only in this adapter");
   }
-  const input: Payload = {
-    type,
-    model: model === "auto-" + type ? "auto" : model,
-    prompt: body.prompt,
-    max_cost: Math.min(configured, limit),
-  };
+  return body.prompt;
+}
+
+function setAspectRatio(body: Payload, input: Payload) {
   if (body.aspect_ratio) input.aspect_ratio = body.aspect_ratio;
   else if (typeof body.size === "string" && body.size !== "auto") {
     const ratio = mapImageSize(body.size);
@@ -111,6 +122,17 @@ function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
     }
     input.aspect_ratio = ratio;
   }
+}
+
+function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
+  const image = type === "image";
+  const input: Payload = {
+    type,
+    model: model === "auto-" + type ? "auto" : model,
+    prompt: textPrompt(body),
+    max_cost: spendingLimit(body, image),
+  };
+  setAspectRatio(body, input);
   const duration = body.duration ?? body.seconds;
   if (sandbox && (duration !== undefined || body.resolution !== undefined)) {
     throw new RouterError(400, "Sandbox uses saved samples. Omit duration and resolution.");
@@ -223,14 +245,7 @@ function outputUrl(value: unknown, sandbox: boolean) {
   return url.href;
 }
 
-async function waitForReceipt(
-  api: ReturnType<typeof client>,
-  input: Payload,
-  sandbox: boolean,
-  signal: AbortSignal,
-  interval: number
-) {
-  let job = await submit(api, input);
+function receiptId(job: Payload, sandbox: boolean) {
   const id = job.id;
   if (
     typeof id !== "string" ||
@@ -239,17 +254,46 @@ async function waitForReceipt(
   ) {
     throw new RouterError(502, "Invalid Pixel Router receipt. Check activity before retrying.");
   }
+  return id;
+}
+
+function readReceipt(job: Payload, id: string, input: Payload, sandbox: boolean) {
+  if (job.id !== id) throw new RouterError(502, "Unexpected Pixel Router receipt");
+  if (job.status === "completed") {
+    const amount = checkPrice(job, input);
+    return { url: outputUrl(job.output, sandbox), costUsd: sandbox ? 0 : amount };
+  }
+  if (job.status !== "pending" && job.status !== "unknown") {
+    throw new RouterError(502, "Pixel Router generation failed");
+  }
+  return null;
+}
+
+function pollDelay(error: unknown, interval: number, retries: number) {
+  const status = error instanceof RouterError ? error.status : 503;
+  if ((status !== 429 && status !== 408 && status < 500) || retries >= MAX_CONSECUTIVE_POLL_RETRIES)
+    throw error;
+  return computePollRetryDelayMs(
+    interval,
+    retries + 1,
+    error instanceof RouterError ? error.retryAfter : 0
+  );
+}
+
+async function waitForReceipt(
+  api: ReturnType<typeof client>,
+  input: Payload,
+  sandbox: boolean,
+  signal: AbortSignal,
+  interval: number
+) {
+  let job = await submit(api, input);
+  const id = receiptId(job, sandbox);
   let retries = 0;
   let delay = interval;
   for (;;) {
-    const amount = checkPrice(job, input);
-    if (job.id !== id) throw new RouterError(502, "Unexpected Pixel Router receipt");
-    if (job.status === "completed") {
-      return { url: outputUrl(job.output, sandbox), costUsd: sandbox ? 0 : amount };
-    }
-    if (job.status !== "pending" && job.status !== "unknown") {
-      throw new RouterError(502, "Pixel Router generation failed");
-    }
+    const result = readReceipt(job, id, input, sandbox);
+    if (result) return result;
     await sleep(delay, signal);
     signal.throwIfAborted();
     try {
@@ -258,26 +302,23 @@ async function waitForReceipt(
       delay = interval;
     } catch (error) {
       // Only retry reads. Never submit a second generation after a lost response.
-      const status = error instanceof RouterError ? error.status : 503;
-      if (
-        (status !== 429 && status !== 408 && status < 500) ||
-        retries >= MAX_CONSECUTIVE_POLL_RETRIES
-      )
-        throw error;
-      delay = computePollRetryDelayMs(
-        interval,
-        ++retries,
-        error instanceof RouterError ? error.retryAfter : 0
-      );
+      delay = pollDelay(error, interval, retries++);
     }
   }
 }
 
+function pollWindow({ type, body }: RequestOptions) {
+  const max = type === "video" ? MAX_VIDEO_POLL_TIMEOUT_MS : MAX_POLL_TIMEOUT_MS;
+  const value = body.timeout_ms ?? body.poll_timeout_ms;
+  const ms = typeof value === "string" ? Number(value) : value;
+  return typeof ms === "number" && Number.isFinite(ms) && ms >= 1
+    ? Math.min(Math.floor(ms), max)
+    : max;
+}
+
 export async function generatePixelRouter(options: RequestOptions) {
   const { body, credentials, signal } = options;
-  const deadline = AbortSignal.timeout(
-    clampPollTimeoutMs(body.timeout_ms ?? body.poll_timeout_ms, 600_000)
-  );
+  const deadline = AbortSignal.timeout(pollWindow(options));
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
   let submitted = false;
   try {

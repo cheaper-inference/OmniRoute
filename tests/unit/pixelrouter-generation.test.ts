@@ -102,6 +102,7 @@ test("video dispatcher accepts a named model, authenticates only against Pixel R
     log: null,
   });
   assert.equal(result.success, true);
+  assert.equal(result.costUsd, video.cost_usd);
   assert.deepEqual(result.data.data, [{ url: done.output, format: "mp4" }]);
   assert.deepEqual(
     calls.map((c) => c.url),
@@ -280,5 +281,22 @@ test("caller abort prevents submission", async (t) => {
   const calls = mock(t);
   const result = await generatePixelRouter({ ...base, signal: AbortSignal.abort() });
   assert.ok("error" in result && result.status === 499);
+  assert.equal(calls.length, 0);
+});
+
+test("poll incomplete receipts without relaxing final price checks", async (t) => {
+  mock(t, video, funds, { id, status: "pending", sandbox: false }, done);
+  const result = await generatePixelRouter(base);
+  assert.ok(result.success);
+  assert.equal(result.costUsd, video.cost_usd);
+});
+test("reject unsupported direct and nested options before any upstream call", async (t) => {
+  const calls = mock(t);
+  for (const key of ["operation", "output_count", "pose_image", "auto_fallback", "webhook_url"]) {
+    for (const field of [{ [key]: true }, { provider_options: { [key]: false } }]) {
+      const result = await generatePixelRouter({ ...base, body: { ...base.body, ...field } });
+      assert.ok("error" in result && result.status === 400);
+    }
+  }
   assert.equal(calls.length, 0);
 });
