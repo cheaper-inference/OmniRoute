@@ -7038,6 +7038,7 @@
     "check": "Check",
     "valid": "Valid",
     "invalid": "Invalid",
+    "localOnly": "Local only",
     "creating": "Creating...",
     "validationChecksAnthropicCompatible": "Validation checks {provider} by verifying the API key.",
     "validationChecksOpenAiCompatible": "Validation checks {provider} via /models on your base URL.",
