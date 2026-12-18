@@ -165,3 +165,83 @@ test("the pre-signal 504 is returned without waiting on a cancel that never sett
   assert.equal(result.code, "STREAM_READINESS_TIMEOUT");
   assert.equal(result.response.status, 504);
 });
+
+// `response.queued` and `response.metadata` never signal readiness, but a Responses provider can
+// send one above 1 MiB before its first output event (the frame can echo the whole response
+// object). That frame must not spend the 1 MiB budget of junk bodies.
+const lifecycleFrame = (type: string, bytes: number) =>
+  `event: ${type}\ndata: {"type":"${type}","response":{"instructions":"${"q".repeat(bytes)}"}}\n\n`;
+
+function chunked(parts: string[]) {
+  const queue = parts.flatMap((part) => {
+    const out: string[] = [];
+    for (let at = 0; at < part.length; at += CHUNK_BYTES)
+      out.push(part.slice(at, at + CHUNK_BYTES));
+    return out;
+  });
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const next = queue.shift();
+        if (next === undefined) controller.close();
+        else controller.enqueue(encoder.encode(next));
+      },
+    })
+  );
+}
+
+for (const type of ["response.queued", "response.metadata"]) {
+  test(`a finished ${type} frame above 1 MiB before a real frame still passes`, async () => {
+    const result = await ensureStreamReadiness(
+      chunked([lifecycleFrame(type, 2 * 1024 * 1024), READY_FRAME]),
+      { timeoutMs: 10_000 }
+    );
+    assert.equal(result.ok, true, result.ok ? "" : result.reason);
+  });
+}
+
+test("a finished response.queued frame does not make room for comment junk after it", async () => {
+  const state = { pulled: 0, cancelled: false };
+  const queued = chunked([lifecycleFrame("response.queued", 2 * 1024 * 1024)]);
+  const reader = queued.body!.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      state.pulled += 1;
+      const next = await reader.read();
+      controller.enqueue(next.done ? encoder.encode(commentChunk()) : next.value);
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 30_000 });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_READINESS_TIMEOUT");
+  assert.equal(state.cancelled, true);
+  assert.ok(state.pulled < 400, `stopped reading, pulled ${state.pulled} chunks`);
+});
+
+// The lifecycle frames are left out of the 1 MiB count, not out of every limit: together with the
+// unfinished event they stay under MAX_PENDING_SSE_LINE_BYTES (64 MiB).
+test("endless response.queued frames are cut off at the pending line limit", async () => {
+  const LIMIT_MIB = 64;
+  const state = { pulled: 0, cancelled: false };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      state.pulled += 1;
+      controller.enqueue(encoder.encode(lifecycleFrame("response.queued", 1024 * 1024)));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  const result = await ensureStreamReadiness(new Response(body), { timeoutMs: 60_000 });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "STREAM_READINESS_TIMEOUT");
+  assert.equal(result.response.status, 504);
+  assert.equal(state.cancelled, true);
+  assert.ok(state.pulled >= LIMIT_MIB - 1, `cut off too early, pulled ${state.pulled} MiB`);
+  assert.ok(state.pulled <= LIMIT_MIB + 2, `pulled ${state.pulled} MiB`);
+});
