@@ -2198,17 +2198,28 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit-e2e-results.xml
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-e2e-results.json
         run: |
           if FILES=$(node scripts/quality/balance-e2e-shards.mjs "$SHARD" 9); then
             if [ -z "$FILES" ]; then echo "[e2e-balance] shard $SHARD has no files"; exit 0; fi
             echo "[e2e-balance] shard $SHARD runs:"; echo "$FILES"
             # FILES is our own newline-separated path list, so word-splitting is intended
             # shellcheck disable=SC2086,SC2046
-            npx playwright test $(echo "$FILES" | tr '\n' ' ') --reporter=line,junit
+            npx playwright test $(echo "$FILES" | tr '\n' ' ') --reporter=line,junit,json
           else
             echo "[e2e-balance] balancer unavailable — plain --shard fallback"
-            npx playwright test tests/e2e/*.spec.ts --shard="$SHARD"/9 --reporter=line,junit
+            npx playwright test tests/e2e/*.spec.ts --shard="$SHARD"/9 --reporter=line,junit,json
           fi
+      - name: Show failed E2E cases on fork PRs
+        if: >-
+          failure() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name != github.repository &&
+          hashFiles('playwright-e2e-results.json') != ''
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@5fc62f88f474d9072680c1f35a4ecf9566f3611a
+        with:
+          report: playwright-e2e-results.json
+          token: ""
       # WS5.2/5.3: Trunk Flaky Tests upload — advisory, own-origin only, SHA-pinned.
       - name: Upload test results to Trunk (advisory)
         # Not on omni-queue/** candidates: their tree carries fork code, and Trunk would gain a
