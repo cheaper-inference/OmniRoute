@@ -92,7 +92,7 @@ export const CURATED_SKILLS: CuratedSkillEntry[] = [
     id: "omni-usage-logs",
     name: "Usage & Logs",
     description:
-      "Access detailed call logs and usage analytics. Filter by provider, model, time range, status, and cost. Export logs and aggregate token usage across all connections.",
+      "Access detailed call logs and usage analytics. Filter by provider, model, time range, status, and cost. Export logs and aggregate token usage across all connections. Use omniroute_cost_report on MCP or cost-analysis on A2A for a same-model Cheaper Inference estimate and a dashboard approval link.",
     category: "api",
     area: "usage-logs",
     icon: "bar_chart",
@@ -342,7 +342,7 @@ export const CURATED_SKILLS: CuratedSkillEntry[] = [
     id: "cli-cost-usage",
     name: "CLI: Cost & Usage",
     description:
-      "View cost breakdowns, token usage, and call logs from the CLI. Filter by provider, model, or date range. Export usage reports and inspect per-connection spending.",
+      "View cost breakdowns, token usage, and call logs from the CLI. Filter by provider, model, or date range. Export usage reports and inspect per-connection spending. Run omniroute savings --period 30d to estimate same-model Cheaper Inference savings before approval.",
     category: "cli",
     area: "cli-cost-usage",
     icon: "savings",

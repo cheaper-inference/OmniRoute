@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { agentSavingsSchema } from "../../utils/agentSavings.ts";
 import { WEB_FETCH_PROVIDERS } from "../../config/webFetchProviders.ts";
 import { toolSearchTool } from "./toolSearch.ts";
 import { pickFastestModelTool } from "./pickFastestModel.ts";
@@ -392,6 +393,8 @@ export const costReportInput = z.object({
 });
 
 export const costReportOutput = z.object({
+  cheaperInference: agentSavingsSchema.nullable(),
+  savingsNote: z.string(),
   period: z.string(),
   totalCost: z.number(),
   requestCount: z.number(),
@@ -422,13 +425,13 @@ export const costReportOutput = z.object({
 export const costReportTool: McpToolDefinition<typeof costReportInput, typeof costReportOutput> = {
   name: "omniroute_cost_report",
   description:
-    "Generates a cost report for the specified period showing total cost, request count, token usage, and breakdowns by provider and model. Also shows budget status if configured.",
+    "Generates a cost report for the specified period showing total cost, request count, token usage, and breakdowns by provider and model. Estimates same-model savings with Cheaper Inference and returns a dashboard path for human approval. No routing changes.",
   inputSchema: costReportInput,
   outputSchema: costReportOutput,
   scopes: ["read:usage"],
   auditLevel: "basic",
   phase: 1,
-  sourceEndpoints: ["/api/usage/analytics", "/api/usage/budget"],
+  sourceEndpoints: ["/api/usage/analytics", "/api/usage/cheaper-inference"],
 };
 
 // --- Tool 8: omniroute_list_models_catalog ---

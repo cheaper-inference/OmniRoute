@@ -24,6 +24,7 @@ import { getNativeAgyCommand } from "./storageKeyProvision.mjs";
 export function isStdoutData(argv) {
   if (getNativeAgyCommand(argv)) return true;
   if (argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(argv[2])) return true;
+  if (argv.includes("savings", 2)) return true;
   const radarArg = argv.indexOf("radar", 2);
   return (
     radarArg !== -1 &&

@@ -25,6 +25,7 @@ import { registerOpen } from "./open.mjs";
 import { registerChat } from "./chat.mjs";
 import { registerStream } from "./stream.mjs";
 import { registerSimulate } from "./simulate.mjs";
+import { registerSavings } from "./savings.mjs";
 import { registerCost } from "./cost.mjs";
 import { registerUsage } from "./usage.mjs";
 import { registerServe } from "./serve.mjs";
@@ -121,6 +122,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerStream(program);
   registerSimulate(program);
   registerCost(program);
+  registerSavings(program);
   registerUsage(program, { operatorAgyEnv });
   registerServe(program);
   registerStop(program);
