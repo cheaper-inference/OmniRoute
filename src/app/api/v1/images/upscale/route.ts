@@ -94,20 +94,26 @@ export async function GET() {
 }
 
 /**
+ * The body bytes, or null when the body cannot be read. RequestBodyTooLargeError goes up to the
+ * 413; any other read error stays a 400, as before.
+ */
+async function readUpscaleBytes(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    return await readRouteBodyBytes(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) throw error;
+    return null;
+  }
+}
+
+/**
  * Read the request body as a plain object from either JSON or multipart/form-data.
  * Multipart file parts become data URLs so every downstream handler sees one shape.
  */
 async function readUpscaleBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("content-type") || "";
-  // RequestBodyTooLargeError goes up to the 413. Any other read error is a body we cannot read,
-  // which stays a 400 as before.
-  let bytes: Uint8Array<ArrayBuffer>;
-  try {
-    bytes = await readRouteBodyBytes(request);
-  } catch (error) {
-    if (error instanceof RequestBodyTooLargeError) throw error;
-    return null;
-  }
+  const bytes = await readUpscaleBytes(request);
+  if (!bytes) return null;
 
   if (contentType.includes("multipart/form-data")) {
     try {
