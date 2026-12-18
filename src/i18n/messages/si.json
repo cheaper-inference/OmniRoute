@@ -3185,6 +3185,7 @@
     "videoDescription": "ComfyUI හෝ SD WebUI හරහා AnimateDiff, Stable Video Diffusion භාවිතයෙන් වීඩියෝ සාදන්න.",
     "musicDescription": "ComfyUI හරහා Stable Audio Open හෝ MusicGen භාවිතයෙන් සංගීතය රචනා කරන්න.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "එම්බෙඩිං",
       "image": "රූපය",
       "imageToText": "රූපයෙන් පෙළට",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "ප්රමාදය, පිරිවැය සහ URL අතිච්ඡාදනය සමඟ ප්රතිඵල එකිනෙකට පසෙකින් පෙන්වනු ඇත"
   },
   "cliTools": {
+    "ompRoleDefault": "පෙරනිමිය",
+    "ompRoleDefaultDesc": "සෑම omp කතාබස් සහ නියෝජිත වාරයක් සඳහාම ප්‍රධාන ආකෘතිය",
+    "ompRoleSmol": "වේගවත් (smol)",
+    "ompRoleSmolDesc": "ඉක්මන් වැඩ: ධ්වනි උපකාරකය, පෙර ගමන්, කුසලතා විස්තර; පසුබැසීම සිදු කරයි",
+    "ompRoleSlow": "සිතීම (මන්දගාමී)",
+    "ompRoleSlowDesc": "ගැඹුරු තර්ක ආකෘතිය (omp --slow / --model මන්දගාමී)",
+    "ompRolePlan": "ගෘහ නිර්මාණ ශිල්පියා (සැලැස්ම)",
+    "ompRolePlanDesc": "සැලසුම් සහ ගෘහ නිර්මාණ ශිල්පය (omp --plan / සැලසුම් මාදිලිය)",
+    "ompRoleVision": "දැක්ම",
+    "ompRoleVisionDesc": "සක්‍රිය ආකෘතිය පෙළ පමණක් වන විට අමුණා ඇති පින්තූර විස්තර කරයි",
+    "ompRoleTask": "උප කාර්යය (කාර්යය)",
+    "ompRoleTaskDesc": "කාර්ය මෙවලම මගින් ජනනය කරන ලද පොදු කාර්ය උපකාරක",
+    "ompRoleAdvisor": "උපදේශක",
+    "ompRoleAdvisorDesc": "එක් එක් වාරය සමාලෝචනය කර සටහන් එන්නත් කරන උපදේශක ධාවන කාලය",
+    "ompRoleCommit": "කැපවෙන්න",
+    "ompRoleCommitDesc": "omp කමිට් පණිවිඩ උත්පාදනය (ආපසු smol වෙත වැටේ)",
+    "ompRoleTiny": "කුඩා",
+    "ompRoleTinyDesc": "සැසි මාතෘකා සහ පසුබිම් වර්ගීකරණය (කැපවීමට ආපසු වැටේ, පසුව smol)",
+    "ompRoleMemory": "මතකය",
+    "ompRoleMemoryDesc": "පසුබිම් මතක කාර්යයන් (omp මතක භූමිකාව)",
+    "ompUnset": "සකසා නැත (ඕම්ප් පසුබැසීම)",
+    "ompOnDisk": "තැටියේ",
+    "ompPending": "පොරොත්තුවෙන්",
+    "ompVerified": "තැටියේ තහවුරු කර ඇත",
+    "ompApply": "Oh My Pi වෙත අයදුම් කරන්න",
+    "ompConfirmApply": "{count} භූමිකාව වෙනස් කිරීම(s) {path} වෙත ලියන්නද? වේලා මුද්‍රා තැබූ උපස්ථයක් තබා ඇත.",
+    "ompSavedVerified": "{path} වෙත සුරකින ලද අතර තැටියේ සත්‍යාපනය කරන ලදී ({count} භූමිකාව(ය) වෙනස් කරන ලදී). නව ඕම්ප් සැසි නව මාදිලි භාවිතා කරයි.",
+    "ompSavedUnverified": "{path} වෙත සුරකින ලද නමුත් නැවත කියවීම — සමඟ නොගැලපේ ගොනුව පරීක්ෂා කරන්න.",
+    "ompRolesWillUpdate": "{count} භූමිකාව(ය) යාවත්කාලීන වනු ඇත",
+    "ompNoModels": "තෝරා ගැනීමට සක්‍රිය OmniRoute මාදිලි නැත. පළමුව සැපයුම්කරුවෙකු සම්බන්ධ කරන්න.",
+    "ompNotInstalled": "ඔහ් My Pi වින්‍යාසය {path} හි හමු නොවීය.",
+    "ompSaveDescription": "~/ වෙත omniroute සපයන්නා ලියයි.omp/agent/models.yml සහ ~/ හි OmniRoute සතු modelRoles අගයන් පමණි.omp/agent/config.yml (වේලා මුද්‍රා තැබූ උපස්ථ තබා ඇත; විග්‍රහ කළ නොහැකි ගොනුවක් කිසිවිටෙක උඩින් ලියනු නොලැබේ). වෙනත් සපයන්නන් වෙත යොමු කරන භූමිකාවන් නොතකා හරිනු ලැබේ. ව්‍යාපෘතියක .omp/config.yml තවමත් එම ව්‍යාපෘතිය තුළ මේවා අභිබවා යයි.",
     "title": "CLI මෙවලම්",
     "classifierCompatTitle": "ස්වයංක්රීය අවසර වර්ගීකාරක ගැළපුම",
     "classifierCompatDescription": "ආදේශක මාර්ග පෙරනිමියෙන් ප්රතික්ෂේප වී අසාර්ථක නොවන ලෙස, කෘත්රිම ඉඩ දීමේ ප්රතිචාරයක් භාවිතයෙන් Claude Code හි <code>--permission-mode auto</code> ආරක්ෂක වර්ගීකාරකය මඟ හරින්න. පෙරනිමියෙන් අක්රියයි.",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "පිටපත් කරන ලදී",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code විසින් හඳුනා නොගන්නා ඕනෑම model id එකක් සඳහා 200K සන්දර්භ කවුළුවක් ඇතැයි උපකල්පනය කරයි. සැබෑ කවුළුව වෙනස් වන ආකෘතියක් සඳහා, ස්වයංක්රීය සම්පීඩනය ඉතා ඉක්මනින් ක්රියාත්මක නොවන ලෙස එයට පහළින් CLAUDE_CODE_AUTO_COMPACT_WINDOW එක් කරන්න.",
+    "ccOnboardingWindowLabel": "ස්වයංක්‍රීය සංයුක්ත කවුළුව (ටෝකන, විකල්ප)",
+    "ccOnboardingWindowInvalid": "0 ට වැඩි සම්පූර්ණ අංකයක් ඇතුළු කරන්න, නැතහොත් ක්ෂේත්‍රය හිස්ව තබන්න.",
     "failedSave": "සුරැකීමට අසමත් විය",
     "profileSyncTitle": "CLI පැතිකඩ ස්වයංක්රීය සමමුහුර්තකරණය",
     "profileSyncDescription": "සපයන්නන්ගේ ආකෘති සමමුහුර්ත කළ පසු, සජීවී නාමාවලියෙන් CLI මෙවලම් පැතිකඩ ස්වයංක්රීයව නැවත ජනනය කරන්න. පෙරනිමියෙන් අක්රියයි — ලියනු ලබන්නේ පැතිකඩ ගොනු පමණි; සක්රිය/පෙරනිමි වින්යාසය කිසිවිටෙක වෙනස් නොකෙරේ.",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode සඳහා API යතුරු වින්යාසය අවශ්ය වේ.",
           "1": "මූලික URL එක ඔබේ OmniRoute අන්ත ලක්ෂ්යයට සකසන්න."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi ස්ථාපනය කරන්න",
+            "desc": "curl හරහා ස්ථාපනය කරන්න: curl -fsSL https://omp.sh/install | sh (හෝ බනිස් හරහා: bun ස්ථාපනය -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API යතුර"
+          },
+          "3": {
+            "title": "OmniRoute වින්‍යාස කරන්න",
+            "desc": "ධාවනය කරන්න: omniroute setup-omp — omniroute සැපයුම්කරු ~/ වෙත ලියයි.omp/agent/models.yml සහ ආදර්ශ භූමිකාවන් ~/ බවට.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ආකෘතිය තෝරන්න"
+          },
+          "5": {
+            "title": "පිහිටුවීම තහවුරු කරන්න",
+            "desc": "OmniRoute වෙතින් Oh My Pi සොයාගත් මාදිලි ලැයිස්තුගත කරන්න : omp models omniroute"
+          },
+          "6": {
+            "title": "දුවන්න"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ වෙතින් අභිරුචි OpenAI-අනුකූල සපයන්නන් කියවයි.omp/agent/models.yml. OmniRoute ස්වයංක්‍රීය සොයාගැනීම් — මාදිලි සහිත සැපයුම්කරුවෙකු ලෙස එකතු කරයි omp's /model මෙනුවෙහි ස්වයංක්‍රීයව දිස්වේ.",
+          "1": "මානකරන මාර්ග: ~/.omp/agent/models.yml (සපයන්නන්) සහ ~/.omp/agent/config.yml (ආදර්ශ භූමිකාවන්).",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos සහ image/free-tier නාමාවලි ඇතුළත්). එය `omp models find PATTERN` සමඟ පටු කරන්න හෝ `omniroute setup-omp --role ROLE=MODEL_ID` සමඟ භූමිකාවන් පින් කරන්න."
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "ලක්ෂ්ය {count}ක් ඉවත් කරන ලදී",
       "cleanupFailed": "පිරිසිදු කිරීම අසාර්ථක විය",
       "hostLabel": "සත්කාරකය",
-      "collectionLabel": "එකතුව"
+      "collectionLabel": "එකතුව",
+      "searchTestRequired": "සබල කිරීමට පෙර සාර්ථක සෙවුම් පරීක්ෂණයක් ධාවනය කරන්න. එය කාවැද්දීමේ ආකෘතිය සහ එකතු කිරීමේ මානය වලංගු කරයි.",
+      "collectionCompatible": "එකතුව <strong>{vectorSize}</strong>-dimension දෛශික සමඟ අනුකූල වේ. වින්යාසගත ආකෘතිය එකම මානයන් නිපදවිය යුතුය.",
+      "collectionVectorName": "දෛශික නාමය: {vectorName}.",
+      "collectionMissing": "එකතුව තවමත් නොපවතී. එය වලංගු ආකෘතිය භාවිතයෙන් පළමු ලිවීමේදී නිර්මාණය වනු ඇත."
     },
     "rerank": {
       "enableLabel": "නැවත ශ්රේණිගත කිරීම සබල කරන්න",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {මාදිලිය # සපයන්නා විසින් තවදුරටත් ලැයිස්තුගත කර නොමැත} other {මාදිලි # සපයන්නා විසින් තවදුරටත් ලැයිස්තුගත කර නොමැත}}",
     "noNewModelsToImport": "ආයාත කිරීමට නව මාදිලි නොමැත — සියලුම මාදිලි දැනටමත් රෙජිස්ට්රියේ හෝ අභිරුචි මාදිලි ලැයිස්තුවේ ඇත",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "සජීවී නාමාවලියෙහි නැත",
+    "liveCatalogMissingHint": "සපයන්නාගේ සජීවී මාදිලි ලැයිස්තුවට තවදුරටත් මෙම ආකෘතිය ඇතුළත් නොවේ, එබැවින් එයට කරන ඉල්ලීම් ප්‍රතික්ෂේප වේ.",
     "discoveryDegradedStatus": "මොඩල් සොයා ගැනීම අසාර්ථක {time}",
     "skippingExistingModels": "පවතින මාදිලි {count}ක් මඟ හරිමින්",
     "autoSync": "ස්වයංක්රීය සමමුහුර්තකරණය",
@@ -7620,6 +7691,9 @@
       "ant-ling": "Ant Ling API කොන්සෝලයෙහි (https://chat.ant-ling.com/open) ලියාපදිංචි වී API යතුරක් සාදා, එය මෙහි අලවන්න. OmniRoute කතාබස් ගමනාගමනය https://api.ant-ling.com/v1/chat/completions වෙත යොමු කරයි; සැපයුම්කරු OpenAI-අනුකූල වන අතර Anthropic-අනුකූල අතුරුමුහුණතක් ද සපයයි.",
       "api-airforce": "https://panel.api.airforce වෙතින් ඔබේ API යතුර ලබා ගන්න — OpenAI-අනුකූල අන්ත ලක්ෂ්යය https://api.airforce/v1 හි ඇත",
       "arcee-ai": "arcee.ai වෙතින් API යතුර ලබා ගන්න",
+      "ashna": "https://app.ashna.ai හි API යතුරක් සාදන්න (ගිණුම → API), ඉන්පසු එය මෙහි අලවන්න. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; ධාරකය මානවවාදී පණිවිඩ සහ OpenAI ප්‍රතිචාර ද කථා කරයි, සහ සජීවී /මාදිලි නාමාවලිය (~ 88 ids) උඩු ගංවතුරෙන් සොයා ගැනේ.",
+      "gapgpt": "https://gapgpt.app හි API යතුරක් මිලදී ගන්න (පර්සියානු වෙළඳසැල් ඉදිරිපස; මිනිත්තු කිහිපයකින් යතුරු), ඉන්පසු එය මෙහි අලවන්න. OmniRoute මාර්ග චැට් ට්‍රැෆික් https://api.gapgpt.app/v1/chat/completions; වෙත ~ 129-id සජීවී නාමාවලිය උඩු ගංවතුරෙන් සොයා ගන්නා ලදී. සෘජු OpenAI/Anthropic ප්‍රවේශය අවහිර කර ඇති ඉරානයෙන් භාවිත කළ හැකි ඉරාන සත්කාරක රිලේ —.",
+      "hooshyar": "ඉරාන-සත්කාරක OpenAI-අනුකූල ද්වාරය. යතුරු නිකුත් කරනු ලබන්නේ සේවා ක්‍රියාකරු විසිනි (ලිවන අවස්ථාවේ දී පොදු ස්වයං සේවා ලියාපදිංචියක් ලේඛනගත කර නොමැත) සහ නිකුත් කරන ලද ටෝකන කල් ඉකුත් වේ, එබැවින් ඇමතුම් 402 ආපසු ලබා දෙන විට අලුත් වේ. OmniRoute මාර්ග https://wqai.morvism.ir/v1/chat/completions; වෙත චැට් ට්‍රැෆික් 10-id සජීවී නාමාවලිය උඩුගත කිරීමෙන් සොයා ගැනේ.",
       "azure-ai": "Foundry, යෙදවුම් නාම මාදිලි ලෙස භාවිත කරමින් OpenAI v1 අතුරුමුහුණත භාවිත කරයි. OmniRoute මූල සම්පත් URL, v1 කතාබස් සහ /models අන්ත ලක්ෂ්ය වෙත ප්රමිතිකරණය කරයි.",
       "azure-openai": "ඔබේ Azure OpenAI API යතුර භාවිත කරන්න. මූලික URL එක ඔබේ සම්පත් අන්ත ලක්ෂ්යය විය යුතුය, උදාහරණයක් ලෙස https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI-අනුකූල LLM ද්වාරය සඳහා Bearer API යතුර (TheB.AI වෙතින් වෙනස්ය). https://docs.b.ai හි යතුරක් සාදා, පසුව OpenAI-අනුකූල මූලික URL එක ලෙස https://api.b.ai/v1 භාවිත කරන්න.",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "{name} ක්ෂේත්‍රයේ වලංගු JSON තිබිය යුතුය.",
     "customJsonTemplateInvalidJson": "ඉල්ලීම් අච්චුව වලංගු JSON විය යුතුය.",
     "customJsonConfigInvalid": "අවලංගු අභිරුචි JSON වින්‍යාසය: {detail}",
-    "customJsonFieldsModeUnavailable": "මෙම අච්චුව පෙරනිමි model සහ messages ක්ෂේත්‍ර නොයවයි; එය සම්පූර්ණ JSON ලෙස සංස්කරණය කිරීම දිගටම කරගෙන යන්න."
+    "customJsonFieldsModeUnavailable": "මෙම අච්චුව පෙරනිමි model සහ messages ක්ෂේත්‍ර නොයවයි; එය සම්පූර්ණ JSON ලෙස සංස්කරණය කිරීම දිගටම කරගෙන යන්න.",
+    "rosebudPanel": {
+      "title": "Rosebud දායකත්වය",
+      "description": "එක් එක් ගිණුමට වරක් අවසර දෙන්න. රූප, ශබ්දය හෝ වීඩියෝ නිර්මාණය කිරීම එම ගිණුමේ පවතින Rosebud බැර වැය කරයි.",
+      "connect": "Rosebud ගිණුම සම්බන්ධ කරන්න",
+      "approve": "Rosebud මත අනුමත කරන්න",
+      "checkAccount": "අවසරය සහ බැර පරීක්ෂා කරන්න",
+      "reauthorize": "නැවත අවසර දෙන්න",
+      "refreshModels": "මාදිලි නැවුම් කරන්න",
+      "defaultAccountName": "Rosebud ගිණුම",
+      "balanceUnavailable": "ලබා ගත නොහැක",
+      "accountStatus": "{status}: {account} — {balance} ණය",
+      "modelsDiscovered": "{count} ආකෘති සොයා ගන්නා ලදී. මිල ගණන් Rosebud ණයවල ඇත.",
+      "requestFailed": "මෙම ඉල්ලීම සම්පූර්ණ කිරීමට නොහැකි විය. Rosebud අවසරය OmniRoute සේවාදායකය මත ක්‍රියාත්මක වන අතර දේශීය හෝ LAN ප්‍රවේශය අවශ්‍ය වේ."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "ටෝකනය භාවිත කරන්නේ යෙදවීම අතරතුර පමණි — කිසිවිටෙක ගබඩා නොකෙරේ.",
     "denoRelayTokenRequired": "Deno Deploy ටෝකනය අවශ්යයි",
     "denoRelayOrgDomainRequired": "සංවිධාන ඩොමේනය අවශ්යයි",
+    "denoRelaySuccess": "ඩෙනෝ රිලේ යොදවා ඇත",
     "denoRelayDeployFailed": "Deno Deploy අසාර්ථක විය",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens වෙතින් ලබාගත් සංවිධාන ටෝකනය (ddo_ උපසර්ගය සහිත). යෙදවීම සඳහා එක් වරක් පමණක් භාවිත කරන අතර කිසිවිටෙක ගබඩා නොකෙරේ.",
     "denoRelayOrgDomainHint": "ඔබගේ Deno Deploy සංවිධානයේ පෙරනිමි ඩොමේනය (උදා. acme.deno.net). රිලේ එක https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net හිදී ප්රවේශ විය හැක.",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "සේවාලාභී API",
         "PUBLIC": "පොදු"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ලූප්බැක්-පමණි මාර්ග. ස්පෝන් ළමා ක්රියාවලීන්; ඔවුන් දේශීය නොවන ගමනාගමනයට නිරාවරණය කිරීම දන්නා CVE පන්තියකි (GHSA-fhh6-4qxv-rpqj). සමහර ඇතුළත් කිරීම් කළමනාකරණ විෂය පථය (kill-switch gated) හරහා මඟ හැරිය හැක.",
+        "ALWAYS_PROTECTED": "requireLogin= අසත්‍ය වූ විට පවා සහතිකය කොන්දේසි විරහිතව අවශ්‍ය වේ. විනාශකාරී / ආපසු හැරවිය නොහැකි මෙහෙයුම් (වසා දැමීම, දත්ත සමුදා සැකසුම්) ආවරණය කරයි.",
+        "MANAGEMENT": "/api/* පරිපාලක අන්ත ලක්ෂ්‍ය සඳහා පෙරනිමි ස්ථරය. requireLogin= බොරු නම් මිස සත්‍යාපනය අවශ්‍ය වේ. PATCHes ස්පර්ශ වන ආරක්ෂාවට බලපාන යතුරු සඳහා currentPassword නැවත සත්‍යාපනය අවශ්‍ය වේ.",
+        "CLIENT_API": "සේවාදායකයා මුහුණ දෙන අනුමානය APIs. Bearer API යතුරු පිළිගන්න; උපකරණ පුවරු සැසි මගින් ගේට්ටු නොවේ.",
+        "PUBLIC": "සත්‍යාපනය නොකළ මාර්ග: සෞඛ්‍ය පරීක්‍ෂණ, පොදු වත්කම්, බෝඩිං බූට්ස්ට්‍රැප්."
+      },
       "bypass": {
         "section": "කළමනාකරණ විෂයපථය සඳහා මඟහැරීම",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "පෙරනිමි URL",
     "semanticCacheModelDimensions": "{name} ({count, number} මාන)",
     "semanticCacheDimensions": "මාන: {count, number}",
+    "semanticCacheEmbeddingDimension": "Embedding Dimension",
+    "semanticCacheEmbeddingDimensionHint": "දෛශික ප්‍රමාණය ඔබේ කාවැද්දීමේ ආකෘතිය මඟින් ආපසු ලබා දෙන ලදී. එය හරියටම ගැළපිය යුතුය; සම්බන්ධතා පරීක්ෂණය සැබෑ ප්‍රමාණය වාර්තා කරයි.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION මගින් යටපත් කර ඇත: ධාවන කාලය {count, number} මානයන් භාවිතා කරයි. එය සංස්කරණය කිරීමට පරිසර විචල්‍යය වෙනස් කරන්න.",
+    "semanticCacheDimensionDetected": "සම්බන්ධතා පරීක්ෂණය මගින් අනාවරණය කරගත් {count, number} මානයන් භාවිතා කිරීම.",
+    "semanticCacheDimensionMismatch": "අන්ත ලක්ෂ්‍යය {detected, number} මානයන් ලබා දුන් නමුත් {configured, number} වින්‍යාස කර ඇත. වින්යාසගත අගය තබා ඇත; හිස් දෛශික ගැලපීම් වළක්වා ගැනීමට එය {detected, number} ලෙස සකසන්න.",
     "semanticCacheMaxTokens": "උපරිම ටෝකන: {count, number}",
     "semanticCacheInputTypes": "ආදානය: {types}",
     "semanticCacheHideAdvanced": "උසස් අන්ත ලක්ෂ්‍ය අභිබවා සැකසීම් සඟවන්න",
@@ -10855,6 +10956,8 @@
     "installing": "ස්ථාපනය වෙමින්…",
     "autoStart": "ස්වයංක්රීය ආරම්භය",
     "autoStartDescription": "OmniRoute ආරම්භ වන විට {name} ස්වයංක්රීයව දියත් කරන්න",
+    "autoRestartAdopted": "අනුගමනය කරන ලද ක්‍රියාවලිය ස්වයංක්‍රීයව නැවත ආරම්භ කිරීම",
+    "autoRestartAdoptedDescription": "මෙම සේවාව දැනටමත් ක්‍රියාත්මක බව සොයා ගතහොත් (නැවුම් ලෙස ආරම්භ කිරීම වෙනුවට සම්මත කර ඇත), එය මරා දමා එය ස්වයංක්‍රීයව නැවත ආරම්භ කරන්න එවිට ලොග ග්‍රහණය කර ගත හැක. පෙරනිමියෙන් අක්‍රියයි.",
     "apiKey": "API යතුර",
     "apiKeyDescription": "{name} සමඟ සත්යාපනය කිරීමට OmniRoute භාවිත කරන යතුර",
     "keyRotated": "යතුර මාරු කරන ලදී — නව යතුර යෙදීම සඳහා {name} නැවත ආරම්භ කරන ලදී",
@@ -13296,6 +13399,10 @@
     "thinking": "සිතීම",
     "effort": "ප්රයත්නය",
     "effortDefault": "පෙරනිමි",
+    "persistentMode": "ස්ථීර මාදිලිය (පැය 24)",
+    "persistentModeHint": "පැය 24 දක්වා දීර්ඝ කරන ලද ස්වාධීන තර්කනය; ස්ථාවර උත්සාහය අක්රිය කර භාවිතය වැඩි කරයි.",
+    "persistentModeStatus": "ස්ථීර: {status}",
+    "persistentModeCancel": "කාර්යය අවලංගු කරන්න",
     "seedPlaceholder": "අහඹු (හිස්ව තබන්න)",
     "presetsLabel": "පෙර සැකසුම්",
     "loadPreset": "පෙර සැකසුම පූරණය කරන්න",
@@ -15894,6 +16001,10 @@
         "label": "Antigravity ගිණුම් උරුවාතය",
         "description": "මැදිසර තෝරාගත් Antigravity ගිණුම, එය තෝරාගත් ඉල්ලීමේ මාර්ගගත ජීවත් සඳහා අවසන් කරයි, එබැවින් සමාන්තර පෙරහැරුමක් හෝ සාක්ෂි හත්වරහනක් දැනටමත් ඇදුම්වූ මාර්ගගත ප්‍රවාහයකට ගැනුම් වූ ගිණුමක් නැවත තෝරා ගැනීමට නොහැකිවේ. උරුවාතය (සම්බන්ධතාවය, න්‍යායාත්මක උපරිම මොඩෙලය) ඉඩතුවයට සීමා වී ඇත, එබැවින් එක් ගිණුමක්ම ඒකවිධ මොඩෙල් දෙකකට එකවර සේවය කළ හැකියි. එම මොඩෙලය සඳහා පොළඟන ඕනෑම ගිණුමක් දැනටමත් උරුවාතය වී ඇත්නම්, ඉල්ලීම ඉතා මාර්ගදක 503 POOL_BUSY ආරූච්චික 503 සහ සීමා වූ Retry-After සමඟ ආරූච්චික 503 ලෙස ආරූච්චික 503 ගනී, දුර්වල ගිණුමක් මත ගොඩවී නොයයි. පෙරනිමියෙන් අක්‍රියයි: ගිණුම් තෝරාගැනීම පෙරපරිදිවම පවතී, උරුවාතයක් ගනු නොගනී."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity පවුල් කෝටා උපදේශනය",
+        "description": "ඉල්ලූ ආකෘතියේ කෝටාව වෙත ස්වයංක්‍රීය ප්‍රති-ගුරුත්ව ගිණුම් බැහැර කිරීම සීමා කරන්න. පවුලේ සැසිය සහ සතිපතා එකතු කිරීම් උපදේශන බවට පත් වන අතර, උඩුගං බලා ඇති 429 ප්‍රතිචාර තවමත් සිසිල් වීම අවුලුවයි. පෙරනිමියෙන් අක්‍රියයි. අබල කළ විට, වෙහෙසට පත් වූ පවුල් කවුළුවකට ගිණුම බැහැර කළ හැක."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "පරණ කොම්බෝ පියවර ස්වයංක්‍රීය ඉවත් කිරීම",
         "description": "කර්මාන්තශාලා ප්‍රමාණවත් ජීවවේගී කැටලොගයට එකච්චි කළ ආරූච්චික සංවේගනයක් වූ පසු, කැටලොගය තවදුරටත් ලැයිස්තුගත නොකරන මොඩෙල්යන්ට පොඩිතා කළ කොම්බෝ පියවර ඉවත් කරන, ඉවත් කළ පියවරකට විනඩි ආකෘතියක් සහිතවයි. අපරාද, දුර්වල හෝ නොමිලේ-මැදිසර සංවේගනයකදී ඉවත් කිරීමකින් තොරවම ඉවත් නොකරයි, කොම්බෝවක් හිස් කරන්නද නොකරයි. පෙරනිමියෙන් අක්‍රියයි: පරණ පියවරන් ඉදිරිපත් කිරීම පමණි."
@@ -15966,6 +16077,10 @@
         "label": "ස්වයංචල-ව්‍යුහ: Keyless ප්‍රවේශයේ ග්‍රීට් එක",
         "description": "තැපෑල් (no-auth) පරිශ්‍රක වස්තු, ඒවායේ ප්‍රවේශයේ ලෝකාල් browser (browserBacked) හෝ ලෝකාල් ස්ථාපිත CLI (isLocalCli) අවශ්‍ය නම්, ස්වයංචල/* සහකරු කුලුවෙන් බැහැරව තබාගන්න, එමඟින් බැඳුණු අංගයක් ස්වයංචල ඉල්ලීමක් ප්‍රති-ලක්ෂ්‍ය timeout එක දක්වා ප්‍රමාද කිරීම (#17036) වැළැක්වේ. පෙරනිමියෙන් අක්‍රියයි: සිහසුනක් emulated tool calling සහිත සෑම no-auth පරිශ්‍රක වස්තුවක්ම පෙර සමාකරම කුලුවේ ඉතිරි වේ. සෘජු '<alias>'/'<model>' ක්‍රමය ඕනෑම අවස්ථාවක හෝ ක්‍රියාත්මක වේ."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Upstream-Reset Lockouts සාර්ථක වූ පසු තබා ගන්න",
+        "description": "සාර්ථක කතාබස් ප්‍රතිචාරයක් මත, ප්‍රකාශිත ක්‍ෂණික කාලය දක්වා (නැවත උත්සාහ කරන්න-පසු, X-RateLimit-Reset හෝ RetryInfo) සිසිල්බව සත්‍යාපිත upstream reset වූ ආදර්ශ අගුලු තබා ගන්න, සහ අභ්‍යන්තර සජීවී-පරීක්ෂණ පරීක්ෂණවලට කිසිදු අගුලු දැමීමක් ඉවත් කිරීමට හෝ කෝටාව සෞඛ්‍ය සම්පන්න ලෙස සලකුණු කිරීමට ඉඩ දෙන්න. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: සෑම සාර්ථකත්වයක්ම පෙර පරිදිම ආදර්ශ අගුලු දැමීම ඉවත් කර කෝටාව සෞඛ්‍ය සම්පන්න ලෙස සලකුණු කරයි."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ප්‍රතිචාර: අසාර්ථක හැරීම් ගබ්සාව අවසන් කිරීමේ හේතුවකින් අවසන් වේ",
         "description": "ප්‍රතිචාර සමඟ ප්‍රතිචාර ප්‍රවාහයක් අවසන් කරන්න.අසාර්ථකයි (502 upstream_aborted) උඩුගංහල හැරීම අවසන් වන විට Gemini FINISH_REASON_UNSPECIFIED හෝ OTHER වැනි ගබ්සා නිම කිරීමේ හේතුවකින් අවසන් වන විට, ප්‍රතිචාරය වෙනුවට. අර්ධ පෙළ (#22154) සමඟ සම්පූර්ණ කරන්න. සේවාදායකයෙකුට එම හැරීම් නැවත උත්සාහ කළ හැකිය. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: එවැනි හැරීම් පෙර පරිදිම තවමත් අවසන් වේ."
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "ටර්මිනල් තාර්කික සාරාංශ ප්‍රතිසාධනය",
         "description": "ටර්මිනල් ප්‍රතිචාරයේ ප්‍රථමයෙන් දිස්වන ප්‍රවාහ තර්කන සාරාංශ. OpenAI ප්‍රතිචාර ප්‍රවාහයක සම්පූර්ණ වූ ස්නැප්ෂොට්, සහ ක්ලෝඩ්-ආකෘතියේ සේවාදායකයින් එම මෙවලම් අවහිර වන තෙක් මෙවලම් ඇමතුම් විවෘතව තිබියදී එන තර්කය රඳවා තබා ගනී. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: ප්‍රතිචාරය තුළ පමණක් පෙනෙන තර්කය.සම්පූර්ණ කිරීම ප්‍රවාහය නොවේ, සහ ක්ලෝඩ් සේවාදායකයින් පැමිණෙන විට සිතීමේ ඩෙල්ටාවන් ලබා ගනී."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ප්‍රවාහ නොවන පණිවිඩ පිළිබඳ මානව ගිණුම් ශීර්ෂ",
+        "description": "ප්‍රවාහය නොවන /v1/messages ප්‍රතිචාර මත, ප්‍රවාහය (ඉදිරියට, ස්වයංක්‍රීය හෝ තීරුව) ලෙස එකම ප්‍රතිපත්තියක් යටතේ, upstream anthropic-ratelimit-* සහ anthropic-organization-id ශීර්ෂයන් යොමු කරන්න. පෙරනිමියෙන් ක්‍රියාවිරහිතයි: ප්‍රවාහ-නොවන ප්‍රතිචාර පෙර පරිදි, උඩු ගංවතුර මානව ගිණුම් ශීර්ෂ නොමැත."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-යතුරු කෝටාව නැවුම් කිරීම සහ Kimi සීමාව උරුමය",
+        "description": "kimi-coding-apikey වැනි, kimi-coding-apikey වැනි කෝටාව වාර්තා කරන API-key සම්බන්ධතා සඳහා පසුබිමේ ඇති කෝටාව නැවුම් කරන්න, ඒවා කෝටා හැඹිලියෙන් ඉවත් කරනවා වෙනුවට, සහ kimi-coding-apikey හට kimi-coding per-window කෝටා සීමාවන් (එහිම සීමාවන් ජය) උරුම කර ගැනීමට ඉඩ දෙන්න. පෙරනිමියෙන් අක්‍රියයි: OAuth සම්බන්ධතා පමණක් ප්‍රබෝධමත් කර ඇති අතර kimi-coding-apikey එහිම සීමාවන් පමණක් භාවිතා කරයි."
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI හෝඩ් රූප නාමාවලිය පසුබිම නැවුම් කරන්න",
         "description": "නාමාවලිය පසුබිමේ නැවුම් වන අතරතුර අවසාන සාර්ථක සැණෙපොතේ සිට AI Horde රූප ආකෘති ලැයිස්තුගත කරන්න. පළමු නැවුම් කිරීම සාර්ථක වන තෙක් AI හෝඩ් රූප ආකෘති ලැයිස්තුවෙන් නොමැත. පෙරනිමියෙන් අක්‍රියයි."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: crypto/tls HTTP/1.1 ප්‍රවාහනයට යන්න",
+        "description": "ඔප්ෂනල් Go HTTP/1.1 සයිඩ්කාර් හරහා මාර්ගය Antigravity CLI පිටතට යන ඉල්ලීම්. පැති රථය ආරම්භයේදීම තිබිය යුතුය. පැති රථය නොමැති විට හෝ නැවත උත්සාහයක් ආරක්ෂිත වන විට සම්මත ලබා ගැනීම භාවිතා වේ. පෙරනිමියෙන් අක්‍රියයි."
       }
-    }
+    },
+    "envOnlyHint": "යෙදවීමේ පරිසරයෙන් කියවන්න. උපකරණ පුවරුව එය වෙනස් කළ නොහැක."
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "ශීර්ෂක පසු",
     "firstChunkAfter": "පළමු කොටස පසු",
     "servedBy": "සැපයුම්කරු",
-    "correlationId": "සම්බන්ධතා ID"
+    "correlationId": "සම්බන්ධතා ID",
+    "attemptNumber": "උත්සාහය",
+    "attemptIssue": "{issue, select, served {සේවය කළා} abandoned {අතහැර දමා ඇත} other {—}}"
   },
   "requestTimeline": {
     "title": "ඉල්ලීමේ කාලරේඛාව",

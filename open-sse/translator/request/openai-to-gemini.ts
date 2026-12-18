@@ -66,6 +66,7 @@ import {
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
+  jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
 
 export {
@@ -898,7 +899,15 @@ function openaiToGeminiBase(
         json_schema?: { schema?: unknown; [key: string]: unknown };
       }
     | undefined;
-  if (responseFormat) {
+  // On a pre-Gemini-3 model the tools win and JSON mode is dropped, as Gemini would reject both.
+  // Cloud Code removes builtin-named declarations next to native grounding afterwards, so judge the tools it will send.
+  const jsonModeBlockedByTools = jsonModeBlockedByFunctionTools(
+    model,
+    baseOptions.keepMixedGoogleSearchCallable === true
+      ? dropBuiltinNamedDeclarations(result.tools)
+      : result.tools
+  );
+  if (responseFormat && !(jsonModeBlockedByTools && responseFormat.type !== "text")) {
     if (responseFormat.type === "json_schema" && responseFormat.json_schema) {
       result.generationConfig.responseMimeType = "application/json";
       // Extract the schema (may be nested under .schema key)
@@ -1008,6 +1017,41 @@ function prependClientSystemParts(
   }
 }
 
+// Strip Gemini built-in tool *names* out of functionDeclarations — but only while
+// a native grounding entry (e.g. `{ googleSearch: {} }`) is actually present.
+// The v1internal 400 fires on the *mix* of native grounding and
+// functionDeclarations, not on the declaration name: a plain declaration named
+// google_search that coexists with other callable functions is accepted upstream
+// and lets the model issue an ordinary functionCall the client executes. Stripping
+// unconditionally would silently delete the client's search tool from every
+// mixed-tools request. When grounding IS present, the builtin-named duplicate is
+// redundant and is removed; a declarations entry that becomes empty is dropped.
+function dropBuiltinNamedDeclarations(
+  tools: NonNullable<GeminiRequest["tools"]> | undefined
+): NonNullable<GeminiRequest["tools"]> | undefined {
+  if (!tools || tools.length === 0) return tools;
+  const hasNativeGrounding = tools.some(
+    (tool) => (tool as { googleSearch?: unknown }).googleSearch !== undefined
+  );
+  const cleanedTools = hasNativeGrounding
+    ? tools
+        .map((tool) => {
+          if (!Array.isArray(tool.functionDeclarations)) {
+            return tool;
+          }
+          const customDecls = tool.functionDeclarations.filter(
+            (fn) => !GEMINI_BUILTIN_TOOL_NAMES.has(fn.name)
+          );
+          return { ...tool, functionDeclarations: customDecls };
+        })
+        .filter(
+          (tool) =>
+            !Array.isArray(tool.functionDeclarations) || tool.functionDeclarations.length > 0
+        )
+    : tools;
+  return cleanedTools.length > 0 ? cleanedTools : undefined;
+}
+
 function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
   // Fall back to providerSpecificData.projectId — some connections (and post-refresh
   // credentials) store it there rather than at the top level, which otherwise produced a
@@ -1062,37 +1106,7 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
   envelope.request.systemInstruction = { role: "system", parts: [defaultPart] };
   prependClientSystemParts(envelope.request, clientParts);
 
-  // Strip Gemini built-in tool *names* out of functionDeclarations — but only while
-  // a native grounding entry (e.g. `{ googleSearch: {} }`) is actually present.
-  // The v1internal 400 fires on the *mix* of native grounding and
-  // functionDeclarations, not on the declaration name: a plain declaration named
-  // google_search that coexists with other callable functions is accepted upstream
-  // and lets the model issue an ordinary functionCall the client executes. Stripping
-  // unconditionally would silently delete the client's search tool from every
-  // mixed-tools request. When grounding IS present, the builtin-named duplicate is
-  // redundant and is removed; a declarations entry that becomes empty is dropped.
-  if (envelope.request.tools && envelope.request.tools.length > 0) {
-    const hasNativeGrounding = envelope.request.tools.some(
-      (tool) => (tool as { googleSearch?: unknown }).googleSearch !== undefined
-    );
-    const cleanedTools = hasNativeGrounding
-      ? envelope.request.tools
-          .map((tool) => {
-            if (!Array.isArray(tool.functionDeclarations)) {
-              return tool;
-            }
-            const customDecls = tool.functionDeclarations.filter(
-              (fn) => !GEMINI_BUILTIN_TOOL_NAMES.has(fn.name)
-            );
-            return { ...tool, functionDeclarations: customDecls };
-          })
-          .filter(
-            (tool) =>
-              !Array.isArray(tool.functionDeclarations) || tool.functionDeclarations.length > 0
-          )
-      : envelope.request.tools;
-    envelope.request.tools = cleanedTools.length > 0 ? cleanedTools : undefined;
-  }
+  envelope.request.tools = dropBuiltinNamedDeclarations(envelope.request.tools);
 
   const hasCustomTools = envelope.request.tools?.some(
     (tool) => (tool.functionDeclarations?.length ?? 0) > 0

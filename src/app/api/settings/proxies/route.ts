@@ -8,12 +8,8 @@ import {
 } from "@/lib/api/proxyRegistryRouteHandlers";
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import {
-  isRelayAuthMissing,
-  isRelayProxyType,
-  redactProxySecrets,
-  relayRepairMode,
-} from "@/lib/db/proxies/mappers";
+import { redactProxySecrets } from "@/lib/db/proxies/mappers";
+import { describeRelay } from "@/lib/db/proxies/relayNotes";
 import { getRelayProbeStats } from "@/lib/db/relayProbeStats";
 
 export async function GET(request: Request) {
@@ -24,18 +20,11 @@ export async function GET(request: Request) {
     const lookupResponse = await resolveProxyLookupResponse(searchParams, "whereUsed");
     if (lookupResponse) return lookupResponse;
 
-    // Load with secrets so we can derive relay repair state (whether a relay's
-    // auth is missing and whether it can be recovered in place vs needs a
-    // redeploy). The secrets themselves never leave the server — we redact each
-    // row before responding and only surface the derived relayInfo booleans.
+    // Keep both the credential and its encrypted representation server-side.
     const rawProxies = await listProxies({ includeSecrets: true });
     const items = rawProxies.items.map((p) => ({
       ...redactProxySecrets(p),
-      relayInfo: {
-        isRelay: isRelayProxyType(p.type),
-        authMissing: isRelayAuthMissing(p.notes, p.type),
-        repairMode: relayRepairMode(p.notes, p.type),
-      },
+      relayInfo: describeRelay(p),
     }));
     const response = Response.json({
       items,

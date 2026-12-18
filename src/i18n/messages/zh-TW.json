@@ -3185,6 +3185,7 @@
     "videoDescription": "通過 ComfyUI 或 SD WebUI 使用 AnimateDiff、Stable Video Diffusion 建立影片。",
     "musicDescription": "通過 ComfyUI 使用 Stable Audio Open 或 MusicGen 生成音樂。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "向量嵌入",
       "image": "影像",
       "imageToText": "影像轉文字",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "結果將並排顯示，包含延遲、成本與 URL 重疊程度"
   },
   "cliTools": {
+    "ompRoleDefault": "預設",
+    "ompRoleDefaultDesc": "每次 OMP 聊天和代理回合的主要模型",
+    "ompRoleSmol": "快速（smol）",
+    "ompRoleSmolDesc": "快速工作：聲波子代理、預走、技能描述；提交回退",
+    "ompRoleSlow": "思考（慢）",
+    "ompRoleSlowDesc": "深度推理模型（omp --slow / --model慢）",
+    "ompRolePlan": "建築師（計劃）",
+    "ompRolePlanDesc": "規劃與架構（omp --plan / 規劃模式）",
+    "ompRoleVision": "想像",
+    "ompRoleVisionDesc": "當活動模型為純文字時描述附加圖像",
+    "ompRoleTask": "子任務（任務）",
+    "ompRoleTaskDesc": "由任務工具產生的通用子代理",
+    "ompRoleAdvisor": "顧問",
+    "ompRoleAdvisorDesc": "Advisor 執行階段會檢查每個回合並注入註釋",
+    "ompRoleCommit": "犯罪",
+    "ompRoleCommitDesc": "omp 提交訊息產生（回退到 smol）",
+    "ompRoleTiny": "微小的",
+    "ompRoleTinyDesc": "會議標題和背景分類（回退到提交，然後是 smol）",
+    "ompRoleMemory": "記憶",
+    "ompRoleMemoryDesc": "後台記憶體任務（omp記憶體角色）",
+    "ompUnset": "未設定（omp 後備）",
+    "ompOnDisk": "在磁碟上",
+    "ompPending": "待辦的",
+    "ompVerified": "在磁碟上驗證",
+    "ompApply": "申請Oh My Pi",
+    "ompConfirmApply": "將{count}角色變更寫入{path}？保留帶有時間戳記的備份。",
+    "ompSavedVerified": "儲存到{path}並在磁碟上驗證（{count}角色已更改）。新的 omp 會話使用新模型。",
+    "ompSavedUnverified": "儲存到{path}，但回讀與—檢查檔案不符。",
+    "ompRolesWillUpdate": "{count}角色將會更新",
+    "ompNoModels": "沒有可用的OmniRoute模型可供選擇。首先連接提供者。",
+    "ompNotInstalled": "噢，我的 Pi 配置在{path}上找不到。",
+    "ompSaveDescription": "將全路由提供者寫入~/。omp/agent/models.yml和~/ 中僅 OmniRoute 擁有的modelRoles值。omp/agent/config.yml （保留帶有時間戳記的備份；不可解析的檔案永遠不會被覆蓋）。指向其他提供者的角色保持不變。專案本身的.omp/config.yml仍然會覆蓋該專案內的這些。",
     "title": "CLI 工具",
     "classifierCompatTitle": "自動權限分類器相容性",
     "classifierCompatDescription": "以合成允許回應繞過 Claude Code 的 <code>--permission-mode auto</code> 安全分類器，使備援路由不會因關閉而失敗。預設為關閉。",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "已複製",
     "ccOnboardingKeyPlaceholder": "'<您的 OmniRoute API 金鑰>'",
     "ccOnboardingWindowNote": "Claude Code 假設對於任何它不認識的模型 ID，使用 200K 的上下文窗口。對於具有不同實際窗口的模型，請在其下方添加 CLAUDE_CODE_AUTO_COMPACT_WINDOW，以便自動壓縮不會過早觸發。",
+    "ccOnboardingWindowLabel": "自動壓縮視窗（令牌，可選）",
+    "ccOnboardingWindowInvalid": "輸入 0 以上的整數，或將該欄位留空。",
     "failedSave": "無法儲存",
     "profileSyncTitle": "CLI 設定檔自動同步",
     "profileSyncDescription": "提供者模型同步後，自動從即時目錄重新產生 CLI 工具設定檔。預設為關閉——僅寫入設定檔；使用中的/預設設定絕不會被變更。",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode 需要設定 API 金鑰。",
           "1": "將基礎 URL 設定為您的 OmniRoute 端點。"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "安裝 Oh My Pi",
+            "desc": "透過curl安裝：curl -fsSL https://omp.sh/install | sh（或透過bun安裝：bun install -g @oh-my-pi/pi-coding-agent）"
+          },
+          "2": {
+            "title": "API密鑰"
+          },
+          "3": {
+            "title": "配置OmniRoute",
+            "desc": "執行：omniroute setup-omp —將omniroute 提供者寫入~/。omp/agent/models.yml和模型角色轉換為~/。omp/agent/config.yml."
+          },
+          "4": {
+            "title": "選擇型號"
+          },
+          "5": {
+            "title": "驗證設定",
+            "desc": "列出從OmniRoute發現的 Oh My Pi 型號：omp modelsomniroute"
+          },
+          "6": {
+            "title": "跑步"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi 從~/ 讀取自訂 OpenAI 相容提供者。omp/agent/models.yml. OmniRoute將自己加入為具有自動發現功能的提供者—模型自動出現在 omp 的 /model 選單中。",
+          "1": "配置路徑： ~/.omp/agent/models.yml （提供者）和~/。omp/agent/config.yml （模型角色）。",
+          "2": "omp 的 /model 選擇器一對一地鏡像OmniRoute的 /v1/models （包括組合和image/free-tier目錄）。使用`omp models find PATTERN`縮小範圍或使用`omniroute setup-omp --role ROLE=MODEL_ID`固定角色。"
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "已移除 {count} 點數",
       "cleanupFailed": "清理失敗",
       "hostLabel": "主機",
-      "collectionLabel": "集合"
+      "collectionLabel": "集合",
+      "searchTestRequired": "在啟用之前運行成功的搜尋測試。它驗證嵌入模型和集合維度。",
+      "collectionCompatible": "集合與<strong>{vectorSize}</strong>-dimension向量相容。配置的模型必須產生相同的尺寸。",
+      "collectionVectorName": "向量名稱： {vectorName}。",
+      "collectionMissing": "該集合尚不存在。它將在第一次寫入時使用經過驗證的模型創建。"
     },
     "rerank": {
       "enableLabel": "啟用重新排序",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# 個模型已不再由提供者列出} other {# 個模型已不再由提供者列出}}",
     "noNewModelsToImport": "沒有新模型可匯入 — 所有模型已在登錄檔或自定義模型列表中",
     "localCatalogFallbackStatus": "無法取得提供者的模型清單——正在顯示內建目錄",
+    "liveCatalogMissing": "不在即時目錄中",
+    "liveCatalogMissingHint": "提供者的即時模型清單不再包含該模型，因此對其的請求將被拒絕。",
     "discoveryDegradedStatus": "模型探索失敗 {time}",
     "skippingExistingModels": "跳過 {count} 個已有模型",
     "autoSync": "自動同步",
@@ -7620,6 +7691,9 @@
       "ant-ling": "使用API Key連接Ant-Ling。",
       "api-airforce": "從 https://panel.api.airforce 取得 API 金鑰 — OpenAI 相容端點為 https://api.airforce/v1",
       "arcee-ai": "在 arcee.ai 取得 API 金鑰",
+      "ashna": "在https://app.ashna.ai （帳戶→ API）處建立API金鑰，然後將其貼到此處。 OmniRoute將聊天流量路由到https://api.ashna.ai/v1/api/chat/completions;主機也講人性訊息和OpenAI回應，並且從上游發現即時 /models 目錄 (~ 88 ids)。",
+      "gapgpt": "在https://gapgpt.app （波斯語店面；幾分鐘內獲得密鑰）購買API密鑰，然後將其粘貼到此處。 OmniRoute將聊天流量路由到https://api.gapgpt.app/v1/chat/completions; ， ~ 129-id 實時目錄是從上游發現的。伊朗託管的中繼—可從伊朗使用，但直接OpenAI/Anthropic存取被阻止。",
+      "hooshyar": "伊朗託管的 OpenAI 相容網關。密鑰由服務業者頒發（在撰寫本文時沒有記錄公共自助服務註冊），並且頒發的令牌會過期，因此當呼叫返回 402 時需要更新。 OmniRoute將聊天流量路由到https://wqai.morvism.ir/v1/chat/completions;從上游發現 10-id 即時目錄。",
       "azure-ai": "Foundry 使用 OpenAI v1 介面，以部署名稱作為模型。OmniRoute 將根資源 URL 正規化為 v1 chat 和 /models 端點。",
       "azure-openai": "使用你的 Azure OpenAI API 金鑰。基本 URL 應為你的資源端點，例如 https://my-resource.openai.azure.com。",
       "bai": "b.ai OpenAI 相容 LLM 閘道的 Bearer API 金鑰（不同於 TheB.AI）。在 https://docs.b.ai 建立金鑰，然後使用 https://api.b.ai/v1 作為 OpenAI 相容的基本 URL。",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "欄位 {name} 必須包含有效的 JSON。",
     "customJsonTemplateInvalidJson": "請求範本必須是有效的 JSON。",
     "customJsonConfigInvalid": "自訂 JSON 設定無效：{detail}",
-    "customJsonFieldsModeUnavailable": "此範本未送出預設的 model 與 messages 欄位，請繼續以完整 JSON 編輯。"
+    "customJsonFieldsModeUnavailable": "此範本未送出預設的 model 與 messages 欄位，請繼續以完整 JSON 編輯。",
+    "rosebudPanel": {
+      "title": "玫瑰花蕾訂閱",
+      "description": "每個帳戶授權一次。建立影像、聲音或影片會花費該帳戶現有的 Rosebud 積分。",
+      "connect": "連結玫瑰花蕾帳戶",
+      "approve": "在 Rosebud 上批准",
+      "checkAccount": "檢查授權和信用",
+      "reauthorize": "重新授權",
+      "refreshModels": "刷新模型",
+      "defaultAccountName": "玫瑰花蕾帳戶",
+      "balanceUnavailable": "不可用",
+      "accountStatus": "{status}: {account} — {balance}積分",
+      "modelsDiscovered": "{count}模型被發現。價格以玫瑰花蕾積分錶示。",
+      "requestFailed": "無法完成此請求。 Rosebud 授權在OmniRoute伺服器上運行，需要本地或LAN存取。"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "權杖僅在部署期間使用——從不儲存。",
     "denoRelayTokenRequired": "需要 Deno Deploy 令牌",
     "denoRelayOrgDomainRequired": "需要組織網域",
+    "denoRelaySuccess": "部署 Deno 中繼",
     "denoRelayDeployFailed": "Deno Deploy 失敗",
     "denoRelayTokenHint": "來自 console.deno.com → Organization → Settings → Organization Tokens 的組織令牌（前綴 ddo_）。僅在部署時使用一次，永不儲存。",
     "denoRelayOrgDomainHint": "您的 Deno Deploy 組織的預設網域（例如 acme.deno.net）。轉發站位於 https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net。",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "客戶端 API",
         "PUBLIC": "公開"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "僅環迴路由。生成子進程；將它們暴露給非本地流量是已知的CVE類別 (GHSA-fhh6-4qxv-rpqj)。有些條目可以透過管理範圍（終止開關門控）選擇加入。",
+        "ALWAYS_PROTECTED": "即使requireLogin= false，也無條件需要身份驗證。涵蓋破壞性/不可逆操作（關閉、資料庫設定）。",
+        "MANAGEMENT": "/api/* 管理端點的預設層。需要身份驗證，除非requireLogin= false。 PATCHes接觸影響安全的金鑰需要currentPassword重新驗證。",
+        "CLIENT_API": "面向客戶端的推理APIs。接受 Bearer API密鑰；不受儀表板會話控制。",
+        "PUBLIC": "未經身份驗證的路線：運行狀況探測、公共資產、引導程式。"
+      },
       "bypass": {
         "section": "管理範圍繞過",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "預設 URL",
     "semanticCacheModelDimensions": "{name}（{count, number} 維）",
     "semanticCacheDimensions": "維度：{count, number}",
+    "semanticCacheEmbeddingDimension": "嵌入維度",
+    "semanticCacheEmbeddingDimensionHint": "嵌入模型傳回的向量大小。必須完全匹配；連接測試報告實際大小。",
+    "semanticCacheDimensionEnvHint": "被OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION覆蓋：運行時使用{count, number}維度。更改環境變數以對其進行編輯。",
+    "semanticCacheDimensionDetected": "使用連接測試偵測到的{count, number}維度。",
+    "semanticCacheDimensionMismatch": "端點回傳了{detected, number}維度，但配置了{configured, number} 。保留配置值；將其設為{detected, number}以避免空向量匹配。",
     "semanticCacheMaxTokens": "詞元上限：{count, number}",
     "semanticCacheInputTypes": "輸入：{types}",
     "semanticCacheHideAdvanced": "隱藏進階端點覆寫設定",
@@ -10855,6 +10956,8 @@
     "installing": "安裝中…",
     "autoStart": "自動啟動",
     "autoStartDescription": "OmniRoute 啟動時自動啟動 {name}",
+    "autoRestartAdopted": "自動重啟採用流程",
+    "autoRestartAdoptedDescription": "如果發現該服務已經在運行（採用而不是重新啟動），請自動終止並重新啟動它，以便可以捕獲日誌。預設關閉。",
     "apiKey": "API 金鑰",
     "apiKeyDescription": "OmniRoute 用來驗證 {name} 的金鑰",
     "keyRotated": "金鑰已輪換 — {name} 已重新啟動以套用新金鑰",
@@ -13296,6 +13399,10 @@
     "thinking": "思考中",
     "effort": "投入程度",
     "effortDefault": "預設",
+    "persistentMode": "持續模式（24小時）",
+    "persistentModeHint": "自主推理時間延長至24小時；停用固定工作量並增加使用量。",
+    "persistentModeStatus": "持久： {status}",
+    "persistentModeCancel": "取消任務",
     "seedPlaceholder": "隨機（留空）",
     "presetsLabel": "預設",
     "loadPreset": "載入預設",
@@ -15894,6 +16001,10 @@
         "label": "Antigravity 帳戶租用",
         "description": "把選中的 Antigravity 帳戶為挑選它的請求的流式生命週期保留，使併發重試或憑據交接不能重選已承諾給在飛流的帳戶。租用按（連線、可呼叫上游模型）限定範圍，一個帳戶仍可同時服務兩個不同模型。當該模型的所有合格帳戶都已租出時，請求返回帶有限 Retry-After 的結構化 503 POOL_BUSY，而不是堆到繁忙帳戶上。預設關閉：帳戶選擇與之前完全一致，不做任何保留。"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "反重力家庭配額諮詢",
+        "description": "將自動反重力帳戶排除限制為所請求模型的配額。家庭會議和每週總數變為建議性的，上游 429 回應仍然會觸發冷卻。預設關閉。停用後，耗盡的家庭視窗可以排除該帳戶。"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "自動清理過期組合步驟",
         "description": "對權威實時目錄的模型同步成功後，移除釘在目錄已不再列出的模型上的組合步驟，每個被移除步驟記一條審計。同步失敗、降級或僅免費層時絕不清理，也絕不清空組合。預設關閉：過期步驟只做標記。"
@@ -15966,6 +16077,10 @@
         "label": "自動組合：無 key 傳輸門",
         "description": "把傳輸需要本地瀏覽器（browserBacked）或本地安裝 CLI（isLocalCli）的無 key（免認證）提供者擋在 auto/* 候選池外，避免卡住的成員把 auto 請求拖到單目標超時（#17036）。預設關閉：每個支援模擬工具呼叫的免認證提供者與之前一樣留在池中。直接 '<alias>'/'<model>' 呼叫兩種方式都可用。"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "成功後保持上游重置鎖定",
+        "description": "在成功的聊天回應中，保留冷卻時間為經過驗證的上游重置（Retry-After、X-RateLimit-Reset 或RetryInfo）的模型鎖定，直到聲明的時刻，並讓內部即時測試探針清除鎖定或將配額標記為正常。預設為關閉：每次成功都會清除模型鎖定並將配額標記為正常，就像以前一樣。"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "回應：以中止完成原因結束的失敗回合",
         "description": "當上游轉向以中止完成原因（例如 Gemini FINISH_REASON_UNSPECIFIED或OTHER）結束時，以 response.failed (502 upload_aborted) 結束回應流，而不是使用部分文字 (#22154) 的 response.completed 。客戶端可以重試這些回合。預設為關閉：此類轉彎仍像以前一樣以完成的方式結束。"
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "終端推理總結恢復",
         "description": "流推理摘要首先出現在OpenAI回應流的終端 response.completed 快照中，並且在 Claude 格式用戶端上保留工具呼叫開啟時到達的推理，直到這些工具區塊關閉。預設關閉：僅在response.completed中看到的推理不會被串流傳輸，並且Claude客戶在到達時會得到思考增量。"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "非串流訊息上的人為帳號標頭",
+        "description": "也在非串流 /v1/messages 回應上轉送上游 anthropic-ratelimit-* 和 anthropic-organization-id 標頭，採用與串流相同的每鍵策略（轉送、自動或剝離）。預設關閉：與以前一樣，非串流回應不攜帶上游 Anthropic 帳戶標頭。"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key 配額刷新和Kimi閾值繼承",
+        "description": "在後台刷新其提供者報告配額的 API 金鑰連接的配額，例如 kimi-coding-apikey，而不是從配額快取中刪除它們，並讓 kimi-coding-apikey 繼承 kimi-coding 每個視窗配額閾值（它自己的閾值獲勝）。預設為關閉：僅刷新OAuth連接，並且 kimi-coding-apikey 僅使用自己的閾值。"
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN：內聯推理重放",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI部落圖片目錄背景刷新",
         "description": "列出上次成功快照中的AI Horde 影像模型，同時目錄在背景刷新。 AI部落圖像模型在第一次刷新成功之前不會出現在清單中。預設關閉。"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "反重力CLI: Go crypto/tls HTTP/1.1運輸",
+        "description": "透過可選的 Go HTTP/1.1 sidecar 路由 Antigravity CLI出站請求。 Sidecar 必須在啟動時可用。當 sidecar 不可用或重試安全時，使用標準取得。預設關閉。"
       }
-    }
+    },
+    "envOnlyHint": "從部署環境中讀取。儀表板無法更改它。"
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "標頭之後",
     "firstChunkAfter": "第一個區塊之後",
     "servedBy": "由...提供",
-    "correlationId": "關聯 ID"
+    "correlationId": "關聯 ID",
+    "attemptNumber": "試圖",
+    "attemptIssue": "{issue, select, served {服務} abandoned {棄} other {—}}"
   },
   "requestTimeline": {
     "title": "請求時間線",
