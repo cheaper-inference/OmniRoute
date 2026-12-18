@@ -7,6 +7,7 @@
 // `targetFormat`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { buildAzureAiChatUrl } from "../../open-sse/config/azureAi.ts";
 import { resolveChatCoreTargetFormat } from "../../open-sse/handlers/chatCore/targetFormat.ts";
 import {
   PROVIDER_ID_TO_ALIAS,
@@ -56,6 +57,52 @@ test("delegates byte-identically for a normal model (no apiFormat / no custom ov
     providerSpecificData: undefined,
   });
   assert.deepEqual(r, expected("openai", "gpt-4o", undefined, undefined, undefined));
+});
+
+test("OpenAI dual-protocol models require a native request and the unmodified public connection", () => {
+  const request = {
+    provider: "openai",
+    resolvedModel: "gpt-4o-mini",
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    isResponsesRequest: true,
+    apiFormat: undefined,
+    customModelTargetFormat: undefined,
+    providerSpecificData: undefined,
+  };
+  assert.equal(resolveChatCoreTargetFormat(request).targetFormat, FORMATS.OPENAI_RESPONSES);
+  for (const override of [
+    { isResponsesRequest: false },
+    { sourceFormat: FORMATS.OPENAI },
+    { resolvedModel: "unknown-deployment" },
+    { resolvedModel: "gpt-4o-audio-preview" },
+    { apiFormat: "chat-completions" },
+    { customModelTargetFormat: FORMATS.OPENAI },
+    { providerSpecificData: { baseUrl: "https://chat-only.invalid/v1" } },
+    { providerSpecificData: { apiType: "chat" } },
+    { providerSpecificData: { targetFormat: FORMATS.OPENAI } },
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({ ...request, ...override }).targetFormat,
+      FORMATS.OPENAI,
+      JSON.stringify(override)
+    );
+  }
+});
+
+test("Azure classic deployments still use Chat even with apiType=responses", () => {
+  const baseUrl = "https://fixture.openai.azure.com";
+  const resolvedModel = "deployment";
+  assert.match(buildAzureAiChatUrl(baseUrl, "responses", resolvedModel), /\/chat\/completions\?/);
+  const { targetFormat } = resolveChatCoreTargetFormat({
+    provider: "azure-ai",
+    resolvedModel,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    isResponsesRequest: true,
+    apiFormat: undefined,
+    customModelTargetFormat: undefined,
+    providerSpecificData: { baseUrl, apiType: "responses" },
+  });
+  assert.equal(targetFormat, FORMATS.OPENAI);
 });
 
 test("provider-local target format does not leak from another provider", () => {

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { detectAzureUrlFormat } from "../config/azureAi.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../config/providers/alternateFormats.ts";
@@ -499,6 +500,14 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
 
 // Get target format for provider
 export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+  const connection = providerSpecificData as { apiType?: unknown; baseUrl?: string } | null;
+  if (
+    connection?.apiType === "responses" &&
+    (provider === "oci" ||
+      (provider === "azure-ai" && detectAzureUrlFormat(connection.baseUrl) === "foundry"))
+  ) {
+    return "openai-responses";
+  }
   if (isOpenAICompatible(provider)) {
     // Callers pass connection.providerSpecificData, which is untyped JSON from the DB.
     const settings =

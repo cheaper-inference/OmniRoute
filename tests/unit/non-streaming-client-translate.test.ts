@@ -56,6 +56,36 @@ test("basic translate: same-format passthrough returns responseBody", () => {
   assert.ok(result.responseForMemoryExtraction);
 });
 
+test("native Responses without replay read reasoning text only for client sanitization", () => {
+  const readSummary = test.mock.fn(() => "private summary");
+  const input = baseInput({
+    responseBody: {
+      object: "response",
+      status: "completed",
+      output: [
+        {
+          type: "reasoning",
+          summary: [
+            {
+              type: "summary_text",
+              get text() {
+                return readSummary();
+              },
+            },
+          ],
+        },
+      ],
+    },
+    responsePayloadFormat: FORMATS.OPENAI_RESPONSES,
+    clientResponseFormat: FORMATS.OPENAI_RESPONSES,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    requestBody: { input: "hello" },
+  });
+  const { response } = translateNonStreamingClientResponse(input);
+  assert.equal(response.output[0].summary[0].text, "private summary");
+  assert.equal(readSummary.mock.callCount(), 1);
+});
+
 test("translate from claude to openai format", () => {
   const input = baseInput({
     responseBody: {

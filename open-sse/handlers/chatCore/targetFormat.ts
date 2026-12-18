@@ -26,6 +26,7 @@ export function resolveChatCoreTargetFormat(opts: {
   resolvedModel: string;
   apiFormat: string | undefined;
   sourceFormat?: string;
+  isResponsesRequest?: boolean;
   customModelTargetFormat: string | undefined;
   providerSpecificData: unknown;
   supportedFormats?: readonly string[];
@@ -44,9 +45,8 @@ export function resolveChatCoreTargetFormat(opts: {
   } = opts;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
   const modelTargetFormat = getModelTargetFormat(alias, resolvedModel);
-  const explicitConnectionTargetFormat = (
-    providerSpecificData as { targetFormat?: unknown } | null | undefined
-  )?.targetFormat;
+  const connection = providerSpecificData as Record<string, unknown> | null | undefined;
+  const explicitConnectionTargetFormat = connection?.targetFormat;
   if (provider === "dothoosh") {
     return {
       alias,
@@ -70,11 +70,18 @@ export function resolveChatCoreTargetFormat(opts: {
           : undefined
       : undefined;
   const providerTargetFormat = getTargetFormat(provider, providerSpecificData);
-  const declaredConnectionAlternate = resolveAlternateFormat(
-    getRegistryEntry(provider),
-    providerSpecificData
-  );
+  const entry = getRegistryEntry(provider);
+  const declaredConnectionAlternate = resolveAlternateFormat(entry, providerSpecificData);
   const customOpenAICompatible = provider.startsWith("openai-compatible-");
+  const preferOpenAIResponses =
+    provider === "openai" &&
+    opts.isResponsesRequest &&
+    sourceFormat === FORMATS.OPENAI_RESPONSES &&
+    !apiFormat &&
+    !explicitConnectionTargetFormat &&
+    !connection?.apiType &&
+    !connection?.baseUrl &&
+    entry?.models?.some((model) => model.id === resolvedModel && model.supportsResponses);
   // #8994: model-level targetFormat overrides (from registry or custom-model DB override)
   // take precedence over apiFormat="responses" — otherwise Vertex Claude models with
   // targetFormat="claude" get wrongly routed to OpenAI Responses format.
@@ -86,7 +93,7 @@ export function resolveChatCoreTargetFormat(opts: {
     modelTargetFormat ||
     customModelTargetFormat ||
     declaredConnectionAlternate?.format ||
-    (apiFormat === "responses" && !customOpenAICompatible
+    (preferOpenAIResponses || (apiFormat === "responses" && !customOpenAICompatible)
       ? FORMATS.OPENAI_RESPONSES
       : inferredAgentRouterTargetFormat || providerTargetFormat);
   if (nativeXaiResponsesPassthrough || nativeOpenAICompatibleResponsesPassthrough) {

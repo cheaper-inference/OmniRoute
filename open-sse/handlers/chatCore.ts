@@ -79,6 +79,7 @@ import { collectPreConversionClientToolNames } from "./chatCore/clientToolNames.
 export { clearCombosCache, clearUpstreamProxyConfigCache } from "./chatCore/comboContextCache.ts";
 import { resolveAccountSemaphoreKey } from "./chatCore/executorHelpers.ts";
 import {
+  isResponsesShapedBody,
   shouldUseNativeCodexPassthrough,
   shouldUseNativeXaiResponsesPassthrough,
   shouldUseNativeOpenAICompatibleResponsesPassthrough,
@@ -1054,6 +1055,7 @@ async function handleChatCoreInner({
     resolvedModel,
     apiFormat,
     sourceFormat,
+    isResponsesRequest: isResponsesEndpoint && isResponsesShapedBody(body),
     customModelTargetFormat,
     supportedFormats: dotHooshModel?.supportedFormats,
     providerSpecificData: credentials?.providerSpecificData,
