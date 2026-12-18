@@ -31,14 +31,13 @@ function preview(report, opts) {
     savings: usd(row.savings),
     status: row.eligible ? t("savings.ready") : safe(row.reason || "-"),
   }));
-  emit(
-    rows,
-    opts,
-    ["route", "currentCost", "estimatedCost", "savings", "status"].map((key) => ({
-      key,
-      header: t("savings." + key),
-    }))
-  );
+  emit(rows, opts, [
+    { key: "route", header: t("savings.route") },
+    { key: "currentCost", header: t("savings.currentCost") },
+    { key: "estimatedCost", header: t("savings.estimatedCost") },
+    { key: "savings", header: t("savings.savings") },
+    { key: "status", header: t("savings.status") },
+  ]);
   if (opts.output === "csv") return;
   if (report.warning) line(safe(report.warning));
   line(
@@ -236,7 +235,7 @@ export function registerSavings(program) {
   for (const action of ["switch", "undo"])
     savings
       .command(action)
-      .description(t("savings." + action))
+      .description(action === "undo" ? t("savings.undo") : t("savings.switch"))
       .option("--dry-run", t("savings.dry"))
       .action(run(action));
 }
