@@ -54,6 +54,7 @@ import {
   raceClientAbort,
 } from "../utils/clientAbort.ts";
 import { ClaudeUsageLimitGuard } from "./claudeUsageLimit.ts";
+import { applyCodexCacheSessionHeader } from "./codex/promptCacheKey.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
@@ -84,6 +85,7 @@ import {
 } from "../services/tokenRefresh.ts";
 import type { ProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { signRequestBody } from "../services/claudeCodeCCH.ts";
+import { repairUnpairedSurrogates } from "../utils/repairUnpairedSurrogates.ts";
 import { normalizeCacheControlTtl } from "../services/claudeCodeConstraints.ts";
 import {
   appendAnthropicBetaHeader,
@@ -1066,6 +1068,9 @@ export class BaseExecutor {
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
+      if (this.provider === "codex") {
+        applyCodexCacheSessionHeader(headers, transformedBody, requestCredentials);
+      }
 
       // Timeout only covers response start; stream stalls are handled downstream.
       // #11526: streaming requests cap the headers-wait phase to a client-realistic
@@ -1551,7 +1556,7 @@ export class BaseExecutor {
             // Some providers (Mistral #3396, official Claude OAuth) reject a
             // trailing text-only assistant turn with 400. Strip here so combo
             // failover does not burn the next account on the same body.
-            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider);
+            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider, model);
             // Anthropic reads an assistant-last turn as a prefill and 400s on trailing whitespace.
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
@@ -1624,6 +1629,14 @@ export class BaseExecutor {
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
+
+        // JSON.stringify writes a lone surrogate as `\ud800`. Anthropic serde_json
+        // answers 400 "unexpected end of hex escape" and the turn stops. Repair in
+        // place so the fingerprint path, the plain stringify, and a retry of this
+        // same object all send U+FFFD. A paired emoji stays.
+        if (this.provider === "claude" || usesClaudeCodeProtocol) {
+          repairUnpairedSurrogates(transformedBody);
+        }
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
