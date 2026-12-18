@@ -150,6 +150,5 @@ function main() {
   process.stdout.write(shards[shard - 1].files.map((f) => path.join(E2E_DIR, f)).join("\n") + "\n");
 }
 
-const isDirectRun =
-  process.argv[1] && process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) main();

@@ -1050,8 +1050,7 @@ async function main() {
   process.exit(exitCode);
 }
 
-const isDirectRun =
-  process.argv[1] && process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   main().catch((e) => {
     console.error("[pack-boot] fatal:", e.message);

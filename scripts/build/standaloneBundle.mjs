@@ -214,6 +214,6 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] && process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   await main(process.argv.slice(2));
 }

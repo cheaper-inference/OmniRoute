@@ -168,6 +168,6 @@ function main() {
 }
 
 // Only run the CLI when invoked directly, so the pure helpers stay importable in tests.
-if (process.argv[1] && process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main();
 }
