@@ -99,7 +99,7 @@ test("getAntigravityUsage preserves gemini_4_argon and additively synthesizes mi
         { projectId: "proj-argon-1" },
         "proj-argon-1",
         "conn-additive-partial-1",
-        { forceRefresh: true }
+        { forceRefresh: true, includeWeeklySummary: true }
       );
       assert.ok(Array.isArray(usage.quotaGroups));
       const groups = usage.quotaGroups as QuotaGroupEntry[];
