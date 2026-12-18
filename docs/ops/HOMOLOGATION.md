@@ -82,13 +82,12 @@ does break a locator (e.g. a renamed button label or a moved settings page):
    file/line each locator was confirmed against — follow the same pattern, don't guess).
 2. Update the spec in `tests/homolog/ui/`.
 3. Re-run `npm run homolog` against the test stand to confirm the fix, or run a single
-   Playwright spec directly with `HOMOLOG_BASE_URL` and `HOMOLOG_ADMIN_PASSWORD` exported
+   Playwright spec directly after exporting `HOMOLOG_BASE_URL` and `HOMOLOG_ADMIN_PASSWORD`
    (`playwright.config.ts` does not load `.env.homolog` on its own and skips UI projects
    when `HOMOLOG_BASE_URL` is unset), then commit:
 
    ```bash
-   HOMOLOG_BASE_URL=http://<lan-ip>:20128 HOMOLOG_ADMIN_PASSWORD=<password> \
-     npx playwright test -c tests/homolog/ui/playwright.config.ts tests/homolog/ui/routes.spec.ts
+   npx playwright test -c tests/homolog/ui/playwright.config.ts tests/homolog/ui/routes.spec.ts
    ```
 
 There is no visual/pixel baseline in this suite (F1) — see Roadmap for that.

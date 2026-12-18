@@ -44,6 +44,13 @@ export function isLiveVpsConfigured(env = process.env) {
   return Boolean(baseUrl && vpsSshHost);
 }
 
+function canonicalizeIpLiteral(host) {
+  const family = isIP(host);
+  if (family === 4) return new URL(`http://${host}`).hostname;
+  if (family === 6) return new URL(`http://[${host}]`).hostname.replace(/^\[|\]$/g, "");
+  return null;
+}
+
 /**
  * Guard against accidentally mutating an SSH SQLite store on a different IP than
  * COMBO_LIVE_BASE_URL. Only compares when both sides resolve to literal IPs so
@@ -61,9 +68,11 @@ export function assertMatchingStandHosts(baseUrl, vpsSshHost) {
     ? vpsSshHost.slice(vpsSshHost.lastIndexOf("@") + 1)
     : vpsSshHost;
   const sshHost = sshTarget.replace(/^\[|\]$/g, "");
-  if (isIP(baseHost) && isIP(sshHost) && baseHost !== sshHost) {
+  const canonicalBaseIp = canonicalizeIpLiteral(baseHost);
+  const canonicalSshIp = canonicalizeIpLiteral(sshHost);
+  if (canonicalBaseIp && canonicalSshIp && canonicalBaseIp !== canonicalSshIp) {
     throw new Error(
-      `Stand host mismatch: COMBO_LIVE_BASE_URL targets ${baseHost} while OMNIROUTE_TEST_VPS_HOST targets ${sshHost}.`
+      `Stand host mismatch: COMBO_LIVE_BASE_URL targets ${canonicalBaseIp} while OMNIROUTE_TEST_VPS_HOST targets ${canonicalSshIp}.`
     );
   }
 }

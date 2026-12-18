@@ -16,6 +16,7 @@ import {
 } from "../homolog/ui/playwright.config.ts";
 import {
   createLiveHarness,
+  formatRemoteShellPath,
   isLiveHarnessEnabled,
   resolveLiveHarnessConfig,
 } from "../integration/combo-live/_liveHarness.ts";
@@ -58,9 +59,16 @@ test("_vpsClient reads stand coordinates strictly from env with no hardcoded hos
   assert.doesNotThrow(() =>
     assertMatchingStandHosts("http://192.168.1.23:20128", "ops@192.168.1.23")
   );
+  assert.doesNotThrow(() =>
+    assertMatchingStandHosts("http://[2001:db8::1]:20128", "ops@2001:0db8:0:0:0:0:0:1")
+  );
   assert.doesNotThrow(() => assertMatchingStandHosts("http://192.168.1.23:20128", "my-ssh-alias"));
   assert.throws(
     () => assertMatchingStandHosts("http://192.168.1.23:20128", "ops@192.168.1.99"),
+    /Stand host mismatch/
+  );
+  assert.throws(
+    () => assertMatchingStandHosts("http://[2001:db8::1]:20128", "ops@2001:db8::2"),
     /Stand host mismatch/
   );
 });
@@ -117,6 +125,10 @@ test("_liveHarness requires both RUN_COMBO_LIVE=1 and OMNIROUTE_TEST_VPS_HOST", 
     }),
     true
   );
+
+  assert.equal(formatRemoteShellPath("~/.omniroute/.env"), "\"$HOME\"/'.omniroute/.env'");
+  assert.equal(formatRemoteShellPath(".omniroute/.env"), "'.omniroute/.env'");
+  assert.equal(formatRemoteShellPath("/srv/stand/.env"), "'/srv/stand/.env'");
 
   const prevRun = process.env.RUN_COMBO_LIVE;
   const prevHost = process.env.OMNIROUTE_TEST_VPS_HOST;

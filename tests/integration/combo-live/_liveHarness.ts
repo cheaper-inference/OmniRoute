@@ -27,6 +27,15 @@ import path from "node:path";
 
 const DEFAULT_VPS_DB_PATH = ".omniroute/storage.sqlite";
 
+export function formatRemoteShellPath(remotePath: string): string {
+  const quote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
+  if (remotePath === "~") return '"$HOME"';
+  if (remotePath.startsWith("~/")) {
+    return `"$HOME"/${quote(remotePath.slice(2))}`;
+  }
+  return quote(remotePath);
+}
+
 export function resolveLiveHarnessConfig(env: NodeJS.ProcessEnv = process.env): {
   runComboLive: boolean;
   vpsSshHost: string | null;
@@ -154,7 +163,7 @@ export async function createLiveHarness(prefix: string): Promise<LiveHarness> {
   let apiKeySecret = "";
 
   try {
-    const quotedEnvPath = `'${vpsEnvPath.replace(/'/g, "'\\''")}'`;
+    const quotedEnvPath = formatRemoteShellPath(vpsEnvPath);
     const output = execFileSync(
       "ssh",
       [vpsSshHost, `grep -E "^(STORAGE_ENCRYPTION_KEY|API_KEY_SECRET)=" -- ${quotedEnvPath}`],
