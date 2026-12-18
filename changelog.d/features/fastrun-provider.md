@@ -1,1 +1,1 @@
-- **feat(providers):** add fastrun as an OpenAI-compatible API-key provider, with its eight chat models (context, output limits, reasoning efforts), per-token pricing including cached input, and live model discovery from its authenticated `/v1/models` list.
+- **feat(providers):** add fastrun as an OpenAI-compatible API-key provider, with its eight text-only chat models (context, output limits, reasoning efforts; kept out of vision routing), per-token pricing including cached input, and live model discovery from its authenticated `/v1/models` list.

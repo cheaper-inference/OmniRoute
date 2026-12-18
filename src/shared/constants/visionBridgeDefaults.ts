@@ -22,6 +22,10 @@ const FORCED_VISION_BRIDGE_MODELS = new Set<string>([
   // vision model instead of being passed through to text-only backends.
   "tokenrouter/deepseek-v4-pro",
   "tokenrouter/deepseek-v4-flash",
+  // fastrun serves GLM 5.3 Flash text-only. Its registry entry says `supportsVision: false`,
+  // but the vision Auto pool also admits any id matching the shared `glm-5.3-flash` heuristic,
+  // so only this entry keeps the model out of `auto/best-vision`.
+  "fastrun/z-ai/glm-5.3-flash",
 ]);
 
 export function isVisionBridgeForcedModel(model: string | null | undefined): boolean {

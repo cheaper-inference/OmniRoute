@@ -9,7 +9,9 @@ const API_ROOT = "https://api.fastrun.si/v1";
  * connection's Bearer key and stays authoritative; `passthroughModels` accepts any served id.
  *
  * Every model takes text in and gives text out, with streaming, tool calling, structured
- * outputs and automatic prompt caching. `supportedThinkingEfforts` is the `reasoning_effort`
+ * outputs and automatic prompt caching. Each seed entry sets `supportsVision: false`, so the
+ * image-capable static specs of the same lab models (Kimi K3.1 Pro, GLM 5.3 Flash) do not make
+ * fastrun look vision-capable. `supportedThinkingEfforts` is the `reasoning_effort`
  * vocabulary from https://docs.fastrun.si/guides/reasoning; `alwaysReasons` marks the models
  * that refuse `none`. fastrun returns the reasoning text in `message.reasoning` /
  * `delta.reasoning`, which the OpenAI response path already reads.
@@ -93,8 +95,8 @@ const FASTRUN_SEED_MODELS: RegistryModel[] = (
       supportsReasoning: true,
       supportedThinkingEfforts: ["none", "low", "high", "xhigh"],
     },
-  ] satisfies Omit<RegistryModel, "requiresProviderPrefix">[]
-).map((model) => ({ ...model, requiresProviderPrefix: true }));
+  ] satisfies Omit<RegistryModel, "requiresProviderPrefix" | "supportsVision">[]
+).map((model) => ({ ...model, requiresProviderPrefix: true, supportsVision: false }));
 
 /**
  * fastrun (https://fastrun.si) — pay-per-token OpenAI-compatible API for open models.
