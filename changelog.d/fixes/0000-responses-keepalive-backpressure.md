@@ -1,1 +1,0 @@
-- **fix(sse):** the early keepalive wrapper no longer queues a whole response for a client that is not reading: it waits for the client to drain the queue and resumes the upstream read from the stream's `pull()`.
