@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   extractImportSpecifiers,
   measureBoundary,
+  newBoundaryEdges,
   renderMarkdown,
   subsystemOf,
 } from "../../scripts/quality/measure-boundary.mjs";
@@ -186,6 +187,19 @@ test("measureBoundary counts deduped cross-boundary edges in both directions", (
       { from: "open-sse/services/lazy.ts", to: "src/lib/memory/store.ts" },
     ]);
   });
+});
+
+test("newBoundaryEdges returns the sorted set difference of from/to pairs", () => {
+  const oldPath = { from: "open-sse/old.ts", to: "src/store.ts" };
+  const moved = { from: "open-sse/Moved.ts", to: "src/store.ts" };
+  const retained = { from: "open-sse/chat.ts", to: "src/store.ts" };
+  const added = { from: "open-sse/chat.ts", to: "src/adapter.ts" };
+  const another = { from: "open-sse/chat.ts", to: "src/types.ts" };
+  const head = [another, { ...retained }, added, moved, { ...added }];
+
+  assert.deepEqual(newBoundaryEdges(head, [oldPath, retained]), [moved, added, another]);
+  assert.deepEqual(head, [another, retained, added, moved, added]);
+  assert.deepEqual(newBoundaryEdges([retained], [{ ...retained }]), []);
 });
 
 test("measureBoundary aggregates per subsystem with sorted topTargets", () => {

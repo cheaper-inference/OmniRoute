@@ -252,13 +252,15 @@ export default function OnboardingWizard() {
         return;
       }
       const testRes = await fetch(`/api/providers/${conn.id}/test`, { method: "POST" });
-      if (testRes.ok) {
+      const result = await testRes.json().catch(() => ({}));
+      // The test answers 200 whenever it ran: a rejected key comes back as valid:false, and a
+      // probe that could not check the key as skipped:true. Only a verified key is a success.
+      if (testRes.ok && result.valid === true) {
         setTestStatus("success");
         setTestMessage(t("connectionSuccessful"));
       } else {
-        const err = await testRes.json().catch(() => ({}));
         setTestStatus("error");
-        setTestMessage(err.error || t("testFailed"));
+        setTestMessage(result.error || t("testFailed"));
       }
     } catch {
       setTestStatus("error");
@@ -502,7 +504,7 @@ export default function OnboardingWizard() {
                 )}
                 {!skipSecurity && <FreeProviderOnboardingCard />}
                 {!skipSecurity && (
-                  <div className="flex items-center gap-3 text-[11px] text-text-muted">
+                  <div className="flex items-center gap-3 text-2xs text-text-muted">
                     <span className="h-px flex-1 bg-border" />
                     <span>{t("freeProviders.orUseApiKey")}</span>
                     <span className="h-px flex-1 bg-border" />

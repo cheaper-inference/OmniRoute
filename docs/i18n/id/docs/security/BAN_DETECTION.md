@@ -17,7 +17,7 @@ cabang 403 yang menggunakannya.
 
 ## Kata kunci bawaan
 
-Ketujuh substring ini selalu berlaku (tanpa membedakan huruf besar-kecil), terlepas dari daftar kustom apa pun:
+7 substring ini selalu berlaku (tidak peka huruf besar-kecil), apa pun daftar khusus apa pun:
 
 ```
 account_deactivated
@@ -29,73 +29,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Daftar ini terus berkembang seiring perubahan redaksi pemblokiran oleh penyedia. Salinan
-> otoritatifnya adalah `ACCOUNT_DEACTIVATED_SIGNALS` dalam `open-sse/services/accountFallback.ts`;
-> perlakukan blok di atas sebagai cuplikan.
+> Daftar ini berkembang seiring penyedia mengubah kata-kata larangan mereka. Salinan resminya adalah `ACCOUNT_DEACTIVATED_SIGNALS` di `open-sse/services/accountFallback.ts`; perlakukan blok di atas sebagai snapshot.
 
-### Bukan pemblokiran: permintaan verifikasi yang dapat ditindaklanjuti operator
+### Bukan larangan: perintah verifikasi yang dapat ditindaklanjuti oleh operator
 
-`verify your account to continue` **sebelumnya** ada dalam daftar di atas. Frasa tersebut bukan
-sinyal pemblokiran dan kini berada dalam `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, yang diklasifikasikan
-sebagai `PROJECT_ROUTE_ERROR` yang dapat dipulihkan, alih-alih mengakhiri koneksi secara permanen.
+`verify your account to continue`** dulu** dalam daftar di atas. Ini bukan sinyal larangan dan sekarang ada di `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, yang diklasifikasikan sebagai `PROJECT_ROUTE_ERROR` yang dapat dipulihkan daripada terminalisasi koneksi.
 
-Google Cloud Code / Antigravity mengembalikannya sebagai `403 VALIDATION_REQUIRED`. Kondisi ini
-**bersifat sementara dan terjadi pada akun sehat dengan kuota penuh** — berdasarkan pengukuran pada
-deployment aktif (2026-09-25, `proxy_logs`): satu koneksi Antigravity mengembalikan 33 respons
-403 semacam ini dalam waktu 10 menit dan tetap `active`, sedangkan koneksi lain yang memiliki 100% dari
-kuotanya pada seluruh 17 jendela diblokir secara permanen hanya oleh **satu** respons semacam itu. Satu-satunya
-perbedaan adalah percobaan mana yang kebetulan dilayani.
+Google Cloud Code / Antigravity mengembalikannya sebagai `403 VALIDATION_REQUIRED`. Dia** sementara dan mengaktifkan akun yang sehat dan memiliki kuota penuh** — diukur pada penerapan langsung (25-09-2026, `proxy_logs`): satu koneksi Antigravity mengembalikan 33 dari 403 ini dalam waktu 10 menit dan bertahan `active`, sementara koneksi saudara yang memegang 100 % kuotanya di 17 jendela diblokir secara permanen oleh a** lajang** satu. Satu-satunya perbedaan adalah upaya mana yang dilakukan.
 
-Pembedaan ini penting karena kecocokan terminal memiliki `permanent: true` (masa tunggu 1 tahun,
-tidak pernah pulih secara otomatis), sedangkan operator dapat menyelesaikan permintaan verifikasi melalui browser.
-Mempertahankan frasa tersebut dalam daftar pemblokiran juga membuat cabang 403 cloud-code yang dapat dipulihkan dalam
-`classifyProviderError` tidak dapat dijangkau untuk redaksi ini, karena `accountDeactivated`
-dievaluasi terlebih dahulu — sehingga pemulihan rute proyek yang ditambahkan untuk Gemini Code Assist dalam
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) dan
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) tidak pernah dapat dijalankan.
+Perbedaannya penting karena kecocokan terminal adalah `permanent: true` (cooldown 1 tahun, tidak pernah pulih secara otomatis), sedangkan operator menghapus perintah verifikasi di browser. Menyimpan frasa dalam daftar larangan juga membuat cabang kode cloud 403 yang dapat dipulihkan di `classifyProviderError` tidak dapat dijangkau untuk kata-kata ini, karena `accountDeactivated` dievaluasi terlebih dahulu — sehingga pemulihan rute proyek ditambahkan untuk Gemini Code Assist di [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) dan [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) tidak akan pernah bisa berjalan.
 
-Tiga tabel sinyal yang berdekatan dan **terpisah** berikut _bukan_ bagian dari deteksi kata kunci pemblokiran:
+Tiga berdekatan,** memisahkan** tabel sinyal _bukan_ bagian dari deteksi kata kunci yang dilarang:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — penagihan/kuota habis (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` terminal.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **nonterminal**; penyegaran token dapat memulihkan kondisi.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **nonterminal**; operator harus
-  memverifikasi ulang akun di sisi penyedia. Berada dalam `open-sse/services/errorClassifier.ts`
-  (dua lainnya berada dalam `accountFallback.ts`). Lihat bagian di atas.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota habis (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** non-terminal** ; penyegaran token dapat pulih.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** non-terminal** ; operator harus memverifikasi ulang akun upstream. Tinggal di `open-sse/services/errorClassifier.ts` (dua lainnya tinggal di `accountFallback.ts`). Lihat bagian di atas.
 
-Catatan: frasa sementara yang umum seperti **`rate limit`** / `429` ditangani oleh
-alur pembatasan laju / masa tunggu koneksi dan **bukan** merupakan sinyal pemblokiran.
+Catatan: frasa sementara yang umum seperti**`rate limit`** / `429` ditangani oleh jalur batas kecepatan / pendinginan koneksi dan** bukan** sinyal larangan.
 
-## Alur deteksi
+## Aliran deteksi
 
 ```
-respons kesalahan upstream
-  → body diubah menjadi string + huruf kecil
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [pencocokan substring]
-  → cocok?
-      → testStatus koneksi = "banned"      (permanen — cooldown 1 tahun, tidak pernah pulih otomatis)
-      → jika pengaturan `autoDisableBannedAccounts` aktif dan `autoDisableBannedScope`
-        mencakup koneksi ini (`all`, atau `subscription` untuk OAuth/cookie/sesi)
-        → isActive = false juga. Kunci API prabayar tetap aktif ketika cakupannya adalah
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → koneksi dilewati selama pemilihan akun (status combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Pencocokan merupakan pencarian **substring yang tidak peka huruf besar/kecil** pada **body**
-  respons (`isAccountDeactivated`, `accountFallback.ts`).
-- Terminalisasi permanen `banned` dipicu oleh body dengan sinyal pemblokiran pada **status
-  HTTP apa pun** (melalui `markAccountUnavailable` → `checkFallbackError`). Label
-  **`deactivated`** yang lebih sempit (`isActive=false` ketika koneksi tidak memiliki
-  kunci API cadangan) ditulis oleh jalur inline `chatCore.ts` pada **HTTP 401 / 403**
-  (diklasifikasikan melalui `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Perhatikan bahwa
-  jalur `markAccountUnavailable()` menulis status terminal yang _berbeda_ —
-  **`expired`** — untuk sinyal `ACCOUNT_DEACTIVATED` yang sama (melalui
-  `resolveTerminalConnectionStatus`), sehingga pemblokiran yang sama dapat muncul sebagai
-  `deactivated` atau `expired`, bergantung pada jalur yang menangani respons tersebut. (Komentar
-  kode lama menyatakan "ketika body 401 berisi string ini" — hal itu tidak sepenuhnya
-  menggambarkan perilaku saat ini.)
-- Koneksi `banned` dikecualikan dari pemilihan di semua tempat yang memfilter status terminal
-  (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Pertandingan tersebut adalah a** substring yang tidak peka huruf besar-kecil** mencari jawabannya** tubuh** (`isAccountDeactivated`, `accountFallback.ts`).
+- Terminalisasi `banned` permanen diaktifkan pada badan sinyal terlarang pada status HTTP apa pun** kecuali 408, 429 dan 5xx** (status sementara yang hanya mengutip frasa larangan bukan merupakan larangan), melalui `markAccountUnavailable` → `checkFallbackError`. Semakin sempit**`deactivated`** label (`isActive=false` ketika koneksi tidak memiliki kunci API cadangan) ditulis dengan jalur `chatCore.ts` sebaris aktif**HTTP 401/403** (diklasifikasikan melalui `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Perhatikan jalur `markAccountUnavailable()` menulis status terminal _different_ —**`expired`** — untuk sinyal `ACCOUNT_DEACTIVATED` yang sama (melalui `resolveTerminalConnectionStatus`), sehingga larangan yang sama dapat muncul sebagai `deactivated` atau `expired` bergantung pada jalur mana yang menangani responsnya. (Komentar kode lama mengatakan "ketika badan 401 berisi string ini" — yang mengecilkan perilaku saat ini.)
+- Koneksi `banned` dikecualikan dari pemilihan di mana pun status terminal difilter (`isTerminalConnectionStatus`, kombo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Cakupan — provider mana yang dipindai
 

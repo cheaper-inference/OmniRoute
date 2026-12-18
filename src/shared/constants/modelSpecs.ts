@@ -4,6 +4,9 @@
  * when clients request more than the model supports.
  */
 
+import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
+import { isForcedToolChoice } from "@omniroute/open-sse/utils/toolChoice.ts";
+
 export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh";
 
 export interface ModelSpec {
@@ -11,9 +14,9 @@ export interface ModelSpec {
   contextWindow?: number;
   defaultThinkingBudget?: number;
   thinkingBudgetCap?: number;
-  thinkingOverhead?: number; // buffer de tokens para thinking
-  adaptiveMaxTokens?: number; // tokens disponíveis para output quando thinking ativo
-  aliases?: string[]; // IDs alternativos para este modelo
+  thinkingOverhead?: number; // token buffer for thinking
+  adaptiveMaxTokens?: number; // tokens available for output when thinking is active
+  aliases?: string[]; // alternate IDs for this model
   supportsThinking?: boolean;
   supportsTools?: boolean;
   supportsVision?: boolean;
@@ -29,6 +32,9 @@ export interface ModelSpec {
   // Claude Opus 4.7 and later (Opus 4.7/4.8/5, Fable 5/5.1). Per Anthropic's migration guide,
   // any request that tries to set a fixed thinking budget gets a 400 error.
   adaptiveThinkingOnly?: boolean;
+  // Feature flag that must be on for `rejectsThinkingDisabled` and `adaptiveThinkingOnly` to
+  // apply. With it off, the request keeps the thinking the client sent (#22009).
+  thinkingConstraintsFlag?: string;
   // The model rejects tool_choice values that require a tool call. Keep tools available,
   // but normalize a forced choice to the default auto behavior before dispatch. Fable 5.1 always runs
   // adaptive thinking, so forced tool use cannot be combined with any valid request.
@@ -168,9 +174,21 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
 
 export const MODEL_SPECS: Record<string, ModelSpec> = {
   // Public API limits; Codex's smaller window lives in its provider registry.
+  "gpt-6.2-sol": {
+    ...GPT_5_6_MODEL_SPEC,
+    aliases: ["openai/gpt-6.2-sol"],
+  },
+  "gpt-6.2-astra": {
+    ...GPT_5_6_MODEL_SPEC,
+    aliases: ["openai/gpt-6.2-astra"],
+  },
   "gpt-6.1-sol": {
     ...GPT_5_6_MODEL_SPEC,
     aliases: ["openai/gpt-6.1-sol"],
+  },
+  "gpt-6.1-terra": {
+    ...GPT_5_6_MODEL_SPEC,
+    aliases: ["openai/gpt-6.1-terra"],
   },
   // Public model limits; the Codex registry supplies its smaller OAuth window.
   // https://developers.openai.com/api/docs/models/gpt-6-astra
@@ -374,8 +392,32 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["gemini-4"],
   },
 
+  // ── Gemini 4 Carbon ─────────────────────────────────────────────
+  "gemini-4-carbon": {
+    maxOutputTokens: 65536,
+    contextWindow: 1048576,
+    defaultThinkingBudget: 8192,
+    thinkingBudgetCap: 24576,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+
   // ── Gemini 4 Hydrogen ────────────────────────────────────────────
   "gemini-4-hydrogen": {
+    maxOutputTokens: 65536,
+    contextWindow: 1048576,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
+    defaultGeminiThinkingLevel: "high",
+  },
+
+  // ── Gemini 4 Neon ───────────────────────────────────────────────
+  // Thinking levels low/medium/high/xhigh, default high:
+  // https://aistudio.google.com/docs/models/gemini-4-neon
+  "gemini-4-neon": {
     maxOutputTokens: 65536,
     contextWindow: 1048576,
     supportsThinking: true,
@@ -561,7 +603,20 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: BEDROCK_CLAUDE_ALIASES("claude-opus-4-7", "claude-opus-4.7"),
   },
 
-  // ── Claude Fable 5.1 ────────────────────────────────────────────
+  // ── Claude Fable 5.2 / 5.1 ──────────────────────────────────────
+  "claude-fable-5-2": {
+    maxOutputTokens: 128000,
+    contextWindow: 1000000,
+    defaultThinkingBudget: 32000,
+    thinkingBudgetCap: 120000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    rejectsThinkingDisabled: true,
+    adaptiveThinkingOnly: true,
+    rejectsForcedToolChoice: true,
+    aliases: BEDROCK_CLAUDE_ALIASES("claude-fable-5-2"),
+  },
   "claude-fable-5-1": {
     maxOutputTokens: 128000,
     contextWindow: 1000000,
@@ -943,6 +998,25 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     adaptiveThinkingOnly: true,
     aliases: ["MiniMax-M3", "MiniMaxAI/MiniMax-M3"],
   },
+  // ── MiniMax M3.1 Flash (1M context, always-on adaptive thinking) ──
+  // Tunable graduated effort (low|medium|high|xhigh|max). Rejects manual
+  // `thinking.type:"enabled"` / `budget_tokens` (400 code 2013) as well as
+  // explicit `thinking.type:"disabled"` because thinking is always on. Both
+  // constraints apply only with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on (off by
+  // default): off, the request reaches MiniMax with the thinking the client sent.
+  "minimax-m3.1-flash": {
+    maxOutputTokens: 512000,
+    contextWindow: 1000000,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    supportsVideo: true,
+    adaptiveThinkingOnly: true,
+    rejectsThinkingDisabled: true,
+    thinkingConstraintsFlag: "MINIMAX_M31_FORCE_ADAPTIVE_THINKING",
+    aliases: ["MiniMax-M3.1-Flash", "MiniMaxAI/MiniMax-M3.1-Flash"],
+  },
 
   // ── MiniMax M2.x (200K context family) ───────────────────────────
   "minimax-m2.7": {
@@ -1125,6 +1199,21 @@ export function getAuthoritativeProviderContextWindow(
 }
 
 /**
+ * True when a spec's thinking constraints apply: always, unless the spec names a
+ * `thinkingConstraintsFlag` that is off.
+ */
+function thinkingConstraintsApply(spec: ModelSpec): boolean {
+  return (
+    !spec.thinkingConstraintsFlag || resolveRegisteredFeatureFlag(spec.thinkingConstraintsFlag)
+  );
+}
+
+function rejectsThinkingDisabled(modelId: string): boolean {
+  const spec = getModelSpec(modelId);
+  return spec?.rejectsThinkingDisabled === true && thinkingConstraintsApply(spec);
+}
+
+/**
  * Normalize a request's `thinking` field against the (possibly combo-substituted) target model.
  *
  * A combo/route can swap the upstream model AFTER the client already chose its `thinking`
@@ -1144,12 +1233,26 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
     thinking &&
     typeof thinking === "object" &&
     thinking.type === "disabled" &&
-    getModelSpec(modelId)?.rejectsThinkingDisabled
+    rejectsThinkingDisabled(modelId)
   ) {
     const { thinking: _omitted, ...rest } = body as Record<string, unknown>;
     return normalizeForcedToolChoiceForModel(rest as T, modelId);
   }
   return normalizeForcedToolChoiceForModel(body, modelId);
+}
+
+// Opus/Sonnet 5.5, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The spec
+// table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated or
+// `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
+// accepts forced choices. Match the id itself so every host that serves the model is covered.
+const FORCED_TOOL_CHOICE_REJECTING_ID =
+  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.]5|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
+
+function modelRejectsForcedToolChoice(modelId: string): boolean {
+  return (
+    getModelSpec(modelId)?.rejectsForcedToolChoice === true ||
+    FORCED_TOOL_CHOICE_REJECTING_ID.test(modelId)
+  );
 }
 
 /**
@@ -1164,19 +1267,8 @@ export function normalizeForcedToolChoiceForModel<T extends Record<string, unkno
   body: T,
   modelId: string
 ): T {
-  if (!getModelSpec(modelId)?.rejectsForcedToolChoice) return body;
-
-  const toolChoice = body.tool_choice;
-  const forced =
-    toolChoice === "required" ||
-    toolChoice === "any" ||
-    (toolChoice !== null &&
-      typeof toolChoice === "object" &&
-      !Array.isArray(toolChoice) &&
-      ["any", "tool", "function"].includes(
-        String((toolChoice as Record<string, unknown>).type || "").toLowerCase()
-      ));
-  if (!forced) return body;
+  if (!modelRejectsForcedToolChoice(modelId)) return body;
+  if (!isForcedToolChoice(body.tool_choice)) return body;
 
   const { tool_choice: _omitted, ...rest } = body;
   return rest as T;
@@ -1203,7 +1295,8 @@ export function getDefaultThinkingBudget(modelId: string): number {
  */
 export function isAdaptiveThinkingOnly(modelId: string | null | undefined): boolean {
   if (typeof modelId !== "string" || modelId.length === 0) return false;
-  return getModelSpec(modelId)?.adaptiveThinkingOnly === true;
+  const spec = getModelSpec(modelId);
+  return spec?.adaptiveThinkingOnly === true && thinkingConstraintsApply(spec);
 }
 
 export function getMaxEffortWhenThinkingDisabled(
