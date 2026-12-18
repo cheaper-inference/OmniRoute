@@ -40,6 +40,7 @@ export const GITHUB_COPILOT_MODELS_URL = "https://api.githubcopilot.com/models";
 // recurse through catalog metadata and affect unrelated providers.
 export const GITHUB_COPILOT_STATIC_FALLBACK_MODELS: readonly string[] = Object.freeze([
   "gpt-6-astra",
+  "gpt-6-luna",
   "gpt-5.6-sol",
   "gpt-5.6-terra",
   "gpt-5.6-luna",
@@ -51,6 +52,7 @@ export const GITHUB_COPILOT_STATIC_FALLBACK_MODELS: readonly string[] = Object.f
   "claude-opus-4.8",
   "claude-haiku-4.5",
   "gemini-3.8-flash",
+  "mai-code-2-flash",
   "mai-code-1.1-flash",
   "kimi-k3",
   "grok-4.6",

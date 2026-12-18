@@ -90,6 +90,7 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
 
   assert.deepEqual(ids, [
     "gpt-6-astra",
+    "gpt-6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
@@ -101,6 +102,7 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
     "claude-opus-4.8",
     "claude-haiku-4.5",
     "gemini-3.8-flash",
+    "mai-code-2-flash",
     "mai-code-1.1-flash",
     "kimi-k3",
     "grok-4.6",
@@ -109,10 +111,12 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
   ]);
   for (const id of [
     "gpt-6-astra",
+    "gpt-6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
     "grok-4.6",
+    "mai-code-2-flash",
     "mai-code-1.1-flash",
   ]) {
     assert.equal(getModelTargetFormat("gh", id), "openai-responses");

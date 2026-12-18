@@ -74,9 +74,10 @@ test("Selected replacements remain eligible", () => {
   }
 });
 
-test("Copilot static catalog and fallback contain exactly the approved fifteen models", () => {
+test("Copilot static catalog and fallback contain exactly the approved seventeen models", () => {
   const expected = [
     "gpt-6-astra",
+    "gpt-6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
@@ -88,6 +89,7 @@ test("Copilot static catalog and fallback contain exactly the approved fifteen m
     "claude-opus-4.8",
     "claude-haiku-4.5",
     "gemini-3.8-flash",
+    "mai-code-2-flash",
     "mai-code-1.1-flash",
     "kimi-k3",
     "grok-4.6",
