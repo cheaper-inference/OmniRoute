@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build -manuaalinen konfiguraatio",
     "mistralVibeInstallHint": "Direct Apply tarvitsee Mistral Vibe CLI (`vibe` / `vibe-acp`) tässä tietokoneessa. Manuaalinen konfigurointi pysyy käytettävissä.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuaalinen konfigurointi",
+    "mistralVibeApiKeyMissing": "config.toml osoittaa OmniRouteen, mutta {envPath} ei sisällä OMNIROUTE_API_KEY-avainta, joten CLI ei voi todentaa yhteyttä. Varmuuskopio sisältää vain config.toml-tiedoston, ei koskaan avainta. Kirjoita avain uudelleen napsauttamalla Käytä.",
     "removeMapping": "Poista määritys"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tarkista",
     "valid": "Voimassa",
     "invalid": "Virheellinen",
+    "localOnly": "Vain paikallinen",
     "creating": "Luodaan...",
     "validationChecksAnthropicCompatible": "Vahvistus tarkistaa {provider} vahvistamalla API-avaimen.",
     "validationChecksOpenAiCompatible": "Vahvistus tarkistaa {provider} /models-osoitteen kautta perus-URL-osoitteessasi.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Suora HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Käyttää Mistral virallisia vibe-acp stdio -valjaita, joten pyynnöt lasketaan mukaan Vibe-tilausbudjettiisi.",
     "mistralVibeTransportHintHttp": "Lähettää suoria /v1/chat/completions-pyyntöjä osoitteeseen api.mistral.ai (laskutetaan api_budget-maksua vastaan, ellei Vibe-attribuutio ole käytössä).",
+    "mistralVibeAcpTextOnlyNotice": "Kuvasyöte ja työkalukutsut toimivat vain Direct HTTP:n kautta. ACP-harness vastaanottaa yhden tekstikehotteen, joten OmniRoute jättää kuvat ja työkalut pois pyynnöstä, kirjaa tämän lokiin eikä listaa kumpaakaan ominaisuutta tälle palveluntarjoajalle, kun yhteys käyttää ACP:tä.",
     "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp-binaaria ei havaita PATH tai oletusasennuspoluilla. Asenna mistral-vibe tai aseta VIBE_ACP_BIN palvelimeen toiseen paikkaan.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

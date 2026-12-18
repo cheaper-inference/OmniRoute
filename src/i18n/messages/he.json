@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "הגדרה ידנית של Grok Build",
     "mistralVibeInstallHint": "Direct Apply צריך את Mistral Vibe CLI (`vibe` / `vibe-acp`) במחשב זה. תצורה ידנית נשארת זמינה.",
     "mistralVibeManualConfigTitle": "תצורה ידנית Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml מפנה אל OmniRoute, אך ב-{envPath} אין OMNIROUTE_API_KEY, ולכן ה-CLI אינו יכול לאמת זהות. גיבוי מכיל את config.toml בלבד, ולעולם לא את המפתח. לחצו על Apply כדי לכתוב את המפתח שוב.",
     "removeMapping": "הסרת מיפוי"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "בדוק",
     "valid": "תקף",
     "invalid": "לא חוקי",
+    "localOnly": "מקומי בלבד",
     "creating": "יוצר...",
     "validationChecksAnthropicCompatible": "אימות בודק {provider} על ידי אימות מפתח ה-API.",
     "validationChecksOpenAiCompatible": "בדיקת אימות {provider} באמצעות /models בכתובת האתר הבסיסית שלך.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ישיר HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "מפעיל את הרתמה הרשמית של vibe-acp stdio של Mistral, כך שבקשות נחשבות כנגד תקציב המנוי שלך ל-Vibe.",
     "mistralVibeTransportHintHttp": "שולח בקשות /v1/chat/completions ישירות אל api.mistral.ai (חשבונות כנגד api_budget אלא אם ייחוס Vibe מופעל).",
+    "mistralVibeAcpTextOnlyNotice": "קלט תמונות וקריאה לכלים פועלים רק عبر Direct HTTP. ה-harness של ACP מקבל הנחיית טקסט אחת, ולכן OmniRoute משמיט תמונות וכלים מהבקשה, מתעד זאת ביומן, ואינו מציג אף אחת מהיכולות הללו עבור ספק זה כשחיבור משתמש ב-ACP.",
     "mistralVibeRuntimeReady": "vibe-acp מוכן ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp בינארי לא זוהה ב- PATH או בנתיבי התקנת ברירת מחדל. התקן mistral-vibe, או הגדר VIBE_ACP_BIN בשרת עבור מיקום אחר.",
     "mistralVibeAcpBinaryLabel": "ACP ביטול בינארי",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Χειροκίνητη ρύθμιση Grok Build",
     "mistralVibeInstallHint": "Το Direct Apply χρειάζεται το Mistral Vibe CLI (`vibe` / `vibe-acp`) σε αυτόν τον υπολογιστή. Η Manual Config παραμένει διαθέσιμη.",
     "mistralVibeManualConfigTitle": "Μη αυτόματη διαμόρφωση Mistral Vibe",
+    "mistralVibeApiKeyMissing": "Το config.toml παραπέμπει στο OmniRoute, αλλά το {envPath} δεν περιέχει το OMNIROUTE_API_KEY, οπότε το CLI δεν μπορεί να πραγματοποιήσει έλεγχο ταυτότητας. Ένα αντίγραφο ασφαλείας περιέχει μόνο το config.toml, ποτέ το κλειδί. Κάντε κλικ στην Εφαρμογή για να γράψετε ξανά το κλειδί.",
     "removeMapping": "Κατάργηση αντιστοίχισης"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Έλεγχος",
     "valid": "Έγκυρο",
     "invalid": "Μη έγκυρο",
+    "localOnly": "Μόνο τοπικά",
     "creating": "Δημιουργία...",
     "validationChecksAnthropicCompatible": "Η επικύρωση ελέγχει το {provider} επαληθεύοντας το κλειδί API.",
     "validationChecksOpenAiCompatible": "Η επικύρωση ελέγχει το {provider} μέσω του /models στη βασική διεύθυνση URL σας.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Απευθείας HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Εκτελεί την επίσημη πλεξούδα vibe-acp stdio της Mistral, επομένως τα αιτήματα υπολογίζονται στον προϋπολογισμό συνδρομής Vibe.",
     "mistralVibeTransportHintHttp": "Στέλνει απευθείας αιτήματα /v1/chat/completions στο api.mistral.ai (λογαριασμοί έναντι του api_budget εκτός εάν είναι ενεργοποιημένη η απόδοση Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Η εισαγωγή εικόνων και η κλήση εργαλείων λειτουργούν μόνο μέσω Direct HTTP. Το ACP harness λαμβάνει μία μόνο εντολή κειμένου, οπότε το OmniRoute εξαιρεί τις εικόνες και τα εργαλεία από το αίτημα, καταγράφει ότι το έκανε και δεν αναφέρει καμία από τις δύο δυνατότητες για αυτόν τον πάροχο όσο μια σύνδεση χρησιμοποιεί ACP.",
     "mistralVibeRuntimeReady": "έτοιμο vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Το δυαδικό vibe-acp δεν ανιχνεύτηκε σε PATH ή προεπιλεγμένες διαδρομές εγκατάστασης. Εγκαταστήστε το mistral-vibe ή ρυθμίστε VIBE_ACP_BIN στον διακομιστή για άλλη τοποθεσία.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

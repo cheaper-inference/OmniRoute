@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ruční konfigurace buildu pro Grok",
     "mistralVibeInstallHint": "Přímé použití vyžaduje Mistral Vibe CLI (`vibe` / `vibe-acp`) na tomto počítači. Ruční konfigurace zůstává k dispozici.",
     "mistralVibeManualConfigTitle": "Ruční konfigurace Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml odkazuje na OmniRoute, ale {envPath} neobsahuje OMNIROUTE_API_KEY, takže se CLI nemůže ověřit. Záloha obsahuje pouze config.toml, nikdy klíč. Kliknutím na Použít klíč znovu zapíšete.",
     "removeMapping": "Odebrat mapování"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrola",
     "valid": "Platný",
     "invalid": "Neplatný",
+    "localOnly": "Pouze lokální",
     "creating": "Vytvářím...",
     "validationChecksAnthropicCompatible": "Ověření provádí {provider} ověřením klíče API.",
     "validationChecksOpenAiCompatible": "Ověření {provider} probíhá přes /models na vaší základní URL adrese.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Provozuje oficiální svazek Mistral vibe-acp stdio, takže požadavky se započítávají do vašeho rozpočtu na předplatné Vibe.",
     "mistralVibeTransportHintHttp": "Odesílá přímé požadavky /v1/chat/completions na api.mistral.ai (účtuje proti api_budget, pokud není povolena atribuce Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Vstup obrázků a volání nástrojů funguje pouze přes Direct HTTP. ACP harness přijímá jeden textový prompt, takže OmniRoute obrázky a nástroje z požadavku vynechává, zaznamená to do logu a ani jednu z těchto schopností u tohoto poskytovatele neuvádí, dokud připojení používá ACP.",
     "mistralVibeRuntimeReady": "připraveno na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Binární soubor vibe-acp nebyl detekován na PATH nebo výchozí instalační cestě. Nainstalujte mistral-vibe nebo nastavte VIBE_ACP_BIN na serveru pro jiné umístění.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

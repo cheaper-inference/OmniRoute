@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build የራስ-ሰር ኮንፊግ",
     "mistralVibeInstallHint": "Direct Apply በዚህ ኮምፒውተር ላይ Mistral Vibe CLI (`vibe` / `vibe-acp`) ያስፈልገዋል። በእጅ ማዋቀር እንዳለ ይቆያል።",
     "mistralVibeManualConfigTitle": "Mistral Vibe በእጅ ማዋቀር",
+    "mistralVibeApiKeyMissing": "config.toml ወደ OmniRoute እያመለከተ ነው፣ ነገር ግን {envPath} ውስጥ OMNIROUTE_API_KEY የለም፣ ስለዚህ CLI መገኘቱን ማረጋገጥ አይችልም። መጠባበቂያው config.toml ን ብቻ ይይዛል፣ ቁልፉን ግን በፍጹም አይይዝም። ቁልፉን እንደገና ለመጻፍ ተግብርን ጠቅ ያድርጉ።",
     "removeMapping": "ማዛመዱን አስወግድ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ፈትሽ",
     "valid": "ትክክለኛ",
     "invalid": "ልክ ያልሆነ",
+    "localOnly": "አካባቢያዊ ብቻ",
     "creating": "በመፍጠር ላይ...",
     "validationChecksAnthropicCompatible": "ማረጋገጫው የAPI ቁልፉን በማረጋገጥ {provider}ን ይፈትሻል።",
     "validationChecksOpenAiCompatible": "ማረጋገጫው በመሠረታዊ URLዎ ላይ ባለው /models በኩል {provider}ን ይፈትሻል።",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ቀጥታ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "የ Mistral ኦፊሴላዊ የ vibe-acp stdio ትጥቆችን ያስኬዳል ስለዚህ ጥያቄዎች ከ Vibe የደንበኝነት ምዝገባ በጀት ጋር ይቆጠራሉ።",
     "mistralVibeTransportHintHttp": "ቀጥታ/v1/ቻት/ማጠናቀቂያ ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
+    "mistralVibeAcpTextOnlyNotice": "የምስል ግቤት እና የመሳሪያ ጥሪ በ Direct HTTP ላይ ብቻ ይሰራሉ። ACP harness አንድ የጽሑፍ ጥያቄ ይቀበላል፣ ስለዚህ OmniRoute ምስሎችን እና መሳሪያዎችን ከጥያቄው ያስወግዳል፣ እንደዚያ እንዳደረገ ይመዘግባል፣ እና ግንኙነት ACP እየተጠቀመ ሳለ ለዚህ አቅራቢ ከሁለቱም ችሎታዎች ውስጥ አንዱንም አይዘረዝርም።",
     "mistralVibeRuntimeReady": "vibe-acp ዝግጁ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ሁለትዮሽ በ PATH ወይም በነባሪ የመጫኛ መንገዶች ላይ አልተገኘም። mistral-vibeን ጫን፣ ወይም VIBE_ACP_BIN ለሌላ ቦታ በአገልጋዩ ላይ አዘጋጅ።",
     "mistralVibeAcpBinaryLabel": "ACP ሁለትዮሽ መሻር",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 手動設定",
     "mistralVibeInstallHint": "直接適用には、このコンピューター上のMistral Vibe CLI (`vibe` / `vibe-acp`) が必要です。手動構成は引き続き利用可能です。",
     "mistralVibeManualConfigTitle": "Mistral Vibe 手動設定",
+    "mistralVibeApiKeyMissing": "config.toml は OmniRoute を指していますが、{envPath} に OMNIROUTE_API_KEY がないため、CLI は認証できません。バックアップには config.toml のみが含まれ、キーは決して含まれません。キーを再度書き込むには「適用」をクリックしてください。",
     "removeMapping": "マッピングを削除"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "チェックする",
     "valid": "有効",
     "invalid": "無効です",
+    "localOnly": "ローカルのみ",
     "creating": "作成中...",
     "validationChecksAnthropicCompatible": "検証では、API キーを検証することで {provider} をチェックします。",
     "validationChecksOpenAiCompatible": "検証では、ベース URL の /models を介して {provider} がチェックされます。",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ダイレクトHTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistralの公式 vibe-acp stdio ハーネスを実行するため、リクエストは Vibe サブスクリプション予算にカウントされます。",
     "mistralVibeTransportHintHttp": "/v1/chat/completions リクエストを api.mistral.ai に直接送信します (Vibe アトリビューションが有効になっていない限り、api_budget に対して請求します)。",
+    "mistralVibeAcpTextOnlyNotice": "画像入力とツール呼び出しは Direct HTTP 経由でのみ機能します。ACP ハーネスはテキストプロンプトを 1 つだけ受け取るため、OmniRoute はリクエストから画像とツールを除外し、その旨をログに記録します。また、接続が ACP を使用している間は、このプロバイダーに対してどちらの機能も一覧表示しません。",
     "mistralVibeRuntimeReady": "バイブ ACP 対応 ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp バイナリがPATHまたはデフォルトのインストール パスで検出されません。 misstral-vibe をインストールするか、サーバー上の別の場所にVIBE_ACP_BINを設定します。",
     "mistralVibeAcpBinaryLabel": "ACPバイナリ オーバーライド",
@@ -7768,6 +7771,7 @@
       "arcee-ai": "arcee.ai でAPIキーを取得",
       "ashna": "https://app.ashna.ai (アカウント→ API) でAPIキーを作成し、ここに貼り付けます。 OmniRouteチャット トラフィックをhttps://api.ashna.ai/v1/api/chat/completions;にルーティングします。ホストは Anthropic メッセージとOpenAI応答も話し、ライブ /models カタログ (~ 88 id) がアップストリームから検出されます。",
       "gapgpt": "https://gapgpt.appでAPIキーを購入し (ペルシア語のストアフロント、キーは数分で入手できます)、ここに貼り付けます。 OmniRouteはチャット トラフィックをhttps://api.gapgpt.app/v1/chat/completions;にルーティングし、 ~ 129-id ライブ カタログが上流から検出されます。イランがホストするリレー— OpenAI/Anthropicの直接アクセスがブロックされているイランから使用できます。",
+      "hooshyar": "イランでホストされている OpenAI 互換ゲートウェイです。キーはサービス運営者によって発行され（執筆時点で公開のセルフサービス登録は文書化されていません）、発行されたトークンは有効期限が切れるため、呼び出しが 402 を返したら更新してください。OmniRoute はチャットトラフィックを https://wqai.morvism.ir/v1/chat/completions にルーティングします。10 件の ID からなるライブカタログは上流から検出されます。",
       "azure-ai": "Foundryはモデルとしてデプロイ名を持つOpenAI v1サーフェスを使用します。OmniRouteはルートリソースURLをv1チャットおよび/modelsエンドポイントに正規化します。",
       "azure-openai": "Azure OpenAI APIキーを使用します。ベースURLにはリソースエンドポイント（例: https://my-resource.openai.azure.com）を指定してください。",
       "bai": "b.ai OpenAI互換LLMゲートウェイ（TheB.AIとは異なります）用のBearer APIキー。https://docs.b.ai でキーを作成し、OpenAI互換ベースURLとして https://api.b.ai/v1 を使用してください。",

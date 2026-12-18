@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ការកំណត់ដោយដៃសម្រាប់ Grok Build",
     "mistralVibeInstallHint": "Direct Apply ត្រូវការ Mistral Vibe CLI (`vibe` / `vibe-acp`) នៅលើកុំព្យូទ័រនេះ។ ការកំណត់រចនាសម្ព័ន្ធដោយដៃនៅតែមាន។",
     "mistralVibeManualConfigTitle": "ការកំណត់រចនាសម្ព័ន្ធដោយដៃMistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ចង្អុលទៅ OmniRoute ប៉ុន្តែ {envPath} គ្មាន OMNIROUTE_API_KEY ដូច្នេះ CLI មិនអាចផ្ទៀងផ្ទាត់អត្តសញ្ញាណបានទេ។ ការបម្រុងទុកមានតែ config.toml ប៉ុណ្ណោះ មិនដែលមានសោទេ។ ចុច Apply ដើម្បីសរសេរសោម្តងទៀត។",
     "removeMapping": "លុបការផ្គូផ្គង"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ពិនិត្យ",
     "valid": "ត្រឹមត្រូវ",
     "invalid": "មិនត្រឹមត្រូវ",
+    "localOnly": "តែក្នុងម៉ាស៊ីនប៉ុណ្ណោះ",
     "creating": "កំពុងបង្កើត...",
     "validationChecksAnthropicCompatible": "ការផ្ទៀងផ្ទាត់នឹងពិនិត្យ {provider} ដោយផ្ទៀងផ្ទាត់ API key។",
     "validationChecksOpenAiCompatible": "ការផ្ទៀងផ្ទាត់នឹងពិនិត្យ {provider} តាមរយៈ /models នៅលើ URL មូលដ្ឋានរបស់អ្នក។",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP ផ្ទាល់ (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "ដំណើរការ Vibe-acp stdio harness ផ្លូវការរបស់ Mistral ដូច្នេះសំណើត្រូវបានរាប់បញ្ចូលជាមួយនឹងថវិកាជាវ Vibe របស់អ្នក។",
     "mistralVibeTransportHintHttp": "ផ្ញើសំណើដោយផ្ទាល់ /v1/chat/completions ទៅ api.mistral.ai (វិក័យប័ត្រប្រឆាំងនឹង api_budget លុះត្រាតែគុណលក្ខណៈ Vibe ត្រូវបានបើក)។",
+    "mistralVibeAcpTextOnlyNotice": "ការបញ្ចូលរូបភាព និងការហៅឧបករណ៍ ដំណើរការតែតាមរយៈ Direct HTTP ប៉ុណ្ណោះ។ ACP harness ទទួលបានសារអត្ថបទតែមួយ ដូច្នេះ OmniRoute ទុករូបភាព និងឧបករណ៍នៅក្រៅសំណើ កត់ត្រាថាបានធ្វើដូច្នេះ ហើយមិនរាយបញ្ជីសមត្ថភាពទាំងពីរសម្រាប់អ្នកផ្តល់សេវានេះទេ ខណៈពេលការតភ្ជាប់កំពុងប្រើ ACP។",
     "mistralVibeRuntimeReady": "vibe-acp រួចរាល់ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary មិនត្រូវបានរកឃើញនៅលើ PATH ឬផ្លូវដំឡើងលំនាំដើមទេ។ ដំឡើង Mistral-vibe ឬកំណត់ VIBE_ACP_BIN នៅលើម៉ាស៊ីនមេសម្រាប់ទីតាំងផ្សេងទៀត។",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build دستی ترتیبات",
     "mistralVibeInstallHint": "ڈائریکٹ اپلائی کے لیے اس کمپیوٹر پر Mistral Vibe CLI (`vibe` / `vibe-acp`) کی ضرورت ہے۔ دستی ترتیب دستیاب رہتی ہے۔",
     "mistralVibeManualConfigTitle": "Mistral وائب دستی تشکیل",
+    "mistralVibeApiKeyMissing": "config.toml پوائنٹ OmniRoute پر ہے، لیکن {envPath} OMNIROUTE_API_KEY نہیں ہے، لہذا CLI تصدیق نہیں کر سکتا۔ بیک اپ میں صرف config.toml ہوتا ہے، کلید کبھی نہیں۔ کلید کو دوبارہ لکھنے کے لیے اپلائی پر کلک کریں۔",
     "removeMapping": "میپنگ ہٹائیں"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "جانچیں",
     "valid": "درست",
     "invalid": "غلط",
+    "localOnly": "صرف مقامی",
     "creating": "بنایا جا رہا ہے...",
     "validationChecksAnthropicCompatible": "توثیق API کلید کی تصدیق کر کے {provider} کو جانچتی ہے۔",
     "validationChecksOpenAiCompatible": "توثیق آپ کے بنیادی URL پر /models کے ذریعے {provider} کو جانچتی ہے۔",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "براہ راست HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral کا آفیشل vibe-acp stdio ہارنس چلاتا ہے تاکہ درخواستیں آپ کے Vibe سبسکرپشن بجٹ میں شمار ہوں۔",
     "mistralVibeTransportHintHttp": "براہ راست /v1/chat/completions کی درخواستیں api.mistral.ai کو بھیجتا ہے (api_budget کے خلاف بل جب تک Vibe انتساب فعال نہ ہو)۔",
+    "mistralVibeAcpTextOnlyNotice": "امیج ان پٹ اور ٹول کالنگ صرف ڈائریکٹ HTTP پر کام کرتی ہے۔ ACP ہارنس کو ایک ٹیکسٹ پرامپٹ ملتا ہے، لہذا OmniRoute درخواست سے تصاویر اور ٹولز کو چھوڑ دیتا ہے، اس نے کیا کیا تھا، اور اس فراہم کنندہ کے لیے کسی بھی صلاحیت کی فہرست نہیں دیتا ہے جب کہ کنکشن ACP استعمال کرتا ہے۔",
     "mistralVibeRuntimeReady": "vibe-acp تیار ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp بائنری کا پتہ PATH یا ڈیفالٹ انسٹال پاتھ پر نہیں ملا۔ Mistral-vibe انسٹال کریں، یا کسی اور مقام کے لیے سرور پر VIBE_ACP_BIN سیٹ کریں۔",
     "mistralVibeAcpBinaryLabel": "ACP بائنری اوور رائڈ",

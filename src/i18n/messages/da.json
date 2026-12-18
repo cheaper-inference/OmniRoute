@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build manuel konfiguration",
     "mistralVibeInstallHint": "Direct Apply skal bruge Mistral Vibe CLI (`vibe` / `vibe-acp`) på denne computer. Manuel konfiguration forbliver tilgængelig.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuel konfiguration",
+    "mistralVibeApiKeyMissing": "config.toml peger på OmniRoute, men {envPath} indeholder ikke nogen OMNIROUTE_API_KEY, så CLI'en ikke kan autentificere. En sikkerhedskopi indeholder kun config.toml, aldrig nøglen. Klik på Anvend for at skrive nøglen igen.",
     "removeMapping": "Fjern tilknytning"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tjek",
     "valid": "Gyldig",
     "invalid": "Ugyldig",
+    "localOnly": "Kun lokalt",
     "creating": "Opretter...",
     "validationChecksAnthropicCompatible": "Validering kontrollerer {provider} ved at bekræfte API-nøglen.",
     "validationChecksOpenAiCompatible": "Valideringstjek {provider} via /models på din basis-URL.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direkte HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Kører Mistral officielle vibe-acp stdio-sele, så anmodninger tæller med i dit Vibe-abonnementsbudget.",
     "mistralVibeTransportHintHttp": "Sender direkte /v1/chat/completions-anmodninger til api.mistral.ai (regninger mod api_budget, medmindre Vibe-tilskrivning er aktiveret).",
+    "mistralVibeAcpTextOnlyNotice": "Billedinput og værktøjskald fungerer kun via Direct HTTP. ACP-harness'en modtager én tekstprompt, så OmniRoute udelader billeder og værktøjer fra anmodningen, logger, at det har gjort det, og angiver ikke nogen af disse funktioner for denne udbyder, så længe en forbindelse bruger ACP.",
     "mistralVibeRuntimeReady": "vibe-acp klar ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binær ikke fundet på PATH eller standardinstallationsstier. Installer mistral-vibe, eller indstil VIBE_ACP_BIN på serveren til en anden placering.",
     "mistralVibeAcpBinaryLabel": "ACP Binær tilsidesættelse",

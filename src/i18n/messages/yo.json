@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Apẹrẹ iṣeto ọwọ-ọwọ fun Grok Build",
     "mistralVibeInstallHint": "Ohun elo Taara nilo Mistral Vibe CLI (`vibe` / `vibe-acp`) lori kọnputa yii. Afọwọṣe Config duro wa.",
     "mistralVibeManualConfigTitle": "Mistral Vibe Afowoyi konfigi",
+    "mistralVibeApiKeyMissing": "config.toml ojuami ni OmniRoute, sugbon {envPath} ko ni OMNIROUTE_API_KEY, nitorina CLI ko le fi idi rẹ mulẹ. Afẹyinti di config.toml nikan, kii ṣe bọtini. Tẹ Waye lati kọ bọtini lẹẹkansi.",
     "removeMapping": "Yọ ìbáṣepọ̀ náà kúrò"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Ṣàyẹ̀wò",
     "valid": "Wúlò",
     "invalid": "Kò wúlò",
+    "localOnly": "Agbegbe nikan",
     "creating": "Ń ṣẹ̀dá...",
     "validationChecksAnthropicCompatible": "Àyẹ̀wò ìfọwọ́sí ń ṣàyẹ̀wò {provider} nípa jíjẹ́rìí sí kọ́kọ́rọ́ API.",
     "validationChecksOpenAiCompatible": "Àyẹ̀wò ìfọwọ́sí ń ṣàyẹ̀wò {provider} nípasẹ̀ /models lórí URL ìpìlẹ̀ rẹ.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP taara (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Nṣiṣẹ Mistral's osise vibe-acp stdio harness nitorina awọn ibeere ka si isuna ṣiṣe alabapin Vibe rẹ.",
     "mistralVibeTransportHintHttp": "Firanṣẹ awọn ibeere taara /v1/chat/awọn ipari si api.mistral.ai (awọn iwe-owo lodi si api_budget ayafi ti ifaramọ Vibe ti ṣiṣẹ).",
+    "mistralVibeAcpTextOnlyNotice": "Iṣagbewọle aworan ati iṣẹ pipe ọpa nikan lori Direct HTTP. Ijanu ACP gba itọsi ọrọ kan, nitorinaa OmniRoute fi awọn aworan ati awọn irinṣẹ jade kuro ninu ibeere naa, ṣe igbasilẹ ti o ṣe, ati pe ko ṣe atokọ boya agbara fun olupese yii lakoko ti asopọ kan nlo ACP.",
     "mistralVibeRuntimeReady": "vibe-acp setan ({command})",
     "mistralVibeRuntimeMissing": "alakomeji vibe-acp ko rii lori PATH tabi awọn ọna fifi sori ẹrọ aiyipada. Fi mistral-vibe sori ẹrọ, tabi ṣeto VIBE_ACP_BIN sori olupin fun ipo miiran.",
     "mistralVibeAcpBinaryLabel": "ACP Alakomeji idojuk",
@@ -7088,6 +7091,7 @@
     "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (ijade-inu)",
     "mistralVibeCallSourceHint": "Nikan kan ni ipo HTTP nigbati mejeeji MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED wa ni titan ati awọn ijabọ whoami plan_type = iwiregbe.",
+    "mistralVibeCallSourceFlagOffNotice": "Àmì-àṣàyàn àgbáyé MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ti wà ní ìpàdé ìdènà lórí OmniRoute yìí, nítorí náà àmì-ìpè HTTP call_source kò ní ṣiṣẹ́ títí di àìnípẹ̀kun.",
     "mistralVibeImportTitle": "Gbe wọle Mistral Vibe Auth",
     "mistralVibeImportDescription": "Ṣe agbewọle bọtini Mistral Vibe CLI rẹ lati <envPath>$VIBE_HOME/.env</envPath> tabi lẹẹmọ bọtini Vibe API lati console.mistral.ai.",
     "mistralVibeTabAutoDetect": "1-Tẹ Agbegbe CLI",

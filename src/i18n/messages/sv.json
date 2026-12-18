@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Manuell konfiguration av Grok Build",
     "mistralVibeInstallHint": "Direct Apply behöver Mistral Vibe CLI (`vibe` / `vibe-acp`) på den här datorn. Manuell konfiguration förblir tillgänglig.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuell konfiguration",
+    "mistralVibeApiKeyMissing": "config.toml pekar på OmniRoute, men {envPath} har ingen OMNIROUTE_API_KEY, så CLI kan inte autentisera. En säkerhetskopia innehåller endast config.toml, aldrig nyckeln. Klicka på Använd för att skriva nyckeln igen.",
     "removeMapping": "Ta bort mappning"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrollera",
     "valid": "Giltigt",
     "invalid": "Ogiltig",
+    "localOnly": "Endast lokalt",
     "creating": "Skapar...",
     "validationChecksAnthropicCompatible": "Validering kontrollerar {provider} genom att verifiera API-nyckeln.",
     "validationChecksOpenAiCompatible": "Valideringskontroller {provider} via /models på din bas-URL.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direkt HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Kör Mistral officiella vibe-acp stdio-sele så förfrågningar räknas mot din Vibe-prenumerationsbudget.",
     "mistralVibeTransportHintHttp": "Skickar direkta /v1/chat/completions-förfrågningar till api.mistral.ai (fakturor mot api_budget om inte Vibe-attribution är aktiverad).",
+    "mistralVibeAcpTextOnlyNotice": "Bildinmatning och verktygsanrop fungerar endast över Direct HTTP. ACP -selen får en textuppmaning, så OmniRoute lämnar bilder och verktyg utanför begäran, loggar att den gjorde det och listar inte någon av funktionerna för den här leverantören medan en anslutning använder ACP.",
     "mistralVibeRuntimeReady": "vibe-acp redo ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binär inte upptäckt på PATH eller standardinstallationsvägar. Installera mistral-vibe, eller ställ in VIBE_ACP_BIN på servern för en annan plats.",
     "mistralVibeAcpBinaryLabel": "ACP Binär åsidosättning",

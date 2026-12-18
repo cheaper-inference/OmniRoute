@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ръчна конфигурация за Grok Build",
     "mistralVibeInstallHint": "Direct Apply се нуждае от Mistral Vibe CLI (`vibe` / `vibe-acp`) на този компютър. Ръчната конфигурация остава достъпна.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ръчна конфигурация",
+    "mistralVibeApiKeyMissing": "config.toml сочи към OmniRoute, но {envPath} няма OMNIROUTE_API_KEY, така че CLI не може да се удостовери. Архивното копие съдържа само config.toml, никога ключа. Щракнете върху „Приложи“, за да запишете ключа отново.",
     "removeMapping": "Премахване на съпоставянето"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Проверете",
     "valid": "Валиден",
     "invalid": "Невалиден",
+    "localOnly": "Само локално",
     "creating": "Създаване...",
     "validationChecksAnthropicCompatible": "Валидирането проверява {provider} чрез проверка на API ключа.",
     "validationChecksOpenAiCompatible": "Проверки за валидиране {provider} чрез /models на вашия основен URL адрес.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Директен HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Изпълнява официалния пакет vibe-acp stdio на Mistral, така че заявките се зачитат от бюджета ви за абонамент за Vibe.",
     "mistralVibeTransportHintHttp": "Изпраща директни заявки за /v1/chat/completions до api.mistral.ai (сметки срещу api_budget, освен ако приписването на Vibe не е активирано).",
+    "mistralVibeAcpTextOnlyNotice": "Въвеждането на изображения и извикването на инструменти работят само чрез Direct HTTP. ACP harness получава една текстова подкана, така че OmniRoute изключва изображенията и инструментите от заявката, записва това в дневника и не изброява нито една от тези възможности за този доставчик, докато връзката използва ACP.",
     "mistralVibeRuntimeReady": "vibe-acp готов ({command})",
     "mistralVibeRuntimeMissing": "двоичният файл на vibe-acp не е открит в PATH или инсталационни пътища по подразбиране. Инсталирайте mistral-vibe или задайте VIBE_ACP_BIN на сървъра за друго местоположение.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

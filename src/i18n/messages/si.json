@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build කාර්මිකිතා සැකසුම්",
     "mistralVibeInstallHint": "සෘජු අයදුම් කිරීමට මෙම පරිගණකයේ Mistral Vibe CLI (`vibe` / `vibe-acp`) අවශ්‍ය වේ. අතින් වින්‍යාසය පවතී.",
     "mistralVibeManualConfigTitle": "Mistral Vibe අත්පොත වින්‍යාසය",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute හිදී ලකුණු කරයි, නමුත් {envPath} OMNIROUTE_API_KEY නොමැත, එබැවින් CLI හට සත්‍යාපනය කළ නොහැක. උපස්ථයක් සතුව ඇත්තේ config.toml පමණි, කිසිවිටෙක යතුර නොවේ. යතුර නැවත ලිවීමට අයදුම් කරන්න ක්ලික් කරන්න.",
     "removeMapping": "සිතියම්ගත කිරීම ඉවත් කරන්න"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "පරීක්ෂා කරන්න",
     "valid": "වලංගුයි",
     "invalid": "වලංගු නොවේ",
+    "localOnly": "දේශීය පමණි",
     "creating": "සාදමින්...",
     "validationChecksAnthropicCompatible": "API යතුර සත්යාපනය කිරීමෙන් {provider} වලංගුදැයි පරීක්ෂා කරයි.",
     "validationChecksOpenAiCompatible": "ඔබගේ මූලික URL හි /models හරහා {provider} වලංගුදැයි පරීක්ෂා කරයි.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "සෘජු HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral හි නිල vibe-acp stdio පටි ධාවනය කරයි, එබැවින් ඉල්ලීම් ඔබගේ Vibe දායක අයවැයට සාපේක්ෂව ගණන් ගනී.",
     "mistralVibeTransportHintHttp": "සෘජු /v1/chat/සම්පූර්ණ ඉල්ලීම් api.mistral.ai වෙත යවයි (Vibe ආරෝපණය සක්‍රීය කර නොමැති නම් api_budget වලට එරෙහි බිල්පත්).",
+    "mistralVibeAcpTextOnlyNotice": "රූප ආදානය සහ මෙවලම් ඇමතීම ක්‍රියා කරන්නේ Direct HTTP හරහා පමණි. ACP පටි පෙළට එක් පෙළ විමසුමක් ලැබේ, එබැවින් OmniRoute ඉල්ලීම් වලින් රූප සහ මෙවලම් ඉවත් කරයි, එය කළ බව ලොග් කරයි, සහ සම්බන්ධතාවයක් ACP භාවිතා කරන අතරතුර මෙම සැපයුම්කරු සඳහා ඇති හැකියාව ලැයිස්තුගත නොකරයි.",
     "mistralVibeRuntimeReady": "vibe-acp සූදානම් ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ද්විමය PATH හෝ පෙරනිමි ස්ථාපන මාර්ගවල අනාවරණය කර නොමැත. mistral-vibe ස්ථාපනය කරන්න, නැතහොත් වෙනත් ස්ථානයක් සඳහා සේවාදායකයේ VIBE_ACP_BIN සකසන්න.",
     "mistralVibeAcpBinaryLabel": "ACP ද්විමය අභිබවා යාම",

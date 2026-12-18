@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ručna konfiguracija Grok Build",
     "mistralVibeInstallHint": "Direct Apply treba Mistral Vibe CLI (`vibe` / `vibe-acp`) na ovom računaru. Ručna konfiguracija ostaje dostupna.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ručna konfiguracija",
+    "mistralVibeApiKeyMissing": "config.toml pokazuje na OmniRoute, ali {envPath} nema OMNIROUTE_API_KEY, pa se CLI ne može autentificirati. Sigurnosna kopija sadrži samo config.toml, nikada ključ. Kliknite Primijeni da biste ponovo zapisali ključ.",
     "removeMapping": "Ukloni mapiranje"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Provjeri",
     "valid": "Važeći",
     "invalid": "Nevažeći",
+    "localOnly": "Samo lokalno",
     "creating": "Kreiranje...",
     "validationChecksAnthropicCompatible": "Validacija provjerava {provider} verifikacijom API ključa.",
     "validationChecksOpenAiCompatible": "Validacija provjerava {provider} putem /models na vašem osnovnom URL-u.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direktno HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Pokreće Mistral-ov službeni vibe-acp stdio uprtač tako da se zahtjevi računaju u budžet pretplate na Vibe.",
     "mistralVibeTransportHintHttp": "Šalje direktne /v1/chat/completions zahtjeve na api.mistral.ai (računi prema api_budgetu osim ako je Vibe atribucija omogućena).",
+    "mistralVibeAcpTextOnlyNotice": "Unos slike i pozivanje alata rade samo putem Direct HTTP. ACP harness prima jedan tekstualni upit, pa OmniRoute izostavlja slike i alate iz zahtjeva, zapisuje da je to učinio i ne navodi nijednu od tih mogućnosti za ovog pružatelja dok veza koristi ACP.",
     "mistralVibeRuntimeReady": "spreman za vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binarni fajl nije otkriven na PATH ili podrazumevanim stazama za instalaciju. Instalirajte mistral-vibe, ili postavite VIBE_ACP_BIN na server za drugu lokaciju.",
     "mistralVibeAcpBinaryLabel": "ACP Binarno nadjačavanje",

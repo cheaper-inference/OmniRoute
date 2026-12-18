@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "پیکربندی دستی Grok Build",
     "mistralVibeInstallHint": "Direct Apply به Mistral Vibe CLI (`vibe` / `vibe-acp`) در این رایانه نیاز دارد. پیکربندی دستی در دسترس باقی می ماند.",
     "mistralVibeManualConfigTitle": "پیکربندی دستی Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml به OmniRoute اشاره می‌کند، اما {envPath} فاقد OMNIROUTE_API_KEY است، بنابراین CLI نمی‌تواند احراز هویت کند. نسخه پشتیبان فقط config.toml را نگه می‌دارد و هرگز کلید را شامل نمی‌شود. برای نوشتن دوباره کلید، روی «اعمال» کلیک کنید.",
     "removeMapping": "حذف نگاشت"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "بررسی",
     "valid": "معتبر",
     "invalid": "نامعتبر",
+    "localOnly": "فقط محلی",
     "creating": "در حال ایجاد...",
     "validationChecksAnthropicCompatible": "اعتبارسنجی {provider} با بررسی کلید API انجام میشود.",
     "validationChecksOpenAiCompatible": "اعتبارسنجی {provider} از طریق /models در URL پایهٔ شما انجام میشود.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "مستقیم HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "مهار رسمی vibe-acp stdio Mistral را اجرا می کند، بنابراین درخواست ها در بودجه اشتراک Vibe شما حساب می شود.",
     "mistralVibeTransportHintHttp": "درخواستهای /v1/chat/completions را مستقیم به api.mistral.ai میفرستد (صورتحسابها علیه api_budget مگر اینکه Attribution Vibe فعال باشد).",
+    "mistralVibeAcpTextOnlyNotice": "ورودی تصویر و فراخوانی ابزار فقط از طریق Direct HTTP کار می‌کنند. هارنس ACP یک پرامپت متنی واحد دریافت می‌کند، بنابراین OmniRoute تصاویر و ابزارها را از درخواست حذف می‌کند، این کار را ثبت می‌کند و در حالی که یک اتصال از ACP استفاده می‌کند، هیچ‌یک از این قابلیت‌ها را برای این ارائه‌دهنده فهرست نمی‌کند.",
     "mistralVibeRuntimeReady": "آماده vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "باینری vibe-acp در PATH یا مسیرهای نصب پیشفرض شناسایی نشد. mistral-vibe را نصب کنید یا VIBE_ACP_BIN روی سرور برای مکان دیگری تنظیم کنید.",
     "mistralVibeAcpBinaryLabel": "لغو باینری ACP",

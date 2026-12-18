@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Moodulu mgbakọ na mwepu nke Grok Build nke ọma",
     "mistralVibeInstallHint": "Direct Apply chọrọ Mistral Vibe CLI (`vibe` / `vibe-acp`) na kọmputa a. Akwụkwọ ntuziaka Config dị.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ntuziaka nhazi",
+    "mistralVibeApiKeyMissing": "config.toml na-arụtụ aka na OmniRoute, mana {envPath} enweghị OMNIROUTE_API_KEY, ya mere CLI enweghị ike ịnye aka aka ịbanye. Ndekọ ndabere na-ejide naanị config.toml, ọ dịghị mgbe ọ na-ejide igodo ahụ. Pịa Tinye iji dee igodo ahụ ọzọ.",
     "removeMapping": "Wepụ njikọ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Nyochaa",
     "valid": "Ziri ezi",
     "invalid": "Ezighi ezi",
+    "localOnly": "Naanị mpaghara",
     "creating": "Na-emepụta...",
     "validationChecksAnthropicCompatible": "Nnyocha nkwado na-enyocha {provider} site n'ịkwado igodo API.",
     "validationChecksOpenAiCompatible": "Nnyocha nkwado na-enyocha {provider} site na /models dị na URL ntọala gị.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Na-agba ọsọ Mistral's ukara vibe-acp stdio harness ka arịrịọ gụta megide mmefu ego ndenye aha Vibe gị.",
     "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/ mmecha na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Ntinye onyonyo na ịkpọ ngwá ọrụ na-arụ ọrụ naanị site na Direct HTTP. Ngwa ACP na-anata naanị otu ederede arịrịọ, ya mere OmniRoute na-ewepụ onyonyo na ngwa ọrụ na arịrịọ ahụ, na-edekọ na o mere ya, na-anaghị edepụta ikike ọ bụla n'ime ha abụọ maka onye na-eweta ọrụ a mgbe njikọ na-eji ACP.",
     "mistralVibeRuntimeReady": "vibe-acp dị njikere ({command})",
     "mistralVibeRuntimeMissing": "Achọpụtaghị ọnụọgụ ọnụọgụ vibe-acp na PATH ma ọ bụ ụzọ wụnye ndabara. Wụnye mistral-vibe, ma ọ bụ tọọ VIBE_ACP_BIN na sava maka ebe ọzọ.",
     "mistralVibeAcpBinaryLabel": "ACP ọnụọgụ ọnụọgụ abụọ",

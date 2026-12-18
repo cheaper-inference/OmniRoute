@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build əl ilə tənzimləmə konfiqurasiyası",
     "mistralVibeInstallHint": "Direct Apply bu kompüterdə Mistral Vibe CLI (`vibe` / `vibe-acp`) tələb edir. Manual Config əlçatan qalır.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual konfiqurasiya",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute-a işarə edir, lakin {envPath} faylında OMNIROUTE_API_KEY yoxdur, buna görə CLI autentifikasiya edə bilmir. Ehtiyat nüsxə yalnız config.toml-u saxlayır, açarı heç vaxt saxlamır. Açarı yenidən yazmaq üçün Tətbiq et düyməsini klikləyin.",
     "removeMapping": "Uyğunlaşdırmanı sil"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Yoxla",
     "valid": "Etibarlıdır",
     "invalid": "Etibarsızdır",
+    "localOnly": "Yalnız yerli",
     "creating": "Yaradılır...",
     "validationChecksAnthropicCompatible": "Doğrulama zamanı API açarı yoxlanılaraq {provider} xidmətinin etibarlılığı təsdiqlənir.",
     "validationChecksOpenAiCompatible": "Doğrulama əsas URL-nizdəki /models vasitəsilə {provider} xidmətini yoxlayır.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Birbaşa HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral-nın rəsmi vibe-acp stdio qoşqusunu işlədir, beləliklə sorğular Vibe abunə büdcənizdən hesablanır.",
     "mistralVibeTransportHintHttp": "Birbaşa /v1/chat/completions sorğularını api.mistral.ai-yə göndərir (Vibe attributiyası aktiv edilmədiyi halda api_budget-ə qarşı hesablar).",
+    "mistralVibeAcpTextOnlyNotice": "Şəkil girişi və alət çağırışı yalnız Direct HTTP üzərindən işləyir. ACP harness-i bir mətn sorğusu alır, buna görə OmniRoute şəkilləri və alətləri sorğudan kənarda saxlayır, bunu qeyd edir və bağlantı ACP-dən istifadə etdiyi müddətdə bu provayder üçün hər iki imkanı da siyahıya salmır.",
     "mistralVibeRuntimeReady": "vibe-acp hazır ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binar PATH və ya standart quraşdırma yollarında aşkarlanmadı. Mistral-vibe quraşdırın və ya başqa yer üçün serverdə VIBE_ACP_BIN qurun.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

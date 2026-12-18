@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "إعدادات Grok Build اليدوية",
     "mistralVibeInstallHint": "يحتاج التطبيق المباشر إلى Mistral Vibe CLI (`vibe` / `vibe-acp`) على هذا الكمبيوتر. يبقى التكوين اليدوي متاحًا.",
     "mistralVibeManualConfigTitle": "التكوين اليدوي Mistral Vibe",
+    "mistralVibeApiKeyMissing": "يشير config.toml إلى OmniRoute، لكن {envPath} لا يحتوي على OMNIROUTE_API_KEY، لذا لا يمكن لـ CLI المصادقة. تحتفظ النسخة الاحتياطية بـ config.toml فقط، ولا تحتفظ بالمفتاح أبدًا. انقر على تطبيق لكتابة المفتاح مرة أخرى.",
     "removeMapping": "إزالة التعيين"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "تحقق",
     "valid": "صالح",
     "invalid": "غير صالح",
+    "localOnly": "محلي فقط",
     "creating": "جارٍ الإنشاء...",
     "validationChecksAnthropicCompatible": "يتحقق التحقق من الصحة {provider} من خلال التحقق من مفتاح API.",
     "validationChecksOpenAiCompatible": "عمليات التحقق من الصحة {provider} عبر /models على عنوان URL الأساسي الخاص بك.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP المباشر (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "يقوم بتشغيل أداة vibe-acp stdio الرسمية الخاصة بـ Mistral، لذا يتم احتساب الطلبات ضمن ميزانية اشتراك Vibe الخاصة بك.",
     "mistralVibeTransportHintHttp": "يرسل طلبات إكمال /v1/chat/completions مباشرة إلى api.mistral.ai (فواتير مقابل api_budget ما لم يتم تمكين إسناد Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "يعمل إدخال الصور واستدعاء الأدوات فقط عبر Direct HTTP. يتلقى إطار عمل ACP مطالبة نصية واحدة، لذا يستبعد OmniRoute الصور والأدوات من الطلب، ويسجل أنه فعل ذلك، ولا يدرج أيًا من هاتين القدرتين لهذا المزود أثناء استخدام اتصال لـ ACP.",
     "mistralVibeRuntimeReady": "فيبي-ACP جاهز ({command})",
     "mistralVibeRuntimeMissing": "لم يتم اكتشاف الملف الثنائي vibe-acp على PATH أو مسارات التثبيت الافتراضية. قم بتثبيت Mistral-vibe، أو قم بتعيين VIBE_ACP_BIN على الخادم لموقع آخر.",
     "mistralVibeAcpBinaryLabel": "تجاوز ثنائي ACP",

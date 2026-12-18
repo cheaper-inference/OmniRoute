@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build-ի ձեռքով կազմաձևում",
     "mistralVibeInstallHint": "Direct Apply-ին անհրաժեշտ է Mistral Vibe CLI (`vibe` / `vibe-acp`) այս համակարգչում: Manual Config-ը մնում է հասանելի:",
     "mistralVibeManualConfigTitle": "Mistral Vibe ձեռնարկի կազմաձևում",
+    "mistralVibeApiKeyMissing": "config.toml-ը ցույց է տալիս OmniRoute-ին, բայց {envPath}-ում OMNIROUTE_API_KEY չկա, ուստի CLI-ն չի կարող նույնականացվել։ Պահուստային պատճենը պարունակում է միայն config.toml, երբեք՝ բանալին։ Սեղմեք «Կիրառել»՝ բանալին կրկին գրելու համար։",
     "removeMapping": "Հեռացնել համապատասխանեցումը"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Ստուգել",
     "valid": "Վավեր",
     "invalid": "Անվավեր",
+    "localOnly": "Միայն տեղական",
     "creating": "Ստեղծվում է...",
     "validationChecksAnthropicCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է՝ վավերացնելով API բանալին։",
     "validationChecksOpenAiCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է ձեր հիմնական URL-ի /models վերջնակետի միջոցով։",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Ուղիղ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Աշխատում է Mistral ի պաշտոնական vibe-acp stdio զրահը, այնպես որ հարցումները հաշվի են առնվում ձեր Vibe բաժանորդագրության բյուջեում:",
     "mistralVibeTransportHintHttp": "Ուղարկում է ուղղակի /v1/chat/completions հարցումներ api.mistral.ai հասցեին (api_budget-ի դեմ հաշիվներ, եթե Vibe-ի վերագրումը միացված չէ):",
+    "mistralVibeAcpTextOnlyNotice": "Պատկերի մուտքագրումը և գործիքների կանչը աշխատում են միայն Direct HTTP-ի միջոցով։ ACP harness-ը ստանում է մեկ տեքստային հուշում, ուստի OmniRoute-ը պատկերներն ու գործիքները դուրս է թողնում հարցումից, գրանցում է այդ փաստը և չի թվարկում այդ հնարավորություններից ոչ մեկը այս մատակարարի համար, քանի դեռ կապն օգտագործում է ACP։",
     "mistralVibeRuntimeReady": "vibe-acp պատրաստ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp երկուականը չի հայտնաբերվել PATH կամ լռելյայն տեղադրման ուղիներում: Տեղադրեք mistral-vibe կամ տեղադրեք VIBE_ACP_BIN սերվերի վրա մեկ այլ վայրում:",
     "mistralVibeAcpBinaryLabel": "ACP Երկուական շրջանցում",

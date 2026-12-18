@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build მანუალური კონფიგურაცია",
     "mistralVibeInstallHint": "Direct Apply-ს სჭირდება Mistral Vibe CLI (`vibe` / `vibe-acp`) ამ კომპიუტერზე. ხელით კონფიგურაცია რჩება ხელმისაწვდომი.",
     "mistralVibeManualConfigTitle": "Mistral Vibe სახელმძღვანელო კონფიგურაცია",
+    "mistralVibeApiKeyMissing": "config.toml მიუთითებს OmniRoute-ზე, მაგრამ {envPath}-ში არ არის OMNIROUTE_API_KEY, ამიტომ CLI ვერ ახდენს ავთენტიფიკაციას. სარეზერვო ასლი შეიცავს მხოლოდ config.toml-ს და არასდროს გასაღებს. გასაღების ხელახლა ჩასაწერად დააწკაპუნეთ Apply-ზე.",
     "removeMapping": "მაპინგის წაშლა"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "შემოწმება",
     "valid": "მოქმედი",
     "invalid": "არამოქმედი",
+    "localOnly": "მხოლოდ ლოკალური",
     "creating": "იქმნება...",
     "validationChecksAnthropicCompatible": "{provider}-ის ვალიდაცია API გასაღების გადამოწმებით ხდება.",
     "validationChecksOpenAiCompatible": "{provider}-ის ვალიდაცია თქვენი საბაზო URL-ის /models მისამართის მეშვეობით ხდება.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "პირდაპირი HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "მართავს Mistral ს ოფიციალურ Vibe-acp stdio აღკაზმულობას, ასე რომ, მოთხოვნები ითვლის თქვენი Vibe გამოწერის ბიუჯეტში.",
     "mistralVibeTransportHintHttp": "აგზავნის პირდაპირ /v1/chat/completions მოთხოვნებს api.mistral.ai-ზე (გადასახადები api_budget-ის წინააღმდეგ, თუ არ არის ჩართული Vibe attribution).",
+    "mistralVibeAcpTextOnlyNotice": "სურათის შეყვანა და ხელსაწყოების გამოძახება მუშაობს მხოლოდ Direct HTTP-ზე. ACP harness იღებს მხოლოდ ერთ ტექსტურ მოთხოვნას, ამიტომ OmniRoute ტოვებს სურათებსა და ხელსაწყოებს მოთხოვნის გარეთ, ლოგავს ამ ფაქტს და არ ჩამოთვლის არცერთ ამ შესაძლებლობას ამ პროვაიდერისთვის, სანამ კავშირი ACP-ს იყენებს.",
     "mistralVibeRuntimeReady": "vibe-acp მზად ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ორობითი არ არის აღმოჩენილი PATH ან ნაგულისხმევი ინსტალაციის ბილიკებზე. დააინსტალირეთ mistral-vibe, ან დააყენეთ VIBE_ACP_BIN სერვერზე სხვა მდებარეობისთვის.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

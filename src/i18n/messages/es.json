@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Configuración manual de Grok Build",
     "mistralVibeInstallHint": "Direct Apply necesita Mistral Vibe CLI (`vibe` / `vibe-acp`) en esta computadora. La configuración manual permanece disponible.",
     "mistralVibeManualConfigTitle": "Configuración manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml apunta a OmniRoute, pero {envPath} no tiene OMNIROUTE_API_KEY, por lo que la CLI no puede autenticarse. Una copia de seguridad guarda solo config.toml, nunca la clave. Haz clic en Aplicar para escribir la clave de nuevo.",
     "removeMapping": "Eliminar asignación"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "comprobar",
     "valid": "Válido",
     "invalid": "Inválido",
+    "localOnly": "Solo local",
     "creating": "Creando...",
     "validationChecksAnthropicCompatible": "La validación verifica {provider} verificando la clave API.",
     "validationChecksOpenAiCompatible": "La validación verifica {provider} a través de /models en su URL base.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP directo (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Ejecuta el arnés vibe-acp stdio oficial de Mistral, por lo que las solicitudes cuentan en el presupuesto de suscripción de Vibe.",
     "mistralVibeTransportHintHttp": "Envía solicitudes directas /v1/chat/completions a api.mistral.ai (factura contra api_budget a menos que la atribución de Vibe esté habilitada).",
+    "mistralVibeAcpTextOnlyNotice": "La entrada de imágenes y la llamada a herramientas solo funcionan a través de Direct HTTP. El harness de ACP recibe un único prompt de texto, por lo que OmniRoute omite las imágenes y las herramientas de la solicitud, registra que lo ha hecho y no muestra ninguna de esas capacidades para este proveedor mientras una conexión utilice ACP.",
     "mistralVibeRuntimeReady": "vibe-acp listo ({command})",
     "mistralVibeRuntimeMissing": "El binario vibe-acp no se detecta en PATH o en las rutas de instalación predeterminadas. Instale mistral-vibe o configure VIBE_ACP_BIN en el servidor para otra ubicación.",
     "mistralVibeAcpBinaryLabel": "Anulación binaria ACP",

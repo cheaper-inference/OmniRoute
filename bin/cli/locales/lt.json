@@ -1274,6 +1274,7 @@
       "alreadyConnected": "{tool} jau prijungtas prie OmniRoute. Nieko keisti.",
       "noSnapshot": "Nerasta su OmniRoute prijungto {tool} atsarginės kopijos. Dar kartą prijunkite jį iš prietaisų skydelio (CLI kodas) arba naudodami: omniroute config set {toolId}",
       "done": "Iš naujo prijungtas {tool} prie OmniRoute su {createdAt} išsaugotais nustatymais. Atnaujinta: {files}",
+      "missingKey": "Nerastas įrašytas {tool} OmniRoute raktas. Prieš naudodami, nustatykite OPENAI_API_KEY į savo OmniRoute API raktą.",
       "startHint": "Paleiskite OmniRoute prieš naudodami klientą: jo užklausos nepavyksta, kol pasiekiamas šliuzas."
     }
   },

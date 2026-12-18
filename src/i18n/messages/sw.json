@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Mwongozo wa muundo wa Grok manual config",
     "mistralVibeInstallHint": "Direct Application inahitaji Mistral Vibe CLI (`vibe` / `vibe-acp`) kwenye kompyuta hii. Usanidi wa Mwongozo unaendelea kupatikana.",
     "mistralVibeManualConfigTitle": "usanidi wa mwongozo wa Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml inaelekeza OmniRoute, lakini {envPath} haina OMNIROUTE_API_KEY, kwa hivyo CLI haiwezi kuthibitisha. Hifadhi rudufu ina config.toml pekee, kamwe sio ufunguo. Bonyeza Tuma ili kuandika ufunguo tena.",
     "removeMapping": "Ondoa uunganishaji"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kagua",
     "valid": "Halali",
     "invalid": "Si halali",
+    "localOnly": "Ndani pekee",
     "creating": "Inaunda...",
     "validationChecksAnthropicCompatible": "Uthibitishaji hukagua {provider} kwa kuthibitisha ufunguo wa API.",
     "validationChecksOpenAiCompatible": "Uthibitishaji hukagua {provider} kupitia /models kwenye URL yako ya msingi.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP ya moja kwa moja (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Huendesha uunganisho rasmi wa vibe-acp stdio wa Mistral ili maombi yahesabiwe dhidi ya bajeti yako ya usajili wa Vibe.",
     "mistralVibeTransportHintHttp": "Hutuma maombi ya moja kwa moja /v1/chat/completions kwa api.mistral.ai (bili dhidi ya api_budget isipokuwa maelezo ya Vibe yamewezeshwa).",
+    "mistralVibeAcpTextOnlyNotice": "Ingizo la picha na kupiga simu hufanya kazi kupitia Direct HTTP pekee. Kiunga cha ACP hupokea kidokezo kimoja cha maandishi, kwa hivyo OmniRoute huacha picha na zana nje ya ombi, kumbukumbu ambazo ilifanya, na haorodheshi uwezo wowote wa mtoa huduma huyu huku muunganisho ukitumia ACP.",
     "mistralVibeRuntimeReady": "vibe-acp tayari ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary haijatambuliwa kwenye PATH au njia chaguo-msingi za kusakinisha. Sakinisha mistral-vibe, au weka VIBE_ACP_BIN kwenye seva kwa eneo lingine.",
     "mistralVibeAcpBinaryLabel": "ACP Ubatilishaji wa binary",

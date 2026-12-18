@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Configuração manual do Grok Build",
     "mistralVibeInstallHint": "O Direct Apply precisa do Mistral Vibe CLI (`vibe` / `vibe-acp`) neste computador. A configuração manual permanece disponível.",
     "mistralVibeManualConfigTitle": "configuração manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml aponta para OmniRoute, mas {envPath} não tem OMNIROUTE_API_KEY, então CLI não pode autenticar. Um backup contém apenas config.toml, nunca a chave. Clique em Aplicar para escrever a chave novamente.",
     "removeMapping": "Remover mapeamento"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Verificar",
     "valid": "Válido",
     "invalid": "Inválido",
+    "localOnly": "Apenas locais",
     "creating": "Criando...",
     "validationChecksAnthropicCompatible": "A validação verifica {provider} conferindo a chave de API.",
     "validationChecksOpenAiCompatible": "A validação verifica {provider} via /models na sua URL base.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP direto (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Executa o equipamento oficial vibe-acp stdio do Mistral para que as solicitações sejam contabilizadas em seu orçamento de assinatura do Vibe.",
     "mistralVibeTransportHintHttp": "Envia solicitações diretas /v1/chat/completions para api.mistral.ai (cobranças contra api_budget, a menos que a atribuição do Vibe esteja habilitada).",
+    "mistralVibeAcpTextOnlyNotice": "A entrada de imagem e a chamada de ferramenta funcionam apenas no Direct HTTP. O chicote ACP recebe um prompt de texto, então OmniRoute deixa imagens e ferramentas fora da solicitação, registra o que fez e não lista nenhum dos recursos para esse provedor enquanto uma conexão usa ACP.",
     "mistralVibeRuntimeReady": "pronto para vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "O binário vibe-acp não foi detectado no PATH ou nos caminhos de instalação padrão. Instale o mistral-vibe ou configure VIBE_ACP_BIN no servidor para outro local.",
     "mistralVibeAcpBinaryLabel": "Substituição binária ACP",

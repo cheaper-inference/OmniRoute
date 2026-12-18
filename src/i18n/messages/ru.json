@@ -3845,7 +3845,8 @@
         },
         "notes": {
           "0": "Oh My Pi считывает пользовательские OpenAI-совместимые поставщики из ~/.omp/agent/models.yml. OmniRoute добавляет себя в качестве поставщика с автоматическим обнаружением. Модели — автоматически появляются в меню /model omp.",
-          "1": "Пути конфигурации: ~/.omp/agent/models.yml (провайдеры) и ~/.omp/agent/config.yml (роли модели)."
+          "1": "Пути конфигурации: ~/.omp/agent/models.yml (провайдеры) и ~/.omp/agent/config.yml (роли модели).",
+          "2": "Селектор /model в omp зеркально повторяет /v1/models в OmniRoute (включая комбо и каталоги изображений/бесплатных тарифов). Сузьте выбор с помощью `omp models find PATTERN` или закрепите роли через `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4072,6 +4073,7 @@
     "manualConfigTitle": "Ручная конфигурация сборки Grok",
     "mistralVibeInstallHint": "Для Direct Apply требуется Mistral Vibe CLI (`vibe` / `vibe-acp`) на этом компьютере. Ручная настройка остается доступной.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ручная настройка",
+    "mistralVibeApiKeyMissing": "config.toml указывает на OmniRoute, но у {envPath} нет OMNIROUTE_API_KEY, поэтому CLI не может аутентифицироваться. Резервная копия содержит только config.toml, но не ключ. Нажмите «Применить», чтобы записать ключ еще раз.",
     "removeMapping": "Удалить сопоставление"
   },
   "modelCatalog": {
@@ -7036,6 +7038,7 @@
     "check": "Проверить",
     "valid": "Действителен",
     "invalid": "Недействительный",
+    "localOnly": "Только местное",
     "creating": "Создание...",
     "validationChecksAnthropicCompatible": "Проверка проверяет {provider} путем проверки ключа API.",
     "validationChecksOpenAiCompatible": "Проверка проверяет {provider} через /models по вашему базовому URL-адресу.",
@@ -7079,6 +7082,7 @@
     "mistralVibeTransportHttp": "Прямая HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Запускает официальный пакет Mistral vibe-acp stdio, поэтому запросы учитываются в бюджете вашей подписки Vibe.",
     "mistralVibeTransportHintHttp": "Отправляет прямые запросы /v1/chat/completions на api.mistral.ai (счета выставляются в счет api_budget, если атрибуция Vibe не включена).",
+    "mistralVibeAcpTextOnlyNotice": "Ввод изображений и вызов инструментов работают только через Direct HTTP. Программа ACP получает одно текстовое приглашение, поэтому OmniRoute исключает изображения и инструменты из запроса, регистрирует, что он сделал, и не перечисляет ни одну из возможностей этого провайдера, пока соединение использует ACP.",
     "mistralVibeRuntimeReady": "vibe-acp готов ({command})",
     "mistralVibeRuntimeMissing": "Двоичный файл vibe-acp не обнаружен в PATH или путях установки по умолчанию. Установите мистраль-вибе или настройте VIBE_ACP_BIN на сервере в другом месте.",
     "mistralVibeAcpBinaryLabel": "двоичное переопределение ACP",

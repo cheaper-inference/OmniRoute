@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build käsitsi seadistamine",
     "mistralVibeInstallHint": "Direct Apply vajab selles arvutis Mistral Vibe CLI (`vibe` / `vibe-acp`). Käsitsi seadistamine jääb kättesaadavaks.",
     "mistralVibeManualConfigTitle": "Mistral Vibe käsitsi konfigureerimine",
+    "mistralVibeApiKeyMissing": "config.toml osutab OmniRoute'ile, kuid {envPath} ei sisalda OMNIROUTE_API_KEY võtit, seega ei saa CLI autentida. Varukoopia sisaldab ainult config.toml-i, mitte kunagi võtit. Võtme uuesti kirjutamiseks klõpsake nuppu Rakenda.",
     "removeMapping": "Eemalda vastendus"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrolli",
     "valid": "Kehtiv",
     "invalid": "Kehtetu",
+    "localOnly": "Ainult kohalik",
     "creating": "Loomine...",
     "validationChecksAnthropicCompatible": "Valideerimisel kontrollitakse pakkujat {provider}, kinnitades API-võtme kehtivust.",
     "validationChecksOpenAiCompatible": "Valideerimisel kontrollitakse pakkujat {provider} teie baas-URL-i lõpp-punkti /models kaudu.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Otsene HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Käitab Mistral ametlikku vibe-acp stdio rakmeid, nii et taotlused arvestatakse teie Vibe'i tellimuseelarvesse.",
     "mistralVibeTransportHintHttp": "Saadab otse /v1/chat/completions päringud aadressile api.mistral.ai (arveldatakse api_budget, kui Vibe'i omistamine pole lubatud).",
+    "mistralVibeAcpTextOnlyNotice": "Pildi sisend ja tööriistade kutsumine töötavad ainult Direct HTTP kaudu. ACP harness saab ühe tekstipäringu, seega jätab OmniRoute pildid ja tööriistad päringust välja, logib selle tegevuse ja ei loetle kumbagi võimalust selle pakkuja puhul, kui ühendus kasutab ACP-d.",
     "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
     "mistralVibeRuntimeMissing": "PATH või vaikeinstalliteedel ei tuvastatud vibe-acp binaarfaili. Installige mistral-vibe või määrake VIBE_ACP_BIN serverisse teise asukoha jaoks.",
     "mistralVibeAcpBinaryLabel": "ACP binaarne alistamine",
@@ -7095,6 +7098,7 @@
     "mistralVibeTabUpload": "Laadi üles .env",
     "mistralVibeTabPaste": "Kleebi võti / .env",
     "mistralVibeLocalEnvFound": "Leiti MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "MISTRAL_API_KEY võtit ei leitud asukohast {envPath}.",
     "mistralVibeAutoImportButton": "Import kohalikust CLI",
     "mistralVibeAutoImportFailed": "Mistral Vibe'i mandaatide automaatne importimine ebaõnnestus",
     "mistralVibeAutoImportSuccess": "Mistral Vibe'i mandaadid on imporditud kohalikust CLI",

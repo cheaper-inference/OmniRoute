@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Shaidin saitin gine-ginen Grok",
     "mistralVibeInstallHint": "Direct Apply yana buƙatar Mistral Vibe CLI (`vibe` / `vibe-acp`) akan wannan kwamfutar. Manual Config yana nan.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml yana nuni zuwa OmniRoute, amma {envPath} ba shi da OMNIROUTE_API_KEY, don haka CLI ba zai iya tabbatarwa ba. Ajiya tana riƙe da config.toml kawai, ba ta taɓa riƙe maɓallin ba. Danna Apply don sake rubuta maɓallin.",
     "removeMapping": "Cire taswira"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Duba",
     "valid": "Ingantacce",
     "invalid": "Mara inganci",
+    "localOnly": "Na gida kawai",
     "creating": "Ana ƙirƙira...",
     "validationChecksAnthropicCompatible": "Tabbatarwa tana duba {provider} ta hanyar tantance maɓallin API.",
     "validationChecksOpenAiCompatible": "Tabbatarwa tana duba {provider} ta /models a kan URL ɗin tushe naka.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Yana gudanar da kayan aikin Mistral na vibe-acp stdio don haka buƙatun ƙidaya akan kasafin kuɗin ku na Vibe.",
     "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/kammalawa zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Shigar da hoto da kiran kayan aiki suna aiki ne kawai ta Direct HTTP. ACP harness yana karɓar umarnin rubutu ɗaya, don haka OmniRoute yana barin hotuna da kayan aiki daga cikin buƙatar, yana rubuta a log cewa ya yi haka, kuma ba ya lissafa ko ɗaya daga cikin iyawar biyu ga wannan mai bayarwa yayin da haɗi ke amfani da ACP.",
     "mistralVibeRuntimeReady": "vibe-acp shirye ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary ba a gano akan PATH ko tsoffin hanyoyin shigar ba. Shigar da mistral-vibe, ko saita VIBE_ACP_BIN akan uwar garken don wani wuri.",
     "mistralVibeAcpBinaryLabel": "ACP override",
