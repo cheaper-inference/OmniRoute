@@ -1524,6 +1524,27 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
+function filterConnectionsById(
+  connections: ProviderConnectionLike[],
+  connectionIds: string[] | undefined
+): ProviderConnectionLike[] {
+  if (!connectionIds) return connections;
+  const connectionIdSet = new Set(connectionIds);
+  return connections.filter((connection) => connectionIdSet.has(connection.id));
+}
+
+function recordStaleBatchConnections(
+  entries: PendingLimitsCacheEntry[],
+  caches: Record<string, ProviderLimitsCacheEntry>,
+  errors: Record<string, string>
+): void {
+  for (const { connectionId } of entries) {
+    if (!caches[connectionId]) {
+      errors[connectionId] = "Connection changed while the quota batch was running";
+    }
+  }
+}
+
 export async function syncAllProviderLimits(
   options: {
     source?: SyncSource;
@@ -1542,11 +1563,10 @@ export async function syncAllProviderLimits(
     concurrency = getProviderLimitsConcurrency(),
     connectionIds,
   } = options;
-  const supportedConnections = await getActiveSupportedUsageConnections();
-  const connectionIdSet = connectionIds ? new Set(connectionIds) : null;
-  const connections = connectionIdSet
-    ? supportedConnections.filter((connection) => connectionIdSet.has(connection.id))
-    : supportedConnections;
+  const connections = filterConnectionsById(
+    await getActiveSupportedUsageConnections(),
+    connectionIds
+  );
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
@@ -1601,10 +1621,7 @@ export async function syncAllProviderLimits(
   // Recheck before advertising/persisting deferred results, not just after fetch.
   const currentEntries = currentQuotaBatchEntries(cacheEntries, caches, errors);
   setProviderLimitsCacheBatch(currentEntries, caches);
-  for (const { connectionId } of currentEntries) {
-    if (!caches[connectionId])
-      errors[connectionId] = "Connection changed while the quota batch was running";
-  }
+  recordStaleBatchConnections(currentEntries, caches, errors);
   const succeeded = currentEntries.filter(({ connectionId }) =>
     Boolean(caches[connectionId])
   ).length;
