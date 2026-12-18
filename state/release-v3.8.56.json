@@ -3,58 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b488",
+    "batchId": "b489",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b488-a2a550985ed8",
-    "candidateSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
-    "baseSha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
-    "treeSha": "b9612bccb4cdc2e2f18ac3a796f3cf2a9850021d",
+    "candidateRef": "omni-queue/release-v3.8.56/b489-43d43045ddd0",
+    "candidateSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+    "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+    "treeSha": "05b5a06ae4ddd54679337efba98e9785d960b51c",
     "prs": [
       {
-        "n": 21478,
-        "head": "2b7fce81f4d1e8a6e99c6002c47a2d3897bd217e",
-        "title": "fix(embeddings): surface discovered embedding models and inferred dimensions for Lemonade and semantic cache",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-18T01:35:27Z"
-      },
-      {
-        "n": 22793,
-        "head": "3d3164a44317e2c3935fec103dc042770d4ba95e",
-        "title": "fix(cursor): send effort the way Cursor accepts it for every model",
-        "author": "fidelix",
-        "labeledAt": "2026-12-18T01:35:27Z"
-      },
-      {
-        "n": 22834,
-        "head": "106017f3a1dd51b7003f9074d4eaa6e44bc06485",
-        "title": "fix(gemini,claude,reasoning): /v1beta request fields, transient-finish retry, strict-tools resend, effort rules (7 fixes)",
+        "n": 22847,
+        "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
+        "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
         "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:36:57Z"
-      },
-      {
-        "n": 22838,
-        "head": "2baa332068786bdf0ead29938feb87bcb1a78641",
-        "title": "fix(providers,claude,gemini): Agnes model lock and retired seeds, adaptive Claude sampling on every host, Anthropic error type on /v1/messages, /v1beta model methods (5 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:36:57Z"
-      },
-      {
-        "n": 23246,
-        "head": "e07ee2e53c3c9dfb764e6d1eeccbb3e6064c3dcf",
-        "title": "fix(gemini): strip six more unsupported schema keys and drop empty text parts",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:41:46Z"
-      },
-      {
-        "n": 23243,
-        "head": "cdc3d0c2c2decf6acb783b3663b7ac27533941f5",
-        "title": "fix(dashboard): keep Save Semantic Cache available when the toggle is off",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-18T01:45:03Z"
+        "labeledAt": "2026-12-18T01:55:38Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T01:53:22.677Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T02:01:33.944Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -240,11 +205,59 @@
         "title": "perf(release): stop expanding files[] negations per file",
         "author": "maxmad64bis",
         "labeledAt": "2026-12-18T01:28:39Z"
+      },
+      {
+        "n": 21478,
+        "head": "2b7fce81f4d1e8a6e99c6002c47a2d3897bd217e",
+        "title": "fix(embeddings): surface discovered embedding models and inferred dimensions for Lemonade and semantic cache",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-18T01:35:27Z"
+      },
+      {
+        "n": 22793,
+        "head": "3d3164a44317e2c3935fec103dc042770d4ba95e",
+        "title": "fix(cursor): send effort the way Cursor accepts it for every model",
+        "author": "fidelix",
+        "labeledAt": "2026-12-18T01:35:27Z"
+      },
+      {
+        "n": 22834,
+        "head": "106017f3a1dd51b7003f9074d4eaa6e44bc06485",
+        "title": "fix(gemini,claude,reasoning): /v1beta request fields, transient-finish retry, strict-tools resend, effort rules (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:36:57Z"
+      },
+      {
+        "n": 22838,
+        "head": "2baa332068786bdf0ead29938feb87bcb1a78641",
+        "title": "fix(providers,claude,gemini): Agnes model lock and retired seeds, adaptive Claude sampling on every host, Anthropic error type on /v1/messages, /v1beta model methods (5 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:36:57Z"
+      },
+      {
+        "n": 23246,
+        "head": "e07ee2e53c3c9dfb764e6d1eeccbb3e6064c3dcf",
+        "title": "fix(gemini): strip six more unsupported schema keys and drop empty text parts",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:41:46Z"
+      },
+      {
+        "n": 23243,
+        "head": "cdc3d0c2c2decf6acb783b3663b7ac27533941f5",
+        "title": "fix(dashboard): keep Save Semantic Cache available when the toggle is off",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-18T01:45:03Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+      "ref": "omni-queue/release-v3.8.56/b488-a2a550985ed8",
+      "status": "green",
+      "startedAt": "2026-12-18T01:53:22.677Z",
+      "signatures": []
+    },
     {
       "baseSha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
       "ref": "omni-queue/release-v3.8.56/b487-40cdcfd6e9fe",
@@ -307,77 +320,21 @@
       "status": "green",
       "startedAt": "2026-12-17T23:30:40.388Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "ref": "omni-queue/release-v3.8.56/b476-b5785f0735b6",
-      "status": "green",
-      "startedAt": "2026-12-17T22:42:26.382Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 489,
-    "ciRuns": 368,
-    "landedPrs": 851,
-    "landedBatches": 332,
+    "batchSeq": 490,
+    "ciRuns": 369,
+    "landedPrs": 857,
+    "landedBatches": 333,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T11:29:26.750Z",
-      "type": "checks-green",
-      "batchId": "b439",
-      "prs": [
-        22324,
-        20019,
-        21141,
-        20782,
-        20950,
-        20721,
-        21931
-      ],
-      "sha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50042386173"
-    },
-    {
-      "at": "2026-12-17T11:30:08.303Z",
-      "type": "land-blessed",
-      "batchId": "b439",
-      "prs": [
-        22324,
-        20019,
-        21141,
-        20782,
-        20950,
-        20721,
-        21931
-      ],
-      "sha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50042386173"
-    },
-    {
-      "at": "2026-12-17T11:30:11.422Z",
-      "type": "landed",
-      "batchId": "b439",
-      "prs": [
-        22324,
-        20019,
-        21141,
-        20782,
-        20950,
-        20721,
-        21931
-      ],
-      "sha": "3496ae35ef594d51bc02aae555c11d88b28c52dc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50042386173"
-    },
     {
       "at": "2026-12-17T11:31:30.651Z",
       "type": "batch-started",
@@ -3343,9 +3300,62 @@
       ],
       "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
+    },
+    {
+      "at": "2026-12-18T02:18:44.530Z",
+      "type": "land-blessed",
+      "batchId": "b488",
+      "prs": [
+        21478,
+        22793,
+        22834,
+        22838,
+        23246,
+        23243
+      ],
+      "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
+    },
+    {
+      "at": "2026-12-18T02:18:47.537Z",
+      "type": "landed",
+      "batchId": "b488",
+      "prs": [
+        21478,
+        22793,
+        22834,
+        22838,
+        23246,
+        23243
+      ],
+      "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
+    },
+    {
+      "at": "2026-12-18T02:19:52.408Z",
+      "type": "batch-started",
+      "batchId": "b490",
+      "prs": [
+        23216,
+        23245,
+        23197,
+        22463
+      ],
+      "sha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+      "detail": "4 PR(s) on 43d43045ddd0; window 8; stacked on b489, compared with bb8a9244b14b",
+      "labeledAt": {
+        "22463": "2026-12-18T02:18:49Z",
+        "23197": "2026-12-18T02:13:23Z",
+        "23216": "2026-12-18T02:05:53Z",
+        "23245": "2026-12-18T02:05:53Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
     }
   ],
-  "updatedAt": "2026-12-18T02:18:42.445Z",
+  "updatedAt": "2026-12-18T02:19:53.738Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3356,22 +3366,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T02:01:00.245Z",
+  "lastFullReadAt": "2026-12-18T02:19:03.969Z",
   "stack": [
     {
-      "batchId": "b489",
-      "candidateRef": "omni-queue/release-v3.8.56/b489-43d43045ddd0",
-      "candidateSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
-      "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+      "batchId": "b490",
+      "candidateRef": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
+      "candidateSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+      "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
       "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "05b5a06ae4ddd54679337efba98e9785d960b51c",
+      "treeSha": "f8069b1ae74ae462ee879f38886fbbefc405e1ca",
       "prs": [
         {
-          "n": 22847,
-          "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
-          "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:55:38Z"
+          "n": 23216,
+          "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
+          "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
+          "author": "fabioluissilva",
+          "labeledAt": "2026-12-18T02:05:53Z"
+        },
+        {
+          "n": 23245,
+          "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
+          "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T02:05:53Z"
+        },
+        {
+          "n": 23197,
+          "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
+          "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
+          "author": "jonlwheat2-gif",
+          "labeledAt": "2026-12-18T02:13:23Z"
+        },
+        {
+          "n": 22463,
+          "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
+          "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-18T02:18:49Z"
         }
       ],
       "chainPrs": [
@@ -3598,14 +3629,17 @@
           "title": "fix(dashboard): keep Save Semantic Cache available when the toggle is off",
           "author": "gaurav0107",
           "labeledAt": "2026-12-18T01:45:03Z"
+        },
+        {
+          "n": 22847,
+          "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
+          "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T01:55:38Z"
         }
       ],
-      "startedAt": "2026-12-18T02:01:33.944Z",
+      "startedAt": "2026-12-18T02:19:46.546Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T02:18:42.445Z"
-  }
+  ]
 }
