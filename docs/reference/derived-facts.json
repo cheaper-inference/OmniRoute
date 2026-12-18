@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 516,
-  "providerReferenceTotal": 516,
-  "migrations": 272,
+  "providers": 540,
+  "providerReferenceTotal": 540,
+  "migrations": 277,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -13,13 +13,13 @@
     "functions": 72.02,
     "branches": 65.08
   },
-  "executors": 188,
-  "oauthProviders": 33,
+  "executors": 195,
+  "oauthProviders": 34,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
     "freeSteady": 135411000,
-    "entries": 721,
+    "entries": 739,
     "freeFirst": 266411000,
     "freeGated": 12016666,
     "freePools": 36,
@@ -27,10 +27,10 @@
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
-    "mcpTools": 110,
-    "mcpScopes": 33,
-    "providers": 516,
-    "freeForever": 58,
+    "mcpTools": 129,
+    "mcpScopes": 34,
+    "providers": 540,
+    "freeForever": 59,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -39,21 +39,21 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-13",
+    "catalogDate": "2026-12-16",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 46,
-    "freeTierCount": 86,
-    "freeTierReg": 86,
-    "manifestFreeTier": 86,
+    "trainsOnPrompts": 64,
+    "freeTierCount": 87,
+    "freeTierReg": 87,
+    "manifestFreeTier": 87,
     "freeTierBudget": {
       "steady": 135411000,
       "first": 266411000,
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 36,
-      "modelCount": 721,
+      "modelCount": 739,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -273,6 +273,7 @@
         "iFlytek Spark",
         "Infron",
         "Kilo Gateway",
+        "Kilo Code",
         "LLM.Kiwi",
         "Lucidity Composite",
         "Merkium",
@@ -298,14 +299,14 @@
     "rowSumTotal": 11779166666,
     "rowSumRetiredShare": 0.9423,
     "freeProviders": {
-      "total": 78,
+      "total": 79,
       "apiKey": 76,
       "keyless": 1,
-      "toolAccount": 1,
+      "toolAccount": 2,
       "webChat": 0
     },
-    "freeModels": 304,
-    "freeAccessRows": 352,
+    "freeModels": 311,
+    "freeAccessRows": 370,
     "freePublishedPools": 34,
     "hasFreeProviders": 188,
     "freeSearchProviders": {
@@ -330,7 +331,7 @@
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 32,
-      "modelCount": 646,
+      "modelCount": 664,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -542,6 +543,7 @@
         "Gemini",
         "Infron",
         "Kilo Gateway",
+        "Kilo Code",
         "LLM.Kiwi",
         "Lucidity Composite",
         "Merkium",
@@ -887,6 +889,14 @@
         "models": "4"
       },
       {
+        "provider": "kilocode",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "12"
+      },
+      {
         "provider": "llm-kiwi",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -924,7 +934,7 @@
         "realTokensPerMonth": "uncapped\\*",
         "firstMonthCredit": "—",
         "tos": "caution",
-        "models": "1"
+        "models": "7"
       },
       {
         "provider": "opper",

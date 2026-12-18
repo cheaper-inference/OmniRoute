@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import {
@@ -198,6 +200,17 @@ test("loads the TypeScript MCP entrypoint through the Node 26-compatible tsx imp
   assert.ok(entry?.endsWith(".ts"));
   const module = await loadChatGptWebCodexMcpModule(entry, process.cwd());
   assert.equal(typeof module.runChatGptMcpServer, "function");
+});
+
+test("reports an MCP startup failure in English on stderr and exits 1", () => {
+  const script = fileURLToPath(new URL("../../bin/chatgpt-web-codex-mcp.mjs", import.meta.url));
+  // No --broker-socket: startup fails before any entrypoint is resolved or loaded.
+  const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.equal(
+    result.stderr.trim(),
+    "ChatGPT Web (Codex) MCP failed to start: --broker-socket is required"
+  );
 });
 
 test("plain-text composer insertion establishes a caret when focus has no selection", () => {
