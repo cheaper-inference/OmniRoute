@@ -68,6 +68,24 @@ describe("Cheaper Inference savings", () => {
     );
   }
 
+  it("offers a separate free trial without submitting the key or switching routes", async () => {
+    request.mockResolvedValueOnce(
+      Response.json({
+        ...report,
+        connected: false,
+        freeBenchmark: { model: route.model, creditUsd: 1, url: "https://example.org" },
+      })
+    );
+    await mount();
+    const link = container.querySelector<HTMLAnchorElement>('a[href*="/agent/benchmark"]');
+    expect(link?.href).toBe("https://www.cheaperinference.com/agent/benchmark?model=gpt-example");
+    expect(link?.rel).toContain("noreferrer");
+    expect(link?.textContent).toContain(route.model);
+    expect(container.textContent).toContain("No deposit");
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(button("Approve benchmark")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("only reads on mount, then uses the reviewed quote once and supports undo", async () => {
     const active = { active: [route], revision: "new" };
     request
@@ -82,6 +100,7 @@ describe("Cheaper Inference savings", () => {
       .mockResolvedValueOnce(Response.json({ active: [], revision: "base", benchmarks: [] }))
       .mockResolvedValueOnce(Response.json(report));
     await mount("invalid");
+    expect(container.querySelector('a[href*="/agent/benchmark"]')).toBeNull();
     expect(request).toHaveBeenCalledTimes(1);
     expect(String(request.mock.calls[0][0])).toContain("?range=30d");
     expect(container.textContent).toContain("20 / 25");

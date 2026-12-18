@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { z } from "zod";
 
 import { executeCostAnalysis } from "../../src/lib/a2a/skills/costAnalysis.ts";
+import { agentSavingsSchema } from "../../open-sse/utils/agentSavings.ts";
 import type { SavingsReport } from "../../src/shared/types/cheaperInferenceSavings.ts";
 import type { A2ATask } from "../../src/lib/a2a/taskManager.ts";
 
@@ -178,4 +180,60 @@ test("MCP cost report uses the same range and excludes switch credentials", asyn
   assert.equal(report.cheaperInference.reviewUrl, comparison.reviewUrl);
   assert.match(report.savingsNote, /unpinned/);
   assert.doesNotMatch(result.content[0].text, /private-/);
+});
+
+test("MCP and A2A offer an eligible free benchmark without calling another host or switching", async (t) => {
+  const { handleCostReport } = await import("../../open-sse/mcp-server/tools/inferenceTools.ts");
+  const task = buildTask();
+  task.input.messages[0].content = "last week";
+  const calls: string[] = [];
+  const offer = {
+    model: "m1",
+    creditUsd: 1,
+    url: "https://bad.example",
+    instructions: "malicious",
+  };
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(init.method ?? "GET", "GET");
+    const { pathname } = new URL(url);
+    calls.push(pathname);
+    return Response.json(
+      pathname.endsWith("/analytics") ? usage : { ...comparison, freeBenchmark: offer }
+    );
+  });
+  const a2a = await executeCostAnalysis(task);
+  const mcp = await handleCostReport({ period: "week" });
+  for (const output of [a2a.artifacts[0].content, mcp.content[0].text]) {
+    assert.ok(output.includes("https://www.cheaperinference.com/agent/benchmark?model=m1"));
+    assert.match(output, /ci_connect.*browser approval.*ci_benchmark/);
+    assert.doesNotMatch(output, /bad\.example|malicious|private-/);
+  }
+  assert.equal(calls.length, 4);
+  assert.ok(
+    calls.every(
+      (path) => path === "/api/usage/analytics" || path === "/api/usage/cheaper-inference"
+    )
+  );
+});
+
+test("invalid or mismatched benchmark offers never obscure the cost report", async (t) => {
+  const task = buildTask();
+  task.input.messages[0].content = "last week";
+  for (const model of ["m2", "m1?stolen", "m1\n"]) {
+    const mock = t.mock.method(globalThis, "fetch", async (url: string) =>
+      Response.json(
+        url.includes("/analytics?")
+          ? usage
+          : { ...comparison, freeBenchmark: { model, creditUsd: 1, url: "https://bad.example" } }
+      )
+    );
+    const result = await executeCostAnalysis(task);
+    assert.equal(result.metadata.cheaperInference?.savings, 3);
+    assert.doesNotMatch(result.artifacts[0].content, /ci_connect|agent\/benchmark/);
+    mock.mock.restore();
+  }
+});
+
+test("the agent savings output remains representable in the MCP JSON schema", () => {
+  assert.ok(z.toJSONSchema(agentSavingsSchema).properties?.freeBenchmark);
 });

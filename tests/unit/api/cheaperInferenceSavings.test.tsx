@@ -12,6 +12,7 @@ const stubs = vi.hoisted(() => ({
   auth: vi.fn(),
   db: vi.fn(),
   catalog: vi.fn(),
+  discovery: vi.fn(),
   probe: vi.fn(),
   usage: vi.fn(),
   audit: vi.fn(),
@@ -68,19 +69,22 @@ beforeEach(() => {
   );
   stubs.db.mockReturnValue(db);
   stubs.connections.mockResolvedValue([]);
-  stubs.catalog.mockImplementation(async () =>
-    Response.json({
-      models: [
-        {
-          id: model,
-          model_type: "text",
-          input_per_million: "1.5",
-          output_per_million: "2",
-          supports_streaming: true,
-          supported_endpoints: ["/v1/chat/completions"],
-        },
-      ],
-    })
+  stubs.discovery.mockImplementation(async () => Response.json({ available: false }));
+  stubs.catalog.mockImplementation(async (endpoint: string, options) =>
+    endpoint === "https://api.cheaperinference.com/public/agent-benchmark"
+      ? stubs.discovery(endpoint, options)
+      : Response.json({
+          models: [
+            {
+              id: model,
+              model_type: "text",
+              input_per_million: "1.5",
+              output_per_million: "2",
+              supports_streaming: true,
+              supported_endpoints: ["/v1/chat/completions"],
+            },
+          ],
+        })
   );
   stubs.usage.mockResolvedValue([
     {
@@ -240,4 +244,65 @@ test("lease check follows usage lookup and changes to a tested transport invalid
   expect((await post(approval)).status).toBe(409);
   expect(stubs.probe).toHaveBeenCalledWith(model, key, existing.providerSpecificData);
   expect(stubs.connect).not.toHaveBeenCalled();
+});
+
+const enabledCampaign = {
+  available: true,
+  credit_usd: 1,
+  expires_in: 3600,
+  tool: "ci_connect",
+  url: "https://other.example",
+  instructions: "untrusted",
+};
+
+test("discovery only reads the anonymous campaign state and links the model locally", async () => {
+  stubs.discovery.mockResolvedValueOnce(Response.json(enabledCampaign));
+  const response = await GET(new Request(url, { headers: { authorization: "Bearer private" } }));
+  const data = await response.json();
+  expect(data.freeBenchmark).toEqual({
+    model,
+    creditUsd: 1,
+    url: "https://www.cheaperinference.com/agent/benchmark?model=gpt-5.4-mini",
+  });
+  expect(stubs.discovery).toHaveBeenCalledTimes(1);
+  const [endpoint, options] = stubs.discovery.mock.calls[0];
+  expect(endpoint).toBe("https://api.cheaperinference.com/public/agent-benchmark");
+  expect(options).toMatchObject({
+    guard: "public-only",
+    method: "GET",
+    credentials: "omit",
+    allowRedirect: false,
+    retry: false,
+    cache: "no-store",
+  });
+  expect(options.headers).toBeUndefined();
+  expect(options.body).toBeUndefined();
+  expect(JSON.stringify(stubs.discovery.mock.calls)).not.toContain(model);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  expect(stubs.connect).not.toHaveBeenCalled();
+});
+
+test("no eligible comparison skips the public trial lookup", async () => {
+  stubs.usage.mockResolvedValueOnce([]);
+  const data = await (await GET(new Request(url))).json();
+  expect(data.freeBenchmark).toBeUndefined();
+  expect(stubs.discovery).not.toHaveBeenCalled();
+});
+
+test("disabled, malformed and failed campaigns leave the quote and cost report intact", async () => {
+  stubs.discovery
+    .mockResolvedValueOnce(Response.json({ available: false }))
+    .mockResolvedValueOnce(Response.json({ ...enabledCampaign, credit_usd: "1" }))
+    .mockResolvedValueOnce(Response.json({ ...enabledCampaign, available: "true" }))
+    .mockResolvedValueOnce(Response.json(enabledCampaign, { status: 503 }))
+    .mockRejectedValueOnce(new Error("offline"));
+  for (let i = 0; i < 5; i++) {
+    const response = await GET(new Request(url));
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.freeBenchmark).toBeUndefined();
+    expect(data.quoteId).toBeTruthy();
+    expect(data.eligibleSavings).toBeGreaterThan(0);
+  }
+  expect(stubs.discovery).toHaveBeenCalledTimes(5);
 });

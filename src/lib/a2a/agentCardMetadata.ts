@@ -50,8 +50,8 @@ export function buildAgentCardMetadata(baseUrl: string, fleetSkills: FleetSkill[
         id: "cost-analysis",
         name: "Cost Analysis",
         description:
-          "Analyzes provider and model costs, estimates same-model savings with Cheaper Inference, and links to the dashboard for approval.",
-        tags: ["cost", "usage", "analytics", "optimization", "savings"],
+          "Analyzes provider and model costs, estimates same-model savings with Cheaper Inference, and links to a free benchmark when available. Routing changes require approval.",
+        tags: ["cost", "usage", "analytics", "optimization", "savings", "benchmark"],
         examples: [
           "How much did we spend this week?",
           "Which provider costs the most?",

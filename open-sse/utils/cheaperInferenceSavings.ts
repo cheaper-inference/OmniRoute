@@ -30,7 +30,27 @@ const routeState = {
   revision: z.string(),
 };
 
+export const benchmarkModelSchema = z.string().regex(/^[a-zA-Z0-9._:/-]{1,160}$/);
+
+const freeBenchmarkSchema = z.object({
+  model: benchmarkModelSchema,
+  creditUsd: z.literal(1),
+  url: z.string(),
+  instructions: z.string().optional(),
+});
+
+// Build links locally. Neither the public campaign response nor a remote
+// OmniRoute instance gets to supply a link or an instruction to the user.
+export function freeBenchmarkFor(model: string) {
+  return {
+    model,
+    creditUsd: 1 as const,
+    url: "https://www.cheaperinference.com/agent/benchmark?model=" + encodeURIComponent(model),
+  };
+}
+
 export const savingsReportSchema = z.object({
+  freeBenchmark: freeBenchmarkSchema.optional().catch(undefined),
   ...routeState,
   range: savingsRangeSchema,
   reviewUrl: z.string(),

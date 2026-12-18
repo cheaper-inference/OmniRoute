@@ -182,3 +182,22 @@ test("GET and POST have separate deadlines that remain active during JSON reads"
     }
   }
 });
+
+test("preview prints a pinned trial link only when offered and never prompts or switches", async (t) => {
+  let output = "";
+  t.mock.method(process.stdout, "write", (chunk: string) => {
+    output += chunk;
+    return true;
+  });
+  const h = harness("yes", {
+    freeBenchmark: { model: route.model, creditUsd: 1, url: "https://bad.example" },
+  });
+  assert.equal(await runSavings("preview", opts, h.deps), 0);
+  assert.ok(output.includes("https://www.cheaperinference.com/agent/benchmark?model=gpt-test"));
+  assert.doesNotMatch(output, /bad\.example/);
+  assert.equal(h.confirmations(), 0);
+  assert.equal(h.calls.length, 1);
+  output = "";
+  assert.equal(await runSavings("preview", opts, harness().deps), 0);
+  assert.doesNotMatch(output, /agent\/benchmark/);
+});

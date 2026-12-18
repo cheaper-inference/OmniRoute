@@ -52,6 +52,10 @@ function preview(report, opts) {
     })
   );
   line(t("savings.eligible", { saving: usd(report.eligibleSavings) }));
+  if (report.freeBenchmark) {
+    line(t("savings.freeBenchmark", { model: report.freeBenchmark.model }));
+    line(report.freeBenchmark.url);
+  }
   showActive(report.active);
   if (report.quoteId) line(t("savings.hint", { period: report.range }));
   if (report.active.length) line(t("savings.undoHint"));
@@ -148,6 +152,15 @@ export async function runSavings(
     savings: z.number(),
     savingsPercent: z.number(),
     eligibleSavings: z.number(),
+    freeBenchmark: z
+      .object({ model: z.string().regex(/^[a-zA-Z0-9._:/-]{1,160}$/), creditUsd: z.literal(1) })
+      .transform(({ model, creditUsd }) => ({
+        model,
+        creditUsd,
+        url: "https://www.cheaperinference.com/agent/benchmark?model=" + encodeURIComponent(model),
+      }))
+      .optional()
+      .catch(undefined),
     warning: z.string().optional(),
   });
   const savingsResultSchema = z.object({
