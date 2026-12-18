@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b515",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b515-30a008b2a417",
+    "candidateSha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+    "baseSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
+    "treeSha": "cd2b9aa9235976ec046bf6b4f3a9cc7b88ef6c20",
+    "prs": [
+      {
+        "n": 23322,
+        "head": "2da17e920694c5c7f437f6bf0faed44bdda85ad9",
+        "title": "fix(sse): cancel the discarded body of a WAF content_blocked retry",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T18:15:28Z"
+      },
+      {
+        "n": 23320,
+        "head": "c81a60c35df3655d8936bdbb63609ad841148e6d",
+        "title": "fix(combos): leave client disconnects out of the combo health success rate",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T18:15:33Z"
+      },
+      {
+        "n": 23323,
+        "head": "1c82648e8de5e376fc4a88f1e8c579d155ddb729",
+        "title": "fix(responses): keep max_output_tokens as max_tokens when translating to Chat or Claude",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T18:15:38Z"
+      },
+      {
+        "n": 23324,
+        "head": "628f1b795e7360affe3a91190619f4dffe0f3857",
+        "title": "fix(usage): skip banned accounts in the scheduled provider-limits sweep",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T18:15:41Z"
+      },
+      {
+        "n": 23318,
+        "head": "a0cf7410cb769b67a8650b28a913af33a746b919",
+        "title": "fix(docker): bump Node 26 base images and runtime floor to 26.15.1 (CVE-2026-143945)",
+        "author": "yichen11818",
+        "labeledAt": "2026-12-18T18:15:49Z"
+      },
+      {
+        "n": 23341,
+        "head": "d3185399e668c10d5fa7e67e9af5b68ee1b0dc26",
+        "title": "docs(agentbridge): record the Antigravity 2.25.0 language server CA limitation",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T18:15:53Z"
+      },
+      {
+        "n": 23342,
+        "head": "e450fa11a66171d59e168f46eb459dc414fad473",
+        "title": "chore(deps): bump electron to 45.8.2",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T18:15:57Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-18T18:27:09.207Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
@@ -79,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 514,
-    "ciRuns": 394,
+    "batchSeq": 515,
+    "ciRuns": 395,
     "landedPrs": 921,
     "landedBatches": 353,
     "redBatches": 44,
@@ -88,19 +150,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T19:10:02.543Z",
-      "type": "flaky-rerun",
-      "batchId": "b463",
-      "prs": [
-        22596,
-        22840,
-        23142
-      ],
-      "sha": "a5a79936214dfe2534f93c736de37941c07ba4f1",
-      "detail": "re-running the failed jobs of b463 once (Gate / CI, Unit Tests (7/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50134683769"
-    },
     {
       "at": "2026-12-17T19:24:42.256Z",
       "type": "checks-green",
@@ -3202,9 +3251,37 @@
       ],
       "sha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50349051326"
+    },
+    {
+      "at": "2026-12-18T18:27:13.117Z",
+      "type": "batch-started",
+      "batchId": "b515",
+      "prs": [
+        23322,
+        23320,
+        23323,
+        23324,
+        23318,
+        23341,
+        23342
+      ],
+      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
+      "detail": "7 PR(s) on 8e0c9039377e; window 9",
+      "labeledAt": {
+        "23318": "2026-12-18T18:15:49Z",
+        "23320": "2026-12-18T18:15:33Z",
+        "23322": "2026-12-18T18:15:28Z",
+        "23323": "2026-12-18T18:15:38Z",
+        "23324": "2026-12-18T18:15:41Z",
+        "23341": "2026-12-18T18:15:53Z",
+        "23342": "2026-12-18T18:15:57Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50360438573"
     }
   ],
-  "updatedAt": "2026-12-18T17:26:35.647Z",
+  "updatedAt": "2026-12-18T18:27:14.730Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
