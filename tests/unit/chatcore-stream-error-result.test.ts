@@ -79,7 +79,7 @@ test("createStreamingErrorResult sanitizes code and type at the JSON boundary", 
   const result = createStreamingErrorResult(
     502,
     "upstream failed",
-    "sk-liv...alue",
+    "STREAM_CODE_SECRET",
     "server_error\nX-Leak: yes"
   );
   const body = await result.response.text();
@@ -87,7 +87,7 @@ test("createStreamingErrorResult sanitizes code and type at the JSON boundary", 
 
   assert.equal(json.error.code, "bad_gateway");
   assert.equal(json.error.type, "server_error");
-  assert.doesNotMatch(body, /sk-liv...alue|X-Leak/);
+  assert.doesNotMatch(body, /STREAM_CODE_SECRET|X-Leak/);
 });
 
 test("createStreamingErrorResult sanitizes message, code, and type at the JSON boundary", async () => {
