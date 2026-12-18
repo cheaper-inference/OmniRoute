@@ -51,9 +51,9 @@
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
 const TAG = "[pr-sensitive-content]";
 const MAX_COMMITS = 250;
@@ -771,8 +771,7 @@ async function main() {
   return 1;
 }
 
-const invokedDirectly =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const invokedDirectly = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (invokedDirectly) {
   process.exitCode = await main();
 }
