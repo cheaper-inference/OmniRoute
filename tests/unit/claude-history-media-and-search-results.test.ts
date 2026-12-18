@@ -18,6 +18,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+const { applyHistoryRecovery, reapplyDroppedHistory } =
+  await import("../../open-sse/executors/base/historyRecovery.ts");
 
 const originalFetch = globalThis.fetch;
 test.after(() => {
@@ -32,7 +34,7 @@ const err = (status, message) => ({
 });
 const OK = { status: 200, body: JSON.stringify({ id: "msg_ok", type: "message", content: [] }) };
 
-async function send(provider, body, replies) {
+async function send(provider, body, replies, extra = {}) {
   const sent = [];
   globalThis.fetch = async (_url, init = {}) => {
     sent.push(JSON.parse(String(init.body)));
@@ -43,7 +45,7 @@ async function send(provider, body, replies) {
     });
   };
   try {
-    const { response } = await new DefaultExecutor(provider).execute({
+    const result = await new DefaultExecutor(provider).execute({
       model: "claude-sonnet-4-5",
       body: structuredClone(body),
       stream: false,
@@ -51,8 +53,9 @@ async function send(provider, body, replies) {
         apiKey: "test-key",
         providerSpecificData: { baseUrl: "https://relay.example/v1" },
       },
+      ...extra,
     });
-    return { sent, status: response.status };
+    return { sent, status: result.response.status, result };
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -242,4 +245,64 @@ test("web search: another 400, or no search blocks in the history, is not resent
     OK,
   ]);
   assert.equal(r.sent.length, 1);
+});
+
+// A copy of the body must keep the reverse tool-name map (a non-enumerable property), or the client
+// gets the aliased names back (`Read` for its `read`).
+const withToolNameMap = (body) => {
+  const map = new Map([["Read", "read"]]);
+  Object.defineProperty(body, "_toolNameMap", { value: map, enumerable: false, writable: true });
+  return map;
+};
+
+test("the image trim keeps the tool-name map on its copy", async () => {
+  const body = claudeHistory(10);
+  const map = withToolNameMap(body);
+  const { body: resent } = await applyHistoryRecovery({
+    response: new Response(err(400, "Too many images").body, { status: 400 }),
+    url: "https://relay.example/v1/messages",
+    provider: "anthropic-compatible-relay",
+    body,
+    fetchOptions: {},
+    fetchFn: async () => new Response(OK.body, { status: 200 }),
+    serializeBody: (next) => JSON.stringify(next),
+    dropped: new Set(),
+  });
+  assert.equal(countImages(resent), 5);
+  assert.equal(resent._toolNameMap, map);
+  assert.equal(Object.keys(resent).includes("_toolNameMap"), false, "the map is not enumerable");
+});
+
+test("the web-search strip keeps the tool-name map on its copy", async () => {
+  const body = searchHistory();
+  const map = withToolNameMap(body);
+  const { body: resent } = await applyHistoryRecovery({
+    response: new Response(err(400, "failed to decrypt web search result content").body, {
+      status: 400,
+    }),
+    url: "https://relay.example/v1/messages",
+    provider: "anthropic-compatible-relay",
+    body,
+    fetchOptions: {},
+    fetchFn: async () => new Response(OK.body, { status: 200 }),
+    serializeBody: (next) => JSON.stringify(next),
+    dropped: new Set(),
+  });
+  assert.ok(!JSON.stringify(resent).includes("web_search_tool_result"));
+  assert.equal(resent._toolNameMap, map);
+  assert.equal(Object.keys(resent).includes("_toolNameMap"), false, "the map is not enumerable");
+});
+
+test("a re-run keeps the tool-name map through reapplyDroppedHistory", () => {
+  const images = claudeHistory(10);
+  const imagesMap = withToolNameMap(images);
+  const reduced = reapplyDroppedHistory(images, new Set(["images:5"]));
+  assert.equal(countImages(reduced), 5);
+  assert.equal(reduced._toolNameMap, imagesMap);
+
+  const search = searchHistory();
+  const searchMap = withToolNameMap(search);
+  const stripped = reapplyDroppedHistory(search, new Set(["web_search"]));
+  assert.ok(!JSON.stringify(stripped).includes("web_search_tool_result"));
+  assert.equal(stripped._toolNameMap, searchMap);
 });

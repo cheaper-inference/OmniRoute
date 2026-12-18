@@ -57,6 +57,20 @@ function countImages(body: Body): number {
   return total;
 }
 
+/** The reverse tool-name map is non-enumerable: a clone or spread copy loses it unless it is carried over. */
+function withToolNameMap(copy: Body, source: Body): Body {
+  const toolNameMap = source._toolNameMap;
+  if (toolNameMap instanceof Map) {
+    Object.defineProperty(copy, "_toolNameMap", {
+      value: toolNameMap,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+  }
+  return copy;
+}
+
 /** A copy of the body whose oldest images beyond the newest `keep` are text. Null when none go. */
 function keepNewestImages(body: Body, keep: number): Body | null {
   const total = countImages(body);
@@ -73,7 +87,7 @@ function keepNewestImages(body: Body, keep: number): Body | null {
     };
     toRemove--;
   }
-  return next;
+  return withToolNameMap(next, body);
 }
 
 /** The text part without web-search citations; the same object when it had none. */
@@ -114,7 +128,7 @@ function stripWebSearch(body: Body): Body | null {
     if (stripped) changed = true;
     return stripped ?? message;
   });
-  return changed ? { ...body, messages } : null;
+  return changed ? withToolNameMap({ ...body, messages }, body) : null;
 }
 
 /** Keep a freshly built body (re-run, fallback URL) free of what an earlier 400 removed. */
