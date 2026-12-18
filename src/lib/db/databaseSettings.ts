@@ -662,9 +662,14 @@ export function updateDatabaseSettings(updates: {
     if (pipelineEnabled !== undefined) {
       settingsInsert.run("call_log_pipeline_enabled", JSON.stringify(Boolean(pipelineEnabled)));
     }
+    // A Storage tab save resends the unchanged flag: mirror it into the flat settings the
+    // runtime reads, and bump their revision, only when that copy actually changes.
     if (semanticCacheEnabled !== undefined) {
-      settingsInsert.run("semanticCacheEnabled", JSON.stringify(Boolean(semanticCacheEnabled)));
-      settingsInsert.run(SETTINGS_REVISION_KEY, JSON.stringify(readSettingsRevision(db) + 1));
+      const nextEnabled = Boolean(semanticCacheEnabled);
+      if ((readNamespace("settings").semanticCacheEnabled !== false) !== nextEnabled) {
+        settingsInsert.run("semanticCacheEnabled", JSON.stringify(nextEnabled));
+        settingsInsert.run(SETTINGS_REVISION_KEY, JSON.stringify(readSettingsRevision(db) + 1));
+      }
     }
     encryptLegacyCacheSecretCopies(db);
   });
