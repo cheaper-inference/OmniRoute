@@ -3,51 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b485",
+    "batchId": "b486",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b485-fff0e3af791f",
-    "candidateSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
-    "baseSha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
-    "treeSha": "e11f4ebf2ffaaa5df893118bf9a4b71ce5102382",
+    "candidateRef": "omni-queue/release-v3.8.56/b486-4f20b6417835",
+    "candidateSha": "4f20b6417835d6f9805a992daca073b0363ef984",
+    "baseSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+    "treeSha": "3fa8da045f6405d24cea41cfdac45cd086ae1784",
     "prs": [
       {
-        "n": 22758,
-        "head": "eb514c5b0d7f2801ee438387fc338df46043574d",
-        "title": "fix(openai): send GPT-6.3 Astra and later GPT families to Responses",
-        "author": "fidelix",
-        "labeledAt": "2026-12-18T01:01:37Z"
+        "n": 22413,
+        "head": "d4b50e3dd3e35797cfa2a2247ba0bae9291be1ce",
+        "title": "fix(sse): align the Claude Code catalog with the Claude API docs and judge xhigh by version",
+        "author": "backryun",
+        "labeledAt": "2026-12-18T01:09:55Z"
       },
       {
-        "n": 23038,
-        "head": "1032c22c27dc3c8fb1126e92ed3c4f272d3ceffa",
-        "title": "fix(cli): keep the gateway key out of the Codex launch arguments",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:01:37Z"
+        "n": 23079,
+        "head": "d8e0e14a2f59debb0bae2add11417adbaf93eb9a",
+        "title": "fix(sse): align deepseek-web with the live web client",
+        "author": "backryun",
+        "labeledAt": "2026-12-18T01:09:55Z"
       },
       {
-        "n": 23224,
-        "head": "b45b8d10d94e3bd148d06cbe839ae88336434e94",
-        "title": "fix(translator): drop a repeated tool result for the same tool call",
+        "n": 23201,
+        "head": "677b4bf3e436b9a30f506dcd3d5c7bb959f2d8f6",
+        "title": "fix(qoder): report the qodercli print usage instead of zeros",
         "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:01:37Z"
-      },
-      {
-        "n": 23232,
-        "head": "df1b36ab51773b99c8de6f67ce745eebc4a5a85c",
-        "title": "fix(codex): send the client session as the dashed session-id header too",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:01:37Z"
-      },
-      {
-        "n": 23234,
-        "head": "626b2b899998ca60435153f7404579b6cea00150",
-        "title": "fix(alibaba): send enable_thinking and drop forced tool_choice under thinking",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:01:37Z"
+        "labeledAt": "2026-12-18T01:09:55Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T01:08:52.736Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T01:27:20.175Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -170,11 +156,52 @@
         "title": "fix(providers): classify client-allowlist and Go-plan 403s as project_route_error (#22785, #22914)",
         "author": "DevEstacion",
         "labeledAt": "2026-12-18T00:43:47Z"
+      },
+      {
+        "n": 22758,
+        "head": "eb514c5b0d7f2801ee438387fc338df46043574d",
+        "title": "fix(openai): send GPT-6.3 Astra and later GPT families to Responses",
+        "author": "fidelix",
+        "labeledAt": "2026-12-18T01:01:37Z"
+      },
+      {
+        "n": 23038,
+        "head": "1032c22c27dc3c8fb1126e92ed3c4f272d3ceffa",
+        "title": "fix(cli): keep the gateway key out of the Codex launch arguments",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:01:37Z"
+      },
+      {
+        "n": 23224,
+        "head": "b45b8d10d94e3bd148d06cbe839ae88336434e94",
+        "title": "fix(translator): drop a repeated tool result for the same tool call",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:01:37Z"
+      },
+      {
+        "n": 23232,
+        "head": "df1b36ab51773b99c8de6f67ce745eebc4a5a85c",
+        "title": "fix(codex): send the client session as the dashed session-id header too",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:01:37Z"
+      },
+      {
+        "n": 23234,
+        "head": "626b2b899998ca60435153f7404579b6cea00150",
+        "title": "fix(alibaba): send enable_thinking and drop forced tool_choice under thinking",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:01:37Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "ref": "omni-queue/release-v3.8.56/b485-fff0e3af791f",
+      "status": "green",
+      "startedAt": "2026-12-18T01:08:52.736Z",
+      "signatures": []
+    },
     {
       "baseSha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
       "ref": "omni-queue/release-v3.8.56/b484-fe52632db1ed",
@@ -237,68 +264,21 @@
       "status": "green",
       "startedAt": "2026-12-17T22:16:55.437Z",
       "signatures": []
-    },
-    {
-      "baseSha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
-      "ref": "omni-queue/release-v3.8.56/b473-23d1fb78a942",
-      "status": "green",
-      "startedAt": "2026-12-17T22:08:38.556Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 486,
-    "ciRuns": 365,
-    "landedPrs": 842,
-    "landedBatches": 329,
+    "batchSeq": 487,
+    "ciRuns": 366,
+    "landedPrs": 847,
+    "landedBatches": 330,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T06:49:02.394Z",
-      "type": "checks-green",
-      "batchId": "b436",
-      "prs": [
-        21943,
-        21398,
-        22771,
-        21327
-      ],
-      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
-    },
-    {
-      "at": "2026-12-17T06:49:27.921Z",
-      "type": "land-blessed",
-      "batchId": "b436",
-      "prs": [
-        21943,
-        21398,
-        22771,
-        21327
-      ],
-      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
-    },
-    {
-      "at": "2026-12-17T06:49:30.170Z",
-      "type": "landed",
-      "batchId": "b436",
-      "prs": [
-        21943,
-        21398,
-        22771,
-        21327
-      ],
-      "sha": "7cfdd0c53da6711ff1c6c1e64123faa436c28383",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49995149434"
-    },
     {
       "at": "2026-12-17T06:53:45.409Z",
       "type": "checks-green",
@@ -3277,9 +3257,54 @@
       ],
       "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
+    },
+    {
+      "at": "2026-12-18T01:34:02.738Z",
+      "type": "land-blessed",
+      "batchId": "b485",
+      "prs": [
+        22758,
+        23038,
+        23224,
+        23232,
+        23234
+      ],
+      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
+    },
+    {
+      "at": "2026-12-18T01:34:06.438Z",
+      "type": "landed",
+      "batchId": "b485",
+      "prs": [
+        22758,
+        23038,
+        23224,
+        23232,
+        23234
+      ],
+      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
+    },
+    {
+      "at": "2026-12-18T01:34:55.091Z",
+      "type": "batch-started",
+      "batchId": "b487",
+      "prs": [
+        20109
+      ],
+      "sha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
+      "detail": "1 PR(s) on 4f20b6417835; window 8; stacked on b486, compared with bb8a9244b14b",
+      "labeledAt": {
+        "20109": "2026-12-18T01:28:39Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
     }
   ],
-  "updatedAt": "2026-12-18T01:34:00.405Z",
+  "updatedAt": "2026-12-18T01:34:56.525Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3290,36 +3315,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T01:26:51.858Z",
+  "lastFullReadAt": "2026-12-18T01:34:20.912Z",
   "stack": [
     {
-      "batchId": "b486",
-      "candidateRef": "omni-queue/release-v3.8.56/b486-4f20b6417835",
-      "candidateSha": "4f20b6417835d6f9805a992daca073b0363ef984",
-      "baseSha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
+      "batchId": "b487",
+      "candidateRef": "omni-queue/release-v3.8.56/b487-40cdcfd6e9fe",
+      "candidateSha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
+      "baseSha": "4f20b6417835d6f9805a992daca073b0363ef984",
       "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "3fa8da045f6405d24cea41cfdac45cd086ae1784",
+      "treeSha": "c823113a496461912d61e7c35e49e089136605e3",
       "prs": [
         {
-          "n": 22413,
-          "head": "d4b50e3dd3e35797cfa2a2247ba0bae9291be1ce",
-          "title": "fix(sse): align the Claude Code catalog with the Claude API docs and judge xhigh by version",
-          "author": "backryun",
-          "labeledAt": "2026-12-18T01:09:55Z"
-        },
-        {
-          "n": 23079,
-          "head": "d8e0e14a2f59debb0bae2add11417adbaf93eb9a",
-          "title": "fix(sse): align deepseek-web with the live web client",
-          "author": "backryun",
-          "labeledAt": "2026-12-18T01:09:55Z"
-        },
-        {
-          "n": 23201,
-          "head": "677b4bf3e436b9a30f506dcd3d5c7bb959f2d8f6",
-          "title": "fix(qoder): report the qodercli print usage instead of zeros",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:09:55Z"
+          "n": 20109,
+          "head": "561e1b674d8127e55e177932eddae86999dfb13a",
+          "title": "perf(release): stop expanding files[] negations per file",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-18T01:28:39Z"
         }
       ],
       "chainPrs": [
@@ -3476,14 +3487,31 @@
           "title": "fix(alibaba): send enable_thinking and drop forced tool_choice under thinking",
           "author": "serenity-X",
           "labeledAt": "2026-12-18T01:01:37Z"
+        },
+        {
+          "n": 22413,
+          "head": "d4b50e3dd3e35797cfa2a2247ba0bae9291be1ce",
+          "title": "fix(sse): align the Claude Code catalog with the Claude API docs and judge xhigh by version",
+          "author": "backryun",
+          "labeledAt": "2026-12-18T01:09:55Z"
+        },
+        {
+          "n": 23079,
+          "head": "d8e0e14a2f59debb0bae2add11417adbaf93eb9a",
+          "title": "fix(sse): align deepseek-web with the live web client",
+          "author": "backryun",
+          "labeledAt": "2026-12-18T01:09:55Z"
+        },
+        {
+          "n": 23201,
+          "head": "677b4bf3e436b9a30f506dcd3d5c7bb959f2d8f6",
+          "title": "fix(qoder): report the qodercli print usage instead of zeros",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-18T01:09:55Z"
         }
       ],
-      "startedAt": "2026-12-18T01:27:20.175Z",
+      "startedAt": "2026-12-18T01:34:51.570Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T01:34:00.405Z"
-  }
+  ]
 }
