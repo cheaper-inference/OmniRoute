@@ -98,7 +98,7 @@ import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/vis
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getInputModalities } from "@/lib/db/models/inputModalities";
 
-export { getInputModalities, isTextOnlyChatTransport };
+export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
 import { getUnsupportedParams } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   getLearnedThinkingCap,
