@@ -234,3 +234,28 @@ test("usage history groups the rows once and drops its table", async () => {
   assert.equal(body.totalRequests, 900);
   assert.deepEqual(leftoverRollupTables(), []);
 });
+
+test("a rollup that fails to build drops its table", () => {
+  const db = core.getDbInstance() as unknown as { prepare: (sql: string) => unknown };
+  const original = db.prepare;
+  db.prepare = function (this: unknown, sql: string) {
+    if (/INSERT INTO temp\.usage_analytics_rollup_/.test(String(sql))) {
+      throw new Error("insert failed");
+    }
+    return original.call(this, sql);
+  };
+  try {
+    assert.throws(
+      () =>
+        usageAnalytics.materializeAnalyticsRollup({
+          ...WINDOWS["all time"],
+          ...KEY_FILTERS["no key filter"],
+          rawCutoffDate: RAW_CUTOFF_DATE,
+        }),
+      /insert failed/
+    );
+  } finally {
+    db.prepare = original;
+  }
+  assert.deepEqual(leftoverRollupTables(), []);
+});

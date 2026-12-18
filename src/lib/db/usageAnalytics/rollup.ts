@@ -136,14 +136,22 @@ export function materializeAnalyticsRollup(
   // on the shared connection.
   const name = `usage_analytics_rollup_${++nextRollupId}`;
   const table = `temp.${name}`;
+  const dispose = () => db.exec(`DROP TABLE IF EXISTS ${table}`);
   db.exec(`CREATE TEMP TABLE ${name} (${COLUMNS.join(", ")})`);
-  const insert = db.prepare(
-    `INSERT INTO ${table} (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c) => `@${c}`).join(", ")})`
-  );
-  db.transaction(() => {
-    for (const row of unified) insert.run({ ...row, in_unified: 1 });
-    for (const row of older) insert.run({ ...row, in_unified: 0 });
-  })();
+  try {
+    const insert = db.prepare(
+      `INSERT INTO ${table} (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c) => `@${c}`).join(", ")})`
+    );
+    db.transaction(() => {
+      for (const row of unified) insert.run({ ...row, in_unified: 1 });
+      for (const row of older) insert.run({ ...row, in_unified: 0 });
+    })();
+  } catch (error) {
+    // The caller gets no dispose when this throws, so drop the table here: otherwise it
+    // stays on the shared connection after every failed compute.
+    dispose();
+    throw error;
+  }
 
   const params: AnalyticsParams = {};
   return {
@@ -151,6 +159,6 @@ export function materializeAnalyticsRollup(
     unifiedParams: params,
     rawSource: `(SELECT * FROM ${table} WHERE is_aggregated = 0)`,
     rowCount: unified.length + older.length,
-    dispose: () => db.exec(`DROP TABLE IF EXISTS ${table}`),
+    dispose,
   };
 }
