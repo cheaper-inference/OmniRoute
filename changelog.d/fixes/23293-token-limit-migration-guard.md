@@ -1,1 +1,1 @@
-- **fix(db):** a database that lost the ledger row of the token-limit migration (073) now gets its token-limit tables back, so startup no longer fails later at migration 196 with "no such table". ([#23293](https://github.com/cheaper-inference/OmniRoute/pull/23293))
+- **fix(db):** a database with no ledger row for the token-limit migration (073), or with the row but without the token-limit tables, now gets those tables back, so startup no longer fails at migration 196 with "no such table". ([#23293](https://github.com/cheaper-inference/OmniRoute/pull/23293))
