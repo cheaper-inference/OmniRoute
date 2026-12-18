@@ -25,11 +25,12 @@
         "labeledAt": "2026-12-18T11:20:09Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-18T12:06:17.471Z",
     "attempts": 1,
     "bisect": null,
-    "timedOutRuns": 1
+    "timedOutRuns": 1,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -116,28 +117,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T18:25:18.207Z",
-      "type": "checks-red",
-      "batchId": "b461",
-      "prs": [
-        20756
-      ],
-      "sha": "4cb384f55c1add4df75ea1b025307ce5ac003405",
-      "detail": "Gate / CI, Unit Tests (3/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50125592306"
-    },
     {
       "at": "2026-12-17T18:25:18.207Z",
       "type": "flaky-rerun",
@@ -3210,9 +3189,20 @@
       "sha": "d32b3bcd3032502fa63b802a5654491f7652c670",
       "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50291704529"
+    },
+    {
+      "at": "2026-12-18T12:32:25.119Z",
+      "type": "checks-green",
+      "batchId": "b512-r1",
+      "prs": [
+        23296,
+        23298
+      ],
+      "sha": "d32b3bcd3032502fa63b802a5654491f7652c670",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50295889572"
     }
   ],
-  "updatedAt": "2026-12-18T12:31:04.967Z",
+  "updatedAt": "2026-12-18T12:32:45.889Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3223,5 +3213,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T12:31:00.659Z"
+  "lastFullReadAt": "2026-12-18T12:31:00.659Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T12:32:45.889Z"
+  }
 }
