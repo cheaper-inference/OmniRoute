@@ -1,1 +1,0 @@
-- **fix(responses):** the Chat to Responses stream converter keeps a required empty-string or empty-array tool argument and removes an empty value only when the tool schema marks it optional; the forced non-streaming Responses replay and the translator playground now pass the request's tool schemas to it, so an optional empty argument is still dropped there.
