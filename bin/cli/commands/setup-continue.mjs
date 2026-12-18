@@ -176,7 +176,7 @@ export function registerSetupContinue(program) {
       "Generate ~/.continue/config.yaml (Continue / cn CLI) from the OmniRoute model catalog"
     )
     .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
-    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://<lan-ip>:20128")
+    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.1.10:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--only <patterns>", "Comma-separated substrings — keep only matching model IDs")
     .option("--config-path <path>", "config.yaml path (default: ~/.continue/config.yaml)")

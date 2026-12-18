@@ -216,7 +216,7 @@ export function registerSetupZed(program) {
     .command("setup-zed")
     .description("Add OmniRoute as an OpenAI-compatible provider in Zed's settings.json")
     .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
-    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://<lan-ip>:20128")
+    .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.1.10:20128")
     .option("--api-key <key>", "OmniRoute API key used to list models (never written to disk)")
     .option("--only <patterns>", "Comma-separated substrings — keep only matching model IDs")
     .option("--config-path <path>", "settings.json path (default: ~/.config/zed/settings.json)")
