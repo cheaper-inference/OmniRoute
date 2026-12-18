@@ -40,7 +40,10 @@ import * as xquikSearch from "./search/xquikSearch.ts";
 import * as anysearchSearch from "./search/anysearchSearch.ts";
 import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
+import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as desearchSearch from "./search/desearchSearch.ts";
+import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -802,7 +805,9 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "xquik-search": xquikSearch.buildXquikSearchRequest,
   "anysearch-search": anysearchSearch.buildAnysearchSearchRequest,
   "parallel-search": parallelSearch.buildParallelSearchRequest,
+  "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
 
@@ -1441,9 +1446,12 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "xquik-search": (data) => xquikSearch.normalizeXquikSearchResponse(data, makeResult),
   "anysearch-search": (data) => anysearchSearch.normalizeAnysearchSearchResponse(data, makeResult),
   "parallel-search": (data) => parallelSearch.normalizeParallelSearchResponse(data, makeResult),
+  "deepseek-search": (data) => deepseekSearch.normalizeDeepSeekSearchResponse(data, makeResult),
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 

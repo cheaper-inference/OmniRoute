@@ -3185,6 +3185,7 @@
     "videoDescription": "បង្កើតវីដេអូជាមួយ AnimateDiff, Stable Video Diffusion តាមរយៈ ComfyUI ឬ SD WebUI។",
     "musicDescription": "តែងតន្ត្រីដោយប្រើ Stable Audio Open ឬ MusicGen តាមរយៈ ComfyUI។",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ការបង្កប់",
       "image": "រូបភាព",
       "imageToText": "រូបភាពទៅជាអត្ថបទ",
@@ -3429,6 +3430,38 @@
     "compareEmptyDescription": "លទ្ធផលនឹងត្រូវបង្ហាញទន្ទឹមគ្នា រួមជាមួយរយៈពេលឆ្លើយតប ថ្លៃចំណាយ និងភាពត្រួតគ្នានៃ URL"
   },
   "cliTools": {
+    "ompRoleDefault": "លំនាំដើម",
+    "ompRoleDefaultDesc": "គំរូចម្បងសម្រាប់រាល់ការជជែក omp និងវេនភ្នាក់ងារ",
+    "ompRoleSmol": "លឿន (smol)",
+    "ompRoleSmolDesc": "ការងាររហ័ស៖ ភ្នាក់ងាររង sonic, prewalk, ការពិពណ៌នាជំនាញ; ប្តេជ្ញាចិត្តថយក្រោយ",
+    "ompRoleSlow": "ការគិត (យឺត)",
+    "ompRoleSlowDesc": "គំរូហេតុផលជ្រៅ (omp --slow / --model យឺត)",
+    "ompRolePlan": "ស្ថាបត្យករ (ផែនការ)",
+    "ompRolePlanDesc": "ការធ្វើផែនការ និងស្ថាបត្យកម្ម (omp --plan / plan mode)",
+    "ompRoleVision": "ចក្ខុវិស័យ",
+    "ompRoleVisionDesc": "ពិពណ៌នាអំពីរូបភាពដែលភ្ជាប់មកជាមួយ នៅពេលដែលគំរូសកម្មគឺសម្រាប់តែអត្ថបទប៉ុណ្ណោះ។",
+    "ompRoleTask": "កិច្ចការរង (ភារកិច្ច)",
+    "ompRoleTaskDesc": "ភ្នាក់ងាររងគោលបំណងទូទៅ បង្កើតដោយឧបករណ៍កិច្ចការ",
+    "ompRoleAdvisor": "ទីប្រឹក្សា",
+    "ompRoleAdvisorDesc": "ពេលវេលាដំណើរការរបស់ទីប្រឹក្សាដែលពិនិត្យមើលវេននីមួយៗ និងចាក់កំណត់ចំណាំ",
+    "ompRoleCommit": "ប្តេជ្ញាចិត្ត",
+    "ompRoleCommitDesc": "omp ប្តេជ្ញាបង្កើតសារ (ធ្លាក់ត្រលប់ទៅ smol)",
+    "ompRoleTiny": "តូច",
+    "ompRoleTinyDesc": "ចំណងជើងវគ្គ និងការចាត់ថ្នាក់ផ្ទៃខាងក្រោយ (ត្រលប់មក commit បន្ទាប់មក smol)",
+    "ompRoleMemory": "ការចងចាំ",
+    "ompRoleMemoryDesc": "ភារកិច្ចអង្គចងចាំផ្ទៃខាងក្រោយ (តួនាទីអង្គចងចាំ omp)",
+    "ompUnset": "មិនបានកំណត់ (omp fallback)",
+    "ompOnDisk": "នៅលើថាស",
+    "ompPending": "កំពុងរង់ចាំ",
+    "ompVerified": "បានផ្ទៀងផ្ទាត់នៅលើថាស",
+    "ompApply": "អនុវត្តទៅ Oh My Pi",
+    "ompConfirmApply": "សរសេរការផ្លាស់ប្តូរតួនាទី {count} ទៅ {path}? ការបម្រុងទុកដែលបានកំណត់ពេលវេលាត្រូវបានរក្សាទុក។",
+    "ompSavedVerified": "បានរក្សាទុកទៅ {path} និងផ្ទៀងផ្ទាត់នៅលើថាស (តួនាទី{count} បានផ្លាស់ប្តូរ)។ សម័យ omp ថ្មីប្រើម៉ូដែលថ្មី។",
+    "ompSavedUnverified": "បានរក្សាទុកទៅ {path} ប៉ុន្តែការអានត្រឡប់មកវិញមិនត្រូវគ្នានឹង — ពិនិត្យមើលឯកសារ។",
+    "ompRolesWillUpdate": "តួនាទី{count} នឹងធ្វើបច្ចុប្បន្នភាព",
+    "ompNoModels": "មិនមានម៉ូដែល OmniRoute សកម្មដើម្បីជ្រើសរើសទេ។ ភ្ជាប់អ្នកផ្តល់សេវាជាមុនសិន។",
+    "ompNotInstalled": "Oh My Pi config រកមិនឃើញនៅ {path} ទេ។",
+    "ompSaveDescription": "សរសេរអ្នកផ្តល់សេវា omniroute ទៅ ~/ ។omp/agent/models.yml ហើយមានតែតម្លៃ modelRoles ដែលគ្រប់គ្រងដោយ OmniRoute ក្នុង ~/ ។omp/agent/config.yml (ការបម្រុងទុកដែលបានបោះត្រាពេលវេលាត្រូវបានរក្សាទុក ឯកសារដែលមិនអាចប្រៀបធៀបបានមិនត្រូវបានសរសេរជាន់ពីលើទេ) ។ តួនាទីដែលចង្អុលទៅអ្នកផ្តល់សេវាផ្សេងទៀតត្រូវបានទុកចោល។ .omp/config.yml ផ្ទាល់ខ្លួនរបស់គម្រោងនៅតែបដិសេធវត្ថុទាំងនេះនៅខាងក្នុងគម្រោងនោះ។",
     "title": "ឧបករណ៍ CLI",
     "classifierCompatTitle": "ភាពឆបគ្នាជាមួយឧបករណ៍ចាត់ថ្នាក់ការអនុញ្ញាតដោយស្វ័យប្រវត្តិ",
     "classifierCompatDescription": "រំលងឧបករណ៍ចាត់ថ្នាក់សុវត្ថិភាព <code>--permission-mode auto</code> របស់ Claude Code ដោយប្រើការឆ្លើយតបអនុញ្ញាតសិប្បនិម្មិត ដើម្បីកុំឱ្យផ្លូវបម្រុងបរាជ័យដោយបិទការចូលប្រើ។ ត្រូវបានបិទតាមលំនាំដើម។",
@@ -3447,6 +3480,8 @@
     "ccOnboardingCopied": "បានចម្លង",
     "ccOnboardingKeyPlaceholder": "'<សោ API OmniRoute របស់អ្នក>'",
     "ccOnboardingWindowNote": "Claude Code សន្មត់ថាលេខសម្គាល់ម៉ូដែលណាមួយដែលវាមិនស្គាល់ មានបង្អួចបរិបទទំហំ 200K។ សម្រាប់ម៉ូដែលដែលមានទំហំបង្អួចពិតប្រាកដខុសពីនេះ សូមបន្ថែម CLAUDE_CODE_AUTO_COMPACT_WINDOW នៅខាងក្រោមវាភ្លាម ដើម្បីកុំឱ្យការបង្រួមដោយស្វ័យប្រវត្តិដំណើរការឆាប់ពេក។",
+    "ccOnboardingWindowLabel": "បង្រួមបង្អួចដោយស្វ័យប្រវត្តិ (ថូខឹន ស្រេចចិត្ត)",
+    "ccOnboardingWindowInvalid": "បញ្ចូលលេខទាំងមូលខាងលើ 0 ឬទុកវាលទទេ។",
     "failedSave": "រក្សាទុកមិនបាន",
     "profileSyncTitle": "ការធ្វើសមកាលកម្មប្រវត្តិរូប CLI ដោយស្វ័យប្រវត្តិ",
     "profileSyncDescription": "បន្ទាប់ពីម៉ូដែលរបស់អ្នកផ្តល់សេវាត្រូវបានធ្វើសមកាលកម្ម បង្កើតប្រវត្តិរូបឧបករណ៍ CLI ឡើងវិញដោយស្វ័យប្រវត្តិពីកាតាឡុកបច្ចុប្បន្ន។ បិទតាមលំនាំដើម — មានតែឯកសារប្រវត្តិរូបប៉ុណ្ណោះដែលត្រូវបានសរសេរ ចំណែកការកំណត់រចនាសម្ព័ន្ធសកម្ម/លំនាំដើមមិនត្រូវបានផ្លាស់ប្តូរឡើយ។",
@@ -3770,6 +3805,36 @@
         "notes": {
           "0": "OpenCode តម្រូវឱ្យកំណត់រចនាសម្ព័ន្ធសោ API។",
           "1": "កំណត់ URL មូលដ្ឋានទៅជា endpoint OmniRoute របស់អ្នក។"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ដំឡើង Oh My Pi",
+            "desc": "ដំឡើងតាមរយៈ curl: curl -fsSL https://omp.sh/install | sh (ឬតាមរយៈ bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API គន្លឹះ"
+          },
+          "3": {
+            "title": "កំណត់រចនាសម្ព័ន្ធ OmniRoute",
+            "desc": "ដំណើរការ៖ omniroute setup-omp — សរសេរអ្នកផ្តល់សេវា omniroute ចូលទៅក្នុង ~/ ។omp/agent/models.yml និងតួនាទីគំរូចូលទៅក្នុង ~/ ។omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ជ្រើសរើសម៉ូដែល"
+          },
+          "5": {
+            "title": "ផ្ទៀងផ្ទាត់ការដំឡើង",
+            "desc": "រាយម៉ូដែល Oh My Pi បានរកឃើញពី OmniRoute: omp model omniroute"
+          },
+          "6": {
+            "title": "រត់"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi អានអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ផ្ទាល់ខ្លួនពី ~/ ។omp/agent/models.yml. OmniRoute បន្ថែមខ្លួនវាជាអ្នកផ្តល់សេវាដែលមានម៉ូដែល — រកឃើញដោយស្វ័យប្រវត្តិលេចឡើងដោយស្វ័យប្រវត្តិនៅក្នុងម៉ឺនុយ / គំរូរបស់ omp ។",
+          "1": "កំណត់រចនាសម្ព័ន្ធផ្លូវ៖ ~/ ។omp/agent/models.yml (អ្នកផ្តល់សេវា) និង ~/ ។omp/agent/config.yml (តួនាទីគំរូ) ។",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos and image/free-tier catalogs include)។ បង្រួមវាដោយប្រើ `omp models find PATTERN` ឬ pin តួនាទីជាមួយ `omniroute setup-omp --role ROLE=MODEL_ID`។"
         }
       },
       "kiro": {
@@ -5651,7 +5716,11 @@
       "cleanupSuccess": "បានលុបចំណុចចំនួន {count}",
       "cleanupFailed": "ការសម្អាតបានបរាជ័យ",
       "hostLabel": "ម៉ាស៊ីនមេ",
-      "collectionLabel": "បណ្តុំ"
+      "collectionLabel": "បណ្តុំ",
+      "searchTestRequired": "ដំណើរការការធ្វើតេស្តស្វែងរកដោយជោគជ័យ មុនពេលបើកដំណើរការ។ វាធ្វើឱ្យមានសុពលភាពគំរូបង្កប់ និងទំហំប្រមូល។",
+      "collectionCompatible": "ការប្រមូលគឺត្រូវគ្នាជាមួយវ៉ិចទ័រ <strong>{vectorSize}</strong>-dimension ។ ម៉ូដែលដែលបានកំណត់រចនាសម្ព័ន្ធត្រូវតែបង្កើតវិមាត្រដូចគ្នា។",
+      "collectionVectorName": "ឈ្មោះវ៉ិចទ័រ៖ {vectorName}។",
+      "collectionMissing": "ការប្រមូលមិនទាន់មាននៅឡើយទេ។ វានឹងត្រូវបានបង្កើតនៅលើការសរសេរដំបូងដោយប្រើគំរូដែលមានសុពលភាព។"
     },
     "rerank": {
       "enableLabel": "បើកការតម្រៀបឡើងវិញ",
@@ -6577,6 +6646,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ម៉ូដែល} other {# ម៉ូដែល}} លែងមានក្នុងបញ្ជីរបស់អ្នកផ្តល់សេវាទៀតហើយ",
     "noNewModelsToImport": "គ្មានម៉ូដែលថ្មីសម្រាប់នាំចូលទេ — ម៉ូដែលទាំងអស់មាននៅក្នុងបញ្ជីឈ្មោះម៉ូដែល ឬបញ្ជីម៉ូដែលផ្ទាល់ខ្លួនរួចហើយ",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "មិនមាននៅក្នុងកាតាឡុកផ្ទាល់ទេ។",
+    "liveCatalogMissingHint": "បញ្ជីគំរូផ្ទាល់របស់អ្នកផ្តល់សេវាលែងរួមបញ្ចូលគំរូនេះទៀតហើយ ដូច្នេះសំណើទៅវាត្រូវបានបដិសេធ។",
     "discoveryDegradedStatus": "ការស្វែងរកម៉ូដែលបរាជ័យ {time}",
     "skippingExistingModels": "កំពុងរំលងម៉ូដែលដែលមានស្រាប់ចំនួន {count}",
     "autoSync": "ធ្វើសមកាលកម្មដោយស្វ័យប្រវត្តិ",
@@ -7620,6 +7691,9 @@
       "ant-ling": "ចុះឈ្មោះ និងបង្កើត API key នៅកុងសូល Ant Ling API (https://chat.ant-ling.com/open) បន្ទាប់មកបិទភ្ជាប់វានៅទីនេះ។ OmniRoute បញ្ជូនចរាចរណ៍ Chat ទៅ https://api.ant-ling.com/v1/chat/completions; អ្នកផ្តល់សេវានេះត្រូវគ្នាជាមួយ OpenAI ហើយក៏ផ្តល់ចំណុចប្រទាក់ដែលត្រូវគ្នាជាមួយ Anthropic ផងដែរ។",
       "api-airforce": "ទទួល API key របស់អ្នកពី https://panel.api.airforce — endpoint ដែលត្រូវគ្នាជាមួយ OpenAI នៅ https://api.airforce/v1",
       "arcee-ai": "ទទួល API key នៅ arcee.ai",
+      "ashna": "បង្កើតកូនសោ API នៅ https://app.ashna.ai (គណនី → API) បន្ទាប់មកបិទភ្ជាប់វានៅទីនេះ។ OmniRoute បញ្ជូនចរាចរណ៍ការជជែកទៅកាន់ https://api.ashna.ai/v1/api/chat/completions; ម្ចាស់ផ្ទះក៏និយាយសារ Anthropic និង OpenAI Responses ផងដែរ ហើយកាតាឡុក / ម៉ូដែលផ្ទាល់ (~ 88 ids) ត្រូវបានរកឃើញពីចរន្ត។",
+      "gapgpt": "ទិញកូនសោ API នៅ https://gapgpt.app (មុខហាង Persian; គ្រាប់ចុចក្នុងរយៈពេលប៉ុន្មាននាទី) បន្ទាប់មកបិទភ្ជាប់វានៅទីនេះ។ OmniRoute បញ្ជូនចរាចរណ៍ការជជែកទៅកាន់ https://api.gapgpt.app/v1/chat/completions; កាតាឡុកផ្ទាល់ ~ 129-id ត្រូវបានរកឃើញពីចរន្តទឹក។ — relay ដែលរៀបចំដោយអ៊ីរ៉ង់ដែលអាចប្រើបានពីប្រទេសអ៊ីរ៉ង់ដែលការចូលប្រើ OpenAI/Anthropic ដោយផ្ទាល់ត្រូវបានរារាំង។",
+      "hooshyar": "ច្រកទ្វារដែលត្រូវគ្នានឹង OpenAI ដែលរៀបចំដោយអ៊ីរ៉ង់។ សោត្រូវបានចេញដោយប្រតិបត្តិករសេវាកម្ម (មិនមានការចុះឈ្មោះសេវាសាធារណៈដោយខ្លួនឯងដែលចងក្រងជាឯកសារនៅពេលសរសេរ) ហើយថូខឹនដែលបានចេញផុតកំណត់ ដូច្នេះបន្តនៅពេលហៅត្រឡប់មកវិញ 402។ OmniRoute បញ្ជូនចរាចរណ៍ជជែកទៅកាន់ https://wqai.morvism.ir/v1/chat/completions; កាតាឡុកផ្ទាល់ 10-id ត្រូវបានរកឃើញពីចរន្ត។",
       "azure-ai": "Foundry ប្រើចំណុចប្រទាក់ OpenAI v1 ដោយយកឈ្មោះ deployment ជាម៉ូដែល។ OmniRoute ធ្វើឱ្យ URL ធនធាន root មានទម្រង់ស្តង់ដារសម្រាប់ endpoint Chat v1 និង /models។",
       "azure-openai": "ប្រើ Azure OpenAI API key របស់អ្នក។ Base URL គួរតែជា endpoint ធនធានរបស់អ្នក ឧទាហរណ៍ https://my-resource.openai.azure.com។",
       "bai": "Bearer API key សម្រាប់ច្រកផ្លូវ LLM ដែលត្រូវគ្នាជាមួយ OpenAI របស់ b.ai (ខុសពី TheB.AI)។ បង្កើត key នៅ https://docs.b.ai បន្ទាប់មកប្រើ https://api.b.ai/v1 ជា OpenAI-compatible base URL។",
@@ -8057,7 +8131,21 @@
     "customJsonFieldInvalidJson": "វាល {name} ត្រូវតែមាន JSON ត្រឹមត្រូវ។",
     "customJsonTemplateInvalidJson": "គំរូសំណើត្រូវតែជា JSON ត្រឹមត្រូវ។",
     "customJsonConfigInvalid": "ការកំណត់ JSON ផ្ទាល់ខ្លួនមិនត្រឹមត្រូវ៖ {detail}",
-    "customJsonFieldsModeUnavailable": "គំរូនេះមិនផ្ញើវាលលំនាំដើម model និង messages ទេ។ សូមបន្តកែវាជា JSON ពេញលេញ។"
+    "customJsonFieldsModeUnavailable": "គំរូនេះមិនផ្ញើវាលលំនាំដើម model និង messages ទេ។ សូមបន្តកែវាជា JSON ពេញលេញ។",
+    "rosebudPanel": {
+      "title": "ការជាវ Rosebud",
+      "description": "អនុញ្ញាតគណនីនីមួយៗម្តង។ ការបង្កើតរូបភាព សំឡេង ឬវីដេអូចំណាយលើឥណទាន Rosebud ដែលមានស្រាប់របស់គណនីនោះ។",
+      "connect": "ភ្ជាប់គណនី Rosebud",
+      "approve": "យល់ព្រមលើ Rosebud",
+      "checkAccount": "ពិនិត្យការអនុញ្ញាត និងឥណទាន",
+      "reauthorize": "ផ្តល់សិទ្ធិឡើងវិញ",
+      "refreshModels": "ធ្វើឱ្យគំរូឡើងវិញ",
+      "defaultAccountName": "គណនី Rosebud",
+      "balanceUnavailable": "មិនអាចប្រើបាន",
+      "accountStatus": "{status}: {account} — {balance} ឌីត",
+      "modelsDiscovered": "ម៉ូដែល {count} ត្រូវបានរកឃើញ។ តម្លៃគឺនៅក្នុងក្រេឌីត Rosebud ។",
+      "requestFailed": "មិនអាចបំពេញសំណើនេះបានទេ។ ការអនុញ្ញាត Rosebud ដំណើរការលើម៉ាស៊ីនមេ OmniRoute ហើយទាមទារការចូលប្រើមូលដ្ឋាន ឬ LAN ។"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8666,7 @@
     "vercelRelayTokenHint": "Token ត្រូវបានប្រើតែក្នុងអំឡុងពេលដាក់ឱ្យប្រើប្រាស់ប៉ុណ្ណោះ — មិនត្រូវបានរក្សាទុកឡើយ។",
     "denoRelayTokenRequired": "តម្រូវឱ្យមាន Token របស់ Deno Deploy",
     "denoRelayOrgDomainRequired": "តម្រូវឱ្យមានដែនរបស់ស្ថាប័ន",
+    "denoRelaySuccess": "Deno relay ត្រូវបានដាក់ពង្រាយ",
     "denoRelayDeployFailed": "Deno Deploy បានបរាជ័យ",
     "denoRelayTokenHint": "Token របស់ស្ថាប័ន (បុព្វបទ ddo_) ពី console.deno.com → Organization → Settings → Organization Tokens។ ប្រើម្តងសម្រាប់ការដាក់ឱ្យប្រើប្រាស់ ហើយមិនត្រូវបានរក្សាទុកឡើយ។",
     "denoRelayOrgDomainHint": "ដែនលំនាំដើមរបស់ស្ថាប័ន Deno Deploy របស់អ្នក (ឧ. acme.deno.net)។ ការបញ្ជូននឹងអាចចូលប្រើបាននៅ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net។",
@@ -9853,6 +9942,13 @@
         "CLIENT_API": "API សម្រាប់ client",
         "PUBLIC": "សាធារណៈ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ផ្លូវវិលជុំតែប៉ុណ្ណោះ។ ដំណើរការបង្កើតកូន; ការលាតត្រដាងពួកវាទៅនឹងចរាចរណ៍ដែលមិនមែនជាមូលដ្ឋានគឺជាថ្នាក់ CVE ដែលគេស្គាល់ (GHSA-fhh6-4qxv-rpqj) ។ ធាតុមួយចំនួនត្រូវបានជ្រើសរើសដោយឆ្លងកាត់តាមវិសាលភាពគ្រប់គ្រង (kill-switch gated)។",
+        "ALWAYS_PROTECTED": "ទាមទារការផ្ទៀងផ្ទាត់ដោយគ្មានលក្ខខណ្ឌ ទោះបីជា requireLogin= មិនពិតក៏ដោយ។ គ្របដណ្តប់ប្រតិបត្តិការបំផ្លិចបំផ្លាញ / មិនអាចត្រឡប់វិញបាន (បិទ, ការកំណត់មូលដ្ឋានទិន្នន័យ) ។",
+        "MANAGEMENT": "កម្រិតលំនាំដើមសម្រាប់ /api/* admin endpoints ។ ទាមទារការផ្ទៀងផ្ទាត់ លុះត្រាតែ requireLogin= មិនពិត។ PATCHes ប៉ះសោដែលប៉ះពាល់ដល់សុវត្ថិភាពតម្រូវឱ្យ currentPassword ផ្ទៀងផ្ទាត់ឡើងវិញ។",
+        "CLIENT_API": "ការសន្និដ្ឋានដែលប្រឈមមុខនឹងអតិថិជន APIs។ ទទួលយកគ្រាប់ចុច Bearer API ; មិនត្រូវបានបិទដោយវគ្គនៃផ្ទាំងគ្រប់គ្រង។",
+        "PUBLIC": "ផ្លូវដែលមិនបានផ្ទៀងផ្ទាត់៖ ការស៊ើបអង្កេតសុខភាព ទ្រព្យសម្បត្តិសាធារណៈ ការចាប់ផ្ដើមដំណើរការ។"
+      },
       "bypass": {
         "section": "ការរំលងតាម manage scope",
         "kill_switch": {
@@ -10265,6 +10361,11 @@
     "semanticCacheDefaultUrl": "URL លំនាំដើម",
     "semanticCacheModelDimensions": "{name} ({count, number} វិមាត្រ)",
     "semanticCacheDimensions": "វិមាត្រ៖ {count, number}",
+    "semanticCacheEmbeddingDimension": "វិមាត្របង្កប់",
+    "semanticCacheEmbeddingDimensionHint": "ទំហំវ៉ិចទ័របានត្រឡប់មកវិញដោយគំរូបង្កប់របស់អ្នក។ វាត្រូវតែត្រូវគ្នាយ៉ាងពិតប្រាកដ; ការធ្វើតេស្តភ្ជាប់រាយការណ៍ពីទំហំពិត។",
+    "semanticCacheDimensionEnvHint": "បដិសេធដោយ OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: ពេលវេលាដំណើរការប្រើវិមាត្រ {count, number} ។ ផ្លាស់ប្តូរអថេរបរិស្ថានដើម្បីកែសម្រួលវា។",
+    "semanticCacheDimensionDetected": "ការប្រើប្រាស់វិមាត្រ {count, number} ដែលបានរកឃើញដោយការធ្វើតេស្តការតភ្ជាប់។",
+    "semanticCacheDimensionMismatch": "ចំណុចបញ្ចប់បានត្រឡប់ទំហំ {detected, number} ប៉ុន្តែ {configured, number} ត្រូវបានកំណត់រចនាសម្ព័ន្ធ។ តម្លៃដែលបានកំណត់ត្រូវបានរក្សាទុក; កំណត់វាទៅ {detected, number} ដើម្បីជៀសវាងការផ្គូផ្គងវ៉ិចទ័រទទេ។",
     "semanticCacheMaxTokens": "តូខិនអតិបរមា៖ {count, number}",
     "semanticCacheInputTypes": "ប្រភេទទិន្នន័យបញ្ចូល៖ {types}",
     "semanticCacheHideAdvanced": "លាក់ការកំណត់កម្រិតខ្ពស់សម្រាប់ចំណុចបញ្ចប់",
@@ -10855,6 +10956,8 @@
     "installing": "កំពុងដំឡើង…",
     "autoStart": "ចាប់ផ្ដើមដោយស្វ័យប្រវត្តិ",
     "autoStartDescription": "ដំណើរការ {name} ដោយស្វ័យប្រវត្តិ នៅពេល OmniRoute ចាប់ផ្ដើម",
+    "autoRestartAdopted": "ចាប់ផ្តើមឡើងវិញដោយស្វ័យប្រវត្តិនូវដំណើរការដែលបានអនុម័ត",
+    "autoRestartAdoptedDescription": "ប្រសិនបើសេវាកម្មនេះត្រូវបានរកឃើញថាកំពុងដំណើរការរួចហើយ (បានអនុម័តជំនួសឱ្យការចាប់ផ្តើមថ្មី) សម្លាប់ និងចាប់ផ្តើមវាឡើងវិញដោយស្វ័យប្រវត្តិ ដូច្នេះកំណត់ហេតុអាចត្រូវបានចាប់យក។ បិទតាមលំនាំដើម។",
     "apiKey": "សោ API",
     "apiKeyDescription": "សោដែល OmniRoute ប្រើដើម្បីផ្ទៀងផ្ទាត់អត្តសញ្ញាណជាមួយ {name}",
     "keyRotated": "បានប្ដូរសោ — {name} បានចាប់ផ្ដើមឡើងវិញ ដើម្បីអនុវត្តសោថ្មី",
@@ -13296,6 +13399,10 @@
     "thinking": "ការគិត",
     "effort": "កម្រិតប្រឹងប្រែង",
     "effortDefault": "លំនាំដើម",
+    "persistentMode": "របៀបជាប់លាប់ (24 ម៉ោង)",
+    "persistentModeHint": "ពង្រីកហេតុផលស្វយ័តរហូតដល់ 24 ម៉ោង; បិទការខិតខំប្រឹងប្រែងថេរ និងបង្កើនការប្រើប្រាស់។",
+    "persistentModeStatus": "ជាប់លាប់៖ {status}",
+    "persistentModeCancel": "បោះបង់កិច្ចការ",
     "seedPlaceholder": "ចៃដន្យ (ទុកឱ្យទទេ)",
     "presetsLabel": "ការកំណត់ជាមុន",
     "loadPreset": "ផ្ទុកការកំណត់ជាមុន",
@@ -15894,6 +16001,10 @@
         "label": "ការជួលគណនី Antigravity",
         "description": "កក់ទុកគណនី Antigravity ដែលបានជ្រើសរើសសម្រាប់វដ្តជីវិត streaming នៃសំណើដែលបានរើសវា ដូច្នេះការសាកល្បងម្ដងទៀតក្នុងពេលដំណាលគ្នា ឬការផ្ទេរព័ត៌មានសម្ងាត់មិនអាចរើសយកគណនីដែលកំពុងជាប់ក្នុង stream ដែលកំពុងដំណើរការបានឡើយ។ ការកក់ទុកនេះមានវិសាលភាពត្រឹម (connection, callable upstream model) ដូច្នេះគណនីមួយនៅតែអាចបម្រើម៉ូដែលខុសគ្នាពីរក្នុងពេលតែមួយបាន។ នៅពេលដែលគណនីដែលមានសិទ្ធិទាំងអស់ត្រូវបានជួលអស់សម្រាប់ម៉ូដែលនោះ សំណើនឹងត្រឡប់ 503 POOL_BUSY ដែលមានរចនាសម្ព័ន្ធជាមួយ Retry-After កំណត់ជាក់លាក់ ជំនួសឱ្យការប្រជ្រៀតបន្ថែមលើគណនីដែលកំពុងរវល់។ បិទតាមលំនាំដើម៖ ការជ្រើសរើសគណនីនៅតែដដែលដូចពីមុន ហើយគ្មានការកក់ទុកត្រូវបានធ្វើឡើងឡើយ។"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ការណែនាំអំពីកូតាគ្រួសារ Antigravity",
+        "description": "កំណត់ការដកគណនី Antigravity ដោយស្វ័យប្រវត្តិទៅកូតារបស់ម៉ូដែលដែលបានស្នើ។ វគ្គគ្រួសារ និងចំនួនសរុបប្រចាំសប្តាហ៍ក្លាយជាការប្រឹក្សា ហើយការឆ្លើយតបចំនួន 429 នៅតែបង្កឱ្យមានការចុះត្រជាក់។ បិទតាមលំនាំដើម។ នៅពេលបិទ វិនដូគ្រួសារដែលហត់នឿយអាចដកគណនីបាន។"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ការកាត់ចេញជំហាន Combo ចាស់ៗដោយស្វ័យប្រវត្តិ",
         "description": "បន្ទាប់ពីការធ្វើសមកាលកម្មម៉ូដែលដោយជោគជ័យជាមួយកាតាឡុកបន្តផ្ទាល់ដែលមានសិទ្ធិផ្លូវការ សូមលុបជំហាន combo ដែលបានភ្ជាប់ទៅម៉ូដែលដែលកាតាឡុកលែងមានបង្ហាញ ដោយមានកំណត់ត្រា audit មួយសម្រាប់ជំហាននីមួយៗដែលបានលុបចេញ។ មិនដែលកាត់ចេញឡើយនៅពេលការធ្វើសមកាលកម្មបរាជ័យ អន់ថយ ឬជាប្រភេទឥតគិតថ្លៃតែប៉ុណ្ណោះ ហើយមិនដែលធ្វើឱ្យ combo ទទេស្អាតឡើយ។ បិទតាមលំនាំដើម៖ ជំហានចាស់ៗត្រូវបានត្រឹមតែដាក់ទង់សម្គាល់ប៉ុណ្ណោះ។"
@@ -15966,6 +16077,10 @@
         "label": "Auto-Combo: ការផ្តល់សេវាដឹកជញ្ជូនគ្មានកម្មវិធីកំណត់សម្គាល់",
         "description": "ការទប់លទ្ធផលកម្មវិធីផ្តល់សេវាគ្មានការផ្តល់សិទ្ធិប្រើប្រាស់ (គ្មានកម្មវិធីកំណត់សម្គាល់) ដែលតម្រូវឱ្យមានប្រើប្រាស់កម្មវិធីរូបភាព (browserBacked) ឬកម្មវិធី CLI ដែលបានដំឡើងក្នុងម៉ាស៊ីនផ្ទាល់ខ្លួន (isLocalCli) ចេញពីប្រព័ន្ធផ្តល់សេវាផ្តល់ការណែនាំដោយស្វៀង្វ (auto/*) ដើម្បីឱ្យក្រុមមិនមកស្តើងក្នុងការស្នើរសើតែ (auto request) រហូតដល់មួយសម័មពេលរលោង (#17036) ។ បិទតាមលំនាំដើម ៖ មិនមានការផ្តល់សេវាគ្មានការផ្តល់សិទ្ធិប្រើប្រាស់ណាមួយដែលមានការស្ទុះឧបករណ៍ (emulated tool calling) នៅក្នុងប្រព័ន្ធ (pool) នោះឡើយ ដូចគ្នាដូចដើម ។ ការហៅ '<alias>'/'<model>' ផ្ទាល់អាចធ្វើការបានតាមរបៀបណាមួយ ។"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "រក្សាការបិទចរន្តឡើងវិញ - កំណត់ការចាក់សោរឡើងវិញបន្ទាប់ពីជោគជ័យ",
+        "description": "នៅលើការឆ្លើយតបការជជែកដោយជោគជ័យ រក្សាការចាក់សោរគំរូដែលការចុះត្រជាក់គឺជាការកំណត់ឡើងវិញដែលបានផ្ទៀងផ្ទាត់ (Retry-After, X-RateLimit-Reset ឬ RetryInfo) រហូតដល់ការប្រកាសភ្លាមៗ ហើយអនុញ្ញាតឱ្យការស៊ើបអង្កេតផ្ទាល់ផ្ទៃក្នុងជម្រះការបិទ ឬសម្គាល់កូតាមានសុខភាពល្អ។ បិទតាមលំនាំដើម៖ រាល់ជោគជ័យទាំងអស់នឹងជម្រះការចាក់សោរគំរូ និងសម្គាល់កូតាមានសុខភាពល្អដូចពីមុន។"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ការឆ្លើយតប៖ បរាជ័យប្រែថាបញ្ចប់ដោយហេតុផលបោះបង់",
         "description": "បញ្ចប់ការស្ទ្រីមការឆ្លើយតបជាមួយ response.failed (502 upstream_aborted) នៅពេលដែលការបញ្ជូនបន្តនៃចរន្តបញ្ចប់ដោយហេតុផលបញ្ចប់ការបោះបង់ដូចជា Gemini FINISH_REASON_UNSPECIFIED ឬ OTHER ជំនួសឱ្យ response.completed with partial text (#22154)។ អតិថិជនអាចសាកល្បងវេនទាំងនោះម្តងទៀត។ បិទតាមលំនាំដើម៖ វេនបែបនេះនៅតែបញ្ចប់ដូចដែលបានបញ្ចប់ដូចពីមុន។"
@@ -15985,6 +16100,14 @@
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "ការងើបឡើងវិញសង្ខេបហេតុផលស្ថានីយ",
         "description": "ស្ទ្រីមសមហេតុផលដែលសង្ខេបដែលលេចឡើងដំបូងនៅក្នុងការឆ្លើយតបស្ថានីយ។ រូបថតដែលបានបញ្ចប់នៃស្ទ្រីមការឆ្លើយតប OpenAI ហើយនៅលើម៉ាស៊ីនភ្ញៀវទម្រង់ Claude រក្សាការវែកញែកដែលមកដល់ខណៈពេលដែលការហៅឧបករណ៍បើករហូតដល់ឧបករណ៍ទាំងនោះបិទ។ បិទតាមលំនាំដើម៖ ហេតុផលដែលមើលឃើញតែនៅក្នុង response.completed មិនត្រូវបានចាក់ផ្សាយទេ ហើយអតិថិជន Claude ទទួលបានការគិត deltas នៅពេលពួកគេមកដល់។"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "បឋមកថាគណនី Anthropic នៅលើសារដែលមិនមែនជាស្ទ្រីម",
+        "description": "បញ្ជូនបន្តផងដែរនូវបឋមកថា anthropic-ratelimit-* និង anthropic-organization-id headers លើការឆ្លើយតបសារដែលមិនមែនជាស្ទ្រីម /v1/ ក្រោមគោលការណ៍ដូចគ្នាទៅនឹងការផ្សាយ (បញ្ជូនបន្ត ស្វ័យប្រវត្តិ ឬឆ្នូត)។ បិទតាមលំនាំដើម៖ ការឆ្លើយតបដែលមិនផ្សាយបន្តមិនមានបឋមកថាគណនី Anthropic ដូចពីមុនទេ។"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh និង Kimi Threshold Inheritance",
+        "description": "ផ្ទុកឡើងវិញនូវកូតាក្នុងផ្ទៃខាងក្រោយសម្រាប់ការតភ្ជាប់ API-key ដែលអ្នកផ្តល់សេវារាយការណ៍កូតា ដូចជា kimi-coding-apikey ជំនួសឱ្យការទម្លាក់ពួកវាចេញពីឃ្លាំងសម្ងាត់កូតា ហើយអនុញ្ញាតឱ្យ kimi-coding-apikey ទទួលនូវកម្រិតកូតា kimi-coding per-window (កម្រិតកំណត់របស់វាឈ្នះ)។ បិទតាមលំនាំដើម៖ មានតែការតភ្ជាប់ OAuth ប៉ុណ្ណោះដែលត្រូវបានធ្វើឱ្យស្រស់ ហើយ kimi-coding-apikey ប្រើតែកម្រិតរបស់វាប៉ុណ្ណោះ។"
       },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ការលើកទុំដោយស្វៀងវិភាគ",
@@ -16021,8 +16144,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde រូបភាពកាតាឡុកផ្ទៃខាងក្រោយធ្វើឱ្យស្រស់",
         "description": "រាយបញ្ជីគំរូរូបភាព AI Horde ពីរូបថតជោគជ័យចុងក្រោយ ខណៈពេលដែលកាតាឡុកធ្វើឱ្យស្រស់ក្នុងផ្ទៃខាងក្រោយ។ គំរូរូបភាព AI Horde គឺអវត្តមានពីបញ្ជីរហូតដល់ការធ្វើឱ្យស្រស់លើកដំបូងទទួលបានជោគជ័យ។ បិទតាមលំនាំដើម។"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "ផ្លូវ Antigravity CLI សំណើចេញពីក្រៅតាមរយៈជម្រើស Go HTTP/1.1 sidecar ។ ឡានចំហៀងត្រូវតែមាននៅពេលចាប់ផ្តើម។ ការទៅយកស្តង់ដារត្រូវបានប្រើនៅពេលដែលរថយន្តចំហៀងមិនអាចប្រើបានឬការព្យាយាមម្ដងទៀតគឺមានសុវត្ថិភាព។ បិទតាមលំនាំដើម។"
       }
-    }
+    },
+    "envOnlyHint": "អានពីបរិយាកាសដាក់ពង្រាយ។ ផ្ទាំងគ្រប់គ្រងមិនអាចផ្លាស់ប្តូរវាបានទេ។"
   },
   "combo": {
     "sort": {
@@ -17253,7 +17381,9 @@
     "headersAfter": "ក្បាលបន្ទាប់",
     "firstChunkAfter": "បំណែកដំបូងបន្ទាប់",
     "servedBy": "បានផ្តល់ដោយ",
-    "correlationId": "អត្តសញ្ញាណការតភ្ជាប់"
+    "correlationId": "អត្តសញ្ញាណការតភ្ជាប់",
+    "attemptNumber": "ការប៉ុនប៉ង",
+    "attemptIssue": "{issue, select, served {បម្រើ} abandoned {បោះបង់ចោល} other {—}}"
   },
   "requestTimeline": {
     "title": "ខ្សែពេលវេលានៃសំណើ",

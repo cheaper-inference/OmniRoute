@@ -69,6 +69,21 @@ test("legacy signed cookies without a jti can be revoked without storing the coo
   assert.equal(JSON.stringify(rows).includes(legacy), false);
 });
 
+test("a cookie without a jti keeps the same revocation key, so earlier sign-outs stay in force", () => {
+  // Computed with the inline sha256 the key used before the fingerprint helper.
+  const fixture = "public-legacy-dashboard-cookie-fixture";
+  const expectedKey = "sha256:642345543e2d75f2f17a1c608f8aaa5602f5dbe00b6f9cf41a6080114c257358";
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  store.revokeDashboardSession({ exp }, fixture);
+  const row = core
+    .getDbInstance()
+    .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
+    .get("dashboardSessionLifetimes", expectedKey) as { value: string } | undefined;
+  assert.ok(row, "the revocation row is stored under the sha256 key");
+  assert.equal(JSON.parse(row.value).revoked, true);
+  assert.equal(store.isDashboardSessionRevoked({}, fixture), true);
+});
+
 test("concurrent sign-outs and more than 500 later revocations never resurrect earlier sessions", async () => {
   const first = await sessions.mintDashboardSessionToken(secret);
   const others = await Promise.all(

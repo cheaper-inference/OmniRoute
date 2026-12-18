@@ -1,5 +1,5 @@
 import { isCodexCompactionWebReplay } from "../executors/codex/compactionReplay.ts";
-import { isValidResponsesItemId } from "./responsesItemId.ts";
+import { isCodexVideoReadCallId, isValidResponsesItemId } from "./responsesItemId.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SanitizeResponsesInputOptions = {
@@ -13,6 +13,7 @@ type SanitizeResponsesInputOptions = {
   // for an openai-compatible Responses connection that opted in via
   // `providerSpecificData.preserveAgentMessageItems` (an upstream known to accept the item).
   preserveAgentMessages?: boolean;
+  preserveCodexVideoReadIds?: boolean;
 };
 const INTERNAL_ASSISTANT_PHASES = new Set(["commentary"]);
 const SERVER_ITEM_ID_PREFIX_BY_TYPE: Record<string, string> = {
@@ -57,8 +58,11 @@ function sanitizeFunctionName(name: string): string {
 
 const ITEM_ID_SANITIZE_RE = /[^a-zA-Z0-9_-]/gu;
 
-function sanitizeInputItemId(record: JsonRecord): JsonRecord {
+function sanitizeInputItemId(record: JsonRecord, preserveCodexVideoReadIds = false): JsonRecord {
   if (record.id === undefined) return record;
+  if (preserveCodexVideoReadIds && isCodexVideoReadCallId(record.type, record.id)) {
+    return record;
+  }
   if (!isValidResponsesItemId(record.id)) {
     const next = { ...record };
     delete next.id;
@@ -68,7 +72,10 @@ function sanitizeInputItemId(record: JsonRecord): JsonRecord {
   const id = record.id.replace(ITEM_ID_SANITIZE_RE, "_").slice(0, 64);
   const next = id === record.id ? record : { ...record, id };
   const type = typeof record.type === "string" ? record.type : "";
-  const expectedPrefix = SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
+  const expectedPrefix =
+    type === "video_read_call" && preserveCodexVideoReadIds
+      ? "vrc_"
+      : SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
   const hasExpectedPrefix = expectedPrefix
     ? id.startsWith(expectedPrefix)
     : SERVER_ITEM_ID_PATTERN.test(id);
@@ -216,7 +223,10 @@ function sanitizeInputItem(item: unknown, options: SanitizeResponsesInputOptions
   }
 
   if (options.preserveWebSearchCalls && next.type === "web_search_call") return next;
-  next = sanitizeInputItemId(next);
+  next = sanitizeInputItemId(
+    next,
+    options?.preserveCodexVideoReadIds === true || options?.preserveAgentMessages === true
+  );
   if (isResponsesMessageItem(next)) {
     next = sanitizeMessageContent(next);
   }
@@ -304,5 +314,6 @@ export function sanitizeCodexResponsesInput(
     dropInternalAssistantMessages: !nativeCodexPassthrough,
     preserveAgentMessages: nativeCodexPassthrough,
     preserveWebSearchCalls: isCodexCompactionWebReplay(body),
+    preserveCodexVideoReadIds: true,
   });
 }

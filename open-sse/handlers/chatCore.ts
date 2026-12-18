@@ -138,6 +138,7 @@ import { translateRequest } from "../translator/index.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
@@ -195,6 +196,7 @@ import {
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "../utils/error.ts";
+import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import {
   reportMalformed200,
   detectMalformedNonStream,
@@ -206,6 +208,7 @@ import { COOLDOWN_MS, HTTP_STATUS } from "../config/constants.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { classifyProviderError, PROVIDER_ERROR_TYPES } from "../services/errorClassifier.ts";
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "../services/coolingOptOut.ts";
 
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
 import { shouldKeepConnectionActiveOnRateLimit } from "./chatCore/rateLimitConnectionGuard.ts";
@@ -265,6 +268,7 @@ import {
 } from "./chatCore/compressionSettings.ts";
 import { isCompressionExcluded } from "../services/compression/exclusions.ts";
 import {
+  applyStackedLossyRequestPolicy,
   defaultComboForRequest,
   isBuiltinStackedPipeline,
   shouldRunResolvedPipeline,
@@ -343,9 +347,11 @@ import {
   updateFromResponseBody,
   initializeRateLimits,
 } from "../services/rateLimitManager.ts";
+import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
   getCanonicalLockProvider,
+  hasPerModelQuota,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
@@ -608,6 +614,9 @@ async function handleChatCoreInner({
   onCredentialsRefreshed,
   onRequestSuccess,
   onStreamFailure,
+  // Told when the token endpoint rejects this account's refresh token (see deactivateOnRevokedRefresh).
+  // Optional: callers that do not track revocation (responses, model validation) leave it unset.
+  onCredentialRefreshRejected = undefined,
   onDisconnect,
   clientRawRequest,
   connectionId,
@@ -629,6 +638,7 @@ async function handleChatCoreInner({
   correlationId = null,
   conversationId = null,
   modelPinned = false,
+  trustedComboLiveTest = false,
   skipResourcePressureGuard = false,
   reasoningTransportFallback = "drop",
   managedLease = null,
@@ -1691,7 +1701,6 @@ async function handleChatCoreInner({
     // Runs BEFORE the existing reactive compressContext() to proactively reduce tokens.
     try {
       const {
-        selectCompressionStrategy,
         selectCompressionPlan,
         enginesMapDerivesStackedPipeline,
         activeComboResolves,
@@ -1782,7 +1791,7 @@ async function handleChatCoreInner({
                 routingComboIds
               )
             ) {
-              compressionComboKey = comboName;
+              compressionComboKey = comboName ?? routingComboId ?? null;
             }
           }
         } catch (err) {
@@ -1834,7 +1843,7 @@ async function handleChatCoreInner({
         apiKeyInfo?.compressionEngines,
         compressionHeader
       );
-      const modeBeforeOutputTransform = keyCompressionPlan?.mode ?? selectCompressionStrategy(
+      const planBeforeOutputTransform = keyCompressionPlan ?? selectCompressionPlan(
         config,
         compressionComboKey,
         estimatedTokens,
@@ -1851,7 +1860,7 @@ async function handleChatCoreInner({
       );
       if (
         !keyCompressionPlan &&
-        modeBeforeOutputTransform === "stacked" &&
+        planBeforeOutputTransform.mode === "stacked" &&
         !compressionComboApplied &&
         !config.compressionComboId &&
         isBuiltinStackedPipeline(config.stackedPipeline) &&
@@ -1984,32 +1993,38 @@ async function handleChatCoreInner({
         );
       }
       compressionResponseMeta = formatCompressionMeta(compressionPlan);
-      // When the per-engine toggle map derives a stacked pipeline (and no named/routing
-      // combo already set config.stackedPipeline), feed that derived pipeline through so
-      // applyCompressionAsync (which reads config.stackedPipeline for stacked mode) runs the
-      // engines the operator actually toggled on instead of the built-in rtk+caveman default.
-      if (
-        mode === "stacked" &&
-        compressionPlan.stackedPipeline.length > 0 &&
-        (keyCompressionPlan || shouldRunResolvedPipeline({
+      // Stacked execution reads config.stackedPipeline. A configured profile that keeps
+      // its base pipeline must still honor the request's lossy compression policy.
+      if (mode === "stacked" && compressionPlan.stackedPipeline.length > 0) {
+        const useResolved = Boolean(keyCompressionPlan) || shouldRunResolvedPipeline({
           comboApplied: compressionComboApplied,
           comboIsDefault: defaultCompressionComboApplied,
           comboIdConfigured: Boolean(config.compressionComboId),
           adaptiveStagesApplied:
             (adaptiveTelemetry as { stagesApplied: string[] } | null)?.stagesApplied.length ?? 0,
-        }))
-      ) {
+          planSource: compressionPlan.source,
+        });
+        // If the adaptive plan drops the source, keep a stacked profile the
+        // request selected, including its opt-in to lossy steps.
+        const requestPipeline =
+          planBeforeOutputTransform.source === "request-header" &&
+          planBeforeOutputTransform.mode === "stacked"
+            ? (planBeforeOutputTransform.stackedPipeline as CompressionConfig["stackedPipeline"])
+            : undefined;
         config = {
           ...config,
           ...(keyCompressionPlan && { compressionComboId: null }),
-          stackedPipeline: compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"],
+          stackedPipeline: useResolved
+            ? (compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"])
+            : (requestPipeline ??
+              applyStackedLossyRequestPolicy(config.stackedPipeline ?? [], compressionHeader)),
         };
       }
       let compressionAnalyticsRecorded = false;
       if (mode !== "off") {
         // #3890: in a caching context, never compress the system prompt (cacheable prefix)
         // even if the operator disabled preserveSystemPrompt — honors the cache-aware flag
-        // that selectCompressionStrategy can only partially apply via the mode string.
+        // that compression planning can only partially apply via the mode string.
         const cacheCtx: CachingDetectionContext = {
           provider,
           targetFormat,
@@ -2351,11 +2366,13 @@ async function handleChatCoreInner({
 
       // Adapt Responses `input[]` → messages so compressContext can run, then restore.
       const ctxAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+      // `threshold` only starts compaction. The fit target is the real window:
+      // a 70% budget deletes history the model can still hold, and reserveTokens: 0
+      // leaves no room for the reply.
       const compressionResult = compressContext(ctxAdapter.body, {
         provider,
         model: effectiveModel,
-        maxTokens: threshold,
-        reserveTokens: 0,
+        maxTokens: effectiveCompactionCeiling,
       });
 
       if (compressionResult.compressed && compressionResult.body) {
@@ -2506,6 +2523,8 @@ async function handleChatCoreInner({
       model: effectiveModel,
       maxTokens,
       reserveTokens: 0,
+      // messageBudget already leaves out system, tools and instructions.
+      countOverhead: false,
     });
     lastResortPasses += 1;
     if (!(lastResortResult.compressed && lastResortResult.body)) {
@@ -2619,6 +2638,19 @@ async function handleChatCoreInner({
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
   const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
+  // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
+  // kimi-coding sends the effort as asked (applyKimiCodingThinking) and the Claude Code bridge maps
+  // it on its own (claudeCodeCompatible.ts), so on those paths the header would report a wrong value.
+  const effortRemap =
+    sourceFormat === FORMATS.OPENAI &&
+    targetFormat === FORMATS.CLAUDE &&
+    !isClaudeCodeCompatible &&
+    !isKimiCoding(provider)
+      ? claudeEffortRemap(body, model)
+      : null;
+  const effectiveEffortMeta = effortRemap
+    ? `requested=${effortRemap.requested}; effective=${effortRemap.effective}`
+    : null;
   const isClaudeCodeSemanticPassthrough = isClaudeCodeSemanticPassthroughRequest({
     provider,
     sourceFormat,
@@ -3142,6 +3174,7 @@ async function handleChatCoreInner({
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
   const executeProviderRequestDeps = {
+    trustedComboLiveTest,
     cachePrincipalId,
     agentGoalPolicy,
     assertManagedLeaseFence,
@@ -3381,6 +3414,12 @@ async function handleChatCoreInner({
     return null;
   };
 
+  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
+  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
+  const reportRefreshRejected = (code: string) => {
+    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
+  };
+
   // The pipeline path drops a non-token refresh result, so a revoked refresh token
   // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
   // "park as expired" branch: the connection stayed active and every short cooldown
@@ -3402,6 +3441,9 @@ async function handleChatCoreInner({
       const latest = await readLatestRefreshToken(targetConnectionId);
       if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
       const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
+      // The pipeline returns the original upstream failure (often a plain 401), which says
+      // nothing about revocation: let the caller know this account's credential is dead.
+      reportRefreshRejected(code);
       await writeTerminalStatus(
         targetConnectionId,
         {
@@ -3466,11 +3508,15 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+    const isSafetyRefusal = isProviderSafetyRefusalBody(statusCode, upstreamErrorBody);
 
-    let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
-    if (statusCode === 429 && isModelScope()) {
+    let errorType = isSafetyRefusal
+      ? null
+      : classifyProviderError(statusCode, message, provider, upstreamErrorBody);
+    if (!isSafetyRefusal && statusCode === 429 && isModelScope()) {
       const decision = classifyModelScope429(message, normalizeHeaders(headers));
       errorType =
         decision.kind === "quota_exhausted"
@@ -3631,7 +3677,9 @@ async function handleChatCoreInner({
               connectionId: errorConnectionId,
               credentials,
             });
-            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller) {
+            // #2997: an opted-out connection is never blocked on the account semaphore.
+            const semaphoreBlockAllowed = !isConnectionCoolingDisabled(errorConnectionId);
+            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller && semaphoreBlockAllowed) {
               markAccountSemaphoreBlocked(accountSemaphoreKey, quotaCooldownMs);
             }
             if (deferAntigravityQuotaStateToCaller) {
@@ -3692,6 +3740,20 @@ async function handleChatCoreInner({
               const quotaScope = getQuotaScopeLabelForProvider(provider, targetModel);
               console.warn(
                 `[provider] Node ${errorConnectionId} ${quotaScope}-only quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (cooldown_scope=${quotaScope}, ttl_source=${retryAfterMs ? "upstream" : "inferred"}, connection stays active)`
+              );
+            } else if (
+              // #2997: lockModelIfPerModelQuota reports false for an opted-out connection,
+              // but a per-model quota refusal is still no account verdict: record it only.
+              hasPerModelQuota(provider, model) &&
+              isConnectionCoolingDisabled(errorConnectionId)
+            ) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
               );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys
@@ -3957,6 +4019,7 @@ async function handleChatCoreInner({
       clientResponseFormat,
       comboStrategy,
       compressionResponseMeta,
+      effectiveEffortMeta,
       connectionId,
       contextEditingEnabled,
       copilotCompatibleReasoning,
@@ -4104,6 +4167,7 @@ async function handleChatCoreInner({
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,

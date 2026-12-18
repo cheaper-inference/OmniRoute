@@ -8,6 +8,7 @@ import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields"
 
 type AdmissionOptions = {
   sessionKey?: string | null;
+  affinityReadOnly?: boolean;
   forcedConnectionId?: string | null;
   /** The forced id is a combo-expanded routing candidate, not an explicit pin. */
   comboExpandedConnection?: boolean;
@@ -114,7 +115,9 @@ async function storedAffinityConnection<T extends ProviderConnectionView>(
 ): Promise<T | null> {
   const observed =
     options.sessionKey && ttlMs > 0
-      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs)
+      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs, undefined, {
+          readOnly: options.affinityReadOnly,
+        })
       : null;
   // selectSessionAffinityConnection may CREATE a pin later; that is never proof of reuse.
   return observed && Date.parse(observed.expiresAt) > Date.now()

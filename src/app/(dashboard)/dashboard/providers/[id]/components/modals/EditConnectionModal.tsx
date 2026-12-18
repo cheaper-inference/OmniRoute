@@ -84,7 +84,12 @@ import {
   claudeConnectionFieldValues,
 } from "./claudeConnectionFieldValues";
 import { CodexConnectionFields } from "./CodexFingerprintFields";
-import { assignEditApiKeyProviderSpecificData } from "./connectionProviderSpecificData";
+import {
+  assignEditApiKeyProviderSpecificData,
+  assignMistralVibeConnectionData,
+} from "./connectionProviderSpecificData";
+import MistralVibeConnectionSection from "./MistralVibeConnectionSection";
+import { isMistralVibeTransportMode } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue } from "./m365Tier";
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
@@ -223,6 +228,13 @@ export default function EditConnectionModal({
       stringField(connectionProviderSpecificData?.connectorName) ||
       CHATGPT_WEB_CODEX_CONNECTOR_NAME,
     m365Tier: normalizeM365TierValue(connectionProviderSpecificData?.tier) as M365TierValue,
+    vibeTransportMode: isMistralVibeTransportMode(connectionProviderSpecificData?.transportMode)
+      ? connectionProviderSpecificData.transportMode
+      : ("acp" as const),
+    vibeHttpCallSourceAttribution:
+      connectionProviderSpecificData?.httpCallSourceAttribution === true,
+    vibeAcpBinary: stringField(connectionProviderSpecificData?.acpBinary),
+    vibeHome: stringField(connectionProviderSpecificData?.vibeHome),
     peakHourProtection: { ...EMPTY_PEAK_HOUR_PROTECTION, windows: [] } as PeakHourProtectionConfig,
   });
   const [testing, setTesting] = useState(false);
@@ -482,6 +494,15 @@ export default function EditConnectionModal({
           CHATGPT_WEB_CODEX_CONNECTOR_NAME,
         m365Tier: normalizeM365TierValue(connection.providerSpecificData?.tier) as M365TierValue,
         m365RefreshToken: "",
+        vibeTransportMode: isMistralVibeTransportMode(
+          connection.providerSpecificData?.transportMode
+        )
+          ? connection.providerSpecificData.transportMode
+          : ("acp" as const),
+        vibeHttpCallSourceAttribution:
+          connection.providerSpecificData?.httpCallSourceAttribution === true,
+        vibeAcpBinary: stringField(connection.providerSpecificData?.acpBinary),
+        vibeHome: stringField(connection.providerSpecificData?.vibeHome),
         peakHourProtection: {
           ...EMPTY_PEAK_HOUR_PROTECTION,
           ...((connection.providerSpecificData?.peakHourProtection as PeakHourProtectionConfig) ||
@@ -621,6 +642,15 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
@@ -727,6 +757,12 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,
@@ -791,6 +827,7 @@ export default function EditConnectionModal({
         if (isAntigravityFamily) {
           updates.providerSpecificData.projectId = trimmedCloudCodeProjectId || null;
         }
+        assignMistralVibeConnectionData(provider, formData, updates.providerSpecificData);
       }
       if (isAntigravityFamily) {
         updates.providerSpecificData = {
@@ -1000,6 +1037,15 @@ export default function EditConnectionModal({
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        <MistralVibeConnectionSection
+          provider={provider}
+          providerSpecificData={connection?.providerSpecificData}
+          transportMode={formData.vibeTransportMode}
+          httpCallSourceAttribution={formData.vibeHttpCallSourceAttribution}
+          acpBinary={formData.vibeAcpBinary}
+          vibeHome={formData.vibeHome}
+          onChange={(patch) => setFormData({ ...formData, ...patch })}
+        />
         {(isCcCompatible || openRouterPreset.input) && (
           <Card.Section className="flex flex-col gap-4">
             {isCcCompatible && (

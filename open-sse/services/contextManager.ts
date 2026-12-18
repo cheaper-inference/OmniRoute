@@ -11,6 +11,7 @@ import {
   type ModelCapabilityResolutionSnapshot,
 } from "../../src/lib/modelCapabilities.ts";
 import { parseModel } from "./model.ts";
+import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
 
@@ -84,19 +85,41 @@ const CHARS_PER_TOKEN = 4;
 // ranges as the usage tracker's estimator (open-sse/utils/usageTracking.ts).
 const CJK_EXTRA_CHARS = CHARS_PER_TOKEN - 1;
 
+function isBmpCjkUnit(unit: number): boolean {
+  return (
+    (unit >= 0x3000 && unit <= 0x9fff) ||
+    (unit >= 0xac00 && unit <= 0xd7af) ||
+    (unit >= 0xf900 && unit <= 0xfaff)
+  );
+}
+
+/**
+ * Code point of the surrogate pair that starts at `index`, or -1 when the unit there is not a
+ * high surrogate followed by a low one. A lone surrogate then counts as itself, as it does when
+ * iterating by code point.
+ */
+function surrogatePairCodePointAt(value: string, index: number): number {
+  const high = value.charCodeAt(index);
+  if (high < 0xd800 || high > 0xdbff || index + 1 >= value.length) return -1;
+  const low = value.charCodeAt(index + 1);
+  if (low < 0xdc00 || low > 0xdfff) return -1;
+  return ((high - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+}
+
 function cjkExtraChars(value: string): number {
   let count = 0;
-  // Iterate by code point: a supplementary Han character is two UTF-16 units.
-  for (const char of value) {
-    const code = char.codePointAt(0) as number;
-    if (
-      (code >= 0x3000 && code <= 0x9fff) ||
-      (code >= 0xac00 && code <= 0xd7af) ||
-      (code >= 0xf900 && code <= 0xfaff) ||
-      (code >= 0x20000 && code <= 0x2fa1f)
-    ) {
-      count++;
+  // Walk UTF-16 units: everything below U+3000 is skipped at once, and a surrogate pair is
+  // decoded only where one starts, so a supplementary Han character (two units) counts once.
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit < 0x3000) continue;
+    const codePoint = surrogatePairCodePointAt(value, i);
+    if (codePoint === -1) {
+      if (isBmpCjkUnit(unit)) count++;
+      continue;
     }
+    i++;
+    if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) count++;
   }
   return count * CJK_EXTRA_CHARS;
 }
@@ -808,6 +831,13 @@ export function compactCachedContext(
   };
 }
 
+/** Tokens the request spends outside of `messages`. */
+function estimateOverheadTokens(body: Record<string, unknown>): number {
+  return (
+    estimateTokens(body.system) + estimateTokens(body.tools) + estimateTokens(body.instructions)
+  );
+}
+
 /**
  * Apply context compression to request body.
  * Operates in layers of increasing aggressiveness:
@@ -822,7 +852,8 @@ export function compactCachedContext(
  * is message-centric by design.
  *
  * @param {object} body - Request body with messages[]
- * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages? }
+ * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages?, countOverhead? }
+ *   countOverhead: false when maxTokens is a budget for the messages alone.
  * @returns {{ body: object, compressed: boolean, stats: object }}
  */
 export function compressContext(
@@ -833,6 +864,7 @@ export function compressContext(
     maxTokens?: number;
     reserveTokens?: number;
     keepLatestImages?: number;
+    countOverhead?: boolean;
   } = {}
 ) {
   if (!body || !body.messages || !Array.isArray(body.messages)) {
@@ -850,11 +882,18 @@ export function compressContext(
   const targetTokens = Math.max(0, maxTokens - reserveTokens);
 
   let messages = [...(body.messages as Record<string, unknown>[])];
+  // Claude bills `system` and `tools` outside messages[]. A messages-only check
+  // reports "fits" and the upstream answers 400 prompt-too-long.
+  const overheadTokens = options.countOverhead === false ? 0 : estimateOverheadTokens(body);
+  // The image and history steps measure messages only.
+  const messageTarget = Math.max(0, targetTokens - overheadTokens);
   // #8594: pass the structured messages array directly — estimateTokens walks it for
   // inline base64 image blocks (#8368) and substitutes a bounded per-image estimate.
   // JSON.stringify()-ing first forces the char/4 text path and mis-measures a ~500KB
   // image as ~125k tokens, triggering needless compression / context loss.
-  let currentTokens = estimateTokens(messages);
+  const billedTokens = (candidate: Record<string, unknown>[]) =>
+    estimateTokens(candidate) + overheadTokens;
+  let currentTokens = billedTokens(messages);
   const stats = { original: currentTokens, layers: [] as { name: string; tokens: number }[] };
 
   // Already fits
@@ -864,7 +903,7 @@ export function compressContext(
 
   // Layer 1: Trim tool_result/tool messages
   messages = trimToolMessages(messages, 2000); // Max 2000 chars per tool result
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "trim_tools", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -878,11 +917,11 @@ export function compressContext(
   // Layer 1.5: Drop oldest inline images while keeping the newest ones (#8560).
   const imagePrune = pruneOlderInlineImages(messages, {
     keepLatest: options.keepLatestImages,
-    targetTokens,
+    targetTokens: messageTarget,
   });
   if (imagePrune.pruned > 0) {
     messages = imagePrune.messages;
-    currentTokens = estimateTokens(messages);
+    currentTokens = billedTokens(messages);
     stats.layers.push({ name: "prune_images", tokens: currentTokens });
     if (currentTokens <= targetTokens) {
       return {
@@ -895,7 +934,7 @@ export function compressContext(
 
   // Layer 2: Compress structured thinking blocks (remove from non-last assistant messages)
   messages = compressThinking(messages);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "compress_thinking", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -906,9 +945,9 @@ export function compressContext(
     };
   }
 
-  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs
-  messages = purifyHistory(messages, targetTokens);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs.
+  messages = purifyHistory(messages, messageTarget);
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "purify_history", tokens: currentTokens });
 
   return {
@@ -1384,6 +1423,9 @@ export function stripTrailingAssistantOrphanToolUse(
  * on claude/claude-opus-5).
  */
 const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
+// Vertex AI and Bedrock serve Claude too. They get the same strip, but only for the Claude ids
+// that reject prefill; their other models keep a trailing assistant turn.
+const HOSTS_OF_PREFILL_REJECTING_CLAUDE = new Set(["vertex", "bedrock"]);
 
 /**
  * Strip a trailing `assistant` message that contains ONLY plain text (no
@@ -1394,10 +1436,18 @@ const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
  */
 export function stripTrailingAssistantForProvider(
   messages: Record<string, unknown>[],
-  provider: string
+  provider: string,
+  model?: string | null
 ): Record<string, unknown>[] {
-  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider)) return messages;
+  if (
+    !PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) &&
+    !(HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider) && claudeModelRejectsAssistantPrefill(model))
+  ) {
+    return messages;
+  }
   if (!Array.isArray(messages) || messages.length === 0) return messages;
+  // Vertex and Bedrock keep a lone turn: stripping it would send `messages: []`.
+  if (messages.length === 1 && HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider)) return messages;
 
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return messages;

@@ -1,3 +1,4 @@
+import { isKimiApiProviderBlocked } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
@@ -1345,6 +1346,7 @@ async function prepareCatalogBuild(
     const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
 
     if (
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
       isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, alias) ||
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId)
@@ -1519,7 +1521,11 @@ async function prepareCatalogBuild(
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
       if (!Array.isArray(syncedModels) || syncedModels.length === 0) continue;
-      if (blockedProviders.has(providerId)) continue;
+      if (
+        blockedProviders.has(providerId) ||
+        isKimiApiProviderBlocked(providerId, blockedProviders)
+      )
+        continue;
       if (providerId === "reka") continue;
 
       const prefix = providerIdToPrefix[providerId];
@@ -1728,11 +1734,10 @@ async function prepareCatalogBuild(
     console.error("[catalog] Error fetching synced provider models:", err);
   }
 
-  if (
-    activeAliases.has("openrouter") &&
-    !blockedProviders.has("openrouter") &&
-    !providersWithSyncedModels.has("openrouter")
-  ) {
+  // Synced OpenRouter models come from the default listing, which hides decisions
+  // models: with a sync, only those are still taken from the catalog.
+  const openRouterSynced = providersWithSyncedModels.has("openrouter");
+  if (activeAliases.has("openrouter") && !blockedProviders.has("openrouter")) {
     try {
       const openRouterCatalog = await getOpenRouterCatalog();
       const openRouterCaps: Record<string, ModelCapabilityEntry> = {};
@@ -1749,6 +1754,7 @@ async function prepareCatalogBuild(
           openRouterModel.architecture?.output_modalities
         );
         const modelType = getOpenRouterModelType(inputModalities, outputModalities);
+        if (openRouterSynced && modelType !== "decisions") continue;
         const isFree = isOpenRouterFreeModel(openRouterModel);
         if (hidePaid && !isFree) continue;
         // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
@@ -1757,6 +1763,8 @@ async function prepareCatalogBuild(
         // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
         // raw OpenRouter id, not the `openrouter/`-qualified listing id.
         if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
+        // Same connection-level exclusion (health-check excludedModels) as the synced path.
+        if (isExcludedByProviderConnections("openrouter", openRouterModel.id)) continue;
         const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
           ? openRouterModel.supported_parameters
           : [];
@@ -1805,7 +1813,7 @@ async function prepareCatalogBuild(
         );
         if (capEntry) openRouterCaps[openRouterModel.id] = capEntry;
       }
-      upsertSyncedCapabilities("openrouter", openRouterCaps);
+      if (!openRouterSynced) upsertSyncedCapabilities("openrouter", openRouterCaps);
     } catch (err) {
       console.error("[catalog] Error loading OpenRouter catalog:", err);
     }
@@ -1821,7 +1829,8 @@ async function prepareCatalogBuild(
     if (
       blockedProviders.has(alias) ||
       blockedProviders.has(canonicalProviderId) ||
-      blockedProviders.has(provider)
+      blockedProviders.has(provider) ||
+      isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)
     ) {
       return false;
     }
@@ -2142,6 +2151,7 @@ async function prepareCatalogBuild(
       const prefix = providerIdToPrefix[providerId];
       const alias = prefix || providerIdToAlias[providerId] || providerId;
       const canonicalProviderId = resolveCanonicalProviderId(alias, providerId);
+      if (isKimiApiProviderBlocked(canonicalProviderId, blockedProviders)) continue;
       // #12058: see the static loop — the alias row is the only row here.
       const selfAliased = canonicalProviderId === alias;
 
@@ -2392,6 +2402,7 @@ async function prepareCatalogBuild(
       if (
         blockedProviders.has(providerKey) ||
         blockedProviders.has(canonicalProviderId) ||
+        isKimiApiProviderBlocked(canonicalProviderId, blockedProviders) ||
         isNoAuthProviderBlocked(blockedProviders, canonicalProviderId, providerKey)
       ) {
         continue;
@@ -2509,7 +2520,8 @@ async function prepareCatalogBuild(
   for (const conn of connections) {
     const providerId = typeof conn.provider === "string" ? conn.provider : null;
     if (!providerId) continue;
-    if (blockedProviders.has(providerId)) continue;
+    if (blockedProviders.has(providerId) || isKimiApiProviderBlocked(providerId, blockedProviders))
+      continue;
 
     const fallbackModels = getCompatibleFallbackModels(providerId);
     if (!Array.isArray(fallbackModels) || fallbackModels.length === 0) continue;

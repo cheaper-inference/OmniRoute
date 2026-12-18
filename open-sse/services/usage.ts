@@ -77,6 +77,7 @@ export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
 import { getStepfunUsage } from "./usage/stepfun.ts";
+import { getInfCodeUsage } from "./usage/infcode.ts";
 import { getMoonshotOpenPlatformUsage } from "./moonshotQuotaFetcher.ts";
 import {
   isKimiCodingConnection,
@@ -247,7 +248,12 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-      return await getMistralUsage(apiKey || "");
+    // A Vibe plan key reads the same two endpoints; the fetcher already labels
+    // `Vibe Budget` vs `API Budget` from whoami's plan_type. `mistral-vibe`
+    // connections store their Vibe API key in `accessToken` (authType "oauth"),
+    // whereas `mistral` stores it in `apiKey`.
+    case "mistral-vibe":
+      return await getMistralUsage(apiKey || accessToken || "");
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);
@@ -268,6 +274,10 @@ export async function getUsageForProvider(
       // providerSpecificData selects the platform (api.stepfun.com China vs
       // api.stepfun.ai international) — the same override the chat path uses.
       return await getStepfunUsage(apiKey || "", providerSpecificData);
+    case "inf-code":
+      // Seat credit balance from the Token Infinity user center
+      // (GET /api/user_center/v1/dashboard/personal/quotas, bearer OAuth token).
+      return await getInfCodeUsage(accessToken, providerSpecificData);
     case "moonshot":
     case "kimi":
       return await getMoonshotOpenPlatformUsage(connection);

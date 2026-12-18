@@ -37,6 +37,7 @@ import {
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { hasMediaRequirements, supportsNativeVision } from "./mediaCompatibility.ts";
+import { isVisionCategoryAutoRoute } from "../autoCombo/builtinCatalog.ts";
 import {
   calculatePromptCacheAffinityScores,
   promptCacheTargetIdentity,
@@ -110,6 +111,7 @@ export type ResolveAutoStrategyResult =
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
       familyRecoveryBudget?: ComboFamilyBudget;
     };
 
@@ -281,6 +283,7 @@ export async function resolveAutoStrategyOrder(
   } = deps;
   let orderedTargets = deps.orderedTargets;
   let autoUsedExplicitRouter = false;
+  let primaryTierKeys: ReadonlySet<string> | undefined;
 
   const requestHasTools = Array.isArray(body?.tools) && body.tools.length > 0;
   let eligibleTargets = [...orderedTargets];
@@ -378,7 +381,7 @@ export async function resolveAutoStrategyOrder(
     if (
       mediaRequirements.requiresVision &&
       combo.type === "auto" &&
-      combo.id?.toLowerCase() === "auto/vision"
+      isVisionCategoryAutoRoute(combo.id)
     ) {
       eligibleTargets = eligibleTargets.filter((target) =>
         supportsNativeVision(target.providerId || target.provider, target.modelStr)
@@ -702,6 +705,11 @@ export async function resolveAutoStrategyOrder(
     const preserveRungOrder =
       (combo as { autoConfig?: { preserveRungOrder?: unknown } })?.autoConfig?.preserveRungOrder ===
       true;
+    // The selector's pool already excludes the quota tail and lower preference
+    // tiers. Subscription ladder variants keep the incoming rung order.
+    if (!preserveRungOrder) {
+      primaryTierKeys = new Set(selectionCandidates.map((candidate) => candidate.executionKey));
+    }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
       : [selectedTarget, ...rankedTargets];
@@ -743,6 +751,7 @@ export async function resolveAutoStrategyOrder(
   return {
     orderedTargets,
     autoUsedExplicitRouter,
+    primaryTierKeys,
     familyRecoveryBudget: createComboFamilyBudget(
       strictBudgetCap || (softBudget ? budgetCap : undefined),
       estimatedInputTokens,

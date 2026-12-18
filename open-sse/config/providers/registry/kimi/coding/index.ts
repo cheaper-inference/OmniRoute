@@ -51,6 +51,8 @@ export const KIMI_CODING_SHARED = {
   baseUrl: KIMI_CODING_ANTHROPIC_URL,
   authHeader: "x-api-key",
   defaultContextLength: 1048576,
+  // One request per account at a time by default; a busy account queues instead of failing.
+  accountQueue: { maxWaitMs: 30_000, maxDepth: 20 },
   headers: {
     "Anthropic-Version": ANTHROPIC_VERSION_HEADER,
   },

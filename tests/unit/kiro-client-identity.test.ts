@@ -605,6 +605,8 @@ test("Builder ID and GitHub/Google logins without a stored profileArn use the Ki
     { psd: { authMethod: "builder-id", region: "us-east-1" }, arn: BUILDER_ID_ARN },
     { psd: { authMethod: "imported", provider: "Github" }, arn: SOCIAL_ARN },
     { psd: { authMethod: "imported", provider: "Google" }, arn: SOCIAL_ARN },
+    // Manual token import of a social login (#23126).
+    { psd: { authMethod: "imported", provider: "Imported" }, arn: SOCIAL_ARN },
   ];
   for (const { psd, arn } of cases) {
     clearKiroModelCache();
@@ -680,6 +682,8 @@ test("inference sends the Kiro IDE's fixed profileArn for logins that store none
     { psd: { authMethod: "builder-id", region: "us-east-1" }, expected: BUILDER_ID_ARN },
     { psd: { authMethod: "imported", provider: "Github" }, expected: SOCIAL_ARN },
     { psd: { authMethod: "imported", provider: "Google" }, expected: SOCIAL_ARN },
+    // Manual token import of a social login (#23126).
+    { psd: { authMethod: "imported", provider: "Imported" }, expected: SOCIAL_ARN },
     // A stored profileArn always wins.
     {
       psd: { authMethod: "imported", provider: "Github", profileArn: PROFILE_ARN },
