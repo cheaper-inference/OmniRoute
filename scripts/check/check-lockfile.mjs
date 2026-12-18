@@ -45,6 +45,7 @@ export const LOCKFILES = AUDIT_SCOPES.map((scope) => path.posix.join(scope, "pac
  *   validateHttps: boolean,
  *   validateIntegrity: boolean,
  *   validatePackageNames: boolean,
+ *   allowedPackageNameAliases?: string[],
  *   allowedHosts: string[],
  * }}
  */
@@ -55,6 +56,9 @@ export function getLockfileLintConfig(lockfile = "package-lock.json") {
     validateHttps: true,
     validateIntegrity: true,
     validatePackageNames: true,
+    // `<name>:<package>` of an intentional npm: alias. typescript-7 is the native compiler next to
+    // TypeScript 6 (#23239); tests/unit/build/typescript-toolchain.test.ts pins its exact target.
+    allowedPackageNameAliases: ["typescript-7:typescript"],
     // Only the official npm registry is permitted.
     // registry.npmjs.org resolves to the "npm" shorthand in lockfile-lint.
     // If the project ever adopts a scoped/private registry, add its hostname here
@@ -75,10 +79,33 @@ export function buildLockfileLintArgs(cfg) {
   if (cfg.validateHttps) args.push("--validate-https");
   if (cfg.validateIntegrity) args.push("--validate-integrity-strict");
   if (cfg.validatePackageNames) args.push("--validate-package-names");
+  if (cfg.allowedPackageNameAliases?.length) {
+    args.push("--allowed-package-name-aliases", ...cfg.allowedPackageNameAliases);
+  }
   if (cfg.allowedHosts.length) {
     args.push("--allowed-hosts", ...cfg.allowedHosts);
   }
   return args;
+}
+
+/**
+ * Returns the addresses of allowed aliases that are not the one of their package. lockfile-lint
+ * skips the name check of an alias completely, so it accepts any package behind it.
+ *
+ * @param {ReturnType<typeof getLockfileLintConfig>} cfg
+ * @returns {string[]}
+ */
+export function findWrongAliasTargets(cfg) {
+  const { packages = {} } = JSON.parse(fs.readFileSync(cfg.lockfilePath, "utf8"));
+  const targets = new Map((cfg.allowedPackageNameAliases ?? []).map((pair) => pair.split(":")));
+  return Object.entries(packages).flatMap(([location, { resolved, version }]) => {
+    const name = location.split("node_modules/").at(-1);
+    const target = targets.get(name);
+    const expected = `https://registry.npmjs.org/${target}/-/${target}-${version}.tgz`;
+    return !target || resolved === expected
+      ? []
+      : [`${location}: the alias must resolve to ${target}, not to ${resolved}`];
+  });
 }
 
 /**
@@ -90,7 +117,8 @@ export function buildLockfileLintArgs(cfg) {
  */
 export function lintLockfiles({ bin, execFile = execFileSync }) {
   return LOCKFILES.map((lockfile) => {
-    const args = buildLockfileLintArgs(getLockfileLintConfig(lockfile));
+    const config = getLockfileLintConfig(lockfile);
+    const args = buildLockfileLintArgs(config);
     try {
       const output = execFile(bin, args, {
         encoding: "utf8",
@@ -98,6 +126,8 @@ export function lintLockfiles({ bin, execFile = execFileSync }) {
       }).trim();
       // lockfile-lint reads --path as a glob and exits 0 in silence when nothing matches.
       if (!output) return { lockfile, ok: false, output: "lockfile-lint matched no file" };
+      const wrongAliases = findWrongAliasTargets(config);
+      if (wrongAliases.length) return { lockfile, ok: false, output: wrongAliases.join("\n") };
       return { lockfile, ok: true, output };
     } catch (err) {
       const output = [err.stdout, err.stderr].filter(Boolean).join("\n").trim();
@@ -198,7 +228,7 @@ function main() {
         "  • A package was resolved from a non-HTTPS URL (http:// poisoning attempt)\n" +
         "  • A package is missing its integrity hash (tampered or legacy entry)\n" +
         "  • A package resolves to the address of another package. An intentional npm: alias\n" +
-        "    needs --allowed-package-name-aliases in buildLockfileLintArgs()\n" +
+        "    has to be listed in getLockfileLintConfig().allowedPackageNameAliases\n" +
         "  • A package was resolved from a host other than registry.npmjs.org\n" +
         "    If a scoped/private registry is intentionally used, add its hostname\n" +
         "    to getLockfileLintConfig().allowedHosts in scripts/check/check-lockfile.mjs"
