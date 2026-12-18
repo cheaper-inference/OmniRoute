@@ -8,7 +8,7 @@ const harness = await createChatPipelineHarness("xai-store-false");
 
 // xAI teams on zero data retention send store:false. The default store is true, so
 // dropping the field silently turns retention on for them.
-const XAI_PROVIDERS = ["xai", "xai-oauth"];
+const XAI_PROVIDERS = ["xai", "xai-oauth", "xao"];
 
 test("a client store:false is kept for xAI on Chat Completions and Responses", () => {
   for (const provider of XAI_PROVIDERS) {

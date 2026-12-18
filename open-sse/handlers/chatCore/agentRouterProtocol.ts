@@ -6,6 +6,7 @@
 
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { XAI_API_PROVIDERS } from "./passthroughHelpers.ts";
 
 export function usesClaudeBridge(
   provider: string,
@@ -23,7 +24,7 @@ export function usesClaudeBridge(
   );
 }
 
-const isXaiProvider = (provider: string) => provider === "xai" || provider === "xai-oauth";
+const isXaiProvider = (provider: string) => XAI_API_PROVIDERS.has(provider);
 
 export function stripStore(
   body: Record<string, unknown>,
