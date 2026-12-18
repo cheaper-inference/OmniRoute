@@ -381,12 +381,16 @@ export async function expandTargetsByQuotaAwareConnections(
       apiKeyAllowedConnectionIds
     );
     const targetProvider = getResetAwareProvider(target);
-    // Active accounts a preference left out of an unpinned pool are unexplained exits.
-    if (targetProvider) {
-      const omitted = unpinnedOmissions(target, poolGaps, targetProvider);
-      entered += filterAllowedConnectionIds(omitted, apiKeyAllowedConnectionIds).length;
-    }
+    // Active accounts a preference left out of an unpinned pool are unexplained exits,
+    // unless they do not serve this model (checked once the pool is known).
+    const omittedIds = targetProvider
+      ? filterAllowedConnectionIds(
+          unpinnedOmissions(target, poolGaps, targetProvider),
+          apiKeyAllowedConnectionIds
+        )
+      : [];
     if (connectionIds.length === 0) {
+      entered += omittedIds.length;
       if (targetProvider && getQuotaFetcher(targetProvider)) {
         // No active account in scope is an empty pool, not a failure; only a pool
         // that could not be read leaves this target unexplained.
@@ -404,27 +408,30 @@ export async function expandTargetsByQuotaAwareConnections(
     }
 
     const poolIds = new Set(connections.map((connection) => connection.id));
+    // Omitted accounts join the synced-model check; only pool accounts decide whether
+    // the synced lists are trusted, so an unreadable pool still filters nothing.
     const syncedExcludedIds = await buildSyncedModelExclusionSet(
       target,
-      connectionIds,
+      [...connectionIds, ...omittedIds],
       poolIds,
       syncedModelsCache
     );
+    entered += omittedIds.filter((id) => !syncedExcludedIds?.has(id)).length;
 
     entered += connectionIds.length;
     for (const connectionId of connectionIds) {
       const provider = getResetAwareProvider(target);
       const connection = connectionById.get(connectionId);
+      if (syncedExcludedIds?.has(connectionId)) {
+        // The account does not serve this model: out of scope, not a failure.
+        explained += 1;
+        continue;
+      }
       if (provider && getQuotaFetcher(provider) && !poolIds.has(connectionId)) {
         // Inactive, banned or deleted accounts are outside the pool whether the step
         // pins them or not; an unreadable pool or a preference omission leaves them
         // unexplained.
         if (!isUnexplainedAbsence(poolGaps, provider, connectionId)) explained += 1;
-        continue;
-      }
-      if (syncedExcludedIds?.has(connectionId)) {
-        // The account does not serve this model: out of scope, not a failure.
-        explained += 1;
         continue;
       }
       const quotaExhausted = Boolean(

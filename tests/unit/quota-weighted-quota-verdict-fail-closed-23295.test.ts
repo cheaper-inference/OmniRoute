@@ -37,6 +37,8 @@ const { getCircuitBreaker, resetAllCircuitBreakers } =
 const { resolveProviderId } = await import("../../src/shared/constants/providers.ts");
 const { _clearInflightForTest } =
   await import("../../open-sse/services/combo/quotaShareInflight.ts");
+const { registerSyncedAvailableModelsReader } =
+  await import("../../open-sse/services/combo/quotaStrategies.ts");
 
 const noopLog = { warn: () => {}, info: () => {}, debug: () => {}, error: () => {} };
 const PAID_FALLBACK = "anthropic/paid-backup";
@@ -107,8 +109,21 @@ type Account = Awaited<ReturnType<typeof createAccount>>;
 
 async function runParent(
   accounts: Account[],
-  options: { unpinned?: Account[]; apiKeyAllowedConnections?: string[] } = {}
+  options: {
+    unpinned?: Account[];
+    /** One step that allowlists all of these accounts. */
+    shared?: Account[];
+    apiKeyAllowedConnections?: string[];
+  } = {}
 ) {
+  const sharedStep = options.shared?.length
+    ? [
+        {
+          model: options.shared[0].model,
+          allowedConnectionIds: options.shared.map((account) => account.connectionId),
+        },
+      ]
+    : [];
   const child = {
     name: `subscription-pool-${randomUUID()}`,
     strategy: "quota-weighted",
@@ -118,6 +133,7 @@ async function runParent(
         allowedConnectionIds: [account.connectionId],
       })),
       ...(options.unpinned ?? []).map((account) => ({ model: account.model })),
+      ...sharedStep,
     ],
     config: {
       maxRetries: 0,
@@ -231,6 +247,31 @@ test("#23295: an account a routing preference left out of the pool is not quota 
     }),
     await createAccount({ ...antigravity, remaining: 90 }),
   ]);
+});
+
+test("#23295 control: an omitted account that does not serve the model stays out of scope", async () => {
+  // Same omission, but B's synced models exclude model-x: it never entered the pool.
+  // The API-key scope keeps the accounts of the previous test out of this pool.
+  const antigravity = { provider: "antigravity", storedProvider: "agy" };
+  const spent = await createAccount({
+    ...antigravity,
+    remaining: 0,
+    projectId: "fixture-project",
+    testStatus: "credits_exhausted",
+    rateLimitedUntil: IN_ONE_HOUR(),
+  });
+  const omitted = await createAccount({ ...antigravity, remaining: 90 });
+  const scope = { apiKeyAllowedConnections: [spent.connectionId, omitted.connectionId] };
+  registerSyncedAvailableModelsReader(async () => ({
+    [spent.connectionId]: ["model-x"],
+    [omitted.connectionId]: ["other-model"],
+  }));
+  try {
+    await assertParentFallsBack([], { ...scope, unpinned: [spent] });
+    await assertParentFallsBack([], { ...scope, shared: [spent, omitted] });
+  } finally {
+    registerSyncedAvailableModelsReader(null);
+  }
 });
 
 test("#23295 control: an OPEN target whose accounts the API key cannot use stays out of scope", async () => {
