@@ -1,1 +1,0 @@
-- **fix(sse):** the Claude system-role builders now edit copies of the client's messages, not the objects a combo shares between its legs, so a cache marker or a dropped part written for one leg no longer shows in the next leg or a retry. Hoisting leading system messages keeps their `cache_control` and `output_config`, also for string-content system messages.
