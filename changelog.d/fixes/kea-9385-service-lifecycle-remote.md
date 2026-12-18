@@ -1,0 +1,1 @@
+- **fix(dashboard):** On a remote dashboard session the CLIProxyAPI service tab no longer offers Install, Start, Stop, Restart or Update, whose routes only answer the local machine; it shows the local-only notice instead (KEA-9385).

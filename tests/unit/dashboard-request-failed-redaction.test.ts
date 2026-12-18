@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import type { RequestFailedPayload } from "../../src/lib/events/types.ts";
 import { DEFAULT_CODEX_CLIENT_VERSION } from "../../src/shared/constants/codexClient.ts";
+import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 
 const RESULT_PREFIX = "DASHBOARD_FAILURE_PROBE_RESULT=";
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -26,7 +27,7 @@ function runProbe(env: NodeJS.ProcessEnv): Promise<{ stdout: string; stderr: str
   return new Promise((resolve, reject) => {
     execFile(
       process.execPath,
-      ["--import", "tsx/esm", probePath],
+      [...nativeCoverageArgs(), "--import", "tsx/esm", probePath],
       {
         cwd: repoRoot,
         env,
@@ -74,7 +75,7 @@ test("persistAttemptLogs redacts request.failed delivery/replay but keeps its in
       API_KEY_SECRET: "test-dashboard-failure-redaction-secret",
       // The subprocess is not a node:test worker. Pin this unrelated identity
       // so importing the real pipeline cannot start an npm registry refresh.
-      GITHUB_COPILOT_CLI_VERSION: "1.0.91",
+      GITHUB_COPILOT_CLI_VERSION: "1.0.126",
       CODEX_CLIENT_VERSION: DEFAULT_CODEX_CLIENT_VERSION,
       PII_RESPONSE_SANITIZATION: "false",
       OMNIROUTE_ENABLE_LIVE_WS: "0",
