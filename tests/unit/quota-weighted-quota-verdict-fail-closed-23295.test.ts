@@ -63,26 +63,35 @@ type AccountOptions = {
   isActive?: boolean;
   rateLimitedUntil?: string;
   circuitOpen?: boolean;
+  /** Fixed provider (shared pool); defaults to a fresh synthetic one per account. */
+  provider?: string;
+  storedProvider?: string;
+  projectId?: string;
+  /** false: the provider has no quota fetcher. */
+  fetcher?: boolean;
 };
 
 async function createAccount(options: AccountOptions) {
-  const provider = `qw-23295-${randomUUID()}`;
+  const provider = options.provider ?? `qw-23295-${randomUUID()}`;
   const quotaProvider = resolveProviderId(provider);
   const percentUsed = 1 - options.remaining / 100;
-  registerQuotaFetcher(quotaProvider, async () => ({
-    used: percentUsed * 100,
-    total: 100,
-    percentUsed,
-    limitReached: options.remaining <= 0,
-  }));
+  if (options.fetcher !== false) {
+    registerQuotaFetcher(quotaProvider, async () => ({
+      used: percentUsed * 100,
+      total: 100,
+      percentUsed,
+      limitReached: options.remaining <= 0,
+    }));
+  }
   const connection = await providersDb.createProviderConnection({
-    provider,
+    provider: options.storedProvider ?? provider,
     authType: "apikey",
     name: `synthetic-${randomUUID()}`,
     apiKey: `synthetic-test-key-${randomUUID()}`,
     isActive: options.isActive ?? true,
     testStatus: options.testStatus ?? "active",
     rateLimitedUntil: options.rateLimitedUntil ?? null,
+    ...(options.projectId ? { projectId: options.projectId } : {}),
   });
   const connectionId = String(connection.id);
   quotaCache.setQuotaCache(connectionId, quotaProvider, {
@@ -96,14 +105,20 @@ async function createAccount(options: AccountOptions) {
 
 type Account = Awaited<ReturnType<typeof createAccount>>;
 
-async function runParent(accounts: Account[]) {
+async function runParent(
+  accounts: Account[],
+  options: { unpinned?: Account[]; apiKeyAllowedConnections?: string[] } = {}
+) {
   const child = {
     name: `subscription-pool-${randomUUID()}`,
     strategy: "quota-weighted",
-    models: accounts.map((account) => ({
-      model: account.model,
-      allowedConnectionIds: [account.connectionId],
-    })),
+    models: [
+      ...accounts.map((account) => ({
+        model: account.model,
+        allowedConnectionIds: [account.connectionId],
+      })),
+      ...(options.unpinned ?? []).map((account) => ({ model: account.model })),
+    ],
     config: {
       maxRetries: 0,
       maxSetRetries: 0,
@@ -127,6 +142,7 @@ async function runParent(accounts: Account[]) {
     allCombos: [parent, child],
     settings: null,
     log: noopLog,
+    apiKeyAllowedConnections: options.apiKeyAllowedConnections ?? null,
     isModelAvailable: async () => true,
     handleSingleModel: async (_body, modelStr) => {
       calls.push(modelStr);
@@ -163,8 +179,11 @@ test("#23295: an open circuit over an ineligible account is not quota exhaustion
   ]);
 });
 
-async function assertParentFallsBack(accounts: Account[]) {
-  const { response, calls } = await runParent(accounts);
+async function assertParentFallsBack(
+  accounts: Account[],
+  options: Parameters<typeof runParent>[1] = {}
+) {
+  const { response, calls } = await runParent(accounts, options);
   assert.deepEqual(calls, [PAID_FALLBACK], await response.clone().text());
   assert.equal(response.status, 200);
 }
@@ -196,6 +215,31 @@ test("#23295 control: a credits_exhausted account parked by a cooldown counts as
       rateLimitedUntil: IN_ONE_HOUR(),
     }),
   ]);
+});
+
+test("#23295: an account a routing preference left out of the pool is not quota exhaustion", async () => {
+  // Antigravity keeps only accounts with a stored project when one exists, so B leaves
+  // the read pool for a non-quota reason while A is out of credits.
+  const antigravity = { provider: "antigravity", storedProvider: "agy" };
+  await assertParentStops([
+    await createAccount({
+      ...antigravity,
+      remaining: 0,
+      projectId: "fixture-project",
+      testStatus: "credits_exhausted",
+      rateLimitedUntil: IN_ONE_HOUR(),
+    }),
+    await createAccount({ ...antigravity, remaining: 90 }),
+  ]);
+});
+
+test("#23295 control: an OPEN target whose accounts the API key cannot use stays out of scope", async () => {
+  const spent = await createAccount({ remaining: 0 });
+  const denied = await createAccount({ remaining: 90, fetcher: false, circuitOpen: true });
+  await assertParentFallsBack([spent], {
+    unpinned: [denied],
+    apiKeyAllowedConnections: [spent.connectionId],
+  });
 });
 
 test("#23295: a failed connection lookup is not quota exhaustion", async () => {

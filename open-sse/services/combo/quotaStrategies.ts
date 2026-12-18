@@ -36,6 +36,17 @@ import { getCircuitBreaker } from "../../../src/shared/utils/circuitBreaker";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { MAX_RR_COUNTERS, rrCounters } from "./rrState.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
+import {
+  combineOpenPoolVerdicts,
+  createPoolGaps,
+  excludeSpentQuotaTargets,
+  isQuotaParked,
+  isUnexplainedAbsence,
+  recordPoolOmissions,
+  unpinnedOmissions,
+  type OpenPoolVerdict,
+  type PoolGaps,
+} from "./quotaPoolAccounting.ts";
 import { parseModel } from "../model.ts";
 import type { ResolvedComboTarget, IsModelAvailable } from "./types.ts";
 import {
@@ -216,8 +227,7 @@ async function getQuotaAwareConnectionsForTarget(
   connectionLoadPromises: Map<string, Promise<Array<Record<string, unknown>>>>,
   comboName: string,
   log: { warn?: (...args: unknown[]) => void },
-  /** #23295: providers whose pool could not be read, so their absence is unexplained. */
-  loadFailures?: Set<string>
+  poolGaps?: PoolGaps
 ) {
   const provider = getResetAwareProvider(target);
   if (!provider || !getQuotaFetcher(provider)) return [];
@@ -241,7 +251,9 @@ async function getQuotaAwareConnectionsForTarget(
                 )
               : [];
             if (provider === "antigravity" || provider === "agy") {
-              activeConnections = preferAntigravityConnectionsWithStoredProject(activeConnections);
+              const preferred = preferAntigravityConnectionsWithStoredProject(activeConnections);
+              recordPoolOmissions(poolGaps, provider, activeConnections, preferred);
+              activeConnections = preferred;
             }
             return activeConnections;
           } catch (error) {
@@ -251,7 +263,7 @@ async function getQuotaAwareConnectionsForTarget(
               operation: "getProviderConnections",
               provider,
             });
-            loadFailures?.add(provider);
+            poolGaps?.loadFailures.add(provider);
             return [];
           }
         })()
@@ -305,15 +317,6 @@ function getTargetConnectionIds(
   return connectionIds;
 }
 
-/** Terminal statuses that are not about quota: they never count as quota exhaustion. */
-const NON_QUOTA_TERMINAL_STATUSES = new Set(["banned", "deactivated", "expired"]);
-
-/** #23295: a cooldown-parked account counts as quota-spent only for a quota reason. */
-function isQuotaParked(status: string, quotaExhausted: boolean): boolean {
-  if (NON_QUOTA_TERMINAL_STATUSES.has(status)) return false;
-  return quotaExhausted || status === "credits_exhausted";
-}
-
 /**
  * Exported for the connection-aware expansion pipeline stage
  * (connectionAwareExpansion.ts) so quota-aware combo strategies can share the
@@ -349,7 +352,7 @@ export async function expandTargetsByQuotaAwareConnections(
   const expandedTargets: ResolvedComboTarget[] = [];
   const exclusions: PreDispatchExclusion[] = [];
   const quotaDroppedTargets: ResolvedComboTarget[] = [];
-  const loadFailures = new Set<string>();
+  const poolGaps = createPoolGaps();
   let entered = 0;
   let explained = 0;
 
@@ -361,7 +364,7 @@ export async function expandTargetsByQuotaAwareConnections(
         connectionLoadPromises,
         comboName,
         log,
-        loadFailures
+        poolGaps
       ),
       target,
     }))
@@ -377,12 +380,17 @@ export async function expandTargetsByQuotaAwareConnections(
       unrestrictedConnectionIds,
       apiKeyAllowedConnectionIds
     );
+    const targetProvider = getResetAwareProvider(target);
+    // Active accounts a preference left out of an unpinned pool are unexplained exits.
+    if (targetProvider) {
+      const omitted = unpinnedOmissions(target, poolGaps, targetProvider);
+      entered += filterAllowedConnectionIds(omitted, apiKeyAllowedConnectionIds).length;
+    }
     if (connectionIds.length === 0) {
-      const provider = getResetAwareProvider(target);
-      if (provider && getQuotaFetcher(provider)) {
+      if (targetProvider && getQuotaFetcher(targetProvider)) {
         // No active account in scope is an empty pool, not a failure; only a pool
         // that could not be read leaves this target unexplained.
-        if (loadFailures.has(provider)) entered += 1;
+        if (poolGaps.loadFailures.has(targetProvider)) entered += 1;
         continue;
       }
       if (
@@ -409,8 +417,9 @@ export async function expandTargetsByQuotaAwareConnections(
       const connection = connectionById.get(connectionId);
       if (provider && getQuotaFetcher(provider) && !poolIds.has(connectionId)) {
         // Inactive, banned or deleted accounts are outside the pool whether the step
-        // pins them or not; a pool that could not be read leaves them unexplained.
-        if (!loadFailures.has(provider)) explained += 1;
+        // pins them or not; an unreadable pool or a preference omission leaves them
+        // unexplained.
+        if (!isUnexplainedAbsence(poolGaps, provider, connectionId)) explained += 1;
         continue;
       }
       if (syncedExcludedIds?.has(connectionId)) {
@@ -1331,13 +1340,6 @@ function readOpenPoolCachedQuota(
   return withinStale ? cached.quota : null;
 }
 
-/**
- * What an account behind an OPEN breaker means for the pool: `eligible` (real, permitted,
- * non-terminal, with quota or usable paid credits), `spent` (no quota left), `blocked`
- * (missing or terminal for a non-quota reason) or `out_of_scope` (another step or key).
- */
-type OpenPoolVerdict = "eligible" | "spent" | "blocked" | "out_of_scope";
-
 function classifyOpenPoolConnection(
   value: Record<string, unknown> | undefined,
   target: ResolvedComboTarget,
@@ -1366,15 +1368,6 @@ function classifyOpenPoolConnection(
   return entry.remainingPercent > 0 || entry.paidCreditsBacked === true ? "eligible" : "spent";
 }
 
-/** A pool is eligible if any account is; otherwise blocked beats spent, so doubt stops. */
-function combineOpenPoolVerdicts(
-  verdicts: OpenPoolVerdict[]
-): Exclude<OpenPoolVerdict, "out_of_scope"> {
-  if (verdicts.includes("eligible")) return "eligible";
-  if (verdicts.includes("blocked")) return "blocked";
-  return verdicts.includes("spent") ? "spent" : "blocked";
-}
-
 /**
  * An OPEN provider is temporary only when its real, permitted account pool
  * still contains a quota-eligible target. Classification must not fetch quota
@@ -1385,7 +1378,7 @@ function createOpenTargetClassifier(
   config: OpenPoolConfig,
   log: { warn?: (...args: unknown[]) => void },
   apiKeyAllowedConnectionIds?: string[] | null
-): (target: ResolvedComboTarget) => Promise<Exclude<OpenPoolVerdict, "out_of_scope">> {
+): (target: ResolvedComboTarget) => Promise<OpenPoolVerdict> {
   const poolIndexes = new Map<string, Promise<Map<string, Record<string, unknown>>>>();
   const normalizedApiIds = normalizeConnectionIds(apiKeyAllowedConnectionIds);
   const apiIds = normalizedApiIds ? new Set(normalizedApiIds) : null;
@@ -1411,7 +1404,14 @@ function createOpenTargetClassifier(
     if (target.connectionId) {
       return combineOpenPoolVerdicts([classify(connections.get(target.connectionId))]);
     }
-    return combineOpenPoolVerdicts(Array.from(connections.values(), classify));
+    const verdicts: OpenPoolVerdict[] = [];
+    for (const connection of connections.values()) {
+      const verdict = classify(connection);
+      // One eligible account settles the pool; skip the rest of the quota reads.
+      if (verdict === "eligible") return verdict;
+      verdicts.push(verdict);
+    }
+    return combineOpenPoolVerdicts(verdicts);
   };
 }
 
@@ -1419,14 +1419,12 @@ function createOpenTargetClassifier(
  * Keep every target whose provider breaker is not OPEN. An OPEN target whose pool still
  * has an eligible account is recorded as a temporary `circuit_open` exclusion instead of
  * silently disappearing; ineligible OPEN targets are dropped without a new exclusion.
- * #23295: a dropped target whose account is quota-spent counts as explained (still with
- * no new exclusion); every other drop is counted in `unexplainedDrops`.
+ * #23295: a dropped target whose account is quota-spent or out of scope counts as explained
+ * (still with no new exclusion); every other drop is counted in `unexplainedDrops`.
  */
 async function filterOpenCircuitTargets(
   expandedTargets: ResolvedComboTarget[],
-  classifyOpenTarget: (
-    target: ResolvedComboTarget
-  ) => Promise<Exclude<OpenPoolVerdict, "out_of_scope">>,
+  classifyOpenTarget: (target: ResolvedComboTarget) => Promise<OpenPoolVerdict>,
   exclusions?: PreDispatchExclusion[]
 ): Promise<{ liveTargets: ResolvedComboTarget[]; unexplainedDrops: number }> {
   const liveTargets: ResolvedComboTarget[] = [];
@@ -1450,7 +1448,7 @@ async function filterOpenCircuitTargets(
         retryAfterMs: status.retryAfterMs,
       });
       explained += 1;
-    } else if (verdict === "spent") {
+    } else if (verdict === "spent" || verdict === "out_of_scope") {
       explained += 1;
     }
   }
@@ -1458,30 +1456,6 @@ async function filterOpenCircuitTargets(
     liveTargets,
     unexplainedDrops: expandedTargets.length - liveTargets.length - explained,
   };
-}
-
-/**
- * #23108: an empty quota-weighted selection means every scored target has a spent
- * window and no paid credits. Record each as `quota_cutoff` so the host can tell a
- * quota-exhausted pool from an empty one, then return the empty selection.
- * #23295: only when every account that entered the pool is accounted for. If any left
- * unexplained, nothing is recorded, so the pool is never certified as quota-exhausted.
- */
-function excludeSpentQuotaTargets(
-  spentTargets: ResolvedComboTarget[],
-  unexplainedDrops: number,
-  exclusions: PreDispatchExclusion[] | undefined
-): ResolvedComboTarget[] {
-  if (unexplainedDrops > 0) return [];
-  for (const target of spentTargets) {
-    exclusions?.push({
-      provider: target.provider,
-      model: parseModel(target.modelStr).model || target.modelStr,
-      reason: "quota_cutoff",
-      retryAfterMs: null,
-    });
-  }
-  return [];
 }
 
 // The draw reserves an in-flight slot; its release travels beside the returned
@@ -1495,6 +1469,39 @@ export function getQuotaWeightedInflightRelease(
   return quotaWeightedReleases.get(orderedTargets) ?? null;
 }
 
+/**
+ * The quota-weighted candidate pool: per-connection expansion, then the OPEN-breaker
+ * filter. Exclusions go to the caller's list; `unexplainedDrops` sums both stages (#23295).
+ */
+async function collectQuotaWeightedPool(
+  targets: ResolvedComboTarget[],
+  comboName: string,
+  config: OpenPoolConfig,
+  log: { warn?: (...args: unknown[]) => void },
+  apiKeyAllowedConnectionIds: string[] | null | undefined,
+  exclusions: PreDispatchExclusion[] | undefined
+) {
+  const expansion = await expandTargetsByQuotaAwareConnections(
+    targets,
+    comboName,
+    log,
+    apiKeyAllowedConnectionIds,
+    { skipExhaustionFilter: true }
+  );
+  exclusions?.push(...expansion.exclusions);
+  const openCircuit = await filterOpenCircuitTargets(
+    expansion.expandedTargets,
+    createOpenTargetClassifier(comboName, config, log, apiKeyAllowedConnectionIds),
+    exclusions
+  );
+  return {
+    connectionById: expansion.connectionById,
+    liveTargets: openCircuit.liveTargets,
+    quotaDroppedTargets: expansion.quotaDroppedTargets,
+    unexplainedDrops: expansion.unexplainedDrops + openCircuit.unexplainedDrops,
+  };
+}
+
 export async function orderTargetsByQuotaWeighted(
   targets: ResolvedComboTarget[],
   comboName: string,
@@ -1506,26 +1513,15 @@ export async function orderTargetsByQuotaWeighted(
   if (targets.length === 0) return targets;
 
   const config = resolveResetAwareConfig(configSource);
-  const {
-    connectionById,
-    expandedTargets,
-    exclusions: expansionExclusions,
-    quotaDroppedTargets,
-    unexplainedDrops: expansionUnexplained,
-  } = await expandTargetsByQuotaAwareConnections(
-    targets,
-    comboName,
-    log,
-    apiKeyAllowedConnectionIds,
-    { skipExhaustionFilter: true }
-  );
-  exclusions?.push(...expansionExclusions);
-
-  const { liveTargets, unexplainedDrops: openCircuitUnexplained } = await filterOpenCircuitTargets(
-    expandedTargets,
-    createOpenTargetClassifier(comboName, config, log, apiKeyAllowedConnectionIds),
-    exclusions
-  );
+  const { connectionById, liveTargets, quotaDroppedTargets, unexplainedDrops } =
+    await collectQuotaWeightedPool(
+      targets,
+      comboName,
+      config,
+      log,
+      apiKeyAllowedConnectionIds,
+      exclusions
+    );
 
   const scoring = resolveQuotaWeightedScoring(configSource);
   // Pace compares every target against one instant, even if quota fetches finish apart.
@@ -1565,7 +1561,7 @@ export async function orderTargetsByQuotaWeighted(
   if (selected.length === 0) {
     return excludeSpentQuotaTargets(
       [...withSnapshot.map((entry) => entry.target), ...quotaDroppedTargets],
-      expansionUnexplained + openCircuitUnexplained,
+      unexplainedDrops,
       exclusions
     );
   }
