@@ -17,6 +17,25 @@ export function lookupSavingsRoute(db: SqliteAdapter, provider: string, model: s
 
 export class SavingsConflict extends Error {}
 
+/** Inside the provider's write transaction. A replaced key must pass a new
+ * benchmark, even when the connection ID survives an edit or re-import. */
+export function revokeSavingsOnCredentialEdit(
+  db: { prepare(sql: string): { run(...params: string[]): unknown } },
+  id: string,
+  previous: Record<string, unknown>,
+  changes: Record<string, unknown>
+) {
+  if (previous.provider !== "cheaperinference") return;
+  if (!Object.hasOwn(changes, "apiKey") && changes.isActive !== false) return;
+  db.prepare(
+    "DELETE FROM key_value WHERE namespace = ? AND ((key LIKE '[%' AND value = ?) OR key IN ('lease', 'until'))"
+  ).run(NS, id);
+  db.prepare("INSERT OR REPLACE INTO key_value(namespace,key,value) VALUES (?, 'revision', ?)").run(
+    NS,
+    randomUUID()
+  );
+}
+
 export function savingsRouteStore(db: SqliteAdapter) {
   const read = (key: string) =>
     db
@@ -30,7 +49,11 @@ export function savingsRouteStore(db: SqliteAdapter) {
   function snapshot() {
     const rows = db
       .prepare<{ key: string; value: string }>(
-        "SELECT key, value FROM key_value WHERE namespace = ?"
+        `SELECT key, value FROM key_value
+         WHERE namespace = ? AND (key NOT LIKE '[%' OR EXISTS (
+           SELECT 1 FROM provider_connections c
+           WHERE c.id = key_value.value AND c.provider = 'cheaperinference' AND c.is_active = 1
+         ))`
       )
       .all(NS);
     const active: SavingsRoute[] = [];

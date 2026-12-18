@@ -14,6 +14,7 @@ import {
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
+import { revokeSavingsOnCredentialEdit } from "./cheaperInferenceRouteStore";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
 import {
@@ -730,6 +731,7 @@ export async function createProviderConnection(data: JsonRecord) {
         });
       }
       _updateConnectionRow(db, existingId, encryptConnectionFields(persistence));
+      revokeSavingsOnCredentialEdit(db, existingId, rawExisting, data);
     })();
     backupDbFile("pre-write");
     invalidateDbCache("connections");
@@ -1259,6 +1261,7 @@ export async function updateProviderConnection(
       merged,
     });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+    revokeSavingsOnCredentialEdit(db, id, existingCamel, updateData);
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);

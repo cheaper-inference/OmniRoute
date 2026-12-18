@@ -32,6 +32,7 @@ type Counters = Omit<UsageRow, "currentCost" | "reason" | "comparisonOnly">;
 type Group = Counters & {
   storedCost: number | null;
   reasoning: number;
+  rawOutput: number;
   exclusion: string | null;
   comparison: string | null;
 };
@@ -51,7 +52,8 @@ const GROUPS = `
     SUM(${OUTPUT}) AS outputTokens,
     MAX(${OUTPUT}) AS maxOutputTokens,
     MAX(COALESCE(u.tokens_input, 0) + ${OUTPUT}) AS maxTotalTokens,
-    SUM(COALESCE(u.tokens_reasoning, 0)) AS reasoning,
+    MAX(COALESCE(u.tokens_reasoning, 0)) AS reasoning,
+    MAX(COALESCE(u.tokens_output, 0)) AS rawOutput,
     SUM(COALESCE(u.tokens_cache_read, 0)) AS cachedTokens,
     SUM(COALESCE(u.tokens_cache_creation, 0)) AS cacheWriteTokens,
     SUM(COALESCE(u.provider_cost_usd, u.calculated_cost_usd)) AS storedCost,
@@ -88,8 +90,19 @@ const GROUPS = `
     END AS comparison
   FROM usage_history u LEFT JOIN provider_connections c ON c.id = u.connection_id
   WHERE u.timestamp >= ? AND u.timestamp <= ?
+    -- Retention is a policy, not evidence that cleanup has run. Match the
+    -- normalized rollup keys as well as legacy case-preserving keys.
+    AND (u.timestamp >= ? OR NOT EXISTS (
+      SELECT 1 FROM daily_usage_summary d
+      WHERE d.date = DATE(u.timestamp)
+        AND d.provider IN (u.provider, COALESCE(NULLIF(LOWER(u.provider), ''), 'unknown'))
+        AND d.model IN (u.model, COALESCE(NULLIF(LOWER(u.model), ''), 'unknown'))
+    ))
   GROUP BY u.provider, u.model, exclusion, comparison,
-    COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL`;
+    CASE WHEN COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL THEN
+      json_array(u.tokens_input, u.tokens_output, COALESCE(u.tokens_cache_read, 0),
+        COALESCE(u.tokens_cache_creation, 0), COALESCE(u.tokens_reasoning, 0))
+    END`;
 
 // Bad receipts stay visible as exclusions without invalidating a whole
 // report for clients that validate counts as nonnegative safe integers.
@@ -116,7 +129,7 @@ function normalizeCounters(row: Counters): boolean {
 }
 
 async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> {
-  const { storedCost, exclusion, comparison, reasoning, ...row } = group;
+  const { storedCost, exclusion, comparison, reasoning, rawOutput, ...row } = group;
   const valid = normalizeCounters(row);
   if (source.isFlatRateProvider(row.provider)) {
     return { ...row, currentCost: 0, reason: "Flat-rate plan" };
@@ -128,20 +141,22 @@ async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> 
 
   let currentCost = storedCost;
   if (currentCost === null) {
+    // Each unpriced group contains identical raw counters. Price a single
+    // request so the provider's long-context and reasoning rules still apply.
     const price = await source.calculateCostDetailed(
       row.provider,
       row.model,
       {
-        input: row.inputTokens,
-        output: row.outputTokens,
-        cacheRead: row.cachedTokens,
-        cacheCreation: row.cacheWriteTokens,
+        input: row.maxInputTokens,
+        output: rawOutput,
+        cacheRead: row.cachedTokens / row.requests,
+        cacheCreation: row.cacheWriteTokens / row.requests,
         reasoning,
       },
-      { aggregatedTokens: row.requests > 1, flatRateAsZero: true }
+      { flatRateAsZero: true }
     );
     if (!price.priced) return { ...row, currentCost: 0, reason: "Missing current price" };
-    currentCost = price.costUsd;
+    currentCost = price.costUsd * row.requests;
   }
   if (!Number.isFinite(currentCost) || currentCost < 0) {
     return { ...row, currentCost: 0, reason: "Invalid current price" };
@@ -152,9 +167,8 @@ async function priceGroup(group: Group, source: UsageSource): Promise<UsageRow> 
 /** Keep every attempt in coverage, even if it cannot produce a credible comparison. */
 export async function readCheaperInferenceUsage(source: UsageSource): Promise<UsageRow[]> {
   const { db, since, until, rawCutoff } = source;
-  const from = since < rawCutoff ? rawCutoff : since;
-  const groups = db.prepare<Group>(GROUPS).all(from, until);
-  // As in usage analytics, never count a day in both raw and rolled-up history.
+  const groups = db.prepare<Group>(GROUPS).all(since, until, rawCutoff);
+  // Older rows already rolled up were omitted by the matching query above.
   if (since.slice(0, 10) < rawCutoff) {
     const archived = db
       .prepare<Group>(
@@ -164,12 +178,12 @@ export async function readCheaperInferenceUsage(source: UsageSource): Promise<Us
         SUM(total_input_tokens) AS inputTokens, SUM(total_output_tokens) AS outputTokens,
         SUM(COALESCE(total_cache_read_tokens, 0)) AS cachedTokens,
         0 AS cacheWriteTokens, 0 AS maxInputTokens, 0 AS maxOutputTokens,
-        0 AS maxTotalTokens, 0 AS reasoning, NULL AS comparison,
+        0 AS maxTotalTokens, 0 AS reasoning, 0 AS rawOutput, NULL AS comparison,
         'Archived usage lacks per-request detail' AS exclusion
-      FROM daily_usage_summary WHERE date >= ? AND date < ?
+      FROM daily_usage_summary WHERE date >= ? AND date < ? AND date <= ?
       GROUP BY provider, model`
       )
-      .all(since.slice(0, 10), rawCutoff);
+      .all(since.slice(0, 10), rawCutoff, until.slice(0, 10));
     for (const group of archived) groups.push(group);
   }
   const rows = new Map<string, UsageRow>();

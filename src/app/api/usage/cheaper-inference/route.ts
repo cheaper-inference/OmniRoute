@@ -1,5 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
+import {
+  getProviderAuditTarget,
+  summarizeProviderConnectionForAudit,
+} from "@/lib/compliance/providerAudit";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { getDbInstance } from "@/lib/db/core";
 import {
@@ -21,7 +26,27 @@ import { savingsRangeSchema } from "@/shared/types/cheaperInferenceSavings";
 export const dynamic = "force-dynamic";
 const provider = "cheaperinference";
 
-function service(mode: "preview" | "approve") {
+function auditConnection(
+  request: Request,
+  created: Awaited<ReturnType<typeof createProviderConnection>>
+) {
+  if (!created) return;
+  try {
+    logAuditEvent({
+      ...getAuditRequestContext(request),
+      action: "provider.credentials.created",
+      actor: "admin",
+      target: getProviderAuditTarget(created),
+      resourceType: "provider_credentials",
+      status: "success",
+      metadata: { provider, connection: summarizeProviderConnectionForAudit(created) },
+    });
+  } catch {
+    console.warn("[savings] Could not record provider creation audit event");
+  }
+}
+
+function service(request: Request, mode: "preview" | "approve") {
   return savingsService({
     store: savingsRouteStore(getDbInstance()),
     usage: getCheaperInferenceUsage,
@@ -44,6 +69,15 @@ function service(mode: "preview" | "approve") {
     validateKey: async (apiKey) => {
       try {
         await assertApiKeyIsNotManagementPassword(apiKey);
+        // Creation refuses duplicate keys, including disabled connections. Avoid
+        // charging for probes if the submitted key cannot be saved.
+        const inactive = await getProviderConnections({
+          provider,
+          isActive: false,
+          authType: "apikey",
+        });
+        if (inactive.some((row) => row.apiKey?.trim() === apiKey))
+          throw new InvalidSavingsCredential();
       } catch {
         throw new InvalidSavingsCredential();
       }
@@ -53,13 +87,14 @@ function service(mode: "preview" | "approve") {
         provider,
         authType: "apikey",
         apiKey,
-        name: "Cheaper Inference savings",
+        name: "Cheaper Inference savings " + randomUUID().slice(0, 8),
         providerSpecificData: { savingsOnly: true },
         isActive: true,
         testStatus: "active",
         allowOverwrite: false,
       });
       if (!created?.id) throw new InvalidSavingsCredential();
+      auditConnection(request, created);
       return created.id;
     },
     benchmark: benchmarkCheaperInference,
@@ -78,7 +113,7 @@ export async function GET(request: Request) {
   );
   if (!range.success) return json({ error: "Invalid comparison period." }, 400);
   try {
-    return json(await service("preview").report(range.data));
+    return json(await service(request, "preview").report(range.data));
   } catch {
     return json({ error: "Could not load usage for this period." }, 503);
   }
@@ -100,7 +135,7 @@ export async function POST(request: Request) {
   if (!body.success)
     return json({ error: "Explicit approval and a valid review are required." }, 400);
   try {
-    const result = await service("approve").approve(body.data);
+    const result = await service(request, "approve").approve(body.data);
     try {
       logAuditEvent({
         ...getAuditRequestContext(request),

@@ -21,13 +21,10 @@ function challenge(body: BodyInit | null | undefined) {
 test("benchmarks only a fresh synthetic challenge, with a single bounded request per model", async () => {
   const answers: string[] = [];
   for (const model of [chatModel, chatModel]) {
-    const result = await benchmarkCheaperInference(model, key, async (url, options) => {
+    const result = await benchmarkCheaperInference(model, key, undefined, async (url, options) => {
       assert.equal(url, "https://api.cheaperinference.com/v1/chat/completions");
       assert.equal(options.method, "POST");
-      assert.equal(options.guard, "public-only");
-      assert.equal(options.retry, false);
-      assert.equal(options.allowRedirect, false);
-      assert.equal(options.timeoutMs, 12_000);
+      assert.equal(options.redirect, "error");
       assert.ok(options.signal);
       assert.equal(new Headers(options.headers).get("authorization"), `Bearer ${key}`);
       const answer = challenge(options.body);
@@ -51,7 +48,7 @@ test("benchmarks only a fresh synthetic challenge, with a single bounded request
 
 test("verifies native Responses text and reports the settled USD charge", async () => {
   const model = "gpt-5.5";
-  const result = await benchmarkCheaperInference(model, key, async (url, options) => {
+  const result = await benchmarkCheaperInference(model, key, undefined, async (url, options) => {
     assert.equal(url, "https://api.cheaperinference.com/v1/responses");
     const request = JSON.parse(String(options.body));
     assert.equal(request.store, false);
@@ -73,7 +70,7 @@ test("verifies native Responses text and reports the settled USD charge", async 
 
 test("verifies native Claude Messages and preserves unknown charges", async () => {
   const model = "claude-sonnet-4.6";
-  const result = await benchmarkCheaperInference(model, key, async (url, options) => {
+  const result = await benchmarkCheaperInference(model, key, undefined, async (url, options) => {
     assert.equal(url, "https://api.cheaperinference.com/v1/messages");
     assert.equal(new Headers(options.headers).get("anthropic-version"), "2023-06-01");
     return Response.json({
@@ -97,7 +94,7 @@ test("rejects substituted models, refusals, truncated completions, and in-band f
     { choices: [{ finish_reason: "stop", message: { content: "No" } }] },
     { choices: [{ finish_reason: "length", message: { content: "" } }] },
   ]) {
-    const result = await benchmarkCheaperInference(chatModel, key, async (_, options) =>
+    const result = await benchmarkCheaperInference(chatModel, key, undefined, async (_, options) =>
       Response.json({ ...chat(challenge(options.body)), ...patch })
     );
     assert.equal(result.passed, false);
@@ -110,11 +107,12 @@ test("no retries, redirects or credential disclosure on failures", async () => {
   for (const response of [
     new Response(key, { status: 401 }),
     new Response(key, { status: 307 }),
+    new Response(key, { status: 429 }),
     new Response(key),
     null,
   ]) {
     let calls = 0;
-    const result = await benchmarkCheaperInference(chatModel, key, async () => {
+    const result = await benchmarkCheaperInference(chatModel, key, undefined, async () => {
       calls++;
       if (!response) throw new Error(key);
       return response;
@@ -128,10 +126,33 @@ test("no retries, redirects or credential disclosure on failures", async () => {
 
 test("missing credentials cannot initiate a probe", async () => {
   let called = false;
-  const result = await benchmarkCheaperInference(chatModel, " ", async () => {
+  const result = await benchmarkCheaperInference(chatModel, " ", undefined, async () => {
     called = true;
     return Response.json({});
   });
   assert.equal(result.passed, false);
   assert.equal(called, false);
+});
+
+test("the executor honors a saved target format without inheriting a URL, extra keys, or headers", async () => {
+  const model = "gpt-5.5";
+  const result = await benchmarkCheaperInference(
+    model,
+    key,
+    {
+      targetFormat: "openai",
+      baseUrl: "https://injected.invalid",
+      extraApiKeys: ["unapproved"],
+      customHeaders: { "X-Private": "sensitive" },
+    },
+    async (url, options) => {
+      assert.equal(url, "https://api.cheaperinference.com/v1/chat/completions");
+      const headers = new Headers(options.headers);
+      assert.equal(headers.get("authorization"), `Bearer ${key}`);
+      assert.equal(headers.has("x-private"), false);
+      assert.equal(JSON.parse(String(options.body)).model, model);
+      return Response.json({ ...chat(challenge(options.body)), model });
+    }
+  );
+  assert.equal(result.passed, true);
 });

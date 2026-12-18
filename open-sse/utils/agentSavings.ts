@@ -9,7 +9,7 @@ export const agentSavingsSchema = savingsReportSchema.omit({
 });
 
 export const savingsCaveat =
-  "Estimated USD for matched historical traffic only. History may include pinned requests. Only eligible direct, unpinned Chat Completions can switch after approval and a successful benchmark.";
+  "Estimated USD for matched historical traffic only. History may include media and pinned requests. Only eligible direct, unpinned text-only Chat Completions can switch after approval and a successful benchmark.";
 
 export async function readAgentSavings(range: string, read: (path: string) => Promise<unknown>) {
   if (!savingsRangeSchema.safeParse(range).success) return null;

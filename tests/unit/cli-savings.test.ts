@@ -140,3 +140,45 @@ test("undo binds to the active route revision even without pricing or a quote", 
   assert.equal(await runSavings("undo", opts, h.deps), 0);
   assert.deepEqual(h.calls[1].options.body, { action: "undo", approved: true, revision: "v1" });
 });
+
+test("savings captures stdout only in command position, skipping global options and values", () => {
+  const isData = (...args: string[]) => isStdoutData(["node", "omniroute", ...args]);
+  assert.equal(isData("chat", "savings"), false);
+  assert.equal(isData("--context", "savings", "chat", "hello"), false);
+  assert.equal(isData("--api-key", "savings", "status"), false);
+  assert.equal(isData("--context", "remote", "--no-color", "--output=json", "savings"), true);
+  assert.equal(isData("-q", "--timeout", "1000", "savings", "switch", "--dry-run"), true);
+});
+
+test("GET and POST have separate deadlines that remain active during JSON reads", async (t) => {
+  const deadlines: AbortController[] = [];
+  t.mock.method(AbortSignal, "timeout", () => {
+    const controller = new AbortController();
+    deadlines.push(controller);
+    return controller.signal;
+  });
+  for (const stalledMethod of ["GET", "POST"]) {
+    deadlines.length = 0;
+    const h = harness();
+    const request = async (path: string, options: Record<string, unknown>) => {
+      const response = await h.deps.request(path, options);
+      if ((options.method ?? "GET") === stalledMethod) {
+        response.json = async () => {
+          const deadline = deadlines.at(-1);
+          assert.ok(deadline);
+          assert.equal(options.signal, deadline.signal);
+          deadline.abort(new DOMException("Body stalled", "TimeoutError"));
+          throw new DOMException("Interrupted", "AbortError");
+        };
+      }
+      return response;
+    };
+    assert.equal(await runSavings("switch", opts, { ...h.deps, request }), 124);
+    assert.equal(h.calls.length, stalledMethod === "GET" ? 1 : 2);
+    assert.equal(deadlines.length, h.calls.length);
+    if (stalledMethod === "POST") {
+      assert.notEqual(h.calls[0].options.signal, h.calls[1].options.signal);
+      assert.equal(h.calls[1].options.retry, false);
+    }
+  }
+});

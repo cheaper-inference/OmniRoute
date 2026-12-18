@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   savingsRangeSchema,
@@ -38,21 +39,24 @@ interface Dependencies {
   store: ReturnType<typeof savingsRouteStore>;
   usage: (range: SavingsRange) => Promise<UsageRow[]>;
   catalog: () => Promise<PricingSnapshot | null>;
-  connection: () => Promise<{ id: string; apiKey?: string } | null>;
+  connection: () => Promise<{ id: string; apiKey?: string; providerSpecificData?: unknown } | null>;
   validateKey: (key: string) => Promise<void>;
   connect: (key: string) => Promise<string>;
-  benchmark: (model: string, key: string) => Promise<SavingsResult["benchmarks"][number]>;
+  benchmark: (
+    model: string,
+    key: string,
+    providerSpecificData?: unknown
+  ) => Promise<SavingsResult["benchmarks"][number]>;
 }
 
 export class InvalidSavingsCredential extends Error {}
 
 export function savingsService(deps: Dependencies) {
   async function preview(range: SavingsRange, issuedAt?: number) {
-    const [usage, catalog, connection] = await Promise.all([
-      deps.usage(range),
-      deps.catalog(),
-      deps.connection(),
-    ]);
+    const [usage, catalog] = await Promise.all([deps.usage(range), deps.catalog()]);
+    // Read the connection and its exclusive lease after any slow catalog or
+    // usage fetch. An existing connection can then be probed without further I/O.
+    const connection = await deps.connection();
     const report = buildSavingsReport(
       range,
       usage,
@@ -73,6 +77,7 @@ export function savingsService(deps: Dependencies) {
     if (
       latest?.id !== connection?.id ||
       latest?.apiKey !== connection?.apiKey ||
+      !isDeepStrictEqual(latest?.providerSpecificData, connection?.providerSpecificData) ||
       deps.store.snapshot().revision !== revision
     )
       throw new SavingsConflict();
@@ -97,7 +102,9 @@ export function savingsService(deps: Dependencies) {
         .filter((row) => row.eligible && row.model === row.targetModel)
         .map(({ provider, model }) => ({ provider, model, targetModel: model }));
       const models = [...new Set(routes.map((route) => route.model))];
-      const benchmarks = await Promise.all(models.map((model) => deps.benchmark(model, apiKey)));
+      const benchmarks = await Promise.all(
+        models.map((model) => deps.benchmark(model, apiKey, connection?.providerSpecificData))
+      );
       const passed = routes.filter((route) =>
         benchmarks.some((probe) => probe.model === route.model && probe.passed)
       );

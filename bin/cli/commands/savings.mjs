@@ -87,6 +87,21 @@ function fail(message, code = EXIT_CODES.ERROR) {
   return code;
 }
 
+// apiFetch clears its per-attempt timeout once headers arrive. Keep an independent
+// deadline through body consumption, starting a fresh one only after approval.
+async function requestJson(request, path, options) {
+  const signal = AbortSignal.timeout(options.timeout);
+  try {
+    const response = await request(path, { ...options, signal });
+    const data = response.ok ? await response.json() : null;
+    signal.throwIfAborted();
+    return { response, data };
+  } catch (error) {
+    signal.throwIfAborted();
+    throw error;
+  }
+}
+
 // Resolve and pin the context once so the approval and API key go to the reviewed server.
 export async function runSavings(
   action,
@@ -159,18 +174,25 @@ export async function runSavings(
     !(server.protocol === "https:" || (server.protocol === "http:" && isLoopbackUrl(baseUrl)))
   )
     return fail(t("savings.secure"), EXIT_CODES.INVALID_ARG);
+  const timeout = Number(opts.timeout ?? 30000);
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 2147483647)
+    return fail(t("common.positiveIntegerRequired"), EXIT_CODES.INVALID_ARG);
   const options = {
     baseUrl,
     context: opts.context,
     apiKey: opts.apiKey,
-    timeout: opts.timeout,
+    timeout,
     redirect: "error",
   };
   try {
-    const response = await request(endpoint + "?range=" + range.data, options);
+    const { response, data } = await requestJson(
+      request,
+      endpoint + "?range=" + range.data,
+      options
+    );
     if (!response.ok)
       return fail(t("savings.http", { status: response.status }), response.exitCode);
-    const report = savingsReportSchema.parse(await response.json());
+    const report = savingsReportSchema.parse(data);
     if (report.range !== range.data) return fail(t("savings.changed"));
     preview(report, opts);
     if (action === "preview" || opts.dryRun) return EXIT_CODES.SUCCESS;
@@ -187,19 +209,19 @@ export async function runSavings(
       line(t("common.cancelled"));
       return EXIT_CODES.SUCCESS;
     }
-    const result = await request(endpoint, {
+    const { response: result, data: resultData } = await requestJson(request, endpoint, {
       ...options,
       method: "POST",
       body,
       retry: false,
-      timeout: Math.max(60000, Number(opts.timeout) || 0),
+      timeout: Math.max(60000, timeout),
     });
     if (!result.ok)
       return fail(
         result.status === 409 ? t("savings.changed") : t("savings.http", { status: result.status }),
         result.exitCode
       );
-    const { benchmarks, active } = savingsResultSchema.parse(await result.json());
+    const { benchmarks, active } = savingsResultSchema.parse(resultData);
     for (const b of benchmarks)
       line(
         t("savings.probe", {
@@ -217,7 +239,9 @@ export async function runSavings(
   } catch (error) {
     return fail(
       t("savings.check"),
-      error?.exitCode === EXIT_CODES.TIMEOUT ? EXIT_CODES.TIMEOUT : EXIT_CODES.SERVER_OFFLINE
+      error?.name === "TimeoutError" || error?.exitCode === EXIT_CODES.TIMEOUT
+        ? EXIT_CODES.TIMEOUT
+        : EXIT_CODES.SERVER_OFFLINE
     );
   }
 }

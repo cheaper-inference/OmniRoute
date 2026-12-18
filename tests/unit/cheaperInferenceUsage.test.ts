@@ -50,15 +50,14 @@ test("replays exact billed, snapshot and locally priced token buckets without do
     calculateCostDetailed: async (provider, model, tokens, options) => {
       assert.equal(provider, "openai");
       assert.equal(model, "A");
-      assert.deepEqual(tokens, {
-        input: 90,
-        output: 50,
-        cacheRead: 10,
-        cacheCreation: 5,
-        reasoning: 5,
-      });
-      assert.equal(options?.aggregatedTokens, true);
-      return { priced: true, costUsd: 4 };
+      assert.deepEqual(
+        tokens,
+        tokens?.input === 40
+          ? { input: 40, output: 20, cacheRead: 10, cacheCreation: 5, reasoning: 5 }
+          : { input: 50, output: 30, cacheRead: 0, cacheCreation: 0, reasoning: 0 }
+      );
+      assert.ok(!options?.aggregatedTokens);
+      return { priced: true, costUsd: 2 };
     },
   });
   assert.deepEqual(rows, [
@@ -203,4 +202,65 @@ test("standard route spellings are actionable while legacy endpoint labels are c
   assert.equal(rows.find((r) => !r.reason && !r.comparisonOnly)?.requests, 3);
   assert.equal(rows.find((r) => r.comparisonOnly)?.requests, 2);
   assert.equal(rows.find((r) => r.reason)?.requests, 1);
+});
+
+test("local pricing runs once per distinct request shape and preserves context tiers and reasoning", async (t) => {
+  const source = fixture(t);
+  source.db
+    .prepare(
+      `INSERT INTO usage_history
+    (provider, model, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_creation)
+    VALUES ('xai','grok-4.6',250000,20,5,10,0), ('xai','grok-4.6',250000,20,5,10,0),
+      ('xai','grok-4.6',110000,20,30,0,5), ('xai','grok-4.6',110000,20,0,0,5)`
+    )
+    .run();
+  let calls = 0;
+  const rows = await readCheaperInferenceUsage({
+    ...source,
+    calculateCostDetailed: async (provider, model, tokens, options) => {
+      calls++;
+      assert.equal(provider, "xai");
+      assert.equal(model, "grok-4.6");
+      assert.ok(!options?.aggregatedTokens);
+      assert.equal(tokens?.output, 20);
+      const costUsd = (tokens?.input === 250000 ? 10 : 2) + (tokens?.reasoning ?? 0);
+      return { priced: true, costUsd };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].requests, 4);
+  assert.equal(rows[0].currentCost, 2 * (10 + 5) + (2 + 30) + 2);
+  assert.equal(rows[0].inputTokens, 720000);
+  assert.equal(rows[0].outputTokens, 110);
+  assert.equal(rows[0].maxInputTokens, 250000);
+  assert.equal(rows[0].maxTotalTokens, 250020);
+});
+
+test("reduced retention keeps raw days and models until their actual rollup exists", async (t) => {
+  const source = fixture(t);
+  source.db
+    .prepare(
+      `INSERT INTO daily_usage_summary VALUES
+    ('openai','a','2026-07-02',2,7,100,10,2)`
+    )
+    .run();
+  source.db
+    .prepare(
+      `INSERT INTO usage_history (timestamp, model, provider_cost_usd) VALUES
+    ('2026-06-30T23:59:59.999Z','A',10),
+    ('2026-07-01T00:00:00.000Z','A',1),
+    ('2026-07-02T00:00:00.000Z','A',3),
+    ('2026-07-02T00:00:00.000Z','B',2),
+    ('2026-07-03T23:59:59.999Z','A',4)`
+    )
+    .run();
+  const rows = await readCheaperInferenceUsage(source);
+  assert.equal(
+    rows.reduce((n, r) => n + r.requests, 0),
+    5
+  );
+  assert.equal(rows.find((r) => r.reason)?.requests, 2);
+  assert.equal(rows.find((r) => r.model === "A")?.currentCost, 5);
+  assert.equal(rows.find((r) => r.model === "B")?.currentCost, 2);
 });

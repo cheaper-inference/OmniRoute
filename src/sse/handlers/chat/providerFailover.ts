@@ -21,6 +21,7 @@
  *   target the key does not admit is skipped before any upstream call.
  */
 
+import type { SavingsPin } from "@omniroute/open-sse/services/savingsOnlyConnection.ts";
 import { getSavingsRoute } from "@/lib/db/cheaperInferenceRoutes";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import {
@@ -45,6 +46,7 @@ export interface ProviderFailoverAttemptOptions {
   /** Restricts only the approved attempt, intersected with the key's normal scope. */
   allowedConnectionIds?: string[];
   modelPinned?: boolean;
+  savingsPin?: SavingsPin;
 }
 
 /** Why a request must stay on the route inference picked. */
@@ -176,6 +178,7 @@ export async function dispatchWithProviderFailover(
       options.authorizationContextModel = opts.modelStr;
       options.allowedConnectionIds = [preferred.connectionId];
       options.modelPinned = true;
+      options.savingsPin = preferred.savingsPin;
     }
     const response = await opts.dispatch(attempts[index], options);
     if (response.ok || index === attempts.length - 1 || opts.signal?.aborted) return response;

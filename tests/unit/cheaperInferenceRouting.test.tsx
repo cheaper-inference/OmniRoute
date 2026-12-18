@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { isSavingsOnlyConnection } from "../../open-sse/services/savingsOnlyConnection.ts";
+import { isTextSavingsChat } from "../../src/sse/handlers/chat/savingsPreference.ts";
+import {
+  isSavingsOnlyConnection,
+  savingsCredentialFilter,
+} from "../../open-sse/services/savingsOnlyConnection.ts";
 import {
   dispatchWithProviderFailover,
   type ProviderFailoverAttemptOptions,
@@ -74,6 +78,7 @@ test("routes approved direct traffic only to the benchmarked connection and leav
         providerFailoverPending: true,
         authorizationContextModel: model,
         modelPinned: true,
+        savingsPin: expect.any(Function),
       },
     },
   ]);
@@ -167,4 +172,87 @@ test("an already-ranked candidate moves to the front once and keeps the original
   expect(dispatched).toEqual([target, model, "third/" + model]);
   fixtures.lookup.mockReturnValue(null);
   expect((await dispatch()).calls.map((call) => call.id)).toEqual([model]);
+});
+test("standard messages, text parts and function history remain eligible", async () => {
+  const body = {
+    messages: [
+      { role: "user", content: [{ type: "text", text: "Where?" }] },
+      { role: "assistant", content: null, tool_calls: [{ type: "function", id: "one" }] },
+      { role: "tool", tool_call_id: "one", content: "Montreal" },
+    ],
+    modalities: ["text"],
+    tools: [{ type: "function", function: { name: "locate" } }],
+    stream: true,
+  };
+  const { calls } = await dispatch({ savingsCandidate: isTextSavingsChat(body) });
+  expect(calls.map(({ id }) => id)).toEqual([target]);
+});
+
+test("media, unknown content shapes and nonstandard tiers keep the native route", async () => {
+  const text = { role: "user", content: "Describe this" };
+  const mixed = (type: string) => ({
+    messages: [{ role: "user", content: [{ type: "text", text: "Tell me" }, { type }] }, text],
+  });
+  for (const patch of [
+    ...["image_url", "input_image", "input_audio", "file", "video_url", "unknown"].map(mixed),
+    { messages: [{ ...text, images: ["img"] }] },
+    { messages: [{ role: "assistant", content: "Here", audio: { id: "clip" } }, text] },
+    { messages: [{ ...text, content: [{ type: "text", text: "mixed", image_url: "embedded" }] }] },
+    { messages: [{ ...text, content: { image_url: "url" } }] },
+    { messages: null },
+    { messages: [] },
+    { input: [{ type: "input_image" }] },
+    { images: ["img"] },
+    { attachments: [{}] },
+    { audio: { voice: "alloy" } },
+    { modalities: ["text", "audio"] },
+    { response_format: { type: "image" } },
+    { tools: [{ type: "image_generation" }] },
+    { service_tier: "priority" },
+  ]) {
+    const body = { messages: [text], ...patch };
+    const { calls } = await dispatch({ savingsCandidate: isTextSavingsChat(body) });
+    expect(calls).toEqual([{ id: model, options: {} }]);
+  }
+  expect(fixtures.lookup).not.toHaveBeenCalled();
+});
+
+test("manual picks, unrelated traffic and failover cannot spend from the reserved account", async () => {
+  const ordinary = { id: "ordinary", provider };
+  const reserved = {
+    id: approval.connectionId,
+    provider,
+    providerSpecificData: { savingsOnly: true },
+  };
+  const otherReserved = { ...reserved, id: "different" };
+  const pool = [ordinary, reserved, otherReserved];
+  const { calls } = await dispatch({}, Response.json({ error: "unavailable" }, { status: 503 }));
+  const pin = calls[0].options.savingsPin;
+  expect(pool.filter(savingsCredentialFilter(model, pin))).toEqual([reserved]);
+  expect(pool.filter(savingsCredentialFilter(model))).toEqual([ordinary]);
+  expect(pool.filter(savingsCredentialFilter(model, calls[1].options.savingsPin))).toEqual([
+    ordinary,
+  ]);
+  expect(pool.filter(savingsCredentialFilter("different", pin))).toEqual([]);
+  expect(pool.filter(savingsCredentialFilter(null, pin))).toEqual([]);
+  expect(savingsCredentialFilter(model, pin)({ ...reserved, provider: "other" })).toBe(false);
+  expect(savingsCredentialFilter(model)(reserved)).toBe(false);
+  fixtures.lookup.mockReturnValue(null);
+  expect(pool.filter(savingsCredentialFilter(model, pin))).toEqual([]);
+  expect(pool.filter(savingsCredentialFilter(model))).toEqual([ordinary]);
+});
+
+test("a stale pin cannot redirect an existing normal connection after approval changes", async () => {
+  const ordinary = { id: approval.connectionId, provider };
+  const { calls } = await dispatch();
+  const mayUse = savingsCredentialFilter(model, calls[0].options.savingsPin);
+  expect(mayUse(ordinary)).toBe(true);
+  fixtures.lookup.mockReturnValue({ ...approval, connectionId: "replacement" });
+  expect(mayUse(ordinary)).toBe(false);
+  expect(mayUse({ ...ordinary, id: "replacement" })).toBe(false);
+  fixtures.lookup.mockImplementation(() => {
+    throw new Error("database unavailable");
+  });
+  expect(mayUse(ordinary)).toBe(false);
+  expect(savingsCredentialFilter(model)(ordinary)).toBe(true);
 });

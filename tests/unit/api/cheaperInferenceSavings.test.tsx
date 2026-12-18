@@ -30,6 +30,10 @@ vi.mock("@/lib/db/providers", () => ({
   createProviderConnection: stubs.connect,
   getProviderConnections: stubs.connections,
 }));
+vi.mock("@/lib/compliance/providerAudit", () => ({
+  getProviderAuditTarget: (row: { id: string }) => row.id,
+  summarizeProviderConnectionForAudit: (row: { id: string }) => ({ id: row.id }),
+}));
 vi.mock("@/lib/compliance/index", () => ({
   logAuditEvent: stubs.audit,
   getAuditRequestContext: () => ({}),
@@ -58,6 +62,9 @@ beforeEach(() => {
   const db = openMemorySqliteAdapter();
   db.exec(
     "CREATE TABLE key_value(namespace TEXT, key TEXT, value TEXT, PRIMARY KEY(namespace,key))"
+  );
+  db.exec(
+    "CREATE TABLE provider_connections(id TEXT PRIMARY KEY, provider TEXT, is_active INTEGER)"
   );
   stubs.db.mockReturnValue(db);
   stubs.connections.mockResolvedValue([]);
@@ -127,7 +134,10 @@ test("private report, one approval, stored connection and undo do not reveal the
   expect(JSON.stringify(stubs.catalog.mock.calls)).not.toContain(model);
   expect(stubs.probe).not.toHaveBeenCalled();
   stubs.probe.mockResolvedValue({ model, passed: true, cost: null, latencyMs: 20 });
-  stubs.connect.mockResolvedValue({ id: "new" });
+  stubs.connect.mockImplementation(async () => {
+    stubs.db().exec("INSERT INTO provider_connections VALUES ('new', 'cheaperinference', 1)");
+    return { id: "new" };
+  });
   const approval = {
     action: "switch",
     approved: true,
@@ -157,7 +167,12 @@ test("private report, one approval, stored connection and undo do not reveal the
   expect((await post(approval)).status).toBe(409);
   const undo = await post({ action: "undo", revision: switched.revision, approved: true });
   expect((await undo.json()).active).toEqual([]);
-  expect(stubs.audit).toHaveBeenCalledTimes(2);
+  expect(stubs.audit).toHaveBeenCalledTimes(3);
+  expect(stubs.audit).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({ action: "provider.credentials.created", target: "new" })
+  );
+  expect(JSON.stringify(stubs.audit.mock.calls)).not.toContain(key);
   expect(JSON.stringify(stubs.audit.mock.calls)).not.toContain(key);
 });
 
@@ -185,4 +200,44 @@ test("exclusive leases block benchmarks and a lease acquired during a probe bloc
   expect(stubs.probe).toHaveBeenCalledTimes(1);
   expect(stubs.connect).not.toHaveBeenCalled();
   expect((await review()).active).toEqual([]);
+});
+
+test("a disabled key cannot incur probe charges or be reactivated by a switch", async () => {
+  stubs.connections.mockImplementation(async ({ isActive }) =>
+    isActive ? [] : [{ id: "inactive", apiKey: key }]
+  );
+  const { range, quoteId } = savingsReportSchema.parse(await (await GET(new Request(url))).json());
+  const approval = { action: "switch", approved: true, range, quoteId, apiKey: key };
+  expect((await post(approval)).status).toBe(400);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  expect(stubs.connect).not.toHaveBeenCalled();
+});
+
+test("lease check follows usage lookup and changes to a tested transport invalidate approval", async () => {
+  const existing = {
+    id: "existing",
+    apiKey: key,
+    providerSpecificData: { targetFormat: "claude" },
+  };
+  stubs.connections.mockResolvedValue([existing]);
+  const { range, quoteId } = savingsReportSchema.parse(await (await GET(new Request(url))).json());
+  const approval = { action: "switch", approved: true, range, quoteId };
+  const usage = stubs.usage.getMockImplementation()!;
+  stubs.usage.mockImplementationOnce(async () => {
+    const rows = await usage();
+    stubs.leased.mockResolvedValue(true);
+    return rows;
+  });
+  expect((await post(approval)).status).toBe(409);
+  expect(stubs.probe).not.toHaveBeenCalled();
+  stubs.leased.mockResolvedValue(false);
+  stubs.probe.mockImplementation(async () => {
+    stubs.connections.mockResolvedValue([
+      { ...existing, providerSpecificData: { targetFormat: "openai" } },
+    ]);
+    return { model, passed: true, cost: null, latencyMs: 20 };
+  });
+  expect((await post(approval)).status).toBe(409);
+  expect(stubs.probe).toHaveBeenCalledWith(model, key, existing.providerSpecificData);
+  expect(stubs.connect).not.toHaveBeenCalled();
 });

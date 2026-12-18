@@ -140,7 +140,7 @@ function Quote({ report }: { report: SavingsReport }) {
       <p className="mt-1 text-sm text-text-muted">
         {label(
           "savingsBasis",
-          "This compares recorded costs or local estimates with current prices for the same models and tokens. History can include pinned requests that will stay on their original routes. Prices and availability can change."
+          "This compares recorded costs or local estimates with current prices for the same models and tokens. History can include media and pinned requests that will stay on their original routes. Prices and availability can change."
         )}
       </p>
     </Card>
@@ -346,7 +346,7 @@ function ApprovalPanel({ report, eligible, busy, approve }: ApprovalPanelProps) 
         <p className="text-sm text-text-muted">
           {label(
             "savingsConsent",
-            "OmniRoute sends one short test per listed model. Tests may incur charges. No past prompts are replayed. For routes that pass, future direct, unpinned Chat Completions from all users go to Cheaper Inference. Other routes stay unchanged."
+            "OmniRoute sends one short test per listed model. Tests may incur charges. No past prompts are replayed. For routes that pass, future direct, unpinned text-only Chat Completions from all users go to Cheaper Inference. Other routes stay unchanged."
           )}
         </p>
         {report.connected ? (

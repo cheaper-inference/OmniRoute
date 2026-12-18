@@ -7,6 +7,7 @@ import {
   InvalidSavingsCredential,
 } from "../../../src/lib/usage/cheaperInferenceApproval.ts";
 import {
+  revokeSavingsOnCredentialEdit,
   lookupSavingsRoute,
   savingsRouteStore,
   SavingsConflict,
@@ -19,6 +20,12 @@ function setup(t: TestContext) {
   db.exec(
     "CREATE TABLE key_value(namespace TEXT, key TEXT, value TEXT, PRIMARY KEY(namespace,key))"
   );
+  db.exec(
+    "CREATE TABLE provider_connections(id TEXT PRIMARY KEY, provider TEXT, is_active INTEGER)"
+  );
+  for (const id of ["saved", "existing", "first", "second"]) {
+    db.prepare("INSERT INTO provider_connections VALUES (?, 'cheaperinference', 1)").run(id);
+  }
   const store = savingsRouteStore(db);
   const models = ["a", "b"].map((id) => ({
     id,
@@ -173,4 +180,34 @@ test("concurrent changes and undo invalidate a pending benchmark, no open transa
   store.undo("initial");
   assert.throws(() => store.enable(token, [a], "saved"), SavingsConflict);
   assert.deepEqual(store.snapshot().active, []);
+});
+
+test("rotating a key revokes just its tested routes and invalidates in-flight approvals", (t) => {
+  const { db, store } = setup(t);
+  const original = { provider: "cheaperinference" };
+  const a = { provider: "source", model: "a", targetModel: "a" };
+  const b = { ...a, model: "b", targetModel: "b" };
+  store.enable(store.reserve("initial"), [a], "first");
+  store.enable(store.reserve(store.snapshot().revision), [b], "second");
+  const before = store.snapshot();
+  const token = store.reserve(before.revision);
+  revokeSavingsOnCredentialEdit(db, "first", original, { name: "new label" });
+  assert.deepEqual(store.snapshot(), before);
+  revokeSavingsOnCredentialEdit(db, "first", original, { apiKey: "replacement" });
+  assert.equal(lookupSavingsRoute(db, "source", "a"), null);
+  assert.deepEqual(store.snapshot().active, [b]);
+  assert.notEqual(store.snapshot().revision, before.revision);
+  assert.throws(() => store.enable(token, [a], "first"), SavingsConflict);
+  revokeSavingsOnCredentialEdit(db, "second", original, { isActive: false });
+  assert.deepEqual(store.snapshot().active, []);
+});
+
+test("deleting a provider makes its routes available to benchmark again", async (t) => {
+  const { db, service, approval } = setup(t);
+  const initial = await service.approve(await approval());
+  assert.equal(initial.active.length, 2);
+  db.exec("DELETE FROM provider_connections WHERE id='saved'");
+  const report = await service.report("30d");
+  assert.deepEqual(report.active, []);
+  assert.ok(report.quoteId);
 });

@@ -228,6 +228,8 @@ import {
   isChatImageOnlyModel,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
+import type { SavingsPin } from "@omniroute/open-sse/services/savingsOnlyConnection.ts";
+import { isTextSavingsChat } from "./chat/savingsPreference.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
 import {
@@ -1033,7 +1035,7 @@ async function handleAdmittedChat(
     ).input;
   }
 
-  // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
+  const textBeforeGuardrails = isTextSavingsChat(body); // A media bridge may replace the input.
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
@@ -1664,8 +1666,7 @@ async function handleAdmittedChat(
   }
   telemetry.endPhase();
 
-  // Single model request
-  // Try to resolve routing combo from model prefix for compression combo lookup
+  // Single model requests can inherit a compression combo from the model prefix.
   let routingComboId: string | null = null;
   if (!combo) {
     const providerPrefix = resolvedModelStr.split("/")[0];
@@ -1688,7 +1689,6 @@ async function handleAdmittedChat(
       headers: request?.headers ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
     }));
-  // One revokedCredentialFailover guard for every provider this request may fail over to.
   const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
   const response = await dispatchWithProviderFailover({
     modelStr: resolvedModelStr,
@@ -1697,7 +1697,8 @@ async function handleAdmittedChat(
       !tierModifier &&
       !reasoningDecision &&
       resolvedModelStr === modelStr &&
-      (bodyObject.service_tier == null || bodyObject.service_tier === "default"),
+      textBeforeGuardrails &&
+      isTextSavingsChat(bodyObject),
     apiKeyInfo,
     request,
     signal: clientRawRequest?.signal ?? request?.signal ?? null,
@@ -1841,6 +1842,7 @@ async function handleSingleModelChat(
   telemetry: any = null,
   runtimeOptions: {
     emergencyFallbackTried?: boolean;
+    savingsPin?: SavingsPin;
     providerFailoverPending?: boolean; // another provider of this model is queued (providerFailover.ts)
     forceLiveComboTest?: boolean;
     /** An automated probe (live test or assessment): must not leave an account conversation. */
@@ -1885,10 +1887,7 @@ async function handleSingleModelChat(
      */
     previousResponseResumed?: boolean;
     /**
-     * Per-target abort signal from combo.ts's targetTimeoutRunner
-     * (comboTargetTimeoutMs) — see the #7360 follow-up comment at the
-     * handleSingleModel call site above for why this must be merged into
-     * the signal used for the actual dispatch, not left unused.
+     * Merge the combo target timeout with the dispatch signal (#7360).
      */
     modelAbortSignal?: AbortSignal | null;
     /** Accounts an earlier target of this combo request stalled on (comboStalledConnections.ts). */
@@ -2345,6 +2344,7 @@ async function handleSingleModelChat(
           ownerConnectionId: museOwner?.connectionId,
           options: {
             ...availabilityOptions,
+            savingsPin: runtimeOptions.savingsPin,
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
             sessionKey: museOwner ? null : occupancySessionKey,
