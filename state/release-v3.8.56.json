@@ -3,44 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b490",
+    "batchId": "b491",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
-    "candidateSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-    "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
-    "treeSha": "f8069b1ae74ae462ee879f38886fbbefc405e1ca",
+    "candidateRef": "omni-queue/release-v3.8.56/b491-5ac2806e7491",
+    "candidateSha": "5ac2806e7491d28a32ea56e44b5f8ee6e520f1c3",
+    "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+    "treeSha": "ecbb5defa72697c0d382c8bbe8c1d7b832d5d196",
     "prs": [
       {
-        "n": 23216,
-        "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
-        "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
-        "author": "fabioluissilva",
-        "labeledAt": "2026-12-18T02:05:53Z"
-      },
-      {
-        "n": 23245,
-        "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
-        "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+        "n": 23256,
+        "head": "cd53ba934e7df257d3b5971b07185b70d94d75f0",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T02:05:53Z"
-      },
-      {
-        "n": 23197,
-        "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
-        "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
-        "author": "jonlwheat2-gif",
-        "labeledAt": "2026-12-18T02:13:23Z"
-      },
-      {
-        "n": 22463,
-        "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
-        "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-18T02:18:49Z"
+        "labeledAt": "2026-12-18T02:24:27Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T02:19:46.546Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T02:29:00.255Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -275,11 +254,45 @@
         "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
         "author": "serenity-X",
         "labeledAt": "2026-12-18T01:55:38Z"
+      },
+      {
+        "n": 23216,
+        "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
+        "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
+        "author": "fabioluissilva",
+        "labeledAt": "2026-12-18T02:05:53Z"
+      },
+      {
+        "n": 23245,
+        "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
+        "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T02:05:53Z"
+      },
+      {
+        "n": 23197,
+        "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
+        "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
+        "author": "jonlwheat2-gif",
+        "labeledAt": "2026-12-18T02:13:23Z"
+      },
+      {
+        "n": 22463,
+        "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
+        "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-18T02:18:49Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+      "ref": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
+      "status": "green",
+      "startedAt": "2026-12-18T02:19:46.546Z",
+      "signatures": []
+    },
     {
       "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
       "ref": "omni-queue/release-v3.8.56/b489-43d43045ddd0",
@@ -342,13 +355,6 @@
       "status": "green",
       "startedAt": "2026-12-18T00:16:39.488Z",
       "signatures": []
-    },
-    {
-      "baseSha": "076e18903463bf121cc169f4146ca36c0c894c8f",
-      "ref": "omni-queue/release-v3.8.56/b480-076e18903463",
-      "status": "green",
-      "startedAt": "2026-12-18T00:09:36.465Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -357,51 +363,13 @@
   "counters": {
     "batchSeq": 491,
     "ciRuns": 370,
-    "landedPrs": 858,
-    "landedBatches": 334,
+    "landedPrs": 862,
+    "landedBatches": 335,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T11:55:18.952Z",
-      "type": "flaky-rerun",
-      "batchId": "b441",
-      "prs": [
-        20756
-      ],
-      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
-      "detail": "re-running the failed jobs of b441 once (Gate / CI, Package Artifact) before dequeuing #20756",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50046878111"
-    },
-    {
-      "at": "2026-12-17T12:05:01.175Z",
-      "type": "checks-red",
-      "batchId": "b441",
-      "prs": [
-        20756
-      ],
-      "sha": "ee42e571ef8d5ba7ca3ba84d9132d58f0215ccb3",
-      "detail": "Gate / CI, Package Artifact",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Package Artifact",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Package Artifact"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50048538456"
-    },
     {
       "at": "2026-12-17T12:05:03.762Z",
       "type": "culprit-found",
@@ -3355,9 +3323,36 @@
       ],
       "sha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50211671854"
+    },
+    {
+      "at": "2026-12-18T02:44:45.297Z",
+      "type": "land-blessed",
+      "batchId": "b490",
+      "prs": [
+        23216,
+        23245,
+        23197,
+        22463
+      ],
+      "sha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50211671854"
+    },
+    {
+      "at": "2026-12-18T02:44:49.023Z",
+      "type": "landed",
+      "batchId": "b490",
+      "prs": [
+        23216,
+        23245,
+        23197,
+        22463
+      ],
+      "sha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50211671854"
     }
   ],
-  "updatedAt": "2026-12-18T02:44:42.839Z",
+  "updatedAt": "2026-12-18T02:45:12.119Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3368,291 +3363,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T02:28:23.233Z",
-  "stack": [
-    {
-      "batchId": "b491",
-      "candidateRef": "omni-queue/release-v3.8.56/b491-5ac2806e7491",
-      "candidateSha": "5ac2806e7491d28a32ea56e44b5f8ee6e520f1c3",
-      "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-      "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "ecbb5defa72697c0d382c8bbe8c1d7b832d5d196",
-      "prs": [
-        {
-          "n": 23256,
-          "head": "cd53ba934e7df257d3b5971b07185b70d94d75f0",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T02:24:27Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23058,
-          "head": "80624e551ed32737b495b86b7b6bd24df899b6f4",
-          "title": "fix(translator): lowercase tool schema type values on OpenAI and Responses lanes",
-          "author": "lepkov",
-          "labeledAt": "2026-12-17T22:42:32Z"
-        },
-        {
-          "n": 23218,
-          "head": "ad38a81ef134131ec12d9249652a96e0b5aa903e",
-          "title": "fix(sse): learn the max_tokens ceiling from the Anthropic and DashScope wordings and floor Responses max_output_tokens at 16",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-17T22:42:37Z"
-        },
-        {
-          "n": 20417,
-          "head": "9a122cebf30b7cd618fa694c0923a3b98da3b455",
-          "title": "fix(sse): scope cached reasoning to the provider and model that stored it",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-17T23:15:15Z"
-        },
-        {
-          "n": 22490,
-          "head": "8e33360e067d8d5b394cc658c74fdb8b5104ce17",
-          "title": "perf(compression): allow lite mode in compression worker",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-18T00:05:30Z"
-        },
-        {
-          "n": 23223,
-          "head": "db10720c1c08890b159581000a8d27d186b78d6a",
-          "title": "fix(claude): strip a trailing assistant prefill for Claude 4.6+ on Vertex AI and Bedrock",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T00:05:30Z"
-        },
-        {
-          "n": 23227,
-          "head": "735c3c70de8e866327c38a9cec5d50c850a815a0",
-          "title": "fix(i18n): restore a locale that fails the mirror content tests, keep the others",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:05:30Z"
-        },
-        {
-          "n": 23225,
-          "head": "4358e8790dd7fa2467d294a80fe462667fcb3743",
-          "title": "fix(claude): drop forced tool_choice for every spelling of the Claude 5.x models that reject it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T00:05:31Z"
-        },
-        {
-          "n": 21657,
-          "head": "169851184d47e137b9f56e982cc273e173bf8978",
-          "title": "fix(conversations): count the Conversations list total off the event loop",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-18T00:10:32Z"
-        },
-        {
-          "n": 23210,
-          "head": "27026b92a25d70524863de27342ddb97e014f416",
-          "title": "chore(release): prov4 train of 2 PRs for v3.8.56 (2026-12-17)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:23:44Z"
-        },
-        {
-          "n": 23226,
-          "head": "77069e327eb8dc42bd352b16f78c0609c67d59fa",
-          "title": "test(catalog): keep the lean-mode catalog test off the live AI Horde network",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:36:33Z"
-        },
-        {
-          "n": 23228,
-          "head": "ffcc2c3f20d66f227856ec80e52364e5413acdf0",
-          "title": "fix(quality): diff forgotten sibling tests against the PR merge's first parent",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:36:33Z"
-        },
-        {
-          "n": 23198,
-          "head": "95789c20cd1e9f7afa024058d46a7a24e1abc972",
-          "title": "fix(translator): keep client cache markers on Claude targets when preserving client cache",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T00:36:34Z"
-        },
-        {
-          "n": 23229,
-          "head": "26ed36ba292eb7ea1b80b78739ee57803c9c0175",
-          "title": "test(providers): measure the body-read deadline on a simulated clock",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:36:34Z"
-        },
-        {
-          "n": 23236,
-          "head": "a78d86f1a434d6d716c0c36c882801f90ffa4cb7",
-          "title": "fix(sse): do not learn the Codex model lock from a refusal caused by the caller's client version",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:36:34Z"
-        },
-        {
-          "n": 23230,
-          "head": "2fb971d322887de72d7da5202cfce1fdeee8ffc5",
-          "title": "test(chatgpt-web-codex): run the tunnel startup tests on a simulated clock",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T00:43:46Z"
-        },
-        {
-          "n": 22926,
-          "head": "86fd981cc37edbe62ddc90038294ab8b960e801e",
-          "title": "fix(media): clamp image counts and bound caller poll timing",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T00:43:47Z"
-        },
-        {
-          "n": 22927,
-          "head": "8de241e15c6ca088bc9362e69b4fd4e39a8a481d",
-          "title": "fix(providers): classify client-allowlist and Go-plan 403s as project_route_error (#22785, #22914)",
-          "author": "DevEstacion",
-          "labeledAt": "2026-12-18T00:43:47Z"
-        },
-        {
-          "n": 22758,
-          "head": "eb514c5b0d7f2801ee438387fc338df46043574d",
-          "title": "fix(openai): send GPT-6.3 Astra and later GPT families to Responses",
-          "author": "fidelix",
-          "labeledAt": "2026-12-18T01:01:37Z"
-        },
-        {
-          "n": 23038,
-          "head": "1032c22c27dc3c8fb1126e92ed3c4f272d3ceffa",
-          "title": "fix(cli): keep the gateway key out of the Codex launch arguments",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:01:37Z"
-        },
-        {
-          "n": 23224,
-          "head": "b45b8d10d94e3bd148d06cbe839ae88336434e94",
-          "title": "fix(translator): drop a repeated tool result for the same tool call",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:01:37Z"
-        },
-        {
-          "n": 23232,
-          "head": "df1b36ab51773b99c8de6f67ce745eebc4a5a85c",
-          "title": "fix(codex): send the client session as the dashed session-id header too",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:01:37Z"
-        },
-        {
-          "n": 23234,
-          "head": "626b2b899998ca60435153f7404579b6cea00150",
-          "title": "fix(alibaba): send enable_thinking and drop forced tool_choice under thinking",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:01:37Z"
-        },
-        {
-          "n": 22413,
-          "head": "d4b50e3dd3e35797cfa2a2247ba0bae9291be1ce",
-          "title": "fix(sse): align the Claude Code catalog with the Claude API docs and judge xhigh by version",
-          "author": "backryun",
-          "labeledAt": "2026-12-18T01:09:55Z"
-        },
-        {
-          "n": 23079,
-          "head": "d8e0e14a2f59debb0bae2add11417adbaf93eb9a",
-          "title": "fix(sse): align deepseek-web with the live web client",
-          "author": "backryun",
-          "labeledAt": "2026-12-18T01:09:55Z"
-        },
-        {
-          "n": 23201,
-          "head": "677b4bf3e436b9a30f506dcd3d5c7bb959f2d8f6",
-          "title": "fix(qoder): report the qodercli print usage instead of zeros",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:09:55Z"
-        },
-        {
-          "n": 20109,
-          "head": "561e1b674d8127e55e177932eddae86999dfb13a",
-          "title": "perf(release): stop expanding files[] negations per file",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-18T01:28:39Z"
-        },
-        {
-          "n": 21478,
-          "head": "2b7fce81f4d1e8a6e99c6002c47a2d3897bd217e",
-          "title": "fix(embeddings): surface discovered embedding models and inferred dimensions for Lemonade and semantic cache",
-          "author": "VIOLETee0",
-          "labeledAt": "2026-12-18T01:35:27Z"
-        },
-        {
-          "n": 22793,
-          "head": "3d3164a44317e2c3935fec103dc042770d4ba95e",
-          "title": "fix(cursor): send effort the way Cursor accepts it for every model",
-          "author": "fidelix",
-          "labeledAt": "2026-12-18T01:35:27Z"
-        },
-        {
-          "n": 22834,
-          "head": "106017f3a1dd51b7003f9074d4eaa6e44bc06485",
-          "title": "fix(gemini,claude,reasoning): /v1beta request fields, transient-finish retry, strict-tools resend, effort rules (7 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:36:57Z"
-        },
-        {
-          "n": 22838,
-          "head": "2baa332068786bdf0ead29938feb87bcb1a78641",
-          "title": "fix(providers,claude,gemini): Agnes model lock and retired seeds, adaptive Claude sampling on every host, Anthropic error type on /v1/messages, /v1beta model methods (5 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:36:57Z"
-        },
-        {
-          "n": 23246,
-          "head": "e07ee2e53c3c9dfb764e6d1eeccbb3e6064c3dcf",
-          "title": "fix(gemini): strip six more unsupported schema keys and drop empty text parts",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:41:46Z"
-        },
-        {
-          "n": 23243,
-          "head": "cdc3d0c2c2decf6acb783b3663b7ac27533941f5",
-          "title": "fix(dashboard): keep Save Semantic Cache available when the toggle is off",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-18T01:45:03Z"
-        },
-        {
-          "n": 22847,
-          "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
-          "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T01:55:38Z"
-        },
-        {
-          "n": 23216,
-          "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
-          "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
-          "author": "fabioluissilva",
-          "labeledAt": "2026-12-18T02:05:53Z"
-        },
-        {
-          "n": 23245,
-          "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
-          "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T02:05:53Z"
-        },
-        {
-          "n": 23197,
-          "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
-          "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
-          "author": "jonlwheat2-gif",
-          "labeledAt": "2026-12-18T02:13:23Z"
-        },
-        {
-          "n": 22463,
-          "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
-          "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-18T02:18:49Z"
-        }
-      ],
-      "startedAt": "2026-12-18T02:29:00.255Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T02:44:42.839Z"
-  }
+  "lastFullReadAt": "2026-12-18T02:28:23.233Z"
 }
