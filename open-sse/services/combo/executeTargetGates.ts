@@ -517,7 +517,10 @@ export async function evaluateExecuteTargetGates(opts: {
       !allowBoundedQueue &&
       !(fullReason === "occupied" && state.accountQueueTarget === target.executionKey)
     ) {
-      const queueableBusy = fullReason === "occupied" && hasAccountQueue(provider);
+      const queueableBusy =
+        fullReason === "occupied" &&
+        hasAccountQueue(provider) &&
+        state.saturatedPinnedModel !== target.modelStr;
       if (queueableBusy)
         (state.accountQueueSkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
       else if (fullReason === "occupied")
@@ -550,6 +553,8 @@ export async function evaluateExecuteTargetGates(opts: {
       provider,
       allowedConnectionIds: target.allowedConnectionIds,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+      model: rawModel,
+      allowRateLimitedConnection,
     });
     if (pool.gated) {
       const fullReason = getTargetPoolFullReason(pool.candidates);

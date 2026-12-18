@@ -17,8 +17,8 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
+import { isModelLocked } from "../accountFallback.ts";
 import {
-  acquire,
   buildAccountSemaphoreKey,
   getAccountSemaphoreFullReason,
   waitForAccountSlot,
@@ -27,8 +27,11 @@ import {
   getCachedProviderConnectionById,
   getCachedProviderPoolConnections,
 } from "../providerConnectionPool.ts";
+import { hasFutureRateLimitUntil, normalizeConnectionStatus } from "./comboPredicates.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { createAccountQueueTurn, type AccountQueueTurn } from "./accountQueueTurn.ts";
+
+const TERMINAL_POOL_STATUSES = new Set(["banned", "credits_exhausted", "deactivated", "expired"]);
 
 export const PINNED_CONCURRENCY_TURN_TARGET = "__pinned_context_cache__";
 
@@ -68,14 +71,39 @@ function resolveCandidateProvider(
   return raw || fallback;
 }
 
+function isConnectionSelectableForConcurrency(args: {
+  conn: Record<string, unknown>;
+  id: string;
+  provider: string;
+  keyProvider: string;
+  model?: string | null;
+  allowRateLimitedConnection?: boolean;
+}): boolean {
+  const { conn, id, provider, keyProvider, model, allowRateLimitedConnection } = args;
+  const status = normalizeConnectionStatus(conn.testStatus);
+  if (TERMINAL_POOL_STATUSES.has(status)) return false;
+  if (!allowRateLimitedConnection) {
+    if (status === "rate_limited" || hasFutureRateLimitUntil(conn.rateLimitedUntil)) {
+      return false;
+    }
+  }
+  if (model) {
+    if (isModelLocked(keyProvider, id, model)) return false;
+    if (keyProvider !== provider && isModelLocked(provider, id, model)) return false;
+  }
+  return true;
+}
+
 /**
  * Resolve the concurrency-capped connection pool for a combo target (or context-cache pin).
  *
  * - Explicit `connectionId`: gated iff that connection has a positive effective `maxConcurrent`.
- * - Dynamic target (`connectionId` null/empty): inspects active pool connections for `provider`
- *   (respecting `allowedConnectionIds` and `apiKeyAllowedConnections`). If the pool is empty or
- *   ANY eligible connection is uncapped (`null`), returns `{ gated: false }`. Only when every
- *   eligible active connection has a positive cap does the target participate in spillover.
+ * - Dynamic target (`connectionId` null/empty): inspects request-eligible active pool
+ *   connections for `provider` (respecting `allowedConnectionIds`, `apiKeyAllowedConnections`,
+ *   terminal statuses, rate-limit cooldowns unless `allowRateLimitedConnection` is true, and
+ *   per-model locks). If no eligible connection exists or ANY eligible connection is uncapped
+ *   (`null`), returns `{ gated: false }`. Only when every request-eligible active connection
+ *   has a positive cap does the target participate in spillover.
  *
  * Fail-open on lookup errors so transient DB cache misses never block dispatch.
  */
@@ -84,6 +112,8 @@ export async function resolveTargetConcurrencyCandidates(args: {
   connectionId?: string | null;
   allowedConnectionIds?: readonly string[] | null;
   apiKeyAllowedConnections?: readonly string[] | null;
+  model?: string | null;
+  allowRateLimitedConnection?: boolean;
 }): Promise<TargetConcurrencyPool> {
   const provider = typeof args.provider === "string" ? args.provider.trim() : "";
   const explicitConnectionId =
@@ -134,12 +164,22 @@ export async function resolveTargetConcurrencyCandidates(args: {
 
   const targetAllow = normalizeAllowedSet(args.allowedConnectionIds);
   const keyAllow = normalizeAllowedSet(args.apiKeyAllowedConnections);
+  const bareModel =
+    typeof args.model === "string" && args.model.trim().length > 0 ? args.model.trim() : null;
   const eligible = pool.filter((conn) => {
     const id = typeof conn?.id === "string" ? conn.id.trim() : "";
     if (!id) return false;
     if (targetAllow && !targetAllow.has(id)) return false;
     if (keyAllow && !keyAllow.has(id)) return false;
-    return true;
+    const keyProvider = resolveCandidateProvider(conn, provider);
+    return isConnectionSelectableForConcurrency({
+      conn,
+      id,
+      provider,
+      keyProvider,
+      model: bareModel,
+      allowRateLimitedConnection: args.allowRateLimitedConnection,
+    });
   });
   if (eligible.length === 0) return { gated: false };
 
@@ -223,12 +263,12 @@ export async function acquireTargetConcurrencyTurn(args: {
     return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: false };
   }
 
-  // Fast path: atomically claim any immediately available slot.
+  // Fast path: atomically claim any immediately available slot without raising
+  // a stricter active gate limit (clamps to current gate.maxConcurrency via waitForAccountSlot).
   for (const candidate of candidates) {
     if (signal?.aborted) return { kind: "aborted" };
     try {
-      const release = await acquire(candidate.key, {
-        maxConcurrency: candidate.cap,
+      const release = await waitForAccountSlot(candidate.key, candidate.cap, {
         failFast: true,
         signal,
       });

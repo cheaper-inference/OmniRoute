@@ -460,11 +460,16 @@ export async function dispatchWithCooldownRetry(opts: {
         // before entering executeTargetAttempt so burst traffic honors max_concurrent
         // + combo queueDepth/queueTimeoutMs and spills over immediately when full.
         if (!existingTurn && !getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) {
+          const allowRateLimitedConnection =
+            Boolean(target.provider && target.provider !== "unknown") &&
+            state.transientRateLimitedProviders.has(target.provider);
           const pool = await resolveTargetConcurrencyCandidates({
             provider: target.provider,
             connectionId: target.connectionId,
             allowedConnectionIds: target.allowedConnectionIds,
             apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+            model: parseModel(target.modelStr).model || target.modelStr,
+            allowRateLimitedConnection,
           });
           if (pool.gated) {
             const queueDepth =

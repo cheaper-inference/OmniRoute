@@ -164,6 +164,10 @@ import {
 import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
@@ -1150,10 +1154,16 @@ export async function isCodexPoolPlanIneligibleForModel(
  * account while a sibling has room. Same cap source as the combo gate. When every account is
  * full, or none has a cap, the list is returned unchanged.
  */
-function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null }>(
-  provider: string,
-  connections: T[]
-): T[] {
+function skipFullAccounts<
+  T extends { id: string; provider?: string; maxConcurrent?: number | null },
+>(provider: string, connections: T[]): T[] {
+  const activeTurn = getActiveAccountQueueTurn();
+  if (activeTurn?.isHeld()) {
+    const reserved = connections.find((connection) =>
+      accountQueueTurnMatchesConnection(activeTurn, provider, connection.id, connection.provider)
+    );
+    if (reserved) return [reserved];
+  }
   const open = connections.filter((connection) => {
     const cap = hasAccountQueue(provider)
       ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent)

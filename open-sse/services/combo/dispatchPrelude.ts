@@ -331,16 +331,30 @@ async function findReadyHigherPriorityTarget(
         const bound = new Set(allowedConnectionIds);
         connections = connections.filter((c) => typeof c.id === "string" && bound.has(c.id));
       }
+      if (Array.isArray(apiKeyAllowedConnections) && apiKeyAllowedConnections.length > 0) {
+        const keyAllowed = new Set(apiKeyAllowedConnections);
+        connections = connections.filter((c) => typeof c.id === "string" && keyAllowed.has(c.id));
+      }
       connections = (connections || []).filter(
         (c) => !(typeof c.id === "string" && isModelLocked(provider, c.id, model))
       );
+      const now = Date.now();
       const circuitState = getCircuitBreaker(provider)?.getStatus?.()?.state;
-      if (!connectionsReadyNow(circuitState, connections, Date.now())) continue;
+      const readyConnections = connections.filter((c) =>
+        connectionsReadyNow(circuitState, [c], now)
+      );
+      if (readyConnections.length === 0) continue;
+      const readyConnectionIds = readyConnections
+        .map((c) => (typeof c.id === "string" ? c.id.trim() : ""))
+        .filter((id) => id.length > 0);
       const pool = await resolveTargetConcurrencyCandidates({
         provider,
         connectionId: target.connectionId,
-        allowedConnectionIds,
+        allowedConnectionIds:
+          readyConnectionIds.length > 0 ? readyConnectionIds : allowedConnectionIds,
         apiKeyAllowedConnections,
+        model,
+        allowRateLimitedConnection: false,
       });
       if (pool.gated && getTargetPoolFullReason(pool.candidates) !== null) continue;
       return target.modelStr;
@@ -759,6 +773,8 @@ export async function tryPinnedModelDispatch(args: {
       connectionId: pinnedBinding.connectionId,
       allowedConnectionIds: pinnedBinding.allowedConnectionIds,
       apiKeyAllowedConnections: args.apiKeyAllowedConnections,
+      model: parseModel(pinnedModel).model || pinnedModel,
+      allowRateLimitedConnection: false,
     });
     let pinnedTurn: AccountQueueTurn | undefined;
     if (pinnedPool.gated) {
