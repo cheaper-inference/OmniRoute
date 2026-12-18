@@ -1,1 +1,0 @@
-- **fix(db):** a database backup that fails halfway no longer leaves a partial file in the backup list, a failed routine backup is retried after one minute instead of one hour, `PUT /api/db-backups` answers `created: true` only after the file is whole, and the scheduled cleanup removes stale `db_*.sqlite.tmp` copies left by a killed process.
