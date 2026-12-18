@@ -51,7 +51,7 @@ import { FREE_BADGE_STRICT_FLAG, providerHasFreeModels } from "../../src/shared/
 
 const t = ((key: string) => key) as ProviderModelsSectionProps["t"];
 
-const PROVIDER_ID = "kilocode";
+const PROVIDER_ID = "anthropic";
 
 function buildProps(overrides: Partial<ProviderModelsSectionProps>): ProviderModelsSectionProps {
   const rows = [
@@ -166,7 +166,7 @@ afterEach(() => {
 });
 
 describe("ProviderModelsSection Free filter (#22041)", () => {
-  it("kilocode has no documented free tier — this is why the routing decider said paid", () => {
+  it("the provider has no documented free tier — this is why the routing decider said paid", () => {
     expect(providerHasFreeModels(PROVIDER_ID)).toBe(false);
   });
 
