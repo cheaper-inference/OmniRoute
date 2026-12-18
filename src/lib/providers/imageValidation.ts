@@ -1,4 +1,10 @@
+import { z } from "zod";
+
 import { getImageProvider } from "@omniroute/open-sse/config/imageRegistry";
+import {
+  NonStreamingResponseTooLargeError,
+  readResponseTextWithinCap,
+} from "@omniroute/open-sse/utils/responseBodyCap.ts";
 
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { isSecurityBlockError } from "@/lib/providers/validation/transport";
@@ -131,6 +137,24 @@ async function validationRead(url: string, init: RequestInit) {
   });
 }
 
+const pixelRouterBalance = z.object({
+  sandbox: z.boolean(),
+  available_usd: z.number().finite(),
+  frozen: z.boolean(),
+});
+
+async function validPixelRouterBalance(response: Response, signal: AbortSignal, sandbox: boolean) {
+  try {
+    const text = await readResponseTextWithinCap(response, 256 * 1024, signal);
+    const balance = pixelRouterBalance.safeParse(JSON.parse(text));
+    return balance.success && balance.data.sandbox === sandbox;
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof NonStreamingResponseTooLargeError)
+      return false;
+    throw error;
+  }
+}
+
 export async function validateImageProviderApiKey({
   provider,
   apiKey,
@@ -153,6 +177,8 @@ export async function validateImageProviderApiKey({
     return { valid: false, error: "Invalid API key", method: "image-provider" };
   }
 
+  const deadline = pixelRouter ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const baseUrl = normalizeBaseUrl(
       (!pixelRouter && providerSpecificData?.baseUrl) ||
@@ -160,21 +186,34 @@ export async function validateImageProviderApiKey({
         imageProvider.baseUrl
     );
     const url = `${baseUrl}${validationConfig.path}`;
+    if (deadline) {
+      // The transport timeout ends at headers. Keep the same budget through the last body byte.
+      const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs ?? 8000;
+      timer = setTimeout(() => {
+        deadline.abort(
+          new SafeOutboundFetchError("Pixel Router validation timed out", {
+            code: "TIMEOUT",
+            url,
+            method: "GET",
+            attempts: 1,
+            timeoutMs,
+            isRetryable: true,
+          })
+        );
+      }, timeoutMs);
+    }
     const response = await validationRead(url, {
       method: validationConfig.method || "GET",
       headers: buildImageProviderValidationHeaders(imageProvider, apiKey, providerSpecificData),
+      ...(deadline && { signal: deadline.signal }),
     });
 
     if (response.ok) {
-      if (pixelRouter) {
-        const balance = await response.json().catch(() => null);
-        if (
-          balance?.sandbox !== apiKey.startsWith("pr_test_") ||
-          !Number.isFinite(balance.available_usd) ||
-          typeof balance.frozen !== "boolean"
-        ) {
-          return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
-        }
+      if (
+        deadline &&
+        !(await validPixelRouterBalance(response, deadline.signal, apiKey.startsWith("pr_test_")))
+      ) {
+        return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
       }
       return { valid: true, error: null, method: "image-provider" };
     }
@@ -204,7 +243,9 @@ export async function validateImageProviderApiKey({
       error: `Validation failed: ${response.status}`,
       method: "image-provider",
     };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
+  } catch (error) {
+    return toValidationErrorResult(deadline?.signal.aborted ? deadline.signal.reason : error);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }

@@ -742,29 +742,42 @@ export async function handleImageGeneration({
     const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
     const record = { provider, model, startTime };
     if ("error" in result) {
-      return saveImageErrorResult({
-        ...record,
-        status: result.status,
-        error: result.error,
-        metadataError: result.error,
-        retryable: false,
-      });
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
     }
-    // Use the existing guarded image downloader for b64_json. Never pass the API key to the CDN.
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
     try {
-      const images = await normalizeProviderImagePayload({ url: result.url }, body, log, "url");
-      if (images.length) return saveImageSuccessResult({ ...record, metadataOnly: true, images });
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
     } catch {
-      // A completed generation may already be billed. Do not fan out another request.
+      // The receipt already confirms a completed job, even when delivery fails.
     }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
     const error = "Pixel Router image unavailable. Check activity before retrying.";
-    return saveImageErrorResult({
-      ...record,
-      status: 502,
-      error,
-      metadataError: error,
-      retryable: false,
-    });
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
   }
 
   if (providerConfig.format === "wavespeed-image") {
@@ -2496,7 +2509,7 @@ export function extractImageInputs(body) {
   };
 }
 
-export async function resolveImageSource(source) {
+export async function resolveImageSource(source, signal?: AbortSignal) {
   if (typeof source !== "string" || source.trim().length === 0) {
     throw new Error("Invalid image source");
   }
@@ -2514,7 +2527,7 @@ export async function resolveImageSource(source) {
 
   if (isHttpUrl(trimmed)) {
     // Caller-input URL — public-only + DNS-pinned policy lives in fetchUntrustedRemoteImage.
-    const remoteImage = await fetchUntrustedRemoteImage(trimmed);
+    const remoteImage = await fetchUntrustedRemoteImage(trimmed, { signal });
     return {
       buffer: remoteImage.buffer,
       base64: remoteImage.buffer.toString("base64"),
@@ -2594,7 +2607,13 @@ function shouldIncludeStabilityMask(model) {
   ]).has(model);
 }
 
-export async function normalizeProviderImagePayload(payload, body, log, defaultFormat) {
+export async function normalizeProviderImagePayload(
+  payload,
+  body,
+  log,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const candidates = [];
 
   const pushCandidate = (value) => {
@@ -2620,7 +2639,7 @@ export async function normalizeProviderImagePayload(payload, body, log, defaultF
 
   const normalized = [];
   for (const candidate of candidates) {
-    const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat);
+    const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat, signal);
     if (item) normalized.push(item);
   }
 
@@ -2634,7 +2653,12 @@ export async function normalizeProviderImagePayload(payload, body, log, defaultF
   return normalized;
 }
 
-async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
+async function normalizeProviderImageCandidate(
+  candidate,
+  body,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
   let url = null;
   let b64 = null;
@@ -2656,7 +2680,7 @@ async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
   }
 
   if (wantsBase64 && !b64 && url) {
-    b64 = (await resolveImageSource(url)).base64;
+    b64 = (await resolveImageSource(url, signal)).base64;
   }
 
   if (url && !wantsBase64) {

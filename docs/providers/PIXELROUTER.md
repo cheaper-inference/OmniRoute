@@ -49,3 +49,9 @@ The adapter gets a quote, verifies Auto's chosen model with a second quote,
 checks the balance and key budget, and submits once with an idempotency key.
 Only receipt reads are retried. An interrupted request may already have been
 accepted. Check Pixel Router activity before sending a new generation.
+
+For images, OmniRoute records the verified receipt cost against the calling
+key after successful delivery. Sandbox samples cost zero. Video combos with
+Pixel Router run targets one at a time, including in priority order. If a
+submission might already have started work, the combo stops. A failed
+receipt check or base64 download cannot trigger another paid generation.

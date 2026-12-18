@@ -35,6 +35,33 @@ function price(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+function hasReference(value: unknown) {
+  if (!value || typeof value !== "object") return false;
+  const input = value as Payload;
+  return [
+    "image",
+    "images",
+    "image_url",
+    "imageUrl",
+    "image_urls",
+    "imageUrls",
+    "prompt_image",
+    "promptImage",
+    "input_reference",
+    "first_frame",
+    "last_frame",
+    "reference_images",
+    "reference_videos",
+    "reference_audio",
+    "video",
+    "mask",
+    "mask_url",
+  ].some((key) => {
+    const field = input[key];
+    return Array.isArray(field) ? field.length > 0 : field != null;
+  });
+}
+
 function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
   const image = type === "image";
   const configured = Number(
@@ -54,19 +81,16 @@ function buildInput({ model, body, type }: RequestOptions, sandbox: boolean) {
     throw new RouterError(400, "Pixel Router requires a prompt and one output per request");
   }
   if (
-    [
-      "image",
-      "images",
-      "image_url",
-      "input_reference",
-      "first_frame",
-      "last_frame",
-      "reference_images",
-      "reference_videos",
-      "reference_audio",
-      "video",
-      "mask",
-    ].some((k) => body[k] != null)
+    hasReference(body) ||
+    hasReference(body.provider_options) ||
+    (Array.isArray(body.messages) &&
+      body.messages.some(
+        (message) =>
+          Array.isArray(message?.content) &&
+          message.content.some((part: { type?: string }) =>
+            ["image_url", "input_image", "image"].includes(part?.type)
+          )
+      ))
   ) {
     throw new RouterError(400, "Pixel Router supports text prompts only in this adapter");
   }
@@ -113,10 +137,12 @@ function apiError(response: Response, code?: unknown) {
   );
 }
 
-function client(token: string, sandbox: boolean, signal: AbortSignal) {
+function client(token: string, sandbox: boolean, signal: AbortSignal, onSubmit: () => void) {
   return async (path: string, input?: Payload, idempotencyKey?: string): Promise<Payload> => {
     signal.throwIfAborted();
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
+    // A lost response can still represent a billable job. Quotes and polls never start work.
+    if (path === "generations" && input) onSubmit();
     const response = await fetch(origin + "/v1/" + path, {
       method: input ? "POST" : "GET",
       headers: {
@@ -216,9 +242,11 @@ async function waitForReceipt(
   let retries = 0;
   let delay = interval;
   for (;;) {
-    checkPrice(job, input);
+    const amount = checkPrice(job, input);
     if (job.id !== id) throw new RouterError(502, "Unexpected Pixel Router receipt");
-    if (job.status === "completed") return outputUrl(job.output, sandbox);
+    if (job.status === "completed") {
+      return { url: outputUrl(job.output, sandbox), costUsd: sandbox ? 0 : amount };
+    }
     if (job.status !== "pending" && job.status !== "unknown") {
       throw new RouterError(502, "Pixel Router generation failed");
     }
@@ -251,21 +279,24 @@ export async function generatePixelRouter(options: RequestOptions) {
     clampPollTimeoutMs(body.timeout_ms ?? body.poll_timeout_ms, 600_000)
   );
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  let submitted = false;
   try {
     const key = credentials?.apiKey?.trim() ?? "";
     const sandbox = /^pr_test_[a-f0-9]{48}$/.test(key);
     if (!sandbox && !/^pr_live_[a-f0-9]{64}$/.test(key)) {
       throw new RouterError(401, "Pixel Router API key required");
     }
-    const api = client(key, sandbox, combined);
-    const url = await waitForReceipt(
+    const api = client(key, sandbox, combined, () => {
+      submitted = true;
+    });
+    const receipt = await waitForReceipt(
       api,
       buildInput(options, sandbox),
       sandbox,
       combined,
       clampPollIntervalMs(body.poll_interval_ms, 5000)
     );
-    return { success: true, url } as const;
+    return { success: true, ...receipt, deliverySignal: combined } as const;
   } catch (error) {
     const failure = signal?.aborted
       ? new RouterError(499, "Request aborted")
@@ -282,6 +313,7 @@ export async function generatePixelRouter(options: RequestOptions) {
       status: failure.status,
       error: sanitizeErrorMessage(failure.message),
       retryable: false,
+      ...(submitted ? { stopFallback: true as const } : {}),
     } as const;
   }
 }

@@ -127,13 +127,85 @@ test("one submit even through transient polling failures or uncertain receipts",
     job,
     new Response("", { status: 429 }),
     { ...job, status: "unknown" },
-    done
+    { ...done, cost_usd: 0.27 }
   );
-  assert.deepEqual(await generatePixelRouter({ ...base, model: "auto-video" }), {
-    success: true,
-    url: done.output,
-  });
+  const result = await generatePixelRouter({ ...base, model: "auto-video" });
+  assert.ok(result.success);
+  assert.equal(result.url, done.output);
+  assert.equal(result.costUsd, 0.27);
   assert.equal(calls.filter((c) => c.url === api + "generations").length, 1);
+});
+
+test("live images carry the final charge and the caller's cancellation through delivery", async (t) => {
+  const controller = new AbortController();
+  const quote = { ...image, sandbox: false };
+  mock(t, quote, funds, {
+    ...done,
+    ...quote,
+    cost_usd: 0.03,
+    output: "https://cdn.example.org/pic.png",
+  });
+  const result = await generatePixelRouter({
+    ...base,
+    type: "image",
+    model: image.model,
+    signal: controller.signal,
+    body: { prompt: "lake", messages: [{ content: [{ type: "text", text: "lake" }] }] },
+  });
+  assert.ok(result.success);
+  assert.equal(result.costUsd, 0.03);
+  assert.equal(result.deliverySignal.aborted, false);
+  controller.abort();
+  assert.equal(result.deliverySignal.aborted, true);
+});
+
+test("sandbox sample prices never count as an actual charge", async (t) => {
+  mock(
+    t,
+    image,
+    { ...funds, sandbox: true },
+    {
+      ...image,
+      id: id.replace("live_", "gen_"),
+      status: "completed",
+      output: "/media/lake.png",
+    }
+  );
+  const result = await generatePixelRouter({
+    type: "image",
+    model: image.model,
+    credentials: sandbox,
+    body: { prompt: "lake" },
+  });
+  assert.ok(result.success);
+  assert.equal(result.costUsd, 0);
+});
+
+test("text-only preflight rejects image aliases and message parts before quoting", async (t) => {
+  const calls = mock(t);
+  const url = "https://example.org/reference.png";
+  for (const reference of [
+    { image_urls: [url] },
+    { imageUrls: [url] },
+    { imageUrl: url },
+    { mask_url: url },
+    { provider_options: { image_urls: [url] } },
+    { messages: [{ content: "hi" }, { content: [{ type: "image_url", image_url: { url } }] }] },
+    { messages: [{ content: [{ type: "input_image", image_url: url }] }] },
+  ]) {
+    for (const type of ["image", "video"] as const) {
+      const result = await generatePixelRouter({
+        ...base,
+        type,
+        model: type === "image" ? image.model : video.model,
+        body: { prompt: "lake", ...reference },
+      });
+      assert.ok("error" in result && result.status === 400);
+      assert.match(result.error, /text prompts only/);
+      assert.ok(!("stopFallback" in result));
+    }
+  }
+  assert.equal(calls.length, 0);
 });
 
 test("invalid keys, unsupported inputs, and sandbox-only constraints stop before network access", async (t) => {
@@ -171,6 +243,7 @@ for (const [name, replies] of Object.entries({
       body: { ...base.body, max_cost: 100 },
     });
     assert.equal(result.success, false);
+    assert.ok(!("stopFallback" in result));
     assert.ok(!JSON.stringify(result).includes(live.apiKey));
     assert.equal(calls[0].payload?.max_cost, 2);
     assert.ok(calls.every((c) => c.url !== api + "generations"));
@@ -190,6 +263,7 @@ for (const [name, reply] of Object.entries({
     const calls = mock(t, video, funds, reply);
     const result = await generatePixelRouter(base);
     assert.ok("error" in result && !result.retryable && !result.error.includes(live.apiKey));
+    assert.ok("stopFallback" in result && result.stopFallback);
     assert.equal(calls.length, 3);
   });
 }
@@ -198,6 +272,7 @@ test("receipt identity cannot change between status reads", async (t) => {
   const calls = mock(t, video, funds, job, { ...done, id: id.replace("332f", "99aa") });
   const result = await generatePixelRouter(base);
   assert.ok("error" in result && result.status === 502);
+  assert.ok("stopFallback" in result && result.stopFallback);
   assert.equal(calls.length, 4);
 });
 

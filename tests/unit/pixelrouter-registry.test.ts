@@ -16,7 +16,7 @@ const { APIKEY_PROVIDERS, IMAGE_ONLY_PROVIDER_IDS, VIDEO_PROVIDER_IDS } =
   await import("../../src/shared/constants/providers.ts");
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
 const { validateImageProviderApiKey } = await import("../../src/lib/providers/imageValidation.ts");
-const { setSafeOutboundPinnedFetchTestOverride } =
+const { SAFE_OUTBOUND_FETCH_PRESETS, setSafeOutboundPinnedFetchTestOverride } =
   await import("../../src/shared/network/safeOutboundFetch.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
@@ -80,7 +80,7 @@ test("Pixel Router exposes distinct image and video catalog ids, including Auto"
 function mockRead(response: () => Response) {
   const calls: { url: string; method?: string; auth: string | null; redirect?: RequestRedirect }[] =
     [];
-  const read: typeof fetch = async (input, init = {}) => {
+  const read: typeof fetch = async (input, init: RequestInit = {}) => {
     calls.push({
       url: String(input),
       method: init.method,
@@ -121,6 +121,52 @@ test("Pixel Router validation rejects malformed keys without making a request", 
   const result = await validateImageProviderApiKey({ provider, apiKey: "pr_test_invalid" });
   assert.equal(result.valid, false);
   assert.equal(calls.length, 0);
+});
+
+test("Pixel Router validation cancels a stalled balance stream after headers", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const reading = Promise.withResolvers<void>();
+  let cancelled = false;
+  const calls = mockRead(
+    () =>
+      new Response(
+        new ReadableStream(
+          {
+            pull() {
+              reading.resolve();
+            },
+            cancel() {
+              cancelled = true;
+            },
+          },
+          { highWaterMark: 0 }
+        )
+      )
+  );
+  const pending = validateImageProviderApiKey({ provider, apiKey: liveKey });
+  await reading.promise;
+  t.mock.timers.tick(SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs!);
+  assert.equal(cancelled, true);
+  const result = await pending;
+  assert.equal(result.valid, false);
+  assert.ok("timeout" in result && result.timeout);
+  assert.ok("statusCode" in result && result.statusCode === 504);
+  assert.equal(calls.length, 1);
+});
+
+test("Pixel Router validation rejects malformed, oversized or incomplete balances without a timeout", async () => {
+  for (const response of [
+    () => new Response("{"),
+    () => Response.json({ sandbox: false, available_usd: 1 }),
+    () =>
+      Response.json({ sandbox: false, available_usd: 1, frozen: false, extra: "x".repeat(262145) }),
+  ]) {
+    mockRead(response);
+    const result = await validateImageProviderApiKey({ provider, apiKey: liveKey });
+    assert.equal(result.valid, false);
+    assert.equal(result.error, "Invalid Pixel Router balance");
+    assert.ok(!("timeout" in result));
+  }
 });
 
 test("Pixel Router validation rejects redirects, bad credentials and mismatched responses", async () => {

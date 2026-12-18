@@ -20,6 +20,8 @@ interface ImageGenerationResult {
   // so providers that never set it keep the original 401-only fallback
   // behavior unchanged.
   retryable?: boolean;
+  costUsd?: number;
+  stopFallback?: boolean;
 }
 
 interface ImageCredentialRetryOptions {
@@ -225,6 +227,10 @@ export async function executeImageWithCredentialFallback({
     if (refreshedScopeDenial) return refreshedScopeDenial;
     lastCredentials = currentCredentials;
     lastResult = await execute(currentCredentials);
+    // A receipt read can fail with 401 after the job was already charged.
+    if (lastResult.stopFallback || (provider === "pixelrouter" && lastResult.retryable === false)) {
+      return { credentials: lastCredentials, result: lastResult };
+    }
     const shouldTryAnotherAccount =
       Number(lastResult.status) === 401 ||
       lastResult.retryable === true ||
