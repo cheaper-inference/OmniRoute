@@ -264,7 +264,6 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "void-ai",
   "helixmind",
   "tabitoken",
-  "logfare",
   "seekai",
   "tokenmarket",
   "tokenharbor",
