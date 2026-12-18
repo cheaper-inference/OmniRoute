@@ -2563,8 +2563,6 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["ci.yml:test-e2e:Upload test results to Trunk (advisory)", "upload"],
   ["ci.yml:ci-summary:Download i18n results", "artifact"],
   // gitleaks for the impacted unit tests (check-secrets.test.ts skips its cases without it).
-  // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
-  ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
   // TIA shadow (C4): pull requests only, in a job Gate / Quality does not need; the unit suite's
   // verdict is ci.yml's test-unit.
   ["quality.yml:tia-shadow:Impacted unit tests (TIA subset; shadow)", "shadow"],

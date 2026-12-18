@@ -481,7 +481,7 @@
       "job": "lint",
       "args": ["run", "typecheck:core"],
       "kind": "hard",
-      "command": "tsc --pretty false -p tsconfig.typecheck-core.json"
+      "command": "node node_modules/typescript-7/bin/tsc --pretty false -p tsconfig.typecheck-core.json"
     },
     {
       "id": "check:test-runner-api",
