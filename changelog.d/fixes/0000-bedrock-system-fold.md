@@ -1,1 +1,0 @@
-- **fix(bedrock):** a model that rejects a `system` block (Titan text, Cohere Command text, Mistral 7B instruct, Mixtral instruct, also when addressed by a foundation-model ARN) gets the system text folded into its first user turn instead of failing with a 400 "This model doesn't support system messages".
