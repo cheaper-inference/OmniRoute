@@ -831,6 +831,12 @@ export function normalizeDiscoveredModels(
       ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       ...(supportedThinkingEfforts !== undefined ? { supportedThinkingEfforts } : {}),
       ...(defaultThinkingEffort !== undefined ? { defaultThinkingEffort } : {}),
+      // Cursor AvailableModels: which parameter id carries the effort control.
+      ...(record.effortParameterId === "effort" ||
+      record.effortParameterId === "reasoning" ||
+      record.effortParameterId === "reasoning_effort"
+        ? { effortParameterId: record.effortParameterId }
+        : {}),
       ...(typeof inputTokenLimit === "number" ? { inputTokenLimit } : {}),
       ...(preserveContextWindow && typeof contextWindow === "number" ? { contextWindow } : {}),
       ...(typeof outputTokenLimit === "number" ? { outputTokenLimit } : {}),
