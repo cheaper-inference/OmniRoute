@@ -3,37 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b499",
+    "batchId": "b500",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b499-b078f82f4973",
-    "candidateSha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
-    "baseSha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
-    "treeSha": "ff871fcfd37d9c0eddf542d03ca4f11707ea0479",
+    "candidateRef": "omni-queue/release-v3.8.56/b500-18c54adf8236",
+    "candidateSha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
+    "baseSha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+    "treeSha": "c0ce6a24627bdb6064b4a65fa36be786a2cdd5ac",
     "prs": [
       {
-        "n": 20755,
-        "head": "6ba5fe3b7ba8134d0e10d835157f6c1d94e264ac",
-        "title": "fix: send [] when Excluded Models is cleared on edit (#20745)",
-        "author": "zerafachris",
-        "labeledAt": "2026-12-18T03:13:57Z"
-      },
-      {
-        "n": 23257,
-        "head": "cbc7be0164f840f2586cc5de67a693924316ae74",
-        "title": "fix(responses): split CRLF-framed SSE in the Chat to Responses stream transformer",
+        "n": 23249,
+        "head": "6553abe389553831733efaa89b9332edb1d643de",
+        "title": "fix(gemini): keep a parameter named required next to one named properties",
         "author": "serenity-X",
-        "labeledAt": "2026-12-18T03:23:19Z"
+        "labeledAt": "2026-12-18T03:54:45Z"
       },
       {
-        "n": 23261,
-        "head": "d2d4857cad90e2b929944603dc73193f7b47764a",
-        "title": "fix(executors): drop assistant reasoning_details for Meldport",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-18T03:31:54Z"
+        "n": 23255,
+        "head": "3862d0edf11fd9a901048f03558b730fce614904",
+        "title": "fix(sse): apply backpressure in the early keepalive wrapper",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T03:54:45Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T03:37:46.158Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T04:03:06.730Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
@@ -79,11 +72,38 @@
         "title": "fix(quality): route the reasoning cache conversation key through opaqueTokenFingerprint",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-18T03:09:18Z"
+      },
+      {
+        "n": 20755,
+        "head": "6ba5fe3b7ba8134d0e10d835157f6c1d94e264ac",
+        "title": "fix: send [] when Excluded Models is cleared on edit (#20745)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-18T03:13:57Z"
+      },
+      {
+        "n": 23257,
+        "head": "cbc7be0164f840f2586cc5de67a693924316ae74",
+        "title": "fix(responses): split CRLF-framed SSE in the Chat to Responses stream transformer",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T03:23:19Z"
+      },
+      {
+        "n": 23261,
+        "head": "d2d4857cad90e2b929944603dc73193f7b47764a",
+        "title": "fix(executors): drop assistant reasoning_details for Meldport",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-18T03:31:54Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+      "ref": "omni-queue/release-v3.8.56/b499-b078f82f4973",
+      "status": "green",
+      "startedAt": "2026-12-18T03:37:46.158Z",
+      "signatures": []
+    },
     {
       "baseSha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
       "ref": "omni-queue/release-v3.8.56/b498-9b0668c7eaaa",
@@ -146,13 +166,6 @@
       "status": "green",
       "startedAt": "2026-12-18T01:00:42.125Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
-      "ref": "omni-queue/release-v3.8.56/b483-f8e40a8ea39d",
-      "status": "green",
-      "startedAt": "2026-12-18T00:42:59.757Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,34 +174,13 @@
   "counters": {
     "batchSeq": 500,
     "ciRuns": 379,
-    "landedPrs": 874,
-    "landedBatches": 337,
+    "landedPrs": 877,
+    "landedBatches": 338,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T13:38:15.566Z",
-      "type": "land-blessed",
-      "batchId": "b447",
-      "prs": [
-        23149
-      ],
-      "sha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50065754215"
-    },
-    {
-      "at": "2026-12-17T13:38:19.181Z",
-      "type": "landed",
-      "batchId": "b447",
-      "prs": [
-        23149
-      ],
-      "sha": "161aa25f366320908dcf3ef29f3b452801cd8829",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50065754215"
-    },
     {
       "at": "2026-12-17T13:58:12.044Z",
       "type": "checks-green",
@@ -3248,9 +3240,34 @@
       ],
       "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221621005"
+    },
+    {
+      "at": "2026-12-18T04:04:08.045Z",
+      "type": "land-blessed",
+      "batchId": "b499",
+      "prs": [
+        20755,
+        23257,
+        23261
+      ],
+      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221621005"
+    },
+    {
+      "at": "2026-12-18T04:04:10.709Z",
+      "type": "landed",
+      "batchId": "b499",
+      "prs": [
+        20755,
+        23257,
+        23261
+      ],
+      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221621005"
     }
   ],
-  "updatedAt": "2026-12-18T04:04:06.054Z",
+  "updatedAt": "2026-12-18T04:04:25.741Z",
   "batchWindow": 7,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3261,102 +3278,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T04:02:28.225Z",
-  "stack": [
-    {
-      "batchId": "b500",
-      "candidateRef": "omni-queue/release-v3.8.56/b500-18c54adf8236",
-      "candidateSha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
-      "baseSha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
-      "compareSha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "treeSha": "c0ce6a24627bdb6064b4a65fa36be786a2cdd5ac",
-      "prs": [
-        {
-          "n": 23249,
-          "head": "6553abe389553831733efaa89b9332edb1d643de",
-          "title": "fix(gemini): keep a parameter named required next to one named properties",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:54:45Z"
-        },
-        {
-          "n": 23255,
-          "head": "3862d0edf11fd9a901048f03558b730fce614904",
-          "title": "fix(sse): apply backpressure in the early keepalive wrapper",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:54:45Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20562,
-          "head": "9b619a92dd243713dbcbd7cc80691b706bf7a9ec",
-          "title": "fix(mcp): keep caller identity for cookie-only and x-goog-api-key MCP HTTP calls",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-18T02:50:47Z"
-        },
-        {
-          "n": 22044,
-          "head": "adc35bb31319ed16cedb3741101aa87665ad7c5d",
-          "title": "fix(dashboard): use the display free rule for the provider page Free filter (#22041)",
-          "author": "audioscavenger",
-          "labeledAt": "2026-12-18T02:52:37Z"
-        },
-        {
-          "n": 23233,
-          "head": "611b22463cd6961f0daff027afb16bb0a307ccca",
-          "title": "fix(routing): keep prefix-only catalog ids out of bare synced-model inference",
-          "author": "sundar-flex",
-          "labeledAt": "2026-12-18T02:54:18Z"
-        },
-        {
-          "n": 20479,
-          "head": "52bf3049f126c259f7401dc13a45065561ed9946",
-          "title": "fix(cache): sync semanticCacheEnabled across settings stores (#20399)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 23231,
-          "head": "2d38866823312c83f5afaf5ce99bcfddd34db0c5",
-          "title": "test(sse): wait for the heartbeat stream to end in #16258 cleanup tests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 23259,
-          "head": "0daef0bb409f08241b91ea4aaac46fab547aecd9",
-          "title": "fix(quality): route the reasoning cache conversation key through opaqueTokenFingerprint",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T03:09:18Z"
-        },
-        {
-          "n": 20755,
-          "head": "6ba5fe3b7ba8134d0e10d835157f6c1d94e264ac",
-          "title": "fix: send [] when Excluded Models is cleared on edit (#20745)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-18T03:13:57Z"
-        },
-        {
-          "n": 23257,
-          "head": "cbc7be0164f840f2586cc5de67a693924316ae74",
-          "title": "fix(responses): split CRLF-framed SSE in the Chat to Responses stream transformer",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-18T03:23:19Z"
-        },
-        {
-          "n": 23261,
-          "head": "d2d4857cad90e2b929944603dc73193f7b47764a",
-          "title": "fix(executors): drop assistant reasoning_details for Meldport",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-18T03:31:54Z"
-        }
-      ],
-      "startedAt": "2026-12-18T04:03:06.730Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T04:04:06.054Z"
-  }
+  "lastFullReadAt": "2026-12-18T04:04:21.420Z"
 }
