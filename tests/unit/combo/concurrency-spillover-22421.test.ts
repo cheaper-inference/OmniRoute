@@ -1126,3 +1126,157 @@ test("acquireAccountQueueGates releases an unused reservation if dispatch select
     acquired.turn.dispose();
   }
 });
+
+test("resolveTargetConcurrencyCandidates excludes model-locked, cooling, terminal, inactive, and disallowed explicit connections", async () => {
+  const provider = "explicit-elig-prov";
+  const model = "gpt-5";
+  const connId = await seedConnection(provider, "explicit-conn", 1);
+
+  const baseline = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    allowRateLimitedConnection: false,
+  });
+  assert.equal(baseline.gated, true);
+
+  // API-key restriction excludes explicit connection.
+  const disallowed = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    apiKeyAllowedConnections: ["other-conn"],
+    allowRateLimitedConnection: false,
+  });
+  assert.equal(disallowed.gated, false);
+
+  // Model-locked explicit connection is not gated.
+  lockModel(provider, connId, model, "model_locked_429", 60_000);
+  try {
+    const locked = await resolveTargetConcurrencyCandidates({
+      provider,
+      connectionId: connId,
+      model,
+      allowRateLimitedConnection: false,
+    });
+    assert.equal(locked.gated, false);
+  } finally {
+    clearAllModelLockouts();
+  }
+
+  // Rate-limited / cooling explicit connection is excluded unless allowRateLimitedConnection is true.
+  await updateProviderConnection(connId, {
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+  });
+  invalidateDbCache();
+  const coolingDenied = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    allowRateLimitedConnection: false,
+  });
+  assert.equal(coolingDenied.gated, false);
+  const coolingAllowed = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    allowRateLimitedConnection: true,
+  });
+  assert.equal(coolingAllowed.gated, true);
+
+  // Terminal / inactive explicit connection is excluded even when allowRateLimitedConnection is true.
+  await updateProviderConnection(connId, {
+    rateLimitedUntil: null,
+    testStatus: "credits_exhausted",
+  });
+  invalidateDbCache();
+  const terminal = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    allowRateLimitedConnection: true,
+  });
+  assert.equal(terminal.gated, false);
+
+  await updateProviderConnection(connId, {
+    testStatus: "active",
+    isActive: false,
+  });
+  invalidateDbCache();
+  const inactive = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: connId,
+    model,
+    allowRateLimitedConnection: true,
+  });
+  assert.equal(inactive.gated, false);
+});
+
+test("pinned explicit connection that is model-locked and full does not wait for queueTimeoutMs before falling back", async () => {
+  const providerA = "pinned-locked-exp-a";
+  const providerB = "pinned-locked-exp-b";
+  const connA = await seedConnection(providerA, "a1", 1);
+  const connB = await seedConnection(providerB, "b1", 2);
+  const sessionId = "sess-pinned-locked-explicit";
+
+  const combo = {
+    id: "combo-pinned-locked-explicit",
+    name: "combo-pinned-locked-explicit",
+    strategy: "priority",
+    context_cache_protection: true,
+    config: { queueDepth: 0, queueTimeoutMs: 2_000 },
+    models: [
+      { id: "s1", model: `${providerA}/m1`, connectionId: connA },
+      { id: "s2", model: `${providerB}/m2`, connectionId: connB },
+    ],
+  };
+
+  // Turn 1: establish context-cache pin on explicit connA.
+  const first = await handleComboChat({
+    body: { messages: [{ role: "user", content: "turn 1" }] },
+    combo,
+    log: createLog().log,
+    sessionId,
+    handleSingleModel: async (_body, modelStr) => okResponse(`via:${modelStr}`),
+  });
+  assert.equal(first.status, 200);
+
+  // Occupy connA's sole concurrency slot AND model-lock m1 on connA.
+  const keyA = semaphore.buildAccountSemaphoreKey({ provider: providerA, accountKey: connA });
+  const releaseA = await semaphore.acquire(keyA, { maxConcurrency: 1, failFast: true });
+  lockModel(providerA, connA, "m1", "model_locked_429", 60_000);
+  try {
+    const dispatched: string[] = [];
+    const startedAt = Date.now();
+    const second = await handleComboChat({
+      body: { messages: [{ role: "user", content: "turn 2" }] },
+      combo,
+      log: createLog().log,
+      sessionId,
+      isModelAvailable: async (modelStr) => modelStr !== `${providerA}/m1`,
+      handleSingleModel: async (_body, modelStr) => {
+        dispatched.push(modelStr);
+        if (modelStr === `${providerA}/m1`) {
+          return new Response(JSON.stringify({ error: { message: "model locked" } }), {
+            status: 429,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return okResponse(`via:${modelStr}`);
+      },
+    });
+    const elapsedMs = Date.now() - startedAt;
+
+    assert.equal(second.status, 200);
+    const json = (await second.json()) as { choices: Array<{ message: { content: string } }> };
+    assert.equal(json.choices[0].message.content, `via:${providerB}/m2`);
+    assert.ok(
+      elapsedMs < 800,
+      `expected immediate fallback without waiting queueTimeoutMs (2000ms), took ${elapsedMs}ms`
+    );
+    assert.ok(dispatched.includes(`${providerB}/m2`));
+  } finally {
+    clearAllModelLockouts();
+    releaseA();
+  }
+});

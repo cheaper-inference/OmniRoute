@@ -71,6 +71,17 @@ function resolveCandidateProvider(
   return raw || fallback;
 }
 
+function isModelLockedForAnyProvider(
+  provider: string,
+  keyProvider: string,
+  id: string,
+  model?: string | null
+): boolean {
+  if (!model) return false;
+  if (isModelLocked(keyProvider, id, model)) return true;
+  return keyProvider !== provider && isModelLocked(provider, id, model);
+}
+
 function isConnectionSelectableForConcurrency(args: {
   conn: Record<string, unknown>;
   id: string;
@@ -80,6 +91,7 @@ function isConnectionSelectableForConcurrency(args: {
   allowRateLimitedConnection?: boolean;
 }): boolean {
   const { conn, id, provider, keyProvider, model, allowRateLimitedConnection } = args;
+  if (conn.isActive === false || conn.isActive === 0) return false;
   const status = normalizeConnectionStatus(conn.testStatus);
   if (TERMINAL_POOL_STATUSES.has(status)) return false;
   if (!allowRateLimitedConnection) {
@@ -87,17 +99,122 @@ function isConnectionSelectableForConcurrency(args: {
       return false;
     }
   }
-  if (model) {
-    if (isModelLocked(keyProvider, id, model)) return false;
-    if (keyProvider !== provider && isModelLocked(provider, id, model)) return false;
+  return !isModelLockedForAnyProvider(provider, keyProvider, id, model);
+}
+
+async function resolveExplicitConnectionCandidate(args: {
+  explicitConnectionId: string;
+  provider: string;
+  keyAllow: Set<string> | null;
+  bareModel: string | null;
+  allowRateLimitedConnection?: boolean;
+}): Promise<TargetConcurrencyPool> {
+  const { explicitConnectionId, provider, keyAllow, bareModel, allowRateLimitedConnection } = args;
+  if (keyAllow && !keyAllow.has(explicitConnectionId)) return { gated: false };
+  const cap = await lookupPositiveCap(explicitConnectionId);
+  if (!cap) return { gated: false };
+
+  let conn: Record<string, unknown> | null = null;
+  try {
+    conn = (await getCachedProviderConnectionById(explicitConnectionId)) as Record<
+      string,
+      unknown
+    > | null;
+  } catch {
+    // Keep target provider on cache read error.
   }
-  return true;
+  const keyProvider = resolveCandidateProvider(conn, provider);
+  if (!keyProvider || keyProvider === "unknown") return { gated: false };
+
+  const selectable = conn
+    ? isConnectionSelectableForConcurrency({
+        conn,
+        id: explicitConnectionId,
+        provider,
+        keyProvider,
+        model: bareModel,
+        allowRateLimitedConnection,
+      })
+    : !isModelLockedForAnyProvider(provider, keyProvider, explicitConnectionId, bareModel);
+  if (!selectable) return { gated: false };
+
+  return {
+    gated: true,
+    candidates: [
+      {
+        connectionId: explicitConnectionId,
+        provider: keyProvider,
+        key: buildAccountSemaphoreKey({
+          provider: keyProvider,
+          accountKey: explicitConnectionId,
+        }),
+        cap,
+      },
+    ],
+  };
+}
+
+async function resolveDynamicPoolCandidates(args: {
+  provider: string;
+  targetAllow: Set<string> | null;
+  keyAllow: Set<string> | null;
+  bareModel: string | null;
+  allowRateLimitedConnection?: boolean;
+}): Promise<TargetConcurrencyPool> {
+  const { provider, targetAllow, keyAllow, bareModel, allowRateLimitedConnection } = args;
+  if (!provider || provider === "unknown") return { gated: false };
+
+  let pool: Array<Record<string, unknown>>;
+  try {
+    const rows = await getCachedProviderPoolConnections({ provider, isActive: true });
+    pool = Array.isArray(rows) ? (rows as Array<Record<string, unknown>>) : [];
+  } catch {
+    return { gated: false };
+  }
+  if (pool.length === 0) return { gated: false };
+
+  const eligible = pool.filter((conn) => {
+    const id = typeof conn?.id === "string" ? conn.id.trim() : "";
+    if (!id) return false;
+    if (targetAllow && !targetAllow.has(id)) return false;
+    if (keyAllow && !keyAllow.has(id)) return false;
+    return isConnectionSelectableForConcurrency({
+      conn,
+      id,
+      provider,
+      keyProvider: resolveCandidateProvider(conn, provider),
+      model: bareModel,
+      allowRateLimitedConnection,
+    });
+  });
+  if (eligible.length === 0) return { gated: false };
+
+  const caps = await Promise.all(eligible.map((conn) => lookupPositiveCap(String(conn.id).trim())));
+  const candidates: ConcurrencyCandidate[] = [];
+  for (let i = 0; i < eligible.length; i++) {
+    const cap = caps[i];
+    // Any uncapped eligible connection means the target pool still has unbounded capacity.
+    if (!cap) return { gated: false };
+    const connectionId = String(eligible[i].id).trim();
+    const keyProvider = resolveCandidateProvider(eligible[i], provider);
+    candidates.push({
+      connectionId,
+      provider: keyProvider,
+      key: buildAccountSemaphoreKey({ provider: keyProvider, accountKey: connectionId }),
+      cap,
+    });
+  }
+
+  return candidates.length > 0 ? { gated: true, candidates } : { gated: false };
 }
 
 /**
  * Resolve the concurrency-capped connection pool for a combo target (or context-cache pin).
  *
- * - Explicit `connectionId`: gated iff that connection has a positive effective `maxConcurrent`.
+ * - Explicit `connectionId`: gated iff that connection is request-eligible (active, allowed
+ *   by `apiKeyAllowedConnections`, not terminal, not rate-limited unless
+ *   `allowRateLimitedConnection` is true, and not model-locked) and has a positive effective
+ *   `maxConcurrent`.
  * - Dynamic target (`connectionId` null/empty): inspects request-eligible active pool
  *   connections for `provider` (respecting `allowedConnectionIds`, `apiKeyAllowedConnections`,
  *   terminal statuses, rate-limit cooldowns unless `allowRateLimitedConnection` is true, and
@@ -120,87 +237,27 @@ export async function resolveTargetConcurrencyCandidates(args: {
     typeof args.connectionId === "string" && args.connectionId.trim().length > 0
       ? args.connectionId.trim()
       : null;
-
-  if (explicitConnectionId) {
-    const cap = await lookupPositiveCap(explicitConnectionId);
-    if (!cap) return { gated: false };
-    let keyProvider = provider;
-    try {
-      const conn = (await getCachedProviderConnectionById(explicitConnectionId)) as Record<
-        string,
-        unknown
-      > | null;
-      keyProvider = resolveCandidateProvider(conn, provider);
-    } catch {
-      // Keep target provider on cache read error.
-    }
-    if (!keyProvider || keyProvider === "unknown") return { gated: false };
-    return {
-      gated: true,
-      candidates: [
-        {
-          connectionId: explicitConnectionId,
-          provider: keyProvider,
-          key: buildAccountSemaphoreKey({
-            provider: keyProvider,
-            accountKey: explicitConnectionId,
-          }),
-          cap,
-        },
-      ],
-    };
-  }
-
-  if (!provider || provider === "unknown") return { gated: false };
-
-  let pool: Array<Record<string, unknown>>;
-  try {
-    const rows = await getCachedProviderPoolConnections({ provider, isActive: true });
-    pool = Array.isArray(rows) ? (rows as Array<Record<string, unknown>>) : [];
-  } catch {
-    return { gated: false };
-  }
-  if (pool.length === 0) return { gated: false };
-
-  const targetAllow = normalizeAllowedSet(args.allowedConnectionIds);
   const keyAllow = normalizeAllowedSet(args.apiKeyAllowedConnections);
   const bareModel =
     typeof args.model === "string" && args.model.trim().length > 0 ? args.model.trim() : null;
-  const eligible = pool.filter((conn) => {
-    const id = typeof conn?.id === "string" ? conn.id.trim() : "";
-    if (!id) return false;
-    if (targetAllow && !targetAllow.has(id)) return false;
-    if (keyAllow && !keyAllow.has(id)) return false;
-    const keyProvider = resolveCandidateProvider(conn, provider);
-    return isConnectionSelectableForConcurrency({
-      conn,
-      id,
+
+  if (explicitConnectionId) {
+    return resolveExplicitConnectionCandidate({
+      explicitConnectionId,
       provider,
-      keyProvider,
-      model: bareModel,
+      keyAllow,
+      bareModel,
       allowRateLimitedConnection: args.allowRateLimitedConnection,
-    });
-  });
-  if (eligible.length === 0) return { gated: false };
-
-  const caps = await Promise.all(eligible.map((conn) => lookupPositiveCap(String(conn.id).trim())));
-
-  const candidates: ConcurrencyCandidate[] = [];
-  for (let i = 0; i < eligible.length; i++) {
-    const cap = caps[i];
-    // Any uncapped eligible connection means the target pool still has unbounded capacity.
-    if (!cap) return { gated: false };
-    const connectionId = String(eligible[i].id).trim();
-    const keyProvider = resolveCandidateProvider(eligible[i], provider);
-    candidates.push({
-      connectionId,
-      provider: keyProvider,
-      key: buildAccountSemaphoreKey({ provider: keyProvider, accountKey: connectionId }),
-      cap,
     });
   }
 
-  return candidates.length > 0 ? { gated: true, candidates } : { gated: false };
+  return resolveDynamicPoolCandidates({
+    provider,
+    targetAllow: normalizeAllowedSet(args.allowedConnectionIds),
+    keyAllow,
+    bareModel,
+    allowRateLimitedConnection: args.allowRateLimitedConnection,
+  });
 }
 
 /**
@@ -237,32 +294,14 @@ function getSemaphoreErrorCode(error: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
-/**
- * Acquire an adoptable `accountSemaphore` permit for one of `candidates`.
- *
- * 1. Fast path: tries `failFast: true` across each candidate in order so an open slot is
- *    taken atomically without ever queuing.
- * 2. Slow path (only when all candidates are currently full):
- *    - If all candidates are quota-blocked (`"blocked"`), fails immediately without queuing.
- *    - If `queueDepth <= 0`, fails immediately with `SEMAPHORE_QUEUE_FULL`.
- *    - Otherwise waits across all occupied (non-blocked) candidates via `Promise.any` up to
- *      `min(queueTimeoutMs, deadline - Date.now())` and `maxQueueSize: queueDepth`. The first
- *      granted slot cancels every sibling waiter so no duplicate permit is ever held.
- */
-export async function acquireTargetConcurrencyTurn(args: {
+async function tryFastAcquireFromPool(args: {
   targetExecutionKey: string;
   candidates: readonly ConcurrencyCandidate[];
-  queueDepth: number;
   queueTimeoutMs: number;
   deadline: number;
   signal?: AbortSignal | null;
-}): Promise<AcquireSpilloverResult> {
-  const { targetExecutionKey, candidates, queueDepth, queueTimeoutMs, deadline, signal } = args;
-  if (signal?.aborted) return { kind: "aborted" };
-  if (candidates.length === 0) {
-    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: false };
-  }
-
+}): Promise<AcquireSpilloverResult | null> {
+  const { targetExecutionKey, candidates, queueTimeoutMs, deadline, signal } = args;
   // Fast path: atomically claim any immediately available slot without raising
   // a stricter active gate limit (clamps to current gate.maxConcurrency via waitForAccountSlot).
   for (const candidate of candidates) {
@@ -285,29 +324,22 @@ export async function acquireTargetConcurrencyTurn(args: {
     } catch (error) {
       if (signal?.aborted || isAbortError(error)) return { kind: "aborted" };
       const code = getSemaphoreErrorCode(error);
-      if (code === "SEMAPHORE_QUEUE_FULL" || code === "SEMAPHORE_TIMEOUT") {
-        continue;
-      }
+      if (code === "SEMAPHORE_QUEUE_FULL" || code === "SEMAPHORE_TIMEOUT") continue;
       throw error;
     }
   }
+  return null;
+}
 
-  // All candidates were full on the fast path. Do not wait on quota-blocked gates.
-  const queueable = candidates.filter(
-    (c) => getAccountSemaphoreFullReason(c.provider, c.connectionId, c.cap) !== "blocked"
-  );
-  if (queueable.length === 0) {
-    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: true };
-  }
-  if (queueDepth <= 0) {
-    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: false };
-  }
-
-  const remainingMs = Math.min(queueTimeoutMs, Math.max(0, deadline - Date.now()));
-  if (remainingMs <= 0) {
-    return { kind: "saturated", code: "SEMAPHORE_TIMEOUT", blocked: false };
-  }
-
+async function waitForBoundedCandidateTurn(args: {
+  targetExecutionKey: string;
+  queueable: readonly ConcurrencyCandidate[];
+  queueDepth: number;
+  remainingMs: number;
+  deadline: number;
+  signal?: AbortSignal | null;
+}): Promise<AcquireSpilloverResult> {
+  const { targetExecutionKey, queueable, queueDepth, remainingMs, deadline, signal } = args;
   const cancelOtherSlots = new AbortController();
   const waitSignal = signal
     ? AbortSignal.any([signal, cancelOtherSlots.signal])
@@ -337,7 +369,7 @@ export async function acquireTargetConcurrencyTurn(args: {
   try {
     return await Promise.any(waits);
   } catch (error) {
-    if (signal?.aborted) return { kind: "aborted" };
+    if (signal?.aborted || isAbortError(error)) return { kind: "aborted" };
     if (error instanceof AggregateError) {
       const sawTimeout = error.errors.some(
         (inner) => getSemaphoreErrorCode(inner) === "SEMAPHORE_TIMEOUT"
@@ -348,9 +380,69 @@ export async function acquireTargetConcurrencyTurn(args: {
         blocked: false,
       };
     }
-    if (isAbortError(error)) return { kind: "aborted" };
     throw error;
   } finally {
     cancelOtherSlots.abort();
   }
+}
+
+/**
+ * Acquire an adoptable `accountSemaphore` permit for one of `candidates`.
+ *
+ * 1. Fast path: tries `failFast: true` across each candidate in order so an open slot is
+ *    taken atomically without ever queuing.
+ * 2. Slow path (only when all candidates are currently full):
+ *    - If all candidates are quota-blocked (`"blocked"`), fails immediately without queuing.
+ *    - If `queueDepth <= 0`, fails immediately with `SEMAPHORE_QUEUE_FULL`.
+ *    - Otherwise waits across all occupied (non-blocked) candidates via `Promise.any` up to
+ *      `min(queueTimeoutMs, deadline - Date.now())` and `maxQueueSize: queueDepth`. The first
+ *      granted slot cancels every sibling waiter so no duplicate permit is ever held.
+ */
+export async function acquireTargetConcurrencyTurn(args: {
+  targetExecutionKey: string;
+  candidates: readonly ConcurrencyCandidate[];
+  queueDepth: number;
+  queueTimeoutMs: number;
+  deadline: number;
+  signal?: AbortSignal | null;
+}): Promise<AcquireSpilloverResult> {
+  const { targetExecutionKey, candidates, queueDepth, queueTimeoutMs, deadline, signal } = args;
+  if (signal?.aborted) return { kind: "aborted" };
+  if (candidates.length === 0) {
+    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: false };
+  }
+
+  const fastResult = await tryFastAcquireFromPool({
+    targetExecutionKey,
+    candidates,
+    queueTimeoutMs,
+    deadline,
+    signal,
+  });
+  if (fastResult) return fastResult;
+
+  // All candidates were full on the fast path. Do not wait on quota-blocked gates.
+  const queueable = candidates.filter(
+    (c) => getAccountSemaphoreFullReason(c.provider, c.connectionId, c.cap) !== "blocked"
+  );
+  if (queueable.length === 0) {
+    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: true };
+  }
+  if (queueDepth <= 0) {
+    return { kind: "saturated", code: "SEMAPHORE_QUEUE_FULL", blocked: false };
+  }
+
+  const remainingMs = Math.min(queueTimeoutMs, Math.max(0, deadline - Date.now()));
+  if (remainingMs <= 0) {
+    return { kind: "saturated", code: "SEMAPHORE_TIMEOUT", blocked: false };
+  }
+
+  return waitForBoundedCandidateTurn({
+    targetExecutionKey,
+    queueable,
+    queueDepth,
+    remainingMs,
+    deadline,
+    signal,
+  });
 }

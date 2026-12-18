@@ -236,6 +236,116 @@ function resolveCooldownWaitBudgetMs(extra: DispatchWithCooldownRetryExtra): num
   return Math.min(budgetLeftMs, Math.max(0, timeLeftMs));
 }
 
+type SpilloverTurnAcquisition =
+  | { kind: "proceed"; turn: AccountQueueTurn | undefined }
+  | { kind: "skip"; result: ExecuteTargetResult };
+
+function buildTargetWaitSignal(
+  requestSignal: AbortSignal | null | undefined,
+  targetSignal: AbortSignal | undefined
+): AbortSignal | null {
+  if (requestSignal && targetSignal) return AbortSignal.any([requestSignal, targetSignal]);
+  return requestSignal ?? targetSignal ?? null;
+}
+
+function handleSpilloverSaturated(args: {
+  code: "SEMAPHORE_QUEUE_FULL" | "SEMAPHORE_TIMEOUT";
+  target: ResolvedComboTarget;
+  protectedPriorityTarget: boolean;
+  state: AttemptLoopState;
+  deps: AttemptLoopDeps;
+}): SpilloverTurnAcquisition {
+  const { code, target, protectedPriorityTarget, state, deps } = args;
+  deps.log.warn(
+    "COMBO",
+    `Concurrency ${code === "SEMAPHORE_TIMEOUT" ? "timeout" : "queue full"} for ${target.modelStr}, trying next target`
+  );
+  recordComboDecision(deps.traceInvocationId, {
+    step: target.executionKey,
+    target: target.modelStr,
+    decision: "skipped_before_dispatch",
+    reason: "concurrency_cap",
+  });
+  state.fallbackCount++;
+  state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
+  if (!protectedPriorityTarget) return { kind: "skip", result: null };
+  return {
+    kind: "skip",
+    result: stopProtectedPriorityTarget({
+      protectedPriorityTarget: true,
+      state,
+      deps,
+      target,
+      message: `Connection capacity reached for ${target.modelStr}`,
+    }),
+  };
+}
+
+/**
+ * #22421: atomically acquire the target's per-connection concurrency slot before
+ * entering executeTargetAttempt so burst traffic honors max_concurrent + combo
+ * queueDepth/queueTimeoutMs and spills over immediately when full.
+ */
+async function acquireSpilloverTurnForTarget(args: {
+  index: number;
+  target: ResolvedComboTarget;
+  protectedPriorityTarget: boolean;
+  state: AttemptLoopState;
+  deps: AttemptLoopDeps;
+  extra: DispatchWithCooldownRetryExtra;
+}): Promise<SpilloverTurnAcquisition> {
+  const { index, target, protectedPriorityTarget, state, deps, extra } = args;
+  const hasExistingTurn = state.accountQueueTurn?.target === target.executionKey;
+  if (hasExistingTurn || getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) {
+    return { kind: "proceed", turn: undefined };
+  }
+
+  const allowRateLimitedConnection =
+    Boolean(target.provider && target.provider !== "unknown") &&
+    state.transientRateLimitedProviders.has(target.provider);
+  const pool = await resolveTargetConcurrencyCandidates({
+    provider: target.provider,
+    connectionId: target.connectionId,
+    allowedConnectionIds: target.allowedConnectionIds,
+    apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+    model: parseModel(target.modelStr).model || target.modelStr,
+    allowRateLimitedConnection,
+  });
+  if (!pool.gated) return { kind: "proceed", turn: undefined };
+
+  const queueDepth =
+    state.saturatedPinnedModel === target.modelStr ? 0 : resolveOrderedComboQueueDepth(deps.config);
+  const deadline =
+    extra.comboStartTime +
+    (extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS);
+  const acquired = await acquireTargetConcurrencyTurn({
+    targetExecutionKey: target.executionKey,
+    candidates: pool.candidates,
+    queueDepth,
+    queueTimeoutMs: resolveOrderedComboQueueTimeoutMs(deps.config),
+    deadline,
+    signal: buildTargetWaitSignal(deps.signal, state.abortControllers.get(index)?.signal),
+  });
+  if (acquired.kind === "aborted") {
+    return {
+      kind: "skip",
+      result: deps.signal?.aborted
+        ? { ok: false, response: errorResponse(499, "Client disconnected") }
+        : null,
+    };
+  }
+  if (acquired.kind === "saturated") {
+    return handleSpilloverSaturated({
+      code: acquired.code,
+      target,
+      protectedPriorityTarget,
+      state,
+      deps,
+    });
+  }
+  return { kind: "proceed", turn: acquired.turn };
+}
+
 /**
  * Dispatches ordered targets with bounded set and cooldown retries, returning the first
  * success or terminal response, or an aggregate failure when eligible targets are exhausted.
@@ -450,82 +560,17 @@ export async function dispatchWithCooldownRetry(opts: {
         if (recovery) state.cachedQuotaFallbackUsed = true;
 
         const target = state.orderedTargets[i];
-        const existingTurn =
-          state.accountQueueTurn?.target === target.executionKey
-            ? state.accountQueueTurn
-            : undefined;
-        let spilloverTurn: AccountQueueTurn | undefined;
+        const spillover = await acquireSpilloverTurnForTarget({
+          index: i,
+          target,
+          protectedPriorityTarget: gate.protectedPriorityTarget,
+          state,
+          deps,
+          extra,
+        });
+        if (spillover.kind === "skip") return spillover.result;
 
-        // #22421: atomically acquire the target's per-connection concurrency slot
-        // before entering executeTargetAttempt so burst traffic honors max_concurrent
-        // + combo queueDepth/queueTimeoutMs and spills over immediately when full.
-        if (!existingTurn && !getStrategyTraits(deps.strategy).quotaShareConcurrencySlot) {
-          const allowRateLimitedConnection =
-            Boolean(target.provider && target.provider !== "unknown") &&
-            state.transientRateLimitedProviders.has(target.provider);
-          const pool = await resolveTargetConcurrencyCandidates({
-            provider: target.provider,
-            connectionId: target.connectionId,
-            allowedConnectionIds: target.allowedConnectionIds,
-            apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
-            model: parseModel(target.modelStr).model || target.modelStr,
-            allowRateLimitedConnection,
-          });
-          if (pool.gated) {
-            const queueDepth =
-              state.saturatedPinnedModel === target.modelStr
-                ? 0
-                : resolveOrderedComboQueueDepth(deps.config);
-            const queueTimeoutMs = resolveOrderedComboQueueTimeoutMs(deps.config);
-            const deadline =
-              extra.comboStartTime +
-              (extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS);
-            const targetSignal = state.abortControllers.get(i)?.signal;
-            const waitSignal =
-              deps.signal && targetSignal
-                ? AbortSignal.any([deps.signal, targetSignal])
-                : (deps.signal ?? targetSignal ?? null);
-            const acquired = await acquireTargetConcurrencyTurn({
-              targetExecutionKey: target.executionKey,
-              candidates: pool.candidates,
-              queueDepth,
-              queueTimeoutMs,
-              deadline,
-              signal: waitSignal,
-            });
-            if (acquired.kind === "aborted") {
-              return deps.signal?.aborted
-                ? { ok: false, response: errorResponse(499, "Client disconnected") }
-                : null;
-            }
-            if (acquired.kind === "saturated") {
-              deps.log.warn(
-                "COMBO",
-                `Concurrency ${acquired.code === "SEMAPHORE_TIMEOUT" ? "timeout" : "queue full"} for ${target.modelStr}, trying next target`
-              );
-              recordComboDecision(deps.traceInvocationId, {
-                step: target.executionKey,
-                target: target.modelStr,
-                decision: "skipped_before_dispatch",
-                reason: "concurrency_cap",
-              });
-              state.fallbackCount++;
-              state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
-              if (gate.protectedPriorityTarget) {
-                return stopProtectedPriorityTarget({
-                  protectedPriorityTarget: true,
-                  state,
-                  deps,
-                  target,
-                  message: `Connection capacity reached for ${target.modelStr}`,
-                });
-              }
-              return null;
-            }
-            spilloverTurn = acquired.turn;
-          }
-        }
-
+        const spilloverTurn = spillover.turn;
         const activeTurn = spilloverTurn ?? state.accountQueueTurn;
         try {
           const attempted = await dispatchWithAccountQueueTurn(
