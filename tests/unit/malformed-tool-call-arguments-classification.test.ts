@@ -286,7 +286,10 @@ test("a malformed tool call returns a structured, content-free 502", async () =>
   assert.match(response.headers.get("content-type") ?? "", /application\/json/);
   const body = JSON.parse(text);
   assert.equal(body.error.code, CODE);
-  assert.equal(body.error.type, "upstream_response_error");
+  // /v1/messages answers in the Anthropic error shape: a documented `error.type`, with the
+  // gateway's own classification kept in `error.code`.
+  assert.equal(body.type, "error");
+  assert.equal(body.error.type, "api_error");
   assert.equal(typeof body.error.message, "string");
   assert.equal(calls.openai, 1, "the answered call must not be replayed on the same account");
   assert.ok(!text.includes(MARKER), "the response must not echo tool-call argument content");

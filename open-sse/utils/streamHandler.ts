@@ -569,13 +569,12 @@ export function buildStreamErrorChunks(
       },
     };
 
-    // #7699 — emit message_stop after event:error so Anthropic SDK / Claude Code
-    // see a proper terminal frame instead of a silent mid-response close.
-    // Without message_stop, clients report "Connection closed mid-response."
-    return [
-      ...encodeSseEvent(errorEvent, { event: "error" }),
-      ...encodeSseEvent({ type: "message_stop" }, { event: "message_stop" }),
-    ];
+    // ONE `event: error` and nothing after it. Anthropic's own API ends
+    // a failed stream that way, and the SDK raises on the `error` event. The #7699
+    // `message_stop` that used to follow made the failed turn look finished: the stream
+    // read as a complete message with no content, and Claude Code killed the subagent as
+    // "malformed" instead of retrying the retryable error type.
+    return encodeSseEvent(errorEvent, { event: "error" });
   }
 
   // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
@@ -1044,12 +1043,21 @@ export function createDisconnectAwareStream(
 
           // T35: Encapsulate mid-stream errors as SSE events instead of abruptly aborting
           try {
-            if (!terminalWatcher.atBoundary()) controller.enqueue(SSE_EVENT_BOUNDARY);
-            for (const chunk of buildInterruptedStreamErrorChunks(
-              error,
-              streamController.clientResponseFormat,
-              terminalWatcher.responsesContext()
-            )) {
+            // The transform may already have put its own `error` event on the wire before
+            // it failed the pipe (the empty Claude stream does). A second one makes a
+            // Claude client see two errors for one failure.
+            contentWatcher.finish();
+            const errorAlreadySent = contentWatcher.sawError();
+            if (!errorAlreadySent && !terminalWatcher.atBoundary()) {
+              controller.enqueue(SSE_EVENT_BOUNDARY);
+            }
+            for (const chunk of errorAlreadySent
+              ? []
+              : buildInterruptedStreamErrorChunks(
+                  error,
+                  streamController.clientResponseFormat,
+                  terminalWatcher.responsesContext()
+                )) {
               controller.enqueue(chunk);
             }
           } catch {

@@ -77,7 +77,12 @@ test("content probe preserves an executed native Claude empty turn", async () =>
   assert.equal(await result.response.text(), messageStart + messageDelta + messageStop);
 });
 
-test("opaque Claude signatures are progress, not output that commits the content probe", async () => {
+// A turn that only thought (signature-only thinking, as with omitted thinking display) and
+// then ended with a normal stop is a real answer, the same as the non-streaming Message the
+// API returns for it. The probe is on by default for Claude, so turning it into a 502 would
+// fail legitimate turns. An opaque signature still does not count as visible content: the
+// turn is released by its normal stop terminal, not by the signature.
+test("a signature-only Claude turn that ends normally is released, not turned into a 502", async () => {
   const upstream = streamResponse([
     event("message_start", { message: { id: "msg-signature", content: [] } }),
     event("content_block_start", { index: 0, content_block: { type: "thinking", thinking: "" } }),
@@ -95,10 +100,10 @@ test("opaque Claude signatures are progress, not output that commits the content
   });
   const result = await ensureStreamReadiness(executed, { timeoutMs: 500, contentProbeMs: 1_000 });
 
-  assert.equal(result.ok, false);
-  if (result.ok) assert.fail("an opaque signature cannot establish usable output");
-  assert.equal(result.code, "empty_content");
-  assert.equal(result.response.status, 502);
+  assert.equal(result.ok, true);
+  if (!result.ok) assert.fail("a signature-only turn with end_turn is a legitimate answer");
+  assert.equal(result.response.status, 200);
+  assert.match(await result.response.text(), /"stop_reason":"end_turn"/);
 });
 
 test("content probe bounds an empty lifecycle and returns empty_content at EOF", async () => {

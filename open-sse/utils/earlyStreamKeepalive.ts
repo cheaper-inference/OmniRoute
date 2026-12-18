@@ -40,6 +40,7 @@ import {
 } from "./responsesSequence.ts";
 import { withUpstreamErrorDetail } from "./upstreamErrorDetail.ts";
 import { mergeAbortSignalsUnpinned } from "../executors/base/mergeAbortSignals.ts";
+import { toAnthropicErrorPayload } from "./anthropicError.ts";
 
 const ENCODER = new TextEncoder();
 const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
@@ -70,9 +71,14 @@ export const ANTHROPIC_PING_FRAME = ENCODER.encode('event: ping\ndata: {"type":"
 // 1784465227489-a2cbc0 / 1784457764961-73 territory: a client that gives up with no
 // visible reason). See OPENAI_CHAT_ERROR_FRAME / OPENAI_RESPONSES_ERROR_FRAME below
 // for the per-format-correct alternatives.
+// The payload is the Anthropic shape, `{type:"error",error:{type,message}}`. The
+// OpenAI-style `{error:{message,type:"stream_error"}}` this used to carry has no top-level
+// `type` and an `error.type` the Anthropic SDK does not know, so Claude Code could not tell
+// a retryable failure from a malformed response.
 const ERROR_FRAME = ENCODER.encode(
   `event: error\ndata: ${JSON.stringify({
-    error: { message: "Upstream stream failed before completion.", type: "stream_error" },
+    type: "error",
+    error: { type: "api_error", message: "Upstream stream failed before completion." },
   })}\n\n`
 );
 // Chat Completions convention: a plain `data:` line, no `event:` field. This
@@ -107,6 +113,14 @@ export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
     sequence_number: SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
   })}\n\n`
 );
+
+function parseJsonOrText(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
 
 const MAX_RETRY_AFTER_SECONDS = 3600;
 
@@ -813,8 +827,15 @@ export async function withEarlyStreamKeepalive(
                       status: response.status,
                       retryAfterSeconds: readRetryAfterSeconds(response.headers),
                     })
-                  : text.trim() ||
-                    JSON.stringify({ error: { message: "stream_error", type: "stream_error" } });
+                  : errorFrameFormat === "anthropic"
+                    ? JSON.stringify(
+                        toAnthropicErrorPayload(
+                          parseJsonOrText(text),
+                          response.status >= 400 ? response.status : 502
+                        )
+                      )
+                    : text.trim() ||
+                      JSON.stringify({ error: { message: "stream_error", type: "stream_error" } });
             const framed =
               errorFrameFormat === "anthropic"
                 ? `event: error\ndata: ${dataLine}\n\n`

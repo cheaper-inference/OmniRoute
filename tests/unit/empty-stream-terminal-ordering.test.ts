@@ -255,15 +255,17 @@ test("empty Claude stream still closes with an in-band error", async () => {
     /event: error/,
     `a content-less Claude stream must still be reported as an error: ${text}`
   );
-  // The Anthropic SDK stops at the first message_stop: the error must come first.
-  assert.ok(
-    text.indexOf("event: error") < text.indexOf("event: message_stop"),
-    `the error must precede the first message_stop: ${text}`
-  );
+  // Anthropic's streaming contract: `event: error` is terminal. The upstream message_stop
+  // is held back and nothing follows the error, so the turn never reads as finished.
+  assert.equal(indexOfAll(text, "event: error").length, 1, `exactly one error: ${text}`);
   assert.equal(
     indexOfAll(text, "event: message_stop").length,
-    1,
-    `exactly one message_stop: ${text}`
+    0,
+    `no message_stop around the error: ${text}`
+  );
+  assert.ok(
+    text.trimEnd().endsWith("}") && text.lastIndexOf("event:") === text.lastIndexOf("event: error"),
+    `the error must be the last event: ${text}`
   );
 });
 

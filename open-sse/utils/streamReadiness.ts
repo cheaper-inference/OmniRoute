@@ -1113,6 +1113,10 @@ export async function ensureStreamReadiness(
           !contentWatcher.sawContent() &&
           !contentWatcher.sawError() &&
           !contentWatcher.sawLegitEmptyTerminal() &&
+          // A turn that only thought (omitted or empty thinking, signature only)
+          // and then ended normally is a real answer; the probe is default-on for Claude,
+          // so it must not turn that into a 502. A start with no block and no stop stays one.
+          !(contentWatcher.sawNormalStopTerminal() && contentWatcher.reasoningProgress() > 0) &&
           !hasTrustedEmptyTurn(response)
         ) {
           const reason = "Provider returned empty content";

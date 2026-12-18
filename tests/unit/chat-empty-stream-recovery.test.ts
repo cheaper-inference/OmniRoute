@@ -619,11 +619,17 @@ test("one-model round-robin recovers late empty content on an allowed sibling wi
 // retry, no combo empty_content branch. These must behave exactly like the release tip.
 async function withRecoveryFlagOff<T>(fn: () => Promise<T>): Promise<T> {
   const previous = process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED;
+  // Claude's content probe is on by default now; "release path" means
+  // its kill switch is off as well as the opt-in flag.
+  const previousPreflight = process.env.CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED;
   process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = "false";
+  process.env.CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED = "false";
   try {
     return await fn();
   } finally {
     process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = previous;
+    if (previousPreflight === undefined) delete process.env.CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED;
+    else process.env.CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED = previousPreflight;
   }
 }
 

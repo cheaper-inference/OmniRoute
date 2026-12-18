@@ -8,8 +8,10 @@
  * then report "Connection closed mid-response. The response above may be incomplete."
  *
  * Two code paths must emit a synthetic terminal frame:
- *   1. `buildStreamErrorChunks` for the Claude format must follow `event: error`
- *      with `event: message_stop` (the Anthropic stream terminator).
+ *   1. `buildStreamErrorChunks` for the Claude format emits `event: error` and
+ *      does not follow it with `event: message_stop`: Anthropic's own API
+ *      ends a failed stream with the error alone, and the extra terminator made Claude
+ *      Code read the failure as a finished, empty message.
  *   2. `createDisconnectAwareStream`'s `if (done)` branch must emit a synthetic
  *      error + terminal frame when upstream ends without a client-visible
  *      terminal marker (silent mid-stream drop).
@@ -32,7 +34,7 @@ function decodeChunks(chunks: Uint8Array[]): string {
   );
 }
 
-test("#7699 buildStreamErrorChunks (Claude) emits event:error AND event:message_stop", () => {
+test("#7699 buildStreamErrorChunks (Claude) emits ONE event:error and no message_stop", () => {
   const chunks = buildStreamErrorChunks(
     "Upstream stream error",
     502,
@@ -40,26 +42,25 @@ test("#7699 buildStreamErrorChunks (Claude) emits event:error AND event:message_
   ) as Uint8Array[];
   const text = decodeChunks(chunks);
 
-  // Must include an error event...
+  // The error event is what ends a failed turn on the Anthropic wire...
   assert.match(text, /event: error\r?\n/);
   assert.match(text, /"type":\s*"error"/);
   assert.match(text, /"message":\s*"Upstream stream error"/);
 
-  // ...AND a message_stop terminator so Anthropic SDK / Claude Code
-  // don't see a silent mid-response close (#7699).
-  assert.match(text, /event: message_stop\r?\n/);
-  assert.match(text, /"type":\s*"message_stop"/);
+  // ...and nothing follows it. #7699 used to add a message_stop here, which made the
+  // failed turn read as a finished message with no content: Claude Code called it a
+  // malformed response and did not retry.
+  assert.doesNotMatch(text, /message_stop/);
+  assert.equal((text.match(/event: error/g) ?? []).length, 1);
 });
 
-test("#7699 buildStreamErrorChunks (Claude) emits error before message_stop", () => {
+test("#7699 buildStreamErrorChunks (Claude) error keeps the Anthropic error type of its status", () => {
   const chunks = buildStreamErrorChunks("rate limited", 429, FORMATS.CLAUDE) as Uint8Array[];
   const text = decodeChunks(chunks);
 
-  const errorIdx = text.indexOf("event: error");
-  const stopIdx = text.indexOf("event: message_stop");
-  assert.notEqual(errorIdx, -1, "expected event: error in output");
-  assert.notEqual(stopIdx, -1, "expected event: message_stop in output");
-  assert.ok(errorIdx < stopIdx, "event: error must precede event: message_stop");
+  assert.match(text, /event: error/);
+  assert.match(text, /"type":\s*"rate_limit_error"/);
+  assert.doesNotMatch(text, /message_stop/);
 });
 
 test("#7699 buildStreamErrorChunks (OpenAI) still emits [DONE] terminator (unchanged)", () => {
@@ -202,7 +203,7 @@ test("#7699 createDisconnectAwareStream still errors when upstream ends with NO 
   const text = await drainStream(wrapped);
 
   assert.match(text, /event: error\r?\n/);
-  assert.match(text, /event: message_stop\r?\n/);
+  assert.doesNotMatch(text, /message_stop/, "one error event, no terminator after it");
   assert.match(text, /Provider returned empty content/);
   // Empty-content failure must NOT be masked as a max_tokens truncation.
   assert.doesNotMatch(text, /"stop_reason":\s*"max_tokens"/);

@@ -24,7 +24,11 @@ type ClaudeEmptyLifecycleLike = {
   stopReason?: string | null;
 };
 
-const CLEAN_EMPTY_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+// "max_tokens" with no content block is a real answer too: a tiny budget (Claude Code's
+// /model probe sends 1) that the model spends on thinking ends that way. The Anthropic API
+// answers like that, and the non-streaming path and the readiness watcher already accept
+// it (LEGIT_EMPTY_TERMINAL_REASONS); only this stream check turned it into an error.
+const CLEAN_EMPTY_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal", "max_tokens"]);
 
 export function shouldAbortEmptyClaudeStream(
   lifecycle: ClaudeEmptyLifecycleLike,

@@ -58,7 +58,13 @@ test("POST /v1/messages: forwards to bifrost when active and eligible", async ()
   globalThis.fetch = async (url, _init) => {
     capturedTargetUrl = String(url);
     return new Response(
-      JSON.stringify({ id: "msg-fastpath-123", role: "assistant", content: [] }),
+      JSON.stringify({
+        id: "msg-fastpath-123",
+        type: "message",
+        role: "assistant",
+        content: [],
+        stop_reason: "end_turn",
+      }),
       {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -180,10 +186,13 @@ test("POST /v1/messages: an active, permitted API key is still served by the sid
   const created = await apiKeysDb.createApiKey("bifrost-msg-ok", "machine-bifrost-m3");
 
   globalThis.fetch = async () =>
-    new Response(JSON.stringify({ id: "msg-keyed", type: "message", content: [] }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    new Response(
+      JSON.stringify({ id: "msg-keyed", type: "message", content: [], stop_reason: "end_turn" }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
 
   const { POST } = await import(
     `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-policy-3`
@@ -217,14 +226,17 @@ test("POST /v1/messages: the sidecar's echoed credential and cookie headers are 
   enableBifrost("bifrost");
 
   globalThis.fetch = async () =>
-    new Response(JSON.stringify({ id: "msg-echo", type: "message", content: [] }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        authorization: "Bearer sidecar-secret",
-        "set-cookie": "session=sidecar; Path=/",
-      },
-    });
+    new Response(
+      JSON.stringify({ id: "msg-echo", type: "message", content: [], stop_reason: "end_turn" }),
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          authorization: "Bearer sidecar-secret",
+          "set-cookie": "session=sidecar; Path=/",
+        },
+      }
+    );
 
   const { POST } = await import(
     `../../../../src/app/api/v1/messages/route.ts?testCase=${Date.now()}-echo`
@@ -242,10 +254,18 @@ test("POST /v1/messages: a slow non-streaming sidecar answer is covered by the J
 
   globalThis.fetch = async () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
-    return new Response(JSON.stringify({ id: "msg-slow-sidecar", type: "message", content: [] }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        id: "msg-slow-sidecar",
+        type: "message",
+        content: [],
+        stop_reason: "end_turn",
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
   };
 
   const { POST } = await import(
