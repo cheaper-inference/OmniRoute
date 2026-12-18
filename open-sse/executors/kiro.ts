@@ -1,4 +1,5 @@
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
+import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -33,12 +34,18 @@ import {
   encodeSse,
   getBufferedKiroToolInput,
   kiroRequestDeclaresToolCallWrapperName,
-  validateKiroToolCallWrapperInput,
+  normalizeKiroToolCallWrapperInput,
   validateKiroToolName,
   validateKiroToolUse,
   type PendingKiroWrapperToolCall,
 } from "./kiroToolCallValidation.ts";
 import { addKiroCredits } from "./kiroCredits.ts";
+import {
+  buildKiroIdentityHeaders,
+  KIRO_VERSION_GATE_TEXT,
+  kiroVersionGateHint,
+  resolveKiroUserAgentOverride,
+} from "../shared/kiroIdentity.ts";
 import {
   createKiroToolCallRepairStream,
   isKiroToolCallRepairEnabled,
@@ -328,6 +335,10 @@ const KIRO_ENDPOINT_FALLBACK_STATUSES = new Set([401, 403, 404]);
  * `generateAssistantResponse` from `codewhisperer.us-east-1.amazonaws.com` —
  * confirmed both against a live Builder ID kiro-cli session and against the
  * production accounts that were surfacing this 400 to end users.
+ * Keep that host for us-east-1 (see kiroRuntimeHost): `q.us-east-1` answers a
+ * profileArn-less Builder ID token with the same 400, so moving the fallback
+ * there leaves Builder ID with no working host (#19748, Windows Builder ID
+ * report on a 3.8.53 install patched with the #19607 hotfix).
  *
  * A plain 400 is deliberately excluded from KIRO_ENDPOINT_FALLBACK_STATUSES
  * above (a malformed request body cannot be fixed by resending it to another
@@ -363,6 +374,28 @@ async function isBrandedGatewayProfileArnRejection(response: Response): Promise<
   }
 }
 
+/** Kiro's version-gate answer (403 until 2026-11-12, 400 since, same message). */
+async function isKiroVersionGateResponse(response: Response): Promise<boolean> {
+  if (response.status !== 400 && response.status !== 403) return false;
+  try {
+    const text = await readResponseTextWithinCap(response.clone());
+    return text.includes(KIRO_VERSION_GATE_TEXT);
+  } catch {
+    return false;
+  }
+}
+
+/** Logs how to recover when Kiro answered with its version gate. */
+async function warnOnKiroVersionGate(
+  response: Response,
+  userAgent: unknown,
+  log?: ExecutorLog | null
+): Promise<void> {
+  if (await isKiroVersionGateResponse(response)) {
+    log?.warn?.("KIRO", kiroVersionGateHint(userAgent));
+  }
+}
+
 /**
  * KiroExecutor - Executor for Kiro AI (AWS CodeWhisperer)
  * Uses AWS CodeWhisperer streaming API with AWS EventStream binary format
@@ -374,22 +407,20 @@ export class KiroExecutor extends BaseExecutor {
 
   buildHeaders(credentials: ProviderCredentials, stream = true) {
     void stream;
+    const providerSpecificData = credentials.providerSpecificData;
+    const authMethod = providerSpecificData?.authMethod;
+    const isApiKey = authMethod === "api_key";
+    const token = isApiKey
+      ? credentials.apiKey || credentials.accessToken
+      : credentials.accessToken;
     const headers = {
       ...this.config.headers,
+      ...buildKiroIdentityHeaders({ accessToken: token, providerSpecificData }, "streaming"),
       "Amz-Sdk-Request": "attempt=1; max=3",
       "Amz-Sdk-Invocation-Id": uuidv4(),
       "x-amzn-bedrock-cache-control": "enable",
       "anthropic-beta": "prompt-caching-2024-07-31",
     };
-
-    const authMethod =
-      typeof credentials.providerSpecificData?.authMethod === "string"
-        ? credentials.providerSpecificData.authMethod
-        : undefined;
-    const isApiKey = authMethod === "api_key";
-    const token = isApiKey
-      ? credentials.apiKey || credentials.accessToken
-      : credentials.accessToken;
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -406,6 +437,13 @@ export class KiroExecutor extends BaseExecutor {
         headers[KIRO_EXTERNAL_IDP_TOKEN_TYPE_HEADER] = KIRO_EXTERNAL_IDP_TOKEN_TYPE_VALUE;
       }
     }
+
+    // <PROVIDER>_USER_AGENT override, as BaseExecutor applies it for other providers. Kiro
+    // overrides buildHeaders, so it never reached Kiro requests before; it is honored only
+    // when it carries a Kiro IDE version newer than the pin (see resolveKiroUserAgentOverride).
+    const envKey = `${this.provider.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_USER_AGENT`;
+    const override = resolveKiroUserAgentOverride(process.env[envKey]);
+    if (override) headers["User-Agent"] = override;
 
     return headers;
   }
@@ -460,18 +498,18 @@ export class KiroExecutor extends BaseExecutor {
         : undefined;
     // Long-lived API keys only work on the regional Amazon Q host (q.<region>), including
     // us-east-1 where codewhisperer.us-east-1 rejects API-key payloads with
-    // REQUEST_BODY_INVALID. One persisted region, no surface rotation.
+    // REQUEST_BODY_INVALID. Every other auth method keeps codewhisperer.us-east-1 in
+    // us-east-1 (see kiroRuntimeHost). One persisted region, no surface rotation.
     const runtimeHost =
       authMethod === "api_key" ? kiroApiKeyRuntimeHost(region) : kiroRuntimeHost(region);
     const regionalUrl = `${runtimeHost}/generateAssistantResponse`;
 
-    // The Kiro IDE's own branded gateway (runtime.*.kiro.dev) only exists for
-    // us-east-1 and only accepts Kiro OIDC/social tokens — it rejects
-    // TokenType=API_KEY and external-IdP/IdC SSO tokens outright (403 "bearer
-    // token invalid"), so those auth methods go straight to the region-resolved
-    // CodeWhisperer/Amazon Q surface. For everything else, try the branded gateway
-    // first — it is the surface the native Kiro IDE itself talks to — and fall
-    // back to the raw AWS host on an auth/profile-shaped failure.
+    // The Kiro branded gateway (runtime.*.kiro.dev) is only used for us-east-1. It rejects
+    // TokenType=API_KEY and external-IdP org tokens (403 "bearer token invalid"), so those
+    // go straight to the region-resolved host. IdC also stays on that single host, as before
+    // #19607: Kiro's version gate checks the User-Agent, not the host (live, 2026-11-10).
+    // Everything else tries the gateway first — the surface the native Kiro IDE talks to —
+    // and falls back to the region-resolved host on an auth/profile-shaped failure.
     const isCodeWhispererOnly =
       authMethod === "api_key" || authMethod === "idc" || isExternalIdpAuthMethod(authMethod);
     const candidateUrls =
@@ -508,6 +546,7 @@ export class KiroExecutor extends BaseExecutor {
     const { res: response, target: url } = await send(transformedBody, signal);
 
     if (!response.ok) {
+      await warnOnKiroVersionGate(response, headers["User-Agent"], log);
       return { response, url, headers, transformedBody };
     }
 
@@ -670,16 +709,17 @@ export class KiroExecutor extends BaseExecutor {
     };
 
     const failInvalidToolCall = (controller: TransformStreamDefaultController, message: string) => {
+      const safeMessage = sanitizeErrorMessage(message);
       const error = {
         error: {
-          message,
+          message: safeMessage,
           type: "invalid_request_error",
           code: "invalid_kiro_tool_call",
         },
       };
       state.invalidToolCall = true;
       state.finishEmitted = true;
-      if (!opts.onInvalidToolCall?.(message)) {
+      if (!opts.onInvalidToolCall?.(safeMessage)) {
         controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
         controller.enqueue(encodeSse("data: [DONE]\n\n"));
       }
@@ -690,9 +730,10 @@ export class KiroExecutor extends BaseExecutor {
       controller: TransformStreamDefaultController
     ): boolean => {
       for (const toolCall of state.pendingWrapperToolCalls.values()) {
-        const toolInput = getBufferedKiroToolInput(toolCall);
+        let argumentsStr: string;
         try {
-          validateKiroToolCallWrapperInput(toolInput);
+          const input = normalizeKiroToolCallWrapperInput(getBufferedKiroToolInput(toolCall));
+          argumentsStr = typeof input === "string" ? input : JSON.stringify(input);
         } catch (error) {
           failInvalidToolCall(controller, error instanceof Error ? error.message : String(error));
           return false;
@@ -701,12 +742,8 @@ export class KiroExecutor extends BaseExecutor {
         const toolIndex = state.toolCallIndex++;
         state.seenToolIds.set(toolCall.toolCallId, toolIndex);
         emitToolCallStart(controller, toolCall.toolCallId, toolCall.toolName, toolIndex);
-        const argumentsStr =
-          typeof toolInput === "string" ? toolInput : JSON.stringify(toolInput ?? {});
-        if (argumentsStr) {
-          emitToolCallArguments(controller, toolIndex, argumentsStr);
-          state.toolArgsEmitted.set(toolCall.toolCallId, argumentsStr);
-        }
+        emitToolCallArguments(controller, toolIndex, argumentsStr);
+        state.toolArgsEmitted.set(toolCall.toolCallId, argumentsStr);
       }
       state.pendingWrapperToolCalls.clear();
       return true;

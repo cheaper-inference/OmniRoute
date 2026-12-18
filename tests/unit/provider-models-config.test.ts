@@ -96,8 +96,7 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
     "claude-fable-5.1",
     "claude-opus-5",
     "claude-sonnet-5",
-    // claude-sonnet-5-5 came from the release tip (#15035) after this catalog was captured.
-    "claude-sonnet-5-5",
+    "claude-sonnet-5.5",
     "claude-opus-4.8-fast",
     "claude-opus-4.8",
     "claude-haiku-4.5",
@@ -125,14 +124,21 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
   assert.equal(getModelTargetFormat("gh", "kimi-k3"), "openai");
 });
 
-test("verified Anthropic launch catalogs keep Fable 5.1 first", () => {
-  for (const provider of ["anthropic", "cc", "cw"]) {
+test("verified Anthropic launch catalogs keep the strongest Fable first", () => {
+  for (const provider of ["anthropic", "cc"]) {
     assert.equal(
       getProviderModels(provider)[0]?.id,
-      "claude-fable-5-1",
+      "claude-fable-5-2",
       `${provider} must list the strongest Claude model first`
     );
   }
+  // contract changed: Claude Web lists the free-account models, strongest first, so Sonnet 5.5
+  // leads; Opus 3 needs a paid plan and comes last.
+  assert.equal(
+    getProviderModels("cw")[0]?.id,
+    "claude-sonnet-5-5",
+    "cw must list the strongest Claude model first"
+  );
 });
 
 test("Copilot catalogs keep their independently verified defaults", () => {
@@ -164,8 +170,9 @@ test("Claude max effort support follows the Anthropic effort docs and excludes n
   assert.equal(supportsClaudeMaxEffort("claude-sonnet-4-5-20250929"), false);
   assert.equal(supportsClaudeMaxEffort("claude-opus-4-5-20251101"), false);
   assert.equal(supportsClaudeMaxEffort("claude-opus-4-20250514"), false);
-  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5-5"), false);
-  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5.5"), false);
+  // contract changed: Sonnet 5.5 accepts max (live request, 2026-12-07).
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5-5"), true);
+  assert.equal(supportsClaudeMaxEffort("claude-sonnet-5.5"), true);
   assert.equal(supportsClaudeMaxEffort("claude-sonnet-5"), true);
   assert.equal(supportsClaudeMaxEffort("claude-haiku-5-5"), true);
   assert.equal(supportsClaudeMaxEffort("claude-haiku-5.5"), true);

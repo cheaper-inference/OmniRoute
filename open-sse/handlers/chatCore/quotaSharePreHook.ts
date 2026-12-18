@@ -15,21 +15,17 @@ import type { EnforceDecision } from "@/lib/quota/types";
 // returns (see the `block` branch below). No runtime edge is created —
 // createErrorResult is still loaded through the dynamic import there.
 import type { createErrorResult } from "../../utils/error.ts";
+import {
+  createClientAbortError,
+  isClientAbortError,
+  raceClientAbort,
+  throwIfClientAborted,
+} from "../../utils/clientAbort.ts";
 
 type LoggerLike =
   { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null | undefined;
 
-export async function runQuotaSharePreHook({
-  apiKeyInfo,
-  credentials,
-  provider,
-  model,
-  isCombo,
-  comboStepId,
-  comboExecutionKey,
-  finalizePendingRequest,
-  log,
-}: {
+type QuotaSharePreHookParams = {
   apiKeyInfo: { id?: string } | null | undefined;
   credentials: { connectionId?: string } | null | undefined;
   provider: string;
@@ -39,26 +35,54 @@ export async function runQuotaSharePreHook({
   comboExecutionKey: string | null;
   finalizePendingRequest: () => void;
   log?: LoggerLike;
-}): Promise<ReturnType<typeof createErrorResult> | null> {
+  signal?: AbortSignal | null;
+};
+
+async function abortQuotaShareRequest(finalizePendingRequest: () => void) {
+  const { createErrorResult } = await import("../../utils/error.ts");
+  finalizePendingRequest();
+  return createErrorResult(499, "Request aborted");
+}
+
+export async function runQuotaSharePreHook(params: QuotaSharePreHookParams) {
+  if (params.signal?.aborted) return abortQuotaShareRequest(params.finalizePendingRequest);
+  return enforceRequestQuotaShare(params);
+}
+
+async function enforceRequestQuotaShare({
+  apiKeyInfo,
+  credentials,
+  provider,
+  model,
+  isCombo,
+  comboStepId,
+  comboExecutionKey,
+  finalizePendingRequest,
+  log,
+  signal,
+}: QuotaSharePreHookParams): Promise<ReturnType<typeof createErrorResult> | null> {
   let quotaSoftDeprioritize = false;
   if (apiKeyInfo?.id && credentials?.connectionId) {
     try {
       const { enforceQuotaShare } = await import("@/lib/quota/enforce");
-      const decision = await enforceQuotaShare({
-        apiKeyId: apiKeyInfo.id,
-        connectionId: credentials.connectionId,
-        provider: provider ?? "unknown",
-        // Resolved model id (post background-redirect / alias) — the same scope the
-        // router/log use. Operators configure per-(key,model) caps against THIS id.
-        model: model || undefined,
-        estimatedCost: {},
-      }).catch((err: unknown): EnforceDecision => {
-        log?.warn?.(
-          "QUOTA_SHARE",
-          `enforceQuotaShare failed; fail-open: ${err instanceof Error ? err.message : String(err)}`
-        );
-        return { kind: "allow" as const };
-      });
+      const decision = await raceClientAbort(
+        enforceQuotaShare({
+          apiKeyId: apiKeyInfo.id,
+          connectionId: credentials.connectionId,
+          provider: provider ?? "unknown",
+          // Resolved model id (post background-redirect / alias) — the same scope the
+          // router/log use. Operators configure per-(key,model) caps against THIS id.
+          model: model || undefined,
+          estimatedCost: {},
+        }).catch((err: unknown): EnforceDecision => {
+          log?.warn?.(
+            "QUOTA_SHARE",
+            `enforceQuotaShare failed; fail-open: ${err instanceof Error ? err.message : String(err)}`
+          );
+          return { kind: "allow" as const };
+        }),
+        signal
+      );
 
       if (decision.kind === "block") {
         const { createErrorResult } = await import("../../utils/error.ts");
@@ -96,6 +120,9 @@ export async function runQuotaSharePreHook({
         );
       }
     } catch (err) {
+      if (signal?.aborted || isClientAbortError(err)) {
+        return abortQuotaShareRequest(finalizePendingRequest);
+      }
       // Outer fail-open guard — should not be reached (inner .catch covers it)
       log?.warn?.(
         "QUOTA_SHARE",
@@ -116,4 +143,45 @@ export async function runQuotaSharePreHook({
     }
   }
   return null;
+}
+
+/**
+ * Quota Share admission for an in-request account rotation. The pre-hook checks only the
+ * first selected connection; a rotated-to connection can sit in a pool the key has used up.
+ * Same fail-open rule as the pre-hook (B16): an enforcement error admits the rotation.
+ */
+export async function admitQuotaShareRotation({
+  apiKeyInfo,
+  connectionId,
+  provider,
+  model,
+  signal,
+}: {
+  apiKeyInfo: { id?: string } | null | undefined;
+  connectionId: string;
+  provider: string;
+  model: string;
+  signal?: AbortSignal | null;
+}): Promise<boolean> {
+  throwIfClientAborted(signal);
+  if (!apiKeyInfo?.id || !connectionId) return true;
+  try {
+    const { enforceQuotaShare } = await import("@/lib/quota/enforce");
+    const decision = await raceClientAbort(
+      enforceQuotaShare({
+        apiKeyId: apiKeyInfo.id,
+        connectionId,
+        provider: provider ?? "unknown",
+        model: model || undefined,
+        estimatedCost: {},
+      }),
+      signal
+    );
+    return decision.kind !== "block";
+  } catch (err) {
+    if (signal?.aborted || isClientAbortError(err)) {
+      throw isClientAbortError(err) ? err : createClientAbortError(signal);
+    }
+    return true;
+  }
 }

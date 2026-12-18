@@ -1,0 +1,1 @@
+- **fix(sse):** Frame mid-stream failures for `/v1/antigravity` clients as a single Google-shaped `{"error":{"code","message","status"}}` SSE event with no `data: [DONE]` terminator, matching Google's own SSE and avoiding the protobuf-JSON `unexpected token [` parse error that dropped the turn in the Antigravity IDE.
