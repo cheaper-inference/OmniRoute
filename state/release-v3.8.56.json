@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b508",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b508-d50638f7366f",
-    "candidateSha": "d50638f7366fceb030924000d4184bcea5bef10d",
-    "baseSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
-    "treeSha": "27a538706964212de99e4a4134abe9853ac8ad72",
-    "prs": [
-      {
-        "n": 23291,
-        "head": "7335850fe9775564e8f81fb0cd48829d5c14a853",
-        "title": "fix(image): accept only catalog models on the KIE per-model image endpoint",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-18T06:13:51Z"
-      },
-      {
-        "n": 23288,
-        "head": "44536f9fa05db75095f2a88276e76c77618aaea6",
-        "title": "fix(token-limits): prune old token-limit counter windows and reset audit rows",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T06:13:53Z"
-      },
-      {
-        "n": 23289,
-        "head": "839f720d14026ac4ada1f90bf516ad1a36f95c85",
-        "title": "fix(api): restore split PII surrogates when finish_reason arrives early",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-18T06:13:54Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T06:23:14.533Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d50638f7366fceb030924000d4184bcea5bef10d",
+      "ref": "omni-queue/release-v3.8.56/b508-d50638f7366f",
+      "status": "green",
+      "startedAt": "2026-12-18T06:23:14.533Z",
+      "signatures": []
+    },
     {
       "baseSha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
       "ref": "omni-queue/release-v3.8.56/b507-b2e4e68ecf56",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-18T03:37:46.158Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
-      "ref": "omni-queue/release-v3.8.56/b498-9b0668c7eaaa",
-      "status": "green",
-      "startedAt": "2026-12-18T03:37:38.030Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,56 +81,13 @@
   "counters": {
     "batchSeq": 508,
     "ciRuns": 387,
-    "landedPrs": 900,
-    "landedBatches": 346,
+    "landedPrs": 903,
+    "landedBatches": 347,
     "redBatches": 43,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T17:27:51.573Z",
-      "type": "checks-red",
-      "batchId": "b456",
-      "prs": [
-        22481,
-        22485,
-        22498
-      ],
-      "sha": "52bd01cd23ca652894f2e0855374d23512f07d48",
-      "detail": "Unit Tests (12/16); re-run skipped: deterministic failure in Unit Tests",
-      "failedChecks": [
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495",
-      "suspects": [
-        {
-          "job": "Unit Tests (12/16)",
-          "rule": "R2",
-          "prs": [
-            22498
-          ],
-          "evidence": "changes the test: tests/unit/antigravity-quota-groups-and-argon-scopes.test.ts"
-        }
-      ]
-    },
-    {
-      "at": "2026-12-17T17:27:58.593Z",
-      "type": "bisect-split",
-      "batchId": "b456",
-      "prs": [
-        22481,
-        22485,
-        22498
-      ],
-      "sha": "52bd01cd23ca652894f2e0855374d23512f07d48",
-      "detail": "batch of 3 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50113943495"
-    },
     {
       "at": "2026-12-17T17:28:17.727Z",
       "type": "batch-started",
@@ -3261,9 +3183,34 @@
       ],
       "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50242915914"
+    },
+    {
+      "at": "2026-12-18T06:49:04.852Z",
+      "type": "land-blessed",
+      "batchId": "b508",
+      "prs": [
+        23291,
+        23288,
+        23289
+      ],
+      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50242915914"
+    },
+    {
+      "at": "2026-12-18T06:49:08.936Z",
+      "type": "landed",
+      "batchId": "b508",
+      "prs": [
+        23291,
+        23288,
+        23289
+      ],
+      "sha": "d50638f7366fceb030924000d4184bcea5bef10d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50242915914"
     }
   ],
-  "updatedAt": "2026-12-18T06:49:02.624Z",
+  "updatedAt": "2026-12-18T06:49:21.831Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3273,10 +3220,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-18T06:48:03.931Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T06:49:02.623Z"
   }
 }
