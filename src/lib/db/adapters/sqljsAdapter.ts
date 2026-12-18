@@ -546,7 +546,20 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
     flush(): void {
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = null;
-      if (dirty) persist();
+      if (!dirty) return;
+      try {
+        persist();
+      } catch (err) {
+        // The rename already published the new image, so a failed directory
+        // fsync is best effort for flush(): callers such as dashboard login and
+        // logout must not fail because the durability barrier could not be
+        // confirmed. A pre-rename write failure still propagates.
+        if (!(err instanceof SqlJsPostRenameDurabilityError)) throw err;
+        console.error(
+          "[sqljsAdapter] flush(): directory fsync failed after the database image was published:",
+          err
+        );
+      }
     },
 
     close(): void {
