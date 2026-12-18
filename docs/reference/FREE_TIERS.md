@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (79 today: 76 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (78 today: 75 with an API key, 1 without a key, 2 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -397,7 +397,6 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `gigachat`       | recurring     | behind a phone check             | —                  | caution   | 2      |
 | `gonka-broker`   | recurring     | behind a phone check             | —                  | ok        | 3      |
 | `kiro`           | recurring     | not counted (`avoid`)            | —                  | avoid     | 7      |
-| `logfare`        | recurring     | behind a Discord check           | —                  | caution   | 4      |
 | `modelscope`     | recurring     | behind a regional identity check | —                  | caution   | 2      |
 | `nabh-cloud`     | recurring     | not counted                      | —                  | caution   | 1      |
 | `nara`           | recurring     | behind a Telegram check          | —                  | caution   | 1      |

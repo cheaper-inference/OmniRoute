@@ -2435,6 +2435,8 @@
     "inputTokens": "Kirish tokenlari",
     "outputTokens": "Chiqish tokenlari",
     "estCost": "Taxminiy xarajat",
+    "costSplit": "Hisobot qilingan {reported} · taxminiy {estimated}",
+    "costSplitUnverified": "Hisobot qilingan {reported} · taxminiy {estimated} · tasdiqlanmagan {unknown}",
     "infraTitle": "Infratuzilma",
     "usedInPeriodTitle": "Bu davrda ishlatilgan",
     "usedInPeriodHint": "Tanlangan davrda kamida bitta so‘rovni bajargan hisoblar, provayderlar, API kalitlari va modellar. Trafiksiz ulanishlar va kalitlar hisobga olinmaydi.",
@@ -3686,6 +3688,7 @@
       "hermes": "Tezkor vazifalar uchun yengil, terminalga xos sun’iy intellekt yordamchisi kerak bo‘lganda foydalaning.",
       "hermes-agent": "Hermes Agent (Nousresearch tomonidan) standart, delegatsiya, ko‘rish va yordamchi modellari bilan kerak bo‘lib, ular OmniRoute orqali yo‘naltirilishi lozim bo‘lganda foydalaning.",
       "whycodes": "WhyCodes'ni OmniRoute'ga yo‘naltirilgan umumiy maqsadli avtonom CLI agenti (TUI, nomlangan agentlar, xotira, swarm) sifatida ishlatmoqchi bo‘lsangiz foydalaning.",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute ning mahalliy so‘nggi nuqtasi orqali yo‘naltirilishini xohlaganingizda foydalaning.",
       "custom": "Maxsus vosita implementatsiyalari yoki umumiy OpenAI-mos konfiguratsiyalar uchun foydalaning."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck ko‘p agentli orkestratori",
       "5dive": "5dive — o‘z serverida joylashtiriladigan dasturlash agentlari floti; bitta autentifikatsiya profili ularning barchasini OmniRoute’ga yo‘naltiradi",
       "whycodes": "OpenAI bilan mos base URL'ga ega WhyCodes avtonom CLI agenti",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodlash agenti — ~/ orqali maxsus provayder.vibe/config.toml",
       "zed": "Zed kod muharriri — OpenAI bilan mos provayder orqali o'rnatilgan agent"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: provayderni o'z buyrug'i bilan o'rnating",
+            "desc": "Cline CLI 3.x o‘z provayderini data/settings/providers.json da saqlaydi (sukut bo‘yicha ~/.cline ostida). Ishga tushganda u eski globalState.json va secrets.json faqat providers.json hali mavjud bo'lmagan provayderlar uchun import qiladi, shuning uchun yuqoridagi sozlamalar u foydalanadigan provayderni o'zgartirmasligi mumkin. Provayderni Cline ning shaxsiy fayliga o'rnatish uchun ushbu buyruqni bir marta bajaring. OMNIROUTE_API_KEY OmniRoute API kalitingizga o'rnating va MODEL_ID OmniRoute dan model identifikatori bilan almashtiring."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Bu funksiyadan foydalanish uchun Cursor Pro hisobi talab qilinadi.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro Amazon hisobini talab qiladi."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush-ni o'rnating",
+            "desc": "brew install charmbracelet/tap/crush, yoki npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API kaliti",
+            "desc": "Kalitni OMNIROUTE_API_KEY sifatida eksport qiling. Provayder bloki uni $OMNIROUTE_API_KEY deb ataydi, shuning uchun kalit crush.json dan tashqarida qoladi."
+          },
+          "3": {
+            "title": "Asosiy URL",
+            "desc": "Openai-compat provayderi ushbu URL dan /v1 bilan foydalanadi."
+          },
+          "4": {
+            "title": "Provayderni yozing",
+            "desc": "Omniroute setup-crush-ni ishga tushiring. ~/ ga omniroute nomli openai-kompat provayderni qo'shadi.config/crush/crush.json va faylning qolgan qismini saqlaydi. Keyin maydalashni boshlang va OmniRoute modelini tanlang."
+          }
+        },
+        "notes": {
+          "0": "Antropik (yoki xabarlar) turidagi Crush provayderi base_url-ga /v1/messages qo'shadi, shuning uchun unga /v1siz OmniRoute ildizini URL bering. /v1 bilan tugaydigan base_url Crush so'rovini /v1/v1/messages qiladi, bu OmniRoute ham xizmat qiladi. Setup-crush yozishni amalga oshiradigan openai-compat provayderi /v1 ni saqlaydi."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "OmniRoute’ning standart kalitidan foydalaning",
     "mainModelAria": "Asosiy model",
     "manualConfigTitle": "Grok Build qo'lda sozlash",
+    "mistralVibeInstallHint": "Direct Apply uchun ushbu kompyuterda Mistral Vibe CLI (`vibe` / `vibe-acp`) kerak. Qo'lda konfiguratsiya mavjud bo'lib qoladi.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe qo'lda sozlash",
     "removeMapping": "Moslashtirishni olib tashlash"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Maxsus modellar",
     "customModelsHint": "Standart roʻyxatda boʻlmagan model IDlarini qoʻshing. Ular marshrutlash uchun mavjud boʻladi.",
+    "discoveredModel": "Kashf qilingan",
+    "discoveredModelHint": "Provayderning modellar roʻyxatidan import qilingan, siz kiritmagan",
     "normalizeToolCallIdLabel": "Vosita chaqiruvi IDlarini 9 ta belgiga meʼyorlashtirish (masalan, Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses dasturchi rolini saqlash (system roliga moslashtirmaslik)",
     "compatAdjustmentsTitle": "Moslik",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "Autentifikatsiyani eksport qilish",
     "importClaudeAuth": "Autentifikatsiyani import qilish",
     "importAgyAuth": "Autentifikatsiyani import qilish",
+    "importMistralVibeAuth": "Import autentsiyasi",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Reja: {planType}",
+    "mistralVibeTransportLabel": "Transport rejimi",
+    "mistralVibeTransportAcp": "ACP jabduqlari (vibe-acp — tavsiya etiladi)",
+    "mistralVibeTransportHttp": "To'g'ridan-to'g'ri HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral rasmiy vibe-acp stdio jabduqlarini ishga tushiradi, shuning uchun so'rovlar Vibe obuna byudjetiga tushadi.",
+    "mistralVibeTransportHintHttp": "api.mistral.ai saytiga to'g'ridan-to'g'ri /v1/chat/completions so'rovlarini yuboradi (agar Vibe attributsiyasi yoqilmagan bo'lsa, api_budget uchun hisob-kitoblar).",
+    "mistralVibeRuntimeReady": "vibe-acp tayyor ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binari PATH yoki standart o'rnatish yo'llarida aniqlanmadi. Mistral-vibe-ni o'rnating yoki serverda VIBE_ACP_BIN boshqa joyga o'rnating.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (avtomatik ravishda aniqlanadi)",
+    "mistralVibeHomeLabel": "VIBE_HOME bekor qilish",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Metadata.call_source = vibe_code tamg‘asi (ro‘yxatdan o‘tish)",
+    "mistralVibeCallSourceHint": "Faqat HTTP rejimida ikkala MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED yoqilgan va whoami plan_type = suhbati haqida xabar berganda amal qiladi.",
+    "mistralVibeCallSourceFlagOffNotice": "Ushbu OmniRoute misolida MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED global xususiyat bayrog‘i hozirda o‘chirib qo‘yilgan, shuning uchun HTTP call_source teglash o‘chiq qoladi.",
+    "mistralVibeImportTitle": "Import Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Mistral Vibe CLI kalitini <envPath>$VIBE_HOME/.env</envPath> dan import qiling yoki console.mistral.ai dan Vibe API kalitini joylashtiring.",
+    "mistralVibeTabAutoDetect": "1-Local CLI ni bosing",
+    "mistralVibeTabUpload": "Yuklash .env",
+    "mistralVibeTabPaste": "Kalitni joylashtirish / .env",
+    "mistralVibeLocalEnvFound": "{envPath} da MISTRAL_API_KEY topildi.",
+    "mistralVibeLocalEnvMissing": "{envPath} da MISTRAL_API_KEY topilmadi.",
+    "mistralVibeAutoImportButton": "Mahalliy CLI dan import qilish",
+    "mistralVibeAutoImportFailed": "Mistral Vibe hisob maʼlumotlarini avtomatik import qilib boʻlmadi",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe hisob ma'lumotlari mahalliy CLI import qilingan",
+    "mistralVibeUploadLabel": ".env faylini yuklang",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY yoki .env tarkibini joylashtiring",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... yoki xom kalit",
+    "mistralVibeInvalidInput": "Yaroqli MISTRAL_API_KEY qiymati topilmadi.",
+    "mistralVibeValidKeyDetected": "Yaroqli Mistral Vibe kaliti aniqlandi.",
+    "mistralVibeImportFailed": "Mistral Vibe kalitini import qilib bo‘lmadi",
+    "mistralVibeImportSuccess": "Mistral Vibe ulanishi muvaffaqiyatli import qilindi",
+    "mistralVibeSaving": "Saqlanmoqda…",
+    "mistralVibeSaveConnection": "Ulanishni saqlash",
     "agyImportTitle": "Antigravity (Google Cloud Code) ni ulang",
     "agyImportTabLocal": "1-Local CLI ni bosing",
     "agyImportTabSingle": "Fayl / Tokenni joylashtirish",
@@ -7881,6 +7956,7 @@
       "codex": "OpenAI Codexʼni mavjud OAuth jarayoni orqali ulang.",
       "qwen": "Qwen Codeʼni mavjud OAuth jarayoni orqali ulang.",
       "github-models": "github.com/settings/tokens manzilida 'models: read' vakolat doirasiga ega GitHub PAT yarating",
+      "mistral-vibe": "Mistral Vibe CLI PKCE kirish brauzeri orqali ulang, mahalliy ~/ ni import qiling.vibe/.env tugmachasini bosing yoki Vibe API tugmachasini joylashtiring.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} provayderga xos model IDʼlarini qabul qiladi. /models orqali import qiling yoki marshrutlash uchun maxsus IDʼlarni qoʻshing.",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "Saqlangan proksini tozalab bo‘lmadi",
     "errorSaveProxy": "Proksi konfiguratsiyasini saqlab bo‘lmadi",
     "errorClearProxy": "Proksi konfiguratsiyasini tozalab bo‘lmadi",
+    "errorRedactedCredentials": "Saqlangan foydalanuvchi nomi va parol yashirin. Bu proksi-serverni sinab ko'rish yoki saqlash uchun ularni qayta kiriting.",
     "errorSocks5Hidden": "SOCKS5 sozlangan, ammo NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false bo‘lgani uchun yashirilgan."
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Tokenni yangilash",
     "antigravityRefreshTokenDescription": "Antigravity uchun Google OAuth yangilash tokenini joylashtiring. OmniRoute saqlashdan oldin uni tasdiqlaydi va almashtiradi.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Mistral Vibe API kalitingizni joylashtiring (console.mistral.ai → Code → Vibe CLI yoki MISTRAL_API_KEY ~/.vibe/.env dan). OmniRoute saqlashdan oldin uni Mistral ning whoami so‘nggi nuqtasiga nisbatan tekshiradi.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY qo'ying ..."
   },
   "cursorAuthModal": {
     "title": "Cursor’ni ulash",
@@ -16111,6 +16190,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "codebuddy-cn o‘ylash modelli uchun (DeepSeek-V4 / Kimi-K2 oilasiga kiradigan, reasoning replay talab qiladigan modellarni anglatadi), har bir replayed yordamchi reasoning_content’ni xabar matnining boshiga ko‘rinishdagi '<thought>' bloki sifatida qo‘ying. Shunda u reasoning_content maydonini tashlab ketadigan shlyuzdan o‘tadi (#13632). Standart holatda o‘chiq: codebuddy-cn so‘rovlari o‘zgarishsiz yuboriladi; reasoning_content maydoni esa doim saqlanib qoladi."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropik transport: tezkor kesh belgilari",
+        "description": "Glm provayderining Z.ai Anthropic so‘nggi nuqtasiga yuborilgan so‘rovlarga tezkor kesh belgilarini qo‘shing (cache_control efemer, 5m, ttl maydoni yo‘q): oxirgi tizim bloki, oxirgi vosita, ikkinchidan oxirgi foydalanuvchi navbati va oxirgi yordamchi navbati, ko‘pi bilan to‘rtta. ZCode bir xil turdagi markerlarni ushbu oxirgi nuqtaga yuboradi. Sukut bo'yicha o'chirilgan: har bir marker avvalgidek glm antropik so'rovlaridan o'chiriladi. Z.ai-da keshni urish tezligi hali tasdiqlanmagan."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provayder Xavfsizlik To‘xtatishlar: Terminal",

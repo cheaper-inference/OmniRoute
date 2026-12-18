@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokens tal-Input",
     "outputTokens": "Tokens tal-Output",
     "estCost": "Spiża Stmata",
+    "costSplit": "{reported} rapportata · {estimated} stmat",
+    "costSplitUnverified": "{reported} rapportata · {estimated} stmat · {unknown} mhux ivverifikat",
     "infraTitle": "Infrastruttura",
     "usedInPeriodTitle": "Użat f'dan il-perjodu",
     "usedInPeriodHint": "Kontijiet, fornituri, ċwievet API u mudelli li mmaniġġjaw mill-inqas talba waħda fil-perjodu magħżul. Konnessjonijiet u ċwievet mingħajr traffiku ma jingħaddux.",
@@ -3686,6 +3688,7 @@
       "hermes": "Użah meta jkollok bżonn assistent tal-IA ħafif u nattiv għat-terminal għal kompiti ta’ malajr.",
       "hermes-agent": "Użah meta jkollok bżonn Hermes Agent (minn Nousresearch), bil-mudelli predefiniti, ta’ delega, tal-viżjoni u awżiljarji mgħoddija permezz ta’ OmniRoute.",
       "whycodes": "Użah meta trid lil WhyCodes bħala aġent CLI awtonomu għal skopijiet ġenerali (TUI, aġenti bl-isem, memorja, swarm) indirizzat lejn OmniRoute.",
+      "mistral-vibe": "Uża meta trid Mistral Vibe CLI (`vibe` / `vibe-acp`) jiġi mgħoddi mill-endpoint lokali ta' OmniRoute.",
       "custom": "Użah għal implimentazzjonijiet personalizzati ta’ għodod jew konfigurazzjonijiet ġeneriċi kompatibbli ma’ OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Orkestratur ta’ diversi aġenti Agent Deck",
       "5dive": "5dive — flotta awtoospitata ta’ aġenti tal-kodifikazzjoni; profil wieħed tal-awtentikazzjoni jidderiġihom kollha lejn OmniRoute",
       "whycodes": "Aġent CLI awtonomu WhyCodes b'URL bażi kompatibbli ma' OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp aġent ta 'kodifikazzjoni — fornitur tad-dwana permezz ~/.vibe/config.toml",
       "zed": "Editur tal-kodiċi Zed — aġent integrat permezz ta' fornitur kompatibbli ma' OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: issettja l-fornitur bil-kmand tiegħu stess",
+            "desc": "Cline CLI 3.x iżomm il-fornitur tiegħu data/settings/providers.json (taħt ~/.cline b'mod awtomatiku). Fil-bidu timporta globalState.json u secrets.json anzjani biss għal fornituri li providers.json għadu ma jkollux, għalhekk is-settings ta 'hawn fuq jistgħu ma jbiddlux il-fornitur li juża. Biex tissettja l-fornitur fil-fajl ta' Cline stess, mexxi dan il-kmand darba. Issettja OMNIROUTE_API_KEY fuq iċ-ċavetta OmniRoute API tiegħek u ibdel MODEL_ID b'id mudell minn OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Jeħtieġ kont Cursor Pro biex tuża din il-karatteristika.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro jeħtieġ kont ta’ Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Installa Għaffeġ",
+            "desc": "brew install charmbracelet/tap/crush, jew npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Esportazzjoni taċ-ċavetta bħala OMNIROUTE_API_KEY. Il-blokk tal-fornitur jirreferi għalih bħala $OMNIROUTE_API_KEY, għalhekk iċ-ċavetta tibqa' barra minn crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "Il-fornitur openai-compat juża din URL ma /v1."
+          },
+          "4": {
+            "title": "Ikteb il-fornitur",
+            "desc": "Mexxi omniroute setup-tgħaffiġ. Iżid fornitur openai-compat jismu omniroute ma' ~/.config/crush/crush.json u jżomm il-bqija tal-fajl. Imbagħad ibda tgħaffiġ u agħżel mudell OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Fornitur Crush tat-tip antropiku (jew messaġġi) jwaħħal /v1/messages mal-base_url tiegħu, għalhekk agħtih l-għerq OmniRoute URL mingħajr /v1. A base_url li tispiċċa f'/v1 jagħmel it-talba Crush /v1/v1/messages, li OmniRoute iservi wkoll. Il-fornitur openai-compat li setup-crush jikteb iżomm /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,8 @@
     "useDefaultKey": "Uża l-ħaġa predefinita ta' OmniRoute",
     "mainModelAria": "Il-mudell ewlieni",
     "manualConfigTitle": "Konfigurazzjoni manwali tal-Grok Build",
+    "mistralVibeInstallHint": "Direct Apply jeħtieġ iż- Mistral Vibe CLI (`vibe` / `vibe-acp`) fuq dan il-kompjuter. Il-Konfigurazzjoni Manwali tibqa' disponibbli.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe konfigurazzjoni manwali",
     "removeMapping": "Neħħi l-immappjar"
   },
   "modelCatalog": {
@@ -6849,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Mudelli Personalizzati",
     "customModelsHint": "Żid IDs ta’ mudelli li mhumiex fil-lista predefinita. Dawn se jkunu disponibbli għar-routing.",
+    "discoveredModel": "Skoperta",
+    "discoveredModelHint": "Importat mil-lista tal-mudelli tal-fornitur, mhux ittajpjat minnek",
     "normalizeToolCallIdLabel": "Innormalizza l-IDs tas-sejħiet tal-għodda għal 9 karattri (eż. Mistral)",
     "preserveDeveloperRoleLabel": "Żomm ir-rwol tal-iżviluppatur ta’ OpenAI Responses (timmappjahx għal system)",
     "compatAdjustmentsTitle": "Kompatibbiltà",
@@ -7033,6 +7072,42 @@
     "exportClaudeAuthFile": "Esporta l-awtentikazzjoni",
     "importClaudeAuth": "Importa l-awtentikazzjoni",
     "importAgyAuth": "Importa l-awtentikazzjoni",
+    "importMistralVibeAuth": "Importazzjoni awth",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Pjan: {planType}",
+    "mistralVibeTransportLabel": "Mod tat-Trasport",
+    "mistralVibeTransportAcp": "ACP xedd (vibe-acp — rakkomandat)",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Iħaddem l-arness uffiċjali ta' Mistral vibe-acp stdio sabiex it-talbiet jgħoddu mal-baġit ta' abbonament tiegħek Vibe.",
+    "mistralVibeTransportHintHttp": "Tibgħat talbiet diretti /v1/chat/completions lil api.mistral.ai (kontijiet kontra api_budget sakemm l-attribuzzjoni ta' Vibe ma tkunx attivata).",
+    "mistralVibeRuntimeReady": "vibe-acp lest ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binarju mhux skopert fuq PATH jew mogħdijiet ta 'installazzjoni default. Installa mistral-vibe, jew issettja VIBE_ACP_BIN fuq is-server għal post ieħor.",
+    "mistralVibeAcpBinaryLabel": "ACP Binarju Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (jinstab awtomatikament)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Timbra metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Japplika biss fil-modalità HTTP meta kemm MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ikun mixgħul kif ukoll whoami jirrapporta plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Bandiera tal-karatteristika globali MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED bħalissa hija diżattivata f'din l-istanza OmniRoute, għalhekk it-tikkettar HTTP call_source se jibqa' mitfi.",
+    "mistralVibeImportTitle": "Import Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importa ċ-ċavetta Mistral Vibe CLI tiegħek minn <envPath>$VIBE_HOME/.env</envPath> jew waħħal ċavetta Vibe API minn console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Ikklikkja CLI Lokali",
+    "mistralVibeTabUpload": "Upload .env",
+    "mistralVibeTabPaste": "Paste Key / .env",
+    "mistralVibeLocalEnvFound": "Sabu MISTRAL_API_KEY fi {envPath}.",
+    "mistralVibeLocalEnvMissing": "Ebda MISTRAL_API_KEY misjuba fi {envPath}.",
+    "mistralVibeAutoImportButton": "Importazzjoni minn CLI lokali",
+    "mistralVibeAutoImportFailed": "Naqas milli jimporta awtomatikament il-kredenzjali ta Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe kredenzjali importati minn CLI lokali",
+    "mistralVibeUploadLabel": "Tella' fajl .env",
+    "mistralVibePasteLabel": "Paste MISTRAL_API_KEY jew .env kontenut",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... jew raw key",
+    "mistralVibeInvalidInput": "Ma setgħetx issib valur MISTRAL_API_KEY validu.",
+    "mistralVibeValidKeyDetected": "Ċavetta Mistral Vibe valida misjuba.",
+    "mistralVibeImportFailed": "Naqas milli jimporta ċ-ċavetta Mistral Vibe",
+    "mistralVibeImportSuccess": "Mistral Vibe konnessjoni importata b'suċċess",
+    "mistralVibeSaving": "Insalva...",
+    "mistralVibeSaveConnection": "Ħlief Konnessjoni",
     "agyImportTitle": "Qabbad Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Ikklikkja CLI Lokali",
     "agyImportTabSingle": "Fajl / Waħħal it-Token",
@@ -7881,6 +7956,7 @@
       "codex": "Qabbad OpenAI Codex mal-fluss OAuth eżistenti.",
       "qwen": "Qabbad Qwen Code mal-fluss OAuth eżistenti.",
       "github-models": "Oħloq GitHub PAT bl-ambitu 'models: read' fuq github.com/settings/tokens",
+      "mistral-vibe": "Ikkonnettja Mistral Vibe CLI permezz tal-firma tal-browser PKCE, importa ~ lokali tiegħek /. ċavetta vibe/.env, jew paste ċavetta API Vibe.",
       "opencode-server": "Għaddi t-talbiet mis-server lokali tas-CLI opencode, li juża l-kont opencode tiegħek u mudelli b’xejn."
     },
     "passthroughModelsDescription": "{provider} jaċċetta IDs tal-mudelli nattivi għall-fornitur. Importa minn /models jew żid IDs personalizzati għar-routing.",
@@ -12982,6 +13058,7 @@
     "errorClearSavedProxy": "Ma rnexxiex jitħassar il-proxy ssejvjat",
     "errorSaveProxy": "Ma rnexxiex tiġi ssejvjata l-konfigurazzjoni tal-proxy",
     "errorClearProxy": "Il-konfigurazzjoni tal-proxy ma setgħetx titħassar",
+    "errorRedactedCredentials": "L-isem tal-utent u l-password salvati huma moħbija. Erġa' daħħalhom biex tittestja jew issalva dan il-prokura hawn.",
     "errorSocks5Hidden": "SOCKS5 huwa kkonfigurat iżda moħbi minħabba li NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Aġġorna Token",
     "antigravityRefreshTokenDescription": "Paste Google OAuth token ta' aġġornament tiegħek għal Antigravity. OmniRoute jivvalidaha u tiskambjaha qabel issalva.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Paste Mistral Vibe API key tiegħek (minn console.mistral.ai → Code → Vibe CLI, jew MISTRAL_API_KEY fi ~/.vibe/.env). OmniRoute jivverifikaha kontra l-endpoint whoami ta' Mistral qabel issalva.",
+    "mistralVibeTokenPlaceholder": "Paste MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Qabbad Cursor",
@@ -16112,6 +16191,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ri-Plaja ta' Raċġunament inline",
         "description": "Għal mudelli ta' raċġunament ta codebuddy-cn (fammijiet DeepSeek-V4 / Kimi-K2 li jridu ri-plaja ta raċġunament), inżewgħi kull ri-plaja ta reasoning_content tal-assistent bħala blokk viżibbli '<thought>' fil-bidu tal-kontenut tal-messaġġ, biex jibqa għal gateway li jitlaq il-qasam reasoning_content (#13632). Mitfi b'mod awtomatiku: ir-rikwesti ta codebuddy-cn jintbagħtu bla bidla; il-qasam reasoning_content innifsu dejjem jinżamm."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Trasport Antropiku: Markers Prompt-Cache",
+        "description": "Żid markaturi fil-pront-cache (cache_control ephemeral, 5m, no ttl field) għal talbiet mibgħuta lill-endpoint Z.ai Anthropic tal-fornitur tal-glm: l-aħħar blokk tas-sistema, l-aħħar għodda, it-tieni għall-aħħar dawran tal-utent u l-aħħar assistent dawran, l-aktar erbgħa. ZCode jibgħat l-istess tip ta 'markaturi għal dak l-endpoint. Mitfi b'mod awtomatiku: kull markatur jitneħħa mit-talbiet glm Antropiċi, bħal qabel. Ir-rata tal-hit tal-cache f'Z.ai għadha mhix ikkonfermata."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Waqfiet tas-Sigurtà tal-Fornitur: Terminali",
