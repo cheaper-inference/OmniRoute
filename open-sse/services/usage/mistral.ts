@@ -38,7 +38,10 @@ export function readMistralVibeBilling(providerSpecificData: unknown): MistralVi
 /** True when every request of the connection is a plain API call. */
 function billsApiBudgetOnly(planType: string, billing?: MistralVibeBilling): boolean {
   if (billing?.transport !== "http") return false;
-  return !(billing.callSourceAttribution && planType === "chat");
+  if (!billing.callSourceAttribution) return true;
+  // Attribution stamps a Vibe plan key only. With the plan unknown, assert
+  // neither budget: the executor decides from a plan it may still have cached.
+  return planType.length > 0 && planType !== "chat";
 }
 
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";

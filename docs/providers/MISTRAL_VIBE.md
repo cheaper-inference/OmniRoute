@@ -69,6 +69,9 @@ routing that parks an exhausted connection, read the budget the connection reall
 | Direct HTTP                                      | API Budget                                                                   |
 | Direct HTTP with attribution, on a Vibe plan key | Vibe Budget                                                                  |
 
+With attribution on, the budget depends on the plan. If Mistral does not answer the plan lookup,
+the card shows no budget for that connection until the next refresh.
+
 Attribution stamps `metadata.call_source = "vibe_code"` on the request, the field Mistral's own
 CLI sends. It needs both the feature flag `MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED` and the
 connection's own switch (`providerSpecificData.httpCallSourceAttribution`), and it applies only
@@ -95,7 +98,9 @@ into its `.env`.
 - The card opens on the endpoint the config already uses. Changing only the model and applying
   keeps that address.
 - **Apply** and **Reset** replace both files or neither. If the second write fails, the first is
-  put back.
+  put back. Putting it back is best effort: if that fails as well, the request answers with an
+  error and the server log records it. After a failed Apply or Reset, check the endpoint and the
+  key together.
 - A backup is taken of `config.toml` before each change. It never holds the key. After a
   restore, the card says so when `.env` has no `OMNIROUTE_API_KEY`: click **Apply** to write
   the key again.

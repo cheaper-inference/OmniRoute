@@ -105,11 +105,21 @@ test("an attributed HTTP connection spends the Vibe budget only on a Vibe plan k
   assert.deepEqual(Object.keys((await getMistralUsage("secret-key", attributed)).quotas ?? {}), [
     "API Budget",
   ]);
+});
 
-  mockMistralFetch(null, budgets);
-  assert.deepEqual(Object.keys((await getMistralUsage("secret-key", attributed)).quotas ?? {}), [
-    "API Budget",
-  ]);
+test("an attributed HTTP connection with an unknown plan asserts no budget", async () => {
+  // The executor stamps the call from its own cached plan, so with whoami down
+  // the fetcher cannot tell which budget the connection spends. Listing the API
+  // budget here would park a Vibe plan key whose API budget is empty.
+  const attributed = { transport: "http", callSourceAttribution: true } as const;
+  mockMistralFetch(null, {
+    vibe_budget: vibeBudget,
+    api_budget: { ...apiBudget, usage_percentage: 100 },
+  });
+
+  const usage = await getMistralUsage("secret-key", attributed);
+
+  assert.deepEqual(usage.quotas, {});
 });
 
 test("an ACP connection keeps the plan's own budget selection", async () => {
