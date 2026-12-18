@@ -17,11 +17,21 @@
  * `open-sse/translator/request/gemini-to-openai.ts`.
  */
 
+import type { z } from "zod";
+
+import type {
+  GeminiResponseSchema,
+  v1betaGeminiGenerateSchema,
+} from "@/shared/validation/schemas/gemini";
 import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  effortFromGeminiThinkingBudget,
+  effortFromGeminiThinkingLevel,
+} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -56,15 +66,20 @@ interface GeminiTool {
   }>;
 }
 
-interface GeminiGenerateBody {
+interface GeminiGenerateBody extends Pick<
+  z.output<typeof v1betaGeminiGenerateSchema>,
+  "generationConfig" | "toolConfig"
+> {
   systemInstruction?: { parts?: GeminiPart[] };
   contents?: GeminiContent[];
   tools?: GeminiTool[];
-  generationConfig?: {
-    maxOutputTokens?: number;
-    temperature?: number;
-    topP?: number;
-  };
+}
+
+interface GeminiThinkingConfig {
+  thinkingLevel?: unknown;
+  thinking_level?: unknown;
+  thinkingBudget?: unknown;
+  thinking_budget?: unknown;
 }
 
 type InternalContentPart =
@@ -93,7 +108,49 @@ export interface InternalChatBody {
   max_tokens?: number;
   temperature?: number;
   top_p?: number;
+  stop?: string[];
+  n?: number;
+  presence_penalty?: number;
+  frequency_penalty?: number;
+  seed?: number;
+  response_format?:
+    | { type: "json_object" }
+    | { type: "json_schema"; json_schema: { name: string; schema: Record<string, unknown> } };
   tools?: InternalTool[];
+  tool_choice?: "none" | "auto" | "required" | { type: "function"; function: { name: string } };
+  reasoning_effort?: string;
+}
+
+function convertResponseSchema(schema: GeminiResponseSchema): Record<string, unknown> {
+  // propertyOrdering is Gemini-only; JSON Schema has no such keyword.
+  const { type, nullable, properties, items, propertyOrdering: _ordering, ...converted } = schema;
+  if (type) converted.type = type.toLowerCase();
+  if (properties) {
+    converted.properties = Object.fromEntries(
+      Object.entries(properties).map(([name, property]) => [name, convertResponseSchema(property)])
+    );
+  }
+  if (items) converted.items = convertResponseSchema(items);
+  return nullable ? { anyOf: [converted, { type: "null" }] } : converted;
+}
+
+/**
+ * Carry generationConfig.thinkingConfig into the internal body as `reasoning_effort`, so
+ * Reasoning Routing Rules and the translators see the client's reasoning request instead of
+ * losing it in the Gemini -> internal conversion. Same rule as antigravity-to-openai: a
+ * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
+ */
+function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
+  // generationConfig comes from v1betaGeminiGenerateSchema, whose catchall types
+  // thinkingConfig as unknown: narrow it here before reading the fields.
+  const generationConfig = geminiBody.generationConfig;
+  const config = (generationConfig?.thinkingConfig ?? generationConfig?.thinking_config) as
+    GeminiThinkingConfig | undefined;
+  if (!config || typeof config !== "object") return;
+  const effort =
+    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
+    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
+  if (effort) result.reasoning_effort = effort;
 }
 
 /**
@@ -199,6 +256,90 @@ function splitFunctionResponses(
   return pieces;
 }
 
+function appendContentMessages(contents: GeminiContent[], messages: InternalMessage[]): void {
+  const toolCallIds = createGeminiToolCallIdPairing(createStableGeminiCallIdFactory(contents));
+  for (const original of contents) {
+    for (const { content, coLocated } of splitFunctionResponses(original)) {
+      toolCallIds.beginContent(content);
+      const converted = convertContent(content, toolCallIds);
+      if (Array.isArray(converted)) messages.push(...converted);
+      // Parts next to the responses that yield nothing (an empty text part) add no message.
+      else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
+        messages.push(converted);
+      }
+    }
+  }
+}
+
+/** Gemini's `stopSequences` as OpenAI `stop`, without empty or non-string entries (#22681). */
+function filterStopSequences(stopSequences: readonly unknown[] | undefined): string[] | undefined {
+  if (!Array.isArray(stopSequences)) return undefined;
+  const stop = stopSequences.filter(
+    (value): value is string => typeof value === "string" && value !== ""
+  );
+  return stop.length > 0 ? stop : undefined;
+}
+
+type InternalGenerationOptions = Omit<
+  InternalChatBody,
+  "model" | "messages" | "stream" | "tools" | "tool_choice"
+>;
+
+function mapGenerationConfig(
+  config: GeminiGenerateBody["generationConfig"]
+): InternalGenerationOptions {
+  const options: InternalGenerationOptions = {
+    max_tokens: config?.maxOutputTokens,
+    temperature: config?.temperature,
+    top_p: config?.topP,
+    n: config?.candidateCount,
+    presence_penalty: config?.presencePenalty,
+    frequency_penalty: config?.frequencyPenalty,
+    seed: config?.seed,
+  };
+
+  if (config?.responseMimeType === "application/json") {
+    options.response_format = config.responseSchema
+      ? {
+          type: "json_schema",
+          json_schema: { name: "response", schema: convertResponseSchema(config.responseSchema) },
+        }
+      : { type: "json_object" };
+  }
+
+  // generationConfig.stopSequences is Gemini's `stop`; an empty list sends no `stop`.
+  const stop = filterStopSequences(config?.stopSequences);
+  if (stop) options.stop = stop;
+
+  return options;
+}
+
+function applyToolChoice(
+  result: InternalChatBody,
+  toolConfig: GeminiGenerateBody["toolConfig"]
+): void {
+  const callingConfig = toolConfig?.functionCallingConfig;
+  switch (callingConfig?.mode) {
+    case "NONE":
+      result.tool_choice = "none";
+      break;
+    case "AUTO":
+      result.tool_choice = "auto";
+      break;
+    case "ANY": {
+      const allowedNames = callingConfig.allowedFunctionNames ?? [];
+      result.tool_choice =
+        allowedNames.length === 1
+          ? { type: "function", function: { name: allowedNames[0] } }
+          : "required";
+      if (allowedNames.length > 1 && result.tools) {
+        result.tools = result.tools.filter((tool) => allowedNames.includes(tool.function.name));
+      }
+      break;
+    }
+  }
+}
+
 /**
  * Convert Gemini request format to OpenAI/internal format.
  *
@@ -224,30 +365,16 @@ export function convertGeminiToInternal(
 
   // Convert contents to messages (text + tool calls + tool responses)
   if (geminiBody.contents) {
-    const toolCallIds = createGeminiToolCallIdPairing(
-      createStableGeminiCallIdFactory(geminiBody.contents)
-    );
-    for (const original of geminiBody.contents) {
-      for (const { content, coLocated } of splitFunctionResponses(original)) {
-        toolCallIds.beginContent(content);
-        const converted = convertContent(content, toolCallIds);
-        if (Array.isArray(converted)) messages.push(...converted);
-        // Parts next to the responses that yield nothing (an empty text part) add no message.
-        else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
-          messages.push(converted);
-        }
-      }
-    }
+    appendContentMessages(geminiBody.contents, messages);
   }
 
   const result: InternalChatBody = {
     model,
     messages,
     stream,
-    max_tokens: geminiBody.generationConfig?.maxOutputTokens,
-    temperature: geminiBody.generationConfig?.temperature,
-    top_p: geminiBody.generationConfig?.topP,
+    ...mapGenerationConfig(geminiBody.generationConfig),
   };
+  applyThinkingConfig(result, geminiBody);
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
@@ -267,6 +394,8 @@ export function convertGeminiToInternal(
     }
     if (tools.length > 0) result.tools = tools;
   }
+
+  applyToolChoice(result, geminiBody.toolConfig);
 
   return result;
 }
