@@ -30,7 +30,7 @@ async function run(model: string) {
     }
     return json({
       code: 200,
-      data: { status: "SUCCESS", response: { resultUrls: ["https://example.com/kie.png"] } },
+      data: { status: "SUCCESS", response: { resultUrls: ["https://example.com/result.png"] } },
     });
   }) as typeof globalThis.fetch;
   try {
