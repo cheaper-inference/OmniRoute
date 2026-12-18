@@ -53,7 +53,7 @@
         "labeledAt": "2026-12-18T01:45:03Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-18T01:53:22.677Z",
     "attempts": 0,
     "bisect": null,
@@ -241,7 +241,8 @@
         "author": "maxmad64bis",
         "labeledAt": "2026-12-18T01:28:39Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -328,34 +329,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T11:21:45.157Z",
-      "type": "batch-started",
-      "batchId": "b440",
-      "prs": [
-        21200,
-        22881,
-        22938,
-        20499,
-        22129,
-        22776,
-        22879
-      ],
-      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "detail": "7 PR(s) on 3496ae35ef59; window 10; stacked on b439, compared with a6f1a4d648d8",
-      "labeledAt": {
-        "20499": "2026-12-17T11:05:10Z",
-        "21200": "2026-12-17T11:02:38Z",
-        "22129": "2026-12-17T11:05:50Z",
-        "22776": "2026-12-17T11:06:28Z",
-        "22879": "2026-12-17T11:06:37Z",
-        "22881": "2026-12-17T11:03:16Z",
-        "22938": "2026-12-17T11:05:00Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50040828979"
-    },
     {
       "at": "2026-12-17T11:29:26.750Z",
       "type": "checks-green",
@@ -3355,9 +3328,24 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50205764385"
+    },
+    {
+      "at": "2026-12-18T02:18:03.123Z",
+      "type": "checks-green",
+      "batchId": "b488",
+      "prs": [
+        21478,
+        22793,
+        22834,
+        22838,
+        23246,
+        23243
+      ],
+      "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
     }
   ],
-  "updatedAt": "2026-12-18T02:01:38.640Z",
+  "updatedAt": "2026-12-18T02:18:42.445Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3615,5 +3603,9 @@
       "startedAt": "2026-12-18T02:01:33.944Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-18T02:18:42.445Z"
+  }
 }
