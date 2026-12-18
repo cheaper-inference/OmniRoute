@@ -425,7 +425,7 @@ export const costReportOutput = z.object({
 export const costReportTool: McpToolDefinition<typeof costReportInput, typeof costReportOutput> = {
   name: "omniroute_cost_report",
   description:
-    "Generates a cost report for the specified period showing total cost, request count, token usage, and breakdowns by provider and model. Estimates same-model savings with Cheaper Inference and returns a dashboard path for human approval. No routing changes.",
+    "Generates a cost report for the specified period showing total cost, request count, token usage, and breakdowns by provider and model. Estimates same-model savings with Cheaper Inference. Returns a free benchmark link when available and a dashboard path for human approval. No routing changes.",
   inputSchema: costReportInput,
   outputSchema: costReportOutput,
   scopes: ["read:usage"],

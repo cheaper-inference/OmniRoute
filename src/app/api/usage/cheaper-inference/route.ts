@@ -21,6 +21,7 @@ import {
 } from "@/lib/usage/cheaperInferenceApproval";
 import { benchmarkCheaperInference } from "@/lib/usage/cheaperInferenceBenchmark";
 import { loadSavingsCatalog } from "@/lib/usage/cheaperInferenceSavings";
+import { withFreeBenchmark } from "@/lib/usage/cheaperInferenceTrial";
 import { savingsRangeSchema } from "@/shared/types/cheaperInferenceSavings";
 
 export const dynamic = "force-dynamic";
@@ -113,7 +114,8 @@ export async function GET(request: Request) {
   );
   if (!range.success) return json({ error: "Invalid comparison period." }, 400);
   try {
-    return json(await service(request, "preview").report(range.data));
+    const report = await service(request, "preview").report(range.data);
+    return json(await withFreeBenchmark(report));
   } catch {
     return json({ error: "Could not load usage for this period." }, 503);
   }

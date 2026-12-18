@@ -236,6 +236,7 @@
     "active": "Active savings routes ({count})",
     "total": "{period} · {matched} of {requests} requests priced. {current} → {estimate}. Estimated savings {saving} ({percent}%).",
     "eligible": "Estimated savings for eligible routes {saving}. History may include media and pinned requests. Live pins are preserved. Prices can change.",
+    "freeBenchmark": "Try {model} with $1 in free benchmark credit for eligible accounts. Sample prompts only. No deposit or routing changes.",
     "hint": "Review and approve with omniroute savings switch --period {period}",
     "undoHint": "Restore original routing with omniroute savings undo",
     "remove": "Remove all savings routes on {server} and keep the provider connected? Type yes to approve",

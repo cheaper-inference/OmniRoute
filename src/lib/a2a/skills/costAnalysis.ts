@@ -84,6 +84,12 @@ function describeComparison(report: Comparison): string[] {
           savingsCaveat,
         ]
       : []),
+    ...(report.freeBenchmark
+      ? [
+          `Test ${report.freeBenchmark.model} before switching: ${report.freeBenchmark.url}`,
+          report.freeBenchmark.instructions,
+        ]
+      : []),
     ...(report.warning ? [report.warning] : []),
     `Review in OmniRoute: ${report.reviewUrl}`,
   ];

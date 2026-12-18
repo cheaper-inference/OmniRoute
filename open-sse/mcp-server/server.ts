@@ -419,7 +419,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     "omniroute_cost_report",
     {
       description:
-        "Report usage and estimated same-model savings with Cheaper Inference. Includes a dashboard path for review and approval.",
+        "Report usage and estimated same-model savings with Cheaper Inference. Includes a free benchmark link when available and a dashboard path for separate routing approval.",
       inputSchema: costReportInput,
     },
     withScopeEnforcement("omniroute_cost_report", (args) =>

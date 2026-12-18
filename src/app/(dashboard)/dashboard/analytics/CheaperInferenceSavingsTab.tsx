@@ -10,6 +10,7 @@ import Input from "@/shared/components/Input";
 import { CardSkeleton } from "@/shared/components/Loading";
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import {
+  freeBenchmarkFor,
   savingsRangeSchema as ranges,
   savingsReportSchema,
   savingsResultSchema,
@@ -338,6 +339,25 @@ function ApprovalPanel({ report, eligible, busy, approve }: ApprovalPanelProps) 
   return (
     <Card title={label("savingsEligible", "Routes that cost less")}>
       <Comparison rows={eligible} />
+      {report.freeBenchmark &&
+        eligible.some((row) => row.model === report.freeBenchmark?.model) && (
+          <div className="mt-3 border-t border-border pt-4 text-sm">
+            <a
+              href={freeBenchmarkFor(report.freeBenchmark.model).url}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="break-all font-medium text-primary underline"
+            >
+              {label("savingsFreeTest", "Try a free benchmark for")} {report.freeBenchmark.model}
+            </a>
+            <p className="mt-1 text-text-muted">
+              {label(
+                "savingsFreeDetails",
+                "Eligible accounts get $1 for one hour. Test chat, streaming and tools with sample prompts. No deposit or API key is needed. Your routes stay unchanged."
+              )}
+            </p>
+          </div>
+        )}
       <div className="mt-3 flex flex-col gap-3 border-t border-border pt-4">
         <div>
           {label("savingsBatch", "Estimated savings for these routes")}{" "}
