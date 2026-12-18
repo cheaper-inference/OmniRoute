@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b512",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b512-d32b3bcd3032",
+    "candidateSha": "d32b3bcd3032502fa63b802a5654491f7652c670",
+    "baseSha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
+    "treeSha": "832884ec8f2387b8f19356eb397ee4458b3ee333",
+    "prs": [
+      {
+        "n": 23296,
+        "head": "5db56a5e59df2c246e35ce1010328a9e2eb223f5",
+        "title": "fix(sse): rethrow managed-lease fence errors from the non-streaming leg",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T11:20:09Z"
+      },
+      {
+        "n": 23298,
+        "head": "f75db00f30daca1a0eadc20fa87c0da7e1bbc548",
+        "title": "fix(video): cap provider response bodies read by the video handlers",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T11:20:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-18T11:28:41.819Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 511,
-    "ciRuns": 390,
+    "batchSeq": 512,
+    "ciRuns": 391,
     "landedPrs": 906,
     "landedBatches": 350,
     "redBatches": 43,
@@ -88,22 +115,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T18:19:47.108Z",
-      "type": "land-blessed",
-      "batchId": "b460",
-      "prs": [
-        20876,
-        20129,
-        20087,
-        22576,
-        23192,
-        19753
-      ],
-      "sha": "2d62524898681c9c54f56ef001f9c2fd79b5ab94",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50124469809"
-    },
     {
       "at": "2026-12-17T18:19:51.275Z",
       "type": "landed",
@@ -3176,9 +3187,27 @@
       ],
       "sha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50268352249"
+    },
+    {
+      "at": "2026-12-18T11:28:45.302Z",
+      "type": "batch-started",
+      "batchId": "b512",
+      "prs": [
+        23296,
+        23298
+      ],
+      "sha": "d32b3bcd3032502fa63b802a5654491f7652c670",
+      "detail": "2 PR(s) on dec10ad4cfa5; window 8",
+      "labeledAt": {
+        "23296": "2026-12-18T11:20:09Z",
+        "23298": "2026-12-18T11:20:09Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50285783179"
     }
   ],
-  "updatedAt": "2026-12-18T11:20:55.235Z",
+  "updatedAt": "2026-12-18T11:28:46.865Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
