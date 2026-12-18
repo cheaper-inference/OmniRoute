@@ -117,27 +117,34 @@ for (const reply of [
   });
 }
 
-test("images: OpenAI-format image_url parts are stripped the same way", async () => {
-  const messages = [];
-  for (let i = 0; i < 30; i++) {
-    messages.push({
-      role: "user",
-      content: [
-        { type: "text", text: `turn ${i}` },
-        { type: "image_url", image_url: { url: `data:image/png;base64,BBBB${i}` } },
-      ],
-    });
-  }
-  const { sent, status } = await send("openai-compatible-relay", { model: "m", messages }, [
-    err(400, "Too many images. The maximum allowed is 256"),
-    OK,
-  ]);
-  assert.equal(status, 200);
-  assert.equal(sent.length, 2);
-  assert.equal(JSON.stringify(sent[0]).split("data:image").length - 1, 30);
-  assert.equal(JSON.stringify(sent[1]).split("data:image").length - 1, 15);
-  assert.ok(JSON.stringify(sent[1]).includes("BBBB29"));
+// The resend is for Anthropic-format endpoints. Any other provider's refusal is final, whatever
+// the status or the wording, so its client sees the error instead of a body with images removed.
+const openAiImages = (count) => ({
+  model: "m",
+  messages: Array.from({ length: count }, (_, i) => ({
+    role: "user",
+    content: [
+      { type: "text", text: `turn ${i}` },
+      { type: "image_url", image_url: { url: `data:image/png;base64,BBBB${i}` } },
+    ],
+  })),
 });
+
+for (const reply of [
+  err(400, "Too many images. The maximum allowed is 256"),
+  err(422, "Request rejected as unprocessable by the model (too many or oversized images)"),
+  {
+    status: 413,
+    body: JSON.stringify({ error: { type: "request_too_large", message: "Request too large" } }),
+  },
+]) {
+  test(`images: ${reply.status} on an openai-compatible provider is not resent`, async () => {
+    const { sent, status } = await send("openai-compatible-relay", openAiImages(30), [reply, OK]);
+    assert.equal(sent.length, 1, "a single send");
+    assert.equal(status, reply.status, "the client sees the refusal");
+    assert.equal(JSON.stringify(sent[0]).split("data:image").length - 1, 30);
+  });
+}
 
 test("images: no resend when there is a single image, an unrelated 400, or a second refusal", async () => {
   let r = await send("anthropic-compatible-relay", claudeHistory(1), [
