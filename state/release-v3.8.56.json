@@ -3,23 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b489",
+    "batchId": "b490",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b489-43d43045ddd0",
-    "candidateSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
-    "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
-    "treeSha": "05b5a06ae4ddd54679337efba98e9785d960b51c",
+    "candidateRef": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
+    "candidateSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
+    "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+    "treeSha": "f8069b1ae74ae462ee879f38886fbbefc405e1ca",
     "prs": [
       {
-        "n": 22847,
-        "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
-        "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-18T01:55:38Z"
+        "n": 23216,
+        "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
+        "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
+        "author": "fabioluissilva",
+        "labeledAt": "2026-12-18T02:05:53Z"
+      },
+      {
+        "n": 23245,
+        "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
+        "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-18T02:05:53Z"
+      },
+      {
+        "n": 23197,
+        "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
+        "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
+        "author": "jonlwheat2-gif",
+        "labeledAt": "2026-12-18T02:13:23Z"
+      },
+      {
+        "n": 22463,
+        "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
+        "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-18T02:18:49Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-18T02:01:33.944Z",
+    "stage": "testing",
+    "startedAt": "2026-12-18T02:19:46.546Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
@@ -247,11 +268,24 @@
         "title": "fix(dashboard): keep Save Semantic Cache available when the toggle is off",
         "author": "gaurav0107",
         "labeledAt": "2026-12-18T01:45:03Z"
+      },
+      {
+        "n": 22847,
+        "head": "76dda9feab266dab6b3e07893a114e0a1a88d651",
+        "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-18T01:55:38Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+      "ref": "omni-queue/release-v3.8.56/b489-43d43045ddd0",
+      "status": "green",
+      "startedAt": "2026-12-18T02:01:33.944Z",
+      "signatures": []
+    },
     {
       "baseSha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
       "ref": "omni-queue/release-v3.8.56/b488-a2a550985ed8",
@@ -314,77 +348,21 @@
       "status": "green",
       "startedAt": "2026-12-18T00:09:36.465Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "ref": "omni-queue/release-v3.8.56/b479-bb8a9244b14b",
-      "status": "green",
-      "startedAt": "2026-12-17T23:30:40.388Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 490,
-    "ciRuns": 369,
-    "landedPrs": 857,
-    "landedBatches": 333,
+    "batchSeq": 491,
+    "ciRuns": 370,
+    "landedPrs": 858,
+    "landedBatches": 334,
     "redBatches": 41,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-17T11:45:09.118Z",
-      "type": "checks-green",
-      "batchId": "b440",
-      "prs": [
-        21200,
-        22881,
-        22938,
-        20499,
-        22129,
-        22776,
-        22879
-      ],
-      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
-    },
-    {
-      "at": "2026-12-17T11:45:40.180Z",
-      "type": "land-blessed",
-      "batchId": "b440",
-      "prs": [
-        21200,
-        22881,
-        22938,
-        20499,
-        22129,
-        22776,
-        22879
-      ],
-      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
-    },
-    {
-      "at": "2026-12-17T11:45:43.711Z",
-      "type": "landed",
-      "batchId": "b440",
-      "prs": [
-        21200,
-        22881,
-        22938,
-        20499,
-        22129,
-        22776,
-        22879
-      ],
-      "sha": "1810f2bf5738e5b5d6d050bfd507b17fd8dc357e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50045141285"
-    },
     {
       "at": "2026-12-17T11:55:18.952Z",
       "type": "checks-red",
@@ -3348,9 +3326,46 @@
       ],
       "sha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50209525283"
+    },
+    {
+      "at": "2026-12-18T02:28:14.254Z",
+      "type": "land-blessed",
+      "batchId": "b489",
+      "prs": [
+        22847
+      ],
+      "sha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50209525283"
+    },
+    {
+      "at": "2026-12-18T02:28:17.729Z",
+      "type": "landed",
+      "batchId": "b489",
+      "prs": [
+        22847
+      ],
+      "sha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50209525283"
+    },
+    {
+      "at": "2026-12-18T02:29:04.832Z",
+      "type": "batch-started",
+      "batchId": "b491",
+      "prs": [
+        23256
+      ],
+      "sha": "5ac2806e7491d28a32ea56e44b5f8ee6e520f1c3",
+      "detail": "1 PR(s) on 0e65fbe29df2; window 8; stacked on b490, compared with bb8a9244b14b",
+      "labeledAt": {
+        "23256": "2026-12-18T02:24:27Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50209525283"
     }
   ],
-  "updatedAt": "2026-12-18T02:28:12.097Z",
+  "updatedAt": "2026-12-18T02:29:06.298Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3361,43 +3376,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-18T02:19:03.969Z",
+  "lastFullReadAt": "2026-12-18T02:28:23.233Z",
   "stack": [
     {
-      "batchId": "b490",
-      "candidateRef": "omni-queue/release-v3.8.56/b490-0e65fbe29df2",
-      "candidateSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
-      "baseSha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
+      "batchId": "b491",
+      "candidateRef": "omni-queue/release-v3.8.56/b491-5ac2806e7491",
+      "candidateSha": "5ac2806e7491d28a32ea56e44b5f8ee6e520f1c3",
+      "baseSha": "0e65fbe29df2b32c8dacc0a77051324409062cef",
       "compareSha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "treeSha": "f8069b1ae74ae462ee879f38886fbbefc405e1ca",
+      "treeSha": "ecbb5defa72697c0d382c8bbe8c1d7b832d5d196",
       "prs": [
         {
-          "n": 23216,
-          "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
-          "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
-          "author": "fabioluissilva",
-          "labeledAt": "2026-12-18T02:05:53Z"
-        },
-        {
-          "n": 23245,
-          "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
-          "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+          "n": 23256,
+          "head": "cd53ba934e7df257d3b5971b07185b70d94d75f0",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-18T02:05:53Z"
-        },
-        {
-          "n": 23197,
-          "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
-          "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
-          "author": "jonlwheat2-gif",
-          "labeledAt": "2026-12-18T02:13:23Z"
-        },
-        {
-          "n": 22463,
-          "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
-          "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-18T02:18:49Z"
+          "labeledAt": "2026-12-18T02:24:27Z"
         }
       ],
       "chainPrs": [
@@ -3631,14 +3625,38 @@
           "title": "fix(translator): effort visibility, Gemini retry info and truncated tool calls, Kimi beta header, Responses model, Qwen home, cache key (7 fixes)",
           "author": "serenity-X",
           "labeledAt": "2026-12-18T01:55:38Z"
+        },
+        {
+          "n": 23216,
+          "head": "a5183be4a6c88a5bcdcb959b79c9474a5bb0f558",
+          "title": "fix(quota): per-connection provider-limits sync cadence (API-key 5m, OAuth keeps interval)",
+          "author": "fabioluissilva",
+          "labeledAt": "2026-12-18T02:05:53Z"
+        },
+        {
+          "n": 23245,
+          "head": "1df03719c17c17abb00edb2fd0121bdddbeb760c",
+          "title": "test(search): drain background call-log work before removing temp dirs in the Desearch and Keenable tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-18T02:05:53Z"
+        },
+        {
+          "n": 23197,
+          "head": "a30457899526bf1bbb9ff263657b551fc3c9322b",
+          "title": "fix(providers): remove the logfare provider (service shut down 2026-12-17)",
+          "author": "jonlwheat2-gif",
+          "labeledAt": "2026-12-18T02:13:23Z"
+        },
+        {
+          "n": 22463,
+          "head": "edcaba44ae4c62f42e41f46ec66fdd93f5b304ba",
+          "title": "fix(provider-limits): stop a provider limits sync interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-18T02:18:49Z"
         }
       ],
-      "startedAt": "2026-12-18T02:19:46.546Z",
+      "startedAt": "2026-12-18T02:29:00.255Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-18T02:28:12.097Z"
-  }
+  ]
 }
