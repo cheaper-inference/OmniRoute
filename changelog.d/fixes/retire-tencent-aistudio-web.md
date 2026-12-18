@@ -1,0 +1,1 @@
+- **fix(providers):** retire Tencent AI Studio Web (`tencent-aistudio-web`, alias `tasw`). Its chat endpoint answers HTTP 405, so the provider is removed and listed in `docs/reference/REMOVED_PROVIDERS.md` ([#21021](https://github.com/cheaper-inference/OmniRoute/issues/21021))
