@@ -17,6 +17,11 @@ const { POST: countTokensPOST } =
 const v1betaRoute = await import("../../src/app/api/v1beta/models/[...path]/route.ts");
 const { getBodySizeLimit } = await import("../../src/shared/middleware/bodySizeGuard.ts");
 const { withInjectionGuard } = await import("../../src/middleware/promptInjectionGuard.ts");
+const core = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  core.resetDbInstance();
+});
 
 const MB = 1024 * 1024;
 
