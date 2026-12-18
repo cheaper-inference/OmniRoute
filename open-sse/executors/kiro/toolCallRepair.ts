@@ -186,22 +186,32 @@ export function createKiroToolCallRepairStream(params: {
     return null;
   };
 
+  // One chunk of the current attempt: "next" keeps reading, "sent" ends this pull.
+  // A buffered (non-streaming) attempt is held until it ends instead of being sent.
+  const takeChunk = (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    value: Uint8Array
+  ): "next" | "sent" => {
+    const meaningful = isMeaningfulKiroSseChunk(value);
+    if (!bufferAttempts && !sawOutput && !meaningful && phase === "retry") return "next";
+    if (phase === "first") responseId ??= readChunkId(value);
+    if (meaningful) sawOutput = true;
+    if (bufferAttempts) {
+      held.push(value);
+      return "next";
+    }
+    controller.enqueue(value);
+    return "sent";
+  };
+
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       while (phase !== "done") {
         const { done, value } = await reader.read();
         if (cancelled) return;
         if (!done) {
-          const meaningful = isMeaningfulKiroSseChunk(value);
-          if (!bufferAttempts && !sawOutput && !meaningful && phase === "retry") continue;
-          if (phase === "first") responseId ??= readChunkId(value);
-          if (meaningful) sawOutput = true;
-          if (bufferAttempts) {
-            held.push(value);
-            continue;
-          }
-          controller.enqueue(value);
-          return;
+          if (takeChunk(controller, value) === "sent") return;
+          continue;
         }
         if (invalidReason === null) {
           for (const chunk of held) controller.enqueue(chunk);
