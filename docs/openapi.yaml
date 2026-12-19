@@ -11395,6 +11395,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/auth/status:
     get:
       tags:
