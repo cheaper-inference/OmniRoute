@@ -1,25 +1,4 @@
 // src/lib/playground/types.ts
-// Re-exports from codeExport + standalone pricing table
-
-export type {
-  PlaygroundEndpoint,
-  ExportLanguage,
-  ChatMessage,
-  ToolDefinition,
-  PlaygroundState,
-} from "./codeExport";
-
-export { PlaygroundStateSchema, API_KEY_PLACEHOLDER, exportCode, exportAllLanguages, endpointToPath } from "./codeExport";
-
-export type { ImprovePromptRequest, ImprovePromptResult } from "./promptImprover";
-
-export {
-  ImprovePromptRequestSchema,
-  META_SYSTEM_PROMPT,
-  buildImproveChatBody,
-  parseImprovedContent,
-} from "./promptImprover";
-
 /**
  * Pricing entry for a model.
  * Label "(estimated)" indicates these are approximate values for UI display (D13).
@@ -106,7 +85,7 @@ export function getModelPricing(model: string): ProviderPricing | null {
  * Required by §3 contract: `getProviderPricing(model): { inUsdPer1k, outUsdPer1k, estimated: true } | null`.
  */
 export function getProviderPricing(
-  model: string,
+  model: string
 ): { inUsdPer1k: number; outUsdPer1k: number; estimated: true } | null {
   const entry = MODEL_PRICING_TABLE[model];
   if (!entry) return null;
