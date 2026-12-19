@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ମାନୁଆଲ୍ ଡିଃ",
     "mistralVibeInstallHint": "ସିଧାସଳଖ ପ୍ରୟୋଗ ଏହି କମ୍ପ୍ୟୁଟରରେ Mistral Vibe CLI (`vibe` / `vibe-acp`) ଆବଶ୍ୟକ କରେ \\| ମାନୁଆଲ୍ କନଫିଗ୍ ଉପଲବ୍ଧ ଅଛି \\|",
     "mistralVibeManualConfigTitle": "Mistral Vibe ମାନୁଆଲ୍ ବିନ୍ୟାସ \\|",
+    "mistralVibeApiKeyMissing": "OmniRoute ରେconfig.toml ପଏଣ୍ଟ, କିନ୍ତୁ {envPath} OMNIROUTE_API_KEY ନାହିଁ, ତେଣୁ CLI ପ୍ରାମାଣିକରଣ କରିପାରିବ ନାହିଁ \\| ଏକ ବ୍ୟାକଅପ୍ କେବଳ config.toml ଧାରଣ କରିଥାଏ, ଚାବି କେବେ ନୁହେଁ \\| ଚାବି ପୁଣି ଲେଖିବା ପାଇଁ ପ୍ରୟୋଗ କ୍ଲିକ୍ କରନ୍ତୁ \\|",
     "removeMapping": "ମ୍ୟାପିଂ ହଟାନ୍ତୁ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ଯାଞ୍ଚ କରନ୍ତୁ",
     "valid": "ବୈଧ",
     "invalid": "ଅବୈଧ",
+    "localOnly": "କେବଳ ସ୍ଥାନୀୟ \\|",
     "creating": "ସୃଷ୍ଟି କରାଯାଉଛି...",
     "validationChecksAnthropicCompatible": "API କୀ ଯାଞ୍ଚ କରି {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
     "validationChecksOpenAiCompatible": "ଆପଣଙ୍କ ବେସ୍ URLରେ /models ମାଧ୍ୟମରେ {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ସିଧାସଳଖ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ର ଅଫିସିଆଲ୍ vibe-acp stdio ହର୍ଣ୍ଣ ଚଲାଇଥାଏ ତେଣୁ ଆପଣଙ୍କର Vibe ସବସ୍କ୍ରିପସନ୍ ବଜେଟ୍ ବିରୁଦ୍ଧରେ ଗଣନା କରିବାକୁ ଅନୁରୋଧ \\|",
     "mistralVibeTransportHintHttp": "Api.mistral.ai କୁ ସିଧାସଳଖ / v1 / ଚାଟ୍ / ସଂପୂର୍ଣ୍ଣ ଅନୁରୋଧ ପଠାଏ (Vibe ଆଟ୍ରିବ୍ୟୁସନ୍ ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ api_budget ବିରୋଧରେ ବିଲ୍) \\|",
+    "mistralVibeAcpTextOnlyNotice": "ପ୍ରତିଛବି ଇନପୁଟ୍ ଏବଂ ଟୁଲ୍ କଲିଂ କେବଳ Direct HTTP ଉପରେ କାମ କରେ \\| ACP ହର୍ଣ୍ଣ ଗୋଟିଏ ପାଠ୍ୟ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ, ତେଣୁ OmniRoute ପ୍ରତିଛବି ଏବଂ ଉପକରଣଗୁଡ଼ିକୁ ଅନୁରୋଧରୁ ଛାଡିଦିଏ, ଏହା କରିଥିବା ଲଗ୍, ଏବଂ ଏକ ସଂଯୋଗ ACP ବ୍ୟବହାର କରୁଥିବାବେଳେ ଏହି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ କ ability ଣସି ସାମର୍ଥ୍ୟ ତାଲିକାଭୁକ୍ତ କରେ ନାହିଁ \\|",
     "mistralVibeRuntimeReady": "vibe-acp ପ୍ରସ୍ତୁତ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ବାଇନାରୀ PATH କିମ୍ବା ଡିଫଲ୍ଟ ଇନଷ୍ଟଲ୍ ପଥରେ ଚିହ୍ନଟ ହୋଇନାହିଁ \\| ମିଷ୍ଟ୍ରାଲ୍-ଭିବ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ସ୍ଥାନ ପାଇଁ ସର୍ଭରରେ VIBE_ACP_BIN ସେଟ୍ କରନ୍ତୁ \\|",
     "mistralVibeAcpBinaryLabel": "ACP ବାଇନାରୀ ଓଭରବ୍ରିଡ୍ \\|",

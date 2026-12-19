@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ročna konfiguracija",
     "mistralVibeInstallHint": "Direct Apply potrebuje Mistral Vibe CLI (`vibe` / `vibe-acp`) v tem računalniku. Manual Config ostane na voljo.",
     "mistralVibeManualConfigTitle": "ročna nastavitev Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml kaže na OmniRoute, vendar {envPath} nima OMNIROUTE_API_KEY, zato CLI ne more preveriti pristnosti. Varnostna kopija vsebuje samo config.toml, nikoli ključa. Kliknite Uporabi, da znova napišete ključ.",
     "removeMapping": "Odstrani preslikavo"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Preveri",
     "valid": "Veljavno",
     "invalid": "Neveljavno",
+    "localOnly": "Samo lokalno",
     "creating": "Ustvarjanje ...",
     "validationChecksAnthropicCompatible": "Veljavnost ponudnika {provider} se preveri s preverjanjem ključa API.",
     "validationChecksOpenAiCompatible": "Veljavnost ponudnika {provider} se preveri prek /models na vašem osnovnem URL-ju.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Neposredna HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Izvaja uradni pas Mistral vibe-acp stdio, tako da se zahteve štejejo v vaš proračun za naročnino na Vibe.",
     "mistralVibeTransportHintHttp": "Pošlje neposredne zahteve /v1/chat/completions na api.mistral.ai (zaračuna v api_budget, razen če je omogočeno dodeljevanje Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Vnos slike in klicanje orodja delujeta samo prek Direct HTTP. Snop ACP prejme en besedilni poziv, tako da OmniRoute izpusti slike in orodja iz zahteve, zabeleži, da jih je, in ne navede nobene zmožnosti za tega ponudnika, medtem ko povezava uporablja ACP.",
     "mistralVibeRuntimeReady": "pripravljen za vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Vibe-acp binary ni zaznan na PATH ali privzetih namestitvenih poteh. Namestite mistral-vibe ali nastavite VIBE_ACP_BIN na strežniku za drugo lokacijo.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
