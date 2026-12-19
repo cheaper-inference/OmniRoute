@@ -375,6 +375,12 @@ const TIME_WINDOW_KEYS = new Set([
   "weekly (7d)",
   "code_5h",
   "code_7d",
+  // OpenKodo's plan allowance is a monthly time window (resets at period_end),
+  // not a per-model bucket; five_hour is the documented rolling-window spelling
+  // also used by command-code and qwen-token-plan (see quotaWindowRank in
+  // src/app/(dashboard)/dashboard/usage/components/ProviderLimits/quotaParsing.ts).
+  "plan",
+  "five_hour",
   "AFPFiveHour",
   "AFPWeekly",
   "AFPDaily",
@@ -392,7 +398,8 @@ function normalizeQuotaWindows(
       : null;
 
   // Explicit time windows (canonical and legacy aliases).
-  const fiveHourWindow = windows["session (5h)"] || windows["session"] || windows.code_5h;
+  const fiveHourWindow =
+    windows["session (5h)"] || windows["session"] || windows.code_5h || windows.five_hour;
   if (fiveHourWindow && !normalized.window5h) {
     normalized.window5h = fiveHourWindow;
   }

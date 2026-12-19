@@ -110,6 +110,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "volcengine-coding-plan",
   // Command Code credits + 5h/weekly windows (GET /alpha/billing/credits)
   "command-code",
+  // OpenKodo plan allowance + 5h/7d windows (GET /api/plugin/usage)
+  "openkodo",
   "conol-web",
   "cnl",
   "synthetic",

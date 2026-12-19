@@ -95,6 +95,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "volcengine-coding-plan",
   // Command Code credits + 5h/weekly rolling windows
   "command-code",
+  // OpenKodo plan allowance + 5h/7d rolling windows
+  "openkodo",
   "conol-web",
   "cnl",
   "synthetic",
