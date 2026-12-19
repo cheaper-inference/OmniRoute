@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ruční konfigurace buildu pro Grok",
     "mistralVibeInstallHint": "Přímé použití vyžaduje Mistral Vibe CLI (`vibe` / `vibe-acp`) na tomto počítači. Ruční konfigurace zůstává k dispozici.",
     "mistralVibeManualConfigTitle": "Ruční konfigurace Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ukazuje na OmniRoute, ale {envPath} nemá žádné OMNIROUTE_API_KEY, takže CLI se nemůže ověřit. Záloha obsahuje pouze config.toml, nikdy klíč. Klepnutím na tlačítko Použít zapište klíč znovu.",
     "removeMapping": "Odebrat mapování"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrola",
     "valid": "Platný",
     "invalid": "Neplatný",
+    "localOnly": "Pouze místní",
     "creating": "Vytvářím...",
     "validationChecksAnthropicCompatible": "Ověření provádí {provider} ověřením klíče API.",
     "validationChecksOpenAiCompatible": "Ověření {provider} probíhá přes /models na vaší základní URL adrese.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Provozuje oficiální svazek Mistral vibe-acp stdio, takže požadavky se započítávají do vašeho rozpočtu na předplatné Vibe.",
     "mistralVibeTransportHintHttp": "Odesílá přímé požadavky /v1/chat/completions na api.mistral.ai (účtuje proti api_budget, pokud není povolena atribuce Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Zadávání obrázků a volání nástrojů fungují pouze přes Direct HTTP. Kabelový svazek ACP obdrží jednu textovou výzvu, takže OmniRoute vynechá obrázky a nástroje z požadavku, zaznamenává, že to udělal, a neuvádí ani jednu z funkcí pro tohoto poskytovatele, když připojení používá ACP.",
     "mistralVibeRuntimeReady": "připraveno na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Binární soubor vibe-acp nebyl detekován na PATH nebo výchozí instalační cestě. Nainstalujte mistral-vibe nebo nastavte VIBE_ACP_BIN na serveru pro jiné umístění.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

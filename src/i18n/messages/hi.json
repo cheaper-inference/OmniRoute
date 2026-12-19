@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ग्राक बिल्ड मैन्युअल कॉन्फ़िग",
     "mistralVibeInstallHint": "डायरेक्ट अप्लाई के लिए इस कंप्यूटर पर Mistral Vibe CLI (`vibe` / `vibe-acp`) की आवश्यकता है। मैनुअल कॉन्फिग उपलब्ध रहता है।",
     "mistralVibeManualConfigTitle": "Mistral वाइब मैनुअल कॉन्फ़िगरेशन",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute पर इंगित करता है, लेकिन {envPath} कोई OMNIROUTE_API_KEY नहीं है, इसलिए CLI प्रमाणित नहीं कर सकता है। बैकअप में केवल config.toml होता है, कुंजी कभी नहीं। कुंजी को दोबारा लिखने के लिए लागू करें पर क्लिक करें।",
     "removeMapping": "मैपिंग हटाएँ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "जांचें",
     "valid": "मान्य",
     "invalid": "अमान्य",
+    "localOnly": "केवल स्थानीय",
     "creating": "बनाया जा रहा है...",
     "validationChecksAnthropicCompatible": "सत्यापन एपीआई कुंजी को सत्यापित करके {provider} की जांच करता है।",
     "validationChecksOpenAiCompatible": "सत्यापन आपके आधार URL पर /मॉडल के माध्यम से {provider} की जाँच करता है।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "प्रत्यक्ष HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral का आधिकारिक वाइब-एसीपी stdio हार्नेस चलाता है इसलिए अनुरोध आपके वाइब सब्सक्रिप्शन बजट में गिने जाते हैं।",
     "mistralVibeTransportHintHttp": "api.mistral.ai पर सीधे /v1/chat/completions अनुरोध भेजता है (जब तक Vibe एट्रिब्यूशन सक्षम न हो, api_budget के विरुद्ध बिल)।",
+    "mistralVibeAcpTextOnlyNotice": "इमेज इनपुट और टूल कॉलिंग केवल डायरेक्ट HTTP पर काम करते हैं। ACP हार्नेस को एक टेक्स्ट प्रॉम्प्ट प्राप्त होता है, इसलिए OmniRoute अनुरोध से छवियों और उपकरणों को छोड़ देता है, जो लॉग करता है, और इस प्रदाता के लिए किसी भी क्षमता को सूचीबद्ध नहीं करता है जबकि कनेक्शन ACP उपयोग करता है।",
     "mistralVibeRuntimeReady": "वाइब-एसीपी तैयार ({command})",
     "mistralVibeRuntimeMissing": "वाइब-एसीपी बाइनरी PATH या डिफ़ॉल्ट इंस्टॉल पथों पर नहीं पाई गई। मिस्ट्रल-वाइब स्थापित करें, या किसी अन्य स्थान के लिए सर्वर पर VIBE_ACP_BIN सेट करें।",
     "mistralVibeAcpBinaryLabel": "ACP बाइनरी ओवरराइड",
