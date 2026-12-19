@@ -3117,7 +3117,7 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50544175516"
     }
   ],
-  "updatedAt": "2026-12-19T21:52:12.022Z",
+  "updatedAt": "2026-12-19T21:59:36.162Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3127,5 +3127,6 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-19T21:59:31.268Z"
 }
