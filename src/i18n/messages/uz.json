@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build qo'lda sozlash",
     "mistralVibeInstallHint": "Direct Apply uchun ushbu kompyuterda Mistral Vibe CLI (`vibe` / `vibe-acp`) kerak. Qo'lda konfiguratsiya mavjud bo'lib qoladi.",
     "mistralVibeManualConfigTitle": "Mistral Vibe qo'lda sozlash",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute ga ishora qiladi, lekin {envPath} OMNIROUTE_API_KEY yo‘q, shuning uchun CLI autentifikatsiya qila olmaydi. Zaxira faqat config.toml saqlaydi, hech qachon kalit emas. Kalitni qayta yozish uchun Ilova tugmasini bosing.",
     "removeMapping": "Moslashtirishni olib tashlash"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tekshirish",
     "valid": "Yaroqli",
     "invalid": "Yaroqsiz",
+    "localOnly": "Faqat mahalliy",
     "creating": "Yaratilmoqda...",
     "validationChecksAnthropicCompatible": "Tekshiruv API kalitini tasdiqlash orqali {provider}ni tekshiradi.",
     "validationChecksOpenAiCompatible": "Tekshiruv asosiy URL manzilingizdagi /models orqali {provider}ni tekshiradi.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "To'g'ridan-to'g'ri HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral rasmiy vibe-acp stdio jabduqlarini ishga tushiradi, shuning uchun so'rovlar Vibe obuna byudjetiga tushadi.",
     "mistralVibeTransportHintHttp": "api.mistral.ai saytiga to'g'ridan-to'g'ri /v1/chat/completions so'rovlarini yuboradi (agar Vibe attributsiyasi yoqilmagan bo'lsa, api_budget uchun hisob-kitoblar).",
+    "mistralVibeAcpTextOnlyNotice": "Rasm kiritish va asboblarni chaqirish faqat Direct HTTP orqali ishlaydi. ACP jabduqlari bitta matnli so'rovni qabul qiladi, shuning uchun OmniRoute tasvirlar va asboblarni so'rovdan tashqarida qoldiradi, u amalga oshirganini qayd qiladi va ulanish ACP foydalanilganda ushbu provayder uchun hech qanday imkoniyatni ro'yxatga kiritmaydi.",
     "mistralVibeRuntimeReady": "vibe-acp tayyor ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binari PATH yoki standart o'rnatish yo'llarida aniqlanmadi. Mistral-vibe-ni o'rnating yoki serverda VIBE_ACP_BIN boshqa joyga o'rnating.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ಗ್ರೋಕ್ ಬಿಲ್ಡ್ ಮ್ಯಾನ್ಯುಯಲ್ ಕಾನ್ಫಿಗ್",
     "mistralVibeInstallHint": "ನೇರವಾಗಿ ಅನ್ವಯಿಸಲು ಈ ಕಂಪ್ಯೂಟರ್ನಲ್ಲಿ Mistral Vibe CLI (`vibe` / `vibe-acp`) ಅಗತ್ಯವಿದೆ. ಹಸ್ತಚಾಲಿತ ಸಂರಚನೆಯು ಲಭ್ಯವಿರುತ್ತದೆ.",
     "mistralVibeManualConfigTitle": "Mistral ವೈಬ್ ಕೈಪಿಡಿ ಸಂರಚನೆ",
+    "mistralVibeApiKeyMissing": "OmniRoute ನಲ್ಲಿconfig.toml ಅಂಕಗಳು, ಆದರೆ {envPath} ಗೆ OMNIROUTE_API_KEY ಇಲ್ಲ, ಆದ್ದರಿಂದ CLI ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಬ್ಯಾಕ್ಅಪ್ config.toml ಮಾತ್ರ ಹೊಂದಿದೆ, ಎಂದಿಗೂ ಕೀ ಅಲ್ಲ. ಕೀಲಿಯನ್ನು ಮತ್ತೆ ಬರೆಯಲು ಅನ್ವಯಿಸು ಕ್ಲಿಕ್ ಮಾಡಿ.",
     "removeMapping": "ಮ್ಯಾಪಿಂಗ್ ತೆಗೆದುಹಾಕಿ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ಪರಿಶೀಲಿಸಿ",
     "valid": "ಮಾನ್ಯ",
     "invalid": "ಅಮಾನ್ಯ",
+    "localOnly": "ಸ್ಥಳೀಯ ಮಾತ್ರ",
     "creating": "ರಚಿಸಲಾಗುತ್ತಿದೆ...",
     "validationChecksAnthropicCompatible": "{provider} ಅನ್ನು ಮಾನ್ಯೀಕರಿಸಲು API ಕೀಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.",
     "validationChecksOpenAiCompatible": "ನಿಮ್ಮ ಮೂಲ URL ನಲ್ಲಿನ /models ಮೂಲಕ {provider} ಅನ್ನು ಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ನೇರ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ನ ಅಧಿಕೃತ vibe-acp stdio ಸರಂಜಾಮು ರನ್ ಮಾಡುತ್ತದೆ ಆದ್ದರಿಂದ ನಿಮ್ಮ ವೈಬ್ ಚಂದಾದಾರಿಕೆ ಬಜೆಟ್ಗೆ ವಿರುದ್ಧವಾಗಿ ವಿನಂತಿಗಳನ್ನು ಎಣಿಕೆ ಮಾಡಲಾಗುತ್ತದೆ.",
     "mistralVibeTransportHintHttp": "api.mistral.ai ಗೆ ನೇರ /v1/chat/completions ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ (ವೈಬ್ ಆಟ್ರಿಬ್ಯೂಷನ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸದ ಹೊರತು api_budget ವಿರುದ್ಧ ಬಿಲ್ಗಳು).",
+    "mistralVibeAcpTextOnlyNotice": "ಇಮೇಜ್ ಇನ್ಪುಟ್ ಮತ್ತು ಟೂಲ್ ಕರೆ ಮಾಡುವಿಕೆಯು ಡೈರೆಕ್ಟ್ HTTP ದಲ್ಲಿ ಮಾತ್ರ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ. ACP ಸರಂಜಾಮು ಒಂದು ಪಠ್ಯ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಪಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ OmniRoute ಚಿತ್ರಗಳು ಮತ್ತು ಪರಿಕರಗಳನ್ನು ವಿನಂತಿಯಿಂದ ಹೊರಗಿಡುತ್ತದೆ, ಲಾಗ್ಗಳನ್ನು ಮಾಡುತ್ತದೆ ಮತ್ತು ಸಂಪರ್ಕವು ACP ಬಳಸುವಾಗ ಈ ಪೂರೈಕೆದಾರರ ಸಾಮರ್ಥ್ಯವನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದಿಲ್ಲ.",
     "mistralVibeRuntimeReady": "vibe-acp ಸಿದ್ಧ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ಬೈನರಿಯು PATH ಅಥವಾ ಡೀಫಾಲ್ಟ್ ಇನ್ಸ್ಟಾಲ್ ಪಥಗಳಲ್ಲಿ ಪತ್ತೆಯಾಗಿಲ್ಲ. ಮಿಸ್ಟ್ರಲ್-ವೈಬ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ ಅಥವಾ ಇನ್ನೊಂದು ಸ್ಥಳಕ್ಕಾಗಿ ಸರ್ವರ್ನಲ್ಲಿ VIBE_ACP_BIN ಹೊಂದಿಸಿ.",
     "mistralVibeAcpBinaryLabel": "ACP ಬೈನರಿ ಓವರ್ರೈಡ್",

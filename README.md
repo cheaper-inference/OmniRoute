@@ -807,15 +807,15 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-17.
+Collected on 2026-12-18.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   252,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,565,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   738,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,576 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,399 | Members of the project's Telegram group                                                              |
+| npm downloads, last 30 days        |   251,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,587,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   744,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,574 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,398 | Members of the project's Telegram group                                                              |
 | WhatsApp followers                 |        376 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
@@ -1348,12 +1348,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,420 |     16,828,216 |
-| Instagram                                     |       655 |     18,093,747 |
-| TikTok                                        |       784 |     13,020,804 |
-| **Total**                                     | **3,859** | **47,942,767** |
+| YouTube                                       |     2,437 |     16,918,390 |
+| Instagram                                     |       658 |     18,024,468 |
+| TikTok                                        |       791 |     13,109,577 |
+| **Total**                                     | **3,886** | **48,052,435** |
 
-Snapshot of 2026-12-17: **3,859 unique videos** (YouTube 2,420 · TikTok 784 · Instagram 655), **47,942,767 known views**, **2,365 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-18: **3,886 unique videos** (YouTube 2,437 · TikTok 791 · Instagram 658), **48,052,435 known views**, **2,386 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
