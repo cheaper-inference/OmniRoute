@@ -32,7 +32,7 @@ import {
   readNonStreamingResponseBody,
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
-import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -870,10 +870,7 @@ export async function executeProviderRequest(
                   }
                 );
               } else {
-                clientBody = wrapReadableStreamWithFinalize(
-                  guardLength(originalBody),
-                  releaseAccountSemaphore
-                );
+                clientBody = guardAbandonedBody(guardLength(originalBody), releaseAccountSemaphore);
               }
 
               return {
