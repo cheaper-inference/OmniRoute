@@ -44,7 +44,7 @@ export function getNativeAgyCommand(argv) {
 }
 
 /** The first argument that is neither a global option nor a global option's value. */
-function firstCommand(args) {
+export function firstCommand(args) {
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (GLOBAL_VALUE_FLAGS.has(arg)) {

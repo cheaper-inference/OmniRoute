@@ -14,6 +14,7 @@ import {
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
+import { revokeSavingsOnCredentialEdit } from "./cheaperInferenceRouteStore";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
 import {
@@ -118,7 +119,7 @@ export class ManagementPasswordAsCredentialError extends Error {
  * would put a bcrypt round on a renewal path to defend a field no autofill
  * reaches. apiKey is the only credential an operator types into a form.
  */
-async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<void> {
+export async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<void> {
   if (typeof apiKey !== "string") return;
   const trimmed = apiKey.trim();
   if (!trimmed) return;
@@ -729,7 +730,7 @@ export async function createProviderConnection(data: JsonRecord) {
           matchedExistingCodexByWorkspace: true,
         });
       }
-      _updateConnectionRow(db, existingId, encryptConnectionFields(persistence));
+      persistConnectionEdit(db, existingId, persistence, rawExisting, data);
     })();
     backupDbFile("pre-write");
     invalidateDbCache("connections");
@@ -1031,6 +1032,19 @@ function _buildUpdateConnectionRowParams(id: string, data: JsonRecord, now: unkn
   };
 }
 
+// Edits and re-imports must retire approvals for a replaced credential
+// in the same transaction that stores its replacement.
+function persistConnectionEdit(
+  db: DbLike,
+  id: string,
+  merged: JsonRecord,
+  previous: JsonRecord,
+  changes: JsonRecord
+) {
+  _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+  revokeSavingsOnCredentialEdit(db, id, previous, changes);
+}
+
 function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
   const now = data.updatedAt || new Date().toISOString();
   db.prepare(
@@ -1258,7 +1272,7 @@ export async function updateProviderConnection(
       existing: existingRecord,
       merged,
     });
-    _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+    persistConnectionEdit(db, id, merged, existingCamel, updateData);
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);

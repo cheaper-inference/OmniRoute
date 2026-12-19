@@ -21,6 +21,7 @@ import { hasUsableWebSessionCredential } from "@/shared/providers/webSessionCred
 import { toNumber } from "../../utils/numeric.ts";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
+import { isSavingsOnlyConnection } from "../savingsOnlyConnection.ts";
 import { getTokenLimit } from "../contextManager";
 import {
   createModelCapabilityResolutionSnapshot,
@@ -601,7 +602,7 @@ export async function prepareVirtualAutoComboInputs(
     getSettings().catch(() => ({}) as Record<string, unknown>),
   ]);
   const available = (conn: VirtualFactoryConn) =>
-    !isCommonChatGptWebRetiredProviderId(conn.provider);
+    !isCommonChatGptWebRetiredProviderId(conn.provider) && !isSavingsOnlyConnection(conn);
   const connections = rawConnections.filter(available);
   const disabledNoAuthConnections = rawDisabledNoAuthConnections.filter(available);
   const blockedProviders = new Set(

@@ -21,6 +21,9 @@
  *   target the key does not admit is skipped before any upstream call.
  */
 
+import type { SavingsPin } from "@omniroute/open-sse/services/savingsOnlyConnection.ts";
+import { getSavingsRoute } from "@/lib/db/cheaperInferenceRoutes";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import {
   DEFAULT_FAILOVER_POLICY,
   shouldFailover,
@@ -31,6 +34,7 @@ import { getModelInfo } from "../../services/model";
 import * as log from "../../utils/logger";
 import { isProviderBoundResponse } from "./providerBoundResponse.ts";
 import { createVisibleResolvedModelGate } from "./resolvedModelPolicy.ts";
+import { savingsPreference, type SavingsSelection } from "./savingsPreference.ts";
 
 export interface ProviderFailoverAttemptOptions {
   /** Another provider of the requested model is queued after this attempt. */
@@ -39,6 +43,10 @@ export interface ProviderFailoverAttemptOptions {
   authorizationContextModel?: string;
   /** Providers tried before this one (response attribution). */
   fallbackAttempts?: number;
+  /** Restricts only the approved attempt, intersected with the key's normal scope. */
+  allowedConnectionIds?: string[];
+  modelPinned?: boolean;
+  savingsPin?: SavingsPin;
 }
 
 /** Why a request must stay on the route inference picked. */
@@ -60,42 +68,54 @@ function isPinned(pins: ProviderFailoverPins): boolean {
   return connection.length > 0 || Boolean(pins.managedLease) || pins.comboLiveTest === true;
 }
 
-async function admittedAlternates(opts: {
-  modelStr: string;
-  apiKeyInfo: unknown;
-  request: Request | null | undefined;
-  limit: number;
-}): Promise<string[]> {
-  const info = (await getModelInfo(opts.modelStr).catch(() => null)) as {
+async function admittedAttempts(opts: SavingsSelection, limit: number) {
+  const info = (await getModelInfo(opts.modelStr).catch((): null => null)) as {
+    provider?: string | null;
+    model?: string | null;
     failoverTargets?: unknown;
   } | null;
   const targets = Array.isArray(info?.failoverTargets)
     ? info.failoverTargets.filter((t): t is string => typeof t === "string")
     : [];
-  const admitted: string[] = [];
-  for (const target of targets) {
-    if (admitted.length >= opts.limit) break;
-    const resolved = (await getModelInfo(target).catch(() => null)) as {
-      provider?: string | null;
-      model?: string | null;
-    } | null;
-    if (!resolved?.provider || !resolved.model) continue;
+  const permits = async (provider: string, model: string, target: string) => {
     const gate = createVisibleResolvedModelGate({
       apiKeyInfo: opts.apiKeyInfo,
       request: opts.request,
       contextModel: opts.modelStr,
       comboGrantsTargets: false,
-      provider: resolved.provider,
-      model: resolved.model,
+      provider,
+      model,
       modelStr: target,
     });
-    if (await gate([`${resolved.provider}/${resolved.model}`])) {
+    return !(await gate([`${provider}/${model}`]));
+  };
+  const admitted: string[] = [];
+  for (const target of targets) {
+    if (admitted.length >= limit) break;
+    const resolved = (await getModelInfo(target).catch((): null => null)) as {
+      provider?: string | null;
+      model?: string | null;
+    } | null;
+    if (!resolved?.provider || !resolved.model) continue;
+    if (!(await permits(resolved.provider, resolved.model, target))) {
       log.debug("ROUTING", `${opts.modelStr}: failover target ${target} not admitted for this key`);
       continue;
     }
     admitted.push(target);
   }
-  return admitted;
+  const preferred = await savingsPreference(opts, info, {
+    lookup: getSavingsRoute,
+    resolve: getModelInfo,
+    connection: getCachedProviderConnectionById,
+    permits,
+  }).catch((): null => {
+    log.warn("ROUTING", "Savings preference unavailable. Keeping the original route.");
+    return null;
+  });
+  const attempts = [opts.modelStr, ...admitted];
+  if (!preferred) return { attempts, preferred };
+  const remaining = attempts.filter((target) => target !== preferred.target).slice(0, limit);
+  return { attempts: [preferred.target, ...remaining], preferred };
 }
 
 async function failureOf(response: Response, target: string) {
@@ -140,26 +160,27 @@ function attemptOptions(
  * policy fails over on, as the same request pinned to the next active provider.
  * A prefixed id, a pinned request or a single candidate is dispatched exactly once.
  */
-export async function dispatchWithProviderFailover(opts: {
-  modelStr: string;
-  apiKeyInfo: unknown;
-  request: Request | null | undefined;
-  signal?: AbortSignal | null;
-  pins: ProviderFailoverPins;
-  dispatch: (modelStr: string, options: ProviderFailoverAttemptOptions) => Promise<Response>;
-  policy?: FailoverPolicy;
-}): Promise<Response> {
+export async function dispatchWithProviderFailover(
+  opts: SavingsSelection & {
+    signal?: AbortSignal | null;
+    pins: ProviderFailoverPins;
+    dispatch: (modelStr: string, options: ProviderFailoverAttemptOptions) => Promise<Response>;
+    policy?: FailoverPolicy;
+  }
+): Promise<Response> {
   const policy = opts.policy ?? DEFAULT_FAILOVER_POLICY;
   const budget = failoverTargetBudget(policy, opts.modelStr, opts.pins);
-  const alternates = budget > 0 ? await admittedAlternates({ ...opts, limit: budget }) : [];
-  if (alternates.length === 0) return opts.dispatch(opts.modelStr, {});
-
-  const attempts = [opts.modelStr, ...alternates];
+  if (budget === 0) return opts.dispatch(opts.modelStr, {});
+  const { attempts, preferred } = await admittedAttempts(opts, budget);
   for (let index = 0; ; index++) {
-    const response = await opts.dispatch(
-      attempts[index],
-      attemptOptions(attempts, index, opts.modelStr)
-    );
+    const options = attemptOptions(attempts, index, opts.modelStr);
+    if (index === 0 && preferred) {
+      options.authorizationContextModel = opts.modelStr;
+      options.allowedConnectionIds = [preferred.connectionId];
+      options.modelPinned = true;
+      options.savingsPin = preferred.savingsPin;
+    }
+    const response = await opts.dispatch(attempts[index], options);
     if (response.ok || index === attempts.length - 1 || opts.signal?.aborted) return response;
     // A session-ownership fail-close refuses this body on purpose: never replay it.
     if (isProviderBoundResponse(response)) return response;
