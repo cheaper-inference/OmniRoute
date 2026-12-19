@@ -71,3 +71,31 @@ test("estimateOutputTokens returns proportional count", () => {
   assert.equal(estimateOutputTokens(undefined), 0);
   assert.equal(estimateOutputTokens(35), 10);
 });
+
+/** Estimate a single user message whose content is exactly `length` characters of `sample`. */
+function estimateAtLength(sample: string, length: number): number {
+  const content = sample.repeat(Math.ceil(length / sample.length) + 1).slice(0, length);
+  assert.equal(content.length, length);
+  return estimateInputTokens({ messages: [{ role: "user", content }] });
+}
+
+const THRESHOLD_SAMPLES: Record<string, string> = {
+  prose:
+    "The quick brown fox jumps over the lazy dog, and then it rests for a while in the shade. ",
+  code: "const value = computeSomething(alpha, beta); if (value > 0) { return map[key]; }\n",
+  json: '{"id":123,"name":"item-name","tags":["a","b"],"nested":{"ok":true,"n":[1,2,3]}},',
+};
+
+for (const [kind, sample] of Object.entries(THRESHOLD_SAMPLES)) {
+  test(`the estimate is continuous at the 32 KB threshold for ${kind}`, () => {
+    // 32,768 characters take the sub-word path and 32,769 the linear one. One more
+    // character can add at most one piece, which the 1.3 factor rounds up to two tokens.
+    const under = estimateAtLength(sample, 32 * 1024);
+    const over = estimateAtLength(sample, 32 * 1024 + 1);
+    const jump = over - under;
+    assert.ok(
+      jump >= 0 && jump <= 2,
+      `${kind}: ${under} tokens at 32,768 chars but ${over} at 32,769 (jump ${jump})`
+    );
+  });
+}

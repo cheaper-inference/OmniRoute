@@ -2,29 +2,65 @@
 const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbose per token)
 const MAX_REGEX_ESTIMATE_CHARS = 32 * 1024; // 32 KB threshold for regex sub-word splitting
 
+/** Sub-word correction applied to the piece count (see estimateTokenCount). */
+const SUB_WORD_FACTOR = 1.3;
+const WHITESPACE = /\s/;
+
+function isCjkBmpUnit(code: number): boolean {
+  return (code >= 0x3000 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff);
+}
+
+function isSupplementaryCjk(text: string, i: number): boolean {
+  const code = text.charCodeAt(i);
+  if (code < 0xd840 || code > 0xd87e) return false;
+  const codePoint = text.codePointAt(i) ?? 0;
+  return codePoint >= 0x20000 && codePoint <= 0x2fa1f;
+}
+
+function isSpaceUnit(code: number): boolean {
+  if (code < 0x80) return code === 0x20 || (code >= 0x09 && code <= 0x0d);
+  return WHITESPACE.test(String.fromCharCode(code));
+}
+
+function isWordUnit(code: number): boolean {
+  return (
+    (code >= 0x30 && code <= 0x39) ||
+    (code >= 0x41 && code <= 0x5a) ||
+    (code >= 0x61 && code <= 0x7a) ||
+    code === 0x5f
+  );
+}
+
 /**
- * Linear token estimate for long text: one token per CJK ideograph (the ranges of the CJK
- * pattern in estimateTokenCount) and ~3.8 characters per token for everything else.
+ * Linear token estimate for long text. It counts the same pieces as the regex split in
+ * estimateTokenCount (runs of word characters split at camelCase, plus one piece per other
+ * non-space character) in one pass, so the estimate does not jump at the 32 KB threshold.
  */
 function estimateLongTextTokens(text: string): number {
   let cjkChars = 0;
-  let cjkCodeUnits = 0;
+  let pieces = 0;
+  let inWord = false;
+  let prevLower = false;
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
-    if ((code >= 0x3000 && code <= 0x9fff) || (code >= 0xf900 && code <= 0xfaff)) {
-      cjkChars += 1;
-      cjkCodeUnits += 1;
-    } else if (code >= 0xd840 && code <= 0xd87e) {
-      // U+20000..U+2FA1F arrive as a surrogate pair.
-      const codePoint = text.codePointAt(i) ?? 0;
-      if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) {
-        cjkChars += 1;
-        cjkCodeUnits += 2;
-        i += 1;
-      }
+    if (isSupplementaryCjk(text, i)) cjkChars += 1;
+    if (isCjkBmpUnit(code)) cjkChars += 1;
+    if (isCjkBmpUnit(code) || isSpaceUnit(code)) {
+      inWord = false;
+      prevLower = false;
+    } else if (isWordUnit(code)) {
+      const isUpper = code >= 0x41 && code <= 0x5a;
+      if (!inWord || (prevLower && isUpper)) pieces += 1;
+      inWord = true;
+      prevLower = code >= 0x61 && code <= 0x7a;
+    } else {
+      // Punctuation, symbols and each surrogate half are one piece each, as in the split.
+      pieces += 1;
+      inWord = false;
+      prevLower = false;
     }
   }
-  return cjkChars + Math.ceil((text.length - cjkCodeUnits) / 3.8);
+  return cjkChars + Math.ceil(pieces * SUB_WORD_FACTOR);
 }
 
 /**
@@ -60,7 +96,7 @@ function estimateTokenCount(text: unknown) {
 
   // Apply sub-word correction: BPE tokenizers often split long words
   // into sub-word pieces, so raw token count underestimates slightly
-  const estimatedNonCJK = Math.ceil(tokens.length * 1.3);
+  const estimatedNonCJK = Math.ceil(tokens.length * SUB_WORD_FACTOR);
 
   return cjkCount + estimatedNonCJK;
 }
