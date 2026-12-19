@@ -289,6 +289,24 @@ function collectMathBlocks(text: string): string[] {
   return matches;
 }
 
+function findInlineMathEnd(text: string, start: number): number {
+  const maxEnd = Math.min(text.length, start + 1 + 160);
+  for (let cursor = start + 1; cursor < maxEnd; cursor++) {
+    const char = text[cursor];
+    if (char === "\n") break;
+    if (char === "\\") {
+      cursor++;
+      continue;
+    }
+    if (char !== "$") continue;
+    if (isPreviewWhitespace(text[cursor - 1] ?? "")) continue;
+    if (text[cursor + 1] === "$") continue;
+
+    return cursor;
+  }
+  return -1;
+}
+
 function collectInlineMath(text: string): string[] {
   const matches: string[] = [];
 
@@ -299,22 +317,10 @@ function collectInlineMath(text: string): string[] {
     const next = text[index + 1];
     if (!next || isPreviewWhitespace(next) || next === "$" || isAsciiDigit(next)) continue;
 
-    const maxEnd = Math.min(text.length, index + 1 + 160);
-    for (let cursor = index + 1; cursor < maxEnd; cursor++) {
-      const char = text[cursor];
-      if (char === "\n") break;
-      if (char === "\\") {
-        cursor++;
-        continue;
-      }
-      if (char !== "$") continue;
-      if (isPreviewWhitespace(text[cursor - 1] ?? "")) continue;
-      if (text[cursor + 1] === "$") continue;
-
-      matches.push(text.slice(index, cursor + 1));
-      index = cursor;
-      break;
-    }
+    const end = findInlineMathEnd(text, index);
+    if (end === -1) continue;
+    matches.push(text.slice(index, end + 1));
+    index = end;
   }
 
   return matches;
