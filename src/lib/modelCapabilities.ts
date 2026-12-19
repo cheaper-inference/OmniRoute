@@ -646,6 +646,7 @@ function resolveVisionCapability(
   registryModel: { supportsVision?: boolean } | null,
   synced: SyncedCapabilities,
   modalitiesInput: string[],
+  modalitiesOutput: string[],
   modelId?: string,
   customVisionOverride?: boolean | null,
   compatVisionOverride?: boolean | null,
@@ -699,7 +700,9 @@ function resolveVisionCapability(
     return synced.attachment;
   }
 
-  if (modalitiesInput.length > 0) {
+  // Combo can retry unknown targets with the original image. A declared
+  // output keeps the row out of that fallback, but only input can opt it in.
+  if (modalitiesInput.length > 0 || modalitiesOutput.length > 0) {
     return modalitiesInput.some((entry) => entry.toLowerCase().includes("image"));
   }
 
@@ -1187,6 +1190,7 @@ export function getResolvedModelCapabilities(
         registryModel,
         synced,
         modalitiesInput,
+        modalitiesOutput,
         lookupKey,
         customVisionOverride,
         compatVisionOverride,

@@ -50,6 +50,19 @@ for (const attachment of [false, null]) {
   });
 }
 
+test("output-only models stay excluded from image fallback, unlike unknown models", () => {
+  saveModelsDevCapabilities({
+    openai: {
+      "video-output": { ...generationModel("video", []), attachment: null },
+      "image-output": { ...generationModel("image", []), attachment: null },
+    },
+  });
+  // Combo dispatch can try a null verdict after confirmed vision targets fail.
+  assert.equal(getResolvedModelCapabilities("openai/video-output").supportsVision, false);
+  assert.equal(getResolvedModelCapabilities("openai/image-output").supportsVision, false);
+  assert.equal(getResolvedModelCapabilities("openai/no-modalities").supportsVision, null);
+});
+
 test("combo catalog does not infer image input from an output-only declaration", async () => {
   const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
   const { createCombo } = await import("../../src/lib/db/combos.ts");
