@@ -1,4 +1,6 @@
 import { FORMATS } from "./formats.ts";
+import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
+import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
   fixMissingToolResponses,
@@ -112,6 +114,12 @@ function promoteStrayReasoningEffort(body, model: unknown) {
   return body;
 }
 
+// The Responses shape is flat ({type, name, schema, strict}); the Chat shape nests json_schema.
+function promoteResponseFormatToText(normalized) {
+  mapChatResponseFormatToResponsesText(normalized, normalized);
+  if (normalized.text == null) normalized.text = { format: normalized.response_format };
+}
+
 function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
@@ -130,7 +138,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   }
   foldResponsesOutputLimit(normalized);
   if (normalized.response_format != null && normalized.text == null) {
-    normalized.text = { format: normalized.response_format };
+    promoteResponseFormatToText(normalized);
     delete normalized.response_format;
   } else if (normalized.response_format != null) {
     delete normalized.response_format;
@@ -500,6 +508,10 @@ export function translateRequest(
   result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
+  const rule = result?._omnirouteReasoningRule;
+  const appliedRuleEffort = Boolean(
+    rule?.id && ["force", "default"].includes(rule?.effortMode) && rule?.targetEffort
+  );
   result = applyReasoningRuleDirective(result);
 
   // Normalize thinking config: remove if lastMessage is not user
@@ -734,12 +746,16 @@ export function translateRequest(
           const hasProvider = provider != null;
           const videoSensitive = options?.videoTranscriptSensitive === true;
           const agySessionKey = options?.antigravitySessionKey || null;
+          // Client cache markers survive the OpenAI -> Claude step only when the caller preserves them.
+          const keepClientMarkers =
+            options?.preserveCacheControl === true && targetFormat === FORMATS.CLAUDE;
           const translationCredentials =
             hasNs ||
             hasPreCompression ||
             hasCopilot ||
             hasProvider ||
             videoSensitive ||
+            keepClientMarkers ||
             agySessionKey
               ? {
                   ...(credentials && typeof credentials === "object" ? credentials : {}),
@@ -758,6 +774,7 @@ export function translateRequest(
                     : {}),
                   ...(hasPreCompression ? { _preCompressionBody: options.preCompressionBody } : {}),
                   ...(hasCopilot ? { _copilotClient: true } : {}),
+                  ...(keepClientMarkers ? { _preserveCacheControl: true } : {}),
                   // Routed provider id so target translators can apply provider-specific
                   // quirks (e.g. Vertex rejects function_call.id — #3440).
                   ...(hasProvider ? { _provider: provider } : {}),
@@ -789,6 +806,12 @@ export function translateRequest(
         }
       }
     }
+  }
+
+  // Rule application uses multiple carriers for existing translators. Remove
+  // effort-only foreign fields once conversion to Chat is complete.
+  if (targetFormat === FORMATS.OPENAI && appliedRuleEffort) {
+    result = stripRuleEffortFieldsForChat(result);
   }
 
   // Always normalize to clean OpenAI format when target is OpenAI

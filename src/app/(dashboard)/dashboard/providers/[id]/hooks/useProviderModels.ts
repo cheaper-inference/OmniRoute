@@ -13,7 +13,7 @@
  * Cycle-safe: imports only from leaf modules.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
 import { readLiveCatalogGate, type LiveCatalogGate } from "@/lib/providers/liveCatalogAdmission";
@@ -64,6 +64,9 @@ export function useProviderModels(
   const liveCatalog =
     syncedCatalog.providerId === providerId ? syncedCatalog.liveCatalog : undefined;
   const [modelAliases, setModelAliases] = useState<Record<string, string>>({});
+  // Only the latest metadata read may land: a read started before a save can
+  // resolve after the post-save refresh and must not bring back stale rows.
+  const metaReadRef = useRef(0);
 
   const fetchAliases = useCallback(async () => {
     try {
@@ -132,12 +135,14 @@ export function useProviderModels(
 
   const fetchProviderModelMeta = useCallback(async () => {
     if (isSearchProvider) return;
+    const read = ++metaReadRef.current;
     try {
       const res = await fetch(`/api/provider-models?provider=${encodeURIComponent(providerId)}`, {
         cache: "no-store",
       });
       if (!res.ok) return;
       const data = await res.json();
+      if (read !== metaReadRef.current) return;
       setModelMeta({
         customModels: data.models || [],
         modelCompatOverrides: data.modelCompatOverrides || [],
