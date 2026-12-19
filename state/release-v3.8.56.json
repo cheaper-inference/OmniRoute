@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b532",
+    "batchId": "b533",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b532-8e769d7a2244",
-    "candidateSha": "8e769d7a2244e4328755ab232abb7357ba208aff",
-    "baseSha": "34cdbc962de739156e10ae686d294f5c5b0d21c7",
-    "treeSha": "e09f16bf89265e356ee126f4b86574fb3260a32e",
+    "candidateRef": "omni-queue/release-v3.8.56/b533-626fb3a300d5",
+    "candidateSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
+    "baseSha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+    "treeSha": "2c7b5b4676ecd17367374ea3e3eb4ed4d355e28d",
     "prs": [
+      {
+        "n": 23374,
+        "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
+        "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
+        "author": "b84330808",
+        "labeledAt": "2026-12-19T19:30:01Z"
+      },
+      {
+        "n": 19940,
+        "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
+        "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T19:30:08Z"
+      },
+      {
+        "n": 23372,
+        "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
+        "title": "fix(sse): honor effective account caps during credential selection",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T19:30:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T19:45:35.158Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
+    "chainPrs": [
+      {
+        "n": 23355,
+        "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
+        "title": "fix(codex): force store=false for native OAuth connections",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-19T19:07:41Z"
+      },
+      {
+        "n": 23376,
+        "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
+        "title": "fix(opencode-plugin-v2): use supported console logging",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-19T19:07:47Z"
+      },
       {
         "n": 23585,
         "head": "769dd14dde88afc5cf2b832d48260b60f84abeb6",
@@ -66,31 +108,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-19T19:29:54Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T19:36:41.181Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
-    "chainPrs": [
-      {
-        "n": 23355,
-        "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
-        "title": "fix(codex): force store=false for native OAuth connections",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-19T19:07:41Z"
-      },
-      {
-        "n": 23376,
-        "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
-        "title": "fix(opencode-plugin-v2): use supported console logging",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-19T19:07:47Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "ref": "omni-queue/release-v3.8.56/b532-8e769d7a2244",
+      "status": "green",
+      "startedAt": "2026-12-19T19:36:41.181Z",
+      "signatures": []
+    },
     {
       "baseSha": "34cdbc962de739156e10ae686d294f5c5b0d21c7",
       "ref": "omni-queue/release-v3.8.56/b531-34cdbc962de7",
@@ -153,88 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-19T13:06:25.770Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b63591678057415d8885b50d7e5fa5a89b717474",
-      "ref": "omni-queue/release-v3.8.56/b518-b63591678057",
-      "status": "green",
-      "startedAt": "2026-12-19T13:00:38.632Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 533,
-    "ciRuns": 413,
-    "landedPrs": 963,
-    "landedBatches": 366,
+    "batchSeq": 534,
+    "ciRuns": 414,
+    "landedPrs": 971,
+    "landedBatches": 367,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T00:09:40.929Z",
-      "type": "batch-started",
-      "batchId": "b480",
-      "prs": [
-        23058,
-        23218,
-        20417,
-        22490,
-        23223,
-        23227,
-        23225
-      ],
-      "sha": "076e18903463bf121cc169f4146ca36c0c894c8f",
-      "detail": "7 PR(s) on bb8a9244b14b; window 7",
-      "labeledAt": {
-        "20417": "2026-12-17T23:15:15Z",
-        "22490": "2026-12-18T00:05:30Z",
-        "23058": "2026-12-17T22:42:32Z",
-        "23218": "2026-12-17T22:42:37Z",
-        "23223": "2026-12-18T00:05:30Z",
-        "23225": "2026-12-18T00:05:31Z",
-        "23227": "2026-12-18T00:05:30Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50189444730"
-    },
-    {
-      "at": "2026-12-18T00:16:46.548Z",
-      "type": "batch-started",
-      "batchId": "b481",
-      "prs": [
-        21657
-      ],
-      "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
-      "detail": "1 PR(s) on 076e18903463; window 7; stacked on b480, compared with bb8a9244b14b",
-      "labeledAt": {
-        "21657": "2026-12-18T00:10:32Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50190662641"
-    },
-    {
-      "at": "2026-12-18T00:33:54.450Z",
-      "type": "checks-green",
-      "batchId": "b480",
-      "prs": [
-        23058,
-        23218,
-        20417,
-        22490,
-        23223,
-        23227,
-        23225
-      ],
-      "sha": "076e18903463bf121cc169f4146ca36c0c894c8f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50193411898"
-    },
     {
       "at": "2026-12-18T00:34:27.757Z",
       "type": "land-blessed",
@@ -3253,10 +3213,65 @@
       ],
       "sha": "8e769d7a2244e4328755ab232abb7357ba208aff",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
+    },
+    {
+      "at": "2026-12-19T20:01:32.019Z",
+      "type": "land-blessed",
+      "batchId": "b532",
+      "prs": [
+        23585,
+        23584,
+        23590,
+        23591,
+        23595,
+        23597,
+        23596,
+        22952
+      ],
+      "sha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
+    },
+    {
+      "at": "2026-12-19T20:01:36.296Z",
+      "type": "landed",
+      "batchId": "b532",
+      "prs": [
+        23585,
+        23584,
+        23590,
+        23591,
+        23595,
+        23597,
+        23596,
+        22952
+      ],
+      "sha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
+    },
+    {
+      "at": "2026-12-19T20:02:36.041Z",
+      "type": "batch-started",
+      "batchId": "b534",
+      "prs": [
+        23507,
+        23504,
+        23373
+      ],
+      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
+      "detail": "3 PR(s) on 626fb3a300d5; window 9; stacked on b533, compared with bc44ce827dbf",
+      "labeledAt": {
+        "23373": "2026-12-19T19:58:09Z",
+        "23504": "2026-12-19T19:57:57Z",
+        "23507": "2026-12-19T19:46:44Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50533097571"
     }
   ],
-  "updatedAt": "2026-12-19T20:01:29.398Z",
-  "batchWindow": 8,
+  "updatedAt": "2026-12-19T20:02:37.340Z",
+  "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -3266,36 +3281,36 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T19:44:58.326Z",
+  "lastFullReadAt": "2026-12-19T20:01:56.914Z",
   "stack": [
     {
-      "batchId": "b533",
-      "candidateRef": "omni-queue/release-v3.8.56/b533-626fb3a300d5",
-      "candidateSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
-      "baseSha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "batchId": "b534",
+      "candidateRef": "omni-queue/release-v3.8.56/b534-06740b08f890",
+      "candidateSha": "06740b08f890186cce5ee84e97950d987ec685b8",
+      "baseSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
       "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "treeSha": "2c7b5b4676ecd17367374ea3e3eb4ed4d355e28d",
+      "treeSha": "c79f629b0151de1d9a30aedab8a317e61e2ea128",
       "prs": [
         {
-          "n": 23374,
-          "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
-          "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
-          "author": "b84330808",
-          "labeledAt": "2026-12-19T19:30:01Z"
+          "n": 23507,
+          "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
+          "title": "fix(api): give unnamed transcription uploads an audio extension",
+          "author": "kremnyi",
+          "labeledAt": "2026-12-19T19:46:44Z"
         },
         {
-          "n": 19940,
-          "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
-          "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:08Z"
+          "n": 23504,
+          "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
+          "title": "fix(sse): join multiline data before parsing Responses events",
+          "author": "kremnyi",
+          "labeledAt": "2026-12-19T19:57:57Z"
         },
         {
-          "n": 23372,
-          "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
-          "title": "fix(sse): honor effective account caps during credential selection",
+          "n": 23373,
+          "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
+          "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
           "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:14Z"
+          "labeledAt": "2026-12-19T19:58:09Z"
         }
       ],
       "chainPrs": [
@@ -3368,14 +3383,31 @@
           "title": "fix(oauth): add opt-in PKCE to the Antigravity browser sign-in",
           "author": "serenity-X",
           "labeledAt": "2026-12-19T19:29:54Z"
+        },
+        {
+          "n": 23374,
+          "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
+          "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
+          "author": "b84330808",
+          "labeledAt": "2026-12-19T19:30:01Z"
+        },
+        {
+          "n": 19940,
+          "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
+          "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T19:30:08Z"
+        },
+        {
+          "n": 23372,
+          "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
+          "title": "fix(sse): honor effective account caps during credential selection",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T19:30:14Z"
         }
       ],
-      "startedAt": "2026-12-19T19:45:35.158Z",
+      "startedAt": "2026-12-19T20:02:31.769Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T20:01:29.398Z"
-  }
+  ]
 }
