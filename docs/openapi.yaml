@@ -13449,6 +13449,7 @@ paths:
       tags:
         - Oauth
       summary: "GET oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13456,6 +13457,7 @@ paths:
       tags:
         - Oauth
       summary: "POST oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
