@@ -49,3 +49,43 @@ test("malformed complete JSON remains visible and string arguments are decoded",
   const result = extractXmlInvokeBlocks(`<tool_call>${payload}</tool_call>`, {});
   assert.deepEqual(result.toolCalls[0].args, { flag: true });
 });
+
+test("ATEM and ANTHML invoke dialects are recognized", () => {
+  const atem =
+    "<atem:function_calls>\n" +
+    '<atem:invoke name="exec_command">\n' +
+    '<atem:parameter name="cmd">echo hello</atem:parameter>\n' +
+    "</atem:invoke>\n" +
+    "</atem:function_calls>";
+  const antml =
+    "<antml:function_calls>\n" +
+    '<antml:invoke name="read_file">\n' +
+    '<antml:parameter name="path">/tmp/x</antml:parameter>\n' +
+    "</antml:invoke>\n" +
+    "</antml:function_calls>";
+  const result = extractXmlInvokeBlocks(`before${atem}middle${antml}after`, {});
+  assert.equal(result.cleaned, "beforemiddleafter");
+  assert.deepEqual(
+    result.toolCalls.map(({ name, args }) => ({ name, args })),
+    [
+      { name: "exec_command", args: { cmd: "echo hello" } },
+      { name: "read_file", args: { path: "/tmp/x" } },
+    ]
+  );
+});
+
+test("prefixed invoke bodies split across chunks are buffered", () => {
+  const state: { _xmlInvokeBuffer?: string } = {};
+  const first = '<atem:invoke name="tool"><atem:parameter name="x">';
+  const second = "v</atem:parameter></atem:invoke>tail";
+  assert.deepEqual(extractXmlInvokeBlocks("prefix" + first, state), {
+    cleaned: "prefix",
+    toolCalls: [],
+  });
+  assert.equal(state._xmlInvokeBuffer, first);
+  const result = extractXmlInvokeBlocks(second, state);
+  assert.equal(result.cleaned, "tail");
+  assert.equal(result.toolCalls.length, 1);
+  assert.deepEqual(result.toolCalls[0].args, { x: "v" });
+  assert.equal(state._xmlInvokeBuffer, "");
+});
