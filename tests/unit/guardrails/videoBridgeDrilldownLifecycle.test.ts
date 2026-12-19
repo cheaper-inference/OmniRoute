@@ -3,7 +3,10 @@ import test from "node:test";
 
 import sharp from "sharp";
 
-import { VideoDrilldownCache } from "../../../src/lib/guardrails/videoBridgeDrilldown";
+import {
+  VideoDrilldownCache,
+  type VideoDrilldownCacheOptions,
+} from "../../../src/lib/guardrails/videoBridgeDrilldown";
 import {
   isVideoBridgeDrilldownProductionEnabled,
   isVideoBridgeDrilldownRemoteAccessEnabled,
@@ -238,15 +241,17 @@ test("a tight page byte budget trims frames instead of exceeding it", async () =
 
 test("TTL expiry hides the artifact and cleanup reclaims the handle", async () => {
   let now = 1_000;
+  const options: VideoDrilldownCacheOptions = { maxEntries: 8, now: () => now, ttlMs: 5_000 };
   const lifecycle = new VideoDrilldownLifecycle({
-    cache: new VideoDrilldownCache({ maxEntries: 8, now: () => now, ttlMs: 5_000 }),
-    now: () => now,
-    ttlMs: 5_000,
+    cache: new VideoDrilldownCache(options),
+    now: options.now,
+    ttlMs: options.ttlMs,
   });
-  const { handle } = await lifecycle.produce(
+  const { handle, expiresAt } = await lifecycle.produce(
     "principal-a",
     framesInput([{ dataUri: await jpegDataUri(320, 180), timestampSeconds: 1 }])
   );
+  assert.equal(expiresAt, now + options.ttlMs);
   now += 10_000;
   // cleanup() alone (no prior resolve/delete call) must reclaim the stale handle.
   const removed = lifecycle.cleanup();
