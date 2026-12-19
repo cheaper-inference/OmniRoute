@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Handmatige configuratie voor Grok Build",
     "mistralVibeInstallHint": "Direct Apply heeft de Mistral Vibe CLI (`vibe` / `vibe-acp`) op deze computer nodig. Handmatige configuratie blijft beschikbaar.",
     "mistralVibeManualConfigTitle": "Mistral Vibe handmatige configuratie",
+    "mistralVibeApiKeyMissing": "config.toml wijst naar OmniRoute, maar {envPath} heeft geen OMNIROUTE_API_KEY, dus de CLI kan niet authenticeren. Een back-up bevat alleen config.toml, nooit de sleutel. Klik op Toepassen om de sleutel opnieuw te schrijven.",
     "removeMapping": "Toewijzing verwijderen"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Controleer",
     "valid": "Geldig",
     "invalid": "Ongeldig",
+    "localOnly": "Alleen lokaal",
     "creating": "Creëren...",
     "validationChecksAnthropicCompatible": "Validatiecontroles {provider} door de API-sleutel te verifiëren.",
     "validationChecksOpenAiCompatible": "Validatiecontroles {provider} via /models op uw basis-URL.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Directe HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Voert Mistral's officiële vibe-acp stdio-harnas uit, zodat verzoeken meetellen voor uw Vibe-abonnementsbudget.",
     "mistralVibeTransportHintHttp": "Stuurt directe /v1/chat/completions-verzoeken naar api.mistral.ai (facturen op basis van api_budget, tenzij Vibe-attributie is ingeschakeld).",
+    "mistralVibeAcpTextOnlyNotice": "Beeldinvoer en tooloproep werken alleen via Direct HTTP. Het ACP harnas ontvangt één tekstprompt, dus OmniRoute laat afbeeldingen en tools buiten het verzoek, registreert dat dit het geval is en vermeldt geen van beide mogelijkheden voor deze provider terwijl een verbinding ACP gebruikt.",
     "mistralVibeRuntimeReady": "vibe-acp klaar ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binair bestand niet gedetecteerd op PATH of standaard installatiepaden. Installeer mistral-vibe, of stel VIBE_ACP_BIN in op de server voor een andere locatie.",
     "mistralVibeAcpBinaryLabel": "ACP binaire overschrijving",

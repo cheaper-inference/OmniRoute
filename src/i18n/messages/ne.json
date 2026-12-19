@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build हस्तनिर्मित सेटिङ",
     "mistralVibeInstallHint": "Direct Apply लाई यस कम्प्युटरमा Mistral Vibe CLI (`vibe` / `vibe-acp`) चाहिन्छ। म्यानुअल कन्फिग उपलब्ध रहन्छ।",
     "mistralVibeManualConfigTitle": "Mistral Vibe म्यानुअल कन्फिगरेसन",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute मा पोइन्ट गर्छ, तर {envPath} OMNIROUTE_API_KEY छैन, त्यसैले CLI प्रमाणीकरण गर्न सक्दैन। ब्याकअपले config.toml मात्र राख्छ, कुञ्जी कहिल्यै हुँदैन। कुञ्जी फेरि लेख्न लागू गर्नुहोस् क्लिक गर्नुहोस्।",
     "removeMapping": "म्यापिङ हटाउनुहोस्"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "जाँच गर्नुहोस्",
     "valid": "मान्य",
     "invalid": "अमान्य",
+    "localOnly": "स्थानीय मात्र",
     "creating": "सिर्जना हुँदैछ...",
     "validationChecksAnthropicCompatible": "API कुञ्जी प्रमाणित गरेर {provider} जाँच गरिन्छ।",
     "validationChecksOpenAiCompatible": "तपाईंको आधार URL मा /models मार्फत {provider} जाँच गरिन्छ।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "प्रत्यक्ष HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral को आधिकारिक vibe-acp stdio harness चलाउँछ ताकि अनुरोधहरू तपाईंको Vibe सदस्यता बजेट विरुद्ध गणना गर्नुहोस्।",
     "mistralVibeTransportHintHttp": "प्रत्यक्ष /v1/chat/completions अनुरोधहरू api.mistral.ai मा पठाउँछ (Vibe एट्रिब्युसन सक्षम नभएसम्म api_budget विरुद्ध बिलहरू)।",
+    "mistralVibeAcpTextOnlyNotice": "छवि इनपुट र उपकरण कल गर्ने काम मात्र प्रत्यक्ष HTTP मा। ACP हार्नेसले एउटा पाठ प्रम्प्ट प्राप्त गर्दछ, त्यसैले OmniRoute अनुरोधबाट छविहरू र उपकरणहरू छोड्छ, यसले गरेको लगहरू, र जडानले ACP प्रयोग गर्दा यो प्रदायकको लागि कुनै पनि क्षमता सूचीबद्ध गर्दैन।",
     "mistralVibeRuntimeReady": "vibe-acp तयार ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp बाइनरी PATH वा पूर्वनिर्धारित स्थापना मार्गहरूमा फेला परेन। Mistral-vibe स्थापना गर्नुहोस्, वा अर्को स्थानको लागि सर्भरमा VIBE_ACP_BIN सेट गर्नुहोस्।",
     "mistralVibeAcpBinaryLabel": "ACP बाइनरी ओभरराइड",

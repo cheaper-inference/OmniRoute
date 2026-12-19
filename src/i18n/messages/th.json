@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "การกำหนดค่าเริ่มต้นใช้งาน Grok Build",
     "mistralVibeInstallHint": "Direct Apply ต้องการ Mistral Vibe CLI (`vibe` / `vibe-acp`) บนคอมพิวเตอร์เครื่องนี้ การกำหนดค่าด้วยตนเองยังคงใช้งานได้",
     "mistralVibeManualConfigTitle": "การกำหนดค่าด้วยตนเองของ Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ชี้ไปที่ OmniRoute แต่ {envPath} ไม่มี OMNIROUTE_API_KEY ดังนั้น CLI จึงไม่สามารถตรวจสอบสิทธิ์ได้ ข้อมูลสำรองจะเก็บ config.toml เท่านั้น ไม่มีคีย์ คลิกนำไปใช้เพื่อเขียนคีย์อีกครั้ง",
     "removeMapping": "นำการแมปออก"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ตรวจสอบ",
     "valid": "ถูกต้อง",
     "invalid": "ไม่ถูกต้อง",
+    "localOnly": "เฉพาะท้องถิ่นเท่านั้น",
     "creating": "กำลังสร้าง...",
     "validationChecksAnthropicCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} โดยการตรวจสอบคีย์ API",
     "validationChecksOpenAiCompatible": "การตรวจสอบความถูกต้องจะตรวจสอบ {provider} ผ่าน /models บน URL ฐานของคุณ",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP โดยตรง (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "ใช้งานชุดควบคุม vibe-acp stdio อย่างเป็นทางการของ Mistral ดังนั้นคำขอจะนับรวมกับงบประมาณการสมัคร Vibe ของคุณ",
     "mistralVibeTransportHintHttp": "ส่งคำขอ /v1/chat/completions โดยตรงไปยัง api.mistral.ai (เรียกเก็บเงินกับ api_budget เว้นแต่จะเปิดใช้งานการระบุแหล่งที่มาของ Vibe)",
+    "mistralVibeAcpTextOnlyNotice": "อินพุตรูปภาพและการเรียกใช้เครื่องมือใช้งานได้กับ Direct HTTP เท่านั้น ชุดควบคุม ACP ได้รับข้อความแจ้งเดียว ดังนั้น OmniRoute จะปล่อยรูปภาพและเครื่องมือออกจากคำขอ บันทึกการทำงาน และไม่แสดงรายการความสามารถอย่างใดอย่างหนึ่งสำหรับผู้ให้บริการรายนี้ในขณะที่การเชื่อมต่อใช้ ACP",
     "mistralVibeRuntimeReady": "กลิ่นอาย-acp พร้อม ({command})",
     "mistralVibeRuntimeMissing": "ตรวจไม่พบไบนารีของ vibe-acp บน PATH หรือเส้นทางการติดตั้งเริ่มต้น ติดตั้ง Mistral-vibe หรือตั้งค่า VIBE_ACP_BIN บนเซิร์ฟเวอร์สำหรับตำแหน่งอื่น",
     "mistralVibeAcpBinaryLabel": "ACP แทนที่ไบนารี",

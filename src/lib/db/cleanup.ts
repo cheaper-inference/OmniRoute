@@ -11,7 +11,7 @@ import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryR
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
-import { removeStaleSnapshotTemps } from "./backupRetention";
+import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
@@ -1295,7 +1295,10 @@ export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Pr
   }
 
   // The prune pauses while a snapshot temp directory exists; drop the ones a killed upgrade left.
-  removeStaleSnapshotTemps(DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups"));
+  const backupDir = DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups");
+  removeStaleSnapshotTemps(backupDir);
+  // A copy killed mid-write leaves `db_*.sqlite.tmp` behind; nothing else removes it.
+  removeStaleBackupTemps(backupDir);
   await pruneDbBackupsOutsideMigrationWindow();
 
   // Always run: it also drains pages left over from a previous capped pass or
