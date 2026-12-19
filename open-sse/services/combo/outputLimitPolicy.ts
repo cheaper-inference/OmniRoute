@@ -41,6 +41,13 @@ export type CompatFilterOptions = {
    */
   outputLimitAdvisory?: boolean;
   sourceFormat?: string | null;
+  /**
+   * Auto (#19257) and priority (#22071): confirmed-fitting targets keep the
+   * strategy order (Auto's score order, priority's saved order). The
+   * override-first context tiering (#13870) then applies only when an
+   * override target was rejected near the boundary.
+   */
+  preserveStrategyOrder?: boolean;
 };
 
 /** Anthropic uses the combo override and keeps absence available for automatic fallback. */

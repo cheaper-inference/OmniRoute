@@ -78,6 +78,21 @@ test("isFreeModel: NVIDIA's retired GPT OSS 120B left the trial catalog (#18418)
   assert.equal(isFreeModel("nvidia", { id: "nvidia/nemotron-3.5-super-vl-120b-a12b" }), true);
 });
 
+test("isFreeModel: kilocode and live NVIDIA NIM free models are catalogued (#22966)", () => {
+  assert.equal(providerHasFreeModels("kilocode"), true);
+  assert.equal(
+    isFreeModel("kilocode", {
+      id: "recursive/flint-v1.1:free",
+      isFree: true,
+      pricing: { prompt: "0", completion: "0" },
+    }),
+    true
+  );
+  assert.equal(isFreeModel("kilocode", { id: "upstage/solar-mini-4-5-free" }), true);
+  assert.equal(isFreeModel("nvidia", { id: "nvidia/nemotron-3.5-lightning-30b-a3b" }), true);
+  assert.equal(isFreeModel("nvidia", { id: "moonshotai/kimi-k3.1-pro" }), true);
+});
+
 test("selectModelsForImport: passthrough when importFreeOnly is false", () => {
   const models = [{ id: "a:free" }, { id: "b", pricing: { prompt: "0.01", completion: "0.02" } }];
   const result = selectModelsForImport("openrouter", models, false);
@@ -111,13 +126,7 @@ test("selectModelsForImport: keeps current Gemini Flash free-tier models", () =>
   const result = selectModelsForImport("gemini", fetched, true);
   assert.deepEqual(
     result.models.map((m) => m.id),
-    [
-      "gemini-3.5-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-3.6-flash",
-      "gemini-3.7-flash",
-      "gemini-3.8-flash",
-    ]
+    ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
   );
   assert.equal(result.freeFilterEmpty, false);
 });

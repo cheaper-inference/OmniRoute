@@ -323,9 +323,10 @@ test("public free-token figures after the re-audit", () => {
   // W12 adds the monthly equivalents of the GigaChat Pro and Max annual allowances.
   assert.equal(pub.gatedRecurringTokens, 12_016_666);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
-  // W12 adds a 60M request-based estimate for Standard Logfare accounts.
+  // W12 added a 60M request-based estimate for Standard Logfare accounts; it left
+  // on 2026-12-17 when the service shut down and the provider was removed.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
-  assert.equal(pub.socialGatedRecurringTokens, 290_500_000);
+  assert.equal(pub.socialGatedRecurringTokens, 230_500_000);
   // E1a adds the 24M DGrid deposit allowance to the previous 24M.
   // W04 adds the 4.8M Septor deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
   assert.equal(pub.boostMonthlyTokens, 52_800_000);
@@ -345,7 +346,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // W10's Inferbase quota is also metered by requests, so it only raises the real figure.
   // W11 adds one JamAI Base row metered in tokens.
   // Radar v2 plan 09 W01 adds 15.15M across two monthly token estimates.
-  // W12 adds 5,416,666 from GigaChat; Logfare is metered by requests.
+  // W12 adds 5,416,666 from GigaChat. (Metered-by-requests providers such as the
+  // since-removed Logfare never entered this token sum.)
   // W23 adds three 1M Gonka Broker rows; the row-sum reading counts each row.
   assert.equal(m.liveTokens, 680_166_666);
   assert.equal(m.retiredTokens, 11_099_000_000);
@@ -401,11 +403,15 @@ test("catalog counts after the re-audit", () => {
   // The annual anonymous limit removes OVHcloud's keyless offer from the catalog.
   // W15 adds one API-key offer for Nabh Cloud.
   // W23 adds the Merkium and Gonka Broker API-key offers.
+  // #22966 adds kilocode as a tool-account offer and six live NVIDIA NIM models to the
+  // existing api-key nvidia offer.
+  // Logfare leaves the count on 2026-12-17 (service shut down, provider removed):
+  // total 79 → 78, api-key 76 → 75.
   assert.equal(c.providersWithFreeOffer.total, 78);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 76,
+    "api-key": 75,
     keyless: 1,
-    "tool-account": 1,
+    "tool-account": 2,
     "web-chat": 0,
   });
   // E1b added 35 access rows. E2 removes 65 on net, representing 48 unique model IDs.
@@ -429,9 +435,12 @@ test("catalog counts after the re-audit", () => {
   // AI Horde removes one access row and swaps one unique model ID for another.
   // W15 adds one row and restores gpt-oss-20b to the distinct count after OVHcloud retires it.
   // W23 adds ten rows: seven new Merkium model IDs and three Gonka Broker IDs already counted.
-  // #19940 adds five documented Gemini Flash access rows and model IDs.
-  assert.equal(c.accessRows, 357);
-  assert.equal(c.freeModels, 309);
+  // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
+  // Logfare removes four access rows on 2026-12-17 (provider shut down): 370 → 366.
+  // #19940 adds three documented Gemini Flash access rows.
+  assert.equal(c.accessRows, 369);
+  // Logfare's four rows carried three distinct model IDs not offered elsewhere.
+  assert.equal(c.freeModels, 311);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -648,10 +657,11 @@ test("every free row with a quota carries dated evidence that matches its econom
   // W10 adds one quota record for Inferbase Auto.
   // W11 adds one quota record for JamAI Base.
   // Radar v2 plan 09 W01 adds two recurring token-quota records.
-  // W12 adds four Logfare request-quota rows and two GigaChat token-quota rows.
+  // W12 adds four Logfare request-quota rows and two GigaChat token-quota rows; the
+  // four Logfare records were removed with the provider on 2026-12-17 (-4).
   // W18 adds the enso-auto evidence record: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   // W23 adds three Gonka Broker token-quota records.
-  assert.equal(quota.length, 239);
+  assert.equal(quota.length, 235);
   assert.ok(!quota.some((e: { provider: string }) => e.provider === "api-airforce"));
   const dateByWave: Record<string, string> = {
     E1a: "2026-11-27",
@@ -696,11 +706,12 @@ test("gated offers keep their rows and stay out of the public token figures", ()
   // Scaleway's 1M signup allowance and Aion's monthly 0.6M require a payment method.
   // https://www.scaleway.com/en/generative-apis-signup/ and https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27).
   // W12 counts 14 independent BytePlus grants instead of one, adds 5M Alibaba signup
-  // tokens and keeps Logfare and GigaChat recurring amounts out of the public totals.
+  // tokens and keeps GigaChat recurring amounts out of the public totals. (Logfare's
+  // gated 60M pool left the catalog on 2026-12-17.)
   // W23 keeps Gonka Broker's phone-gated 1M out of them too.
-  assert.equal(ungated.firstMonthRealisticTokens - pub.firstMonthRealisticTokens, 294_516_666);
+  assert.equal(ungated.firstMonthRealisticTokens - pub.firstMonthRealisticTokens, 234_516_666);
   assert.ok(!pub.uncappedProviders.includes("aion"), "aion needs a verified card");
-  assert.equal(ungated.steadyRecurringTokens - pub.steadyRecurringTokens, 281_516_666);
+  assert.equal(ungated.steadyRecurringTokens - pub.steadyRecurringTokens, 221_516_666);
 });
 
 test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => {
@@ -714,7 +725,8 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
   assert.equal(pub.boostMonthlyTokens, 52_800_000);
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
-  assert.equal(pub.socialGatedRecurringTokens, 290_500_000);
+  // Logfare's 60M social-gated estimate left on 2026-12-17 with the provider removal.
+  assert.equal(pub.socialGatedRecurringTokens, 230_500_000);
 });
 
 // --- Curation date, data-file rule and the legacy per-provider map --------------------------
@@ -725,7 +737,8 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // W09 verifies its offers on December 6. The agy rows were reread against the Antigravity
   // model selector on December 5.
   // W23 verifies its offers on December 13.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-13");
+  // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-16");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

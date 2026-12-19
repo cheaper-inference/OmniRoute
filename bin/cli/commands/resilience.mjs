@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline";
 import { Argument } from "commander";
+import { z } from "zod";
 import { apiFetch } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
@@ -14,6 +15,22 @@ function fmtBreaker(v) {
   if (v === "closed") return "● closed";
   if (v === "open") return "✗ open";
   return "○ half-open";
+}
+
+const p2cLatencyWeightSchema = z
+  .string()
+  .trim()
+  .regex(/^[+-]?\d+$/)
+  .transform(Number)
+  .pipe(z.number().int().min(0).max(20));
+
+function parseP2cLatencyWeight(value) {
+  const result = p2cLatencyWeightSchema.safeParse(value);
+  if (!result.success) {
+    process.stderr.write("Error: --p2c-latency-weight must be an integer from 0 to 20\n");
+    process.exit(1);
+  }
+  return result.data;
 }
 
 async function confirm(q) {
@@ -187,16 +204,15 @@ export function registerResilience(program) {
     .option("--threshold <n>", t("resilience.config.threshold"), parseInt)
     .option("--reset-timeout <ms>", t("resilience.config.resetTimeout"), parseInt)
     .option("--base-cooldown <ms>", t("resilience.config.baseCooldown"), parseInt)
-    .option("--p2c-latency-weight <0-20>", t("resilience.config.p2cLatencyWeight"), parseInt)
+    .option(
+      "--p2c-latency-weight <0-20>",
+      t("resilience.config.p2cLatencyWeight"),
+      parseP2cLatencyWeight
+    )
     .action(async (opts, cmd) => {
       const body = {};
       if (opts.p2cLatencyWeight != null) {
-        const w = opts.p2cLatencyWeight;
-        if (!Number.isInteger(w) || w < 0 || w > 20) {
-          process.stderr.write("Error: --p2c-latency-weight must be an integer from 0 to 20\n");
-          process.exit(1);
-        }
-        body.p2cLatency = { weight: w };
+        body.p2cLatency = { weight: opts.p2cLatencyWeight };
       }
       if (opts.threshold != null) body.threshold = opts.threshold;
       if (opts.resetTimeout != null) body.resetTimeoutMs = opts.resetTimeout;

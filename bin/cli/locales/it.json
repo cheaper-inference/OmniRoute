@@ -184,7 +184,9 @@
     "quota": {
       "description": "Mostra l'utilizzo della quota del provider",
       "provider": "Filtra per ID provider",
-      "check": "Mostra se la quota è disponibile per una nuova richiesta"
+      "check": "Mostra se la quota è disponibile per una nuova richiesta",
+      "subscriptionWindows": "Abbonamento memorizzato nella cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reimposta {resetAt})"
     },
     "agy": {
       "description": "Mostra la quota per l'account Antigravity CLI con accesso locale",
@@ -1394,5 +1396,14 @@
     "verifyOk": "tutti i pacchetti installati sono stati verificati",
     "verifyFailed": "verifica non riuscita per {count} pacchetto/i",
     "noneInstalled": "nessun pacchetto opzionale installato"
+  },
+  "uninstall": {
+    "description": "Disinstalla OmniRoute: interrompe il processo PM2 e rimuove il pacchetto npm globale",
+    "full": "Cancellare anche la directory dei dati, dopo aver copiato da essa i backup della configurazione del client",
+    "yes": "Cancella la directory dei dati con --full senza chiedere",
+    "needsYes": "--full cancella {dataDir}. Esegui nuovamente il comando con --yes per confermare.",
+    "confirmFull": "Cancellare la directory dei dati {dataDir}? I backup della configurazione del client vengono copiati per primi.",
+    "cancelled": "Disinstallazione annullata. Niente è stato cambiato.",
+    "failed": "Impossibile eseguire il programma di disinstallazione: {reason}"
   }
 }
