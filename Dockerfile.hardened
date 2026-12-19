@@ -37,7 +37,7 @@ ENV OMNIROUTE_MIGRATIONS_DIR=/app/migrations
 EXPOSE 20128
 USER 1000:1000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "dev/run-standalone.mjs"]
