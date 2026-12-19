@@ -1,0 +1,1 @@
+- **feat(observability):** routing spans carry `omniroute.client`, the client tool that sent the request (for example `claude-code`, `codex` or `opencode`) ([#22851](https://github.com/cheaper-inference/OmniRoute/pull/22851))

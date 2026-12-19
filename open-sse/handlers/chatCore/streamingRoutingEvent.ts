@@ -39,6 +39,7 @@ export type StreamingRoutingEventArgs = {
   streamResponseBody?: unknown;
   connectionId?: string | null;
   apiKeyId?: string | null;
+  client?: string | null;
   serviceTier?: string;
   calculateCost: CostResolver;
   /** Test seam: receives the built event instead of the real emitter. */
@@ -82,6 +83,7 @@ function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
     finishReason: routingFinishReason(args.streamResponseBody),
     connectionId: args.connectionId ?? null,
     apiKeyId: args.apiKeyId ?? null,
+    client: args.client,
   });
 }
 

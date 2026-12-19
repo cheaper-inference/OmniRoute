@@ -183,6 +183,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
 
 async function runStreamingResponseInner(deps: StreamingDeps) {
   const {
+    agentContext,
     apiKeyInfo,
     persistAttemptLogs: persistAttemptLogsFor,
     buildUpstreamHeadersForExecute,
@@ -290,6 +291,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       status,
       connectionId: getCurrentConnectionId(),
       apiKeyId: apiKeyInfo?.id,
+      client: agentContext?.client,
     });
   };
   // #3229: diagnostic of the response `providerResponse` holds; replacing it must replace this.
