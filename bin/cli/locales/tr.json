@@ -184,7 +184,9 @@
     "quota": {
       "description": "Sağlayıcı kota kullanımını göster",
       "provider": "Sağlayıcı ID'sine göre filtrele",
-      "check": "Yeni bir istek için kota olup olmadığını göster"
+      "check": "Yeni bir istek için kota olup olmadığını göster",
+      "subscriptionWindows": "Önbelleğe Alınmış Abonelik Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} sıfırla)"
     },
     "agy": {
       "description": "Yerel olarak oturum açmış Antigravity CLI hesabı için kotayı göster",
@@ -1394,5 +1396,14 @@
     "verifyOk": "yüklü tüm paketler doğrulandı",
     "verifyFailed": "{count} paket doğrulamadan geçemedi",
     "noneInstalled": "isteğe bağlı paket yüklü değil"
+  },
+  "uninstall": {
+    "description": "OmniRoute kaldır: PM2 işlemini durdurun ve global npm paketini kaldırın",
+    "full": "Ayrıca istemci yapılandırma yedeklerini kopyaladıktan sonra veri dizinini de silin.",
+    "yes": "--full ile veri dizinini sormadan silin",
+    "needsYes": "--full {dataDir} siler. Onaylamak için komutu --yes ile tekrar çalıştırın.",
+    "confirmFull": "{dataDir} veri dizini silinsin mi? Önce istemci yapılandırması yedekleri kopyalanır.",
+    "cancelled": "Kaldırma işlemi iptal edildi. Hiçbir şey değişmedi.",
+    "failed": "Kaldırıcı çalıştırılamadı: {reason}"
   }
 }

@@ -40,7 +40,7 @@ Confirmed from `electron/package.json`:
 
 | Package            | Version                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^45.2.2`                                                 |
+| `electron`         | `^45.8.2`                                                 |
 | `electron-builder` | `^26.18.0`                                                |
 | `electron-updater` | `^6.8.11`                                                 |
 | `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
@@ -328,6 +328,12 @@ its update banner and download link. [Microsoft Store policies](https://learn.mi
 
 The dashboard also hides the partner cards on the home page (Kimi, Cheaper Inference and
 OmniCopilot) and the Kimi Coding preset on the Combos page.
+
+In the Store edition, automatic version lookups for Claude Code, GitHub Copilot CLI, and Codex CLI
+require an active connection for the corresponding provider. OpenRouter provider statistics refresh
+on demand, and startup model-catalog warmup skips the live AI Horde refresh. The dashboard and
+documentation language selectors use packaged flags, and npm global-prefix detection disables npm's
+update notifier.
 
 #### Building the .msix
 

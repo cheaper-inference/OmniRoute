@@ -1,0 +1,1 @@
+- **fix(images):** Preserve successful dedicated Codex batch images with a `partial_completion` field, honor `n` on dedicated Codex edits, and prevent credential or combo fallback from replaying partially successful or interrupted Codex image submissions. (#22697, #21900)

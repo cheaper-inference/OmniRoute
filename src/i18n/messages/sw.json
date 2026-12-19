@@ -40,6 +40,139 @@
     "error": "Imeshindwa kupakia akaunti. Fungua tena kihariri ili ujaribu tena.",
     "missing": "Akaunti isiyopatikana ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Kanuni za kikundi",
+    "tabPeople": "Watu",
+    "loading": "Inapakia...",
+    "retry": "Jaribu tena",
+    "cancel": "Ghairi",
+    "save": "Hifadhi",
+    "close": "Funga",
+    "errorfailed": "Hitilafu fulani imetokea. Tafadhali jaribu tena.",
+    "errorunauthorized": "Muda wa kipindi chako umeisha. Ingia tena.",
+    "errorforbidden": "Huna ruhusa ya kufanya hivi.",
+    "errornotFound": "Kipengee hicho hakipo tena. Onyesha upya ukurasa.",
+    "errorconflict": "Sheria ya kikundi hiki na kipindi tayari ipo.",
+    "unit_daily": "siku",
+    "unit_weekly": "wiki",
+    "unit_monthly": "mwezi",
+    "unit_total": "kwa jumla",
+    "resets_daily": "Kila siku",
+    "resets_weekly": "Kila wiki",
+    "resets_monthly": "Kila mwezi",
+    "resets_total": "Kamwe",
+    "periodOption_daily": "Kila siku",
+    "periodOption_weekly": "Kila wiki",
+    "periodOption_monthly": "Kila mwezi",
+    "periodOption_total": "Jumla moja, haiwekewi upya",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} kwa jumla",
+    "groupsIntro": "Bajeti ya kikundi humpa kila mwanachama posho sawa, au posho moja ya pamoja kwa kikundi kizima.",
+    "addRule": "Ongeza kanuni",
+    "editRule": "Badilisha kanuni",
+    "deleteRule": "Futa",
+    "edit": "Hariri",
+    "colGroup": "Inatumika kwa",
+    "colType": "Aina",
+    "colAmount": "Kiasi",
+    "colResets": "Huweka upya",
+    "colMembers": "Wanachama",
+    "colActions": "Vitendo",
+    "kindPerMember": "Kila mtu",
+    "kindPooled": "Bwawa la kuogelea la pamoja",
+    "groupsEmpty": "Hakuna sheria za kikundi bado. Ongeza moja ili kulipa kundi zima bajeti.",
+    "groupsEmptyNoGroups": "Bado hakuna vikundi. Unda kikundi kwenye ukurasa wa vitufe vya API kwanza.",
+    "formGroup": "Kikundi",
+    "formGroupPlaceholder": "Chagua kikundi",
+    "formKind": "Aina ya bajeti",
+    "formKindPerMember": "Kila mwanachama anaweza kutumia…",
+    "formKindPooled": "Jumla ya kikundi (iliyoshirikiwa)…",
+    "formAmount": "Kiasi (USD)",
+    "formPeriod": "Huweka upya",
+    "formMembers": "{count, plural, one {mwanachama wa # katika kikundi hiki} other {wanachama wa # katika kikundi hiki}}",
+    "formGroupNote": "Vikundi pia hudhibiti miundo ambayo wanachama wao wanaweza kutumia. Kuzima kikundi huzima bajeti yake pia.",
+    "invalidGroup": "Chagua kikundi.",
+    "invalidAmount": "Weka kiasi kinachozidi sufuri.",
+    "deleteTitle": "Ungependa kufuta sheria hii?",
+    "deleteBody": "Watu katika {group} hawatapata tena bajeti hii.",
+    "deleteConfirm": "Futa kanuni",
+    "inactiveOption": "{name} (zimezimwa)",
+    "inactiveGroup": "Kikundi kimezimwa, kwa hivyo bajeti hii imezimwa",
+    "peopleIntro": "Angalia kile kila mtu anaweza kutumia. Weka bajeti ya kibinafsi ili kuchukua nafasi ya bajeti ya kikundi chao.",
+    "search": "Tafuta watu",
+    "filterLabel": "Onyesha",
+    "filterAll": "Kila mtu",
+    "filterOverride": "Ina bajeti ya kibinafsi",
+    "filterExpiring": "Inaisha hivi karibuni",
+    "filterNear": "Karibu na kikomo",
+    "filterBlocked": "Imezuiwa",
+    "colPerson": "Mtu",
+    "colUsage": "Imetumika",
+    "colBudget": "Bajeti",
+    "colStatus": "Hali",
+    "statusOk": "OK",
+    "statusNear": "Karibu na kikomo",
+    "statusBlocked": "Imezuiwa",
+    "statusExempt": "Hakuna kikomo",
+    "noBudget": "Hakuna bajeti",
+    "personal": "Binafsi",
+    "selectPerson": "Chagua {name}",
+    "selectAll": "Chagua kila mtu kwenye ukurasa huu",
+    "setBudget": "Weka bajeti ya kibinafsi",
+    "removeBudget": "Ondoa bajeti ya kibinafsi",
+    "removeTitle": "Ungependa kuondoa bajeti za kibinafsi?",
+    "removeBody": "{count, plural, one {# mtu atapoteza bajeti yake binafsi} other {# watu watapoteza bajeti yao binafsi}}. Sheria ya kikundi chao inatumika tena.",
+    "bulkSelected": "{count, plural, one {# mtu aliyechaguliwa} other {watu # waliochaguliwa}}",
+    "bulkSet": "Weka bajeti",
+    "bulkClear": "Futa uteuzi",
+    "peopleEmpty": "Hakuna watu wanaolingana.",
+    "peopleEmptyFilter": "Hakuna anayelingana na kichujio hiki. Jaribu Kila mtu.",
+    "peopleEmptyNone": "Bado hakuna funguo za API.",
+    "prev": "Iliyotangulia",
+    "next": "Inayofuata",
+    "pageOf": "Ukurasa {page} wa {pages}",
+    "unnamed": "Kitufe kisicho na jina",
+    "personTitle": "Bajeti ya kibinafsi",
+    "personTitleBulk": "Bajeti ya kibinafsi kwa watu {count}",
+    "personFor": "Kwa {name}",
+    "modeSet": "Weka bajeti",
+    "modeAdd": "Ongeza kwenye bajeti ya sasa",
+    "modeNone": "Hakuna kikomo",
+    "modeBlock": "Zuia matumizi",
+    "modeNoneHint": "Mtu huyu anaweza kutumia kwa uhuru, chochote kanuni ya kikundi chake inasema.",
+    "modeBlockHint": "Mtu huyu hawezi kutumia chochote hadi kizuizi kiondolewe.",
+    "modeAddHint": "Huongeza kiasi hiki juu ya kile wanachoweza kutumia sasa.",
+    "personMode": "Bajeti",
+    "thisPerson": "Mtu huyu",
+    "personAmount": "Kiasi (USD)",
+    "personAmountAdd": "Ongeza (USD)",
+    "personPeriod": "Huweka upya",
+    "personEndsAt": "Itaisha mnamo (si lazima)",
+    "personEndsAtHint": "Baada ya tarehe hii bajeti ya kikundi itatumika tena.",
+    "invalidEndsAt": "Chagua tarehe katika siku zijazo.",
+    "applied": "Imehifadhiwa kwa {count, plural, one {mtu #} other {watu #}}.",
+    "skipped": "{count} imerukwa (ufunguo haujapatikana).",
+    "removed": "Bajeti ya kibinafsi imeondolewa.",
+    "cardTitle": "Nini mtu huyu anaweza kutumia",
+    "cardEmpty": "Hakuna bajeti inayotumika kwa mtu huyu.",
+    "cardLoadError": "Haikuweza kupakia bajeti ya mtu huyu.",
+    "cardExempt": "{name} haina kikomo cha matumizi.",
+    "cardCanSpend": "{name} inaweza kutumia {amount}",
+    "cardReplaces": "inachukua nafasi ya {label} {amount}",
+    "cardFrom": "kutoka {label}",
+    "cardSpent": "Alitumia {amount}",
+    "cardRemaining": "{amount} kushoto",
+    "cardResets": "Inaweka upya {date}",
+    "cardNeverResets": "Usiweke upya kamwe",
+    "cardPool": "bwawa la kuogelea la {label} : {remaining} kushoto kwa {amount}",
+    "cardPoolEmpty": "bwawa la kuogelea la {label} limetumika",
+    "cardOthers": "Vikomo vingine pia vinatumika: {list}",
+    "other_team_budget": "bajeti ya timu",
+    "other_key_usage_limit": "kikomo cha matumizi kwenye ufunguo",
+    "other_key_quota": "upendeleo muhimu",
+    "other_dollar_budget": "kikomo cha ukurasa wa Bajeti ya zamani",
+    "personalLabel": "Bajeti ya kibinafsi"
+  },
   "teamCosts": {
     "title": "Gharama za timu",
     "subtitle": "Simamia bajeti laini zinazoshirikiwa na makadirio ya gharama ya katalogi.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "Hali ya Mchanganyiko",
     "analyticsCompression": "Mbanano",
     "costsBudget": "Bajeti",
+    "costsBudgetRules": "Kanuni za bajeti",
     "costsFreeTiers": "Bajeti ya Kiwango cha Bure",
     "costsFreeTiersSubtitle": "Posho za kila mwezi za tokeni za bure",
     "freeProviderRankings": "Viwango vya Watoa Huduma wa Bure",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "Ukaguzi wa afya ya mfumo",
     "costsPricingSubtitle": "Kanuni za bei kwa kila modeli",
     "costsBudgetSubtitle": "Vikomo vya bajeti",
+    "costsBudgetRulesSubtitle": "Matumizi kwa kila mtu",
     "costsQuotaShareSubtitle": "Shiriki vikomo vya watoa huduma baina ya funguo",
     "auditLogSubtitle": "Ukaguzi wa uidhinishaji",
     "auditMcpSubtitle": "Ukaguzi wa seva ya MCP",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "Afya na utendaji wa muda halisi wa usanidi wa uelekezaji wa combo",
     "analyticsCompressionDescription": "Uchanganuzi wa mfinyazo wa muktadha na tokeni zilizookolewa",
     "costsBudgetDescription": "Vikomo vya bajeti na arifa za matumizi kwa kila ufunguo wa API na mtoa huduma",
+    "costsBudgetRulesDescription": "Weka kiasi gani kila mtu anaweza kutumia, kutoka kwa sheria za kikundi au bajeti ya kibinafsi",
     "costsPricingDescription": "Usanidi maalum wa bei kwa ukokotoaji wa gharama za tokeni",
     "logsProxyDescription": "Kumbukumbu za maombi ya upstream proxy na ukaguzi wa trafiki",
     "logsConsoleDescription": "Towe la console ya programu na kumbukumbu za utatuzi",
@@ -2299,6 +2435,8 @@
     "inputTokens": "Tokeni za Ingizo",
     "outputTokens": "Tokeni za Toleo",
     "estCost": "Kadirio la Gharama",
+    "costSplit": "Imeripotiwa {reported} · inakadiriwa {estimated}",
+    "costSplitUnverified": "Imeripotiwa {reported} · inakadiriwa {estimated} · {unknown} haijathibitishwa",
     "infraTitle": "Miundombinu",
     "usedInPeriodTitle": "Inatumika katika kipindi hiki",
     "usedInPeriodHint": "Akaunti, watoa huduma, funguo API na miundo ambayo ilishughulikia angalau ombi moja katika kipindi kilichochaguliwa. Viunganisho na funguo bila trafiki hazihesabiwi.",
@@ -3049,6 +3187,7 @@
     "videoDescription": "Unda video kwa AnimateDiff, Stable Video Diffusion kupitia ComfyUI au SD WebUI.",
     "musicDescription": "Tunga muziki ukitumia Stable Audio Open au MusicGen kupitia ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Kupachika",
       "image": "Picha",
       "imageToText": "Picha kwenda Maandishi",
@@ -3293,6 +3432,38 @@
     "compareEmptyDescription": "Matokeo yataonyeshwa kando kwa kando yakiwa na muda wa kusubiri, gharama, na mwingiliano wa URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Chaguomsingi",
+    "ompRoleDefaultDesc": "Muundo mkuu kwa kila gumzo la omp na zamu ya wakala",
+    "ompRoleSmol": "Haraka (smol)",
+    "ompRoleSmolDesc": "Kazi ya haraka: subagent ya sonic, prewalk, maelezo ya ujuzi; fanya kurudi nyuma",
+    "ompRoleSlow": "Kufikiria (polepole)",
+    "ompRoleSlowDesc": "Mfano wa hoja za kina (omp --slow / --model polepole)",
+    "ompRolePlan": "Mbunifu (mpango)",
+    "ompRolePlanDesc": "Upangaji na usanifu (omp --plan / modi ya mpango)",
+    "ompRoleVision": "Maono",
+    "ompRoleVisionDesc": "Inafafanua picha zilizoambatishwa wakati muundo unaotumika ni wa maandishi pekee",
+    "ompRoleTask": "Kazi ndogo (kazi)",
+    "ompRoleTaskDesc": "Subagents za madhumuni ya jumla zinazozalishwa na chombo cha kazi",
+    "ompRoleAdvisor": "Mshauri",
+    "ompRoleAdvisorDesc": "Muda wa utekelezaji wa Mshauri ambaye hukagua kila zamu na kuingiza madokezo",
+    "ompRoleCommit": "Jitolea",
+    "ompRoleCommitDesc": "kizazi cha ujumbe wa omp (hurudi nyuma kwa smol)",
+    "ompRoleTiny": "Kidogo",
+    "ompRoleTinyDesc": "Vichwa vya kipindi na uainishaji wa usuli (hurudi nyuma kufanya, kisha smol)",
+    "ompRoleMemory": "Kumbukumbu",
+    "ompRoleMemoryDesc": "Kazi za kumbukumbu ya usuli (jukumu la kumbukumbu ya omp)",
+    "ompUnset": "Haijawekwa (omp fallback)",
+    "ompOnDisk": "Kwenye diski",
+    "ompPending": "Inasubiri",
+    "ompVerified": "Imethibitishwa kwenye diski",
+    "ompApply": "Omba kwa Oh My Pi",
+    "ompConfirmApply": "Andika mabadiliko ya jukumu la {count} hadi {path}? Hifadhi rudufu iliyo na muhuri wa muda huhifadhiwa.",
+    "ompSavedVerified": "Imehifadhiwa kwa {path} na kuthibitishwa kwenye diski ( jukumu la {count} limebadilishwa). Vipindi vipya vya omp hutumia miundo mpya.",
+    "ompSavedUnverified": "Imehifadhiwa kwa {path}, lakini usomaji-nyuma haukulingana na — angalia faili.",
+    "ompRolesWillUpdate": "{count} majukumu yatasasishwa",
+    "ompNoModels": "Hakuna miundo ya OmniRoute inayotumika ya kuchagua. Unganisha mtoa huduma kwanza.",
+    "ompNotInstalled": "Oh My Pi usanidi haupatikani {path}.",
+    "ompSaveDescription": "Huandika mtoaji wa njia zote kwa ~/.omp/agent/models.yml na thamani za modelRoles zinazomilikiwa na OmniRoute pekee katika ~/.omp/agent/config.yml (hifadhi rudufu zilizo na muhuri wa wakati huhifadhiwa; faili isiyoweza kulinganishwa haibadilishwi kamwe). Majukumu yanayowalenga watoa huduma wengine yameachwa bila kuguswa. .omp/config.yml ya mradi bado inabatilisha hizi ndani ya mradi huo.",
     "title": "Zana za CLI",
     "classifierCompatTitle": "Utangamano wa kiainishaji cha ruhusa ya kiotomatiki",
     "classifierCompatDescription": "Njia ya mkato ya kiainishaji cha usalama cha Claude Code cha <code>--permission-mode auto</code> chenye jibu la kuruhusu la kisanii ili njia mbadala zisishindwe kufungwa. Imezimwa kwa chaguomsingi.",
@@ -3311,6 +3482,8 @@
     "ccOnboardingCopied": "Imepigwa nakala",
     "ccOnboardingKeyPlaceholder": "'<funguo yako ya OmniRoute API>'",
     "ccOnboardingWindowNote": "Claude Code inadhania dirisha la muktadha la 200K kwa kitambulisho chochote cha mfano ambacho hakitambui. Kwa mfano wenye dirisha halisi tofauti, ongeza CLAUDE_CODE_AUTO_COMPACT_WINDOW chini yake ili auto-compaction isifanye kazi mapema sana.",
+    "ccOnboardingWindowLabel": "Dirisha la kuunganisha kiotomatiki (ishara, hiari)",
+    "ccOnboardingWindowInvalid": "Weka nambari nzima juu ya 0, au uache uga tupu.",
     "failedSave": "Imeshindwa kuhifadhi",
     "profileSyncTitle": "Ulandanishaji wa kiotomatiki wa wasifu wa CLI",
     "profileSyncDescription": "Baada ya miundo ya watoa huduma kulandanishwa, tengeneza upya kiotomatiki wasifu wa zana ya CLI kutoka kwenye katalogi hai. Imezimwa kwa chaguomsingi — faili za wasifu pekee ndizo zinazoandikwa; usanidi unaotumika/chaguomsingi haubadilishwi kamwe.",
@@ -3515,6 +3688,7 @@
       "hermes": "Tumia unapohitaji msaidizi mwepesi wa AI unaotegemea terminali kwa kazi za haraka.",
       "hermes-agent": "Tumia unapohitaji Hermes Agent (kutoka Nousresearch) ikiwa na modeli za chaguo-msingi, ugawaji majukumu, uoni na modeli saidizi zilizoelekezwa kupitia OmniRoute.",
       "whycodes": "Tumia unapotaka WhyCodes kama wakala wa CLI anayejitegemea wa matumizi mengi (TUI, mawakala wenye majina, kumbukumbu, swarm) aliyeelekezwa kwa OmniRoute.",
+      "mistral-vibe": "Tumia unapotaka Mistral Vibe CLI (`vibe` / `vibe-acp`) kupitishwa kwenye sehemu ya mwisho ya OmniRoute ya ndani.",
       "custom": "Tumia kwa utekelezaji maalum wa zana au usanidi wa jumla unaooana na OpenAI."
     },
     "toolDescriptions": {
@@ -3557,9 +3731,18 @@
       "agent-deck": "Mratibu wa mawakala wengi wa Agent Deck",
       "5dive": "5dive — kundi la mawakala wa uandishi wa msimbo unaojipangisha; wasifu mmoja wa auth huwaelekeza wote kwa OmniRoute",
       "whycodes": "Wakala wa CLI anayejitegemea wa WhyCodes mwenye base URL inayooana na OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp wakala wa usimbaji — mtoa huduma maalum kupitia ~/.vibe/config.toml",
       "zed": "Kihariri cha msimbo cha Zed — wakala aliyejengewa ndani kupitia mtoa huduma anayeendana na OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: weka mtoaji kwa amri yake mwenyewe",
+            "desc": "Cline CLI 3.x huweka mtoaji wake katika data/settings/providers.json (chini ya ~/.cline kwa chaguo-msingi). Inapoanzisha huleta globalState.json na secrets.json za zamani pekee kwa watoa huduma ambao providers.json haina bado, kwa hivyo mipangilio iliyo hapo juu inaweza isibadilishe mtoaji anayetumia. Ili kuweka mtoa huduma katika faili ya Cline mwenyewe, endesha amri hii mara moja. Weka OMNIROUTE_API_KEY kwa ufunguo wako wa OmniRoute API na ubadilishe MODEL_ID na kitambulisho cha mfano kutoka OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Inahitaji akaunti ya Cursor Pro ili kutumia kipengele hiki.",
@@ -3636,6 +3819,36 @@
           "1": "Weka URL ya msingi kuwa endpoint yako ya OmniRoute."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Weka Oh My Pi",
+            "desc": "Sakinisha kupitia curl: curl -fsSL https://omp.sh/install | sh (au kupitia bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API muhimu"
+          },
+          "3": {
+            "title": "Sanidi OmniRoute",
+            "desc": "Endesha: usanidi-omp wa omniroute — huandika mtoaji wa njia zote kuwa ~/.omp/agent/models.yml na majukumu ya mfano katika ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Chagua Mfano"
+          },
+          "5": {
+            "title": "Thibitisha Usanidi",
+            "desc": "Orodhesha miundo ya Oh My Pi iliyogunduliwa kutoka OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Kimbia"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi husoma watoa huduma wanaolingana na OpenAI kutoka ~/.omp/agent/models.yml. OmniRoute inajiongeza kama mtoaji huduma na modeli za — za ugunduzi otomatiki huonekana kiotomatiki kwenye menyu ya omp's /model.",
+          "1": "Sanidi njia: ~/.omp/agent/models.yml (watoa huduma) na ~/.omp/agent/config.yml (majukumu ya mfano).",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/modelis one-to-one (combos na katalogi image/free-tier zimejumuishwa). Ifupishe kwa `omp models find PATTERN` au bandika majukumu kwa `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3655,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro inahitaji akaunti ya Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Sakinisha Crush",
+            "desc": "brew install charmbracelet/tap/crush, au npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API muhimu",
+            "desc": "Hamisha ufunguo kama OMNIROUTE_API_KEY. Kizuizi cha mtoa huduma kinarejelea kama $OMNIROUTE_API_KEY, kwa hivyo ufunguo unakaa nje ya crush.json."
+          },
+          "3": {
+            "title": "Msingi URL",
+            "desc": "Mtoa huduma wa openai-compat hutumia URL hii na /v1."
+          },
+          "4": {
+            "title": "Andika mtoa huduma",
+            "desc": "Endesha usanidi wa njia zote. Inaongeza mtoa huduma wa openai-compat aitwaye omniroute kwa ~/.config/crush/crush.json na huhifadhi faili iliyobaki. Kisha anza kuponda na uchague mfano wa OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Mtoa huduma wa Kuponda wa aina ya anthropic (au ujumbe) anaambatanisha /v1/messages kwa base_url yake, kwa hivyo mpe OmniRoute mzizi URL bila /v1. Base_url inayoisha kwa /v1 hufanya ombi la Ponda /v1/v1/messages, ambayo OmniRoute pia hutumika. Mtoa huduma wa openai-compat ambaye setup-crush huandika huweka /v1."
         }
       },
       "windsurf": {
@@ -3835,6 +4071,8 @@
     "useDefaultKey": "Tumia kiungo chasi ya chaguo-msingi cha OmniRoute",
     "mainModelAria": "Model mkuu",
     "manualConfigTitle": "Mwongozo wa muundo wa Grok manual config",
+    "mistralVibeInstallHint": "Direct Application inahitaji Mistral Vibe CLI (`vibe` / `vibe-acp`) kwenye kompyuta hii. Usanidi wa Mwongozo unaendelea kupatikana.",
+    "mistralVibeManualConfigTitle": "usanidi wa mwongozo wa Mistral Vibe",
     "removeMapping": "Ondoa uunganishaji"
   },
   "modelCatalog": {
@@ -5515,7 +5753,11 @@
       "cleanupSuccess": "Pointi {count} zimeondolewa",
       "cleanupFailed": "Usafishaji umeshindwa",
       "hostLabel": "Mwenyeji",
-      "collectionLabel": "Mkusanyiko"
+      "collectionLabel": "Mkusanyiko",
+      "searchTestRequired": "Fanya jaribio la utafutaji lililofaulu kabla ya kuwasha. Inathibitisha muundo wa kupachika na kipimo cha mkusanyiko.",
+      "collectionCompatible": "Mkusanyiko unaendana na vekta za <strong>{vectorSize}</strong>-dimension. Muundo uliosanidiwa lazima uzae kipimo sawa.",
+      "collectionVectorName": "Jina la vekta: {vectorName}.",
+      "collectionMissing": "Mkusanyiko haupo bado. Itaundwa kwa maandishi ya kwanza kwa kutumia mfano ulioidhinishwa."
     },
     "rerank": {
       "enableLabel": "Washa Rerank",
@@ -6441,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {modeli # haijaorodheshwa tena} other {modeli # hazijaorodheshwa tena}} na mtoa huduma",
     "noNewModelsToImport": "Hakuna modeli mpya za kuingiza — modeli zote tayari ziko kwenye sajili au orodha ya modeli maalum",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Haiko kwenye orodha ya moja kwa moja",
+    "liveCatalogMissingHint": "Orodha ya miundo ya moja kwa moja ya mtoa huduma haijumuishi tena muundo huu, kwa hivyo maombi yake yamekataliwa.",
     "discoveryDegradedStatus": "Kugundua mfano kumeshindwa {time}",
     "skippingExistingModels": "Inapuuza modeli {count} zilizopo",
     "autoSync": "Usawazishaji Otomatiki",
@@ -6642,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Modeli Maalum",
     "customModelsHint": "Ongeza vitambulisho vya modeli ambavyo havipo kwenye orodha chaguomsingi. Vitapatikana kwa uelekezaji.",
+    "discoveredModel": "Imegunduliwa",
+    "discoveredModelHint": "Imeingizwa kutoka kwa orodha ya mfano ya mtoa huduma, haijachapwa na wewe",
     "normalizeToolCallIdLabel": "Sawazisha vitambulisho vya miito ya zana viwe na alama 9 (k.m. Mistral)",
     "preserveDeveloperRoleLabel": "Dumisha jukumu la msanidi programu la OpenAI Responses (usilibadilishe kuwa mfumo)",
     "compatAdjustmentsTitle": "Uoanifu",
@@ -6826,6 +7072,42 @@
     "exportClaudeAuthFile": "Hamisha auth",
     "importClaudeAuth": "Ingiza uthibitisho",
     "importAgyAuth": "Ingiza uthibitisho",
+    "importMistralVibeAuth": "Ingiza uthibitisho",
+    "mistralVibeSectionTitle": "Mistral Vibe Usafiri & Runtime",
+    "mistralVibePlanBadge": "Mpango: {planType}",
+    "mistralVibeTransportLabel": "Hali ya Usafiri",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — inapendekezwa)",
+    "mistralVibeTransportHttp": "HTTP ya moja kwa moja (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Huendesha uunganisho rasmi wa vibe-acp stdio wa Mistral ili maombi yahesabiwe dhidi ya bajeti yako ya usajili wa Vibe.",
+    "mistralVibeTransportHintHttp": "Hutuma maombi ya moja kwa moja /v1/chat/completions kwa api.mistral.ai (bili dhidi ya api_budget isipokuwa maelezo ya Vibe yamewezeshwa).",
+    "mistralVibeRuntimeReady": "vibe-acp tayari ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary haijatambuliwa kwenye PATH au njia chaguo-msingi za kusakinisha. Sakinisha mistral-vibe, au weka VIBE_ACP_BIN kwenye seva kwa eneo lingine.",
+    "mistralVibeAcpBinaryLabel": "ACP Ubatilishaji wa binary",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (imegunduliwa kiotomatiki)",
+    "mistralVibeHomeLabel": "VIBE_HOME Batilisha",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stempu metadata.call_source = vibe_code (chagua kuingia)",
+    "mistralVibeCallSourceHint": "Hutumika tu katika hali ya HTTP wakati MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED zote mbili zimewashwa na whoami huripoti plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Bendera ya kipengele cha kimataifa MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED imezimwa kwa sasa katika mfano huu OmniRoute, kwa hivyo tagi ya HTTP call_source itasalia kuzimwa.",
+    "mistralVibeImportTitle": "Ingiza Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Ingiza ufunguo wako wa Mistral Vibe CLI kutoka <envPath>$VIBE_HOME/.env</envPath> au ubandike kitufe cha Vibe API kutoka console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Bofya CLI ya Ndani",
+    "mistralVibeTabUpload": "Pakia .env",
+    "mistralVibeTabPaste": "Bandika Ufunguo / .env",
+    "mistralVibeLocalEnvFound": "Imepatikana MISTRAL_API_KEY katika {envPath}.",
+    "mistralVibeLocalEnvMissing": "Hakuna MISTRAL_API_KEY iliyopatikana kwa {envPath}.",
+    "mistralVibeAutoImportButton": "Ingiza kutoka CLI ya ndani",
+    "mistralVibeAutoImportFailed": "Imeshindwa kuagiza kiotomatiki vitambulisho vya Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe vitambulisho vilivyoingizwa kutoka CLI ya ndani",
+    "mistralVibeUploadLabel": "Pakia faili ya .env",
+    "mistralVibePasteLabel": "Bandika yaliyomo MISTRAL_API_KEY au .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... au ufunguo ghafi",
+    "mistralVibeInvalidInput": "Haikuweza kupata thamani halali MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Ufunguo halali Mistral Vibe umegunduliwa.",
+    "mistralVibeImportFailed": "Imeshindwa kuleta ufunguo wa Mistral Vibe",
+    "mistralVibeImportSuccess": "Muunganisho wa Mistral Vibe umeingizwa kwa mafanikio",
+    "mistralVibeSaving": "Inahifadhi...",
+    "mistralVibeSaveConnection": "Hifadhi Muunganisho",
     "agyImportTitle": "Unganisha Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Bofya CLI ya Ndani",
     "agyImportTabSingle": "Faili / Bandika Tokeni",
@@ -7484,6 +7766,9 @@
       "ant-ling": "Jisajili na kuunda ufunguo wa API kwenye konsoli ya Ant Ling API (https://chat.ant-ling.com/open), kisha ubandike hapa. OmniRoute inaelekeza trafiki ya mazungumzo kwa https://api.ant-ling.com/v1/chat/completions; mtoa huduma ni sambamba na OpenAI na pia inatoa uso unaofanana na Anthropic.",
       "api-airforce": "Pata ufunguo wako wa API kutoka https://panel.api.airforce — endpoint inayooana na OpenAI kwenye https://api.airforce/v1",
       "arcee-ai": "Pata ufunguo wa API kwenye arcee.ai",
+      "ashna": "Unda kitufe cha API kwa https://app.ashna.ai (Akaunti → API), kisha ubandike hapa. Njia za OmniRoute trafiki ya gumzo hadi https://api.ashna.ai/v1/api/chat/completions; mwenyeji pia huzungumza Ujumbe wa Anthropic na Majibu ya OpenAI, na katalogi ya moja kwa moja /miundo (~ 88 ids) itagunduliwa kutoka juu ya mkondo.",
+      "gapgpt": "Nunua ufunguo API kwa https://gapgpt.app (mbele ya duka la Kiajemi; funguo kwa dakika), kisha ubandike hapa. OmniRoute huelekeza trafiki ya gumzo hadi https://api.gapgpt.app/v1/chat/completions; katalogi ya moja kwa moja ya ~ 129-id imegunduliwa kutoka juu ya mkondo. — relay inayopangishwa na Irani inayoweza kutumika kutoka Iran ambapo ufikiaji wa OpenAI/Anthropic wa moja kwa moja umezuiwa.",
+      "hooshyar": "Lango linalooana na OpenAI-mwenye mwenyeji wa Irani. Funguo hutolewa na opereta wa huduma (hakuna usajili wa huduma ya kibinafsi uliorekodiwa wakati wa kuandika) na tokeni zilizotolewa huisha muda, kwa hivyo fanya upya simu zinaporudi 402. Njia za OmniRoute za trafiki ya gumzo hadi https://wqai.morvism.ir/v1/chat/completions; katalogi ya moja kwa moja ya 10-id inagunduliwa kutoka juu ya mkondo.",
       "azure-ai": "Foundry inatumia muundo wa OpenAI v1 wenye majina ya usambazaji kama miundo. OmniRoute inasawazisha URL za rasilimali ya mzizi kwenye endpoints za v1 chat na /models.",
       "azure-openai": "Tumia ufunguo wako wa API wa Azure OpenAI. URL ya msingi inapaswa kuwa endpoint ya rasilimali yako, kwa mfano https://my-resource.openai.azure.com.",
       "bai": "Ufunguo wa API wa Bearer kwa lango la LLM linalooana na OpenAI la b.ai (tofauti na TheB.AI). Fungua ufunguo kwenye https://docs.b.ai, kisha tumia https://api.b.ai/v1 kama URL ya msingi inayooana na OpenAI.",
@@ -7671,6 +7956,7 @@
       "codex": "Unganisha OpenAI Codex na mtiririko uliopo wa OAuth.",
       "qwen": "Unganisha Qwen Code na mtiririko uliopo wa OAuth.",
       "github-models": "Unda PAT ya GitHub yenye upeo wa 'models: read' kwenye github.com/settings/tokens",
+      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kivinjari PKCE kuingia, ingiza ~/ yako ya ndani.vibe/.env, au ubandike kitufe cha Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} inakubali vitambulisho vya asili vya mtoa huduma. Ingiza kutoka /miundo au ongeza vitambulisho maalum vya kuelekeza.",
@@ -7921,7 +8207,21 @@
     "customJsonFieldInvalidJson": "Sehemu {name} lazima iwe na JSON halali.",
     "customJsonTemplateInvalidJson": "Kiolezo cha ombi lazima kiwe JSON halali.",
     "customJsonConfigInvalid": "Usanidi wa JSON maalum si halali: {detail}",
-    "customJsonFieldsModeUnavailable": "Kiolezo hiki hakitumi sehemu chaguomsingi za model na messages; endelea kukihariri kama JSON kamili."
+    "customJsonFieldsModeUnavailable": "Kiolezo hiki hakitumi sehemu chaguomsingi za model na messages; endelea kukihariri kama JSON kamili.",
+    "rosebudPanel": {
+      "title": "Usajili wa Rosebud",
+      "description": "Idhinisha kila akaunti mara moja. Kuunda picha, sauti au video kunatumia masalio yaliyopo ya akaunti ya Rosebud.",
+      "connect": "Unganisha akaunti ya Rosebud",
+      "approve": "Idhinisha kwenye Rosebud",
+      "checkAccount": "Angalia idhini na mikopo",
+      "reauthorize": "Idhinisha upya",
+      "refreshModels": "Onyesha upya mifano",
+      "defaultAccountName": "Akaunti ya Rosebud",
+      "balanceUnavailable": "haipatikani",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "mifano {count} iligunduliwa. Bei ziko katika salio la Rosebud.",
+      "requestFailed": "Imeshindwa kukamilisha ombi hili. Uidhinishaji wa Rosebud huendeshwa kwenye seva OmniRoute na inahitaji ufikiaji wa ndani au LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8742,7 @@
     "vercelRelayTokenHint": "Tokeni hutumiwa tu wakati wa usambazaji — haihifadhiwi kamwe.",
     "denoRelayTokenRequired": "Tokeni ya Deno Deploy inahitajika",
     "denoRelayOrgDomainRequired": "Kikoa cha shirika kinahitajika",
+    "denoRelaySuccess": "Relay ya Deno imetumwa",
     "denoRelayDeployFailed": "Deno Deploy imeshindwa",
     "denoRelayTokenHint": "Tokeni ya shirika (kiambishi awali ddo_) kutoka console.deno.com → Organization → Settings → Organization Tokens. Inatumika mara moja kwa usambazaji na haihifadhiwi kamwe.",
     "denoRelayOrgDomainHint": "Kikoa chaguomsingi cha shirika lako la Deno Deploy (k.m. acme.deno.net). Kiunganishi kitafikiwa kwenye https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9717,6 +10018,13 @@
         "CLIENT_API": "API ya Mteja",
         "PUBLIC": "Ya umma"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Njia za kurudi nyuma pekee. Mchakato wa kuzaa mtoto; kuwaweka wazi kwa trafiki isiyo ya ndani ni darasa la CVE linalojulikana (GHSA-fhh6-4qxv-rpqj). Baadhi ya maingizo yanaweza kuepukika kupitia upeo wa udhibiti (kill-switch gateted).",
+        "ALWAYS_PROTECTED": "Uthibitishaji ulihitajika bila masharti, hata kama requireLogin= si kweli. Inashughulikia shughuli za uharibifu / zisizoweza kutenduliwa (kuzima, mipangilio ya hifadhidata).",
+        "MANAGEMENT": "Kiwango-msingi cha sehemu za mwisho za /api/* za msimamizi. Uthibitishaji unahitajika isipokuwa requireLogin= si kweli. PATCHes kugusa vitufe vinavyoathiri usalama kunahitaji uthibitishaji currentPassword.",
+        "CLIENT_API": "Maoni yanayomhusu mteja APIs. Kubali funguo za Bearer API ; haijazuiliwa na vikao vya dashibodi.",
+        "PUBLIC": "Njia ambazo hazijaidhinishwa: uchunguzi wa afya, mali ya umma, mkanda wa kupanda."
+      },
       "bypass": {
         "section": "Ukwepaji wa upeo wa usimamizi",
         "kill_switch": {
@@ -10129,6 +10437,11 @@
     "semanticCacheDefaultUrl": "URL ya Chaguo-msingi",
     "semanticCacheModelDimensions": "{name} (vipimo {count, number})",
     "semanticCacheDimensions": "Vipimo: {count, number}",
+    "semanticCacheEmbeddingDimension": "Kipimo cha Kupachika",
+    "semanticCacheEmbeddingDimensionHint": "Saizi ya Vekta iliyorejeshwa na muundo wako wa kupachika. Ni lazima ifanane kabisa; jaribio la muunganisho huripoti saizi halisi.",
+    "semanticCacheDimensionEnvHint": "Imebatilishwa na OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: muda wa utekelezaji unatumia vipimo vya {count, number}. Badilisha utofauti wa mazingira ili kuihariri.",
+    "semanticCacheDimensionDetected": "Kwa kutumia vipimo vya {count, number} vilivyogunduliwa na jaribio la uunganisho.",
+    "semanticCacheDimensionMismatch": "Sehemu ya mwisho ilirejesha vipimo vya {detected, number} lakini {configured, number} imesanidiwa. Thamani iliyosanidiwa ilihifadhiwa; iweke kwa {detected, number} ili kuzuia mechi tupu za vekta.",
     "semanticCacheMaxTokens": "Idadi ya juu ya tokeni: {count, number}",
     "semanticCacheInputTypes": "Ingizo: {types}",
     "semanticCacheHideAdvanced": "Ficha Mipangilio ya Kina ya Kubadilisha Endpoint",
@@ -10719,6 +11032,8 @@
     "installing": "Inasakinisha…",
     "autoStart": "Anza kiotomatiki",
     "autoStartDescription": "Zindua {name} kiotomatiki wakati OmniRoute inapoanza",
+    "autoRestartAdopted": "Anzisha upya kiotomatiki mchakato uliopitishwa",
+    "autoRestartAdoptedDescription": "Ikiwa huduma hii itapatikana tayari kufanya kazi (iliyopitishwa badala ya kuanza upya), iua na iwashe upya kiotomatiki ili kumbukumbu ziweze kunaswa. Imezimwa kwa chaguo-msingi.",
     "apiKey": "Ufunguo wa API",
     "apiKeyDescription": "Ufunguo unaotumiwa na OmniRoute kuthibitisha na {name}",
     "keyRotated": "Ufunguo umezungushwa — {name} imeanzishwa upya ili kutumia ufunguo mpya",
@@ -11413,6 +11728,7 @@
     "editCutoffs": "Badilisha vipunguzi",
     "forceRefresh": "Onyesha upya sasa",
     "resetCreditsLabel": "Krediti za kuweka upya",
+    "resetCreditsAwaitingRefresh": "Inasubiri kuonyesha upya",
     "redeemResetCredit": "Komboa uwekaji upya",
     "manageResetCredits": "Tazama krediti",
     "viewResetCredits": "Tazama krediti za kuweka upya",
@@ -12333,8 +12649,10 @@
     "privacyDataApiKeysDesc": "zimesimbwa kwa njia fiche na kuhifadhiwa ndani kwa ajili ya uthibitishaji na watoa huduma wa AI",
     "privacyDataUsageLogsDesc": "idadi ya maombi, matumizi ya tokeni, majina ya modeli, mihuri ya muda na muda wa kujibu",
     "privacyDataApplicationSettingsDesc": "mapendeleo ya mandhari, mkakati wa uelekezaji na usanidi wa michanganyiko",
+    "privacyDataRadarStar": "<strong>Kufungua kwa nyota ya rada</strong>, ikiwa tu ulifungua: jina lako la mtumiaji GitHub, pasi, na idhini ya GitHub, ili OmniRoute iweze kufanya upya pasi takriban siku 7 kabla ya kuisha bila kukuuliza tena. Pasi na uidhinishaji vimesimbwa kwa njia fiche sawa na vitambulisho vya mtoa huduma.",
     "privacySection3Title": "3. Hakuna Telemetri",
     "privacySection3Text": "OmniRoute haikusanyi telemetri, takwimu za uchanganuzi wala ripoti za hitilafu. Hakuna data inayotumwa kwetu au kwa mhusika mwingine yeyote. Mielekeo yako ya matumizi, miito ya API na usanidi wako hubaki kuwa wa faragha kabisa.",
+    "privacyRadarStarSent": "Rada <strong>Kufungua kwa nyota ya rada (ikiwa tu utachagua kufungua).</strong> inaweza kuomba nyota GitHub kwenye hazina OmniRoute kabla haijatuma milisho ya moja kwa moja. Ukichagua kufungua, OmniRoute inakuuliza uidhinishe kwenye github.com; haiombi ruhusa za ziada (hakuna upeo wa OAuth ), kwa hivyo uidhinishaji hutoa ufikiaji wa kusoma kwa habari ya umma tu. OmniRoute hutuma idhini hiyo kwa radar.omniroute.online mara moja ili kuangalia nyota yako. Seva yetu huitumia kuuliza GitHub kwa akaunti yako ID, jina lako la mtumiaji na ikiwa uliweka nyota kwenye hazina, na kisha kuitupa: programu yetu haihifadhi au kuisajili. Ikiwa uliweka nyota, seva yetu hurejesha pasi iliyotiwa sahihi ambayo ina akaunti yako GitHub ID na jina la mtumiaji, hazina, na nyakati ilitolewa na kuisha. Pasi ni halali kwa siku 30. Seva yetu haihifadhi nakala yake. OmniRoute yako hutuma pasi katika kichwa cha ombi kwa kila ombi la mlisho wa Rada, na programu yetu hairekodi. Mtoa huduma wetu wa upangishaji, Vercel, huweka kumbukumbu za ombi la kawaida (mbinu ya ombi, njia, vigezo vya hoja, msimbo wa hali, wakati, wakala wa mtumiaji na eneo) kwa hadi siku 1; wala idhini wala pasi ni sehemu ya kumbukumbu hizo. Vercel pia inaweza kuchakata anwani yako IP ili kutoa na kulinda huduma, chini ya sera yake ya faragha. GitHub huchakata uidhinishaji chini ya taarifa yake ya faragha.",
     "privacySection4Title": "4. Watoa Huduma wa AI wa Wahusika Wengine",
     "privacySection4Text": "Unapotuma miito ya API kupitia OmniRoute, maombi yako hutumwa kwa watoa huduma wa AI uliowasanidi (kwa mfano: OpenAI, Anthropic, Google). Watoa huduma hawa wana sera zao za faragha zinazosimamia jinsi wanavyoshughulikia data yako. Tafadhali pitia:",
     "privacyOpenAiPolicy": "Sera ya Faragha ya OpenAI",
@@ -12347,6 +12665,7 @@
     "privacySection7Title": "7. Haki Zako",
     "privacySection7TextStart": "Kwa kuwa data yote huhifadhiwa ndani, una udhibiti kamili. Unaweza kufuta data yako wakati wowote kwa kuondoa saraka ya",
     "privacySection7TextEnd": "au kutumia vipengele vya kuhifadhi nakala rudufu na kurejesha kanzidata katika dashibodi.",
+    "privacyRadarStarForget": "Kuzima Rada, au kuendesha <code>nyota ya rada nyingi --forget</code>, hufuta jina la mtumiaji, pasi na idhini ya GitHub kutoka kwa mashine yako. Ili kubatilisha uidhinishaji kwenye GitHub pia, iondoe katika mipangilio yako GitHub chini ya Programu.",
     "termsSection1Title": "1. Muhtasari",
     "termsSection1Text": "OmniRoute ni kipanga njia mbadala cha API ya AI kinachotanguliza mfumo wa ndani na kufanya kazi kabisa kwenye mashine yako. Huelekeza maombi kwa watoa huduma wengi wa AI kwa kutumia usawazishaji wa mzigo, uhamisho wa kiotomatiki wakati wa hitilafu na ufuatiliaji wa matumizi.",
     "termsSection2Title": "2. Majukumu ya Mtumiaji",
@@ -12739,6 +13058,7 @@
     "errorClearSavedProxy": "Imeshindwa kufuta proksi iliyohifadhiwa",
     "errorSaveProxy": "Imeshindwa kuhifadhi usanidi wa proksi",
     "errorClearProxy": "Imeshindwa kufuta usanidi wa proksi",
+    "errorRedactedCredentials": "Jina la mtumiaji na nenosiri lililohifadhiwa limefichwa. Ziweke tena ili kujaribu au kuhifadhi seva mbadala hii hapa.",
     "errorSocks5Hidden": "SOCKS5 imesanidiwa lakini imefichwa kwa sababu NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12849,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Onyesha upya Tokeni",
     "antigravityRefreshTokenDescription": "Bandika tokeni yako ya kuonyesha upya Google OAuth kwa Antigravity. OmniRoute inaithibitisha na kuibadilisha kabla ya kuhifadhi.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Bandika ufunguo wako wa Mistral Vibe API (kutoka console.mistral.ai → Msimbo → Vibe CLI, au MISTRAL_API_KEY katika ~/.vibe/.env). OmniRoute huithibitisha dhidi ya sehemu ya mwisho ya Mistral ya whoami kabla ya kuhifadhi.",
+    "mistralVibeTokenPlaceholder": "Bandika MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13156,6 +13478,10 @@
     "thinking": "Kufikiri",
     "effort": "Juhudi",
     "effortDefault": "Chaguo-msingi",
+    "persistentMode": "Hali ya kudumu (saa 24)",
+    "persistentModeHint": "Hoja iliyopanuliwa ya uhuru hadi 24h; inalemaza juhudi zisizobadilika na huongeza matumizi.",
+    "persistentModeStatus": "Kudumu: {status}",
+    "persistentModeCancel": "Ghairi jukumu",
     "seedPlaceholder": "Nasibu (acha tupu)",
     "presetsLabel": "Mipangilio iliyohifadhiwa",
     "loadPreset": "Pakia mpangilio uliohifadhiwa",
@@ -15754,6 +16080,10 @@
         "label": "Kira cha Hesabu ya Antigravity",
         "description": "Kamata hesabu iliachwa ya Antigravity kwa mzunguko wa mtiririko wa ombi lililolijua, ili mjaribio wa shirikishi au uhamishaji wa ushuhuda usilazimike kuchagua tena hesabu iliyojitangaza tayari kwa mtiririko unaondoka. Ukamata huo unakabiliwa na (mwingiliano, modeli ya juu ya kutelewa), hivyo hesabu moja bado inaweza kuteleza modeli mbili tofauti kwa wakati mmoja. Ikumbuka kwamba hesabu zote zinazosababisha zimesababishwa kwa modeli hiyo, ombi linarudi 503 ya POOL_BUSY yenye muundo na Retry-After yenye mipaka badala ya kujikuta kwenye hesabu mbaya. Imezimwa kwa chaguo-msingi: uchaguzi wa hesabu hufikiri kama ilivyotoka, na hakuna uchangi."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Ushauri wa Sehemu ya Familia ya Antigravity",
+        "description": "Weka kikomo kutengwa kwa akaunti ya Antigravity kiotomatiki kwa mgawo wa mfano ulioombwa. Kipindi cha familia na jumla ya kila wiki huwa ushauri, na majibu ya 429 ya juu bado yanasababisha hali tulivu. Imezimwa kwa chaguo-msingi. Inapozimwa, dirisha la familia lililochoka linaweza kutenga akaunti."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Kughairi Otomatiki Hatua za Mchanganyiko za Kale",
         "description": "Baada ya ushirikiano wa kubadilishana watekelezaji wenye utulivu dhidi ya katalogi hai ya ushahi, ondoa hatua za mchanganyiko zilizoanzishwa kwenye modeli ambazo katalogi hazijalijenge tena, na kundi la utafutaji moja kwa kila hatua ya kughairi. Sio kwa ushirikiano ushindi, upungufu, au kwa mfano tu; na sio kufanya mchanganyiko uwe mchanganyiko. Imezimwa kwa chaguo-msingi: hatua za kale hutajwa tu."
@@ -15790,6 +16120,10 @@
         "label": "Usongo wa Miradia ya Kihifadhi",
         "description": "Hasisha ukaguzi wa claude/ na nyufa za functional-gateway kwenye /v1/models. Imezimwa kwa chaguo-msingi: kila mzunguko wa nyufa hufanya kazi taratibu kama ilivyo zamani. Imewashwa: ukaguzi wa claude/ unasambayisha pia vigezo vilivyoorodheshwa vya mchakato wa mawezani (-low/-medium/-high/-xhigh), inaruka idhi za auto/* ndani ambazo njia ya ombi haitawezi kuzitengeneza na inaruka alia iliyoorodheshwa taya; nyufa za functional-gateway ziruka mchanganyiko na idhi za OmniRoute-zilizotengenezwa (claude/, no-think/), zinachukua mwenyeji kutoka owned_by, kamwe hazitumi mwenyeji kama nyufa yake mwenyewe, zinaruka nyufa zimezimwa kwenye blockedProviders na modeli nje ya kumbukumbu hai ya ndani ya nyufa."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Mawazo Yanayobadilika ya Kiwango cha Kulazimishwa",
+        "description": "Kwa maombi ya MiniMax-M3.1-Mweko, tekeleza fikra ya kielelezo pekee: kuacha kufikiri. chapa \"imezimwa\" ili chaguo-msingi ya muundo itumike, andika upya \"imewashwa\" hadi \"inayobadilika\", ondoa ishara_za_bajeti na max_tokeni kwenye kufikiri, na upandishe_juhudi_ya_maelezo yoyote, mbali au chini hadi chini. Ombi basi hutoa hoja hata wakati mteja hakuuliza, ambayo huongeza tokeni za matokeo, muda na gharama. Imezimwa kwa chaguo-msingi: ombi hufika MiniMax kwa kufikiri na reasoning_effort ambayo mteja alituma (ultra bado imebanwa kwa max kwa vyovyote vile)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Afya ya Mwakilishi: Kurudisha Aisi inapunguza Mnyakato wa Mvutano",
         "description": "Katika ukaguzi wa afya ya kikabidhi, acha upimaji ambio lengo lilikataa (401/403/429: kikabidhi kilichukiza, lengo lilikataa IP hii ya kutoka) lirishe mfululizo wa ushindo wa kikabidhi, kama upimaji uliowezeshwa. Imezimwa kwa chaguo-msingi: ukanurufu unabaki wastani na unahifadhi mfulululizo (#10654). 5xx hubaki isio na maana kwa mfumo wowote, na ukanurufu hakuna kikabidhi kinachokuondolwa, kufutwa au kutengwa tena."
@@ -15822,9 +16156,45 @@
         "label": "Auto-Combo: Milango ya Usafirishaji Isiyo na Ufunguo",
         "description": "Rudisha wadau isiyo na ufunguo (no-auth) ambao usafirishaji wao unahitaji kivinjari cha ndani (browserBacked) au CLI iliyowekwa ndani (isLocalCli) kutoka kwa mkusanyiko wa wachaguzi wa auto/*, ili mwanachama anayeshikama asishikilishe ombi la auto hadi wakati wa kufungwa kwa kila lengo (#17036). Imezimwa kwa chaguo-msingi: kila mwanachama ambaye hana ufunguo wenye simulia ya zana anaachwa ndani ya mkusanyiko kama awali. Unguzi la moja kwa moja la '<alias>'/'<model>' linafanyika kwa njia zote mbili."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Weka Mkondo-Weka Upya Kufungia Baada ya Mafanikio",
+        "description": "Kwenye jibu lililofaulu la gumzo, weka vifungio vya miundo ambayo upunguzaji wake ulikuwa uwekaji upya wa juu wa mkondo (Jaribu-Baada ya, X-RateLimit-Rudisha au RetryInfo) hadi papo hapo iliyotangazwa, na uruhusu uchunguzi wa ndani wa jaribio la moja kwa moja uondoe kufungia nje wala utie alama kuwa ni sawa. Imezimwa kwa chaguo-msingi: kila mafanikio husafisha mtindo wa kufuli na kuashiria kiwango kizuri, kama hapo awali."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Majibu: Kushindwa kunageuka kuwa mwisho na sababu ya kumaliza mimba",
+        "description": "Maliza mtiririko wa Majibu kwa response.failed (502 upstream_aborted) wakati zamu ya juu ya mkondo inapoisha kwa sababu ya kumaliza kukomesha kama vile Gemini FINISH_REASON_UNSPECIFIED au OTHER, badala ya majibu.iliyokamilishwa kwa sehemu ya maandishi (#22154). Mteja anaweza kujaribu tena zamu hizo. Imezimwa kwa chaguo-msingi: zamu kama hizo bado huisha kama zimekamilika, kama hapo awali."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex Kuweka upya Seva ya Programu kunatoa hali tulivu",
+        "description": "Ruhusu urejeshaji wa mkopo wa Seva ya Codex uliothibitishwa ufute upunguzaji wa upunguzaji wa mgawo wa Codex wa karibu wa muunganisho na muundo wake wa sehemu ya familia kufungwa mapema, mara tu usomaji mpya kutoka kwa daemoni sawa na akaunti kusema matumizi ya kawaida yanaruhusiwa tena. Imezimwa: onyesho la utumiaji na ukombozi bado hufanya kazi, na upunguzaji wa baridi huisha peke yake."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Kufunga zana kali ya Gemini Web",
+        "description": "Kubali simu ya zana ya Wavuti ya Gemini kama bahasha ya zana kwenye laini yake yenyewe, vizuizi vya nje vya msimbo, inayobeba zamu ya sasa, ikitaja zana iliyoombwa, na kwa hoja zinazopitisha JSON Schema iliyotangazwa ya zana. Kitu kingine chochote kinarejeshwa kama maandishi wazi. Imezimwa: kichanganuzi cha simu cha awali cha zana kinatumika. Kitambulisho cha simu na urekebishaji wa maandishi hutumika kwa njia zote mbili."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Majibu Yanayoshindwa Yamekatwa Kabla ya Fremu ya Mwisho",
+        "description": "Tibu jibu SYNTX ambalo huisha kabla ya usage_final au fremu yake ya [DONE] kama usomaji wa juu ulioshindwa: ombi lisilo la mtiririko hujibu 502 na hitilafu za ombi la mtiririko, kwa hivyo muunganisho ulioacha unaweza kujaribiwa tena au kuanguka kwa shabaha ya mseto inayofuata (#22162). Imezimwa kwa chaguo-msingi: jibu lililokatwa hurejeshwa kama jibu lililokamilika, kama hapo awali."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Urejeshaji wa Muhtasari wa Hoja za Kituo",
+        "description": "Tiririsha muhtasari wa hoja unaoonekana kwa mara ya kwanza katika muhtasari wa mwisho wa majibu.kamilishwa ya mtiririko wa Majibu ya OpenAI, na kwa wateja wa umbizo la Claude hushikilia hoja zinazofika huku simu za zana zikiwa zimefunguliwa hadi vizuizi hivyo vya zana vifunge. Imezimwa kwa chaguo-msingi: hoja zinazoonekana tu kwenye response.completed hazitiririshwi, na wateja wa Claude hupata delta za kufikiri wanapofika."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Vijajuu vya Akaunti ya Anthropic kwenye Ujumbe Zisizotiririsha",
+        "description": "Pia sambaza vichwa vya juu vya anthropic-ratelimit-* na anthropic-organization-id juu ya majibu yasiyo ya kutiririsha /v1/messages, chini ya sera sawa ya ufunguo kama utiririshaji (mbele, otomatiki au strip). Imezimwa kwa chaguo-msingi: majibu yasiyo ya kutiririsha hayana vichwa vya juu vya akaunti ya Anthropic, kama hapo awali."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Onyesha upya Kiwango cha Ufunguo wa API na Urithi wa Kizingiti Kimi",
+        "description": "Onyesha upya sehemu ya chinichini kwa miunganisho ya vitufe vya API ambayo mtoa huduma wake anaripoti upendeleo, kama vile kimi-coding-apikey, badala ya kuwaondoa kutoka kwa akiba ya mgawo, na kuruhusu kimi-coding-apikey kurithi vizingiti vya kimikodi vya kila dirisha (vizingiti vyake hushinda). Imezimwa kwa chaguo-msingi: miunganisho OAuth pekee ndiyo inayoonyeshwa upya na kimi-coding-apikey hutumia vizingiti vyake pekee."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Mchezo Upya wa Mchango wa Kichujio",
         "description": "Kwa michoro ya kichujio ya codebuddy-cn (famili za DeepSeek-V4 / Kimi-K2 zinazohitaji mchezo upya wa mchango wa kichujio), weka kila 'reasoning_content' ya msaidizi iliyoshutuliwa kama kituonekani cha '<thought>' block sehemu ya awali ya mwenendo wa ujumbe, ili liendee kupitisha mwingiliano unaoziba uwepo wa reasoning_content field (#13632). Imezimwa kwa chaguo-msingi: ombi za codebuddy-cn zinatumwa bila kubadilishwa; reasoning_content field yenyewe imeachwa kama ya mwenendo."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Usafiri wa Anthropic: Alama za Akiba ya haraka",
+        "description": "Ongeza vialamisho vya akiba ya papo hapo (cache_control ephemeral, 5m, no ttl field) kwa maombi yanayotumwa kwa kituo cha mwisho cha Anthropic cha mtoa huduma wa glm: kizuizi cha mwisho cha mfumo, zana ya mwisho, zamu ya mtumiaji wa pili hadi wa mwisho na zamu ya mwisho ya msaidizi, angalau nne. ZCode hutuma aina zilezile za alama kwenye sehemu hiyo ya mwisho. Imezimwa kwa chaguo-msingi: kila alama huondolewa kwenye maombi ya glm ya Anthropic, kama hapo awali. Kasi ya akiba ya kugonga kwenye Z.ai bado haijathibitishwa."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Mizani ya Uzalishaji: Kwa Kutoka Kwa Upeketi",
@@ -15857,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Onyesha Usuli",
         "description": "Orodhesha mifano ya picha za AI Horde kutoka kwa muhtasari wa mwisho uliofaulu huku katalogi ikionyesha upya chinichini. mifano ya picha za AI Horde haipo kwenye orodha hadi uonyeshaji upya wa kwanza ufanikiwe. Imezimwa kwa chaguo-msingi."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Nenda crypto/tls HTTP/1.1 Usafiri",
+        "description": "Njia ya Antigravity CLI maombi ya nje kupitia kando ya hiari ya Go HTTP/1.1. Gari la kando lazima lipatikane wakati wa kuanza. Uletaji wa kawaida hutumika wakati gari la kando halipatikani au kujaribu tena ni salama. Imezimwa kwa chaguo-msingi."
       }
-    }
+    },
+    "envOnlyHint": "Soma kutoka kwa mazingira ya kupeleka. Dashibodi haiwezi kuibadilisha."
   },
   "combo": {
     "sort": {
@@ -17089,7 +17464,9 @@
     "headersAfter": "Vichwa baada",
     "firstChunkAfter": "Kipande cha kwanza baada",
     "servedBy": "Inatolewa na",
-    "correlationId": "Kitambulisho cha Uhusiano"
+    "correlationId": "Kitambulisho cha Uhusiano",
+    "attemptNumber": "Jaribio",
+    "attemptIssue": "{issue, select, served {aliwahi} abandoned {kutelekezwa} other {—}}"
   },
   "requestTimeline": {
     "title": "Muda wa Ombi",

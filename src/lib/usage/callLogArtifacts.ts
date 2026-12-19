@@ -142,6 +142,17 @@ export type PurgeCallLogArtifactDirectoryResult = {
   errors: number;
 };
 
+/**
+ * Absolute path of `relativePath` under `baseDir`, or null when it would leave `baseDir`.
+ * `artifact_relpath` is read from SQLite, which an operator can restore from a file, so
+ * every join of it onto the call_logs directory goes through here.
+ */
+export function resolveInsideBase(baseDir: string, relativePath: string): string | null {
+  const root = path.resolve(baseDir);
+  const absPath = path.join(root, relativePath);
+  return absPath.startsWith(root + path.sep) ? absPath : null;
+}
+
 export function buildArtifactRelativePath(timestamp: string, id: string) {
   const parsed = new Date(timestamp);
   const safeTimestamp = (
@@ -151,14 +162,31 @@ export function buildArtifactRelativePath(timestamp: string, id: string) {
   return path.posix.join(dateFolder, `${safeTimestamp}_${id}.json`);
 }
 
-function computeArtifactChecksum(serialized: string): string {
-  const bytes = Buffer.from(serialized);
+// FNV-1a, 32 bit. This is an integrity check against disk rot and partial restores, not a
+// password hash and not tamper protection. It stays FNV on purpose: a SHA-256 over file content
+// trips the CodeQL "insecure password hashing" rule for no gain here, and the stored 8-hex value
+// is pinned by existing rows.
+function computeArtifactChecksum(serialized: string | Uint8Array): string {
+  const bytes = typeof serialized === "string" ? Buffer.from(serialized) : serialized;
   let hash = 0x811c9dc5;
   for (const byte of bytes) {
     hash ^= byte;
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * True when the file text still matches the checksum stored with its call_logs row.
+ * A row with no stored checksum (written before it existed, or inserted by hand) cannot be
+ * verified and counts as good. The caller treats false as an unreadable artifact.
+ */
+export function verifyArtifactChecksum(
+  fileContent: string | Uint8Array,
+  storedChecksum: string | null | undefined
+): boolean {
+  if (typeof storedChecksum !== "string" || storedChecksum.trim() === "") return true;
+  return computeArtifactChecksum(fileContent) === storedChecksum.trim().toLowerCase();
 }
 
 function truncateArtifactForStorage(artifact: CallLogArtifact): CallLogArtifact {
@@ -269,11 +297,9 @@ function buildSizeLimitStages(artifact: CallLogArtifact): Array<() => unknown> {
   return [
     () => truncateArtifactForStorage(artifact),
     // Request body alone: the usual cap-tripper (multi-hundred-KB client
-    // prompts) and the least diagnostic once the pipeline holds a translated
-    // copy of it. Worth a stage only when there is a pipeline to keep in
-    // exchange -- without one it produces the same bytes as a later stage, so
-    // it is left out rather than costing a redundant stringify.
-    ...(artifact.pipeline ? [() => omitBodies(artifact, true)] : []),
+    // prompts) and the least diagnostic side. The response can still explain
+    // why the provider rejected the request when pipeline capture is disabled.
+    () => omitBodies(artifact, true),
     // Bodies alone: worth a stage only when there is a pipeline to keep in
     // exchange. Without one it produces the same bytes as the stage two lines
     // below, so it is left out rather than costing a redundant stringify.
@@ -369,7 +395,8 @@ export function writeCallArtifact(
   const logsDir = getCallLogsDir();
   if (!logsDir || isBuildPhase) return null;
 
-  const absPath = path.join(logsDir, relativePath);
+  const absPath = resolveInsideBase(logsDir, relativePath);
+  if (!absPath) return null;
   const tmpPath = `${absPath}.${process.pid}.${Date.now()}.tmp`;
 
   try {
@@ -413,8 +440,8 @@ export function readCallArtifact(relativePath: string | null): {
   }
 
   try {
-    const absPath = path.join(logsDir, relativePath);
-    if (!fs.existsSync(absPath)) {
+    const absPath = resolveInsideBase(logsDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) {
       return { artifact: null, state: "missing" };
     }
     return {
@@ -435,8 +462,8 @@ export function deleteCallArtifact(
 
   try {
     const resolvedBaseDir = path.resolve(baseDir);
-    const absPath = path.join(resolvedBaseDir, relativePath);
-    if (!fs.existsSync(absPath)) return false;
+    const absPath = resolveInsideBase(resolvedBaseDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) return false;
     fs.rmSync(absPath, { force: true });
     const parentDir = path.dirname(absPath);
     if (parentDir !== resolvedBaseDir) {

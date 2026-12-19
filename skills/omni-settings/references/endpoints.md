@@ -435,9 +435,9 @@ curl -X PUT http://localhost:20128/api/settings/cli-versions \
 
 ### GET /api/tags
 
-List Ollama-compatible model tags
+List Ollama-compatible model tags (legacy)
 
-Returns models in Ollama /api/tags format for Ollama client compatibility
+Legacy. Returns a fixed sample list in Ollama /api/tags format (open-sse/config/ollamaModels.ts), not the model catalog. The route is in the management tier, so an inference API key does not authorize it. Use /v1/api/tags instead.
 
 ```bash
 curl http://localhost:20128/api/tags \

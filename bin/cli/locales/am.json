@@ -184,7 +184,9 @@
     "quota": {
       "description": "የአቅራቢውን የኮታ አጠቃቀም አሳይ",
       "provider": "በአቅራቢ መታወቂያ አጣራ",
-      "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ"
+      "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ",
+      "subscriptionWindows": "የተሸጎጠ የደንበኝነት ምዝገባ Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ዳግም አስጀምር)"
     },
     "agy": {
       "description": "በአገር ውስጥ የገባው Antigravity CLI መለያ ኮታ አሳይ",
@@ -1394,5 +1396,14 @@
     "verifyOk": "ሁሉም የተጫኑ ጥቅሎች ተረጋግጠዋል",
     "verifyFailed": "የ{count} ጥቅል(ሎች) ማረጋገጫ አልተሳካም",
     "noneInstalled": "ምንም አማራጭ ጥቅል አልተጫነም"
+  },
+  "uninstall": {
+    "description": "OmniRoute ን ያራግፉ: የ PM2 ሂደቱን ያቁሙ እና ዓለም አቀፍ npm ጥቅልን ያስወግዱ",
+    "full": "እንዲሁም የውሂብ ማውጫውን ይደምስሱ፣ የደንበኛ ውቅር ምትኬዎችን ከገለበጡ በኋላ",
+    "yes": "ሳይጠይቁ የውሂብ ማውጫውን በ --full ያጥፉት",
+    "needsYes": "--full {dataDir} ያጠፋል . ለማረጋገጥ ትዕዛዙን እንደገና በ --yes ያሂዱ።",
+    "confirmFull": "የውሂብ ማውጫ {dataDir} ይሰረዝ? የደንበኛ ውቅር ምትኬዎች መጀመሪያ ይገለበጣሉ።",
+    "cancelled": "ማራገፍ ተሰርዟል። ምንም አልተለወጠም።",
+    "failed": "ማራገፊያውን ማሄድ አልተቻለም {reason}"
   }
 }

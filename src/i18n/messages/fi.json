@@ -40,6 +40,139 @@
     "error": "Tilejä ei voitu ladata. Yritä uudelleen avaamalla editori uudelleen.",
     "missing": "Tili ei ole käytettävissä ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Ryhmän säännöt",
+    "tabPeople": "Ihmiset",
+    "loading": "Ladataan…",
+    "retry": "Yritä uudelleen",
+    "cancel": "Peruuttaa",
+    "save": "Tallentaa",
+    "close": "Lähellä",
+    "errorfailed": "Jotain meni pieleen. Yritä uudelleen.",
+    "errorunauthorized": "Istuntosi on vanhentunut. Kirjaudu uudelleen sisään.",
+    "errorforbidden": "Sinulla ei ole lupaa tehdä tätä.",
+    "errornotFound": "Tätä kohdetta ei ole enää olemassa. Päivitä sivu.",
+    "errorconflict": "Tälle ryhmälle ja ajanjaksolle on jo olemassa sääntö.",
+    "unit_daily": "päivä",
+    "unit_weekly": "viikko",
+    "unit_monthly": "kuukausi",
+    "unit_total": "yhteensä",
+    "resets_daily": "Joka päivä",
+    "resets_weekly": "Joka viikko",
+    "resets_monthly": "Joka kuukausi",
+    "resets_total": "Ei koskaan",
+    "periodOption_daily": "Joka päivä",
+    "periodOption_weekly": "Joka viikko",
+    "periodOption_monthly": "Joka kuukausi",
+    "periodOption_total": "Yksi yhteensä, ei koskaan nollaudu",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} yhteensä",
+    "groupsIntro": "Ryhmäbudjetti antaa jokaiselle jäsenelle saman korvauksen tai yhden jaetun poolin koko ryhmälle.",
+    "addRule": "Lisää sääntö",
+    "editRule": "Muokkaa sääntöä",
+    "deleteRule": "Poistaa",
+    "edit": "Muokata",
+    "colGroup": "Koskee",
+    "colType": "Tyyppi",
+    "colAmount": "Määrä",
+    "colResets": "Nollaa",
+    "colMembers": "jäsenet",
+    "colActions": "Toiminnot",
+    "kindPerMember": "Jokainen henkilö",
+    "kindPooled": "Jaettu uima-allas",
+    "groupsEmpty": "Ei vielä ryhmäsääntöjä. Lisää yksi, jotta koko ryhmä saa budjetin.",
+    "groupsEmptyNoGroups": "Ryhmiä ei vielä ole. Luo ensin ryhmä API -avaimet-sivulle.",
+    "formGroup": "ryhmä",
+    "formGroupPlaceholder": "Valitse ryhmä",
+    "formKind": "Budjettityyppi",
+    "formKindPerMember": "Jokainen jäsen voi viettää…",
+    "formKindPooled": "Ryhmä yhteensä (jaettu)…",
+    "formAmount": "Määrä (USD)",
+    "formPeriod": "Nollaa",
+    "formMembers": "{count, plural, one {# jäsen tässä ryhmässä} other {# jäseniä tässä ryhmässä}}",
+    "formGroupNote": "Ryhmät hallitsevat myös, mitä malleja niiden jäsenet voivat käyttää. Ryhmän poistaminen käytöstä poistaa myös sen budjetin.",
+    "invalidGroup": "Valitse ryhmä.",
+    "invalidAmount": "Syötä nollan yläpuolella oleva summa.",
+    "deleteTitle": "Poistetaanko tämä sääntö?",
+    "deleteBody": "{group} ihmiset eivät enää saa tätä budjettia.",
+    "deleteConfirm": "Poista sääntö",
+    "inactiveOption": "{name} (pois päältä)",
+    "inactiveGroup": "Ryhmä on pois päältä, joten tämä budjetti on pois päältä",
+    "peopleIntro": "Katso, mitä kukin voi kuluttaa. Aseta henkilökohtainen budjetti korvaamaan ryhmän budjetti.",
+    "search": "Etsi ihmisiä",
+    "filterLabel": "Show",
+    "filterAll": "Kaikki",
+    "filterOverride": "On henkilökohtainen budjetti",
+    "filterExpiring": "Loppuu pian",
+    "filterNear": "Lähellä rajaa",
+    "filterBlocked": "Estetty",
+    "colPerson": "Henkilö",
+    "colUsage": "Käytetty",
+    "colBudget": "Budjetti",
+    "colStatus": "Status",
+    "statusOk": "OK",
+    "statusNear": "Lähellä rajaa",
+    "statusBlocked": "Estetty",
+    "statusExempt": "Ei rajaa",
+    "noBudget": "Ei budjettia",
+    "personal": "Henkilökohtainen",
+    "selectPerson": "Valitse {name}",
+    "selectAll": "Valitse kaikki tällä sivulla",
+    "setBudget": "Aseta henkilökohtainen budjetti",
+    "removeBudget": "Poista henkilökohtainen budjetti",
+    "removeTitle": "Poistetaanko henkilökohtaiset budjetit?",
+    "removeBody": "{count, plural, one {# henkilö menettää henkilökohtaisen budjettinsa} other {# ihmiset menettävät henkilökohtaisen budjettinsa}}. Heidän ryhmänsä sääntö pätee taas.",
+    "bulkSelected": "{count, plural, one {# henkilö valittu} other {# ihmiset valittu}}",
+    "bulkSet": "Aseta budjetti",
+    "bulkClear": "Tyhjennä valinta",
+    "peopleEmpty": "Ei vastaavia ihmisiä.",
+    "peopleEmptyFilter": "Kukaan ei vastaa tätä suodatinta. Kokeile kaikkia.",
+    "peopleEmptyNone": "API -avaimia ei vielä ole.",
+    "prev": "Edellinen",
+    "next": "Seuraavaksi",
+    "pageOf": "Sivu {page} / {pages}",
+    "unnamed": "Nimetön avain",
+    "personTitle": "Henkilökohtainen budjetti",
+    "personTitleBulk": "Henkilökohtainen budjetti {count} ihmisille",
+    "personFor": "{name}",
+    "modeSet": "Aseta budjetti",
+    "modeAdd": "Lisää nykyiseen budjettiin",
+    "modeNone": "Ei rajaa",
+    "modeBlock": "Estä kulutus",
+    "modeNoneHint": "Tämä henkilö voi kuluttaa vapaasti, riippumatta hänen ryhmänsä säännöistä.",
+    "modeBlockHint": "Tämä henkilö ei voi kuluttaa mitään ennen kuin esto on poistettu.",
+    "modeAddHint": "Lisää tämän summan siihen, mitä he voivat nyt käyttää.",
+    "personMode": "Budjetti",
+    "thisPerson": "Tämä henkilö",
+    "personAmount": "Määrä (USD)",
+    "personAmountAdd": "Lisää (USD)",
+    "personPeriod": "Nollaa",
+    "personEndsAt": "Päättyy (valinnainen)",
+    "personEndsAtHint": "Tämän päivämäärän jälkeen ryhmän budjetti on jälleen voimassa.",
+    "invalidEndsAt": "Valitse päivämäärä tulevaisuudessa.",
+    "applied": "Säästetty {count, plural, one {# henkilö} other {# ihmisiä}}.",
+    "skipped": "{count} ohitettu (avainta ei löydy).",
+    "removed": "Henkilökohtainen budjetti poistettu.",
+    "cardTitle": "Mitä tämä henkilö voi kuluttaa",
+    "cardEmpty": "Budjetti ei koske tätä henkilöä.",
+    "cardLoadError": "Tämän henkilön budjettia ei voitu ladata.",
+    "cardExempt": "{name} ei ole kulutusrajaa.",
+    "cardCanSpend": "{name} voi viettää {amount}",
+    "cardReplaces": "korvaa {label} {amount}",
+    "cardFrom": "alkaen {label}",
+    "cardSpent": "Käytetty {amount}",
+    "cardRemaining": "{amount} lähti",
+    "cardResets": "Nollaa {date}",
+    "cardNeverResets": "Ei koskaan nollaa",
+    "cardPool": "{label} jaettu uima-allas: {remaining} vasemmalla {amount}",
+    "cardPoolEmpty": "{label} yhteinen uima-allas on käytetty",
+    "cardOthers": "Myös muut rajoitukset ovat voimassa: {list}",
+    "other_team_budget": "joukkueen budjetti",
+    "other_key_usage_limit": "avaimen käyttörajoitus",
+    "other_key_quota": "avainkiintiö",
+    "other_dollar_budget": "vanha budjetin sivuraja",
+    "personalLabel": "Henkilökohtainen budjetti"
+  },
   "teamCosts": {
     "title": "Tiimin kustannukset",
     "subtitle": "Hallitse jaettuja pehmeitä budjetteja ja luettelon kustannusarvioita.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "Yhdistelmien tila",
     "analyticsCompression": "Pakkaus",
     "costsBudget": "Budjetti",
+    "costsBudgetRules": "Budjettisäännöt",
     "costsFreeTiers": "Maksuttoman tason budjetti",
     "costsFreeTiersSubtitle": "Kuukausittaiset maksuttomat token-kiintiöt",
     "freeProviderRankings": "Maksuttomien tarjoajien sijoitukset",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "Järjestelmän kuntotarkistus",
     "costsPricingSubtitle": "Mallikohtaiset hinnoittelusäännöt",
     "costsBudgetSubtitle": "Budjettirajat",
+    "costsBudgetRulesSubtitle": "Kulutus per henkilö",
     "costsQuotaShareSubtitle": "Jaa palveluntarjoajien kiintiöt avainten kesken",
     "auditLogSubtitle": "Valtuutuksen tarkastus",
     "auditMcpSubtitle": "MCP-palvelimen tarkastus",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "Yhdistelmäreititysmääritysten reaaliaikainen kunto ja suorituskyky",
     "analyticsCompressionDescription": "Kontekstin pakkausanalytiikka ja token-säästöt",
     "costsBudgetDescription": "Budjettirajat ja kuluhälytykset API-avaimittain ja palveluntarjoajittain",
+    "costsBudgetRulesDescription": "Määritä, kuinka paljon kukin henkilö voi kuluttaa ryhmän säännöistä tai henkilökohtaisesta budjetista",
     "costsPricingDescription": "Mukautettu hinnoittelu token-kustannusten laskentaan",
     "logsProxyDescription": "Ylävirran välityspalvelimen pyyntölokit ja liikenteen tarkastus",
     "logsConsoleDescription": "Sovelluskonsolin tulosteet ja virheenkorjauslokit",
@@ -2299,6 +2435,8 @@
     "inputTokens": "Syötetokenit",
     "outputTokens": "Tulostokenit",
     "estCost": "Arvioitu kustannus",
+    "costSplit": "Raportoitu {reported} · arvioitu {estimated}",
+    "costSplitUnverified": "Raportoitu {reported} · arvioitu {estimated} · vahvistamaton {unknown}",
     "infraTitle": "Infrastruktuuri",
     "usedInPeriodTitle": "Käytetty tänä aikana",
     "usedInPeriodHint": "Tilit, palveluntarjoajat, API -avaimet ja mallit, jotka käsittelivät vähintään yhden pyynnön valitulla ajanjaksolla. Yhteyksiä ja avaimia ilman liikennettä ei lasketa.",
@@ -3049,6 +3187,7 @@
     "videoDescription": "Luo videoita käyttäen AnimateDiffiä tai Stable Video Diffusionia ComfyUI:n tai SD WebUI:n kautta.",
     "musicDescription": "Sävellä musiikkia käyttäen Stable Audio Openia tai MusicGeniä ComfyUI:n kautta.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Upotus",
       "image": "Kuva",
       "imageToText": "Kuva tekstiksi",
@@ -3293,6 +3432,38 @@
     "compareEmptyDescription": "Tulokset näytetään rinnakkain viiveen, kustannusten ja URL-osoitteiden päällekkäisyyden kanssa"
   },
   "cliTools": {
+    "ompRoleDefault": "Oletus",
+    "ompRoleDefaultDesc": "Päämalli jokaiseen omp-chatiin ja agenttivuoroon",
+    "ompRoleSmol": "Nopea (smol)",
+    "ompRoleSmolDesc": "Nopea työ: ääniagentti, esikävely, taitojen kuvaukset; tehdä varatoimia",
+    "ompRoleSlow": "Ajatteleva (hidas)",
+    "ompRoleSlowDesc": "Syvän päättelyn malli (omp --slow / --model hidas)",
+    "ompRolePlan": "Arkkitehti (suunnitelma)",
+    "ompRolePlanDesc": "Suunnittelu ja arkkitehtuuri (omp --plan / plan mode)",
+    "ompRoleVision": "Visio",
+    "ompRoleVisionDesc": "Kuvaa liitettyjä kuvia, kun aktiivinen malli on vain teksti",
+    "ompRoleTask": "Alatehtävä (tehtävä)",
+    "ompRoleTaskDesc": "Tehtävätyökalun synnyttämät yleiskäyttöiset aliaineet",
+    "ompRoleAdvisor": "Neuvonantaja",
+    "ompRoleAdvisorDesc": "Advisor-ajoaika, joka tarkistaa jokaisen kierroksen ja lisää muistiinpanoja",
+    "ompRoleCommit": "Sitoudu",
+    "ompRoleCommitDesc": "omp commit -viestin luonti (palautuu smoliin)",
+    "ompRoleTiny": "Pieni",
+    "ompRoleTinyDesc": "Istuntojen otsikot ja taustaluokitus (sitoutuu takaisin, sitten smol)",
+    "ompRoleMemory": "Muisti",
+    "ompRoleMemoryDesc": "Taustamuistitehtävät (omp-muistin rooli)",
+    "ompUnset": "Ei asetettu (omp-vara)",
+    "ompOnDisk": "Levyllä",
+    "ompPending": "Odottaa",
+    "ompVerified": "Vahvistettu levylle",
+    "ompApply": "Hae Oh My Pi -palveluun",
+    "ompConfirmApply": "Kirjoita {count} roolin vaihto(t) {path}:lle? Aikaleimattu varmuuskopio säilytetään.",
+    "ompSavedVerified": "Tallennettu {path} ja vahvistettu levylle ({count} rooli(t) muutettu). Uudet omp-istunnot käyttävät uusia malleja.",
+    "ompSavedUnverified": "Tallennettu kansioon {path}, mutta takaisinluku ei vastannut — tarkistusta.",
+    "ompRolesWillUpdate": "{count} rooli(t) päivitetään",
+    "ompNoModels": "Ei aktiivisia OmniRoute -malleja, joista valita. Yhdistä ensin palveluntarjoaja.",
+    "ompNotInstalled": "Oh My Pi -konfiguraatiota ei löydy osoitteesta {path}.",
+    "ompSaveDescription": "Kirjoittaa omniroute-palveluntarjoajan numeroon ~/.omp/agent/models.yml ja vain OmniRouten omistamat modelRoles arvot muodossa ~/.omp/agent/config.yml (aikaleimatut varmuuskopiot säilytetään; jäsentämätöntä tiedostoa ei koskaan korvata). Muihin palveluntarjoajiin viittaavat roolit jätetään koskemattomiksi. Projektin oma .omp/config.yml ohittaa nämä silti projektin sisällä.",
     "title": "CLI-työkalut",
     "classifierCompatTitle": "Automaattisen käyttöoikeusluokittelijan yhteensopivuus",
     "classifierCompatDescription": "Oikosulje Claude Coden <code>--permission-mode auto</code> -tietoturvaluokittelija synteettisellä sallivalla vastauksella, jotta varareitit eivät epäonnistu suljettu-tilaan. Oletuksena pois päältä.",
@@ -3311,6 +3482,8 @@
     "ccOnboardingCopied": "Kopioitu",
     "ccOnboardingKeyPlaceholder": "'<OmniRoute API -avaimesi>'",
     "ccOnboardingWindowNote": "Claude Code olettaa 200K kontekstin ikkunan kaikille mallin tunnuksille, joita se ei tunnista. Mallille, jolla on eri todellinen ikkuna, lisää CLAUDE_CODE_AUTO_COMPACT_WINDOW sen alle, jotta automaattinen tiivistys ei käynnisty liian aikaisin.",
+    "ccOnboardingWindowLabel": "Automaattisesti tiivistävä ikkuna (tunnukset, valinnainen)",
+    "ccOnboardingWindowInvalid": "Syötä kokonaisluku nollan yläpuolelle tai jätä kenttä tyhjäksi.",
     "failedSave": "Tallennus epäonnistui",
     "profileSyncTitle": "CLI-profiilien automaattinen synkronointi",
     "profileSyncDescription": "Kun palveluntarjoajien mallit on synkronoitu, luo CLI-työkalujen profiilit automaattisesti uudelleen reaaliaikaisesta luettelosta. Oletuksena pois päältä — vain profiilitiedostot kirjoitetaan; aktiivista/oletusasetusta ei koskaan muuteta.",
@@ -3515,6 +3688,7 @@
       "hermes": "Käytä, kun tarvitset kevyen pääte-alkuperäisen AI-avustajan nopeisiin tehtäviin.",
       "hermes-agent": "Käytä, kun tarvitset Hermes Agentia (Nousresearch) oletus-, delegointi-, visio- ja apumallien reitittämiseen OmniRouten kautta.",
       "whycodes": "Käytä, kun haluat WhyCodesin monikäyttöiseksi autonomiseksi CLI-agentiksi (TUI, nimetyt agentit, muisti, swarm), joka on suunnattu OmniRouteen.",
+      "mistral-vibe": "Käytä, kun haluat, Mistral Vibe CLI (`vibe` / `vibe-acp`) reititetään OmniRoute:n paikallisen päätepisteen kautta.",
       "custom": "Käytä mukautettuihin työkalutoteutuksiin tai yleisiin OpenAI-yhteensopiviin kokoonpanoihin."
     },
     "toolDescriptions": {
@@ -3557,9 +3731,18 @@
       "agent-deck": "Agent Deck -moniagenttiorkestraattori",
       "5dive": "5dive — itse isännöity koodausagenttien laivue; yksi auth-profiili ohjaa ne kaikki OmniRouteen",
       "whycodes": "Autonominen WhyCodes-CLI-agentti OpenAI-yhteensopivalla perus-URL:lla",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp koodausagentti — mukautettu palveluntarjoaja ~/:n kautta.vibe/config.toml",
       "zed": "Zed-koodieditori — sisäänrakennettu agentti OpenAI-yhteensopivan palveluntarjoajan kautta"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: aseta palveluntarjoaja omalla komennolla",
+            "desc": "Cline CLI 3.x pitää toimittajansa data/settings/providers.json ssä (oletuksena ~/.cline-tiedoston alla). Käynnistettäessä se tuo vanhemmat globalState.json ja secrets.json vain niille tarjoajille, joita providers.json ei vielä ole, joten yllä olevat asetukset eivät välttämättä muuta käyttämänsä palveluntarjoajan. Jos haluat asettaa palveluntarjoajan Cline:n omaan tiedostoon, suorita tämä komento kerran. Aseta OMNIROUTE_API_KEY OmniRoute API -avaimeen ja korvaa MODEL_ID mallitunnuksella OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Tämän ominaisuuden käyttäminen vaatii Cursor Pro -tilin.",
@@ -3636,6 +3819,36 @@
           "1": "Aseta perus-URL-osoite OmniRoute-päätepisteellesi."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Asenna Oh My Pi",
+            "desc": "Asenna curlilla: curl -fsSL https://omp.sh/install | sh (tai bun: bun install -g @oh-my-pi/pi-coding-agent kautta)"
+          },
+          "2": {
+            "title": "API avain"
+          },
+          "3": {
+            "title": "Määritä OmniRoute",
+            "desc": "Suorita: omniroute setup-omp — kirjoittaa omniroute-tarjoajan kenttään ~/.omp/agent/models.yml ja malliroolit osaksi ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Valitse Malli"
+          },
+          "5": {
+            "title": "Tarkista asetukset",
+            "desc": "Listaa mallit, jotka Oh My Pi löysi OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Juokse"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi lukee räätälöityjä OpenAI-yhteensopivia palveluntarjoajia ~/:sta.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisen haun avulla. — -mallit näkyvät automaattisesti ompin /malli-valikossa.",
+          "1": "Määrityspolut: ~/.omp/agent/models.yml (palveluntarjoajat) ja ~/.omp/agent/config.yml (malliroolit).",
+          "2": "ompin /mallivalitsin peilaa OmniRoute:n /v1/modelsin yksitellen (sisältää yhdistelmät ja image/free-tier -luettelot). Rajaa sitä `omp models find PATTERN` llä tai kiinnitä roolit `omniroute setup-omp --role ROLE=MODEL_ID` llä."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3655,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro vaatii Amazon-tilin."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Asenna Crush",
+            "desc": "brew install charmbracelet/tap/crush tai npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API avain",
+            "desc": "Vie avain nimellä OMNIROUTE_API_KEY. Tarjoajalohko viittaa siihen $OMNIROUTE_API_KEY, joten avain pysyy poissa crush.json."
+          },
+          "3": {
+            "title": "Pohja URL",
+            "desc": "Openai-compat-palveluntarjoaja käyttää tätä URL /v1:n kanssa."
+          },
+          "4": {
+            "title": "Kirjoita palveluntarjoaja",
+            "desc": "Suorita omniroute setup-crush. Se lisää openai-compat-palveluntarjoajan nimeltä omniroute tiedostoon ~/.config/crush/crush.json ja säilyttää loput tiedostosta. Aloita sitten murskaus ja valitse OmniRoute -malli."
+          }
+        },
+        "notes": {
+          "0": "Anthropic-tyyppinen (tai viestit) Crush-palveluntarjoaja liittää /v1/messages osoitteeseen base_url, joten anna sille OmniRoute -juuri URL ilman /v1:tä. /v1 päättyvä base_url tekee Crush-pyynnön /v1/v1/messages, jota OmniRoute myös palvelee. Openai-compat-palveluntarjoaja, joka setup-crush kirjoittaa, säilyttää /v1:n."
         }
       },
       "windsurf": {
@@ -3835,6 +4071,8 @@
     "useDefaultKey": "Käytä OmniRoute:n oletusavainta",
     "mainModelAria": "Päämalli",
     "manualConfigTitle": "Grok Build -manuaalinen konfiguraatio",
+    "mistralVibeInstallHint": "Direct Apply tarvitsee Mistral Vibe CLI (`vibe` / `vibe-acp`) tässä tietokoneessa. Manuaalinen konfigurointi pysyy käytettävissä.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manuaalinen konfigurointi",
     "removeMapping": "Poista määritys"
   },
   "modelCatalog": {
@@ -5515,7 +5753,11 @@
       "cleanupSuccess": "{count} piste(ttä) poistettu",
       "cleanupFailed": "Siivous epäonnistui",
       "hostLabel": "Isäntä",
-      "collectionLabel": "Kokoelma"
+      "collectionLabel": "Kokoelma",
+      "searchTestRequired": "Suorita onnistunut hakutesti ennen käyttöönottoa. Se vahvistaa upotusmallin ja kokoelmaulottuvuuden.",
+      "collectionCompatible": "Kokoelma on yhteensopiva <strong>{vectorSize}</strong>-dimension -vektoreiden kanssa. Konfiguroidun mallin on tuotettava sama mitta.",
+      "collectionVectorName": "Vektorin nimi: {vectorName}.",
+      "collectionMissing": "Kokoelmaa ei ole vielä olemassa. Se luodaan ensimmäisellä kirjoituksella validoitua mallia käyttäen."
     },
     "rerank": {
       "enableLabel": "Ota Rerank käyttöön",
@@ -6441,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# malli ei ole enää palveluntarjoajan luettelossa} other {# mallia ei ole enää palveluntarjoajan luettelossa}}",
     "noNewModelsToImport": "Ei uusia malleja tuotavaksi — kaikki mallit ovat jo rekisterissä tai mukautetulla mallilistalla",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Ei live-luettelossa",
+    "liveCatalogMissingHint": "Palveluntarjoajan live-malliluettelo ei enää sisällä tätä mallia, joten sitä koskevat pyynnöt hylätään.",
     "discoveryDegradedStatus": "Mallin etsintä epäonnistui {time}",
     "skippingExistingModels": "Ohitetaan {count} olemassa olevaa mallia",
     "autoSync": "Automaattinen synkronointi",
@@ -6642,6 +6886,8 @@
     "openRouterModelPlaceholder": "antrooppinen/claude-3-opus",
     "customModels": "Mukautetut mallit",
     "customModelsHint": "Lisää mallitunnukset, jotka eivät ole oletusluettelossa. Nämä ovat käytettävissä reititystä varten.",
+    "discoveredModel": "Löytyi",
+    "discoveredModelHint": "Tuotu toimittajan malliluettelosta, et ole kirjoittanut",
     "normalizeToolCallIdLabel": "Normalisoi työkalukutsujen tunnukset 9 merkin pituisiksi (esim. Mistral)",
     "preserveDeveloperRoleLabel": "Säilytä OpenAI Responses -kehittäjärooli (älä muunna järjestelmärooliksi)",
     "compatAdjustmentsTitle": "Yhteensopivuus",
@@ -6826,6 +7072,42 @@
     "exportClaudeAuthFile": "Vie todennus",
     "importClaudeAuth": "Tuo todennus",
     "importAgyAuth": "Tuo todennus",
+    "importMistralVibeAuth": "Tuo todennus",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Suunnitelma: {planType}",
+    "mistralVibeTransportLabel": "Kuljetusmuoto",
+    "mistralVibeTransportAcp": "ACP -valjaat (vibe-acp — suositellaan)",
+    "mistralVibeTransportHttp": "Suora HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Käyttää Mistral virallisia vibe-acp stdio -valjaita, joten pyynnöt lasketaan mukaan Vibe-tilausbudjettiisi.",
+    "mistralVibeTransportHintHttp": "Lähettää suoria /v1/chat/completions-pyyntöjä osoitteeseen api.mistral.ai (laskutetaan api_budget-maksua vastaan, ellei Vibe-attribuutio ole käytössä).",
+    "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp-binaaria ei havaita PATH tai oletusasennuspoluilla. Asenna mistral-vibe tai aseta VIBE_ACP_BIN palvelimeen toiseen paikkaan.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (tunnistettu automaattisesti)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Leima metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Koskee vain HTTP -tilassa, kun molemmat MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED on päällä ja whoami raportoi plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Yleinen ominaisuuslippu MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED on tällä hetkellä poissa käytöstä tässä OmniRoute instanssissa, joten HTTP call_source -koodaus pysyy poissa käytöstä.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Tuo Mistral Vibe CLI -avain <envPath>$VIBE_HOME/.env</envPath> :stä tai liitä Vibe API -avain osoitteesta console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Napsauta Paikallinen CLI",
+    "mistralVibeTabUpload": "Lataa .env",
+    "mistralVibeTabPaste": "Liitä avain / .env",
+    "mistralVibeLocalEnvFound": "Löytyi MISTRAL_API_KEY {envPath}:stä.",
+    "mistralVibeLocalEnvMissing": "MISTRAL_API_KEY ei löytynyt {envPath}.",
+    "mistralVibeAutoImportButton": "Tuonti paikallisesta CLI",
+    "mistralVibeAutoImportFailed": "Mistral Vibe -kirjautumistietojen automaattinen tuonti epäonnistui",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe -kirjautumistiedot tuotu paikallisesta CLI:stä",
+    "mistralVibeUploadLabel": "Lataa .env-tiedosto",
+    "mistralVibePasteLabel": "Liitä MISTRAL_API_KEY tai .env-sisältö",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... tai raaka-avain",
+    "mistralVibeInvalidInput": "Kelvollista MISTRAL_API_KEY arvoa ei löytynyt.",
+    "mistralVibeValidKeyDetected": "Kelvollinen Mistral Vibe -avain havaittu.",
+    "mistralVibeImportFailed": "Mistral Vibe -avaimen tuonti epäonnistui",
+    "mistralVibeImportSuccess": "Mistral Vibe -yhteyden tuonti onnistui",
+    "mistralVibeSaving": "Tallennetaan…",
+    "mistralVibeSaveConnection": "Tallenna yhteys",
     "agyImportTitle": "Yhdistä Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Napsauta Paikallinen CLI",
     "agyImportTabSingle": "Tiedosto / Liitä Token",
@@ -7484,6 +7766,9 @@
       "ant-ling": "Rekisteröidy ja luo API-avain Ant Ling API -konsolissa (https://chat.ant-ling.com/open), ja liitä se sitten tänne. OmniRoute ohjaa keskusteluliikennettä osoitteeseen https://api.ant-ling.com/v1/chat/completions; palveluntarjoaja on OpenAI-yhteensopiva ja tarjoaa myös Anthropic-yhteensopivan rajapinnan.",
       "api-airforce": "Hanki API-avaimesi osoitteesta https://panel.api.airforce — OpenAI-yhteensopiva päätepiste osoitteessa https://api.airforce/v1",
       "arcee-ai": "Hanki API-avain osoitteesta arcee.ai",
+      "ashna": "Luo API -avain osoitteessa https://app.ashna.ai (Tili → API) ja liitä se sitten tähän. OmniRoute reitittää chat-liikenteen https://api.ashna.ai/v1/api/chat/completions; palvelimeen isäntä puhuu myös antrooppisia viestejä ja OpenAI vastauksia, ja live /models-luettelo (~ 88 ids) löydetään ylävirrasta.",
+      "gapgpt": "Osta API -avain https://gapgpt.app (persialainen myymälä; avaimet minuuteissa) ja liitä se sitten tähän. OmniRoute reitittää chat-liikenteen https://api.gapgpt.app/v1/chat/completions; :hen ~ 129-id live-luettelo löydetään ylävirran puolelta. Iranin isännöimä rele — jota voidaan käyttää Iranista, jossa suora OpenAI/Anthropic yhteys on estetty.",
+      "hooshyar": "Iranin isännöimä OpenAI-yhteensopiva yhdyskäytävä. Palveluoperaattori myöntää avaimet (julkista itsepalvelurekisteröintiä ei dokumentoitu kirjoitushetkellä), ja myönnetyt tunnukset vanhenevat, joten uusi, kun puhelut palaavat numeroon 402. OmniRoute ohjaa chat-liikenteen https://wqai.morvism.ir/v1/chat/completions; 10-id:n live-luettelo löydetään ylävirrasta.",
       "azure-ai": "Foundry käyttää OpenAI v1 -rajapintaa sijoitusnimillä malleina. OmniRoute normalisoi juuriresurssien URL-osoitteet v1 chat- ja /models-päätepisteisiin.",
       "azure-openai": "Käytä Azure OpenAI API-avaintasi. Base URL -osoitteen tulisi olla resurssisi päätepiste, esimerkiksi https://my-resource.openai.azure.com.",
       "bai": "Bearer API -avain b.ai OpenAI-yhteensopivalle LLM-yhdyskäytävälle (eri kuin TheB.AI). Luo avain osoitteessa https://docs.b.ai ja käytä sitten osoitetta https://api.b.ai/v1 OpenAI-yhteensopivana perus-URL-osoitteena.",
@@ -7671,6 +7956,7 @@
       "codex": "Yhdistä OpenAI Codex olemassa olevalla OAuth-työnkululla.",
       "qwen": "Yhdistä Qwen Code olemassa olevalla OAuth-työnkululla.",
       "github-models": "Luo GitHub PAT -tunniste 'models: read' -käyttöoikeudella osoitteessa github.com/settings/tokens",
+      "mistral-vibe": "Yhdistä Mistral Vibe CLI selaimen PKCE -kirjautumisen kautta, tuo paikallinen ~/.vibe/.env -näppäin tai liitä Vibe API -avain.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} hyväksyy palveluntarjoajan alkuperäiset mallitunnukset. Tuo /modelsista tai lisää mukautettuja tunnuksia reititystä varten.",
@@ -7921,7 +8207,21 @@
     "customJsonFieldInvalidJson": "Kentän {name} on sisällettävä kelvollista JSONia.",
     "customJsonTemplateInvalidJson": "Pyyntömallin on oltava kelvollista JSONia.",
     "customJsonConfigInvalid": "Virheellinen mukautetun JSONin määritys: {detail}",
-    "customJsonFieldsModeUnavailable": "Tämä malli ei lähetä oletuskenttiä model ja messages; jatka sen muokkaamista koko JSONina."
+    "customJsonFieldsModeUnavailable": "Tämä malli ei lähetä oletuskenttiä model ja messages; jatka sen muokkaamista koko JSONina.",
+    "rosebudPanel": {
+      "title": "Rosebud-tilaus",
+      "description": "Valtuuta jokainen tili kerran. Kuvien, äänen tai videon luominen kuluttaa tilin olemassa olevia Rosebud-saldoja.",
+      "connect": "Yhdistä Rosebud-tili",
+      "approve": "Hyväksy Rosebudissa",
+      "checkAccount": "Tarkista valtuutus ja hyvitykset",
+      "reauthorize": "Valtuuta uudelleen",
+      "refreshModels": "Päivitä mallit",
+      "defaultAccountName": "Rosebud tili",
+      "balanceUnavailable": "ei ole saatavilla",
+      "accountStatus": "{status}: {account} — {balance} krediittejä",
+      "modelsDiscovered": "{count} malleja löydetty. Hinnat ovat Rosebud-pisteitä.",
+      "requestFailed": "Tätä pyyntöä ei voi suorittaa loppuun. Rosebud-valtuutus toimii OmniRoute palvelimella ja vaatii paikallisen tai LAN -käytön."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8742,7 @@
     "vercelRelayTokenHint": "Tunnusta käytetään vain käyttöönoton aikana — sitä ei koskaan tallenneta.",
     "denoRelayTokenRequired": "Deno Deploy -tunnus vaaditaan",
     "denoRelayOrgDomainRequired": "Organisaation verkkotunnus vaaditaan",
+    "denoRelaySuccess": "Deno-rele käytössä",
     "denoRelayDeployFailed": "Deno Deploy epäonnistui",
     "denoRelayTokenHint": "Organisaation tunnus (etuliite ddo_) osoitteesta console.deno.com → Organization → Settings → Organization Tokens. Käytetään kerran käyttöönottoon, eikä sitä koskaan tallenneta.",
     "denoRelayOrgDomainHint": "Deno Deploy -organisaatiosi oletusverkkotunnus (esim. acme.deno.net). Välityspalvelin on tavoitettavissa osoitteessa https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9717,6 +10018,13 @@
         "CLIENT_API": "Client-API",
         "PUBLIC": "Julkinen"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Vain silmukkareittejä. Spawn lapsi prosessit; Niiden altistaminen ei-paikalliselle liikenteelle on tunnettu CVE luokka (GHSA-fhh6-4qxv-rpqj). Jotkin merkinnät voidaan ohittaa hallinta-alueen kautta (kill-switch-porteilla).",
+        "ALWAYS_PROTECTED": "Todennus vaaditaan ehdoitta, vaikka requireLogin= false. Kattaa tuhoavat / peruuttamattomat toiminnot (sammutus, tietokantaasetukset).",
+        "MANAGEMENT": "Oletustaso /api/* järjestelmänvalvojan päätepisteille. Todennus vaaditaan, ellei requireLogin= false. PATCHes koskettaa turvallisuuteen vaikuttavia avaimia edellyttää currentPassword -uudelleentodennusta.",
+        "CLIENT_API": "Asiakaslähtöinen johtopäätös APIs. Hyväksy Bearer API -näppäimet; ei ole aidattu kojelautaistunnoilla.",
+        "PUBLIC": "Todentamattomat reitit: terveystutkimukset, julkinen omaisuus, aloituskäynnistys."
+      },
       "bypass": {
         "section": "Manage-scopen ohitus",
         "kill_switch": {
@@ -10129,6 +10437,11 @@
     "semanticCacheDefaultUrl": "Oletus-URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ulottuvuutta)",
     "semanticCacheDimensions": "Ulottuvuuksia: {count, number}",
+    "semanticCacheEmbeddingDimension": "Upotusmitta",
+    "semanticCacheEmbeddingDimensionHint": "Upotusmallisi palauttama vektorin koko. Sen on vastattava täsmälleen; yhteystesti kertoo todellisen koon.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ohittaa: suoritusaika käyttää {count, number} mittoja. Muuta ympäristömuuttujaa muokataksesi sitä.",
+    "semanticCacheDimensionDetected": "Kytkentätestin havaitsemien {count, number} mittojen käyttö.",
+    "semanticCacheDimensionMismatch": "Päätepiste palautti {detected, number} mitat, mutta {configured, number} on määritetty. Määritetty arvo säilytettiin; aseta se arvoon {detected, number} välttääksesi tyhjiä vektoriosuuksia.",
     "semanticCacheMaxTokens": "Tokenien enimmäismäärä: {count, number}",
     "semanticCacheInputTypes": "Syöte: {types}",
     "semanticCacheHideAdvanced": "Piilota päätepisteiden lisäasetukset",
@@ -10719,6 +11032,8 @@
     "installing": "Asennetaan…",
     "autoStart": "Automaattinen käynnistys",
     "autoStartDescription": "Käynnistä {name} automaattisesti, kun OmniRoute käynnistyy",
+    "autoRestartAdopted": "Automaattinen uudelleenkäynnistys hyväksytty prosessi",
+    "autoRestartAdoptedDescription": "Jos tämä palvelu havaitaan jo käynnissä (otettu käyttöön uuden käynnistetyn sijaan), lopeta se ja käynnistä se uudelleen automaattisesti, jotta lokit voidaan kaapata. Oletuksena pois päältä.",
     "apiKey": "API-avain",
     "apiKeyDescription": "Avain, jota OmniRoute käyttää tunnistautumiseen palvelussa {name}",
     "keyRotated": "Avain kierrätetty — {name} käynnistetty uudelleen uuden avaimen käyttöönottamiseksi",
@@ -11413,6 +11728,7 @@
     "editCutoffs": "Muokkaa rajauksia",
     "forceRefresh": "Päivitä nyt",
     "resetCreditsLabel": "Nollauskrediitit",
+    "resetCreditsAwaitingRefresh": "Odottaa päivitystä",
     "redeemResetCredit": "Lunasta nollaus",
     "manageResetCredits": "Näytä krediitit",
     "viewResetCredits": "Näytä nollauskrediitit",
@@ -12333,8 +12649,10 @@
     "privacyDataApiKeysDesc": "salattu ja tallennettu paikallisesti AI-palveluntarjoajien todennusta varten",
     "privacyDataUsageLogsDesc": "pyyntöjen määrät, tunnuksen käyttö, mallien nimet, aikaleimat ja vastausajat",
     "privacyDataApplicationSettingsDesc": "teemaasetukset, reititysstrategia ja yhdistelmäkokoonpanot",
+    "privacyDataRadarStar": "<strong>Tutkatähtien lukituksen avaus</strong>, vain, jos olet avannut: GitHub -käyttäjätunnuksesi, passi ja GitHub -valtuutus, joten OmniRoute voi uusia passin noin 7 päivää ennen sen vanhenemista kysymättä sinulta uudelleen. Passi ja valtuutus salataan samalla tavalla kuin palveluntarjoajan tunnistetiedot.",
     "privacySection3Title": "3. Ei telemetriaa",
     "privacySection3Text": "OmniRoute ei kerää telemetria-, analytiikka- tai virheraportteja. Tietoja ei lähetetä meille tai millekään kolmannelle osapuolelle. Käyttömallisi, API-kutsusi ja kokoonpanosi pysyvät täysin yksityisinä.",
+    "privacyRadarStarSent": "<strong>Tutkatähtien lukituksen avaus (vain jos päätät avata lukituksen).</strong> Radar voi pyytää GitHub tähteä OmniRoute tietovarastoon ennen kuin se lähettää live-syötteitä. Jos päätät avata lukituksen, OmniRoute pyytää sinua valtuuttamaan sen osoitteessa github.com; se ei vaadi ylimääräisiä käyttöoikeuksia (ei OAuth alueita), joten valtuutus antaa vain lukuoikeuden julkisiin tietoihin. OmniRoute lähettää valtuutuksen kerran osoitteeseen radar.omniroute.online tarkistaakseen tähtesi. Palvelimemme kysyy sen avulla GitHub ltä tiliäsi ID, käyttäjätunnustasi ja sitä, merkitsitkö arkiston tähdellä, ja sitten hylkää sen: ohjelmistomme ei tallenna tai kirjaa sitä. Jos merkitsit tähdellä, palvelimemme palauttaa allekirjoitetun passin, joka sisältää GitHub -tilisi ID ja käyttäjätunnuksesi, tietovaraston sekä sen myöntämis- ja vanhentumisajat. Passi on voimassa 30 päivää. Palvelimemme ei säilytä siitä kopiota. OmniRoute lähettää passin pyynnön otsikossa jokaisen tutka-syötepyynnön yhteydessä, eikä ohjelmistomme tallenna sitä. Isännöintipalveluntarjoajamme Vercel säilyttää vakiopyyntölokeja (pyyntömenetelmä, polku, kyselyparametrit, tilakoodi, aika, käyttäjäagentti ja alue) jopa 1 päivän ajan; lupa tai passi eivät ole osa näitä lokeja. Vercel voi myös käsitellä IP -osoitettasi palvelun toimittamiseksi ja suojaamiseksi oman tietosuojakäytäntönsä mukaisesti. GitHub käsittelee valtuutuksen oman tietosuojalausuntonsa mukaisesti.",
     "privacySection4Title": "4. Kolmannen osapuolen tekoälypalveluntarjoajat",
     "privacySection4Text": "Kun soitat API-kutsuja OmniRouten kautta, pyyntösi välitetään määrittämillesi tekoälypalveluntarjoajille (esimerkiksi OpenAI, Anthropic, Google). Näillä palveluntarjoajilla on omat tietosuojakäytäntönsä, jotka säätelevät, kuinka he käsittelevät tietojasi. Tarkista:",
     "privacyOpenAiPolicy": "OpenAI:n tietosuojakäytäntö",
@@ -12347,6 +12665,7 @@
     "privacySection7Title": "7. Sinun oikeutesi",
     "privacySection7TextStart": "Koska kaikki tiedot tallennetaan paikallisesti, sinulla on täysi hallinta. Voit poistaa tietosi milloin tahansa poistamalla",
     "privacySection7TextEnd": "hakemistosta tai käyttämällä tietokannan varmuuskopiointi- ja palautustoimintoja kojelaudassa.",
+    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute tutkatähti --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
     "termsSection1Title": "1. Yleiskatsaus",
     "termsSection1Text": "OmniRoute on paikallinen ensimmäinen AI API -välityspalvelin, joka toimii kokonaan koneessasi. Se reitittää pyynnöt useille tekoälypalveluntarjoajille kuormituksen tasapainottamisen, vikasietoisuuden ja käytön seurannan avulla.",
     "termsSection2Title": "2. Käyttäjän velvollisuudet",
@@ -12739,6 +13058,7 @@
     "errorClearSavedProxy": "Tallennetun välityspalvelimen tyhjennys epäonnistui",
     "errorSaveProxy": "Välityspalvelimen asetusten tallentaminen epäonnistui",
     "errorClearProxy": "Välityspalvelimen määrityksen tyhjennys epäonnistui",
+    "errorRedactedCredentials": "Tallennettu käyttäjätunnus ja salasana on piilotettu. Anna ne uudelleen testataksesi tai tallentaaksesi tämän välityspalvelimen tähän.",
     "errorSocks5Hidden": "SOCKS5 on määritetty, mutta piilotettu, koska NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12849,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Päivitä Token",
     "antigravityRefreshTokenDescription": "Liitä Google OAuth -päivitystunnus Antigravity:lle. OmniRoute vahvistaa ja vaihtaa sen ennen tallentamista.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Liitä Mistral Vibe API -avain (osoitteesta console.mistral.ai → Code → Vibe CLI tai MISTRAL_API_KEY muodossa ~/.vibe/.env). OmniRoute tarkistaa sen Mistral:n whoami-päätepistettä vastaan ennen tallentamista.",
+    "mistralVibeTokenPlaceholder": "Liitä MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Yhdistä kohdistin IDE",
@@ -13156,6 +13478,10 @@
     "thinking": "Ajattelu",
     "effort": "Panostus",
     "effortDefault": "Oletus",
+    "persistentMode": "Pysyvä tila (24h)",
+    "persistentModeHint": "Pidennetty autonominen päättely 24 tuntiin asti; poistaa kiinteän toiminnan käytöstä ja lisää käyttöä.",
+    "persistentModeStatus": "Pysyvä: {status}",
+    "persistentModeCancel": "Peruuta tehtävä",
     "seedPlaceholder": "Satunnainen (jätä tyhjäksi)",
     "presetsLabel": "Esiasetukset",
     "loadPreset": "Lataa esiasetus",
@@ -15754,6 +16080,10 @@
         "label": "Antigravity-tilin varaus",
         "description": "Varaa valittu Antigravity-tili sen poimineen pyynnön suoratoiston elinkaaren ajaksi, jotta samanaikainen uudelleenyritys tai tunnistetietojen siirto ei voi valita uudelleen tiliä, joka on jo varattu käynnissä olevaan suoratoistoon. Varaus rajataan kohteeseen (connection, callable upstream model), joten yksi tili voi yhä palvella kahta eri mallia samanaikaisesti. Kun kaikki kyseiselle mallille soveltuvat tilit on jo varattu, pyyntö palauttaa rakenteellisen vastauksen 503 POOL_BUSY ja rajatun Retry-After-arvon sen sijaan, että se kuormittaisi varattua tiliä. Oletuksena pois käytöstä: tilin valinta säilyy täsmälleen ennallaan, eikä varausta tehdä."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravitaatioperheen kiintiötiedote",
+        "description": "Rajoita automaattinen Antigravity-tilin poissulkeminen pyydetyn mallin kiintiöön. Perheistunnosta ja viikoittaisista kokonaistuloksista tulee neuvoa-antavia, ja alkuvirran 429 vastausta laukaisevat edelleen jäähtymisen. Oletuksena pois päältä. Kun se on poistettu käytöstä, loppuun käytetty perheikkuna voi sulkea tilin pois."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Vanhentuneiden Combo-vaiheiden automaattikarsinta",
         "description": "Poista autoritatiivista reaaliaikaista luetteloa vasten tehdyn onnistuneen mallisynkronoinnin jälkeen combo-vaiheet, jotka on kiinnitetty malleihin, joita luettelossa ei enää ole, ja luo yksi auditointimerkintä poistettua vaihetta kohden. Ei koskaan karsi epäonnistuneen, heikentyneen (degraded) tai vain ilmaismalleja koskevan synkronoinnin yhteydessä eikä koskaan tyhjennä comboa kokonaan. Oletuksena pois käytöstä: vanhentuneet vaiheet ainoastaan merkitään."
@@ -15790,6 +16120,10 @@
         "label": "Katalogipeilauksen tarkennukset",
         "description": "Tarkenna reitin /v1/models claude/-löytämis- ja toiminnallisten yhdyskäytävien peilauksia. Oletuksena pois käytöstä: molemmat peilauskerrat toimivat täsmälleen kuten ennenkin. Käytössä: claude/-löytämispeilaukset kattavat myös luetteloidut reasoning-effort-vaihtoehdot (-low/-medium/-high/-xhigh), ohittavat sisäänrakennetut auto/*-tunnisteet, joita pyyntöpolku ei voi muodostaa, sekä ohittavat jo luetteloidun aliaksen; toiminnallisten yhdyskäytävien peilaukset ohittavat yhdistelmät ja OmniRouten syntetisoimat tunnisteet (claude/, no-think/), hakevat omistajan kentästä owned_by, eivät koskaan käytä omistajaa omana yhdyskäytävänään sekä ohittavat kohdassa blockedProviders poistetut yhdyskäytävät ja mallit, jotka ovat yhdyskäytävän auktoritatiivisen live-katalogin ulkopuolella."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash pakotettu mukautuva ajattelu",
+        "description": "Käytä MiniMax-M3.1-Flash-pyyntöjä varten mallin mukautuvaa ajattelua: pudota think.type \"disabled\", jotta mallin mukautuva oletusarvo pätee, kirjoita \"enabled\" muotoon \"adaptiivinen\", jätä budget_tokens ja max_tokens pois ajattelusta ja nosta argumentointiponnistelut none, pois tai minimaalinen alhaiseksi. Pyyntö tuottaa sitten perustelut, vaikka asiakas ei ole pyytänyt mitään, mikä lisää lähtötunnisteet, latenssin ja kustannukset. Oletusarvoisesti pois päältä: pyyntö saavuttaa MiniMax asiakkaan lähettämällä ajattelulla ja argumentointiponnistelulla (ultra on edelleen kiinnitetty maksimiarvoon kummallakin tavalla)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Välityspalvelimen kunto: Hylkäys nollaa epäonnistumisputken",
         "description": "Anna välityspalvelinten kuntotarkistuksessa kohteen hylkäämän tarkistuspyynnön (401/403/429: välityspalvelin välitti, kohde hylkäsi tämän egress-IP:n) nollata välityspalvelimen peräkkäisten epäonnistumisten putki vastatun tarkistuspyynnön tapaan. Oletuksena pois käytöstä: hylkäys pysyy neutraalina ja säilyttää putken (#10654). 5xx-virhe pysyy kummassakin tapauksessa ratkaisemattomana, eikä hylkäys koskaan poista, ota pois käytöstä tai aktivoi välityspalvelinta uudelleen."
@@ -15822,9 +16156,45 @@
         "label": "Autokombo: Avainvapaan siirron portti",
         "description": "Pysäytä avaimettomia (todennuksetta vaaitsemattomia) palveluntarjoajia, joiden siirto vaatii paikallista selainta (browserBacked) tai paikallisesti asennettua komentotulkkipohjaista ohjelmaa (isLocalCli), pois auto/*-valikoimapulasta, jotta jumissa oleva jäsen ei pysäytä automaattipyyntöä kohdekohtaiseen aikakatkaistun saakka (#17036). Oletus pois päältä: jokainen avaimeton palveluntarjoaja, jossa on simuloitu työkalujen kutsu, pysyy pulassa aiempien mukaisesti. Suorat '<alias>'/'<model>'-kutsut toimivat molemmissa tapauksissa."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Säilytä ylävirran nollaussulut onnistumisen jälkeen",
+        "description": "Jos chat-vastaus on onnistunut, säilytä mallin lukitukset, joiden jäähdytys oli varmennettu alkuvaiheen nollaus (Retry-After, X-RateLimit-Reset tai RetryInfo) ilmoitettuun hetkeen asti, ja anna sisäisten live-testianturien poistaa mitään lukitusta tai merkitä kiintiö terveeksi. Oletuksena pois päältä: jokainen onnistuminen poistaa mallin lukituksen ja merkitsee kiintiön terveeksi, kuten ennenkin."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Vastaukset: Epäonnistuneet käännökset, jotka päättyvät keskeytykseen Syy",
+        "description": "Lopeta Responses-virta tekstillä response.failed (502 upstream_aborted), kun ylävirran käännös päättyy keskeytyssyyn, kuten Gemini FINISH_REASON_UNSPECIFIED tai OTHER, osittaisen tekstin (#22154) sijaan response.completed. Asiakas voi yrittää näitä käännöksiä uudelleen. Oletusarvoisesti pois päältä: tällaiset käännökset päättyvät edelleen valmiiksi, kuten ennenkin."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serverin nollaus vapauttaa jäähtymisen",
+        "description": "Anna vahvistetun Codex App Serverin nollaushyvityksen lunastuksen tyhjentää yhteyden paikallisen Codex -kiintiön jäähtymisen ja sen kiintiöperhemallin lukituksen aikaisin, kun uusi lukema samalta demonilta ja tililtä sanoo, että tavallinen käyttö on taas sallittua. Pois päältä: käyttönäyttö ja lunastus toimivat edelleen, ja viilennys päättyy itsestään."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Webin tiukka työkalusidonta",
+        "description": "Hyväksy Gemini Web -työkalukutsu vain työkalukuorena omalla rivillään, koodilohkojen ulkopuolella, joka kuljettaa nykyisen käännöksen sidontaa, nimeää pyydetyn työkalun ja argumenteilla, jotka läpäisevät työkalun ilmoittaman JSON -skeeman. Kaikki muu palautetaan pelkkänä tekstinä. Pois päältä: edellistä työkalukutsujäsennystä käytetään. Soittotunnus ja tekstikorjaukset pätevät kumpaankin suuntaan."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Epäonnistuneet vastaukset leikattu ennen viimeistä kehystä",
+        "description": "Käsittele SYNTX vastausta, joka päättyy ennen sen usage_final- tai [DONE] -kehystä, epäonnistuneena ylävirran lukuna: ei-stream-pyyntö vastaa 502:een ja suoratoistopyyntövirheitä, joten katkennutta yhteyttä voidaan yrittää uudelleen tai se voi pudota seuraavaan yhdistelmäkohteeseen (#22162). Oletusarvoisesti pois päältä: leikattu vastaus palautetaan valmiina vastauksena, kuten ennenkin."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Päätteen perustelujen yhteenvedon palautus",
+        "description": "Suoratoista päättelyyhteenvedot, jotka näkyvät ensin päätteen vastaus.valmis tilannekuvassa OpenAI Responses -virrasta, ja Claude-muodossa asiakkaat pitävät päättelyä, joka saapuu työkalukutsujen ollessa auki, kunnes työkalulohkot sulkeutuvat. Oletusarvoisesti pois päältä: päättelyä, joka näkyy vain vastauksessa.completed, ei suoratoisteta, ja Claude-asiakkaat saavat ajatteludeltoja saapuessaan."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antrooppiset tiliotsikot muissa kuin suoratoistettavissa viesteissä",
+        "description": "Välitä myös ylävirran anthropic-ratelimit-*- ja anthropic-organisation-id-otsikot ei-suoraan lähetettäville /v1/messages-vastauksille saman avainkohtaisen käytännön mukaisesti kuin suoratoistossa (eteenpäin, auto tai strippaus). Ei käytössä oletuksena: muissa kuin suoratoistovastauksissa ei ole Anthropic-tiliotsikoita, kuten aiemmin."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-avaimen kiintiön päivitys ja Kimi -kynnyksen periytyminen",
+        "description": "Päivitä kiintiö taustalla API-avainyhteyksille, joiden tarjoaja ilmoittaa kiintiön, kuten kimi-coding-apikey, sen sijaan, että poistaisit ne kiintiön välimuistista, ja anna kimi-coding-apikeyn periä kimi-koodauksen ikkunakohtaiset kiintiökynnykset (oma kynnysarvonsa voittaa). Pois oletusarvoisesti: vain OAuth yhteydet päivitetään ja kimi-coding-apikey käyttää vain omia kynnysarvojaan."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Syytelyn sisäinen toisto",
         "description": "codebuddy-cn -ajatteluvalmiille malleille (DeepSeek-V4- / Kimi-K2-suvut, jotka tarvitsevat syytelyn toiston), sisällytä jokainen uudelleentoistettu avustajan reasoning_content näkyväksi '<thought>'-lohkoksi viestin sisällön alkuun, jotta se säilyy myös sellaisella portilla, joka pudottaa reasoning_content-kentän (#13632). Oletus pois päältä: codebuddy-cn -pyynnöt lähetetään muuttumattomina; reasoning_content-kentästä itsestään pidetään aina."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Lisää kehotteen välimuistimerkit (cache_control ephemeral, 5m, ei ttl-kenttää) pyyntöihin, jotka lähetetään glm-palveluntarjoajan Z.ai Anthropic -päätepisteeseen: viimeinen järjestelmälohko, viimeinen työkalu, toisesta viimeiseen käyttäjän vuoro ja viimeinen avustajan vuoro, enintään neljä. ZCode lähettää samanlaiset merkit kyseiseen päätepisteeseen. Pois oletusarvoisesti: kaikki merkit poistetaan glm Anthropic -pyynnöistä, kuten ennenkin. Z.ai:n välimuistin osumaprosenttia ei ole vielä vahvistettu."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Palveluntarjoajan turvapysäytykset: Lopullinen",
@@ -15857,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "Listaa AI Horde -kuvamalleja viimeisimmästä onnistuneesta tilannekuvasta luettelon päivittyessä taustalla. AI Horde -kuvamallit puuttuvat luettelosta, kunnes ensimmäinen päivitys onnistuu. Oletuksena pois päältä."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Reititä Antigravity CLI lähtevät pyynnöt valinnaisen Go HTTP/1.1 -sivuvaunun kautta. Sivuvaunun on oltava käytettävissä käynnistyksen yhteydessä. Vakiohakua käytetään, kun sivuvaunu ei ole käytettävissä tai uudelleenyritys on turvallista. Oletuksena pois päältä."
       }
-    }
+    },
+    "envOnlyHint": "Lue käyttöönottoympäristöstä. Kojelauta ei voi muuttaa sitä."
   },
   "combo": {
     "sort": {
@@ -17089,7 +17464,9 @@
     "headersAfter": "Otsakkeet jälkeen",
     "firstChunkAfter": "Ensimmäinen lohko jälkeen",
     "servedBy": "Palvelija",
-    "correlationId": "Korrelaatio-ID"
+    "correlationId": "Korrelaatio-ID",
+    "attemptNumber": "Yrittää",
+    "attemptIssue": "{issue, select, served {tarjoillaan} abandoned {hylätty} other {—}}"
   },
   "requestTimeline": {
     "title": "Pyyntö Aikajana",
