@@ -248,10 +248,13 @@ the account-risk notes above.
 - A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy
   whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or
   `FormData`, or when it needs a custom dispatcher or DNS pinning.
-- If the helper fails before the request leaves it, the request is retried with the standard
-  `fetch` path, unless the outbound guard blocked the destination. If it fails after the request
-  may have been sent, only `GET`, `HEAD` and `OPTIONS` requests are retried; any other
-  request, such as a chat `POST`, fails instead of being sent twice.
+- A request falls back to the standard `fetch` path when it never reached the helper, or when the
+  helper reports an error that shows nothing was sent upstream: connection refused, host not
+  found, a rejected TLS certificate, an unusable proxy setting, or request metadata it cannot
+  read. A request the caller cancelled, a destination blocked by the outbound guard, and a
+  redirect the request does not allow fail instead. After any other error, timeouts included,
+  only `GET`, `HEAD` and `OPTIONS` requests are retried; any other request, such as a chat
+  `POST`, fails instead of being sent twice.
 - The helper listens only on `127.0.0.1`, on a port the OS assigns, and accepts only requests
   that carry the token OmniRoute passes to it at startup.
 
