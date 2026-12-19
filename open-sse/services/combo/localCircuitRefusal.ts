@@ -30,6 +30,7 @@ export function recordLocalCircuitRefusal(args: {
       status: args.result.status,
       error,
       kind: classifyComboOutcome(args.result.status, args.errorText),
+      localCircuitRefusal: true,
     },
   };
 }
