@@ -88,6 +88,41 @@ test("a deep nested prefixItems chain keeps a bounded node count", () => {
   assert.equal(node.type, "integer");
 });
 
+// A derived `items` must not share a child with the node it came from: each later cleaner phase
+// walks the tree without a visited set, so a shared child is visited once per parent path.
+// L(i) = { prefixItems: [{ items: L(i-1) }] } reaches L(i-1) twice per level when both are kept.
+// The walk stops at a cap, so the red run fails fast instead of walking 2^depth paths.
+test("a nested tuple whose element has its own items keeps one parent per object", () => {
+  const depth = 40;
+  const cap = 100_000;
+  let leaf: Record<string, unknown> = { type: "integer" };
+  for (let i = 0; i < depth; i += 1) leaf = { prefixItems: [{ items: leaf }] };
+  const countVisits = (value: unknown): number => {
+    let visits = 0;
+    const walk = (node: unknown): void => {
+      if (visits > cap || !node || typeof node !== "object") return;
+      visits += 1;
+      for (const child of Object.values(node)) walk(child);
+    };
+    walk(value);
+    return visits;
+  };
+  const shaped = coerceSchemaValueShapes(leaf, { derivePrefixItems: true }) as Record<
+    string,
+    unknown
+  >;
+  // Boolean asserts: a failing equality would print the whole shared tree.
+  assert.ok(countVisits(shaped) <= depth * 4, `visits ${countVisits(shaped)} (cap ${cap})`);
+  assert.ok(shaped.prefixItems === undefined, "the derived items replace prefixItems");
+
+  // The same shape at a depth where an unbounded walk is still cheap: the leaf type survives.
+  let small: Record<string, unknown> = { type: "integer" };
+  for (let i = 0; i < 10; i += 1) small = { prefixItems: [{ items: small }] };
+  let node = clean(small) as Record<string, unknown>;
+  for (let i = 0; i < 20; i += 1) node = node.items as Record<string, unknown>;
+  assert.equal(node.type, "integer");
+});
+
 test("a response schema keeps a null enum member as nullable", () => {
   const out = clean({ enum: ["a", null] }, { preserveNullable: true }) as Schema & {
     nullable?: boolean;

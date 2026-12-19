@@ -215,22 +215,20 @@ function coerceSchemaNode(node: JsonRecord, options: ShapeOptions): JsonRecord {
   }
   const result = next ?? node;
   // `prefixItems` (2020-12 tuples) is positional like a tuple `items`; Gemini cannot express it,
-  // so for that caller a node without `items` takes the most informative element schema as
-  // `items` and keeps its element type. The Gemini cleaner strips the keyword afterwards. Pick
+  // so for that caller a node without `items` swaps `prefixItems` for the most informative
+  // element schema as `items`, which keeps the element type. The returned node drops
+  // `prefixItems` so every child keeps one parent: a cleaner phase that walks the tree without a
+  // visited set would otherwise visit a nested element twice per level (2^depth in total). Pick
   // from the already-coerced entries (coercing them again through `items` doubled the work per
-  // level), and drop the element's own `prefixItems` from the copy: its derived `items` already
-  // carries the element type, and keeping both would double the tree at every nested tuple level.
+  // level).
   if (
     options.derivePrefixItems &&
     result.items === undefined &&
     Array.isArray(result.prefixItems)
   ) {
-    const variants = result.prefixItems.filter(isPlainObject);
-    if (variants.length > 0) {
-      const element = { ...selectMostInformative(variants) };
-      delete element.prefixItems;
-      return { ...result, items: element };
-    }
+    const { prefixItems, ...rest } = result;
+    const variants = prefixItems.filter(isPlainObject);
+    if (variants.length > 0) return { ...rest, items: selectMostInformative(variants) };
   }
   return result;
 }
