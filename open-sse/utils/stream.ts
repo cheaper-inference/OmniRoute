@@ -54,11 +54,11 @@ import { buildOmniRouteSseMetadataComment } from "@/domain/omnirouteResponseMeta
 import { sseCommentsEnabled } from "./sseHeartbeat.ts";
 import { createStructuredSSECollector } from "./streamPayloadCollector.ts";
 import {
-  STREAM_IDLE_TIMEOUT_MS,
   FETCH_BODY_TIMEOUT_MS,
   HTTP_STATUS,
   RESPONSES_DEFERRED_COMPLETION_GRACE_MS,
 } from "../config/constants.ts";
+import { resolveStreamIdleTimeoutMs } from "./streamIdleTimeout.ts";
 import {
   OMIT_STREAMING_CHUNK_MARKER,
   isResponsesCommentaryMessageItem,
@@ -1311,6 +1311,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const encoder = new TextEncoder();
 
   // Idle timeout state — closes stream if provider stops sending data
+  const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
   let lastChunkTime = Date.now();
   let idleTimer: ReturnType<typeof setInterval> | null = null;
   // Responses client: finish_reason arrived but no usage trailer or [DONE] yet.
@@ -1821,12 +1822,12 @@ export function createSSEStream(options: StreamOptions = {}) {
     outputSink.wrap({
       start(controller) {
         // Start idle watchdog — checks every 10s if provider has stopped sending
-        if (STREAM_IDLE_TIMEOUT_MS > 0) {
+        if (streamIdleTimeoutMs > 0) {
           idleTimer = setInterval(() => {
-            if (!streamTimedOut && Date.now() - lastChunkTime > STREAM_IDLE_TIMEOUT_MS) {
+            if (!streamTimedOut && Date.now() - lastChunkTime > streamIdleTimeoutMs) {
               streamTimedOut = true;
               clearIdleTimer();
-              const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${STREAM_IDLE_TIMEOUT_MS}ms (model: ${model || "unknown"})`;
+              const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${streamIdleTimeoutMs}ms (model: ${model || "unknown"})`;
               console.warn(timeoutMsg);
               let failureHandled = false;
               if (onFailure) {

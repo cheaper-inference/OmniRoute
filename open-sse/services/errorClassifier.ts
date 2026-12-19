@@ -10,6 +10,7 @@ import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
 import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
@@ -905,6 +906,7 @@ export function classifyProviderError(
   }
 
   if (statusCode === 400) {
+    if (isBadKey400(provider, statusCode, bodyStr)) return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
     if (isContextOverflow(bodyStr)) {
       return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
     }

@@ -93,6 +93,7 @@ import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
+import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
@@ -145,6 +146,7 @@ export type ExecuteProviderRequestDeps = {
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
+    endpoint?: unknown;
     headers?: Headers | Record<string, unknown> | null;
     signal?: AbortSignal | null;
   };
@@ -342,6 +344,14 @@ export async function executeProviderRequest(
     // (kiro user-fold, antigravity Cloud Code envelope) are covered by the
     // gated PRE-translation pass before translateRequest instead.
     bodyToSend = injectSystemPromptPostTranslation(bodyToSend, { targetFormat, provider });
+    // After the wrap above, so a global prefix/suffix travels with the system prompt (GPT-6.2 caches
+    // the leading developer message of `input`, not `instructions`).
+    bodyToSend = moveResponsesInstructionsToDeveloper(bodyToSend, {
+      provider,
+      model: modelToCall,
+      targetFormat,
+      endpoint: clientRawRequest?.endpoint,
+    });
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,

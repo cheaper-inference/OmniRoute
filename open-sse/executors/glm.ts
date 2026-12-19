@@ -43,6 +43,7 @@ import {
 import { STREAM_READINESS_TIMEOUT_MS } from "../config/constants.ts";
 import { EFFORT_BUDGETS, THINKING_LEVEL_MAP } from "../services/thinkingBudget.ts";
 import { resolveSuppressThinkClose, THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
+import { upstreamDeclinesRetry } from "./rateLimitIntraRetry.ts";
 
 type JsonRecord = Record<string, unknown>;
 type GlmExecuteResult = Awaited<ReturnType<DefaultExecutor["execute"]>> & {
@@ -193,6 +194,14 @@ function hasTools(body: unknown): boolean {
 
 function isRetryableGlmFallbackStatus(status: number): boolean {
   return status === 404 || status === 408 || status === 409 || status === 429 || status >= 500;
+}
+
+/**
+ * Z.AI answers `x-should-retry: false` (or `0`) when sending the request again cannot help.
+ * A 404 is a route miss on this transport, not a retry, so it still tries the other transport.
+ */
+function providerDeclinesRetry(response: Response): boolean {
+  return response.status !== 404 && upstreamDeclinesRetry(response);
 }
 
 function isRetryableGlmFallbackError(error: unknown): boolean {
@@ -690,7 +699,10 @@ export class GlmExecutor extends DefaultExecutor {
     let primaryResult: GlmExecuteResult | null = null;
     try {
       primaryResult = await this.executeTransport(input, primaryTransport);
-      if (!isRetryableGlmFallbackStatus(primaryResult.response.status)) {
+      if (
+        !isRetryableGlmFallbackStatus(primaryResult.response.status) ||
+        providerDeclinesRetry(primaryResult.response)
+      ) {
         return primaryResult;
       }
       input.log?.debug?.(

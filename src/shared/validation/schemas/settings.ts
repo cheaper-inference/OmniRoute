@@ -446,6 +446,10 @@ export const guideSettingsSaveSchema = z
     // loaded. Unknown keys stay so context_length / capabilities are not stripped.
     // Absent catalog keeps the writer's 128K/8K fallback.
     catalog: z.array(z.object({ id: z.string().trim().min(1) }).passthrough()).optional(),
+    // OpenCode dashboard save forwards the installed version the card already read, so the writer
+    // can pick the v1 or v2 config shape. Only its major number is used; absent or unreadable
+    // keeps the dual-written default.
+    opencodeVersion: z.string().trim().max(100).nullish(),
   })
   .refine((data) => !!data.model || !!data.models?.length, {
     message: "Model is required",

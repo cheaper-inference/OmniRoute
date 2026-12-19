@@ -194,6 +194,15 @@ async function cleanup(): Promise<void> {
       /* feature unused */
     }
 
+    // Pooled ZCode app-server clients must not outlive the server.
+    try {
+      const { stopZcodeAppServerPool } =
+        await import("@omniroute/open-sse/executors/zcodeClientPool.ts");
+      await stopZcodeAppServerPool();
+    } catch {
+      /* feature unused */
+    }
+
     await closeSharedLoggerResource();
     closeLogRotation();
     console.log("[Shutdown] Logger transport and log rotation stopped.");
