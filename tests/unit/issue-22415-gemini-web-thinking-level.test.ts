@@ -26,6 +26,11 @@ const { GEMINI_WEB_UNSUPPORTED_CONTROL_CODE, resolveGeminiWebThinkingLevel } =
   await import("../../open-sse/executors/gemini-web/capabilities.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { getThinkingBudgetConfig, setThinkingBudgetConfig, ThinkingMode } =
+  await import("../../open-sse/services/thinkingBudget.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(resetDbInstance);
 
 interface ErrorBodyLike {
   error: { message: string; type: string; code: string };
@@ -135,22 +140,43 @@ test("#22415 resolver: discrete carriers map to levels, no-ops stay no-op", () =
   }
 });
 
-test("#22415 resolver: budgets bucket, unavailable tiers never clamp", () => {
-  assert.deepEqual(resolveGeminiWebThinkingLevel({ thinking: { budget_tokens: 512 } }), {
-    kind: "level",
-    level: "low",
-  });
-  assert.deepEqual(resolveGeminiWebThinkingLevel({ thinking: { budget_tokens: 4096 } }), {
-    kind: "level",
-    level: "medium",
-  });
-  assert.deepEqual(resolveGeminiWebThinkingLevel({ thinking: { budget_tokens: 99999 } }), {
-    kind: "level",
-    level: "high",
-  });
-  assert.deepEqual(resolveGeminiWebThinkingLevel({ thinking: { budget_tokens: 0 } }), {
-    kind: "none",
-  });
+test("#22415 resolver: numeric budgets use canonical thinking-level thresholds", () => {
+  for (const [budget, level] of [
+    [1, "low"],
+    [4096, "low"],
+    [8191, "low"],
+    [8192, "medium"],
+    [10240, "medium"],
+    [24575, "medium"],
+    [24576, "high"],
+    [99999, "high"],
+  ] as const) {
+    assert.deepEqual(
+      resolveGeminiWebThinkingLevel({ thinking: { budget_tokens: budget } }),
+      {
+        kind: "level",
+        level,
+      },
+      `budget ${budget}`
+    );
+  }
+  assert.deepEqual(
+    resolveGeminiWebThinkingLevel(
+      { generationConfig: { thinkingConfig: { thinkingBudget: 0 } } },
+      "gemini-4-hydrogen-high"
+    ),
+    { kind: "none" }
+  );
+  assert.deepEqual(
+    resolveGeminiWebThinkingLevel({
+      reasoning_effort: "medium",
+      generationConfig: { thinkingConfig: { thinkingBudget: 24576 } },
+    }),
+    { kind: "level", level: "medium" }
+  );
+});
+
+test("#22415 resolver: unavailable effort tiers never clamp", () => {
   for (const effort of ["xhigh", "max", "ultra", "turbo"]) {
     assert.deepEqual(
       resolveGeminiWebThinkingLevel({ reasoning_effort: effort }),
@@ -249,6 +275,109 @@ test("#22415 translator preserves discrete thinkingLevel carriers (low stays low
       effort: level,
     });
   }
+});
+
+function translateWebRequest(
+  model: string,
+  extra: Record<string, unknown> = {},
+  provider = "gemini-web"
+) {
+  return translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI,
+    model.split("/").at(-1)!,
+    { model, messages: [{ role: "user", content: "hi" }], ...extra },
+    false,
+    {},
+    provider
+  ) as Record<string, unknown>;
+}
+
+test("#22415 a bare -thinking request reaches the prompt without a level menu", async () => {
+  const model = "gemini-4-hydrogen-thinking";
+  const out = translateWebRequest(`gweb/${model}`);
+  const { status, calls } = await runExecutor(model, out, {});
+  assert.equal(status, 502, "the fake browser should reach the unanswered prompt");
+  assert.ok(calls.some((call) => call.fn === "editor.click"));
+});
+
+test("#22415 translation preserves native Gemini numeric budgets", () => {
+  const model = "gweb/gemini-4-hydrogen";
+  for (const carrier of [
+    { generationConfig: { thinkingConfig: { thinkingBudget: 1024 } } },
+    { generationConfig: { thinking_config: { thinking_budget: 1024 } } },
+  ]) {
+    assert.deepEqual(
+      resolveGeminiWebThinkingLevel(translateWebRequest(model, carrier)),
+      {
+        kind: "level",
+        level: "low",
+      },
+      JSON.stringify(carrier)
+    );
+  }
+});
+
+test("#22415 -thinking aliases keep explicit budgets, no-ops, and unavailable levels", () => {
+  for (const provider of ["gemini-web", "gweb"]) {
+    for (const model of ["gweb/gemini-4-hydrogen-thinking", "gemini-4-hydrogen-thinking"]) {
+      for (const [carrier, expected] of [
+        [{}, { kind: "none" }],
+        [{ thinking: false, reasoning_effort: "high" }, { kind: "none" }],
+        [{ reasoning_effort: "off" }, { kind: "none" }],
+        [{ thinking: { budget_tokens: 4096 } }, { kind: "level", level: "low" }],
+        [{ thinkingBudget: 10240 }, { kind: "level", level: "medium" }],
+        [{ generationConfig: { thinkingConfig: { thinkingBudget: 0 } } }, { kind: "none" }],
+        [{ thinkingLevel: "xhigh" }, { kind: "unavailable", effort: "xhigh" }],
+        [{ thinking_level: "max" }, { kind: "unavailable", effort: "max" }],
+      ] as const) {
+        const out = translateWebRequest(model, carrier, provider);
+        assert.deepEqual(
+          resolveGeminiWebThinkingLevel(out),
+          expected,
+          JSON.stringify({ provider, model, carrier })
+        );
+      }
+    }
+  }
+});
+
+test("#22415 operator budget modes still apply to -thinking web requests", (t) => {
+  const originalConfig = getThinkingBudgetConfig();
+  t.after(() => setThinkingBudgetConfig(originalConfig));
+  const model = "gweb/gemini-4-hydrogen-thinking";
+  const nativeBudget = { generationConfig: { thinkingConfig: { thinkingBudget: 1024 } } };
+
+  setThinkingBudgetConfig({ mode: ThinkingMode.AUTO });
+  assert.deepEqual(resolveGeminiWebThinkingLevel(translateWebRequest(model, nativeBudget)), {
+    kind: "none",
+  });
+
+  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 24576 });
+  for (const request of [{}, nativeBudget]) {
+    assert.deepEqual(resolveGeminiWebThinkingLevel(translateWebRequest(model, request)), {
+      kind: "level",
+      level: "high",
+    });
+  }
+
+  setThinkingBudgetConfig({ mode: ThinkingMode.ADAPTIVE, effortLevel: "high" });
+  assert.deepEqual(resolveGeminiWebThinkingLevel(translateWebRequest(model)), {
+    kind: "level",
+    level: "high",
+  });
+
+  setThinkingBudgetConfig({ mode: ThinkingMode.PASSTHROUGH });
+  const forced = translateWebRequest(model, {
+    thinkingLevel: "low",
+    _omnirouteReasoningRule: {
+      id: "force-high",
+      effortMode: "force",
+      targetEffort: "high",
+      budgetAction: "preserve",
+    },
+  });
+  assert.deepEqual(resolveGeminiWebThinkingLevel(forced), { kind: "level", level: "high" });
 });
 
 // ─── Executor: verified level proceeds, unverified fails closed ────────────

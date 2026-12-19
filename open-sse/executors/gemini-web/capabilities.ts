@@ -29,9 +29,10 @@
  *   • `tool_choice: "auto" | "none"` and plain `tools[]` — the #7286 emulation
  *     path, which several shipped combos depend on (#5240, #8488). Untouched.
  *
- * Pure and dependency-free so the whole contract is unit-testable without a
- * browser.
+ * The contract is unit-testable without a browser.
  */
+
+import { THINKING_LEVEL_MAP } from "../../services/thinkingBudget.ts";
 
 /** `error.code` on every compatibility rejection raised here. */
 export const GEMINI_WEB_UNSUPPORTED_CONTROL_CODE = "unsupported_control_for_provider";
@@ -114,13 +115,25 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Numeric Claude-style budgets bucketed onto the three web levels. */
-function levelFromBudget(budget: unknown): GeminiWebThinkingLevel | null {
-  if (typeof budget !== "number" || !Number.isFinite(budget)) return null;
-  if (budget <= 0) return null; // budget 0 = thinking off; the no-op branch handles it
-  if (budget <= 1024) return "low";
-  if (budget <= 8192) return "medium";
-  return "high";
+/** Use the highest canonical thinking level the budget reaches; positive budgets start at Low. */
+function bucketBudget(budget: unknown): GeminiWebThinkingResolution | null {
+  if (typeof budget !== "number" || !Number.isFinite(budget) || budget < 0) return null;
+  if (budget === 0) return { kind: "none" };
+  if (budget >= THINKING_LEVEL_MAP.high) return { kind: "level", level: "high" };
+  if (budget >= THINKING_LEVEL_MAP.medium) return { kind: "level", level: "medium" };
+  return { kind: "level", level: "low" };
+}
+
+function resolutionFromBudget(
+  body: Record<string, unknown>,
+  thinking: Record<string, unknown>,
+  thinkingConfig: Record<string, unknown>
+): GeminiWebThinkingResolution | null {
+  return (
+    bucketBudget(thinking.budget_tokens ?? thinking.budgetTokens) ??
+    bucketBudget(body.thinking_budget ?? body.thinkingBudget) ??
+    bucketBudget(thinkingConfig.thinkingBudget ?? thinkingConfig.thinking_budget)
+  );
 }
 
 function classifyEffort(raw: unknown): GeminiWebThinkingResolution | null {
@@ -131,23 +144,6 @@ function classifyEffort(raw: unknown): GeminiWebThinkingResolution | null {
   if (GEMINI_WEB_LEVELS.has(effort))
     return { kind: "level", level: effort as GeminiWebThinkingLevel };
   return { kind: "unavailable", effort };
-}
-
-/** Numeric-budget carriers, bucketed; an explicit budget 0 is the no-op branch. */
-function resolutionFromBudget(
-  record: Record<string, unknown>,
-  thinking: Record<string, unknown>
-): GeminiWebThinkingResolution | null {
-  const fromBudget =
-    levelFromBudget(thinking.budget_tokens ?? thinking.budgetTokens) ??
-    levelFromBudget(record.thinking_budget ?? record.thinkingBudget);
-  if (fromBudget) return { kind: "level", level: fromBudget };
-  const zeroed =
-    thinking.budget_tokens === 0 ||
-    thinking.budgetTokens === 0 ||
-    record.thinking_budget === 0 ||
-    record.thinkingBudget === 0;
-  return zeroed ? { kind: "none" } : null;
 }
 
 /**
@@ -185,7 +181,7 @@ export function resolveGeminiWebThinkingLevel(
     if (resolution) return resolution;
   }
 
-  const fromBudget = resolutionFromBudget(record, thinking);
+  const fromBudget = resolutionFromBudget(record, thinking, thinkingConfig);
   if (fromBudget) return fromBudget;
 
   const suffix = /(?:^|-)(low|medium|high)$/i.exec(model?.trim() ?? "");
