@@ -550,6 +550,21 @@ async function httpOnlyTransportRefusal(
   return null;
 }
 
+/** The client-requested model (default `gpt-5.5`), with a cc discovery alias resolved. */
+async function resolveWsRequestedModel(responseBody: JsonRecord): Promise<string> {
+  const rawRequestedModel =
+    typeof responseBody.model === "string" && responseBody.model.trim()
+      ? responseBody.model.trim()
+      : "gpt-5.5";
+  // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
+  // resolve back to the real id before provider/policy resolution — the shared
+  // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
+  // handleChat, so without this a Claude Code client selecting a mirrored model
+  // over the Codex Responses WS transport would fail as an unknown model.
+  const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
+  return ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+}
+
 async function resolveCodexRequestContext(
   body: JsonRecord
 ): Promise<CodexWsFailure | CodexWsRequestContext> {
@@ -564,17 +579,7 @@ async function resolveCodexRequestContext(
   const authRequest = getAuthRequest(body);
   const apiKey = extractWsTokenFromRequest(authRequest);
   const responseBody = isRecord(body.response) ? body.response : {};
-  const rawRequestedModel =
-    typeof responseBody.model === "string" && responseBody.model.trim()
-      ? responseBody.model.trim()
-      : "gpt-5.5";
-  // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
-  // resolve back to the real id before provider/policy resolution — the shared
-  // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
-  // handleChat, so without this a Claude Code client selecting a mirrored model
-  // over the Codex Responses WS transport would fail as an unknown model.
-  const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
-  const requestedModel = ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+  const requestedModel = await resolveWsRequestedModel(responseBody);
   const transportRefusal = await httpOnlyTransportRefusal(requestedModel);
   if (transportRefusal) return { error: transportRefusal };
   const policyResult = await enforceCodexWsApiKeyPolicy(authRequest, apiKey, requestedModel);
