@@ -60,28 +60,6 @@ function getModelRef(model: ProviderPermissionModel): ProviderModelRef {
   return { id: model.id, owned_by: model.owned_by };
 }
 
-function ProviderSelectionCheckbox({
-  provider,
-  checked,
-  indeterminate,
-  onChange,
-}: {
-  provider: string;
-  checked: boolean;
-  indeterminate: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <Checkbox
-      aria-label={`${provider} model access`}
-      checked={checked}
-      indeterminate={indeterminate}
-      onChange={onChange}
-      className="shrink-0"
-    />
-  );
-}
-
 const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
   modelsByProvider,
   allModels,
@@ -235,8 +213,9 @@ const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
                     />
                   </Button>
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <ProviderSelectionCheckbox
-                      provider={provider}
+                    <Checkbox
+                      aria-label={`${provider} model access`}
+                      className="shrink-0"
                       checked={allSelected}
                       indeterminate={someSelected}
                       onChange={() => {
