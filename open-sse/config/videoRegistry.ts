@@ -584,6 +584,18 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  gemini: {
+    id: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-omni",
+    models: [
+      { id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" },
+      { id: "gemini-omni-1.1-flash", name: "Gemini Omni 1.1 Flash" },
+      { id: "gemini-omni-flash-preview", name: "Gemini Omni Flash Preview" },
+    ],
+  },
   // Last on purpose, as in the image registry: renderhour/<model> addresses these.
   renderhour: RENDERHOUR_VIDEO_PROVIDER,
 };
