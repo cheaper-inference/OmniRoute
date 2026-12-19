@@ -188,7 +188,8 @@ test.describe("Codex GPT-6.3 Astra", () => {
   test("registers only the exact OAuth model and preserves existing defaults", () => {
     assert.ok(getProviderModels("cx").some((entry) => entry.id === model));
     assert.equal(getDefaultModel("cx"), SOL);
-    for (const provider of ["openai", "bedrock", "vertex", "codex-app-server"]) {
+    // The OpenAI API registry lists its own gpt-6.3-astra entry since #22705.
+    for (const provider of ["bedrock", "vertex", "codex-app-server"]) {
       assert.ok(!getProviderModels(provider).some((entry) => entry.id === model));
     }
     assert.ok(!getProviderModels("cx").some((entry) => entry.id === "gpt-6.3-sol"));
