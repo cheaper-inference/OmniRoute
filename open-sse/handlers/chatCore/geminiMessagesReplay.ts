@@ -1,7 +1,4 @@
 import { FORMATS } from "../../translator/formats.ts";
-import { createErrorResult } from "../../utils/error.ts";
-import { markLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
-import { markNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { formatTranslatedStreamError } from "../../utils/streamErrorFormat.ts";
 
 export const GEMINI_MESSAGES_REPLAY_PREFIX = "gemini-messages-sse:";
@@ -124,18 +121,6 @@ export function reserveGeminiMessagesReplay(key: string | null): boolean {
   if (!pending?.producer || pending.receipt) return false;
   if (!pending.reserved) pending.reserved = reserveReplayBytes();
   return pending.reserved;
-}
-
-export function createGeminiMessagesReplayCapacityError() {
-  const result = createErrorResult(
-    503,
-    "Gemini Web Messages replay storage is full. Retry shortly.",
-    1000,
-    "resource_pressure",
-    "server_error"
-  );
-  markNoReplayResponse(markLocalProcessPressureResponse(result.response));
-  return result;
 }
 
 function saveReplay(

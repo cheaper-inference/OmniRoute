@@ -19,15 +19,12 @@ const { POST } = await import("../../src/app/api/v1/messages/route.ts");
 const { PATCH: patchSettings } = await import("../../src/app/api/settings/route.ts");
 const {
   bufferGeminiMessagesReplay: bufferReplay,
-  createGeminiMessagesReplayCapacityError,
   readGeminiMessagesReplay,
   reserveGeminiMessagesReplay,
   trackGeminiMessagesReplayTurn,
 } = await import("../../open-sse/handlers/chatCore/geminiMessagesReplay.ts");
 const { wrapReadableStreamWithFinalize } =
   await import("../../open-sse/handlers/chatCore/streamFinalize.ts");
-const { classifyProviderProbeResult } =
-  await import("../../src/sse/handlers/providerProbeClassification.ts");
 const { acquireTurnExecution, acquireTurnExecutionWithWait } =
   await import("../../open-sse/handlers/chatCore/turnExecutionGuard.ts");
 const { observeWaitingMessagesReplay, readIdempotencyResponse } =
@@ -139,7 +136,6 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
       status: response.status,
       type: response.headers.get("content-type"),
       replayed: response.headers.get("x-omniroute-idempotent"),
-      retryAfter: response.headers.get("retry-after"),
       wire: await response.text(),
     };
   }
@@ -316,16 +312,12 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
         }
 
         const before = generation;
-        const options = { idempotencyKey: "replay-capacity-turn" };
-        const full = await send(options);
-        assert.equal(full.status, 503);
-        assert.equal(full.retryAfter, "1");
-        assert.doesNotMatch(full.wire, /content_block_start/);
-        assert.equal(
-          classifyProviderProbeResult(createGeminiMessagesReplayCapacityError(), "gemini-web"),
-          "ignore"
-        );
-        assert.equal(generation, before);
+        const options = { authKey: anotherCaller.key, idempotencyKey: "replay-capacity-turn" };
+        const overflow = await send(options);
+        assert.equal(overflow.status, 200);
+        assert.equal(overflow.replayed, null);
+        const overflowTool = readCompletedTool(overflow.wire);
+        assert.equal(generation, before + 1);
 
         const pinnedTurn = pinned.pop()!;
         try {
@@ -337,7 +329,9 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
         await harness.settingsDb.updateSettings({ idempotencyWindowMs: 5000 });
         const next = await send(options);
         assert.equal(next.status, 200);
-        assert.equal(generation, before + 1);
+        assert.equal(next.replayed, null);
+        assert.notEqual(readCompletedTool(next.wire), overflowTool);
+        assert.equal(generation, before + 2);
         const replay = await send(options);
         assert.equal(replay.replayed, "true");
         assert.equal(replay.wire, next.wire);

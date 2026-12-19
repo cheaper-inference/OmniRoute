@@ -40,7 +40,6 @@ import {
   readIdempotencyResponse,
 } from "./chatCore/idempotency.ts";
 import {
-  createGeminiMessagesReplayCapacityError,
   reserveGeminiMessagesReplay,
   trackGeminiMessagesReplayTurn,
 } from "./chatCore/geminiMessagesReplay.ts";
@@ -3150,10 +3149,9 @@ async function handleChatCoreInner({
     return executionCredentials;
   };
 
-  if (!reserveGeminiMessagesReplay(idempotencyKey)) {
-    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
-    return createGeminiMessagesReplayCapacityError();
-  }
+  // A replay receipt is optional. Keep executing the turn when it cannot
+  // be reserved, but never cache that response through either response tail.
+  const responseReplayKey = reserveGeminiMessagesReplay(idempotencyKey) ? idempotencyKey : null;
 
   let onPipelineStreamError: streamFailure.PipelineStreamErrorHandler | null = null;
   let onClientDisconnectFinalize:
@@ -4096,7 +4094,7 @@ async function handleChatCoreInner({
       guardrailRegistry,
       handleCredentialsRefreshed,
       handleToolCallExecution,
-      idempotencyKey,
+      idempotencyKey: responseReplayKey,
       incrementTokenUsage,
       injectionResult,
       isClaudeCodeCompatible,
@@ -4189,7 +4187,7 @@ async function handleChatCoreInner({
   const streamingTailOutcome = await runStreamingTail({
     getReplayWindowMs: getIdempotencyWindowMs,
     agentContext,
-    idempotencyKey,
+    idempotencyKey: responseReplayKey,
     upstreamHttpSelection,
     geminiPromptCacheMode,
     isScopedGeminiCacheTarget,

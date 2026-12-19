@@ -18,8 +18,17 @@ const { bodyCarriesBoundContinuation } =
   await import("../../src/sse/services/museSessionOwnership.ts");
 const { museSessionIsOwned } = await import("../../src/sse/handlers/chat/museOwnership.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { createGeminiMessagesReplayCapacityError } =
-  await import("../../open-sse/handlers/chatCore/geminiMessagesReplay.ts");
+const { markLocalProcessPressureResponse } =
+  await import("../../open-sse/utils/localPressureResponse.ts");
+
+function localPressureFixture(): Response {
+  return markLocalProcessPressureResponse(
+    Response.json(
+      { error: { code: "resource_pressure", message: "Fixture load pressure" } },
+      { status: 503, headers: { "retry-after": "1" } }
+    )
+  );
+}
 
 test.beforeEach(async () => {
   await resetStorage();
@@ -141,8 +150,8 @@ test("a plain 503 on a bare id still fails over to the other provider", async ()
   assert.equal(dispatched.length, 2, `expected one failover, got ${dispatched.join(", ")}`);
 });
 
-test("a local Messages replay-capacity 503 stops bare-model failover", async () => {
-  const local = createGeminiMessagesReplayCapacityError().response;
+test("a local process-pressure 503 stops bare-model failover", async () => {
+  const local = localPressureFixture();
   const { response, dispatched } = await dispatchBareModel(() => local);
   assert.equal(response, local);
   assert.equal(response.status, 503);
@@ -152,7 +161,7 @@ test("a local Messages replay-capacity 503 stops bare-model failover", async () 
 });
 
 test("the same 503 from an upstream still fails over for a bare model", async () => {
-  const local = createGeminiMessagesReplayCapacityError().response;
+  const local = localPressureFixture();
   const upstream = local.clone();
   const { response, dispatched } = await dispatchBareModel(() => upstream);
   assert.equal(response.status, 200);
