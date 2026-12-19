@@ -387,6 +387,9 @@ const SKIP_DOC_FILES = new Set([
   // Forward-looking coverage plan: a `- [ ]` checklist of test targets and helper
   // components to be created. Same rationale as the design/plan docs above.
   "docs/ops/COVERAGE_PLAN.md",
+  // Forward-looking implementation plan: names modules and tests that do not
+  // exist yet because later tasks create them.
+  "docs/security/credential-protection-plan.md",
 ]);
 
 // ── File discovery ─────────────────────────────────────────────────────────

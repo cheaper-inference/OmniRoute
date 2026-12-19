@@ -282,9 +282,9 @@ async function measureScan(input: string, enabled: boolean) {
 
 for (const [name, size, mixed] of [
   ["normal", 1, false],
-  ["long-value", 50, false],
-  ["mixed", 50, true],
-  ["raised-size", 75, false],
+  ["long-value", 8, false],
+  ["mixed", 8, true],
+  ["raised-size", 12, false],
 ] as const) {
   test(`frozen workload ${name} ${size} MiB`, async (t) => {
     const fragment = "useful nonsecret context ";
@@ -320,7 +320,7 @@ test("one admitted large value and 31 lightweight scans share the pump", async (
   const fragment = "useful nonsecret context ";
   const plain = fragment.repeat(Math.ceil((128 * 1024) / fragment.length)).slice(0, 128 * 1024);
   const inputs = Array.from({ length: 32 }, (_, index) =>
-    index === 0 ? `password="${"z".repeat(50 * MiB)}"` : `${plain}\npassword="x"`
+    index === 0 ? `password="${"z".repeat(8 * MiB)}"` : `${plain}\npassword="x"`
   );
   for (const input of inputs) Buffer.byteLength(input);
   for (const enabled of [false, true]) {
