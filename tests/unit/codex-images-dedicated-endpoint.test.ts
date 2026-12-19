@@ -388,8 +388,13 @@ test("Codex Images records a relative reset while avoiding retries of partially 
     log: null,
   });
 
-  assert.equal(result.status, 429);
-  assert.equal(result.retryable, undefined);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data.data, [{ b64_json: "aW1hZ2U=" }]);
+  assert.deepEqual((result.data as Record<string, unknown>).partial_completion, {
+    requested_count: 2,
+    successful_slots: [0],
+    failures: [{ index: 1, status: 429, submission_ambiguous: false }],
+  });
   assert.equal(calls.length, 2);
   assert.equal(
     getModelLockoutInfo("codex", credentials.connectionId, "gpt-image-2")?.remainingMs,

@@ -365,6 +365,32 @@ async function fetchSingleCodexImage({
   return readCodexImagesResponse(raw);
 }
 
+function selectCodexImagesBatchFailure(
+  failures: CodexImagesFailureOutcome[],
+  outcomes: CodexImagesOutcome[],
+  requestBodyForLog: Record<string, unknown>
+): CodexImagesFailureResult {
+  const ambiguous = failures.some((failure) => failure.ambiguous);
+  const isAccountRejection = (failure: CodexImagesFailureOutcome) =>
+    !failure.ambiguous &&
+    (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
+  const safeToReplay = !ambiguous && failures.every(isAccountRejection);
+  const failure =
+    failures.find((candidate) => candidate.ambiguous) ||
+    failures.find((candidate) => !isAccountRejection(candidate)) ||
+    failures[0];
+  return {
+    ok: false,
+    status: failure.status,
+    error: failure.error,
+    logError: failure.logError,
+    retryable: safeToReplay && failure.retryable,
+    ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
+    outcomes,
+    requestBodyForLog,
+  };
+}
+
 export async function executeCodexImagesTransport(
   params: CodexImagesTransportParams
 ): Promise<CodexImagesTransportResult> {
@@ -413,25 +439,7 @@ export async function executeCodexImagesTransport(
 
   const failures = outcomes.filter(isCodexImagesFailureOutcome);
   if (failures.length > 0 && failures.length === outcomes.length) {
-    const ambiguous = failures.some((failure) => failure.ambiguous);
-    const isAccountRejection = (failure: CodexImagesFailureOutcome) =>
-      !failure.ambiguous &&
-      (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
-    const safeToReplay = !ambiguous && failures.every(isAccountRejection);
-    const failure =
-      failures.find((candidate) => candidate.ambiguous) ||
-      failures.find((candidate) => !isAccountRejection(candidate)) ||
-      failures[0];
-    return {
-      ok: false,
-      status: failure.status,
-      error: failure.error,
-      logError: failure.logError,
-      retryable: safeToReplay && failure.retryable,
-      ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
-      outcomes,
-      requestBodyForLog,
-    };
+    return selectCodexImagesBatchFailure(failures, outcomes, requestBodyForLog);
   }
 
   const collected: string[] = [];

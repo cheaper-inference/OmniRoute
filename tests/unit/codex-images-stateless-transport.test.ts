@@ -292,7 +292,11 @@ test("Coordinator preserves route generation, edits, usage logging, and model lo
       body: JSON.stringify({ model: CODEX_MODEL, prompt: "partial", n: 2 }),
     })
   );
-  assert.equal(partialRes.status, 429);
+  assert.equal(partialRes.status, 200);
+  const partial = await partialRes.json();
+  assert.equal(partial.data.length, 1);
+  assert.equal(partial.partial_completion.requested_count, 2);
+  assert.equal(partial.partial_completion.failures[0].status, 429);
   assert.equal(callIndex, 2, "partial failure does not trigger an extra retry");
   const lockout = getModelLockoutInfo("codex", conn.id, "gpt-image-2.5-flare");
   assert.ok(lockout && lockout.remainingMs > 0, "coordinator recorded model lockout cooldown");
