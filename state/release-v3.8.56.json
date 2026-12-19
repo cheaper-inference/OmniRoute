@@ -3,37 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b543",
+    "batchId": "b544",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b543-512f6657b39c",
-    "candidateSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
-    "baseSha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
-    "treeSha": "3ffa647153d8fe3ce31e2f32c39dff527dcd8dd7",
+    "candidateRef": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
+    "candidateSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+    "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
+    "treeSha": "451e1e6888a94011115017a10e99061d67053293",
     "prs": [
       {
-        "n": 23619,
-        "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
-        "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:04Z"
-      },
-      {
-        "n": 23622,
-        "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
-        "title": "docs(providers): allow pointing to a removed service's own official client",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:12Z"
-      },
-      {
-        "n": 23618,
-        "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
-        "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T23:09:21Z"
+        "n": 22050,
+        "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
+        "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
+        "author": "wray-lee",
+        "labeledAt": "2026-12-19T23:26:05Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T23:15:55.961Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T23:36:10.322Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
@@ -65,11 +51,38 @@
         "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
         "author": "zerafachris",
         "labeledAt": "2026-12-19T22:55:52Z"
+      },
+      {
+        "n": 23619,
+        "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
+        "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T23:09:04Z"
+      },
+      {
+        "n": 23622,
+        "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
+        "title": "docs(providers): allow pointing to a removed service's own official client",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T23:09:12Z"
+      },
+      {
+        "n": 23618,
+        "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
+        "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T23:09:21Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
+      "ref": "omni-queue/release-v3.8.56/b543-512f6657b39c",
+      "status": "green",
+      "startedAt": "2026-12-19T23:15:55.961Z",
+      "signatures": []
+    },
     {
       "baseSha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
       "ref": "omni-queue/release-v3.8.56/b542-59f67d0b0e08",
@@ -132,13 +145,6 @@
       "status": "green",
       "startedAt": "2026-12-19T20:02:31.769Z",
       "signatures": []
-    },
-    {
-      "baseSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
-      "ref": "omni-queue/release-v3.8.56/b533-626fb3a300d5",
-      "status": "green",
-      "startedAt": "2026-12-19T19:45:35.158Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -147,63 +153,13 @@
   "counters": {
     "batchSeq": 544,
     "ciRuns": 424,
-    "landedPrs": 988,
-    "landedBatches": 377,
+    "landedPrs": 991,
+    "landedBatches": 378,
     "redBatches": 48,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:51:59.712Z",
-      "type": "batch-started",
-      "batchId": "b493",
-      "prs": [
-        20562
-      ],
-      "sha": "324fafecb17807a1a3a009f6d030ad22eadc97ab",
-      "detail": "1 PR(s) on ae5e58ca8aa6; window 7; stacked on b492, compared with 0e65fbe29df2",
-      "labeledAt": {
-        "20562": "2026-12-18T02:50:47Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50212564780"
-    },
-    {
-      "at": "2026-12-18T02:59:25.015Z",
-      "type": "checks-red",
-      "batchId": "b492",
-      "prs": [
-        22500,
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ],
-      "sha": "ae5e58ca8aa68725a1d205a5cb273328d9ab51b9",
-      "detail": "Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50213594950",
-      "suspects": [
-        {
-          "job": "Lint",
-          "rule": "R1",
-          "prs": [
-            22500
-          ],
-          "evidence": "cited: src/lib/usage/providerLimits.ts"
-        }
-      ]
-    },
     {
       "at": "2026-12-18T02:59:39.694Z",
       "type": "bisect-split",
@@ -3154,9 +3110,34 @@
       ],
       "sha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554974111"
+    },
+    {
+      "at": "2026-12-19T23:41:19.841Z",
+      "type": "land-blessed",
+      "batchId": "b543",
+      "prs": [
+        23619,
+        23622,
+        23618
+      ],
+      "sha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554974111"
+    },
+    {
+      "at": "2026-12-19T23:41:22.167Z",
+      "type": "landed",
+      "batchId": "b543",
+      "prs": [
+        23619,
+        23622,
+        23618
+      ],
+      "sha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554974111"
     }
   ],
-  "updatedAt": "2026-12-19T23:41:17.726Z",
+  "updatedAt": "2026-12-19T23:41:37.484Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3167,81 +3148,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T23:35:34.811Z",
-  "stack": [
-    {
-      "batchId": "b544",
-      "candidateRef": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
-      "candidateSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-      "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
-      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-      "treeSha": "451e1e6888a94011115017a10e99061d67053293",
-      "prs": [
-        {
-          "n": 22050,
-          "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
-          "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
-          "author": "wray-lee",
-          "labeledAt": "2026-12-19T23:26:05Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20308,
-          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
-          "title": "fix(routing): retain discovered Claude versions across refresh failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-19T21:45:25Z"
-        },
-        {
-          "n": 22484,
-          "head": "593a29f36ff86a4953527df546376971d531916a",
-          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-19T22:19:31Z"
-        },
-        {
-          "n": 23184,
-          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
-          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
-          "author": "ywt-helloworld",
-          "labeledAt": "2026-12-19T22:51:24Z"
-        },
-        {
-          "n": 21304,
-          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
-          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-19T22:55:52Z"
-        },
-        {
-          "n": 23619,
-          "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
-          "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:04Z"
-        },
-        {
-          "n": 23622,
-          "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
-          "title": "docs(providers): allow pointing to a removed service's own official client",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:12Z"
-        },
-        {
-          "n": 23618,
-          "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
-          "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T23:09:21Z"
-        }
-      ],
-      "startedAt": "2026-12-19T23:36:10.322Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T23:41:17.725Z"
-  }
+  "lastFullReadAt": "2026-12-19T23:41:33.476Z"
 }
