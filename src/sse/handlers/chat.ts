@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
-import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
+import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
@@ -1355,14 +1355,13 @@ async function handleAdmittedChat(
       );
       if (effortPlan?.kind === "error") return false;
       const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
-      const modelInfo = await getComboPreflightModelInfo(antigravityEffort?.address ?? modelString);
+      const stepProvider = comboTargetCredentialProviderId(target);
+      const modelInfo = await getComboPreflightModelInfo(
+        antigravityEffort?.address ?? comboModelAddress(modelString, stepProvider)
+      );
       if (!modelInfo) return false;
       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
-      const provider = comboCheckProvider(
-        modelString,
-        modelInfo,
-        comboTargetCredentialProviderId(target)
-      );
+      const provider = comboCheckProvider(modelString, modelInfo, stepProvider);
       // A shadow target is checked without touching the foreground request's guard state.
       const recordState = trafficTypeOf(target) !== "shadow";
       if (agentGuardRefusal({ request, provider, modelStr: modelString, apiKeyInfo, recordState }))
@@ -1923,7 +1922,8 @@ async function handleSingleModelChat(
 
   // 1. Resolve model → provider/model
   const resolved = await resolveModelOrError(
-    antigravityEffort?.address ?? modelStr,
+    antigravityEffort?.address ??
+      (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers

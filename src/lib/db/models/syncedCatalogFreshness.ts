@@ -13,8 +13,13 @@ function getSyncedCatalogStaleAfterMs(): number {
 }
 
 export function isSyncedAtFresh(syncedModelsAt: string | null): boolean {
-  if (!syncedModelsAt) return false;
+  return Date.now() <= getSyncedAtFreshThrough(syncedModelsAt);
+}
+
+/** The last millisecond that can use this sync stamp for catalog admission. */
+export function getSyncedAtFreshThrough(syncedModelsAt: string | null): number {
+  if (!syncedModelsAt) return -Infinity;
   const syncedAtMs = Date.parse(syncedModelsAt);
-  if (Number.isNaN(syncedAtMs)) return false;
-  return Date.now() - syncedAtMs <= getSyncedCatalogStaleAfterMs();
+  if (!Number.isFinite(syncedAtMs)) return -Infinity;
+  return syncedAtMs + getSyncedCatalogStaleAfterMs();
 }
