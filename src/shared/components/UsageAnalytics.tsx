@@ -373,217 +373,226 @@ export default function UsageAnalytics() {
     </div>
   );
 
-  if (!analytics || error) {
-    return (
-      <div className="flex flex-col gap-5 min-w-0">
-        {header}
-        {error ? (
-          <Card className="p-6 text-center text-error">
-            {tCommon("errorShort")}: {error}
-          </Card>
-        ) : (
-          <div aria-busy="true">
-            <CardSkeleton />
-          </div>
-        )}
-      </div>
-    );
-  }
+  const reportReady = Boolean(analytics && !error);
+  const providerDailyRows = Array.isArray(analytics?.providerDailyUsage)
+    ? analytics.providerDailyUsage
+    : undefined;
+  const waitingForSharedRows = !analytics && range !== "custom" && selectedApiKeys.length === 0;
 
   return (
     <div className="flex flex-col gap-5 min-w-0">
       {header}
-      <UsageEvidenceNotice
-        estimated={s.estimated}
-        unknownEvidence={s.unknownEvidence}
-        hasUtcRollups={analytics?.hasUtcRollups}
-      />
-      {/* Primary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
-        <TokenBreakdownCards summary={s} displayMode={tokenDisplayMode} />
-        <StatCard
-          icon="payments"
-          label={t("estCost")}
-          value={
-            <AnimatedNumber
-              value={s.totalCost}
-              format={(value) => fmtCost(value, locale)}
-              integer={false}
+      {reportReady ? (
+        <>
+          <UsageEvidenceNotice
+            estimated={s.estimated}
+            unknownEvidence={s.unknownEvidence}
+            hasUtcRollups={analytics?.hasUtcRollups}
+          />
+          {/* Primary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
+            <TokenBreakdownCards summary={s} displayMode={tokenDisplayMode} />
+            <StatCard
+              icon="payments"
+              label={t("estCost")}
+              value={
+                <AnimatedNumber
+                  value={s.totalCost}
+                  format={(value) => fmtCost(value, locale)}
+                  integer={false}
+                />
+              }
+              subValue={
+                Number(s.costUnknown) > 0
+                  ? t("costSplitUnverified", {
+                      reported: fmtCost(Number(s.costReported) || 0, locale),
+                      estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+                      unknown: fmtCost(Number(s.costUnknown) || 0, locale),
+                    })
+                  : Number(s.costEstimated) > 0
+                    ? t("costSplit", {
+                        reported: fmtCost(Number(s.costReported) || 0, locale),
+                        estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+                      })
+                    : undefined
+              }
+              tooltip={
+                s.totalCost !== undefined && s.totalCost !== null
+                  ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+                  : undefined
+              }
+              color="text-warning"
             />
-          }
-          subValue={
-            Number(s.costUnknown) > 0
-              ? t("costSplitUnverified", {
-                  reported: fmtCost(Number(s.costReported) || 0, locale),
-                  estimated: fmtCost(Number(s.costEstimated) || 0, locale),
-                  unknown: fmtCost(Number(s.costUnknown) || 0, locale),
-                })
-              : Number(s.costEstimated) > 0
-                ? t("costSplit", {
-                    reported: fmtCost(Number(s.costReported) || 0, locale),
-                    estimated: fmtCost(Number(s.costEstimated) || 0, locale),
-                  })
-                : undefined
-          }
-          tooltip={
-            s.totalCost !== undefined && s.totalCost !== null
-              ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
-              : undefined
-          }
-          color="text-warning"
-        />
-      </div>
+          </div>
 
-      {/* Secondary Metrics — compact grid with sections */}
-      <CompactStatGrid
-        sections={[
-          {
-            // KEA-9391: these four are distinct accounts, providers, API keys and models that
-            // served a request in the selected period (and key filter), not what the workspace
-            // has configured; the heading and its sentence say so.
-            title: t("usedInPeriodTitle"),
-            description: t("usedInPeriodHint"),
-            testId: "analytics-used-in-period",
-            items: [
-              { icon: "group", label: t("infraAccounts"), value: s.uniqueAccounts || 0 },
+          {/* Secondary Metrics — compact grid with sections */}
+          <CompactStatGrid
+            sections={[
               {
-                icon: "dns",
-                label: t("infraProviders"),
-                value: providerCount,
-                color: "text-chart-2-ink",
-              },
-              { icon: "vpn_key", label: t("infraApiKeys"), value: s.uniqueApiKeys || 0 },
-              { icon: "model_training", label: t("infraModels"), value: s.uniqueModels || 0 },
-            ],
-          },
-          {
-            title: t("perfTitle"),
-            items: [
-              {
-                icon: "speed",
-                label: t("perfAvgTokens"),
-                value:
-                  tokenDisplayMode === "exact" ? fmtFull(avgTokensPerReq) : fmt(avgTokensPerReq),
-                tooltip:
-                  tokenDisplayMode === "exact"
-                    ? `tokens : ~${fmt(avgTokensPerReq)} tokens`
-                    : `tokens : ${fmtFull(avgTokensPerReq)} tokens`,
-                color: "text-info",
+                // KEA-9391: these four are distinct accounts, providers, API keys and models that
+                // served a request in the selected period (and key filter), not what the workspace
+                // has configured; the heading and its sentence say so.
+                title: t("usedInPeriodTitle"),
+                description: t("usedInPeriodHint"),
+                testId: "analytics-used-in-period",
+                items: [
+                  { icon: "group", label: t("infraAccounts"), value: s.uniqueAccounts || 0 },
+                  {
+                    icon: "dns",
+                    label: t("infraProviders"),
+                    value: providerCount,
+                    color: "text-chart-2-ink",
+                  },
+                  { icon: "vpn_key", label: t("infraApiKeys"), value: s.uniqueApiKeys || 0 },
+                  { icon: "model_training", label: t("infraModels"), value: s.uniqueModels || 0 },
+                ],
               },
               {
-                icon: "request_quote",
-                label: t("perfCostReq"),
-                value: fmtCost(costPerReq, locale),
-                tooltip: costPerReq
-                  ? `cost : ${fmtCost(costPerReq, locale, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
-                  : undefined,
-                color: "text-warning",
+                title: t("perfTitle"),
+                items: [
+                  {
+                    icon: "speed",
+                    label: t("perfAvgTokens"),
+                    value:
+                      tokenDisplayMode === "exact" ? fmtFull(avgTokensPerReq) : fmt(avgTokensPerReq),
+                    tooltip:
+                      tokenDisplayMode === "exact"
+                        ? `tokens : ~${fmt(avgTokensPerReq)} tokens`
+                        : `tokens : ${fmtFull(avgTokensPerReq)} tokens`,
+                    color: "text-info",
+                  },
+                  {
+                    icon: "request_quote",
+                    label: t("perfCostReq"),
+                    value: fmtCost(costPerReq, locale),
+                    tooltip: costPerReq
+                      ? `cost : ${fmtCost(costPerReq, locale, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
+                      : undefined,
+                    color: "text-warning",
+                  },
+                  {
+                    icon: "compare_arrows",
+                    label: t("perfIoRatio"),
+                    value: `${ioRatio}x`,
+                    color: "text-chart-3-ink",
+                  },
+                  {
+                    icon: "bolt",
+                    label: t("perfFastReq"),
+                    value:
+                      tokenDisplayMode === "exact"
+                        ? fmtFull(s.fastRequests || 0)
+                        : fmt(s.fastRequests || 0),
+                    tooltip:
+                      tokenDisplayMode === "exact"
+                        ? `requests : ~${fmt(s.fastRequests || 0)} requests`
+                        : `requests : ${fmtFull(s.fastRequests || 0)} requests`,
+                    color: "text-info",
+                  },
+                ],
               },
               {
-                icon: "compare_arrows",
-                label: t("perfIoRatio"),
-                value: `${ioRatio}x`,
-                color: "text-chart-3-ink",
+                title: t("highlightsTitle"),
+                wideValues: true,
+                items: [
+                  {
+                    icon: "star",
+                    label: t("highlightsTopModel"),
+                    value: topModel,
+                    color: "text-chart-5-ink",
+                  },
+                  {
+                    icon: "cloud",
+                    label: t("highlightsTopProvider"),
+                    value: topProvider,
+                    color: "text-chart-4-ink",
+                  },
+                  {
+                    icon: "today",
+                    label: t("highlightsBusiestDay"),
+                    value: busiestDay,
+                    color: "text-error",
+                  },
+                  {
+                    icon: "network_node",
+                    label: t("highlightsDiversity"),
+                    value: `${providerDiversity.toFixed(1)}%`,
+                    color: "text-info",
+                  },
+                  {
+                    icon: "swap_horiz",
+                    label: t("highlightsFallbackRate"),
+                    value: `${Number(s.fallbackRatePct || 0).toFixed(1)}%`,
+                    color: "text-warning",
+                  },
+                ],
               },
-              {
-                icon: "bolt",
-                label: t("perfFastReq"),
-                value:
-                  tokenDisplayMode === "exact"
-                    ? fmtFull(s.fastRequests || 0)
-                    : fmt(s.fastRequests || 0),
-                tooltip:
-                  tokenDisplayMode === "exact"
-                    ? `requests : ~${fmt(s.fastRequests || 0)} requests`
-                    : `requests : ${fmtFull(s.fastRequests || 0)} requests`,
-                color: "text-info",
-              },
-            ],
-          },
-          {
-            title: t("highlightsTitle"),
-            wideValues: true,
-            items: [
-              {
-                icon: "star",
-                label: t("highlightsTopModel"),
-                value: topModel,
-                color: "text-chart-5-ink",
-              },
-              {
-                icon: "cloud",
-                label: t("highlightsTopProvider"),
-                value: topProvider,
-                color: "text-chart-4-ink",
-              },
-              {
-                icon: "today",
-                label: t("highlightsBusiestDay"),
-                value: busiestDay,
-                color: "text-error",
-              },
-              {
-                icon: "network_node",
-                label: t("highlightsDiversity"),
-                value: `${providerDiversity.toFixed(1)}%`,
-                color: "text-info",
-              },
-              {
-                icon: "swap_horiz",
-                label: t("highlightsFallbackRate"),
-                value: `${Number(s.fallbackRatePct || 0).toFixed(1)}%`,
-                color: "text-warning",
-              },
-            ],
-          },
-        ]}
-      />
+            ]}
+          />
 
-      {/* Activity Heatmap + Weekly Widgets */}
-      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-stretch">
-        <ActivityHeatmap activityMap={analytics?.activityMap} />
-        <div className="flex flex-col gap-4">
-          <MostActiveDay7d activityMap={analytics?.activityMap} />
-          <WeeklySquares7d activityMap={analytics?.activityMap} />
+          {/* Activity Heatmap + Weekly Widgets */}
+          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-stretch">
+            <ActivityHeatmap activityMap={analytics?.activityMap} />
+            <div className="flex flex-col gap-4">
+              <MostActiveDay7d activityMap={analytics?.activityMap} />
+              <WeeklySquares7d activityMap={analytics?.activityMap} />
+            </div>
+          </div>
+
+          {/* Token & Cost Trend + Provider Cost Donut */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <DailyTrendChart dailyTrend={analytics?.dailyTrend} />
+            <ProviderCostDonut byProvider={analytics?.byProvider} />
+          </div>
+
+          {/* Fast / Standard service tier split */}
+          <ServiceTierBreakdown byServiceTier={analytics?.byServiceTier} summary={s} />
+
+          {/* Model Usage Over Time (stacked area) */}
+          <ModelOverTimeChart
+            dailyByModel={analytics?.dailyByModel}
+            modelNames={analytics?.modelNames}
+          />
+
+          {/* Account Donut + API Key Donut */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <AccountDonut byAccount={analytics?.byAccount} />
+            <ApiKeyDonut byApiKey={analytics?.byApiKey} />
+          </div>
+
+          {/* Provider Breakdown Table */}
+          <ProviderTable byProvider={analytics?.byProvider} displayMode={tokenDisplayMode} />
+        </>
+      ) : error ? (
+        <Card className="p-6 text-center text-error">
+          {tCommon("errorShort")}: {error}
+        </Card>
+      ) : (
+        <div aria-busy="true">
+          <CardSkeleton />
         </div>
-      </div>
+      )}
 
-      {/* Token & Cost Trend + Provider Cost Donut */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <DailyTrendChart dailyTrend={analytics?.dailyTrend} />
-        <ProviderCostDonut byProvider={analytics?.byProvider} />
-      </div>
+      {/* Retain the independent date query and sort while a new report loads. */}
+      {report && (
+        <div hidden={!reportReady}>
+          <RequestCountByProviderDateTable
+            range={range}
+            displayMode={tokenDisplayMode}
+            sharedRows={providerDailyRows ?? (waitingForSharedRows ? [] : undefined)}
+          />
+        </div>
+      )}
 
-      {/* Fast / Standard service tier split */}
-      <ServiceTierBreakdown byServiceTier={analytics?.byServiceTier} summary={s} />
+      {reportReady && (
+        <>
+          {/* API Key Table */}
+          <ApiKeyTable byApiKey={analytics?.byApiKey} displayMode={tokenDisplayMode} />
 
-      {/* Model Usage Over Time (stacked area) */}
-      <ModelOverTimeChart
-        dailyByModel={analytics?.dailyByModel}
-        modelNames={analytics?.modelNames}
-      />
-
-      {/* Account Donut + API Key Donut */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <AccountDonut byAccount={analytics?.byAccount} />
-        <ApiKeyDonut byApiKey={analytics?.byApiKey} />
-      </div>
-
-      {/* Provider Breakdown Table */}
-      <ProviderTable byProvider={analytics?.byProvider} displayMode={tokenDisplayMode} />
-
-      {/* Request Count by Provider & Date — #4009 (some providers bill per-request) */}
-      <RequestCountByProviderDateTable
-        range={range}
-        displayMode={tokenDisplayMode}
-        sharedRows={Array.isArray(analytics?.providerDailyUsage) ? analytics.providerDailyUsage : undefined}
-      />
-
-      {/* API Key Table */}
-      <ApiKeyTable byApiKey={analytics?.byApiKey} displayMode={tokenDisplayMode} />
-
-      {/* Model Breakdown Table */}
-      <ModelTable byModel={analytics?.byModel} summary={s} displayMode={tokenDisplayMode} />
+          {/* Model Breakdown Table */}
+          <ModelTable byModel={analytics?.byModel} summary={s} displayMode={tokenDisplayMode} />
+        </>
+      )}
     </div>
   );
 }
