@@ -40,6 +40,62 @@ export interface RedisVectorStoreOptions {
   keyPrefix?: string;
 }
 
+function readSearchEntry(
+  raw: string | null,
+  candidateId: string,
+  now: number,
+  staleIds: string[]
+): CacheEntry | null {
+  if (!raw) {
+    staleIds.push(candidateId);
+    return null;
+  }
+
+  let entry: CacheEntry;
+  try {
+    entry = JSON.parse(raw) as CacheEntry;
+  } catch {
+    staleIds.push(candidateId);
+    return null;
+  }
+
+  if (entry.expiresAt > 0 && entry.expiresAt <= now) {
+    staleIds.push(entry.id);
+    return null;
+  }
+
+  return entry;
+}
+
+function scoreSearchEntry(
+  entry: CacheEntry,
+  filter: StoreFilter,
+  queryNorm: number[],
+  threshold: number
+): SimilaritySearchResult | null {
+  if (filter.provider && entry.provider !== filter.provider) return null;
+
+  // Partition key isolation: null means must have NO key, string means exact match
+  if (filter.apiKeyId !== undefined) {
+    const expected = filter.apiKeyId === null ? undefined : filter.apiKeyId;
+    if (entry.apiKeyId !== expected) return null;
+  }
+  if (filter.cacheKey !== undefined) {
+    const expected = filter.cacheKey === null ? undefined : filter.cacheKey;
+    if (entry.cacheKey !== expected) return null;
+  }
+
+  if (!entry.embedding || entry.embedding.length !== queryNorm.length) return null;
+
+  const candidateNorm = l2Normalize(entry.embedding);
+  const sim = dotProduct(queryNorm, candidateNorm);
+
+  if (sim >= threshold) {
+    return { entry, similarity: sim };
+  }
+  return null;
+}
+
 export class RedisVectorStore implements IVectorStore {
   private client: RedisLike | null = null;
   private readonly redisUrl?: string;
@@ -173,45 +229,10 @@ export class RedisVectorStore implements IVectorStore {
       const staleIds: string[] = [];
 
       for (let i = 0; i < rawEntries.length; i++) {
-        const raw = rawEntries[i];
-        if (!raw) {
-          staleIds.push(candidateIds[i]);
-          continue;
-        }
-
-        let entry: CacheEntry;
-        try {
-          entry = JSON.parse(raw) as CacheEntry;
-        } catch {
-          staleIds.push(candidateIds[i]);
-          continue;
-        }
-
-        if (entry.expiresAt > 0 && entry.expiresAt <= now) {
-          staleIds.push(entry.id);
-          continue;
-        }
-
-        if (filter.provider && entry.provider !== filter.provider) continue;
-
-        // Partition key isolation: null means must have NO key, string means exact match
-        if (filter.apiKeyId !== undefined) {
-          const expected = filter.apiKeyId === null ? undefined : filter.apiKeyId;
-          if (entry.apiKeyId !== expected) continue;
-        }
-        if (filter.cacheKey !== undefined) {
-          const expected = filter.cacheKey === null ? undefined : filter.cacheKey;
-          if (entry.cacheKey !== expected) continue;
-        }
-
-        if (!entry.embedding || entry.embedding.length !== queryNorm.length) continue;
-
-        const candidateNorm = l2Normalize(entry.embedding);
-        const sim = dotProduct(queryNorm, candidateNorm);
-
-        if (sim >= threshold) {
-          results.push({ entry, similarity: sim });
-        }
+        const entry = readSearchEntry(rawEntries[i], candidateIds[i], now, staleIds);
+        if (!entry) continue;
+        const hit = scoreSearchEntry(entry, filter, queryNorm, threshold);
+        if (hit) results.push(hit);
       }
 
       // Cleanup missing or expired IDs in background
