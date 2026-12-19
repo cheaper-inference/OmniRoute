@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 523,
-    "ciRuns": 403,
+    "batchSeq": 524,
+    "ciRuns": 404,
     "landedPrs": 948,
     "landedBatches": 359,
     "redBatches": 45,
@@ -115,18 +115,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T21:44:51.260Z",
-      "type": "landed",
-      "batchId": "b470",
-      "prs": [
-        23211,
-        20696,
-        21852
-      ],
-      "sha": "58192a409e3c126fee21a19d6e2ae298772c594a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50164876603"
-    },
     {
       "at": "2026-12-17T21:50:41.585Z",
       "type": "batch-started",
@@ -3239,9 +3227,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50503170965"
+    },
+    {
+      "at": "2026-12-19T15:26:03.521Z",
+      "type": "batch-started",
+      "batchId": "b524",
+      "prs": [
+        22904,
+        23366
+      ],
+      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
+      "detail": "2 PR(s) on 40d789b25db1; window 9; stacked on b523, compared with 9516d29e68a0",
+      "labeledAt": {
+        "22904": "2026-12-19T15:24:40Z",
+        "23366": "2026-12-19T15:24:47Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50504616201"
     }
   ],
-  "updatedAt": "2026-12-19T15:19:03.295Z",
+  "updatedAt": "2026-12-19T15:26:04.998Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3252,5 +3258,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T15:18:58.452Z"
+  "lastFullReadAt": "2026-12-19T15:25:24.935Z",
+  "stack": [
+    {
+      "batchId": "b524",
+      "candidateRef": "omni-queue/release-v3.8.56/b524-11c9d093e27c",
+      "candidateSha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
+      "baseSha": "40d789b25db13e7e75cbb3a5671ccf0b8ddeeb4f",
+      "compareSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+      "treeSha": "9b9ac89d1945341988f27967bceb15b722a2afee",
+      "prs": [
+        {
+          "n": 22904,
+          "head": "33b43dd8c25560ff54a99099031498460986944a",
+          "title": "perf(analytics): group usage rows once per analytics and history compute",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-19T15:24:40Z"
+        },
+        {
+          "n": 23366,
+          "head": "b56eb62eb07ebc09529831d2a7d68fdd7b984fbc",
+          "title": "fix(quota): pin latest display snapshot lookup to connection/window index",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T15:24:47Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23476,
+          "head": "938436cc81613cb6326be94b5509b4ab330849b7",
+          "title": "fix(routing): strip rule-injected effort fields from Chat requests",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-19T14:49:17Z"
+        },
+        {
+          "n": 23369,
+          "head": "e388c7e50f8d90548c5759d50bf47987d24378e9",
+          "title": "perf(quota): seek distinct account windows via the existing composite index",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T14:49:20Z"
+        }
+      ],
+      "startedAt": "2026-12-19T15:25:58.908Z",
+      "status": "testing"
+    }
+  ]
 }
