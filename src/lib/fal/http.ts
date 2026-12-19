@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FalError } from "@omniroute/open-sse/handlers/fal/client";
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { readRequestBodyWithLimit, getBodySizeLimit } from "@/shared/middleware/bodySizeGuard";
+import { RequestBodyTooLargeError, readRouteBodyBytes } from "@/shared/middleware/bodySizeGuard";
 import { isFalNativeEnabled } from "@/shared/utils/featureFlags";
 
 export const falRunSchema = z
@@ -15,7 +15,7 @@ export const falRunSchema = z
 
 export async function readFalRun(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
-  const raw = await readRequestBodyWithLimit(request, getBodySizeLimit("/api/v1/fal/run"));
+  const raw = await readRouteBodyBytes(request);
   if (!contentType.includes("multipart/form-data"))
     return falRunSchema.parse(JSON.parse(Buffer.from(raw).toString()));
   const form = await new Response(raw, { headers: { "content-type": contentType } }).formData();
@@ -49,11 +49,13 @@ export function falErrorResponse(error: unknown) {
   const status =
     error instanceof FalError
       ? error.status
-      : error instanceof SyntaxError || error instanceof z.ZodError
-        ? 400
-        : error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)
-          ? 504
-          : 400;
+      : error instanceof RequestBodyTooLargeError
+        ? 413
+        : error instanceof SyntaxError || error instanceof z.ZodError
+          ? 400
+          : error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)
+            ? 504
+            : 400;
   const response = errorResponse(status, sanitizeErrorMessage(error));
   if (error instanceof FalError && error.retryAfter)
     response.headers.set("Retry-After", error.retryAfter);

@@ -65,6 +65,11 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // Scoped ESM package survives pruning beneath a CommonJS standalone root.
   "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
+  "src/lib/db/conversationCountWorker.js",
+  // ESM scope for the two db worker bundles above (same reason as logExport/package.json).
+  "src/lib/db/package.json",
+  "src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "src/lib/db/cleanup/package.json",
   "package.json",
   "peer-stamp.mjs",
   // #13636/#14064: server-ws.mjs imports ./httpClientAbortGuard.mjs (process crash
@@ -88,6 +93,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // crashes with ERR_MODULE_NOT_FOUND (regressed in the published 3.8.41 tarball).
   "tls-options.mjs",
   "webdav-handler.mjs",
+  // Optional Antigravity Go crypto/tls HTTP/1.1 sidecar binary (present when built with Go).
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls",
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls.exe",
 ];
 
 export const APP_STAGING_ALLOWED_PATH_PREFIXES: string[] = [
@@ -201,7 +209,10 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/publicOpenApi.mjs",
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
+  "scripts/build/build-antigravity-go-tls.mjs",
   "scripts/build/build-next-isolated.mjs",
+  "scripts/build/colocate-standalone.mjs",
+  "scripts/build/buildToolRunner.mjs",
   "scripts/i18n/generate-global-error-messages.mjs",
   "scripts/check/check-supported-node-runtime.ts",
   "scripts/build/native-binary-compat.mjs",
@@ -218,6 +229,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/fixPlaywrightAndroid.mjs",
   // #5227: imported at runtime by bin/cli/commands/serve.mjs (heap auto-calibration).
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall` (bin/cli/commands/uninstall.mjs).
+  "scripts/build/uninstall.mjs",
   // #10382: imported at runtime by bin/cli/commands/packs.mjs (optional ML/browser
   // runtime pack management) — shipped via package.json "files", so must be allowed.
   "scripts/packs/optionalPackInstaller.mjs",
@@ -262,6 +275,10 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // Unbundled destination helper also ships through package.json's src/lib/ prefix.
   "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
+  "dist/src/lib/db/conversationCountWorker.js",
+  "dist/src/lib/db/package.json",
+  "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "dist/src/lib/db/cleanup/package.json",
   "dist/open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/mcp-server.js",
   "dist/open-sse/services/compression/rules/en/filler.json",
   "dist/server.js",
@@ -288,6 +305,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // required entries make its absence loud (#7065 class; derived + enforced by
   // tests/unit/pack-artifact-entrypoint-closures.test.ts).
   "bin/cli/data-dir.mjs",
+  "bin/cli/launch-env.mjs",
   "bin/cli/npm-exec.mjs",
   "bin/cli/runtime/nativeDeps.mjs",
   "bin/cli/runtime/sqliteRuntime.mjs",
@@ -335,6 +353,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall`, so a tarball without it breaks the command.
+  "scripts/build/uninstall.mjs",
   "scripts/build/wreqJsNative.mjs",
   // #10382: runtime imports of bin/cli/commands/packs.mjs (optional packs CLI) —
   // listed REQUIRED so their absence from the tarball fails loudly.

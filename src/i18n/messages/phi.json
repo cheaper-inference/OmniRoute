@@ -40,6 +40,139 @@
     "error": "Hindi ma-load ang mga account. Buksan muli ang editor para subukan ulit.",
     "missing": "Hindi available na account ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Mga panuntunan ng pangkat",
+    "tabPeople": "Mga tao",
+    "loading": "Naglo-load…",
+    "retry": "Subukan muli",
+    "cancel": "Kanselahin",
+    "save": "I-save",
+    "close": "Isara",
+    "errorfailed": "Nagkaproblema. Pakisubukang muli.",
+    "errorunauthorized": "Nag-expire na ang iyong session. Mag-sign in muli.",
+    "errorforbidden": "Wala kang pahintulot na gawin ito.",
+    "errornotFound": "Wala na ang item na iyon. I-refresh ang page.",
+    "errorconflict": "Mayroon nang panuntunan para sa pangkat at panahon na ito.",
+    "unit_daily": "araw",
+    "unit_weekly": "linggo",
+    "unit_monthly": "buwan",
+    "unit_total": "sa kabuuan",
+    "resets_daily": "Araw-araw",
+    "resets_weekly": "Linggo-linggo",
+    "resets_monthly": "Bawat buwan",
+    "resets_total": "Hindi kailanman",
+    "periodOption_daily": "Araw-araw",
+    "periodOption_weekly": "Linggo-linggo",
+    "periodOption_monthly": "Bawat buwan",
+    "periodOption_total": "Isang kabuuan, hindi na nire-reset",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} sa kabuuan",
+    "groupsIntro": "Ang badyet ng grupo ay nagbibigay sa bawat miyembro ng parehong allowance, o isang shared pool para sa buong grupo.",
+    "addRule": "Magdagdag ng panuntunan",
+    "editRule": "I-edit ang panuntunan",
+    "deleteRule": "Tanggalin",
+    "edit": "I-edit",
+    "colGroup": "Nalalapat sa",
+    "colType": "Uri",
+    "colAmount": "Halaga",
+    "colResets": "Nire-reset",
+    "colMembers": "Mga miyembro",
+    "colActions": "Mga aksyon",
+    "kindPerMember": "Bawat tao",
+    "kindPooled": "Nakabahaging pool",
+    "groupsEmpty": "Wala pang group rules. Magdagdag ng isa para mabigyan ng badyet ang buong grupo.",
+    "groupsEmptyNoGroups": "Wala pang mga grupo. Gumawa muna ng grupo sa API keys page.",
+    "formGroup": "Grupo",
+    "formGroupPlaceholder": "Pumili ng grupo",
+    "formKind": "Uri ng badyet",
+    "formKindPerMember": "Ang bawat miyembro ay maaaring gumastos ng…",
+    "formKindPooled": "Kabuuan ng pangkat (ibinahagi)…",
+    "formAmount": "Halaga (USD)",
+    "formPeriod": "Nire-reset",
+    "formMembers": "{count, plural, one {# member sa grupong ito} other {# miyembro sa grupong ito}}",
+    "formGroupNote": "Kinokontrol din ng mga grupo kung aling mga modelo ang magagamit ng kanilang mga miyembro. Kapag na-off ang isang grupo, na-off din ang badyet nito.",
+    "invalidGroup": "Pumili ng grupo.",
+    "invalidAmount": "Maglagay ng halagang higit sa zero.",
+    "deleteTitle": "Tanggalin ang panuntunang ito?",
+    "deleteBody": "Hindi na makukuha ng mga tao sa {group} ang badyet na ito.",
+    "deleteConfirm": "Tanggalin ang panuntunan",
+    "inactiveOption": "{name} (naka-off)",
+    "inactiveGroup": "Naka-off ang grupo, kaya off ang budget na ito",
+    "peopleIntro": "Tingnan kung ano ang maaaring gastusin ng bawat tao. Magtakda ng personal na badyet upang palitan ang badyet ng kanilang grupo.",
+    "search": "Maghanap ng mga tao",
+    "filterLabel": "Ipakita",
+    "filterAll": "lahat",
+    "filterOverride": "May personal na badyet",
+    "filterExpiring": "Malapit nang matapos",
+    "filterNear": "Malapit sa limitasyon",
+    "filterBlocked": "Na-block",
+    "colPerson": "Tao",
+    "colUsage": "Ginastos",
+    "colBudget": "Badyet",
+    "colStatus": "Katayuan",
+    "statusOk": "OK",
+    "statusNear": "Malapit na sa limitasyon",
+    "statusBlocked": "Na-block",
+    "statusExempt": "Walang limitasyon",
+    "noBudget": "Walang budget",
+    "personal": "Personal",
+    "selectPerson": "Piliin {name}",
+    "selectAll": "Piliin ang lahat sa page na ito",
+    "setBudget": "Magtakda ng personal na badyet",
+    "removeBudget": "Alisin ang personal na badyet",
+    "removeTitle": "Alisin ang mga personal na badyet?",
+    "removeBody": "{count, plural, one {Mawawalan ng personal budget ang taong #} other {# mga tao ay mawawala ang kanilang personal na badyet}}. Nalalapat muli ang panuntunan ng kanilang grupo.",
+    "bulkSelected": "{count, plural, one {# taong napili} other {# mga taong napili}}",
+    "bulkSet": "Itakda ang badyet",
+    "bulkClear": "I-clear ang pagpili",
+    "peopleEmpty": "Walang taong magkatugma.",
+    "peopleEmptyFilter": "Walang tumutugma sa filter na ito. Subukan ang Lahat.",
+    "peopleEmptyNone": "Wala pang API keys.",
+    "prev": "Nakaraang",
+    "next": "Susunod",
+    "pageOf": "Pahina {page} ng {pages}",
+    "unnamed": "Walang pangalan na susi",
+    "personTitle": "Personal na badyet",
+    "personTitleBulk": "Personal na badyet para sa mga taong {count}",
+    "personFor": "Para sa {name}",
+    "modeSet": "Magtakda ng badyet",
+    "modeAdd": "Idagdag sa kasalukuyang badyet",
+    "modeNone": "Walang limitasyon",
+    "modeBlock": "I-block ang paggastos",
+    "modeNoneHint": "Ang taong ito ay malayang gumastos, anuman ang sinasabi ng panuntunan ng kanilang grupo.",
+    "modeBlockHint": "Hindi maaaring gumastos ang taong ito ng kahit ano hanggang sa maalis ang block.",
+    "modeAddHint": "Idinaragdag ang halagang ito sa itaas ng kung ano ang maaari nilang gastusin ngayon.",
+    "personMode": "Badyet",
+    "thisPerson": "Ang taong ito",
+    "personAmount": "Halaga (USD)",
+    "personAmountAdd": "Magdagdag ng (USD)",
+    "personPeriod": "Nire-reset",
+    "personEndsAt": "Magtatapos sa (opsyonal)",
+    "personEndsAtHint": "Pagkatapos ng petsang ito, muling ilalapat ang badyet ng pangkat.",
+    "invalidEndsAt": "Pumili ng petsa sa hinaharap.",
+    "applied": "Naka-save para sa {count, plural, one {# tao} other {# mga tao}}.",
+    "skipped": "Nilaktawan {count} (hindi nahanap ang susi).",
+    "removed": "Inalis ang personal na badyet.",
+    "cardTitle": "Ang kayang gastusin ng taong ito",
+    "cardEmpty": "Walang nalalapat na badyet sa taong ito.",
+    "cardLoadError": "Hindi ma-load ang badyet ng taong ito.",
+    "cardExempt": "{name} ay walang limitasyon sa paggastos.",
+    "cardCanSpend": "kayang gumastos ng {name} {amount}",
+    "cardReplaces": "pinapalitan ang {label} {amount}",
+    "cardFrom": "galing sa {label}",
+    "cardSpent": "Gumastos {amount}",
+    "cardRemaining": "umalis {amount}",
+    "cardResets": "Nire-reset {date}",
+    "cardNeverResets": "Hindi kailanman nagre-reset",
+    "cardPool": "{label} shared pool: {remaining} left of {amount}",
+    "cardPoolEmpty": "Naubos na ang {label} shared pool",
+    "cardOthers": "Nalalapat din ang iba pang mga limitasyon: {list}",
+    "other_team_budget": "badyet ng pangkat",
+    "other_key_usage_limit": "limitasyon ng paggamit sa susi",
+    "other_key_quota": "pangunahing quota",
+    "other_dollar_budget": "lumang limitasyon sa pahina ng Badyet",
+    "personalLabel": "Personal na badyet"
+  },
   "teamCosts": {
     "title": "Mga gastos ng koponan",
     "subtitle": "Pamahalaan ang pinagsasaluhang malambot na badyet at mga pagtataya ng gastos sa katalogo.",
@@ -157,6 +290,7 @@
     "close": "Isara",
     "localOnlyTitle": "Magagamit lamang sa lokal na makina",
     "localOnlyDescription": "Limitado ang feature na ito sa computer kung saan naka-install OmniRoute. Buksan ang dashboard doon (localhost o iyong lokal na network) para magamit ito.",
+    "storeEditionUnavailable": "Hindi available sa edisyon ng Microsoft Store.",
     "dialogTitleFallback": "Diyalogo",
     "previousPage": "Nakaraang pahina",
     "nextPage": "Susunod na pahina",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Kalagayan ng Combo",
     "analyticsCompression": "Pag-compress",
     "costsBudget": "Badyet",
+    "costsBudgetRules": "Mga panuntunan sa badyet",
     "costsFreeTiers": "Budget ng Free-Tier",
     "costsFreeTiersSubtitle": "Buwanang allowance ng libreng token",
     "freeProviderRankings": "Mga Ranking ng Libreng Provider",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Pagsusuri sa kalagayan ng system",
     "costsPricingSubtitle": "Mga panuntunan sa pagpepresyo kada modelo",
     "costsBudgetSubtitle": "Mga limitasyon sa badyet",
+    "costsBudgetRulesSubtitle": "Paggastos bawat tao",
     "costsQuotaShareSubtitle": "Ibahagi ang mga quota ng provider sa iba't ibang key",
     "auditLogSubtitle": "Audit ng awtorisasyon",
     "auditMcpSubtitle": "Audit ng MCP server",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Real-time na kalagayan at performance ng mga configuration ng combo routing",
     "analyticsCompressionDescription": "Analytics ng context compression at natipid na mga token",
     "costsBudgetDescription": "Mga limitasyon sa badyet at alerto sa paggastos para sa bawat API key at provider",
+    "costsBudgetRulesDescription": "Itakda kung magkano ang maaaring gastusin ng bawat tao, mula sa mga panuntunan ng grupo o isang personal na badyet",
     "costsPricingDescription": "Custom na configuration ng presyo para sa pagkalkula ng halaga ng token",
     "logsProxyDescription": "Mga log ng request sa upstream proxy at inspeksyon ng traffic",
     "logsConsoleDescription": "Output ng application console at mga debug log",
@@ -2298,6 +2435,8 @@
     "inputTokens": "Mga Input Token",
     "outputTokens": "Mga Output Token",
     "estCost": "Tantiyang Gastos",
+    "costSplit": "Naiulat na {reported} · tinantyang {estimated}",
+    "costSplitUnverified": "Naiulat na {reported} · tinantyang {estimated} · hindi na-verify {unknown}",
     "infraTitle": "Imprastraktura",
     "usedInPeriodTitle": "Ginamit sa panahong ito",
     "usedInPeriodHint": "Mga account, provider, API key at modelo na humawak ng kahit isang kahilingan sa napiling panahon. Ang mga koneksyon at susi na walang trapiko ay hindi binibilang.",
@@ -2582,9 +2721,9 @@
     "searchAnalyticsQueries": "mga query",
     "searchAnalyticsEmptyDescription": "Gamitin ang <code>POST /v1/search</code> upang simulan ang pag-route ng mga web search.",
     "searchAnalyticsFreeTier": "<strong>Magagamit ang libreng tier:</strong> Serper (2,500/buwan), Brave (2,000/buwan), Exa (1,000/buwan), Tavily (1,000/buwan) — kabuuang 6,500+ libreng paghahanap/buwan na may awtomatikong failover.",
+    "searchAnalyticsFreeTierSummary": "Nag-aalok ang mga provider na ito ng hanggang {total} na libreng paghahanap bawat buwan na pinagsama. {list}.",
     "autoRoutingNoDataAvailable": "Walang available na auto-routing analytics. Gumawa ng mga kahilingan gamit ang auto/ prefix upang makita ang mga sukatan.",
-    "defaultVariantLabel": "Paunang-takda",
-    "freeTierAvailable": "Available ang libreng tier"
+    "defaultVariantLabel": "Paunang-takda"
   },
   "apiManager": {
     "tabGeneral": "Pangkalahatan",
@@ -2761,6 +2900,8 @@
     "restrictedComboCount": "Limitado sa {count, plural, one {# combo} other {# na combo}}.",
     "preservedComboRules": "Ang {count, plural, one {# nakaimbak na entry ay} other {# nakaimbak na entry ay}} wala sa listahan ng combo na ito (halimbawa, mga panuntunan sa routing) at pananatilihin ayon sa pagkaka-save.",
     "preservedComboRuleHint": "Pinanatili ayon sa pagkakaimbak. Ang entry na ito ay hindi isang combo sa listahan sa itaas, kaya maaari lamang itong baguhin sa pamamagitan ng API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# na pinangalanang combo ay hindi kasama} other {# na pinangalanang combos ay hindi kasama}} ang mga naka-block na modelo ng key na ito. Mag-alis ng combo para ilapat ang mga naka-block na modelo dito.",
+    "removeNamedCombo": "Alisin {name}",
     "apiManagerCustomRateLimits": "Mga Limitasyon ng Custom na Rate",
     "apiManagerCustomRateLimitsDesc": "I-override ang mga pandaigdigang default na limitasyon. Iwanang walang laman upang gamitin ang mga default.",
     "apiManagerRateLimitRequestsPlaceholder": "Mga kahilingan",
@@ -2779,6 +2920,10 @@
     "keyExpiryPresetDays": "{days} araw",
     "keyExpiryEndOfDay": "Hanggang sa matapos ang araw",
     "keyExpiryEndOfDayDesc": "Matatapos ang buong araw na validity sa humigit-kumulang 23:59 sa huling araw nito, sa time zone ng browser na ito. Naka-off: eksaktong N × 24 na oras pagkatapos gawin.",
+    "mcpConnectEnabled": "Kumonekta sa MCP",
+    "mcpConnectEnabledDesc": "MCP koneksyon lamang; walang access sa pamamahala.",
+    "compressionReadEnabled": "Basahin ang nilalaman CCR",
+    "compressionReadEnabledDesc": "Basahin ang nilalaman ng CCR ng key na ito; paganahin ang koneksyon MCP nang hiwalay.",
     "managementAccess": "Access sa Pamamahala",
     "allowedConnections": "Mga Pinahihintulutang Koneksyon",
     "searchPlaceholder": "Maghanap ayon sa pangalan o token...",
@@ -3042,6 +3187,7 @@
     "videoDescription": "Gumawa ng mga video gamit ang AnimateDiff, Stable Video Diffusion sa pamamagitan ng ComfyUI o SD WebUI.",
     "musicDescription": "Lumikha ng musika gamit ang Stable Audio Open o MusicGen sa pamamagitan ng ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Pag-embed",
       "image": "Larawan",
       "imageToText": "Larawan sa Teksto",
@@ -3286,6 +3432,38 @@
     "compareEmptyDescription": "Ipapakita ang mga resulta nang magkatabi kasama ang latency, gastos, at overlap ng URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Default",
+    "ompRoleDefaultDesc": "Pangunahing modelo para sa bawat omp chat at agent turn",
+    "ompRoleSmol": "Mabilis (smol)",
+    "ompRoleSmolDesc": "Mabilis na trabaho: ang sonic subagent, prewalk, mga paglalarawan ng kasanayan; gumawa ng fallback",
+    "ompRoleSlow": "Nag-iisip (mabagal)",
+    "ompRoleSlowDesc": "Modelo ng malalim na pangangatwiran (omp --slow / --model slow)",
+    "ompRolePlan": "Arkitekto (plano)",
+    "ompRolePlanDesc": "Pagpaplano at arkitektura (omp --plan / plan mode)",
+    "ompRoleVision": "Pangitain",
+    "ompRoleVisionDesc": "Inilalarawan ang mga naka-attach na larawan kapag ang aktibong modelo ay text-only",
+    "ompRoleTask": "Subtask (gawain)",
+    "ompRoleTaskDesc": "Pangkalahatang layunin na mga subagents na inilabas ng tool sa gawain",
+    "ompRoleAdvisor": "Tagapayo",
+    "ompRoleAdvisorDesc": "Runtime ng Advisor na nagsusuri sa bawat pagliko at nag-iiniksyon ng mga tala",
+    "ompRoleCommit": "Mangako",
+    "ompRoleCommitDesc": "omp commit message generation (bumalik sa smol)",
+    "ompRoleTiny": "Maliit",
+    "ompRoleTinyDesc": "Mga pamagat ng session at pag-uuri ng background (bumalik sa commit, pagkatapos ay smol)",
+    "ompRoleMemory": "Alaala",
+    "ompRoleMemoryDesc": "Mga gawain sa memorya sa background (omp memory role)",
+    "ompUnset": "Hindi nakatakda (omp fallback)",
+    "ompOnDisk": "Sa disk",
+    "ompPending": "Nakabinbin",
+    "ompVerified": "Na-verify sa disk",
+    "ompApply": "Mag-apply sa Oh My Pi",
+    "ompConfirmApply": "Isulat {count} role change(s) to {path}? Ang isang timestamped backup ay pinapanatili.",
+    "ompSavedVerified": "Na-save sa {path} at na-verify sa disk ({count} role(s) changed). Ginagamit ng mga bagong omp session ang mga bagong modelo.",
+    "ompSavedUnverified": "Na-save sa {path}, ngunit ang read-back ay hindi tumugma — check ang file.",
+    "ompRolesWillUpdate": "Maa-update ang (mga) tungkulin {count}",
+    "ompNoModels": "Walang mga aktibong modelong OmniRoute na mapagpipilian. Ikonekta muna ang isang provider.",
+    "ompNotInstalled": "Hindi nakita ang Oh My Pi config sa {path}.",
+    "ompSaveDescription": "Isinulat ang omniroute provider sa ~/.omp/agent/models.yml at tanging ang mga halaga modelRoles na pagmamay-ari ng OmniRoute sa ~/.omp/agent/config.yml (pinapanatili ang mga backup na naka-timestamped; hindi kailanman na-overwrite ang isang hindi maihahambing na file). Ang mga tungkuling itinuturo sa ibang mga provider ay hindi ginagalaw. Ino-override pa rin ng sariling .omp/config.yml ng proyekto ang mga ito sa loob ng proyektong iyon.",
     "title": "Mga CLI Tool",
     "classifierCompatTitle": "Compatibility ng auto-permission classifier",
     "classifierCompatDescription": "I-short-circuit ang security classifier ng <code>--permission-mode auto</code> ng Claude Code gamit ang isang synthetic allow response upang hindi mag-fail closed ang mga fallback route. Naka-off bilang default.",
@@ -3304,6 +3482,8 @@
     "ccOnboardingCopied": "Nakopya",
     "ccOnboardingKeyPlaceholder": "'<iyong OmniRoute API key>'",
     "ccOnboardingWindowNote": "Ipinapalagay ng Claude Code ang 200K na konteksto para sa anumang model id na hindi nito nakikilala. Para sa isang modelo na may ibang tunay na bintana, idagdag ang CLAUDE_CODE_AUTO_COMPACT_WINDOW sa ilalim nito upang hindi masyadong maaga ang pag-activate ng auto-compaction.",
+    "ccOnboardingWindowLabel": "Auto-compact na window (mga token, opsyonal)",
+    "ccOnboardingWindowInvalid": "Maglagay ng buong numero sa itaas ng 0, o iwanang walang laman ang field.",
     "failedSave": "Nabigong i-save",
     "profileSyncTitle": "Auto-sync ng profile ng CLI",
     "profileSyncDescription": "Pagkatapos ma-synchronize ang mga modelo ng provider, awtomatikong muling buuin ang mga profile ng CLI tool mula sa live catalog. Naka-off bilang default — mga profile file lang ang isinusulat; ang aktibo/default na configuration ay hindi kailanman binabago.",
@@ -3508,6 +3688,7 @@
       "hermes": "Gamitin kapag kailangan mo ng magaan na terminal-native AI assistant para sa mga mabilisang gawain.",
       "hermes-agent": "Gamitin kapag kailangan mo ang Hermes Agent (ng Nousresearch) na may default, delegation, vision, at auxiliary na mga modelo na naka-route sa OmniRoute.",
       "whycodes": "Gamitin kapag gusto mo ang WhyCodes bilang pangkalahatang awtonomong CLI agent (TUI, mga pinangalanang agent, memorya, swarm) na nakaturo sa OmniRoute.",
+      "mistral-vibe": "Gamitin kapag gusto mong i-ruta Mistral Vibe CLI (`vibe` / `vibe-acp`) sa lokal na endpoint ng OmniRoute.",
       "custom": "Gamitin para sa mga custom na pagpapatupad ng tool o generic na mga configuration na tugma sa OpenAI."
     },
     "toolDescriptions": {
@@ -3550,9 +3731,18 @@
       "agent-deck": "Agent Deck na tagapag-orkestra ng maraming ahente",
       "5dive": "5dive — self-hosted fleet ng coding agents; isang auth profile ang nagtuturo sa kanilang lahat sa OmniRoute",
       "whycodes": "Awtonomong CLI agent na WhyCodes na may base URL na tugma sa OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — custom provider sa pamamagitan ng ~/.vibe/config.toml",
       "zed": "Zed code editor — built-in na agent sa pamamagitan ng provider na compatible sa OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: itakda ang provider gamit ang sarili nitong command",
+            "desc": "Pinapanatili Cline CLI 3.x ang provider nito sa data/settings/providers.json (sa ilalim ng ~/.cline bilang default). Sa pagsisimula, ini-import nito ang mas lumang globalState.json at secrets.json para lamang sa mga provider na wala pa ang providers.json, kaya maaaring hindi baguhin ng mga setting sa itaas ang provider na ginagamit nito. Upang itakda ang provider sa sariling file ng Cline, patakbuhin ang command na ito nang isang beses. Itakda OMNIROUTE_API_KEY sa iyong OmniRoute API key at palitan ang MODEL_ID ng isang model id mula sa OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Nangangailangan ng Cursor Pro account upang magamit ang feature na ito.",
@@ -3629,6 +3819,36 @@
           "1": "Itakda ang base URL sa iyong OmniRoute endpoint."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "I-install ang Oh My Pi",
+            "desc": "I-install sa pamamagitan ng curl: curl -fsSL https://omp.sh/install | sh (o sa pamamagitan ng bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Susi"
+          },
+          "3": {
+            "title": "I-configure OmniRoute",
+            "desc": "Run: isinulat ng omniroute setup-omp — ang omniroute provider sa ~/.omp/agent/models.yml at modelo ng mga tungkulin sa ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Piliin ang Modelo"
+          },
+          "5": {
+            "title": "I-verify ang Setup",
+            "desc": "Ilista ang mga modelong natuklasan ng Oh My Pi mula sa OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Takbo"
+          }
+        },
+        "notes": {
+          "0": "Ang Oh My Pi ay nagbabasa ng mga custom na OpenAI-compatible na provider mula sa ~/. idinaragdag omp/agent/models.yml. OmniRoute ang sarili nito bilang isang provider na may mga auto-discovery — model na awtomatikong lumalabas sa /model menu ng omp.",
+          "1": "Mga config path: ~/.omp/agent/models.yml (mga tagapagbigay) at ~/.omp/agent/config.yml (mga tungkulin ng modelo).",
+          "2": "Sinasalamin ng tagapili ng /modelo ng omp OmniRoute's /v1/models one-to-one (kasama ang mga combos at image/free-tier catalog). Paliitin ito gamit ang `omp models find PATTERN` o i-pin ang mga tungkulin na may `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3648,6 +3868,29 @@
         },
         "notes": {
           "0": "Ang Kiro ay nangangailangan ng Amazon account."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "I-install ang Crush",
+            "desc": "brew install charmbracelet/tap/crush, o npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Susi",
+            "desc": "I-export ang susi bilang OMNIROUTE_API_KEY. Ang provider block ay tumutukoy dito bilang $OMNIROUTE_API_KEY, kaya ang susi ay nananatiling wala sa crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "Ginagamit ng openai-compat provider URL na ito sa /v1."
+          },
+          "4": {
+            "title": "Isulat ang provider",
+            "desc": "Patakbuhin ang omniroute setup-crush. Nagdaragdag ito ng openai-compat provider na pinangalanang omniroute sa ~/.config/crush/crush.json at pinapanatili ang natitirang bahagi ng file. Pagkatapos ay simulan ang crush at pumili ng isang OmniRoute model."
+          }
+        },
+        "notes": {
+          "0": "Ang isang Crush na provider ng uri ng anthropic (o mga mensahe) ay nagdaragdag ng /v1/messages sa base_url nito, kaya bigyan ito ng OmniRoute root URL na walang /v1. Ang base_url na nagtatapos sa /v1 ay gumagawa ng Crush na humiling ng /v1/v1/messages, na inihahatid din ng OmniRoute. Ang openai-compat provider na sinusulat ng setup-crush ay nagpapanatili ng /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4071,9 @@
     "useDefaultKey": "Gumamit ng default key ng OmniRoute",
     "mainModelAria": "Pangunahing model",
     "manualConfigTitle": "Manual na konfigurasyon ng Grok Build",
+    "mistralVibeInstallHint": "Kailangan ng Direct Apply ang Mistral Vibe CLI (`vibe` / `vibe-acp`) sa computer na ito. Mananatiling available ang Manual Config.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manu-manong config",
+    "mistralVibeApiKeyMissing": "config.toml ay tumuturo sa OmniRoute, ngunit {envPath} ay walang OMNIROUTE_API_KEY, kaya ang CLI ay hindi makakapag-authenticate. Ang isang backup ay may hawak na config.toml lamang, hindi kailanman ang susi. I-click ang Ilapat upang isulat muli ang susi.",
     "removeMapping": "Alisin ang mapping"
   },
   "modelCatalog": {
@@ -4623,6 +4869,8 @@
     "builderLegacyEntry": "Legacy na entry",
     "builderStaleModel": "Wala sa live na katalogo",
     "builderHiddenModel": "Nakatago",
+    "builderBatchOnlyModel": "Batch lang",
+    "builderBatchOnlyModelHint": "Batch-only na modelo: hindi routable para sa mga kahilingan sa chat",
     "reviewName": "Pangalan",
     "reviewStrategy": "Estratehiya",
     "reviewSteps": "Mga Hakbang",
@@ -5506,7 +5754,11 @@
       "cleanupSuccess": "{count} point(s) ang naalis",
       "cleanupFailed": "Nabigo ang paglilinis",
       "hostLabel": "Host",
-      "collectionLabel": "Koleksyon"
+      "collectionLabel": "Koleksyon",
+      "searchTestRequired": "Magpatakbo ng matagumpay na pagsubok sa paghahanap bago paganahin. Pinapatunayan nito ang modelo ng pag-embed at ang dimensyon ng koleksyon.",
+      "collectionCompatible": "Ang koleksyon ay tugma sa <strong>{vectorSize}</strong>-dimension vectors. Ang naka-configure na modelo ay dapat gumawa ng parehong dimensyon.",
+      "collectionVectorName": "Pangalan ng vector: {vectorName}.",
+      "collectionMissing": "Ang koleksyon ay wala pa. Gagawin ito sa unang pagsulat gamit ang napatunayang modelo."
     },
     "rerank": {
       "enableLabel": "Paganahin ang Rerank",
@@ -6432,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# modelo ang hindi na nakalista} other {# modelo ang hindi na nakalista}} ng provider",
     "noNewModelsToImport": "Walang bagong modelo na i-import — lahat ng mga modelo ay nasa registry o custom na listahan na",
     "localCatalogFallbackStatus": "Hindi ma-access ang listahan ng mga modelo ng provider — ipinapakita ang built-in na catalog",
+    "liveCatalogMissing": "Wala sa live na catalog",
+    "liveCatalogMissingHint": "Hindi na kasama sa listahan ng live na modelo ng provider ang modelong ito, kaya tinatanggihan ang mga kahilingan dito.",
     "discoveryDegradedStatus": "Nabigo ang pagtuklas ng modelo {time}",
     "skippingExistingModels": "Pinapalampas ang {count} na umiiral na mga modelo",
     "autoSync": "Awtomatikong Pag-sync",
@@ -6633,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Mga Custom na Modelo",
     "customModelsHint": "Magdagdag ng mga model ID na wala sa default na listahan. Magiging available ang mga ito para sa pagruruta.",
+    "discoveredModel": "Natuklasan",
+    "discoveredModelHint": "Na-import mula sa listahan ng modelo ng provider, hindi mo na-type",
     "normalizeToolCallIdLabel": "I-normalize sa 9 na character ang mga tool call ID (hal. Mistral)",
     "preserveDeveloperRoleLabel": "Panatilihin ang developer role ng OpenAI Responses (huwag i-map sa system)",
     "compatAdjustmentsTitle": "Pagkakatugma",
@@ -6782,6 +7038,7 @@
     "check": "Suriin",
     "valid": "Wasto",
     "invalid": "Di-wasto",
+    "localOnly": "Lokal lang",
     "creating": "Ginagawa...",
     "validationChecksAnthropicCompatible": "Sinusuri ng validation ang {provider} sa pamamagitan ng pag-verify sa API key.",
     "validationChecksOpenAiCompatible": "Sinusuri ng validation ang {provider} sa pamamagitan ng /models sa iyong base URL.",
@@ -6817,6 +7074,43 @@
     "exportClaudeAuthFile": "I-export ang auth",
     "importClaudeAuth": "Mag-import ng auth",
     "importAgyAuth": "Mag-import ng auth",
+    "importMistralVibeAuth": "Mag-import ng auth",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport at Runtime",
+    "mistralVibePlanBadge": "Plano: {planType}",
+    "mistralVibeTransportLabel": "Mode ng Transportasyon",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — inirerekomenda)",
+    "mistralVibeTransportHttp": "Direktang HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Pinapatakbo ang opisyal na vibe-acp stdio harness ng Mistral upang ang mga kahilingan ay mabibilang sa iyong badyet sa subscription sa Vibe.",
+    "mistralVibeTransportHintHttp": "Nagpapadala ng direktang /v1/chat/completions na mga kahilingan sa api.mistral.ai (mga singil laban sa api_budget maliban kung naka-enable ang Vibe attribution).",
+    "mistralVibeAcpTextOnlyNotice": "Gumagana lamang ang input ng larawan at tool sa pagtawag sa Direct HTTP. Ang ACP harness ay tumatanggap ng isang text prompt, kaya OmniRoute ay nag-iiwan ng mga larawan at tool sa kahilingan, mga log na ginawa nito, at hindi naglilista ng alinman sa kakayahan para sa provider na ito habang ang isang koneksyon ay gumagamit ACP.",
+    "mistralVibeRuntimeReady": "handa na ang vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Hindi nakita ang vibe-acp binary sa PATH o default na mga path ng pag-install. I-install ang mistral-vibe, o itakda ang VIBE_ACP_BIN sa server para sa ibang lokasyon.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (auto-detected)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Nalalapat lang sa HTTP mode kapag parehong naka-on ang MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED at nag-uulat si whoami ng plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Kasalukuyang naka-disable ang global feature flag MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED sa OmniRoute instance na ito, kaya mananatiling naka-off HTTP call_source tagging.",
+    "mistralVibeImportTitle": "Mag-import ng Mistral Vibe Auth",
+    "mistralVibeImportDescription": "I-import ang iyong Mistral Vibe CLI key mula <envPath>$VIBE_HOME/.env</envPath> o mag-paste ng Vibe API key mula sa console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-I-click ang Lokal na CLI",
+    "mistralVibeTabUpload": "Mag-upload ng .env",
+    "mistralVibeTabPaste": "Idikit ang Susi / .env",
+    "mistralVibeLocalEnvFound": "Natagpuan MISTRAL_API_KEY sa {envPath}.",
+    "mistralVibeLocalEnvMissing": "Walang nakitang MISTRAL_API_KEY sa {envPath}.",
+    "mistralVibeAutoImportButton": "Mag-import mula sa lokal na CLI",
+    "mistralVibeAutoImportFailed": "Nabigong i-auto-import ang mga kredensyal Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe na mga kredensyal na na-import mula sa lokal na CLI",
+    "mistralVibeUploadLabel": "Mag-upload ng .env file",
+    "mistralVibePasteLabel": "I-paste ang mga nilalaman MISTRAL_API_KEY o .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... o raw key",
+    "mistralVibeInvalidInput": "Hindi makahanap ng wastong MISTRAL_API_KEY value.",
+    "mistralVibeValidKeyDetected": "May nakitang valid Mistral Vibe key.",
+    "mistralVibeImportFailed": "Nabigong i-import Mistral Vibe key",
+    "mistralVibeImportSuccess": "Matagumpay na na-import ang koneksyon Mistral Vibe",
+    "mistralVibeSaving": "Sine-save...",
+    "mistralVibeSaveConnection": "I-save ang Koneksyon",
     "agyImportTitle": "Ikonekta Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-I-click ang Lokal na CLI",
     "agyImportTabSingle": "I-file / I-paste ang Token",
@@ -7061,6 +7355,10 @@
     "requireUserLastMessageLabel": "Atasan ang pag-uusap upang tapusin sa isang mensahe ng user",
     "strictChatHistoryDescription": "Inaayos ang mga naputol na sunod-sunod na tawag sa tool at pinagsasama ang magkakasunod na mensahe ng assistant bago ipadala sa mga provider na tugma sa OpenAI at nagpapatupad ng mahihigpit na tuntunin.",
     "strictChatHistoryLabel": "Pag-aayos ng kasaysayan ng chat para sa mahihigpit na provider",
+    "cacheControlPassthroughLabel": "Passthrough ng kontrol sa cache",
+    "cacheControlPassthroughHint": "Panatilihin ang mga marker ng cache_control ng kliyente sa mga kahilingan sa format ng OpenAI sa mga upstream na tumatanggap sa kanila, gaya ng LiteLLM o mga proxy na tugma sa Anthropic.",
+    "cacheControlPassthroughDefault": "Default (naka-off)",
+    "cacheControlPassthroughOpenAIFormat": "openai-format",
     "bulkPasteAdded": "{count, plural, one {1 key ang naidagdag} other {# key ang naidagdag}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {1 duplicate ang nilaktawan} other {# duplicate ang nilaktawan}}",
     "bulkPasteHint": "Mag-paste ng isang API key sa bawat linya. Binabalewala ang mga walang lamang linya at nilalaktawan ang mga duplicate na key.",
@@ -7471,6 +7769,9 @@
       "ant-ling": "Magrehistro at lumikha ng API key sa Ant Ling API console (https://chat.ant-ling.com/open), pagkatapos ay i-paste ito dito. Ang OmniRoute ay nagruruta ng chat traffic sa https://api.ant-ling.com/v1/chat/completions; ang provider ay katugma ng OpenAI at nag-aalok din ng surface na katugma ng Anthropic.",
       "api-airforce": "Kumuha ng iyong API key mula sa https://panel.api.airforce — OpenAI-compatible na endpoint sa https://api.airforce/v1",
       "arcee-ai": "Kumuha ng API key sa arcee.ai",
+      "ashna": "Gumawa ng API key sa https://app.ashna.ai (Account → API), pagkatapos ay i-paste ito dito. OmniRoute ruta chat traffic sa https://api.ashna.ai/v1/api/chat/completions; ang host ay nagsasalita din ng Anthropic Messages at OpenAI Responses, at ang live /models catalog (~ 88 id) ay natuklasan mula sa upstream.",
+      "gapgpt": "Bumili ng API key sa https://gapgpt.app (Persian storefront; keys in minutes), pagkatapos ay i-paste ito dito. OmniRoute ruta chat trapiko sa https://api.gapgpt.app/v1/chat/completions; ang ~ 129-id live na catalog ay natuklasan mula sa upstream. Iranian-hosted relay — magagamit mula sa Iran kung saan ang direktang OpenAI/Anthropic access ay naka-block.",
+      "hooshyar": "gateway na tugma sa OpenAI na hino-host ng Iran. Ang mga susi ay ibinibigay ng operator ng serbisyo (walang pampublikong self-service na pag-signup na nakadokumento sa oras ng pagsulat) at ang mga ibinigay na token ay mag-e-expire, kaya mag-renew kapag bumalik ang mga tawag sa 402. OmniRoute ruta ang trapiko ng chat sa https://wqai.morvism.ir/v1/chat/completions; ang 10-id na live na catalog ay natuklasan mula sa upstream.",
       "azure-ai": "Ginagamit ng Foundry ang OpenAI v1 surface na may mga pangalan ng deployment bilang mga modelo. Ino-normalize ng OmniRoute ang mga root resource URL sa v1 chat at mga /models endpoint.",
       "azure-openai": "Gamitin ang iyong Azure OpenAI API key. Dapat ang base URL ay ang iyong resource endpoint, halimbawa https://my-resource.openai.azure.com.",
       "bai": "Bearer API key para sa b.ai OpenAI-compatible LLM gateway (iba sa TheB.AI). Gumawa ng key sa https://docs.b.ai, pagkatapos ay gamitin ang https://api.b.ai/v1 as the OpenAI-compatible base URL.",
@@ -7658,6 +7959,7 @@
       "codex": "Ikonekta ang OpenAI Codex gamit ang umiiral na OAuth flow.",
       "qwen": "Ikonekta ang Qwen Code gamit ang umiiral na OAuth flow.",
       "github-models": "Gumawa ng GitHub PAT na may 'models: read' na scope sa github.com/settings/tokens",
+      "mistral-vibe": "Ikonekta Mistral Vibe CLI sa pamamagitan ng browser PKCE sign-in, i-import ang iyong lokal na ~/.vibe/.env key, o mag-paste ng Vibe API key.",
       "opencode-server": "Idaan ang mga request sa lokal na server ng opencode CLI, na gumagamit ng iyong opencode account at mga libreng modelo."
     },
     "passthroughModelsDescription": "Tumatanggap ang {provider} ng mga provider-native na model ID. Mag-import mula sa /models o magdagdag ng mga custom na ID para sa pagruruta.",
@@ -7908,7 +8210,21 @@
     "customJsonFieldInvalidJson": "Dapat may valid na JSON ang field na {name}.",
     "customJsonTemplateInvalidJson": "Dapat valid na JSON ang template ng request.",
     "customJsonConfigInvalid": "Hindi valid ang custom na JSON configuration: {detail}",
-    "customJsonFieldsModeUnavailable": "Hindi ipinapadala ng template na ito ang default na mga field na model at messages; ipagpatuloy itong i-edit bilang buong JSON."
+    "customJsonFieldsModeUnavailable": "Hindi ipinapadala ng template na ito ang default na mga field na model at messages; ipagpatuloy itong i-edit bilang buong JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud subscription",
+      "description": "Pahintulutan ang bawat account nang isang beses. Ang paggawa ng mga larawan, tunog o video ay gumagastos sa mga kasalukuyang Rosebud credit ng account na iyon.",
+      "connect": "Ikonekta ang Rosebud account",
+      "approve": "Aprubahan sa Rosebud",
+      "checkAccount": "Suriin ang awtorisasyon at mga kredito",
+      "reauthorize": "Pahintulutan muli",
+      "refreshModels": "I-refresh ang mga modelo",
+      "defaultAccountName": "Rosebud account",
+      "balanceUnavailable": "hindi magagamit",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "natuklasan ang mga modelong {count}. Ang mga presyo ay nasa Rosebud credits.",
+      "requestFailed": "Hindi makumpleto ang kahilingang ito. Gumagana ang awtorisasyon ng Rosebud sa OmniRoute server at nangangailangan ng lokal o LAN na access."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8745,7 @@
     "vercelRelayTokenHint": "Ginagamit lamang ang token habang nagde-deploy — hindi kailanman iniimbak.",
     "denoRelayTokenRequired": "Kinakailangan ang Deno Deploy token",
     "denoRelayOrgDomainRequired": "Kinakailangan ang domain ng organisasyon",
+    "denoRelaySuccess": "Na-deploy ang Deno relay",
     "denoRelayDeployFailed": "Nabigo ang Deno Deploy",
     "denoRelayTokenHint": "Token ng organisasyon (prefix na ddo_) mula sa console.deno.com → Organization → Settings → Organization Tokens. Ginamit nang isang beses para sa pag-deploy at hindi kailanman iniimbak.",
     "denoRelayOrgDomainHint": "Ang default na domain ng iyong organisasyon sa Deno Deploy (hal. acme.deno.net). Maaabot ang relay sa https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10021,13 @@
         "CLIENT_API": "API ng Kliyente",
         "PUBLIC": "Publiko"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Loopback-only na mga ruta. Mga proseso ng spawn child; ang paglalantad sa kanila sa hindi lokal na trapiko ay isang kilalang CVE class (GHSA-fhh6-4qxv-rpqj). Ang ilang mga entry ay maaaring i-opt-in sa pamamagitan ng saklaw ng pamamahala (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Kinakailangan ang auth nang walang kondisyon, kahit na requireLogin= mali. Sinasaklaw ang mga mapanirang / hindi maibabalik na operasyon (pagsara, mga setting ng database).",
+        "MANAGEMENT": "Default na tier para sa /api/* mga endpoint ng admin. Kinakailangan ang pagpapatunay maliban kung requireLogin= mali. Ang pagpindot ng PATCHes sa mga security-impacting key ay nangangailangan ng currentPassword re-auth.",
+        "CLIENT_API": "Hinuha na nakaharap sa kliyente APIs. Tanggapin ang Bearer API key; hindi gated ng mga session ng dashboard.",
+        "PUBLIC": "Mga hindi napatotohanang ruta: mga pagsisiyasat sa kalusugan, mga pampublikong asset, onboarding bootstrap."
+      },
       "bypass": {
         "section": "Bypass sa manage-scope",
         "kill_switch": {
@@ -10058,9 +10382,11 @@
     "qdrantCollection": "Koleksyon",
     "catalogVisibilityHint": "Maaari pa ring tawagin ang mga nakatagong model ID gamit ang parehong mga pahintulot sa pag-access.",
     "exposeCombosOnly": "Ilista lamang ang mga combo sa /v1/models",
+    "exposeCombosOnlyDesc": "Makikita ng mga client na awtomatikong tumutuklas ng mga model ang iyong mga combo (at auto/* maliban kung nakatago) sa halip na ang mga raw na model ng provider. Patuloy na iruruta ang mga tahasang provider/model ID.",
     "leanCatalog": "Lean catalog sa /v1/models",
     "leanCatalogDesc": "Isang switch para sa malinis na listahan: nagtatago ng auto/* , no-think/* at effort-suffix id (-low/-medium/-high) at inililista ang bawat modelo nang isang beses sa ilalim ng canonical provider prefix nito. Ang iyong sariling mga combo manatili. Ang mga nakatagong id ay patuloy na nagruruta kapag ipinadala nang tahasan.",
-    "exposeCombosOnlyDesc": "Makikita ng mga client na awtomatikong tumutuklas ng mga model ang iyong mga combo (at auto/* maliban kung nakatago) sa halip na ang mga raw na model ng provider. Patuloy na iruruta ang mga tahasang provider/model ID.",
+    "catalogProviderInName": "Ipakita ang provider sa mga pangalan ng modelo",
+    "catalogProviderInNameDesc": "Tinatapos ang bawat pangalan ng modelo sa /v1/models sa provider na nagsisilbi nito, halimbawa \"Claude Haiku 5.5 · OpenRouter\". Tumutulong sa mga kliyente na nagpapakita lamang ng pangalan. Ang mga id at pagruruta ay hindi nagbabago.",
     "catalogScopeTitle": "Listahan ng Models API",
     "catalogScopeDesc": "Kung ano ang inilalabas ng GET /v1/models para sa key na ito. Ang pagpapaliit ng listahan ay hindi kailanman nagbabago sa kung ano ang maaaring tawagin ng key.",
     "catalogScopeAll": "Pareho",
@@ -10114,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Default na URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensyon)",
     "semanticCacheDimensions": "Mga dimensyon: {count, number}",
+    "semanticCacheEmbeddingDimension": "Pag-embed ng Dimensyon",
+    "semanticCacheEmbeddingDimensionHint": "Laki ng vector na ibinalik ng iyong modelo ng pag-embed. Dapat itong tumugma nang eksakto; iniulat ng pagsubok sa koneksyon ang tunay na laki.",
+    "semanticCacheDimensionEnvHint": "Na-override ng OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: gumagamit ang runtime ng mga sukat {count, number}. Baguhin ang variable ng kapaligiran upang i-edit ito.",
+    "semanticCacheDimensionDetected": "Gamit ang mga sukat {count, number} na nakita ng pagsubok sa koneksyon.",
+    "semanticCacheDimensionMismatch": "Ibinalik ng endpoint ang mga sukat {detected, number} ngunit naka-configure ang {configured, number}. Ang na-configure na halaga ay pinanatili; itakda ito sa {detected, number} upang maiwasan ang mga walang laman na vector matches.",
     "semanticCacheMaxTokens": "Pinakamaraming token: {count, number}",
     "semanticCacheInputTypes": "Input: {types}",
     "semanticCacheHideAdvanced": "Itago ang mga Advanced na Override ng Endpoint",
@@ -10704,6 +11035,8 @@
     "installing": "Nag-i-install…",
     "autoStart": "Awtomatikong magsimula",
     "autoStartDescription": "Awtomatikong ilunsad ang {name} kapag nagsimula ang OmniRoute",
+    "autoRestartAdopted": "Auto-restart ang pinagtibay na proseso",
+    "autoRestartAdoptedDescription": "Kung ang serbisyong ito ay nakitang tumatakbo na (pinagtibay sa halip na nagsimula nang bago), patayin at i-restart ito nang awtomatiko para makuha ang mga log. Naka-off bilang default.",
     "apiKey": "API Key",
     "apiKeyDescription": "Key na ginagamit ng OmniRoute para mag-authenticate sa {name}",
     "keyRotated": "Na-rotate ang key — na-restart ang {name} para ilapat ang bagong key",
@@ -11385,6 +11718,10 @@
     "purchaseOauthFree": "Libreng OAuth",
     "purchaseApiKey": "Susi ng API",
     "creditsLabel": "Mga Credit",
+    "claudeMonthlySpendRemaining": "Buwanang gastos ang natitira",
+    "claudeMonthlySpendUnavailable": "Hindi naiulat",
+    "claudeMonthlySpendUnavailableReason": "Nangangailangan ng iniulat na buwanang cap at halagang ginamit.",
+    "openClaudeUsageSettings": "Buksan ang mga setting ng paggamit ni Claude",
     "aiCreditsUsed": "{count} AI Credits ang nagamit",
     "creditBalanceHint": "Natitirang balanse",
     "unlimitedLabel": "Walang limitasyon",
@@ -11394,6 +11731,7 @@
     "editCutoffs": "I-edit ang mga cutoff",
     "forceRefresh": "I-refresh ngayon",
     "resetCreditsLabel": "I-reset ang credits",
+    "resetCreditsAwaitingRefresh": "Naghihintay ng pag-refresh",
     "redeemResetCredit": "I-redeem ang reset",
     "manageResetCredits": "Tingnan ang credits",
     "viewResetCredits": "Tingnan ang mga reset credit",
@@ -12314,8 +12652,10 @@
     "privacyDataApiKeysDesc": "naka-encrypt at lokal na nakaimbak para sa pagpapatotoo sa mga tagapagbigay ng AI",
     "privacyDataUsageLogsDesc": "bilang ng kahilingan, paggamit ng token, pangalan ng modelo, timestamp, at oras ng pagtugon",
     "privacyDataApplicationSettingsDesc": "mga kagustuhan sa tema, diskarte sa pagruruta, at mga pagsasaayos ng combo",
+    "privacyDataRadarStar": "<strong>Pag-unlock ng radar star</strong>, kung na-unlock mo lang: ang iyong GitHub username, ang pass, at ang GitHub authorization, kaya maaaring i-renew OmniRoute ang pass humigit-kumulang 7 araw bago ito mag-expire nang hindi nagtatanong muli sa iyo. Ang pass at ang awtorisasyon ay naka-encrypt sa parehong paraan tulad ng mga kredensyal ng provider.",
     "privacySection3Title": "3. Walang Telemetry",
     "privacySection3Text": "Ang OmniRoute ay hindi nangongolekta ng telemetry, analytics, o mga ulat ng pag-crash. Walang data na ipinapadala sa amin o anumang third party. Ang iyong mga pattern ng paggamit, mga tawag sa API, at mga configuration ay nananatiling ganap na pribado.",
+    "privacyRadarStarSent": "<strong>Radar star unlock (kung pipiliin mo lang na i-unlock).</strong> Radar ay maaaring humingi ng GitHub star sa OmniRoute repository bago ito magpadala ng mga live na feed. Kung pipiliin mong i-unlock, hinihiling sa iyo OmniRoute na pahintulutan ito sa github.com; hindi ito humihiling ng mga karagdagang pahintulot (walang mga saklaw ng OAuth ), kaya ang awtorisasyon ay nagbibigay lamang ng read access sa pampublikong impormasyon. Ipinapadala ng OmniRoute ang pahintulot na iyon sa radar.omniroute.online nang isang beses upang suriin ang iyong bituin. Ginagamit ito ng aming server upang tanungin GitHub para sa iyong account ID, ang iyong username at kung nilagyan mo ng star ang repositoryo, at pagkatapos ay itinatapon ito: hindi ito iniimbak o ini-log ng aming software. Kung nilagyan mo ng star, magbabalik ang aming server ng nilagdaang pass na naglalaman ng iyong GitHub account ID at username, ang repositoryo, at ang mga oras na ibinigay at nag-expire ito. Ang isang pass ay may bisa sa loob ng 30 araw. Walang kopya nito ang pinapanatili ng aming server. Ang iyong OmniRoute ay nagpapadala ng pass sa isang header ng kahilingan sa bawat kahilingan sa Radar feed, at hindi ito nire-record ng aming software. Ang aming hosting provider, Vercel, ay nagpapanatili ng mga karaniwang log ng kahilingan (paraan ng kahilingan, path, mga parameter ng query, status code, oras, user agent at rehiyon) nang hanggang 1 araw; hindi bahagi ng mga log na iyon ang awtorisasyon o ang pass. Maaari ding iproseso Vercel ang iyong IP address upang maihatid at maprotektahan ang serbisyo, sa ilalim ng sarili nitong patakaran sa privacy. Pinoproseso ng GitHub ang awtorisasyon sa ilalim ng sarili nitong pahayag sa privacy.",
     "privacySection4Title": "4. Mga Third-Party na AI Provider",
     "privacySection4Text": "Kapag gumawa ka ng mga tawag sa API sa pamamagitan ng OmniRoute, ipapasa ang iyong mga kahilingan sa mga AI provider na iyong na-configure (halimbawa: OpenAI, Anthropic, Google). Ang mga provider na ito ay may sariling mga patakaran sa privacy na namamahala sa kung paano nila pinangangasiwaan ang iyong data. Mangyaring suriin:",
     "privacyOpenAiPolicy": "Patakaran sa Privacy ng OpenAI",
@@ -12328,6 +12668,7 @@
     "privacySection7Title": "7. Ang iyong mga Karapatan",
     "privacySection7TextStart": "Dahil ang lahat ng data ay lokal na nakaimbak, mayroon kang ganap na kontrol. Maaari mong tanggalin ang iyong data anumang oras sa pamamagitan ng pag-alis ng",
     "privacySection7TextEnd": "direktoryo o gamit ang database backup at restore na mga feature sa dashboard.",
+    "privacyRadarStarForget": "Ang pag-off sa Radar, o pagpapatakbo ng <code>omniroute radar star --forget</code>, ay tatanggalin ang username, ang pass at ang GitHub authorization mula sa iyong makina. Upang bawiin din ang awtorisasyon sa GitHub, alisin ito sa iyong mga setting GitHub sa ilalim ng Mga Application.",
     "termsSection1Title": "1. Pangkalahatang-ideya",
     "termsSection1Text": "Ang OmniRoute ay isang local-first AI API proxy router na ganap na gumagana sa iyong makina. Nagruruta ito ng mga kahilingan sa maraming AI provider na may load balancing, failover, at pagsubaybay sa paggamit.",
     "termsSection2Title": "2. Mga Responsibilidad ng Gumagamit",
@@ -12720,6 +13061,7 @@
     "errorClearSavedProxy": "Nabigong i-clear ang naka-save na proxy",
     "errorSaveProxy": "Nabigong i-save ang configuration ng proxy",
     "errorClearProxy": "Nabigong i-clear ang configuration ng proxy",
+    "errorRedactedCredentials": "Nakatago ang naka-save na username at password. Ilagay muli ang mga ito upang subukan o i-save ang proxy na ito dito.",
     "errorSocks5Hidden": "Ang SOCKS5 ay na-configure ngunit nakatago dahil NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12830,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "I-refresh ang Token",
     "antigravityRefreshTokenDescription": "Idikit ang iyong Google OAuth refresh token para sa Antigravity. OmniRoute ay nagpapatunay at nagpapalit nito bago i-save.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "I-paste ang iyong Mistral Vibe API key (mula sa console.mistral.ai → Code → Vibe CLI, o MISTRAL_API_KEY sa ~/.vibe/.env). Bine-verify ito OmniRoute laban sa whoami endpoint ni Mistral bago i-save.",
+    "mistralVibeTokenPlaceholder": "Idikit MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Ikonekta ang Cursor IDE",
@@ -13137,6 +13481,10 @@
     "thinking": "Pag-iisip",
     "effort": "Antas ng pagsisikap",
     "effortDefault": "Paunang-takda",
+    "persistentMode": "Persistent mode (24h)",
+    "persistentModeHint": "Extended autonomous reasoning hanggang 24h; hindi pinapagana ang nakapirming pagsisikap at pinapataas ang paggamit.",
+    "persistentModeStatus": "Persistent: {status}",
+    "persistentModeCancel": "Kanselahin ang gawain",
     "seedPlaceholder": "Random (iwanang walang laman)",
     "presetsLabel": "Mga preset",
     "loadPreset": "Mag-load ng preset",
@@ -15735,6 +16083,10 @@
         "label": "Lease ng Antigravity Account",
         "description": "I-reserve ang napiling Antigravity account para sa streaming lifecycle ng request na pumili rito, upang ang isang sabay-sabay na retry o ang pagpasa ng kredensyal ay hindi na muling makapili ng account na nakalaan na sa isang in-flight stream. Naka-scope ang reservation sa (connection, callable upstream model), kaya maaari pa ring magsilbi ang isang account sa dalawang magkaibang modelo nang sabay. Kapag ang bawat kwalipikadong account ay naka-lease na para sa modelong iyon, magbabalik ang request ng isang structured na 503 POOL_BUSY na may bounded na Retry-After sa halip na sumiksik sa isang abalang account. Naka-off bilang default: nananatili ang pagpili ng account tulad ng dati, at walang ginagawang reservation."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota Advisory",
+        "description": "Limitahan ang awtomatikong pagbubukod ng Antigravity account sa quota ng hiniling na modelo. Nagiging advisory ang session ng pamilya at lingguhang kabuuan, at nagti-trigger pa rin ng mga cooldown ang upstream na 429 na tugon. Naka-off bilang default. Kapag hindi pinagana, maaaring ibukod ng isang naubos na window ng pamilya ang account."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Auto-Prune ng mga Lipas na Combo Step",
         "description": "Pagkatapos ng matagumpay na pag-sync ng modelo sa isang authoritative na live catalog, alisin ang mga combo step na naka-pin sa mga modelong hindi na nakalista sa catalog, na may isang audit entry bawat inalis na hakbang. Hindi kailanman nagpu-prune sa isang nabigo, degraded, o free-only na pag-sync, at hindi kailanman nagbabakante ng isang combo. Naka-off bilang default: fino-flag lamang ang mga lipas na hakbang."
@@ -15771,6 +16123,10 @@
         "label": "Mga Pagpapahusay sa Catalog Mirror",
         "description": "Pinuhin ang claude/ discovery at functional-gateway mirrors sa /v1/models. Naka-off bilang default: parehong gagana ang dalawang mirror pass gaya ng dati. Naka-on: sinasaklaw din ng claude/ discovery mirrors ang mga nakalistang variant ng reasoning-effort (-low/-medium/-high/-xhigh), nilalaktawan ang mga built-in na auto/* id na hindi kayang i-materialize ng request path, at nilalaktawan ang isang alias na nakalista na; nilalaktawan ng functional-gateway mirrors ang mga combo at OmniRoute-synthesized na id (claude/, no-think/), kinukuha ang may-ari mula sa owned_by, hindi kailanman ginagamit ang may-ari bilang sarili nitong gateway, nilalaktawan ang mga gateway na naka-disable sa blockedProviders at mga model na nasa labas ng authoritative live catalog ng isang gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Para sa mga kahilingan MiniMax-M3.1-Flash, ipatupad ang adaptive-only na pag-iisip ng modelo: i-drop ang thinking.type \"disabled\" para malapat ang adaptive default ng modelo, muling isulat ang \"enabled\" sa \"adaptive\", i-drop ang budget_tokens at max_tokens mula sa pag-iisip, at itaas ang reasoning_effort none, off or minimal to low. Ang kahilingan pagkatapos ay gumagawa ng pangangatwiran kahit na ang kliyente ay humiling ng wala, na nagdaragdag ng mga token ng output, latency at gastos. Naka-off bilang default: ang kahilingan ay umabot sa MiniMax gamit ang pag-iisip at pangangatwiran_effort na ipinadala ng kliyente (ang ultra ay naka-clamp pa rin sa max sa alinmang paraan)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy Health: Nire-reset ng Pagtanggi ang Failure Streak",
         "description": "Sa proxy health sweep, hayaang i-reset ng probe na tinanggihan ng target (401/403/429: nai-relay ng proxy, tinanggihan ng destinasyon ang egress IP na ito) ang streak ng sunod-sunod na pagkabigo ng proxy, tulad ng isang na-serve na probe. Naka-off bilang default: mananatiling neutral ang pagtanggi at papanatilihin ang streak (#10654). Mananatiling hindi tiyak ang 5xx sa alinmang paraan, at ang pagtanggi ay hindi kailanman nag-aalis, nagdi-disable, o muling nag-a-activate ng proxy."
@@ -15803,9 +16159,45 @@
         "label": "Auto-Combo: Gate ng Transport na Walang Key",
         "description": "I-hold ang mga provider na keyless (walang auth) na ang transport ay nangangailangan ng local browser (browserBacked) o lokal na naka-install na CLI (isLocalCli) sa pool ng auto/* candidates, upang hindi makapag-stall ang isang nakasabit na member sa isang auto request hanggang sa per-target timeout (#17036). default na off: bawat no-auth provider na may emulated tool calling ay nasa pool na parang dati. Gumagana pa rin ang direktang '<alias>'/'<model>' calls sa parehong paraan."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Panatilihin ang Upstream-Reset Lockout Pagkatapos ng Tagumpay",
+        "description": "Sa isang matagumpay na tugon sa chat, panatilihin ang mga lockout ng modelo na ang cooldown ay isang na-verify na upstream na pag-reset (Retry-After, X-RateLimit-Reset o RetryInfo) hanggang sa idineklara na instant, at hayaan ang mga internal na live-test na probe na alisin ang walang lockout o markahan ang quota na malusog. Naka-off bilang default: nililinis ng bawat tagumpay ang lockout ng modelo at minarkahan ang quota na malusog, tulad ng dati."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Mga Tugon: Ang Pagkabigo ay Nagtatapos sa Dahilan ng Pag-abort",
+        "description": "Tapusin ang isang stream ng Mga Tugon na may response.failed (502 upstream_aborted) kapag ang upstream turn ay nagtatapos sa isang abort finish na dahilan gaya ng Gemini FINISH_REASON_UNSPECIFIED o OTHER, sa halip na tugon.completed with partial text (#22154). Maaaring subukang muli ng isang kliyente ang mga pagliko. Naka-off bilang default: natatapos pa rin ang mga naturang pagliko bilang nakumpleto, tulad ng dati."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset ay naglalabas ng cooldown",
+        "description": "Hayaan ang isang kumpirmadong Codex App Server reset-credit redemption na i-clear ang lokal na Codex quota cooldown ng koneksyon at ang quota-family model nito ay maagang mag-lock, kapag ang bagong pagbabasa mula sa parehong daemon at account ay nagsasabing pinapayagang muli ang ordinaryong paggamit. Naka-off: gumagana pa rin ang display ng paggamit at ang redemption, at mag-i-expire ang cooldown."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web mahigpit na tool na nagbubuklod",
+        "description": "Tanggapin ang isang Gemini Web tool na tawag lamang bilang tool envelope sa sarili nitong linya, sa labas ng mga bloke ng code, dala ang kasalukuyang pagliko, pagpapangalan ng hiniling na tool, at may mga argumentong pumasa sa idineklarang JSON Schema ng tool. Anumang bagay ay ibinalik bilang plain text. Naka-off: ginagamit ang dating tool-call parser. Ang mga pag-aayos ng call id at text ay nalalapat sa alinmang paraan."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Hindi Naputol ang Mga Tugon Bago ang Huling Frame",
+        "description": "Tratuhin ang isang SYNTX na tugon na nagtatapos bago ang usage_final o [DONE] frame nito bilang isang bigong upstream read: ang isang non-stream na kahilingan ay sumasagot sa 502 at ang isang stream ng kahilingan ay mga error, kaya ang isang nahulog na koneksyon ay maaaring muling subukan o mahulog sa susunod na combo target (#22162). Naka-off bilang default: ibinalik ang isang cut reply bilang tapos na sagot, tulad ng dati."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Pagbawi ng Buod ng Pangangatwiran sa Terminal",
+        "description": "Stream na mga buod ng pangangatwiran na unang lumabas sa terminal response.completed snapshot ng isang OpenAI Responses stream, at sa Claude-format na mga kliyente ay nagtataglay ng pangangatwiran na dumarating habang ang mga tool call ay bukas hanggang sa magsara ang mga tool block na iyon. Naka-off bilang default: ang pangangatwiran na nakikita lang sa response.completed ay hindi na-stream, at ang mga kliyente ni Claude ay nag-iisip ng mga delta pagdating nila."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Mga Header ng Anthropic Account sa Mga Di-Streaming na Mensahe",
+        "description": "Ipasa din ang upstream na anthropic-ratelimit-* at anthropic-organization-id na mga header sa mga di-streaming na /v1/messages na mga tugon, sa ilalim ng parehong patakaran sa bawat key gaya ng streaming (forward, auto o strip). Naka-off bilang default: ang mga hindi nag-stream na tugon ay hindi nagdadala ng upstream na mga header ng Anthropic account, tulad ng dati."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh at Kimi Threshold Inheritance",
+        "description": "I-refresh ang quota sa background para sa mga API-key na koneksyon na ang provider ay nag-uulat ng quota, gaya ng kimi-coding-apikey, sa halip na i-drop ang mga ito mula sa quota cache, at hayaan ang kimi-coding-apikey na magmana ng kimi-coding per-window quota threshold (panalo ang sarili nitong mga threshold). Naka-off bilang default: OAuth na koneksyon lang ang nire-refresh at ang kimi-coding-apikey ay gumagamit lang ng sarili nitong mga threshold."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline na Pag-replay ng Pangangatwiran",
         "description": "Para sa mga codebuddy-cn thinking models (ang mga DeepSeek-V4 / Kimi-K2 families na nangangailangan ng reasoning replay), in-include ang bawat na replayed assistant reasoning_content bilang isang visible '<thought>' block sa unahan ng message content, upang manatipid ito kahit may gateway na bumabagsak sa reasoning_content field (#13632). default na off: ang mga codebuddy-cn requests ay ipinadala na walang pagbabago; ang sariling reasoning_content field ay palaging pinapanatili."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Mga Prompt-Cache Marker",
+        "description": "Magdagdag ng mga marker ng prompt-cache (cache_control ephemeral, 5m, walang ttl field) sa mga kahilingang ipinadala sa Z.ai Anthropic endpoint ng glm provider: ang huling block ng system, ang huling tool, ang second-to-last user turn at ang huling assistant turn, hindi hihigit sa apat. Nagpapadala ZCode ng parehong uri ng mga marker sa endpoint na iyon. Naka-off bilang default: ang bawat marker ay inaalis mula sa glm Anthropic na mga kahilingan, tulad ng dati. Ang cache hit rate sa Z.ai ay hindi pa nakumpirma."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Mga Safety Stop ng Provider: Terminal",
@@ -15838,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "Maglista ng mga modelo ng larawan AI Horde mula sa huling matagumpay na snapshot habang nagre-refresh ang catalog sa background. AI Ang mga modelo ng imahe ng Horde ay wala sa listahan hanggang sa magtagumpay ang unang pag-refresh. Naka-off bilang default."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Pumunta crypto/tls HTTP/1.1 Transport",
+        "description": "Iruta ang Antigravity CLI outbound na mga kahilingan sa pamamagitan ng opsyonal na Go HTTP/1.1 sidecar. Dapat na available ang sidecar sa startup. Ginagamit ang karaniwang pagkuha kapag hindi available ang sidecar o ligtas ang isang muling pagsubok. Naka-off bilang default."
       }
-    }
+    },
+    "envOnlyHint": "Basahin mula sa kapaligiran ng pag-deploy. Hindi ito mababago ng dashboard."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17467,9 @@
     "headersAfter": "Mga header pagkatapos",
     "firstChunkAfter": "Unang chunk pagkatapos",
     "servedBy": "Ipinagkaloob ng",
-    "correlationId": "ID ng Pagsasama"
+    "correlationId": "ID ng Pagsasama",
+    "attemptNumber": "Pagtatangka",
+    "attemptIssue": "{issue, select, served {inihain} abandoned {inabandona} other {—}}"
   },
   "requestTimeline": {
     "title": "Kronolohiya ng Kahilingan",
