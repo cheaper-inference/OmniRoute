@@ -378,11 +378,11 @@ export async function POST(request) {
     } = validation.data;
 
     // Store the bare upstream id: a pasted/imported id can arrive already
-    // carrying the node prefix (copied from a prefixed listing), and storing
-    // it verbatim would stack another prefix at catalog emission
-    // (`<prefix>/<prefix>/<model>`). Scoped to compatible nodes — canonical
-    // providers' ids that begin with their own name are legitimate and pass
-    // through untouched.
+    // carrying a compatible node's prefix or a built-in provider's distinct
+    // public alias (copied from a prefixed listing), and storing it verbatim
+    // would stack another prefix at catalog emission (`<alias>/<alias>/<model>`).
+    // Self-aliased canonical providers' ids (`nvidia/nemotron-*`) and
+    // alias-namespaced upstreams (`freetheai`'s `fta/*`) pass through untouched.
     const storedModelId = await normalizeNodeModelId(provider, modelId);
 
     const model = await addCustomModel(
@@ -532,7 +532,8 @@ export async function PUT(request) {
       createIfMissing:
         !contextOnly && (maxOutputTokenOverride === undefined || Object.keys(updates).length > 0),
     });
-    clearLegacyVisionOverride(provider, modelId, updates);
+    clearLegacyVisionOverride(provider, storedModelId, updates);
+    if (storedModelId !== modelId) clearLegacyVisionOverride(provider, modelId, updates);
 
     if (!model) {
       const rawKeys = Object.keys(raw);
