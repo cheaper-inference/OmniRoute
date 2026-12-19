@@ -1,1 +1,1 @@
-- **fix(admission):** after a release, every queued ingest waiter that fits is woken, and each Responses keepalive tracker now has its own decoder. ([#20227](https://github.com/cheaper-inference/OmniRoute/pull/20227))
+- **fix(admission):** after a release, a queued ingest waiter that acquires its bytes wakes the next waiter, so room freed for several waiters is not left idle (the chain stops at the first waiter that does not fit), and each Responses keepalive tracker now has its own decoder. ([#20227](https://github.com/cheaper-inference/OmniRoute/pull/20227))

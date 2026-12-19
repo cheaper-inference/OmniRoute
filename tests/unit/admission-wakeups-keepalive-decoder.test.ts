@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { IngestByteAdmissionController } from "../../src/shared/middleware/ingestByteAdmission.ts";
 import { createResponsesInProgressTracker } from "../../open-sse/utils/responsesKeepaliveFrame.ts";
 
-test("one release wakes every waiter that now fits", async () => {
+test("a release wakes one waiter, and each waiter that acquires wakes the next", async () => {
   const controller = new IngestByteAdmissionController({ maxInflightBytes: 10, onShed() {} });
   const held = controller.tryAcquire(10);
   assert.ok(held);
@@ -12,6 +12,38 @@ test("one release wakes every waiter that now fits", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   held.release();
   const results = await Promise.all([first, second]);
+  assert.deepEqual(
+    results.map((result) => result.status),
+    ["acquired", "acquired"]
+  );
+  for (const result of results) if (result.status === "acquired") result.lease.release();
+});
+
+test("the wake chain stops at the first waiter that does not fit", async () => {
+  const controller = new IngestByteAdmissionController({ maxInflightBytes: 10, onShed() {} });
+  const held = controller.tryAcquire(10);
+  assert.ok(held);
+  const settled = new Map<string, string>();
+  const wait = (lane: string, bytes: number) =>
+    controller.acquireWithin(bytes, 5_000, undefined, lane).then((result) => {
+      settled.set(lane, result.status);
+      return result;
+    });
+  const first = wait("lane-a", 6);
+  const second = wait("lane-b", 6);
+  const third = wait("lane-c", 3);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  held.release();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // lane-a took 6 of 10 and woke lane-b; lane-b needs 6 more, does not fit and parks again.
+  // lane-c would fit in the 4 bytes left, but no waiter that acquired is left to wake it.
+  assert.deepEqual([...settled], [["lane-a", "acquired"]]);
+  assert.equal(controller.inflightBytes, 6);
+
+  const firstResult = await first;
+  assert.equal(firstResult.status, "acquired");
+  if (firstResult.status === "acquired") firstResult.lease.release();
+  const results = await Promise.all([second, third]);
   assert.deepEqual(
     results.map((result) => result.status),
     ["acquired", "acquired"]
