@@ -3,37 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b534",
+    "batchId": "b535",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b534-06740b08f890",
-    "candidateSha": "06740b08f890186cce5ee84e97950d987ec685b8",
-    "baseSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
-    "treeSha": "c79f629b0151de1d9a30aedab8a317e61e2ea128",
+    "candidateRef": "omni-queue/release-v3.8.56/b535-e054d6946a62",
+    "candidateSha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
+    "baseSha": "06740b08f890186cce5ee84e97950d987ec685b8",
+    "treeSha": "d443f96108eefb7ac4982731ded6fa9e1e386e72",
     "prs": [
       {
-        "n": 23507,
-        "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
-        "title": "fix(api): give unnamed transcription uploads an audio extension",
+        "n": 23592,
+        "head": "fa93fd10186cc660530b5843ac5fea1c689d671e",
+        "title": "fix(dashboard): include the last minute of yesterday in usage analytics",
         "author": "kremnyi",
-        "labeledAt": "2026-12-19T19:46:44Z"
+        "labeledAt": "2026-12-19T20:14:48Z"
       },
       {
-        "n": 23504,
-        "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
-        "title": "fix(sse): join multiline data before parsing Responses events",
-        "author": "kremnyi",
-        "labeledAt": "2026-12-19T19:57:57Z"
-      },
-      {
-        "n": 23373,
-        "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
-        "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-19T19:58:09Z"
+        "n": 23379,
+        "head": "6218374a79820d6363bf3d436ccd6dd74ea13f39",
+        "title": "fix(deps): move node-gyp to 13.2.0 so it uses tar 8",
+        "author": "htmldaemon",
+        "labeledAt": "2026-12-19T20:15:02Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T20:02:31.769Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T20:21:45.621Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
@@ -128,11 +121,38 @@
         "title": "fix(sse): honor effective account caps during credential selection",
         "author": "Bl0ck154",
         "labeledAt": "2026-12-19T19:30:14Z"
+      },
+      {
+        "n": 23507,
+        "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
+        "title": "fix(api): give unnamed transcription uploads an audio extension",
+        "author": "kremnyi",
+        "labeledAt": "2026-12-19T19:46:44Z"
+      },
+      {
+        "n": 23504,
+        "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
+        "title": "fix(sse): join multiline data before parsing Responses events",
+        "author": "kremnyi",
+        "labeledAt": "2026-12-19T19:57:57Z"
+      },
+      {
+        "n": 23373,
+        "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
+        "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T19:58:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "06740b08f890186cce5ee84e97950d987ec685b8",
+      "ref": "omni-queue/release-v3.8.56/b534-06740b08f890",
+      "status": "green",
+      "startedAt": "2026-12-19T20:02:31.769Z",
+      "signatures": []
+    },
     {
       "baseSha": "626fb3a300d54a6db8a1b188538cf373a0f878fb",
       "ref": "omni-queue/release-v3.8.56/b533-626fb3a300d5",
@@ -195,13 +215,6 @@
       "status": "green",
       "startedAt": "2026-12-19T15:11:16.263Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
-      "ref": "omni-queue/release-v3.8.56/b520-9516d29e68a0",
-      "status": "green",
-      "startedAt": "2026-12-19T14:21:11.441Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -210,47 +223,13 @@
   "counters": {
     "batchSeq": 535,
     "ciRuns": 415,
-    "landedPrs": 974,
-    "landedBatches": 368,
+    "landedPrs": 977,
+    "landedBatches": 369,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T00:42:22.886Z",
-      "type": "landed",
-      "batchId": "b481",
-      "prs": [
-        21657
-      ],
-      "sha": "2370a6e048e246e9faf8bdad9a8421e6e8b8c853",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
-    },
-    {
-      "at": "2026-12-18T00:43:04.494Z",
-      "type": "batch-started",
-      "batchId": "b483",
-      "prs": [
-        23226,
-        23228,
-        23198,
-        23229,
-        23236
-      ],
-      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
-      "detail": "5 PR(s) on df1eeb9b57ed; window 8; stacked on b482, compared with bb8a9244b14b",
-      "labeledAt": {
-        "23198": "2026-12-18T00:36:34Z",
-        "23226": "2026-12-18T00:36:33Z",
-        "23228": "2026-12-18T00:36:33Z",
-        "23229": "2026-12-18T00:36:34Z",
-        "23236": "2026-12-18T00:36:34Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50194630980"
-    },
     {
       "at": "2026-12-18T00:59:30.325Z",
       "type": "checks-green",
@@ -3287,9 +3266,34 @@
       ],
       "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
+    },
+    {
+      "at": "2026-12-19T20:28:26.940Z",
+      "type": "land-blessed",
+      "batchId": "b534",
+      "prs": [
+        23507,
+        23504,
+        23373
+      ],
+      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
+    },
+    {
+      "at": "2026-12-19T20:28:31.101Z",
+      "type": "landed",
+      "batchId": "b534",
+      "prs": [
+        23507,
+        23504,
+        23373
+      ],
+      "sha": "06740b08f890186cce5ee84e97950d987ec685b8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50535871830"
     }
   ],
-  "updatedAt": "2026-12-19T20:28:24.834Z",
+  "updatedAt": "2026-12-19T20:28:46.566Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3300,151 +3304,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T20:21:08.449Z",
-  "stack": [
-    {
-      "batchId": "b535",
-      "candidateRef": "omni-queue/release-v3.8.56/b535-e054d6946a62",
-      "candidateSha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
-      "baseSha": "06740b08f890186cce5ee84e97950d987ec685b8",
-      "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "treeSha": "d443f96108eefb7ac4982731ded6fa9e1e386e72",
-      "prs": [
-        {
-          "n": 23592,
-          "head": "fa93fd10186cc660530b5843ac5fea1c689d671e",
-          "title": "fix(dashboard): include the last minute of yesterday in usage analytics",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T20:14:48Z"
-        },
-        {
-          "n": 23379,
-          "head": "6218374a79820d6363bf3d436ccd6dd74ea13f39",
-          "title": "fix(deps): move node-gyp to 13.2.0 so it uses tar 8",
-          "author": "htmldaemon",
-          "labeledAt": "2026-12-19T20:15:02Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23355,
-          "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
-          "title": "fix(codex): force store=false for native OAuth connections",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-19T19:07:41Z"
-        },
-        {
-          "n": 23376,
-          "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
-          "title": "fix(opencode-plugin-v2): use supported console logging",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-19T19:07:47Z"
-        },
-        {
-          "n": 23585,
-          "head": "769dd14dde88afc5cf2b832d48260b60f84abeb6",
-          "title": "fix(db): encrypt the stored SkillsMP, CLIProxyAPI and ngrok keys at rest",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:11Z"
-        },
-        {
-          "n": 23584,
-          "head": "73bc86ab50c0ebab95dcca5c1da2678a73bd7821",
-          "title": "fix(api): keep the CLIProxyAPI import route on the loopback-only tier",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:19Z"
-        },
-        {
-          "n": 23590,
-          "head": "7603c596b32358b85245ec774cc919494a49f023",
-          "title": "docs(radar): re-anchor the hosted-service evidence to the current Radar server",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:25Z"
-        },
-        {
-          "n": 23591,
-          "head": "d848a88fe5b17fb604ff010bf618e9cde59ed498",
-          "title": "fix(cursor): forward an explicit reasoning effort for claude-haiku-5-5",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:30Z"
-        },
-        {
-          "n": 23595,
-          "head": "6d5ca5ff99a3dc44fc3e7e7b8f447f0902a25121",
-          "title": "fix(providers): show the unofficial-service risk notice for WorkBuddy and CodeBuddy",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:37Z"
-        },
-        {
-          "n": 23597,
-          "head": "d371368b4e086d6605a9138f7417873d26495728",
-          "title": "feat(providers): add GPT-6 Luna and MAI Code 2 Flash to the GitHub Copilot catalog and retire MAI-Code-1.1-Flash",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:42Z"
-        },
-        {
-          "n": 23596,
-          "head": "b2ac63314c22c5e1c6507978a092a828edc2837a",
-          "title": "docs(security): document the optional Antigravity Go TLS sidecar",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:48Z"
-        },
-        {
-          "n": 22952,
-          "head": "1ce4b8fe2546224b18eb61111f3a39678e73cb7f",
-          "title": "fix(oauth): add opt-in PKCE to the Antigravity browser sign-in",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T19:29:54Z"
-        },
-        {
-          "n": 23374,
-          "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
-          "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
-          "author": "b84330808",
-          "labeledAt": "2026-12-19T19:30:01Z"
-        },
-        {
-          "n": 19940,
-          "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
-          "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:08Z"
-        },
-        {
-          "n": 23372,
-          "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
-          "title": "fix(sse): honor effective account caps during credential selection",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:14Z"
-        },
-        {
-          "n": 23507,
-          "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
-          "title": "fix(api): give unnamed transcription uploads an audio extension",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T19:46:44Z"
-        },
-        {
-          "n": 23504,
-          "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
-          "title": "fix(sse): join multiline data before parsing Responses events",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T19:57:57Z"
-        },
-        {
-          "n": 23373,
-          "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
-          "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:58:09Z"
-        }
-      ],
-      "startedAt": "2026-12-19T20:21:45.621Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T20:28:24.833Z"
-  }
+  "lastFullReadAt": "2026-12-19T20:28:42.268Z"
 }
