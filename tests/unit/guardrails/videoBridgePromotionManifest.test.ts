@@ -6,9 +6,10 @@ import {
   VIDEO_BRIDGE_PROMOTION_METRIC_NAMES,
   VIDEO_BRIDGE_PROMOTION_MIN_REPETITIONS,
   videoBridgePromotionManifestSchema,
+  type VideoBridgePromotionCase,
 } from "../../../src/lib/guardrails/videoBridgePromotionManifest.ts";
 
-function baseCase(kind: (typeof VIDEO_BRIDGE_PROMOTION_CASE_KINDS)[number], overrides: Record<string, unknown> = {}) {
+function baseCase(kind: VideoBridgePromotionCase["kind"], overrides: Record<string, unknown> = {}) {
   return {
     fixtureRecipeId: `${kind}-recipe`,
     id: `${kind}-case`,
@@ -87,4 +88,11 @@ test("rejects an unknown metric name and unknown top-level field (frozen, strict
 
 test("rejects a schemaVersion other than the frozen literal 1", () => {
   assert.throws(() => videoBridgePromotionManifestSchema.parse(fullManifest({ schemaVersion: 2 })));
+});
+
+test("a sanitized clip can supplement the required synthetic cases", () => {
+  const manifest = fullManifest();
+  manifest.cases.push(baseCase("real_sanitized"));
+  const parsed = videoBridgePromotionManifestSchema.parse(manifest);
+  assert.equal(parsed.cases.at(-1)?.kind, "real_sanitized");
 });
