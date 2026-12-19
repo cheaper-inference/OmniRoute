@@ -1,9 +1,7 @@
 "use client";
 
-import Card from "@/shared/components/Card";
-import Toggle from "@/shared/components/Toggle";
-
 import { useTranslations } from "next-intl";
+import { ApiKeyPermissionToggle } from "./ApiKeyPermissionToggle";
 
 /**
  * Controls whether GET /v1/models adds `claude/...` compatibility mirrors for
@@ -20,18 +18,11 @@ export function ApiKeyCcDiscoveryAliasesToggle({
   const tSettings = useTranslations("settings");
 
   return (
-    <Card.Section className="flex items-start justify-between gap-3">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-text-main">{tSettings("ccDiscoveryAliasesTitle")}</p>
-        <p className="text-xs text-text-muted">{tSettings("ccDiscoveryAliasesDesc")}</p>
-      </div>
-      <Toggle
-        size="sm"
-        className="shrink-0"
-        checked={enabled}
-        onChange={() => onToggle()}
-        ariaLabel={tSettings("ccDiscoveryAliasesTitle")}
-      />
-    </Card.Section>
+    <ApiKeyPermissionToggle
+      title={tSettings("ccDiscoveryAliasesTitle")}
+      description={tSettings("ccDiscoveryAliasesDesc")}
+      enabled={enabled}
+      onToggle={onToggle}
+    />
   );
 }

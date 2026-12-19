@@ -138,8 +138,12 @@ test("PATCH route and API Manager wire the key policy end to end", () => {
   );
   assert.ok(combosTab.includes("ApiKeyCcDiscoveryAliasesToggle"));
   // Same shared kit Toggle as ApiKeyAutoCombosToggle, not a hand-rolled switch.
-  const toggle = read(
+  const aliases = read(
     "src/app/(dashboard)/dashboard/api-manager/components/ApiKeyCcDiscoveryAliasesToggle.tsx"
+  );
+  assert.match(aliases, /<ApiKeyPermissionToggle/);
+  const toggle = read(
+    "src/app/(dashboard)/dashboard/api-manager/components/ApiKeyPermissionToggle.tsx"
   );
   assert.match(toggle, /import Toggle from "@\/shared\/components\/Toggle"/);
   assert.match(toggle, /<Toggle[\s\S]*?checked=\{enabled\}/);
