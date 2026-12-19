@@ -1,0 +1,1 @@
+- **fix(ci):** The VPS deploy workflow now installs the `omniroute` version named in the deployed commit's `package.json` instead of `@latest`, stops before the PM2 restart when the installed version differs, and no longer runs two deploys at once. Carried from #21040, thanks @same7soliman ([#23250](https://github.com/cheaper-inference/OmniRoute/pull/23250))

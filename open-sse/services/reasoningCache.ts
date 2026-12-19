@@ -13,7 +13,6 @@
  * @see Issue #1628
  */
 
-import { createHash } from "node:crypto";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import {
   clearAllReasoningCache,
@@ -357,14 +356,13 @@ export function buildAssistantMessageCacheKey(
   if (!message || message.role !== "assistant") return "";
 
   const transcript = messages.slice(0, messageIndex + 1).map(canonicalizeHistoryMessage);
-  const hash = createHash("sha256").update(normalizedScope);
+  // One string, then the shared fingerprint helper: same SHA-256 hex as the former incremental
+  // hash over the same parts, so existing cache keys still match.
+  let material = normalizedScope;
   if (provider !== undefined || model !== undefined) {
-    const normalizedProvider = normalizeProviderForCache(provider);
-    const normalizedModel = normalizeModelForCache(model);
-    hash.update("\x1f").update(normalizedProvider).update("\x1f").update(normalizedModel);
+    material += `\x1f${normalizeProviderForCache(provider)}\x1f${normalizeModelForCache(model)}`;
   }
-  const digest = hash.update("\x1f").update(JSON.stringify(transcript)).digest("hex");
-  return `conversation:${digest}`;
+  return `conversation:${opaqueTokenFingerprint(`${material}\x1f${JSON.stringify(transcript)}`)}`;
 }
 
 /**

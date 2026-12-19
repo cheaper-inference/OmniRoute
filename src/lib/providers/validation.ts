@@ -664,6 +664,7 @@ async function dispatchProviderValidation({
         baseUrl,
         headers: {
           ...entry.headers,
+          ...(entry.extraHeaders || {}),
           ...(provider === "jamaibase"
             ? buildJamaiBaseProjectHeaders(providerSpecificData?.projectId)
             : {}),

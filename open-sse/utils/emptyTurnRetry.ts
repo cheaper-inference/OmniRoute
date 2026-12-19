@@ -13,6 +13,11 @@ import { isEmptyTurnCore } from "./streamEmptyChoices.ts";
 import { sanitizeStreamingChunk } from "../handlers/responseSanitizer.ts";
 import { getAnyReasoningValue, getReadableReasoningValue } from "./reasoningFields.ts";
 import { SYSTEM_ECHO_THRESHOLD } from "./directivePreambleStripper.ts";
+import {
+  TRANSIENT_FINISH_RETRY_REASON,
+  textHasGeminiTransientFinish,
+  wantsGeminiTransientFinishRetry,
+} from "./geminiTransientFinish.ts";
 
 /** Max upstream bytes buffered for flush-empty-retry classification (flag-gated). */
 export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
@@ -555,6 +560,13 @@ export function judgeBufferedTurn(
     return clientAborted
       ? { kind: "pass", why: "stream dropped after the client went away" }
       : { kind: "retry", reason: "stream dropped before any output" };
+  }
+  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
+    textHasGeminiTransientFinish(read.text)
+  ) {
+    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
   }
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };

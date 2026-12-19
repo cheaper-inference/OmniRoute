@@ -53,6 +53,9 @@ export interface CatalogEnrichmentSnapshot {
   /** #9147: build-local bulk load of synced capabilities + token/context overrides
    * so per-entry enrichment never hits SQLite again (see catalogResponse.ts). */
   capabilityResolutionSnapshot?: ModelCapabilityResolutionSnapshot | null;
+  /** Providers with an active connection whose transport relays text alone
+   * (Mistral Vibe over ACP): no image part and no tool reaches the model. */
+  textOnlyTransportProviders?: ReadonlySet<string> | null;
 }
 
 interface CatalogDiagnosticsOptions {
@@ -509,6 +512,15 @@ function capCommandCodeCatalogOutput(
       : COMMAND_CODE_MAX_OUTPUT_TOKENS;
 }
 
+/** True when an active connection of one of the providers relays text alone. */
+function relaysTextOnly(
+  snapshot: CatalogEnrichmentSnapshot | undefined,
+  ...providers: Array<string | null | undefined>
+): boolean {
+  const textOnly = snapshot?.textOnlyTransportProviders;
+  return Boolean(textOnly && providers.some((provider) => provider && textOnly.has(provider)));
+}
+
 /** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
@@ -550,6 +562,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
   const imageSurface = entry.type === "image";
   const capabilitySnapshot = snapshot?.capabilityResolutionSnapshot ?? null;
+  const textOnlyTransport = relaysTextOnly(snapshot, metadata.provider, provider);
   const persistedContextWindow = getResolvedModelContextOverride(
     { provider, model },
     capabilitySnapshot
@@ -643,9 +656,11 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
             metadata.modalities.input.includes("pdf") || metadata.modalities.input.includes("file"),
         }
       : {}),
+    // The connection's transport hands the model text alone, whatever the model accepts.
+    ...(textOnlyTransport ? { vision: false, tool_calling: false } : {}),
   };
 
-  if (isTextOnlyChatTransport(metadata.provider)) {
+  if (textOnlyTransport || isTextOnlyChatTransport(metadata.provider)) {
     // Correct stale/synced image declarations as well as the capability flag.
     nextEntry.input_modalities = ["text"];
     nextEntry.output_modalities = ["text"];
