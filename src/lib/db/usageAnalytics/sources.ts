@@ -130,6 +130,12 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_output,
           tokens_cache_read,
           tokens_cache_read as cached_input_tokens,
+          CASE
+            WHEN typeof(tokens_input) <> 'integer' OR tokens_input NOT BETWEEN 0 AND 9007199254740991 THEN NULL
+            WHEN tokens_cache_read IS NULL THEN tokens_input
+            WHEN typeof(tokens_cache_read) = 'integer' AND tokens_cache_read BETWEEN 0 AND tokens_input THEN 0
+            ELSE NULL
+          END as unclassified_input_tokens,
           CASE WHEN typeof(tokens_cache_read) = 'integer'
             AND tokens_cache_read BETWEEN 0 AND 9007199254740991
             AND typeof(COALESCE(tokens_input, 0)) = 'integer'
@@ -163,6 +169,15 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           total_output_tokens as tokens_output,
           0 as tokens_cache_read,
           total_cache_read_tokens as cached_input_tokens,
+          CASE
+            WHEN typeof(total_input_tokens) <> 'integer' OR total_input_tokens NOT BETWEEN 0 AND 9007199254740991 THEN NULL
+            WHEN cached_input_unknown_requests = 0
+              AND typeof(total_cache_read_tokens) = 'integer'
+              AND total_cache_read_tokens BETWEEN 0 AND total_input_tokens THEN 0
+            WHEN cached_input_unknown_requests = total_requests AND total_requests > 0
+              AND total_cache_read_tokens IS NULL THEN total_input_tokens
+            ELSE NULL
+          END as unclassified_input_tokens,
           CASE WHEN typeof(total_cache_read_tokens) = 'integer'
             AND total_cache_read_tokens BETWEEN 0 AND 9007199254740991
             AND typeof(COALESCE(total_input_tokens, 0)) = 'integer'
@@ -194,6 +209,12 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_input, tokens_output,
           tokens_cache_read, tokens_cache_creation, tokens_reasoning,
           tokens_cache_read as cached_input_tokens,
+          CASE
+            WHEN typeof(tokens_input) <> 'integer' OR tokens_input NOT BETWEEN 0 AND 9007199254740991 THEN NULL
+            WHEN tokens_cache_read IS NULL THEN tokens_input
+            WHEN typeof(tokens_cache_read) = 'integer' AND tokens_cache_read BETWEEN 0 AND tokens_input THEN 0
+            ELSE NULL
+          END as unclassified_input_tokens,
           CASE WHEN typeof(tokens_cache_read) = 'integer'
             AND tokens_cache_read BETWEEN 0 AND 9007199254740991
             AND typeof(COALESCE(tokens_input, 0)) = 'integer'

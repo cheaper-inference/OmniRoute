@@ -2356,6 +2356,7 @@
     "cachedInputTokens": "Cached Input Tokens",
     "inputTokensHint": "Excludes cache reads. Cache writes remain input tokens.",
     "inputSplitUnavailable": "The input split is unavailable because cache-read data is incomplete or inconsistent.",
+    "unclassifiedInputTokensHint": "{count} input tokens could not be split because cache-read data was not reported.",
     "cachedInputTokensHint": "Reported cache reads only, already included in total input.",
     "title": "Analytics",
     "usageAnalyticsTitle": "Usage Analytics",
