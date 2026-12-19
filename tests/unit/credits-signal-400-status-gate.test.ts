@@ -3,8 +3,8 @@
 // a billing verdict: it must not park a shared connection as credits_exhausted (or
 // classify as QUOTA_EXHAUSTED). On 400 a credit signal counts only when the structured
 // error code is a credit code, or the provider is one whose documented 400 credit form
-// is message-only (command-code, bai, openai-compatible-*). Other statuses keep the
-// plain text match.
+// is message-only (command-code, bai, openai-compatible-*). Every other status except
+// 402 now follows the same rule (tests/unit/credit-text-status-anchor.test.ts).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
@@ -156,11 +156,23 @@ test("control: a real 402 insufficient_quota still parks", () => {
   assert.equal(terminalFor(402, text, "openai").terminal, "credits_exhausted");
 });
 
-test("control: other statuses keep the plain text match", () => {
-  for (const status of [401, 402, 403]) {
+test("control: 402 keeps the plain text match; 401 and 403 need the same anchor as 400", () => {
+  assert.equal(isCreditsExhaustedForStatus(402, "openai", "your credit balance is too low"), true);
+  for (const status of [401, 403]) {
     assert.equal(
       isCreditsExhaustedForStatus(status, "openai", "your credit balance is too low"),
-      true
+      false,
+      String(status)
+    );
+    assert.equal(
+      isCreditsExhaustedForStatus(
+        status,
+        "openai",
+        "your credit balance is too low",
+        "credit_balance_too_low"
+      ),
+      true,
+      String(status)
     );
   }
 });

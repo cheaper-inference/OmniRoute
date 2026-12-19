@@ -5,21 +5,34 @@ import {
   isAnthropicCreditProvider,
 } from "./anthropicAccountCredit.ts";
 
-// A 400 is the status upstreams use to reject the CALLER's input, and many of
-// them quote that input back in error.message ("Unknown parameter: '<x>'",
-// "Invalid value '<x>' for model"). A substring match on that text must not
-// park a shared connection as credits_exhausted, so on 400 a credit signal
-// counts only when it cannot have come from the caller's text:
-//  - the upstream's structured error code (never the message) is a credit code, or
-//  - the provider documents a message-only 400 credit form (allow-list below).
-// Every other status keeps the plain text match.
+// Upstreams quote the CALLER's input back in their error bodies: a 400 or 422
+// validation message ("Unknown parameter: '<x>'", pydantic's `input` field), a 404
+// for an unknown model id ("model '<x>' not found"), a 413 or 5xx that repeats
+// part of the request. A substring match on that text must not park a shared
+// connection as credits_exhausted, so a credit TEXT signal counts only when it
+// cannot have come from the caller's text:
+//  - the upstream's structured error code or type (never the message) is a credit code, or
+//  - the provider documents a message-only credit answer (allow-lists below), or
+//  - the body is a fixed provider envelope (Anthropic's, OmniRoute's own).
+// The one status that keeps the plain text match is 402: Payment Required is
+// itself the upstream's billing verdict, not text the caller chose.
 
-// Providers whose out-of-credit answer is a 400 with no structured credit code:
-//  - command-code: "You have insufficient credits to make this request. ..."
-//  - bai and other new-api family gateways: "credit insufficient balance: ..."
+// Providers whose out-of-credit answer has no structured credit code, on any status:
+//  - command-code: 400 "You have insufficient credits to make this request. ..."
+//  - bai and other new-api family gateways: 400 "credit insufficient balance: ..."
 //  - openai-compatible-*: operator-added nodes, where new-api gateways usually run.
-const MESSAGE_ONLY_CREDIT_400_PROVIDERS = new Set(["command-code", "bai"]);
-const MESSAGE_ONLY_CREDIT_400_PREFIX = "openai-compatible-";
+const MESSAGE_ONLY_CREDIT_PROVIDERS = new Set(["command-code", "bai"]);
+const MESSAGE_ONLY_CREDIT_PREFIX = "openai-compatible-";
+
+// Providers whose out-of-credit answer is message-only on ONE status, so the
+// message is trusted on that status alone:
+//  - 429 Z.AI/GLM code 1113: {"error":{"code":"1113","message":"余额不足或无可用资源包,请充值。"}};
+//    the classifier often receives only the extracted Chinese message.
+//  - 403 FriendliAI: {"detail":"You've exhausted all your credits"} (#13040).
+const MESSAGE_ONLY_CREDIT_PROVIDERS_BY_STATUS = new Map<number, Set<string>>([
+  [429, new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"])],
+  [403, new Set(["friendliai"])],
+]);
 
 const CREDIT_ERROR_CODES = new Set([
   "insufficient_user_quota",
@@ -30,30 +43,47 @@ const CREDIT_ERROR_CODES = new Set([
   "credit_balance_exhausted",
 ]);
 
-function allowsMessageOnlyCredit400(provider: string | null | undefined): boolean {
+// OmniRoute's own "all connections spent" answer, relayed by a chained OmniRoute
+// (src/sse/handlers/credentialCooldownResponse.ts). Older versions sent it as a 401.
+// Matched against the WHOLE message, so a quoted fragment never matches.
+const OMNIROUTE_CREDITS_ENVELOPE =
+  /^\[[^\]\r\n]{1,64}\] All \d{1,6} connection\(s\) credits exhausted — please reconnect in the dashboard$/;
+
+function allowsMessageOnlyCredit(provider: string | null | undefined, status: number): boolean {
   if (typeof provider !== "string") return false;
   return (
-    MESSAGE_ONLY_CREDIT_400_PROVIDERS.has(provider) ||
-    provider.startsWith(MESSAGE_ONLY_CREDIT_400_PREFIX)
+    MESSAGE_ONLY_CREDIT_PROVIDERS.has(provider) ||
+    provider.startsWith(MESSAGE_ONLY_CREDIT_PREFIX) ||
+    MESSAGE_ONLY_CREDIT_PROVIDERS_BY_STATUS.get(status)?.has(provider) === true
   );
 }
 
-function codesFromBody(body: unknown): string[] {
-  if (!body || typeof body !== "object") return [];
-  const root = body as Record<string, unknown>;
-  const inner =
-    root.error && typeof root.error === "object" ? (root.error as Record<string, unknown>) : {};
-  return [inner.code, root.code].filter((v): v is string => typeof v === "string");
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
-/** Structured codes carried by a value: a parsed body's `error.code` / `code`, the
- *  same fields of a JSON text, or a text that is a bare code token. Never a message. */
-function structuredCodes(value: unknown): string[] {
-  if (typeof value !== "string") return codesFromBody(value);
+/** `code` / `type` of a parsed body, of its `error` object, and of a caller-held
+ *  `upstreamBody` (checkFallbackError's structuredError). Never a message. */
+function codesFromBody(body: unknown, depth = 0): string[] {
+  if (!body || typeof body !== "object") return [];
+  const root = asRecord(body);
+  const inner = asRecord(root.error);
+  const own = [inner.code, inner.type, root.code, root.type].filter(
+    (v): v is string => typeof v === "string"
+  );
+  return depth === 0 && root.upstreamBody !== undefined
+    ? [...own, ...structuredCodes(root.upstreamBody, depth + 1)]
+    : own;
+}
+
+/** Structured codes carried by a value: a parsed body's `error.code` / `code` (and
+ *  `type`), the same fields of a JSON text, or a text that is a bare code token. */
+function structuredCodes(value: unknown, depth = 0): string[] {
+  if (typeof value !== "string") return codesFromBody(value, depth);
   const trimmed = value.trim();
   if (!trimmed.startsWith("{")) return [trimmed];
   try {
-    return codesFromBody(JSON.parse(trimmed));
+    return codesFromBody(JSON.parse(trimmed), depth);
   } catch {
     return [];
   }
@@ -64,12 +94,38 @@ function hasCreditErrorCode(text: string, structured: unknown): boolean {
   return codes.some((code) => CREDIT_ERROR_CODES.has(code.trim().toLowerCase()));
 }
 
+/** The text, or its JSON `error.message`, is exactly OmniRoute's credits envelope. */
+function isOmniRouteCreditsEnvelope(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{")) return OMNIROUTE_CREDITS_ENVELOPE.test(trimmed);
+  try {
+    const message = asRecord(asRecord(JSON.parse(trimmed)).error).message;
+    return typeof message === "string" && OMNIROUTE_CREDITS_ENVELOPE.test(message.trim());
+  } catch {
+    return false;
+  }
+}
+
+/** A credit signal in this text cannot be caller text echoed back (see the header). */
+function isAnchoredCreditSignal(
+  status: number,
+  provider: string | null | undefined,
+  text: string,
+  structured: unknown
+): boolean {
+  return (
+    allowsMessageOnlyCredit(provider, status) ||
+    hasCreditErrorCode(text, structured) ||
+    (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text)) ||
+    isOmniRouteCreditsEnvelope(text)
+  );
+}
+
 /**
  * Whether a quota/credit TEXT signal found in an upstream error may count at this
- * status. Every status except 400 keeps the plain text match; on 400 the signal
- * counts only with a structured credit code or for an allow-listed provider (see
- * the header). Shared by the credit check below and the subscription/plan quota
- * text checks in quotaTextCooldowns.ts.
+ * status. Used by the subscription/plan quota text checks in quotaTextCooldowns.ts,
+ * which are renewing cooldowns, not terminal parking: every status except 400
+ * keeps the plain text match there, and on 400 the signal needs the anchors above.
  */
 export function quotaTextSignalCountsForStatus(
   status: number,
@@ -78,18 +134,15 @@ export function quotaTextSignalCountsForStatus(
   structured?: unknown
 ): boolean {
   if (status !== 400) return true;
-  const text = String(errorText || "");
-  return (
-    allowsMessageOnlyCredit400(provider) ||
-    hasCreditErrorCode(text, structured) ||
-    (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text))
-  );
+  return isAnchoredCreditSignal(status, provider, String(errorText || ""), structured);
 }
 
 /**
  * Status-aware credit exhaustion check shared by the classifier, the fallback
  * engine and terminal-status resolution. `structured` is what the caller holds
- * apart from the text: the upstream's error code, or its parsed error body.
+ * apart from the text: the upstream's error code, its parsed error body, or
+ * checkFallbackError's structuredError. On every status but 402 the text signal
+ * needs an anchor (see the header).
  */
 export function isCreditsExhaustedForStatus(
   status: number,
@@ -99,5 +152,6 @@ export function isCreditsExhaustedForStatus(
 ): boolean {
   const text = String(errorText || "");
   if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
-  return quotaTextSignalCountsForStatus(status, provider, text, structured);
+  if (status === 402) return true;
+  return isAnchoredCreditSignal(status, provider, text, structured);
 }

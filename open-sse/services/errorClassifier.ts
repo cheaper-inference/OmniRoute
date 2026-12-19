@@ -639,7 +639,12 @@ export function classifyProviderError(
   upstreamErrorBody?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
-  const creditsExhausted = isCreditsExhaustedForStatus(statusCode, provider, bodyStr);
+  const creditsExhausted = isCreditsExhaustedForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    upstreamErrorBody
+  );
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).

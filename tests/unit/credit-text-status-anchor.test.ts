@@ -1,0 +1,241 @@
+// A credit phrase found anywhere in an upstream error body used to park a shared
+// connection as credits_exhausted on every status except 400. Upstreams quote the
+// caller's own input back in 404/413/422/403/5xx bodies too (unknown model names,
+// validation errors that repeat the offending field), so the caller could choose
+// that text. A credit text signal now counts only with a structured credit code,
+// for a provider whose documented credit answer is message-only, or in a fixed
+// provider envelope. A 402 keeps the plain text match: the status itself is the
+// upstream's billing verdict. "payment required" is no longer a text signal.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-credit-text-anchor-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const core = await import("../../src/lib/db/core.ts");
+const { checkFallbackError, CREDITS_EXHAUSTED_SIGNALS } =
+  await import("../../open-sse/services/accountFallback.ts");
+const { classifyProviderError, PROVIDER_ERROR_TYPES } =
+  await import("../../open-sse/services/errorClassifier.ts");
+const { resolveTerminalConnectionStatus, shouldParkCreditsExhausted } =
+  await import("../../src/sse/services/authTerminalStatus.ts");
+const { isCreditsExhaustedForStatus } =
+  await import("../../open-sse/services/accountFallback/creditsExhaustedForStatus.ts");
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
+
+const PROVIDER = "openai";
+const MODEL = "gpt-4o-mini";
+const ECHO_STATUSES = [404, 413, 422, 403, 500, 503];
+
+const ECHO_BODIES: Record<string, string> = {
+  "unknown model name": JSON.stringify({
+    error: { message: "model 'insufficient balance' not found", type: "invalid_request_error" },
+  }),
+  "pydantic validation echoing the input": JSON.stringify({
+    detail: [
+      {
+        type: "string_too_long",
+        loc: ["body", "messages", 0, "content"],
+        msg: "String should have at most 8 characters",
+        input: "you are out of credits",
+      },
+    ],
+  }),
+  "bare text echo": "Invalid value for field 'exceeded your current quota'",
+};
+
+const CODED_BODY = JSON.stringify({
+  error: { message: "insufficient balance", code: "insufficient_balance" },
+});
+
+function verdicts(status: number, text: string, provider = PROVIDER) {
+  const result = checkFallbackError(status, text, 0, MODEL, provider);
+  const classified = classifyProviderError(status, text, provider);
+  return {
+    gate: isCreditsExhaustedForStatus(status, provider, text),
+    classified,
+    fallbackCredits: result.creditsExhausted === true,
+    park: shouldParkCreditsExhausted(status, {}, false, text, provider),
+    terminal: resolveTerminalConnectionStatus(status, result, classified, provider, false, text),
+  };
+}
+
+for (const status of ECHO_STATUSES) {
+  for (const [label, text] of Object.entries(ECHO_BODIES)) {
+    test(`${status} ${label}: an echoed credit phrase never parks the connection`, () => {
+      const v = verdicts(status, text);
+      assert.equal(v.gate, false, "isCreditsExhaustedForStatus");
+      assert.notEqual(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED, "classifyProviderError");
+      assert.equal(v.fallbackCredits, false, "checkFallbackError.creditsExhausted");
+      assert.equal(v.park, false, "shouldParkCreditsExhausted");
+      assert.notEqual(v.terminal, "credits_exhausted", "resolveTerminalConnectionStatus");
+    });
+  }
+
+  test(`${status}: a structured credit code still parks the connection`, () => {
+    const v = verdicts(status, CODED_BODY);
+    assert.equal(v.gate, true, "isCreditsExhaustedForStatus");
+    assert.equal(v.fallbackCredits, true, "checkFallbackError.creditsExhausted");
+    assert.equal(v.park, true, "shouldParkCreditsExhausted");
+    assert.equal(v.terminal, "credits_exhausted", "resolveTerminalConnectionStatus");
+  });
+
+  test(`${status}: the code also counts when only the parsed body carries it`, () => {
+    const parsed = JSON.parse(CODED_BODY);
+    assert.equal(
+      isCreditsExhaustedForStatus(status, PROVIDER, "insufficient balance", parsed),
+      true
+    );
+    const result = checkFallbackError(
+      status,
+      "insufficient balance",
+      0,
+      MODEL,
+      PROVIDER,
+      null,
+      null,
+      {
+        code: "insufficient_balance",
+      }
+    );
+    assert.equal(result.creditsExhausted, true);
+  });
+}
+
+test("403 with a structured credit code classifies as QUOTA_EXHAUSTED", () => {
+  assert.equal(
+    classifyProviderError(403, CODED_BODY, PROVIDER),
+    PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED
+  );
+});
+
+test("402 keeps the plain text match: the status is the upstream's billing verdict", () => {
+  for (const text of [
+    JSON.stringify({ error: { message: "insufficient balance" } }),
+    "You are out of credits",
+  ]) {
+    const v = verdicts(402, text);
+    assert.equal(v.gate, true, text);
+    assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED, text);
+    assert.equal(v.fallbackCredits, true, text);
+    assert.equal(v.park, true, text);
+    assert.equal(v.terminal, "credits_exhausted", text);
+  }
+});
+
+test("402 Payment Required still parks through its status alone", () => {
+  const text = JSON.stringify({ error: { message: "Payment Required" } });
+  const v = verdicts(402, text);
+  assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
+  // Same as any bare 402: a quota fallback, and the status parks the connection.
+  const result = checkFallbackError(402, text, 0, MODEL, PROVIDER);
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "quota_exhausted");
+  assert.equal(v.park, true);
+  assert.equal(v.terminal, "credits_exhausted");
+});
+
+test('"payment required" is no longer a free-text credit signal', () => {
+  assert.equal(CREDITS_EXHAUSTED_SIGNALS.includes("payment required"), false);
+  // Even for a provider whose message-only credit form is trusted, a 404/422 that
+  // only says "payment required" (an echoed field, a model id) is not a credit verdict.
+  for (const provider of [PROVIDER, "openai-compatible-node-1", "command-code"]) {
+    for (const status of [404, 422]) {
+      for (const text of [
+        JSON.stringify({ error: { message: "Invalid field 'payment required'" } }),
+        "payment required is not a valid model ID",
+      ]) {
+        assert.equal(
+          isCreditsExhaustedForStatus(status, provider, text),
+          false,
+          `${provider} ${status}`
+        );
+        assert.equal(
+          shouldParkCreditsExhausted(status, {}, false, text, provider),
+          false,
+          `${provider} ${status}`
+        );
+      }
+    }
+  }
+});
+
+test("provider-anchored message-only forms keep working on their own status", () => {
+  // Z.AI/GLM code 1113: HTTP 429; the extracted message is Chinese-only.
+  for (const provider of ["glm", "zai"]) {
+    assert.equal(
+      isCreditsExhaustedForStatus(429, provider, "余额不足或无可用资源包,请充值。"),
+      true
+    );
+  }
+  // FriendliAI: HTTP 403 {"detail":"You've exhausted all your credits"}.
+  assert.equal(
+    isCreditsExhaustedForStatus(
+      403,
+      "friendliai",
+      '{"detail":"You\'ve exhausted all your credits"}'
+    ),
+    true
+  );
+  // The same text from a provider outside those lists, or on another status, is not enough.
+  assert.equal(
+    isCreditsExhaustedForStatus(429, "openai", "余额不足或无可用资源包,请充值。"),
+    false
+  );
+  assert.equal(isCreditsExhaustedForStatus(404, "glm", "model '余额不足' not found"), false);
+  assert.equal(
+    isCreditsExhaustedForStatus(404, "friendliai", "model 'exhausted all your credits' not found"),
+    false
+  );
+});
+
+test("a structured credit type (error.type) anchors the text like a code", () => {
+  const body = JSON.stringify({
+    error: { type: "insufficient_quota", message: "insufficient_quota" },
+  });
+  assert.equal(isCreditsExhaustedForStatus(403, "opencode-zen", body), true);
+  assert.equal(
+    isCreditsExhaustedForStatus(403, "openai", "insufficient_quota", {
+      code: null,
+      type: "insufficient_quota",
+    }),
+    true
+  );
+});
+
+test("fixed envelopes anchor only as the whole message or at its start", () => {
+  // OmniRoute's own "all connections spent" answer, relayed by a chained instance.
+  const omni = "[openai] All 3 connection(s) credits exhausted — please reconnect in the dashboard";
+  assert.equal(isCreditsExhaustedForStatus(401, PROVIDER, omni), true);
+  assert.equal(
+    isCreditsExhaustedForStatus(401, PROVIDER, JSON.stringify({ error: { message: omni } })),
+    true
+  );
+  assert.equal(isCreditsExhaustedForStatus(404, PROVIDER, `model '${omni}' not found`), false);
+  // Claude OAuth: Anthropic envelope, message starting with the fixed phrase.
+  const claudeBody = (message: string) =>
+    JSON.stringify({ type: "error", error: { type: "rate_limit_error", message } });
+  assert.equal(
+    isCreditsExhaustedForStatus(
+      429,
+      "claude",
+      claudeBody("Your credit balance is too low. Please purchase credits.")
+    ),
+    true
+  );
+  assert.equal(
+    isCreditsExhaustedForStatus(
+      429,
+      "claude",
+      claudeBody("Unknown model 'your credit balance is too low'")
+    ),
+    false
+  );
+});

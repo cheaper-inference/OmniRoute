@@ -2752,7 +2752,7 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError)
     ) {
       return {
         shouldFallback: true,

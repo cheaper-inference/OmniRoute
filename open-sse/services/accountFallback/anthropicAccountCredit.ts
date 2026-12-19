@@ -2,17 +2,25 @@
 //   {"type":"error","error":{"type":"invalid_request_error",
 //     "message":"Your credit balance is too low to access the Anthropic API. ..."}}
 // The balance belongs to the whole API key, so it is account-level even on an
-// anthropic-compatible-* node (#20968). The match is deliberately narrow (fixed
-// phrase + Anthropic envelope) because a 400 can echo caller input.
+// anthropic-compatible-* node (#20968). Claude OAuth (`claude`) answers in the same
+// envelope, and its out-of-credit body can arrive as a 429 `rate_limit_error`. The
+// match is deliberately narrow (the message must START with the fixed phrase, inside
+// the Anthropic envelope) because an error body can echo caller input.
 
 const ANTHROPIC_CREDIT_PHRASE = "your credit balance is too low";
-const ANTHROPIC_CREDIT_ERROR_TYPES = new Set(["invalid_request_error", "billing_error"]);
+const ANTHROPIC_CREDIT_ERROR_TYPES = new Set([
+  "invalid_request_error",
+  "billing_error",
+  "rate_limit_error",
+]);
 const ANTHROPIC_CREDIT_PROVIDER_PREFIX = "anthropic-compatible-";
 
 export function isAnthropicCreditProvider(provider: string | null | undefined): boolean {
   return (
     typeof provider === "string" &&
-    (provider === "anthropic" || provider.startsWith(ANTHROPIC_CREDIT_PROVIDER_PREFIX))
+    (provider === "anthropic" ||
+      provider === "claude" ||
+      provider.startsWith(ANTHROPIC_CREDIT_PROVIDER_PREFIX))
   );
 }
 
