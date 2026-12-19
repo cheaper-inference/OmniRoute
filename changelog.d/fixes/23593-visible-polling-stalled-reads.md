@@ -1,0 +1,1 @@
+- **fix(dashboard):** a dashboard poll whose request never settles no longer stops every later refresh of that widget: each background read is aborted after three polling intervals or on unmount, and the next visible poll runs

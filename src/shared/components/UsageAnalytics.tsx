@@ -145,14 +145,10 @@ export default function UsageAnalytics() {
   );
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let pending = false;
     let initial = true;
 
-    const stopPolling = startVisiblePolling(async () => {
-      if (pending) return;
-      pending = true;
+    // The poller never overlaps ticks, bounds each one and aborts the one in flight on cleanup.
+    return startVisiblePolling(async (signal) => {
       if (initial) setLoading(true);
       try {
         await fetchAnalytics(signal);
@@ -162,16 +158,13 @@ export default function UsageAnalytics() {
           setError(err instanceof Error ? err.message : tCommon("error"));
         }
       } finally {
-        if (initial && !signal.aborted) setLoading(false);
-        initial = false;
-        pending = false;
+        // An aborted first read leaves `initial` set so the next read settles the spinner.
+        if (initial && !signal.aborted) {
+          setLoading(false);
+          initial = false;
+        }
       }
     }, ANALYTICS_REFRESH_INTERVAL_MS);
-
-    return () => {
-      stopPolling();
-      controller.abort();
-    };
   }, [fetchAnalytics, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {

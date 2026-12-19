@@ -36,17 +36,17 @@ export default function CloudSyncStatus({ collapsed = false }) {
   const mountedRef = useRef(true);
   const router = useRouter();
 
-  const poll = useCallback(async () => {
+  const poll = useCallback(async (signal?: AbortSignal) => {
     if (!isTabVisible()) return;
     try {
-      const res = await fetch("/api/sync/cloud");
-      if (!mountedRef.current) return;
+      const res = await fetch("/api/sync/cloud", { signal });
+      if (!mountedRef.current || signal?.aborted) return;
       if (!res.ok) {
         setStatus("disconnected");
         return;
       }
       const data = await res.json();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || signal?.aborted) return;
 
       if (!data.enabled) setStatus("disabled");
       else if (data.syncing) setStatus("syncing");
@@ -55,7 +55,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
         if (data.lastSync) setLastSync(new Date(data.lastSync));
       } else setStatus("disconnected");
     } catch {
-      if (mountedRef.current) setStatus("disconnected");
+      if (mountedRef.current && !signal?.aborted) setStatus("disconnected");
     }
   }, []);
 
