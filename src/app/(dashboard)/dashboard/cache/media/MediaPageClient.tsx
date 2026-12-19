@@ -124,8 +124,8 @@ function connectionStateFor(
   );
 }
 
-// Local providers (SD WebUI, ComfyUI) are listed only once they are set up (#390).
-const LOCAL_PROVIDERS = ["sdwebui", "comfyui"];
+// Local providers (SD WebUI, ComfyUI, Remotion) are listed only once they are set up (#390).
+const LOCAL_PROVIDERS = ["sdwebui", "comfyui", "remotion"];
 
 /** The providers a tab lists: a local one only when it is configured. */
 function listedProviders(tab: Modality, configuredLocal: ReadonlySet<string>) {
@@ -897,7 +897,8 @@ export default function MediaPageClient() {
                 })}
               </span>
             </p>
-          ) : selectedProvider && !["sdwebui", "comfyui", "qwen"].includes(selectedProvider) ? (
+          ) : selectedProvider &&
+            !["sdwebui", "comfyui", "remotion", "qwen"].includes(selectedProvider) ? (
             <p className="text-xs text-text-muted flex items-center gap-1.5">
               <Icon name="info" size={14} className="text-warning" />
               {t.rich("credentialsRequired", {

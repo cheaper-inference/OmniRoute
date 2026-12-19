@@ -244,6 +244,9 @@ const eslintConfig = [
       "vscode-extension/**",
       // packages/ui-kit/ — snapshot vendorizado do CI UI Kit (lintado upstream; patches locais proibidos)
       "packages/ui-kit/**",
+      // packages/remotion-renderer/ — optional operator-installed render server with its own
+      // dependencies (Remotion, React), outside the npm workspace; not resolvable from the root.
+      "packages/remotion-renderer/**",
       "_references/**",
       "_mono_repo/**",
       // _cache/ e _trash/ — caches locais e a lixeira local (gitignored por /_*/). O ESLint 10
