@@ -1305,9 +1305,12 @@ async function handleAdmittedChat(
       target?: { connectionId?: string | null; executionKey?: string | null }
     ) => `${target?.executionKey || target?.connectionId || ""}:${modelString}`;
     const takeComboPreselectedCredentials = (
-      ...args: Parameters<typeof getComboCredentialCacheKey>
+      modelString: string,
+      target?: ComboAvailabilityTarget
     ) => {
-      const key = getComboCredentialCacheKey(...args);
+      // Even another child combo can have left credentials under the same step key.
+      if (target?.pinnedSessionAdmission === true) return undefined;
+      const key = getComboCredentialCacheKey(modelString, target);
       const credentials = comboPreselectedCredentials.get(key);
       comboPreselectedCredentials.delete(key);
       return credentials;
@@ -1365,7 +1368,11 @@ async function handleAdmittedChat(
         headers: request?.headers ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
       });
-    const checkModelAvailable = async (modelString: string, target?: ComboAvailabilityTarget) => {
+    const checkModelAvailable = async (
+      modelString: string,
+      target?: ComboAvailabilityTarget,
+      executingCombo: ComboLike = combo
+    ) => {
       const preflightDecision = await evaluateComboTargetPreflight({
         apiKey,
         apiKeyInfo,
@@ -1434,7 +1441,7 @@ async function handleAdmittedChat(
           ...cachedQuotaRecoveryOption(target),
           ...comboTargetConnectionOptions(
             await museAdmissionTarget(
-              pinnedAdmissionPreflightTarget(target, modelString, combo, settings, body),
+              pinnedAdmissionPreflightTarget(target, modelString, executingCombo, settings, body),
               provider
             )
           ),
@@ -1493,21 +1500,16 @@ async function handleAdmittedChat(
       handleSingleModel: (
         b: any,
         m: string,
-        target?: ComboTargetSelectionFlags & {
-          ignoreCachedQuotaExhaustion?: boolean;
-          connectionId?: string | null;
-          executionKey?: string | null;
-          stepId?: string | null;
-          allowedConnectionIds?: string[] | null;
-          emptyTurnConnectionId?: string | null;
-          failoverBeforeRetry?: boolean;
-          providerId?: string | null;
-          effectiveComboStrategy?: string | null;
-          modelAbortSignal?: AbortSignal | null;
-          fallbackAttempts?: number;
-          comboFirstOutput?: SingleModelTarget["comboFirstOutput"];
-          trafficType?: "production" | "shadow";
-        }
+        target?: ComboTargetSelectionFlags &
+          ComboAvailabilityTarget & {
+            stepId?: string | null;
+            emptyTurnConnectionId?: string | null;
+            failoverBeforeRetry?: boolean;
+            effectiveComboStrategy?: string | null;
+            modelAbortSignal?: AbortSignal | null;
+            fallbackAttempts?: number;
+            comboFirstOutput?: SingleModelTarget["comboFirstOutput"];
+          }
       ) =>
         handleSingleModelChat(
           b,

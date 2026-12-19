@@ -159,10 +159,15 @@ export async function executeComboRefUnit(args: {
     childComboName: childCombo.name,
   });
   if (childNesting instanceof Response) return childNesting;
+  const checkAvailability = args.baseOptions.isModelAvailable;
   return args.runCombo({
     ...args.baseOptions,
     body: args.body,
     combo: childCombo,
+    // Deeper execute-mode children may supply their own scope; forward it unchanged.
+    isModelAvailable:
+      checkAvailability &&
+      ((model, target, scope = childCombo) => checkAvailability(model, target, scope)),
     nesting: childNesting,
   });
 }

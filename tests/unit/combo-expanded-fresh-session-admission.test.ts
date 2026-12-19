@@ -506,3 +506,72 @@ test("configured pin admission is a validated boolean and persists on combo crea
     false
   );
 });
+
+test("nested opted-in pins do not consume credentials cached by a different child step", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("nested-cache-a", 1, 1);
+  const b = await seedAccount("nested-cache-b", 2, 1);
+  const c = await seedAccount("nested-cache-c", 3, 1);
+  const { lockModel } = await import("../../open-sse/services/accountFallback.ts");
+  lockModel("openai", c.id, "gpt-4.1", "rate_limit", 60_000);
+  await combosDb.createCombo({
+    name: "nested-cache-source",
+    strategy: "priority",
+    models: [
+      { model: "openai/gpt-4.1", connectionId: c.id, fallbackOnlyOnQuotaExhaustion: true },
+      { id: "shared-step", model: "openai/gpt-4.1", connectionId: a.id },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  await combosDb.createCombo({
+    name: "nested-cache-destination",
+    strategy: "priority",
+    models: [{ id: "shared-step", model: "openai/gpt-4.1", connectionId: b.id }],
+    config: { respectPinnedSessionAdmission: true, maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  await combosDb.createCombo({
+    name: "nested-cache-parent",
+    strategy: "priority",
+    models: [
+      { kind: "combo-ref", comboName: "nested-cache-source" },
+      { kind: "combo-ref", comboName: "nested-cache-destination" },
+    ],
+    config: { nestedComboMode: "execute", maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched = stubOpenAI();
+  const response = await chat("nested-cache-parent", "nested-cache-session");
+  assert.equal(response.status, 200, await response.text());
+  assert.ok(!dispatched.includes(a.token), "dispatch must not reuse A's cached credentials");
+  assert.deepEqual(dispatched, [b.token]);
+});
+
+test("NESTED weighted eligibility does not discard an existing sticky configured account before dispatch", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("weighted-configured-a", 1, 1);
+  const b = await seedAccount("weighted-configured-b", 2, 1);
+  const combo = await createPinnedCombo("weighted-configured", [a, b], true, "weighted");
+  await combosDb.createCombo({
+    name: "outer-priority",
+    strategy: "priority",
+    models: [{ kind: "combo-ref", comboName: combo }],
+    config: { nestedComboMode: "execute", maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched = stubOpenAI();
+  const message = "synthetic weighted conversation with a stable first user message";
+  const releaseB = await occupy(b, 1);
+  try {
+    const first = await chat("outer-priority", "weighted-first", {}, message);
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [a.token]);
+    const releaseA = await occupy(a, 2);
+    try {
+      const second = await chat("outer-priority", "weighted-second", {}, message);
+      assert.equal(second.status, 200, await second.text());
+      assert.deepEqual(dispatched, [a.token, a.token]);
+    } finally {
+      releaseA();
+    }
+  } finally {
+    releaseB();
+  }
+});

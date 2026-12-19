@@ -112,7 +112,9 @@ export type ModelAvailabilityResult =
 
 export type IsModelAvailable = (
   modelStr: string,
-  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean }
+  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean },
+  /** Actual executing scope for recursive combo-ref availability checks. */
+  executingCombo?: ComboLike
 ) => Promise<ModelAvailabilityResult> | ModelAvailabilityResult;
 
 /** `null` when the target may be dispatched. */
