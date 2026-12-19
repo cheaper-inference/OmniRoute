@@ -30,8 +30,6 @@ export interface ComboErrorEntry {
   code?: string;
   /** Set when the free-tier refusal was detected on the reason before it was shortened. */
   freeTierRefusal?: boolean;
-  /** Set when OmniRoute's own provider circuit breaker refused the target (no upstream call). */
-  localCircuitRefusal?: boolean;
 }
 
 const KIND_LABELS: Record<ComboOutcomeKind, string> = {

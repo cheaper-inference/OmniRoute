@@ -1,9 +1,7 @@
 // #22694: a priority combo whose first target fails with a deterministic 400, followed by
 // targets refused by the local provider circuit breaker and targets skipped before dispatch.
-// (1) The terminal diagnostics must name the targets skipped before dispatch, whatever the
-//     terminal reason is; before the fix they were listed only for all_targets_skipped.
-// (2) Set retry must not replay a set whose failures were only deterministic 4xx errors and
-//     local circuit refusals: the replay sends the same 400 upstream again.
+// The terminal diagnostics must name the targets skipped before dispatch, whatever the
+// terminal reason is; before the fix they were listed only for all_targets_skipped.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -98,25 +96,4 @@ test("#22694: diagnostics name the targets skipped before dispatch for any termi
   assert.deepEqual(body.diagnostics?.skippedTargets, [
     { reason: "availability", targets: ["gemini/healthy-1", "gemini/healthy-2"] },
   ]);
-});
-
-test("#22694: set retry does not replay a set of deterministic 4xx and local circuit refusals", async () => {
-  const { calls, result } = await runPool(POOL, 1);
-  assert.equal(result.ok, false);
-  assert.deepEqual(calls, ["openai/muse-400", "claude/b1", "claude/b2"]);
-});
-
-test("#22694 guard: a set with a transient upstream failure is still replayed", async () => {
-  const { calls } = await runPool(["openai/muse-400", "anthropic/flaky"], 1);
-  assert.deepEqual(calls, [
-    "openai/muse-400",
-    "anthropic/flaky",
-    "openai/muse-400",
-    "anthropic/flaky",
-  ]);
-});
-
-test("#22694 guard: a set of local circuit refusals only is still replayed", async () => {
-  const { calls } = await runPool(["claude/b1", "claude/b2"], 1);
-  assert.deepEqual(calls, ["claude/b1", "claude/b2", "claude/b1", "claude/b2"]);
 });

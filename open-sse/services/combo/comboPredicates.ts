@@ -208,21 +208,6 @@ export function hasIdenticalModelErrorStreak(
 }
 
 /**
- * #22694: a set whose dispatched failures were only deterministic model errors (4xx) and
- * local circuit refusals fails the same way when replayed, and the replay sends the 4xx
- * request upstream again. Targets skipped before dispatch leave no entry here.
- */
-export function isSetReplayPointless(comboErrors: ReadonlyArray<ComboErrorEntry>): boolean {
-  let deterministicFailure = false;
-  for (const entry of comboErrors) {
-    if (entry.localCircuitRefusal === true) continue;
-    if (entry.kind !== "model" || entry.status < 400 || entry.status >= 500) return false;
-    deterministicFailure = true;
-  }
-  return deterministicFailure;
-}
-
-/**
  * Clamp an operator-configured combo nesting depth (config.maxComboDepth) to a
  * safe integer in [1, MAX_COMBO_DEPTH_HARD_CAP]. Anything non-numeric, < 1, or
  * NaN falls back to the default MAX_COMBO_DEPTH so a bad config never disables
