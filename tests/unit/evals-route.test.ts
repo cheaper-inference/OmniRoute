@@ -213,3 +213,29 @@ test("eval suite routes create, update, fetch, and delete custom suites", async 
   );
   assert.equal(missingResponse.status, 404);
 });
+
+test("eval run and suite writes return structured validation errors before dispatch or persistence", async () => {
+  for (const [path, method, handler] of [
+    ["", "POST", evalsRoute.POST],
+    ["/suites", "POST", evalSuitesRoute.POST],
+    ["/suites/example", "PUT", evalSuiteByIdRoute.PUT],
+  ] as const) {
+    for (const body of ["{", "{}"]) {
+      const request = new Request(`http://localhost/api/evals${path}`, {
+        method,
+        body,
+        headers: { "Content-Type": "application/json" },
+      });
+      const result = await handler(request, { params: Promise.resolve({ suiteId: "example" }) });
+      assert.equal(result.status, 400);
+      const { error } = await result.json();
+      assert.equal(error.message, "Invalid request");
+      assert.ok(error.details.length);
+      if (body === "{") {
+        assert.deepEqual(error.details, [{ field: "body", message: "Invalid JSON body" }]);
+      } else {
+        assert.notEqual(error.details[0].message, "Invalid JSON body");
+      }
+    }
+  }
+});
