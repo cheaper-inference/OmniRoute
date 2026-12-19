@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 
 import { Card, Collapsible, ModelSelectField, NumberInput, Toggle } from "@/shared/components";
@@ -10,6 +10,7 @@ import {
   resolveAudioBridgeRuntimeSettings,
 } from "@/shared/constants/modalityBridgeDefaults";
 
+import { clampNumber, useBridgeSettings } from "./useBridgeSettings";
 import ModalityBridgeAudioTestButton from "./ModalityBridgeAudioTestButton";
 import ModalityBridgeStatsRow from "./ModalityBridgeStatsRow";
 
@@ -30,59 +31,19 @@ function fromApi(data: Record<string, unknown>): AudioState {
   };
 }
 
-function asSettingsRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-}
-
-// The field already brings an edited value into min/max when the edit ends; an empty field
-// (`null`) falls back to the default. The clamp stays as the last guard before the PATCH.
-function clampNumber(value: number | null, min: number, max: number, fallback: number): number {
-  return Math.min(max, Math.max(min, Math.trunc(value ?? fallback)));
-}
-
 export default function ModalityBridgeAudioTab() {
   const t = useTranslations("settings");
-  const [settings, setSettings] = useState<AudioState | null>(null);
+  const { settings, setLocal, update } = useBridgeSettings(
+    fromApi,
+    "Failed to update Audio Bridge settings:"
+  );
   const isSttModel = useCallback(
     (model: ApiModel) => model.type === "audio" && model.subtype === "transcription",
     []
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/settings")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: unknown) => {
-        if (!cancelled) setSettings(fromApi(asSettingsRecord(data)));
-      })
-      .catch(() => {
-        if (!cancelled) setSettings(fromApi({}));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const update = async (patch: Partial<AudioState>) => {
-    try {
-      const response = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (response.ok) {
-        setSettings((previous) => (previous ? { ...previous, ...patch } : previous));
-      }
-    } catch (error) {
-      console.error("Failed to update Audio Bridge settings:", error);
-    }
-  };
-
   if (!settings) return null;
 
-  const setLocal = (patch: Partial<AudioState>) => {
-    setSettings((previous) => (previous ? { ...previous, ...patch } : previous));
-  };
   const commitNumber = (
     key: "modalityBridgeAudioTimeout" | "modalityBridgeAudioMaxClips",
     next: number | null,
