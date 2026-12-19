@@ -1,27 +1,45 @@
 type XmlToolCall = { id: string; name: string; args: Record<string, unknown> };
 
 type ToolCallCandidate = {
-  type: "invoke" | "tool_call_tag" | "tool_call_text";
+  type: "invoke" | "tool_call_tag" | "tool_call_text" | "envelope_open" | "envelope_close";
   index: number;
   match: RegExpMatchArray;
 };
 
 /** Result of consuming one complete textual tool call from the head of the buffer. */
-type Consumed = { length: number; toolCall?: XmlToolCall; passthrough?: string };
+type Consumed = {
+  length: number;
+  toolCall?: XmlToolCall;
+  passthrough?: string;
+  /** Set when the consumed tag opens (true) or closes (false) a <function_calls> envelope. */
+  envelopeOpen?: boolean;
+};
+
+type XmlInvokeState = { _xmlInvokeBuffer?: string; _xmlEnvelopeOpen?: boolean };
 
 // XML tool-call envelopes are dialect-specific: ATEM (Muse), ANTHML (Claude) and
 // MiniMax wrap the same <invoke>/<parameter> body in a <function_calls> element.
-const FUNCTION_CALLS_WRAPPER = /\s*<\/?(?:atem:|antml:|minimax:)?function_calls>\s*/g;
+// The envelope is markup only when it wraps an <invoke> block: text that merely
+// names the tag (for example while explaining the format) stays as it is.
+const INVOKE_START = /^<(?:atem:|antml:|minimax:)?invoke\s+name="[^"]*"\s*>/;
+const INVOKE_OPENERS = ["<invoke", "<atem:invoke", "<antml:invoke", "<minimax:invoke"];
 
-const CANDIDATE_PATTERNS = [
+const CANDIDATE_PATTERNS: ReadonlyArray<readonly [ToolCallCandidate["type"], RegExp]> = [
   ["invoke", /<(?:atem:|antml:|minimax:)?invoke\s+name="([^"]*)"\s*>/],
   ["tool_call_tag", /<tool_call>/],
   ["tool_call_text", /TOOL_CALL\s+([A-Za-z0-9_]+):\s*/],
-] as const;
+  ["envelope_open", /<(?:atem:|antml:|minimax:)?function_calls>/],
+];
 
-function findEarliestCandidate(text: string): ToolCallCandidate | null {
+/** A closing tag only counts as markup inside an envelope that wrapped an <invoke>. */
+const PATTERNS_INSIDE_ENVELOPE: ReadonlyArray<readonly [ToolCallCandidate["type"], RegExp]> = [
+  ...CANDIDATE_PATTERNS,
+  ["envelope_close", /<\/(?:atem:|antml:|minimax:)?function_calls>/],
+];
+
+function findEarliestCandidate(text: string, insideEnvelope: boolean): ToolCallCandidate | null {
   let earliest: ToolCallCandidate | null = null;
-  for (const [type, pattern] of CANDIDATE_PATTERNS) {
+  for (const [type, pattern] of insideEnvelope ? PATTERNS_INSIDE_ENVELOPE : CANDIDATE_PATTERNS) {
     const match = text.match(pattern);
     if (match && (!earliest || match.index! < earliest.index)) {
       earliest = { type, index: match.index!, match };
@@ -111,6 +129,22 @@ function parseToolCallText(
   }
 }
 
+/**
+ * Drop a <function_calls> opener only when an <invoke> block follows it. While the next
+ * tag is still incomplete the opener is buffered, so a chunk boundary cannot leak it.
+ */
+function consumeEnvelopeOpen(rest: string, startMatch: RegExpMatchArray): Consumed | null {
+  const next = rest.slice(startMatch[0].length).trimStart();
+  const undecided =
+    !next.includes(">") &&
+    INVOKE_OPENERS.some((tag) => tag.startsWith(next) || next.startsWith(tag));
+  if (undecided) return null;
+  if (!INVOKE_START.test(next)) {
+    return { length: startMatch[0].length, passthrough: startMatch[0] };
+  }
+  return { length: rest.length - next.length, envelopeOpen: true };
+}
+
 function consumeCandidate(
   candidate: ToolCallCandidate,
   rest: string,
@@ -118,13 +152,26 @@ function consumeCandidate(
 ): Consumed | null {
   if (candidate.type === "invoke") return parseInvokeBlock(rest, candidate.match, callIndex);
   if (candidate.type === "tool_call_tag") return parseToolCallTag(rest, callIndex);
+  if (candidate.type === "envelope_open") return consumeEnvelopeOpen(rest, candidate.match);
+  if (candidate.type === "envelope_close") {
+    return { length: candidate.match[0].length, envelopeOpen: false };
+  }
   return parseToolCallText(rest, candidate.match, callIndex);
+}
+
+/** Text before a candidate. Whitespace between the tags of a wrapping envelope is markup. */
+function takeText(text: string, state: XmlInvokeState): string {
+  if (!state._xmlEnvelopeOpen) return text;
+  if (!text.trim()) return "";
+  // Prose inside the envelope means it ended without its closing tag.
+  state._xmlEnvelopeOpen = false;
+  return text;
 }
 
 /** Parse textual tool calls while retaining incomplete bodies across chunks. */
 export function extractXmlInvokeBlocks(
   text: string,
-  state: { _xmlInvokeBuffer?: string }
+  state: XmlInvokeState
 ): {
   cleaned: string;
   toolCalls: XmlToolCall[];
@@ -132,17 +179,15 @@ export function extractXmlInvokeBlocks(
   const toolCalls: XmlToolCall[] = [];
   let remaining = (state._xmlInvokeBuffer || "") + text;
   state._xmlInvokeBuffer = "";
-  // Envelope tags are structural markup, never assistant-visible text.
-  remaining = remaining.replace(FUNCTION_CALLS_WRAPPER, "");
   let cleaned = "";
 
   while (remaining.length > 0) {
-    const first = findEarliestCandidate(remaining);
+    const first = findEarliestCandidate(remaining, state._xmlEnvelopeOpen === true);
     if (!first) {
-      cleaned += remaining;
+      cleaned += takeText(remaining, state);
       break;
     }
-    cleaned += remaining.slice(0, first.index);
+    cleaned += takeText(remaining.slice(0, first.index), state);
     const rest = remaining.slice(first.index);
     const consumed = consumeCandidate(first, rest, toolCalls.length);
     if (!consumed) {
@@ -151,6 +196,7 @@ export function extractXmlInvokeBlocks(
     }
     if (consumed.passthrough) cleaned += consumed.passthrough;
     if (consumed.toolCall) toolCalls.push(consumed.toolCall);
+    if (consumed.envelopeOpen !== undefined) state._xmlEnvelopeOpen = consumed.envelopeOpen;
     remaining = rest.slice(consumed.length);
   }
 

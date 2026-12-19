@@ -89,3 +89,35 @@ test("prefixed invoke bodies split across chunks are buffered", () => {
   assert.deepEqual(result.toolCalls[0].args, { x: "v" });
   assert.equal(state._xmlInvokeBuffer, "");
 });
+
+test("function_calls tags without an invoke block stay in the text", () => {
+  for (const text of [
+    "Use <function_calls> to wrap calls.",
+    "<function_calls>not a call</function_calls>",
+    "The <atem:function_calls> envelope is optional.",
+    "Close it with </function_calls> when done.",
+  ]) {
+    assert.deepEqual(extractXmlInvokeBlocks(text, {}), { cleaned: text, toolCalls: [] });
+  }
+});
+
+test("an envelope split across chunks is dropped around its invoke", () => {
+  const state: { _xmlInvokeBuffer?: string; _xmlEnvelopeOpen?: boolean } = {};
+  assert.deepEqual(extractXmlInvokeBlocks("prefix<function_calls>\n", state), {
+    cleaned: "prefix",
+    toolCalls: [],
+  });
+  const call = extractXmlInvokeBlocks(
+    '<invoke name="tool"><parameter name="x">v</parameter></invoke>\n',
+    state
+  );
+  assert.equal(call.cleaned, "");
+  assert.deepEqual(
+    call.toolCalls.map(({ name, args }) => ({ name, args })),
+    [{ name: "tool", args: { x: "v" } }]
+  );
+  assert.deepEqual(extractXmlInvokeBlocks("</function_calls>tail", state), {
+    cleaned: "tail",
+    toolCalls: [],
+  });
+});
