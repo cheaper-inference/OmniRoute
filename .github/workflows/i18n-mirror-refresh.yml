@@ -21,8 +21,12 @@ name: i18n mirror refresh
 #   5. a partial translation (run-translation exit 3: some (source, locale) units failed, the
 #      rest translated) still opens the PR with the translated mirrors. The failed units keep
 #      their mirror and state record, the drift check excuses exactly those units, and the PR
-#      body lists them for the next run (#18538);
-#   6. a run where nothing translated, any other translation error, or any other check failure
+#      body lists the first 100 of them and counts the rest: GitHub refuses a body over 65,536
+#      characters, and one run can leave more than a thousand units behind (#18538);
+#   6. a locale that fails the mirror content tests after translation is put back to the target's
+#      version and reported like a failed unit (scripts/i18n/restore-failing-mirror-locales.mjs);
+#      the other locales go ahead. The run fails only when the content tests still fail after that;
+#   7. a run where nothing translated, any other translation error, or any other check failure
 #      opens NO PR and fails the job with a step summary that lists the failing files / locales.
 #
 # PRs opened with the default GITHUB_TOKEN do not trigger other workflows (no CI on the refresh
@@ -233,6 +237,13 @@ jobs:
             exit "$RC"
           fi
 
+      - name: Restore locales that fail the content check
+        id: restore
+        if: steps.drift.outputs.files != ''
+        run: |
+          node scripts/i18n/restore-failing-mirror-locales.mjs --restore \
+            --failures-json="$RUNNER_TEMP/translate-failures.json"
+
       - name: Sync the llm.txt mirrors
         if: steps.drift.outputs.llm == 'true'
         run: node scripts/i18n/sync-llm-mirrors.mjs
@@ -301,7 +312,7 @@ jobs:
           REPO: ${{ github.repository }}
           BASE: ${{ steps.target.outputs.base }}
           ENGINE: ${{ steps.translate.outputs.engine }}
-          PARTIAL: ${{ steps.translate.outputs.partial }}
+          PARTIAL: ${{ steps.translate.outputs.partial || (steps.restore.outputs.restored != '' && 'true') || '' }}
           FILES: ${{ steps.drift.outputs.files }}
           LLM: ${{ steps.drift.outputs.llm }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -349,7 +360,16 @@ jobs:
               echo
               echo "Partial run: these (source, locale) units failed to translate. Their mirrors and \`.i18n-state.json\` records are unchanged, so they still show as stale or drifted and the next run retries them. The drift check excused only these units:"
               echo
-              printf '%s\n' "$FAILED_UNITS"
+              # GitHub refuses a PR body or a comment over 65,536 characters, and one run can leave
+              # more than a thousand units behind: list the first 100 and count the rest. `sed`
+              # reads its whole input; `head` would close the pipe early and fail the step under
+              # `pipefail`.
+              printf '%s\n' "$FAILED_UNITS" | sed -n '1,100p'
+              FAILED_COUNT=$(printf '%s\n' "$FAILED_UNITS" | wc -l | tr -d ' ')
+              if [ "$FAILED_COUNT" -gt 100 ]; then
+                echo
+                echo "$((FAILED_COUNT - 100)) more failed unit(s) are not listed here, because GitHub caps this text at 65,536 characters. The run linked above has the rest."
+              fi
             fi
             echo
             echo "The branch \`${REFRESH_BRANCH}\` is force-reset from the target on every run, so a later run replaces this commit."

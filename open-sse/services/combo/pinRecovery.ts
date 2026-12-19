@@ -272,3 +272,14 @@ export function buildAllTargetsCoolingDownResponse(
   }
   return response;
 }
+
+/**
+ * #23108: true when spent quota is the only reason targets were excluded before
+ * dispatch, so an emptied pool is trusted quota exhaustion; null gives no verdict.
+ */
+export function quotaOnlyExclusionVerdict(
+  exclusions: readonly PreDispatchExclusion[]
+): true | null {
+  if (exclusions.length === 0) return null;
+  return exclusions.every((e) => e.reason === "quota_cutoff") ? true : null;
+}
