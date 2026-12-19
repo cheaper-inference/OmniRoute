@@ -215,8 +215,8 @@ test("the Preflight section quotes the reasons and the why values as the code wr
   assert.ok(health.slice(0, 400).includes("no pause and no eligible PR"), health.slice(0, 400));
 });
 
-test("the root hint ships off and its runbook covers state, event and rollback compatibility", () => {
-  assert.equal(loadConfig().parallel.rootHint, false);
+test("the root hint ships in shadow and its runbook covers state, event and rollback compatibility", () => {
+  assert.equal(loadConfig().parallel.rootHint, "shadow");
   const sections = RUNBOOK.split(/^## /m);
   const suspect = sections.findIndex((section) => section.startsWith("Suspect-first order"));
   assert.ok(suspect !== -1 && sections[suspect + 1].startsWith("Root hint (`parallel.rootHint`)"));

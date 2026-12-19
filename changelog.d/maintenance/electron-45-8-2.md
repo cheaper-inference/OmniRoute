@@ -1,0 +1,1 @@
+- **deps(electron):** bump the desktop app's Electron from 45.7.0 to 45.8.2 (same major; Chromium 156.0.8078.159, Node.js 24.24.0 and the upstream ANGLE, Chromium, Dawn, PDFium, Skia and V8 backports shipped in the 45.8.x patch releases)

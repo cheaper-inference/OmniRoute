@@ -15,9 +15,9 @@
       {
         "path": "node_modules/@parcel/watcher",
         "name": "@parcel/watcher",
-        "version": "2.5.6",
-        "integrity": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==",
-        "resolved": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.5.6.tgz",
+        "version": "2.6.0",
+        "integrity": "sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==",
+        "resolved": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.6.0.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "Use the optional platform binary for the Next Intl development watcher."
@@ -35,9 +35,9 @@
       {
         "path": "node_modules/better-sqlite3",
         "name": "better-sqlite3",
-        "version": "13.0.3",
-        "integrity": "sha512-RbOBxmLBG8uvFUc15X9+9SFemKcQ0WBuISBVkpuiaUB2qblC8UWlHEjdWVoZ8AdhSwmoEgsiXKfopX0CQxaACQ==",
-        "resolved": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.0.3.tgz",
+        "version": "13.2.0",
+        "integrity": "sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==",
+        "resolved": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.2.0.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "The reviewed tarball ships Node-API prebuilds and sets gypfile to false. A Docker source build is a separate operation."
@@ -45,9 +45,9 @@
       {
         "path": "node_modules/bun",
         "name": "bun",
-        "version": "1.4.2",
-        "integrity": "sha512-TrSXo6HJfIEaczpb3kjX82I2pL47vK1QUNmHRCUdz9IzaOwa9lzOXSWwu2l18YHE3sNfGRapVLd4nNm+22vVVA==",
-        "resolved": "https://registry.npmjs.org/bun/-/bun-1.4.2.tgz",
+        "version": "1.4.5",
+        "integrity": "sha512-SWOAncfhwiqIyaZ3uyuUD/6o8aWbG8QtU6SChlz4u6U/C89gTZafLDCmbUvyNjx+ccxLLHV+lSsWqE1OBN8bBw==",
+        "resolved": "https://registry.npmjs.org/bun/-/bun-1.4.5.tgz",
         "decision": "allow",
         "profiles": ["root-dev", "ci-bun-gates"],
         "platforms": ["darwin", "linux", "android", "freebsd", "win32"],
@@ -67,9 +67,9 @@
       {
         "path": "node_modules/fsevents",
         "name": "fsevents",
-        "version": "2.3.2",
-        "integrity": "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
+        "version": "2.3.3",
+        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "platforms": ["darwin"],
@@ -87,16 +87,6 @@
         "reason": "Prepare the optional native keychain addon where CLI credential storage requires compatibility."
       },
       {
-        "path": "node_modules/libxmljs2",
-        "name": "libxmljs2",
-        "version": "0.37.0",
-        "integrity": "sha512-Xb78V8GZouoZFrq8cCwx7+G3WYOcJG0xb3YUbweSyE4z2EIrQCZMr3Ye/dHn4mESs6YxUMeQeUZm5IXg+iLHog==",
-        "resolved": "https://registry.npmjs.org/libxmljs2/-/libxmljs2-0.37.0.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "reason": "Revisit the native build only if an SBOM/XML job proves it needs the binding."
-      },
-      {
         "path": "node_modules/onnxruntime-node",
         "name": "onnxruntime-node",
         "version": "1.30.0",
@@ -110,9 +100,9 @@
       {
         "path": "node_modules/opencode-ai",
         "name": "opencode-ai",
-        "version": "1.19.5",
-        "integrity": "sha512-tEqMvQahfhdDj8vceYpXtoIrvjPXm5XRfetWnPN5YISueU7adNx9JcUA3zZ+2GKuDVgDpGdQe1ZLtCZDjqodvA==",
-        "resolved": "https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.19.5.tgz",
+        "version": "1.19.6",
+        "integrity": "sha512-x0yTvlq3Cyhp3z1IhsNlktLa9M/FSbpMWiDlcGljKMTlBKdHM/um/03JedJa71N2yNlHkOvOPI0H4tbyXuuGwA==",
+        "resolved": "https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.19.6.tgz",
         "decision": "allow",
         "profiles": ["opencode-integration"],
         "platforms": ["darwin", "linux", "win32"],
@@ -122,23 +112,12 @@
       {
         "path": "node_modules/protobufjs",
         "name": "protobufjs",
-        "version": "7.6.5",
-        "integrity": "sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==",
-        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.5.tgz",
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "The hook checks the consumer's version declaration and only emits a warning."
-      },
-      {
-        "path": "node_modules/tsx/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
       },
       {
         "path": "node_modules/unrs-resolver",
@@ -149,17 +128,6 @@
         "decision": "deny",
         "profiles": ["all"],
         "reason": "Use the packaged optional native binding for ESLint resolution."
-      },
-      {
-        "path": "node_modules/vite/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
       }
     ],
     "@omniroute/opencode-plugin-v2/package-lock.json": [

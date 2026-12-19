@@ -1,0 +1,1 @@
+- **fix(pii):** request PII masking now masks US phone numbers, IPv4/IPv6 addresses, AWS access keys and generic API keys when those types are selected, as response sanitization already did; both sides build these five from one definition ([#23309](https://github.com/cheaper-inference/OmniRoute/pull/23309))

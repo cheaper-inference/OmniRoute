@@ -34,9 +34,15 @@ import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers
 import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
-import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
+import {
+  createErrorResult,
+  formatProviderError,
+  parseProseRetryDelayMs,
+  readErrorBodyText,
+} from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
+import { getSafeErrorMetadata } from "./streamErrorResult.ts";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
@@ -50,6 +56,10 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import {
+  hasGeminiTransientFinish,
+  wantsGeminiTransientFinishRetry,
+} from "../../utils/geminiTransientFinish.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../../services/geminiThoughtSignatureStore.ts";
 import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
@@ -115,6 +125,8 @@ export interface ProviderLegInput {
   customToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
+  /** Canonical requested model used by the read-side translation; defaults to `model`. */
+  reasoningCacheModel?: string;
   videoTranscriptSensitive?: boolean;
   /** Normalized OpenAI transcript reported by translateRequest for Responses-API
    *  targets (their body has `input`, not `messages`) — the replay-cache write
@@ -193,13 +205,18 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   };
 }
 
-// Errors chatCore maps itself (lease fence 409, semaphore 429). Every send must surface them as is.
+// Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||
     code === "SEMAPHORE_QUEUE_FULL" ||
-    code === "MUSE_OWNERSHIP_REJECTED"
+    code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
+    code === "MUSE_OWNERSHIP_REJECTED" ||
+    code === "LEASE_REQUIRED" ||
+    code === "LEASE_FENCE_STALE" ||
+    code === "LEASE_AUTHORIZATION_MISMATCH" ||
+    code === "LEASE_CONNECTION_MISMATCH"
   ) {
     throw error;
   }
@@ -361,6 +378,8 @@ function finishOk(
   // it also carries provider-reported cost/credit fields and the estimate marker.
   const billingUsage = extractUsageFromResponse(body, params.provider);
   const usage = summarizeUsage(billingUsage);
+  const inputModel = input.model;
+  const paramsModel = params.model;
   const clientTranslate = translateNonStreamingClientResponse({
     responseBody: body,
     responsePayloadFormat: params.responsePayloadFormat,
@@ -379,6 +398,7 @@ function finishOk(
     customToolNames: input.customToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
+    reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
     videoTranscriptSensitive: input.videoTranscriptSensitive,
     clientHeaders: input.clientHeaders ?? null,
     isClaudeCodeCompatible: input.isClaudeCodeCompatible ?? false,
@@ -606,11 +626,16 @@ export async function runNonStreamingProviderLeg(
     // isLocalStreamLifecycleError before this leg took over the first send; mirror it.
     const isRequestAborted = isLocalStreamLifecycleError(error);
     upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
+    // Same order as the streaming leg: an executor error keeps its own HTTP error status
+    // (a revoked login stays 401, not a retryable 502).
+    const errorStatus = getSafeErrorMetadata(error).status;
     const failureStatus = isRequestAborted
       ? 499
       : error instanceof Error && error.name === "TimeoutError"
         ? 504
-        : 502;
+        : errorStatus && errorStatus >= 400 && errorStatus <= 599
+          ? errorStatus
+          : 502;
     // A client abort is not a provider failure: formatProviderError would stamp the raw
     // upstream text as `[499]: <reason>`, leaking it to the client. chatCore has always
     // normalized this to the fixed "Request aborted".
@@ -988,7 +1013,8 @@ export async function runNonStreamingProviderLeg(
       sseStatus,
       parsed.message,
       new Error(parsed.message),
-      null,
+      // #20533: a 429 error frame's "Try again in N seconds" is the wait the upstream asked for.
+      sseStatus === 429 ? parseProseRetryDelayMs(parsed.message) : null,
       "invalid_sse_payload",
       "invalid_sse_payload"
     );
@@ -1033,6 +1059,74 @@ export async function runNonStreamingProviderLeg(
   let responseBody = parsed.responseBody;
   const responsePayloadFormat = parsed.responsePayloadFormat;
   const looksLikeSSE = parsed.looksLikeSSE;
+
+  // -- Gemini transient finish: one retry before the client sees the synthetic failure ------
+  // MALFORMED_FUNCTION_CALL / UNEXPECTED_TOOL_CALL / MALFORMED_RESPONSE mean Gemini's parser
+  // rejected the turn; Gemini clients retry it once. A second transient finish keeps the
+  // synthetic failed tool call, and a failed retry keeps the first answer.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientResponseFormat) &&
+    hasGeminiTransientFinish(responseBody)
+  ) {
+    log?.warn?.("RETRY", "gemini turn ended with a transient finish, retrying once");
+    try {
+      const mismatchBefore = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "before_gemini_transient_retry"
+      );
+      if (mismatchBefore) return mismatchBefore;
+      const retryResult = await input.executeProviderRequest(currentModel, false);
+      const mismatchAfter = checkConnectionIdentity(
+        input,
+        startMs,
+        startedAt,
+        currentModel,
+        "after_gemini_transient_retry"
+      );
+      if (mismatchAfter) return mismatchAfter;
+      if (retryResult?.response?.ok) {
+        const retryParsed = await parseNonStreamingResponseBody({
+          providerResponse: retryResult.response,
+          upstreamStream: undefined,
+          providerHeaders: new Headers(retryResult.headers),
+          finalBody: retryResult.transformedBody as Record<string, unknown> | null,
+          targetFormat,
+          model: currentModel,
+          log,
+        });
+        if (retryParsed.kind !== "invalid_sse" && retryParsed.kind !== "invalid_json") {
+          return finishOk(input, {
+            responseBody: retryParsed.responseBody,
+            responsePayloadFormat: retryParsed.responsePayloadFormat,
+            looksLikeSSE: retryParsed.looksLikeSSE,
+            requestBody: (retryResult.transformedBody ||
+              input.translatedBody ||
+              input.sourceBody) as Record<string, unknown>,
+            transformedBody: retryResult.transformedBody,
+            model: currentModel,
+            connectionId: input.getCurrentConnectionId?.() ?? connectionId,
+            headers: new Headers(retryResult.headers),
+            startMs,
+            startedAt,
+            sourceFormat,
+            targetFormat,
+            clientResponseFormat,
+            provider,
+            upstreamResponse: retryResult.response,
+            upstreamHttpSelection: retryResult.upstreamHttpSelection ?? null,
+            requestHeaders: retryResult.headers,
+            requestUrl: retryResult.url,
+          });
+        }
+      }
+    } catch (resendError) {
+      rethrowIfResendMustStop(resendError);
+      // the retry failed: keep the first answer
+    }
+  }
 
   // -- ClinePass envelope unwrap + retry --------------------------------------
   if (provider === "clinepass") {

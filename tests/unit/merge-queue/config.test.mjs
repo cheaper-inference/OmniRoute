@@ -156,6 +156,13 @@ const ConfigSchema = z
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
+    approvalClasses: z
+      .strictObject({
+        enabled: z.boolean(),
+        classes: z.array(z.enum(["L0", "L1"])).min(1),
+        maxPerRun: z.number().int().min(1).max(50),
+      })
+      .optional(),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
     // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
@@ -234,6 +241,49 @@ test("the shipped config writes the preflight block, every key at its default", 
   assert.ok([false, "shadow", true].includes(enabled), JSON.stringify(raw.preflight));
   assert.deepEqual(others, { ...PREFLIGHT_DEFAULTS });
   assert.deepEqual(others.checks, ["Lint", "Candidate Pre-flight (static)"]);
+});
+
+test("approvalClasses is optional, ships enabled and validates both bounds and every member", () => {
+  const { approvalClasses, ...old } = raw;
+  assert.equal(validateConfig(old).ok, true);
+  assert.equal(Object.hasOwn(validateConfig(old).config, "approvalClasses"), false);
+  const off = { enabled: false, classes: ["L0", "L1"], maxPerRun: 10 };
+  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0"], maxPerRun: 10 });
+  for (const block of [
+    { enabled: false, classes: ["L0"], maxPerRun: 1 },
+    { enabled: true, classes: ["L1"], maxPerRun: 50 },
+    off,
+  ]) {
+    const input = { ...old, approvalClasses: block };
+    assert.equal(ConfigSchema.safeParse(input).success, true);
+    assert.deepEqual(validateConfig(input).config?.approvalClasses, block);
+  }
+  for (const [key, block] of [
+    ["", null],
+    ["enabled", { enabled: undefined }],
+    ["enabled", { enabled: "true" }],
+    ["classes", { classes: undefined }],
+    ["classes", { classes: [] }],
+    ["classes", { classes: "L0" }],
+    ["classes", { classes: ["L0", "L2"] }],
+    ["classes", { classes: ["L3"] }],
+    ["maxPerRun", { maxPerRun: undefined }],
+    ["maxPerRun", { maxPerRun: 0 }],
+    ["maxPerRun", { maxPerRun: 51 }],
+    ["maxPerRun", { maxPerRun: 10.5 }],
+    ["maxPerRun", { maxPerRun: "10" }],
+    ["extra", { extra: true }],
+  ]) {
+    const input = { ...old, approvalClasses: block === null ? null : { ...off, ...block } };
+    const field = key ? `approvalClasses.${key}` : "approvalClasses";
+    assert.equal(ConfigSchema.safeParse(input).success, false, field);
+    const actual = validateConfig(input);
+    assert.equal(actual.ok, false, field);
+    assert.ok(
+      actual.errors.some((e) => e.startsWith(field)),
+      JSON.stringify(actual.errors)
+    );
+  }
 });
 
 test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
@@ -608,7 +658,7 @@ test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml",
   assert.deepEqual(raw.aggregateChecks, ["Gate / CI", "Gate / Quality"]);
 });
 
-test("protected instruction surfaces cover protected-surfaces.md", () => {
+test("protected instruction surfaces include agent guides and product skills", () => {
   for (const glob of [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -616,7 +666,6 @@ test("protected instruction surfaces cover protected-surfaces.md", () => {
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
   ]) {
@@ -683,6 +732,76 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
     "config/quality/quality-baseline.json",
     "tests/unit/derived-refresh-autoland.test.ts",
     "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("build- and install-time surfaces are protected surfaces", () => {
+  // Files that run code during install, build, lint or test, outside the reviewed source: a PR
+  // that edits one of them can execute in CI before anyone reads it. Owner decision 2026-12-17.
+  // Dependency bumps in package.json stay unprotected: a content check, not a path rule, judges
+  // lifecycle scripts there.
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    ".npmrc",
+    "electron/.npmrc",
+    ".vscode/settings.json",
+    ".vscode/tasks.json",
+    "electron/.vscode/launch.json",
+    ".husky/pre-commit",
+    "config/quality/npm-install-scripts.json",
+    "postcss.config.mjs",
+    "next.config.mjs",
+    "@omniroute/opencode-plugin/vite.config.ts",
+    "vitest.config.ts",
+    "vitest.integration.config.ts",
+    "playwright.config.ts",
+    "tailwind.config.ts",
+    "@omniroute/opencode-plugin/tsup.config.ts",
+    "eslint.config.mjs",
+    "prettier.config.mjs",
+    "Dockerfile",
+    "Dockerfile.bun",
+    "deploy/digitalocean/Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.prod.yaml",
+    "bin/rollback.sh",
+    "bin/tools/restart.sh",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "package.json",
+    "package-lock.json",
+    "electron/package.json",
+    "src/app/page.tsx",
+    "bin/omniroute.mjs",
+    "docs/ops/DOCKER.md",
+    "config/quality/quality-baseline.json",
+    "tests/unit/postcss-config.test.ts",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("agent skills and plugin manifests are protected wherever they sit", () => {
+  // An agent reads a SKILL.md or a .claude-plugin manifest as instructions, also inside a
+  // workspace package; "skills/**/SKILL.md" alone only covers the root skills/ tree.
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    "@omniroute/claude-code-orchestrator/skills/orchestrator/SKILL.md",
+    "@omniroute/claude-code-orchestrator/.claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    "SKILL.md",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "src/lib/skills/skillLoader.ts",
+    "docs/frameworks/SKILLS.md",
+    "@omniroute/claude-code-orchestrator/skills/orchestrator/README.md",
+    "tests/unit/skill-md-parser.test.ts",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
   }

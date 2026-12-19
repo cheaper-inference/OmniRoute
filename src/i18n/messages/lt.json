@@ -40,6 +40,139 @@
     "error": "Nepavyko įkelti paskyrų. Norėdami bandyti dar kartą, iš naujo atidarykite redaktorių.",
     "missing": "Nepasiekiama paskyra ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Grupės taisyklės",
+    "tabPeople": "Žmonės",
+    "loading": "Įkeliama…",
+    "retry": "Bandykite dar kartą",
+    "cancel": "Atšaukti",
+    "save": "Išsaugoti",
+    "close": "Uždaryti",
+    "errorfailed": "Kažkas nutiko. Bandykite dar kartą.",
+    "errorunauthorized": "Jūsų sesija baigėsi. Prisijunkite dar kartą.",
+    "errorforbidden": "Jūs neturite leidimo tai padaryti.",
+    "errornotFound": "To elemento nebėra. Atnaujinkite puslapį.",
+    "errorconflict": "Šios grupės ir laikotarpio taisyklė jau yra.",
+    "unit_daily": "dieną",
+    "unit_weekly": "savaitę",
+    "unit_monthly": "mėnuo",
+    "unit_total": "iš viso",
+    "resets_daily": "Kasdien",
+    "resets_weekly": "Kiekvieną savaitę",
+    "resets_monthly": "Kiekvieną mėnesį",
+    "resets_total": "Niekada",
+    "periodOption_daily": "Kasdien",
+    "periodOption_weekly": "Kiekvieną savaitę",
+    "periodOption_monthly": "Kiekvieną mėnesį",
+    "periodOption_total": "Iš viso vienas, niekada nenustatomas iš naujo",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} iš viso",
+    "groupsIntro": "Grupės biudžetas suteikia kiekvienam nariui vienodą pašalpą arba vieną bendrą fondą visai grupei.",
+    "addRule": "Pridėti taisyklę",
+    "editRule": "Redaguoti taisyklę",
+    "deleteRule": "Ištrinti",
+    "edit": "Redaguoti",
+    "colGroup": "Taikoma",
+    "colType": "Tipas",
+    "colAmount": "Suma",
+    "colResets": "Iš naujo nustato",
+    "colMembers": "nariai",
+    "colActions": "Veiksmai",
+    "kindPerMember": "Kiekvienas žmogus",
+    "kindPooled": "Bendras baseinas",
+    "groupsEmpty": "Grupės taisyklių dar nėra. Pridėkite vieną, kad gautumėte biudžetą visai grupei.",
+    "groupsEmptyNoGroups": "Grupių dar nėra. Pirmiausia sukurkite grupę API raktų puslapyje.",
+    "formGroup": "Grupė",
+    "formGroupPlaceholder": "Pasirinkite grupę",
+    "formKind": "Biudžeto tipas",
+    "formKindPerMember": "Kiekvienas narys gali išleisti…",
+    "formKindPooled": "Iš viso grupės (bendrinama)…",
+    "formAmount": "Suma (USD)",
+    "formPeriod": "Iš naujo nustato",
+    "formMembers": "{count, plural, one {# narys šioje grupėje} other {# nariai šioje grupėje}}",
+    "formGroupNote": "Grupės taip pat kontroliuoja, kokius modelius gali naudoti jų nariai. Išjungus grupę išjungiamas ir jos biudžetas.",
+    "invalidGroup": "Pasirinkite grupę.",
+    "invalidAmount": "Įveskite sumą, viršijančią nulį.",
+    "deleteTitle": "Ištrinti šią taisyklę?",
+    "deleteBody": "{group} žmonės nebegaus šio biudžeto.",
+    "deleteConfirm": "Ištrinti taisyklę",
+    "inactiveOption": "{name} (išjungta)",
+    "inactiveGroup": "Grupė išjungta, todėl šis biudžetas išjungtas",
+    "peopleIntro": "Pažiūrėkite, ką kiekvienas gali išleisti. Nustatykite asmeninį biudžetą, kuris pakeistų grupės biudžetą.",
+    "search": "Ieškoti žmonių",
+    "filterLabel": "Rodyti",
+    "filterAll": "Visi",
+    "filterOverride": "Turi asmeninį biudžetą",
+    "filterExpiring": "Greitai baigsis",
+    "filterNear": "Arti ribos",
+    "filterBlocked": "Užblokuota",
+    "colPerson": "Asmuo",
+    "colUsage": "Išleista",
+    "colBudget": "Biudžetas",
+    "colStatus": "Būsena",
+    "statusOk": "OK",
+    "statusNear": "Arti ribos",
+    "statusBlocked": "Užblokuota",
+    "statusExempt": "Nėra limito",
+    "noBudget": "Jokio biudžeto",
+    "personal": "Asmeninis",
+    "selectPerson": "Pasirinkite {name}",
+    "selectAll": "Pasirinkite visus šiame puslapyje",
+    "setBudget": "Nustatykite asmeninį biudžetą",
+    "removeBudget": "Pašalinkite asmeninį biudžetą",
+    "removeTitle": "Pašalinti asmeninius biudžetus?",
+    "removeBody": "{count, plural, one {# asmuo praras asmeninį biudžetą} other {# žmonės praras asmeninį biudžetą}}. Vėl galioja jų grupės taisyklė.",
+    "bulkSelected": "{count, plural, one {# pasirinktas asmuo} other {atrinkti # žmonės}}",
+    "bulkSet": "Nustatykite biudžetą",
+    "bulkClear": "Išvalyti pasirinkimą",
+    "peopleEmpty": "Neatitinka nė vienas žmogus.",
+    "peopleEmptyFilter": "Niekas neatitinka šio filtro. Išbandykite Visi.",
+    "peopleEmptyNone": "API raktų dar nėra.",
+    "prev": "Ankstesnis",
+    "next": "Kitas",
+    "pageOf": "{page} puslapis iš {pages}",
+    "unnamed": "Raktas be vardo",
+    "personTitle": "Asmeninis biudžetas",
+    "personTitleBulk": "Asmeninis biudžetas {count} žmonėms",
+    "personFor": "Dėl {name}",
+    "modeSet": "Nustatykite biudžetą",
+    "modeAdd": "Pridėti prie dabartinio biudžeto",
+    "modeNone": "Nėra limito",
+    "modeBlock": "Blokuoti išlaidas",
+    "modeNoneHint": "Šis asmuo gali laisvai leisti pinigus, nesvarbu, ką sako jo grupės taisyklė.",
+    "modeBlockHint": "Šis asmuo nieko negali išleisti, kol blokas nebus pašalintas.",
+    "modeAddHint": "Prideda šią sumą prie to, ką jie gali išleisti dabar.",
+    "personMode": "Biudžetas",
+    "thisPerson": "Šis asmuo",
+    "personAmount": "Suma (USD)",
+    "personAmountAdd": "Pridėti (USD)",
+    "personPeriod": "Iš naujo nustato",
+    "personEndsAt": "Baigiasi (neprivaloma)",
+    "personEndsAtHint": "Po šios datos grupės biudžetas vėl taikomas.",
+    "invalidEndsAt": "Pasirinkite datą ateityje.",
+    "applied": "Išsaugota {count, plural, one {# asmuo} other {# žmonės}}.",
+    "skipped": "{count} praleistas (raktas nerastas).",
+    "removed": "Asmeninis biudžetas pašalintas.",
+    "cardTitle": "Ką šis žmogus gali išleisti",
+    "cardEmpty": "Šiam asmeniui biudžetas netaikomas.",
+    "cardLoadError": "Nepavyko įkelti šio asmens biudžeto.",
+    "cardExempt": "{name} neturi išlaidų limito.",
+    "cardCanSpend": "{name} gali išleisti {amount}",
+    "cardReplaces": "pakeičia {label} {amount}",
+    "cardFrom": "iš {label}",
+    "cardSpent": "Išleido {amount}",
+    "cardRemaining": "{amount} paliko",
+    "cardResets": "Iš naujo nustato {date}",
+    "cardNeverResets": "Niekada nenustatoma iš naujo",
+    "cardPool": "{label} bendras baseinas: {remaining} kairėje iš {amount}",
+    "cardPoolEmpty": "{label} bendras baseinas išnaudotas",
+    "cardOthers": "Taip pat galioja kiti apribojimai: {list}",
+    "other_team_budget": "komandos biudžetas",
+    "other_key_usage_limit": "rakto naudojimo apribojimas",
+    "other_key_quota": "pagrindinė kvota",
+    "other_dollar_budget": "senas biudžeto puslapio limitas",
+    "personalLabel": "Asmeninis biudžetas"
+  },
   "teamCosts": {
     "title": "Komandos išlaidos",
     "subtitle": "Tvarkykite bendrus minkštuosius biudžetus ir katalogo išlaidų įvertinimus.",
@@ -157,6 +290,7 @@
     "close": "Uždaryti",
     "localOnlyTitle": "Galima tik vietiniame įrenginyje",
     "localOnlyDescription": "Ši funkcija apsiriboja kompiuteriu, kuriame įdiegta OmniRoute. Atidarykite ten esančią prietaisų skydelį (localhost arba vietinis tinklas), kad galėtumėte juo naudotis.",
+    "storeEditionUnavailable": "Nepasiekiamas Microsoft Store leidime.",
     "dialogTitleFallback": "Dialogas",
     "previousPage": "Ankstesnis puslapis",
     "nextPage": "Kitas puslapis",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Kombinacijų būklė",
     "analyticsCompression": "Glaudinimas",
     "costsBudget": "Biudžetas",
+    "costsBudgetRules": "Biudžeto taisyklės",
     "costsFreeTiers": "Nemokamo lygio biudžetas",
     "costsFreeTiersSubtitle": "Mėnesinės nemokamų žetonų kvotos",
     "freeProviderRankings": "Nemokamų tiekėjų reitingai",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Sistemos būklės patikra",
     "costsPricingSubtitle": "Kiekvieno modelio kainodaros taisyklės",
     "costsBudgetSubtitle": "Biudžeto ribos",
+    "costsBudgetRulesSubtitle": "Išlaidos vienam asmeniui",
     "costsQuotaShareSubtitle": "Dalytis teikėjų kvotomis tarp raktų",
     "auditLogSubtitle": "Autorizavimo auditas",
     "auditMcpSubtitle": "MCP serverio auditas",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Realaus laiko kombinuoto maršrutizavimo konfigūracijų būklė ir našumas",
     "analyticsCompressionDescription": "Konteksto glaudinimo analitika ir žetonų (token) taupymas",
     "costsBudgetDescription": "Biudžeto ribos ir įspėjimai apie išlaidas kiekvienam API raktui ir tiekėjui",
+    "costsBudgetRulesDescription": "Nustatykite, kiek kiekvienas asmuo gali išleisti pagal grupės taisykles arba asmeninį biudžetą",
     "costsPricingDescription": "Pasirinktinė kainodaros konfigūracija žetonų (token) sąnaudoms apskaičiuoti",
     "logsProxyDescription": "Išorinio tarpinio (proxy) serverio užklausų žurnalai ir srauto tikrinimas",
     "logsConsoleDescription": "Programos konsolės išvestis ir derinimo žurnalai",
@@ -2298,6 +2435,8 @@
     "inputTokens": "Įvesties žetonai",
     "outputTokens": "Išvesties žetonai",
     "estCost": "Apytikslė kaina",
+    "costSplit": "Pranešta {reported} · apskaičiuota {estimated}",
+    "costSplitUnverified": "Pranešta {reported} · apskaičiuota {estimated} · nepatikrinta {unknown}",
     "infraTitle": "Infrastruktūra",
     "usedInPeriodTitle": "Naudotas šiuo laikotarpiu",
     "usedInPeriodHint": "Paskyros, teikėjai, API raktai ir modeliai, kurie per pasirinktą laikotarpį apdorojo bent vieną užklausą. Ryšiai ir raktai be eismo neskaičiuojami.",
@@ -2582,9 +2721,9 @@
     "searchAnalyticsQueries": "užklausos",
     "searchAnalyticsEmptyDescription": "Naudokite <code>POST /v1/search</code>, kad pradėtumėte nukreipti žiniatinklio paieškas.",
     "searchAnalyticsFreeTier": "<strong>Yra nemokamas planas:</strong> Serper (2 500/mėn.), Brave (2 000/mėn.), Exa (1 000/mėn.), Tavily (1 000/mėn.) — iš viso 6 500+ nemokamų paieškų per mėnesį su automatiniu persijungimu.",
+    "searchAnalyticsFreeTierSummary": "Šie paslaugų teikėjai siūlo iki {total} nemokamų paieškų per mėnesį. {list}.",
     "autoRoutingNoDataAvailable": "Automatinio nukreipimo analitikos duomenų nėra. Norėdami pamatyti metrikas, siųskite užklausas naudodami priešdėlį auto/.",
-    "defaultVariantLabel": "Numatytasis",
-    "freeTierAvailable": "Yra nemokamas planas"
+    "defaultVariantLabel": "Numatytasis"
   },
   "apiManager": {
     "tabGeneral": "Bendra",
@@ -2761,6 +2900,8 @@
     "restrictedComboCount": "Ribojama iki {count, plural, one {# derinio} other {# derinių}}.",
     "preservedComboRules": "{count, plural, one {# įrašas nėra šiame derinių sąraše (pvz., maršruto parinkimo taisyklė) ir bus paliktas toks, koks išsaugotas} other {# įrašai nėra šiame derinių sąraše (pvz., maršruto parinkimo taisyklės) ir bus palikti tokie, kokie išsaugoti}}.",
     "preservedComboRuleHint": "Paliekamas toks, koks išsaugotas. Šis įrašas nėra derinys aukščiau esančiame sąraše, todėl jį galima pakeisti tik per API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# pavadintas combo yra atleistas} other {# pavadinti deriniai yra atleisti nuo}} šio rakto užblokuotus modelius. Pašalinkite junginį, kad pritaikytumėte jam užblokuotus modelius.",
+    "removeNamedCombo": "Pašalinti {name}",
     "apiManagerCustomRateLimits": "Individualūs užklausų dažnio apribojimai",
     "apiManagerCustomRateLimitsDesc": "Pakeiskite bendrąsias numatytąsias ribas. Palikite tuščią, jei norite naudoti numatytąsias reikšmes.",
     "apiManagerRateLimitRequestsPlaceholder": "Užklausos",
@@ -2779,6 +2920,10 @@
     "keyExpiryPresetDays": "{days} dienų",
     "keyExpiryEndOfDay": "Iki dienos pabaigos",
     "keyExpiryEndOfDayDesc": "Visos dienos galiojimas baigiasi maždaug 23:59 paskutinę jos dieną, šios naršyklės laiko juosta. Išjungta: lygiai N × praėjus 24 valandoms po sukūrimo.",
+    "mcpConnectEnabled": "Prisijunkite prie MCP",
+    "mcpConnectEnabledDesc": "tik MCP jungtys; nėra valdymo prieigos.",
+    "compressionReadEnabled": "Skaityti CCR turinį",
+    "compressionReadEnabledDesc": "Skaityti šio rakto CCR turinį; įjungti MCP ryšį atskirai.",
     "managementAccess": "Valdymo prieiga",
     "allowedConnections": "Leidžiami ryšiai",
     "searchPlaceholder": "Ieškoti pagal pavadinimą arba raktą...",
@@ -3042,6 +3187,7 @@
     "videoDescription": "Kurkite vaizdo įrašus naudodami AnimateDiff, Stable Video Diffusion per ComfyUI arba SD WebUI.",
     "musicDescription": "Kurkite muziką naudodami Stable Audio Open arba MusicGen per ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Įterpinys",
       "image": "Vaizdas",
       "imageToText": "Vaizdo konvertavimas į tekstą",
@@ -3286,6 +3432,38 @@
     "compareEmptyDescription": "Rezultatai bus rodomi greta, nurodant delsą, kainą ir URL sutapimus"
   },
   "cliTools": {
+    "ompRoleDefault": "Numatytoji",
+    "ompRoleDefaultDesc": "Pagrindinis kiekvieno omp pokalbio ir agento eilės modelis",
+    "ompRoleSmol": "Greitas (smol)",
+    "ompRoleSmolDesc": "Greitas darbas: garsinis subagentas, išankstinis ėjimas, įgūdžių aprašymai; padaryti atsarginę dalį",
+    "ompRoleSlow": "Mąstymas (lėtas)",
+    "ompRoleSlowDesc": "Gilaus mąstymo modelis (omp --slow / --model lėtas)",
+    "ompRolePlan": "Architektas (planas)",
+    "ompRolePlanDesc": "Planavimas ir architektūra (omp --plan / plano režimas)",
+    "ompRoleVision": "Vizija",
+    "ompRoleVisionDesc": "Apibūdinami pridedami vaizdai, kai aktyvus modelis yra tik tekstas",
+    "ompRoleTask": "Papildoma užduotis (užduotis)",
+    "ompRoleTaskDesc": "Bendrosios paskirties subagentai, sukurti naudojant užduočių įrankį",
+    "ompRoleAdvisor": "Patarėjas",
+    "ompRoleAdvisorDesc": "Patarėjo vykdymo laikas, kuris peržiūri kiekvieną posūkį ir pateikia pastabas",
+    "ompRoleCommit": "Įsipareigokite",
+    "ompRoleCommitDesc": "omp commit pranešimų generavimas (grįžta į smol)",
+    "ompRoleTiny": "Mažytis",
+    "ompRoleTinyDesc": "Seansų pavadinimai ir fono klasifikacija (grįžta į įsipareigojimą, tada smol)",
+    "ompRoleMemory": "Atmintis",
+    "ompRoleMemoryDesc": "Foninės atminties užduotys (omp atminties vaidmuo)",
+    "ompUnset": "Nenustatyta (omp atsarginė dalis)",
+    "ompOnDisk": "Diske",
+    "ompPending": "Laukiama",
+    "ompVerified": "Patvirtinta diske",
+    "ompApply": "Kreipkitės į Oh My Pi",
+    "ompConfirmApply": "Parašyti {count} vaidmens pakeitimą (-us) į {path}? Saugoma atsarginė kopija su laiko žyma.",
+    "ompSavedVerified": "Išsaugota {path} ir patvirtinta diske ( pakeistas (-i){count} vaidmuo). Naujose omp sesijose naudojami nauji modeliai.",
+    "ompSavedUnverified": "Išsaugota {path}, bet skaitymas neatitiko — patikrinkite failą.",
+    "ompRolesWillUpdate": "{count} vaidmuo (-ai) bus atnaujintas",
+    "ompNoModels": "Nėra aktyvių OmniRoute modelių, iš kurių būtų galima rinktis. Pirmiausia prijunkite tiekėją.",
+    "ompNotInstalled": "Oh My Pi konfigūracija nerasta {path}.",
+    "ompSaveDescription": "Rašo omniroute teikėją į ~/.omp/agent/models.yml ir tik „OmniRoute“ priklausančios modelRoles reikšmės ~/.omp/agent/config.yml (saugomos atsarginės kopijos su laiko žyma; nepanaikinamas failas niekada neperrašomas). Vaidmenys, nukreipiantys į kitus teikėjus, lieka nepakitę. Pačio projekto .omp/config.yml vis tiek nepaiso to projekto viduje.",
     "title": "CLI įrankiai",
     "classifierCompatTitle": "Automatinio leidimų klasifikatoriaus suderinamumas",
     "classifierCompatDescription": "Apeiti Claude Code <code>--permission-mode auto</code> saugumo klasifikatorių naudojant sintetinį leidžiamąjį atsaką, kad atsarginiai maršrutai klaidos atveju nebūtų užblokuoti. Pagal numatytuosius nustatymus išjungta.",
@@ -3304,6 +3482,8 @@
     "ccOnboardingCopied": "Nukopijuota",
     "ccOnboardingKeyPlaceholder": "'<jūsų OmniRoute API raktas>'",
     "ccOnboardingWindowNote": "Claude Code numato 200K konteksto langą kiekvienam modelio ID, kurio neatpažįsta. Jei tikrasis modelio konteksto langas yra kitoks, iškart po juo pridėkite CLAUDE_CODE_AUTO_COMPACT_WINDOW, kad automatinis glaudinimas nebūtų paleistas per anksti.",
+    "ccOnboardingWindowLabel": "Automatiškai sutankintas langas (žetonai, pasirinktinai)",
+    "ccOnboardingWindowInvalid": "Įveskite sveikąjį skaičių virš 0 arba palikite lauką tuščią.",
     "failedSave": "Nepavyko išsaugoti",
     "profileSyncTitle": "Automatinis CLI profilių sinchronizavimas",
     "profileSyncDescription": "Sinchronizavus tiekėjo modelius, automatiškai iš naujo generuoti CLI įrankių profilius pagal aktualų katalogą. Pagal numatytuosius nustatymus išjungta — įrašomi tik profilių failai; aktyvioji arba numatytoji konfigūracija niekada nekeičiama.",
@@ -3508,6 +3688,7 @@
       "hermes": "Naudokite, kai jums reikia lengvo, terminalui pritaikyto AI asistento greitoms užduotims.",
       "hermes-agent": "Naudokite, kai jums reikia Hermes Agent (sukūrė Nousresearch) su numatytuoju, delegavimo, vaizdo apdorojimo ir pagalbiniais modeliais, nukreiptais per OmniRoute.",
       "whycodes": "Naudokite, kai norite WhyCodes kaip bendrosios paskirties autonominio CLI agento (TUI, pavadinti agentai, atmintis, swarm), nukreipto į OmniRoute.",
+      "mistral-vibe": "Naudokite, kai norite, kad Mistral Vibe CLI (`vibe` / `vibe-acp`) būtų nukreiptas per vietinį OmniRoute galinį tašką.",
       "custom": "Naudokite pasirinktinėms įrankių realizacijoms arba bendroms su OpenAI suderinamoms konfigūracijoms."
     },
     "toolDescriptions": {
@@ -3550,9 +3731,18 @@
       "agent-deck": "Agent Deck kelių agentų orkestratorius",
       "5dive": "5dive — savarankiškai talpinamas kodavimo agentų parkas; vienas autentifikavimo profilis nukreipia juos visus į OmniRoute",
       "whycodes": "WhyCodes autonominis CLI agentas su OpenAI suderinamu baziniu URL",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kodavimo agentas — pasirinktinis teikėjas per ~/.vibe/config.toml",
       "zed": "Zed kodo redaktorius — integruotas agentas per su OpenAI suderinamą teikėją"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: nustatykite teikėją savo komanda",
+            "desc": "Cline CLI 3.x išlaiko savo teikėją data/settings/providers.json (pagal numatytuosius nustatymus ~/.cline). Paleidžiant jis importuoja senesnius globalState.json ir secrets.json tik tiems tiekėjams, kurių providers.json dar neturi, todėl pirmiau nurodyti nustatymai gali nepakeisti jo naudojamo teikėjo. Norėdami nustatyti teikėją Cline faile, vieną kartą paleiskite šią komandą. Nustatykite OMNIROUTE_API_KEY į savo OmniRoute API raktą ir pakeiskite MODEL_ID modelio ID iš OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Norint naudoti šią funkciją, reikalinga Cursor Pro paskyra.",
@@ -3629,6 +3819,36 @@
           "1": "Kaip bazinį URL nurodykite savo OmniRoute galutinio punkto adresą."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Įdiekite Oh My Pi",
+            "desc": "Įdiegti per curl: curl -fsSL https://omp.sh/install | sh (arba per bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API raktas"
+          },
+          "3": {
+            "title": "Konfigūruoti OmniRoute",
+            "desc": "Vykdyti: omniroute setup-omp — įrašo omniroute teikėją į ~/.omp/agent/models.yml ir modelio vaidmenis į ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Pasirinkite Modelį"
+          },
+          "5": {
+            "title": "Patikrinkite sąranką",
+            "desc": "Išvardykite modelius, kuriuos Oh My Pi atrado iš OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Bėk"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi skaito pasirinktinius su OpenAI suderinamus teikėjus iš ~/.omp/agent/models.yml. OmniRoute prideda save kaip tiekėją su automatiniu aptikimu — modeliai automatiškai rodomi omp /model meniu.",
+          "1": "Konfigūracijos keliai: ~/.omp/agent/models.yml (tiekėjai) ir ~/.omp/agent/config.yml (modelių vaidmenys).",
+          "2": "omp's /model rinkiklis atspindi OmniRoute/v1/models vienas su vienu (combo ir image/free-tier katalogai yra įtraukti). Susiaurinkite jį naudodami `omp models find PATTERN` arba prisegkite vaidmenis su `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3648,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro reikalinga Amazon paskyra."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Įdiekite Crush",
+            "desc": "brew install charmbracelet/tap/crush arba npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API raktas",
+            "desc": "Eksportuokite raktą kaip OMNIROUTE_API_KEY. Teikėjo blokas jį vadina $OMNIROUTE_API_KEY, todėl raktas nepatenka į crush.json."
+          },
+          "3": {
+            "title": "Pagrindas URL",
+            "desc": "Openai-compat teikėjas naudoja šį URL su /v1."
+          },
+          "4": {
+            "title": "Parašykite teikėją",
+            "desc": "Paleiskite omniroute setup-crush. Prie ~/ pridedamas „Openai-Compat“ teikėjas, pavadintas „omniroute“.config/crush/crush.json ir saugo likusią failo dalį. Tada pradėkite traiškyti ir pasirinkite OmniRoute modelį."
+          }
+        },
+        "notes": {
+          "0": "Antropinio tipo (arba pranešimų) Crush teikėjas prideda /v1/messages prie savo base_url, todėl suteikite jam šaknį OmniRoute URL be /v1. Base_url, kuris baigiasi /v1, pateikia Crush užklausą /v1/v1/messages, kurią OmniRoute taip pat aptarnauja. Openai-compat teikėjas, kuris rašo setup-crush, saugo /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4071,9 @@
     "useDefaultKey": "Naudokite numatytąjį OmniRoute raktą",
     "mainModelAria": "Pagrindinė modelis",
     "manualConfigTitle": "Grok rankinis sukūrimo konfigūracija",
+    "mistralVibeInstallHint": "Tiesioginei taikymui šiame kompiuteryje reikia Mistral Vibe CLI (`vibe` / `vibe-acp`). Rankinis konfigūravimas išlieka prieinamas.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe rankinis konfigūravimas",
+    "mistralVibeApiKeyMissing": "config.toml nurodo OmniRoute, bet {envPath} neturi OMNIROUTE_API_KEY, todėl CLI negali autentifikuoti. Atsarginėje kopijoje yra tik config.toml, rakto niekada. Norėdami dar kartą parašyti raktą, spustelėkite Taikyti.",
     "removeMapping": "Pašalinti susiejimą"
   },
   "modelCatalog": {
@@ -4623,6 +4869,8 @@
     "builderLegacyEntry": "Senos versijos įrašas",
     "builderStaleModel": "Nėra tiesioginiame kataloge",
     "builderHiddenModel": "Paslėpta",
+    "builderBatchOnlyModel": "Tik partija",
+    "builderBatchOnlyModelHint": "Tik paketinis modelis: negalima nukreipti pokalbių užklausoms",
     "reviewName": "Pavadinimas",
     "reviewStrategy": "Strategija",
     "reviewSteps": "Žingsniai",
@@ -5506,7 +5754,11 @@
       "cleanupSuccess": "Pašalinta taškų: {count}",
       "cleanupFailed": "Išvalyti nepavyko",
       "hostLabel": "Serverio adresas",
-      "collectionLabel": "Kolekcija"
+      "collectionLabel": "Kolekcija",
+      "searchTestRequired": "Prieš įjungdami atlikite sėkmingą paieškos testą. Jis patvirtina įterpimo modelį ir rinkinio aspektą.",
+      "collectionCompatible": "Kolekcija suderinama su <strong>{vectorSize}</strong>-dimension vektoriais. Sukonfigūruotas modelis turi turėti tą patį matmenį.",
+      "collectionVectorName": "Vektoriaus pavadinimas: {vectorName}.",
+      "collectionMissing": "Kolekcija dar neegzistuoja. Jis bus sukurtas pirmą kartą rašant naudojant patvirtintą modelį."
     },
     "rerank": {
       "enableLabel": "Įjungti pakartotinį reitingavimą",
@@ -6432,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# modelis nebėra} few {# modeliai nebėra} other {# modelių nebėra}} teikėjo sąraše",
     "noNewModelsToImport": "Nėra naujų importuotinų modelių — visi modeliai jau yra registre arba pasirinktinių modelių sąraše",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Nėra gyvame kataloge",
+    "liveCatalogMissingHint": "Teikėjo tiesioginiame modelių sąraše šio modelio nebėra, todėl užklausos jam atmetamos.",
     "discoveryDegradedStatus": "Modelių aptikimas nepavyko {time}",
     "skippingExistingModels": "Praleidžiama esamų modelių: {count}",
     "autoSync": "Automatinis sinchronizavimas",
@@ -6633,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Pasirinktiniai modeliai",
     "customModelsHint": "Pridėkite modelių ID, kurių nėra numatytajame sąraše. Juos bus galima naudoti maršrutams parinkti.",
+    "discoveredModel": "Atrastas",
+    "discoveredModelHint": "Importuota iš teikėjo modelių sąrašo, neįvedėte jūs",
     "normalizeToolCallIdLabel": "Normalizuoti įrankių iškvietimų ID iki 9 simbolių (pvz., Mistral)",
     "preserveDeveloperRoleLabel": "Išlaikyti OpenAI Responses kūrėjo vaidmenį (nekeisti į sistemos vaidmenį)",
     "compatAdjustmentsTitle": "Suderinamumas",
@@ -6782,6 +7038,7 @@
     "check": "Tikrinti",
     "valid": "Galioja",
     "invalid": "Negalioja",
+    "localOnly": "Tik vietinis",
     "creating": "Kuriama...",
     "validationChecksAnthropicCompatible": "{provider} tikrinamas patvirtinant API raktą.",
     "validationChecksOpenAiCompatible": "{provider} tikrinamas per jūsų pagrindinio URL adreso /models galinį tašką.",
@@ -6817,6 +7074,43 @@
     "exportClaudeAuthFile": "Eksportuoti autentifikavimo duomenis",
     "importClaudeAuth": "Importuoti autentifikavimo duomenis",
     "importAgyAuth": "Importuoti autentifikavimo duomenis",
+    "importMistralVibeAuth": "Importuoti autentifikavimą",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Planas: {planType}",
+    "mistralVibeTransportLabel": "Transporto režimas",
+    "mistralVibeTransportAcp": "ACP diržai (rekomenduojama „vibe-acp — )",
+    "mistralVibeTransportHttp": "Tiesioginis HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Paleidžia oficialų Mistral vibe-acp stdio laidą, todėl užklausos įskaičiuojamos į jūsų Vibe prenumeratos biudžetą.",
+    "mistralVibeTransportHintHttp": "Siunčia tiesiogines /v1/chat/completions užklausas adresu api.mistral.ai (sąskaitos iš api_budget, nebent įjungtas Vibe priskyrimas).",
+    "mistralVibeAcpTextOnlyNotice": "Vaizdo įvestis ir įrankių iškvietimas veikia tik naudojant „Direct HTTP. ACP laidai gauna vieną teksto raginimą, todėl OmniRoute nepalieka vaizdų ir įrankių užklausoje, registruoja tai, ką padarė, ir nenurodo jokių šio teikėjo galimybių, kai ryšys naudoja ACP.",
+    "mistralVibeRuntimeReady": "Vibe-acp paruoštas ({command})",
+    "mistralVibeRuntimeMissing": "Vibe-acp dvejetainis failas neaptiktas PATH arba numatytuosiuose diegimo keliuose. Įdiekite mistral-vibe arba nustatykite VIBE_ACP_BIN serveryje kitoje vietoje.",
+    "mistralVibeAcpBinaryLabel": "ACP dvejetainis nepaisymas",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatiškai aptikta)",
+    "mistralVibeHomeLabel": "VIBE_HOME nepaisyti",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Antspaudas metadata.call_source = vibe_code (pasirinkimas)",
+    "mistralVibeCallSourceHint": "Taikoma tik HTTP režimu, kai įjungtas ir MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED, ir whoami praneša plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Visuotinės funkcijos žyma MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED šiuo metu išjungta šiame OmniRoute egzemplioriuje, todėl HTTP call_source žymėjimas liks išjungtas.",
+    "mistralVibeImportTitle": "Importuoti Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importuokite Mistral Vibe CLI raktą iš <envPath>$VIBE_HOME/.env</envPath> arba įklijuokite Vibe API raktą iš console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1 – Spustelėkite Vietinis CLI",
+    "mistralVibeTabUpload": "Įkelti .env",
+    "mistralVibeTabPaste": "Įklijuoti raktą / .env",
+    "mistralVibeLocalEnvFound": "Rasta MISTRAL_API_KEY {envPath}.",
+    "mistralVibeLocalEnvMissing": "MISTRAL_API_KEY nerasta {envPath}.",
+    "mistralVibeAutoImportButton": "Importas iš vietinės CLI",
+    "mistralVibeAutoImportFailed": "Nepavyko automatiškai importuoti Mistral Vibe“ kredencialų",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe kredencialai, importuoti iš vietinio CLI",
+    "mistralVibeUploadLabel": "Įkelkite .env failą",
+    "mistralVibePasteLabel": "Įklijuokite MISTRAL_API_KEY arba .env turinį",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... arba neapdorotas raktas",
+    "mistralVibeInvalidInput": "Nepavyko rasti galiojančios MISTRAL_API_KEY vertės.",
+    "mistralVibeValidKeyDetected": "Aptiktas tinkamas Mistral Vibe raktas.",
+    "mistralVibeImportFailed": "Nepavyko importuoti Mistral Vibe rakto",
+    "mistralVibeImportSuccess": "Mistral Vibe ryšys sėkmingai importuotas",
+    "mistralVibeSaving": "Išsaugoma…",
+    "mistralVibeSaveConnection": "Išsaugoti ryšį",
     "agyImportTitle": "Prijunkite Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1 – Spustelėkite Vietinis CLI",
     "agyImportTabSingle": "Failas / Įklijuoti prieigos raktą",
@@ -7061,6 +7355,10 @@
     "requireUserLastMessageLabel": "Reikalauti, kad pokalbis baigtųsi vartotojo pranešimu",
     "strictChatHistoryDescription": "Sutaiso nutrūkusias įrankių iškvietimo sekas ir sujungia iš eilės einančius asistento pranešimus prieš siunčiant juos paslaugų teikėjams, kurie suderinami su OpenAI ir taiko griežtas taisykles.",
     "strictChatHistoryLabel": "Pokalbių istorijos taisymas griežtiems paslaugų teikėjams",
+    "cacheControlPassthroughLabel": "Talpyklos valdymo perėjimas",
+    "cacheControlPassthroughHint": "Laikykite kliento cache_control žymeklius OpenAI formato užklausose iki juos priimančių grandinių, pvz., LiteLLM arba su Anthropic suderinamų tarpinių serverių.",
+    "cacheControlPassthroughDefault": "Numatytasis (išjungtas)",
+    "cacheControlPassthroughOpenAIFormat": "openai formatu",
     "bulkPasteAdded": "{count, plural, one {Pridėtas 1 raktas} other {Pridėta # raktų}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {Praleistas 1 pasikartojantis raktas} other {Praleista # pasikartojančių raktų}}",
     "bulkPasteHint": "Įklijuokite po vieną API raktą kiekvienoje eilutėje. Tuščios eilutės ignoruojamos, o pasikartojantys raktai praleidžiami.",
@@ -7471,6 +7769,9 @@
       "ant-ling": "Užsiregistruokite ir sukurkite API raktą Ant Ling API konsolėje (https://chat.ant-ling.com/open), tada įklijuokite jį čia. OmniRoute nukreipia pokalbių srautą į https://api.ant-ling.com/v1/chat/completions; teikėjas yra suderinamas su OpenAI ir taip pat siūlo su Anthropic suderinamą sąsają.",
       "api-airforce": "Gaukite savo API raktą adresu https://panel.api.airforce — su OpenAI suderinamas galinis taškas: https://api.airforce/v1",
       "arcee-ai": "Gaukite API raktą adresu arcee.ai",
+      "ashna": "Sukurkite API raktą https://app.ashna.ai (Paskyra → API), tada įklijuokite jį čia. OmniRoute nukreipia pokalbių srautą į https://api.ashna.ai/v1/api/chat/completions; pagrindinis kompiuteris taip pat kalba antropiniais pranešimais ir OpenAI atsakymais, o tiesioginis /models katalogas (~ 88 ids) aptinkamas prieš srovę.",
+      "gapgpt": "Įsigykite API raktą https://gapgpt.app (persų vitrinoje; raktai per kelias minutes), tada įklijuokite jį čia. OmniRoute nukreipia pokalbių srautą į https://api.gapgpt.app/v1/chat/completions; ~ 129 id tiesioginis katalogas aptinkamas iš prieš srovę. Irano priglobta — relė, kurią galima naudoti iš Irano, kur užblokuota tiesioginė OpenAI/Anthropic prieiga.",
+      "hooshyar": "Irane priglobtas su OpenAI suderinamas šliuzas. Raktus išduoda paslaugos operatorius (rašant rašant nebuvo dokumentuota viešosios savitarnos registracijos), o išduotų žetonų galiojimo laikas baigiasi, todėl atnaujinkite, kai skambinama 402. OmniRoute nukreipia pokalbių srautą į https://wqai.morvism.ir/v1/chat/completions; 10 ID tiesioginis katalogas aptinkamas iš viršaus.",
       "azure-ai": "Foundry naudoja OpenAI v1 sąsają, kurioje diegimų pavadinimai naudojami kaip modeliai. OmniRoute normalizuoja šakninius išteklių URL į v1 pokalbių ir /models galinius taškus.",
       "azure-openai": "Naudokite savo Azure OpenAI API raktą. Bazinis URL turi būti jūsų ištekliaus galinis taškas, pavyzdžiui, https://my-resource.openai.azure.com.",
       "bai": "Bearer API raktas, skirtas su OpenAI suderinamam b.ai LLM šliuzui (nesusijusiam su TheB.AI). Sukurkite raktą adresu https://docs.b.ai, tada kaip su OpenAI suderinamą bazinį URL naudokite https://api.b.ai/v1.",
@@ -7658,6 +7959,7 @@
       "codex": "Prijunkite OpenAI Codex naudodami esamą OAuth procesą.",
       "qwen": "Prijunkite Qwen Code naudodami esamą OAuth procesą.",
       "github-models": "Sukurkite GitHub PAT su „models: read“ aprėptimi adresu github.com/settings/tokens",
+      "mistral-vibe": "Prijunkite Mistral Vibe CLI naudodami naršyklės PKCE prisijungimą, importuokite vietinį ~/.vibe/.env klavišą arba įklijuokite Vibe API klavišą.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} priima teikėjui būdingus modelių ID. Importuokite juos iš /models arba pridėkite pasirinktinius ID maršrutizavimui.",
@@ -7908,7 +8210,21 @@
     "customJsonFieldInvalidJson": "Lauke {name} turi būti galiojantis JSON.",
     "customJsonTemplateInvalidJson": "Užklausos šablonas turi būti galiojantis JSON.",
     "customJsonConfigInvalid": "Netinkama pasirinktinio JSON konfigūracija: {detail}",
-    "customJsonFieldsModeUnavailable": "Šis šablonas nesiunčia numatytųjų laukų model ir messages; toliau redaguokite jį kaip visą JSON."
+    "customJsonFieldsModeUnavailable": "Šis šablonas nesiunčia numatytųjų laukų model ir messages; toliau redaguokite jį kaip visą JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud prenumerata",
+      "description": "Įgaliokite kiekvieną paskyrą vieną kartą. Kuriant vaizdus, garsą ar vaizdo įrašą išleidžiami esami tos paskyros Rosebud kreditai.",
+      "connect": "Prijunkite Rosebud paskyrą",
+      "approve": "Patvirtinti Rosebud",
+      "checkAccount": "Patikrinkite įgaliojimą ir kreditus",
+      "reauthorize": "Iš naujo įgalioti",
+      "refreshModels": "Atnaujinkite modelius",
+      "defaultAccountName": "Rosebud paskyra",
+      "balanceUnavailable": "nepasiekiamas",
+      "accountStatus": "{status}: {account} — {balance} kreditai",
+      "modelsDiscovered": "aptikti {count} modeliai. Kainos nurodytos Rosebud kreditais.",
+      "requestFailed": "Nepavyko įvykdyti šios užklausos. Rosebud autorizacija veikia OmniRoute serveryje ir jai reikalinga vietinė arba LAN prieiga."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8745,7 @@
     "vercelRelayTokenHint": "Prieigos raktas naudojamas tik diegiant ir niekada nėra saugomas.",
     "denoRelayTokenRequired": "Deno Deploy prieigos raktas yra privalomas",
     "denoRelayOrgDomainRequired": "Organizacijos domenas yra privalomas",
+    "denoRelaySuccess": "Deno relė dislokuota",
     "denoRelayDeployFailed": "Deno Deploy įdiegti nepavyko",
     "denoRelayTokenHint": "Organizacijos prieigos raktas (su prefiksu ddo_) iš console.deno.com → Organization → Settings → Organization Tokens. Jis vieną kartą naudojamas diegiant ir niekada nėra saugomas.",
     "denoRelayOrgDomainHint": "Jūsų Deno Deploy organizacijos numatytasis domenas (pvz., acme.deno.net). Retransliatorius bus pasiekiamas adresu https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10021,13 @@
         "CLIENT_API": "Kliento API",
         "PUBLIC": "Vieša"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Tik atgaliniai maršrutai. Neršto vaiko procesai; CVE klasė (GHSA-fhh6-4qxv-rpqj) yra žinoma, kad jas skleidžia ne vietinis eismas. Kai kuriuos įrašus galima apeiti per valdymo sritį (nužudymo jungikliu).",
+        "ALWAYS_PROTECTED": "Autentifikavimas reikalingas besąlygiškai, net kai requireLogin= false. Apima destruktyvias / negrįžtamas operacijas (išjungimą, duomenų bazės nustatymus).",
+        "MANAGEMENT": "Numatytoji /api/* administratoriaus galinių taškų pakopa. Reikalingas autentifikavimas, nebent requireLogin= false. PATCHes paliečiant saugumui įtakos turinčius raktus reikia currentPassword iš naujo autentifikuoti.",
+        "CLIENT_API": "Į klientą nukreipta išvada APIs. Priimti Bearer API raktus; neapriboja prietaisų skydelio seansais.",
+        "PUBLIC": "Neautentifikuoti maršrutai: sveikatos zondai, viešasis turtas, įkrovos programa."
+      },
       "bypass": {
         "section": "„manage“ aprėpties apėjimas",
         "kill_switch": {
@@ -10058,9 +10382,11 @@
     "qdrantCollection": "Rinkinys",
     "catalogVisibilityHint": "Paslėptus modelių ID ir toliau galima iškviesti turint tas pačias prieigos teises.",
     "exposeCombosOnly": "/v1/models sąraše rodyti tik derinius",
+    "exposeCombosOnlyDesc": "Klientai, automatiškai aptinkantys modelius, matys jūsų derinius (ir auto/*, jei jie nepaslėpti), o ne neapdorotus tiekėjų modelius. Aiškiai nurodyti provider/model ID ir toliau nukreipiami.",
     "leanCatalog": "Lengvas katalogas /v1/models",
     "leanCatalogDesc": "Vienas jungiklis švariam sąrašui: paslepia automatinį/* , no-think/* ir pastangų priesagos ID (-low/-medium/-high) ir kiekvieną modelį pateikia vieną kartą su kanoniniu teikėjo priešdėliu. Jūsų pačių kombinacijos lieka. Paslėpti ID nuolat nukreipiami, kai siunčiami aiškiai.",
-    "exposeCombosOnlyDesc": "Klientai, automatiškai aptinkantys modelius, matys jūsų derinius (ir auto/*, jei jie nepaslėpti), o ne neapdorotus tiekėjų modelius. Aiškiai nurodyti provider/model ID ir toliau nukreipiami.",
+    "catalogProviderInName": "Modelių pavadinimuose rodyti tiekėją",
+    "catalogProviderInNameDesc": "Kiekvieną modelio pavadinimą /v1/models baigia jį aptarnaujantis teikėjas, pavyzdžiui, „Claude Haiku 5.5 · OpenRouter“. Padeda klientams, kurie rodo tik vardą. ID ir maršrutas nesikeičia.",
     "catalogScopeTitle": "Models API sąrašas",
     "catalogScopeDesc": "Ką GET /v1/models nurodo šiam raktui. Sąrašo susiaurinimas niekada nekeičia, ką raktas gali iškviesti.",
     "catalogScopeAll": "Abu",
@@ -10114,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Numatytasis URL",
     "semanticCacheModelDimensions": "{name} ({count, number} matmenų)",
     "semanticCacheDimensions": "Matmenys: {count, number}",
+    "semanticCacheEmbeddingDimension": "Įdėjimo matmuo",
+    "semanticCacheEmbeddingDimensionHint": "Įdėjimo modelio grąžintas vektorinis dydis. Jis turi tiksliai atitikti; ryšio testas praneša apie tikrąjį dydį.",
+    "semanticCacheDimensionEnvHint": "Nepaisoma OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: vykdymo laikas naudoja {count, number} matmenis. Norėdami redaguoti, pakeiskite aplinkos kintamąjį.",
+    "semanticCacheDimensionDetected": "Naudojant ryšio testu nustatytus {count, number} matmenis.",
+    "semanticCacheDimensionMismatch": "Galutinis taškas grąžino {detected, number} matmenis, bet {configured, number} sukonfigūruotas. Sukonfigūruota vertė buvo išsaugota; nustatykite jį į {detected, number}, kad išvengtumėte tuščių vektorių atitikčių.",
     "semanticCacheMaxTokens": "Didžiausias žetonų skaičius: {count, number}",
     "semanticCacheInputTypes": "Įvestis: {types}",
     "semanticCacheHideAdvanced": "Slėpti išplėstinius galinio taško perrašymo nustatymus",
@@ -10704,6 +11035,8 @@
     "installing": "Diegiama…",
     "autoStart": "Automatinis paleidimas",
     "autoStartDescription": "Automatiškai paleisti {name}, kai paleidžiama OmniRoute",
+    "autoRestartAdopted": "Priimtas automatinio paleidimo iš naujo procesas",
+    "autoRestartAdoptedDescription": "Jei nustatoma, kad ši paslauga jau veikia (priimta, o ne paleista iš naujo), automatiškai užmuškite ir paleiskite iš naujo, kad būtų galima užfiksuoti žurnalus. Išjungta pagal numatytuosius nustatymus.",
     "apiKey": "API raktas",
     "apiKeyDescription": "Raktas, kurį OmniRoute naudoja tapatybei patvirtinti sistemoje {name}",
     "keyRotated": "Raktas pakeistas — naujam raktui pritaikyti iš naujo paleista „{name}“ programa",
@@ -11385,6 +11718,10 @@
     "purchaseOauthFree": "Nemokamas OAuth",
     "purchaseApiKey": "API raktas",
     "creditsLabel": "Kreditai",
+    "claudeMonthlySpendRemaining": "Likusios mėnesio išlaidos",
+    "claudeMonthlySpendUnavailable": "Nepranešta",
+    "claudeMonthlySpendUnavailableReason": "Reikalinga nurodyta mėnesinė viršutinė riba ir panaudota suma.",
+    "openClaudeUsageSettings": "Atidarykite „Claude“ naudojimo nustatymus",
     "aiCreditsUsed": "Panaudota {count} AI Credits",
     "creditBalanceHint": "Likęs balansas",
     "unlimitedLabel": "Neribota",
@@ -11394,6 +11731,7 @@
     "editCutoffs": "Redaguoti ribas",
     "forceRefresh": "Atnaujinti dabar",
     "resetCreditsLabel": "Atkūrimo kreditai",
+    "resetCreditsAwaitingRefresh": "Laukiama atnaujinimo",
     "redeemResetCredit": "Panaudoti atkūrimo kreditą",
     "manageResetCredits": "Peržiūrėti kreditus",
     "viewResetCredits": "Peržiūrėti atkūrimo kreditus",
@@ -12314,8 +12652,10 @@
     "privacyDataApiKeysDesc": "užšifruojami ir saugomi vietoje autentifikavimui AI paslaugų teikėjų sistemose",
     "privacyDataUsageLogsDesc": "užklausų skaičius, žetonų naudojimas, modelių pavadinimai, laiko žymos ir atsako trukmė",
     "privacyDataApplicationSettingsDesc": "temos nuostatos, maršruto parinkimo strategija ir derinių konfigūracijos",
+    "privacyDataRadarStar": "<strong>Radaro žvaigždės atrakinimas</strong>, tik jei atrakinote: jūsų GitHub vartotojo vardą, leidimą ir GitHub įgaliojimą, todėl OmniRoute gali atnaujinti leidimą likus maždaug 7 dienoms iki jo galiojimo pabaigos daugiau jūsų neprašydamas. Leidimas ir leidimas užšifruojami taip pat, kaip ir teikėjo kredencialai.",
     "privacySection3Title": "3. Jokios telemetrijos",
     "privacySection3Text": "OmniRoute nerenka telemetrijos, analizės duomenų ar strigčių ataskaitų. Jokie duomenys nesiunčiami nei mums, nei jokiai trečiajai šaliai. Jūsų naudojimo įpročiai, API iškvietos ir konfigūracijos išlieka visiškai privatūs.",
+    "privacyRadarStarSent": "<strong>Radarinis atrakinimas žvaigždute (tik jei pasirinksite atrakinti).</strong> Radar gali paprašyti GitHub žvaigždės OmniRoute saugykloje prieš siųsdamas tiesioginius srautus. Jei pasirinksite atrakinti, OmniRoute paprašys leisti jį github.com; ji nereikalauja jokių papildomų leidimų (nėra OAuth apimčių), todėl įgaliojimas suteikia tik skaitymo prieigą prie viešosios informacijos. OmniRoute vieną kartą siunčia tą įgaliojimą radar.omniroute.online, kad patikrintų jūsų žvaigždę. Mūsų serveris jį naudoja, kad paklaustų GitHub jūsų paskyros ID, vartotojo vardo ir to, ar saugyklą pažymėjote žvaigždute, ir tada ją atmeta: mūsų programinė įranga jos nesaugo ir neregistruoja. Jei pažymėjote žvaigždute, mūsų serveris grąžina pasirašytą leidimą, kuriame yra jūsų GitHub paskyros ID ir naudotojo vardas, saugykla ir jo išdavimo bei galiojimo laikas. Bilietas galioja 30 dienų. Mūsų serveris nesaugo jo kopijos. Jūsų OmniRoute siunčia leidimą užklausos antraštėje su kiekviena radaro tiekimo užklausa, o mūsų programinė įranga jo neįrašo. Mūsų prieglobos paslaugų teikėjas Vercel saugo standartinius užklausų žurnalus (užklausos metodas, kelias, užklausos parametrai, būsenos kodas, laikas, vartotojo agentas ir regionas) iki 1 dienos; nei leidimas, nei leidimas nėra šių žurnalų dalis. Vercel taip pat gali apdoroti jūsų IP adresą, kad galėtų teikti ir apsaugoti paslaugą pagal savo privatumo politiką. GitHub apdoroja įgaliojimą pagal savo privatumo pareiškimą.",
     "privacySection4Title": "4. Trečiųjų šalių AI paslaugų teikėjai",
     "privacySection4Text": "Kai atliekate API iškvietas per OmniRoute, jūsų užklausos persiunčiamos jūsų sukonfigūruotiems AI paslaugų teikėjams (pavyzdžiui, OpenAI, Anthropic, Google). Šie paslaugų teikėjai turi savo privatumo politikas, reglamentuojančias, kaip jie tvarko jūsų duomenis. Peržiūrėkite:",
     "privacyOpenAiPolicy": "OpenAI privatumo politika",
@@ -12328,6 +12668,7 @@
     "privacySection7Title": "7. Jūsų teisės",
     "privacySection7TextStart": "Kadangi visi duomenys saugomi vietoje, jūs juos visiškai kontroliuojate. Savo duomenis galite bet kada ištrinti pašalindami",
     "privacySection7TextEnd": "katalogą arba naudodami valdymo skydelyje esančias duomenų bazės atsarginių kopijų kūrimo ir atkūrimo funkcijas.",
+    "privacyRadarStarForget": "Išjungus radarą arba paleidus <code>omniroute radaro žvaigždė --forget</code>, iš jūsų kompiuterio ištrinamas vartotojo vardas, leidimas ir GitHub leidimas. Jei norite atšaukti ir GitHub įgaliojimą, pašalinkite jį GitHub nustatymų skiltyje Programos.",
     "termsSection1Title": "1. Apžvalga",
     "termsSection1Text": "OmniRoute yra į vietinį naudojimą orientuotas AI API tarpinis maršruto parinktuvas, veikiantis tik jūsų įrenginyje. Jis nukreipia užklausas keliems AI paslaugų teikėjams, naudodamas apkrovos balansavimą, perjungimą gedimo atveju ir naudojimo stebėjimą.",
     "termsSection2Title": "2. Naudotojo atsakomybė",
@@ -12720,6 +13061,7 @@
     "errorClearSavedProxy": "Nepavyko išvalyti išsaugoto tarpinio serverio",
     "errorSaveProxy": "Nepavyko išsaugoti tarpinio serverio konfigūracijos",
     "errorClearProxy": "Nepavyko išvalyti tarpinio serverio konfigūracijos",
+    "errorRedactedCredentials": "Išsaugotas vartotojo vardas ir slaptažodis yra paslėpti. Įveskite juos dar kartą, kad išbandytumėte arba išsaugotumėte šį tarpinį serverį čia.",
     "errorSocks5Hidden": "SOCKS5 sukonfigūruotas, bet paslėptas, nes NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12830,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Atnaujinti žetoną",
     "antigravityRefreshTokenDescription": "Įklijuokite Google OAuth atnaujinimo prieigos raktą, skirtą Antigravity. OmniRoute patvirtina ir pakeičia jį prieš išsaugant.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Įklijuokite Mistral Vibe API raktą (iš console.mistral.ai → Code → Vibe CLI arba MISTRAL_API_KEY į ~/.vibe/.env). OmniRoute patikrina jį pagal Mistral whoami galutinį tašką prieš išsaugant.",
+    "mistralVibeTokenPlaceholder": "Įklijuoti MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Prijungti Cursor",
@@ -13137,6 +13481,10 @@
     "thinking": "Mąstymas",
     "effort": "Pastangų lygis",
     "effortDefault": "Numatytoji reikšmė",
+    "persistentMode": "Nuolatinis režimas (24 val.)",
+    "persistentModeHint": "Išplėstas autonominis samprotavimas iki 24h; išjungia fiksuotas pastangas ir padidina naudojimą.",
+    "persistentModeStatus": "Patvarus: {status}",
+    "persistentModeCancel": "Atšaukti užduotį",
     "seedPlaceholder": "Atsitiktinė reikšmė (palikite tuščią)",
     "presetsLabel": "Išankstiniai nustatymai",
     "loadPreset": "Įkelti išankstinį nustatymą",
@@ -15735,6 +16083,10 @@
         "label": "Antigravity Paskyros Nuoma",
         "description": "Rezervuoti pasirinktą Antigravity paskyrą ją pasirinkusios užklausos srautinio perdavimo gyvavimo ciklui, kad lygiagretus pakartotinis bandymas arba kredencialų perdavimas negalėtų iš naujo pasirinkti paskyros, kuri jau priskirta vykdomam srautui. Rezervacijos taikymo sritis yra (connection, callable upstream model), todėl viena paskyra vis tiek gali vienu metu aptarnauti du skirtingus modelius. Kai visos tinkamos paskyros tam modeliui jau yra išnuomotos, užklausa grąžina struktūrizuotą 503 POOL_BUSY su apribotu Retry-After, užuot apkrovusi užimtą paskyrą. Pagal numatytuosius nustatymus išjungta: paskyros pasirinkimas lieka toks pat kaip anksčiau ir jokia rezervacija neatliekama."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravitacijos šeimos kvotos patarimas",
+        "description": "Apribokite automatinį „Antigravity“ paskyros išskyrimą iki prašomos modelio kvotos. Šeimos sesija ir savaitės sumos yra patariamieji, o 429 atsakymai vis tiek sukelia atšalimą. Išjungta pagal numatytuosius nustatymus. Kai išjungta, išnaudojus šeimos langą paskyra gali būti neįtraukta."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatiškai Apkarpyti Pasenusius Kombinacijų Žingsnius",
         "description": "Po sėkmingo modelių sinchronizavimo su autoritetingu tiesioginiu katalogu pašalinti derinio žingsnius, prisegtus prie modelių, kurių nebėra katalogo sąraše, su vienu audito įrašu kiekvienam pašalintam žingsniui. Niekada neapkarpoma esant nesėkmingam, suprastėjusiam ar tik nemokamam sinchronizavimui ir niekada neištuštinamas derinys. Pagal numatytuosius nustatymus išjungta: pasenę žingsniai tik pažymimi."
@@ -15771,6 +16123,10 @@
         "label": "Katalogo veidrodžių patobulinimai",
         "description": "Patobulinti claude/ aptikimo ir „functional-gateway“ veidrodžius ties /v1/models. Pagal numatytuosius nustatymus išjungta: abu veidrodžių etapai veikia tiksliai taip, kaip anksčiau. Įjungta: claude/ aptikimo veidrodžiai taip pat apima išvardytus mąstymo pastangų („reasoning-effort“) variantus (-low/-medium/-high/-xhigh), praleidžia integruotus auto/* ID, kurių užklausos kelias negali realizuoti, ir praleidžia jau išvardytą pseudonimą; „functional-gateway“ veidrodžiai praleidžia kombinacijas ir „OmniRoute“ susintetintus ID (claude/, no-think/), paima savininką iš owned_by, niekada nenaudoja savininko kaip jo paties šliuzo, praleidžia šliuzus, išjungtus blockedProviders, ir modelius, nepriklausančius autoritetingam tiesioginiam šliuzo katalogui."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash priverstinis prisitaikantis mąstymas",
+        "description": "MiniMax-M3.1-Flash“ užklausoms pritaikykite modelio tik adaptyvų mąstymą: atsisakykite mąstymo.type „disabled“, kad būtų taikomas modelio adaptyvusis numatytasis parametras, perrašykite „įjungta“ į „adaptyvi“, atsisakykite biudžeto_tokens ir max_tokens ir padidinkite argumentavimo_pastangas, išjungtą arba minimalią į žemą. Tada užklausoje pateikiami argumentai, net kai klientas to nepaprašė, o tai prideda išvesties prieigos raktus, delsą ir kainą. Išjungta pagal numatytuosius nustatymus: užklausa pasiekia MiniMax su kliento siųstais mąstymo ir argumentavimo_pastangomis (ultra vis tiek prispausta iki maksimumo bet kuriuo atveju)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Tarpinio serverio būklė: atmetimas anuliuoja nesėkmių seriją",
         "description": "Tarpinio serverio būklės patikroje leisti patikrai, kurią paskirties vieta atmetė (401/403/429: tarpinis serveris perdavė, o paskirties vieta atmetė šį išvesties IP), anuliuoti tarpinio serverio iš eilės patirtų nesėkmių seriją, kaip ir sėkmingai aptarnautos patikros atveju. Pagal numatytuosius nustatymus išjungta: atmetimas lieka neutralus ir išlaiko seriją (#10654). 5xx klaida bet kuriuo atveju lieka neapibrėžta, o atmetimas niekada nepašalina, neišjungia ir iš naujo nesuaktyvina tarpinio serverio."
@@ -15803,9 +16159,45 @@
         "label": "Auto-derinimas: klaviatūros be transporto vartai",
         "description": "Laikyti klaviatūros be (be autentifikacijos) tiekėjus, kuriems transportui reikia vietinio naršyklės (browserBacked) arba vietai įdiegto CLI (isLocalCli), iš auto/* kandidatų grupės, kad užstrigęs narys nestumdys auto prašymo iki kas target laikymo išėjimo (#17036). Numatyta išjungta: visi be-autentifikacijos tiekėjai su emuliuotu įrankių paskambinimu lieka grupėje kaip anksčiau. Tiesioginiai „'<alias>'/'<model>'“ paskambinimai veikia abiem atvejais."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Išsaugokite prieš srovę ir iš naujo nustatykite blokavimus po sėkmės",
+        "description": "Sėkmingai reaguodami į pokalbį, išlaikykite modelių blokavimus, kurių atšalimas buvo patvirtintas prieš srovę (Retry-After, X-RateLimit-Reset arba RetryInfo) iki nurodytos akimirkos ir leiskite vidiniams tiesioginio testavimo zondams pašalinti blokavimo ir pažymėti kvotą sveiką. Išjungta pagal numatytuosius nustatymus: kiekviena sėkmė pašalina modelio blokavimą ir pažymi, kad kvota yra tinkama, kaip ir anksčiau."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Atsakymai: nesėkmingi posūkiai, kurie baigiasi nutraukus užbaigimą",
+        "description": "Užbaikite atsakymų srautą su response.failed (502 upstream_aborted), kai posūkis prieš srovę baigiasi nutraukimo užbaigimo priežastimi, pvz., Gemini FINISH_REASON_UNSPECIFIED arba OTHER, o ne atsakymas.užbaigtas daliniu tekstu (#22154). Klientas gali dar kartą pabandyti tuos posūkius. Išjungta pagal numatytuosius nustatymus: tokie posūkiai vis tiek baigiasi, kaip ir anksčiau."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server“ atstatymas atleidžia atvėsti",
+        "description": "Leiskite patvirtintam Codex App Server“ iš naujo nustatyti kredito išpirkimą, kad anksti išvalytų ryšio vietinės Codex kvotos ir jo kvotos šeimos modelio užraktą, kai tik iš to paties demono ir paskyros vėl bus rodomas įprastas naudojimas. Išjungta: naudojimo ekranas ir išpirkimas vis dar veikia, o atvėsimas baigiasi savaime."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web griežtas įrankio įrišimas",
+        "description": "Priimkite „Gemini Web“ įrankio iškvietimą tik kaip įrankio apvalkalą savo eilutėje, už kodo blokų ribų, turintį dabartinio posūkio susiejimą, įvardijantį prašomą įrankį ir su argumentais, kurie praeina įrankio deklaruotą JSON schemą. Visa kita grąžinama kaip paprastas tekstas. Išjungta: naudojamas ankstesnis įrankio iškvietimo analizatorius. Skambučio ID ir teksto pataisymai taikomi bet kuriuo atveju."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: nesėkmingi atsakymai, iškirpti prieš galutinį kadrą",
+        "description": "SYNTX atsakymą, kuris baigiasi prieš usage_final arba [DONE] kadrą, traktuokite kaip nesėkmingą skaitymą prieš srautą: ne srauto užklausa atsako 502, o srauto užklausa pateikia klaidas, todėl nutrūkusį ryšį galima bandyti dar kartą arba nukristi į kitą kombinuotą tikslą (#22162). Išjungta pagal numatytuosius nustatymus: iškirptas atsakymas grąžinamas kaip baigtas atsakymas, kaip ir anksčiau."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Terminalo motyvų suvestinės atkūrimas",
+        "description": "Srautinės samprotavimų suvestinės, kurios pirmą kartą rodomos terminalo atsake.užbaigtoje OpenAI atsakymų srauto momentinėje nuotraukoje, o Claude formato klientai išlaiko samprotavimus, kurie gaunami, kol įrankių iškvietimai yra atidaryti, kol tie įrankių blokai užsidaro. Išjungta pagal numatytuosius nustatymus: samprotavimai matomi tik atsakyme.completed nėra perduodami srautiniu būdu, o Claude klientai gauna mąstymo deltus, kai jie atvyksta."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropinės paskyros antraštės ne srautiniu būdu perduodamuose pranešimuose",
+        "description": "Taip pat persiųskite anthropic-ratelimit-* ir anthropic-organisation-id antraštes ne srautiniu būdu perduodamiems /v1/messages atsakymams pagal tą pačią rakto politiką kaip ir srautinio perdavimo (persiuntimas, automatinis arba juostinis). Išjungta pagal numatytuosius nustatymus: ne srautiniu būdu perduodami atsakymai neturi antropinės paskyros antraščių, kaip anksčiau."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API rakto kvotos atnaujinimas ir Kimi slenksčio paveldėjimas",
+        "description": "Fone atnaujinkite API rakto jungčių, kurių teikėjas praneša apie kvotą, pvz., kimi-coding-apikey, kvotą, o ne išmeskite juos iš kvotos talpyklos, ir leiskite kimi-coding-apikey paveldėti kimi kodavimo vienam langui kvotos slenksčius (savo slenksčiai laimi). Išjungta pagal numatytuosius nustatymus: atnaujinami tik OAuth ryšiai, o kimi-coding-apikey naudoja tik savo slenksčius."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Vidinis loginčių pakartojimas",
         "description": "KodBuddy CN loginčių modelių (DeepSeek-V4 / Kimi-K2 šeimos, kuriems reikia loginčių pakartojimo) atvejais kiekvieną pakartotą asistento reasoning_content lauką vidinį '<thought>' bloką pridedame prie žinutės turinio pradžioje, kad jis išliktų net jei vartinys (gateway) atmetžia reasoning_content lauką (#13632). Numatytai išjungta: CodeBuddy CN užklausos siunčomos nepakitusios; pats reasoning_content laukas visada išlieka."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropinis transportas: greitosios talpyklos žymekliai",
+        "description": "Pridėkite greitosios talpyklos žymeklius (cache_control efemeralus, 5 m, be ttl lauko) prie užklausų, siunčiamų į GLM teikėjo Z.ai Antropinį galinį tašką: paskutinis sistemos blokas, paskutinis įrankis, nuo antro iki paskutinio vartotojo posūkis ir paskutinis asistento posūkis, daugiausia keturi. ZCode į tą galinį tašką siunčia tokius pat žymenis. Išjungta pagal numatytuosius nustatymus: kiekvienas žymeklis pašalinamas iš glm antropinių užklausų, kaip ir anksčiau. Talpyklos pataikymo rodiklis Z.ai dar nepatvirtintas."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Teikėjo saugos sustabdymai: galutiniai",
@@ -15838,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde paveikslėlių katalogo fono atnaujinimas",
         "description": "Išvardykite AI Horde vaizdo modelius iš paskutinės sėkmingos momentinės nuotraukos, kol katalogas atnaujinamas fone. AI Horde vaizdo modelių sąraše nėra, kol nepavyksta pirmojo atnaujinimo. Išjungta pagal numatytuosius nustatymus."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravitacija CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Nukreipkite „Antigravity CLI išeinančias užklausas per pasirenkamą „Go HTTP/1.1 šoninę priekabą. Šoninė priekaba turi būti prieinama paleidžiant. Standartinis paėmimas naudojamas, kai šoninė priekaba nepasiekiama arba pakartotinis bandymas yra saugus. Išjungta pagal numatytuosius nustatymus."
       }
-    }
+    },
+    "envOnlyHint": "Skaitykite iš diegimo aplinkos. Prietaisų skydelis negali to pakeisti."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17467,9 @@
     "headersAfter": "Antraštės po",
     "firstChunkAfter": "Pirmas gabalas po",
     "servedBy": "Teikia",
-    "correlationId": "Korelacijos ID"
+    "correlationId": "Korelacijos ID",
+    "attemptNumber": "Bandymas",
+    "attemptIssue": "{issue, select, served {tarnavo} abandoned {apleistas} other {—}}"
   },
   "requestTimeline": {
     "title": "Užklausos laiko juosta",

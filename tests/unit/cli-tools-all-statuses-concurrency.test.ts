@@ -14,6 +14,10 @@ const FAKE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-fake-cli-"));
 const RUNNING_DIR = path.join(FAKE_DIR, "running");
 const PEAK_FILE = path.join(FAKE_DIR, "peak");
 fs.mkdirSync(RUNNING_DIR);
+// Force the shared npm probe to hit its 5-second timeout before tool checks start.
+fs.writeFileSync(path.join(FAKE_DIR, "npm"), "#!/bin/sh\nexec /bin/sleep 8\n", { mode: 0o755 });
+process.env.PATH = [FAKE_DIR, process.env.PATH].filter(Boolean).join(path.delimiter);
+delete process.env.npm_config_prefix;
 const fakeBin = path.join(FAKE_DIR, "fake-cli");
 fs.writeFileSync(
   fakeBin,
@@ -46,7 +50,7 @@ test.after(() => {
 
 // The fake CLI is a POSIX shell script.
 test(
-  "cold batch runs at most four tool checks at once and still reports every tool",
+  "cold batch preserves the tool timeout budget after npm times out and caps concurrent checks",
   { skip: process.platform === "win32" },
   async () => {
     assert.ok(binKeys.length >= 20, `premise: expected many runtime tools, got ${binKeys.length}`);
@@ -56,6 +60,11 @@ test(
     );
     assert.equal(response.status, 200);
     const body = (await response.json()) as Record<string, { detection: { runnable: boolean } }>;
+    assert.equal(
+      body.claude.detection.runnable,
+      true,
+      "npm timeout must not consume Claude's budget"
+    );
 
     const peak = Math.max(...fs.readFileSync(PEAK_FILE, "utf8").trim().split("\n").map(Number));
     assert.ok(peak >= 2, `premise: probes should overlap at all, peak was ${peak}`);

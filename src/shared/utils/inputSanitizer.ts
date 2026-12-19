@@ -13,6 +13,7 @@ import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/inj
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
 
@@ -118,6 +119,12 @@ const SCAN_GAP = "\n[GAP]\n";
 
 // ─── PII Patterns ────────────────────────────────────────────────────
 
+/** A pattern the response sanitizer shares (piiCommonPatterns.ts), in the request rule shape. */
+function sharedRequestRule(name: SharedPiiPatternName) {
+  const rule = buildSharedPiiRule(name);
+  return { name: rule.name, pattern: rule.regex, replacement: rule.replacement };
+}
+
 /** @type {Array<{name: string, pattern: RegExp, replacement: string, validate?: (match: string, context: string) => boolean}>} */
 const PII_PATTERNS = [
   {
@@ -163,6 +170,7 @@ const PII_PATTERNS = [
     replacement: rule.replacement,
     validate: rule.validate,
   })),
+  sharedRequestRule("phone_us"),
   {
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
@@ -173,6 +181,10 @@ const PII_PATTERNS = [
     pattern: /\b\d{3}-\d{2}-\d{4}\b/g,
     replacement: "[SSN_REDACTED]",
   },
+  sharedRequestRule("ip_address"),
+  sharedRequestRule("ipv6_address"),
+  sharedRequestRule("aws_key"),
+  sharedRequestRule("api_key_generic"),
 ];
 
 // ─── Configuration ────────────────────────────────────────────────────

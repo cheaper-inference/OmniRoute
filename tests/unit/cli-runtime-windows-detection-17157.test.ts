@@ -3,14 +3,14 @@
  * use runtime os.platform() reads rather than build-foldable process.platform constants.
  */
 import assert from "node:assert/strict";
-import type { ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
+import type { ExecFileOptionsWithStringEncoding } from "node:child_process";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import {
-  getNpmGlobalPrefix,
+  ensureNpmGlobalPrefix,
   __resetNpmGlobalPrefixCacheForTests,
 } from "../../src/shared/services/cliRuntimeNpmPrefix.ts";
 import { getWindowsSystemNodeBinDirs } from "../../src/shared/services/cliRuntimeWindowsNode.ts";
@@ -19,7 +19,7 @@ const require = createRequire(import.meta.url);
 const childProcess = require("node:child_process") as typeof import("node:child_process");
 
 const originalPlatform = os.platform;
-const originalExecFileSync = childProcess.execFileSync;
+const originalExecFile = childProcess.execFile;
 
 function validateProgramFiles(value: string | undefined): string {
   if (!value) return "";
@@ -67,21 +67,23 @@ test(
 );
 
 test(
-  "#17157 getNpmGlobalPrefix invokes npm with shell: true when os.platform is win32 while process.platform stays linux",
+  "#17157 ensureNpmGlobalPrefix invokes npm with shell: true when os.platform is win32 while process.platform stays linux",
   { skip: process.platform !== "linux" },
-  () => {
+  async () => {
     assert.equal(process.platform, "linux");
     __resetNpmGlobalPrefixCacheForTests();
 
-    let capturedOptions: ExecFileSyncOptionsWithStringEncoding | undefined;
-    childProcess.execFileSync = ((
+    let capturedOptions: ExecFileOptionsWithStringEncoding | undefined;
+    childProcess.execFile = ((
       _cmd: string,
-      _args?: ReadonlyArray<string>,
-      options?: ExecFileSyncOptionsWithStringEncoding
+      _args: readonly string[],
+      options: ExecFileOptionsWithStringEncoding,
+      done: (error: Error | null, stdout: string) => void
     ) => {
       capturedOptions = options;
-      return "/custom/npm/prefix\n";
-    }) as typeof childProcess.execFileSync;
+      done(null, "/custom/npm/prefix\n");
+      return new childProcess.ChildProcess();
+    }) as typeof childProcess.execFile;
     syncBuiltinESMExports();
 
     const originalPrefix = process.env.npm_config_prefix;
@@ -91,9 +93,9 @@ test(
       // Unfixed code checks `process.platform === "win32"` and omits `shell: true`.
       // Fixed code checks `os.platform() === "win32"` and passes `{ shell: true }`.
       os.platform = () => "win32";
-      const prefix = getNpmGlobalPrefix();
+      const prefix = await ensureNpmGlobalPrefix();
       assert.equal(prefix, "/custom/npm/prefix");
-      assert.ok(capturedOptions, "execFileSync should have been executed");
+      assert.ok(capturedOptions, "execFile should have been executed");
       assert.equal(
         capturedOptions.shell,
         true,
@@ -104,8 +106,8 @@ test(
       __resetNpmGlobalPrefixCacheForTests();
       capturedOptions = undefined;
       os.platform = () => "linux";
-      getNpmGlobalPrefix();
-      assert.ok(capturedOptions, "execFileSync should have been executed on Linux");
+      await ensureNpmGlobalPrefix();
+      assert.ok(capturedOptions, "execFile should have been executed on Linux");
       assert.equal(
         capturedOptions.shell,
         undefined,
@@ -113,7 +115,7 @@ test(
       );
     } finally {
       os.platform = originalPlatform;
-      childProcess.execFileSync = originalExecFileSync;
+      childProcess.execFile = originalExecFile;
       syncBuiltinESMExports();
       __resetNpmGlobalPrefixCacheForTests();
       if (originalPrefix !== undefined) process.env.npm_config_prefix = originalPrefix;
