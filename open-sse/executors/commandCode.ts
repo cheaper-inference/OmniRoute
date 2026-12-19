@@ -1173,7 +1173,12 @@ export class CommandCodeExecutor extends BaseExecutor {
       : this.buildUrl(wireModel);
 
     const providerSpecificData = credentials?.providerSpecificData;
-    const sessionId = this.sessionId(sanitizedBody, transformedBody, credentials, clientHeaders);
+    const sessionId = this.sessionId(
+      sanitizedBody,
+      initialTransformedBody,
+      credentials,
+      clientHeaders
+    );
     const headers = this.buildProviderHeaders({
       model: wireModel,
       apiKey,
