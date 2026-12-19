@@ -27,6 +27,7 @@ import {
 // Re-exported here for backward compatibility (many modules import them from ./tools.ts).
 export type { AuditLevel, McpToolDefinition } from "./toolDefinition.ts";
 import type { McpToolDefinition } from "./toolDefinition.ts";
+import { listModelsCatalogOutput } from "./listModelsCatalog.ts";
 export { pickFastestModelInput, pickFastestModelOutput } from "./pickFastestModel.ts";
 export * from "./ccrTools.ts";
 export {
@@ -585,6 +586,114 @@ export const webFetchTool: McpToolDefinition<typeof webFetchInput, typeof webFet
   auditLevel: "basic",
   phase: 1,
   sourceEndpoints: ["/v1/web/fetch"],
+};
+
+// --- Image tools: omniroute_generate_image / omniroute_edit_image / omniroute_list_image_models ---
+export const generateImageInput = z.object({
+  prompt: z
+    .string({ error: "Prompt is required" })
+    .min(1, "Prompt is required")
+    .max(32000)
+    .describe("Text description of the image to generate"),
+  model: z
+    .string({ error: "Model is required" })
+    .min(1, "Model is required")
+    .describe(
+      "Image model id as listed by omniroute_list_image_models, e.g. openrouter/google/gemini-3.1-flash-image or a combo name"
+    ),
+  n: z.number().int().min(1).max(10).optional().default(1).describe("Number of images (default 1)"),
+  size: z.string().optional().describe('Output size, e.g. "1024x1024" (provider dependent)'),
+  quality: z.string().optional().describe("Quality hint, e.g. low | medium | high | hd"),
+  style: z.string().optional().describe("Style hint (provider dependent)"),
+  background: z.string().optional().describe("Background hint, e.g. transparent | opaque | auto"),
+  output_format: z.string().optional().describe("png | jpeg | webp (provider dependent)"),
+  negative_prompt: z.string().optional().describe("What to avoid (provider dependent)"),
+  seed: z.number().int().optional().describe("Seed for reproducibility (provider dependent)"),
+  extra: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("Extra provider-specific fields merged into the /v1/images/generations body"),
+});
+
+export const editImageInput = z.object({
+  prompt: z
+    .string({ error: "Prompt is required" })
+    .min(1, "Prompt is required")
+    .max(32000)
+    .describe("Instruction describing how to edit the image(s)"),
+  model: z
+    .string({ error: "Model is required" })
+    .min(1, "Model is required")
+    .describe("Image-edit capable model id (see omniroute_list_image_models)"),
+  images: z
+    .array(z.string().min(1))
+    .min(1, "At least one image is required")
+    .max(16)
+    .describe("Source image(s) as data URLs (data:image/png;base64,...) or http(s) URLs"),
+  mask: z.string().optional().describe("Optional mask as data URL or http(s) URL"),
+  n: z.number().int().min(1).max(10).optional().default(1).describe("Number of images (default 1)"),
+  size: z.string().optional().describe('Output size, e.g. "1024x1024"'),
+  quality: z.string().optional().describe("Quality hint"),
+  output_format: z.string().optional().describe("png | jpeg | webp (provider dependent)"),
+  extra: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("Extra provider-specific fields merged into the /v1/images/edits body"),
+});
+
+export const listImageModelsInput = z.object({
+  provider: z.string().optional().describe("Filter by provider name"),
+});
+
+const imageToolOutput = z.object({
+  content: z.array(
+    z.union([
+      z.object({ type: z.literal("text"), text: z.string() }),
+      z.object({ type: z.literal("image"), data: z.string(), mimeType: z.string() }),
+    ])
+  ),
+});
+
+export const generateImageTool: McpToolDefinition<
+  typeof generateImageInput,
+  typeof imageToolOutput
+> = {
+  name: "omniroute_generate_image",
+  description:
+    "Generates image(s) from a text prompt through OmniRoute's /v1/images/generations gateway (combos, fallback and accounting apply). Returns MCP image content blocks (base64) plus a text block with model, revised prompt and any URL.",
+  inputSchema: generateImageInput,
+  outputSchema: imageToolOutput,
+  scopes: ["generate:images"],
+  auditLevel: "basic",
+  phase: 2,
+  sourceEndpoints: ["/v1/images/generations"],
+};
+
+export const editImageTool: McpToolDefinition<typeof editImageInput, typeof imageToolOutput> = {
+  name: "omniroute_edit_image",
+  description:
+    "Edits or composes image(s) from source images (data URLs or http(s) URLs) and a prompt through OmniRoute's /v1/images/edits gateway. Returns MCP image content blocks (base64).",
+  inputSchema: editImageInput,
+  outputSchema: imageToolOutput,
+  scopes: ["generate:images"],
+  auditLevel: "basic",
+  phase: 2,
+  sourceEndpoints: ["/v1/images/edits"],
+};
+
+export const listImageModelsTool: McpToolDefinition<
+  typeof listImageModelsInput,
+  typeof listModelsCatalogOutput
+> = {
+  name: "omniroute_list_image_models",
+  description:
+    "Lists image-capable models (capability=image) available through OmniRoute, to pick a `model` for omniroute_generate_image / omniroute_edit_image.",
+  inputSchema: listImageModelsInput,
+  outputSchema: listModelsCatalogOutput,
+  scopes: ["read:models"],
+  auditLevel: "none",
+  phase: 2,
+  sourceEndpoints: ["/v1/models"],
 };
 
 // ============ Phase 2: Advanced Tools (8) ============
@@ -1548,6 +1657,9 @@ export const MCP_TOOLS = [
   webSearchTool,
   xSearchTool,
   webFetchTool,
+  generateImageTool,
+  editImageTool,
+  listImageModelsTool,
   simulateRouteTool,
   setBudgetGuardTool,
   setRoutingStrategyTool,
