@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 531,
-    "ciRuns": 411,
+    "batchSeq": 532,
+    "ciRuns": 412,
     "landedPrs": 961,
     "landedBatches": 365,
     "redBatches": 46,
@@ -115,37 +115,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:30:45.725Z",
-      "type": "batch-started",
-      "batchId": "b479",
-      "prs": [
-        22518,
-        21340,
-        20530,
-        23221,
-        22857,
-        22866,
-        22953
-      ],
-      "sha": "bb8a9244b14beb3d7b7b3f9fb4b7d98134007b48",
-      "detail": "bisect of b477: 7 PR(s) on b5785f0735b6; merged leftover: #23197 withdrawn",
-      "labeledAt": {
-        "20530": "2026-12-17T22:41:54Z",
-        "21340": "2026-12-17T22:41:50Z",
-        "22518": "2026-12-17T22:41:44Z",
-        "22857": "2026-12-17T22:42:17Z",
-        "22866": "2026-12-17T22:42:23Z",
-        "22953": "2026-12-17T22:42:28Z",
-        "23221": "2026-12-17T22:42:05Z"
-      },
-      "kind": "segment",
-      "root": "b477",
-      "mergedAfter": [
-        23197
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183382453"
-    },
     {
       "at": "2026-12-17T23:52:05.942Z",
       "type": "checks-red",
@@ -3223,9 +3192,39 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50528884617"
+    },
+    {
+      "at": "2026-12-19T19:36:46.802Z",
+      "type": "batch-started",
+      "batchId": "b532",
+      "prs": [
+        23585,
+        23584,
+        23590,
+        23591,
+        23595,
+        23597,
+        23596,
+        22952
+      ],
+      "sha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "detail": "8 PR(s) on 34cdbc962de7; window 8; stacked on b531, compared with bc44ce827dbf",
+      "labeledAt": {
+        "22952": "2026-12-19T19:29:54Z",
+        "23584": "2026-12-19T19:29:19Z",
+        "23585": "2026-12-19T19:29:11Z",
+        "23590": "2026-12-19T19:29:25Z",
+        "23591": "2026-12-19T19:29:30Z",
+        "23595": "2026-12-19T19:29:37Z",
+        "23596": "2026-12-19T19:29:48Z",
+        "23597": "2026-12-19T19:29:42Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50530616319"
     }
   ],
-  "updatedAt": "2026-12-19T19:26:53.068Z",
+  "updatedAt": "2026-12-19T19:36:48.334Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3236,5 +3235,91 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T19:26:47.816Z"
+  "lastFullReadAt": "2026-12-19T19:36:02.313Z",
+  "stack": [
+    {
+      "batchId": "b532",
+      "candidateRef": "omni-queue/release-v3.8.56/b532-8e769d7a2244",
+      "candidateSha": "8e769d7a2244e4328755ab232abb7357ba208aff",
+      "baseSha": "34cdbc962de739156e10ae686d294f5c5b0d21c7",
+      "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "treeSha": "e09f16bf89265e356ee126f4b86574fb3260a32e",
+      "prs": [
+        {
+          "n": 23585,
+          "head": "769dd14dde88afc5cf2b832d48260b60f84abeb6",
+          "title": "fix(db): encrypt the stored SkillsMP, CLIProxyAPI and ngrok keys at rest",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:11Z"
+        },
+        {
+          "n": 23584,
+          "head": "73bc86ab50c0ebab95dcca5c1da2678a73bd7821",
+          "title": "fix(api): keep the CLIProxyAPI import route on the loopback-only tier",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:19Z"
+        },
+        {
+          "n": 23590,
+          "head": "7603c596b32358b85245ec774cc919494a49f023",
+          "title": "docs(radar): re-anchor the hosted-service evidence to the current Radar server",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:25Z"
+        },
+        {
+          "n": 23591,
+          "head": "d848a88fe5b17fb604ff010bf618e9cde59ed498",
+          "title": "fix(cursor): forward an explicit reasoning effort for claude-haiku-5-5",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:30Z"
+        },
+        {
+          "n": 23595,
+          "head": "6d5ca5ff99a3dc44fc3e7e7b8f447f0902a25121",
+          "title": "fix(providers): show the unofficial-service risk notice for WorkBuddy and CodeBuddy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:37Z"
+        },
+        {
+          "n": 23597,
+          "head": "d371368b4e086d6605a9138f7417873d26495728",
+          "title": "feat(providers): add GPT-6 Luna and MAI Code 2 Flash to the GitHub Copilot catalog and retire MAI-Code-1.1-Flash",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:42Z"
+        },
+        {
+          "n": 23596,
+          "head": "b2ac63314c22c5e1c6507978a092a828edc2837a",
+          "title": "docs(security): document the optional Antigravity Go TLS sidecar",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:48Z"
+        },
+        {
+          "n": 22952,
+          "head": "1ce4b8fe2546224b18eb61111f3a39678e73cb7f",
+          "title": "fix(oauth): add opt-in PKCE to the Antigravity browser sign-in",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T19:29:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23355,
+          "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
+          "title": "fix(codex): force store=false for native OAuth connections",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-19T19:07:41Z"
+        },
+        {
+          "n": 23376,
+          "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
+          "title": "fix(opencode-plugin-v2): use supported console logging",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-19T19:07:47Z"
+        }
+      ],
+      "startedAt": "2026-12-19T19:36:41.181Z",
+      "status": "testing"
+    }
+  ]
 }
