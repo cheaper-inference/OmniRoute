@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  parseImageEditControls,
+  type ImageEditControls,
+} from "@omniroute/open-sse/handlers/imageGeneration/editControls.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { getImageModelEntry } from "@omniroute/open-sse/config/imageRegistry.ts";
 import {
@@ -10,6 +14,7 @@ import { getBodySizeLimit, readRequestBodyWithLimit } from "@/shared/middleware/
 import * as log from "@/sse/utils/logger";
 
 export interface EditInput {
+  controls: ImageEditControls;
   options?: Record<string, unknown>;
   prompt: string;
   model: string | null;
@@ -92,6 +97,13 @@ async function readMultipartImageFiles(
   return images;
 }
 
+function readMultipartControls(formData: FormData): ImageEditControls {
+  return parseImageEditControls({
+    quality: formData.get("quality") ?? undefined,
+    background: formData.get("background") ?? undefined,
+  });
+}
+
 async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const options = await readMultipartOptions(formData);
   const promptRaw = formData.get("prompt");
@@ -113,6 +125,7 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const firstImage = images[0] ?? null;
   return {
     options,
+    controls: readMultipartControls(formData),
     prompt,
     model,
     size,
@@ -164,6 +177,7 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
       if (imageRef !== undefined) {
         return {
           ...extractImageEditInputFromJson({ ...options, image: undefined, images: undefined }),
+          controls: parseImageEditControls(options),
           imageRef,
           hasImageRefConflict:
             Object.hasOwn(options, "image") || Object.hasOwn(options, "images") || hasMask,
@@ -183,6 +197,7 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
         ? {
             ...extracted,
             options,
+            controls: parseImageEditControls(options),
             hasMask,
           }
         : null;

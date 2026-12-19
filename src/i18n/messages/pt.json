@@ -40,6 +40,139 @@
     "error": "Não foi possível carregar as contas. Reabra o editor para tentar novamente.",
     "missing": "Conta indisponível ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Regras do grupo",
+    "tabPeople": "Pessoas",
+    "loading": "A carregar…",
+    "retry": "Tente novamente",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Perto",
+    "errorfailed": "Algo correu mal. Por favor, tente novamente.",
+    "errorunauthorized": "A sua sessão expirou. Faça login novamente.",
+    "errorforbidden": "Não tem permissão para fazer isso.",
+    "errornotFound": "Esse item já não existe. Atualize a página.",
+    "errorconflict": "Já existe uma regra para este grupo e período.",
+    "unit_daily": "dia",
+    "unit_weekly": "semana",
+    "unit_monthly": "mês",
+    "unit_total": "no total",
+    "resets_daily": "Diariamente",
+    "resets_weekly": "Toda a semana",
+    "resets_monthly": "Todos os meses",
+    "resets_total": "Nunca",
+    "periodOption_daily": "Diariamente",
+    "periodOption_weekly": "Toda a semana",
+    "periodOption_monthly": "Todos os meses",
+    "periodOption_total": "Um total, nunca reinicia",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} no total",
+    "groupsIntro": "Um orçamento de grupo dá a cada membro o mesmo subsídio, ou um fundo partilhado para todo o grupo.",
+    "addRule": "Adicionar regra",
+    "editRule": "Editar regra",
+    "deleteRule": "Eliminar",
+    "edit": "Editar",
+    "colGroup": "Aplica-se a",
+    "colType": "Tipo",
+    "colAmount": "Montante",
+    "colResets": "Reinicializações",
+    "colMembers": "Membros",
+    "colActions": "Ações",
+    "kindPerMember": "Cada pessoa",
+    "kindPooled": "Piscina partilhada",
+    "groupsEmpty": "Ainda não há regras de grupo. Adicione um para dar um orçamento a um grupo inteiro.",
+    "groupsEmptyNoGroups": "Ainda não há grupos. Crie primeiro um grupo na página de chaves API.",
+    "formGroup": "Grupo",
+    "formGroupPlaceholder": "Escolha um grupo",
+    "formKind": "Tipo de orçamento",
+    "formKindPerMember": "Cada membro pode gastar…",
+    "formKindPooled": "Total do grupo (partilhado)…",
+    "formAmount": "Quantidade (USD)",
+    "formPeriod": "Reinicializações",
+    "formMembers": "{count, plural, one {membro # neste grupo} other {Os membros # neste grupo}}",
+    "formGroupNote": "Os grupos também controlam os modelos que os seus membros podem utilizar. Desligar um grupo também desliga o seu orçamento.",
+    "invalidGroup": "Escolha um grupo.",
+    "invalidAmount": "Introduza um valor acima de zero.",
+    "deleteTitle": "Eliminar esta regra?",
+    "deleteBody": "As pessoas em {group} deixarão de receber esse orçamento.",
+    "deleteConfirm": "Apagar regra",
+    "inactiveOption": "{name} (desligado)",
+    "inactiveGroup": "O grupo está desativado, pelo que este orçamento está desativado",
+    "peopleIntro": "Veja quanto cada pessoa pode gastar. Defina um orçamento pessoal para substituir o orçamento de grupo.",
+    "search": "Pesquisar pessoas",
+    "filterLabel": "Espetáculo",
+    "filterAll": "Toda a gente",
+    "filterOverride": "Tem um orçamento pessoal",
+    "filterExpiring": "Termina em breve",
+    "filterNear": "Perto do limite",
+    "filterBlocked": "Bloqueado",
+    "colPerson": "Pessoa",
+    "colUsage": "Gasto",
+    "colBudget": "Orçamento",
+    "colStatus": "Estatuto",
+    "statusOk": "OK",
+    "statusNear": "Perto do limite",
+    "statusBlocked": "Bloqueado",
+    "statusExempt": "Sem limite",
+    "noBudget": "Sem orçamento",
+    "personal": "Pessoal",
+    "selectPerson": "Selecione {name}",
+    "selectAll": "Selecione todos nesta página",
+    "setBudget": "Definir orçamento pessoal",
+    "removeBudget": "Remover orçamento pessoal",
+    "removeTitle": "Remover orçamentos pessoais?",
+    "removeBody": "{count, plural, one {uma pessoa # perderá o seu orçamento pessoal} other {as pessoas # perderão o seu orçamento pessoal}}. A regra do grupo deles aplica-se novamente.",
+    "bulkSelected": "{count, plural, one {# pessoa selecionada} other {# pessoas selecionadas}}",
+    "bulkSet": "Definir orçamento",
+    "bulkClear": "Limpar seleção",
+    "peopleEmpty": "Nenhuma pessoa combina.",
+    "peopleEmptyFilter": "Ninguém corresponde a este filtro. Experimente todos.",
+    "peopleEmptyNone": "Ainda não existem chaves API.",
+    "prev": "Anterior",
+    "next": "Seguinte",
+    "pageOf": "Página {page} de {pages}",
+    "unnamed": "Chave sem nome",
+    "personTitle": "Orçamento pessoal",
+    "personTitleBulk": "Orçamento pessoal para pessoas {count}",
+    "personFor": "Para {name}",
+    "modeSet": "Defina um orçamento",
+    "modeAdd": "Adicionar ao orçamento atual",
+    "modeNone": "Sem limite",
+    "modeBlock": "Bloquear gastos",
+    "modeNoneHint": "Essa pessoa pode gastar livremente, independentemente do que diz a regra do seu grupo.",
+    "modeBlockHint": "Esta pessoa não pode gastar nada até que o bloqueio seja removido.",
+    "modeAddHint": "Acrescenta esse valor ao que podem gastar agora.",
+    "personMode": "Orçamento",
+    "thisPerson": "Esta pessoa",
+    "personAmount": "Quantidade (USD)",
+    "personAmountAdd": "Adicionar (USD)",
+    "personPeriod": "Reinicializações",
+    "personEndsAt": "Termina em (opcional)",
+    "personEndsAtHint": "Após esta data o orçamento do grupo será novamente aplicado.",
+    "invalidEndsAt": "Escolha uma data no futuro.",
+    "applied": "Guardado para {count, plural, one {pessoa #} other {gente #}}.",
+    "skipped": "{count} ignorado (chave não encontrada).",
+    "removed": "Orçamento pessoal removido.",
+    "cardTitle": "O que é que essa pessoa pode gastar",
+    "cardEmpty": "Nenhum orçamento se aplica a esta pessoa.",
+    "cardLoadError": "Não foi possível carregar o orçamento desta pessoa.",
+    "cardExempt": "{name} não tem limite de gastos.",
+    "cardCanSpend": "{name} pode gastar {amount}",
+    "cardReplaces": "substitui {label} {amount}",
+    "cardFrom": "de {label}",
+    "cardSpent": "Gastei {amount}",
+    "cardRemaining": "{amount} esquerda",
+    "cardResets": "Reiniciar {date}",
+    "cardNeverResets": "Nunca reinicia",
+    "cardPool": "Conjunto partilhado {label} : {remaining} à esquerda de {amount}",
+    "cardPoolEmpty": "O pool partilhado {label} está esgotado",
+    "cardOthers": "Outros limites também se aplicam: {list}",
+    "other_team_budget": "orçamento da equipa",
+    "other_key_usage_limit": "limite de utilização da chave",
+    "other_key_quota": "cota chave",
+    "other_dollar_budget": "antigo limite de páginas do orçamento",
+    "personalLabel": "Orçamento pessoal"
+  },
   "teamCosts": {
     "title": "Custos da equipa",
     "subtitle": "Gira orçamentos flexíveis partilhados e estimativas de custo do catálogo.",
@@ -157,6 +290,7 @@
     "close": "Fechar",
     "localOnlyTitle": "Disponível apenas na máquina local",
     "localOnlyDescription": "Esta funcionalidade está limitada ao computador onde OmniRoute está instalado. Abra o painel aí (localhost ou a sua rede local) para o utilizar.",
+    "storeEditionUnavailable": "Indisponível na edição Microsoft Store.",
     "dialogTitleFallback": "Caixa de diálogo",
     "previousPage": "Página anterior",
     "nextPage": "Página seguinte",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Saúde dos Combos",
     "analyticsCompression": "Compressão",
     "costsBudget": "Orçamento",
+    "costsBudgetRules": "Regras orçamentais",
     "costsFreeTiers": "Orçamento do Escalão Gratuito",
     "costsFreeTiersSubtitle": "Atribuições mensais de tokens gratuitos",
     "freeProviderRankings": "Classificações de Fornecedores Gratuitos",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Verificação de saúde do sistema",
     "costsPricingSubtitle": "Regras de preço por modelo",
     "costsBudgetSubtitle": "Limites de orçamento",
+    "costsBudgetRulesSubtitle": "Gasto por pessoa",
     "costsQuotaShareSubtitle": "Compartilhe cotas de fornecedor entre chaves",
     "auditLogSubtitle": "Auditoria de autorização",
     "auditMcpSubtitle": "Auditoria do servidor MCP",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Saúde e desempenho em tempo real das definições de encaminhamento de combos",
     "analyticsCompressionDescription": "Analítica de compressão de contexto e poupança de tokens",
     "costsBudgetDescription": "Limites de orçamento e alertas de gastos por chave de API e fornecedor",
+    "costsBudgetRulesDescription": "Defina quanto pode gastar cada pessoa, com base nas regras do grupo ou num orçamento pessoal",
     "costsPricingDescription": "Configuração de preços personalizada para cálculos de custo de tokens",
     "logsProxyDescription": "Registos de pedidos de proxy upstream e inspeção de tráfego",
     "logsConsoleDescription": "Saída da consola da aplicação e registos de depuração",
@@ -2298,6 +2435,8 @@
     "inputTokens": "Tokens de entrada",
     "outputTokens": "Tokens de saída",
     "estCost": "Custo est.",
+    "costSplit": "{reported} reportado · {estimated} estimado",
+    "costSplitUnverified": "{reported} reportado · {estimated} estimado · {unknown} não verificado",
     "infraTitle": "Infraestrutura",
     "usedInPeriodTitle": "Utilizado neste período",
     "usedInPeriodHint": "Contas, fornecedores, chaves API e modelos que atenderam pelo menos um pedido no período selecionado. As ligações e chaves sem tráfego não são contabilizadas.",
@@ -2582,9 +2721,9 @@
     "searchAnalyticsQueries": "consultas",
     "searchAnalyticsEmptyDescription": "Use <code>POST /v1/search</code> para começar a direcionar pesquisas na web.",
     "searchAnalyticsFreeTier": "<strong>Nível gratuito disponível:</strong> Serper (2.500/mês), Brave (2.000/mês), Exa (1.000/mês), Tavily (1.000/mês) — total de 6.500+ pesquisas gratuitas/mês com failover automático.",
+    "searchAnalyticsFreeTierSummary": "Estes fornecedores oferecem até {total} pesquisas gratuitas por mês combinadas. {list}.",
     "autoRoutingNoDataAvailable": "Não há análises de auto-encaminhamento disponíveis. Faça pedidos usando o prefixo auto/ para ver métricas.",
-    "defaultVariantLabel": "Padrão",
-    "freeTierAvailable": "Camada gratuita disponível"
+    "defaultVariantLabel": "Padrão"
   },
   "apiManager": {
     "tabGeneral": "Geral",
@@ -2761,6 +2900,8 @@
     "restrictedComboCount": "Restrito a {count, plural, one {# combinação} other {# combinações}}.",
     "preservedComboRules": "{count, plural, one {# entrada guardada não está nesta lista de combinações (por exemplo, regras de encaminhamento) e será mantida tal como foi guardada.} other {# entradas guardadas não estão nesta lista de combinações (por exemplo, regras de encaminhamento) e serão mantidas tal como foram guardadas.}}",
     "preservedComboRuleHint": "Mantida tal como foi guardada. Esta entrada não é uma combinação da lista acima, pelo que só pode ser alterada através da API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# combo nomeado está isento de} other {combos nomeados # estão isentos de}} os modelos bloqueados desta chave. Remova um combo para aplicar os modelos bloqueados ao mesmo.",
+    "removeNamedCombo": "Remover {name}",
     "apiManagerCustomRateLimits": "Limites de taxas personalizadas",
     "apiManagerCustomRateLimitsDesc": "Substitua os limites padrão globais. Deixe em branco para usar os padrões.",
     "apiManagerRateLimitRequestsPlaceholder": "Pedidos",
@@ -2779,6 +2920,10 @@
     "keyExpiryPresetDays": "dias {days}",
     "keyExpiryEndOfDay": "Até ao fim do dia",
     "keyExpiryEndOfDayDesc": "A validade de um dia completo termina por volta das 23h59 do último dia, no fuso horário deste browser. Desligado: exactamente N × 24 horas após a criação.",
+    "mcpConnectEnabled": "Ligue-se ao MCP",
+    "mcpConnectEnabledDesc": "apenas ligações MCP ; sem acesso de gestão.",
+    "compressionReadEnabled": "Leia o conteúdo CCR",
+    "compressionReadEnabledDesc": "Leia o conteúdo CCR desta chave; ative a ligação MCP separadamente.",
     "managementAccess": "Acesso de gerenciamento",
     "allowedConnections": "Ligações permitidas",
     "searchPlaceholder": "Procurar por nome ou token...",
@@ -3042,6 +3187,7 @@
     "videoDescription": "Cria vídeos com AnimateDiff, Stable Video Diffusion via ComfyUI ou SD WebUI.",
     "musicDescription": "Compõe música usando Stable Audio Open ou MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Incorporação",
       "image": "Imagem",
       "imageToText": "Imagem para Texto",
@@ -3286,6 +3432,38 @@
     "compareEmptyDescription": "Os resultados serão mostrados lado a lado com a latência, o custo e a sobreposição de URLs"
   },
   "cliTools": {
+    "ompRoleDefault": "Predefinição",
+    "ompRoleDefaultDesc": "Modelo principal para cada chat operacional e turno de agente",
+    "ompRoleSmol": "Rápido (smol)",
+    "ompRoleSmolDesc": "Trabalho rápido: o subagente sonoro, pré-caminhada, descrições de competências; cometer substituto",
+    "ompRoleSlow": "Pensando (lento)",
+    "ompRoleSlowDesc": "Modelo de raciocínio profundo (omp --slow / --model lento)",
+    "ompRolePlan": "Arquiteto (plano)",
+    "ompRolePlanDesc": "Planeamento e arquitetura (omp --plan /plan mode)",
+    "ompRoleVision": "Visão",
+    "ompRoleVisionDesc": "Descreve imagens anexadas quando o modelo ativo é apenas texto",
+    "ompRoleTask": "Subtarefa (tarefa)",
+    "ompRoleTaskDesc": "Subagentes de uso geral gerados pela ferramenta de tarefa",
+    "ompRoleAdvisor": "Conselheiro",
+    "ompRoleAdvisorDesc": "Tempo de execução do Advisor que analisa cada turno e injeta notas",
+    "ompRoleCommit": "Cometer",
+    "ompRoleCommitDesc": "geração de mensagem de commit omp (volta para smol)",
+    "ompRoleTiny": "Minúsculo",
+    "ompRoleTinyDesc": "Títulos de sessão e classificação de fundo (volta a commit e depois smol)",
+    "ompRoleMemory": "Memória",
+    "ompRoleMemoryDesc": "Tarefas de memória em segundo plano (função de memória omp)",
+    "ompUnset": "Não definido (substituição de OMP)",
+    "ompOnDisk": "No disco",
+    "ompPending": "Pendente",
+    "ompVerified": "Verificado no disco",
+    "ompApply": "Inscreva-se no Oh My Pi",
+    "ompConfirmApply": "Escrever alterações de função {count} em {path}? É mantido um backup com carimbo de data/hora.",
+    "ompSavedVerified": "Guardado no {path} e verificado no disco (funções {count} alteradas). As novas sessões omp utilizam os novos modelos.",
+    "ompSavedUnverified": "Guardado em {path}, mas a leitura não corresponde — verifique o ficheiro.",
+    "ompRolesWillUpdate": "As funções {count} serão atualizadas",
+    "ompNoModels": "Sem modelo OmniRoute ativo para escolher. Ligue um provedor primeiro.",
+    "ompNotInstalled": "Configuração do Oh My Pi não encontrada em {path}.",
+    "ompSaveDescription": "Grava o fornecedor omniroute em ~/.omp/agent/models.yml e apenas os valores modelRoles de propriedade do OmniRoute em ~/.omp/agent/config.yml (são mantidos backups com carimbo de data/hora; um ficheiro não analisável nunca é sobrescrito). As funções que apontam para outros fornecedores permanecem intocadas. O próprio .omp/config.yml de um projeto ainda os substitui dentro desse projeto.",
     "title": "Ferramentas CLI",
     "classifierCompatTitle": "Compatibilidade do classificador de permissão automática",
     "classifierCompatDescription": "Fazer curto-circuito ao classificador de segurança <code>--permission-mode auto</code> do Claude Code com uma resposta de permissão sintética para que as rotas de contingência não falhem fechadas. Desativado por predefinição.",
@@ -3304,6 +3482,8 @@
     "ccOnboardingCopied": "Copiado",
     "ccOnboardingKeyPlaceholder": "'<seu chave de API OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code assume uma janela de contexto de 200K para qualquer ID de modelo que não reconhece. Para um modelo com uma janela real diferente, adicione CLAUDE_CODE_AUTO_COMPACT_WINDOW logo abaixo para que a auto-compacção não seja acionada muito cedo.",
+    "ccOnboardingWindowLabel": "Janela de compressão automática (tokens, opcional)",
+    "ccOnboardingWindowInvalid": "Introduza um número inteiro acima de 0 ou deixe o campo vazio.",
     "failedSave": "Falha ao guardar",
     "profileSyncTitle": "Sincronização automática de perfis da CLI",
     "profileSyncDescription": "Após a sincronização dos modelos do fornecedor, regenerar automaticamente os perfis de ferramentas da CLI a partir do catálogo ativo. Desativado por predefinição — apenas os ficheiros de perfil são escritos; a configuração ativa/predefinida nunca é alterada.",
@@ -3508,6 +3688,7 @@
       "hermes": "Use quando precisar de um assistente leve de IA nativo do terminal para tarefas rápidas.",
       "hermes-agent": "Utilize quando precisar do Hermes Agent (da Nousresearch) com modelos predefinidos, de delegação, de visão e auxiliares encaminhados através do OmniRoute.",
       "whycodes": "Utilize quando quiser o WhyCodes como agente CLI autónomo de uso geral (TUI, agentes com nome, memória, swarm) apontado para o OmniRoute.",
+      "mistral-vibe": "Utilize quando pretende que Mistral Vibe CLI (`vibe` / `vibe-acp`) seja encaminhado através do endpoint local do OmniRoute.",
       "custom": "Use para implementações de ferramentas personalizadas ou definições genéricas compatíveis com OpenAI."
     },
     "toolDescriptions": {
@@ -3550,9 +3731,18 @@
       "agent-deck": "Orquestrador multi-agente Agent Deck",
       "5dive": "5dive — frota auto-alojada de agentes de codificação; um perfil de autenticação aponta todos para o OmniRoute",
       "whycodes": "Agente CLI autónomo WhyCodes com URL base compatível com OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI e agente de codificação vibe-acp fornecedor personalizado — via ~/.vibe/config.toml",
       "zed": "Editor de código Zed — agente integrado através de um fornecedor compatível com OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3. x: defina o fornecedor com o seu próprio comando",
+            "desc": "Cline CLI 3. x mantém o seu fornecedor em data/settings/providers.json (em ~/. cline por defeito). No arranque, importa o globalState.json e secrets.json mais antigos apenas para fornecedores que providers.json ainda não tem, pelo que as definições acima não podem alterar o fornecedor que utiliza. Para definir o fornecedor no próprio ficheiro de Cline, execute este comando uma vez. Defina OMNIROUTE_API_KEY como a sua chave OmniRoute API e substitua MODEL_ID por um ID de modelo de OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Requer conta Cursor Pro para usar este recurso.",
@@ -3629,6 +3819,36 @@
           "1": "Defina a URL base para seu endpoint OmniRoute."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Instale o Oh My Pi",
+            "desc": "Instalar via curl: curl -fsSL https://omp.sh/install | sh (ou via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API"
+          },
+          "3": {
+            "title": "Configurar OmniRoute",
+            "desc": "Execute: omniroute setup-omp — grava o fornecedor omniroute em ~/.omp/agent/models.yml e funções modelo em ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Selecione o modelo"
+          },
+          "5": {
+            "title": "Verifique a configuração",
+            "desc": "Listar os modelos Oh My Pi descobertos em OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Correr"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi lê fornecedores personalizados compatíveis com OpenAI de ~/.omp/agent/models.yml. OmniRoute adiciona-se como um fornecedor com modelos — de descoberta automática que aparecem automaticamente no menu /modelo do omp.",
+          "1": "Caminhos de configuração: ~/.omp/agent/models.yml (fornecedores) e ~/.omp/agent/config.yml (funções modelo).",
+          "2": "O selector /model do omp espelha o /v1/models OmniRoute um a um (combos e catálogos image/free-tier incluídos). Limite-o com `omp models find PATTERN` ou fixe funções com `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3648,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro requer conta Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Instalar esmagamento",
+            "desc": "brew install charmbracelet/tap/crush ou npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API",
+            "desc": "Exporte a chave como OMNIROUTE_API_KEY. O bloco Provider refere-se a ele como $OMNIROUTE_API_KEY, pelo que a chave fica fora de crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "O fornecedor openai-compat usa este URL com /v1."
+          },
+          "4": {
+            "title": "Escreva o provedor",
+            "desc": "Execute o omniroute setup-crush. Adiciona um fornecedor de compatibilidade openai chamado omniroute ao ~/.config/crush/crush.json e mantém o restante ficheiro. Depois inicie o crush e escolha um modelo OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Um fornecedor Crush do tipo antrópico (ou mensagens) anexa /v1/messages ao seu base_url, depois fornece-lhe a raiz OmniRoute URL sem /v1. Um base_url que termina em /v1 faz o pedido Crush /v1/v1/messages, que OmniRoute também atende. O fornecedor openai-compat que grava o setup-crush mantém o /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4071,9 @@
     "useDefaultKey": "Usar a chave predefinida do OmniRoute",
     "mainModelAria": "Modelo principal",
     "manualConfigTitle": "Configuração manual do Grok Build",
+    "mistralVibeInstallHint": "O Direct Apply necessita do Mistral Vibe CLI (`vibe` / `vibe-acp`) neste computador. A configuração manual continua disponível.",
+    "mistralVibeManualConfigTitle": "configuração manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml aponta para OmniRoute, mas {envPath} não tem OMNIROUTE_API_KEY, pelo que CLI não consegue autenticar. Um backup contém apenas config.toml, nunca a chave. Clique em Aplicar para escrever novamente a chave.",
     "removeMapping": "Remover mapeamento"
   },
   "modelCatalog": {
@@ -4623,6 +4869,8 @@
     "builderLegacyEntry": "Entrada legada",
     "builderStaleModel": "Fora do catálogo em direto",
     "builderHiddenModel": "Oculto",
+    "builderBatchOnlyModel": "Apenas lote",
+    "builderBatchOnlyModelHint": "Modelo apenas em lote: não encamável para pedidos de chat",
     "reviewName": "Nome",
     "reviewStrategy": "Estratégia",
     "reviewSteps": "Passos",
@@ -5506,7 +5754,11 @@
       "cleanupSuccess": "{count} ponto(s) removido(s)",
       "cleanupFailed": "Falha na limpeza",
       "hostLabel": "Anfitrião",
-      "collectionLabel": "Coleção"
+      "collectionLabel": "Coleção",
+      "searchTestRequired": "Execute um teste de pesquisa bem-sucedido antes de ativar. Valida o modelo de incorporação e a dimensão da coleção.",
+      "collectionCompatible": "A coleção é compatível com os vetores <strong>{vectorSize}</strong>-dimension. O modelo configurado deve produzir a mesma dimensão.",
+      "collectionVectorName": "Nome do vetor: {vectorName}.",
+      "collectionMissing": "A coleção ainda não existe. Será criado na primeira gravação utilizando o modelo validado."
     },
     "rerank": {
       "enableLabel": "Ativar Rerank",
@@ -6432,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# modelo já não é listado} other {# modelos já não são listados}} pelo fornecedor",
     "noNewModelsToImport": "Nenhum modelo novo para importar — todos os modelos já estão no registo ou na lista de modelos personalizados",
     "localCatalogFallbackStatus": "Não foi possível aceder à lista de modelos do fornecedor — a mostrar o catálogo integrado",
+    "liveCatalogMissing": "Não está no catálogo ativo",
+    "liveCatalogMissingHint": "A lista de modelos ativos do fornecedor já não inclui este modelo, pelo que as solicitações para o mesmo são rejeitadas.",
     "discoveryDegradedStatus": "Falha na descoberta do modelo {time}",
     "skippingExistingModels": "A ignorar {count} modelos existentes",
     "autoSync": "Sincronização automática",
@@ -6633,6 +6887,8 @@
     "openRouterModelPlaceholder": "antrópico/claude-3-opus",
     "customModels": "Modelos personalizados",
     "customModelsHint": "Adicione IDs de modelo que não estão na lista padrão. Eles estarão disponíveis para encaminhamento.",
+    "discoveredModel": "Descoberto",
+    "discoveredModelHint": "Importado da lista de modelos do fornecedor, não introduzido por si",
     "normalizeToolCallIdLabel": "Normalizar IDs de chamada de ferramenta para 9 caracteres (ex: Mistral)",
     "preserveDeveloperRoleLabel": "Manter role de developer da OpenAI Responses (não mapear para system)",
     "compatAdjustmentsTitle": "Compatibilidade",
@@ -6782,6 +7038,7 @@
     "check": "Verifique",
     "valid": "Válido",
     "invalid": "Inválido",
+    "localOnly": "Somente locais",
     "creating": "Criando...",
     "validationChecksAnthropicCompatible": "A validação verifica {provider} verificando a chave de API.",
     "validationChecksOpenAiCompatible": "A validação verifica {provider} via /models em seu URL base.",
@@ -6817,6 +7074,43 @@
     "exportClaudeAuthFile": "Exportar autenticação",
     "importClaudeAuth": "Importar autenticação",
     "importAgyAuth": "Importar autenticação",
+    "importMistralVibeAuth": "Importar autenticação",
+    "mistralVibeSectionTitle": "Transporte e tempo de execução Mistral Vibe",
+    "mistralVibePlanBadge": "Plano: {planType}",
+    "mistralVibeTransportLabel": "Modo de transporte",
+    "mistralVibeTransportAcp": "Arnês ACP (vibe-acp — recomendado)",
+    "mistralVibeTransportHttp": "HTTP directo (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Executa o equipamento oficial vibe-acp stdio do Mistral para que os pedidos sejam contabilizados no seu orçamento de subscrição do Vibe.",
+    "mistralVibeTransportHintHttp": "Envia pedidos diretos /v1/chat/completions para api.mistral.ai (cobranças contra api_budget, a menos que a atribuição do Vibe esteja ativada).",
+    "mistralVibeAcpTextOnlyNotice": "A entrada de imagem e a chamada de ferramenta só funcionam no Direct HTTP. O ACP whip recebe um aviso de texto, pelo que OmniRoute deixa imagens e ferramentas fora do pedido, regista o que fez e não lista nenhum dos recursos para esse fornecedor enquanto uma ligação utiliza ACP.",
+    "mistralVibeRuntimeReady": "pronto para vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "O binário vibe-acp não foi detetado no PATH ou nos caminhos de instalação padrão. Instale o mistral-vibe ou configure VIBE_ACP_BIN no servidor para outro local.",
+    "mistralVibeAcpBinaryLabel": "Substituição binária ACP",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (detetado automaticamente)",
+    "mistralVibeHomeLabel": "Substituição VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Carimbo metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Aplica-se apenas no modo HTTP quando o MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED está activado e o whoami reporta o plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "O sinalizador de recurso global MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED está atualmente desativado nesta instância OmniRoute, pelo que a marcação HTTP call_source permanecerá desativada.",
+    "mistralVibeImportTitle": "Importar Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importe a sua chave Mistral Vibe CLI do <envPath>$VIBE_HOME/.env</envPath> ou cole uma chave Vibe API de consola.mistral.ai.",
+    "mistralVibeTabAutoDetect": "CLI local com 1 clique",
+    "mistralVibeTabUpload": "Carregar . env",
+    "mistralVibeTabPaste": "Colar chave / .env",
+    "mistralVibeLocalEnvFound": "Encontrado MISTRAL_API_KEY em {envPath}.",
+    "mistralVibeLocalEnvMissing": "Nenhum MISTRAL_API_KEY encontrado em {envPath}.",
+    "mistralVibeAutoImportButton": "Importar do CLI local",
+    "mistralVibeAutoImportFailed": "Falha ao importar automaticamente as credenciais Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Credenciais Mistral Vibe importadas do CLI local",
+    "mistralVibeUploadLabel": "Carregar ficheiro .env",
+    "mistralVibePasteLabel": "Cole o conteúdo MISTRAL_API_KEY ou . env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ou chave bruta",
+    "mistralVibeInvalidInput": "Não foi possível encontrar um valor MISTRAL_API_KEY válido.",
+    "mistralVibeValidKeyDetected": "Detetada chave Mistral Vibe válida.",
+    "mistralVibeImportFailed": "Falha ao importar a chave Mistral Vibe",
+    "mistralVibeImportSuccess": "Ligação Mistral Vibe importada com sucesso",
+    "mistralVibeSaving": "A guardar…",
+    "mistralVibeSaveConnection": "Guardar conexão",
     "agyImportTitle": "Ligue Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "CLI local com 1 clique",
     "agyImportTabSingle": "Ficheiro/Colar Token",
@@ -7061,6 +7355,10 @@
     "requireUserLastMessageLabel": "Exigir que a conversa termine com uma mensagem do utilizador",
     "strictChatHistoryDescription": "Corrige sequências interrompidas de chamadas a ferramentas e junta mensagens consecutivas do assistente antes de as enviar para fornecedores compatíveis com OpenAI que aplicam regras rigorosas.",
     "strictChatHistoryLabel": "Reparação do histórico de conversa para fornecedores rigorosos",
+    "cacheControlPassthroughLabel": "Passagem de controlo de cache",
+    "cacheControlPassthroughHint": "Mantenha os marcadores cache_control do cliente em pedidos no formato OpenAI para upstreams que os aceitem, como LiteLLM ou proxies compatíveis com Anthropic.",
+    "cacheControlPassthroughDefault": "Padrão (desligado)",
+    "cacheControlPassthroughOpenAIFormat": "formato openai",
     "bulkPasteAdded": "{count, plural, one {1 chave adicionada} other {# chaves adicionadas}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {1 duplicado ignorado} other {# duplicados ignorados}}",
     "bulkPasteHint": "Cola uma chave de API por linha. Linhas vazias são ignoradas e chaves duplicadas são ignoradas.",
@@ -7471,6 +7769,9 @@
       "ant-ling": "Registe-se e crie uma chave de API no console da API Ant Ling (https://chat.ant-ling.com/open), depois cole-a aqui. O OmniRoute direciona o tráfego de chat para https://api.ant-ling.com/v1/chat/completions; o fornecedor é compatível com OpenAI e também expõe uma interface compatível com Anthropic.",
       "api-airforce": "Obtenha a sua chave de API em https://panel.api.airforce — endpoint compatível com a OpenAI em https://api.airforce/v1",
       "arcee-ai": "Obtenha a chave de API em arcee.ai",
+      "ashna": "Crie uma chave API em https://app.ashna.ai (Conta → API) e cole-a aqui. OmniRoute encaminha o tráfego de chat para https://api.ashna.ai/v1/api/chat/completions; o host também fala mensagens antrópicas e respostas OpenAI, e o catálogo live /models (~ 88 ids) é descoberto no upstream.",
+      "gapgpt": "Compre uma chave API na https://gapgpt.app (loja persa; chaves em minutos) e cole-a aqui. OmniRoute encaminha o tráfego de chat para https://api.gapgpt.app/v1/chat/completions;, o catálogo ao vivo ~ 129-id é descoberto no upstream. Relé — alojado no Irão, utilizável no Irão, onde o acesso direto OpenAI/Anthropic está bloqueado.",
+      "hooshyar": "Gateway compatível com OpenAI alojado no Irão. As chaves são emitidas pelo operador de serviço (nenhuma inscrição de self-service pública documentada no momento da escrita) e os tokens emitidos expiram, por isso renove quando as chamadas regressam 402. OmniRoute encaminha o tráfego de chat para https://wqai.morvism.ir/v1/chat/completions; o catálogo ao vivo de 10 id é descoberto no upstream.",
       "azure-ai": "O Foundry utiliza a superfície v1 da OpenAI com nomes de implementação como modelos. O OmniRoute normaliza os URLs de recursos raiz para os endpoints v1 chat e /models.",
       "azure-openai": "Utilize a sua chave de API do Azure OpenAI. O URL base deve ser o endpoint do seu recurso, por exemplo https://my-resource.openai.azure.com.",
       "bai": "Chave de API Bearer para o gateway de LLM compatível com OpenAI da b.ai (distinto de TheB.AI). Crie uma chave em https://docs.b.ai e, em seguida, utilize https://api.b.ai/v1 como o URL base compatível com OpenAI.",
@@ -7658,6 +7959,7 @@
       "codex": "Ligar o OpenAI Codex com o fluxo OAuth existente.",
       "qwen": "Ligar o Qwen Code com o fluxo OAuth existente.",
       "github-models": "Crie um PAT do GitHub com o âmbito 'models: read' em github.com/settings/tokens",
+      "mistral-vibe": "Ligue Mistral Vibe CLI através do login do browser PKCE, importe o seu ~/.vibe/.env ou cole uma chave API do Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} aceita IDs de modelo nativos do fornecedor. Importe de /models ou adicione IDs personalizados para encaminhamento.",
@@ -7908,7 +8210,21 @@
     "customJsonFieldInvalidJson": "O campo {name} tem de conter JSON válido.",
     "customJsonTemplateInvalidJson": "O modelo do pedido tem de ser JSON válido.",
     "customJsonConfigInvalid": "Configuração de JSON personalizado inválida: {detail}",
-    "customJsonFieldsModeUnavailable": "Este modelo não envia os campos predefinidos model e messages; continue a editá-lo como JSON completo."
+    "customJsonFieldsModeUnavailable": "Este modelo não envia os campos predefinidos model e messages; continue a editá-lo como JSON completo.",
+    "rosebudPanel": {
+      "title": "Assinatura Rosebud",
+      "description": "Autorize cada conta uma vez. A criação de imagens, som ou vídeo gasta os créditos Rosebud existentes dessa conta.",
+      "connect": "Ligar conta Rosebud",
+      "approve": "Aprovar no Rosebud",
+      "checkAccount": "Verifique a autorização e os créditos",
+      "reauthorize": "Reautorizar",
+      "refreshModels": "Atualizar modelos",
+      "defaultAccountName": "Conta Rosebud",
+      "balanceUnavailable": "indisponível",
+      "accountStatus": "{status}: {account} — {balance} créditos",
+      "modelsDiscovered": "modelos {count} descobertos. Os preços estão em créditos Rosebud.",
+      "requestFailed": "Não foi possível concluir este pedido. A autorização do Rosebud é executada no servidor OmniRoute e requer acesso local ou LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8745,7 @@
     "vercelRelayTokenHint": "O token é utilizado apenas durante a implementação — nunca é armazenado.",
     "denoRelayTokenRequired": "O token do Deno Deploy é obrigatório",
     "denoRelayOrgDomainRequired": "O domínio da organização é obrigatório",
+    "denoRelaySuccess": "Relé Deno implantado",
     "denoRelayDeployFailed": "Falha no Deno Deploy",
     "denoRelayTokenHint": "Token de organização (prefixo ddo_) de console.deno.com → Organização → Definições → Tokens de Organização. Usado uma vez para o deploy e nunca armazenado.",
     "denoRelayOrgDomainHint": "O domínio predefinido da sua organização do Deno Deploy (por exemplo, acme.deno.net). O relay estará acessível em https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10021,13 @@
         "CLIENT_API": "API de cliente",
         "PUBLIC": "Público"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Rotas apenas de loopback. Gerar processos filhos; expô-los ao tráfego não local é uma classe CVE conhecida (GHSA-fhh6-4qxv-rpqj). Algumas entradas podem ser ignoradas através do âmbito de gestão (kill-switch fechado).",
+        "ALWAYS_PROTECTED": "Auth necessária incondicionalmente, mesmo quando requireLogin= false. Abrange operações destrutivas/irreversíveis (desligamento, definições da base de dados).",
+        "MANAGEMENT": "Camada padrão para os endpoints de administração /api/*. Autenticação necessária, a menos que requireLogin= seja falso. PATCHes tocar em teclas com impacto na segurança requer a reautenticação currentPassword.",
+        "CLIENT_API": "Inferência orientada para o cliente APIs. Aceitar chaves API do portador; não bloqueado pelas sessões do painel.",
+        "PUBLIC": "Percursos não autenticados: investigações de saúde, ativos públicos, bootstrap de integração."
+      },
       "bypass": {
         "section": "Bypass de âmbito de gestão",
         "kill_switch": {
@@ -10058,9 +10382,11 @@
     "qdrantCollection": "Coleção",
     "catalogVisibilityHint": "Os IDs de modelos ocultos continuam a poder ser invocados com as mesmas permissões de acesso.",
     "exposeCombosOnly": "Listar apenas combinações em /v1/models",
+    "exposeCombosOnlyDesc": "Os clientes que descobrem modelos automaticamente veem as suas combinações (e auto/*, salvo se estiverem ocultos) em vez dos modelos brutos dos fornecedores. Os IDs explícitos provider/model continuam a ser encaminhados.",
     "leanCatalog": "Catálogo enxuto em /v1/models",
     "leanCatalogDesc": "Uma opção para uma lista limpa: oculta o auto/* , no-think/* e IDs de sufixo de esforço (-low/-medium/-high) e lista cada modelo uma vez sob o seu prefixo de fornecedor canónico. Os seus próprios combos ficam. Os IDs ocultos continuam a encaminhar quando são enviados explicitamente.",
-    "exposeCombosOnlyDesc": "Os clientes que descobrem modelos automaticamente veem as suas combinações (e auto/*, salvo se estiverem ocultos) em vez dos modelos brutos dos fornecedores. Os IDs explícitos provider/model continuam a ser encaminhados.",
+    "catalogProviderInName": "Mostrar fornecedor nos nomes dos modelos",
+    "catalogProviderInNameDesc": "Termina cada nome de modelo em /v1/models com o fornecedor que o serve, por exemplo \"Claude Haiku 5.5 · OpenRouter\". Ajuda os clientes que mostram apenas o nome. Os IDs e o encaminhamento permanecem inalterados.",
     "catalogScopeTitle": "Listagem da API de modelos",
     "catalogScopeDesc": "O que GET /v1/models anuncia para esta chave. Restringir a lista nunca altera o que a chave pode chamar.",
     "catalogScopeAll": "Ambos",
@@ -10114,6 +10440,11 @@
     "semanticCacheDefaultUrl": "URL predefinido",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensões)",
     "semanticCacheDimensions": "Dimensões: {count, number}",
+    "semanticCacheEmbeddingDimension": "Dimensão de incorporação",
+    "semanticCacheEmbeddingDimensionHint": "Tamanho do vetor devolvido pelo seu modelo de incorporação. Deve corresponder exatamente; o teste de ligação informa o tamanho real.",
+    "semanticCacheDimensionEnvHint": "Substituído por OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: o tempo de execução utiliza as dimensões {count, number}. Altere a variável de ambiente para a editar.",
+    "semanticCacheDimensionDetected": "Utilizando as dimensões {count, number} detectadas pelo teste de ligação.",
+    "semanticCacheDimensionMismatch": "O endpoint retornou as dimensões {detected, number} mas {configured, number} está configurado. O valor configurado foi mantido; configure-o como {detected, number} para evitar correspondências de vetores vazios.",
     "semanticCacheMaxTokens": "Máximo de tokens: {count, number}",
     "semanticCacheInputTypes": "Entrada: {types}",
     "semanticCacheHideAdvanced": "Ocultar substituições avançadas de endpoints",
@@ -10704,6 +11035,8 @@
     "installing": "A instalar…",
     "autoStart": "Início Automático",
     "autoStartDescription": "Iniciar o {name} automaticamente quando o OmniRoute iniciar",
+    "autoRestartAdopted": "Processo adotado de reinicialização automática",
+    "autoRestartAdoptedDescription": "Se este serviço já estiver em execução (adotado em vez de iniciado a partir do zero), elimine-o e reinicie-o automaticamente para que os registos possam ser capturados. Desativado por defeito.",
     "apiKey": "Chave de API",
     "apiKeyDescription": "Chave utilizada pelo OmniRoute para se autenticar no {name}",
     "keyRotated": "Chave rodada — o {name} foi reiniciado para aplicar a nova chave",
@@ -11385,6 +11718,10 @@
     "purchaseOauthFree": "OAuth Gratuito",
     "purchaseApiKey": "Chave de API",
     "creditsLabel": "Créditos",
+    "claudeMonthlySpendRemaining": "Gasto mensal restante",
+    "claudeMonthlySpendUnavailable": "Não relatado",
+    "claudeMonthlySpendUnavailableReason": "Requer um limite mensal reportado e um valor utilizado.",
+    "openClaudeUsageSettings": "Abra as definições de utilização do Claude",
     "aiCreditsUsed": "{count} créditos de IA utilizados",
     "creditBalanceHint": "Saldo restante",
     "unlimitedLabel": "Ilimitado",
@@ -11394,6 +11731,7 @@
     "editCutoffs": "Editar pontos de corte",
     "forceRefresh": "Atualizar agora",
     "resetCreditsLabel": "Créditos de reposição",
+    "resetCreditsAwaitingRefresh": "Aguarda atualização",
     "redeemResetCredit": "Resgatar reposição",
     "manageResetCredits": "Ver créditos",
     "viewResetCredits": "Ver créditos de reposição",
@@ -12314,8 +12652,10 @@
     "privacyDataApiKeysDesc": "criptografado e armazenado localmente para autenticação com fornecedores de IA",
     "privacyDataUsageLogsDesc": "contagens de pedidos, uso de token, nomes de modelos, carimbos de data/hora e tempos de resposta",
     "privacyDataApplicationSettingsDesc": "preferências de tema, estratégia de encaminhamento e definições combinadas",
+    "privacyDataRadarStar": "<strong>Desbloqueio de estrela de radar</strong>, apenas se tiver desbloqueado: o seu nome de utilizador GitHub, o passe e a autorização GitHub, para que OmniRoute possa renovar o passe cerca de 7 dias antes de expirar sem voltar a perguntar. O passe e a autorização são encriptados da mesma forma que as credenciais do fornecedor.",
     "privacySection3Title": "3. Sem telemetria",
     "privacySection3Text": "OmniRoute não coleta telemetria, análises ou relatórios de falhas. Nenhum dado é enviado para nós ou para terceiros. Seus padrões de uso, chamadas de API e definições permanecem totalmente privados.",
+    "privacyRadarStarSent": "<strong>Desbloqueio da estrela do radar (apenas se optar por desbloquear).</strong> Radar pode solicitar uma estrela GitHub no repositório OmniRoute antes de enviar os feeds ao vivo. Se optar por desbloquear, OmniRoute irá solicitar que autorize no github.com; não solicita permissões extra (sem escopos OAuth ); por conseguinte, a autorização apenas fornece acesso de leitura a informações públicas. OmniRoute envia essa autorização para radar.omniroute.online uma vez para verificar a sua estrela. O nosso servidor utiliza-o para solicitar GitHub a sua conta ID, o seu nome de utilizador e se marcou o repositório com uma estrela, e depois descarta-o: o nosso software não o armazena nem regista. Se tiver marcado com estrela, o nosso servidor irá devolver um passe assinado que contém a sua conta GitHub ID e nome de utilizador, o repositório e as horas em que foi emitido e expira. Um passe é válido por 30 dias. O nosso servidor não guarda nenhuma cópia dele. O seu OmniRoute envia o passe num cabeçalho de pedido com cada pedido de feed do Radar, e o nosso software não o regista. O nosso fornecedor de alojamento, Vercel, mantém registos de pedidos padrão (método de pedido, caminho, parâmetros de consulta, código de estado, horário, agente de utilizador e região) até 1 dia; nem a autorização nem o passe fazem parte destes registos. Vercel também pode processar o seu endereço IP para fornecer e proteger o serviço, de acordo com a sua própria política de privacidade. GitHub processa a autorização de acordo com a sua própria declaração de privacidade.",
     "privacySection4Title": "4. fornecedores terceirizados de IA",
     "privacySection4Text": "Quando faz chamadas à API através do OmniRoute, os seus pedidos são encaminhados para os fornecedores de IA configurados (por exemplo, OpenAI, Anthropic ou Google). Esses fornecedores têm as suas próprias políticas de privacidade que regulam o tratamento dos seus dados. Reveja:",
     "privacyOpenAiPolicy": "Política de privacidade da OpenAI",
@@ -12328,6 +12668,7 @@
     "privacySection7Title": "7. Seus direitos",
     "privacySection7TextStart": "Como todos os dados são armazenados localmente, tem controlo total. Pode eliminar os seus dados a qualquer momento, removendo o",
     "privacySection7TextEnd": "diretório ou usando os recursos de backup e restauração do banco de dados no painel.",
+    "privacyRadarStarForget": "Desligar o Radar ou executar <code>radar omniroute estrela --forget</code> elimina o nome de utilizador, a palavra-passe e a autorização GitHub da sua máquina. Para revogar também a autorização no GitHub, remova-a nas definições GitHub em Aplicações.",
     "termsSection1Title": "1. Visão geral",
     "termsSection1Text": "OmniRoute é um encaminhador proxy API AI local que opera inteiramente em sua máquina. Ele roteia pedidos para vários fornecedores de IA com balanceamento de carga, failover e rastreamento de uso.",
     "termsSection2Title": "2. Responsabilidades do utilizador",
@@ -12720,6 +13061,7 @@
     "errorClearSavedProxy": "Falha ao limpar o proxy guardado",
     "errorSaveProxy": "Falha ao guardar a configuração do proxy",
     "errorClearProxy": "Falha ao limpar a configuração do proxy",
+    "errorRedactedCredentials": "O nome de utilizador e a palavra-passe guardados ficam ocultos. Introduza-os novamente para testar ou guardar este proxy aqui.",
     "errorSocks5Hidden": "SOCKS5 está configurado, mas oculto porque NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12830,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Atualizar token",
     "antigravityRefreshTokenDescription": "Cole o seu token de atualização Google OAuth para Antigravity. OmniRoute valida e troca antes de guardar.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Cole a sua chave Mistral Vibe API (do console.mistral.ai → Code → Vibe CLI ou MISTRAL_API_KEY em ~/.vibe/.env). OmniRoute verifica-o no endpoint whoami de Mistral antes de guardar.",
+    "mistralVibeTokenPlaceholder": "Cole MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Ligar Cursor",
@@ -13137,6 +13481,10 @@
     "thinking": "Pensamento",
     "effort": "Esforço",
     "effortDefault": "Predefinido",
+    "persistentMode": "Modo persistente (24h)",
+    "persistentModeHint": "Raciocínio autónomo alargado até 24h; desativa o esforço fixo e aumenta a utilização.",
+    "persistentModeStatus": "Persistente: {status}",
+    "persistentModeCancel": "Cancelar tarefa",
     "seedPlaceholder": "Aleatório (deixa vazio)",
     "presetsLabel": "Predefinições",
     "loadPreset": "Carregar predefinição",
@@ -15735,6 +16083,10 @@
         "label": "Reserva de Conta Antigravity",
         "description": "Reserva a conta Antigravity selecionada durante o ciclo de vida do streaming do pedido que a escolheu, para que uma nova tentativa concorrente ou a transferência de credenciais não possa voltar a selecionar uma conta já comprometida com um stream em curso. A reserva tem como âmbito (connection, callable upstream model), pelo que uma conta pode continuar a servir dois modelos diferentes em simultâneo. Quando todas as contas elegíveis já estiverem reservadas para esse modelo, o pedido devolve um 503 POOL_BUSY estruturado com um Retry-After delimitado, em vez de sobrecarregar uma conta ocupada. Desativado por predefinição: a seleção de contas permanece exatamente como antes e nenhuma reserva é feita."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Aviso de quota familiar antigravidade",
+        "description": "Limite a eliminação automática da conta Antigravity à quota do modelo solicitado. A sessão familiar e os totais semanais tornam-se consultivos, e as respostas upstream 429 ainda desencadeiam arrefecimentos. Desativado por defeito. Quando desativado, uma janela familiar esgotada pode eliminar a conta."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Remoção Automática de Passos Obsoletos de Combos",
         "description": "Após uma sincronização de modelos bem-sucedida com um catálogo fidedigno em tempo real, remove os passos de combos associados a modelos que o catálogo já não lista, com um registo de auditoria por cada passo removido. Nunca efetua remoções numa sincronização que tenha falhado, esteja degradada ou seja apenas gratuita, e nunca esvazia um combo. Desativado por predefinição: os passos obsoletos são apenas sinalizados."
@@ -15771,6 +16123,10 @@
         "label": "Refinamentos dos Espelhos do Catálogo",
         "description": "Refina os espelhos de descoberta claude/ e de gateway funcional em /v1/models. Desativado por predefinição: ambas as passagens de espelho comportam-se exatamente como antes. Ativado: os espelhos de descoberta claude/ também cobrem as variantes de reasoning-effort listadas (-low/-medium/-high/-xhigh), ignoram IDs auto/* incorporados que o caminho do pedido não consegue materializar e ignoram um alias já listado; os espelhos de gateway funcional ignoram combinações e IDs sintetizados pelo OmniRoute (claude/, no-think/), obtêm o proprietário a partir de owned_by, nunca usam o proprietário como a sua própria gateway, ignoram gateways desativadas em blockedProviders e modelos fora do catálogo fidedigno em tempo real de uma gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "Pensamento adaptativo forçado MiniMax M3.1 Flash",
+        "description": "Para pedidos MiniMax-M3 1-Flash, aplique o pensamento apenas adaptativo do modelo: elimine o thinking. type \"disabled\" para que o padrão adaptativo do modelo se aplique, reescreva \"enabled\" para \"adaptive\", elimine budget_tokens e max_tokens do pensamento e aumente o reasoning_effort nenhum, desativado ou mínimo para baixo. O pedido produz então raciocínio mesmo quando o cliente não solicitou nenhum, o que acrescenta tokens de saída, latência e custo. Desativado por defeito: o pedido chega ao MiniMax com o pensamento e o raciocínio_esforço que o cliente enviou (o ultra ainda está fixado no máximo de qualquer forma)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Saúde do Proxy: Recusa Repõe Sequência de Falhas",
         "description": "No varrimento de saúde do proxy, permite que uma sonda recusada pelo destino (401/403/429: o proxy reencaminhou, o destino recusou este IP de saída) reponha a sequência de falhas consecutivas do proxy, à semelhança de uma sonda atendida. Desativado por predefinição: uma recusa permanece neutra e mantém a sequência (#10654). Um 5xx permanece inconclusivo em qualquer dos casos, e uma recusa nunca remove, desativa ou reativa um proxy."
@@ -15803,9 +16159,45 @@
         "label": "Auto-Combo: Porta de Transporte Sem Chave",
         "description": "Retém provedores sem chave (sem autenticação) cujo transporte requer um navegador local (browserBacked) ou um CLI instalado localmente (isLocalCli) fora do pool de candidatos auto/*, para que um membro pendurado não possa atrasar um pedido auto até o tempo limite por destino (#17036). Desligado por defeito: cada provedor sem autenticação com chamada de ferramentas emulada permanece no pool exatamente como antes. Chamadas diretas '<alias>'/'<model>' funcionam de qualquer forma."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Mantenha os bloqueios de reposição upstream após o sucesso",
+        "description": "Numa resposta de chat bem-sucedida, mantenha os bloqueios do modelo cujo arrefecimento foi uma reposição a montante verificada (Retry-After, X-RateLimit-Reset ou RetryInfo) até ao instante declarado e deixe que as sondagens internas de teste ao vivo não limpem qualquer bloqueio nem marquem a quota como saudável. Desativado por defeito: cada sucesso limpa o bloqueio do modelo e marca a quota como saudável, como antes."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Respostas: Fail Turns que terminam com um motivo de interrupção de fim",
+        "description": "Termine um fluxo de respostas com response.failed (502 upstream_aborted) quando o turno upstream terminar com um motivo de fim de aborto, como Gemini FINISH_REASON_UNSPECIFIED ou OTHER, em vez de response.completed com texto parcial (#22154). Um cliente pode tentar novamente estes turnos. Desativado por defeito: estes turnos ainda terminam como concluídos, como antes."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "A reposição do Codex App Server liberta o tempo de espera",
+        "description": "Deixe que um resgate confirmado de crédito de redefinição do Codex App Server limpe o arrefecimento da quota Codex local da ligação e o seu modelo de família de quotas seja bloqueado antecipadamente, assim que uma nova leitura do mesmo daemon e conta indicar que o uso normal é permitido novamente. Desligado: a visualização de utilização e o resgate ainda funcionam, e o tempo de espera expira por si só."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Ligação estrita de ferramenta Gemini Web",
+        "description": "Aceita uma chamada de ferramenta Gemini Web apenas como um envelope de ferramenta na sua própria linha, fora dos blocos de código, carregando a ligação do turno atual, nomeando uma ferramenta solicitada e com argumentos que passam pelo esquema JSON declarado da ferramenta. Qualquer outra coisa é devolvida como texto simples. Desligado: é utilizado o analisador de chamadas de ferramenta anterior. O ID da chamada e as correções de texto aplicam-se de qualquer forma."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: respostas com falha cortadas antes do quadro final",
+        "description": "Trate uma resposta SYNTX que termina antes do seu quadro using_final ou [DONE] como uma leitura upstream com falha: um pedido não-stream responde a 502 e um pedido de stream erros, para que uma ligação interrompida possa ser tentada novamente ou cair para o próximo destino de combinação (#22162). Desativado por predefinição: uma resposta cortada é devolvida como uma resposta concluída, como anteriormente."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Recuperação de Resumo de Raciocínio Terminal",
+        "description": "Resumos de raciocínio de fluxo que aparecem pela primeira vez no snapshot response.completed do terminal de um fluxo de respostas OpenAI e, em clientes no formato Claude, mantêm o raciocínio que chega enquanto as chamadas de ferramenta estão abertas até que esses blocos de ferramentas sejam fechados. Desativado por defeito: o raciocínio apenas visto em response.completed não é transmitido e os clientes de Claude recebem deltas de pensamento à medida que chegam."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Cabeçalhos de contas antropogénicas em mensagens sem streaming",
+        "description": "Reencaminhe também os cabeçalhos upstream anthropic-ratelimit-* e anthropic-organization-id em respostas /v1/messages sem streaming, sob a mesma política por chave do streaming (reencaminhamento, automático ou strip). Desativado por predefinição: as respostas sem streaming não transportam cabeçalhos de conta antrópicos a montante, como antes."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Atualização de quota de chave API e herança de limite Kimi",
+        "description": "Atualize a quota em segundo plano para ligações de chave API cujo fornecedor reporta quota, como kimi-coding-apikey, em vez de as remover da cache de quota, e deixe kimi-coding-apikey herdar os limites de quota por janela do kimi-coding (os seus próprios limites vencem). Desativado por defeito: apenas as ligações OAuth são atualizadas e o kimi-coding-apikey utiliza apenas os seus próprios limites."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Reprodução de Raciocínio em Linha",
         "description": "Para modelos de raciocínio codebuddy-cn (as famílias DeepSeek-V4 / Kimi-K2 que necessitam de reprodução de raciocínio), inclui cada raciocínio do assistente reproduzido como um bloco '<thought>' visível no início do conteúdo da mensagem, para que sobreviva a um gateway que descarta o campo reasoning_content (#13632). Desligado por defeito: as solicitações codebuddy-cn são enviadas sem alterações; o campo reasoning_content em si é sempre mantido."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "Transporte antrópico GLM : marcadores de cache de prompt",
+        "description": "Adicione marcadores de prompt-cache (cache_control efémero, 5m, sem campo ttl) aos pedidos enviados para o endpoint Z.ai Anthropic do fornecedor glm: o último bloco do sistema, a última ferramenta, o penúltimo turno do utilizador e o último turno do assistente, no máximo quatro. ZCode envia o mesmo tipo de marcadores para esse endpoint. Desativado por defeito: todos os marcadores são removidos dos pedidos antrópicos do glm, como anteriormente. A taxa de acerto da cache em Z.ai ainda não foi confirmada."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Paragens de Segurança do Fornecedor: Terminal",
@@ -15838,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Atualização de fundo do catálogo de imagens da Horda AI",
         "description": "Liste os modelos de imagem AI Horde do último instantâneo bem-sucedido enquanto o catálogo é atualizado em segundo plano. Os modelos de imagem AI Horde estão ausentes da lista até que a primeira atualização seja bem-sucedida. Desativado por defeito."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravidade CLI: Go crypto/tls HTTP/1.1 Transporte",
+        "description": "Encaminha os pedidos de saída do Antigravity CLI através do ficheiro secundário Go HTTP/1.1 opcional. O sidecar deve estar disponível no arranque. A pesquisa padrão é utilizada quando o sidecar não está disponível ou uma nova tentativa é segura. Desativado por defeito."
       }
-    }
+    },
+    "envOnlyHint": "Leia do ambiente de implementação. O painel não pode alterá-lo."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17467,9 @@
     "headersAfter": "Cabeçalhos após",
     "firstChunkAfter": "Primeiro bloco após",
     "servedBy": "Servido por",
-    "correlationId": "ID de correlação"
+    "correlationId": "ID de correlação",
+    "attemptNumber": "Tentativa",
+    "attemptIssue": "{issue, select, served {servido} abandoned {abandonado} other {—}}"
   },
   "requestTimeline": {
     "title": "Linha do Tempo do Pedido",

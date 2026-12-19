@@ -3,7 +3,10 @@ import {
   createSseTextTransform,
   FieldCategory,
   classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
   omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
 } from "./sseTextTransform";
 import { sanitizePII, getPiiResponseMode } from "./piiSanitizer";
 import {
@@ -17,18 +20,115 @@ import {
 
 const RECORD_STATS = { recordStats: true } as const;
 
+// Skip recognized system metadata (same `classifyField`/METADATA_KEYS and envelope
+// `isMetadataSubtree` guard as sanitizeObject in sseTextTransform.ts) so fields like
+// `provider`, `native_finish_reason`, or envelope `usage.usage_evidence` are never
+// cleared to "" or refilled with buffered answer text during generic flush (#13488, #22303).
+function clearGenericDeltas(obj: any, parentKey = "", location: EnvelopeLocation = "root"): void {
+  if (!obj || typeof obj !== "object") return;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) obj[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearGenericDeltas(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
+
+function populateGenericBufferField(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: Record<string, any>,
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const field = classifyField(key, parentKey, location);
+  if (field === null) return;
+  const choiceBuf = getBuffers(compositeKey);
+  const bucket = bufferField(field, key);
+  if (!choiceBuf[bucket]) return;
+  obj[key] = (obj[key] || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
+}
+
+function populateGenericRemaining(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: any,
+  currentChoiceIdx = 0,
+  currentToolIdx = 0,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
+  if (!obj || typeof obj !== "object") return;
+  const { choiceIdx, toolIdx } = resolveStreamIndices(
+    obj,
+    currentChoiceIdx,
+    currentToolIdx,
+    parentKey
+  );
+  const compositeKey = `${choiceIdx}_${toolIdx}`;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      populateGenericBufferField(getBuffers, obj, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateGenericRemaining(
+        getBuffers,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
+
 export interface PiiTransformOptions {
   windowSize?: number;
+  maxBufferedDetailLanes?: number;
+}
+
+const MAX_PII_DETAIL_LANES = 128;
+const MAX_PII_DETAIL_CHARS = 256 * 1024;
+const isDetailLane = (key: string) => key.includes(":detail:");
+
+function createDetailBudget(limit: number) {
+  let lanes = 0;
+  let chars = 0;
+  return {
+    clearText() {
+      chars = 0;
+    },
+    add() {
+      if (lanes >= limit) throw new Error("[PII] Stream detail lane limit exceeded");
+      lanes++;
+    },
+    account(previous: number, next: number) {
+      chars += next - previous;
+      if (chars > MAX_PII_DETAIL_CHARS) throw new Error("[PII] Stream detail text limit exceeded");
+    },
+  };
 }
 
 /** Sanitize streamed PII while preserving independent tails for each block or choice. */
 export function createPiiSseTransform(options?: PiiTransformOptions): TransformStream {
   const choiceBuffers = new Map<string, TextBuffers>();
+  const budget = createDetailBudget(options?.maxBufferedDetailLanes ?? MAX_PII_DETAIL_LANES);
 
   const getBuffers = (index: string | number): TextBuffers => {
     const key = String(index);
     let buf = choiceBuffers.get(key);
     if (!buf) {
+      if (isDetailLane(key)) budget.add();
       buf = {
         content: "",
         reasoning: "",
@@ -73,6 +173,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       return sanitizePII(text, false, RECORD_STATS).text;
     }
     const buffers = getBuffers(index);
+    const previousLength = buffers[field].length;
     buffers[field] += text;
     const { text: sanitized, endMatchIndex } = sanitizePII(
       buffers[field],
@@ -97,6 +198,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     const toEmit = sanitized.slice(0, emitLength);
     buffers[field] = sanitized.slice(emitLength);
+    if (isDetailLane(String(index))) budget.account(previousLength, buffers[field].length);
     return toEmit;
   };
 
@@ -198,10 +300,13 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     // 2. OpenAI Chat Completions
     if (lastJson.choices && Array.isArray(lastJson.choices)) {
-      return flushOpenAiTextBuffers(
+      const finalJson = flushOpenAiTextBuffers(
         { get: getBuffers, takeAll: () => Array.from(choiceBuffers) },
         lastJson
       );
+      // The detail tails have been drained. Retire only their retained-text charges.
+      budget.clearText();
+      return finalJson;
     }
 
     // 3. Responses API
@@ -252,62 +357,8 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     const templateJson = lastContentJson || lastJson;
     const finalJson = JSON.parse(JSON.stringify(templateJson));
     omitEmittedOpaqueReasoningFromFlush(finalJson);
-    // Skip recognized system metadata (same `classifyField`/METADATA_KEYS as sanitizeObject
-    // in sseTextTransform.ts) — fields like `provider` or `native_finish_reason` must never
-    // be cleared to "" or refilled with buffered answer text here either. See #13488.
-    const clearDeltas = (obj: any, parentKey = "") => {
-      if (!obj || typeof obj !== "object") return;
-      const isArray = Array.isArray(obj);
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          if (classifyField(key, parentKey) === null) {
-            continue;
-          }
-          obj[key] = "";
-        } else if (typeof obj[key] === "object") {
-          clearDeltas(obj[key], isArray ? parentKey : key);
-        }
-      }
-    };
-    clearDeltas(finalJson);
-
-    const populateRemaining = (
-      obj: any,
-      currentChoiceIdx = 0,
-      currentToolIdx = 0,
-      parentKey = ""
-    ) => {
-      if (!obj || typeof obj !== "object") return;
-
-      const { choiceIdx, toolIdx } = resolveStreamIndices(
-        obj,
-        currentChoiceIdx,
-        currentToolIdx,
-        parentKey
-      );
-
-      const compositeKey = `${choiceIdx}_${toolIdx}`;
-      const isArray = Array.isArray(obj);
-
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          const field = classifyField(key, parentKey);
-          if (field === null) {
-            continue;
-          }
-          const choiceBuf = getBuffers(compositeKey);
-          const bucket = bufferField(field, key);
-          if (choiceBuf[bucket]) {
-            obj[key] = (obj[key] || "") + choiceBuf[bucket];
-            choiceBuf[bucket] = "";
-          }
-        } else if (typeof obj[key] === "object") {
-          populateRemaining(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
-        }
-      }
-    };
-
-    populateRemaining(finalJson, 0, 0);
+    clearGenericDeltas(finalJson);
+    populateGenericRemaining(getBuffers, finalJson, 0, 0);
 
     // Clear all buffers
     for (const buffers of choiceBuffers.values()) {
