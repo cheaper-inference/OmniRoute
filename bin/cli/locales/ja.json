@@ -184,7 +184,9 @@
     "quota": {
       "description": "プロバイダーのクォータ使用状況を表示",
       "provider": "プロバイダーIDで絞り込み",
-      "check": "新しいリクエストに対してクォータが利用可能かどうかを表示"
+      "check": "新しいリクエストに対してクォータが利用可能かどうかを表示",
+      "subscriptionWindows": "キャッシュされたサブスクリプションWindows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt}をリセット)"
     },
     "agy": {
       "description": "ローカルでサインインしている Antigravity CLIアカウントのクォータを表示する",
@@ -1394,5 +1396,14 @@
     "verifyOk": "インストール済みのすべてのパックを検証しました",
     "verifyFailed": "{count}個のパックの検証に失敗しました",
     "noneInstalled": "オプションパックはインストールされていません"
+  },
+  "uninstall": {
+    "description": "OmniRouteをアンインストールします: PM2プロセスを停止し、グローバル npm パッケージを削除します。",
+    "full": "クライアント構成のバックアップをデータ ディレクトリからコピーした後、データ ディレクトリも消去します。",
+    "yes": "--fullを使用して何も尋ねずにデータ ディレクトリを消去する",
+    "needsYes": "--full {dataDir}を消去します。 --yesを使用してコマンドを再度実行して確認します。",
+    "confirmFull": "データディレクトリ{dataDir}を消去しますか?クライアント構成のバックアップが最初にコピーされます。",
+    "cancelled": "アンインストールがキャンセルされました。何も変わりませんでした。",
+    "failed": "アンインストーラーを実行できませんでした: {reason}"
   }
 }

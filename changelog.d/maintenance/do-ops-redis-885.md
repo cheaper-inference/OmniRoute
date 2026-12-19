@@ -1,0 +1,1 @@
+- **docs(digitalocean):** the Droplet operations guide runs its volume helper commands on `redis:8.8.5-alpine`, the image the Marketplace stack now pins

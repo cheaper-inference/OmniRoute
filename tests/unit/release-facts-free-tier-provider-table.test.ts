@@ -265,6 +265,8 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // 2026-12-10: OVHcloud's anonymous tier is one request per model, IP and year, so its row leaves: 84 → 83.
   // W15 adds the Nabh Cloud row: 83 → 84.
   // W23 adds the Merkium and Gonka Broker rows; neither adds a public pool: 84 → 86.
+  // #23022 adds the Kilo Code row; its uncapped pool adds no public pool: 86 → 87.
+  // Logfare shut down 2026-12-17 and its row leaves the catalog: 87 → 86.
   assert.equal(rows.length, 86);
   assert.equal(budget.pools.length, 31);
   assert.equal(tildeRows.length, 31);
@@ -331,12 +333,40 @@ test("the live table differs from the hand-maintained table only in the recorded
       after: ["recurring", "behind a phone check", "—", "ok", "3"],
     },
   };
-  if (oldRows.size === 84) {
+  // #23022 adds the Kilo Code row and six NVIDIA models.
+  const pr23022 = {
+    nvidia: {
+      before: ["uncapped", "uncapped\\*", "—", "caution", "1"],
+      after: ["uncapped", "uncapped\\*", "—", "caution", "7"],
+    },
+    kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
+  };
+  if (oldRows.size === 87) {
+    // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
+    // Logfare shut down the same day, so its row is the only difference until the next refresh.
+    assert.deepEqual(differences, {
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 86) {
+    // A derived refresh wrote the generated table through the W23 rows.
+    // Logfare shut down 2026-12-17: its catalog row leaves, so the hand-written
+    // table (still carrying the row until the next derived refresh) differs by it.
+    assert.deepEqual(differences, {
+      ...pr23022,
+      logfare: {
+        before: ["recurring", "behind a Discord check", "—", "caution", "4"],
+        after: undefined,
+      },
+    });
+  } else if (oldRows.size === 84) {
     // The 2026-12-13 derived refresh wrote the generated table through the Nabh Cloud row.
-    assert.deepEqual(differences, w23);
+    assert.deepEqual(differences, { ...w23, ...pr23022 });
   } else if (oldRows.size === 83) {
     // The release base's derived refresh includes the OVHcloud and AI Horde corrections.
-    assert.deepEqual(differences, { "nabh-cloud": nabhCloud, ...w23 });
+    assert.deepEqual(differences, { "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
   } else {
     // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
     // Antigravity roster (74 rows). W11 adds JamAI Base.
@@ -380,6 +410,7 @@ test("the live table differs from the hand-maintained table only in the recorded
       gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
       "nabh-cloud": nabhCloud,
       ...w23,
+      ...pr23022,
     });
   }
   // Rows that are identical in both tables keep their relative order.

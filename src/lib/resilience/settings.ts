@@ -176,6 +176,7 @@ export const DEFAULT_RESILIENCE_SETTINGS: ResilienceSettings = {
   // Opt-in latency term for p2c account selection (see P2CLatencySettings). 0 = off.
   p2cLatency: {
     weight: 0,
+    oneSidedFloorMs: 0,
   },
   providerCooldown: {
     minRetryCooldownMs: Number(process.env.PROVIDER_COOLDOWN_MIN_MS || "5000"),

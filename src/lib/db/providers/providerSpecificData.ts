@@ -3,6 +3,7 @@ import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
 import { getDisabledMediaKinds, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { withDerivedCookieExpiry } from "@/shared/utils/webCookieExpiry";
 import { ensureCodexFingerprintSeed } from "@omniroute/open-sse/config/codexIdentity.ts";
+import { isValidCliUserID } from "@omniroute/open-sse/executors/claudeIdentity.ts";
 
 type Metadata = Record<string, unknown>;
 
@@ -33,12 +34,83 @@ export function applyConnectionMediaSettings(
   metadata.disabledKinds = [...disabled];
 }
 
-/** OAuth refreshes cannot reset operator quota controls they do not supply. */
+/**
+ * Operator-set controls a fresh OAuth payload never carries (#20620): the quota controls
+ * every provider honours, plus the Claude opt-ins edited in the connection modal.
+ * A key is kept only when the incoming payload lacks it, so an explicit write still wins.
+ */
+const OPERATOR_CONTROL_KEYS = [
+  "limitPolicy",
+  "quotaPreflightEnabled",
+  "allowPaidCredits",
+  "blockExtraUsage",
+  "lowPriorityMode",
+  "autoLimitReset",
+  "keepMidConversationSystem",
+  "peakHourProtection",
+] as const;
+
+/**
+ * Connection settings an operator edits (dashboard or PUT /api/providers/{id}) that no
+ * sign-in or token payload ever carries: request shaping, client identity and routing.
+ * Unlike OPERATOR_CONTROL_KEYS these are carried over on a re-login only. A connection
+ * edit clears several of them by omission (the PUT route deletes an explicit `null`
+ * before the write), so carrying them on every write would undo that clear.
+ */
+const RELOGIN_KEPT_SETTING_KEYS = [
+  "customUserAgent",
+  "customHeaders",
+  "codexFingerprintMode",
+  "codex_fingerprint_mode",
+  "codexPromptCacheKeyScope",
+  "codexLimitPolicy",
+  "requestDefaults",
+  "openaiStoreEnabled",
+  "preserveEncryptedReasoning",
+  "blockClientTierFields",
+  "disableCooling",
+  "strictChatHistory",
+  "githubCreditLimit",
+  "tag",
+  "tags",
+  "excludedModels",
+  "excluded_models",
+  // Mistral Vibe: the transport decides which Mistral budget pays.
+  "transportMode",
+  "httpCallSourceAttribution",
+  "acpBinary",
+  "vibeHome",
+] as const;
+
+export type ConnectionProviderSpecificDataOptions = {
+  /**
+   * The payload is a fresh sign-in, token import or create-upsert for an account that
+   * already has a connection, not an edit of that connection: also keep the
+   * RELOGIN_KEPT_SETTING_KEYS it does not supply.
+   */
+  relogin?: boolean;
+};
+
+function carryMissingKeys(
+  target: Metadata,
+  incoming: Metadata,
+  existing: Metadata,
+  keys: readonly string[]
+): void {
+  for (const key of keys) {
+    if (!Object.hasOwn(incoming, key) && Object.hasOwn(existing, key)) {
+      target[key] = existing[key];
+    }
+  }
+}
+
+/** OAuth refreshes cannot reset operator controls they do not supply. */
 export function normalizeConnectionProviderSpecificData(
   provider: string | null,
   providerSpecificData: unknown,
   credentials: { accessToken?: unknown; refreshToken?: unknown },
-  existingProviderSpecificData?: unknown
+  existingProviderSpecificData?: unknown,
+  options?: ConnectionProviderSpecificDataOptions
 ) {
   const normalized = normalizeProviderSpecificData(provider, providerSpecificData);
   const withExpiry = withDerivedCookieExpiryForProvider(provider, normalized, credentials);
@@ -49,19 +121,32 @@ export function normalizeConnectionProviderSpecificData(
   ) {
     withExpiry.disabledKinds = existingProviderSpecificData.disabledKinds;
   }
-  if (provider !== "codex") return withExpiry;
 
+  // `null` / a non-object payload is an explicit clear, so no operator control is carried over.
   if (isMetadata(providerSpecificData) && isMetadata(existingProviderSpecificData)) {
-    // Operator controls a fresh OAuth payload never carries: keep them across re-login.
-    for (const key of ["limitPolicy", "quotaPreflightEnabled", "allowPaidCredits"] as const) {
-      if (
-        !Object.hasOwn(providerSpecificData, key) &&
-        Object.hasOwn(existingProviderSpecificData, key)
-      ) {
-        withExpiry[key] = existingProviderSpecificData[key];
-      }
+    carryMissingKeys(
+      withExpiry,
+      providerSpecificData,
+      existingProviderSpecificData,
+      OPERATOR_CONTROL_KEYS
+    );
+    // Before the Codex seed below: it reads codexFingerprintMode to decide whether a
+    // fresh seed is needed, so it must see the operator's mode, not the default.
+    if (options?.relogin === true) {
+      carryMissingKeys(
+        withExpiry,
+        providerSpecificData,
+        existingProviderSpecificData,
+        RELOGIN_KEPT_SETTING_KEYS
+      );
+    }
+    // A fresh Claude login always mints a new device id; keep the one already in use.
+    if (provider === "claude" && isValidCliUserID(existingProviderSpecificData.cliUserID)) {
+      withExpiry.cliUserID = existingProviderSpecificData.cliUserID;
     }
   }
+  if (provider !== "codex") return withExpiry;
+
   return ensureCodexFingerprintSeed(
     withExpiry,
     credentials,

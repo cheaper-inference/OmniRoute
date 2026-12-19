@@ -54,6 +54,7 @@ type WaitForCooldownSettings = {
   enabled: boolean;
   maxRetries: number;
   maxRetryWaitSec: number;
+  budgetMs: number;
 };
 
 type ComboCooldownWaitSettings = {
@@ -745,6 +746,13 @@ function WaitForCooldownCard({
                 setDraft((prev) => ({ ...prev, maxRetryWaitSec }))
               )}
             />
+            <NumberInput
+              label={t("resilienceComboCooldownBudgetMs")}
+              value={draft.budgetMs}
+              min={0}
+              suffix="ms"
+              onValueChange={whenNumber((budgetMs) => setDraft((prev) => ({ ...prev, budgetMs })))}
+            />
           </>
         ) : (
           <>
@@ -762,6 +770,12 @@ function WaitForCooldownCard({
               <div className="text-xs text-text-muted">{t("resilienceMaxWaitPerAttempt")}</div>
               <div className="mt-1 text-sm font-semibold text-text-main">
                 {value.maxRetryWaitSec}s
+              </div>
+            </Card.Section>
+            <Card.Section>
+              <div className="text-xs text-text-muted">{t("resilienceComboCooldownBudgetMs")}</div>
+              <div className="mt-1 text-sm font-semibold text-text-main">
+                {formatMs(value.budgetMs)}
               </div>
             </Card.Section>
           </>
