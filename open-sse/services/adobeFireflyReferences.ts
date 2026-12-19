@@ -48,6 +48,30 @@ export function normalizeAdobeReferenceBlobs(
   });
 }
 
+function imageReferenceSource(value: Record<string, unknown>): string {
+  const imageUrl = value.image_url;
+  if (typeof value.source === "string") return value.source.trim();
+  if (typeof imageUrl === "string") return imageUrl.trim();
+  if (imageUrl && typeof imageUrl === "object") {
+    const nested = (imageUrl as Record<string, unknown>).url;
+    if (typeof nested === "string") return nested.trim();
+  }
+  return typeof value.url === "string" ? value.url.trim() : "";
+}
+
+function parseImageReference(value: Record<string, unknown>): AdobeSourceImageReference | null {
+  const source = imageReferenceSource(value);
+  if (!source || (!source.startsWith("data:image/") && !/^https?:\/\//i.test(source))) return null;
+
+  const usage =
+    typeof value.usage === "string" && value.usage.trim() ? value.usage.trim() : undefined;
+  const order =
+    typeof value.order === "number" && Number.isInteger(value.order) && value.order > 0
+      ? value.order
+      : undefined;
+  return { source, ...(usage ? { usage } : {}), ...(order ? { order } : {}) };
+}
+
 export function extractAdobeSourceImageReferences(
   body: unknown,
   max = 4
@@ -69,28 +93,9 @@ export function extractAdobeSourceImageReferences(
       continue;
     }
 
-    const imageUrl = value.image_url;
-    const source =
-      typeof value.source === "string"
-        ? value.source.trim()
-        : typeof imageUrl === "string"
-          ? imageUrl.trim()
-          : imageUrl &&
-              typeof imageUrl === "object" &&
-              typeof (imageUrl as Record<string, unknown>).url === "string"
-            ? String((imageUrl as Record<string, unknown>).url).trim()
-            : typeof value.url === "string"
-              ? value.url.trim()
-              : "";
-    if (!source || (!source.startsWith("data:image/") && !/^https?:\/\//i.test(source))) continue;
-
-    const usage =
-      typeof value.usage === "string" && value.usage.trim() ? value.usage.trim() : undefined;
-    const order =
-      typeof value.order === "number" && Number.isInteger(value.order) && value.order > 0
-        ? value.order
-        : undefined;
-    references.push({ source, ...(usage ? { usage } : {}), ...(order ? { order } : {}) });
+    const reference = parseImageReference(value);
+    if (!reference) continue;
+    references.push(reference);
     if (references.length >= max) break;
   }
   return references;
