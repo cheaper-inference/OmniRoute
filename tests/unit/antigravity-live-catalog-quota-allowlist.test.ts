@@ -65,3 +65,11 @@ test("sanitizeUsageQuotasForProvider handles full usage object with live model i
   assert.ok(quotas["gemini-3.9-flash-medium"]);
   assert.equal(quotas["tab_flash_lite_preview"], undefined);
 });
+
+test("providers outside live catalog filtering retain an empty snapshot", async () => {
+  const { getCachedLiveModelIds, refreshLiveModelIds } =
+    await import("../../src/lib/usage/providerLimits/liveModelIds.ts");
+  const provider = "unfiltered-provider";
+  assert.equal((await refreshLiveModelIds(provider)).size, 0);
+  assert.equal(getCachedLiveModelIds(provider).size, 0);
+});
