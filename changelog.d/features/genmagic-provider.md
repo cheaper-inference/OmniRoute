@@ -1,0 +1,1 @@
+- **feat(providers):** GenMagic is available as an API-key gateway provider.
